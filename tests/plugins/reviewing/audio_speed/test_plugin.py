@@ -16,8 +16,6 @@ from omnia.core import anki_compat
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.plugins.reviewing.audio_speed import (
     AudioSpeedPlugin,
-    build_speed_js,
-    push_rate_js,
 )
 from omnia.plugins.reviewing.audio_speed.config import AudioSpeedSettings
 
@@ -103,7 +101,7 @@ class TestEnable:
         AudioSpeedPlugin().on_enable(_ctx(web=web))
 
         asset = web.assets["audio_speed"]
-        assert asset.question_js == asset.answer_js == build_speed_js()
+        assert asset.question_js == asset.answer_js == AudioSpeedPlugin.build_speed_js()
         assert "__omniaAudioSpeed" in asset.question_js
 
     def test_pushes_the_current_rate_on_every_render_of_both_sides(self, anki):
@@ -112,8 +110,8 @@ class TestEnable:
         AudioSpeedPlugin().on_enable(_ctx(web=web, rate=1.7))
 
         providers = web.dynamic["audio_speed"]
-        assert providers["question"](None) == push_rate_js(1.7)
-        assert providers["answer"](None) == push_rate_js(1.7)
+        assert providers["question"](None) == AudioSpeedPlugin.push_rate_js(1.7)
+        assert providers["answer"](None) == AudioSpeedPlugin.push_rate_js(1.7)
 
     def test_sets_mpv_once_on_enable_to_the_remembered_rate(self, anki):
         AudioSpeedPlugin().on_enable(_ctx(rate=1.7))
@@ -150,14 +148,16 @@ class TestShortcuts:
         _action(anki, "Omnia · Audio: speed up").callback(False)
 
         assert anki.mpv[-1] == 1.25
-        assert anki.evals[-1] == push_rate_js(1.25)
+        assert anki.evals[-1] == AudioSpeedPlugin.push_rate_js(1.25)
         assert anki.tooltips[-1] == "Audio speed 1.25×"
         assert config.writes[-1] == (
             "audio_speed",
             {"rate": 1.25, "answer_rate": 1.25},
         )
         # and the NEXT render of either side carries the new rate
-        assert web.dynamic["audio_speed"]["answer"](None) == push_rate_js(1.25)
+        assert web.dynamic["audio_speed"]["answer"](
+            None
+        ) == AudioSpeedPlugin.push_rate_js(1.25)
 
     def test_slow_down_and_reset(self, anki):
         plugin = AudioSpeedPlugin()
@@ -199,7 +199,7 @@ class TestWithoutMpv:
 
         _action(anki, "Omnia · Audio: speed up").callback(False)
 
-        assert anki.evals[-1] == push_rate_js(1.5)
+        assert anki.evals[-1] == AudioSpeedPlugin.push_rate_js(1.5)
 
     def test_the_tooltip_says_why_only_html_audio_changed(self, anki):
         anki.mpv_ok = False
@@ -244,7 +244,7 @@ class TestDisable:
 
         plugin.on_disable(ctx)
 
-        assert anki.evals[-1] == push_rate_js(0.0)
+        assert anki.evals[-1] == AudioSpeedPlugin.push_rate_js(0.0)
 
     def test_a_shortcut_fired_after_disable_is_a_no_op(self, anki):
         plugin = AudioSpeedPlugin()
@@ -289,7 +289,7 @@ class TestPersistence:
 
 class TestPushJs:
     def test_applies_when_the_applier_exists_and_parks_the_rate_when_it_does_not(self):
-        js = push_rate_js(1.5)
+        js = AudioSpeedPlugin.push_rate_js(1.5)
         assert "S.apply(r)" in js
         assert "__omniaAudioSpeedPending=r" in js
         assert js.endswith("(1.5);")
@@ -303,8 +303,8 @@ class TestPerSideSpeeds:
         AudioSpeedPlugin().on_enable(_ctx(web=web, rate=1.5, answer_rate=2.0))
         dynamic = web.dynamic["audio_speed"]
 
-        assert dynamic["question"](None) == push_rate_js(1.5)
-        assert dynamic["answer"](None) == push_rate_js(2.0)
+        assert dynamic["question"](None) == AudioSpeedPlugin.push_rate_js(1.5)
+        assert dynamic["answer"](None) == AudioSpeedPlugin.push_rate_js(2.0)
 
     def test_a_render_hands_its_side_rate_to_mpv_too(self, anki):
         web = _Web()
@@ -326,8 +326,12 @@ class TestPerSideSpeeds:
         _action(anki, "Omnia · Audio: speed up (front side)").callback(False)
 
         assert config.writes[-1] == ("audio_speed", {"rate": 1.5, "answer_rate": 1.0})
-        assert web.dynamic["audio_speed"]["question"](None) == push_rate_js(1.5)
-        assert web.dynamic["audio_speed"]["answer"](None) == push_rate_js(1.0)
+        assert web.dynamic["audio_speed"]["question"](
+            None
+        ) == AudioSpeedPlugin.push_rate_js(1.5)
+        assert web.dynamic["audio_speed"]["answer"](
+            None
+        ) == AudioSpeedPlugin.push_rate_js(1.0)
 
     def test_a_back_only_press_while_the_question_shows_changes_nothing_audible_yet(
         self, anki
@@ -342,9 +346,11 @@ class TestPerSideSpeeds:
         _action(anki, "Omnia · Audio: speed up (back side)").callback(False)
 
         assert anki.mpv[-1] == 1.0
-        assert anki.evals[-1] == push_rate_js(1.0)
+        assert anki.evals[-1] == AudioSpeedPlugin.push_rate_js(1.0)
         assert anki.tooltips[-1] == "Audio speed 1.5× (back)"
-        assert web.dynamic["audio_speed"]["answer"](None) == push_rate_js(1.5)
+        assert web.dynamic["audio_speed"]["answer"](
+            None
+        ) == AudioSpeedPlugin.push_rate_js(1.5)
 
     def test_a_back_only_press_while_the_answer_shows_takes_effect_at_once(self, anki):
         web = _Web()
@@ -355,7 +361,7 @@ class TestPerSideSpeeds:
         _action(anki, "Omnia · Audio: speed up (back side)").callback(False)
 
         assert anki.mpv[-1] == 1.5
-        assert anki.evals[-1] == push_rate_js(1.5)
+        assert anki.evals[-1] == AudioSpeedPlugin.push_rate_js(1.5)
 
     def test_the_plain_shortcut_keeps_a_gap_the_user_set(self, anki):
         plugin = AudioSpeedPlugin()
@@ -384,8 +390,8 @@ class TestUpgradeFromASingleRate:
         AudioSpeedPlugin().on_enable(_ctx(web=web, rate=1.75))
         dynamic = web.dynamic["audio_speed"]
 
-        assert dynamic["question"](None) == push_rate_js(1.75)
-        assert dynamic["answer"](None) == push_rate_js(1.75)
+        assert dynamic["question"](None) == AudioSpeedPlugin.push_rate_js(1.75)
+        assert dynamic["answer"](None) == AudioSpeedPlugin.push_rate_js(1.75)
 
     def test_the_adopted_rate_is_written_out_immediately(self, anki):
         # Until the key exists the generic settings form shows the field's 1.0 default, and

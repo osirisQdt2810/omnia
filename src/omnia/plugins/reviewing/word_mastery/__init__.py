@@ -87,6 +87,9 @@ from omnia.plugins.reviewing.word_mastery.integration.answer_overlay import (
     REMOVE_JS,
     AnswerOverlay,
 )
+from omnia.plugins.reviewing.word_mastery.integration.auto_flip_bridge import (
+    AutoFlipBridge,
+)
 from omnia.plugins.reviewing.word_mastery.integration.sweeper import (
     CardReader,
     CollectionSweeper,
@@ -109,8 +112,6 @@ _REVIEW_KINDS = ("reviewQuestion", "reviewAnswer")
 # Long enough for the main window to settle after the profile opens; the sweep itself runs on
 # the collection thread.
 _FIRST_SWEEP_DELAY_MS = 2000
-# Published by other plugins (core.services, ADR-019) — asked for by NAME, never imported.
-_AUTO_FLIP_SERVICE = "auto_flip.runtime"
 
 
 @register("word_mastery")
@@ -232,7 +233,7 @@ class WordMasteryPlugin(FeaturePlugin):
             self._roles,
             self._supported,
             self._report,
-            hands_free=self._auto_flip_flips_question,
+            hands_free=AutoFlipBridge.flips_question,
         )
         self._overlay = overlay if overlay.active else None
         self._runner = SweepRunner(self._make_sweeper, ctx.log, self._on_swept)
@@ -505,49 +506,13 @@ class WordMasteryPlugin(FeaturePlugin):
             word=word,
             format=supported.fit(wanted),
             format_wanted=wanted,
-            auto_flip_active=self._auto_flip_grades(card),
+            auto_flip_active=AutoFlipBridge.grades(card),
             card_id=cid,
             reps=int(getattr(card, "reps", 0) or 0),
             lapses=int(getattr(card, "lapses", 0) or 0),
         )
         self._shown = _Shown(cid, report, memory.last_stage)
         return report
-
-    @classmethod
-    def _auto_flip_grades(cls, card: Any) -> bool:
-        return cls._ask_auto_flip(("grades",), card)
-
-    @classmethod
-    def _auto_flip_flips_question(cls, card: Any) -> bool:
-        """A timer will turn ``card``'s question over (Auto mode, not Semi-auto).
-
-        An Auto Flip without ``flips_question`` (an older build) is asked ``grades`` instead:
-        in its Semi-auto mode a spoken cue is then a plain hint, which costs a measurement
-        but never leaves a panel waiting under a question the timer turns over.
-        """
-        return cls._ask_auto_flip(("flips_question", "grades"), card)
-
-    @staticmethod
-    def _ask_auto_flip(calls: tuple[str, ...], card: Any) -> bool:
-        """The answer of the first of ``calls`` Auto Flip's runtime offers; False: none."""
-        runtime = services.lookup(_AUTO_FLIP_SERVICE)
-        ask = next(
-            (
-                getattr(runtime, name)
-                for name in calls
-                if callable(getattr(runtime, name, None))
-            ),
-            None,
-        )
-        if ask is None:
-            return False
-        try:
-            return bool(ask(card))
-        except (
-            Exception
-        ):  # another plugin's answer is never worth losing the payload over
-            logger.exception("word_mastery: could not ask auto_flip about the card")
-            return False
 
     # --- template score -----------------------------------------------------------------
     def _on_score(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
@@ -625,25 +590,13 @@ class WordMasteryPlugin(FeaturePlugin):
             return None
         js = self._overlay.question_js(card)
         if self._overlay.scores(card):
-            self._hold_auto_flip(int(card.id))
+            AutoFlipBridge.hold_question(int(card.id))
         question = self._overlay.question
         expectation = question.voice_expectation if question is not None else None
         if expectation is not None and self._ctx is not None:
             # Said aloud, it is answered by the panel exactly as a tap or a typed word.
             self._ctx.voice.expect(int(card.id), expectation)
         return js
-
-    @staticmethod
-    def _hold_auto_flip(card_id: int) -> None:
-        runtime = services.lookup(_AUTO_FLIP_SERVICE)
-        hold = getattr(runtime, "hold_question", None)
-        if not callable(hold):
-            return
-        try:
-            hold(card_id)
-        # Another plugin's failure must not cost the panel; the timer then simply runs.
-        except Exception:
-            logger.exception("word_mastery: could not hold Auto Flip's question timer")
 
     def _on_flip(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
         """The panel asks to turn its card over (after a result, or "Show answer").

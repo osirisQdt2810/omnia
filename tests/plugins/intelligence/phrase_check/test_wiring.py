@@ -25,8 +25,6 @@ from omnia.core.providers.presets import AIChoice
 from omnia.plugins.intelligence.phrase_check import (
     CHECK_SERVICE,
     PhraseCheckPlugin,
-    _fixes_shown,
-    _mode,
 )
 from omnia.plugins.intelligence.phrase_check.config import PhraseCheckSettings
 from omnia.plugins.intelligence.phrase_check.domain.correction import (
@@ -140,15 +138,24 @@ class TestTheWireContract:
 
 class TestWhichRegister:
     def test_what_the_panel_asked_for_wins(self):
-        assert _mode(SPOKEN, PhraseCheckSettings(default_mode=WRITTEN)) == SPOKEN
+        assert (
+            PhraseCheckPlugin._mode(SPOKEN, PhraseCheckSettings(default_mode=WRITTEN))
+            == SPOKEN
+        )
 
     def test_no_request_falls_back_to_the_setting(self):
         # The clipper sends '' deliberately when the user has not chosen: the configured default
         # lives HERE, and a clipper guessing would quietly override a setting.
-        assert _mode("", PhraseCheckSettings(default_mode=SPOKEN)) == SPOKEN
+        assert (
+            PhraseCheckPlugin._mode("", PhraseCheckSettings(default_mode=SPOKEN))
+            == SPOKEN
+        )
 
     def test_a_register_nobody_recognises_falls_back_rather_than_failing(self):
-        assert _mode("shouted", PhraseCheckSettings(default_mode=SPOKEN)) == SPOKEN
+        assert (
+            PhraseCheckPlugin._mode("shouted", PhraseCheckSettings(default_mode=SPOKEN))
+            == SPOKEN
+        )
 
     def test_the_model_refuses_a_register_that_does_not_exist(self):
         # The fix that matters. `default_mode` was a bare `str` carrying a v2-only choices hint
@@ -180,7 +187,7 @@ class TestWhichRegister:
         class NotReallySettings:
             default_mode = "prose"
 
-        assert _mode("", NotReallySettings()) == WRITTEN
+        assert PhraseCheckPlugin._mode("", NotReallySettings()) == WRITTEN
 
 
 class TestTheServiceSeam:
@@ -270,7 +277,7 @@ class TestHowManyFixesAPanelLists:
 
 class TestReadingTheLimitFromSettings:
     def test_it_comes_off_the_settings(self):
-        assert _fixes_shown(PhraseCheckSettings(fixes_shown=3)) == 3
+        assert PhraseCheckPlugin._fixes_shown(PhraseCheckSettings(fixes_shown=3)) == 3
 
     def test_settings_stored_without_it_fall_back(self):
         # extra="allow", so a config written before the field exists loads fine — and a
@@ -278,13 +285,13 @@ class TestReadingTheLimitFromSettings:
         settings = PhraseCheckSettings()
         del settings.__dict__["fixes_shown"]
 
-        assert _fixes_shown(settings) == DEFAULT_FIXES_SHOWN
+        assert PhraseCheckPlugin._fixes_shown(settings) == DEFAULT_FIXES_SHOWN
 
     def test_something_that_is_not_a_number_falls_back(self):
         class NotReally:
             fixes_shown = "lots"
 
-        assert _fixes_shown(NotReally()) == DEFAULT_FIXES_SHOWN
+        assert PhraseCheckPlugin._fixes_shown(NotReally()) == DEFAULT_FIXES_SHOWN
 
     def test_it_is_clamped_at_both_ends(self):
         class Silly:
@@ -293,8 +300,8 @@ class TestReadingTheLimitFromSettings:
         class Sillier:
             fixes_shown = 10_000
 
-        assert _fixes_shown(Silly()) == 1
-        assert _fixes_shown(Sillier()) == MAX_FIXES_SHOWN
+        assert PhraseCheckPlugin._fixes_shown(Silly()) == 1
+        assert PhraseCheckPlugin._fixes_shown(Sillier()) == MAX_FIXES_SHOWN
 
     def test_the_model_itself_refuses_an_out_of_range_value(self):
         # The form is a slider between the two bounds, but a hand-edited config is not.

@@ -155,7 +155,9 @@ class OverdueGuardPlugin(FeaturePlugin):
         # The scheduler is asked for Hard's interval only when it matters.
         if not rule.is_overdue(ivl_days, late_days):
             return None
-        return rule.forced_ease(ease, ivl_days, late_days, _hard_ivl_days(card))
+        return rule.forced_ease(
+            ease, ivl_days, late_days, OverdueGuardPlugin._hard_ivl_days(card)
+        )
 
     def _status(self, rule: OverdueRule, card: Any) -> GraderStatus:
         """Whether ``card`` is overdue by the rule, and what that would do to its grade."""
@@ -171,7 +173,9 @@ class OverdueGuardPlugin(FeaturePlugin):
             )
         ivl_days, late_days = timing
         # The scheduler is asked for Hard's interval only when it matters (an overdue card).
-        hard = _hard_ivl_days(card) if rule.is_overdue(ivl_days, late_days) else 0.0
+        hard = (
+            self._hard_ivl_days(card) if rule.is_overdue(ivl_days, late_days) else 0.0
+        )
         return rule.status(self.id, self.name, ivl_days, late_days, hard)
 
     @staticmethod
@@ -188,7 +192,7 @@ class OverdueGuardPlugin(FeaturePlugin):
         elapsed_days = (time.time() * 1000 - last_review_ms) / _MS_PER_DAY
         return ivl_days, elapsed_days - ivl_days
 
-
-def _hard_ivl_days(card: Any) -> float:
-    """The interval, in days, a Hard press would give ``card``."""
-    return (anki_compat.next_interval_seconds(card, 2) or 0) / _SECS_PER_DAY
+    @staticmethod
+    def _hard_ivl_days(card: Any) -> float:
+        """The interval, in days, a Hard press would give ``card``."""
+        return (anki_compat.next_interval_seconds(card, 2) or 0) / _SECS_PER_DAY

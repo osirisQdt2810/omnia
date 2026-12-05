@@ -83,19 +83,19 @@ class SampleLibraryFacility(SectionFacility):
         """For the Assistant: the sample a note type came from, and its sample features."""
         if not target.note_type:
             return ""
-        declarations = FeatureDeclarations(_catalog(), repo, (target.note_type,))
+        declarations = FeatureDeclarations(self._catalog(), repo, (target.note_type,))
         return declarations.describe(target.note_type)
 
     def on_enable(self, ctx: PluginContext) -> None:
         """Start every sample feature, and offer the study guides to the Assistant."""
-        SampleFeatureHost(_catalog, anki_compat.note_type_names).start(ctx)
-        provide(SampleGuideShelf.CAPABILITY, SampleGuideShelf(_catalog))
+        SampleFeatureHost(self._catalog, anki_compat.note_type_names).start(ctx)
+        provide(SampleGuideShelf.CAPABILITY, SampleGuideShelf(self._catalog))
 
     def on_disable(self, ctx: PluginContext) -> None:
         """Stop every sample feature, and withdraw the study guides."""
         revoke(SampleGuideShelf.CAPABILITY)
         SampleFeatureHost.stop(ctx)
 
-
-def _catalog() -> SampleCatalog:
-    return SampleCatalog(SampleCatalog.default_root())
+    @staticmethod
+    def _catalog() -> SampleCatalog:
+        return SampleCatalog(SampleCatalog.default_root())

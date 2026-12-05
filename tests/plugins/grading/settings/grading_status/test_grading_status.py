@@ -26,7 +26,6 @@ from omnia.plugins.grading.settings.grading_status import (
     _CLEAR_JS,
     _REMOVE_JS,
     GradingStatusSetting,
-    render_js,
 )
 from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
 from omnia.plugins.grading.settings.grading_status.logic import (
@@ -217,7 +216,7 @@ class TestPayloadAndScript:
         }
 
     def test_the_script_carries_the_payload(self):
-        js = render_js(self._payload())
+        js = GradingStatusSetting.render_js(self._payload())
         assert "__PAYLOAD__" not in js
         assert json.dumps(self._payload()) in js
         assert "omnia-grading-status" in js
@@ -545,7 +544,9 @@ function snap() {
 class TestTheScriptInTheBar:
     def _render(self, position: str) -> str:
         report = GradingReport(QUESTION, (_FLIP, _OVERDUE))
-        return render_js(report.payload(position=position, compact=False))
+        return GradingStatusSetting.render_js(
+            report.payload(position=position, compact=False)
+        )
 
     def test_in_the_bar_the_element_is_only_a_panel_saying_the_headline(
         self, run_in_page

@@ -69,25 +69,6 @@ _ACTION_BACK_DOWN = Text(
 _SUMMARY = Text("Front {front}×, back {back}×", "Mặt trước {front}×, mặt sau {back}×")
 
 
-def build_speed_js() -> str:
-    """The idempotent applier script, injected on both reviewer sides."""
-    return read_asset(_audio_speed_gui.__file__, "web", "speed.js").strip()
-
-
-def push_rate_js(rate: float) -> str:
-    """One-liner that hands ``rate`` to the applier, whichever of the two ran first.
-
-    The static asset and this dynamic snippet are both injected per render and their relative
-    order is the injector's business, not ours. If the applier exists, apply now; if not, park
-    the rate where the applier's installer will find it.
-    """
-    return (
-        "(function(r){var S=window.__omniaAudioSpeed;"
-        "if(S&&S.apply){S.apply(r);}else{window.__omniaAudioSpeedPending=r;}"
-        f"}})({rate!r});"
-    )
-
-
 @register("audio_speed")
 class AudioSpeedPlugin(FeaturePlugin):
     """Speed up / slow down / reset card audio with shortcuts; the speed persists."""
@@ -205,7 +186,7 @@ class AudioSpeedPlugin(FeaturePlugin):
 
         web = getattr(ctx, "web", None)
         if web is not None:
-            js = build_speed_js()
+            js = self.build_speed_js()
             web.add_asset(self.id, WebAsset(question_js=js, answer_js=js))
             # The CURRENT rate on every render — this is the half the old add-on lacked.
             # One provider per side: each records which side is now on screen and returns the
@@ -360,7 +341,7 @@ class AudioSpeedPlugin(FeaturePlugin):
     def _push_rate(self, rate: float) -> None:
         """Feed a rate to the applier in the page that is on screen, if there is one."""
         try:
-            anki_compat.reviewer_eval(push_rate_js(rate))
+            anki_compat.reviewer_eval(self.push_rate_js(rate))
         except Exception:  # no reviewer up yet; the next render's dynamic JS carries it
             logger.debug("audio_speed: no reviewer webview to push %s× into", rate)
 
@@ -406,4 +387,23 @@ class AudioSpeedPlugin(FeaturePlugin):
         self._side = side
         rate = self._speeds.rate_for(side)
         anki_compat.set_mpv_speed(rate)
-        return push_rate_js(rate)
+        return self.push_rate_js(rate)
+
+    @staticmethod
+    def build_speed_js() -> str:
+        """The idempotent applier script, injected on both reviewer sides."""
+        return read_asset(_audio_speed_gui.__file__, "web", "speed.js").strip()
+
+    @staticmethod
+    def push_rate_js(rate: float) -> str:
+        """One-liner that hands ``rate`` to the applier, whichever of the two ran first.
+
+        The static asset and this dynamic snippet are both injected per render and their relative
+        order is the injector's business, not ours. If the applier exists, apply now; if not, park
+        the rate where the applier's installer will find it.
+        """
+        return (
+            "(function(r){var S=window.__omniaAudioSpeed;"
+            "if(S&&S.apply){S.apply(r);}else{window.__omniaAudioSpeedPending=r;}"
+            f"}})({rate!r});"
+        )

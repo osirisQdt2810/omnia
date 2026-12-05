@@ -55,7 +55,7 @@ from omnia.core.reviewer.ease_pipeline import (
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.sections import SectionSetting
-from omnia.gui.assets import read_asset
+from omnia.gui.assets import ScriptSections, read_asset
 from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
 from omnia.plugins.grading.settings.grading_status.logic import (
     ANSWER,
@@ -83,29 +83,17 @@ _EXAMPLE_DECISION = EaseDecision(
 )
 
 
-def _section(name: str) -> str:
-    """Return the body of the ``// ===<name>===`` section of ``pill.js``, trimmed."""
-    text = read_asset(_gs_gui.__file__, "web", "pill.js")
-    for block in text.split("// ===")[1:]:
-        header, _, body = block.partition("\n")
-        if header.strip() == f"{name}===":
-            return body.strip()
-    raise KeyError(f"pill.js section not found: {name}")
-
+#: The label's snippets (``pill.js``).
+_PILL = ScriptSections(_gs_gui.__file__, "web", "pill.js")
 
 _CSS = (
     POPOVER_CSS
     + corner_css("#omnia-grading-status", "omnia-gs--")
     + read_asset(_gs_gui.__file__, "web", "pill.css")
 )
-_RENDER_JS = _section("RENDER")
-_CLEAR_JS = _section("CLEAR")
-_REMOVE_JS = _section("REMOVE")
-
-
-def render_js(payload: dict[str, Any]) -> str:
-    """The self-contained statement that draws (or redraws) the label from ``payload``."""
-    return _RENDER_JS.replace("__PAYLOAD__", json.dumps(payload))
+_RENDER_JS = _PILL["RENDER"]
+_CLEAR_JS = _PILL["CLEAR"]
+_REMOVE_JS = _PILL["REMOVE"]
 
 
 @register("grading_status")
@@ -134,6 +122,11 @@ class GradingStatusSetting(SectionSetting):
     # Display Interval.
     switch_setting = "show_label"
     config_model = GradingStatusSettings
+
+    @staticmethod
+    def render_js(payload: dict[str, Any]) -> str:
+        """The self-contained statement that draws (or redraws) the label from ``payload``."""
+        return _RENDER_JS.replace("__PAYLOAD__", json.dumps(payload))
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
@@ -207,7 +200,7 @@ class GradingStatusSetting(SectionSetting):
                 self._show_in_bar(None)
                 return _CLEAR_JS
             self._show_in_bar(report.bar_look(compact=self._settings.compact))
-            return render_js(
+            return self.render_js(
                 report.payload(
                     position=self._settings.position, compact=self._settings.compact
                 )

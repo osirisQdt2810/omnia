@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 
 import omnia.gui.auto_flip as _autoflip_gui
-from omnia.gui.assets import read_asset
+from omnia.gui.assets import ScriptSections
 
 _DEFAULT_ELEMENT_ID = "omnia-autoflip-timer"
 
@@ -35,15 +35,8 @@ _TICK_MS = 100
 _CANCELLED_COLOR = "#3b82f6"
 
 
-def _section(name: str) -> str:
-    """Return the body of the ``// ===<name>===`` section of ``countdown.js``, trimmed."""
-    text = read_asset(_autoflip_gui.__file__, "web", "countdown.js")
-    blocks = text.split("// ===")
-    for block in blocks[1:]:
-        header, _, body = block.partition("\n")
-        if header.strip() == f"{name}===":
-            return body.strip()
-    raise KeyError(f"countdown.js section not found: {name}")
+#: The countdown's snippets (``countdown.js``).
+_COUNTDOWN = ScriptSections(_autoflip_gui.__file__, "web", "countdown.js")
 
 
 def build_countdown_js(seconds: float, *, element_id: str = _DEFAULT_ELEMENT_ID) -> str:
@@ -60,7 +53,7 @@ def build_countdown_js(seconds: float, *, element_id: str = _DEFAULT_ELEMENT_ID)
         A self-contained JS snippet (no external dependencies).
     """
     return (
-        _section("BUILD")
+        _COUNTDOWN["BUILD"]
         .replace("__EID__", json.dumps(element_id))
         .replace("__TOTAL_MS__", json.dumps(max(0.0, float(seconds)) * 1000.0))
         .replace("__CIRCUMFERENCE__", repr(_CIRCUMFERENCE))
@@ -78,7 +71,7 @@ def clear_countdown_js(element_id: str = _DEFAULT_ELEMENT_ID) -> str:
     Returns:
         A self-contained JS snippet; a no-op in the webview if nothing is running.
     """
-    return _section("CLEAR").replace("__EID__", json.dumps(element_id))
+    return _COUNTDOWN["CLEAR"].replace("__EID__", json.dumps(element_id))
 
 
 def mark_countdown_cancelled_js(element_id: str = _DEFAULT_ELEMENT_ID) -> str:
@@ -96,7 +89,7 @@ def mark_countdown_cancelled_js(element_id: str = _DEFAULT_ELEMENT_ID) -> str:
         A self-contained JS snippet; a no-op in the webview if nothing is running.
     """
     return (
-        _section("CANCELLED")
+        _COUNTDOWN["CANCELLED"]
         .replace("__EID__", json.dumps(element_id))
         .replace("__COLOR__", json.dumps(_CANCELLED_COLOR))
     )

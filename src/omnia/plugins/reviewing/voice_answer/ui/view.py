@@ -13,7 +13,7 @@ from typing import Any
 import omnia.gui.voice_answer as _gui
 from omnia.core.i18n import Text, tr
 from omnia.core.reviewer.placement.corner import corner_css
-from omnia.gui.assets import read_asset
+from omnia.gui.assets import ScriptSections, read_asset
 
 #: The answer panel's headings. Here rather than in the script so all wording stays in Python;
 #: :meth:`VoiceView.render_js` hands the script each one in the interface language.
@@ -47,17 +47,7 @@ NO_ANSWER = "no_answer"
 DEFAULT_CORNER = "bottom_left"
 
 
-def _sections(name: str = "voice.js") -> dict[str, str]:
-    """The ``// ===NAME===`` sections of one script under ``gui/voice_answer/web``."""
-    text = read_asset(_gui.__file__, "web", name)
-    sections: dict[str, str] = {}
-    for block in text.split("// ===")[1:]:
-        header, _, body = block.partition("\n")
-        sections[header.strip().rstrip("=")] = body.strip()
-    return sections
-
-
-_JS = _sections()
+_JS = ScriptSections(_gui.__file__, "web", "voice.js")
 #: The corner rules shared by every corner widget, then the button's and the panel's own look.
 CSS = corner_css("#omnia-voice-btn", "omnia-voice-at--") + read_asset(
     _gui.__file__, "web", "voice.css"

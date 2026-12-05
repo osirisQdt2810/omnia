@@ -30,7 +30,7 @@ LONG_MODULES = {
     "gui/smart_notes/dialogs/controllers/config.py": 722,
     "plugins/samples/sample_library/domain/catalog.py": 713,
     "plugins/smart_notes/config.py": 699,
-    "plugins/reviewing/word_mastery/__init__.py": 684,
+    "plugins/reviewing/word_mastery/__init__.py": 637,
     "core/providers/hub.py": 660,
     "core/network/http.py": 637,
     "gui/settings/form/config_panel.py": 631,

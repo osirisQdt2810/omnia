@@ -7,7 +7,8 @@ Everything here runs against a live collection or reviewer, through
   in one undoable step;
 * :mod:`.answer_overlay` — what to draw on the card on screen, and the typed check;
 * :mod:`.template_bridge` — what a card template is told about the card on screen
-  (``window.omniaMastery``), and what it was told.
+  (``window.omniaMastery``), and what it was told;
+* :mod:`.auto_flip_bridge` — what Auto Flip will do with the card on screen, asked by name.
 """
 
 from __future__ import annotations
@@ -18,6 +19,9 @@ from omnia.plugins.reviewing.word_mastery.integration.answer_overlay import (
     OVERLAY_LIB_JS,
     REMOVE_JS,
     AnswerOverlay,
+)
+from omnia.plugins.reviewing.word_mastery.integration.auto_flip_bridge import (
+    AutoFlipBridge,
 )
 from omnia.plugins.reviewing.word_mastery.integration.sweeper import (
     MARK_KEY,
@@ -36,6 +40,7 @@ __all__ = [
     "REMOVE_JS",
     "STAGE_KEY",
     "AnswerOverlay",
+    "AutoFlipBridge",
     "CardReader",
     "CollectionSweeper",
     "SweepRunner",
