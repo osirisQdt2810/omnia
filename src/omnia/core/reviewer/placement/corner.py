@@ -9,7 +9,7 @@ in any one plugin (``plugins/*`` may not import each other, ADR-019).
 
 A corner is no widget's usual place any more: each has a home of its own (Anki's bottom bar,
 or a slot its card template keeps for it, ADR-038) and keeps the corners for a learner who
-prefers them (:mod:`omnia.core.reviewer.placement`).
+prefers them (:mod:`omnia.core.reviewer.placement.placements`).
 
 :func:`corner_css` is the placement: a widget's stylesheet prepends it and keeps only its own
 look. The corners, and what else lives in them:

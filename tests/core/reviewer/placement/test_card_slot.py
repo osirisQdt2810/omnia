@@ -1,4 +1,4 @@
-"""``core/reviewer/card_slot``: a place a card template keeps for a widget, else a corner.
+"""``core/reviewer/placement/card_slot``: a place a card template keeps for a widget, else a corner.
 
 The script (``web/card_slot.js``) runs in node over ``tests/fake_dom.js``. Anki replaces ``#qa``
 for every card and side; the test does the same and tells the observer, as the browser would.
@@ -6,14 +6,14 @@ for every card and side; the test does the same and tells the observer, as the b
 
 from __future__ import annotations
 
-from omnia.core.reviewer.card_slot import (
+from omnia.core.reviewer.placement.card_slot import (
     CARD_SLOT,
     FALLBACK_CORNER,
     SLOT_JS,
     SLOT_PLACEMENTS,
     CardSlot,
 )
-from omnia.core.reviewer.corner import CORNERS
+from omnia.core.reviewer.placement.corner import CORNERS
 
 
 class TestCardSlot:

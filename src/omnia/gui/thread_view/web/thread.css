@@ -4,7 +4,7 @@
  * In a corner it is appended to <body>, outside Anki's #qa, so it floats over the card and never
  * moves it;
  * Anki's answer buttons live in a SEPARATE webview, so nothing here can cover them. Its
- * placement in the chosen corner (position, offsets, stacking) is core/reviewer/corner.py's
+ * placement in the chosen corner (position, offsets, stacking) is core/reviewer/placement/corner.py's
  * corner_css, prepended to this sheet, as for Grading Status' label. Every rule is scoped under
  * the element's id, so card CSS written against bare tags (div { text-align: center } and the
  * like) does not restyle it.
@@ -129,7 +129,7 @@
   font-size: 12px;
 }
 
-/* In the slot the card template keeps for it (core/reviewer/card_slot.py): part of the card's own
+/* In the slot the card template keeps for it (core/reviewer/placement/card_slot.py): part of the card's own
  * row, as tall as a chip, its panel opening below the button and growing to the left (the slot
  * sits at the right end of the row), above the card's content. */
 #omnia-thread-view.omnia-tv--slot {

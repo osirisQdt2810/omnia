@@ -15,7 +15,7 @@ import pytest
 from anki.errors import NotFoundError
 
 from omnia.core import anki_compat
-from omnia.core.reviewer.corner import corner_css
+from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
 from omnia.plugins.samples.sample_library.features.scope import FeatureScope
 from omnia.plugins.samples.sample_library.features.thread_view.config import (
@@ -132,7 +132,7 @@ class TestTheButton:
             assert thread_reviewer._LIB_JS in js
 
     def test_the_script_starts_with_the_card_slot_library(self):
-        from omnia.core.reviewer.card_slot import SLOT_JS
+        from omnia.core.reviewer.placement.card_slot import SLOT_JS
 
         assert thread_reviewer._LIB_JS.startswith(SLOT_JS)
 
