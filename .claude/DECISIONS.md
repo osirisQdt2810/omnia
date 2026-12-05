@@ -4094,3 +4094,34 @@ Model choices were drawn per feature (bare provider names, ad-hoc size lists, an
 
 ### Alternatives considered
 - **Per-feature pickers with a shared label helper only**: rejected; the pickers kept diverging (the "next size up" case).
+
+---
+
+## ADR-058: The Assistant reads the learner's collection, and answers the same way on every model (amends ADR-047)
+**Date:** 2026-12-05
+**Status:** Accepted
+
+### Context
+ADR-047 grounded the Assistant in the bundled guides only; it never read notes, decks or review history. Learners ask about their own decks ("when I study my Longman Picture deck with Typing Accuracy and Overdue Guard on, what happens?"), which depends on the features on for that deck, which templates ask to type the answer, and the grading order. ADR-047 also gave a local model a smaller budget and no general-Anki paragraph, so the kind of answer depended on where the model ran.
+
+### Decision
+- A pure package `core/assistant/collection/` builds read-only, size-bounded facts per question: the decks and note types the question names (accents folded, small typos allowed; a one-word name counts only beside a deck/card word), else the selected deck; today's counts, cards by state, the options preset's basics, a note type's fields and templates (which ask `{{type:}}`), the card under review; an overview when nothing is named.
+- Reads go through a narrow port (`CollectionView`) over `anki_compat`, on Anki's collection thread via `QueryOp`, started from the answer's worker (`query_collection_and_wait`, 15 s). A failed read costs the facts, never the answer.
+- How a feature acts on a deck or note type is `FeaturePlugin.describe_target(repo, FeatureTarget) -> str` (pure, config only, English; the base reads any `note_type_map`). Grading order from `PluginManager.grader_order()`. `core` never imports a plugin.
+- Facts travel in a `<collection>` data block, cited `[C]` and support-checked; rules mention it only when sent; every name and card text is JSON-quoted and withheld when `InjectionDetector` flags it.
+- Privacy: "Use my setup" becomes "Use my collection" (key `share_setup` kept, on by default); card field contents need "Include card contents" (`include_cards`, off by default) and a question about a card's contents; never media, never review logs beyond aggregate counts, never a write; "What is sent" shows exactly the facts sent with the last question.
+- One `ContextBudget` and one rule set for every model; labelled `[ANKI]` general knowledge allowed for any model. `ModelPick.local` only drives the pane's start-up message.
+- The scope guard counts the learner's deck and note type names as Anki terms, matched locally; thresholds unchanged after re-measuring on 156 items (ADR-018).
+
+### Consequences
+- (+) Questions about the learner's own decks, note types and cards are answered from facts with an openable source.
+- (+) Same rules whatever model writes the answer.
+- (−) Up to 2,000 more characters per question go to the provider; the switch turns it off.
+- (−) A local CPU model reads a longer prompt: median answer time 9.5 s → 17.9 s, more answers trimmed by the audit.
+- (−) A plugin without `describe_target` is listed by id only.
+
+### Alternatives considered
+- **A capability per plugin through `core.services`**: rejected; describing itself is a static, config-only question.
+- **Sending raw config sections**: rejected; leaks prompts/keys and reads poorly.
+- **Keeping a smaller local budget**: rejected; behaviour must not depend on where the model runs.
+- **Reading on the Qt main thread**: rejected; long queries would freeze Anki.
