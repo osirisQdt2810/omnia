@@ -147,7 +147,10 @@ class LegacyOmniaLlmMigration:
             self._installer.replace_token(token)
             _check(cancelled)
         except BaseException:
-            if self._put_back(moved):
+            put_back = self._put_back(moved)
+            # Only an empty new home may go with its venv: an earlier run's rescued folder,
+            # or a file a merge left behind, is the learner's data.
+            if put_back and not any((new_home / name).exists() for name in _DATA):
                 self._manager.uninstall(SPEC)
             # Otherwise something stays in the new home: the venv and its breadcrumb are
             # kept (a reinstall's ``venv --clear`` would delete the home), and the next run

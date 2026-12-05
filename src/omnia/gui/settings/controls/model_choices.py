@@ -36,13 +36,14 @@ class ModelChoices:
         endpoints: The user's own endpoint ids (``custom:<label>``), offered as Remote.
         defaults: Omnia's default per kind (``text``, ``image``, ``stt``, ``tts``) as
             ``{provider, model}``, said beside the "Omnia's default" choice.
-        speech: The speech model each endpoint serves, listed under it for ``stt``.
+        served: Each endpoint's model per kind (its card's), listed under it.
     """
 
     endpoints: tuple[str, ...] = ()
     defaults: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
-    #: Each endpoint's speech model (chosen on its card in Keys), offered under it.
-    speech: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    #: Each endpoint's model per kind, as its card in Keys names it: offered under it, and
+    #: kept beside what the endpoint itself lists.
+    served: Mapping[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)
 
     @classmethod
     def read(cls, repo: ConfigRepository) -> ModelChoices:
@@ -61,8 +62,12 @@ class ModelChoices:
             return cls()
         defaults = {kind: found.get(key, {}) for kind, key in _DEFAULT_KEYS.items()}
         endpoints = tuple(llm.custom_providers())
-        speech = {e: tuple(llm.endpoint_models(e, "stt")) for e in endpoints}
-        return cls(endpoints=endpoints, defaults=defaults, speech=speech)
+        served = {
+            (endpoint, kind): tuple(llm.endpoint_models(endpoint, kind))
+            for endpoint in endpoints
+            for kind in ("text", "image", "stt")
+        }
+        return cls(endpoints=endpoints, defaults=defaults, served=served)
 
     def sources(self, kind: str, *, offers_default: bool = False) -> ModelSources:
         """What a field choosing a ``kind`` model offers (Omnia's default only if asked)."""
@@ -77,11 +82,7 @@ class ModelChoices:
             _registry(kind),
             self.endpoints,
             inherited=inherited,
-            endpoint_models=(
-                (lambda endpoint: self.speech.get(endpoint, ()))
-                if kind == "stt"
-                else (lambda _endpoint: ())
-            ),
+            endpoint_models=lambda endpoint: self.served.get((endpoint, kind), ()),
             kind=kind,
             remote_models=_curated(kind),
         )

@@ -6,7 +6,7 @@ import base64
 import itertools
 import json
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.i18n import Text
@@ -32,6 +32,9 @@ class ListedModel:
 
     id: str
     kind: str = "text"
+    #: Whether the server named a kind Omnia knows (False: a stock server, read as text).
+    #: Not part of equality: the same model is the same model however it was listed.
+    labelled: bool = field(default=False, compare=False)
 
     @classmethod
     def from_listing(cls, payload: Any) -> list[ListedModel]:
@@ -58,8 +61,9 @@ class ListedModel:
             if not model_id or model_id in seen:
                 continue
             seen.add(model_id)
-            kind = str(entry.get("kind") or "text").strip().lower()
-            models.append(cls(model_id, kind if kind in MODEL_KINDS else "text"))
+            named = str(entry.get("kind") or "").strip().lower()
+            known = named in MODEL_KINDS
+            models.append(cls(model_id, named if known else "text", labelled=known))
         return models
 
 

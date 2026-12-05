@@ -53,9 +53,9 @@ _GUESSES = {
     "stt": re.compile(
         r"whisper|transcri|speech[-_]?to[-_]?text|\bstt\b|\basr\b|parakeet"
     ),
-    "tts": re.compile(r"\btts\b|text[-_]?to[-_]?speech|kokoro|piper|xtts|bark|voice"),
+    "tts": re.compile(r"\btts\b|text[-_]?to[-_]?speech|kokoro|piper|xtts"),
     "image": re.compile(
-        r"image|dall-?e|sdxl|stable[-_]?diffusion|\bflux|imagen|\bsd[-_]"
+        r"dall-?e|sdxl|stable[-_]?diffusion|\bflux\b|imagen|\bsd[-_]?(xl|3|1\.5)|txt2img"
     ),
 }
 
@@ -242,14 +242,10 @@ class EndpointModelLister:
         listed = OpenAICompatibleProvider(
             api_key=token, base_url=base_url, http=http
         ).list_models()
-        # Labelled entries of the kind, then the kind guessed among the ones labelled text —
-        # what a server that names no kind (or not this one) lists everything as.
-        unlabelled = [model.id for model in listed if model.kind == "text"]
-        if kind == "text":
-            ids = EndpointModelLister.guess("text", unlabelled)
-        else:
-            ids = [model.id for model in listed if model.kind == kind]
-            ids += EndpointModelLister.guess(kind, unlabelled)
+        # What the server labelled of the kind wins; only the entries it named no kind for
+        # are guessed (a stock server's whole list, or the odd unlabelled one).
+        ids = [m.id for m in listed if m.labelled and m.kind == kind]
+        ids += EndpointModelLister.guess(kind, [m.id for m in listed if not m.labelled])
         if not ids:
             return ModelList(error=_EMPTY.format(kind=_kind_words(kind)))
         return ModelList(models=tuple((model_id, model_id) for model_id in ids))
