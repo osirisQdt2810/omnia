@@ -603,7 +603,7 @@ class TestTheTestRunIsRepresentative:
         monkeypatch.setattr(
             "omnia.core.anki_compat.pick_file", lambda **_k: str(chosen)
         )
-        ctrl.on_pick_sample({"field": "Clip", "kind": "video"})
+        ctrl._media.on_pick_sample({"field": "Clip", "kind": "video"})
 
         # …and once a file is picked, it resolves — against the copy, not the original.
         staged = ctrl._tool_context().media_dir()
@@ -769,7 +769,7 @@ class TestTheMediaSample:
             "omnia.core.anki_compat.pick_file", lambda **_k: str(chosen)
         )
 
-        result = ctrl.on_pick_sample({"field": "Clip", "kind": "video"})
+        result = ctrl._media.on_pick_sample({"field": "Clip", "kind": "video"})
 
         assert result["reference"] == "[sound:clip.mp4]"
         assert result["name"] == "clip.mp4"
@@ -786,7 +786,7 @@ class TestTheMediaSample:
             "omnia.core.anki_compat.pick_file", lambda **kw: seen.update(kw) or ""
         )
 
-        ctrl.on_pick_sample(_AUDIO_PICK)
+        ctrl._media.on_pick_sample(_AUDIO_PICK)
 
         assert "*.mp3" in seen["file_filter"]
         assert "*.wav" in seen["file_filter"]
@@ -810,7 +810,7 @@ class TestTheMediaSample:
             "omnia.core.anki_compat.pick_file", lambda **kw: seen.update(kw) or ""
         )
 
-        ctrl.on_pick_sample({"field": "Scan", "kind": "image"})
+        ctrl._media.on_pick_sample({"field": "Scan", "kind": "image"})
 
         for extension in INPUT_KIND_EXTENSIONS["image"]:
             assert f"*.{extension}" in seen["file_filter"], extension
@@ -823,7 +823,7 @@ class TestTheMediaSample:
             "omnia.core.anki_compat.pick_file", lambda **kw: seen.update(kw) or ""
         )
 
-        ctrl.on_pick_sample({"field": "Any", "kind": "file"})
+        ctrl._media.on_pick_sample({"field": "Any", "kind": "file"})
 
         assert seen["file_filter"] == "All files (*)"
         # …and the title does not promise a filtering that is not happening.
@@ -846,7 +846,7 @@ class TestTheMediaSample:
             "omnia.core.anki_compat.pick_file", lambda **_k: str(chosen)
         )
 
-        result = ctrl.on_pick_sample({"field": "Sample", "kind": "file"})
+        result = ctrl._media.on_pick_sample({"field": "Sample", "kind": "file"})
 
         assert result["reference"] == "[sound:take.wav]"
         staged = pathlib.Path(ctrl._tool_context().media_dir()) / "take.wav"
@@ -859,7 +859,7 @@ class TestTheMediaSample:
             "omnia.core.anki_compat.pick_file", lambda **kw: seen.update(kw) or ""
         )
 
-        ctrl.on_pick_sample({"field": "Any", "kind": "hologram"})
+        ctrl._media.on_pick_sample({"field": "Any", "kind": "hologram"})
 
         assert seen["file_filter"] == "All files (*)"
 
@@ -871,7 +871,7 @@ class TestTheMediaSample:
             lambda **_k: pytest.fail("the picker must not open"),
         )
 
-        assert "error" in ctrl.on_pick_sample({"kind": "audio"})
+        assert "error" in ctrl._media.on_pick_sample({"kind": "audio"})
 
     def test_the_picker_still_opens_in_the_collection_media_folder(
         self, controller, monkeypatch, tmp_path
@@ -888,7 +888,7 @@ class TestTheMediaSample:
             lambda **kw: seen.update(kw) or "",
         )
 
-        ctrl.on_pick_sample(_AUDIO_PICK)
+        ctrl._media.on_pick_sample(_AUDIO_PICK)
 
         assert seen["start_dir"] == "/collection/media"
 
@@ -909,7 +909,7 @@ class TestTheMediaSample:
             "omnia.core.anki_compat.pick_file", lambda **_k: str(chosen)
         )
 
-        ctrl.on_pick_sample({"field": "Clip", "kind": "video"})
+        ctrl._media.on_pick_sample({"field": "Clip", "kind": "video"})
 
         assert list(collection.iterdir()) == []
 
@@ -923,14 +923,14 @@ class TestTheMediaSample:
         second.write_bytes(b"2")
 
         monkeypatch.setattr("omnia.core.anki_compat.pick_file", lambda **_k: str(first))
-        ctrl.on_pick_sample(_AUDIO_PICK)
+        ctrl._media.on_pick_sample(_AUDIO_PICK)
         staged_first = pathlib.Path(ctrl._tool_context().media_dir()) / "a.mp3"
         assert staged_first.exists()
 
         monkeypatch.setattr(
             "omnia.core.anki_compat.pick_file", lambda **_k: str(second)
         )
-        ctrl.on_pick_sample(_AUDIO_PICK)
+        ctrl._media.on_pick_sample(_AUDIO_PICK)
 
         assert not staged_first.exists()
         assert (pathlib.Path(ctrl._tool_context().media_dir()) / "b.mp3").exists()
@@ -947,11 +947,11 @@ class TestTheMediaSample:
         picture.write_bytes(b"2")
 
         monkeypatch.setattr("omnia.core.anki_compat.pick_file", lambda **_k: str(clip))
-        ctrl.on_pick_sample(_AUDIO_PICK)
+        ctrl._media.on_pick_sample(_AUDIO_PICK)
         monkeypatch.setattr(
             "omnia.core.anki_compat.pick_file", lambda **_k: str(picture)
         )
-        ctrl.on_pick_sample({"field": "Picture", "kind": "image"})
+        ctrl._media.on_pick_sample({"field": "Picture", "kind": "image"})
 
         directory = pathlib.Path(ctrl._tool_context().media_dir())
         assert (directory / "a.mp3").read_bytes() == b"1"
@@ -961,7 +961,7 @@ class TestTheMediaSample:
         ctrl, _ctx, _pushed = controller
         monkeypatch.setattr("omnia.core.anki_compat.pick_file", lambda **_k: "")
 
-        assert ctrl.on_pick_sample(_AUDIO_PICK) == {}
+        assert ctrl._media.on_pick_sample(_AUDIO_PICK) == {}
 
     def test_an_unreadable_file_reports_instead_of_raising(
         self, controller, monkeypatch, tmp_path
@@ -971,7 +971,7 @@ class TestTheMediaSample:
             "omnia.core.anki_compat.pick_file", lambda **_k: str(tmp_path / "gone.mp4")
         )
 
-        assert "error" in ctrl.on_pick_sample({"field": "Clip", "kind": "video"})
+        assert "error" in ctrl._media.on_pick_sample({"field": "Clip", "kind": "video"})
 
     def test_disposing_removes_the_staging_folder(
         self, controller, monkeypatch, tmp_path
@@ -983,7 +983,7 @@ class TestTheMediaSample:
         monkeypatch.setattr(
             "omnia.core.anki_compat.pick_file", lambda **_k: str(chosen)
         )
-        ctrl.on_pick_sample(_AUDIO_PICK)
+        ctrl._media.on_pick_sample(_AUDIO_PICK)
         stage = pathlib.Path(ctrl._tool_context().media_dir())
         assert stage.exists()
 
@@ -1070,7 +1070,7 @@ class TestTypedOutput:
         )
         _test_run(controller, _media_tool("tts", "mp3"))
 
-        assert ctrl.on_play_output({}) == {"ok": True}
+        assert ctrl._media.on_play_output({}) == {"ok": True}
         assert played == [(b"x" * 8, "mp3")]
 
     def test_a_video_plays_through_the_same_player(self, controller, monkeypatch):
@@ -1083,14 +1083,14 @@ class TestTypedOutput:
             lambda data, ext: played.append(ext) or "",
         )
         _test_run(controller, _media_tool("tts", "mp4"))
-        ctrl.on_play_output({})
+        ctrl._media.on_play_output({})
 
         assert played == ["mp4"]
 
     def test_playing_before_a_run_reports_instead_of_raising(self, controller):
         ctrl, _ctx, _pushed = controller
 
-        assert "error" in ctrl.on_play_output({})
+        assert "error" in ctrl._media.on_play_output({})
 
     def test_a_text_run_clears_a_previous_media_output(self, controller, monkeypatch):
         # Otherwise Play replays a run the user has already moved on from.
@@ -1099,7 +1099,7 @@ class TestTypedOutput:
         _test_run(controller, _media_tool("tts", "mp3"))
         _test_run(controller)
 
-        assert "error" in ctrl.on_play_output({})
+        assert "error" in ctrl._media.on_play_output({})
 
     def test_a_failed_run_clears_a_previous_media_output(self, controller):
         ctrl, _ctx, _pushed = controller
@@ -1107,7 +1107,7 @@ class TestTypedOutput:
 
         ctrl.on_test({"slug": "ext", "source": "import socket\n", "inputs": {}})
 
-        assert "error" in ctrl.on_play_output({})
+        assert "error" in ctrl._media.on_play_output({})
 
     def test_disposing_forgets_the_last_output(self, controller):
         ctrl, _ctx, _pushed = controller
@@ -1115,7 +1115,7 @@ class TestTypedOutput:
 
         ctrl.dispose()
 
-        assert "error" in ctrl.on_play_output({})
+        assert "error" in ctrl._media.on_play_output({})
 
 
 class TestTheReviewIsToldWhatTheToolReaches:
@@ -1172,7 +1172,7 @@ class TestTheToolsFolderIsNeverHardcoded:
         addon_root = tmp_path / "addons21" / "123456"
         directory = addon_root / "user_files" / "tools"
         monkeypatch.setattr(
-            "omnia.gui.smart_notes.dialogs.controllers.user_tools.addon_user_files_dir",
+            "omnia.gui.smart_notes.dialogs.controllers.user_tools.controller.addon_user_files_dir",
             lambda: addon_root / "user_files",
         )
         ctrl = UserToolsController(

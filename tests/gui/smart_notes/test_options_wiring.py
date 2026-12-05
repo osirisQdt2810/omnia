@@ -18,6 +18,12 @@ def _text(*parts: str) -> str:
     return (SRC.joinpath(*parts)).read_text(encoding="utf-8")
 
 
+def _end_of_method(block: str) -> int:
+    """Where the method ``block`` starts with ends: the next method, or the next top-level def."""
+    ends = [i for i in (block.find("\n    def ", 1), block.find("\ndef ", 1)) if i > 0]
+    return min(ends) if ends else len(block)
+
+
 class TestNoOptionIsNamedTwice:
     def test_the_options_payload_has_no_duplicate_key(self):
         """A repeated dict key is legal Python and silently keeps the last one.
@@ -25,15 +31,15 @@ class TestNoOptionIsNamedTwice:
         Harmless here and not elsewhere: the same mistake in the SAVE map would drop whichever
         value was written first, which is how a setting appears to not persist.
         """
-        source = _text("dialogs", "controllers", "config.py")
+        source = _text("dialogs", "controllers", "config", "controller.py")
         block = source[source.index("def _options_payload") :]
-        block = block[: block.index("\n    def ", 1)]
+        block = block[: _end_of_method(block)]
         keys = re.findall(r'^\s+"([a-z_]+)":', block, re.M)
 
         assert len(keys) == len(set(keys)), sorted(k for k in keys if keys.count(k) > 1)
 
     def test_the_save_map_has_no_duplicate_key(self):
-        source = _text("dialogs", "controllers", "config.py")
+        source = _text("dialogs", "controllers", "config", "controller.py")
         block = source[source.index("settings.copy(") :]
         block = block[: block.index("\n        )")]
         keys = re.findall(r'^\s+"([a-z_]+)":', block, re.M)
@@ -45,9 +51,9 @@ class TestEveryOptionSurvivesTheRoundTrip:
     """Python sends it, the page shows it, the page sends it back, Python stores it."""
 
     def _options(self) -> list[str]:
-        source = _text("dialogs", "controllers", "config.py")
+        source = _text("dialogs", "controllers", "config", "controller.py")
         block = source[source.index("def _options_payload") :]
-        block = block[: block.index("\n    def ", 1)]
+        block = block[: _end_of_method(block)]
         # Only the plain scalar options; the integration map and status are built elsewhere.
         skip = {"auto_generate_integrations", "integration_status", "integrations"}
         return [
@@ -76,7 +82,7 @@ class TestEveryOptionSurvivesTheRoundTrip:
             assert sent, f"the page never sends {name} back"
 
     def test_python_stores_each_one(self):
-        source = _text("dialogs", "controllers", "config.py")
+        source = _text("dialogs", "controllers", "config", "controller.py")
         saved = source[source.index("settings.copy(") :]
 
         for name in self._options():
