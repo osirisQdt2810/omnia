@@ -20,7 +20,7 @@ from omnia.plugins.grading.settings.grading_status.logic import (
 class GradingStatusSettings(PersistedModel):
     """Settings for the reviewer's grading-status label."""
 
-    # Where the plugin's old on/off switch went (``GradingStatusPlugin.switch_setting``): until
+    # Where the plugin's old on/off switch went (``GradingStatusSetting.switch_setting``): until
     # it is saved, it reads the old ``[plugins.grading_status] enabled`` flag, so a learner who
     # had switched Grading Status off keeps the label hidden.
     show_label: bool = Field(

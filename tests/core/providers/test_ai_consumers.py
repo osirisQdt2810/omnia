@@ -26,11 +26,11 @@ from omnia.core.providers.presets import (
 
 @pytest.fixture(autouse=True)
 def clean_registry():
-    snapshot = dict(registry.FEATURE_REGISTRY)
-    registry.FEATURE_REGISTRY.clear()
+    snapshot = dict(registry.COMPONENT_REGISTRY)
+    registry.COMPONENT_REGISTRY.clear()
     yield
-    registry.FEATURE_REGISTRY.clear()
-    registry.FEATURE_REGISTRY.update(snapshot)
+    registry.COMPONENT_REGISTRY.clear()
+    registry.COMPONENT_REGISTRY.update(snapshot)
 
 
 @pytest.fixture
@@ -78,7 +78,7 @@ class TestAPluginCannotTakeAConsumersId:
             class Impostor(FeaturePlugin):
                 ai_needs = (AINeed("text", "Writes."),)
 
-        assert "assistant" not in registry.FEATURE_REGISTRY
+        assert "assistant" not in registry.COMPONENT_REGISTRY
 
 
 class TestTheRepositoryStoresAConsumersChoice:

@@ -1,9 +1,10 @@
 """The plugin lifecycle manager (ADR-002).
 
 Built once at add-on startup. It installs the shared reviewer seams, instantiates every
-registered :class:`FeaturePlugin`, and drives ``on_enable``/``on_disable`` based on the
-config's ``enabled`` map. The settings GUI calls :meth:`set_enabled` to toggle a feature at
-runtime.
+registered :class:`~omnia.core.plugin.Component` — features, section settings and section
+facilities (ADR-063) — and drives ``on_enable``/``on_disable``: a component starts when its
+:meth:`~omnia.core.plugin.Component.starts_on` says so (a feature: its ``enabled`` switch; the
+other kinds: always). The settings GUI calls :meth:`set_enabled` to toggle a feature at runtime.
 
 A failure in one plugin's enable/disable is isolated (logged, not re-raised) so a single
 bad feature can't take down Anki or the other features — this is the plugin-isolation
@@ -17,7 +18,7 @@ from typing import Optional
 
 from omnia.core.config import ConfigRepository
 from omnia.core.logging import get_logger
-from omnia.core.plugin import AddonPaths, FeaturePlugin, PluginContext
+from omnia.core.plugin import AddonPaths, Component, FeaturePlugin, PluginContext
 from omnia.core.providers import ProviderHub
 from omnia.core.providers.presets import AIConsumer
 from omnia.core.registry import get_registered
@@ -30,7 +31,7 @@ logger = get_logger()
 
 
 class PluginManager:
-    """Owns plugin instances, their contexts, and the active set."""
+    """Owns the component instances, their contexts, and the active set."""
 
     def __init__(
         self,
@@ -52,24 +53,21 @@ class PluginManager:
         self._web = web or WebInjector()
         self._bar = bar or BottomBar(self._web)
         self._voice = voice or VoiceInput(self._web)
-        self._plugins: dict[str, FeaturePlugin] = {}
+        self._components: dict[str, Component] = {}
         self._contexts: dict[str, PluginContext] = {}
         self._active: set[str] = set()
 
     # --- startup --------------------------------------------------------------------
     def setup(self) -> None:
-        """Install the seams, instantiate plugins, and enable those marked enabled."""
+        """Install the seams, instantiate every component, and start those that start on."""
         self._ease.install()
         self._web.install()
         self._bar.install()
         self._voice.install()
         for plugin_id, cls in get_registered().items():
-            self._plugins[plugin_id] = cls()
-        for plugin_id, plugin in self._plugins.items():
-            # An always-on plugin ignores the enable map entirely — there is no card to set it
-            # from, so a stale ``enabled = false`` left by an older build must not switch off
-            # something the clippers now depend on.
-            if plugin.always_on or self._config.is_enabled(plugin_id):
+            self._components[plugin_id] = cls()
+        for plugin_id, component in self._components.items():
+            if component.starts_on(self._config):
                 self._activate(plugin_id)
 
     # --- context ---------------------------------------------------------------------
@@ -96,7 +94,7 @@ class PluginManager:
 
     # --- activation (isolated) ------------------------------------------------------
     def _activate(self, plugin_id: str) -> bool:
-        plugin = self._plugins[plugin_id]
+        plugin = self._components[plugin_id]
         try:
             plugin.on_enable(self._context(plugin_id))
         except Exception:  # plugin-isolation boundary — see module docstring
@@ -107,7 +105,7 @@ class PluginManager:
         return True
 
     def _deactivate(self, plugin_id: str) -> bool:
-        plugin = self._plugins[plugin_id]
+        plugin = self._components[plugin_id]
         ok = True
         try:
             plugin.on_disable(self._context(plugin_id))
@@ -132,12 +130,12 @@ class PluginManager:
         Persists the ``enabled`` flag regardless, so the user's intent survives a restart
         even if activation failed this session.
         """
-        if plugin_id not in self._plugins:
+        if plugin_id not in self._components:
             raise KeyError(f"Unknown plugin: {plugin_id!r}")
-        if self._plugins[plugin_id].always_on:
+        if not self._components[plugin_id].switchable:
             # Nothing in the UI can reach this, but the API must not pretend to have done
-            # something: an always-on plugin has no enable flag to set, and writing one would
-            # leave a value in config that is read by nothing.
+            # something: a component that is not a feature has no enable flag to set, and
+            # writing one would leave a value in config that is read by nothing.
             return plugin_id in self._active
         self._config.set_enabled(plugin_id, enabled)  # persists + reloads config
         if enabled and plugin_id not in self._active:
@@ -158,8 +156,19 @@ class PluginManager:
             self._activate(plugin_id)
 
     def plugins(self) -> list[FeaturePlugin]:
-        """Return plugin instances sorted for display (by ``order`` then ``name``)."""
-        return sorted(self._plugins.values(), key=lambda p: (p.order, p.name))
+        """Return the features (the cards) sorted for display (by ``order`` then ``name``)."""
+        features = [
+            c for c in self._components.values() if isinstance(c, FeaturePlugin)
+        ]
+        return sorted(features, key=lambda p: (p.order, p.name))
+
+    def components(self) -> list[Component]:
+        """Return every hosted component, of every kind, in registration order."""
+        return list(self._components.values())
+
+    def component(self, component_id: str) -> Optional[Component]:
+        """Return the hosted component with ``component_id``, of any kind, or None."""
+        return self._components.get(component_id)
 
     def is_active(self, plugin_id: str) -> bool:
         """Return whether ``plugin_id`` is currently active this session."""
@@ -215,11 +224,6 @@ def group_plugins(
     sections exist and how they read is the settings page's business, and ``core`` must not
     import ``gui`` to find out. See :func:`omnia.gui.settings.categories.category_order`.
 
-    :attr:`FeaturePlugin.always_on` plugins are left out: they are not choices, so a card for one
-    would be a switch whose only effect is to break something that depends on it. Filtered HERE
-    rather than in the page, so every surface that groups plugins agrees — and :meth:`plugins`
-    still returns them, because looking one up by id must keep working.
-
     Args:
         plugins: The feature-plugin instances to group.
         order: Preferred section order; unnamed groups sort after, in first-seen order.
@@ -229,8 +233,6 @@ def group_plugins(
     """
     by_group: dict[str, list[FeaturePlugin]] = {}
     for plugin in plugins:
-        if getattr(plugin, "always_on", False):
-            continue
         by_group.setdefault(plugin.group, []).append(plugin)
 
     def _group_rank(name: str) -> tuple[int, int]:

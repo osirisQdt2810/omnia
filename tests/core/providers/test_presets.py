@@ -206,8 +206,8 @@ class TestAIPresetBook:
 @pytest.fixture
 def checker():
     """A registered plugin that does text work and once had a ``model`` setting of its own."""
-    snapshot = dict(registry.FEATURE_REGISTRY)
-    registry.FEATURE_REGISTRY.clear()
+    snapshot = dict(registry.COMPONENT_REGISTRY)
+    registry.COMPONENT_REGISTRY.clear()
 
     @registry.register("checker")
     class Checker(FeaturePlugin):
@@ -231,8 +231,8 @@ def checker():
             raise RuntimeError("cannot read its own section")
 
     yield Checker
-    registry.FEATURE_REGISTRY.clear()
-    registry.FEATURE_REGISTRY.update(snapshot)
+    registry.COMPONENT_REGISTRY.clear()
+    registry.COMPONENT_REGISTRY.update(snapshot)
 
 
 @pytest.fixture

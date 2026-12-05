@@ -30,9 +30,9 @@ def listing() -> str:
 def plugins() -> dict:
     """Every registered plugin, by id. Imported the way Anki imports them."""
     import omnia.plugins  # noqa: F401 - the import is what runs every @register
-    from omnia.core.registry import FEATURE_REGISTRY
+    from omnia.core.registry import COMPONENT_REGISTRY
 
-    return dict(FEATURE_REGISTRY)
+    return dict(COMPONENT_REGISTRY)
 
 
 @pytest.fixture(scope="module")

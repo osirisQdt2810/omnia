@@ -44,6 +44,12 @@ class _Manager:
     def plugins(self):
         return [self._plugin]
 
+    def components(self):
+        return [self._plugin]
+
+    def component(self, component_id: str):
+        return self._plugin if self._plugin.id == component_id else None
+
     def reload(self, plugin_id: str) -> None:
         self.reloaded.append(plugin_id)
 

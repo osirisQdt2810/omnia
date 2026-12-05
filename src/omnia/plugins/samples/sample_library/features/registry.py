@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from omnia.core.registry import FEATURE_REGISTRY, RESERVED_IDS
+from omnia.core.registry import COMPONENT_REGISTRY, RESERVED_IDS
 from omnia.plugins.samples.sample_library.features.base import SampleFeature
 
 #: feature id -> feature class, in registration order (the library lists them this way).
@@ -40,7 +40,7 @@ def register_sample_feature(
         raise ValueError(f"Reserved id (a core seam's): {feature_id!r}")
 
     def decorator(cls: type[SampleFeature]) -> type[SampleFeature]:
-        if feature_id in FEATURE_REGISTRY:
+        if feature_id in COMPONENT_REGISTRY:
             raise ValueError(f"A plugin already uses the id: {feature_id!r}")
         existing = SAMPLE_FEATURE_REGISTRY.get(feature_id)
         if existing is not None and existing is not cls:

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from omnia.gui.settings.config_panel import panel_payload
-from omnia.plugins.grading.settings.grading_status import GradingStatusPlugin
+from omnia.plugins.grading.settings.grading_status import GradingStatusSetting
 
 
 class TestTheForm:
     def test_position_and_icon_only_depend_on_showing_the_label(self):
-        plugin = GradingStatusPlugin()
+        plugin = GradingStatusSetting()
         payload = panel_payload(
             plugin_id=plugin.id,
             name=plugin.name,

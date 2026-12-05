@@ -34,9 +34,9 @@ _LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 
 def _grid_plugins() -> list:
     import omnia.plugins  # noqa: F401 - the import is what runs every @register
-    from omnia.core.registry import FEATURE_REGISTRY
+    from omnia.core.registry import registered_features
 
-    return [cls() for cls in FEATURE_REGISTRY.values() if not cls.always_on]
+    return [cls() for cls in registered_features().values()]
 
 
 def _rel(page: Path) -> str:
@@ -103,9 +103,9 @@ class TestEverySampleFeatureHasAGuide:
             assert document.languages == ("en", "vi"), feature.id
 
     def test_the_sample_librarys_own_guide_ships_too(self):
-        from omnia.plugins.samples.sample_library import SampleLibraryPlugin
+        from omnia.plugins.samples.sample_library import SampleLibraryFacility
 
-        document = _CATALOG.for_plugin(SampleLibraryPlugin.guide)
+        document = _CATALOG.for_plugin(SampleLibraryFacility.guide)
         assert document is not None and document.languages == ("en", "vi")
 
 

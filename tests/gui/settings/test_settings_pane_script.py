@@ -16,8 +16,8 @@ import pytest
 from omnia.gui.assets import with_i18n
 from omnia.gui.settings import html as settings_html
 from omnia.gui.settings.category_settings import CategorySettings
-from omnia.plugins.grading.settings.display_interval import DisplayIntervalPlugin
-from omnia.plugins.grading.settings.grading_status import GradingStatusPlugin
+from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
+from omnia.plugins.grading.settings.grading_status import GradingStatusSetting
 
 _IDS = ["display_interval", "grading_status"]
 
@@ -124,8 +124,8 @@ function saveNow() { fire(document.body, "keydown", {key: "s", ctrlKey: true}); 
 @pytest.fixture(scope="module")
 def page() -> str:
     tabs = [
-        CategorySettings.tab_payload(DisplayIntervalPlugin(), {}),
-        CategorySettings.tab_payload(GradingStatusPlugin(), {"show_label": True}),
+        CategorySettings.tab_payload(DisplayIntervalSetting(), {}),
+        CategorySettings.tab_payload(GradingStatusSetting(), {"show_label": True}),
     ]
     return _PAGE % {"ids": json.dumps(_IDS), "tabs": json.dumps(tabs)}
 

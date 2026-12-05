@@ -16,7 +16,7 @@ from omnia.core.i18n import Text
 class DisplayIntervalSettings(PersistedModel):
     """Settings for the next-interval grading-bar label."""
 
-    # Where the old card switch went (``DisplayIntervalPlugin.switch_setting``, ADR-041): until
+    # Where the old card switch went (``DisplayIntervalSetting.switch_setting``, ADR-041): until
     # it is saved, it reads the old ``[plugins.display_interval] enabled`` flag, so whoever had
     # the feature on keeps the label and whoever never turned it on does not get it.
     show_interval: bool = Field(

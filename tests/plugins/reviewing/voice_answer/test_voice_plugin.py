@@ -10,7 +10,7 @@ import pytest
 from omnia.core import anki_compat
 from omnia.core.config.schema import schema_from_model
 from omnia.core.providers.presets import AIChoice
-from omnia.core.registry import FEATURE_REGISTRY
+from omnia.core.registry import COMPONENT_REGISTRY
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
 from omnia.core.reviewer.voice_input import VoiceInput
@@ -112,7 +112,7 @@ class TestRegistration:
     def test_registered_and_opt_in(self):
         import omnia.plugins  # noqa: F401 - runs every @register
 
-        cls = FEATURE_REGISTRY["voice_answer"]
+        cls = COMPONENT_REGISTRY["voice_answer"]
         assert cls is VoiceAnswerPlugin
         assert cls.enabled_by_default is False
         assert cls.config_model is VoiceAnswerSettings

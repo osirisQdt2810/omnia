@@ -26,6 +26,7 @@ from omnia.core.guides import GuideCatalog
 from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
+from omnia.core.sections import registered_sections
 from omnia.gui.embedded import Declined, EmbeddedFrames, EmbeddedPage, FrameHost
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.pane import SamplePanes
@@ -67,7 +68,7 @@ from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:
     from omnia.core.manager import PluginManager
-    from omnia.core.plugin import FeaturePlugin
+    from omnia.core.plugin import Component, FeaturePlugin
     from omnia.plugins.samples.sample_library.domain.catalog import Sample
 
 logger = get_logger()
@@ -319,9 +320,12 @@ class SettingsDialog(WebDialog):
         )
 
     def _sections(self) -> CategorySettings:
-        return CategorySettings.of(self._manager.plugins())
+        return CategorySettings.of(
+            registered_sections(),
+            {component.id: component for component in self._manager.components()},
+        )
 
-    def _has_guide(self, plugin: FeaturePlugin) -> bool:
+    def _has_guide(self, plugin: Component) -> bool:
         return bool(plugin.guide) and self._guide_catalog.has(plugin.guide)
 
     def _settings_category(self, pane_id: str) -> Optional[str]:
@@ -441,7 +445,7 @@ class SettingsDialog(WebDialog):
         self._pane_scripts[pane_id] = script
         self.eval_js(f"window.omniaSettings.openPane({json.dumps(pane_id)});")
 
-    def _tab_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
+    def _tab_payload(self, plugin: Component) -> dict[str, Any]:
         """One settings tab as the pane draws it, on the values stored now."""
         repo = self._manager.config
         return CategorySettings.tab_payload(
@@ -453,7 +457,7 @@ class SettingsDialog(WebDialog):
             models=ModelChoices.read(repo),
         )
 
-    def _form_values(self, plugin: FeaturePlugin) -> dict[str, Any]:
+    def _form_values(self, plugin: Component) -> dict[str, Any]:
         """What ``plugin``'s form starts from: its stored values, as it translates them."""
         values = stored_values(self._manager.config, plugin.id)
         return plugin.form_values(values, self._manager.provider_view(plugin.id))
@@ -513,10 +517,10 @@ class SettingsDialog(WebDialog):
             return None
         return self._panel_payload(plugin)
 
-    def _plugin(self, plugin_id: str) -> Optional[FeaturePlugin]:
-        return next((p for p in self._manager.plugins() if p.id == plugin_id), None)
+    def _plugin(self, plugin_id: str) -> Optional[Component]:
+        return self._manager.component(plugin_id)
 
-    def _panel_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
+    def _panel_payload(self, plugin: Component) -> dict[str, Any]:
         """What the page needs to draw this plugin's settings.
 
         A feature that does AI work also gets one model row per kind it declares, placed
@@ -758,15 +762,15 @@ class SettingsDialog(WebDialog):
             return {"errors": errors}
         return {"tabs": [self._tab_payload(tabs[plugin_id]) for plugin_id in before]}
 
-    def _section_plugins(self) -> dict[str, FeaturePlugin]:
-        """Every plugin that is a settings tab, by id: the only sections a tab may write."""
+    def _section_plugins(self) -> dict[str, Component]:
+        """Every section setting that is a tab, by id: the only sections a tab may write."""
         return {
             plugin.id: plugin
             for plugins in self._sections().sections.values()
             for plugin in plugins
         }
 
-    def _write(self, plugin: FeaturePlugin, values: dict[str, Any]) -> dict[str, Any]:
+    def _write(self, plugin: Component, values: dict[str, Any]) -> dict[str, Any]:
         """Write ``values`` into ``plugin``'s section and re-apply it; ``{}`` or the error."""
         try:
             self._manager.config.update_section(plugin.id, values)
@@ -844,7 +848,7 @@ class SettingsDialog(WebDialog):
         from omnia.core import services
         from omnia.core.concurrency.progress import progress_service
 
-        for plugin in self._manager.plugins():
+        for plugin in self._manager.components():
             tracker = services.lookup(progress_service(plugin.id))
             if tracker is None:
                 # Either the plugin has no jobs, or it is switched off and withdrew the
@@ -1074,7 +1078,7 @@ class SettingsDialog(WebDialog):
         """Put feature ``plugin_id``'s pane on screen, reading its guide (a framed page's link)."""
         self.eval_js(f"window.omniaSettings.showGuide({json.dumps(plugin_id)});")
 
-    def _open_custom_dialog(self, plugin: FeaturePlugin) -> None:
+    def _open_custom_dialog(self, plugin: Component) -> None:
         """Open a plugin's own dialog (it owns its persistence), then re-apply it."""
         dialog = plugin.custom_config_dialog(self._manager.config, self)
         if dialog is not None and dialog.exec():

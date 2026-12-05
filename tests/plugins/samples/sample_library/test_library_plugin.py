@@ -14,7 +14,8 @@ import pytest
 from omnia.core import anki_compat
 from omnia.core.registry import get_registered
 from omnia.core.reviewer.web_injector import WebInjector
-from omnia.plugins.samples.sample_library import SampleLibraryPlugin
+from omnia.core.sections import SectionFacility
+from omnia.plugins.samples.sample_library import SampleLibraryFacility
 from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 
 
@@ -45,21 +46,21 @@ def interview_installed(monkeypatch):
 
 class TestRegistration:
     def test_registered_under_its_config_namespace(self):
-        assert get_registered()["sample_library"] is SampleLibraryPlugin
+        assert get_registered()["sample_library"] is SampleLibraryFacility
 
     def test_always_on_with_no_window_of_its_own(self):
-        plugin = SampleLibraryPlugin()
+        plugin = SampleLibraryFacility()
 
         # No card and no switch: a stored [plugins.sample_library] enabled is read by nothing.
-        assert plugin.always_on
-        assert not plugin.settings_section
+        assert isinstance(plugin, SectionFacility)
+        assert not plugin.switchable
         # Its samples are panes of Omnia's settings window (gui/sample_library/pane.py).
         assert not plugin.has_custom_config_dialog()
         assert [f.key for f in plugin.config_schema()] == ["guide_language"]
 
     def test_owns_the_sections_of_the_features_it_hosts(self):
         # So Sync offers [thread_view] with the library's settings.
-        assert SampleLibraryPlugin.config_sections() == (
+        assert SampleLibraryFacility.config_sections() == (
             "sample_library",
             "thread_view",
         )
@@ -70,7 +71,7 @@ class TestHostingTheSampleFeatures:
         self, window, interview_installed
     ):
         web = WebInjector()
-        SampleLibraryPlugin().on_enable(_ctx(FakeRepo(), web))
+        SampleLibraryFacility().on_enable(_ctx(FakeRepo(), web))
 
         assert "omnia-style-thread_view" in web.collect_js("question")
 
@@ -79,13 +80,13 @@ class TestHostingTheSampleFeatures:
     ):
         web = WebInjector()
         repo = FakeRepo(enabled={"thread_view": False})
-        SampleLibraryPlugin().on_enable(_ctx(repo, web))
+        SampleLibraryFacility().on_enable(_ctx(repo, web))
 
         assert web.collect_js("question") == ""
 
     def test_disabling_stops_every_feature(self, window, interview_installed):
         web = WebInjector()
-        plugin = SampleLibraryPlugin()
+        plugin = SampleLibraryFacility()
         plugin.on_enable(_ctx(FakeRepo(), web))
 
         plugin.on_disable(_ctx(FakeRepo(), web))
@@ -98,7 +99,7 @@ class TestNoMenuEntry:
     def test_enabling_and_disabling_touch_no_menu(self, window, interview_installed):
         from aqt.qt import QAction
 
-        plugin = SampleLibraryPlugin()
+        plugin = SampleLibraryFacility()
         plugin.on_enable(_ctx(FakeRepo(), WebInjector()))
 
         assert window.findChildren(QAction) == []
@@ -115,7 +116,7 @@ class TestTheStudyGuidesAreOffered:
         from omnia.core import services
         from omnia.plugins.samples.sample_library.services import SampleGuideShelf
 
-        plugin = SampleLibraryPlugin()
+        plugin = SampleLibraryFacility()
         plugin.on_enable(_ctx(FakeRepo(), WebInjector()))
 
         assert isinstance(services.lookup("sample_library.guides"), SampleGuideShelf)

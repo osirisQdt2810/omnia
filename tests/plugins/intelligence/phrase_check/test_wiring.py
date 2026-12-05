@@ -222,7 +222,8 @@ class TestTheServiceSeam:
             check("I have went.", "", False)
 
     def test_the_plugin_is_off_by_default_like_every_other(self):
-        assert PhraseCheckPlugin.always_on is False
+        assert PhraseCheckPlugin.switchable is True
+        assert PhraseCheckPlugin.enabled_by_default is False
 
 
 class TestHowManyFixesAPanelLists:

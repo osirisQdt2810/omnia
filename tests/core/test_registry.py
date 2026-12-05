@@ -11,11 +11,11 @@ from omnia.core.plugin import FeaturePlugin
 @pytest.fixture(autouse=True)
 def clean_registry():
     """Isolate each test from the global registry."""
-    snapshot = dict(registry.FEATURE_REGISTRY)
-    registry.FEATURE_REGISTRY.clear()
+    snapshot = dict(registry.COMPONENT_REGISTRY)
+    registry.COMPONENT_REGISTRY.clear()
     yield
-    registry.FEATURE_REGISTRY.clear()
-    registry.FEATURE_REGISTRY.update(snapshot)
+    registry.COMPONENT_REGISTRY.clear()
+    registry.COMPONENT_REGISTRY.update(snapshot)
 
 
 class TestRegistry:
@@ -38,7 +38,7 @@ class TestRegistry:
         assert NAMESPACE in registry.RESERVED_IDS
         with pytest.raises(ValueError, match="Reserved"):
             registry.register(NAMESPACE)
-        assert NAMESPACE not in registry.FEATURE_REGISTRY
+        assert NAMESPACE not in registry.COMPONENT_REGISTRY
 
     def test_register_refuses_the_voice_input_namespace(self):
         # Voice input routes a page's declarations under this name.
@@ -65,4 +65,4 @@ class TestRegistry:
 
         snapshot = registry.get_registered()
         snapshot.clear()
-        assert "x" in registry.FEATURE_REGISTRY
+        assert "x" in registry.COMPONENT_REGISTRY
