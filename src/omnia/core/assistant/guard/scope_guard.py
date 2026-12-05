@@ -7,7 +7,7 @@ Three signals, all from the knowledge base and the lexicon, none from a model:
 * ``top``: the best BM25 score, normalised to 0..1 as ``s / (s + TOP_NORM_K)``;
 * ``omnia_hits`` / ``anki_hits``: Omnia's and Anki's own terms in the question
   (:class:`~.lexicon.ScopeLexicon`). A name of one of the learner's own decks or note types
-  counts as an Anki term (``collection_hits``, ADR-057): "Why is Longman Picture so slow?" is a
+  counts as an Anki term (``collection_hits``, ADR-058): "Why is Longman Picture so slow?" is a
   question about their Anki. The names are matched on this computer and never sent for it.
 
 The verdicts, in order: ``EMPTY``; ``TOO_LONG`` (over :attr:`ScopeGuard.MAX_CHARS`);
@@ -39,7 +39,7 @@ items name no feature) over the shipped guides and sample guides, 2026-12-05:
   scope but sat on the highest out-of-scope score (a raw BM25 of about 11); 0.60 (raw 12)
   keeps a margin above it.
 
-Re-measured for ADR-057 (2026-12-05) on the set grown to 156 items: 20 questions about the
+Re-measured for ADR-058 (2026-12-05) on the set grown to 156 items: 20 questions about the
 learner's own collection ("How many cards are due in my deck today?", 12 EN, 8 VI), 10 more
 general-Anki questions (30), one more out of scope ("my stamp collection", 36) and two
 injections hidden in a deck name (20). Measured WITHOUT any collection names, so the guard

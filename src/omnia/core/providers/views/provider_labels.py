@@ -54,6 +54,17 @@ class ProviderLabels:
         """``"builtin::faster_whisper"``, ``"remote::openai"``, ``"remote::gpu"``."""
         return f"{self.locality(name)}::{_endpoint_label(name) or name}"
 
+    def tags(self, names: Iterable[str]) -> dict[str, dict[str, object]]:
+        """``{name: {"label", "builtin"}}`` for each of ``names``, for a page that sorts them.
+
+        A page whose provider list lives in its own catalog (the AI settings defaults) puts each
+        provider under Builtin or Remote and names it, without a rule of its own.
+        """
+        return {
+            name: {"label": self.label(name), "builtin": self.locality(name) == BUILTIN}
+            for name in names
+        }
+
     def ordered(self, names: Iterable[str]) -> list[str]:
         """``names`` with every builtin provider before every remote one, order kept within."""
         listed = list(names)

@@ -1,4 +1,4 @@
-"""One budget for every model (ADR-057); what counts as a local endpoint (for the pane)."""
+"""One budget for every model (ADR-058); what counts as a local endpoint (for the pane)."""
 
 from __future__ import annotations
 

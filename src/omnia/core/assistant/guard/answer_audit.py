@@ -16,7 +16,7 @@ In order (ADR-047):
 5. A cited paragraph must share :attr:`~.support_check.SupportCheck.MIN_SHARE` of its words
    with the sections it cites, or it is dropped.
 6. A ``[ANKI]`` paragraph survives only when the question is about Anki, whichever model wrote
-   it (ADR-057); the reply then carries links to Anki's manual. A ``[C]`` paragraph is checked
+   it (ADR-058); the reply then carries links to Anki's manual. A ``[C]`` paragraph is checked
    against the collection facts the model was sent, like any other source.
 7. A link that is not one of Anki's manual pages becomes its words: an answer cannot send the
    learner anywhere else.

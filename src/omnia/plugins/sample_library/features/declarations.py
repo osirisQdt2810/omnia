@@ -122,7 +122,7 @@ class FeatureDeclarations:
         )
 
     def describe(self, note_type: str) -> str:
-        """``note_type``'s sample and sample features, in English, for the Assistant (ADR-057).
+        """``note_type``'s sample and sample features, in English, for the Assistant (ADR-058).
 
         ``""`` for a note type no sample installed and no sample feature was added to.
         """

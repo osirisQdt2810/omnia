@@ -283,7 +283,7 @@ class NoteTypeMap:
         return OverlaySpec.of(self._stored.get(name))
 
     def summary(self, name: str) -> str:
-        """``name``'s entry in English, for the Assistant (ADR-057): set up or not, and how.
+        """``name``'s entry in English, for the Assistant (ADR-058): set up or not, and how.
 
         A template list left unset reads as Memory Stages' default for it, as it does in the
         reviewer.

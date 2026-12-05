@@ -386,6 +386,33 @@ class TestHubSTT:
         provider = ProviderHub(config=config_repo).stt(provider="openai")
         assert provider._api_key == "sk-real"
 
+    def test_an_endpoint_of_the_users_own_can_be_the_default(self, config_repo):
+        endpoint = config_repo.add_custom_provider("llm", "infer")
+        config_repo.set_provider_fields(
+            "llm", endpoint, [("base_url", "text", "http://infer.example/v1")]
+        )
+        config_repo.set_active_stt(endpoint, model="whisper-large-v3")
+
+        provider = ProviderHub(config=config_repo).stt()
+
+        assert isinstance(provider, OpenAICompatibleSTT)
+        assert provider._base_url == "http://infer.example/v1"
+        assert provider._model == "whisper-large-v3"
+        assert config_repo.stt_settings().default_model() == "whisper-large-v3"
+
+    def test_another_endpoint_does_not_inherit_the_first_ones_model(self, config_repo):
+        first = config_repo.add_custom_provider("llm", "one")
+        second = config_repo.add_custom_provider("llm", "two")
+        config_repo.set_active_stt(first, model="whisper-large-v3")
+        config_repo.set_active_stt(second)
+
+        assert config_repo.stt_settings().endpoint_model == ""
+
+    def test_a_removed_endpoint_cannot_be_made_the_default(self, config_repo):
+        with pytest.raises(ValueError):
+            config_repo.set_active_stt("custom:gone", model="x")
+        assert config_repo.stt_settings().provider == "faster_whisper"
+
     def test_the_stt_section_is_written_to_providers_toml(self, config_repo):
         # Never to the synced features file: the subsections hold API keys.
         assert config_repo._file_for("stt") == "providers.toml"

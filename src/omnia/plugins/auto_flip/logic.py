@@ -65,7 +65,7 @@ def effective_delays(
 
 
 def describe_deck(settings: AutoFlipSettings, deck_id: int) -> str:
-    """How Auto Flip acts on one deck, in English, for the Assistant (ADR-057).
+    """How Auto Flip acts on one deck, in English, for the Assistant (ADR-058).
 
     Read the way :func:`effective_delays` reads it, so the Assistant and the reviewer cannot
     disagree: a deck's own row, or the global delays. Semi-auto mode never flips the question.

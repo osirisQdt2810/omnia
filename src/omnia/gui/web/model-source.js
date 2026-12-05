@@ -1,35 +1,59 @@
 /**
  * @fileoverview The two-source model picker: Builtin → a provider → its model, or Remote → an
- * endpoint → its model.
+ * endpoint → its model; and, where a choice may be left to Omnia, Omnia's default.
  *
- * One control for every place a model is chosen (the speech playground, the Pronunciation
- * check's re-check, and later the other pickers). ES5 and self-contained: the reviewer evaluates
- * it inside a snippet of its own. What it offers comes from Python
- * (`core/providers/views/model_sources.py`), each provider already tagged `builtin::<name>` or
- * `remote::<name>`, and so do all its words (`labels`). The value it gives back is the plain
- * `{provider, model}` pair the provider hub is asked with; the tags are display only.
+ * One control for every place a model is chosen (the AI settings defaults, the speech
+ * playground's "Compare with", a settings form's model field, the Pronunciation check's
+ * re-check). ES5 and self-contained: the reviewer evaluates it inside a snippet of its own. What
+ * it offers comes from Python (`core/providers/views/model_sources.py`), each provider already
+ * tagged `builtin::<name>` or `remote::<name>`, and so do all its words (`labels`). The value it
+ * gives back is the plain `{provider, model}` pair the provider hub is asked with; the tags are
+ * display only. Omnia's default is the blank pair.
  */
 
 /**
  * Build the picker.
- * @param {!Object} sources {builtin: [{id, label, models: [{value, label}]}], remote: [...]}.
- * @param {?Object} value {provider, model} to start on ("" model: the provider's own).
- * @param {!Object} labels The control's words: source, builtin, remote, engine, endpoint, model,
- *     model_default, no_endpoint.
+ * @param {!Object} sources {builtin: [{id, label, models: [{value, label}], note}], remote:
+ *     [...], inherit: {label}}. A provider with no models takes a typed one, or shows its
+ *     `note` instead when it has one (a voice-less engine). `inherit`, when present, offers
+ *     Omnia's default, its label saying what that resolves to now.
+ * @param {?Object} value {provider, model} to start on ("" model: the provider's own; both "":
+ *     Omnia's default, when offered). A stored model the provider does not list is kept, and
+ *     so is a stored provider neither source lists (a removed endpoint, a newer build's engine):
+ *     it is offered under Remote, marked, rather than swapped for the first one silently.
+ * @param {!Object} labels The control's words: source, builtin, remote, inherit, engine,
+ *     endpoint, model, model_default, no_endpoint, kept ("{model} (saved)").
+ * @param {?function(!Object)=} onChange Called with the new value after each change made in it.
  * @return {{element: !Element, value: function(): !Object}}
  */
-function omniaModelSource(sources, value, labels) {
+function omniaModelSource(sources, value, labels, onChange) {
   var lists = {builtin: (sources && sources.builtin) || [], remote: (sources && sources.remote) || []};
+  var inherit = (sources && sources.inherit) || null;
   var start = value || {};
   var state = {source: "builtin", provider: start.provider || "", model: start.model || ""};
+  var listed = function (id) {
+    return lists.builtin.concat(lists.remote).some(function (p) { return p.id === id; });
+  };
+  if (state.provider && !listed(state.provider)) {
+    var keptLabel = String(labels.kept || "{model}").replace("{model}", state.provider);
+    lists.remote = lists.remote.concat([{id: state.provider, label: keptLabel, models: []}]);
+  }
   if (lists.remote.some(function (p) { return p.id === state.provider; })) {
     state.source = "remote";
+  } else if (inherit && !state.provider && !state.model) {
+    state.source = "inherit";
   }
+  // The stored model of the provider it was stored for, kept on offer while that is chosen.
+  var kept = {provider: state.provider, model: state.model};
   var box = document.createElement("div");
   box.className = "omnia-ms";
 
   function find(id) {
-    return lists[state.source].filter(function (p) { return p.id === id; })[0] || null;
+    return (lists[state.source] || []).filter(function (p) { return p.id === id; })[0] || null;
+  }
+
+  function changed() {
+    if (onChange) { onChange({provider: state.provider, model: state.model}); }
   }
 
   function field(caption) {
@@ -43,7 +67,7 @@ function omniaModelSource(sources, value, labels) {
     return wrap;
   }
 
-  function select(parent, options, chosen, onChange) {
+  function select(parent, options, chosen, onPick) {
     var node = document.createElement("select");
     options.forEach(function (option) {
       var item = document.createElement("option");
@@ -52,29 +76,87 @@ function omniaModelSource(sources, value, labels) {
       item.selected = option.value === chosen;
       node.appendChild(item);
     });
-    node.addEventListener("change", function () { onChange(node.value); });
+    node.addEventListener("change", function () { onPick(node.value); });
     parent.appendChild(node);
     return node;
   }
 
+  /** The provider's models, with its stored one when the list does not offer it. */
+  function modelsOf(provider) {
+    var models = (provider.models || []).slice();
+    var listed = models.some(function (m) { return m.value === kept.model; });
+    if (kept.model && provider.id === kept.provider && models.length && !listed) {
+      var words = String(labels.kept || "{model}").replace("{model}", kept.model);
+      models.push({value: kept.model, label: words});
+    }
+    return models;
+  }
+
+  function drawSource() {
+    var options = [
+      {value: "builtin", label: labels.builtin},
+      {value: "remote", label: labels.remote},
+    ];
+    if (inherit) {
+      options.unshift({value: "inherit", label: labels.inherit});
+    }
+    select(field(labels.source), options, state.source, function (picked) {
+      state.source = picked;
+      state.provider = "";
+      state.model = "";
+      draw();
+      changed();
+    });
+  }
+
+  function drawModel(provider) {
+    var model = field(labels.model);
+    var models = modelsOf(provider);
+    if (models.length) {
+      if (!models.some(function (m) { return m.value === state.model; })) {
+        state.model = models[0].value;
+      }
+      select(model, models, state.model, function (picked) {
+        state.model = picked;
+        changed();
+      });
+    } else if (provider.note) {
+      var note = document.createElement("span");
+      note.className = "omnia-ms-note";
+      note.textContent = provider.note;
+      model.appendChild(note);
+    } else {
+      var input = document.createElement("input");
+      input.type = "text";
+      input.value = state.model;
+      input.placeholder = labels.model_default || "";
+      input.addEventListener("change", function () {
+        state.model = input.value.trim();
+        changed();
+      });
+      model.appendChild(input);
+    }
+  }
+
   function draw() {
     box.textContent = "";
+    drawSource();
+    if (state.source === "inherit") {
+      state.provider = "";
+      state.model = "";
+      var resolved = document.createElement("span");
+      resolved.className = "omnia-ms-note omnia-ms-inherit";
+      resolved.textContent = inherit.label || labels.inherit;
+      box.appendChild(resolved);
+      return;
+    }
     var provider = find(state.provider);
     if (!provider) {
       provider = lists[state.source][0] || null;
       state.provider = provider ? provider.id : "";
     }
-    select(field(labels.source), [
-      {value: "builtin", label: labels.builtin},
-      {value: "remote", label: labels.remote},
-    ], state.source, function (picked) {
-      state.source = picked;
-      state.provider = "";
-      state.model = "";
-      draw();
-    });
     var engine = field(state.source === "remote" ? labels.endpoint : labels.engine);
-    if (!lists[state.source].length) {
+    if (!provider) {
       var none = select(engine, [{value: "", label: labels.no_endpoint}], "", function () {});
       none.disabled = true;
       return;
@@ -85,22 +167,9 @@ function omniaModelSource(sources, value, labels) {
       state.provider = picked;
       state.model = "";
       draw();
+      changed();
     });
-    var models = provider ? provider.models || [] : [];
-    var model = field(labels.model);
-    if (models.length) {
-      if (!models.some(function (m) { return m.value === state.model; })) {
-        state.model = models[0].value;
-      }
-      select(model, models, state.model, function (picked) { state.model = picked; });
-    } else {
-      var input = document.createElement("input");
-      input.type = "text";
-      input.value = state.model;
-      input.placeholder = labels.model_default || "";
-      input.addEventListener("change", function () { state.model = input.value.trim(); });
-      model.appendChild(input);
-    }
+    drawModel(provider);
   }
 
   draw();

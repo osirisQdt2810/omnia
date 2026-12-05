@@ -4,7 +4,7 @@ sources, the learner's collection, the setup, the thread and the question.
 Everything a model reads is English except the sources and the learner's own words and data:
 prompts are never translated (ADR-032). The answer's language is asked for explicitly, last,
 where a small model weighs the end of its context most. Every model gets the same rules and
-the same budget (ADR-057).
+the same budget (ADR-058).
 
 The rules (:data:`_RULES`):
 

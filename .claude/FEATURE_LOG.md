@@ -21,7 +21,7 @@ Format for each entry:
 
 ---
 
-## 2026-12-05 — The Assistant reads the learner's collection; one behaviour for every model (ADR-057, amends ADR-047)
+## 2026-12-05 — The Assistant reads the learner's collection; one behaviour for every model (ADR-058, amends ADR-047)
 
 **What:** With "Use my collection" on (the old "Use my setup" switch, key `share_setup` kept), a
 question is answered with read-only, size-bounded facts from the learner's own collection: the
@@ -63,6 +63,22 @@ worker (15 s timeout; a failure costs the facts, not the answer). Smart Notes, P
 other plugins without a `describe_target` are listed by id only. Also fixes two tests broken by
 the #242/#243 merge race (`test_language_switch_panes`: moved `GuideCatalog`, shared sender).
 Rollback: revert the PR; `[assistant] include_cards` is then an unknown key, kept (ADR-010).
+
+---
+
+## 2026-12-05 — One model-choice control: `model_source`, `builtin::`/`remote::` labels, Pronunciation check, STT playground (ADR-057)
+
+**What:** A `model_source` schema kind and `omniaModelSource` page control (Builtin / Remote → explicit model, optional "Omnia's
+default"), `ProviderLabels` (`builtin::`/`remote::`), `ModelSources`; AI settings defaults (Text, Image, Sound, Speech
+recognition) converted; an endpoint can be the speech default (`[stt].endpoint_model`). Speech recognition playground (record or
+file, word confidence, Compare with). Voice Answer's Pronunciation check (replay, word confidence, alignment to the expected
+answer, Hear it, re-check with an explicit model, "is it me or the model?"). `STTProvider.transcribe_detailed()` with word data.
+**Why:** One way to pick a model everywhere; tell mispronunciation from a weak model.
+**Files:** `core/providers/views/{provider_labels,model_sources}.py`, `core/providers/stt/**`, `core/pronunciation/**`,
+`gui/web/model-source.js`, `gui/settings/controls/model_choices.py`, `gui/ai_settings/**`, `plugins/voice_answer/**`
+(`domain/recheck_choice.py`). PRs #240, #244.
+**How to verify:** `pytest tests/core/providers tests/core/pronunciation tests/gui/ai_settings tests/plugins/voice_answer -q`.
+**Notes / rollback:** additive keys only (`voice_answer.recheck_provider`, `[stt].endpoint_model`); stored provider ids unchanged.
 
 ---
 

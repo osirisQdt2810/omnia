@@ -142,6 +142,28 @@
     return {node: wrap, read: function () { return input.value; }};
   }
 
+  /**
+   * A model choice, in the shared two-source control (gui/web/model-source.js): Builtin or
+   * Remote, a provider, its model; or Omnia's default where the field offers it. The field
+   * stores the model; the provider is the other half of the same choice, stored under
+   * `providerKey` and read through `extra`, so the two are always saved together.
+   * @param {!Object} field The field payload (`sources`, `labels`, `provider`, `providerKey`).
+   * @return {{node: !Element, read: function(): *, extra: !Object}}
+   */
+  function modelSourceControl(field) {
+    const picker = omniaModelSource(field.sources, {
+      provider: String(field.provider || ""),
+      model: String(field.value || ""),
+    }, field.labels || {});
+    const extra = {};
+    extra[field.providerKey] = function () { return picker.value().provider; };
+    return {
+      node: picker.element,
+      read: function () { return picker.value().model; },
+      extra: extra,
+    };
+  }
+
   const CONTROLS = {
     switch: switchControl,
     segmented: segmentedControl,
@@ -157,6 +179,7 @@
     field_picker: fieldPickerControl,
     fields_picker: fieldsPickerControl,
     note_type_map: noteTypeMapControl,
+    model_source: modelSourceControl,
   };
 
   /**
@@ -245,7 +268,7 @@
    * @return {boolean}
    */
   function isWide(field) {
-    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map"]
+    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map", "model_source"]
       .indexOf(field.control) >= 0;
   }
 
