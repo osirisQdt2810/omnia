@@ -20,7 +20,7 @@ import logging
 import pytest
 
 from omnia.core.config.models import LLMSettings, OpenAICompatibleLLMSettings
-from omnia.core.config.repository import ConfigRepository
+from omnia.core.config.repository import ConfigRepository, ProviderSettingsWriter
 from omnia.core.config.storage.loader import (
     CollectionConfigLoader,
     ConfigLoader,
@@ -515,11 +515,11 @@ class TestTheMoveItselfIsPure:
 
     @staticmethod
     def _run(data, keys=None):
-        from omnia.core.config.legacy_endpoint import LegacyEndpointMigration
+        from omnia.core.config.repository.legacy_endpoint import LegacyEndpointMigration
 
         stored = keys if keys is not None else {f"secret:{_OLD_KEY_FILE}": "tok-123"}
         return LegacyEndpointMigration(
-            lambda ref: stored.get(ref, ""), ConfigRepository._secret_name
+            lambda ref: stored.get(ref, ""), ProviderSettingsWriter.secret_name
         ).run(data)
 
     @staticmethod

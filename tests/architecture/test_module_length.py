@@ -24,7 +24,6 @@ LONG_MODULES = {
     "gui/settings/dialog.py": 1216,
     "plugins/smart_notes/integration/generation/batch.py": 1198,
     "plugins/smart_notes/authoring/author.py": 1002,
-    "core/config/repository.py": 944,
     "plugins/smart_notes/engine/tools/builtin/cloze_audio.py": 929,
     "plugins/smart_notes/integration/external/installer.py": 906,
     "plugins/smart_notes/integration/generation/regen.py": 875,
