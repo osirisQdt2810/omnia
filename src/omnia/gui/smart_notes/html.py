@@ -15,6 +15,8 @@ Python through the WebDialog bridge with these ops:
 * ``load`` ``{note_type}`` → the note type's base field, all fields, rows, providers, decks
 * ``set_base_field`` ``{note_type, base_field}`` → re-rendered rows for the new base
 * ``create_field`` ``{note_type, field_name}`` → the note type's updated field names
+* ``chain_reads_prompt`` ``{tools}`` → ``{reads_prompt}``: whether an edited row's chain reads
+  its prompt (the Prompt cell fades when not); SYNCHRONOUS, asked after every Tools-picker edit
 * ``auto_smart`` ``{note_type, base_field, rows, decks}`` → rows with prompts/types filled in
   (pushed via ``window.__snAutoResult``, optionally carrying a ``deps`` map alongside ``rows``)
 * ``improve_prompt`` ``{note_type, base_field, field, prompt}`` → a polished prompt (pushed)
@@ -56,8 +58,8 @@ The Provider/Model/Voice dropdowns are driven by a catalog baked into ``window._
 picker is baked the same way, into ``window.__SN_TOOLS`` (see
 :func:`~omnia.plugins.smart_notes.engine.tools.registry.tools_catalog`).
 
-This module imports only pure data (the config models + the provider catalog); nothing from
-``aqt``/``anki``.
+This module imports only pure data (the config models, the provider catalog, the tool registry);
+nothing from ``aqt``/``anki``.
 """
 
 from __future__ import annotations
@@ -82,11 +84,13 @@ from omnia.gui.settings.categories import feature_style
 from omnia.gui.settings.page.markup import icon_svg
 from omnia.plugins.smart_notes.config import (
     DEFAULT_TOOL_NAME,
+    CompiledToolSpec,
     FieldDep,
     FieldToolConfig,
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
 )
+from omnia.plugins.smart_notes.engine.tools.registry import chain_reads_prompt
 from omnia.plugins.smart_notes.engine.voice.voice_pick import random_voice_catalog
 
 _FIELD_TYPES = ("text", "tts", "image")
@@ -361,6 +365,29 @@ def _tools_from_payload(tools: object) -> list[FieldToolConfig]:
     return result
 
 
+def chain_reads_prompt_payload(tools: object) -> bool:
+    """Whether a row's chain, as the page holds it, reads the field's prompt.
+
+    The Prompt cell fades for a chain that never reads it. That answer is the engine's own
+    (:func:`~omnia.plugins.smart_notes.engine.tools.registry.chain_reads_prompt`), asked here
+    rather than re-derived in the page: ``reads_prompt`` is a tool's Python classmethod and
+    depends on its params (``cloze`` reads the prompt only while ``sentence_field`` is blank),
+    and a user tool may answer it any way it likes. A tool that never declares it, or that this
+    build cannot resolve, counts as reading the prompt, so the cell stays lit.
+
+    Args:
+        tools: The row's chain as posted from (or handed to) the page — ``[{tool, params}]``,
+            tolerated the same way :func:`_tools_from_payload` tolerates it.
+
+    Returns:
+        True when some tool in the chain reads the prompt (and for an empty chain).
+    """
+    return chain_reads_prompt(
+        CompiledToolSpec(name=entry.tool, params=dict(entry.params))
+        for entry in _tools_from_payload(tools)
+    )
+
+
 def _deps_from_payload(deps: object) -> list[FieldDep]:
     """Build the explicit dependency edges from a row's posted ``depends_on`` list.
 
@@ -468,6 +495,10 @@ def row_to_payload(row: SmartNotesFieldConfig) -> dict[str, object]:
         # chain UNAMBIGUOUS coming back: the page only ever posts [] because somebody emptied
         # it. Params are copied so the page can never alias (and mutate) the loaded config.
         "tools": _chain_payload(row),
+        # Display only, derived from `tools` (never posted back): whether the Prompt cell
+        # applies to this chain. The page re-asks through the `chain_reads_prompt` op whenever
+        # the chain is edited.
+        "reads_prompt": chain_reads_prompt_payload(_chain_payload(row)),
     }
 
 

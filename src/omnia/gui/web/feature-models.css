@@ -1,5 +1,7 @@
-/* The Model section of an AI feature's pane (web/feature-models.js), on Omnia's tokens: a heading,
-   one line of what it is, then one framed row per kind of AI work, each with its picker. */
+/* The Model section of a page that draws itself (web/feature-models.js), on Omnia's tokens: a
+   heading, one line of what it is, then one framed row per kind of AI work, its words on the left
+   and its compact picker on the same line at the right — under them only where the row is too
+   narrow for both. */
 .omnia-fm { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s6); }
 .omnia-fm[hidden] { display: none; }
 .omnia-fm-head { margin: 0 2px; font-size: var(--t-body); font-weight: 650; color: var(--fg); }
@@ -10,10 +12,14 @@
   display: flex; flex-direction: column; border: 1px solid var(--group-line);
   border-radius: var(--r-group); background: var(--surface);
 }
-.omnia-fm-need { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3) var(--s4); }
+.omnia-fm-need {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4);
+  padding: var(--s3) var(--s4);
+}
+.omnia-fm-text { display: flex; flex: 1 1 16em; flex-direction: column; gap: var(--s1); min-width: 0; }
+.omnia-fm-need .omnia-ms { margin-left: auto; max-width: 100%; }
 .omnia-fm-need + .omnia-fm-need { border-top: 1px solid var(--hairline); }
 .omnia-fm-kind { font-weight: 500; color: var(--fg); }
 .omnia-fm-purpose { color: var(--fg-muted); font-size: var(--t-help); line-height: 1.42; }
-.omnia-fm-need .omnia-ms { margin-top: var(--s1); }
 .omnia-fm-status { margin: 0 2px; min-height: 1.2em; color: var(--fg-muted); font-size: var(--t-help); }
 .omnia-fm-status.omnia-fm-error { color: var(--danger); }

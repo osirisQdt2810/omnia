@@ -12,9 +12,9 @@ from __future__ import annotations
 from omnia.core.i18n import Text
 
 #: The help of a feature's own older model setting, kept on its settings model only so an older
-#: build still finds it (ADR-024): the choice is made in the feature's Model section now
-#: (ADR-034).
+#: build still finds it (ADR-024): the choice is made in the feature's model row now, beside the
+#: setting that uses it (ADR-034).
 LEGACY_FIELD_NOTE = Text(
-    "Read only by older Omnia; set in this feature's Model section.",
-    "Chỉ Omnia bản cũ còn đọc; hãy đặt trong mục Model của tính năng này.",
+    "Read only by older Omnia; set in this feature's model row.",
+    "Chỉ Omnia bản cũ còn đọc; hãy đặt ở dòng model của tính năng này.",
 )

@@ -379,9 +379,10 @@ class FeaturePlugin:
     # keep this base free of a hard ``pydantic`` import.
     config_model: ClassVar[Optional[type[BaseModel]]] = None
     # The kinds of AI work this feature does, each with what it does with it (ADR-034). A
-    # feature that declares one gets a Model section in its own pane, where the learner can give
-    # it its own provider and model for that kind; ``ctx.providers`` then builds those for any
-    # call that pins neither. Empty for a feature that uses no AI.
+    # feature that declares one gets a model choice for that kind in its own pane, beside the
+    # setting that uses it (``AINeed.after`` / ``requires``), where the learner can give it its
+    # own provider and model; ``ctx.providers`` then builds those for any call that pins
+    # neither. Empty for a feature that uses no AI.
     ai_needs: ClassVar[tuple[AINeed, ...]] = ()
 
     @classmethod

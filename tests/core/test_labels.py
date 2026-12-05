@@ -6,8 +6,8 @@ from omnia.core.labels import LEGACY_FIELD_NOTE
 
 
 class TestSharedLabels:
-    def test_the_older_settings_note_points_at_the_model_section_in_both_languages(
+    def test_the_older_settings_note_points_at_the_model_row_in_both_languages(
         self,
     ):
-        assert "Model section" in LEGACY_FIELD_NOTE
-        assert "mục Model" in LEGACY_FIELD_NOTE.vi
+        assert "model row" in LEGACY_FIELD_NOTE
+        assert "dòng model" in LEGACY_FIELD_NOTE.vi
