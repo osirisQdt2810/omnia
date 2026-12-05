@@ -93,13 +93,13 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 for _path in (_REPO_ROOT / "src", _REPO_ROOT / "vendor" / "universal"):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
-sys.path.insert(0, str(_REPO_ROOT / "scripts"))
+sys.path.insert(0, str(_REPO_ROOT))  # the repo root: ``scripts`` is a package
 
-from common import enable_utf8_output  # noqa: E402
+from scripts.console import Utf8Console  # noqa: E402
 
 # Prints a results table with box characters; on a cp1252 console one of them would take the
 # run down after all the measuring is done.
-enable_utf8_output()
+Utf8Console.enable()
 
 from omnia.core.network.http import UrllibHttpClient  # noqa: E402
 from omnia.core.network.limiter import PROVIDER_LIMITER  # noqa: E402

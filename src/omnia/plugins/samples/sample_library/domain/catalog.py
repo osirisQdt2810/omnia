@@ -1,7 +1,7 @@
 """The built-in sample library: what ships under ``samples/<id>/`` and how it is read.
 
 A sample is a folder of DATA next to the add-on package (like ``models/`` and ``config/``,
-assembled in by ``scripts/install_addon.py`` / ``scripts/build_addon.py``)::
+assembled in by ``scripts/packaging/install_addon.py`` / ``scripts/packaging/build_addon.py``)::
 
     samples/<id>/
         sample.md         the sample as one document (see :mod:`.document`): its manifest —

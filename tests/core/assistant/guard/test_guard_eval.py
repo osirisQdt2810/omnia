@@ -1,7 +1,7 @@
 """The guard's gates on the evaluation set, with the shipped thresholds, on the real corpus.
 
 The set (``eval_set.json``) is synthetic and holds no personal data; the gates are the plan's,
-and ``scripts/assistant_eval.py`` prints the same table this test holds.
+and ``scripts/evaluation/assistant_eval.py`` prints the same table this test holds.
 """
 
 from __future__ import annotations

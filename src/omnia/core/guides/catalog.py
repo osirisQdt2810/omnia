@@ -1,7 +1,7 @@
 """The user guides that ship with Omnia, and how one guide page leads to another.
 
 A guide is a Markdown page under ``docs/guidance`` in the repo, shipped beside the package as
-``guidance/`` (``scripts/build_addon.py``, ``scripts/install_addon.py``)::
+``guidance/`` (``scripts/packaging/build_addon.py``, ``scripts/packaging/install_addon.py``)::
 
     guidance/
         README.md                 the index of every guide

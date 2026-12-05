@@ -1,0 +1,98 @@
+"""Vendor ``requirements/requirements-vendor.txt`` into the repo-root ``vendor/universal``.
+
+Anki does not pip-install for users, so runtime deps are bundled with the add-on and added
+to ``sys.path`` at startup. Every vendored dep is **pure-Python and cross-platform** so a
+single ``.ankiaddon`` works on both macOS and Windows — there is no per-OS binary anymore.
+
+Pydantic v1 has a pure-Python core, but pip prefers its compiled wheel when one exists, so
+this installs it with ``--no-binary pydantic`` to force the pure-Python build. After the
+install, any stray ``*.so``/``*.pyd`` and ``__pycache__`` are stripped as a safety net.
+
+Usage:
+    python -m scripts.packaging.vendor_deps
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from scripts import REPO_ROOT
+from scripts.console import Utf8Console
+
+
+class DependencyVendor:
+    """Installs ``requirements-vendor.txt`` into ``vendor/universal``, pure-Python only."""
+
+    #: Packages forced to their pure-Python build (pip otherwise prefers a compiled wheel).
+    PURE_PYTHON_ONLY = ("pydantic",)
+
+    def __init__(self, repo_root: Path = REPO_ROOT) -> None:
+        self.universal_dir = repo_root / "vendor" / "universal"
+        self.req_file = repo_root / "requirements" / "requirements-vendor.txt"
+
+    def vendor(self) -> None:
+        """Install every vendored dep, pure-Python, into a clean ``vendor/universal``."""
+        if not self._has_real_requirements():
+            print("requirements-vendor.txt has no packages — nothing to vendor.")
+            return
+
+        # Start clean so removed deps don't linger.
+        shutil.rmtree(self.universal_dir, ignore_errors=True)
+        self.universal_dir.mkdir(parents=True, exist_ok=True)
+        self._pip(
+            "install",
+            "--no-compile",
+            "--upgrade",
+            "--no-binary",
+            ",".join(self.PURE_PYTHON_ONLY),
+            "--target",
+            str(self.universal_dir),
+            "-r",
+            str(self.req_file),
+        )
+        self._strip_native(self.universal_dir)
+        leftover = [
+            str(p)
+            for pattern in ("*.so", "*.pyd")
+            for p in self.universal_dir.rglob(pattern)
+        ]
+        if leftover:
+            raise SystemExit(f"Binary artifacts remain after strip: {leftover}")
+        print(f"Vendored pure-Python deps into {self.universal_dir}")
+
+    def _has_real_requirements(self) -> bool:
+        """Whether the requirements file names at least one package."""
+        if not self.req_file.exists():
+            return False
+        return any(
+            line.strip() and not line.strip().startswith("#")
+            for line in self.req_file.read_text(encoding="utf-8").splitlines()
+        )
+
+    @staticmethod
+    def _pip(*args: str) -> None:
+        cmd = [sys.executable, "-m", "pip", *args]
+        print(" ".join(cmd))
+        subprocess.run(cmd, check=True)
+
+    @staticmethod
+    def _strip_native(root: Path) -> None:
+        """Remove any compiled artifacts + bytecode caches (must stay pure-Python)."""
+        for pattern in ("*.so", "*.pyd"):
+            for binary in root.rglob(pattern):
+                binary.unlink()
+        for cache in root.rglob("__pycache__"):
+            shutil.rmtree(cache, ignore_errors=True)
+
+
+def main() -> None:
+    """Vendor the deps of this checkout."""
+    Utf8Console.enable()
+    DependencyVendor().vendor()
+
+
+if __name__ == "__main__":
+    main()

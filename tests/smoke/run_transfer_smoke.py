@@ -36,11 +36,11 @@ from typing import Any
 _REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_REPO / "src"))
 sys.path.append(str(_REPO / "vendor" / "universal"))
-sys.path.insert(0, str(_REPO / "scripts"))
+sys.path.insert(0, str(_REPO))  # the repo root: ``scripts`` is a package
 
-from common import enable_utf8_output  # noqa: E402
+from scripts.console import Utf8Console  # noqa: E402
 
-enable_utf8_output()
+Utf8Console.enable()
 
 import aqt  # noqa: E402
 from anki.collection import Collection  # noqa: E402

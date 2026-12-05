@@ -23,13 +23,13 @@ from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE))
-sys.path.insert(0, str(_HERE.parent.parent / "scripts"))
+sys.path.insert(0, str(_HERE.parent.parent))  # the repo root: ``scripts`` is a package
 
-from common import enable_utf8_output  # noqa: E402  (path set above)
+from scripts.console import Utf8Console  # noqa: E402  (path set above)
 
 # This script prints paths and sizes, and Windows consoles default to cp1252 -- one em dash in
 # a filename is enough to kill the run. Same guard every other printing entry point arms.
-enable_utf8_output()
+Utf8Console.enable()
 
 import run_smoke as smoke_mod  # noqa: E402  (path set above)
 

@@ -5,7 +5,7 @@
 # `?branch=main` finds no run and renders "no status". The README badge was structurally
 # unable to fill. The same gap left codecov with PR-branch uploads and nothing on main.
 #
-# The suite itself lives in scripts/run_tests.sh so this and pr-pipeline.yml cannot drift.
+# The suite itself lives in scripts/dev/run_tests.sh so this and pr-pipeline.yml cannot drift.
 #
 # The coverage badge is self-hosted on purpose: it is generated here and published to the
 # orphan `badges` branch, which shields.io reads. Codecov's tokenless upload is refused
@@ -58,7 +58,7 @@ jobs:
       - name: Install dev tooling
         run: pip install -r requirements/requirements-dev.txt
       - name: Run test suite
-        run: bash scripts/run_tests.sh
+        run: bash scripts/dev/run_tests.sh
 
   coverage:
     name: Coverage badge
@@ -77,9 +77,9 @@ jobs:
       - name: Install dev tooling
         run: pip install -r requirements/requirements-dev.txt
       - name: Measure coverage
-        run: bash scripts/run_tests.sh --cov=src/omnia --cov-report=xml --cov-report=term:skip-covered
+        run: bash scripts/dev/run_tests.sh --cov=src/omnia --cov-report=xml --cov-report=term:skip-covered
       - name: Build the shields.io endpoint payload
-        run: python scripts/coverage_badge.py coverage.xml badge/coverage.json
+        run: python -m scripts.release.coverage_badge coverage.xml badge/coverage.json
       - name: Publish to the badges branch
         # An ORPHAN branch, so a badge refresh on every push to main never touches main's
         # history — and a force-push there can lose nothing but the previous badge.

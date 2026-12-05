@@ -75,9 +75,9 @@ jobs:
         env:
           # What Anki shows beside the add-on in its list. The tag IS the version a user sees.
           OMNIA_BUILD_VERSION: ${{ github.ref_name }}
-        run: python scripts/build_addon.py
+        run: python -m scripts.packaging.build_addon
 
       - name: Upload
         env:
           OMNIA_ANKIWEB_COOKIE: ${{ secrets.ANKIWEB_COOKIE }}
-        run: python scripts/publish_ankiweb.py dist/omnia.ankiaddon "${{ github.ref_name }}"
+        run: python -m scripts.release.publish_ankiweb dist/omnia.ankiaddon "${{ github.ref_name }}"

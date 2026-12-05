@@ -88,7 +88,7 @@ jobs:
         # Vendored deps come from the committed vendor/universal; keyed provider tests
         # auto-skip without creds. The invocation itself lives in the script so this and
         # ci.yml cannot drift apart.
-        run: bash scripts/run_tests.sh
+        run: bash scripts/dev/run_tests.sh
 
   pr-body:
     name: PR description
@@ -151,7 +151,7 @@ jobs:
         # Its own job rather than a flag on the matrix: the six test legs exist to catch
         # version- and OS-specific breakage and should stay as fast as possible, and coverage
         # only needs measuring once. Deliberately NOT a merge gate — see requirements-dev.
-        run: bash scripts/run_tests.sh --cov=src/omnia --cov-report=xml --cov-report=term:skip-covered
+        run: bash scripts/dev/run_tests.sh --cov=src/omnia --cov-report=xml --cov-report=term:skip-covered
       - name: Report the coverage percentage
         # The README badge is published from ci.yml (push to main); this only prints the number
         # so a reviewer can see the effect of a PR without opening an external service.
@@ -160,7 +160,7 @@ jobs:
         # upload" on EVERY run, and `fail_ci_if_error: false` made that refusal look like
         # success — the badge read "unknown" for weeks while the job was green. Restore it by
         # adding a CODECOV_TOKEN secret and passing `token:`; do not restore it tokenless.
-        run: python scripts/coverage_badge.py coverage.xml /tmp/coverage-badge.json
+        run: python -m scripts.release.coverage_badge coverage.xml /tmp/coverage-badge.json
 
   review:
     name: Claude review

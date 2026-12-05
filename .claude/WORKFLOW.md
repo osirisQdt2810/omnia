@@ -40,13 +40,13 @@ mypy src/omnia                    # types (manual; strict; not a commit gate yet
 
 Manual testing in real Anki:
 ```bash
-python scripts/install_dev.py     # symlink src/omnia into the local Anki addons21/
+python -m scripts.packaging.install_addon   # assemble src/omnia + data into the local Anki addons21/
 # then launch Anki and open Tools → Omnia
 ```
 
 Build a distributable:
 ```bash
-python scripts/build_addon.py     # -> dist/omnia.ankiaddon
+python -m scripts.packaging.build_addon     # -> dist/omnia.ankiaddon
 ```
 
 ---
