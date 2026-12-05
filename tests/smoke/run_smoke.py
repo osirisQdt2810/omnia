@@ -1011,6 +1011,25 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         assert [t["name"] for t in editor["templates"]] == ["Card 1"], editor
         assert isinstance(editor["checks"], list), editor
 
+        # Note Maintenance's settings page: drawn whether it runs or not, a note type's tasks
+        # answered from the throwaway collection's fields.
+        upkeep = window._on_open_pane({"id": "note_maintenance"})["embed"]
+        assert "window.__NM" in upkeep and "parent.omniaEmbed.send" in upkeep
+        tasks = window._on_embed(
+            {
+                "id": "note_maintenance",
+                "message": "omnia:"
+                + _json.dumps(
+                    {
+                        "plugin": "note_maintenance",
+                        "op": "note_type",
+                        "data": {"name": "Basic"},
+                    }
+                ),
+            }
+        )
+        assert tasks["tasks"] and tasks["missing"] is False, tasks
+
         # Cultivation draws nothing in its pane while it is off (the stand-in cannot run it), and
         # its page builds on real Qt from the registered plugin.
         from omnia.gui.cultivation.page import CultivationPage
@@ -1218,7 +1237,8 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
     ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
     (
-        "settings · Grading, AI, Sync, Smart Notes, Memory Stages, sample panes",
+        "settings · Grading, AI, Sync, Smart Notes, Memory Stages, Note Maintenance,"
+        " sample panes",
         _check_settings_panes,
     ),
     (
