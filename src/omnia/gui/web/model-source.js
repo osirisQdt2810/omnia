@@ -87,7 +87,7 @@ function omniaModelSource(sources, value, labels, onChange, options) {
     return lists.builtin.concat(lists.remote).some(function (p) { return p.id === id; });
   };
   if (state.provider && !listed(state.provider)) {
-    var keptLabel = String(labels.kept || "{model}").replace("{model}", state.provider);
+    var keptLabel = String(labels.kept || "{model}").replace("{model}", function () { return state.provider; });
     lists.remote = lists.remote.concat([{id: state.provider, label: keptLabel, models: []}]);
   }
   if (lists.remote.some(function (p) { return p.id === state.provider; })) {
@@ -214,7 +214,7 @@ function omniaModelSource(sources, value, labels, onChange, options) {
     });
     var has = models.some(function (m) { return m.value === kept.model; });
     if (kept.model && provider.id === kept.provider && !has) {
-      var words = String(labels.kept || "{model}").replace("{model}", kept.model);
+      var words = String(labels.kept || "{model}").replace("{model}", function () { return kept.model; });
       models.push({value: kept.model, label: words});
     }
     return models;

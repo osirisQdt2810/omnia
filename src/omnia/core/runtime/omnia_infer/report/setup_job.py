@@ -172,8 +172,8 @@ class SetupJobStatus:
             error_code=code,
             job_id=str(job.get("id") or ""),
             selection={
-                "mode": str(selection.get("mode") or ""),
-                "text": str(selection.get("text") or ""),
+                "mode": _text(selection.get("mode")),
+                "text": _text(selection.get("text")),
                 "stt": (
                     [str(s) for s in stt if isinstance(s, str)]
                     if isinstance(stt, list)
@@ -205,6 +205,11 @@ class SetupJobStatus:
             "error_code": self.error_code,
             "selection": dict(self.selection),
         }
+
+
+def _text(value: Any) -> str:
+    """``value`` when it is a string (a model id, a mode), else ``""``."""
+    return value if isinstance(value, str) else ""
 
 
 def _dict(value: Any) -> dict[str, Any]:

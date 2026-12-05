@@ -32,6 +32,7 @@ loaded inside Anki.
 from __future__ import annotations
 
 import json
+import threading
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
@@ -68,6 +69,7 @@ class EndpointSetupController:
     #: writes onto the card, only those kinds, once; any end of it (done, failed, cancelled)
     #: forgets it. A reopened window still finishes it.
     _asked: ClassVar[dict[str, tuple[str, frozenset[str]]]] = {}
+    _asked_lock: ClassVar[threading.Lock] = threading.Lock()
 
     def __init__(
         self,
@@ -166,7 +168,8 @@ class EndpointSetupController:
                     for kind, value in (("text", text), ("stt", stt))
                     if value is not None
                 )
-                type(self)._asked[provider] = (str(job_id or ""), kinds)
+                with type(self)._asked_lock:
+                    type(self)._asked[provider] = (str(job_id or ""), kinds)
             return self._job(provider, answer)
 
         self._run(provider, request)
@@ -221,37 +224,43 @@ class EndpointSetupController:
         if status.state == "done":
             # The server serves other models now: every picker asks it again.
             EndpointModelLister.forget()
-        asked = type(self)._asked.get(provider)
-        if asked is None or status.state not in _ENDED:
+        if status.state not in _ENDED:
             # ``idle`` (no job: a restarted server) cannot tell whether the pick ended.
             return payload
-        job_id, kinds = asked
-        if job_id and status.job_id and job_id != status.job_id:
-            # Another job's end (an earlier one, read by a poll still on its way): the
-            # learner's pick is still pending.
+        # Polls, a Cancel and the pick run on threads of their own: the check and the take
+        # are one step, so exactly one of them settles the pick it read.
+        with type(self)._asked_lock:
+            asked = type(self)._asked.get(provider)
+            if asked is None:
+                return payload
+            job_id, kinds = asked
+            if job_id and status.job_id and job_id != status.job_id:
+                # Another job's end (an earlier one, read by a poll still on its way): the
+                # learner's pick is still pending.
+                return payload
+            del type(self)._asked[provider]
+        if status.state != "done":
             return payload
-        # Polls, a Cancel and the pick run on threads of their own: one of them takes it.
-        if type(self)._asked.pop(provider, None) is None or status.state != "done":
-            return payload
-        # Only a selection the server actually sent: a malformed "done" must not clear the
-        # card's models.
+        # Only kinds the server actually named: a malformed "done" must not clear the card's
+        # models. The values are the parsed ones (a model id is a string).
         sent = answer.get("selection")
         if isinstance(sent, dict) and sent:
-            payload["remembered"] = self._remember(provider, sent, kinds)
+            named = kinds & {kind for kind in ("text", "stt") if kind in sent}
+            payload["remembered"] = self._remember(provider, status.selection, named)
         return payload
 
     def _remember(
         self, provider: str, selection: dict[str, Any], kinds: frozenset[str]
     ) -> dict[str, str]:
-        """Point the card's text and speech model at what the server serves now — only the
-        kinds the pick asked for, and the server's answer names (the server's whole selection
-        is sent: a speech model it serves from its own config never clears the card's); the
-        fields set.
+        """Point the card's text and speech model at what the server serves now — only
+        ``kinds``: those the pick asked for and the server's answer names (the server's whole
+        selection is sent: a speech model it serves from its own config never clears the
+        card's); the fields set.
         """
         wanted: dict[str, str] = {}
-        if "text" in kinds and "text" in selection:
+        if "text" in kinds:
             wanted["text_model"] = str(selection.get("text") or "")
-        if "stt" in kinds and "stt" in selection:
+        if "stt" in kinds:
             stt = selection.get("stt")
             first = stt[0] if isinstance(stt, list) and stt else ""
             wanted["stt_model"] = str(first)

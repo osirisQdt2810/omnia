@@ -112,6 +112,8 @@ class ModelList:
 class _Cache:
     lists: dict[tuple[str, str, str, str], ModelList] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
+    #: Bumped by :meth:`EndpointModelLister.forget`: an answer asked for before it is not kept.
+    generation: int = 0
 
 
 class EndpointModelLister:
@@ -150,6 +152,7 @@ class EndpointModelLister:
         with cache.lock:
             if not refresh and key in cache.lists:
                 return cache.lists[key]
+            generation = cache.generation
         runtime = str(getattr(settings, "runtime", "") or "")
         if refresh and runtime:
             # Retry / ↻ on this computer's runtime starts it (when the learner left it
@@ -162,7 +165,10 @@ class EndpointModelLister:
         found = self._ask(base_url, control, use_key, kind, hint)
         if not found.error:  # a failure is asked again next time, never kept
             with cache.lock:
-                cache.lists[key] = found
+                # Not when the lists were forgotten meanwhile (a job changed what the server
+                # serves): this answer may be from before.
+                if cache.generation == generation:
+                    cache.lists[key] = found
         return found
 
     @staticmethod
@@ -184,6 +190,7 @@ class EndpointModelLister:
         """Drop every kept answer (a test, or settings that moved every endpoint)."""
         with cls._cache.lock:
             cls._cache.lists.clear()
+            cls._cache.generation += 1
 
     def _ask(
         self, base_url: str, control: str, token: str, kind: str, hint: Text = _NONE
