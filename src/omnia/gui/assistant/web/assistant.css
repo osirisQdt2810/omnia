@@ -13,8 +13,12 @@ html, body { height: 100%; }
 }
 .as-head { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s3); }
 .as-title { flex: 1; margin: 0; font-size: var(--t-title); font-weight: 650; }
-/* Drawn in its pane, whose header already names it. */
-.omnia-embedded .as-title { font-size: var(--t-lead); color: var(--fg-muted); font-weight: 600; }
+/* Drawn in its pane, whose header already names it: the title stays for screen readers only
+   (it labels the thread). */
+.omnia-embedded .as-title {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+}
+.omnia-embedded .as-head { justify-content: flex-end; }
 .as-tools { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .as-share { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-help); }
 .as-share input { accent-color: var(--accent); }
