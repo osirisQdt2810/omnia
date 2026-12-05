@@ -45,7 +45,13 @@ It has six tabs along the top: **Text**, **Image**, **Sound**, **Speech recognit
    **Builtin (on this computer)** for an engine Omnia runs itself, or **Remote (an endpoint)** for
    a cloud service or one of your own endpoints; then the engine or endpoint, shown as `builtin::…`
    or `remote::…` (your own endpoints, such as an omnia-infer, come last under Remote); then its
-   model (on **Sound**, its voice). A model belongs to its provider, so the two
+   model (on **Sound**, its voice), picked from a list: a builtin engine lists its sizes with where
+   they run (`small.en · CPU`), a cloud service the models Omnia knows, and one of your endpoints
+   the models it serves, asked of the endpoint itself (**Loading models…** while it answers; an
+   omnia-infer marks each `· CPU` or `· GPU` and which it serves; **↻** asks again). If the
+   endpoint cannot be reached or has no model of that kind, the line says why, with **Retry**. A
+   model you saved before that the list no longer has stays on offer as "(saved)". A model belongs
+   to its provider, so the two
    are saved together: pick both, then press **Save** in the bar that appears under them
    (`Ctrl+S`, `⌘S` on macOS), or **Revert** to keep what was saved. Do the same on **Image** if you generate
    pictures, on **Speech recognition** if you answer cards by voice, and on **Sound** for spoken
@@ -134,7 +140,7 @@ your computer.
 | Tab | What you find there |
 |---|---|
 | **Text**, **Image**, **Sound** | The default provider and model for that kind, a usage table (calls, characters or tokens in and out, last use) for every model in use, the OpenRouter balance when that is your provider, and the test playground |
-| **Speech recognition** | This computer's default speech engine and model: the local engine with a model size, a cloud service set up in the `[stt]` section of `providers.toml`, or one of your own endpoints from **🔑 Keys** that serves speech recognition (its speech model is listed; otherwise type the model it serves); and a test playground that shows what a model hears, word by word |
+| **Speech recognition** | This computer's default speech engine and model: the local engine with a model size, a cloud service set up in the `[stt]` section of `providers.toml`, or one of your own endpoints from **🔑 Keys** that serves speech recognition (its speech models are listed, asked of the endpoint); and a test playground that shows what a model hears, word by word |
 | **🔑 Keys** | One card per provider, with its fields, a link to its console, and for OpenRouter a live credit bar. An endpoint you added also has a **Speech model** box, **↻ Load models** and, when its server supports it, a **GPU** row to stop its models or set how long they stay loaded, and **Models & mode** to choose its models (omnia-infer) |
 | **Native runtimes** | Optional engines that run on this computer: **omnia-infer (local)**, a language model, at the top; offline voices such as Piper and VietTTS; and the audio codec that lets cloze audio cut MP3 voices. Switch one on to install it; switch it off to remove it (omnia-infer has buttons instead, see below) |
 
@@ -193,12 +199,16 @@ Other programs on this computer can use it too: copy the address and the key int
 
 An endpoint card for omnia-infer (this computer's, or one on a server) has a **Models & mode** line:
 
-- **Mode**: **CPU** or **GPU**. GPU is greyed out, with the reason, when the machine cannot use it
-  (no GPU, a driver missing or too old, an Intel Mac, and so on). On a Mac, speech recognition stays
-  on the CPU in GPU mode; the list says "runs on the CPU".
+- **Mode**: **CPU** | **GPU**, the mode the server runs in highlighted. Press the other one to
+  switch. When the machine cannot use a GPU, GPU is greyed out and the line says "GPU: not
+  supported —" and why (no GPU, a driver missing or too old, an Intel Mac, and so on); Omnia
+  installs nothing for it and does not try another way. When the mode cannot be changed from this card,
+  the line says why: the key is not an admin key, or the server runs a config file written by hand
+  (its mode is fixed there).
 - **Text model** and **Speech model**: what the machine can run in that mode, **Recommended** first,
-  then **Also runs here (slow, or may not fit)**. Each shows its size, whether it is downloaded, and
-  a warning such as "not recommended on CPU (slow)" or "may not fit". **(none)** serves no model of
+  then **Also runs here (slow, or may not fit)**. Each shows where it runs (**CPU** or **GPU**: on a
+  Mac, speech recognition stays on the CPU in GPU mode), its size, whether it is downloaded, and a
+  warning such as "not recommended on CPU (slow)" or "may not fit". **(none)** serves no model of
   that kind.
 
 Pick a model, or the other mode, and confirm. The server downloads what is missing and loads it;
@@ -251,7 +261,8 @@ named it: the endpoint is now called **omnia-infer (local)**, and a choice that 
 | An install ends with an error | Make sure the computer is online, then switch it on again. If the error asks for a Python version, install that one from python.org first |
 | The usage table shows only the defaults | Nothing else has been used yet. Rows appear after the first call |
 | In the speech playground, every word is plain | The engine reports no confidence per word (a cloud service, or an endpoint that does not send word data). The builtin engine does |
-| A remote endpoint in the speech playground answers with an error | The endpoint may not serve speech recognition, or not the model you typed. Check the model name with whoever runs it |
+| A remote endpoint in the speech playground answers with an error | The endpoint may not serve speech recognition, or not that model any more: press **↻** beside the model to list what it serves now |
+| The model list of an endpoint says it cannot reach it, or lists nothing | Check its **Base URL** and **API key** on **🔑 Keys**, then press **Retry**. An omnia-infer with no model of that kind: pick one on its card (**Models & mode**) |
 | The speech playground says "Could not open the microphone" | Allow Anki to use the microphone in the system's privacy settings, or choose a file instead |
 | A feature fails on one computer only, naming a provider or asking for a key | The model chosen under its **Model** came with the sync, but that computer has no key for the provider. Add the key on that computer's **🔑 Keys**, or set that row of its **Model** back to **Omnia’s default** |
 | A provider under a feature's **Model** reads "(saved)" | That provider is not set up on this computer (an endpoint removed, or added on another computer). Pick another one, or add it under **🔑 Keys** |
