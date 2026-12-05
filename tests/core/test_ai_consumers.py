@@ -46,11 +46,11 @@ def manager(repo, tmp_path):
 
 
 class TestTheConsumerTable:
-    def test_the_assistant_is_the_one_consumer_and_needs_text(self):
+    def test_the_assistant_is_the_one_consumer_and_needs_text_and_speech(self):
         [assistant] = OMNIA_AI_CONSUMERS
         assert assistant.id == "assistant"
         assert assistant.guide == "assistant"
-        assert [need.kind for need in assistant.needs] == ["text"]
+        assert [need.kind for need in assistant.needs] == ["text", "stt"]
 
     def test_every_consumer_id_is_reserved_and_unique(self):
         ids = [consumer.id for consumer in OMNIA_AI_CONSUMERS]
@@ -122,7 +122,7 @@ class TestTheRepositoryStoresAConsumersChoice:
 
     def test_a_kind_the_consumer_does_not_need_is_refused(self, repo):
         with pytest.raises(ValueError):
-            repo.set_ai_choice("assistant", "stt", AIChoice("faster_whisper", ""))
+            repo.set_ai_choice("assistant", "image", AIChoice("gemini", ""))
 
         assert repo.raw_section("ai_presets") == {}
 

@@ -31,7 +31,7 @@ class LexicalRetriever(Retriever):
         self._tokenizer = tokenizer
         self._index = Bm25Index(
             [
-                tokenizer.terms(
+                tokenizer.index_terms(
                     f"{passage.ref.doc_title}\n{passage.ref.title}\n{passage.text}"
                 )
                 for passage in self._passages

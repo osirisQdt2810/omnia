@@ -41,6 +41,10 @@ class SampleGuideSource:
             found.extend(GuideSource.cut(guide.document, kind="sample", key=guide.key))
         return found
 
+    def titles(self) -> list[str]:
+        """Every sample's title (the scope lexicon names them as Omnia's)."""
+        return [guide.title for guide in self._guides()]
+
     def fingerprint(self) -> str:
         """What changes when a sample's guide does, or the capability comes or goes."""
         digest = hashlib.sha256()

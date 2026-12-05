@@ -1,0 +1,116 @@
+"""What the Assistant answers, and the events an answer arrives in while it streams."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Optional, Union
+
+from omnia.core.assistant.knowledge.manual_links import ManualLink
+from omnia.core.assistant.knowledge.passage import SourceRef
+
+
+class ReplyKind(Enum):
+    """What kind of reply it is: an answer, or why there is none."""
+
+    ANSWER = "answer"
+    GENERAL_ANKI = "general_anki"
+    UNKNOWN = "unknown"
+    OUT_OF_SCOPE = "out_of_scope"
+    INJECTION = "injection"
+    TOO_LONG = "too_long"
+    EMPTY = "empty"
+    OFFLINE = "offline"
+    STOPPED = "stopped"
+    NEEDS_SETUP = "needs_setup"
+    WITHDRAWN = "withdrawn"
+    CANCELLED = "cancelled"
+
+    @property
+    def refused(self) -> bool:
+        """A refusal: it never seeds a follow-up (the conversation keeps no content of it)."""
+        return self in (
+            ReplyKind.OUT_OF_SCOPE,
+            ReplyKind.INJECTION,
+            ReplyKind.TOO_LONG,
+            ReplyKind.EMPTY,
+            ReplyKind.WITHDRAWN,
+        )
+
+
+@dataclass(frozen=True)
+class Citation:
+    """A source the model was shown, under the marker it may cite it by.
+
+    Attributes:
+        marker: ``S1``… for a guide section, ``F`` for the facts sheet.
+        ref: The section.
+        language: The language of the passage the model read (the reader falls back to it when
+            the guide's translation has other sections).
+    """
+
+    marker: str
+    ref: SourceRef
+    language: str
+
+
+@dataclass(frozen=True)
+class AssistantReply:
+    """One finished reply.
+
+    Attributes:
+        kind: :class:`ReplyKind`.
+        markdown: The answer, Markdown with its ``[S1]`` markers (``""`` for a refusal).
+        citations: The sources the answer cites, in marker order.
+        suggestions: Sections that may help when there is no answer (from retrieval, which
+            works offline).
+        links: Pages of Anki's manual, for a question about Anki itself.
+        provider: The provider that answered (``""``: none was called).
+        model: The model that answered.
+        usage: Its token usage (``{"in", "out"}`` when the provider reports it).
+        trimmed: The audit removed part of what the model wrote.
+        redacted: Something that looked private was removed from the question first.
+        detail: Why it failed, for :attr:`ReplyKind.OFFLINE` (in the current language).
+    """
+
+    kind: ReplyKind
+    markdown: str = ""
+    citations: tuple[Citation, ...] = ()
+    suggestions: tuple[SourceRef, ...] = ()
+    links: tuple[ManualLink, ...] = ()
+    provider: str = ""
+    model: str = ""
+    usage: Optional[dict[str, int]] = None
+    trimmed: bool = False
+    redacted: bool = False
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class Begin:
+    """The model is called: the sources it was shown, by marker, and who answers."""
+
+    citations: tuple[Citation, ...] = ()
+    provider: str = ""
+    model: str = ""
+
+
+@dataclass(frozen=True)
+class Chunk:
+    """The next piece of the answer as the model writes it (before the audit)."""
+
+    text: str
+
+
+@dataclass(frozen=True)
+class Final:
+    """The reply, audited: it replaces whatever was streamed."""
+
+    reply: AssistantReply = field(
+        default_factory=lambda: AssistantReply(ReplyKind.UNKNOWN)
+    )
+
+
+#: What ``AssistantService.answer_stream`` yields: one :class:`Begin` when a model is called,
+#: :class:`Chunk` pieces while it writes, and always one :class:`Final`, last.
+AnswerEvent = Union[Begin, Chunk, Final]

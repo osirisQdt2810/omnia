@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
-from omnia.core.assistant.retrieval.tokenizer import Tokenizer
+from omnia.core.assistant.retrieval.tokenizer import Tokenizer, fold
 from omnia.core.i18n import Text
 
 #: Where Anki's manual lives (every address in the table starts with it).
@@ -278,8 +278,10 @@ class AnkiManualLinks:
         self, tokenizer: Tokenizer, links: Sequence[ManualLink] = _LINKS
     ) -> None:
         self._links = tuple(links)
+        self._tokenizer = tokenizer
+        # Folded: a keyword matches a question typed with accents or without.
         self._keys = [
-            [tuple(tokenizer.words(keyword)) for keyword in link.keywords]
+            [tuple(tokenizer.folded_words(keyword)) for keyword in link.keywords]
             for link in self._links
         ]
 
@@ -289,11 +291,11 @@ class AnkiManualLinks:
         return self._links
 
     def matches(self, terms: Sequence[str], *, limit: int = 3) -> list[ManualLink]:
-        """The pages whose keywords ``terms`` (folded words) contain, most keywords first.
+        """The pages whose keywords ``terms`` (a question's words) contain, most first.
 
-        A two-word keyword matches only when both words are there.
+        A two-word keyword matches only when both words are there; accents are ignored.
         """
-        present = set(terms)
+        present = {fold(term) for term in terms}
         scored = []
         for index, (link, keys) in enumerate(zip(self._links, self._keys, strict=True)):
             hits = sum(1 for words in keys if words and set(words) <= present)
@@ -308,13 +310,17 @@ class AnkiManualLinks:
         ("deck+option"), which only a question about Anki has. Broad keywords are left out.
         """
         terms: set[str] = set()
-        for link, keys in zip(self._links, self._keys, strict=True):
-            for keyword, words in zip(link.keywords, keys, strict=True):
-                if keyword in _BROAD or not words:
+        for link in self._links:
+            for keyword in link.keywords:
+                if keyword in _BROAD:
                     continue
-                if len(words) == 1:
-                    terms.add(words[0])
-                terms.update(f"{a}{Tokenizer.PAIR}{b}" for a, b in pairwise(words))
+                for words in (
+                    self._tokenizer.words(keyword),
+                    self._tokenizer.folded_words(keyword),
+                ):
+                    if len(words) == 1:
+                        terms.add(words[0])
+                    terms.update(f"{a}{Tokenizer.PAIR}{b}" for a, b in pairwise(words))
         return frozenset(terms)
 
     def allows(self, url: str) -> bool:
