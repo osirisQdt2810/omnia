@@ -9,6 +9,7 @@ on: the next take, the next card, the window closing, the profile closing.
 from __future__ import annotations
 
 import contextlib
+import os
 import tempfile
 import uuid
 from collections.abc import Hashable
@@ -72,7 +73,11 @@ class TakeFile:
             with contextlib.suppress(OSError):
                 stale.unlink()
         path = folder / f"{self._prefix}{uuid.uuid4().hex}.{ext.lstrip('.') or 'wav'}"
-        path.write_bytes(audio)
+        # Readable by this user only: the temp folder may be shared, and this is a voice.
+        # O_BINARY (Windows only) keeps the C runtime from translating newlines in the audio.
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+        with os.fdopen(os.open(path, flags, 0o600), "wb") as handle:
+            handle.write(audio)
         self._path, self._audio, self._ext, self._owner = path, audio, ext, owner
         return str(path)
 

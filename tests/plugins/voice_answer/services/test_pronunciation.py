@@ -202,6 +202,13 @@ class TestTheSteps:
         assert env.hub.tts_provider.spoken == [("thought", "en", "en-US-AriaNeural")]
         assert env.clips == [(b"SYNTH:thought", "mp3")] * 2
 
+    def test_a_clip_that_arrives_after_the_card_changed_is_not_played(self, env):
+        env.bridge.defer = True
+        env.check.say("thought")
+        env.check.forget()
+        env.bridge.run_deferred()
+        assert env.clips == []
+
     def test_recheck_defaults_to_the_next_size_up_on_the_local_engine(self, env):
         env.check.open()
         env.check.recheck("")
