@@ -363,7 +363,8 @@ class OpenAICompatibleProvider(LLMProvider):
         plus ``stream: true`` and ``stream_options.include_usage``, so the usage arrives in the
         final chunk and is yielded ONCE, after the last piece of text. A server that ignores
         ``stream_options`` simply reports no usage, as a buffered call without ``usage`` does;
-        one that rejects it with a 400 is asked once more without it (:meth:`_open_stream`).
+        one that rejects it with a 400 is asked once more without it (:meth:`_open_stream`), and
+        one that answers a stream with an empty body is asked once more, buffered.
 
         Closing this generator closes the connection (and gives back the limiter permit the
         HTTP layer holds for it): that is how a learner's Stop ends the call.
@@ -377,6 +378,21 @@ class OpenAICompatibleProvider(LLMProvider):
         payload["stream"] = True
         payload["stream_options"] = {"include_usage": True}
         lines, first = self._open_stream(payload)
+        if not first:
+            # A 200 with no bytes at all: a gateway that read the engine's stream before passing
+            # it on (omnia-llm 0.3.1) sends nothing. Nothing has been shown, so one buffered
+            # call answers instead, all at once, rather than an empty answer.
+            close = getattr(lines, "close", None)
+            if callable(close):
+                close()
+            text, usage = self.generate_cached_text(
+                parts, system=system, temperature=temperature, max_tokens=max_tokens
+            )
+            if text:
+                yield StreamChunk(text=text)
+            if usage is not None:
+                yield StreamChunk(usage=usage)
+            return
         decoder = _ChatStreamDecoder()
         try:
             for piece in decoder.texts(itertools.chain(first, lines)):
