@@ -11,14 +11,17 @@ callback like every window opened from a page. Only loaded inside Anki.
 from __future__ import annotations
 
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any, Optional
 
-from omnia.core.ai_presets import AIChoice
+from omnia.core.ai_presets import AIChoice, AIConsumer
+from omnia.core.assistant import CONSUMER as ASSISTANT_CONSUMER
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.core.registry import get_registered
 from omnia.gui.ai_settings.context import AiSettingsContext
 from omnia.gui.guides.windows import GuideWindows
+from omnia.gui.settings.page import ASSISTANT
 
 logger = get_logger("ai_settings")
 
@@ -30,6 +33,9 @@ class FeaturePresetController:
         ctx: The window's shared context.
         show_guide: Puts a feature's guide on screen in the settings window, by plugin id;
             without one, the guide opens in a window of its own.
+        open_pane: Puts another pane on screen with a script for its page: the Assistant's
+            card opens the Assistant's guide in the Assistant's own reader (it has no feature
+            pane). Without one, its guide opens in a window of its own too.
     """
 
     def __init__(
@@ -37,9 +43,11 @@ class FeaturePresetController:
         ctx: AiSettingsContext,
         *,
         show_guide: Optional[Callable[[str], None]] = None,
+        open_pane: Optional[Callable[[str, str], None]] = None,
     ) -> None:
         self._ctx = ctx
         self._show_guide = show_guide
+        self._open_pane = open_pane
         # Built on first use: the repository is only read once an op runs.
         self._guides: Optional[GuideWindows] = None
 
@@ -126,6 +134,10 @@ class FeaturePresetController:
         In the settings window, on the feature's own pane. Where this page is a window of its
         own, in a guide window, deferred off the bridge.
         """
+        consumer = AIConsumer.find(str(data.get("id") or ""))
+        if consumer is not None and consumer.guide:
+            self._open_consumer_guide(consumer)
+            return
         plugin_cls = get_registered().get(str(data.get("id") or ""))
         if plugin_cls is None:
             return
@@ -139,6 +151,32 @@ class FeaturePresetController:
             0,
             lambda cls=plugin_cls: self._guide_windows().show(
                 cls, self._ctx.parent_widget()
+            ),
+        )
+
+    def _open_consumer_guide(self, consumer: AIConsumer) -> None:
+        """One of Omnia's own AI consumers' guide (the Assistant's: ADR-048).
+
+        In the settings window, in the Assistant's pane, whose reader draws it; where this page
+        is a window of its own, in a guide window like a feature's.
+        """
+        if self._open_pane is not None and consumer.id == ASSISTANT_CONSUMER:
+            self._open_pane(
+                ASSISTANT.id,
+                "window.omniaAssistant && window.omniaAssistant.openGuide();",
+            )
+            return
+        from aqt.qt import QTimer
+
+        # Only what the guide window reads: its id, its name, its guide and a usage line.
+        owner = SimpleNamespace(
+            id=consumer.id, name=consumer.name, guide=consumer.guide, usage=""
+        )
+        QTimer.singleShot(
+            0,
+            lambda: self._guide_windows().show(
+                owner,  # type: ignore[arg-type]
+                self._ctx.parent_widget(),
             ),
         )
 

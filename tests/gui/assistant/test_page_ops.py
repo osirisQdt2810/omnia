@@ -1,0 +1,191 @@
+"""The Assistant's pane: its ops reach the session and the reader; its pushes reach the page."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from omnia.gui.embedded import FrameHost
+from tests.core.assistant.corpus import write_guides
+from tests.gui.aqt_stubs import install_gui_stubs
+
+install_gui_stubs()
+
+from omnia.gui.assistant import AssistantPage  # noqa: E402
+
+
+class _Session:
+    def __init__(self) -> None:
+        self.listener = None
+        self.asked: list[str] = []
+        self.stopped = 0
+        self.cleared = 0
+        self.warmed = 0
+        self.shared: list[bool] = []
+        self.settings = SimpleNamespace(set_share_setup=self.shared.append)
+        self.service = SimpleNamespace(
+            allows_link=lambda url: url.startswith("https://docs.ankiweb.net/")
+        )
+
+    def attach(self, listener):
+        self.listener = listener
+
+    def detach(self, listener):
+        if self.listener is listener:
+            self.listener = None
+
+    def warm(self):
+        self.warmed += 1
+
+    def ask(self, text):
+        self.asked.append(text)
+        return {"request": 1}
+
+    def stop(self):
+        self.stopped += 1
+
+    def clear(self):
+        self.cleared += 1
+
+    def sent_preview(self):
+        return "PREVIEW"
+
+    def state(self):
+        return {
+            "thread": [],
+            "pending": None,
+            "share": True,
+            "suggestions": [],
+            "footer": "",
+        }
+
+    def speech(self):
+        return "stt"
+
+
+class _AutoFlip:
+    guide = "auto-flip"
+
+
+@pytest.fixture
+def rig(tmp_path, monkeypatch):
+    import omnia.gui.assistant.page as page_module
+
+    monkeypatch.setattr(page_module, "get_registered", lambda: {"auto_flip": _AutoFlip})
+    opened: list = []
+    from omnia.core import anki_compat
+
+    monkeypatch.setattr(anki_compat, "open_external_url", opened.append)
+    pushed: list[str] = []
+    guides: list[str] = []
+    panes: list = []
+    host = FrameHost(
+        eval_js=pushed.append,
+        set_html=lambda _html: None,
+        parent_widget=lambda: None,
+        show_guide=guides.append,
+        open_pane=lambda pane, script: panes.append((pane, script)),
+    )
+    session = _Session()
+    page = AssistantPage(session, host, catalog=write_guides(tmp_path / "g"))
+    return SimpleNamespace(
+        page=page,
+        session=session,
+        ops=page.ops(),
+        pushed=pushed,
+        guides=guides,
+        panes=panes,
+        opened=opened,
+    )
+
+
+class TestOps:
+    def test_ask_stop_and_clear_reach_the_session(self, rig):
+        assert rig.ops["ask"]({"text": "x" * 3000}) == {"request": 1}
+        rig.ops["stop"]({})
+        rig.ops["clear"]({})
+
+        assert len(rig.session.asked[0]) == 2000
+        assert (rig.session.stopped, rig.session.cleared) == (1, 1)
+
+    def test_a_source_opens_on_its_tab(self, rig):
+        page = rig.ops["source"](
+            {
+                "ref": {
+                    "kind": "guide",
+                    "key": "auto-flip",
+                    "path": "auto-flip/README.md",
+                    "section": 1,
+                },
+                "language": "en",
+            }
+        )
+
+        assert page["initialTab"] == 1 and page["pane"] is True
+
+    def test_a_bad_source_payload_is_nothing(self, rig):
+        assert rig.ops["source"]({"ref": "nonsense"}) == {}
+        assert rig.ops["source-link"]({"current": None, "href": "x"}) == {}
+
+    def test_open_in_its_pane_goes_to_the_feature_or_the_pane(self, rig):
+        rig.ops["open-in-pane"]({"kind": "guide", "key": "auto-flip"})
+        rig.ops["open-in-pane"]({"kind": "guide", "key": "sync"})
+        rig.ops["open-in-pane"]({"kind": "guide", "key": "local-server"})
+
+        assert rig.guides == ["auto_flip"]
+        assert rig.panes == [("omnia:sync", "")]
+
+    def test_open_ai_settings_goes_to_native_runtimes(self, rig):
+        rig.ops["open-ai-settings"]({})
+
+        assert rig.panes == [
+            (
+                "settings:AI",
+                "window.aiSettings && window.aiSettings.showTab('runtimes');",
+            )
+        ]
+
+    def test_the_share_switch_is_stored(self, rig):
+        rig.ops["share-setup"]({"on": False})
+
+        assert rig.session.shared == [False]
+        assert rig.ops["sent-preview"]({}) == {"text": "PREVIEW"}
+
+    def test_only_a_page_of_ankis_manual_opens(self, rig):
+        rig.ops["manual-link"]({"href": "https://evil.example"})
+        rig.ops["manual-link"]({"href": "https://docs.ankiweb.net/studying.html"})
+
+        assert rig.opened == ["https://docs.ankiweb.net/studying.html"]
+
+    def test_the_assistants_own_guide_opens_in_the_reader(self, rig, tmp_path):
+        guide = tmp_path / "g" / "assistant"
+        guide.mkdir()
+        (guide / "README.md").write_text("# Assistant\n\n## What it does\n\nAnswers.\n")
+
+        page = rig.ops["open-guide"]({})
+
+        assert page["path"] == "assistant/README.md" and page["initialTab"] == 0
+
+
+class TestTheGlue:
+    def test_a_session_event_is_pushed_into_the_page(self, rig):
+        rig.session.listener("final", {"request": 1})
+
+        assert rig.pushed == [
+            'window.omniaAssistant && window.omniaAssistant.final({"request": 1});'
+        ]
+
+    def test_opening_warms_the_index_and_closing_lets_go(self, rig):
+        assert rig.session.warmed == 1
+
+        rig.page.close()
+
+        assert rig.session.listener is None
+
+    def test_the_page_is_drawn_from_the_sessions_state(self, rig):
+        html = rig.page.html()
+
+        assert 'id="as-thread"' in html and 'role="log"' in html
+        assert "window.__ASSISTANT = " in html and "function omniaSend(" in html
+        assert "OmniaGuideTabs" in html

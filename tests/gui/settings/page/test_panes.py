@@ -33,9 +33,10 @@ class TestThePanes:
     def test_one_pane_per_feature_all_hidden_but_the_one_shown(self):
         html = _panes(feature("a"), feature("b"), shown="b")
 
-        # A pane per feature, and Sync's (the whole add-on's).
-        assert html.count('<section class="omnia-pane') == 3
+        # A pane per feature, and Sync's and the Assistant's (the whole add-on's).
+        assert html.count('<section class="omnia-pane') == 4
         assert 'data-pane="omnia:sync"' in html
+        assert 'data-pane="omnia:assistant"' in html
         assert _pane(html, "a").split(">", 1)[0].endswith(" hidden")
         assert not _pane(html, "b").split(">", 1)[0].endswith(" hidden")
 

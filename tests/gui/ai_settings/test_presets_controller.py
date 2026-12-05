@@ -210,6 +210,23 @@ class TestOpeningAGuide:
 
         assert opened == [(FEATURE_REGISTRY["voice_answer"], "the-window")]
 
+    def test_the_assistants_details_open_its_guide_in_its_pane(self):
+        opened: list = []
+        ctx = types.SimpleNamespace(repo=None, parent_widget=lambda: None)
+
+        FeaturePresetController(
+            ctx,
+            show_guide=lambda _id: pytest.fail("not a feature pane"),
+            open_pane=lambda pane, script: opened.append((pane, script)),
+        ).on_open_feature_guide({"id": "assistant"})
+
+        assert opened == [
+            (
+                "omnia:assistant",
+                "window.omniaAssistant && window.omniaAssistant.openGuide();",
+            )
+        ]
+
     def test_an_unknown_feature_opens_nothing(self, controller, monkeypatch):
         import omnia.gui.guides.dialog as guide_dialog
 

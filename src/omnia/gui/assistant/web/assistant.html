@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+{css}
+</style>
+</head>
+<body class="{theme_class}">
+<div class="as-root" id="as-root">
+  <section class="as-main" aria-labelledby="as-title">
+    <header class="as-head">
+      <h1 class="as-title" id="as-title" data-vi="Trợ lý">Assistant</h1>
+      <div class="as-tools">
+        <label class="as-share" id="as-share-label">
+          <input type="checkbox" role="switch" id="as-share">
+          <span data-vi="Dùng thiết lập của tôi">Use my setup</span>
+        </label>
+        <button type="button" class="as-link" id="as-sent" aria-expanded="false" aria-controls="as-sent-box" data-vi="Những gì được gửi">What is sent</button>
+        <button type="button" class="as-btn" id="as-guide" data-vi="Hướng dẫn">Guide</button>
+        <button type="button" class="as-btn" id="as-clear" data-vi="Xóa cuộc trò chuyện">Clear the thread</button>
+      </div>
+    </header>
+    <div class="as-sent-box" id="as-sent-box" hidden>
+      <p class="as-sent-help" data-vi="Khi bật Dùng thiết lập của tôi, đúng nội dung dưới đây được gửi kèm câu hỏi: tính năng nào đang bật và các thiết lập dạng bật/tắt, số, lựa chọn, phím tắt, màu. Không bao giờ gửi: deck, note type, field, chữ bạn tự viết, key, địa chỉ endpoint hay nội dung thẻ.">With Use my setup on, exactly this is sent with a question: which features are on, and their settings that are switches, numbers, choices, shortcuts or colours. Never sent: decks, note types, fields, text you wrote, keys, endpoint addresses or card content.</p>
+      <pre class="as-sent-text" id="as-sent-text"></pre>
+    </div>
+    <div class="as-thread" id="as-thread" role="log" aria-live="polite" aria-labelledby="as-title">
+      <div class="as-intro" id="as-intro">
+        <p class="as-intro-lead" data-vi="Hỏi về các tính năng của Omnia và cách Anki hoạt động. Câu trả lời lấy từ hướng dẫn của Omnia và có ghi nguồn.">Ask about Omnia's features and how Anki works. Answers come from Omnia's guides and say where.</p>
+        <div class="as-suggestions" id="as-suggestions"></div>
+      </div>
+    </div>
+    <p class="as-status" id="as-status" role="status"></p>
+    <form class="as-composer" id="as-composer" autocomplete="off">
+      <label class="as-visually-hidden" for="as-input" data-vi="Câu hỏi của bạn">Your question</label>
+      <textarea id="as-input" rows="2" maxlength="1000" placeholder="Ask about Omnia or Anki…" data-vi-placeholder="Hỏi về Omnia hoặc Anki…"></textarea>
+      <button type="button" class="as-mic" id="as-mic" aria-label="Ask by voice" data-vi-aria-label="Hỏi bằng giọng nói" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M19 11a7 7 0 0 1-14 0 M12 18v3"/></svg>
+      </button>
+      <button type="submit" class="as-send" id="as-send" data-vi="Gửi">Send</button>
+    </form>
+    <p class="as-hint" id="as-hint" data-vi="Enter để gửi · Shift+Enter xuống dòng · Esc để dừng">Enter sends · Shift+Enter for a new line · Esc stops</p>
+    <footer class="as-foot" id="as-foot"></footer>
+  </section>
+  <aside class="as-reader" id="as-reader" hidden aria-labelledby="as-reader-title">
+    <div class="as-reader-bar">
+      <h2 class="as-reader-title" id="as-reader-title"></h2>
+      <button type="button" class="as-link" id="as-reader-pane" data-vi="Mở trong trang của nó">Open in its pane</button>
+      <button type="button" class="as-btn as-reader-close" id="as-reader-close" aria-label="Close" data-vi-aria-label="Đóng">×</button><!-- i18n: keep (a symbol; its name is its aria-label) -->
+    </div>
+    <p class="as-reader-note" id="as-reader-note" hidden data-vi="Trang này chưa có bản tiếng Việt — đang hiển thị tiếng Anh.">This page has no version in this language yet — showing English.</p>
+    <div class="as-reader-body" id="as-reader-body"></div>
+  </aside>
+</div>
+<script>
+{js}
+</script>
+</body>
+</html>

@@ -115,6 +115,7 @@ class TestThePage:
         assert sorted(panes) == [
             "audio_speed",
             "auto_flip",
+            "omnia:assistant",
             "omnia:sync",
             "settings:AI",
             "smart_notes",

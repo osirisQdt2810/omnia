@@ -1,0 +1,169 @@
+"""The Assistant's pane: thin glue between its page and its session.
+
+The Assistant is not a plugin (ADR-047): no card, no switch, no sidebar item. Its pane
+(``omnia:assistant``) opens from a button on the sidebar's Omnia row, beside Sync, and draws this
+page in its frame (``gui/embedded``). Everything that decides anything is in ``core/assistant``;
+the conversation is :class:`~.session.AssistantSession`'s, which outlives this page; this answers
+the page's ops and pushes the session's events into it.
+
+The ops: ``ask``, ``stop``, ``clear``, ``source`` (a cited section, for the reader),
+``source-link`` (a link in the reader), ``open-in-pane``, ``open-guide`` (the Assistant's own
+guide), ``open-ai-settings``, ``share-setup``, ``sent-preview``, ``manual-link`` (a link in an
+answer: only Anki's manual opens), ``mic`` and ``mic-cancel`` (a spoken question). Only loaded
+inside Anki; Qt is touched only through the host and lazily.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from typing import Any
+
+from omnia.core import i18n, services
+from omnia.core.guides import GuideCatalog
+from omnia.core.logging import get_logger
+from omnia.core.registry import get_registered
+from omnia.gui.assistant.composer_mic import ComposerMic
+from omnia.gui.assistant.html import AssistantHtml
+from omnia.gui.assistant.session import AssistantSession
+from omnia.gui.assistant.source_reader import SourceReader
+from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
+
+logger = get_logger("assistant")
+
+#: The AI settings' pane, opened on Native runtimes (where omnia-llm is installed or restarted).
+_AI_SETTINGS = (
+    "settings:AI",
+    "window.aiSettings && window.aiSettings.showTab('runtimes');",
+)
+#: The Assistant's own guide, under the guidance root.
+_GUIDE = "assistant/README.md"
+
+
+class AssistantPage(EmbeddedPage):
+    """The Assistant's page in its pane (see the module docstring).
+
+    Args:
+        session: The window's conversation.
+        host: Where the page is drawn (its pushes, other panes, guides).
+        catalog: The bundled guides (the shipped ones by default).
+    """
+
+    def __init__(
+        self,
+        session: AssistantSession,
+        host: FrameHost,
+        *,
+        catalog: GuideCatalog | None = None,
+    ) -> None:
+        self._session = session
+        self._host = host
+        self._catalog = catalog or GuideCatalog(GuideCatalog.default_root())
+        self._reader = SourceReader(self._catalog, services.lookup, get_registered())
+        # Kept: a bound method is a new object at every access, and detach compares.
+        self._listener = self._push
+        self._mic = ComposerMic(self._transcriber, self._listener)
+        session.attach(self._listener)
+        session.warm()
+
+    def html(self) -> str:
+        """The page, on the thread as the session has it."""
+        from aqt.theme import theme_manager
+
+        return AssistantHtml.document(
+            self._session.state(), dark=theme_manager.night_mode
+        )
+
+    def ops(self) -> Mapping[str, PageOp]:
+        """The page's ops."""
+        return {
+            "ask": self._on_ask,
+            "stop": lambda _data: self._session.stop(),
+            "clear": lambda _data: self._session.clear(),
+            "source": self._on_source,
+            "source-link": self._on_source_link,
+            "open-in-pane": self._on_open_in_pane,
+            "open-guide": self._on_open_guide,
+            "open-ai-settings": self._on_open_ai_settings,
+            "share-setup": self._on_share_setup,
+            "sent-preview": lambda _data: {"text": self._session.sent_preview()},
+            "manual-link": self._on_manual_link,
+            "mic": lambda _data: self._mic.press(),
+            "mic-cancel": lambda _data: self._mic.cancel(),
+        }
+
+    def close(self) -> None:
+        """The frame is going: the session keeps the thread; a spoken question is dropped."""
+        self._session.detach(self._listener)
+        self._mic.cancel()
+
+    # --- ops ------------------------------------------------------------------------------
+    def _on_ask(self, data: dict[str, Any]) -> dict[str, Any]:
+        return self._session.ask(str(data.get("text", ""))[:2000])
+
+    def _on_source(self, data: dict[str, Any]) -> dict[str, Any]:
+        ref = data.get("ref")
+        if not isinstance(ref, dict):
+            return {}
+        return self._reader.payload(
+            ref, i18n.language(), str(data.get("language", "") or "")
+        )
+
+    def _on_source_link(self, data: dict[str, Any]) -> dict[str, Any]:
+        current = data.get("current")
+        if not isinstance(current, dict):
+            return {}
+        found = self._reader.follow(current, str(data.get("href", "")), i18n.language())
+        external = found.get("external")
+        if external:
+            self._open_url(str(external))
+            return {}
+        return found
+
+    def _on_open_in_pane(self, data: dict[str, Any]) -> None:
+        target = self._reader.pane(str(data.get("kind", "")), str(data.get("key", "")))
+        if target is None:
+            return
+        where, what = target
+        if where == "plugin":
+            if self._host.show_guide is not None:
+                self._host.show_guide(what)
+            return
+        if self._host.open_pane is not None:
+            self._host.open_pane(where, what)
+
+    def _on_open_guide(self, _data: dict[str, Any]) -> dict[str, Any]:
+        return self._reader.payload(
+            {"kind": "guide", "key": "assistant", "path": _GUIDE, "section": 0},
+            i18n.language(),
+        )
+
+    def _on_open_ai_settings(self, _data: dict[str, Any]) -> None:
+        if self._host.open_pane is not None:
+            self._host.open_pane(*_AI_SETTINGS)
+
+    def _on_share_setup(self, data: dict[str, Any]) -> None:
+        self._session.settings.set_share_setup(bool(data.get("on")))
+
+    def _on_manual_link(self, data: dict[str, Any]) -> None:
+        href = str(data.get("href", ""))
+        if self._session.service.allows_link(href):
+            self._open_url(href)
+        else:
+            logger.warning("assistant: refused a link that is not Anki's manual")
+
+    # --- glue -----------------------------------------------------------------------------
+    def _transcriber(self) -> Any:
+        return self._session.speech()
+
+    def _push(self, method: str, payload: dict[str, Any]) -> None:
+        self._host.eval_js(
+            f"window.omniaAssistant && window.omniaAssistant.{method}("
+            f"{json.dumps(payload)});"
+        )
+
+    @staticmethod
+    def _open_url(url: str) -> None:
+        from omnia.core import anki_compat
+
+        anki_compat.open_external_url(url)
