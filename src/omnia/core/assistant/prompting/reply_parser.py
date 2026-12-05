@@ -3,8 +3,9 @@
 The output protocol (ADR-047) is plain Markdown with inline markers, because it works on every
 provider and streams cleanly:
 
-* ``[S1]``, ``[S2]``… cite a source; ``[F]`` the facts sheet; ``[S1, S3]`` or ``[S1][S3]``
-  several at once. A marker may sit anywhere in its paragraph.
+* ``[S1]``, ``[S2]``… cite a source; ``[F]`` the facts sheet; ``[C]`` the learner's
+  collection; ``[S1, S3]`` or ``[S1][S3]`` several at once. A marker may sit anywhere in its
+  paragraph.
 * A paragraph starting with ``[ANKI]`` is general Anki knowledge, not from the guides.
 * ``OUT_OF_SCOPE`` or ``NO_ANSWER`` alone on the first line is a refusal.
 * ``<think>…</think>`` is a reasoning model's scratchpad, never part of the answer.
@@ -25,7 +26,7 @@ GENERAL = "[ANKI]"
 
 _THINK = re.compile(r"<think>.*?</think>", re.S | re.I)
 _OPEN_THINK = re.compile(r"<think>", re.I)
-_MARKERS = re.compile(r"\[\s*((?:S\d+|F)(?:\s*[,;]\s*(?:S\d+|F))*)\s*\]")
+_MARKERS = re.compile(r"\[\s*((?:S\d+|F|C)(?:\s*[,;]\s*(?:S\d+|F|C))*)\s*\]")
 _SENTINEL_LINE = re.compile(r"^[\s*_`#>.\-]*([A-Z_]+)[\s*_`.!]*$")
 
 
@@ -35,7 +36,7 @@ class Paragraph:
 
     Attributes:
         text: Its Markdown, markers as written (``[ANKI]`` removed).
-        markers: What it cites, in order, each once (``S1``, ``F``).
+        markers: What it cites, in order, each once (``S1``, ``F``, ``C``).
         general: It is general Anki knowledge (it started with ``[ANKI]``).
     """
 

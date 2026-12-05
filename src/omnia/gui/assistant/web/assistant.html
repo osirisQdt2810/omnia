@@ -14,7 +14,11 @@
       <div class="as-tools">
         <label class="as-share" id="as-share-label">
           <input type="checkbox" role="switch" id="as-share">
-          <span data-vi="Dùng thiết lập của tôi">Use my setup</span>
+          <span data-vi="Dùng bộ sưu tập của tôi">Use my collection</span>
+        </label>
+        <label class="as-share" id="as-cards-label">
+          <input type="checkbox" role="switch" id="as-cards">
+          <span data-vi="Kèm nội dung thẻ">Include card contents</span>
         </label>
         <button type="button" class="as-link" id="as-sent" aria-expanded="false" aria-controls="as-sent-box" data-vi="Những gì được gửi">What is sent</button>
         <button type="button" class="as-link" id="as-models" aria-expanded="false" aria-controls="as-model-box" data-vi="Model">Model</button>
@@ -23,13 +27,15 @@
       </div>
     </header>
     <div class="as-sent-box" id="as-sent-box" hidden>
-      <p class="as-sent-help" data-vi="Khi bật Dùng thiết lập của tôi, đúng nội dung dưới đây được gửi kèm câu hỏi: tính năng nào đang bật và các thiết lập dạng bật/tắt, số, lựa chọn, phím tắt, màu. Không bao giờ gửi: deck, note type, field, chữ bạn tự viết, key, địa chỉ endpoint hay nội dung thẻ.">With Use my setup on, exactly this is sent with a question: which features are on, and their settings that are switches, numbers, choices, shortcuts or colours. Never sent: decks, note types, fields, text you wrote, keys, endpoint addresses or card content.</p>
+      <p class="as-sent-help" data-vi="Khi bật Dùng bộ sưu tập của tôi, câu hỏi được gửi kèm: tính năng nào đang bật và các thiết lập dạng bật/tắt, số, lựa chọn, phím tắt, màu; và từ bộ sưu tập của bạn, những gì câu hỏi cần: tên deck và note type, số thẻ, tùy chọn deck, field và card template của note type, tính năng nào áp dụng cho chúng. Nội dung field của thẻ chỉ được gửi khi bật Kèm nội dung thẻ, và chỉ với câu hỏi về nội dung một thẻ. Không bao giờ gửi: file media, lịch sử ôn ngoài các con số tổng, key hay địa chỉ endpoint. Trợ lý không bao giờ thay đổi gì trong bộ sưu tập.">With Use my collection on, a question goes out with: which features are on, and their settings that are switches, numbers, choices, shortcuts or colours; and, from your collection, what the question needs: deck and note type names, card counts, deck options, a note type's fields and card templates, and which features act on them. Card field contents only with Include card contents on, and only for a question about a card's contents. Never sent: media files, review history beyond counts, keys or endpoint addresses. The Assistant never changes anything in your collection.</p>
       <pre class="as-sent-text" id="as-sent-text"></pre>
+      <h3 class="as-sent-sub" data-vi="Từ bộ sưu tập của bạn, kèm câu hỏi gần nhất">From your collection, with your last question</h3>
+      <pre class="as-sent-text" id="as-sent-collection"></pre>
     </div>
     <div class="as-model-box" id="as-model-box" hidden></div>
     <div class="as-thread" id="as-thread" role="log" aria-live="polite" aria-labelledby="as-title">
       <div class="as-intro" id="as-intro">
-        <p class="as-intro-lead" data-vi="Hỏi về các tính năng của Omnia và cách Anki hoạt động. Câu trả lời lấy từ hướng dẫn của Omnia và có ghi nguồn.">Ask about Omnia's features and how Anki works. Answers come from Omnia's guides and say where.</p>
+        <p class="as-intro-lead" data-vi="Hỏi về các tính năng của Omnia, các deck của bạn và cách Anki hoạt động. Câu trả lời lấy từ hướng dẫn của Omnia, bộ sưu tập của bạn và kiến thức chung về Anki, và có ghi nguồn.">Ask about Omnia's features, your decks and how Anki works. Answers come from Omnia's guides, your collection and general Anki knowledge, and say where.</p>
         <div class="as-suggestions" id="as-suggestions"></div>
       </div>
     </div>

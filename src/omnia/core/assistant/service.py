@@ -10,11 +10,13 @@ The flow (ADR-047):
 
 1. Something private-looking is taken out of the question (:class:`QuestionRedactor`).
 2. The scope guard decides locally: empty, too long, an injection, out of scope — each a
-   ``Final`` with no model call and no cost.
+   ``Final`` with no model call and no cost. When the learner shares their collection, the
+   names of their decks and note types count as Anki's words (read on this computer only).
 3. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-llm stopped by
    the learner, is a ``Final`` too, with the sections retrieval found.
-4. The budget follows the endpoint (local or cloud); the passages are retrieved and the prompt
-   built (facts, sources, setup, history, question).
+4. One budget for every model (ADR-058); the passages are retrieved, the collection facts the
+   question needs are read (:class:`~.collection.CollectionContext`, when shared), and the prompt
+   built (facts, sources, collection, setup, history, question).
 5. The answer streams. The first :data:`HOLD_CHARS` characters are held back, so a refusal
    sentinel never flashes on screen, and a reasoning model's scratchpad is never shown. The
    learner's Stop is a flag the stream checks between pieces: the generator is closed HERE, on
@@ -25,7 +27,7 @@ The flow (ADR-047):
    replaces what was streamed. Usage is recorded once, by the hub's recording wrapper.
 
 Logs record verdicts, scores, passage ids, lengths and token counts — never a question, an
-answer, the setup text or a key.
+answer, the setup text, the collection facts or a key.
 
 Pure: no ``aqt``/``anki``.
 """
@@ -38,6 +40,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, ClassVar, Optional
 
+from omnia.core.assistant.collection import CollectionContext, CollectionSnapshot
 from omnia.core.assistant.guard import (
     AnswerAuditor,
     InjectionDetector,
@@ -95,6 +98,15 @@ FACTS_REF = SourceRef(
     section=0,
     title="Omnia's features",
     doc_title="Omnia",
+)
+#: The learner's collection, as a source the model cites ``[C]`` (ADR-058).
+COLLECTION_REF = SourceRef(
+    kind="collection",
+    key="",
+    path="",
+    section=0,
+    title="Your collection",
+    doc_title="Your collection",
 )
 _VERDICT_REPLY = {
     Verdict.EMPTY: ReplyKind.EMPTY,
@@ -225,6 +237,7 @@ class AssistantService:
         history: Sequence[Turn] = (),
         setup: Optional[SetupSnapshot] = None,
         live_facts: Optional[LiveFacts] = None,
+        collection: Optional[CollectionContext] = None,
         language: str = "en",
         previous: str = "",
         stop: Callable[[], bool] = lambda: False,
@@ -236,6 +249,7 @@ class AssistantService:
             history: The thread's last in-scope turns, oldest first.
             setup: The learner's setup, or None when they do not share it.
             live_facts: The live facts, or None when the setup is not shared.
+            collection: The learner's collection, or None when they do not share it.
             language: The UI language the answer is asked in.
             previous: The last in-scope question, for a short follow-up.
             stop: True once the learner pressed Stop (checked between pieces).
@@ -246,6 +260,7 @@ class AssistantService:
                 history=history,
                 setup=setup,
                 live_facts=live_facts,
+                collection=collection,
                 language=language,
                 previous=previous,
                 stop=stop,
@@ -263,13 +278,15 @@ class AssistantService:
         history: Sequence[Turn],
         setup: Optional[SetupSnapshot],
         live_facts: Optional[LiveFacts],
+        collection: Optional[CollectionContext],
         language: str,
         previous: str,
         stop: Callable[[], bool],
     ) -> Iterator[AnswerEvent]:
         self._knowledge.ensure_built()
         text, redacted = self._redactor.redact(question or "")
-        verdict = self._guard.check(text, previous=previous)
+        named = collection.mentions(text) if collection is not None and text else 0
+        verdict = self._guard.check(text, previous=previous, collection_hits=named)
         logger.info(
             "assistant: verdict %s coverage=%.2f top=%.2f omnia=%d anki=%d length=%d",
             verdict.verdict.value,
@@ -308,6 +325,7 @@ class AssistantService:
             history=history,
             setup=setup,
             live_facts=live_facts,
+            collection=collection,
             language=language,
             stop=stop,
         )
@@ -322,12 +340,15 @@ class AssistantService:
         history: Sequence[Turn],
         setup: Optional[SetupSnapshot],
         live_facts: Optional[LiveFacts],
+        collection: Optional[CollectionContext],
         language: str,
         stop: Callable[[], bool],
     ) -> Iterator[AnswerEvent]:
-        budget = ContextBudget.for_endpoint(local=pick.local)
+        budget = ContextBudget()
         hits = self._knowledge.search(verdict.query, k=budget.passages)
-        only = self._relevant(hits, verdict.query) if budget.local else ()
+        snapshot = self._snapshot(collection, text, budget)
+        sent = snapshot.text() if snapshot is not None else ""
+        only = self._relevant(hits, verdict.query) | self._acting(snapshot)
         facts = self._facts.text(live=live_facts, only=only)
         setup_text = self._setup_text(setup, only)
         prompt = self._prompts.build(
@@ -340,6 +361,7 @@ class AssistantService:
             general_anki=verdict.allows_general_anki,
             budget=budget,
             canary=self._canary,
+            collection=sent,
         )
         allowed = {
             slot.marker: Citation(slot.marker, slot.passage.ref, slot.passage.language)
@@ -352,6 +374,10 @@ class AssistantService:
             for slot in prompt.sources
         }
         support["F"] = [facts]
+        if sent:
+            allowed["C"] = Citation("C", COLLECTION_REF, "en")
+            support["C"] = [sent]
+        decks = snapshot.deck_names() if snapshot is not None else ()
         logger.info(
             "assistant: asking %s (local=%s) with %s, about %d tokens",
             pick.label or "the default provider",
@@ -380,20 +406,25 @@ class AssistantService:
                     model=pick.model,
                     redacted=redacted,
                     detail=message_of(exc),
+                    collection=sent,
+                    collection_decks=decks,
                 )
             )
             return
         except _StoppedError:
             yield Final(
                 AssistantReply(
-                    ReplyKind.CANCELLED, provider=pick.label, model=pick.model
+                    ReplyKind.CANCELLED,
+                    provider=pick.label,
+                    model=pick.model,
+                    collection=sent,
+                    collection_decks=decks,
                 )
             )
             return
         reply = self._auditor.audit(
             self._parser.parse(raw),
             verdict=verdict,
-            budget=budget,
             allowed=allowed,
             support=support,
             canary=self._canary,
@@ -415,6 +446,8 @@ class AssistantService:
                 model=pick.model,
                 usage=usage,
                 redacted=redacted,
+                collection=sent,
+                collection_decks=decks,
             )
         )
 
@@ -500,6 +533,23 @@ class AssistantService:
                 if named and set(named[-1:]) <= terms:
                     relevant.add(plugin_id)
         return relevant
+
+    @staticmethod
+    def _snapshot(
+        collection: Optional[CollectionContext], text: str, budget: ContextBudget
+    ) -> Optional[CollectionSnapshot]:
+        """The collection facts for ``text``, within the budget (None when not shared)."""
+        if collection is None:
+            return None
+        collection.set_max_chars(budget.collection_chars)
+        return collection.snapshot(text)
+
+    @staticmethod
+    def _acting(snapshot: Optional[CollectionSnapshot]) -> set[str]:
+        """The features the collection facts say act on what the question is about."""
+        if snapshot is None:
+            return set()
+        return snapshot.acting()
 
     @staticmethod
     def _setup_text(setup: Optional[SetupSnapshot], only: Collection[str]) -> str:
