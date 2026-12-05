@@ -69,17 +69,23 @@ def built(monkeypatch):
     monkeypatch.setattr(MemoryStagesPage, "_read", read)
     drawn: list[str] = []
     saved: list[bool] = []
+    pushed: list[str] = []
     page = MemoryStagesPage(
         types.SimpleNamespace(),
         FrameHost(
-            eval_js=lambda js: None,
+            eval_js=pushed.append,
             set_html=drawn.append,
             parent_widget=lambda: None,
         ),
         on_saved=lambda: saved.append(True),
     )
     return types.SimpleNamespace(
-        page=page, forms=forms, drawn=drawn, saved=saved, answers=answers
+        page=page,
+        forms=forms,
+        drawn=drawn,
+        saved=saved,
+        answers=answers,
+        pushed=pushed,
     )
 
 
@@ -130,6 +136,22 @@ class TestItsOps:
         assert built.page.ops()["revert"]({}) == {}
 
         assert len(built.forms) == 2 and len(built.drawn) == 1
+
+    def test_save_and_revert_draw_it_on_the_note_type_that_was_on_screen(self, built):
+        built.page.ops()["save"]({"edit": {}, "note_type": "Verbs"})
+        built.page.ops()["revert"]({"note_type": "Vocab"})
+        built.page.ops()["revert"]({})
+
+        assert [_baked(document)["shown"] for document in built.drawn] == [
+            "Verbs",
+            "Vocab",
+            "",
+        ]
+
+    def test_opened_again_its_bar_lets_go_of_a_saved_said_before(self, built):
+        built.page.shown()
+
+        assert built.pushed == ["window.__msShownAgain && window.__msShownAgain();"]
 
 
 class TestItsDocument:
