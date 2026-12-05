@@ -35,7 +35,7 @@ _OMNIA = (
     "of the sidebar sets Omnia's language.",
     "The AI category's settings (the gear next to AI) hold the AI settings: providers and "
     "keys, the default model per kind of AI work, usage, and Native runtimes (local engines, "
-    "omnia-llm included). A feature that uses AI chooses its own model on its own page, "
+    "omnia-infer included). A feature that uses AI chooses its own model on its own page, "
     "beside the setting that uses it (Smart Notes: under Models these fields use); the "
     "Assistant's is under Model at the top of its pane.",
     "A feature that changes a card's grade does it in Anki's reviewer when an answer button "

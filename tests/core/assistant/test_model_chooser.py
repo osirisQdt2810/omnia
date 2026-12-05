@@ -18,7 +18,7 @@ from omnia.core.assistant import (
 )
 from omnia.core.config.repository import ConfigRepository
 from omnia.core.config.storage.loader import TomlConfigLoader
-from omnia.core.runtime.omnia_llm import OmniaLlmEndpointLink, SetupState
+from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink, SetupState
 
 
 @pytest.fixture
@@ -27,20 +27,20 @@ def repo(tmp_path) -> ConfigRepository:
 
 
 class _Runtime:
-    def __init__(self, state=SetupState.RUNNING, desired="running", model="qwen3"):
-        self.state, self.desired, self.model = state, desired, model
+    def __init__(self, state=SetupState.RUNNING, desired="running"):
+        self.state, self.desired = state, desired
         self.asked = 0
 
     def status(self):
         self.asked += 1
-        return SimpleNamespace(state=self.state, desired=self.desired, model=self.model)
+        return SimpleNamespace(state=self.state, desired=self.desired)
 
 
-def _managed(repo, *, desired="running") -> str:
-    provider = OmniaLlmEndpointLink(repo).link(
-        base_url="http://127.0.0.1:8771/v1", token="t" * 43, model="qwen3"
+def _managed(repo, *, desired="running", model="qwen3") -> str:
+    provider = OmniaInferEndpointLink(repo).link(
+        base_url="http://127.0.0.1:8771/v1", token="t" * 43, model=model
     )
-    repo.update_section("omnia_llm", {"desired": desired})
+    repo.update_section("omnia_infer", {"desired": desired})
     return provider
 
 
@@ -66,7 +66,21 @@ class TestOrder:
         pick = AssistantModelChooser(repo, _Runtime(state=SetupState.IDLE)).pick()
 
         assert (pick.provider, pick.state, pick.local) == (provider, READY, True)
-        assert pick.label == "omnia-llm (local)" and pick.model == "qwen3"
+        assert pick.label == "omnia-infer (local)" and pick.model == "qwen3"
+
+    def test_a_managed_endpoint_with_no_model_chosen_is_skipped(self, repo):
+        # Installed with no model (omnia-infer 0.4): nothing is picked for the learner.
+        _managed(repo, model="")
+        _with_default_key(repo)
+
+        pick = AssistantModelChooser(repo, _Runtime()).pick()
+
+        assert (pick.provider, pick.label) == ("", "openai")
+
+    def test_a_managed_endpoint_with_no_model_and_no_default_needs_setup(self, repo):
+        _managed(repo, model="")
+
+        assert AssistantModelChooser(repo, _Runtime()).pick().state == NEEDS_SETUP
 
     def test_a_runtime_the_learner_stopped_is_stopped(self, repo):
         _managed(repo, desired="stopped")

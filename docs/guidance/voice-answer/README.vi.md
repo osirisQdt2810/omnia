@@ -174,9 +174,25 @@ kiểm tra và thẻ lật, Auto Flip chấm thẻ sau khoảng chờ của đá
 - Rồi chọn nó trong *AI → Cài đặt*:
   - ở **Nhận dạng giọng nói**, làm mặc định của máy tính này;
   - hoặc ở **Model nhận dạng giọng nói** trên trang của Voice Answer (trong nhóm **Remote (một
-    endpoint)**), để dùng nó trên mọi máy tính bạn đồng bộ. Gõ tên model của dịch vụ vào ô bên cạnh
+    endpoint)**), để dùng nó trên mọi máy tính bạn đồng bộ. Chọn model của dịch vụ trong nhóm của nó
     (ví dụ `whisper-1`).
 - Với những lựa chọn này, bản ghi âm của bạn được gửi tới dịch vụ đó.
+
+### Dùng một model trên omnia-infer (server của bạn, hoặc máy tính này)
+
+omnia-infer (cài từ *Cài đặt AI → Runtime cục bộ*, hoặc chạy trên một server của bạn) nhận dạng giọng
+nói được bằng các model lớn hơn engine builtin, giúp ích với những câu trả lời chỉ một chữ cái hay một
+con số.
+
+1. Trong *Cài đặt AI → 🔑 Key*, trên thẻ của nó, mở **Model & chế độ** và chọn một **Model giọng nói**
+   (chẳng hạn `whisper-small.en` trên CPU, `whisper-large-v3-turbo` trên GPU NVIDIA). Model được tải
+   về server, tiến trình hiện trên thẻ. Server ở máy khác cần admin key của nó để làm việc này.
+2. Chọn nó như mọi engine khác: **Remote** → **remote::omnia-infer (local)** (hoặc tên server của bạn)
+   → model:
+   - ở *Cài đặt AI → Nhận dạng giọng nói*, làm mặc định của máy tính này;
+   - trong **Kiểm tra lại bằng**, để nghe lại một bản ghi âm bằng nó.
+3. Bản ghi âm được gửi tới server đó; omnia-infer trên máy này thì giữ nó trên máy này. Các từ kèm
+   thời điểm và độ tin cậy, giống như với engine builtin.
 
 ### Ví dụ
 
@@ -202,7 +218,7 @@ kiểm tra. Nó làm việc trên chính bản ghi bạn vừa nói.
 | **Đáp án, bên trên những gì nghe được** | Đáp án của thẻ (field của ô gõ đáp án, hoặc đáp án mẫu mà Voice Answer dùng để so), từng từ một, với điều nghe được ở dưới mỗi từ. Từ bị nghe thành từ khác được đánh dấu **≠**, từ không nghe thấy hiện **—**, từ thừa hiện **+**. Dòng phía trên đếm số từ được nghe đúng. |
 | **🔊** cạnh một từ, **🔊 Nghe đáp án** | Từ đó, hoặc cả đáp án, bằng giọng mặc định của bạn (đặt trong *Cài đặt: AI → Âm thanh*). |
 | **Ý nghĩa** | Mỗi từ không được nghe đúng một dòng: nó bị nghe thành gì, và sau khi bạn chạy các bước kiểm tra bên dưới, vì sao. |
-| **Kiểm tra lại bằng** | Cùng bản ghi của bạn, được một model mạnh hơn nghe lại. **Builtin** chạy một cỡ lớn hơn trên máy này; **Remote** gửi bản ghi tới một endpoint (dịch vụ trên mạng, hoặc endpoint của riêng bạn trong *Cài đặt: AI → 🔑 Key*) với model bạn gõ. Bảng bắt đầu ở model đã chọn trong cài đặt của Voice Answer. Nếu model mạnh hơn nghe đúng một từ, thì model đầu tiên mới là chỗ yếu. |
+| **Kiểm tra lại bằng** | Cùng bản ghi của bạn, được một model mạnh hơn nghe lại. **Builtin** chạy một cỡ lớn hơn trên máy này; **Remote** gửi bản ghi tới một endpoint (dịch vụ trên mạng, hoặc endpoint của riêng bạn trong *Cài đặt: AI → 🔑 Key*) với model bạn chọn trong danh sách của nó. Bảng bắt đầu ở model đã chọn trong cài đặt của Voice Answer. Nếu model mạnh hơn nghe đúng một từ, thì model đầu tiên mới là chỗ yếu. |
 | **Do tôi hay do model?** | Một giọng đọc tổng hợp đọc đáp án, rồi chính model đã chấm bài của bạn chép lời lại. |
 
 **"Do tôi hay do model?" quyết định thế nào, với mỗi từ bị nghe sai:**
@@ -232,10 +248,12 @@ Trong cài đặt của Voice Answer, ở phần *Kiểm tra*, **Kiểm tra lạ
 chọn trong một danh sách:
 
 - Trong nhóm **Builtin (trên máy này)**, mỗi cỡ của từng engine là một mục
-  (`builtin::faster_whisper · medium.en`, `… · large-v3`): chọn một lần là đủ.
-- Trong nhóm **Remote (một endpoint)**, các dịch vụ hiện dạng `remote::…`, rồi tới các endpoint của
-  riêng bạn, thêm trong *Cài đặt: AI → 🔑 Key*. Chọn một mục, rồi gõ tên model nó cung cấp vào ô bên
-  cạnh danh sách, hoặc để trống để dùng model mặc định của endpoint.
+  (`builtin::faster_whisper · medium.en · CPU`, `… · large-v3 · CPU`): chọn một lần là đủ.
+- Mỗi dịch vụ trên mạng (`remote::…`) và mỗi endpoint của riêng bạn (thêm trong *Cài đặt: AI →
+  🔑 Key*) có một nhóm riêng, liệt kê các model giọng nói nó cung cấp, mỗi model một mục. Danh sách
+  của một endpoint được hỏi trực tiếp endpoint: **Đang tải danh sách model…** trong lúc chờ,
+  omnia-infer ghi rõ `· CPU` hay `· GPU`, và **↻ Hỏi lại endpoint** làm mới danh sách. Nếu không kết
+  nối được hoặc không có model nào, nhóm đó cho biết lý do, kèm **↻ Thử lại**.
 
 Nếu bạn chưa từng chọn, mục này hiện cỡ builtin lớn hơn kế tiếp so với cỡ máy này đang dùng để chấm
 bạn (`small.en` → `medium.en`), và được giữ lại khi bạn lưu cài đặt. Cỡ bạn đã chọn trước đây vẫn

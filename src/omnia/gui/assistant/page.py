@@ -36,7 +36,7 @@ from omnia.gui.settings.controls.feature_models import FeatureModels
 
 logger = get_logger("assistant")
 
-#: The AI settings' pane, opened on Native runtimes (where omnia-llm is installed or restarted).
+#: The AI settings' pane, opened on Native runtimes (where omnia-infer is installed or restarted).
 _AI_SETTINGS = (
     "settings:AI",
     "window.aiSettings && window.aiSettings.showTab('runtimes');",
@@ -104,6 +104,7 @@ class AssistantPage(EmbeddedPage):
             "mic-cancel": lambda _data: self._mic.cancel(),
             "models": self._on_models,
             "save-ai-choice": self._on_save_ai_choice,
+            "endpoint-models": self._on_endpoint_models,
         }
 
     def close(self) -> None:
@@ -159,6 +160,12 @@ class AssistantPage(EmbeddedPage):
     def _on_models(self, _data: dict[str, Any]) -> dict[str, Any]:
         """Its Model section, read afresh: Omnia's default may have changed in AI settings."""
         return self._models.payload(self._repo) if self._models is not None else {}
+
+    def _on_endpoint_models(self, data: dict[str, Any]) -> dict[str, Any]:
+        """List an endpoint's models for its Model section's pickers (pushed back)."""
+        from omnia.core.providers.views import ModelListRequest
+
+        return ModelListRequest(self._repo.llm_settings, self._host.eval_js)(data)
 
     def _on_save_ai_choice(self, data: dict[str, Any]) -> dict[str, Any]:
         """Store one of its model choices; answer with the section as stored now."""

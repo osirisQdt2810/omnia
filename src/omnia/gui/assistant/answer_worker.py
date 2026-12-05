@@ -2,7 +2,7 @@
 
 The Assistant's answer streams for 10–20 s on a CPU model. A ``QueryOp`` would hold Anki's
 background-op count for as long, which pauses the Browser's table (ADR-045), so each answer runs
-on a daemon thread of its own, like Voice Answer's listener and the omnia-llm installer.
+on a daemon thread of its own, like Voice Answer's listener and the omnia-infer installer.
 
 * **Batches.** Pieces of text are gathered and posted at most every :attr:`AnswerWorker.BATCH_MS`
   (80 ms): a model writes a token every few milliseconds, and a webview repaint per token is

@@ -1,10 +1,10 @@
 """The AI settings page: provider choice, keys, usage, the playground and native runtimes.
 
 What used to be the AI settings window's whole body: it builds the shared
-:class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the four controllers (provider
-defaults and keys, native runtimes, the omnia-llm runtime row, ADR-049, and the
-speech-recognition playground), draws the page, and names the ops it answers. A feature's own
-model is chosen in its own pane, not here. Everything that
+:class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the five controllers (provider
+defaults and keys, native runtimes, the omnia-infer runtime row, ADR-049, an endpoint card's
+Models & mode, and the speech-recognition playground), draws the page, and names the ops it
+answers. A feature's own model is chosen in its own pane, not here. Everything that
 decides anything lives in the controllers and in ``html.py``. Drawn in the AI category's
 settings pane of the settings window (``gui/embedded``), and by
 :class:`~omnia.gui.ai_settings.dialog.AiSettingsDialog` for a caller that still opens it as a
@@ -25,8 +25,9 @@ from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 from omnia.gui.ai_settings.context import AiSettingsContext
 from omnia.gui.ai_settings.controllers import (
     AccountController,
+    EndpointSetupController,
     NativeRuntimeController,
-    OmniaLlmController,
+    OmniaInferController,
     SpeechTestController,
 )
 from omnia.gui.ai_settings.html import build_ai_settings_html
@@ -61,16 +62,18 @@ class AiSettingsPage(EmbeddedPage):
         )
         self._account = AccountController(self._ctx)
         self._native = NativeRuntimeController(self._ctx)
-        self._omnia_llm = OmniaLlmController(self._ctx)
+        self._omnia_infer = OmniaInferController(self._ctx)
+        self._endpoint_setup = EndpointSetupController(self._ctx)
         self._speech = SpeechTestController(self._ctx)
         self._tab = tab
 
     def ops(self) -> Mapping[str, PageOp]:
-        """The ops of the four controllers."""
+        """The ops of the five controllers."""
         return {
             **self._account.ops(),
             **self._native.ops(),
-            **self._omnia_llm.ops(),
+            **self._omnia_infer.ops(),
+            **self._endpoint_setup.ops(),
             **self._speech.ops(),
         }
 

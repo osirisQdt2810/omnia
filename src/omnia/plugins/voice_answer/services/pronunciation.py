@@ -42,7 +42,12 @@ from omnia.core.pronunciation import (
     TakeFile,
 )
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.stt import LOCAL_STT_MODELS, LOCAL_STT_PROVIDER, STT_REGISTRY
+from omnia.core.providers.stt import (
+    CLOUD_STT_MODELS,
+    LOCAL_STT_MODELS,
+    LOCAL_STT_PROVIDER,
+    STT_REGISTRY,
+)
 from omnia.core.providers.stt.base import DetailedTranscript, audio_mime
 from omnia.core.providers.views import ModelSources
 from omnia.core.runtime.speech.sidecar import local_model_size_mb
@@ -249,6 +254,12 @@ class PronunciationCheck:
             lambda: self._hear(stt, audio, mime, check, chosen),
             lambda heard: setattr(check, "stronger", heard),
         )
+
+    def list_models(self, request: dict[str, Any]) -> None:
+        """The re-check picker asks an endpoint for its speech models (answered by push)."""
+        from omnia.core.providers.views import ModelListRequest
+
+        ModelListRequest(self._providers().llm_settings, self._bridge.eval)(request)
 
     def probe(self) -> None:
         """Is it me or the model? A synthetic voice reads the answer to the same model."""
@@ -462,6 +473,9 @@ class PronunciationCheck:
             self._endpoints(),
             size_mb=local_model_size_mb,
             cached=self._cached,
+            endpoint_models=self._served_speech,
+            kind="stt",
+            remote_models=lambda name: CLOUD_STT_MODELS.get(name, ()),
         )
         selected = check.selected
         if not selected:
@@ -496,6 +510,15 @@ class PronunciationCheck:
             logger.exception(
                 "voice_answer: could not list the endpoints for the re-check"
             )
+            return []
+
+    def _served_speech(self, endpoint: str) -> list[str]:
+        """The speech model an endpoint serves (chosen on its card), offered under it."""
+        try:
+            return list(self._providers().endpoint_models(endpoint, "stt"))
+        # Boundary: without it the endpoint takes a typed model, as before.
+        except Exception:
+            logger.exception("voice_answer: could not read an endpoint's speech model")
             return []
 
     def _stored_choice(self) -> RecheckChoice:

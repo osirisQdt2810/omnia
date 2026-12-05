@@ -1,6 +1,6 @@
 """How much the model is shown and allowed to write: the same for every model (ADR-058).
 
-ADR-047 gave a local model (omnia-llm on a CPU) a smaller budget than a cloud one, and no
+ADR-047 gave a local model (omnia-infer on a CPU) a smaller budget than a cloud one, and no
 general-Anki paragraph. ADR-058 drops the split: every model reads the same context and may
 answer the same way, so an answer does not change in kind with where the model runs. The one
 budget::
@@ -52,7 +52,7 @@ class ContextBudget:
     def is_local(config: Mapping[str, Any]) -> bool:
         """Whether a provider's flattened config is served on this computer.
 
-        A managed runtime (``runtime = "omnia_llm"``) or this computer's address
+        A managed runtime (``runtime = "omnia_infer"``) or this computer's address
         (``localhost``, ``127.0.0.1``, ``::1``).
         """
         if str(config.get("runtime", "") or ""):

@@ -213,7 +213,7 @@ class TestTheCall:
     def test_a_local_model_is_asked_exactly_like_a_cloud_one(self, tmp_path):
         local, cloud = _Stream([_GOOD]), _Stream([_GOOD])
         service, hub = _service(
-            tmp_path / "a", local, ModelPick("custom:omnia-llm (local)", True, READY)
+            tmp_path / "a", local, ModelPick("custom:omnia-infer (local)", True, READY)
         )
         other, _ = _service(tmp_path / "b", cloud)
 
@@ -230,7 +230,7 @@ class TestTheCall:
         assert (
             "may add one paragraph that starts with [ANKI]" in local.calls[0]["system"]
         )
-        assert hub.asked == [{"provider": "custom:omnia-llm (local)"}]
+        assert hub.asked == [{"provider": "custom:omnia-infer (local)"}]
 
     def test_a_cloud_model_follows_the_preset_unpinned(self, tmp_path):
         provider = _Stream([_GOOD])

@@ -24,8 +24,45 @@ class TestModelSources:
         assert remote[-1] == {
             "id": "custom:infer",
             "label": "remote::infer",
+            "live": True,  # the control asks the endpoint itself for its models
             "models": [],
         }
+        # Without curated lists, no remote engine claims models of its own.
+        assert remote[0]["models"] == [] and remote[1]["models"] == []
+
+    def test_openai_lists_its_models_and_a_server_of_your_own_keeps_none(self):
+        from omnia.core.providers.stt import CLOUD_STT_MODELS
+
+        remote = ModelSources(
+            STT_REGISTRY, remote_models=lambda name: CLOUD_STT_MODELS.get(name, ())
+        ).payload()["remote"]
+        offered = {
+            entry["id"]: [m["value"] for m in entry["models"]] for entry in remote
+        }
+
+        assert offered["openai"] == [
+            "whisper-1",
+            "gpt-4o-mini-transcribe",
+            "gpt-4o-transcribe",
+        ]
+        # openai_compatible is a server whose models are its operator's: never swapped
+        # for OpenAI's catalogue (its configured model stays, shown as saved).
+        assert offered["openai_compatible"] == []
+
+    def test_the_speech_options_offer_openais_models_under_openai_only(self):
+        from omnia.core.providers.views.accounts import stt_options
+
+        assert set(stt_options()["offered"]) == {"openai"}
+
+    def test_it_says_its_kind_for_the_endpoint_lists(self):
+        assert ModelSources(STT_REGISTRY, kind="stt").payload()["kind"] == "stt"
+
+    def test_a_shipped_remote_providers_curated_models_can_be_given(self):
+        remote = ModelSources(
+            STT_REGISTRY, remote_models=lambda name: ["m-" + name]
+        ).payload()["remote"]
+
+        assert remote[0]["models"] == [{"value": "m-openai", "label": "m-openai"}]
 
     def test_a_size_not_downloaded_says_what_it_downloads(self):
         sources = ModelSources(
@@ -34,8 +71,9 @@ class TestModelSources:
         labels = {
             m["value"]: m["label"] for m in sources.payload()["builtin"][0]["models"]
         }
-        assert labels["small.en"] == "small.en"
-        assert labels["medium.en"] == "medium.en · downloads ~1528 MB"
+        # The builtin engine says where it runs each size.
+        assert labels["small.en"] == "small.en · CPU"
+        assert labels["medium.en"] == "medium.en · CPU · downloads ~1528 MB"
 
     def test_without_a_cache_reader_sizes_are_plain(self):
         sources = ModelSources(STT_REGISTRY, size_mb=lambda m: 1528)
@@ -48,6 +86,44 @@ class TestModelSources:
         finally:
             i18n.set_language("en")
         assert ModelSources.labels()["builtin"].startswith("Builtin")
+
+
+class TestWhatAnEndpointServes:
+    def test_an_endpoint_serving_a_speech_model_lists_it(self, config_repo):
+        config_repo.add_custom_provider("llm", "omnia-infer (local)")
+        config_repo.add_custom_provider("llm", "plain")
+        config_repo.set_provider_fields(
+            "llm",
+            "custom:omnia-infer (local)",
+            [("stt_model", "text", "whisper-small.en")],
+        )
+        llm = config_repo.llm_settings()
+
+        remote = ModelSources(
+            STT_REGISTRY,
+            llm.custom_providers(),
+            endpoint_models=lambda endpoint: llm.endpoint_models(endpoint, "stt"),
+        ).payload()["remote"]
+
+        served = {entry["id"]: entry["models"] for entry in remote}
+        assert served["custom:omnia-infer (local)"] == [
+            {"value": "whisper-small.en", "label": "whisper-small.en"}
+        ]
+        assert served["custom:plain"] == []  # typed, as before
+
+    def test_each_kind_reads_its_own_field(self, config_repo):
+        config_repo.add_custom_provider("llm", "e")
+        config_repo.set_provider_fields(
+            "llm",
+            "custom:e",
+            [("text_model", "text", "q"), ("stt_model", "text", "w")],
+        )
+        llm = config_repo.llm_settings()
+
+        assert llm.endpoint_models("custom:e", "text") == ["q"]
+        assert llm.endpoint_models("custom:e", "stt") == ["w"]
+        assert llm.endpoint_models("custom:e", "image") == []
+        assert llm.endpoint_models("gemini", "text") == []
 
 
 class TestOmniasDefault:

@@ -1,6 +1,6 @@
 """Tests for waking a runtime-served endpoint before each call (``endpoints/waking.py``).
 
-omnia-llm's endpoint (ADR-049) is a process on this machine that may not be up yet. The hub wraps
+omnia-infer's endpoint (ADR-049) is a process on this machine that may not be up yet. The hub wraps
 the provider of an endpoint that names its runtime, and every call asks that runtime's waker
 first; the waker owns the rule (start when the learner left it running, refuse when they stopped
 it). These tests pin the wrapper's forwarding and the hub's choice of what to wrap.
@@ -72,7 +72,7 @@ class TestRuntimeWakingLLMProvider:
     @pytest.mark.parametrize("method", sorted(_CALLS))
     def test_a_refused_wake_sends_nothing(self, method):
         inner = _TracingLLM()
-        waker = _Waker(inner, ProviderError("omnia-llm is stopped"))
+        waker = _Waker(inner, ProviderError("omnia-infer is stopped"))
 
         with pytest.raises(ProviderError, match="stopped"):
             _CALLS[method](RuntimeWakingLLMProvider(inner, waker))
@@ -101,16 +101,16 @@ class TestRuntimeWakingLLMProvider:
 
 @pytest.fixture
 def _registered():
-    """Registers a counting waker for ``omnia_llm``, removed again after the test."""
+    """Registers a counting waker for ``omnia_infer``, removed again after the test."""
     calls: list[str] = []
 
     class _Counting:
         def wake(self) -> None:
             calls.append("wake")
 
-    wakers.register_runtime_waker("omnia_llm", _Counting())
+    wakers.register_runtime_waker("omnia_infer", _Counting())
     yield calls
-    wakers.unregister_runtime_waker("omnia_llm")
+    wakers.unregister_runtime_waker("omnia_infer")
 
 
 def _hub(runtime: str) -> ProviderHub:
@@ -130,7 +130,7 @@ def _hub(runtime: str) -> ProviderHub:
 
 class TestTheHubWrapsOnlyRuntimeEndpoints:
     def test_an_endpoint_of_a_registered_runtime_is_woken(self, _registered):
-        provider = _hub("omnia_llm").llm()
+        provider = _hub("omnia_infer").llm()
 
         assert isinstance(provider._wrapped, RuntimeWakingLLMProvider)
 

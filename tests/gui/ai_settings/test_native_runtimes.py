@@ -366,7 +366,7 @@ document.createElement = function (tag) {{
   }});
   return node;
 }};
-const replies = {{native_runtimes: {json.dumps(_ROWS)}, omnia_llm_status: null}};
+const replies = {{native_runtimes: {json.dumps(_ROWS)}, omnia_infer_status: null}};
 pycmd = function (msg, cb) {{
   calls.push(msg);
   const e = JSON.parse(msg.slice("omnia:".length));

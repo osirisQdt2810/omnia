@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from omnia.core.assistant.reply import ReplyKind
 from omnia.core.i18n import Text
-from omnia.core.runtime.omnia_llm import STOPPED_MESSAGE
+from omnia.core.runtime.omnia_infer import STOPPED_MESSAGE
 
 _MESSAGES: dict[ReplyKind, Text] = {
     ReplyKind.OUT_OF_SCOPE: Text(
@@ -38,10 +38,11 @@ _MESSAGES: dict[ReplyKind, Text] = {
     ),
     ReplyKind.STOPPED: STOPPED_MESSAGE,
     ReplyKind.NEEDS_SETUP: Text(
-        "Set up a model in AI settings to ask the Assistant: install omnia-llm (local) "
-        "under Native runtimes, or add a provider key.",
-        "Hãy thiết lập một model trong Cài đặt AI để hỏi Trợ lý: cài omnia-llm (chạy trên "
-        "máy) trong Runtime cục bộ, hoặc thêm key của một nhà cung cấp.",
+        "Set up a model in AI settings to ask the Assistant: install omnia-infer (local) "
+        "under Native runtimes and pick its text model in 🔑 Keys, or add a provider key.",
+        "Hãy thiết lập một model trong Cài đặt AI để hỏi Trợ lý: cài omnia-infer (chạy trên "
+        "máy) trong Runtime cục bộ rồi chọn model văn bản cho nó trong 🔑 Key, hoặc thêm key "
+        "của một nhà cung cấp.",
     ),
     ReplyKind.CANCELLED: Text("Stopped.", "Đã dừng."),
     ReplyKind.FAILED: Text(

@@ -125,8 +125,19 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
 
     image_model: str = ""
     embedding_model: str = ""
-    #: The local runtime that serves this endpoint (``"omnia_llm"`` on the one AI settings →
-    #: Native runtimes registers, ADR-049), or ``""`` for a server the user runs themselves.
+    #: The speech-recognition model the endpoint serves at ``/audio/transcriptions``
+    #: (omnia-infer's ``whisper-small.en``), ``""`` when none is chosen. Additive (ADR-010).
+    stt_model: str = ""
+    #: A key that may also CHANGE the server (omnia-infer's admin scope: its mode and models,
+    #: ``PUT /setup``), kept in the secrets store; ``""`` leaves the card read-only. Unused for
+    #: the managed endpoint, whose own key is already an admin one.
+    admin_token: str = ""
+    #: Labels this endpoint had before a rename, each still a valid ``custom:<label>`` id: a
+    #: preset or a Smart Notes field in the synced collection may pin it (ADR-010/ADR-022).
+    former_labels: list[str] = Field(default_factory=list)
+    #: The local runtime that serves this endpoint (``"omnia_infer"`` on the one AI settings →
+    #: Native runtimes registers, ADR-049; ``"omnia_llm"`` on one omnia-llm 0.3 registered,
+    #: rewritten when it is next linked), or ``""`` for a server the user runs themselves.
     #: Calls to a runtime-served endpoint first ask that runtime to be up.
     runtime: str = ""
 
@@ -241,6 +252,13 @@ class LLMSettings(PersistedModel):
         moved_to = self.openai_compatible.moved_to
         if provider == LEGACY_ENDPOINT_PROVIDER and moved_to:
             return custom_provider_name(moved_to)
+        label = custom_provider_label(provider)
+        if label and label not in self.custom:
+            # A label an endpoint had before it was renamed (omnia-llm's "omnia-llm (local)"
+            # became "omnia-infer (local)"): the same rule, for the same synced pins.
+            for current, endpoint in self.custom.items():
+                if label_in_use(endpoint.former_labels, label):
+                    return custom_provider_name(current)
         return provider
 
     def subsection(self, provider: str) -> Optional[BaseModel]:
@@ -262,6 +280,26 @@ class LLMSettings(PersistedModel):
     def custom_providers(self) -> list[str]:
         """Every configured endpoint's provider id, in the order they were added."""
         return [custom_provider_name(label) for label in self.custom]
+
+    #: The field of an endpoint's table that names its model of each kind.
+    _ENDPOINT_MODEL_FIELDS: ClassVar[dict[str, str]] = {
+        "text": "text_model",
+        "image": "image_model",
+        "stt": "stt_model",
+    }
+
+    def endpoint_models(self, provider: str, kind: str) -> list[str]:
+        """The models endpoint ``provider`` serves for ``kind``, as its card names them.
+
+        For ``stt`` that is the speech model chosen on the card in Keys (on omnia-infer,
+        choosing it there is what made the server fetch and load it). Empty for a provider
+        that is not an endpoint, or names none.
+        """
+        field = self._ENDPOINT_MODEL_FIELDS.get(kind, "")
+        if not field or not custom_provider_label(self.canonical_provider(provider)):
+            return []
+        model = str(getattr(self.subsection(provider), field, "") or "")
+        return [model] if model else []
 
     def active(self) -> Optional[BaseModel]:
         """Return the settings subsection for the selected ``provider`` (None if unknown)."""

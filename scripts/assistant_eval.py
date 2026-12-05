@@ -13,7 +13,7 @@ Usage::
     # The same over a grid of thresholds; the points that pass every gate, best first.
     python scripts/assistant_eval.py --sweep
 
-    # Whole answers from an OpenAI-compatible endpoint (omnia-llm, a cloud key you own).
+    # Whole answers from an OpenAI-compatible endpoint (omnia-infer, a cloud key you own).
     # The key is read from the environment variable named, never from a profile.
     python scripts/assistant_eval.py --base-url http://127.0.0.1:PORT/v1 \\
         --api-key-env OMNIA_EVAL_KEY --model qwen3-1.7b-q4_k_m [--limit 40]

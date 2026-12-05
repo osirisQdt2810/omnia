@@ -869,6 +869,71 @@ class TestANewEndpointClaimsNoModel:
 
         assert (values["text_model"], values["image_model"]) == ("", "")
 
+    def test_its_card_has_a_speech_model_and_an_admin_key(self, repo):
+        from omnia.core.providers.views.accounts import key_cards
+
+        repo.add_custom_provider("llm", "gpu")
+        card = next(
+            c for c in key_cards(repo.llm_settings()) if c["id"] == "custom:gpu"
+        )
+        types = {field["key"]: field["type"] for field in card["fields"]}
+
+        assert types["stt_model"] == "model"
+        assert types["admin_token"] == "secret"
+
+    def test_a_runtime_served_endpoint_needs_no_admin_key_box(self, repo):
+        from omnia.core.providers.views.accounts import key_cards
+
+        repo.add_custom_provider("llm", "local")
+        repo.set_provider_fields(
+            "llm", "custom:local", [("runtime", "text", "omnia_infer")]
+        )
+        card = next(
+            c for c in key_cards(repo.llm_settings()) if c["id"] == "custom:local"
+        )
+
+        assert "admin_token" not in {field["key"] for field in card["fields"]}
+
+    def test_the_admin_key_lands_in_the_secrets_store(self, repo, config_dir):
+        repo.add_custom_provider("llm", "gpu")
+
+        repo.set_provider_fields(
+            "llm", "custom:gpu", [("admin_token", "secret", "a" * 40)]
+        )
+
+        assert repo.llm_settings().subsection("custom:gpu").admin_token == "a" * 40
+        assert "a" * 40 not in (config_dir / "providers.toml").read_text("utf-8")
+
+    def test_a_table_from_before_the_speech_model_still_loads(self):
+        """ADR-010: no ``stt_model``, ``admin_token`` or ``former_labels`` written, and an
+        unknown key a newer build added, all read without complaint."""
+        llm = LLMSettings.parse_obj(
+            {"custom": {"gpu": {"base_url": "", "text_model": "", "future": 1}}}
+        )
+
+        endpoint = llm.subsection("custom:gpu")
+        assert (endpoint.stt_model, endpoint.admin_token, endpoint.former_labels) == (
+            "",
+            "",
+            [],
+        )
+
+    def test_a_former_label_resolves_to_the_endpoint(self):
+        llm = LLMSettings.parse_obj(
+            {"custom": {"new": {"base_url": "u", "former_labels": ["Old"]}}}
+        )
+
+        assert llm.canonical_provider("custom:old") == "custom:new"
+        assert llm.subsection("custom:Old").base_url == "u"
+        assert llm.canonical_provider("custom:other") == "custom:other"
+
+    def test_an_existing_label_wins_over_a_former_one(self):
+        llm = LLMSettings.parse_obj(
+            {"custom": {"new": {"former_labels": ["a"]}, "a": {"base_url": "mine"}}}
+        )
+
+        assert llm.canonical_provider("custom:a") == "custom:a"
+
     def test_an_endpoint_saved_by_the_previous_release_reads_empty_too(self):
         """#111 wrote no `image_model` key at all, so the default is what every endpoint
         that already exists shows."""
@@ -920,3 +985,72 @@ class TestANewEndpointClaimsNoModel:
         _method, _url, payload, _headers = http.calls[0]
         assert payload["model"] == "gpt-4o-mini"
         assert llm.subsection("custom:gpu").text_model == "gpt-4o-mini"
+
+
+class TestRenamingOne:
+    """``rename_custom_provider``: omnia-llm's endpoint becomes omnia-infer's (ADR-010)."""
+
+    @pytest.fixture
+    def repo(self, config_dir):
+        from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
+
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.add_custom_provider("llm", "old")
+        repo.set_provider_fields(
+            "llm",
+            "custom:old",
+            [("base_url", "text", "u"), ("api_key", "secret", "k" * 40)],
+        )
+        return repo
+
+    def test_the_table_moves_with_its_key_and_remembers_the_old_label(self, repo):
+        assert repo.rename_custom_provider("llm", "custom:old", "new") == "custom:new"
+
+        llm = repo.llm_settings()
+        assert list(llm.custom) == ["new"]
+        assert llm.subsection("custom:new").api_key == "k" * 40
+        assert llm.subsection("custom:new").former_labels == ["old"]
+
+    @pytest.mark.parametrize("label", ["taken", "TAKEN", "  "])
+    def test_a_taken_or_blank_label_is_refused(self, repo, label):
+        repo.add_custom_provider("llm", "taken")
+
+        with pytest.raises(ValueError):
+            repo.rename_custom_provider("llm", "custom:old", label)
+
+        assert "old" in repo.llm_settings().custom
+
+    def test_an_endpoint_that_is_not_there_is_refused(self, repo):
+        with pytest.raises(ValueError):
+            repo.rename_custom_provider("llm", "custom:gone", "new")
+
+    def test_a_new_endpoint_may_not_take_a_former_label(self, repo):
+        # Synced choices still pin "custom:old": a new "old" would take them over.
+        repo.rename_custom_provider("llm", "custom:old", "new")
+
+        with pytest.raises(ValueError, match="former name"):
+            repo.add_custom_provider("llm", "OLD")
+        repo.add_custom_provider("llm", "other")
+        with pytest.raises(ValueError, match="former name"):
+            repo.rename_custom_provider("llm", "custom:other", "old")
+
+    def test_an_endpoint_may_take_back_its_own_former_label(self, repo):
+        repo.rename_custom_provider("llm", "custom:old", "new")
+
+        assert repo.rename_custom_provider("llm", "custom:new", "old") == "custom:old"
+
+    def test_a_second_rename_keeps_every_former_label(self, repo):
+        repo.rename_custom_provider("llm", "custom:old", "mid")
+        repo.rename_custom_provider("llm", "custom:mid", "new")
+
+        llm = repo.llm_settings()
+        assert llm.subsection("custom:new").former_labels == ["old", "mid"]
+        assert llm.canonical_provider("custom:old") == "custom:new"
+
+    def test_a_case_only_rename_changes_nothing(self, repo):
+        assert repo.rename_custom_provider("llm", "custom:old", "OLD") == "custom:old"
+
+        llm = repo.llm_settings()
+        assert list(llm.custom) == ["old"]
+        assert llm.subsection("custom:old").api_key == "k" * 40

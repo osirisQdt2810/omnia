@@ -91,3 +91,28 @@ class TestWhatAFieldAccepts:
         assert not choices.offers("text", "faster_whisper")
         assert not choices.offers("text", "custom:gone")
         assert not choices.offers("image", "openrouter")
+
+
+class TestAnEndpointsCardModels:
+    def test_every_kind_offers_the_model_its_card_names(self, config_dir):
+        from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.gui.settings.controls.model_choices import ModelChoices
+
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.add_custom_provider("llm", "gpu")
+        repo.set_provider_fields(
+            "llm",
+            "custom:gpu",
+            [("text_model", "text", "qwen"), ("stt_model", "text", "whisper")],
+        )
+        choices = ModelChoices.read(repo)
+
+        def served(kind):
+            remote = choices.sources(kind).payload()["remote"]
+            entry = next(e for e in remote if e["id"] == "custom:gpu")
+            return [m["value"] for m in entry["models"]]
+
+        assert served("text") == ["qwen"]
+        assert served("stt") == ["whisper"]
+        assert served("image") == []

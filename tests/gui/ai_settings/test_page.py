@@ -14,8 +14,9 @@ import pytest
 
 from omnia.gui.ai_settings.controllers import (
     AccountController,
+    EndpointSetupController,
     NativeRuntimeController,
-    OmniaLlmController,
+    OmniaInferController,
     SpeechTestController,
 )
 from omnia.gui.ai_settings.html import TABS, build_ai_settings_html
@@ -197,7 +198,7 @@ def _fake_ctx() -> types.SimpleNamespace:
 
 
 class TestAiSettingsOps:
-    """The four controllers answer exactly what the page sends, and nothing else."""
+    """The five controllers answer exactly what the page sends, and nothing else."""
 
     _EXPECTED_OPS = {
         "account_data",
@@ -219,12 +220,15 @@ class TestAiSettingsOps:
         "replay_audio",
         "native_runtimes",
         "set_native_runtime",
-        "omnia_llm_status",
-        "omnia_llm_action",
-        "omnia_llm_switch",
-        "omnia_llm_copy",
-        "omnia_llm_log",
+        "omnia_infer_status",
+        "omnia_infer_action",
+        "omnia_infer_copy",
+        "omnia_infer_log",
         "endpoint_capabilities",
+        "endpoint_setup",
+        "endpoint_setup_status",
+        "endpoint_setup_cancel",
+        "endpoint_models",
         "stt_record",
         "stt_pick",
         "stt_play",
@@ -238,18 +242,19 @@ class TestAiSettingsOps:
         for controller in (
             AccountController(ctx),
             NativeRuntimeController(ctx),
-            OmniaLlmController(ctx),
+            OmniaInferController(ctx),
+            EndpointSetupController(ctx),
             SpeechTestController(ctx, recorder=object(), run_async=lambda *a: None),
         ):
             keys.extend(controller.ops())
         return keys
 
-    def test_the_four_controllers_cover_exactly_the_29_ops(self):
+    def test_the_five_controllers_cover_exactly_the_32_ops(self):
         keys = self._ops()
 
         assert len(keys) == len(set(keys)), "an op is registered by two controllers"
         assert set(keys) == self._EXPECTED_OPS
-        assert len(keys) == 29
+        assert len(keys) == 32
 
     def test_every_op_the_page_sends_has_a_handler(self):
         # WebDialog drops an unrouted op without a word, so a control whose op nothing

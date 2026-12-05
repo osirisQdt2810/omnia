@@ -99,6 +99,7 @@ class TestOpRegistryCompleteness:
         # (tests/gui/ai_settings); Smart Notes only opens it.
         "open_ai_settings",
         "save_ai_choice",
+        "endpoint_models",
     }
 
     def test_controllers_cover_every_op_exactly_once(self):

@@ -31,8 +31,8 @@ Anki, and says where each part of an answer comes from.
   Sync. The window's title becomes *Omnia — Assistant*.
 - The Assistant uses a language model. It picks one in this order:
   1. the model chosen under **Model**, at the top of the Assistant's pane;
-  2. **omnia-llm (local)**, if it is installed under *AI settings → Native runtimes* and you
-     have not stopped it;
+  2. **omnia-infer (local)**, if it is installed under *AI settings → Native runtimes*, has a text
+     model picked on its card in *🔑 Keys*, and you have not stopped it;
   3. Omnia's default text model, if it has a key;
   4. otherwise it asks you to set up a model, with **Choose a model** (its **Model**) and
      **Open AI settings**.
@@ -123,13 +123,13 @@ sources.
 
 | You see | What to do |
 |---|---|
-| *Set up a model in AI settings* | No model can answer yet. Press **Open AI settings** and install **omnia-llm (local)** under Native runtimes, or add a key for a provider; then press **Choose a model** to pick it under **Model**. A model chosen on another computer whose endpoint this one lacks says the same: choose another under **Model**. |
-| *omnia-llm is stopped — press Restart* | You stopped the local model. Press **Restart** on its row in *AI settings → Native runtimes*, or choose another model for the Assistant under **Model**. |
+| *Set up a model in AI settings* | No model can answer yet. Press **Open AI settings**, install **omnia-infer (local)** under Native runtimes and pick its text model on its card in **🔑 Keys** (**Models & mode**), or add a key for a provider; then press **Choose a model** to pick it under **Model**. A model chosen on another computer whose endpoint this one lacks says the same: choose another under **Model**. |
+| *omnia-infer is stopped — press Restart* | You stopped the local model. Press **Restart** on its row in *AI settings → Native runtimes*, or choose another model for the Assistant under **Model**. |
 | *The model could not be reached* | The provider did not answer (no internet, a key that expired, a busy server). The sections the Assistant found are offered below; try again later. |
 | *I can only help with Omnia and Anki* for a real Omnia question | Name the feature in the question ("in Auto Flip, …"), or ask it a little more fully. |
 | *Omnia's guides don't say* | The guides do not cover it. Open the sections offered under the message, or ask about the feature's settings directly. |
 | It does not know about your deck | Check that **Use my collection** is on, and name the deck as it is written in the deck list ("my *Spanish Verbs* deck"). Press **C** under an answer to see what was read. |
 | It says nothing about what a card says | Turn on **Include card contents**, and ask about the card while it is on screen in the reviewer, or name its note type and ask for an example. |
-| The first answer from the local model is slow | omnia-llm loads its model on the first question after it starts. Later answers come faster. |
+| The first answer from the local model is slow | omnia-infer loads its model on the first question after it starts. Later answers come faster. |
 | The microphone says it cannot open | Check that a microphone is connected and that Anki may use it (on macOS: *System Settings → Privacy & Security → Microphone*). |
 | A spoken question comes out wrong | Speak a little closer to the microphone, then correct the words in the box before sending. |

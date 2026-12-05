@@ -39,6 +39,12 @@ from omnia.core.providers.stt.base import (
 from omnia.core.providers.stt.registry import register_stt
 
 _DEFAULT_MODEL = "whisper-1"
+#: OpenAI's own speech-recognition models, offered for the ``openai`` name only: under
+#: ``openai_compatible`` the class speaks to a server whose models are its operator's, and its
+#: configured model must never be swapped for one of these.
+OPENAI_STT_MODELS = ("whisper-1", "gpt-4o-mini-transcribe", "gpt-4o-transcribe")
+#: The models each cloud speech service offers, by registry name.
+CLOUD_STT_MODELS: dict[str, tuple[str, ...]] = {"openai": OPENAI_STT_MODELS}
 #: The protocol's request for words with their timing (OpenAI's ``verbose_json``).
 _WORD_TIMESTAMPS = {
     "response_format": "verbose_json",
@@ -118,7 +124,8 @@ class OpenAICompatibleSTT(STTProvider):
         try:
             response = self._post(audio, mime, language, _WORD_TIMESTAMPS)
         except ProviderError as exc:
-            if exc.status_code != 400:
+            # 400 from most servers, 422 from a FastAPI one that rejects the form's fields.
+            if exc.status_code not in (400, 422):
                 raise
             # A refusal of the format, not of the audio: the plain reply still has the words.
             return super().transcribe_detailed(audio, mime=mime, language=language)

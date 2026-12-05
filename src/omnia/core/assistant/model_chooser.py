@@ -4,10 +4,11 @@ In order (ADR-047, decision 12):
 
 1. **The stored choice** for the ``assistant`` consumer (Model, in the Assistant's pane).
    A stored blank choice is "Omnia's default", chosen on purpose: it goes to step 3.
-2. **The managed omnia-llm endpoint**, when the runtime is installed and the learner left it
-   running (``desired = running``) — even if its process is not up yet: the hub's waker starts
-   it on the first request. Stopped by the learner, it is ``stopped``: the pane says to press
-   Restart, and nothing wakes it (ADR-049's lifecycle rule).
+2. **The managed omnia-infer endpoint**, when the runtime is installed, a text model is chosen
+   on its card in Keys, and the learner left it running (``desired = running``) — even if its
+   process is not up yet: the hub's waker starts it on the first request. Stopped by the
+   learner, it is ``stopped``: the pane says to press Restart, and nothing wakes it (ADR-049's
+   lifecycle rule).
 3. **Omnia's default text provider**, when it has what it needs to answer (a key, a credential
    file, or an address).
 4. Otherwise **needs setup**: the pane offers to open AI settings.
@@ -36,7 +37,7 @@ PickState = Literal["ready", "stopped", "needs_setup"]
 READY: Final = "ready"
 STOPPED: Final = "stopped"
 NEEDS_SETUP: Final = "needs_setup"
-#: omnia-llm's ``desired`` once the learner installed or restarted it (``"stopped"`` after Stop).
+#: omnia-infer's ``desired`` once the learner installed or restarted it (``"stopped"`` after Stop).
 RUNNING = "running"
 
 
@@ -49,7 +50,7 @@ class ModelPick:
             choice, else Omnia's default).
         local: It runs on this computer. The pane says a first answer may take a moment to
             start; the answer itself is asked and checked the same as any model's (ADR-058).
-        state: ``ready``, ``stopped`` (omnia-llm stopped by the learner) or ``needs_setup``.
+        state: ``ready``, ``stopped`` (omnia-infer stopped by the learner) or ``needs_setup``.
         label: The provider as the footer names it.
         model: The model as the footer names it.
     """
@@ -66,7 +67,7 @@ class AssistantModelChooser:
 
     Args:
         repo: The config repository (the preset, the providers' settings).
-        runtime: The omnia-llm runtime (``status()`` and the endpoint's id), or None where it
+        runtime: The omnia-infer runtime (``status()`` and the endpoint's id), or None where it
             is not available.
     """
 
@@ -112,14 +113,18 @@ class AssistantModelChooser:
             provider = self._endpoint_id()
         # Boundary: a runtime that cannot say where it stands is not chosen; the default may be.
         except Exception:
-            logger.exception("assistant: could not read omnia-llm's status")
+            logger.exception("assistant: could not read omnia-infer's status")
             return None
         if not provider or status.desired not in (RUNNING, STOPPED):
             return None
         if getattr(status.state, "value", "") == "not_installed":
             return None
         settings = self._repo.llm_settings().subsection(provider)
-        model = str(getattr(settings, "text_model", "") or status.model)
+        model = str(getattr(settings, "text_model", "") or "")
+        if not model:
+            # Installed with no model yet: nothing is picked for the learner (they choose one
+            # on the endpoint's card in Keys); the default, or "needs setup", answers instead.
+            return None
         state: PickState = STOPPED if status.desired == STOPPED else READY
         return ModelPick(
             provider,
@@ -148,14 +153,14 @@ class AssistantModelChooser:
 
     # --- helpers ------------------------------------------------------------------------
     def _endpoint_id(self) -> str:
-        from omnia.core.runtime.omnia_llm import OmniaLlmEndpointLink
+        from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink
 
-        return OmniaLlmEndpointLink(self._repo).find()
+        return OmniaInferEndpointLink(self._repo).find()
 
     def _desired(self) -> str:
-        from omnia.core.runtime.omnia_llm import OmniaLlmSettings
+        from omnia.core.runtime.omnia_infer import OmniaInferSettings
 
-        return OmniaLlmSettings(self._repo).read().desired
+        return OmniaInferSettings(self._repo).read().desired
 
     @staticmethod
     def _can_answer(provider: str, settings: Any) -> bool:

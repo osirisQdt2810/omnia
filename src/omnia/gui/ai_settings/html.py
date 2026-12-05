@@ -53,7 +53,7 @@ _PAGE_JS_PARTS = [
     "02-speech-test.js",
     "03-keys.js",
     "04-runtimes.js",
-    "04-omnia-llm.js",
+    "04-omnia-infer.js",
     "06-init.js",
 ]
 
@@ -61,10 +61,10 @@ _PAGE_JS_PARTS = [
 #: and ``stt`` read as themselves).
 _SECTION_TITLES = {"audio": Text("Audio", "Âm thanh")}
 
-#: Runtimes drawn by a row of their own rather than the generic install switch: omnia-llm's
+#: Runtimes drawn by a row of their own rather than the generic install switch: omnia-infer's
 #: install also serves, registers an endpoint and has Restart/Stop (ADR-049), none of which a
-#: switch can say. Its row is ``04-omnia-llm.js``; the generic list leaves it out.
-OWN_ROWS = frozenset({"omnia_llm"})
+#: switch can say. Its row is ``04-omnia-infer.js``; the generic list leaves it out.
+OWN_ROWS = frozenset({"omnia_infer"})
 
 #: A runtime switch's failure messages, ``(with the error, generic)``, per direction.
 _INSTALL = (

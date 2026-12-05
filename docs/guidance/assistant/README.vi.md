@@ -32,8 +32,8 @@ Trợ lý trả lời câu hỏi về các tính năng của Omnia, về các de
   Tiêu đề cửa sổ đổi thành *Omnia — Trợ lý*.
 - Trợ lý dùng một model ngôn ngữ, chọn theo thứ tự:
   1. model đã chọn ở mục **Model**, trên cùng trang của Trợ lý;
-  2. **omnia-llm (chạy trên máy)**, nếu đã cài trong *Cài đặt AI → Runtime cục bộ* và bạn chưa
-     dừng nó;
+  2. **omnia-infer (chạy trên máy)**, nếu đã cài trong *Cài đặt AI → Runtime cục bộ*, đã chọn model
+     văn bản trên thẻ của nó trong *🔑 Key*, và bạn chưa dừng nó;
   3. model văn bản mặc định của Omnia, nếu đã có key;
   4. nếu không có, Trợ lý nhắc bạn thiết lập model, kèm nút **Chọn model** (mục **Model** của nó)
      và **Mở Cài đặt AI**.
@@ -119,13 +119,13 @@ Hướng dẫn của hai tính năng giải thích phần còn lại, với ngu�
 
 | Bạn thấy | Nên làm |
 |---|---|
-| *Hãy thiết lập một model trong Cài đặt AI* | Chưa có model nào trả lời được. Bấm **Mở Cài đặt AI** rồi cài **omnia-llm (chạy trên máy)** trong Runtime cục bộ, hoặc thêm key của một nhà cung cấp; rồi bấm **Chọn model** để chọn nó ở mục **Model**. Model chọn trên một máy khác mà máy này không có endpoint của nó cũng báo như vậy: hãy chọn model khác ở mục **Model**. |
-| *omnia-llm đang dừng — hãy bấm Khởi động lại* | Bạn đã dừng model chạy trên máy. Bấm **Khởi động lại** ở dòng của nó trong *Cài đặt AI → Runtime cục bộ*, hoặc chọn model khác cho Trợ lý ở mục **Model**. |
+| *Hãy thiết lập một model trong Cài đặt AI* | Chưa có model nào trả lời được. Bấm **Mở Cài đặt AI**, cài **omnia-infer (chạy trên máy)** trong Runtime cục bộ rồi chọn model văn bản cho nó trên thẻ của nó trong **🔑 Key** (**Model & chế độ**), hoặc thêm key của một nhà cung cấp; rồi bấm **Chọn model** để chọn nó ở mục **Model**. Model chọn trên một máy khác mà máy này không có endpoint của nó cũng báo như vậy: hãy chọn model khác ở mục **Model**. |
+| *omnia-infer đang dừng — hãy bấm Khởi động lại* | Bạn đã dừng model chạy trên máy. Bấm **Khởi động lại** ở dòng của nó trong *Cài đặt AI → Runtime cục bộ*, hoặc chọn model khác cho Trợ lý ở mục **Model**. |
 | *Không kết nối được tới model* | Nhà cung cấp không trả lời (mất mạng, key hết hạn, server bận). Các phần Trợ lý tìm được hiện bên dưới; hãy thử lại sau. |
 | *Mình chỉ giúp được về Omnia và Anki* cho một câu hỏi thật về Omnia | Nêu tên tính năng trong câu hỏi ("trong Auto Flip, …"), hoặc hỏi đầy đủ hơn một chút. |
 | *Hướng dẫn của Omnia không nói về điều này* | Hướng dẫn không đề cập. Mở các phần gợi ý bên dưới, hoặc hỏi thẳng về cài đặt của tính năng. |
 | Trợ lý không biết gì về deck của bạn | Kiểm tra **Dùng bộ sưu tập của tôi** đang bật, và gọi tên deck đúng như trong danh sách deck ("deck *Spanish Verbs* của tôi"). Bấm **C** dưới câu trả lời để xem những gì đã được đọc. |
 | Trợ lý không nói gì về nội dung thẻ | Bật **Kèm nội dung thẻ**, rồi hỏi về thẻ khi nó đang hiện trong màn hình ôn, hoặc gọi tên note type của nó và xin một ví dụ. |
-| Câu trả lời đầu tiên của model trên máy chậm | omnia-llm nạp model ở câu hỏi đầu tiên sau khi khởi động. Các câu sau nhanh hơn. |
+| Câu trả lời đầu tiên của model trên máy chậm | omnia-infer nạp model ở câu hỏi đầu tiên sau khi khởi động. Các câu sau nhanh hơn. |
 | Micro báo không mở được | Kiểm tra micro đã được cắm và Anki được phép dùng nó (trên macOS: *System Settings → Privacy & Security → Microphone*). |
 | Câu hỏi nói ra bị nhận sai | Nói gần micro hơn một chút, rồi sửa chữ trong ô nhập trước khi gửi. |
