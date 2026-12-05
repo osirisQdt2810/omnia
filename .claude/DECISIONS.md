@@ -4125,3 +4125,28 @@ ADR-047 grounded the Assistant in the bundled guides only; it never read notes, 
 - **Sending raw config sections**: rejected; leaks prompts/keys and reads poorly.
 - **Keeping a smaller local budget**: rejected; behaviour must not depend on where the model runs.
 - **Reading on the Qt main thread**: rejected; long queries would freeze Anki.
+
+---
+
+## ADR-059: A feature's own model is chosen in its own pane (amends ADR-034, ADR-048)
+**Date:** 2026-12-05
+**Status:** Accepted
+
+### Context
+ADR-034 put every feature's provider/model choice in one AI settings subtab, "Per feature"; ADR-048 added the Assistant to it. A feature's settings then lived in two places. AI settings' job is what every feature shares: providers, keys, Omnia's defaults, local runtimes.
+
+### Decision
+- The Per feature subtab is removed. Each AI consumer's own pane shows a **Model** section: one `model_source` control (ADR-057) per declared `AINeed`, "Omnia's default" first, showing what it resolves to now.
+- One payload builder (`gui/settings/controls/feature_models.FeatureModels`) and one page widget (`gui/web/feature-models.js`, `omniaFeatureModels`) serve every host: the generic settings form (any plugin with `ai_needs`; `aiModels` + `save-ai-choice`), Smart Notes' page (`save_ai_choice`) and the Assistant's pane (`models` + `save-ai-choice`).
+- Storage unchanged (ADR-010): `[ai_presets].<owner>.<kind> = {provider, model}` via `ConfigRepository.set_ai_choice`; a blank pair is Omnia's default; saved as made, read afresh per call.
+- A posted provider must be one the kind offers on this computer (`ModelChoices.offers`); a kind the owner does not declare is refused.
+- Older per-feature fields stay hidden and translated on read (ADR-024) as the section's starting value.
+
+### Consequences
+- (+) A feature's model sits with the rest of the feature; AI settings hold only shared things.
+- (+) A new AI feature declares `ai_needs` and gets its Model section with no UI code.
+- (−) No single overview of every feature's model; the usage table still lists what was called.
+
+### Alternatives considered
+- **Keep the tab and link to it from each pane**: rejected; still two places for one setting.
+- **Model fields in each plugin's settings model**: rejected; a second storage would disagree with `[ai_presets]`.
