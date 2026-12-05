@@ -36,10 +36,8 @@ without one. The page only draws what it is told — in the current language: ev
 text, band label and choice label is resolved here with ``tr()``, so the page receives words,
 never pairs.
 
-The Qt renderer (:class:`~omnia.gui.settings.config_form.ConfigFieldEditor`) still exists for the Note
-Maintenance per-task panel, which is a bespoke Qt dialog. Both read the same declared
-``ConfigField`` list, so the schema remains the one source of truth for what a plugin has —
-only the drawing differs, because the hosts do.
+The pages that keep settings of their own (Note Maintenance's tasks) draw each option from
+:func:`field_payload` too, so a declared ``ConfigField`` reads the same wherever it is drawn.
 """
 
 from __future__ import annotations
@@ -137,7 +135,7 @@ def control_for(field: ConfigField) -> str:
         return "fields_picker"
     if kind == "note_type_map":
         return "note_type_map"
-    # ``field_map`` is drawn by the Qt form only (Note Maintenance's per-task panel).
+    # ``field_map`` is drawn by Note Maintenance's page, whose form builds its payload itself.
     return "text"
 
 

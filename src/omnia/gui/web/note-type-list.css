@@ -1,0 +1,36 @@
+/* The note types a settings page manages (note-type-list.js): the chosen ones, each with its ×,
+   and the box that adds another. Shared by Memory Stages' and Note Maintenance's pages, drawn
+   on Omnia's design tokens. */
+.ntl-title { margin: 0 0 8px; font-size: var(--t-body); font-weight: 650; }
+.ntl-list { display: flex; flex-direction: column; gap: 2px; }
+.ntl-item { display: flex; align-items: center; border-radius: 6px; }
+.ntl-item:hover { background: var(--hover); }
+.ntl-item[aria-selected="true"] { background: var(--selected); }
+.ntl-item-name {
+  flex: 1; min-width: 0; padding: 6px 8px; font: inherit; text-align: left; color: var(--fg);
+  background: none; border: 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntl-item[aria-selected="true"] .ntl-item-name { font-weight: 600; }
+.ntl-item[data-state="missing"] .ntl-item-name { font-style: italic; color: var(--fg-muted); }
+.ntl-item-remove {
+  flex: none; width: 24px; height: 24px; margin-right: 2px; padding: 0; font: inherit;
+  color: var(--fg-faint); background: none; border: 0; border-radius: 6px; cursor: pointer;
+}
+.ntl-item-remove:hover { color: var(--fg); background: var(--pressed); }
+.ntl-empty { margin: 6px 0; color: var(--fg-muted); }
+.ntl-hint { margin: 6px 0 0; font-size: var(--t-help); color: var(--fg-muted); line-height: 1.42; }
+.ntl-empty[hidden], .ntl-hint[hidden] { display: none; }
+.ntl-add { display: flex; gap: 6px; margin-top: 8px; }
+.ntl-add-input {
+  flex: 1; min-width: 0; height: 28px; padding: 0 8px; font: inherit; color: var(--fg);
+  background: var(--control-bg); border: 1px solid var(--control-border); border-radius: var(--r-ctl);
+}
+.ntl-btn {
+  height: 28px; padding: 0 12px; font: inherit; font-weight: 500; color: var(--fg);
+  background: var(--control-bg); border: 1px solid var(--control-border); border-radius: var(--r-ctl);
+  cursor: pointer;
+}
+.ntl-btn:hover { background: var(--surface-2); }
+.ntl-item-name:focus-visible, .ntl-item-remove:focus-visible, .ntl-add-input:focus-visible,
+.ntl-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
