@@ -32,8 +32,8 @@ from aqt.qt import (
 )
 
 from omnia.core import anki_compat, i18n
+from omnia.core.guides import EXTERNAL_SCHEMES
 from omnia.core.i18n import DEFAULT_LANGUAGE, t
-from omnia.gui.guides.catalog import EXTERNAL_SCHEMES
 from omnia.gui.widgets import hint_label
 
 #: Pixels kept free beside a fitted image, so rounding never brings back the scroll bar.
