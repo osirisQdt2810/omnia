@@ -3,6 +3,10 @@
 The third provider kind (after LLM and TTS), on the same generic
 :class:`~omnia.core.providers.registry.ProviderRegistry` (ADR-014). Pure module — no Anki
 imports; a provider receives the recorded audio as bytes and never touches the recorder.
+
+:meth:`STTProvider.transcribe_detailed` is the diagnostic twin of ``transcribe`` (a new method,
+never a new keyword: ADR-016): the same audio, with each word's timing and the model's
+probability for it, when the engine can say. Grading never calls it.
 """
 
 from __future__ import annotations
@@ -32,6 +36,19 @@ def audio_filename(mime: str) -> str:
     return f"audio.{AUDIO_EXTENSIONS.get(mime.strip().lower(), 'wav')}"
 
 
+def audio_mime(ext: str) -> str:
+    """The MIME type of audio saved with extension ``ext`` (``audio/wav`` when unknown).
+
+    The inverse of :data:`AUDIO_EXTENSIONS`, for audio that arrives as a file or as a TTS clip
+    (whose provider names its container by extension).
+    """
+    wanted = ext.strip().lower().lstrip(".")
+    for mime, known in AUDIO_EXTENSIONS.items():
+        if known == wanted:
+            return mime
+    return "audio/wav"
+
+
 @dataclass(frozen=True)
 class Transcript:
     """What a speech-to-text provider heard.
@@ -46,6 +63,58 @@ class Transcript:
     text: str
     confidence: Optional[float] = None
     language: str = ""
+
+
+@dataclass(frozen=True)
+class TimedWord:
+    """One word as the engine heard it.
+
+    Attributes:
+        text: The word as transcribed, punctuation included (``"Hello,"``).
+        start: Seconds from the start of the audio, or None when the engine gives no timing.
+        end: Seconds from the start of the audio, or None.
+        probability: ``0.0``-``1.0``: how sure the model was of this word, or None when the
+            engine does not say (every cloud API). Comparable only within one engine.
+    """
+
+    text: str
+    start: Optional[float] = None
+    end: Optional[float] = None
+    probability: Optional[float] = None
+
+
+@dataclass(frozen=True)
+class DetailedTranscript:
+    """A transcript with its words, for diagnostics (never for grading).
+
+    Attributes:
+        text: The whole transcription, as :class:`Transcript` has it.
+        words: Each word in order; without timing or probability when the engine gives none.
+        confidence: The segments' mean probability, when the engine reports it.
+        language: The language detected or given.
+        model: The model that heard it (``"small.en"``), or ``""`` when unknown.
+        duration: The audio's length in seconds, when the engine reports it.
+    """
+
+    text: str
+    words: tuple[TimedWord, ...] = ()
+    confidence: Optional[float] = None
+    language: str = ""
+    model: str = ""
+    duration: Optional[float] = None
+
+    @classmethod
+    def from_transcript(
+        cls, transcript: Transcript, model: str = ""
+    ) -> DetailedTranscript:
+        """``transcript`` split into words with no timing and no probability."""
+        return cls(
+            text=transcript.text,
+            words=tuple(TimedWord(word) for word in transcript.text.split()),
+            confidence=transcript.confidence,
+            language=transcript.language,
+            model=model,
+        )
 
 
 class STTProvider(ProviderBase):
@@ -71,6 +140,23 @@ class STTProvider(ProviderBase):
         Raises:
             ProviderError: On bad config, an unavailable runtime, or an HTTP failure.
         """
+
+    @property
+    def model(self) -> str:
+        """The model this provider transcribes with (``""`` when it names none)."""
+        return ""
+
+    def transcribe_detailed(
+        self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
+    ) -> DetailedTranscript:
+        """What was said in ``audio``, word by word, for a diagnostic view.
+
+        This default is :meth:`transcribe` split on spaces: words without timing or
+        probability. An engine that reports them (the local faster-whisper server) overrides
+        it. Blocking, like ``transcribe``; the same errors.
+        """
+        transcript = self.transcribe(audio, mime=mime, language=language)
+        return DetailedTranscript.from_transcript(transcript, self.model)
 
     def pending_download(self) -> str:
         """What the next :meth:`transcribe` will download before it can answer, or ``""``.

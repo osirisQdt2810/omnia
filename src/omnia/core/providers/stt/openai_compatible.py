@@ -86,9 +86,28 @@ class OpenAICompatibleSTT(STTProvider):
             http=http,
         )
 
+    @property
+    def model(self) -> str:
+        return self._model
+
     def transcribe(
         self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
     ) -> Transcript:
+        return self._parse(self._post(audio, mime, language), language)
+
+    def _post(
+        self,
+        audio: bytes,
+        mime: str,
+        language: str,
+        fields: Optional[dict[str, str]] = None,
+    ) -> dict[str, Any]:
+        """Upload ``audio`` and return the server's JSON reply.
+
+        Args:
+            fields: Form fields added to the standard ones, for one request (a subclass asking
+                its own server for more than the protocol's ``json`` reply).
+        """
         if not audio:
             raise ProviderError(
                 Text(
@@ -96,20 +115,20 @@ class OpenAICompatibleSTT(STTProvider):
                     "Không có đoạn ghi âm nào để chuyển thành chữ.",
                 )
             )
-        fields = {"model": self._model, "response_format": "json"}
+        form = {"model": self._model, "response_format": "json"}
         if language:
-            fields["language"] = language
-        fields.update(self._extra_fields())
+            form["language"] = language
+        form.update(self._extra_fields())
+        form.update(fields or {})
         try:
-            response = self._http.post_multipart(
+            return self._http.post_multipart(
                 f"{require_base_url(self._base_url)}/audio/transcriptions",
-                fields,
+                form,
                 {"file": MultipartFile(audio_filename(mime), audio, mime)},
                 headers={"Authorization": f"Bearer {self._api_key}"},
             )
         except ProviderError as exc:
             raise readable(exc) from exc
-        return self._parse(response, language)
 
     def _extra_fields(self) -> dict[str, str]:
         """Form fields a subclass adds to the standard request (none for a remote API)."""
