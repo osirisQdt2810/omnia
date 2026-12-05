@@ -139,7 +139,7 @@ class PhraseCheckPlugin(FeaturePlugin):
     guide = "phrase-check"
     order = 60
     config_model = PhraseCheckSettings
-    # Its provider and model are chosen under AI settings → Per feature (ADR-034). A correction
+    # Its provider and model are chosen in its pane's Model section (ADR-034). A correction
     # is short and frequent, which is why a learner may want a cheaper or stronger model here
     # than the rest of Omnia uses.
     ai_needs = (
@@ -168,7 +168,7 @@ class PhraseCheckPlugin(FeaturePlugin):
         return {"text": AIChoice(str(active.get("text", "")), model)} if model else {}
 
     def config_schema(self, repo: Any = None) -> list[ConfigField]:
-        """The declared fields, without ``model``: it is chosen under Per feature now.
+        """The declared fields, without ``model``: it is chosen in the Model section now.
 
         The field stays on the settings model, so an older build still finds it, and is read
         as this feature's first text choice (:meth:`legacy_ai_choices`). Offering it here too
@@ -324,7 +324,7 @@ class PhraseCheckPlugin(FeaturePlugin):
             CorrectionCache(read, write),
             language=language_name(getattr(settings, "language", "")),
             target_language=language_name(getattr(settings, "target_language", "")),
-            # Read per request like the settings, so a choice changed under Per feature
+            # Read per request like the settings, so a choice changed in its Model section
             # applies to the next check.
             choice=ctx.providers.preset_choice("text"),
         )

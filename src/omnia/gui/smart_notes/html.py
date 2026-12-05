@@ -69,6 +69,8 @@ from omnia.core.i18n import message_of, t
 from omnia.core.providers.tts import TTS_PROVIDERS
 from omnia.core.providers.views.catalog import catalog_payload
 from omnia.gui.assets import (
+    feature_models,
+    model_source,
     read_asset,
     read_assets,
     script_safe,
@@ -687,14 +689,37 @@ def build_smart_notes_html(
         theme_class="omnia-dark" if dark else "omnia-light",
         hue=style.hue,
         icon=icon_svg(style.icon),
-        css=with_tokens(read_asset(__file__, "web", "page.css")),
+        css=with_tokens(
+            "\n".join(
+                [
+                    model_source()[0],
+                    feature_models()[0],
+                    read_asset(__file__, "web", "page.css"),
+                ]
+            )
+        ),
         types_json=json.dumps(_FIELD_TYPES),
         init_json=script_safe(json.dumps(init)) if init else "null",
         catalog_json=script_safe(
             json.dumps(catalog if catalog is not None else catalog_payload())
         ),
         tools_json=script_safe(json.dumps(tools or [])),
-        js=with_i18n(with_sender(read_assets(__file__, "web", names=_PAGE_JS_PARTS))),
+        js=with_i18n(page_script()),
+    )
+
+
+def page_script() -> str:
+    """The page's script, without the language (``with_i18n`` adds it): the shared sender, the
+    shared model picker and the Model section drawn with it in the hero (Smart Notes' own text
+    and image model, ``CATALOG.ai_models``), then the page's IIFE."""
+    return with_sender(
+        "\n".join(
+            [
+                model_source()[1],
+                feature_models()[1],
+                read_assets(__file__, "web", names=_PAGE_JS_PARTS),
+            ]
+        )
     )
 
 

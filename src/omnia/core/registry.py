@@ -21,7 +21,7 @@ FEATURE_REGISTRY: dict[str, type[FeaturePlugin]] = {}
 #: ``core/reviewer/voice_input.NAMESPACE``). A plugin under one would share the seam's handlers,
 #: and its ``ctx.web.remove(id)`` on disable would remove the seam's along with its own. Also
 #: the ids of Omnia's own AI consumers (``core/ai_presets.OMNIA_AI_CONSUMERS``, ADR-048): a
-#: plugin under one would share its stored Per feature choice.
+#: plugin under one would share its stored model choices.
 RESERVED_IDS = frozenset({"bottom_bar", "voice_input", "assistant"})
 
 

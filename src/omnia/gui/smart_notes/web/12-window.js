@@ -1,7 +1,8 @@
   /**
    * Smart Notes config page — the window around the field table, drawn on Omnia's tokens
-   * (UI_DESIGN §5.10): the models these fields use (the page's hero), what is filled read as one
-   * sentence, and the Save bar saying when something waits to be saved. Concatenated before
+   * (UI_DESIGN §5.10): the models these fields use (the page's hero, with Smart Notes' own Model
+   * section under it), what is filled read as one sentence, and the Save bar saying when
+   * something waits to be saved. Concatenated before
    * 07-init, which closes the IIFE; its functions are hoisted, so 05-handlers and 06-graph call
    * `markSaved` after a load and after a save.
    */
@@ -44,9 +45,14 @@
     ];
   }
 
+  // Whether the Model section is open under the chips: kept when the hero is drawn again (the
+  // catalog refreshed after the AI settings), so a section being used does not close.
+  let modelsOpen = false;
+  let chipsEl = null;
+
   /**
-   * Draw the models the fields use when a row names none: Smart Notes' own choice under AI
-   * settings → Per feature, else Omnia's default, and the Auto-detect voices for speech
+   * Draw the models the fields use when a row names none: Smart Notes' own choice (its Model
+   * section, opened here by Change), else Omnia's default, and the Auto-detect voices for speech
    * (`CATALOG.in_use`, from the dialog).
    */
   function renderModels() {
@@ -61,18 +67,56 @@
     const cap = document.createElement("div");
     cap.className = "sn-models-cap";
     cap.appendChild(document.createTextNode(t("Models these fields use", "Model mà các field này dùng")));
-    const open = document.createElement("button");
-    open.type = "button";
-    open.className = "sn-models-open";
-    open.textContent = t("Change in Settings", "Đổi trong Cài đặt");
-    open.addEventListener("click", function () {
-      send("open_ai_settings", {tab: "text"}, null);
+    const section = CATALOG.ai_models ? modelSection(CATALOG.ai_models) : null;
+    if (section) {
+      const change = document.createElement("button");
+      change.type = "button";
+      change.className = "sn-models-open";
+      const label = function () {
+        change.textContent = modelsOpen ? t("Done", "Xong") : t("Change", "Đổi");
+        change.setAttribute("aria-expanded", String(modelsOpen));
+        section.hidden = !modelsOpen;
+      };
+      change.addEventListener("click", function () {
+        modelsOpen = !modelsOpen;
+        label();
+      });
+      cap.appendChild(change);
+      label();
+    }
+    // Speech has no choice of its own here: its voices are Settings → Sound → Auto-detect voices.
+    const voices = document.createElement("button");
+    voices.type = "button";
+    voices.className = "sn-models-open sn-models-voices";
+    voices.textContent = t("Voices in Settings", "Giọng trong Cài đặt");
+    voices.addEventListener("click", function () {
+      send("open_ai_settings", {tab: "sound"}, null);
     });
-    cap.appendChild(open);
+    cap.appendChild(voices);
     modelsEl.appendChild(cap);
 
-    const list = document.createElement("div");
-    list.className = "sn-models-list";
+    chipsEl = document.createElement("div");
+    chipsEl.className = "sn-models-list";
+    fillChips();
+    modelsEl.appendChild(chipsEl);
+
+    const note = document.createElement("div");
+    note.className = "sn-models-note";
+    note.textContent = t(
+      "A field set to “(inherit)” uses these, and a voice left on “Auto-detect” the one set for its note's language; a field can name its own provider and model in its row.",
+      "Field để “(kế thừa)” dùng các model này, còn giọng để ở “Tự nhận diện” dùng giọng gán cho ngôn ngữ của note; một field có thể chọn nhà cung cấp và model riêng ở dòng của nó."
+    );
+    modelsEl.appendChild(note);
+    if (section) {
+      modelsEl.appendChild(section);
+    }
+    modelsEl.hidden = false;
+  }
+
+  /** One chip per kind of work into the hero's list, from `CATALOG.in_use`. */
+  function fillChips() {
+    const inUse = CATALOG.in_use || {};
+    chipsEl.textContent = "";
     [
       ["text", t("Text", "Văn bản")],
       ["sound", t("Speech", "Giọng nói")],
@@ -96,18 +140,29 @@
       chip.appendChild(kind);
       chip.appendChild(name);
       chip.appendChild(id);
-      list.appendChild(chip);
+      chipsEl.appendChild(chip);
     });
-    modelsEl.appendChild(list);
+  }
 
-    const note = document.createElement("div");
-    note.className = "sn-models-note";
-    note.textContent = t(
-      "A field set to “(inherit)” uses these, and a voice left on “Auto-detect” the one set for its note's language; a field can name its own provider and model in its row.",
-      "Field để “(kế thừa)” dùng các model này, còn giọng để ở “Tự nhận diện” dùng giọng gán cho ngôn ngữ của note; một field có thể chọn nhà cung cấp và model riêng ở dòng của nó."
-    );
-    modelsEl.appendChild(note);
-    modelsEl.hidden = false;
+  /**
+   * Smart Notes' Model section (gui/web/feature-models.js): its text and image model, each saved
+   * as it is picked (`save_ai_choice`), the chips following what is now in use.
+   * @param {!Object} models The section's payload (`CATALOG.ai_models`).
+   * @return {!Element}
+   */
+  function modelSection(models) {
+    return omniaFeatureModels(models, function (choice, done) {
+      send("save_ai_choice", choice, function (answer) {
+        if (answer && answer.models) {
+          CATALOG.ai_models = answer.models;
+        }
+        if (answer && answer.in_use) {
+          CATALOG.in_use = answer.in_use;
+          fillChips();
+        }
+        done(answer);
+      });
+    }).element;
   }
 
   /**

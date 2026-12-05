@@ -31,13 +31,14 @@ Trợ lý trả lời câu hỏi về các tính năng của Omnia, về các de
 - *Tools → Omnia* → nút hình bóng thoại cạnh chữ **Omnia** ở đầu thanh bên, bên cạnh Đồng bộ.
   Tiêu đề cửa sổ đổi thành *Omnia — Trợ lý*.
 - Trợ lý dùng một model ngôn ngữ, chọn theo thứ tự:
-  1. model đã chọn cho **Trợ lý Omnia** trong *Cài đặt AI → Theo tính năng*;
+  1. model đã chọn ở mục **Model**, trên cùng trang của Trợ lý;
   2. **omnia-llm (chạy trên máy)**, nếu đã cài trong *Cài đặt AI → Runtime cục bộ* và bạn chưa
      dừng nó;
   3. model văn bản mặc định của Omnia, nếu đã có key;
-  4. nếu không có, Trợ lý nhắc bạn thiết lập model, kèm nút mở *Cài đặt AI*.
-- Câu hỏi bằng giọng nói dùng nhận dạng giọng nói đã chọn cho **Trợ lý Omnia** trong *Theo tính
-  năng*, hoặc nhận dạng giọng nói mặc định của Omnia. Không cần bật Voice Answer.
+  4. nếu không có, Trợ lý nhắc bạn thiết lập model, kèm nút **Chọn model** (mục **Model** của nó)
+     và **Mở Cài đặt AI**.
+- Câu hỏi bằng giọng nói dùng nhận dạng giọng nói đã chọn ở mục **Model** của Trợ lý, hoặc nhận
+  dạng giọng nói mặc định của Omnia. Không cần bật Voice Answer.
 
 ## Cách dùng
 
@@ -112,14 +113,14 @@ Hướng dẫn của hai tính năng giải thích phần còn lại, với ngu�
 | **Dùng bộ sưu tập của tôi** | Bật (mặc định): câu hỏi được gửi kèm các tính năng đang bật với cài đặt đơn giản của chúng, và những gì câu hỏi cần từ bộ sưu tập của bạn (xem *Trợ lý đọc gì, và gửi đi những gì*). Tắt: không gửi gì về thiết lập hay bộ sưu tập của bạn. |
 | **Kèm nội dung thẻ** | Bật: câu hỏi về nội dung một thẻ có thể gửi các field của thẻ đó dưới dạng chữ. Tắt (mặc định): không gửi nội dung field nào. Chỉ có tác dụng khi **Dùng bộ sưu tập của tôi** đang bật. |
 | **Những gì được gửi** | Cho xem thiết lập gửi kèm mọi câu hỏi, và chính xác những gì đã đọc từ bộ sưu tập cho câu hỏi gần nhất. |
-| *Theo tính năng → Trợ lý Omnia* (trong Cài đặt AI) | Model văn bản trả lời câu hỏi, và nhận dạng giọng nói micro dùng. Nếu để trống, Trợ lý chọn như mô tả ở *Ở đâu*. |
+| **Model** | Model văn bản trả lời câu hỏi, và nhận dạng giọng nói micro dùng: **Mặc định của Omnia**, hoặc một engine hay endpoint cùng model của nó, được lưu ngay khi bạn chọn. Nếu để nguyên, Trợ lý chọn như mô tả ở *Ở đâu*. |
 
 ## Khi có gì đó không đúng
 
 | Bạn thấy | Nên làm |
 |---|---|
-| *Hãy thiết lập một model trong Cài đặt AI* | Chưa có model nào trả lời được. Bấm **Mở Cài đặt AI** rồi cài **omnia-llm (chạy trên máy)** trong Runtime cục bộ, hoặc thêm key của một nhà cung cấp và chọn nó. |
-| *omnia-llm đang dừng — hãy bấm Khởi động lại* | Bạn đã dừng model chạy trên máy. Bấm **Khởi động lại** ở dòng của nó trong *Cài đặt AI → Runtime cục bộ*, hoặc chọn model khác cho Trợ lý trong *Theo tính năng*. |
+| *Hãy thiết lập một model trong Cài đặt AI* | Chưa có model nào trả lời được. Bấm **Mở Cài đặt AI** rồi cài **omnia-llm (chạy trên máy)** trong Runtime cục bộ, hoặc thêm key của một nhà cung cấp; rồi bấm **Chọn model** để chọn nó ở mục **Model**. Model chọn trên một máy khác mà máy này không có endpoint của nó cũng báo như vậy: hãy chọn model khác ở mục **Model**. |
+| *omnia-llm đang dừng — hãy bấm Khởi động lại* | Bạn đã dừng model chạy trên máy. Bấm **Khởi động lại** ở dòng của nó trong *Cài đặt AI → Runtime cục bộ*, hoặc chọn model khác cho Trợ lý ở mục **Model**. |
 | *Không kết nối được tới model* | Nhà cung cấp không trả lời (mất mạng, key hết hạn, server bận). Các phần Trợ lý tìm được hiện bên dưới; hãy thử lại sau. |
 | *Mình chỉ giúp được về Omnia và Anki* cho một câu hỏi thật về Omnia | Nêu tên tính năng trong câu hỏi ("trong Auto Flip, …"), hoặc hỏi đầy đủ hơn một chút. |
 | *Hướng dẫn của Omnia không nói về điều này* | Hướng dẫn không đề cập. Mở các phần gợi ý bên dưới, hoặc hỏi thẳng về cài đặt của tính năng. |

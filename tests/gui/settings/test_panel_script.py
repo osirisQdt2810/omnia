@@ -13,7 +13,13 @@ import json
 import pytest
 
 from omnia.core.plugin import ConfigField
-from omnia.gui.assets import model_source, read_assets, with_i18n, with_sender
+from omnia.gui.assets import (
+    feature_models,
+    model_source,
+    read_assets,
+    with_i18n,
+    with_sender,
+)
 from omnia.gui.settings import html as settings_html
 from omnia.gui.settings.config_panel import panel_payload
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
@@ -130,6 +136,8 @@ def _script() -> str:
     return with_i18n(
         with_sender(
             model_source()[1]
+            + "\n"
+            + feature_models()[1]
             + "\n"
             + read_assets(
                 settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
@@ -1038,3 +1046,114 @@ class TestTheReCheckModel:
             "faster_whisper",
             "medium.en",
         )
+
+
+@pytest.fixture
+def modelled_payload(config_dir, voice_payload) -> dict:
+    """Voice Answer's panel as the dialog sends it: its form, and its Model section."""
+    import omnia.plugins  # noqa: F401  (registration side effect)
+    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.config.storage.loader import ConfigLoader
+    from omnia.gui.settings.controls.feature_models import FeatureModels
+
+    repo = ConfigRepository(ConfigLoader(config_dir))
+    section = FeatureModels.of("voice_answer")
+    assert section is not None
+    return {**voice_payload, "aiModels": section.payload(repo)}
+
+
+#: The Model section's rows, and a way to pick in one of its controls.
+_MODELS = """
+function modelSection() { return fields.querySelector(".omnia-fm"); }
+function needRow(kind) {
+  return modelSection().querySelector('.omnia-fm-need[data-kind="' + kind + '"]');
+}
+function pick(kind, index, value) {
+  const sel = needRow(kind).querySelectorAll("select")[index];
+  sel.value = value;
+  fire(sel, "change");
+}
+function aiSaves() {
+  return calls.filter(function (m) { return m.indexOf('"save-ai-choice"') >= 0; })
+    .map(function (m) { return JSON.parse(m.slice("omnia:".length)).data; });
+}
+"""
+
+
+class TestTheModelSection:
+    """A feature that does AI work draws its Model section under its form (ADR-034)."""
+
+    def test_it_is_drawn_after_the_form_with_one_row_per_need(
+        self, run_in_page, modelled_payload
+    ):
+        (drawn,) = run_in_page(
+            _PAGE,
+            _script(),
+            _MODELS,
+            _open(modelled_payload),
+            "const section = modelSection();"
+            "out.push({last: fields.children[fields.children.length - 1] === section,"
+            " heading: section.querySelector('h3').textContent,"
+            " kinds: section.querySelectorAll('.omnia-fm-kind')"
+            ".map(function (k) { return k.textContent; }),"
+            " source: needRow('stt').querySelector('select').children"
+            ".filter(function (o) { return o.selected; })[0].textContent});",
+        )
+
+        assert drawn == {
+            "last": True,
+            "heading": "Model",
+            "kinds": ["Speech recognition", "Text"],
+            "source": "Omnia’s default",
+        }
+
+    def test_a_choice_is_saved_apart_from_the_form(self, run_in_page, modelled_payload):
+        (sent,) = run_in_page(
+            _PAGE,
+            _script(),
+            _MODELS,
+            _open(modelled_payload),
+            "pick('stt', 0, 'builtin'); pick('stt', 2, 'medium.en');"
+            "saveNow(); tick();"
+            "out.push({ai: aiSaves(), form: saves().length,"
+            " status: modelSection().querySelector('.omnia-fm-status').textContent});",
+        )
+
+        assert sent["ai"][-1] == {
+            "id": "va",
+            "kind": "stt",
+            "provider": "faster_whisper",
+            "model": "medium.en",
+        }
+        assert sent["form"] == 0
+        assert sent["status"] == "Saved"
+
+    def test_omnias_default_is_sent_as_the_blank_pair(
+        self, run_in_page, modelled_payload
+    ):
+        text = next(
+            need
+            for need in modelled_payload["aiModels"]["needs"]
+            if need["kind"] == "text"
+        )
+        text["value"] = {"provider": "openrouter", "model": "gpt-x"}
+
+        (sent,) = run_in_page(
+            _PAGE,
+            _script(),
+            _MODELS,
+            _open(modelled_payload),
+            "pick('text', 0, 'inherit'); out.push(aiSaves());",
+        )
+
+        assert sent == [{"id": "va", "kind": "text", "provider": "", "model": ""}]
+
+    def test_a_feature_without_ai_work_draws_none(self, run_in_page, voice_payload):
+        (found,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "out.push(!!fields.querySelector('.omnia-fm'));",
+        )
+
+        assert found is False

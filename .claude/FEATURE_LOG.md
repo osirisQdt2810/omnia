@@ -21,6 +21,32 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — Each AI feature chooses its model in its own pane; AI settings' Per feature tab removed
+
+**What:** AI settings lose the Per feature tab (its page, controller, ops `presets_data` / `set_preset` /
+`open_feature_guide`, CSS, the baked `__AI_PRESETS`, `accounts.feature_preset_cards`). Each AI consumer's own pane shows a
+**Model** section instead: one `omniaModelSource` per declared `AINeed` with "Omnia's default — <what it resolves to>" first,
+saved at once into the unchanged `[ai_presets].<owner>.<kind>` keys. One payload builder (`FeatureModels`) and one page widget
+(`omniaFeatureModels`) serve three hosts: the generic settings form (Voice Answer, Phrase Check; `aiModels` + `save-ai-choice`),
+Smart Notes' page (**Change** beside the models hero; `save_ai_choice`, chips refresh from `in_use`) and the Assistant's pane
+(**Model** in its header, lazily read with `models`; its setup reply offers **Choose a model**).
+**Why:** Single responsibility: a feature's model is part of that feature, found where its other settings are; AI settings keep
+only what is shared (providers, keys, Omnia's defaults, runtimes).
+**Files:** `gui/settings/controls/feature_models.py` (new), `gui/web/feature-models.{js,css}` (new),
+`gui/settings/{dialog.py,html.py,web/07-panel.js}`, `gui/smart_notes/{html.py,dialogs/context.py,
+dialogs/controllers/ai_settings_link.py,web/12-window.js}`, `gui/assistant/{page.py,html.py,web/03-models.js}`,
+`gui/ai_settings/**` (tab removed), `core/providers/views/accounts.py`, `core/labels.py`, guides (ai-settings, assistant,
+phrase-check, smart-notes, voice-answer; EN + VI).
+**How to verify:** `pytest tests/gui/settings tests/gui/smart_notes tests/gui/assistant tests/gui/ai_settings
+tests/gui/test_feature_models_script.py -q`; in Anki: Voice Answer's pane → Model → pick a size → `features.toml`
+`[ai_presets.voice_answer.stt]` holds it.
+**Notes / rollback:** no stored key changed (ADR-010): older builds still read and write the same `[ai_presets]` entries;
+the legacy Phrase Check `model` / Voice Answer `speech_provider`+`local_model` stay hidden and translated on read (ADR-024).
+`omniaModelSource` gained `source()` (a blank pair under Remote is not Omnia's default). A category settings tab (`settings_section`) does not
+draw a Model section yet: none of them declares AI needs.
+
+---
+
 ## 2026-12-05 — The Assistant reads the learner's collection; one behaviour for every model (ADR-058, amends ADR-047)
 
 **What:** With "Use my collection" on (the old "Use my setup" switch, key `share_setup` kept), a

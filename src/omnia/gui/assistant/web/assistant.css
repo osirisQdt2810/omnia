@@ -43,6 +43,10 @@ html, body { height: 100%; }
   background: var(--surface); border: 1px solid var(--group-line);
 }
 .as-sent-box[hidden] { display: none; }
+/* The Assistant's Model section (web/feature-models.css), opened by Model in the header. */
+.as-model-box { margin: 0 0 var(--s3); }
+.as-model-box[hidden] { display: none; }
+.as-model-box .omnia-fm { margin-top: 0; }
 .as-sent-help { margin: 0 0 var(--s2); font-size: var(--t-help); color: var(--fg-muted); }
 .as-sent-text {
   margin: 0; max-height: 180px; overflow: auto; white-space: pre-wrap;
@@ -116,6 +120,7 @@ html, body { height: 100%; }
 .as-notes { margin: var(--s2) 0 0; font-size: var(--t-help); color: var(--fg-muted); }
 .as-notes p { margin: 0; }
 .as-setup { margin-top: var(--s2); }
+.as-setup + .as-setup { margin-left: var(--s2); }
 
 .as-status { min-height: 18px; margin: var(--s2) 0 0; font-size: var(--t-help); color: var(--fg-muted); }
 .as-composer { display: flex; align-items: flex-end; gap: var(--s2); margin-top: var(--s1); }
