@@ -569,7 +569,7 @@ class TestTheAssistantPane:
 
         monkeypatch.setattr(assistant, "AssistantSession", _Session)
         monkeypatch.setattr(
-            assistant, "AssistantPage", lambda session, host: (session, host)
+            assistant, "AssistantPage", lambda session, host, repo: (session, host)
         )
         monkeypatch.setattr(
             settings_dialog.WebDialog, "done", lambda self, result: None, raising=False

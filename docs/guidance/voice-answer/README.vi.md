@@ -58,7 +58,7 @@ thành chữ, rồi:
    - Nếu máy tính chưa có Python 3.10 trở lên, Omnia tự tải một bản Python riêng trong bước này
      (25–70 MB, chỉ một lần).
 2. **Bật Voice Answer** trong *Tools → Omnia* → **Ôn tập**.
-3. **Chọn cỡ model** nếu bạn muốn cỡ khác (trong *AI → Cài đặt*, xem bên dưới):
+3. **Chọn cỡ model** nếu bạn muốn cỡ khác (ở một trong hai chỗ bên dưới):
 
    | Model | Hợp với |
    |---|---|
@@ -69,8 +69,8 @@ thành chữ, rồi:
 
    Model có đuôi `.en` chỉ hiểu tiếng Anh và giỏi tiếng Anh hơn so với cỡ của nó.
    - **Cỡ của máy tính này:** *Cài đặt → Nhận dạng giọng nói*.
-   - **Một cỡ cho Voice Answer trên mọi máy tính bạn đồng bộ:** *Cài đặt → Theo tính năng* → trên
-     thẻ của Voice Answer, đặt **Nhận dạng giọng nói** là `faster_whisper` rồi chọn cỡ.
+   - **Một cỡ cho Voice Answer trên mọi máy tính bạn đồng bộ:** trên trang của Voice Answer, ở mục
+     **Model**, đặt **Nhận dạng giọng nói** là **Builtin**, `builtin::faster_whisper` rồi chọn cỡ.
    - Để dòng đó ở *Mặc định của Omnia* thì mỗi máy tự giữ cỡ của riêng nó, hợp khi bạn có một laptop
      chậm bên cạnh một máy bàn mạnh.
 4. **Nói câu trả lời đầu tiên.** Lần đầu, model được tải về thư mục riêng của runtime nhận dạng giọng
@@ -173,8 +173,8 @@ kiểm tra và thẻ lật, Auto Flip chấm thẻ sau khoảng chờ của đá
   `[stt]`, có sẵn ví dụ được chú thích cho OpenAI, Groq và một máy chủ của riêng bạn).
 - Rồi chọn nó trong *AI → Cài đặt*:
   - ở **Nhận dạng giọng nói**, làm mặc định của máy tính này;
-  - hoặc ở **Theo tính năng** trên thẻ của Voice Answer, để dùng nó trên mọi máy tính bạn đồng bộ. Gõ
-    tên model của dịch vụ ở đó (ví dụ `whisper-1`).
+  - hoặc ở mục **Model** trên trang của Voice Answer (**Remote**), để dùng nó trên mọi máy tính bạn
+    đồng bộ. Gõ tên model của dịch vụ ở đó (ví dụ `whisper-1`).
 - Với những lựa chọn này, bản ghi âm của bạn được gửi tới dịch vụ đó.
 
 ### Ví dụ
@@ -222,8 +222,8 @@ Nếu một model lớn hơn cũng nghe đúng bạn, kết luận sẽ thêm r�
 - Muốn bảng đề xuất sẵn một model nhất định, đặt **Kiểm tra lại bằng** trong cài đặt của Voice
   Answer, ở phần *Kiểm tra* (xem *Chọn model kiểm tra lại* bên dưới).
 - Nếu model lớn hơn luôn nghe bạn tốt hơn, hãy để nó chấm câu trả lời của bạn: trong *Cài đặt: AI →
-  Nhận dạng giọng nói* (cho máy này) hoặc *Theo tính năng* (cho mọi máy bạn đồng bộ). Model lớn hơn
-  chép lời chậm hơn.
+  Nhận dạng giọng nói* (cho máy này) hoặc mục **Model** trên trang của Voice Answer (cho mọi máy bạn
+  đồng bộ). Model lớn hơn chép lời chậm hơn.
 
 **Chọn model kiểm tra lại**
 
@@ -306,7 +306,7 @@ Việc kiểm tra có ba tầng. Mặc định chỉ tầng đầu tiên đượ
 |---|---|---|---|
 | Cụm từ khóa | luôn bật | không cần gì | Mỗi cụm từ khóa được ✓ khi bạn nói đủ số từ của nó (*Khớp cụm từ*, mặc định 60%). Trong tiếng Anh, các dạng của từ đều được tính: *invest*, *invested*, *investing*. Khi không có cụm từ khóa, bảng hiện tỉ lệ số từ của đáp án mẫu mà bạn đã dùng. |
 | Nghĩa | *Kiểm tra cả nghĩa (model trên máy)* | runtime nhận dạng giọng nói; một model khoảng 90 MB tải về một lần; câu trả lời tiếng Anh | Tính cả cách nói khác: “over time” có thể thay cho “in the long run” (được đánh dấu *(nói cách khác)*), và cho biết nghĩa câu trả lời của bạn gần đáp án mẫu tới đâu. Chạy không cần mạng. |
-| Nhận xét của AI | *Nhờ AI nhận xét* | model văn bản của Voice Answer: mặc định của Omnia, trừ khi bạn chọn model khác ở Cài đặt → Theo tính năng | Liệt kê những ý bạn đã nói và đã bỏ sót, kèm một mẹo cho lần sau. Gửi phần chép lời và đáp án mẫu tới dịch vụ AI đó; mỗi câu trả lời một lượt gọi. |
+| Nhận xét của AI | *Nhờ AI nhận xét* | model văn bản của Voice Answer: mặc định của Omnia, trừ khi bạn chọn model khác ở mục **Model** trên trang của nó | Liệt kê những ý bạn đã nói và đã bỏ sót, kèm một mẹo cho lần sau. Gửi phần chép lời và đáp án mẫu tới dịch vụ AI đó; mỗi câu trả lời một lượt gọi. |
 
 ## Chấm điểm
 
@@ -374,7 +374,8 @@ tắt, bạn tự chấm thẻ, như với mọi câu trả lời khác.
 
 ## Cài đặt
 
-Các cài đặt được xếp theo nhóm **Ghi âm**, **Note type**, **Kiểm tra** và **Chấm điểm**. Cài đặt nào
+Các cài đặt được xếp theo nhóm **Ghi âm**, **Note type**, **Kiểm tra** và **Chấm điểm**, cuối cùng
+là **Model**. Cài đặt nào
 chỉ có tác dụng khi một công tắc đang bật (**Vị trí**, **Khớp nghĩa**, **Good từ**, **Hard từ**) sẽ
 mờ đi cho tới khi bạn bật công tắc đó, và các cài đặt rảnh tay mờ đi cho tới khi **Chế độ** là
 *Tự động (rảnh tay)*; giá trị của chúng vẫn được giữ.
@@ -396,6 +397,7 @@ mờ đi cho tới khi bạn bật công tắc đó, và các cài đặt rảnh
 | **Khớp nghĩa** | Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói theo cách khác (mặc định 0.6). |
 | **Kiểm tra lại bằng** | Model mà phần Kiểm tra phát âm đề xuất trước để nghe lại bản ghi của bạn: một cỡ **Builtin** hoặc một endpoint **Remote** cùng model của nó (xem *Chọn model kiểm tra lại*). |
 | **Chấm thẻ nói theo độ bao phủ** / **Good từ** / **Hard từ** | Để điểm số cụm từ khóa chấm thẻ luyện nói (mặc định 0.8 và 0.5). |
+| **Model** → **Nhận dạng giọng nói** / **Văn bản** | Bộ nhận dạng giọng nói chép lời câu trả lời của bạn, và model văn bản viết nhận xét của AI, trên mọi máy tính bạn đồng bộ: **Mặc định của Omnia** (theo *AI → Cài đặt* của từng máy), hoặc một engine **Builtin** hay **Remote** cùng model của nó. Được lưu ngay khi bạn chọn. |
 
 ## Khi có gì đó không đúng
 

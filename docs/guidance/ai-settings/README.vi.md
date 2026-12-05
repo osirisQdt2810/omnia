@@ -10,8 +10,8 @@ lập chúng, ngay trong cài đặt của Omnia.
 
 - **Một chỗ cho mọi nhà cung cấp:** chọn model và giọng đọc, nhập key, xem mỗi model đã được dùng bao
   nhiêu, và chạy thử.
-- **Model riêng cho từng tính năng:** cho một tính năng nhà cung cấp và model riêng; mọi tính năng
-  khác vẫn theo mặc định của Omnia.
+- **Mặc định của Omnia:** model mà mọi tính năng AI dùng, trừ khi bạn chọn model khác ngay trong
+  trang của tính năng đó, ở mục **Model**.
 - **Engine chạy trên máy (không bắt buộc):** cài các engine chạy ngay trên máy tính của bạn, như giọng
   đọc không cần mạng, nhận dạng giọng nói và **omnia-llm**, một model ngôn ngữ không cần tài khoản
   trên mạng.
@@ -25,9 +25,10 @@ lập chúng, ngay trong cài đặt của Omnia.
 | Mở trang | *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên (**Cài đặt: AI**) |
 | Mở từ Smart Notes | Trang Smart Notes → **⚙ Tùy chọn** → **Cài đặt ↗** (mở ngay tab **🔑 Key**) |
 | Cài một engine chạy trên máy từ Smart Notes | **⚙ Tùy chọn → Nâng cao** → **Runtime cục bộ** → **Mở Cài đặt ↗** |
+| Chọn model cho một tính năng | Trang của chính tính năng đó → **Model** (xem *Cho một tính năng model riêng* bên dưới) |
 
-Trang có bảy tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm thanh**, **Nhận dạng giọng nói**,
-**Theo tính năng**, **🔑 Key** và **Runtime cục bộ**.
+Trang có sáu tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm thanh**, **Nhận dạng giọng nói**,
+**🔑 Key** và **Runtime cục bộ**.
 
 ## Thiết lập một nhà cung cấp
 
@@ -41,7 +42,7 @@ Trang có bảy tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm than
 
    Nhấn **Lưu** trên thẻ. Key chỉ được giữ trên máy tính này; chúng không bao giờ được đồng bộ.
 2. Mở **Văn bản** và đặt **Mặc định của Omnia**: nhà cung cấp và model mà mọi tính năng AI dùng, trừ
-   khi bạn cho tính năng đó một lựa chọn riêng ở **Theo tính năng**. Chọn qua ba bước: **Nguồn** là
+   khi bạn chọn model khác trong trang của tính năng đó, ở mục **Model**. Chọn qua ba bước: **Nguồn** là
    **Builtin (trên máy này)** cho engine Omnia tự chạy, hoặc **Remote (một endpoint)** cho một dịch
    vụ trên mạng hay một endpoint của riêng bạn; rồi engine hoặc endpoint, hiện dạng `builtin::…` hay
    `remote::…` (endpoint của riêng bạn, chẳng hạn omnia-infer, nằm cuối phần Remote); rồi model của
@@ -86,36 +87,44 @@ một bản ghi. Khu này dùng nhà cung cấp và model đang chọn ở ô ph
 - Bản ghi ở lại trên máy tính này, trong một tệp tạm, bị xóa khi bạn ghi âm lại hoặc đóng Cài
   đặt. Engine trên mạng hay máy chủ riêng sẽ nhận bản ghi, giống như khi dùng Voice Answer.
 
-## Cho một tính năng model riêng (Theo tính năng)
+## Cho một tính năng model riêng
 
-Mặc định của Omnia hợp với hầu hết các tính năng. Dùng **Theo tính năng** khi một tính năng nên dùng
-thứ khác:
+Mặc định của Omnia hợp với hầu hết các tính năng. Cho một tính năng model riêng khi nó nên dùng thứ
+khác:
 
 - một model rẻ hơn cho việc ngắn mà thường xuyên;
 - một model mạnh hơn ở chỗ câu trả lời quan trọng hơn;
 - một dịch vụ nhận dạng giọng nói trên mạng chỉ cho Voice Answer.
 
-1. Mở **Theo tính năng**. Mỗi tính năng dùng AI có một thẻ, với một dòng cho mỗi loại việc nó làm
-   (**Văn bản**, **Hình ảnh**, **Nhận dạng giọng nói**) và một câu nói nó dùng loại đó để làm gì.
-   Tính năng đang tắt hiện **Tắt**; lựa chọn của nó có tác dụng khi bạn bật nó lên.
-2. Ở một dòng, chọn **Nhà cung cấp**. Lựa chọn đầu tiên, **Mặc định của Omnia (…)**, cho biết mặc
-   định hiện là gì. Dòng để ở đó sẽ theo tab mặc định.
-3. Chọn **Model** cho nhà cung cấp đó, hoặc để ở **(mặc định)** để dùng model đặt trên thẻ của nhà
-   cung cấp. Với dịch vụ nhận dạng giọng nói không phải engine chạy trên máy, hãy gõ tên model của nó.
+Lựa chọn này nằm trong trang của chính tính năng đó, không nằm trong Cài đặt: AI:
 
-**Ví dụ.** Phrase Check được dùng thường xuyên với câu ngắn, nên bạn cho nó một model rẻ: trên thẻ của
-nó, đặt **Văn bản** là `openrouter` và `openai/gpt-4o-mini`. Smart Notes vẫn viết thẻ bằng mặc định
-của Omnia, còn Voice Answer vẫn nhận dạng giọng nói ngay trên máy tính của bạn.
+| Tính năng | Chọn model ở đâu |
+|---|---|
+| Voice Answer, Phrase Check | Trang của nó trong cài đặt của Omnia → **Model**, bên dưới các cài đặt khác |
+| Smart Notes | Trang của nó → **Đổi**, cạnh *Model mà các field này dùng* ở trên cùng |
+| Trợ lý Omnia | Trang của nó → **Model**, ở trên cùng |
+
+1. Ở mục **Model**, mỗi dòng là một loại việc tính năng đó làm (**Văn bản**, **Hình ảnh**,
+   **Nhận dạng giọng nói**), kèm một câu nói nó dùng loại đó để làm gì.
+2. Chọn **Nguồn**. Lựa chọn đầu tiên, **Mặc định của Omnia**, theo tab cùng loại ở đây và cho biết
+   mặc định hiện là gì. **Builtin** hoặc **Remote** chọn một engine hay một endpoint và model của
+   nó, theo các bước như với mặc định (xem *Thiết lập một nhà cung cấp*, bước 2).
+3. Lựa chọn được lưu ngay khi bạn chọn: chữ **Đã lưu** hiện bên dưới các dòng.
+
+**Ví dụ.** Phrase Check được dùng thường xuyên với câu ngắn, nên bạn cho nó một model rẻ: trong
+trang của Phrase Check, ở mục **Model**, đặt **Văn bản** là **Remote**, `remote::openrouter` và
+`openai/gpt-4o-mini`. Smart Notes vẫn viết thẻ bằng mặc định của Omnia, còn Voice Answer vẫn nhận
+dạng giọng nói ngay trên máy tính của bạn.
 
 > **⚠ Lưu ý**
 >
 > - **Lựa chọn được đồng bộ; key thì không.** Lựa chọn được lưu ngay và đi cùng bộ sưu tập tới mọi
->   máy tính bạn đồng bộ. Nhà cung cấp bạn chọn ở đây cần có key trên mọi máy tính dùng tới nó.
+>   máy tính bạn đồng bộ. Nhà cung cấp bạn chọn cần có key trên mọi máy tính dùng tới nó.
 > - **Field của Smart Notes đã có Nhà cung cấp riêng thì giữ nguyên.** Chỉ các field để ở
->   *(kế thừa)* mới theo lựa chọn của Smart Notes ở đây.
+>   *(kế thừa)* mới theo model chọn ở mục **Model** của Smart Notes.
 > - **Cài đặt cũ thành lựa chọn ban đầu.** Model đã đặt trong cài đặt riêng của Phrase Check hoặc
->   Voice Answer trước khi có tab này sẽ hiện ở đây làm lựa chọn của chúng. Chọn **Mặc định của
->   Omnia** ở dòng đó sẽ thay nó.
+>   Voice Answer từ trước khi tính năng có mục **Model** sẽ hiện ở đó làm lựa chọn của nó. Chọn
+>   **Mặc định của Omnia** ở dòng đó sẽ thay nó.
 
 ## Mỗi tab có gì
 
@@ -123,7 +132,6 @@ của Omnia, còn Voice Answer vẫn nhận dạng giọng nói ngay trên máy 
 |---|---|
 | **Văn bản**, **Hình ảnh**, **Âm thanh** | Nhà cung cấp và model mặc định cho loại đó, một bảng mức dùng (số lượt gọi, số ký tự hoặc token vào và ra, lần dùng gần nhất) cho mọi model đang dùng, số dư OpenRouter khi đó là nhà cung cấp của bạn, và khu chạy thử |
 | **Nhận dạng giọng nói** | Engine nhận dạng giọng nói và model mặc định của máy tính này: engine chạy trên máy với một cỡ model, một dịch vụ trên mạng được thiết lập trong mục `[stt]` của `providers.toml`, hoặc một endpoint của riêng bạn trong **🔑 Key** có phục vụ nhận dạng giọng nói (gõ tên model mà nó phục vụ); và một khu chạy thử cho thấy model nghe được gì, từng từ một |
-| **Theo tính năng** | Mỗi tính năng AI một thẻ, với nhà cung cấp và model riêng cho từng loại việc nó làm |
 | **🔑 Key** | Mỗi nhà cung cấp một thẻ, với các ô cần điền, đường dẫn tới trang quản lý của nó, và với OpenRouter là thanh credit trực tiếp. Endpoint bạn thêm còn có **↻ Tải danh sách model** và, khi máy chủ hỗ trợ, một dòng **GPU** để dừng các model hoặc đặt thời gian chúng được giữ trong bộ nhớ |
 | **Runtime cục bộ** | Các engine chạy trên máy tính này (không bắt buộc): **omnia-llm (chạy trên máy)**, một model ngôn ngữ, ở trên cùng; giọng đọc không cần mạng như Piper và VietTTS; và bộ mã hóa âm thanh giúp cloze audio cắt được giọng MP3. Bật một runtime để cài; tắt để gỡ (omnia-llm thì có các nút, xem bên dưới) |
 
@@ -156,7 +164,7 @@ nhỏ ngay trên máy tính này, nên các tính năng AI dùng được mà kh
 2. Khi dòng này báo **Đang chạy**, nó hiện **Địa chỉ** và **API key**, mỗi thứ có nút **Sao chép**;
    key được che cho tới khi bạn nhấn **Hiện**. **🔑 Key** giờ có một endpoint tên **omnia-llm (local)**.
 3. Để dùng, chọn **omnia-llm (local)** làm **Mặc định của Omnia** ở **Văn bản**, hoặc cho một tính năng
-   ở **Theo tính năng**. Nhấn **Chạy thử** để thử: câu trả lời đầu tiên mất vài giây trong lúc model
+   ở mục **Model** trong trang của tính năng đó. Nhấn **Chạy thử** để thử: câu trả lời đầu tiên mất vài giây trong lúc model
    được nạp.
 
 Các chương trình khác trên máy tính này cũng dùng được nó: sao chép địa chỉ và key vào chúng.
@@ -208,5 +216,5 @@ Trên thẻ của một omnia-llm chạy ở máy khác, dòng **Chế độ** c
 | Ở khu chạy thử giọng nói, từ nào cũng trông bình thường | Engine không báo độ tin cậy cho từng từ (dịch vụ trên mạng, hoặc endpoint không gửi dữ liệu từng từ). Engine builtin thì có |
 | Một endpoint remote ở khu chạy thử giọng nói trả về lỗi | Endpoint đó có thể không phục vụ nhận dạng giọng nói, hoặc không có model bạn gõ. Hỏi lại tên model với người vận hành nó |
 | Khu chạy thử giọng nói báo "Không mở được micro" | Cho phép Anki dùng micro trong phần quyền riêng tư của hệ thống, hoặc chọn một tệp thay vào đó |
-| Một tính năng chỉ lỗi trên một máy tính, nhắc tới một nhà cung cấp hoặc đòi key | Lựa chọn của nó ở **Theo tính năng** đã đi theo khi đồng bộ, nhưng máy đó chưa có key cho nhà cung cấp. Thêm key trong **🔑 Key** của máy đó, hoặc đặt dòng đó về **Mặc định của Omnia** |
-| Một nhà cung cấp ở dòng **Theo tính năng** có chữ "(đã lưu)" | Nhà cung cấp đó chưa được thiết lập trên máy tính này (một endpoint đã bị gỡ, hoặc được thêm trên máy khác). Chọn nhà cung cấp khác, hoặc thêm nó trong **🔑 Key** |
+| Một tính năng chỉ lỗi trên một máy tính, nhắc tới một nhà cung cấp hoặc đòi key | Model chọn ở mục **Model** của nó đã đi theo khi đồng bộ, nhưng máy đó chưa có key cho nhà cung cấp. Thêm key trong **🔑 Key** của máy đó, hoặc đặt dòng đó trong mục **Model** của nó về **Mặc định của Omnia** |
+| Một nhà cung cấp ở mục **Model** của một tính năng có chữ "(đã lưu)" | Nhà cung cấp đó chưa được thiết lập trên máy tính này (một endpoint đã bị gỡ, hoặc được thêm trên máy khác). Chọn nhà cung cấp khác, hoặc thêm nó trong **🔑 Key** |

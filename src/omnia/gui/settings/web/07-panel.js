@@ -73,7 +73,15 @@
     dropForms();
     const fields = payload.fields || [];
     const form = buildForm(container, fields);
-    if (!fields.length) {
+    if (payload.aiModels) {
+      // The run of rows before it ends here: framed at its foot, as before a section.
+      const last = container.lastChild;
+      if (last && last.classList.contains("omnia-field")) {
+        last.classList.add("omnia-field-end");
+      }
+      container.appendChild(modelSection(id, payload.aiModels));
+    }
+    if (!fields.length && !payload.aiModels) {
       container.appendChild(el(
         "div", "omnia-config-empty", t("This feature has no options.", "Tính năng này không có tùy chọn nào.")
       ));
@@ -97,6 +105,20 @@
     });
     config = open;
     refuse(pane, "");
+  }
+
+  /**
+   * The Model section of a feature that does AI work (gui/web/feature-models.js), under its
+   * form: each choice is saved as it is made, apart from the form and its Undo, into the
+   * feature's AI choices (`save-ai-choice`).
+   * @param {string} id The feature's id.
+   * @param {!Object} models The section's payload (`aiModels`).
+   * @return {!Element}
+   */
+  function modelSection(id, models) {
+    return omniaFeatureModels(models, function (choice, done) {
+      send("save-ai-choice", Object.assign({id: id}, choice), done);
+    }).element;
   }
 
   /**

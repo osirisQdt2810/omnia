@@ -47,9 +47,9 @@ class TestTheShell:
             "account_data",
             "account_keys",
             "set_native_runtime",
-            "set_preset",
         } <= set(seen["handlers"])
-        assert len(seen["handlers"]) == 32
+        assert "set_preset" not in seen["handlers"]
+        assert len(seen["handlers"]) == 29
 
     def test_it_bakes_the_speech_engines_into_the_catalog(
         self, monkeypatch, config_dir
@@ -58,28 +58,6 @@ class TestTheShell:
 
         catalog = seen["html"].split("window.__SN_CATALOG = ", 1)[1]
         assert '"stt": {"providers": ["faster_whisper"' in catalog
-
-    def test_it_bakes_the_per_feature_cards(self, monkeypatch, config_dir):
-        import omnia.plugins  # noqa: F401  (registration side effect)
-
-        seen = _build(monkeypatch, config_dir)
-
-        assert 'window.__AI_PRESETS = {"features"' in seen["html"]
-        assert '"phrase_check"' in seen["html"]
-
-    def test_cards_it_cannot_read_are_left_for_the_page_to_ask(
-        self, monkeypatch, config_dir
-    ):
-        from omnia.gui.ai_settings.controllers.presets import FeaturePresetController
-
-        def boom(self, _data):
-            raise RuntimeError("the collection is not open")
-
-        monkeypatch.setattr(FeaturePresetController, "on_presets_data", boom)
-
-        seen = _build(monkeypatch, config_dir)
-
-        assert "window.__AI_PRESETS = null;" in seen["html"]
 
     def test_it_opens_on_the_tab_it_was_asked_for(self, monkeypatch, config_dir):
         seen = _build(monkeypatch, config_dir, tab="keys")
