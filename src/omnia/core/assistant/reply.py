@@ -93,6 +93,8 @@ class Begin:
     citations: tuple[Citation, ...] = ()
     provider: str = ""
     model: str = ""
+    #: The model runs on this computer (the pane says it may take a moment to start).
+    local: bool = False
 
 
 @dataclass(frozen=True)

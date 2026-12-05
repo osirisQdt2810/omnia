@@ -213,6 +213,10 @@ class AssistantService:
         """The facts sheet (the pane's "What is sent" shows its live part)."""
         return self._facts
 
+    def allows_link(self, url: str) -> bool:
+        """Whether an answer's link may open: only a page of Anki's manual."""
+        return self._manual.allows(url)
+
     # --- one question -------------------------------------------------------------------
     def answer_stream(
         self,
@@ -334,7 +338,7 @@ class AssistantService:
         )
         suggestions = tuple(slot.passage.ref for slot in prompt.sources)
         stream = self._call(prompt, pick, budget, stop)
-        yield Begin(tuple(allowed.values()), pick.label, pick.model)
+        yield Begin(tuple(allowed.values()), pick.label, pick.model, pick.local)
         raw = ""
         usage: Optional[dict[str, int]] = None
         try:

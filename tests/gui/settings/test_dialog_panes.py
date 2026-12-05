@@ -86,6 +86,7 @@ def dialog(repo, profile):
         reload=reloaded.append,
     )
     window._pane = ""
+    window._assistant = None
     window._undo = SettingsUndo()
     window._guide_catalog = types.SimpleNamespace(has=lambda _slug: False)
     window._samples = types.SimpleNamespace(
@@ -546,3 +547,36 @@ class TestNoPaneOpensAWindow:
         assert own == set(
             SettingsDialog._feature_pages(SettingsDialog.__new__(SettingsDialog))
         )
+
+
+class TestTheAssistantPane:
+    def test_its_conversation_outlives_its_page_and_ends_with_the_window(
+        self, dialog, monkeypatch
+    ):
+        import omnia.gui.assistant as assistant
+
+        sessions: list = []
+
+        class _Session:
+            closed = 0
+
+            def __init__(self, manager):
+                sessions.append(self)
+
+            def close(self):
+                self.closed += 1
+
+        monkeypatch.setattr(assistant, "AssistantSession", _Session)
+        monkeypatch.setattr(
+            assistant, "AssistantPage", lambda session, host: (session, host)
+        )
+        monkeypatch.setattr(
+            settings_dialog.WebDialog, "done", lambda self, result: None, raising=False
+        )
+
+        first = dialog._assistant_page("host 1")
+        second = dialog._assistant_page("host 2")
+        dialog.done(0)
+
+        assert first[0] is second[0] and len(sessions) == 1
+        assert sessions[0].closed == 1

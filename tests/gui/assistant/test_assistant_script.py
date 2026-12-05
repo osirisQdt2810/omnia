@@ -1,0 +1,349 @@
+"""The Assistant's page script, run in node: the composer, the stream, the chips, the reader."""
+
+from __future__ import annotations
+
+import json
+
+from omnia.gui.assets import with_i18n
+from omnia.gui.assistant import AssistantHtml
+
+_DOM = """
+Object.defineProperty(Node.prototype, "innerHTML", {
+  set: function (v) { this.children = []; this._text = String(v); },
+  get: function () { return this._text; },
+});
+Node.prototype.focus = function () { document.activeElement = this; };
+Node.prototype.closest = function (selector) {
+  for (let node = this; node && node.classList; node = node.parentNode) {
+    if (matches(node, selector)) { return node; }
+  }
+  return null;
+};
+window.setTimeout = function () {};
+const body = document.body;
+const root = make(body, "div", {id: "as-root"});
+const main = make(root, "section", {});
+make(main, "h1", {id: "as-title"});
+const share = make(main, "input", {id: "as-share"});
+const sent = make(main, "button", {id: "as-sent"});
+const guideButton = make(main, "button", {id: "as-guide"});
+const clear = make(main, "button", {id: "as-clear"});
+const sentBox = make(main, "div", {id: "as-sent-box"});
+sentBox.hidden = true;
+const sentText = make(sentBox, "pre", {id: "as-sent-text"});
+const thread = make(main, "div", {id: "as-thread"});
+const intro = make(thread, "div", {id: "as-intro"});
+const suggestions = make(intro, "div", {id: "as-suggestions"});
+const statusLine = make(main, "p", {id: "as-status"});
+const form = make(main, "form", {id: "as-composer"});
+const input = make(form, "textarea", {id: "as-input"});
+input.value = "";
+const mic = make(form, "button", {id: "as-mic", "aria-pressed": "false"});
+const sendButton = make(form, "button", {id: "as-send"});
+const foot = make(main, "footer", {id: "as-foot"});
+const reader = make(root, "aside", {id: "as-reader"});
+reader.hidden = true;
+make(reader, "h2", {id: "as-reader-title"});
+const paneButton = make(reader, "button", {id: "as-reader-pane"});
+const closeButton = make(reader, "button", {id: "as-reader-close"});
+const readerNote = make(reader, "p", {id: "as-reader-note"});
+const readerBody = make(reader, "div", {id: "as-reader-body"});
+const SOURCE = {path: "auto-flip/README.md", title: "Auto Flip", kind: "guide", key: "auto-flip",
+  fallback: false, pane: true, initialTab: 1,
+  tabs: [{title: "What it does", html: "<p>A</p>"}, {title: "Watch out", html: "<p>B</p>"}]};
+const replies = {
+  "ask": {request: 1},
+  "source": SOURCE,
+  "open-guide": SOURCE,
+  "sent-preview": {text: "Features switched on: auto_flip (Auto Flip)."},
+};
+pycmd = function (msg, cb) {
+  const env = JSON.parse(msg.slice("omnia:".length));
+  calls.push(env);
+  if (cb) { cb(replies[env.op] === undefined ? null : replies[env.op]); }
+};
+function ops() { return calls.map(function (c) { return c.op; }); }
+function turns() { return thread.querySelectorAll(".as-turn"); }
+function lastAnswer() { const all = thread.querySelectorAll(".as-a"); return all[all.length - 1]; }
+function chipLabels() {
+  return lastAnswer().querySelectorAll(".as-chip-label").map(function (c) { return c.textContent; });
+}
+const CITATION = {marker: "S1", number: "1", label: "Auto Flip › Watch out", facts: false,
+  ref: {kind: "guide", key: "auto-flip", path: "auto-flip/README.md", section: 1}, language: "en"};
+const ANSWER = {kind: "answer", html: "<p>Pause it.</p>", message: "", notes: [],
+  citations: [CITATION], suggestions: [], links: [], links_label: "In Anki's manual:",
+  footer: "openai · gpt", setup: false};
+"""
+
+
+def _state(**overrides) -> dict:
+    state = {
+        "thread": [],
+        "pending": None,
+        "share": True,
+        "suggestions": ["What does Auto Flip do?", "How do I copy my decks?"],
+        "footer": "",
+    }
+    state.update(overrides)
+    return state
+
+
+def _run(run_in_page, *steps: str, state=None, prelude: str = "") -> list:
+    script = with_i18n(AssistantHtml.script(state or _state()))
+    return run_in_page(_DOM, prelude, script, *steps)
+
+
+def _ask(text: str = "How do I pause Auto Flip?") -> str:
+    return (
+        f"input.value = {json.dumps(text)}; fire(input, 'keydown', {{key: 'Enter'}});"
+    )
+
+
+class TestTheComposer:
+    def test_enter_sends_the_question(self, run_in_page):
+        sent, box = _run(run_in_page, _ask(), "out.push(calls); out.push(input.value);")
+
+        assert sent == [
+            {
+                "plugin": "assistant",
+                "op": "ask",
+                "data": {"text": "How do I pause Auto Flip?"},
+            }
+        ]
+        assert box == ""
+
+    def test_shift_enter_is_a_new_line_not_a_send(self, run_in_page):
+        (sent,) = _run(
+            run_in_page,
+            "input.value = 'q'; fire(input, 'keydown', {key: 'Enter', shiftKey: true});"
+            "out.push(ops());",
+        )
+
+        assert sent == []
+
+    def test_an_empty_box_sends_nothing(self, run_in_page):
+        (sent,) = _run(run_in_page, _ask("   "), "out.push(ops());")
+
+        assert sent == []
+
+    def test_while_an_answer_comes_the_box_is_closed_and_esc_stops(self, run_in_page):
+        disabled, label, sent = _run(
+            run_in_page,
+            _ask(),
+            "out.push(input.disabled); out.push(sendButton.textContent);"
+            "fire(body, 'keydown', {key: 'Escape'}); out.push(ops());",
+        )
+
+        assert disabled is True and label == "Stop"
+        assert sent == ["ask", "stop"]
+
+    def test_the_words_follow_the_language(self, run_in_page):
+        (label,) = _run(
+            run_in_page,
+            _ask(),
+            "out.push(sendButton.textContent);",
+            prelude="",
+        )
+        (vi,) = run_in_page(
+            _DOM,
+            with_i18n(AssistantHtml.script(_state())).replace(
+                'window.__OMNIA_LANG = "en"', 'window.__OMNIA_LANG = "vi"'
+            ),
+            _ask(),
+            "out.push(sendButton.textContent);",
+        )
+
+        assert (label, vi) == ("Stop", "Dừng")
+
+
+class TestTheStream:
+    def test_chunks_append_and_chips_appear_as_markers_arrive(self, run_in_page):
+        streamed, before, after = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.begin({request: 1, citations: [CITATION], provider: 'openai'});"
+            "window.omniaAssistant.chunk({request: 1, text: 'Pause it '});"
+            "out.push(lastAnswer().querySelector('.as-a-body').textContent);"
+            "out.push(lastAnswer().querySelectorAll('.as-chip').length);"
+            "window.omniaAssistant.chunk({request: 1, text: 'with Ctrl+J. [S1]'});"
+            "out.push(chipLabels());",
+        )
+
+        assert streamed == "Pause it "
+        assert before == 0
+        assert after == ["Auto Flip › Watch out"]
+
+    def test_the_final_replaces_what_streamed(self, run_in_page):
+        body, kind, disabled, footer = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.chunk({request: 1, text: 'draft that will go'});"
+            "window.omniaAssistant.final({request: 1, reply: ANSWER, footer: 'openai · gpt'});"
+            "out.push(lastAnswer().querySelector('.as-a-body').innerHTML);"
+            "out.push(lastAnswer().getAttribute('data-kind'));"
+            "out.push(input.disabled); out.push(foot.textContent);",
+        )
+
+        assert body == "<p>Pause it.</p>" and kind == "answer"
+        assert disabled is False and footer == "openai · gpt"
+
+    def test_a_stale_reply_is_ignored(self, run_in_page):
+        (body,) = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.chunk({request: 1, text: 'mine'});"
+            "window.omniaAssistant.chunk({request: 7, text: 'someone else'});"
+            "window.omniaAssistant.final({request: 7, reply: ANSWER});"
+            "out.push(lastAnswer().querySelector('.as-a-body').textContent);",
+        )
+
+        assert body == "mine"
+
+
+class TestSources:
+    def test_a_chip_opens_its_section_in_the_reader_on_its_tab(self, run_in_page):
+        sent, hidden, shown = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: ANSWER});"
+            "calls.length = 0; fire(lastAnswer().querySelector('.as-chip'), 'click');"
+            "out.push(calls[0]); out.push(reader.hidden);"
+            "out.push(readerBody.querySelectorAll('.omnia-guide-panel').map("
+            "function (p) { return !p.hidden; }));",
+        )
+
+        assert sent == {
+            "plugin": "assistant",
+            "op": "source",
+            "data": {"ref": CITATION_REF, "language": "en"},
+        }
+        assert hidden is False and shown == [False, True]
+
+    def test_open_in_its_pane_names_the_guide(self, run_in_page):
+        (sent,) = _run(
+            run_in_page,
+            "fire(guideButton, 'click'); calls.length = 0; fire(paneButton, 'click');"
+            "out.push(calls[0]);",
+        )
+
+        assert sent["op"] == "open-in-pane"
+        assert sent["data"] == {"kind": "guide", "key": "auto-flip"}
+
+    def test_a_link_in_an_answer_asks_python(self, run_in_page):
+        (sent,) = _run(
+            run_in_page,
+            _ask(),
+            "const reply = Object.assign({}, ANSWER, {links: [{title: 'FSRS', url: "
+            "'https://docs.ankiweb.net/deck-options.html#fsrs'}]});"
+            "window.omniaAssistant.final({request: 1, reply: reply}); calls.length = 0;"
+            "fire(lastAnswer().querySelector('.as-manual'), 'click'); out.push(calls[0]);",
+        )
+
+        assert sent["op"] == "manual-link"
+        assert sent["data"] == {
+            "href": "https://docs.ankiweb.net/deck-options.html#fsrs"
+        }
+
+
+class TestTheOtherControls:
+    def test_a_suggestion_asks_it(self, run_in_page):
+        (sent,) = _run(
+            run_in_page,
+            "fire(suggestions.querySelectorAll('.as-suggestion')[0], 'click');"
+            "out.push(calls[0]);",
+        )
+
+        assert sent["data"] == {"text": "What does Auto Flip do?"}
+
+    def test_clear_empties_the_thread(self, run_in_page):
+        sent, left, intro_hidden = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: ANSWER});"
+            "fire(clear, 'click'); out.push(ops()); out.push(turns().length);"
+            "out.push(intro.hidden);",
+        )
+
+        assert sent[-1] == "clear" and left == 0 and intro_hidden is False
+
+    def test_the_share_switch_and_what_is_sent(self, run_in_page):
+        sent, text, expanded = _run(
+            run_in_page,
+            "share.checked = false; fire(share, 'change');"
+            "share.checked = true; fire(sent, 'click');"
+            "out.push(calls.map(function (c) { return [c.op, c.data]; }));"
+            "out.push(sentText.textContent); out.push(sent.getAttribute('aria-expanded'));",
+        )
+
+        assert sent == [["share-setup", {"on": False}], ["sent-preview", {}]]
+        assert text == "Features switched on: auto_flip (Auto Flip)."
+        assert expanded == "true"
+
+    def test_needs_setup_offers_ai_settings(self, run_in_page):
+        (sent,) = _run(
+            run_in_page,
+            _ask(),
+            "const reply = Object.assign({}, ANSWER, {kind: 'needs_setup', html: '',"
+            " citations: [], setup: true, message: 'Set up a model'});"
+            "window.omniaAssistant.final({request: 1, reply: reply}); calls.length = 0;"
+            "fire(lastAnswer().querySelector('.as-setup'), 'click'); out.push(ops());",
+        )
+
+        assert sent == ["open-ai-settings"]
+
+    def test_the_mic_fills_the_box_with_what_was_said(self, run_in_page):
+        pressed, box, status = _run(
+            run_in_page,
+            "fire(mic, 'click');"
+            "window.omniaAssistant.mic({phase: 'listening', text: '', done: false, error: '',"
+            " note: '', label: 'Listening…'});"
+            "out.push(mic.getAttribute('aria-pressed'));"
+            "window.omniaAssistant.mic({phase: 'idle', text: 'what does auto flip do',"
+            " done: true, error: '', note: '', label: ''});"
+            "out.push(input.value); out.push(statusLine.textContent);",
+        )
+
+        assert pressed == "true" and box == "what does auto flip do" and status == ""
+
+
+class TestAPageDrawnAgain:
+    def test_the_thread_and_an_answer_on_its_way_are_drawn(self, run_in_page):
+        state = _state(
+            thread=[{"question": "q1", "reply": _ANSWER_PY}],
+            pending={
+                "request": 4,
+                "question": "q2",
+                "streamed": "half",
+                "citations": [],
+            },
+        )
+
+        count, streamed, disabled = _run(
+            run_in_page,
+            "out.push(turns().length);"
+            "out.push(lastAnswer().querySelector('.as-a-body').textContent);"
+            "out.push(input.disabled);",
+            state=state,
+        )
+
+        assert count == 2 and streamed == "half" and disabled is True
+
+
+CITATION_REF = {
+    "kind": "guide",
+    "key": "auto-flip",
+    "path": "auto-flip/README.md",
+    "section": 1,
+}
+_ANSWER_PY = {
+    "kind": "answer",
+    "html": "<p>Done.</p>",
+    "message": "",
+    "notes": [],
+    "citations": [],
+    "suggestions": [],
+    "links": [],
+    "links_label": "",
+    "footer": "",
+    "setup": False,
+}

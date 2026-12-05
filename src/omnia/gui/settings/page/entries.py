@@ -246,8 +246,26 @@ SYNC = OmniaPane(
     job="sync",
 )
 
+#: The Omnia Assistant (ADR-047): answers about Omnia and Anki from the bundled guides. Not a
+#: plugin (no card, no switch, no sidebar item): a pane of the whole add-on, beside Sync.
+ASSISTANT = OmniaPane(
+    id="omnia:assistant",
+    label=Text("Assistant", "Trợ lý"),
+    look=PaneLook(
+        blurb=Text(
+            "Ask about Omnia's features and Anki; answers cite Omnia's guides.",
+            "Hỏi về các tính năng của Omnia và Anki; câu trả lời trích hướng dẫn của Omnia.",
+        ),
+        icon=(
+            "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z "
+            "M8.5 12h.01 M12 12h.01 M15.5 12h.01"
+        ),
+        hue="cyan",
+    ),
+)
+
 #: The panes of the whole add-on: buttons on Omnia's row of the sidebar.
-OMNIA_PANES: tuple[OmniaPane, ...] = (SYNC,)
+OMNIA_PANES: tuple[OmniaPane, ...] = (SYNC, ASSISTANT)
 
 
 @dataclass(frozen=True)

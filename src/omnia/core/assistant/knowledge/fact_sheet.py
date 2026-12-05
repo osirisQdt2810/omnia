@@ -93,8 +93,12 @@ class FactSheet:
                 continue
             lines.append(self._plugin_line(plugin_id, self._registry[plugin_id]))
         if live is not None:
-            lines.extend(self._live_lines(live, only))
+            lines.append(self.live_text(live, only))
         return "\n".join(lines)
+
+    def live_text(self, live: LiveFacts, only: Collection[str] = ()) -> str:
+        """The live part alone: the switches and the graders (part of "What is sent")."""
+        return "\n".join(self._live_lines(live, only))
 
     @staticmethod
     def _plugin_line(plugin_id: str, cls: type[Any]) -> str:
