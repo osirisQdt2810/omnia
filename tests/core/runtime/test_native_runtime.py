@@ -1147,20 +1147,3 @@ class TestRegistry:
         assert list(grouped) == ["llm", "tts"]  # sections sorted
         assert [s.name for s in grouped["tts"]] == ["piper", "viettts"]
         assert [s.name for s in grouped["llm"]] == ["llmthing"]
-
-
-class TestForgettingAnInstall:
-    def test_it_reads_as_not_installed_and_keeps_the_files(self, tmp_path):
-        from omnia.core.runtime.native_runtime import NativeRuntimeManager
-        from omnia.core.runtime.omnia_infer.spec import SPEC
-
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
-        _mark_installed(manager, SPEC)
-        kept = manager.home_dir(SPEC) / "state" / "tokens.json"
-        kept.parent.mkdir(parents=True)
-        kept.write_text("{}", encoding="utf-8")
-
-        manager.forget_install(SPEC)
-
-        assert not manager.is_installed(SPEC)
-        assert kept.is_file()

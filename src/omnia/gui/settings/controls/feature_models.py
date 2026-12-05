@@ -100,6 +100,7 @@ class FeatureModels:
         """
         models = models if models is not None else ModelChoices.read(repo)
         preset = repo.ai_preset(self.owner)
+        canonical = _canonical(repo)
         return {
             "owner": self.owner,
             "heading": tr(HEADING),
@@ -111,7 +112,9 @@ class FeatureModels:
                     "kind": need.kind,
                     "label": tr(KIND_LABELS.get(need.kind, need.kind)),
                     "purpose": tr(need.purpose),
-                    "value": preset.choice(need.kind).to_raw(),
+                    # A renamed endpoint's former id (custom:omnia-llm (local)) is shown as the
+                    # endpoint it now is, so the picker finds it among this computer's.
+                    "value": canonical(preset.choice(need.kind).to_raw()),
                     "sources": models.sources(need.kind, offers_default=True).payload(),
                 }
                 for need in self.needs
@@ -135,7 +138,9 @@ class FeatureModels:
             ``{"models": <payload>}``, plus ``"error"`` when nothing was stored.
         """
         kind = str(data.get("kind") or "")
-        provider = str(data.get("provider") or "").strip()
+        provider = _canonical(repo)(
+            {"provider": str(data.get("provider") or "").strip()}
+        )["provider"]
         model = str(data.get("model") or "").strip() if provider else ""
         models = ModelChoices.read(repo)
         error = ""
@@ -161,3 +166,22 @@ class FeatureModels:
         if error:
             answer["error"] = error
         return answer
+
+
+def _canonical(repo: Any) -> Any:
+    """Maps a stored ``{provider, model}`` to the provider id it resolves to now (a renamed
+    endpoint's former label, the retired slot), leaving everything else as it is."""
+    try:
+        llm = repo.llm_settings()
+    # Boundary: a configuration that cannot be read keeps the ids as stored.
+    except Exception:
+        return lambda raw: raw
+
+    def resolve(raw: Mapping[str, Any]) -> dict[str, Any]:
+        value = dict(raw)
+        provider = str(value.get("provider") or "")
+        if provider:
+            value["provider"] = llm.canonical_provider(provider)
+        return value
+
+    return resolve

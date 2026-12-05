@@ -41,10 +41,6 @@ class _Manager:
     def is_installed(self, spec) -> bool:
         return self.installed
 
-    def forget_install(self, spec) -> None:
-        self.forgotten = getattr(self, "forgotten", 0) + 1
-        self.installed = False
-
     def uninstall(self, spec) -> list:
         self.uninstalls += 1
         shutil.rmtree(self.venv_dir(spec), ignore_errors=True)
@@ -294,8 +290,37 @@ class TestFailures:
         assert backs == ["state"]
         assert (world.new_home / _TOKENS).is_file()  # kept, never deleted
         assert (world.old_home / _MODEL_FILE).is_file()  # the others went back
-        assert world.manager.uninstalls == 0
-        assert world.migration.needed()  # the next Install merges again
+        assert world.manager.uninstalls == 0  # no venv --clear over the kept home
+        assert world.manager.installed  # the venv stays as it is …
+        assert world.migration.needed()  # … and the next Install finishes the move
+
+    def test_a_move_killed_half_way_is_finished_by_the_next_run(self, world):
+        # Anki was killed after the venv was built and state/ moved: the breadcrumb stays.
+        world.legacy()
+        world.installer.setup(lambda _p: None, lambda: False)
+        world.new_home.mkdir(parents=True, exist_ok=True)
+        (world.new_home / ".moving-from-omnia-llm").write_text("x")
+        (world.new_home / "state").mkdir()
+        (world.old_home / _TOKENS).rename(world.new_home / _TOKENS)
+
+        assert world.manager.installed and world.migration.needed()
+        world.run()
+
+        assert (world.new_home / _TOKENS).is_file()
+        assert (world.new_home / _MODEL_FILE).is_file()
+        assert not (world.new_home / ".moving-from-omnia-llm").exists()
+        assert not world.migration.needed()
+
+    def test_a_cancel_after_the_data_moved_puts_it_back(self, world):
+        world.legacy()
+        presses = iter([False, True, True])  # setup passes; pressed during init
+
+        with pytest.raises(InstallCancelledError):
+            world.run(cancelled=lambda: next(presses, True))
+
+        assert (world.old_home / _MODEL_FILE).is_file()
+        assert world.installer.tokens == []
+        assert world.manager.uninstalls == 1
 
     def test_a_cancel_before_anything_moved_leaves_everything(self, world):
         world.legacy()

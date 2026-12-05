@@ -64,7 +64,7 @@ class ModelListRequest:
             self._push(self.script(token, found.payload()))
 
         anki_compat.run_in_background(
-            lambda: self._lister(self._llm()).list(provider, kind, refresh=refresh),
+            lambda: self._lister(self._llm()).fetch(provider, kind, refresh=refresh),
             on_success=answer,
             on_failure=lambda exc: answer(self._failed(exc)),
             uses_collection=False,

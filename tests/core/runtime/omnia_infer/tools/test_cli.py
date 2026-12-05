@@ -49,6 +49,18 @@ class TestCommands:
         assert caps.version == "0.3.0" and caps.mode("cpu").supported
         assert _tail(runner.streaming_calls[0])[:2] == ["capabilities", "--json"]
 
+    def test_capabilities_skips_an_event_printed_before_the_report(self, setup):
+        cli, runner, _ = setup
+        report = {"version": "0.4.1", "modes": {"cpu": {"supported": True}}}
+        runner.streaming_output = (
+            b'{"event": "warning", "code": "glibc_too_old", "message": "x"}\n'
+            + json.dumps(report, indent=2).encode()
+        )
+
+        caps = cli.capabilities()
+
+        assert caps.version == "0.4.1" and caps.mode("cpu").supported
+
     def test_capabilities_without_a_report_is_an_error(self, setup):
         cli, runner, _ = setup
         runner.streaming_output = b"nothing useful\n"

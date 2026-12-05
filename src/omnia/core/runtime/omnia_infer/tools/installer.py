@@ -59,6 +59,12 @@ class InstallProgress:
 Feedback = Callable[[InstallProgress], None]
 
 
+def _stop_if(cancelled: Callable[[], bool]) -> None:
+    """Stop with :class:`InstallCancelledError` once Cancel was pressed."""
+    if cancelled():
+        raise InstallCancelledError()
+
+
 class OmniaInferInstaller:
     """Runs the install pipeline through the runtime manager and the CLI."""
 
@@ -84,8 +90,11 @@ class OmniaInferInstaller:
         """
         self.setup(feedback, cancelled)
         report = self._cli.init(mode=FIRST_MODE, port=port, cancelled=cancelled)
+        _stop_if(cancelled)
         feedback(InstallProgress("token"))
         self.replace_token(token)
+        # The last moment Cancel is honoured: after this the gateway starts.
+        _stop_if(cancelled)
         return report
 
     def setup(self, feedback: Feedback, cancelled: Callable[[], bool]) -> None:

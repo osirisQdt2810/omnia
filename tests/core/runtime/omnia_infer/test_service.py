@@ -561,6 +561,18 @@ class TestTheMoveFromOmniaLlm:
         assert status.state is S.RUNNING
         assert "python" in str(status.notice) or status.notice
 
+    def test_an_unfinished_move_reads_as_not_installed_and_is_kept_on_cancel(
+        self, legacy
+    ):
+        legacy.manager.installed = True  # the venv was built; the move did not end
+        runtime = legacy.runtime()
+
+        assert runtime.status().state is S.NOT_INSTALLED
+        legacy.migration.fail = InstallCancelledError()
+        runtime.install()
+
+        assert ("uninstall",) not in legacy.manager.calls  # its kept files stay
+
     def test_install_refuses_to_move_while_the_old_gateway_answers(self, legacy):
         legacy.ports.foreign.add(50331)
 
@@ -650,6 +662,38 @@ class TestTheMoveFromOmniaLlm:
         settings = legacy.repo.llm_settings()
         assert list(settings.custom) == ["omnia-infer (local)"]
         assert settings.subsection("custom:omnia-llm (local)").runtime == "omnia_infer"
+
+
+class TestAConfigThatCannotBeWritten:
+    """A full disk or a locked machine.toml never leaves the row busy with no buttons."""
+
+    @pytest.fixture
+    def locked(self, monkeypatch):
+        from omnia.core.runtime.omnia_infer import settings as settings_module
+
+        def refuse(self, desired):
+            raise OSError("machine.toml is locked")
+
+        monkeypatch.setattr(settings_module.OmniaInferSettings, "set_desired", refuse)
+
+    def test_stop_still_ends_stopped(self, running, locked):
+        assert running.stop().state is S.STOPPED
+
+    def test_uninstall_still_ends_not_installed_and_says_why(self, running, locked):
+        status = running.uninstall()
+
+        assert status.state is S.NOT_INSTALLED
+        assert "could not be saved" in str(status.notice)
+
+    def test_restart_still_starts(self, world, running, locked):
+        running._settings = lambda: _Unwritable(world.repo)  # type: ignore[method-assign]
+
+        assert running.restart().state is S.RUNNING
+
+
+class _Unwritable(OmniaInferSettings):
+    def set_desired(self, desired: str) -> None:
+        raise OSError("locked")
 
 
 class TestKeys:

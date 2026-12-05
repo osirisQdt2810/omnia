@@ -82,7 +82,7 @@ def _fresh_cache():
 
 class TestOmniaInfer:
     def test_its_catalog_for_the_kind_in_the_mode_it_serves_served_first(self):
-        found = _lister(_Http({"/capabilities": _CAPABILITIES})).list(
+        found = _lister(_Http({"/capabilities": _CAPABILITIES})).fetch(
             "custom:gpu", "stt"
         )
 
@@ -102,7 +102,7 @@ class TestOmniaInfer:
             "models": {"text": {"cpu": [_entry("gemma", viable=False)], "gpu": []}},
         }
 
-        found = _lister(_Http({"/capabilities": report})).list("custom:gpu", "text")
+        found = _lister(_Http({"/capabilities": report})).fetch("custom:gpu", "text")
 
         assert found.models == (
             ("gemma", "gemma · CPU · not recommended on CPU (slow)"),
@@ -111,7 +111,7 @@ class TestOmniaInfer:
     def test_nothing_of_the_kind_says_so_and_where_to_pick_one(self):
         report = {**_CAPABILITIES, "selection": {"mode": "cpu", "text": "", "stt": []}}
 
-        found = _lister(_Http({"/capabilities": report})).list("custom:gpu", "stt")
+        found = _lister(_Http({"/capabilities": report})).fetch("custom:gpu", "stt")
 
         assert found.models == ()
         assert "lists no speech-recognition model" in str(found.error)
@@ -124,14 +124,14 @@ class TestOmniaInfer:
             "control": {"can_setup": False, "reason_code": "not_admin"},
         }
 
-        found = _lister(_Http({"/capabilities": report})).list("custom:gpu", "stt")
+        found = _lister(_Http({"/capabilities": report})).fetch("custom:gpu", "stt")
 
         assert not str(found.hint)
 
     def test_it_asks_with_the_admin_key_when_there_is_one(self):
         http = _Http({"/capabilities": _CAPABILITIES})
 
-        _lister(http, admin_token="adm").list("custom:gpu", "text")
+        _lister(http, admin_token="adm").fetch("custom:gpu", "text")
 
         assert http.asked[0][1] == {"Authorization": "Bearer adm"}
 
@@ -146,7 +146,7 @@ class TestAnOpenAiListing:
             ]
         }
 
-        found = _lister(_Http({"/models": listing})).list("custom:gpu", "image")
+        found = _lister(_Http({"/models": listing})).fetch("custom:gpu", "image")
 
         assert found.models == (("sdxl-turbo", "sdxl-turbo"),)
 
@@ -160,19 +160,21 @@ class TestAnOpenAiListing:
         }
         http = _Http({"/models": listing})
 
-        assert _lister(http).list("custom:gpu", "stt").models == (
+        assert _lister(http).fetch("custom:gpu", "stt").models == (
             ("Systran/faster-whisper-small", "Systran/faster-whisper-small"),
         )
-        assert _lister(http).list("custom:gpu", "text").models == (
+        assert _lister(http).fetch("custom:gpu", "text").models == (
             ("llama3.1:8b", "llama3.1:8b"),
         )
-        assert _lister(http).list("custom:gpu", "tts").models == (("kokoro", "kokoro"),)
+        assert _lister(http).fetch("custom:gpu", "tts").models == (
+            ("kokoro", "kokoro"),
+        )
 
     def test_a_kind_omnia_infer_does_not_pin_comes_from_its_listing(self):
         listing = {"data": [{"id": "sdxl-turbo", "kind": "image"}]}
         http = _Http({"/capabilities": _CAPABILITIES, "/models": listing})
 
-        found = _lister(http).list("custom:gpu", "image")
+        found = _lister(http).fetch("custom:gpu", "image")
 
         assert found.models == (("sdxl-turbo", "sdxl-turbo"),)
 
@@ -181,18 +183,18 @@ class TestFailures:
     def test_an_unreachable_endpoint_says_why(self):
         http = _Http({"/capabilities": ProviderError("Network error: refused")})
 
-        found = _lister(http).list("custom:gpu", "stt")
+        found = _lister(http).fetch("custom:gpu", "stt")
 
         assert found.models == ()
         assert "Network error: refused" in str(found.error)
 
     def test_an_endpoint_with_no_address_says_where_to_set_it(self):
-        found = _lister(_Http({}), base_url="").list("custom:gpu", "stt")
+        found = _lister(_Http({}), base_url="").fetch("custom:gpu", "stt")
 
         assert "Base URL" in str(found.error)
 
     def test_the_payload_is_the_pickers_shape(self):
-        found = _lister(_Http({"/capabilities": _CAPABILITIES})).list(
+        found = _lister(_Http({"/capabilities": _CAPABILITIES})).fetch(
             "custom:gpu", "text"
         )
 
@@ -207,19 +209,19 @@ class TestTheCache:
         http = _Http({"/capabilities": _CAPABILITIES})
         lister = _lister(http)
 
-        lister.list("custom:gpu", "stt")
-        lister.list("custom:gpu", "stt")
+        lister.fetch("custom:gpu", "stt")
+        lister.fetch("custom:gpu", "stt")
         assert len(http.asked) == 1
 
-        lister.list("custom:gpu", "stt", refresh=True)
+        lister.fetch("custom:gpu", "stt", refresh=True)
         assert len(http.asked) == 2
 
     def test_each_kind_is_kept_apart(self):
         http = _Http({"/capabilities": _CAPABILITIES})
         lister = _lister(http)
 
-        lister.list("custom:gpu", "stt")
-        lister.list("custom:gpu", "text")
+        lister.fetch("custom:gpu", "stt")
+        lister.fetch("custom:gpu", "text")
 
         assert len(http.asked) == 2
 
@@ -229,17 +231,17 @@ class TestWhatIsKept:
         http = _Http({"/capabilities": ProviderError("refused")})
         lister = _lister(http)
 
-        lister.list("custom:gpu", "stt")
+        lister.fetch("custom:gpu", "stt")
         http.answers = {"/capabilities": _CAPABILITIES}
-        found = lister.list("custom:gpu", "stt")
+        found = lister.fetch("custom:gpu", "stt")
 
         assert found.models and len(http.asked) == 2
 
     def test_a_corrected_key_asks_anew(self):
         http = _Http({"/capabilities": _CAPABILITIES})
 
-        _lister(http, api_key="wrong").list("custom:gpu", "stt")
-        _lister(http, api_key="right").list("custom:gpu", "stt")
+        _lister(http, api_key="wrong").fetch("custom:gpu", "stt")
+        _lister(http, api_key="right").fetch("custom:gpu", "stt")
 
         assert len(http.asked) == 2
 
@@ -248,7 +250,7 @@ class TestThisComputersRuntime:
     def test_a_failure_says_retry_starts_it(self):
         http = _Http({"/capabilities": ProviderError("connection refused")})
 
-        found = _lister(http, runtime="omnia_infer").list("custom:gpu", "stt")
+        found = _lister(http, runtime="omnia_infer").fetch("custom:gpu", "stt")
 
         assert "press Retry to start it" in str(found.hint)
 
@@ -264,7 +266,7 @@ class TestThisComputersRuntime:
         wakers.register_runtime_waker("omnia_infer", _Waker())
         try:
             http = _Http({"/capabilities": _CAPABILITIES})
-            found = _lister(http, runtime="omnia_infer").list(
+            found = _lister(http, runtime="omnia_infer").fetch(
                 "custom:gpu", "stt", refresh=True
             )
         finally:
@@ -282,7 +284,7 @@ class TestThisComputersRuntime:
         wakers.register_runtime_waker("omnia_infer", _Refuse())
         try:
             http = _Http({"/capabilities": _CAPABILITIES})
-            _lister(http, runtime="omnia_infer").list("custom:gpu", "stt")
+            _lister(http, runtime="omnia_infer").fetch("custom:gpu", "stt")
         finally:
             wakers.unregister_runtime_waker("omnia_infer")
 
@@ -295,7 +297,7 @@ class TestThisComputersRuntime:
 
         wakers.register_runtime_waker("omnia_infer", _Stopped())
         try:
-            found = _lister(_Http({}), runtime="omnia_infer").list(
+            found = _lister(_Http({}), runtime="omnia_infer").fetch(
                 "custom:gpu", "stt", refresh=True
             )
         finally:

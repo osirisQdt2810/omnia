@@ -102,7 +102,7 @@ class TestWhatAnEndpointServes:
         remote = ModelSources(
             STT_REGISTRY,
             llm.custom_providers(),
-            endpoint_models=ModelSources.served_by(llm, "stt"),
+            endpoint_models=lambda endpoint: llm.endpoint_models(endpoint, "stt"),
         ).payload()["remote"]
 
         served = {entry["id"]: entry["models"] for entry in remote}
@@ -120,9 +120,10 @@ class TestWhatAnEndpointServes:
         )
         llm = config_repo.llm_settings()
 
-        assert ModelSources.served_by(llm, "text")("custom:e") == ["q"]
-        assert ModelSources.served_by(llm, "stt")("custom:e") == ["w"]
-        assert ModelSources.served_by(llm, "image")("custom:e") == []
+        assert llm.endpoint_models("custom:e", "text") == ["q"]
+        assert llm.endpoint_models("custom:e", "stt") == ["w"]
+        assert llm.endpoint_models("custom:e", "image") == []
+        assert llm.endpoint_models("gemini", "text") == []
 
 
 class TestOmniasDefault:

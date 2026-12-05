@@ -64,7 +64,7 @@ class ModelSources:
         inherited: What Omnia's default for the kind resolves to now, ``(provider, model)``,
             for a choice that may be left to it; None (the default) offers no such source.
         endpoint_models: The models an endpoint is known to serve for this kind (its card's,
-            :meth:`served_by`), offered until the control has asked the endpoint itself.
+            ``LLMSettings.endpoint_models``), offered until the control has asked the endpoint.
         kind: The kind of AI work (``text``, ``image``, ``stt``, ``tts``): what the control
             asks an endpoint for.
         remote_models: The models a shipped remote provider offers (its curated list); by
@@ -168,20 +168,6 @@ class ModelSources:
             "Mặc định của Omnia — {choice}",
             choice=resolved,
         )
-
-    @staticmethod
-    def served_by(llm: Any, kind: str) -> Callable[[str], list[str]]:
-        """``endpoint_models`` for ``kind``: what each of the user's endpoints serves, as its
-        card names it (:meth:`LLMSettings.endpoint_models`), so a speech picker offers
-        ``remote::omnia-infer (local)`` → ``whisper-small.en`` instead of a box to type into.
-
-        Args:
-            llm: The LLM settings (``LLMSettings``), where the endpoints live; None: none.
-            kind: ``text``, ``image`` or ``stt``.
-        """
-        if llm is None:
-            return lambda _endpoint: []
-        return lambda endpoint: llm.endpoint_models(endpoint, kind)
 
     def model_label(self, model: str, runs_on: str = "") -> str:
         """``"medium.en · CPU"``, or ``"medium.en · CPU · downloads ~1528 MB"`` before its first

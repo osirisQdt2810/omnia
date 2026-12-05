@@ -338,6 +338,10 @@
   const setupFollowing = {};
   // What to say under an endpoint's row once it is drawn again after its job ended.
   const setupSaid = {};
+  // Polls in a row that could not reach the server, by provider id (a job is followed through
+  // a few of them, more slowly, before the row gives up on it).
+  const setupMisses = {};
+  const SETUP_MISSES_MAX = 5;
 
   /**
    * The Models & mode line of an endpoint card, filled when the server answers.
@@ -716,6 +720,20 @@
   }
 
   /**
+   * Put what the server serves into the card's Text model and Speech model boxes.
+   * @param {!HTMLElement} el The card element.
+   * @param {!Object} selection {mode, text, stt}.
+   */
+  function fillModelBoxes(el, selection) {
+    [["text_model", selection.text || ""], ["stt_model", (selection.stt || [])[0] || ""]].forEach(function (pair) {
+      const input = el.querySelector('.sn-key-input[data-key="' + pair[0] + '"]');
+      if (input) {
+        input.value = pair[1];
+      }
+    });
+  }
+
+  /**
    * Ask the server for a change, and follow the job it starts.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
@@ -766,6 +784,24 @@
       return;
     }
     res = res || {};
+    if (res.state === "done") {
+      // Whatever job it was, the card's boxes follow what the server serves now (Python has
+      // written it to the card): a later Save must not put the old model back.
+      fillModelBoxes(el, res.selection || {});
+    }
+    const missed = res.error && !res.state && !res.error_code;
+    if (missed && setupFollowing[provider] && (setupMisses[provider] || 0) < SETUP_MISSES_MAX) {
+      // The server did not answer this once (a timeout, a 502): the job goes on there. Say
+      // so beside the bar and ask again, more slowly.
+      setupMisses[provider] = (setupMisses[provider] || 0) + 1;
+      const old = box.querySelector(".sn-key-setup-miss");
+      if (old) {
+        old.parentNode.removeChild(old);
+      }
+      box.appendChild(modeNote(res.error, true)).className += " sn-key-setup-miss";
+      pollSetup(provider, el, 1000 * (1 + setupMisses[provider]));
+      return;
+    }
     if (!res.running && !res.unsupported && !(res.error && !res.state) &&
         !setupFollowing[provider]) {
       // A job that ended before this card was drawn (or already said): what the row shows
@@ -778,9 +814,11 @@
     }
     if (res.error && !res.state) {
       delete setupFollowing[provider];
+      delete setupMisses[provider];
       box.appendChild(modeNote(res.error, true));
       return;
     }
+    delete setupMisses[provider];
     if (res.running) {
       const head = document.createElement("div");
       head.className = "sn-key-models-note";
@@ -823,15 +861,6 @@
     }
     delete setupFollowing[provider];
     if (res.state === "done" || res.state === "failed" || res.state === "cancelled") {
-      if (res.state === "done") {
-        const selection = res.selection || {};
-        [["text_model", selection.text || ""], ["stt_model", (selection.stt || [])[0] || ""]].forEach(function (pair) {
-          const input = el.querySelector('.sn-key-input[data-key="' + pair[0] + '"]');
-          if (input) {
-            input.value = pair[1];
-          }
-        });
-      }
       const said = res.state === "done" ? t("Done: the server serves what you picked.", "Xong: server đang phục vụ model bạn đã chọn.") : res.error;
       if (said) {
         setupSaid[provider] = {text: said, isErr: res.state === "failed"};
