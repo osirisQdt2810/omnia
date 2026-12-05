@@ -33,10 +33,10 @@ from typing import Any, Optional
 # Aliased: importing this plugin's own ``services`` subpackage sets the package attribute
 # ``services`` to it, which would replace a plain ``services`` name bound here.
 from omnia.core import services as core_services
-from omnia.core.ai_presets import AIChoice, AINeed
 from omnia.core.i18n import Text, join
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField, FeaturePlugin, PluginContext
+from omnia.core.providers.presets import AIChoice, AINeed
 from omnia.core.registry import register
 from omnia.plugins.phrase_check.config import PhraseCheckSettings
 from omnia.plugins.phrase_check.domain.correction import (

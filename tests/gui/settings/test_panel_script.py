@@ -1299,9 +1299,9 @@ class TestTheModelRows:
     def test_a_hidden_last_row_leaves_the_row_above_closing_the_group(
         self, run_in_page, config_dir
     ):
-        from omnia.core.ai_presets import AINeed
         from omnia.core.config.repository import ConfigRepository
         from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.providers.presets import AINeed
         from omnia.gui.settings.controls.feature_models import FeatureModels
 
         form = panel_payload(

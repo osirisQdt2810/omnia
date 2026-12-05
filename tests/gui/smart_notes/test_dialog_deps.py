@@ -1235,7 +1235,7 @@ class TestTheHubFollowsSmartNotesOwnChoice:
         return repo
 
     def test_the_smart_notes_window_follows_its_choice(self, config_dir):
-        from omnia.core.ai_presets import AIChoice
+        from omnia.core.providers.presets import AIChoice
         from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 
         ctx = SmartNotesContext(
@@ -1250,7 +1250,7 @@ class TestTheHubFollowsSmartNotesOwnChoice:
         assert ctx.build_hub().preset_choice("text") == AIChoice("gemini", "flash")
 
     def test_the_ai_settings_playground_tests_omnias_default(self, config_dir):
-        from omnia.core.ai_presets import AIChoice
+        from omnia.core.providers.presets import AIChoice
         from omnia.gui.ai_settings.context import AiSettingsContext
 
         ctx = AiSettingsContext(

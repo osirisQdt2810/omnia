@@ -9,7 +9,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnia.core.ai_presets import AIChoice
 from omnia.core.assistant import (
     NEEDS_SETUP,
     READY,
@@ -18,6 +17,7 @@ from omnia.core.assistant import (
 )
 from omnia.core.config.repository import ConfigRepository
 from omnia.core.config.storage.loader import TomlConfigLoader
+from omnia.core.providers.presets import AIChoice
 from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink, SetupState
 
 

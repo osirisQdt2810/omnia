@@ -11,8 +11,8 @@ from __future__ import annotations
 import pytest
 
 import omnia.plugins  # noqa: F401  (registration side effect)
-from omnia.core.ai_presets import AIChoice
 from omnia.core.i18n import Text
+from omnia.core.providers.presets import AIChoice
 from omnia.gui.settings.controls.feature_models import FeatureModels
 
 
@@ -237,7 +237,7 @@ class TestPlacingTheRowsInAForm:
         return FeatureModels("x", needs).place(_form(fields), repo)
 
     def test_a_need_under_a_switch_is_its_dependent_row_hidden_while_off(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         rows = self._place(
             repo,
@@ -256,7 +256,7 @@ class TestPlacingTheRowsInAForm:
         assert row["section"] == "Checking"
 
     def test_an_always_used_need_follows_its_field_in_that_fields_group(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         rows = self._place(
             repo,
@@ -269,7 +269,7 @@ class TestPlacingTheRowsInAForm:
         assert "requires" not in rows[1]
 
     def test_a_requires_that_is_not_a_switch_places_but_never_hides(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         rows = self._place(
             repo,
@@ -281,7 +281,7 @@ class TestPlacingTheRowsInAForm:
         assert "requires" not in rows[1] and "requiresHides" not in rows[1]
 
     def test_two_needs_after_one_field_keep_their_order(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         rows = self._place(
             repo,
@@ -297,7 +297,7 @@ class TestPlacingTheRowsInAForm:
         ]
 
     def test_a_field_the_form_does_not_draw_costs_the_place_not_the_choice(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         rows = self._place(
             repo,
@@ -312,7 +312,7 @@ class TestPlacingTheRowsInAForm:
         ]
 
     def test_a_row_carries_its_choice_words_and_both_sources(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         repo.set_ai_choice("phrase_check", "text", AIChoice("gemini", "flash"))
         section = FeatureModels(

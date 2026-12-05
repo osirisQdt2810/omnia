@@ -20,8 +20,8 @@ import pytest
 from pydantic import ValidationError
 
 from omnia.core import services
-from omnia.core.ai_presets import AIChoice
 from omnia.core.config.schema import schema_from_model
+from omnia.core.providers.presets import AIChoice
 from omnia.plugins.phrase_check import (
     CHECK_SERVICE,
     PhraseCheckPlugin,

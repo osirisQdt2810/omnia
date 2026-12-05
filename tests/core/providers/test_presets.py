@@ -7,15 +7,15 @@ import logging
 import pytest
 
 from omnia.core import registry
-from omnia.core.ai_presets import (
+from omnia.core.i18n import Text
+from omnia.core.plugin import FeaturePlugin
+from omnia.core.providers.presets import (
     AI_KINDS,
     AIChoice,
     AINeed,
     AIPreset,
     AIPresetBook,
 )
-from omnia.core.i18n import Text
-from omnia.core.plugin import FeaturePlugin
 
 
 class TestAINeed:
@@ -307,8 +307,8 @@ class TestTheRepositoryReadsPresets:
 
     def test_reading_a_preset_copies_nothing(self, checker, repo, monkeypatch):
         # A provider hub asks once per generation; nothing on that path writes.
-        import omnia.core.ai_presets as presets_module
         import omnia.core.config.repository as repository_module
+        import omnia.core.providers.presets as presets_module
 
         repo.update_section("checker", {"model": "gpt-4o"})
         repo.set_ai_choice("checker", "text", AIChoice("gemini", ""))

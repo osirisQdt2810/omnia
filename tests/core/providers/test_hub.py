@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.ai_presets import AIChoice, AIPreset
 from omnia.core.config.models import (
     GeminiLLMSettings,
     GeminiVertexLLMSettings,
@@ -25,6 +24,7 @@ from omnia.core.providers import (
     ProviderHub,
     split_provider_voice,
 )
+from omnia.core.providers.presets import AIChoice, AIPreset
 from tests.conftest import FakeHttpClient
 
 

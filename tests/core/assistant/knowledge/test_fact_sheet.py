@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.core.ai_presets import AINeed
 from omnia.core.assistant.knowledge import FactSheet, LiveFacts
+from omnia.core.providers.presets import AINeed
 from omnia.core.reviewer.ease_pipeline import GraderSlot
 
 

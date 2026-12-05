@@ -17,9 +17,9 @@ if TYPE_CHECKING:
 
     from pydantic import BaseModel
 
-    from omnia.core.ai_presets import AIChoice, AINeed
     from omnia.core.config import ConfigRepository
     from omnia.core.providers import ProviderHub
+    from omnia.core.providers.presets import AIChoice, AINeed
     from omnia.core.reviewer.bottom_bar import BottomBar
     from omnia.core.reviewer.ease_pipeline import EasePipeline
     from omnia.core.reviewer.voice_input import VoiceInput
@@ -58,7 +58,7 @@ FIELD_KINDS = (
 )
 
 #: The kinds of model a ``model_source`` field chooses (:attr:`ConfigField.model_kind`): the AI
-#: preset kinds (``core/ai_presets.AI_KINDS``) and ``tts``, each offering its own providers.
+#: preset kinds (``core/providers/presets.AI_KINDS``) and ``tts``, each offering its own providers.
 MODEL_SOURCE_KINDS = ("text", "image", "stt", "tts")
 
 #: How a number reads on screen, when not as itself (``ConfigField.format``): ``"percent"``, a
