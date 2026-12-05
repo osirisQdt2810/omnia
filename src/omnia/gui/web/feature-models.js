@@ -1,11 +1,12 @@
 /**
- * @fileoverview The Model section of an AI feature's pane: one model choice per kind of AI work
- * the feature declares, each in the shared two-source control (`omniaModelSource`,
- * gui/web/model-source.js, which must come before this on the page), "Omnia's default" first.
+ * @fileoverview The Model section of a page that draws itself: one model choice per kind of AI
+ * work its owner declares, each in the shared two-source control (`omniaModelSource`,
+ * gui/web/model-source.js, which must come before this on the page), compact and on its row's
+ * line, "Omnia's default" first.
  *
- * One section wherever a feature's own model is chosen: a feature's settings form (Voice Answer,
- * Phrase Check), Smart Notes' page and the Assistant's pane. What it draws and every word it
- * says come from Python (`gui/settings/controls/feature_models.py`); each change is handed to
+ * Smart Notes' page and the Assistant's pane draw it; a feature's settings form places each
+ * choice among its own rows instead (gui/settings/web/05-form.js). What it draws and every word
+ * it says come from Python (`gui/settings/controls/feature_models.py`); each change is handed to
  * the page's `save`, which sends it to Python and answers with the section as stored. ES5 and
  * self-contained, like the control it draws.
  */
@@ -47,22 +48,25 @@ function omniaFeatureModels(payload, save) {
     var wrap = document.createElement("div");
     wrap.className = "omnia-fm-need";
     wrap.setAttribute("data-kind", need.kind);
+    var words = document.createElement("div");
+    words.className = "omnia-fm-text";
     var kind = document.createElement("div");
     kind.className = "omnia-fm-kind";
     kind.textContent = need.label || need.kind;
-    wrap.appendChild(kind);
+    words.appendChild(kind);
     if (need.purpose) {
       var purpose = document.createElement("div");
       purpose.className = "omnia-fm-purpose";
       purpose.textContent = need.purpose;
-      wrap.appendChild(purpose);
+      words.appendChild(purpose);
     }
+    wrap.appendChild(words);
     var picker = omniaModelSource(need.sources, need.value, current.labels || {}, function (value) {
       // Remote with no endpoint yet is a blank pair as well, and not a choice of Omnia's default.
       if (!value.provider && picker.source() !== "inherit") { return; }
       say("", false);
       save({kind: need.kind, provider: value.provider, model: value.model}, answered);
-    });
+    }, {compact: true});
     wrap.appendChild(picker.element);
     return wrap;
   }

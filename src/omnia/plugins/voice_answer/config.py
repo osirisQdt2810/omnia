@@ -2,7 +2,7 @@
 
 Synced like every feature section, so nothing here is a credential: provider keys and
 addresses live in ``[stt.*]`` of ``providers.toml``. Which engine and which model size answer
-a recording are chosen in Voice Answer's Model section (ADR-034); ``speech_provider`` and
+a recording are chosen in its "Speech recognition model" row (ADR-034); ``speech_provider`` and
 ``local_model`` stay here only for older builds, and are read as that choice's first value.
 Choice-like fields are ``str`` with ``choices`` rather than ``Literal``, so a value saved by a
 newer build still loads (ADR-010).
@@ -396,11 +396,11 @@ class VoiceAnswerSettings(PersistedModel):
         section=_CHECKING,
         description=Text(
             "Sends your transcript and the model answer to Voice Answer's text model, chosen "
-            "under Model on this page (Omnia's default until you pick one), and shows the "
+            "just below once this is on (Omnia's default until you pick one), and shows the "
             "points you covered, the ones you missed, and one tip.\n"
             "• Costs one request per answer; never changes the grade.",
-            "Gửi bản chép lời và đáp án mẫu tới model văn bản của Voice Answer, chọn trong "
-            "mục Model trên trang này (mặc định của Omnia cho tới khi bạn chọn), rồi hiện các "
+            "Gửi bản chép lời và đáp án mẫu tới model văn bản của Voice Answer, chọn ngay bên "
+            "dưới khi mục này được bật (mặc định của Omnia cho tới khi bạn chọn), rồi hiện các "
             "ý bạn đã nói tới, các ý còn thiếu và một mẹo.\n"
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
         ),

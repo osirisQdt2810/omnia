@@ -31,6 +31,13 @@ class TestAINeed:
     def test_it_is_a_value(self):
         assert AINeed("text", "a") == AINeed("text", "a")
 
+    def test_it_is_placed_nowhere_in_particular_unless_it_says(self):
+        need = AINeed("text", "a")
+        bound = AINeed("text", "a", requires="feedback")
+
+        assert (need.after, need.requires) == ("", "")
+        assert (bound.after, bound.requires) == ("", "feedback")
+
 
 class TestAIChoice:
     def test_blank_is_omnias_default(self):

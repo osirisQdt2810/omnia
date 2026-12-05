@@ -21,6 +21,32 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — A feature's model sits beside the setting that uses it; no trailing Model section
+
+**What:** The generic settings form no longer appends a **Model** section (`aiModels`). An `AINeed` now says where its model
+goes on the form: `requires="<bool key>"` makes it that switch's dependent row, hidden (not greyed) while the switch is off;
+`after="<key>"` places it after that field, in its group. `FeatureModels.place()` inserts one `ai_model` row per need into the
+form's field payloads; `05-form.js` draws it (`aiModelControl`, no reader, saved at once through `save-ai-choice`, toast
+"Saved"). Voice Answer: speech model after **Record shortcut**, text model under **Ask the AI for feedback**; Phrase Check: one
+**Model** row after **Explain in**. Every model picker on a form (and in Smart Notes' / the Assistant's Model section) is the
+shared control's new **compact** layout: one select (Omnia's default with what it resolves to, builtin engines' models and
+remote providers in optgroups), on the row's line, a remote model box beside it; under the label only at ≤760 px. The full
+layout no longer offers **Builtin** for a kind with no builtin engine. The select style moved into `model-source.css` (tokens,
+system-colour fallbacks), so every host draws it alike. Storage unchanged: `[ai_presets].<owner>.<kind>`.
+**Why:** The section repeated what the form already said (Voice Answer's AI feedback pointed at it; "Re-check with" sat inline
+above it), and its boxed three-select pickers were unstyled outside the form.
+**Files:** `core/ai_presets.py` (`AINeed.after` / `requires`), `gui/settings/controls/feature_models.py` (`place`),
+`gui/settings/{dialog.py,html.py,config_panel.py,web/05-form.js,web/07-panel.js,web/settings.css}`,
+`gui/web/{model-source.js,model-source.css,feature-models.js,feature-models.css}`, `plugins/{voice_answer,phrase_check}`,
+guides (ai-settings, voice-answer, phrase-check; EN + VI).
+**How to verify:** `pytest tests/gui/settings tests/gui/test_model_source_script.py tests/gui/test_feature_models_script.py
+tests/plugins/test_ai_needs.py -q`; open Voice Answer's pane: no Model heading, the text model appears under AI feedback only
+while it is on.
+**Notes / rollback:** A new AI feature with a settings form must declare `after` or `requires` on each need (pinned by
+`tests/plugins/test_ai_needs.py`). Revert the branch to restore the section; stored choices are untouched either way.
+
+---
+
 ## 2026-12-05 — Each AI feature chooses its model in its own pane; AI settings' Per feature tab removed
 
 **What:** AI settings lose the Per feature tab (its page, controller, ops `presets_data` / `set_preset` /

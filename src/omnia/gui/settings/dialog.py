@@ -518,8 +518,9 @@ class SettingsDialog(WebDialog):
     def _panel_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
         """What the page needs to draw this plugin's settings.
 
-        A feature that does AI work also gets its Model section (``aiModels``): one model
-        choice per kind it declares, saved apart from its form (``save-ai-choice``).
+        A feature that does AI work also gets one model row per kind it declares, placed
+        beside the setting that uses it (``FeatureModels.place``) and saved apart from its form
+        (``save-ai-choice``).
         """
         repo = self._manager.config
         models = ModelChoices.read(repo)
@@ -538,16 +539,17 @@ class SettingsDialog(WebDialog):
         )
         section = FeatureModels.of(plugin.id)
         if section is not None:
-            payload["aiModels"] = section.payload(repo, models)
+            payload["fields"] = section.place(payload["fields"], repo, models)
         return payload
 
     def _on_save_ai_choice(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Store one model choice from a feature's Model section (``[ai_presets]``, ADR-034).
+        """Store one model choice from a feature's model row (``[ai_presets]``, ADR-034).
 
         Nothing is re-applied: a feature reads its choice afresh on every call it makes.
 
         Returns:
-            ``{"models": …}`` — the section as stored now — plus ``"error"`` when nothing was.
+            ``{"models": …}`` — the feature's choices as stored now — plus ``"error"`` when
+            nothing was.
         """
         section = FeatureModels.of(str(data.get("id", "")))
         if section is None:
