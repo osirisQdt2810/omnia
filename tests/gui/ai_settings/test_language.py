@@ -190,8 +190,9 @@ class TestCoreErrorsCarryTheirVietnamese:
         from omnia.core.runtime import native_runtime
         from omnia.core.runtime.speech.sidecar import SPEC
 
-        manager = native_runtime.NativeRuntimeManager(tmp_path)
-        monkeypatch.setattr(manager, "host_python", lambda *_a: "python3")
+        # The explicit interpreter, so no host's PATH is probed (a CI image's may list one that
+        # does not run).
+        manager = native_runtime.NativeRuntimeManager(tmp_path, host_python="python3")
         monkeypatch.setattr(manager._runner, "run", lambda *_a, **_k: 1)
         logged: list[str] = []
         monkeypatch.setattr(
