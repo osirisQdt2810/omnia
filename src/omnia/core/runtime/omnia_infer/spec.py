@@ -2,8 +2,8 @@
 
 omnia-infer is the maintainer's own OpenAI-compatible gateway (``3rdparty/omnia-infer``), installed
 as an ADR-005 venv runtime and run in its managed mode (ADR-049): everything it fetches — the
-llama.cpp build, the model, its token store and logs — lives under ``{home}``, inside the venv,
-so uninstalling frees it all (ADR-029).
+llama.cpp builds, the models it is asked for, its token store and logs — lives under ``{home}``,
+inside the venv, so uninstalling frees it all (ADR-029).
 
 The release is pinned by URL AND digest: pip refuses an archive whose SHA-256 differs from the
 ``#sha256=`` fragment, so a re-tagged or tampered release cannot be installed under this name.
@@ -48,7 +48,10 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
         mode="server",
         # omnia-infer declares requires-python >= 3.10.
         min_python=(3, 10),
-        size_hint=Text("~60 MB + a model (~1.1 GB)", "~60 MB + một model (~1,1 GB)"),
+        size_hint=Text(
+            "~200 MB; a model is downloaded when you pick one",
+            "~200 MB; model chỉ được tải khi bạn chọn",
+        ),
         server_argv=(
             "{python}",
             "-m",
@@ -56,8 +59,8 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
             "serve",
             "--home",
             "{home}",
-            "--mode",
-            "{mode}",
+            # No --mode: the home's config.toml carries it ([managed].mode), and the setup API
+            # changes it on the running server, so a restart serves what was chosen last.
             "--host",
             "{host}",
             "--port",
