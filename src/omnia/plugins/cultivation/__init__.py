@@ -151,6 +151,14 @@ class CultivationPlugin(FeaturePlugin):
         self.service().reset()
         self._write({"start_date": date.today().isoformat()})
 
+    def count_from(self, day: date) -> None:
+        """Count from ``day`` on; the days recorded so far are kept (Start over forgets them)."""
+        self._write({"start_date": day.isoformat()})
+
+    def count_suspended(self, include: bool) -> None:
+        """Whether suspended and buried cards count (they still decay, so they do by default)."""
+        self._write({"include_suspended": include})
+
     def _write(self, values: dict[str, Any]) -> None:
         """Merge ``values`` into this plugin's config and rebuild the service with them."""
         if self._ctx is None:
