@@ -21,6 +21,57 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — The Omnia Assistant: a guarded, cited helper beside Sync, with voice questions (ADR-047, ADR-048, ADR-050)
+
+**What:** A pane of the whole add-on (`omnia:assistant`), opened from a button on the sidebar's
+Omnia row next to Sync; not a plugin (no card, no switch, no sidebar item). It answers questions
+about Omnia and Anki from the bundled guides and the samples' study guides, streams the answer,
+cites every paragraph (`[S1]` a guide section, `[F]` the registry's facts sheet) with chips that
+open the cited section on its tab in an in-pane reader, and refuses anything else. Three guard
+layers: a local pre-filter (redaction, EN/VI injection patterns on normalised text, off-task
+requests, `ScopeGuard` from coverage, BM25 score and an Omnia/Anki lexicon), a strict system
+prompt with a per-session canary, and an audit after the stream (canary → withdrawn, sentinels,
+invented markers stripped, uncited or unsupported paragraphs dropped by `SupportCheck`,
+`[ANKI]` general knowledge only on a cloud model, links only to Anki's manual). The model comes
+from `AssistantModelChooser`: the stored Per feature choice → a running managed omnia-llm →
+Omnia's default text provider → a "Set up a model" state; omnia-llm stopped by the learner is a
+"press Restart" state, never woken. The composer has a microphone (STT only; the Assistant never
+speaks) that writes one spoken question into the box.
+Seams this rides on, landed earlier and logged here as the plan asked: streaming as a new
+provider method (`LLMProvider.stream_text`, SSE in `OpenAICompatibleProvider`, usage recorded
+once; #224) and non-plugin AI consumers with a Per feature preset (`OMNIA_AI_CONSUMERS`,
+`PluginManager.provider_view`, `grader_order`; #226). This PR adds the `stt` need to the
+`assistant` consumer and a one-time retry without `stream_options` for a strict server.
+**Why:** Learners asked how features combine; the answers were spread over ~40 guides. A general
+chatbot would answer anything and invent Anki facts; this one answers only from Omnia's own
+guides, says where, and says when they don't cover it.
+**Files:** `core/guides/` (catalog moved from `gui/guides`, `GuideSections`), `core/assistant/`
+(`knowledge/`, `retrieval/`, `guard/`, `prompting/`, `knowledge_base.py`, `model_chooser.py`,
+`service.py`, `reply.py`, `settings.py`), `core/speech_input/` (Voice Answer's endpointing and
+turn listener moved down, plus `SpokenTurn`), `gui/assistant/` (page, session, worker, view,
+reader, mic, html + `web/`), `gui/web/bridge.js` + `assets.with_sender` (one bridge sender for
+every page), `gui/guides/web/guide_tabs.{js,css}` (`OmniaGuideTabs`),
+`gui/settings/page/entries.py` (`ASSISTANT`), `gui/settings/dialog.py` (window-lived
+`AssistantSession`), `plugins/sample_library/services/guide_shelf.py` (the
+`"sample_library.guides"` capability), `scripts/assistant_eval.py`,
+`tests/core/assistant/guard/eval_set.json`, `docs/guidance/assistant/` (EN + VI).
+**How to verify:** `pytest tests/core/assistant tests/core/guides tests/core/speech_input
+tests/gui/assistant -q`; `python scripts/assistant_eval.py` (guard gates on the 121-item set; exit
+0); against a local model `python scripts/assistant_eval.py --base-url <omnia-llm /v1>
+--api-key-env VAR --model <id>`. By hand: Tools → Omnia → the speech bubble beside Sync; ask
+"What happens if I use Memory Stages together with Auto Flip?", press a source chip, press Esc
+while it streams, switch EN | VI mid-thread (the thread stays).
+**Notes / rollback:** New persisted names (ADR-010): `[assistant].share_setup` (features.toml,
+synced), `[ai_presets].assistant.text` / `.stt`, the capability `sample_library.guides`; the pane
+id `omnia:assistant` is profile-local. The guard thresholds and the evidence behind them are in
+`ScopeGuard`'s docstring; coverage barely separates in-scope from out-of-scope on these guides,
+so the lexicon and the BM25 score carry the decision. Voice Answer keeps its own controller over
+the moved listening modules (it also waits for the card's audio and holds Auto Flip); moving it
+onto `SpokenTurn` is a follow-up. Rollback: remove `ASSISTANT` from `OMNIA_PANES` (the pane and
+its button go; nothing else reads the Assistant).
+
+---
+
 ## 2026-12-05 — Everything opens inside the Omnia window: embedded panes, sample panes, web Memory Stages / Note Maintenance (ADR-053)
 
 **What:** The settings window is responsive and nothing in it opens another window. AI settings, Sync,
