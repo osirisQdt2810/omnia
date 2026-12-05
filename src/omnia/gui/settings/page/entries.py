@@ -268,15 +268,18 @@ SYNC = OmniaPane(
     job="sync",
 )
 
-#: The Omnia Assistant (ADR-047): answers about Omnia and Anki from the bundled guides. Not a
+#: The Omnia Assistant (ADR-047, ADR-057): answers about Omnia, Anki and the learner's own
+#: collection, from the bundled guides and (when shared) the collection. Not a
 #: plugin (no card, no switch, no sidebar item): a pane of the whole add-on, beside Sync.
 ASSISTANT = OmniaPane(
     id="omnia:assistant",
     label=Text("Assistant", "Trợ lý"),
     look=PaneLook(
         blurb=Text(
-            "Ask about Omnia's features and Anki; answers cite Omnia's guides.",
-            "Hỏi về các tính năng của Omnia và Anki; câu trả lời trích hướng dẫn của Omnia.",
+            "Ask about Omnia's features, your decks and Anki; answers say where they come "
+            "from.",
+            "Hỏi về các tính năng của Omnia, các deck của bạn và Anki; câu trả lời có ghi "
+            "nguồn.",
         ),
         icon=(
             "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z "

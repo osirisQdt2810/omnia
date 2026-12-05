@@ -1,0 +1,69 @@
+"""The learner's own collection as the Assistant may read it: read-only, size-bounded facts.
+
+ADR-057. Sent to the chosen model only while the learner shares their collection ("Use my
+collection"); card field contents only when they also allow them, and only for a question
+about a card's contents. Never media, never a review log beyond aggregate counts, never a
+write.
+
+* :mod:`.collection_view` — :class:`CollectionView`, every read the Assistant makes, and its rows;
+* :mod:`.anki_view` — :class:`AnkiCollectionView`, that port over Anki (``anki_compat``);
+* :mod:`.name_resolver` — :class:`NameResolver`, the deck and note type names a question uses;
+* :mod:`.applicability` — :class:`FeatureApplicability`, the features acting on a deck or note
+  type, and the grading order;
+* :mod:`.snapshot` — :class:`CollectionSnapshot`, the facts and the lines they are sent as;
+* :mod:`.snapshot_builder` — :class:`SnapshotBuilder`, the reads, then the facts within a size;
+* :mod:`.collection_context` — :class:`CollectionContext`, one question's reads, on the
+  collection thread.
+
+Seven modules: at the package limit.
+
+Pure: no ``aqt``/``anki`` at import.
+"""
+
+from __future__ import annotations
+
+from omnia.core.assistant.collection.anki_view import AnkiCollectionView
+from omnia.core.assistant.collection.applicability import (
+    FeatureApplicability,
+    FeatureFact,
+)
+from omnia.core.assistant.collection.collection_context import CollectionContext
+from omnia.core.assistant.collection.collection_view import (
+    CardRow,
+    CollectionNames,
+    CollectionView,
+    DeckOptions,
+    DeckRow,
+    NoteTypeRow,
+    TemplateRow,
+)
+from omnia.core.assistant.collection.name_resolver import NameResolver
+from omnia.core.assistant.collection.snapshot import (
+    WITHHELD,
+    CardFacts,
+    CollectionSnapshot,
+    DeckFacts,
+    NoteTypeFacts,
+)
+from omnia.core.assistant.collection.snapshot_builder import Gathered, SnapshotBuilder
+
+__all__ = [
+    "WITHHELD",
+    "AnkiCollectionView",
+    "CardFacts",
+    "CardRow",
+    "CollectionContext",
+    "CollectionNames",
+    "CollectionSnapshot",
+    "CollectionView",
+    "DeckFacts",
+    "DeckOptions",
+    "DeckRow",
+    "FeatureApplicability",
+    "FeatureFact",
+    "Gathered",
+    "NameResolver",
+    "NoteTypeFacts",
+    "SnapshotBuilder",
+    "TemplateRow",
+]

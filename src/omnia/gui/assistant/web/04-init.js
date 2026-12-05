@@ -6,6 +6,8 @@
    */
 
   share.checked = !!STATE.share;
+  cards.checked = !!STATE.cards;
+  cards.disabled = !share.checked;
   drawSuggestions(STATE.suggestions || []);
   (STATE.thread || []).forEach(drawTurn);
   if (STATE.pending) {

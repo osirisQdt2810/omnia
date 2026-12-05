@@ -9,7 +9,7 @@
 
 (function () {
   const STATE = window.__ASSISTANT || {};
-  const MARKER = /\[(S\d+)\]/g;
+  const MARKER = /\[(S\d+|C)\]/g;
 
   /**
    * @param {string} op One of AssistantPage's ops.
@@ -78,11 +78,14 @@
   }
 
   /**
-   * A chip under an answer: a source that opens in the reader.
-   * @param {!Object} source A citation or a suggestion (label, ref, language, number, facts).
+   * A chip under an answer: a source that opens in the reader. The collection's chip opens
+   * the facts its answer was sent with (they arrive with the finished reply).
+   * @param {!Object} source A citation or a suggestion (label, ref, language, number, facts,
+   *     collection).
+   * @param {!Element} answer The answer it sits under.
    * @return {!Element}
    */
-  function chip(source) {
+  function chip(source, answer) {
     const button = el("button", "as-chip");
     button.type = "button";
     if (source.number && !source.facts) {
@@ -91,6 +94,8 @@
     button.appendChild(el("span", "as-chip-label", source.label));
     if (source.facts) {
       button.disabled = true;
+    } else if (source.collection) {
+      button.addEventListener("click", function () { openCollection(answer._collection); });
     } else {
       button.addEventListener("click", function () { openSource(source); });
     }
@@ -108,7 +113,7 @@
       answer.appendChild(list);
     }
     list.textContent = "";
-    sources.forEach(function (source) { list.appendChild(chip(source)); });
+    sources.forEach(function (source) { list.appendChild(chip(source, answer)); });
   }
 
   /**
@@ -121,6 +126,7 @@
     answer.className = "as-a";
     answer.setAttribute("data-kind", reply.kind);
     answer._citations = reply.citations || [];
+    answer._collection = reply.collection || null;
     if (reply.html) {
       const body = el("div", "as-a-body");
       // Python drew it from the audited Markdown, every word escaped (GuideMarkdown).

@@ -141,3 +141,27 @@ class TestWhichFeaturesAreOnANoteType:
         repo = FakeRepo({"thread_view": {"note_types": {"Other": {"enabled": True}}}})
 
         assert FeatureDeclarations(catalog, repo, ["Plain"]).features_on("Plain") == []
+
+
+class TestDescribe:
+    """What the library tells the Assistant about a note type (ADR-057)."""
+
+    def test_a_samples_note_type_names_its_sample_and_its_features(
+        self, catalog, monkeypatch
+    ):
+        from omnia.plugins.sample_library.features import declarations
+
+        monkeypatch.setattr(
+            declarations, "registered_sample_features", lambda: {"echo": Echo}
+        )
+        repo = _installed("vocab", "Vocab")
+
+        line = FeatureDeclarations(catalog, repo, ["Vocab"]).describe("Vocab")
+
+        assert line.startswith('installed from the Omnia sample "Vocab" (vocab)')
+        assert "sample feature Echo (echo) is" in line
+
+    def test_a_note_type_of_its_own_says_nothing(self, catalog):
+        assert (
+            FeatureDeclarations(catalog, FakeRepo(), ["Basic"]).describe("Basic") == ""
+        )

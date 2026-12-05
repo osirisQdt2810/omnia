@@ -47,7 +47,8 @@ class ModelPick:
     Attributes:
         provider: The provider id to pin, or ``""`` to follow the consumer's preset (the stored
             choice, else Omnia's default).
-        local: It runs on this computer (the smaller budget, no general-Anki text).
+        local: It runs on this computer. The pane says a first answer may take a moment to
+            start; the answer itself is asked and checked the same as any model's (ADR-057).
         state: ``ready``, ``stopped`` (omnia-llm stopped by the learner) or ``needs_setup``.
         label: The provider as the footer names it.
         model: The model as the footer names it.
