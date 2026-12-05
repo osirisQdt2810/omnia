@@ -61,6 +61,12 @@
     omniaSend("ai_settings", op, data, cb);
   }
 
+  // The shared model picker asks one of the learner's endpoints for its models through this
+  // (gui/web/model-source.js); Python answers with omniaModelSourceLoaded(token, payload).
+  window.omniaModelLoader = function (request) {
+    send("endpoint_models", request, null);
+  };
+
   // ponytail: opt / esc / fillCellSelect / the catalog readers / the lightbox below are COPIES
   // of the Smart Notes page's helpers (01-bridge, 02-catalog, 03-render, 04-modal, 05-handlers)
   // -- when a third page needs them, extract one shared JS fragment both builders concatenate.

@@ -68,6 +68,9 @@ class OpenAICompatibleSTT(STTProvider):
     """Transcribes through any ``/audio/transcriptions`` compatible API."""
 
     name = "openai_compatible"
+    #: OpenAI's own speech-recognition models, which every OpenAI-compatible service accepts
+    #: by name (``whisper-1``) or offers itself; a picker lists them rather than asking.
+    offered_models = ("whisper-1", "gpt-4o-mini-transcribe", "gpt-4o-transcribe")
 
     def __init__(
         self,

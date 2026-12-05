@@ -470,6 +470,10 @@ class ProviderHub:
         settings = self._llm_settings
         return list(settings.custom_providers()) if settings is not None else []
 
+    def llm_settings(self) -> Optional[LLMSettings]:
+        """The current LLM settings (where the endpoints live), or None for a bare hub."""
+        return self._llm_settings
+
     def endpoint_models(self, provider: str, kind: str) -> list[str]:
         """The models endpoint ``provider`` serves for ``kind`` (its card's), for a picker."""
         settings = self._llm_settings

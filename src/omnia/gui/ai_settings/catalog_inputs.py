@@ -111,6 +111,7 @@ class CatalogInputs:
                     STT_REGISTRY,
                     self.custom_providers,
                     endpoint_models=self.served_speech,
+                    kind="stt",
                 ).payload(),
                 "labels": ModelSources.labels(),
             },

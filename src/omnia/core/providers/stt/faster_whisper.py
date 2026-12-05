@@ -64,6 +64,8 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
     requires_api = False
     locality = BUILTIN
     offered_models = LOCAL_STT_MODELS
+    # The local engine runs on the processor (int8) unless [stt.faster_whisper] says otherwise.
+    runs_on = "CPU"
 
     def __init__(
         self,

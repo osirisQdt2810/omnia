@@ -73,6 +73,7 @@ def script() -> str:
             "model": "Model",
             "model_default": "(default)",
             "kept": "{model} (saved)",
+            "loading": "Loading models…",
         },
     }
     account = {"models": {"text": [], "image": [], "sound": []}, "defaults": _DEFAULTS}
@@ -161,20 +162,25 @@ class TestSpeechRecognitionOffersTheUsersEndpoints:
         )
         assert offered_ == ["remote::openai", "remote::infer"]
 
-    def test_it_is_saved_by_its_plain_id_with_the_model_typed(
+    def test_it_is_asked_for_its_models_and_saved_by_its_plain_id(
         self, run_in_page, script
     ):
-        (envelopes,) = _run(
+        asked, loading, envelopes = _run(
             run_in_page,
             script,
             "tab('stt'); source().value = 'remote'; fire(source(), 'change');"
             "selects()[0].value = 'custom:infer'; fire(selects()[0], 'change');"
-            "const field = box().querySelector('input');"
-            "field.value = 'whisper-large-v3'; fire(field, 'change');"
+            "const request = sent('endpoint_models')[0].data;"
+            "out.push({provider: request.provider, kind: request.kind});"
+            "out.push(box().querySelector('.omnia-ms-loading').textContent);"
+            "omniaModelSourceLoaded(request.token, {models: [{value: 'whisper-large-v3',"
+            " label: 'whisper-large-v3 · GPU · served'}], error: '', hint: ''});"
             "reply = {defaults: {}};"
             "fire(bar().querySelector('.sn-savebar-save'), 'click');"
             "out.push(sent('set_default_model').map(function (e) { return e.data; }));",
         )
+        assert asked == {"provider": "custom:infer", "kind": "stt"}
+        assert loading == "Loading models…"
         assert envelopes == [
             {"kind": "stt", "provider": "custom:infer", "model": "whisper-large-v3"}
         ]

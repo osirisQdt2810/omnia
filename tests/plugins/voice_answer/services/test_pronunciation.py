@@ -283,8 +283,8 @@ class TestTheSteps:
         (builtin,) = recheck["sources"]["builtin"]
         assert builtin["label"] == "builtin::faster_whisper"
         labels = {m["value"]: m["label"] for m in builtin["models"]}
-        assert labels["small.en"] == "small.en"
-        assert labels["medium.en"].startswith("medium.en · downloads ~")
+        assert labels["small.en"] == "small.en · CPU"
+        assert labels["medium.en"].startswith("medium.en · CPU · downloads ~")
         remote = [entry["label"] for entry in recheck["sources"]["remote"]]
         assert "remote::openai" in remote and remote[-1] == "remote::infer"
         assert recheck["labels"]["builtin"].startswith("Builtin")

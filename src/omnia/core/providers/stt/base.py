@@ -124,9 +124,12 @@ class STTProvider(ProviderBase):
     the one thing speech recognition does.
     """
 
-    #: The models a picker offers for this provider; empty: the provider names its own, and a
-    #: picker takes it as typed (a cloud or self-hosted server).
+    #: The models a picker offers for this provider (a builtin engine's sizes, a cloud service's
+    #: models); empty: the provider's own default only.
     offered_models: ClassVar[tuple[str, ...]] = ()
+    #: Where it runs its models, as a picker says it (``"CPU"``); ``""``: not said (a remote
+    #: service, whose server decides).
+    runs_on: ClassVar[str] = ""
 
     @abstractmethod
     def transcribe(

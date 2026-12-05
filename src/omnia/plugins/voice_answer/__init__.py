@@ -525,6 +525,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 )
             ),
             "pron_probe": guarded(lambda check, _data: check.probe()),
+            "pron_models": guarded(lambda check, data: check.list_models(data)),
         }
 
     @staticmethod

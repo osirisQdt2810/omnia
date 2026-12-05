@@ -82,6 +82,8 @@ class ModelChoices:
                 if kind == "stt"
                 else (lambda _endpoint: ())
             ),
+            kind=kind,
+            remote_models=_curated(kind),
         )
 
     def offers(self, kind: str, provider: str) -> bool:
@@ -91,6 +93,17 @@ class ModelChoices:
         removed endpoint, a payload made up) would only fail later, when a call builds it.
         """
         return provider in _registry(kind) or provider in self.endpoints
+
+
+def _curated(kind: str) -> Any:
+    """The models Omnia knows a shipped remote provider has for ``kind``: the curated text and
+    image models; for speech, the provider's own ``offered_models``; None: the class's.
+    """
+    if kind not in ("text", "image"):
+        return None
+    from omnia.core.providers.views.catalog import models_for
+
+    return lambda provider: models_for(provider, kind)
 
 
 def _registry(kind: str) -> Mapping[str, Any]:
