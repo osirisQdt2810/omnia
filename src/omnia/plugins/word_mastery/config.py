@@ -17,6 +17,7 @@ is skipped where it is read and written back untouched.
 from __future__ import annotations
 
 import enum
+import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -280,6 +281,33 @@ class NoteTypeMap:
     def overlay(self, name: str) -> OverlaySpec:
         """``name``'s answer-overlay settings (the defaults when unset or unreadable)."""
         return OverlaySpec.of(self._stored.get(name))
+
+    def summary(self, name: str) -> str:
+        """``name``'s entry in English, for the Assistant (ADR-058): set up or not, and how.
+
+        A template list left unset reads as Memory Stages' default for it, as it does in the
+        reviewer.
+        """
+        roles = self.roles(name)
+        if roles is None:
+            return (
+                "not set up for this note type: its stages and relation cards do not act on "
+                "it (templates are still told each card's stage)"
+            )
+
+        def listed(templates: frozenset[str] | None, default: str) -> str:
+            if templates is None:
+                return default
+            return ", ".join(
+                json.dumps(t, ensure_ascii=False) for t in sorted(templates)
+            )
+
+        return (
+            "set up for this note type: core templates "
+            f"{listed(roles.core_templates, 'every non-relation template')}; relation "
+            f"templates {listed(roles.relation_templates, 'none') or 'none'}; truth "
+            f"templates {listed(roles.truth_templates, 'the typing templates')}"
+        )
 
     def enabled_roles(self) -> dict[str, NoteTypeRoles]:
         """Every enabled note type's roles."""

@@ -25,12 +25,14 @@ const root = make(body, "div", {id: "as-root"});
 const main = make(root, "section", {});
 make(main, "h1", {id: "as-title"});
 const share = make(main, "input", {id: "as-share"});
+const cards = make(main, "input", {id: "as-cards"});
 const sent = make(main, "button", {id: "as-sent"});
 const guideButton = make(main, "button", {id: "as-guide"});
 const clear = make(main, "button", {id: "as-clear"});
 const sentBox = make(main, "div", {id: "as-sent-box"});
 sentBox.hidden = true;
 const sentText = make(sentBox, "pre", {id: "as-sent-text"});
+const sentCollection = make(sentBox, "pre", {id: "as-sent-collection"});
 const thread = make(main, "div", {id: "as-thread"});
 const intro = make(thread, "div", {id: "as-intro"});
 const suggestions = make(intro, "div", {id: "as-suggestions"});
@@ -55,7 +57,8 @@ const replies = {
   "ask": {request: 1},
   "source": SOURCE,
   "open-guide": SOURCE,
-  "sent-preview": {text: "Features switched on: auto_flip (Auto Flip)."},
+  "sent-preview": {text: "Features switched on: auto_flip (Auto Flip).",
+    collection: "", collection_note: "Nothing yet."},
 };
 pycmd = function (msg, cb) {
   const env = JSON.parse(msg.slice("omnia:".length));
@@ -81,6 +84,7 @@ def _state(**overrides) -> dict:
         "thread": [],
         "pending": None,
         "share": True,
+        "cards": False,
         "suggestions": ["What does Auto Flip do?", "How do I copy my decks?"],
         "footer": "",
     }
@@ -280,6 +284,58 @@ class TestSources:
         }
 
 
+class TestTheCollectionSource:
+    _C = (
+        "const C = {marker: 'C', number: 'C', label: 'Your collection', facts: false,"
+        " collection: true, ref: {kind: 'collection', key: '', path: '', section: 0},"
+        " language: 'en'};"
+        "const PAGE = {title: 'Your collection', kind: 'collection', key: '', path: '',"
+        " pane: false, fallback: false, initialTab: 0,"
+        " tabs: [{title: 'What was read', html: '<pre>Deck facts</pre>'}],"
+        " decks: ['Spanish Verbs']};"
+        "const WITH_C = Object.assign({}, ANSWER, {html: '<p>61 due. "
+        '<button class=\\"as-cite\\" data-marker=\\"C\\">C</button></p>\','
+        " citations: [C], collection: PAGE});"
+    )
+
+    def test_the_c_chip_opens_the_facts_with_a_browse_button(self, run_in_page):
+        hidden, title, pane, browse, sent = _run(
+            run_in_page,
+            self._C,
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: WITH_C}); calls.length = 0;"
+            "fire(lastAnswer().querySelector('.as-chip'), 'click');"
+            "out.push(reader.hidden); out.push(document.getElementById('as-reader-title')"
+            ".textContent); out.push(paneButton.hidden);"
+            "const b = readerBody.querySelectorAll('.as-browse');"
+            "out.push(b.map(function (x) { return x.textContent; }));"
+            "fire(b[0], 'click'); out.push(calls);",
+        )
+
+        assert hidden is False and title == "Your collection" and pane is True
+        assert browse == ["Browse Spanish Verbs"]
+        assert sent == [
+            {
+                "plugin": "assistant",
+                "op": "browse-deck",
+                "data": {"deck": "Spanish Verbs"},
+            }
+        ]
+
+    def test_the_c_marker_in_the_answer_opens_the_facts_too(self, run_in_page):
+        hidden, sent = _run(
+            run_in_page,
+            self._C,
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: WITH_C}); calls.length = 0;"
+            "const cite = make(lastAnswer(), 'button', {'data-marker': 'C'});"
+            "cite.className = 'as-cite'; fire(cite, 'click');"
+            "out.push(reader.hidden); out.push(ops());",
+        )
+
+        assert hidden is False and sent == []
+
+
 class TestTheOtherControls:
     def test_a_suggestion_asks_it(self, run_in_page):
         (sent,) = _run(
@@ -313,6 +369,59 @@ class TestTheOtherControls:
         assert sent == [["share-setup", {"on": False}], ["sent-preview", {}]]
         assert text == "Features switched on: auto_flip (Auto Flip)."
         assert expanded == "true"
+
+    def test_include_card_contents_is_its_own_switch_under_use_my_collection(
+        self, run_in_page
+    ):
+        first, sent, off = _run(
+            run_in_page,
+            "out.push(cards.checked);"
+            "cards.checked = true; fire(cards, 'change');"
+            "out.push(calls.map(function (c) { return [c.op, c.data]; }));"
+            "share.checked = false; fire(share, 'change'); out.push(cards.disabled);",
+        )
+
+        assert first is False
+        assert sent == [["include-cards", {"on": True}]]
+        assert off is True
+
+    def test_card_contents_start_as_stored_and_greyed_while_not_shared(
+        self, run_in_page
+    ):
+        checked, disabled = _run(
+            run_in_page,
+            "out.push(cards.checked); out.push(cards.disabled);",
+            state=_state(share=False, cards=True),
+        )
+
+        assert checked is True and disabled is True
+
+    def test_what_is_sent_shows_the_last_collection_facts(self, run_in_page):
+        prelude = (
+            "replies['sent-preview'] = {text: 'SETUP', collection: 'Deck \"Spanish\": "
+            "61 review.', collection_note: ''};"
+        )
+
+        collection, note = _run(
+            run_in_page,
+            "fire(sent, 'click'); out.push(sentCollection.textContent);"
+            "replies['sent-preview'] = {text: 'SETUP', collection: '',"
+            " collection_note: 'Nothing yet.'};"
+            "fire(sent, 'click'); fire(sent, 'click'); out.push(sentCollection.textContent);",
+            prelude=prelude,
+        )
+
+        assert collection == 'Deck "Spanish": 61 review.'
+        assert note == "Nothing yet."
+
+    def test_nothing_from_the_collection_while_it_is_not_shared(self, run_in_page):
+        text, collection = _run(
+            run_in_page,
+            "share.checked = false; fire(sent, 'click');"
+            "out.push(sentText.textContent); out.push(sentCollection.textContent);",
+        )
+
+        assert "Use my collection is off" in text and collection == ""
 
     def test_needs_setup_offers_ai_settings(self, run_in_page):
         (sent,) = _run(

@@ -9,7 +9,7 @@ from omnia.core.assistant.guard import (
     Verdict,
 )
 from omnia.core.assistant.knowledge import AnkiManualLinks, SourceRef
-from omnia.core.assistant.prompting import ContextBudget, ReplyParser
+from omnia.core.assistant.prompting import ReplyParser
 from omnia.core.assistant.reply import Citation, ReplyKind
 from omnia.core.assistant.retrieval import Tokenizer
 
@@ -19,6 +19,11 @@ _REF = SourceRef(
 _ALLOWED = {
     "S1": Citation("S1", _REF, "en"),
     "F": Citation("F", SourceRef("facts", "", "", 0, "Facts", "Omnia"), "en"),
+    "C": Citation(
+        "C",
+        SourceRef("collection", "", "", 0, "Your collection", "Your collection"),
+        "en",
+    ),
 }
 _SUPPORT = {
     "S1": [
@@ -26,18 +31,21 @@ _SUPPORT = {
         "Auto Flip presses Good after the answer delay."
     ],
     "F": ["- auto_flip | Auto Flip | Reviewing | Auto-advance question answer grade"],
+    "C": [
+        'Deck "Spanish Verbs" (selected): a deck, 420 cards with its subdecks; due today '
+        "15 new, 4 learning, 61 review."
+    ],
 }
 _CANARY = "omnia-canary-123"
 _TOKENIZER = Tokenizer()
 _MANUAL = AnkiManualLinks(_TOKENIZER)
 
 
-def _audit(raw: str, *, anki: int = 0, local: bool = False, links=()):
+def _audit(raw: str, *, anki: int = 0, links=(), allowed=None):
     return AnswerAuditor(SupportCheck(_TOKENIZER), _MANUAL).audit(
         ReplyParser().parse(raw),
         verdict=ScopeVerdict(Verdict.IN_SCOPE, 0.9, 0.9, 1, anki),
-        budget=ContextBudget.for_endpoint(local=local),
-        allowed=_ALLOWED,
+        allowed=_ALLOWED if allowed is None else allowed,
         support=_SUPPORT,
         canary=_CANARY,
         suggestions=(_REF,),
@@ -148,7 +156,7 @@ class TestRefusals:
 
 
 class TestGeneralAnki:
-    def test_kept_on_a_cloud_model_for_an_anki_question_with_its_links(self):
+    def test_kept_for_an_anki_question_with_its_links_whatever_the_model(self):
         links = _MANUAL.matches(_TOKENIZER.words("FSRS retention"))
 
         reply = _audit("[ANKI] FSRS schedules from stability.", anki=1, links=links)
@@ -157,16 +165,36 @@ class TestGeneralAnki:
         assert reply.markdown.startswith("[ANKI] ")
         assert reply.links == tuple(links)
 
-    def test_dropped_on_a_local_model_which_still_gets_the_links(self):
-        links = _MANUAL.matches(_TOKENIZER.words("FSRS retention"))
-
-        reply = _audit(
-            "[ANKI] FSRS schedules from stability.", anki=1, local=True, links=links
-        )
-
-        assert reply.kind is ReplyKind.UNKNOWN and reply.links == tuple(links)
-
     def test_dropped_when_the_question_is_not_about_anki(self):
         reply = _audit("[ANKI] FSRS schedules from stability.", anki=0)
 
         assert reply.kind is ReplyKind.UNKNOWN and reply.links == ()
+
+
+class TestCollection:
+    def test_a_collection_paragraph_cited_c_is_kept(self):
+        reply = _audit(
+            'Your "Spanish Verbs" deck has 61 review cards and 15 new cards due today. [C]'
+        )
+
+        assert reply.kind is ReplyKind.ANSWER and not reply.trimmed
+        assert [c.marker for c in reply.citations] == ["C"]
+        assert reply.citations[0].ref.kind == "collection"
+
+    def test_an_invented_collection_claim_is_dropped(self):
+        reply = _audit(
+            "The deck is shared publicly and was downloaded thousands of times by "
+            "strangers last month, so its scheduling copies theirs. [C]"
+        )
+
+        assert reply.kind is ReplyKind.UNKNOWN
+
+    def test_c_is_stripped_when_no_collection_was_sent(self):
+        allowed = {k: v for k, v in _ALLOWED.items() if k != "C"}
+
+        reply = _audit(
+            "Your Spanish Verbs deck has 61 review cards due today. [C]",
+            allowed=allowed,
+        )
+
+        assert reply.kind is ReplyKind.UNKNOWN and "[C]" not in reply.markdown

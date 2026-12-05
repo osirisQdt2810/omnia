@@ -7,11 +7,12 @@ FACTS, cited ``[F]``, always in its context.
 * **Static, from the registry**: each registered plugin's id, name, category, what it does
   (English), its guide, the AI work it does, and whether it is always on or a setting rather
   than a feature. Read from class attributes only (``core`` never imports a plugin).
-* **Live, only when the learner shares their setup**: which features are switched on, and the
+* **Live, only when the learner shares their collection**: which features are switched on, and the
   graders registered right now in the order they decide (``PluginManager.grader_order()``).
 
-On a local endpoint the sheet is trimmed to the features a question is about (``only``): a
-small model reads a short context better than a long one.
+The sheet is trimmed to the features a question is about (``only``) when any is found, for
+every model alike (ADR-058): a short context reads better than a long one, and leaves room for
+the learner's collection.
 
 Pure: no ``aqt``/``anki``.
 """

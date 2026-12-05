@@ -4,8 +4,10 @@ The answer's Markdown goes through the guides' renderer (:class:`~omnia.gui.guid
 GuideMarkdown`), which escapes everything: HTML or a script a model wrote is shown as text, and a
 link is drawn without a target (the page asks Python where it goes, and only Anki's manual is
 followed). The markers are then drawn as chips: ``[S1]`` a numbered button that opens the
-section in the pane's reader, ``[F]`` a small tag for Omnia's own facts. A ``[ANKI]`` paragraph
-gets its label, "General Anki knowledge — not from Omnia's guides".
+section in the pane's reader, ``[F]`` a small tag for Omnia's own facts, ``[C]`` a button that
+opens, in the reader, the collection facts that answer was sent with (and offers to browse the
+decks they describe). A ``[ANKI]`` paragraph gets its label, "General Anki knowledge — not from
+Omnia's guides".
 
 Everything this returns is in Omnia's current language; it is computed again whenever the page
 is drawn, so the thread follows a language switch.
@@ -31,7 +33,7 @@ from omnia.core.assistant.knowledge import SourceRef
 from omnia.core.i18n import t, tr
 from omnia.gui.guides.markdown import GuideMarkdown
 
-_MARKER = re.compile(r"\[(S\d+|F)\]")
+_MARKER = re.compile(r"\[(S\d+|F|C)\]")
 _GENERAL = re.compile(r"<p>\[ANKI\]\s*(.*?)</p>", re.S)
 
 
@@ -46,7 +48,9 @@ class AnswerView:
 
         Returns:
             ``{kind, html, message, notes, citations, suggestions, links, links_label,
-            footer, setup}``: ``setup`` is True when the reply offers to open AI settings.
+            footer, setup, collection}``: ``setup`` is True when the reply offers to open AI
+            settings; ``collection`` is the reader's page of the collection facts sent with
+            the question (None when none were).
         """
         notes = []
         if reply.trimmed:
@@ -71,6 +75,42 @@ class AnswerView:
             "links_label": tr(MANUAL_LABEL),
             "footer": self.footer(reply),
             "setup": reply.kind in (ReplyKind.NEEDS_SETUP, ReplyKind.STOPPED),
+            "collection": self.collection_page(reply),
+        }
+
+    @staticmethod
+    def collection_page(reply: AssistantReply) -> Optional[dict[str, Any]]:
+        """The collection facts ``reply`` was answered with, as a page for the reader.
+
+        The text is shown exactly as it was sent (escaped, in a ``<pre>``): English, as the
+        model read it. None when no collection facts were sent.
+        """
+        if not reply.collection:
+            return None
+        lead = html.escape(
+            t(
+                "Exactly this was read from your collection and sent with your question. "
+                "Nothing in your collection was changed.",
+                "Đúng nội dung dưới đây đã được đọc từ bộ sưu tập của bạn và gửi kèm câu "
+                "hỏi. Không có gì trong bộ sưu tập bị thay đổi.",
+            )
+        )
+        body = html.escape(reply.collection)
+        return {
+            "title": t("Your collection", "Bộ sưu tập của bạn"),
+            "kind": "collection",
+            "key": "",
+            "path": "",
+            "pane": False,
+            "fallback": False,
+            "initialTab": 0,
+            "tabs": [
+                {
+                    "title": t("What was read", "Những gì đã đọc"),
+                    "html": f'<p>{lead}</p><pre class="as-collection-text">{body}</pre>',
+                }
+            ],
+            "decks": list(reply.collection_decks),
         }
 
     def html(self, markdown: str, citations: tuple[Citation, ...] = ()) -> str:
@@ -94,6 +134,7 @@ class AnswerView:
             "number": self._number(citation.marker),
             "label": self._label(citation.ref),
             "facts": citation.ref.kind == "facts",
+            "collection": citation.ref.kind == "collection",
             "ref": self.ref(citation.ref),
             "language": citation.language,
         }
@@ -134,6 +175,12 @@ class AnswerView:
         )
 
     def _chip(self, marker: str, labels: dict[str, str]) -> str:
+        if marker == "C":
+            name = t("Your collection", "Bộ sưu tập của bạn")
+            return (
+                '<button type="button" class="as-cite as-cite-collection" data-marker="C" '
+                f'aria-label="{html.escape(name)}" title="{html.escape(name)}">C</button>'
+            )
         if marker == "F":
             return (
                 '<span class="as-cite as-cite-facts" title="'
@@ -161,4 +208,6 @@ class AnswerView:
     def _label(ref: SourceRef) -> str:
         if ref.kind == "facts":
             return t("Omnia features", "Tính năng của Omnia")
+        if ref.kind == "collection":
+            return t("Your collection", "Bộ sưu tập của bạn")
         return ref.label
