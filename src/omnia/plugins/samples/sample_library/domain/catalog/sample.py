@@ -1,0 +1,187 @@
+"""One sample folder, its files checked against its manifest (:class:`Sample`)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Optional
+
+from omnia.plugins.samples.sample_library.domain.catalog.declarations import (
+    VoiceAnswerFields,
+    WordMasteryRoles,
+)
+from omnia.plugins.samples.sample_library.domain.catalog.manifest import SampleManifest
+from omnia.plugins.samples.sample_library.domain.catalog.validation import (
+    DEFAULT_LANGUAGE,
+    ManifestError,
+    inside,
+    read_json,
+    read_text,
+)
+from omnia.plugins.samples.sample_library.domain.document import (
+    DOCUMENT_FILE,
+    SampleDocument,
+    SampleDocumentError,
+)
+from omnia.plugins.samples.sample_library.domain.note_type import (
+    NoteTypeSpec,
+    NoteTypeSpecError,
+)
+from omnia.plugins.samples.sample_library.domain.smart_notes_entry import (
+    referenced_user_tools,
+)
+
+
+@dataclass(frozen=True)
+class Sample:
+    """One validated sample: its manifest and everything it would install, already read."""
+
+    manifest: SampleManifest
+    directory: Path
+    note_type: Optional[NoteTypeSpec]
+    smart_notes_entry: Optional[dict[str, Any]]
+    tools: dict[str, str]
+    guides: dict[str, str]
+
+    @property
+    def guide(self) -> str:
+        """The English study guide (the one every sample has)."""
+        return self.guide_in(DEFAULT_LANGUAGE)
+
+    @property
+    def languages(self) -> tuple[str, ...]:
+        """The languages the guide can be read in, English first."""
+        return tuple(
+            sorted(self.guides, key=lambda lang: (lang != DEFAULT_LANGUAGE, lang))
+        )
+
+    def guide_in(self, language: str) -> str:
+        """The guide in ``language``; in English when it has no such version ("" for none)."""
+        return self.guides.get(language) or self.guides.get(DEFAULT_LANGUAGE, "")
+
+    @property
+    def id(self) -> str:
+        """The sample's id (its folder name)."""
+        return self.manifest.id
+
+    @property
+    def title(self) -> str:
+        """The title the library lists."""
+        return self.manifest.title
+
+    @property
+    def installable(self) -> bool:
+        """Whether there is a note type to install (a placeholder sample has none)."""
+        return self.note_type is not None
+
+    @classmethod
+    def load(cls, directory: Path) -> Sample:
+        """Read and validate the sample in ``directory``.
+
+        Raises:
+            ManifestError: The folder is not a usable sample.
+        """
+        try:
+            document = SampleDocument.read(directory / DOCUMENT_FILE)
+        except SampleDocumentError as exc:
+            raise ManifestError(f"{DOCUMENT_FILE}: {exc}") from exc
+        manifest = SampleManifest.from_dict(
+            document.manifest_data(), folder_name=directory.name
+        )
+        note_type: Optional[NoteTypeSpec] = None
+        entry: Optional[dict[str, Any]] = None
+        if document.note_type is not None:
+            try:
+                note_type = NoteTypeSpec.from_dict(document.note_type)
+            except NoteTypeSpecError as exc:
+                raise ManifestError(f"{DOCUMENT_FILE}: {exc}") from exc
+        elif (
+            manifest.smart_notes_file
+            or manifest.tools
+            or not manifest.word_mastery.is_empty
+            or not manifest.voice_answer.is_empty
+        ):
+            raise ManifestError(
+                "Smart Notes settings, tools, roles and Voice Answer fields need a note "
+                "type"
+            )
+        if manifest.smart_notes_file and note_type is not None:
+            entry = _smart_notes_entry(
+                read_json(inside(directory, manifest.smart_notes_file)), note_type
+            )
+        tools = dict(document.tools)
+        if entry is not None:
+            _require_shipped_tools(entry, manifest.tools)
+        if note_type is not None:
+            _require_known_templates(manifest.word_mastery, note_type)
+            _require_known_fields(manifest.voice_answer, note_type)
+        guides = {}
+        for language, name in manifest.guide_files.items():
+            path = inside(directory, name)
+            # A missing translation is simply not offered; the English guide is optional too
+            # (a sample with none shows an empty pane rather than being left out).
+            if path.is_file():
+                guides[language] = read_text(path)
+        return cls(
+            manifest=manifest,
+            directory=directory,
+            note_type=note_type,
+            smart_notes_entry=entry,
+            tools=tools,
+            guides=guides,
+        )
+
+
+def _smart_notes_entry(data: Any, note_type: NoteTypeSpec) -> dict[str, Any]:
+    """Validate one Smart Notes ``note_types[]`` entry against the sample's note type.
+
+    Only what an install relies on is checked — the rows are a list of objects, each naming a
+    real field once, and the base field is real. Everything else in a row is Smart Notes' to
+    interpret and is carried through verbatim.
+    """
+    if not isinstance(data, Mapping):
+        raise ManifestError("the Smart Notes file must hold one note type entry")
+    rows = data.get("fields", [])
+    if not isinstance(rows, list) or not all(isinstance(r, Mapping) for r in rows):
+        raise ManifestError(
+            "the Smart Notes entry's 'fields' must be a list of objects"
+        )
+    known = set(note_type.fields)
+    seen: set[str] = set()
+    for row in rows:
+        name = row.get("field")
+        if not isinstance(name, str) or name not in known:
+            raise ManifestError(f"a Smart Notes row names an unknown field: {name!r}")
+        if name in seen:
+            raise ManifestError(f"two Smart Notes rows for the field {name!r}")
+        seen.add(name)
+    base = data.get("base_field", "")
+    if base and base not in known:
+        raise ManifestError(f"the Smart Notes base field {base!r} is not a field")
+    return dict(data)
+
+
+def _require_shipped_tools(entry: Mapping[str, Any], shipped: Sequence[str]) -> None:
+    missing = sorted(set(referenced_user_tools(entry)) - set(shipped))
+    if missing:
+        raise ManifestError(
+            f"Smart Notes chains use user tools the sample does not ship: {missing}"
+        )
+
+
+def _require_known_templates(roles: WordMasteryRoles, note_type: NoteTypeSpec) -> None:
+    unknown = sorted(roles.template_names() - {t.name for t in note_type.templates})
+    if unknown:
+        raise ManifestError(
+            f"word_mastery names templates that do not exist: {unknown}"
+        )
+    missing = sorted(roles.field_names() - set(note_type.fields))
+    if missing:
+        raise ManifestError(f"word_mastery names fields that do not exist: {missing}")
+
+
+def _require_known_fields(voice: VoiceAnswerFields, note_type: NoteTypeSpec) -> None:
+    missing = sorted(voice.field_names() - set(note_type.fields))
+    if missing:
+        raise ManifestError(f"voice_answer names fields that do not exist: {missing}")
