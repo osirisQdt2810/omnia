@@ -106,26 +106,20 @@ class TestThePage:
         # to a window that is not there.
         js = _page_js(_page())
 
-        assert 'plugin: "ai_settings"' in js
+        assert 'omniaSend("ai_settings", op, data, cb)' in js
         assert '"smart_notes"' not in js
 
-    def test_a_send_waits_for_the_bridge(self):
+    def test_a_send_goes_through_the_shared_sender(self):
         """`pycmd` exists only once Anki's QWebChannel connects, after this script first runs;
-        the window opens straight onto a tab that loads data, so a bare call would throw.
+        the window opens straight onto a tab that loads data, so a bare call would throw. The
+        wait is the shared sender's (gui/web/bridge.js), prepended to the bundle.
         """
         js = _page_js(_page())
-        send = js[js.index("function send(") :]
-        send = send[: send.index("\n  }\n")]
+        sender = js[js.index("function omniaSend(") :]
 
-        assert 'typeof pycmd !== "function"' in send
-        assert "setTimeout" in send
-
-    def test_a_send_the_bridge_never_takes_is_reported(self):
-        js = _page_js(_page())
-        send = js[js.index("function send(") :]
-        send = send[: send.index("\n  }\n")]
-
-        assert "console.warn(" in send
+        assert js.index("function omniaSend(") < js.index("function send(")
+        assert 'typeof pycmd !== "function"' in sender and "setTimeout" in sender
+        assert "console.warn(" in sender
 
     def test_the_credit_line_is_asked_once_and_only_by_a_pane_that_shows_it(self):
         """It is a network round trip; opening the window on Keys or Native runtimes must not

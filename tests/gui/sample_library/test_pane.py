@@ -105,7 +105,9 @@ class TestTheList:
 
     def test_a_sample_being_prepared_has_its_pane_and_says_it_is_hidden(self, tmp_path):
         root = tmp_path / "samples"
-        shutil.copytree(REPO_ROOT / "samples" / "interview-speaking", root / "draft")
+        shutil.copytree(
+            REPO_ROOT / "docs" / "samples" / "interview-speaking", root / "draft"
+        )
         document = root / "draft" / "sample.md"
         manifest = document.read_text(encoding="utf-8")
         assert '"hidden": false' in manifest

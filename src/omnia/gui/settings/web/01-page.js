@@ -14,29 +14,14 @@
 
 (function () {
   /**
-   * Post an Omnia envelope to Python via the WebDialog bridge.
-   *
-   * Waits for the bridge. Anki injects `pycmd` at DocumentReady and defines it only once its
-   * QWebChannel connects, which is AFTER this inline script has run. A page built on a pane
-   * (the one the window was last on, or the one the language was switched on) asks for that
-   * pane's settings while it loads. Sent at once, that send threw a ReferenceError and the
-   * pane was drawn with no settings. A send made too early is retried shortly instead, for a
-   * bounded time: the bridge connects within moments, or this page is not inside Anki.
+   * Post an Omnia envelope to Python via the WebDialog bridge (`omniaSend`, gui/web/bridge.js,
+   * which waits for the bridge: this page asks for its pane's settings while it loads).
    * @param {string} op The op name (one of SettingsDialog.HANDLERS).
    * @param {!Object} data The op payload.
    * @param {?function(*)} cb Callback resolved with the handler's return value.
-   * @param {number=} tries How many times this send has already waited.
    */
-  function send(op, data, cb, tries) {
-    if (typeof pycmd !== "function") {
-      if ((tries || 0) < 200) {
-        window.setTimeout(function () { send(op, data, cb, (tries || 0) + 1); }, 50);
-      } else {
-        console.warn("settings: the Anki bridge never connected; dropped op " + op);
-      }
-      return;
-    }
-    pycmd("omnia:" + JSON.stringify({plugin: "settings", op: op, data: data}), cb);
+  function send(op, data, cb) {
+    omniaSend("settings", op, data, cb);
   }
 
   const main = document.getElementById("omnia-main");

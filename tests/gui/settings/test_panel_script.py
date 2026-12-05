@@ -13,7 +13,7 @@ import json
 import pytest
 
 from omnia.core.plugin import ConfigField
-from omnia.gui.assets import read_assets, with_i18n
+from omnia.gui.assets import read_assets, with_i18n, with_sender
 from omnia.gui.settings import html as settings_html
 from omnia.gui.settings.config_panel import panel_payload
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
@@ -128,7 +128,11 @@ def voice_payload() -> dict:
 
 def _script() -> str:
     return with_i18n(
-        read_assets(settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS)
+        with_sender(
+            read_assets(
+                settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
+            )
+        )
     )
 
 

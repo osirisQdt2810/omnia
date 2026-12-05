@@ -69,7 +69,7 @@ def _bundles() -> dict[str, str]:
     import omnia.gui.settings.html as settings_html
     import omnia.gui.smart_notes.html as sn_html
     import omnia.gui.typed_accuracy.stats_injector as ta_stats
-    from omnia.gui.assets import read_asset, read_assets, with_i18n
+    from omnia.gui.assets import read_asset, read_assets, with_i18n, with_sender
 
     # By path: these packages import their Qt windows on import, which the stubs lack.
     gui = Path(omnia.gui.__file__).parent
@@ -79,19 +79,23 @@ def _bundles() -> dict[str, str]:
 
     return {
         "smart_notes.js": with_i18n(
-            read_assets(sn_html.__file__, "web", names=sn_html._PAGE_JS_PARTS)
+            with_sender(
+                read_assets(sn_html.__file__, "web", names=sn_html._PAGE_JS_PARTS)
+            )
         ),
         # With every feature's preview inside it, as the page builder assembles it.
         "settings.js": with_i18n(settings_html.page_script()),
         # Its helpers are copies of the Smart Notes page's; a helper left uncopied is exactly
         # the undefined name this check exists to catch.
         "ai_settings.js": with_i18n(
-            read_assets(ai_html.__file__, "web", names=ai_html._PAGE_JS_PARTS)
+            with_sender(
+                read_assets(ai_html.__file__, "web", names=ai_html._PAGE_JS_PARTS)
+            )
         ),
         "sync.js": with_i18n(read_asset(sync_html, "web", "sync.js")),
         "offer.js": with_i18n(read_asset(offer_html, "web", "offer.js")),
         "cultivation.js": with_i18n(
-            read_asset(cultivation_html, "web", "cultivation.js")
+            with_sender(read_asset(cultivation_html, "web", "cultivation.js"))
         ),
         # Evaluated into Anki's Statistics screen, scoped in a function of its own.
         "typed_accuracy_stats.js": ta_stats._scoped(
