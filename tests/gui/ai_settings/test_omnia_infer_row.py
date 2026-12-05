@@ -73,7 +73,7 @@ class _Runtime:
 
 @pytest.fixture
 def controller(monkeypatch):
-    from omnia.core.runtime.omnia_infer import service
+    from omnia.core.runtime.omnia_infer.service import runtime as service
     from omnia.gui.ai_settings.controllers.omnia_infer import OmniaInferController
 
     ran: list[str] = []
