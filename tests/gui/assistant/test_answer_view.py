@@ -112,3 +112,41 @@ class TestNoAnswer:
         reply = _reply(kind=ReplyKind.OUT_OF_SCOPE, markdown="", citations=())
 
         assert reply["message"].startswith("Mình chỉ giúp được")
+
+
+class TestTheCollectionSource:
+    _C = SourceRef("collection", "", "", 0, "Your collection", "Your collection")
+
+    def test_c_is_a_chip_that_opens_the_collection(self):
+        reply = _reply(
+            markdown="61 review cards are due. [C]",
+            citations=(Citation("C", self._C, "en"),),
+            collection="FACTS",
+        )
+
+        assert 'class="as-cite as-cite-collection" data-marker="C"' in reply["html"]
+        [chip] = reply["citations"]
+        assert chip["collection"] is True and chip["label"] == "Your collection"
+
+    def test_the_page_shows_exactly_what_was_sent_escaped(self):
+        facts = 'Deck "<b>Spanish</b>": 61 review.'
+
+        page = _reply(collection=facts, collection_decks=("Spanish",))["collection"]
+
+        assert page["kind"] == "collection" and page["pane"] is False
+        assert page["decks"] == ["Spanish"]
+        html = page["tabs"][0]["html"]
+        assert "&lt;b&gt;Spanish&lt;/b&gt;" in html and "<b>" not in html
+        assert "Nothing in your collection was changed" in html
+
+    def test_no_facts_no_page(self):
+        assert _reply()["collection"] is None
+
+    def test_the_page_follows_the_language(self):
+        i18n.set_language("vi")
+        try:
+            page = _reply(collection="FACTS")["collection"]
+        finally:
+            i18n.set_language("en")
+
+        assert page["title"] == "Bộ sưu tập của bạn"

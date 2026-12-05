@@ -32,9 +32,11 @@ Anki's menus.
 
 from __future__ import annotations
 
+from typing import Any
+
 from omnia.core import anki_compat
 from omnia.core.i18n import Text
-from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 
 # Not ``core.services`` as a module: this package's own ``services`` subpackage shadows it.
@@ -42,6 +44,7 @@ from omnia.core.services import provide, revoke
 from omnia.plugins.sample_library.config import SampleLibrarySettings
 from omnia.plugins.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.sample_library.features import (
+    FeatureDeclarations,
     SampleFeatureHost,
     registered_sample_features,
 )
@@ -117,6 +120,13 @@ class SampleLibraryPlugin(FeaturePlugin):
     def config_sections(cls) -> tuple[str, ...]:
         """Its own section, and each sample feature's: they are the library's settings too."""
         return (cls.id, *registered_sample_features())
+
+    def describe_target(self, repo: Any, target: FeatureTarget) -> str:
+        """For the Assistant: the sample a note type came from, and its sample features."""
+        if not target.note_type:
+            return ""
+        declarations = FeatureDeclarations(_catalog(), repo, (target.note_type,))
+        return declarations.describe(target.note_type)
 
     def on_enable(self, ctx: PluginContext) -> None:
         """Start every sample feature, and offer the study guides to the Assistant."""
