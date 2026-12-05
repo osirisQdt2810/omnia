@@ -12,8 +12,10 @@ its door to the server — for this computer's managed omnia-infer and for a rem
   (:class:`~omnia.core.providers.views.ModelListRequest`, pushed to ``omniaModelSourceLoaded``);
 * ``endpoint_setup`` asks for a mode or a model, ``endpoint_setup_status`` follows the job (the
   card asks about once a second) and ``endpoint_setup_cancel`` cancels its download; each pushes
-  the job to ``window.__snEndpointSetup``. A finished job's models are written onto the card
-  (``text_model`` / ``stt_model``), so every feature using the endpoint uses them.
+  the job to ``window.__snEndpointSetup``. When a job asked for from this Anki session ends, its
+  models are written onto the card (``text_model`` / ``stt_model``), so every feature using the
+  endpoint uses them; the payload's ``remembered`` says which (the card's boxes follow it). A
+  finished job read merely by opening the card changes nothing: a model typed by hand stays.
 
 The key: a remote card's optional admin key (``admin_token``) when it has one, else its API key;
 the managed endpoint's own key is already an admin one. Every refusal shows its code's words
@@ -30,7 +32,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core import anki_compat
 from omnia.core.i18n import t, tr
@@ -56,6 +58,10 @@ class EndpointSetupController:
         control: Builds a :class:`ServerControl` for ``(base_url, key, auto)``; injected by
             tests.
     """
+
+    #: ``(provider, job id)`` of every job a pick in this Anki session started; only those
+    #: write their models onto the card when they end (a reopened window still finishes them).
+    _asked: ClassVar[set[tuple[str, str]]] = set()
 
     def __init__(
         self,
@@ -146,6 +152,10 @@ class EndpointSetupController:
                 text=str(text) if isinstance(text, str) else None,
                 stt=[str(s) for s in stt if s] if isinstance(stt, list) else None,
             )
+            if isinstance(answer, dict):
+                job = answer.get("job")
+                job_id = job.get("id") if isinstance(job, dict) else ""
+                type(self)._asked.add((provider, str(job_id or "")))
             return self._job(provider, answer)
 
         self._run(provider, request)
@@ -194,18 +204,24 @@ class EndpointSetupController:
         from omnia.core.providers.endpoints import EndpointModelLister
 
         status = SetupJobStatus.parse(answer)
+        payload = status.payload()
+        if status.state != "done":
+            return payload
+        # The server serves other models now: every picker asks it again.
+        EndpointModelLister.forget()
+        asked = (provider, status.job_id)
         # Only a selection the server actually sent: a malformed "done" must not clear the
         # card's models.
         sent = answer.get("selection")
-        if status.state == "done" and isinstance(sent, dict) and sent:
-            self._remember(provider, sent)
-            # The server serves other models now: every picker asks it again.
-            EndpointModelLister.forget()
-        return status.payload()
+        if asked in type(self)._asked and isinstance(sent, dict) and sent:
+            type(self)._asked.discard(asked)
+            payload["remembered"] = self._remember(provider, sent)
+        return payload
 
-    def _remember(self, provider: str, selection: dict[str, Any]) -> None:
+    def _remember(self, provider: str, selection: dict[str, Any]) -> dict[str, str]:
         """Point the card's text and speech model at what the server serves now — only the
-        kinds its answer names (a server leaving one out keeps the card's)."""
+        kinds its answer names (a server leaving one out keeps the card's); the fields set.
+        """
         wanted: dict[str, str] = {}
         if "text" in selection:
             wanted["text_model"] = str(selection.get("text") or "")
@@ -216,18 +232,18 @@ class EndpointSetupController:
         repo = self._ctx.repo
         current = repo.llm_settings().subsection(provider)
         if current is None:
-            return
+            return {}
         changed = [
             (key, "text", value)
             for key, value in wanted.items()
             if str(getattr(current, key, "") or "") != value
         ]
-        if not changed:
-            return
-        # On the main thread: a config write reloads what every provider reads.
-        anki_compat.call_on_main_and_wait(
-            lambda: repo.set_provider_fields("llm", provider, changed)
-        )
+        if changed:
+            # On the main thread: a config write reloads what every provider reads.
+            anki_compat.call_on_main_and_wait(
+                lambda: repo.set_provider_fields("llm", provider, changed)
+            )
+        return wanted
 
     def _address(self, provider: str, data: dict[str, Any]) -> tuple[str, str]:
         """The server's Base URL and the key to change it with: what the card holds now

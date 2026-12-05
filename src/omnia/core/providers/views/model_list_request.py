@@ -20,6 +20,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.providers.endpoints.model_listing import EndpointModelLister, ModelList
 
@@ -27,6 +28,11 @@ _logger = get_logger("providers")
 
 #: The kinds a picker may ask for.
 KINDS = ("text", "image", "stt", "tts")
+
+_CANNOT_ASK = Text(
+    "Omnia cannot ask for this list (no endpoint or kind of model was named).",
+    "Omnia không hỏi được danh sách này (chưa nêu endpoint hay loại model).",
+)
 
 
 class ModelListRequest:
@@ -57,7 +63,11 @@ class ModelListRequest:
         provider = str(data.get("provider", ""))
         kind = str(data.get("kind", ""))
         refresh = bool(data.get("refresh"))
-        if not token or not provider or kind not in KINDS:
+        if not token:
+            return {"ok": False}
+        if not provider or kind not in KINDS:
+            # Answered still: the picker waiting on ``token`` says why, with its Retry.
+            self._push(self.script(token, ModelList(error=_CANNOT_ASK).payload()))
             return {"ok": False}
 
         def answer(found: ModelList) -> None:

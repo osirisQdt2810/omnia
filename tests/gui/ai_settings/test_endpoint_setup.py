@@ -114,6 +114,7 @@ def setup(config_dir, monkeypatch):
     ctx = types.SimpleNamespace(
         repo=repo, eval_js=evals.append, friendly=lambda exc, prefix: f"{prefix}: {exc}"
     )
+    monkeypatch.setattr(EndpointSetupController, "_asked", set())
     controller = EndpointSetupController(
         ctx,  # type: ignore[arg-type]
         runtime=lambda: runtime,  # type: ignore[arg-type,return-value]
@@ -275,8 +276,15 @@ class TestChangingIt:
         assert setup.runtime.wakes == 1
 
 
+def _picked(setup, provider: str, job_id: str = "j1") -> None:
+    """A pick on the card started job ``job_id`` (still downloading)."""
+    setup.server.job = _job("fetching", id=job_id)
+    setup.controller.on_endpoint_setup({"provider": provider, "text": "q"})
+
+
 class TestFollowingTheJob:
     def test_a_finished_job_points_the_card_at_the_served_models(self, setup):
+        _picked(setup, setup.managed)
         setup.server.job = _job(
             "done",
             selection={
@@ -292,9 +300,28 @@ class TestFollowingTheJob:
             "qwen3-1.7b-q4_k_m",
             "whisper-small.en",
         )
-        assert _pushed(setup.evals, "__snEndpointSetup")["state"] == "done"
+        got = _pushed(setup.evals, "__snEndpointSetup")
+        assert got["state"] == "done"
+        assert got["remembered"] == {
+            "text_model": "qwen3-1.7b-q4_k_m",
+            "stt_model": "whisper-small.en",
+        }
+
+    def test_a_job_this_session_did_not_ask_for_leaves_the_card_alone(self, setup):
+        # Opening Keys reads the server's last job: a model typed by hand stays.
+        setup.repo.set_provider_fields(
+            "llm", setup.managed, [("text_model", "text", "typed")]
+        )
+        _picked(setup, setup.managed, job_id="mine")
+        setup.server.job = _job("done", id="someone-elses")
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == ("typed", "")
+        assert "remembered" not in _pushed(setup.evals, "__snEndpointSetup")
 
     def test_reading_it_again_writes_nothing_more(self, setup, config_dir):
+        _picked(setup, setup.managed)
         setup.server.job = _job("done")
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
         stamp = (config_dir / "providers.toml").stat().st_mtime_ns
@@ -307,17 +334,25 @@ class TestFollowingTheJob:
         setup.repo.set_provider_fields(
             "llm", setup.managed, [("stt_model", "text", "kept-stt")]
         )
-        setup.server.job = {"selection": {"text": "q"}, "job": {"state": "done"}}
+        _picked(setup, setup.managed)
+        setup.server.job = {
+            "selection": {"text": "q"},
+            "job": {"id": "j1", "state": "done"},
+        }
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
         assert OmniaInferEndpointLink(setup.repo).models() == ("q", "kept-stt")
+        assert _pushed(setup.evals, "__snEndpointSetup")["remembered"] == {
+            "text_model": "q"
+        }
 
     def test_a_done_job_without_a_selection_leaves_the_card_alone(self, setup):
         setup.repo.set_provider_fields(
             "llm", setup.managed, [("text_model", "text", "kept")]
         )
-        setup.server.job = {"job": {"state": "done"}}
+        _picked(setup, setup.managed)
+        setup.server.job = {"job": {"id": "j1", "state": "done"}}
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
@@ -618,6 +653,7 @@ class TestTheJobLine:
         "state": "done",
         "running": False,
         "selection": {"mode": "cpu", "text": "q", "stt": ["whisper-small.en"]},
+        "remembered": {"text_model": "q", "stt_model": "whisper-small.en"},
     }
 
     def test_a_finished_job_fills_the_cards_model_boxes(self, run_in_page, script):
@@ -683,21 +719,38 @@ class TestTheJobLine:
 
         assert "sha256 mismatch" in text
 
-    def test_a_job_that_ended_before_the_card_opened_only_fills_the_boxes(
+    def test_a_job_that_ended_before_the_card_opened_changes_nothing(
         self, run_in_page, script
     ):
-        # Opening the card asks for the job; an old "done" must not redraw it again and
-        # again, but the boxes follow what the server serves (a later Save keeps it).
+        # Opening the card asks for the job; an old "done" (Python wrote nothing) must not
+        # redraw the row again and again, nor touch a box.
+        old = {key: value for key, value in self._DONE.items() if key != "remembered"}
         boxes = _receive(
             run_in_page,
             script,
             _payload(),
-            f"window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._DONE)});"
-            "out.push(textBox.value); out.push(sent('endpoint_capabilities').length);",
+            "textBox.value = 'typed'; sttBox.value = 'mine';"
+            f"window.__snEndpointSetup('custom:omnia-infer (local)', {json.dumps(old)});"
+            "out.push(textBox.value); out.push(sttBox.value);"
+            "out.push(sent('endpoint_capabilities').length);",
         )
 
-        assert boxes == ["q", 0]
+        assert boxes == ["typed", "mine", 0]
+
+    def test_a_job_naming_one_kind_fills_only_its_box(self, run_in_page, script):
+        done = {**self._DONE, "remembered": {"text_model": "q"}}
+        boxes = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "sttBox.value = 'mine';"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._RUNNING)});"
+            f"window.__snEndpointSetup('custom:omnia-infer (local)', {json.dumps(done)});"
+            "out.push(textBox.value); out.push(sttBox.value);",
+        )
+
+        assert boxes == ["q", "mine"]
 
     def test_a_poll_that_misses_keeps_following_the_job(self, run_in_page, script):
         missed = {"error": "Could not reach the server: timed out"}

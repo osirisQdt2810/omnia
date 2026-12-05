@@ -141,6 +141,7 @@ class LegacyOmniaLlmMigration:
                 mode=mode or FIRST_MODE,
                 text=model if model in present else "",
                 port=port,
+                cancelled=cancelled,
             )
             _check(cancelled)
             feedback(InstallProgress("token"))
@@ -151,7 +152,14 @@ class LegacyOmniaLlmMigration:
             # Only an empty new home may go with its venv: an earlier run's rescued folder,
             # or a file a merge left behind, is the learner's data.
             if put_back and not any((new_home / name).exists() for name in _DATA):
-                self._manager.uninstall(SPEC)
+                try:
+                    self._manager.uninstall(SPEC)
+                except (
+                    Exception
+                ):  # the failure (or Cancel) being raised is the one to tell
+                    _logger.exception(
+                        "omnia_infer: removing the half-moved venv failed"
+                    )
             # Otherwise something stays in the new home: the venv and its breadcrumb are
             # kept (a reinstall's ``venv --clear`` would delete the home), and the next run
             # merges the rest into it.

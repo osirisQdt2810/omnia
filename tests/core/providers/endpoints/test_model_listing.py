@@ -135,6 +135,16 @@ class TestOmniaInfer:
 
         assert http.asked[0][1] == {"Authorization": "Bearer adm"}
 
+    def test_the_listing_is_asked_with_the_key_it_is_used_with(self):
+        http = _Http({"/models": {"data": [{"id": "sdxl", "kind": "image"}]}})
+
+        _lister(http, admin_token="adm").fetch("custom:gpu", "image")
+
+        assert [headers for _, headers in http.asked] == [
+            {"Authorization": "Bearer adm"},
+            {"Authorization": "Bearer use"},
+        ]
+
 
 class TestAnOpenAiListing:
     def test_a_server_that_names_kinds_is_filtered_by_them(self):
