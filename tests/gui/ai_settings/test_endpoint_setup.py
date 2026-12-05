@@ -1,0 +1,554 @@
+"""An endpoint card's Models & mode: the controller over a fake server, and the row the page draws.
+
+The controller half replaces :class:`ServerControl` with a recording fake and runs background
+work at once; the repository is real, so a finished job's models land in ``providers.toml``. The
+page half runs the shipped receivers in node over the fake DOM.
+"""
+
+from __future__ import annotations
+
+import json
+import types
+
+import pytest
+
+from omnia.core.providers.endpoints.server_control import ServerRefusedError
+from omnia.core.providers.errors import ProviderError
+from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink, ServerCapabilities
+from omnia.gui.ai_settings.html import build_ai_settings_html
+from tests.core.runtime.omnia_infer.report.test_capabilities import _REPORT, _REPORT_04
+from tests.gui.ai_settings.test_default_save_bar import _PAGE
+from tests.gui.aqt_stubs import install_gui_stubs
+
+install_gui_stubs()
+
+
+def _job(state: str, **extra) -> dict:
+    return {
+        "selection": extra.pop(
+            "selection", {"mode": "cpu", "text": "qwen3-1.7b-q4_k_m", "stt": []}
+        ),
+        "job": {"id": "j1", "state": state, "percent": -1, **extra},
+    }
+
+
+class _Server:
+    """A ServerControl stand-in: records what was asked and with which key."""
+
+    def __init__(self) -> None:
+        self.report: dict | None = _REPORT_04
+        self.job: dict | None = _job("fetching", step="model", percent=10)
+        self.refusal: Exception | None = None
+        self.calls: list[tuple] = []
+
+    def make(self, base_url: str, key: str, auto: bool) -> _Server:
+        self.calls.append(("make", base_url, key, auto))
+        return self
+
+    def capabilities(self):
+        self.calls.append(("capabilities",))
+        return self.report
+
+    def request_setup(self, *, mode=None, text=None, stt=None, load=True):
+        self.calls.append(("request", mode, text, stt))
+        if self.refusal is not None:
+            raise self.refusal
+        return self.job
+
+    def setup_status(self):
+        self.calls.append(("status",))
+        return self.job
+
+    def cancel_setup(self):
+        self.calls.append(("cancel",))
+        return self.job
+
+
+class _Runtime:
+    def __init__(self) -> None:
+        self.running = True
+        self.refuse = False
+        self.wakes = 0
+
+    def endpoint(self):
+        return ("http://127.0.0.1:8771/v1", "t" * 43) if self.running else None
+
+    def wake(self) -> None:
+        self.wakes += 1
+        if self.refuse:
+            raise ProviderError("omnia-infer is stopped — press Restart")
+        self.running = True
+
+
+@pytest.fixture
+def setup(config_dir, monkeypatch):
+    from omnia.core import anki_compat
+    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.config.storage.loader import ConfigLoader
+    from omnia.gui.ai_settings.controllers.endpoint_setup import (
+        EndpointSetupController,
+    )
+
+    def run_now(fn, on_success=None, on_failure=None, label="", uses_collection=True):
+        try:
+            result = fn()
+        except Exception as exc:
+            on_failure(exc)
+        else:
+            on_success(result)
+
+    monkeypatch.setattr(anki_compat, "run_in_background", run_now)
+    monkeypatch.setattr(anki_compat, "call_on_main_and_wait", lambda work: work())
+    repo = ConfigRepository(ConfigLoader(config_dir))
+    managed = OmniaInferEndpointLink(repo).link(
+        base_url="http://127.0.0.1:8771/v1", token="t" * 43
+    )
+    repo.add_custom_provider("llm", "gpu")
+    repo.set_provider_fields(
+        "llm",
+        "custom:gpu",
+        [("base_url", "text", "https://gpu.example/v1"), ("api_key", "secret", "use")],
+    )
+    evals: list[str] = []
+    server, runtime = _Server(), _Runtime()
+    ctx = types.SimpleNamespace(
+        repo=repo, eval_js=evals.append, friendly=lambda exc, prefix: f"{prefix}: {exc}"
+    )
+    controller = EndpointSetupController(
+        ctx,  # type: ignore[arg-type]
+        runtime=lambda: runtime,  # type: ignore[arg-type,return-value]
+        control=server.make,  # type: ignore[arg-type]
+    )
+    return types.SimpleNamespace(
+        controller=controller,
+        evals=evals,
+        server=server,
+        runtime=runtime,
+        repo=repo,
+        managed=managed,
+    )
+
+
+def _pushed(evals: list[str], hook: str) -> dict:
+    found = [e for e in evals if e.startswith(f"window.{hook}(")]
+    assert found, f"nothing was pushed to {hook}"
+    args = found[-1][len(f"window.{hook}(") : -2]
+    provider, payload = json.loads(f"[{args}]")
+    return {"provider": provider, **payload}
+
+
+class TestReadingTheServer:
+    def test_the_managed_endpoint_shows_both_kinds_and_may_change(self, setup):
+        setup.controller.on_endpoint_capabilities({"provider": setup.managed})
+
+        got = _pushed(setup.evals, "__snEndpointCapabilities")
+        assert got["managed"] is True
+        assert got["kinds"] == ["text", "stt"]
+        assert got["control"]["can_setup"] is True
+
+    def test_drawing_the_card_never_starts_the_managed_server(self, setup):
+        setup.runtime.running = False
+
+        setup.controller.on_endpoint_capabilities(
+            {"provider": setup.managed, "auto": True}
+        )
+
+        got = _pushed(setup.evals, "__snEndpointCapabilities")
+        assert got["not_running"] is True
+        assert setup.runtime.wakes == 0
+        assert ("capabilities",) not in setup.server.calls
+
+    def test_refresh_starts_it_when_the_learner_left_it_running(self, setup):
+        setup.runtime.running = False
+
+        setup.controller.on_endpoint_capabilities({"provider": setup.managed})
+
+        assert setup.runtime.wakes == 1
+        assert ("capabilities",) in setup.server.calls
+
+    def test_a_stopped_server_says_press_restart(self, setup):
+        setup.runtime.running = False
+        setup.runtime.refuse = True
+
+        setup.controller.on_endpoint_capabilities({"provider": setup.managed})
+
+        assert (
+            "press Restart" in _pushed(setup.evals, "__snEndpointCapabilities")["error"]
+        )
+
+    def test_a_remote_card_asks_with_its_admin_key_when_it_has_one(self, setup):
+        setup.repo.set_provider_fields(
+            "llm", "custom:gpu", [("admin_token", "secret", "adm")]
+        )
+
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        assert setup.server.calls[0] == ("make", "https://gpu.example/v1", "adm", False)
+        assert _pushed(setup.evals, "__snEndpointCapabilities")["managed"] is False
+
+    def test_without_an_admin_key_it_asks_with_the_api_key(self, setup):
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        assert setup.server.calls[0][2] == "use"
+
+    def test_an_older_server_keeps_todays_card(self, setup):
+        setup.server.report = None
+
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        assert _pushed(setup.evals, "__snEndpointCapabilities") == {
+            "provider": "custom:gpu",
+            "unsupported": True,
+        }
+
+    def test_a_03_server_is_read_only(self, setup):
+        setup.server.report = _REPORT
+
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        got = _pushed(setup.evals, "__snEndpointCapabilities")
+        assert got["control"] is None and got["kinds"] == ["text"]
+
+    def test_a_card_with_no_address_asks_nothing(self, setup):
+        setup.repo.add_custom_provider("llm", "empty")
+
+        setup.controller.on_endpoint_capabilities({"provider": "custom:empty"})
+
+        assert setup.server.calls == []
+
+
+class TestChangingIt:
+    def test_a_speech_pick_sends_only_the_speech_models(self, setup):
+        setup.controller.on_endpoint_setup(
+            {"provider": "custom:gpu", "stt": ["whisper-small.en"]}
+        )
+
+        assert ("request", None, None, ["whisper-small.en"]) in setup.server.calls
+        got = _pushed(setup.evals, "__snEndpointSetup")
+        assert got["running"] is True and got["step_label"] == "Downloading the model"
+
+    def test_a_mode_pick_sends_the_mode(self, setup):
+        setup.controller.on_endpoint_setup({"provider": setup.managed, "mode": "gpu"})
+
+        assert ("request", "gpu", None, None) in setup.server.calls
+
+    def test_an_unknown_mode_is_refused_before_anything_is_sent(self, setup):
+        setup.controller.on_endpoint_setup({"provider": "custom:gpu", "mode": "tpu"})
+
+        assert setup.server.calls == []
+        assert _pushed(setup.evals, "__snEndpointSetup")["error_code"] == "bad_request"
+
+    def test_a_key_that_may_not_change_the_server_is_told_to_paste_an_admin_key(
+        self, setup
+    ):
+        setup.server.refusal = ServerRefusedError(
+            "this token may use the server but not change it",
+            status_code=403,
+            code="forbidden",
+        )
+
+        setup.controller.on_endpoint_setup({"provider": "custom:gpu", "text": "q"})
+
+        got = _pushed(setup.evals, "__snEndpointSetup")
+        assert got["error_code"] == "forbidden"
+        assert "admin key" in got["error"]
+
+    def test_disk_full_says_the_sizes(self, setup):
+        setup.server.refusal = ServerRefusedError(
+            "not enough disk space: need 2.1 GB, have 0.9 GB",
+            status_code=507,
+            code="disk_full",
+        )
+
+        setup.controller.on_endpoint_setup({"provider": "custom:gpu", "text": "big"})
+
+        assert (
+            "need 2.1 GB, have 0.9 GB"
+            in _pushed(setup.evals, "__snEndpointSetup")["error"]
+        )
+
+    def test_a_managed_pick_starts_the_server_first(self, setup):
+        setup.runtime.running = False
+
+        setup.controller.on_endpoint_setup({"provider": setup.managed, "text": "q"})
+
+        assert setup.runtime.wakes == 1
+
+
+class TestFollowingTheJob:
+    def test_a_finished_job_points_the_card_at_the_served_models(self, setup):
+        setup.server.job = _job(
+            "done",
+            selection={
+                "mode": "cpu",
+                "text": "qwen3-1.7b-q4_k_m",
+                "stt": ["whisper-small.en"],
+            },
+        )
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == (
+            "qwen3-1.7b-q4_k_m",
+            "whisper-small.en",
+        )
+        assert _pushed(setup.evals, "__snEndpointSetup")["state"] == "done"
+
+    def test_reading_it_again_writes_nothing_more(self, setup, config_dir):
+        setup.server.job = _job("done")
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+        stamp = (config_dir / "providers.toml").stat().st_mtime_ns
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert (config_dir / "providers.toml").stat().st_mtime_ns == stamp
+
+    def test_a_failed_job_says_why_and_changes_no_model(self, setup):
+        setup.server.job = _job(
+            "failed", error="sha256 mismatch for model.bin", error_code="fetch_failed"
+        )
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        got = _pushed(setup.evals, "__snEndpointSetup")
+        assert "sha256 mismatch" in got["error"]
+        assert OmniaInferEndpointLink(setup.repo).models() == ("", "")
+
+    def test_cancel_deletes_the_job(self, setup):
+        setup.server.job = _job("cancelled", error_code="cancelled")
+
+        setup.controller.on_endpoint_setup_cancel({"provider": "custom:gpu"})
+
+        assert ("cancel",) in setup.server.calls
+        assert _pushed(setup.evals, "__snEndpointSetup")["state"] == "cancelled"
+
+    def test_an_older_server_has_no_job(self, setup):
+        setup.server.job = None
+
+        setup.controller.on_endpoint_setup_status({"provider": "custom:gpu"})
+
+        assert _pushed(setup.evals, "__snEndpointSetup")["unsupported"] is True
+
+
+# --- the page ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def script() -> str:
+    page = build_ai_settings_html(dark=False, catalog={}, tab="text", account={})
+    scripts = page.split("<script>")[1:]
+    return "\n".join(chunk.split("</script>", 1)[0] for chunk in scripts)
+
+
+_CARD = """
+const _plain = document.createElement;
+document.createElement = function (tag) {
+  const node = _plain(tag);
+  node.dataset = {};
+  return node;
+};
+window.confirm = function () { return true; };
+const timers = [];
+setTimeout = function (fn) { timers.push(fn); return timers.length; };
+const card = make(document.body, "div", {class: "sn-key-card"});
+card.dataset = {provider: "custom:omnia-infer (local)"};
+const textBox = make(card, "input", {class: "sn-key-input"});
+textBox.dataset = {key: "text_model"};
+textBox.setAttribute("data-key", "text_model");
+const sttBox = make(card, "input", {class: "sn-key-input"});
+sttBox.dataset = {key: "stt_model"};
+sttBox.setAttribute("data-key", "stt_model");
+const modeRowEl = make(card, "div", {class: "sn-key-field sn-key-mode"});
+make(modeRowEl, "div", {class: "sn-key-controls sn-key-mode-controls"});
+function radios() {
+  return card.querySelectorAll("input").filter(function (r) { return r.type === "radio"; })
+    .map(function (r) { return {value: r.value, checked: r.checked, disabled: r.disabled}; });
+}
+function picks() {
+  return card.querySelectorAll(".sn-key-mode-pick").map(function (p) {
+    return {kind: p.dataset.kind, value: p.value, disabled: p.disabled,
+      options: p.querySelectorAll("option").map(function (o) { return o.value; })};
+  });
+}
+function sent(op) {
+  return calls.map(function (m) { return JSON.parse(m.slice(6)); })
+    .filter(function (e) { return e.op === op; }).map(function (e) { return e.data; });
+}
+"""
+
+
+def _receive(run_in_page, script: str, payload: dict, *checks: str) -> list:
+    return run_in_page(
+        _PAGE,
+        script,
+        _CARD,
+        "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
+        f"{json.dumps(payload)});",
+        *checks,
+    )
+
+
+def _payload(report: dict = _REPORT_04, **extra) -> dict:
+    return {**ServerCapabilities.parse(report).payload(), "managed": True, **extra}
+
+
+class TestTheRowDrawsIt:
+    def test_mode_and_a_picker_per_kind(self, run_in_page, script):
+        shown, listed = _receive(
+            run_in_page, script, _payload(), "out.push(radios()); out.push(picks());"
+        )
+
+        assert shown == [
+            {"value": "cpu", "checked": True, "disabled": False},
+            {"value": "gpu", "checked": False, "disabled": False},
+        ]
+        assert listed[0] == {
+            "kind": "text",
+            "value": "qwen3-1.7b-q4_k_m",
+            "disabled": False,
+            "options": ["", "qwen3-1.7b-q4_k_m", "gemma-4-26b-a4b-it"],
+        }
+        assert listed[1]["kind"] == "stt" and listed[1]["value"] == ""
+
+    def test_a_large_model_is_marked_not_recommended_on_the_cpu(
+        self, run_in_page, script
+    ):
+        text, groups = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "out.push(card.textContent);"
+            "out.push(card.querySelectorAll('optgroup').map(function (g) {"
+            " return g.label; }));",
+        )
+
+        assert "gemma-4-26b-a4b-it — 16900 MB · not recommended on CPU (slow)" in text
+        assert "qwen3-1.7b-q4_k_m — 1107 MB · the default · downloaded" in text
+        assert groups[:2] == ["Recommended", "Also runs here (slow, or may not fit)"]
+
+    def test_a_key_that_may_not_change_it_shows_it_read_only_with_the_reason(
+        self, run_in_page, script
+    ):
+        report = {
+            **_REPORT_04,
+            "control": {"can_setup": False, "reason_code": "not_admin", "reason": "x"},
+        }
+
+        shown, listed, text = _receive(
+            run_in_page,
+            script,
+            _payload(report),
+            "out.push(radios()); out.push(picks()); out.push(card.textContent);",
+        )
+
+        assert all(radio["disabled"] for radio in shown)
+        assert all(pick["disabled"] for pick in listed)
+        assert "paste an admin key" in text
+
+    def test_a_03_server_is_shown_only(self, run_in_page, script):
+        shown, text = _receive(
+            run_in_page,
+            script,
+            _payload(_REPORT),
+            "out.push(radios()); out.push(card.textContent);",
+        )
+
+        assert all(radio["disabled"] for radio in shown)
+        assert "cannot be changed from Omnia" in text
+
+    def test_picking_a_speech_model_asks_the_server(self, run_in_page, script):
+        (asked,) = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "const sttPick = card.querySelectorAll('.sn-key-mode-pick')[1];"
+            "sttPick.value = 'whisper-small.en'; fire(sttPick, 'change');"
+            "out.push(sent('endpoint_setup'));",
+        )
+
+        assert len(asked) == 1
+        assert asked[0]["stt"] == ["whisper-small.en"]
+        assert asked[0]["provider"] == "custom:omnia-infer (local)"
+
+    def test_a_server_that_is_not_running_offers_refresh(self, run_in_page, script):
+        (text,) = _receive(
+            run_in_page,
+            script,
+            {"managed": True, "not_running": True},
+            "out.push(card.textContent);",
+        )
+
+        assert "not running yet" in text and "↻" in text
+
+    def test_an_older_server_hides_the_row(self, run_in_page, script):
+        (hidden,) = _receive(
+            run_in_page,
+            script,
+            {"unsupported": True},
+            "out.push(modeRowEl.hidden);",
+        )
+
+        assert hidden is True
+
+
+class TestTheJobLine:
+    def test_a_download_shows_its_progress_and_cancel_and_polls(
+        self, run_in_page, script
+    ):
+        job = {
+            "state": "fetching",
+            "running": True,
+            "step_label": "Downloading the model",
+            "percent": 42,
+            "name": "model.bin",
+            "done_mb": 150,
+            "total_mb": 300,
+            "cancellable": True,
+        }
+
+        text, polls, cancels = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "timers.splice(0).forEach(function (fn) { fn(); });"
+            f"window.__snEndpointSetup('custom:omnia-infer (local)', {json.dumps(job)});"
+            "out.push(card.querySelector('.sn-key-setup').textContent);"
+            "out.push(timers.length);"
+            "fire(card.querySelector('.sn-key-setup-cancel'), 'click');"
+            "out.push(sent('endpoint_setup_cancel').length);",
+        )
+
+        assert "Downloading the model — 42%" in text
+        assert "model.bin — 150 of 300 MB" in text
+        assert polls == 1 and cancels == 1
+
+    def test_a_finished_job_fills_the_cards_model_boxes(self, run_in_page, script):
+        job = {
+            "state": "done",
+            "running": False,
+            "selection": {"mode": "cpu", "text": "q", "stt": ["whisper-small.en"]},
+        }
+
+        boxes = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            f"window.__snEndpointSetup('custom:omnia-infer (local)', {json.dumps(job)});"
+            "out.push(textBox.value); out.push(sttBox.value);",
+        )
+
+        assert boxes == ["q", "whisper-small.en"]
+
+    def test_a_refusal_is_said(self, run_in_page, script):
+        refusal = {"error": "This key cannot change the server", "error_code": "x"}
+
+        (text,) = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            f"window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(refusal)});"
+            "out.push(card.querySelector('.sn-key-setup').textContent);",
+        )
+
+        assert text == "This key cannot change the server"

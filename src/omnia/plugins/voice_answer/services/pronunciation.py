@@ -462,6 +462,7 @@ class PronunciationCheck:
             self._endpoints(),
             size_mb=local_model_size_mb,
             cached=self._cached,
+            endpoint_models=self._served_speech,
         )
         selected = check.selected
         if not selected:
@@ -496,6 +497,15 @@ class PronunciationCheck:
             logger.exception(
                 "voice_answer: could not list the endpoints for the re-check"
             )
+            return []
+
+    def _served_speech(self, endpoint: str) -> list[str]:
+        """The speech model an endpoint serves (chosen on its card), offered under it."""
+        try:
+            return list(self._providers().endpoint_models(endpoint, "stt"))
+        # Boundary: without it the endpoint takes a typed model, as before.
+        except Exception:
+            logger.exception("voice_answer: could not read an endpoint's speech model")
             return []
 
     def _stored_choice(self) -> RecheckChoice:

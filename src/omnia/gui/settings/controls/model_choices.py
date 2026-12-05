@@ -36,10 +36,13 @@ class ModelChoices:
         endpoints: The user's own endpoint ids (``custom:<label>``), offered as Remote.
         defaults: Omnia's default per kind (``text``, ``image``, ``stt``, ``tts``) as
             ``{provider, model}``, said beside the "Omnia's default" choice.
+        speech: The speech model each endpoint serves, listed under it for ``stt``.
     """
 
     endpoints: tuple[str, ...] = ()
     defaults: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    #: Each endpoint's speech model (chosen on its card in Keys), offered under it.
+    speech: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     @classmethod
     def read(cls, repo: ConfigRepository) -> ModelChoices:
@@ -57,7 +60,9 @@ class ModelChoices:
             logger.exception("settings: could not read the providers for model fields")
             return cls()
         defaults = {kind: found.get(key, {}) for kind, key in _DEFAULT_KEYS.items()}
-        return cls(endpoints=tuple(llm.custom_providers()), defaults=defaults)
+        endpoints = tuple(llm.custom_providers())
+        speech = {e: tuple(llm.endpoint_models(e, "stt")) for e in endpoints}
+        return cls(endpoints=endpoints, defaults=defaults, speech=speech)
 
     def sources(self, kind: str, *, offers_default: bool = False) -> ModelSources:
         """What a field choosing a ``kind`` model offers (Omnia's default only if asked)."""
@@ -68,7 +73,16 @@ class ModelChoices:
                 str(default.get("provider", "") or ""),
                 str(default.get("model", "") or ""),
             )
-        return ModelSources(_registry(kind), self.endpoints, inherited=inherited)
+        return ModelSources(
+            _registry(kind),
+            self.endpoints,
+            inherited=inherited,
+            endpoint_models=(
+                (lambda endpoint: self.speech.get(endpoint, ()))
+                if kind == "stt"
+                else (lambda _endpoint: ())
+            ),
+        )
 
 
 def _registry(kind: str) -> Mapping[str, Any]:

@@ -247,3 +247,46 @@ class TestTheCatalogTagsEveryProvider:
         labels = CatalogInputs([], {}, {}).catalog()["model_source_labels"]
         assert labels["kept"] == "{model} (saved)"
         assert labels["builtin"].startswith("Builtin")
+
+
+class TestPerFeatureProvidersWearTheirSource:
+    """The Per feature provider select tags each provider too, builtin ones first."""
+
+    @pytest.fixture(scope="class")
+    def features_script(self, script) -> str:
+        presets = {
+            "features": [
+                {
+                    "id": "voice_answer",
+                    "name": "Voice Answer",
+                    "usage": "",
+                    "needs": [
+                        {"kind": "stt", "purpose": "hears", "provider": "", "model": ""}
+                    ],
+                }
+            ]
+        }
+        import json
+
+        assert "window.__AI_PRESETS = null" in script
+        return script.replace(
+            "window.__AI_PRESETS = null", f"window.__AI_PRESETS = {json.dumps(presets)}"
+        )
+
+    def test_the_options_are_tagged_and_builtin_first(
+        self, run_in_page, features_script
+    ):
+        (shown,) = run_in_page(
+            _PAGE,
+            features_script,
+            "tab('features');"
+            "out.push(document.getElementById('sn-features-list')"
+            ".querySelector('select').children.map(function (o) {"
+            " return o.textContent; }));",
+        )
+
+        assert shown[1:] == [
+            "builtin::faster_whisper",
+            "remote::openai",
+            "remote::infer",
+        ]

@@ -8,7 +8,8 @@ the runtime the endpoint's waker and starts the gateway if the learner left it r
 
 * :mod:`.spec` — the pinned release and the serve command;
 * :mod:`.settings` — :class:`OmniaInferSettings`, ``machine.toml [omnia_infer]``;
-* :mod:`.report` — :class:`ServerCapabilities`, what the server reports about itself;
+* :mod:`.report` — :class:`ServerCapabilities` and :class:`SetupJobStatus`, what the server
+  reports about itself and its setup jobs;
 * :mod:`.setup_state` — :class:`OmniaInferSetup`, the row's state machine;
 * :mod:`.endpoint_link` — :class:`OmniaInferEndpointLink`, the registered endpoint;
 * :mod:`.service` — :class:`OmniaInferRuntime`, the facade every caller uses;
@@ -24,6 +25,8 @@ from omnia.core.runtime.omnia_infer.report import (
     ModeSupport,
     RecommendedModel,
     ServerCapabilities,
+    SetupJobStatus,
+    setup_error_text,
 )
 from omnia.core.runtime.omnia_infer.service import (
     NOT_INSTALLED_MESSAGE,
@@ -60,8 +63,10 @@ __all__ = [
     "RecommendedModel",
     "RuntimeStatus",
     "ServerCapabilities",
+    "SetupJobStatus",
     "SetupState",
     "activate",
     "default_runtime",
     "in_background",
+    "setup_error_text",
 ]

@@ -281,6 +281,26 @@ class LLMSettings(PersistedModel):
         """Every configured endpoint's provider id, in the order they were added."""
         return [custom_provider_name(label) for label in self.custom]
 
+    #: The field of an endpoint's table that names its model of each kind.
+    _ENDPOINT_MODEL_FIELDS: ClassVar[dict[str, str]] = {
+        "text": "text_model",
+        "image": "image_model",
+        "stt": "stt_model",
+    }
+
+    def endpoint_models(self, provider: str, kind: str) -> list[str]:
+        """The models endpoint ``provider`` serves for ``kind``, as its card names them.
+
+        For ``stt`` that is the speech model chosen on the card in Keys (on omnia-infer,
+        choosing it there is what made the server fetch and load it). Empty for a provider
+        that is not an endpoint, or names none.
+        """
+        field = self._ENDPOINT_MODEL_FIELDS.get(kind, "")
+        if not field or not custom_provider_label(self.canonical_provider(provider)):
+            return []
+        model = str(getattr(self.subsection(provider), field, "") or "")
+        return [model] if model else []
+
     def active(self) -> Optional[BaseModel]:
         """Return the settings subsection for the selected ``provider`` (None if unknown)."""
         return self.subsection(self.provider)

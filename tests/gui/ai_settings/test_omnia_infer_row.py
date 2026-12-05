@@ -33,8 +33,6 @@ def _status(state: SetupState, allowed: set[str], **extra) -> RuntimeStatus:
         state=state,
         allowed=frozenset(allowed),
         desired=extra.pop("desired", "running"),
-        mode="cpu",
-        model="qwen3-1.7b-q4_k_m",
         port=8771,
         **extra,
     )
@@ -42,7 +40,7 @@ def _status(state: SetupState, allowed: set[str], **extra) -> RuntimeStatus:
 
 _RUNNING = _status(
     SetupState.RUNNING,
-    {"restart", "stop", "new_key", "switch", "show_log", "uninstall"},
+    {"restart", "stop", "new_key", "show_log", "uninstall"},
     address="http://127.0.0.1:8771/v1",
     key="k" * 43,
 )
@@ -66,9 +64,6 @@ class _Runtime:
 
     def cancel(self) -> None:
         self.calls.append(("cancel",))
-
-    def switch(self, mode, model=""):
-        self.calls.append(("switch", mode, model))
 
     def __getattr__(self, name):
         if name in ("install", "restart", "stop", "new_key", "uninstall"):
@@ -131,14 +126,9 @@ class TestTheOps:
         assert controller.runtime.calls == [("cancel",)]
         assert controller.ran == []
 
-    def test_a_switch_names_the_mode_and_model(self, controller):
-        controller.on_switch({"mode": "gpu", "model": "qwen3-4b"})
-
-        assert controller.runtime.calls == [("switch", "gpu", "qwen3-4b")]
-
-    def test_a_switch_to_an_unknown_mode_is_refused(self, controller):
-        assert controller.on_switch({"mode": "tpu"})["error"]
-        assert controller.runtime.calls == []
+    def test_the_row_offers_no_mode_switch_any_more(self, controller):
+        assert "omnia_infer_switch" not in controller.ops()
+        assert "endpoint_capabilities" not in controller.ops()
 
     def test_copy_puts_the_value_on_the_clipboard(self, controller, monkeypatch):
         copied: list[str] = []
@@ -323,7 +313,7 @@ class TestTheRow:
         status = _status(
             SetupState.INSTALLING,
             {"cancel"},
-            progress=InstallProgress("model", 40, Text("model.gguf — 440 of 1100 MB")),
+            progress=InstallProgress("setup", 40, Text("installing omnia-infer")),
         )
 
         text, width, shown, polls = _run(
@@ -336,7 +326,7 @@ class TestTheRow:
             "out.push(timers.length);",
         )
 
-        assert "Model — 40%" in text and "440 of 1100 MB" in text
+        assert "Python and omnia-infer — 40%" in text and "installing" in text
         assert width == "40%"
         assert shown == ["cancel"]
         assert polls == 1  # it asks again while an operation runs
@@ -387,10 +377,27 @@ class TestTheRow:
     def test_a_failure_says_its_step_and_reason(self, run_in_page, script):
         status = _status(
             SetupState.FAILED,
-            {"restart", "stop", "switch", "show_log", "uninstall"},
+            {"restart", "stop", "show_log", "uninstall"},
             failure=Failure("start", "starting", Text("port in use", "x")),
         )
 
         (text,) = _run(run_in_page, script, status, "out.push(row().textContent);")
 
         assert "Starting: port in use" in text
+
+
+class TestWhatTheRowSays:
+    def test_install_says_it_downloads_no_model(self, run_in_page, script):
+        status = _status(SetupState.NOT_INSTALLED, {"install"}, desired="")
+
+        (text,) = _run(run_in_page, script, status, "out.push(row().textContent);")
+
+        assert "no model" in text and "Keys" in text
+
+    def test_a_running_row_points_to_keys_for_models_and_mode(
+        self, run_in_page, script
+    ):
+        (text,) = _run(run_in_page, script, _RUNNING, "out.push(row().textContent);")
+
+        assert "Models & mode" in text
+        assert "Mode CPU" not in text

@@ -138,7 +138,11 @@ class TestTheKeysCardOp:
         return json.loads(match.group(1)), json.loads(match.group(2))
 
     def test_models_come_back_split_by_kind(self, config_dir, monkeypatch):
-        answer = [ListedModel("omnia-local"), ListedModel("sdxl-turbo", "image")]
+        answer = [
+            ListedModel("omnia-local"),
+            ListedModel("sdxl-turbo", "image"),
+            ListedModel("whisper-small.en", "stt"),
+        ]
         controller, evals, _ = self._controller(config_dir, monkeypatch, answer)
 
         controller.on_list_endpoint_models(
@@ -147,7 +151,11 @@ class TestTheKeysCardOp:
 
         assert self._pushed(evals) == (
             "custom:gpu",
-            {"text": ["omnia-local"], "image": ["sdxl-turbo"]},
+            {
+                "text": ["omnia-local"],
+                "image": ["sdxl-turbo"],
+                "stt": ["whisper-small.en"],
+            },
         )
 
     def test_what_is_typed_is_used_before_it_is_saved(self, config_dir, monkeypatch):
@@ -237,6 +245,7 @@ class TestTheKeysCardOp:
         assert self._pushed(evals)[1] == {
             "text": ["qwen"],
             "image": ["sdxl-turbo"],
+            "stt": [],
             "base_url": "https://h/v1",
         }
 

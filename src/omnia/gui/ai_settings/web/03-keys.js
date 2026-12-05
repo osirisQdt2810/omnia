@@ -193,8 +193,9 @@
       el.appendChild(modelsRow(card, el));
       // The same server may free its GPU on request (omnia-infer does): the row asks it.
       el.appendChild(serverRow(card, el));
-      // omnia-infer 0.3+ also says what its machine can run: Mode + models (04-omnia-infer.js).
-      el.appendChild(modeRow());
+      // omnia-infer says what its machine can run, and lets an admin key choose its mode and
+      // models: the Models & mode row (04-omnia-infer.js).
+      el.appendChild(modelsModeRow());
       const url = (card.fields || []).filter(function (f) { return f.key === "base_url"; })[0];
       const key = (card.fields || []).filter(function (f) { return f.key === "api_key"; })[0];
       if (url && url.value) {
@@ -430,7 +431,7 @@
       }
       return;
     }
-    const found = {text: (res && res.text) || [], image: (res && res.image) || []};
+    const found = {text: (res && res.text) || [], image: (res && res.image) || [], stt: (res && res.stt) || []};
     const unlisted = [];
     Array.prototype.forEach.call(el.querySelectorAll('.sn-key-input[data-ftype="model"]'),
       function (input) {
@@ -467,7 +468,9 @@
             pick.selectedIndex = 0;
           };
         }
-        if (!input.value && ids.length) {
+        // A speech model is never picked for the learner (it is the server's choice, made in
+        // Models & mode); the text and image boxes keep their first-listed suggestion.
+        if (!input.value && ids.length && input.dataset.kind !== "stt") {
           input.value = ids[0];
         } else if (input.value && ids.length && ids.indexOf(input.value) < 0) {
           unlisted.push(input.value);
@@ -478,8 +481,8 @@
       baseInput.value = res.base_url;
     }
     if (note) {
-      const parts = [t("{text} text · {image} image model(s)", "{text} model văn bản · {image} model ảnh",
-                       {text: found.text.length, image: found.image.length})];
+      const parts = [t("{text} text · {image} image · {stt} speech model(s)", "{text} model văn bản · {image} model ảnh · {stt} model giọng nói",
+                       {text: found.text.length, image: found.image.length, stt: found.stt.length})];
       if (res && res.base_url) {
         parts.push(t("the Base URL now ends in /v1", "Base URL giờ đã kết thúc bằng /v1"));
       }
@@ -536,7 +539,7 @@
 
     if (f.type === "model") {
       // Suggestions, not a lock: the box stays free text (see modelsRow).
-      input.dataset.kind = f.key === "image_model" ? "image" : "text";
+      input.dataset.kind = f.key === "image_model" ? "image" : f.key === "stt_model" ? "stt" : "text";
       const list = document.createElement("datalist");
       list.id = "sn-models-" + (++modelListSeq);
       input.setAttribute("list", list.id);
