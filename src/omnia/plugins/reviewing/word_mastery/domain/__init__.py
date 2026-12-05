@@ -6,9 +6,9 @@ No ``aqt``/``anki`` import, so every rule here tests headless:
   report a card template reads;
 * :mod:`.formats` — how a card is asked, and the formats a note type's templates can show;
 * :mod:`.roles` — what each of a note type's templates is for (core, truth, relation);
-* :mod:`.relations` — when a word's relation cards may be studied;
+* :mod:`.relations` — the relation rules: when a word's relation cards may be studied
+  (``relation_gate``), and which to lock, release and hold back today (``sweep``);
 * :mod:`.grading` — a template's own quiz score, turned into a grade;
-* :mod:`.sweep` — which relation cards to lock, release and hold back today;
 * :mod:`.setup_checks` — the checks run on one note type's setup when the settings are saved;
 * :mod:`.overlay` — the answer overlay: its settings, its questions and their text.
 """
@@ -51,22 +51,22 @@ from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import (
     OVERLAY_KEYS,
     OverlaySpec,
 )
-from omnia.plugins.reviewing.word_mastery.domain.relations import (
+from omnia.plugins.reviewing.word_mastery.domain.relations.relation_gate import (
     RelationAction,
     RelationGate,
 )
-from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
-from omnia.plugins.reviewing.word_mastery.domain.setup_checks import (
-    SetupChecks,
-    SetupWarning,
-)
-from omnia.plugins.reviewing.word_mastery.domain.sweep import (
+from omnia.plugins.reviewing.word_mastery.domain.relations.sweep import (
     Mark,
     SweepCard,
     SweepNote,
     SweepPlan,
     SweepPlanner,
     UnlockBudget,
+)
+from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.domain.setup_checks import (
+    SetupChecks,
+    SetupWarning,
 )
 
 __all__ = [

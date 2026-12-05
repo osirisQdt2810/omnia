@@ -12,18 +12,18 @@ from omnia.plugins.reviewing.word_mastery.domain.memory import (
     MasteryPolicy,
     Recall,
 )
-from omnia.plugins.reviewing.word_mastery.domain.relations import (
+from omnia.plugins.reviewing.word_mastery.domain.relations.relation_gate import (
     RelationAction,
     RelationGate,
 )
-from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
-from omnia.plugins.reviewing.word_mastery.domain.sweep import (
+from omnia.plugins.reviewing.word_mastery.domain.relations.sweep import (
     Mark,
     SweepCard,
     SweepNote,
     SweepPlanner,
     UnlockBudget,
 )
+from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
 
 _ROLES = NoteTypeRoles.of(relation=["Synonym", "Antonym"], truth=["Typed"])
 _IDS = itertools.count(1000)

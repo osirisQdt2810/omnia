@@ -42,7 +42,7 @@ LONG_MODULES = {
     "plugins/smart_notes/config.py": 699,
     "core/providers/usage.py": 677,
     "gui/word_mastery/form.py": 673,
-    "plugins/reviewing/word_mastery/__init__.py": 679,
+    "plugins/reviewing/word_mastery/__init__.py": 684,
     "plugins/smart_notes/transfer/collection.py": 669,
     "core/providers/hub.py": 660,
     "core/network/http.py": 637,

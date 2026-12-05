@@ -32,8 +32,7 @@ from omnia.plugins.reviewing.word_mastery.domain.memory import (
     MasteryStage,
     Recall,
 )
-from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
-from omnia.plugins.reviewing.word_mastery.domain.sweep import (
+from omnia.plugins.reviewing.word_mastery.domain.relations.sweep import (
     Mark,
     SweepCard,
     SweepNote,
@@ -41,6 +40,7 @@ from omnia.plugins.reviewing.word_mastery.domain.sweep import (
     SweepPlanner,
     UnlockBudget,
 )
+from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
 
 logger = get_logger()
 

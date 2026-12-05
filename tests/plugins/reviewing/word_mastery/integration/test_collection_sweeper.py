@@ -12,9 +12,14 @@ from omnia.plugins.reviewing.word_mastery.domain.memory import (
     MasteryPolicy,
     MasteryStage,
 )
-from omnia.plugins.reviewing.word_mastery.domain.relations import RelationGate
+from omnia.plugins.reviewing.word_mastery.domain.relations.relation_gate import (
+    RelationGate,
+)
+from omnia.plugins.reviewing.word_mastery.domain.relations.sweep import (
+    SweepPlanner,
+    UnlockBudget,
+)
 from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
-from omnia.plugins.reviewing.word_mastery.domain.sweep import SweepPlanner, UnlockBudget
 from omnia.plugins.reviewing.word_mastery.integration.sweeper import (
     MARK_KEY,
     STAGE_KEY,
