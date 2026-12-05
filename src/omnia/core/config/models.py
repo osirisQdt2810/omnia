@@ -434,6 +434,10 @@ class STTSettings(PersistedModel):
     """
 
     provider: str = "faster_whisper"
+    # The model asked of an endpoint of the user's own (``provider = "custom:<label>"``) when it
+    # is the default: the endpoint's own section lives under ``[llm.custom.<label>]`` and holds
+    # no speech model. "" is the endpoint's own default.
+    endpoint_model: str = ""
     faster_whisper: FasterWhisperSTTSettings = Field(
         default_factory=FasterWhisperSTTSettings
     )
@@ -450,6 +454,12 @@ class STTSettings(PersistedModel):
         """Return the settings subsection for the selected ``provider`` (None if unknown)."""
         sub = getattr(self, self.provider, None)
         return sub if isinstance(sub, BaseModel) else None
+
+    def default_model(self) -> str:
+        """The model of the default provider: its subsection's, or an endpoint's own setting."""
+        if custom_provider_label(self.provider):
+            return self.endpoint_model
+        return str(getattr(self.active(), "model", "") or "")
 
 
 #: The top-level sections that hold provider settings. They can hold credentials, so they live

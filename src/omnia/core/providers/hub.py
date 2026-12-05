@@ -486,6 +486,12 @@ class ProviderHub:
         if settings is None:
             return {"provider": provider} if provider else {}
         name = provider or settings.provider
+        if custom_provider_label(name):
+            # Omnia's default is an endpoint: its model is kept beside the choice.
+            endpoint = self._endpoint_stt_config(name)
+            if settings.endpoint_model:
+                endpoint["model"] = settings.endpoint_model
+            return endpoint
         config: dict[str, Any] = {"provider": name}
         sub = getattr(settings, name, None)
         if isinstance(sub, BaseModel):

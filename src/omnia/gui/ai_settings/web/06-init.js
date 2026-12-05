@@ -25,9 +25,6 @@
     acctTestEl.hidden = !pgState[name];
     // Speech recognition has a playground of its own: a recording, not a typed prompt.
     sttTestEl.hidden = name !== "stt";
-    if (name === "stt") {
-      sttEnsurePicker();
-    }
     featuresEl.hidden = name !== "features";
     keysEl.hidden = name !== "keys";
     runtimesEl.hidden = name !== "runtimes";

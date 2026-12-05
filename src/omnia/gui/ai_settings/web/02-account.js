@@ -255,32 +255,114 @@
   }
 
   /**
-   * Render the central default-model picker for the active kind: a provider select + a
-   * model/voice control, seeded from the cached defaults. Changing either persists Omnia's
-   * [llm]/[tts]/[stt] default — what every feature without a choice of its own reaches.
+   * The tag a provider of `kind` wears in a picker and the source it sits under (baked by
+   * Python: ProviderLabels, `provider_labels`); a provider it does not know is remote.
+   * @param {string} kind text | image | sound | stt
+   * @param {string} name The provider id.
+   * @return {{label: string, builtin: boolean}}
+   */
+  function providerTag(kind, name) {
+    const family = kind === "sound" ? "tts" : kind === "stt" ? "stt" : "llm";
+    const tags = (CATALOG.provider_labels || {})[family] || {};
+    return tags[name] || {label: "remote::" + name, builtin: false};
+  }
+
+  /**
+   * The models a default picker offers for one provider of `kind`: its voices for sound, the
+   * local engine's sizes for speech recognition (any other engine's model is typed), its
+   * curated and configured models for text and image. Led by "(default)", the provider's own
+   * configured model, while that is what would be saved.
+   * @param {string} kind text | image | sound | stt
+   * @param {string} provider The provider id.
+   * @param {boolean} ownDefault Whether to lead with "(default)".
+   * @return {!Array<!Object>} Entries of {value, label}.
+   */
+  function kindModels(kind, provider, ownDefault) {
+    const stt = CATALOG.stt || {};
+    let models;
+    if (kind === "sound") {
+      models = voiceEntries(provider).map(function (v) {
+        return {value: v.voice, label: v.label};
+      });
+    } else if (kind === "stt") {
+      models = provider === stt.local ? (stt.local_models || []).map(function (m) {
+        return {value: m, label: m};
+      }) : [];
+    } else {
+      models = modelValues(kind, provider).map(function (m) {
+        return {value: m, label: m};
+      });
+    }
+    if (ownDefault && models.length) {
+      models.unshift({value: "", label: t("(default)", "(mặc định)")});
+    }
+    return models;
+  }
+
+  /**
+   * What `kind`'s default picker offers, as the shared two-source control reads it: each
+   * provider under Builtin or Remote, wearing its tag, with its models. Within a source the
+   * shipped providers go by name and the user's own endpoints follow in the order they were
+   * added, as ModelSources orders them (core/providers/views/model_sources.py).
+   * @param {string} kind text | image | sound | stt
+   * @param {!Object} def The pair the picker shows: {provider, model}.
+   * @return {{builtin: !Array<!Object>, remote: !Array<!Object>}}
+   */
+  function kindSources(kind, def) {
+    const sources = {builtin: [], remote: []};
+    const names = kindProviders(kind);
+    const isEndpoint = function (name) { return name.indexOf("custom:") === 0; };
+    const shipped = names.filter(function (n) { return !isEndpoint(n); }).sort();
+    shipped.concat(names.filter(isEndpoint)).forEach(function (name) {
+      const tag = providerTag(kind, name);
+      // A provider just picked, with no model yet, keeps the one configured for it: the picker
+      // says so rather than showing a model that would not be the one saved.
+      const ownDefault = name !== def.provider || !def.model;
+      const entry = {id: name, label: tag.label, models: kindModels(kind, name, ownDefault)};
+      if (kind === "sound" && !entry.models.length) {
+        // No selectable voice (e.g. google_translate picks by language / TLD): said, not an
+        // empty, unusable list.
+        entry.note = t(
+          "— this provider has no selectable voice —",
+          "— nhà cung cấp này không có giọng để chọn —"
+        );
+      }
+      sources[tag.builtin ? "builtin" : "remote"].push(entry);
+    });
+    return sources;
+  }
+
+  // The default picker on screen (the shared two-source control), for the playgrounds.
+  let acctPicker = null;
+
+  /**
+   * The provider and model the open kind's default picker shows now, saved or not: what its
+   * playground tests.
+   * @return {{provider: string, model: string}}
+   */
+  function shownDefault() {
+    if (acctPicker) {
+      return acctPicker.value();
+    }
+    return acctDrafts[acctSubtab] || acctDefaults[acctSubtab] || {provider: "", model: ""};
+  }
+
+  /**
+   * Render the central default-model picker for the active kind, in the shared two-source
+   * control (gui/web/model-source.js): Builtin or Remote, then a provider wearing its
+   * `builtin::` / `remote::` tag, then its model or voice; seeded from the cached defaults.
+   * Picking drafts the pair; the Save bar persists Omnia's [llm]/[tts]/[stt] default — what
+   * every feature without a choice of its own reaches.
    */
   function renderDefaultPicker() {
     if (KIND_PANES.indexOf(acctSubtab) < 0) {
+      acctPicker = null;
       return;  // Per feature / Keys / Native runtimes: no default picker
     }
     const kind = acctSubtab;
     // What the picker shows: the unsaved pick, else what is saved.
     const def = acctDrafts[kind] || acctDefaults[kind] || {provider: "", model: ""};
     const isSound = kind === "sound";
-    const provOpts = kindProviders(kind).map(function (p) {
-      return {value: p, label: p};
-    });
-    const voiceOpts = isSound
-      ? voiceEntries(def.provider).map(function (v) {
-          return {value: v.voice, label: v.label};
-        })
-      : [];
-    // A provider just picked, with no model yet, keeps the one configured for it: the picker
-    // says so rather than showing a model that would not be the one saved.
-    const keepsItsOwn = !def.model;
-    if (isSound && keepsItsOwn && voiceOpts.length) {
-      voiceOpts.unshift({value: "", label: t("(default)", "(mặc định)")});
-    }
 
     acctDefaultEl.innerHTML = "";
     const title = document.createElement("div");
@@ -296,35 +378,15 @@
         );
     acctDefaultEl.appendChild(title);
 
-    const row = document.createElement("div");
-    row.className = "sn-acct-default-row";
-    const prov = labeledCell(t("Provider", "Nhà cung cấp"));
-    fillCellSelect(prov.cell, "sn-acct-default-sel", provOpts, def.provider, function (value) {
-      draftDefault(kind, value, "");
-    });
-    const mdl = labeledCell(isSound ? t("Voice", "Giọng") : t("Model", "Model"));
-    if (isSound && voiceOpts.length === 0) {
-      // This provider exposes no selectable voice (e.g. google_translate picks by language /
-      // TLD, not a named voice). Show a muted note instead of an empty, unusable dropdown.
-      const note = document.createElement("span");
-      note.className = "sn-acct-default-note";
-      note.textContent = t(
-        "— this provider has no selectable voice —",
-        "— nhà cung cấp này không có giọng để chọn —"
-      );
-      mdl.cell.appendChild(note);
-    } else if (isSound) {
-      fillCellSelect(mdl.cell, "sn-acct-default-sel", voiceOpts, def.model, function (value) {
-        draftDefault(kind, def.provider, value);
-      });
-    } else {
-      fillModelCell(mdl.cell, kind, def.provider, def.model, keepsItsOwn, function (value) {
-        draftDefault(kind, def.provider, value);
-      });
+    const labels = Object.assign({}, CATALOG.model_source_labels || {});
+    if (isSound) {
+      labels.model = t("Voice", "Giọng");
     }
-    row.appendChild(prov.label);
-    row.appendChild(mdl.label);
-    acctDefaultEl.appendChild(row);
+    acctPicker = omniaModelSource(kindSources(kind, def), def, labels, function (value) {
+      draftDefault(kind, value.provider, value.model);
+    });
+    acctPicker.element.classList.add("sn-acct-default-row");
+    acctDefaultEl.appendChild(acctPicker.element);
     if (acctDrafts[kind]) {
       acctDefaultEl.appendChild(defaultSaveBar(kind));
     }
@@ -592,19 +654,17 @@
     // The engine dispatches on the generation kind, where sound is "tts".
     const kind = acctSubtab === "sound" ? "tts" : acctSubtab;
     // Test exactly what the picker shows (its first option may not be a saved default yet),
-    // not the stored config: read the live provider + model/voice selects.
-    const sels = acctDefaultEl.querySelectorAll(".sn-acct-default-sel");
-    const provider = sels[0] ? sels[0].value : "";
-    const pick = sels[1] ? sels[1].value : "";
+    // not the stored config.
+    const shown = shownDefault();
     const isSound = acctSubtab === "sound";
     send(
       "account_test",
       {
         kind: kind,
         input: input,
-        provider: provider,
-        model: isSound ? "" : pick,
-        voice: isSound ? pick : "",
+        provider: shown.provider,
+        model: isSound ? "" : shown.model,
+        voice: isSound ? shown.model : "",
       },
       null
     );

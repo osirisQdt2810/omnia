@@ -444,3 +444,57 @@ class TestAFormatOfOurOwnThatIsWrong:
 
         with pytest.raises(ValueError, match="number format"):
             ConfigField("x", "X", "float", 1.0, format="fraction")
+
+
+class _Chosen(BaseModel):
+    voice_provider: str = ""
+    voice_model: str = Field(
+        "", renders_as="model_source", model_kind="tts", provider_key="voice_provider"
+    )
+    ai_provider: str = ""
+    ai_model: str = Field(
+        "",
+        renders_as="model_source",
+        model_kind="text",
+        provider_key="ai_provider",
+        offers_default=True,
+    )
+
+
+class TestAModelChoice:
+    """``renders_as="model_source"``: a provider and its model, one control, two keys."""
+
+    def test_the_model_field_carries_its_kind_and_where_its_provider_is(self):
+        field = _by_key(_Chosen)["voice_model"]
+
+        assert (field.kind, field.model_kind, field.provider_key) == (
+            "model_source",
+            "tts",
+            "voice_provider",
+        )
+        assert field.offers_default is False
+
+    def test_omnias_default_is_offered_only_when_declared(self):
+        assert _by_key(_Chosen)["ai_model"].offers_default is True
+
+    def test_the_provider_half_is_not_a_row_of_its_own(self):
+        # Drawn alone, it could be set to a provider the model beside it does not belong to.
+        assert list(_by_key(_Chosen)) == ["voice_model", "ai_model"]
+
+    def test_a_choice_without_a_kind_or_a_provider_key_is_refused(self):
+        class _Half(BaseModel):
+            model: str = Field("", renders_as="model_source", model_kind="tts")
+
+        with pytest.raises(ValueError, match="model_kind and a provider_key"):
+            schema_from_model(_Half)
+
+    def test_a_kind_the_control_cannot_offer_is_refused(self):
+        from omnia.core.plugin import ConfigField
+
+        with pytest.raises(ValueError, match="model_kind"):
+            ConfigField("m", "M", "model_source", model_kind="video", provider_key="p")
+
+    def test_the_stored_types_do_not_change(self):
+        stored = _Chosen(voice_provider="piper", voice_model="en_US-amy")
+
+        assert (stored.voice_provider, stored.voice_model) == ("piper", "en_US-amy")

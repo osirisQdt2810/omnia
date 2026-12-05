@@ -81,6 +81,7 @@ def _settings_window(config_dir: Path, tools_dir: Path) -> SettingsDialog:
         plugins=lambda: plugins,
         is_active=lambda _id: True,
         reload=lambda _id: None,
+        provider_view=lambda _id: None,
     )
     window._pane = ""
     window._undo = SettingsUndo()

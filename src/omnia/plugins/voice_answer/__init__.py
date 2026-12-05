@@ -70,6 +70,7 @@ from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.voice_answer.domain.answer_source import AUTO, ModelAnswerResolver
 from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
 from omnia.plugins.voice_answer.domain.grading import EASE_AGAIN, CoverageGrader
+from omnia.plugins.voice_answer.domain.recheck_choice import RecheckChoice
 from omnia.plugins.voice_answer.domain.shortcut import ReviewerShortcut
 from omnia.plugins.voice_answer.integration.audio_gate import QuestionAudioGate
 from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
@@ -243,6 +244,24 @@ class VoiceAnswerPlugin(FeaturePlugin):
             for field in super().config_schema(repo)
             if field.key not in _LEGACY_FIELDS
         ]
+
+    def form_values(
+        self, values: dict[str, Any], providers: Any = None
+    ) -> dict[str, Any]:
+        """The stored values, with the re-check choice made explicit (``RecheckChoice``).
+
+        A section from before the two-source control stores "the next size up" or a bare size;
+        the form shows the builtin model that means on this computer, saved when the learner
+        saves the form.
+        """
+        provider = str(values.get("recheck_provider", "") or "")
+        model = str(values.get("recheck_model", "") or "")
+        choice = (
+            RecheckChoice.stored(provider, model, providers)
+            if providers is not None
+            else RecheckChoice.of(provider, model, "")
+        )
+        return {**values, **choice.to_values()}
 
     def status_summary(
         self,
