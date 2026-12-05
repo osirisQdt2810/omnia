@@ -95,6 +95,25 @@ class TestTheList:
         assert all(m.tone == "indigo" and m.has_guide for m in models)
         assert all(m.pane_id == "sample:" + m.id for m in models)
 
+    def test_each_carries_the_button_its_status_points_at(self, catalog, tmp_path):
+        models = {m.id: m for m in _panes(catalog, tmp_path).models()}
+
+        assert models["ankivocabulary"].action.op == "install"
+        assert models["ankivocabulary"].action.label == "Install"
+
+    def test_an_installed_sample_has_no_button_to_press(self, catalog, tmp_path):
+        sample = catalog.get("learning-quiz")
+        panes = _panes(
+            catalog,
+            tmp_path,
+            repo=_installed(sample),
+            reader=_Reader((sample.note_type.name,)),
+        )
+
+        models = {m.id: m for m in panes.models()}
+
+        assert models["learning-quiz"].action is None
+
     def test_every_status_has_a_tone_from_the_token_table(self):
         from omnia.gui import assets
 
@@ -199,7 +218,9 @@ class TestItsFeatures:
         payload = _panes(catalog, tmp_path).payload(catalog.get("ankivocabulary"))
 
         assert payload["features"] == []
-        assert payload["featuresNote"] == "This sample brings no note type features."
+        assert payload["featuresNote"].startswith(
+            "This sample brings no note type features."
+        )
 
     def test_each_feature_is_a_form_of_its_note_types_then_its_shared_settings(
         self, catalog, tmp_path
@@ -352,3 +373,13 @@ class TestUndoThatFails:
 
         assert panes.undo_feature() == "thread_view"
         assert repo.sections["thread_view"]["thread_prefix"] == "mine::"
+
+
+class TestItsFeatureLookup:
+    def test_every_registered_sample_feature_has_a_form(self, catalog, tmp_path):
+        from omnia.plugins.sample_library.features import ConversationViewFeature
+
+        panes = _panes(catalog, tmp_path)
+
+        assert panes.feature("thread_view") is ConversationViewFeature
+        assert panes.feature("auto_flip") is None

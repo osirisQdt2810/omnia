@@ -767,6 +767,22 @@ class TestThePerNoteTypeMap:
         assert drawn["sent"]["removed"] == ["Gone"]
         assert "Gone" not in drawn["sent"]["entries"]
 
+    def test_a_note_type_added_then_removed_is_sent_as_removed(
+        self, run_in_page, map_payload
+    ):
+        # It may have been saved between the two; Python forgets only what is stored.
+        removed = """
+        add("clo");
+        fire(pane().querySelector(".omnia-map-remove"), "click");
+        out.push({list: listed(), sent: saved()});
+        """
+
+        drawn = self._run(run_in_page, map_payload, removed)
+
+        assert [row["name"] for row in drawn["list"]] == ["Interview", "Gone"]
+        assert drawn["sent"]["removed"] == ["Cloze"]
+        assert "Cloze" not in drawn["sent"]["entries"]
+
     def test_a_field_the_note_type_lacks_is_kept_and_marked(
         self, run_in_page, map_payload
     ):

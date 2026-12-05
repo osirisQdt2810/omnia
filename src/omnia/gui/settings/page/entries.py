@@ -7,9 +7,11 @@ plugins and the manager's state by the dialog, so the page builder itself stays 
 A category's settings (``SettingsPane``) are a pane of their own, opened from a small button on
 the category's heading rather than an item among its features (the sidebar lists features and
 samples only): the settings sections of Grading, one tab each (ADR-041), and the AI settings, a
-page of their own drawn in the pane (ADR-030). Each sample (ADR-040) is an item of the Samples
-category with a pane of its own (``SampleModel``): its status and install buttons, its note type
-features and its guide.
+page of their own drawn in the pane (ADR-030). The Samples category lists ONE item, **Samples**
+(``SAMPLES_PANE``), whose pane lists every sample; each sample (ADR-040) has a pane of its own
+(``SampleModel``): its status and install buttons, its note type features and its guide. A
+**Features** button on the category's heading opens ``SAMPLE_FEATURES_PANE``: every sample
+feature, one tab each (``SectionTab``).
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -117,6 +119,9 @@ SETTINGS_PANE_PREFIX = "settings:"
 class SectionTab:
     """One tab of a category's settings pane: a plugin that is a setting, not a feature.
 
+    Also one tab of the Features pane: a sample feature, which saves under its id
+    (``save-sample-feature``).
+
     Attributes:
         id: The plugin id; its tab saves under it (``save-sections``).
         name: Its name on the tab.
@@ -178,6 +183,19 @@ SAMPLE_LOOK = PaneLook(
 
 
 @dataclass(frozen=True)
+class SampleAction:
+    """The button a sample's status points at (Install, Update, Install tools…).
+
+    Attributes:
+        op: Its op (``sample-action``).
+        label: Its words, in the current language.
+    """
+
+    op: str
+    label: str
+
+
+@dataclass(frozen=True)
 class SampleModel:
     """One sample as the page lists it: an item of the Samples category, with a pane of its own.
 
@@ -191,6 +209,8 @@ class SampleModel:
         hidden: Whether it is still being prepared (its manifest's ``hidden``): not listed in
             the sidebar or the overview, but found by search, which says so, and its pane
             opens like any other — so whoever prepares it can read its guide and try it.
+        action: The button its status points at, drawn on its row of the Samples pane; none
+            when nothing needs doing.
     """
 
     id: str
@@ -200,6 +220,7 @@ class SampleModel:
     tone: str
     has_guide: bool = False
     hidden: bool = False
+    action: SampleAction | None = None
 
     @property
     def pane_id(self) -> str:
@@ -209,9 +230,10 @@ class SampleModel:
 
 @dataclass(frozen=True)
 class OmniaPane:
-    """A pane of the whole add-on, belonging to no category: a page drawn in a frame.
+    """A pane that is neither a feature's, a sample's nor a category's settings.
 
-    Opened from a button on Omnia's own row of the sidebar.
+    Omnia's own (Sync: a page drawn in a frame, opened from a button on Omnia's row of the
+    sidebar), or the Samples category's two (its list of samples, and its Features pane).
 
     Attributes:
         id: The pane's id on the page (``omnia:sync``): never a plugin id, which has no colon.
@@ -249,6 +271,44 @@ SYNC = OmniaPane(
 #: The panes of the whole add-on: buttons on Omnia's row of the sidebar.
 OMNIA_PANES: tuple[OmniaPane, ...] = (SYNC,)
 
+#: Samples: every sample, with where it stands and the button its status points at. The ONE
+#: item of the Samples category, so the sidebar stays short however many samples ship; the
+#: sample opened from it is listed under it, nested, while it is the one open.
+SAMPLES_PANE = OmniaPane(
+    id="samples:library",
+    label=Text("Samples", "Mẫu"),
+    look=PaneLook(
+        blurb=Text(
+            "Ready-made note types: install one, and read how to study with it.",
+            "Các note type làm sẵn: cài một mẫu, và đọc cách học với nó.",
+        ),
+        icon=SAMPLE_LOOK.icon,
+        hue=SAMPLE_LOOK.hue,
+    ),
+)
+
+#: The sample features (ADR-040), one tab each: the settings each shares on every note type,
+#: and the note types it is added to, each with its own. Opened by the Features button on the
+#: Samples category's heading.
+SAMPLE_FEATURES_PANE = OmniaPane(
+    id="samples:features",
+    label=Text("Note type features", "Tính năng của note type"),
+    look=PaneLook(
+        blurb=Text(
+            "Features made for a sample's note type: add them to the note types of the "
+            "samples you installed.",
+            "Các tính năng làm cho note type của một mẫu: thêm chúng vào note type của các "
+            "mẫu bạn đã cài.",
+        ),
+        # Blocks with one being added: features you put on a note type.
+        icon="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M17.5 14v7 M14 17.5h7",
+        hue=SAMPLE_LOOK.hue,
+    ),
+)
+
+#: The Features button's words, on the Samples category's heading.
+FEATURES_BUTTON = Text("Features", "Tính năng")
+
 
 @dataclass(frozen=True)
 class CategoryModel:
@@ -260,6 +320,8 @@ class CategoryModel:
         features: The category's features, already in display order.
         samples: Its samples, drawn after the features (the Samples category's).
         settings: Its settings pane, opened from its heading, if it has one.
+        sample_features: The sample features, one tab each of the Features pane (the Samples
+            category's; its heading offers the pane only when there is one).
     """
 
     name: str
@@ -267,6 +329,7 @@ class CategoryModel:
     features: list[FeatureModel]
     samples: tuple[SampleModel, ...] = ()
     settings: SettingsPane | None = None
+    sample_features: tuple[SectionTab, ...] = ()
 
     @property
     def title(self) -> str:
@@ -292,6 +355,7 @@ def category_models(
     order: Collection[str] = (),
     settings_tabs: Mapping[str, Sequence[SectionTab]] | None = None,
     samples: Sequence[SampleModel] = (),
+    sample_features: Sequence[SectionTab] = (),
 ) -> list[CategoryModel]:
     """Resolve grouped features into ordered categories, each with its samples and settings.
 
@@ -303,6 +367,8 @@ def category_models(
         settings_tabs: Each category's settings sections, in tab order (ADR-041); such a
             category gets a settings pane of them.
         samples: The samples, in the order they are listed: the Samples category's items.
+        sample_features: The sample features, the tabs of the Samples category's Features
+            pane (drawn only with samples).
 
     Returns:
         One :class:`CategoryModel` per category that has a feature, a sample or settings.
@@ -321,6 +387,7 @@ def category_models(
             features=features.get(name, []),
             samples=listed.get(name, ()),
             settings=_settings_of(name, tabs),
+            sample_features=tuple(sample_features) if listed.get(name) else (),
         )
         for name in names
     ]

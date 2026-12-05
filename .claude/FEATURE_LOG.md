@@ -69,6 +69,38 @@ Follow-up: apply `ProviderLabels` and the two-source control to every other prov
 
 ---
 
+## 2026-12-05 — Samples: one sidebar item with the open sample nested, and a central Features pane
+
+**What:** The Samples & study section of the settings sidebar lists ONE item, **Samples**, whose
+pane (`samples:library`) lists every sample with its status and the button its status points at;
+the sample opened from it (or from search, a guide link, "Open in its pane") is nested under
+Samples, marked while open, kept while other panes are open, and carried through the EN | VI
+redraw (`set-language` sends `sample`; `build_settings_html(open_sample=)`). A labelled
+**Features** pill at the right end of the section heading opens `samples:features`: every sample
+feature (ADR-040) as a tab with its shared settings, then the note types it is added to with their
+own settings; **Add a note type…** there offers only the note types of samples the library
+installed (`SampleLibrary.installed_note_types`). It saves with the same `save-sample-feature` /
+`undo-sample-feature` ops as a sample's pane. A sample's pane now lists the features on its
+installed note type — declared ones plus any added from the Features pane
+(`FeatureDeclarations.features_on`). Search finds Samples, every sample (hidden ones included), the
+Features pane and each feature's tab.
+**Why:** The sidebar grew one item per sample and would keep growing with the library; the sample
+features had no single place to be added to another installed sample's note type.
+**Files:** `gui/settings/page/{entries,sidebar,panes,search}.py`, `gui/settings/html.py`,
+`gui/settings/dialog.py`, `gui/settings/web/{01-page,04-map,06-search,06-samples,06-sample-features,07-panel}.js`,
+`settings.css`, `gui/sample_library/{features_pane,feature_settings,pane}.py`,
+`plugins/sample_library/{services/library,features/declarations}.py`, sample-library and
+thread-view guides (EN + VI), the sidebar column of every guide picture.
+**How to verify:** `pytest tests/gui/settings tests/gui/sample_library tests/plugins/sample_library -q`;
+in Anki: Tools → Omnia → Samples → open a sample (it nests under Samples) → Features → add an
+installed sample's note type → its sample pane lists the feature.
+**Notes / rollback:** No stored key added or renamed: "feature F on note type N" was already
+`[F].note_types[N]`; the Features pane writes that entry and the sample pane now reads it too.
+`04-map.js` now reports a note type removed after being added in the same session (Python forgets
+only stored entries), so an add-then-remove within one session no longer leaves the entry stored.
+
+---
+
 ## 2026-12-05 — Everything opens inside the Omnia window: embedded panes, sample panes, web Memory Stages / Note Maintenance (ADR-053)
 
 **What:** The settings window is responsive and nothing in it opens another window. AI settings, Sync,
