@@ -151,7 +151,7 @@ class AssistantSession:
     def speech(self) -> Any:
         """The speech-to-text provider a spoken question is transcribed with.
 
-        The Assistant's Per feature choice for speech, else Omnia's default (ADR-048): built per
+        The Assistant's own choice for speech, else Omnia's default (ADR-048): built per
         question, so a settings change applies to the next one.
         """
         return self._manager.provider_view("assistant").stt()

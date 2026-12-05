@@ -143,7 +143,7 @@ class SmartNotesPlugin(FeaturePlugin):
     guide = "smart-notes"
     order = 50
     config_model = SmartNotesSettings
-    # What a field left on "(inherit)" reaches, chosen under AI settings → Per feature
+    # What a field left on "(inherit)" reaches, chosen in its page's Model section
     # (ADR-034). A field that pins its own provider keeps it. Sound has no entry: an inherited
     # voice is the per-language Auto-detect map.
     ai_needs = (

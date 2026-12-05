@@ -38,10 +38,12 @@ Nên biết:
 Trang hiện mỗi lần một note type:
 
 - trên cùng là **model mà các field này dùng** cho chữ, giọng nói và hình ảnh: lựa chọn riêng của
-  Smart Notes ở **Cài đặt → Theo tính năng**, hoặc mặc định của Omnia. Với giọng nói đó là
-  **Giọng tự nhận diện** của bạn (**Cài đặt → Âm thanh**), vì giọng để ở **Tự nhận diện** sẽ đọc
-  bằng giọng gán cho ngôn ngữ của note; *(chưa đặt)* nghĩa là chưa gán giọng nào. **Đổi trong Cài
-  đặt** mở Cài đặt: AI ở đúng tab đó, ngay trong cửa sổ này;
+  Smart Notes, hoặc mặc định của Omnia. **Đổi** mở mục **Model** của Smart Notes ngay bên dưới, nơi
+  bạn chọn model văn bản và hình ảnh của nó (**Mặc định của Omnia**, hoặc một engine hay endpoint
+  cùng model của nó; được lưu ngay khi bạn chọn). Với giọng nói đó là **Giọng tự nhận diện** của
+  bạn (**Cài đặt → Âm thanh**), vì giọng để ở **Tự nhận diện** sẽ đọc bằng giọng gán cho ngôn ngữ
+  của note; *(chưa đặt)* nghĩa là chưa gán giọng nào. **Giọng trong Cài đặt** mở Cài đặt: AI ở đúng
+  tab đó, ngay trong cửa sổ này;
 - tiếp theo là một câu cho biết điền gì: *Điền các note [note type] từ field [field gốc] của chúng,
   trong [deck]*, mỗi chỗ trong ngoặc là một ô để chọn;
 - tiếp theo là bảng **Field** (hoặc chế độ xem **Phụ thuộc**);
@@ -64,7 +66,7 @@ hiện bên cạnh **Lưu**. Nhấn **Lưu** (`Ctrl+S`, `⌘S` trên macOS) đ�
      WaveNet) cần một project Google Cloud **đã bật thanh toán**. `kokoro` cho giọng tiếng Anh tự
      nhiên ngay trên máy tính của bạn (xem [Giọng Kokoro](../kokoro/README.md)).
    - *Model riêng:* để Smart Notes dùng model văn bản hoặc hình ảnh khác với phần còn lại của Omnia,
-     đặt nó trên thẻ của Smart Notes ở **Cài đặt → Theo tính năng**.
+     nhấn **Đổi** ở đầu trang của nó rồi đặt ở mục **Model**.
 2. **Một note type.** Trong *Tools → Omnia*, mở **Smart Notes** ở thanh bên rồi bật nó.
    Trong câu ở đầu trang của nó, chọn note type và field gốc của nó, ví dụ `Word`. Nút deck (*Mọi deck*)
    giới hạn việc tạo trong một số deck; khi không chọn deck nào, mọi deck đều được tính.
@@ -82,8 +84,8 @@ hiện bên cạnh **Lưu**. Nhấn **Lưu** (`Ctrl+S`, `⌘S` trên macOS) đ�
    - `{{Word}}` được thay bằng field đó của note. Một dòng không có prompt sẽ gửi chính field gốc.
    - **Tools** có thể điền một field mà không cần AI: một cloze làm từ field khác, hoặc một công cụ
      của riêng bạn từ **⚙ Tùy chọn → Tools**. Mặc định chỉ dùng AI.
-   - Ở dòng văn bản hoặc hình ảnh, **Nhà cung cấp** và **Model** để ở *(kế thừa)* thì dùng lựa
-     chọn của Smart Notes ở **Cài đặt → Theo tính năng**, hoặc mặc định của Omnia khi chưa có.
+   - Ở dòng văn bản hoặc hình ảnh, **Nhà cung cấp** và **Model** để ở *(kế thừa)* thì dùng model
+     riêng của Smart Notes (**Đổi** ở trên cùng), hoặc mặc định của Omnia khi chưa có.
    - **Xem trước** thử prompt của một dòng trên một note ngẫu nhiên.
 4. **Lưu.**
 

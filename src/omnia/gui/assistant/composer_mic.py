@@ -6,8 +6,8 @@ live input cannot open, the second press is what ends it. The transcript is put 
 sent: the learner reads it, fixes a misheard word and presses Enter.
 
 The turn is the speech input seam's (:class:`~omnia.core.speech_input.SpokenTurn`), so it works
-whether or not Voice Answer is switched on. The speech provider is the Assistant's Per feature
-choice for speech, else Omnia's default speech provider. The language is left to the provider
+whether or not Voice Answer is switched on. The speech provider is the Assistant's own choice
+for speech (its Model section), else Omnia's default speech provider. The language is left to the provider
 to detect: a learner asks in English or Vietnamese, often both in one sentence.
 
 Main thread only (Anki's recorder is a Qt object).

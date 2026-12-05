@@ -327,7 +327,7 @@ class TestTheController:
 @pytest.fixture(scope="module")
 def script() -> str:
     page = html.build_ai_settings_html(
-        dark=False, catalog={}, tab="runtimes", account={}, presets={}
+        dark=False, catalog={}, tab="runtimes", account={}
     )
     scripts = page.split("<script>")[1:]
     return "\n".join(chunk.split("</script>", 1)[0] for chunk in scripts)

@@ -9,8 +9,10 @@ the page's ops and pushes the session's events into it.
 The ops: ``ask``, ``stop``, ``clear``, ``source`` (a cited section, for the reader),
 ``source-link`` (a link in the reader), ``open-in-pane``, ``open-guide`` (the Assistant's own
 guide), ``open-ai-settings``, ``share-setup``, ``sent-preview``, ``manual-link`` (a link in an
-answer: only Anki's manual opens), ``mic`` and ``mic-cancel`` (a spoken question). Only loaded
-inside Anki; Qt is touched only through the host and lazily.
+answer: only Anki's manual opens), ``mic`` and ``mic-cancel`` (a spoken question), ``models``
+and ``save-ai-choice`` (its Model section: which text model answers and which speech
+recognition the microphone uses, ADR-048). Only loaded inside Anki; Qt is touched only through
+the host and lazily.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from omnia.core import i18n, services
+from omnia.core.assistant import CONSUMER
 from omnia.core.guides import GuideCatalog
 from omnia.core.logging import get_logger
 from omnia.core.registry import get_registered
@@ -28,6 +31,7 @@ from omnia.gui.assistant.html import AssistantHtml
 from omnia.gui.assistant.session import AssistantSession
 from omnia.gui.assistant.source_reader import SourceReader
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.settings.controls.feature_models import FeatureModels
 
 logger = get_logger("assistant")
 
@@ -46,6 +50,7 @@ class AssistantPage(EmbeddedPage):
     Args:
         session: The window's conversation.
         host: Where the page is drawn (its pushes, other panes, guides).
+        repo: The configuration its Model section reads and writes (``[ai_presets]``).
         catalog: The bundled guides (the shipped ones by default).
     """
 
@@ -54,6 +59,7 @@ class AssistantPage(EmbeddedPage):
         session: AssistantSession,
         host: FrameHost,
         *,
+        repo: Any,
         catalog: GuideCatalog | None = None,
     ) -> None:
         self._session = session
@@ -63,6 +69,9 @@ class AssistantPage(EmbeddedPage):
         # Kept: a bound method is a new object at every access, and detach compares.
         self._listener = self._push
         self._mic = ComposerMic(self._transcriber, self._listener)
+        # Its Model section: the Assistant's own choices, stored as a consumer's (ADR-048).
+        self._repo = repo
+        self._models = FeatureModels.of(CONSUMER)
         session.attach(self._listener)
         session.warm()
 
@@ -90,6 +99,8 @@ class AssistantPage(EmbeddedPage):
             "manual-link": self._on_manual_link,
             "mic": lambda _data: self._mic.press(),
             "mic-cancel": lambda _data: self._mic.cancel(),
+            "models": self._on_models,
+            "save-ai-choice": self._on_save_ai_choice,
         }
 
     def close(self) -> None:
@@ -141,6 +152,14 @@ class AssistantPage(EmbeddedPage):
     def _on_open_ai_settings(self, _data: dict[str, Any]) -> None:
         if self._host.open_pane is not None:
             self._host.open_pane(*_AI_SETTINGS)
+
+    def _on_models(self, _data: dict[str, Any]) -> dict[str, Any]:
+        """Its Model section, read afresh: Omnia's default may have changed in AI settings."""
+        return self._models.payload(self._repo) if self._models is not None else {}
+
+    def _on_save_ai_choice(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Store one of its model choices; answer with the section as stored now."""
+        return self._models.save(self._repo, data) if self._models is not None else {}
 
     def _on_share_setup(self, data: dict[str, Any]) -> None:
         self._session.settings.set_share_setup(bool(data.get("on")))

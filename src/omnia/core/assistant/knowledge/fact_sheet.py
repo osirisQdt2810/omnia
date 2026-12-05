@@ -33,8 +33,9 @@ _OMNIA = (
     "from another computer) and the Assistant (this helper). The EN | VI switch at the foot "
     "of the sidebar sets Omnia's language.",
     "The AI category's settings (the gear next to AI) hold the AI settings: providers and "
-    "keys, the default model per kind of AI work, the Per feature choices, usage, and Native "
-    "runtimes (local engines, omnia-llm included).",
+    "keys, the default model per kind of AI work, usage, and Native runtimes (local engines, "
+    "omnia-llm included). A feature that uses AI chooses its own model in its own page's "
+    "Model section; the Assistant's is under Model at the top of its pane.",
     "A feature that changes a card's grade does it in Anki's reviewer when an answer button "
     "is pressed; several such features run in a fixed order.",
 )

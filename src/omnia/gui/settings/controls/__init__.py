@@ -9,6 +9,8 @@ that need the host or a Qt dialog:
 * ``field_choices`` — what a note-field dropdown offers, a lost field kept and marked (pure);
 * ``model_choices`` — this computer's endpoints and Omnia's defaults, for the model fields (pure
   until it reads);
+* ``feature_models`` — the Model section of an AI feature's pane: one model choice per kind of
+  AI work it declares, stored in ``[ai_presets]`` (pure until it reads);
 * ``note_type_map`` — a setting kept per note type: the rows the page draws, and the merge of a
   save onto the stored table (pure).
 

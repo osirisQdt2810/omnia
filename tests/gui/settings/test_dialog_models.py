@@ -1,0 +1,101 @@
+"""A feature's own Model section in its pane of the settings window (ADR-034).
+
+The pane of a feature that does AI work carries its Model section (``aiModels``) beside its form,
+and ``save-ai-choice`` stores one choice in ``[ai_presets]``, the keys the AI settings' Per
+feature tab wrote before the choice moved here. No Qt: the dialog is built with ``__new__`` over
+a stand-in manager and a real config repository, so what is written is read back from the files.
+"""
+
+from __future__ import annotations
+
+import types
+
+import pytest
+
+from tests.gui.aqt_stubs import install_gui_stubs
+
+install_gui_stubs()
+
+from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
+from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
+from omnia.gui.settings.undo import SettingsUndo  # noqa: E402
+from omnia.plugins.auto_flip import AutoFlipPlugin  # noqa: E402
+from omnia.plugins.phrase_check import PhraseCheckPlugin  # noqa: E402
+
+
+@pytest.fixture
+def repo(config_dir) -> ConfigRepository:
+    return ConfigRepository(ConfigLoader(config_dir))
+
+
+@pytest.fixture
+def dialog(repo, monkeypatch):
+    import aqt
+
+    monkeypatch.setattr(
+        aqt, "mw", types.SimpleNamespace(pm=types.SimpleNamespace(profile={}))
+    )
+    reloaded: list[str] = []
+    window = SettingsDialog.__new__(SettingsDialog)
+    window._manager = types.SimpleNamespace(
+        config=repo,
+        plugins=lambda: [AutoFlipPlugin(), PhraseCheckPlugin()],
+        reload=reloaded.append,
+        provider_view=lambda _id: None,
+    )
+    window._pane = ""
+    window._undo = SettingsUndo()
+    window._samples = types.SimpleNamespace(
+        sample=lambda _id: None,
+        sample_of_pane=lambda _id: None,
+        feature=lambda _id: None,
+    )
+    window._frames = types.SimpleNamespace(has=lambda _id: False)
+    window.setWindowTitle = lambda _title: None
+    window._sections = lambda: types.SimpleNamespace(categories=lambda: frozenset())
+    window.reloaded = reloaded
+    return window
+
+
+class TestTheFeaturesPane:
+    def test_a_feature_that_does_ai_work_carries_its_model_section(self, dialog):
+        payload = dialog._panel_payload(dialog._plugin("phrase_check"))
+
+        models = payload["aiModels"]
+        assert models["owner"] == "phrase_check"
+        assert [need["kind"] for need in models["needs"]] == ["text"]
+        assert "model" not in [field["key"] for field in payload["fields"]]
+
+    def test_a_feature_without_ai_work_has_none(self, dialog):
+        assert "aiModels" not in dialog._panel_payload(dialog._plugin("auto_flip"))
+
+
+class TestSavingAChoice:
+    def test_the_op_is_routed(self):
+        assert HANDLERS["save-ai-choice"] == "_on_save_ai_choice"
+
+    def test_it_is_stored_in_ai_presets_and_nothing_is_reloaded(self, dialog, repo):
+        answer = dialog._on_save_ai_choice(
+            {"id": "phrase_check", "kind": "text", "provider": "gemini", "model": "x"}
+        )
+
+        assert "error" not in answer
+        assert repo.raw_section("ai_presets") == {
+            "phrase_check": {"text": {"provider": "gemini", "model": "x"}}
+        }
+        assert answer["models"]["needs"][0]["value"] == {
+            "provider": "gemini",
+            "model": "x",
+        }
+        # A feature reads its choice afresh on every call: nothing to re-apply.
+        assert dialog.reloaded == []
+        # Its own section is left as it was: the choice is not one of its settings.
+        assert repo.raw_section("phrase_check").get("model", "") == ""
+
+    def test_a_feature_without_ai_work_is_refused(self, dialog, repo):
+        answer = dialog._on_save_ai_choice(
+            {"id": "auto_flip", "kind": "text", "provider": "gemini", "model": "x"}
+        )
+
+        assert answer["error"]
+        assert repo.raw_section("ai_presets") == {}

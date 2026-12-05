@@ -69,8 +69,10 @@ class _AutoFlip:
 
 
 @pytest.fixture
-def rig(tmp_path, monkeypatch):
+def rig(tmp_path, monkeypatch, config_dir):
     import omnia.gui.assistant.page as page_module
+    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.config.storage.loader import ConfigLoader
 
     monkeypatch.setattr(page_module, "get_registered", lambda: {"auto_flip": _AutoFlip})
     opened: list = []
@@ -88,8 +90,10 @@ def rig(tmp_path, monkeypatch):
         open_pane=lambda pane, script: panes.append((pane, script)),
     )
     session = _Session()
-    page = AssistantPage(session, host, catalog=write_guides(tmp_path / "g"))
+    repo = ConfigRepository(ConfigLoader(config_dir))
+    page = AssistantPage(session, host, repo=repo, catalog=write_guides(tmp_path / "g"))
     return SimpleNamespace(
+        repo=repo,
         page=page,
         session=session,
         ops=page.ops(),
@@ -166,6 +170,37 @@ class TestOps:
         page = rig.ops["open-guide"]({})
 
         assert page["path"] == "assistant/README.md" and page["initialTab"] == 0
+
+
+class TestItsModelSection:
+    """The Assistant chooses its own model in its pane (ADR-048), as a feature does in its."""
+
+    def test_it_offers_its_text_and_speech_need(self, rig):
+        models = rig.ops["models"]({})
+
+        assert models["owner"] == "assistant"
+        assert [need["kind"] for need in models["needs"]] == ["text", "stt"]
+        assert models["needs"][0]["value"] == {"provider": "", "model": ""}
+
+    def test_a_choice_is_stored_under_its_consumer_id(self, rig):
+        answer = rig.ops["save-ai-choice"](
+            {"kind": "stt", "provider": "faster_whisper", "model": "tiny.en"}
+        )
+
+        assert "error" not in answer
+        assert rig.repo.raw_section("ai_presets") == {
+            "assistant": {"stt": {"provider": "faster_whisper", "model": "tiny.en"}}
+        }
+        assert answer["models"]["needs"][1]["value"]["model"] == "tiny.en"
+
+    def test_omnias_default_is_stored_as_the_blank_pair(self, rig):
+        rig.ops["save-ai-choice"]({"kind": "text", "provider": "gemini", "model": "x"})
+
+        rig.ops["save-ai-choice"]({"kind": "text", "provider": "", "model": ""})
+
+        assert rig.repo.raw_section("ai_presets") == {
+            "assistant": {"text": {"provider": "", "model": ""}}
+        }
 
 
 class TestTheGlue:

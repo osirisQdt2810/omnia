@@ -2,7 +2,7 @@
 
 Synced like every feature section, so nothing here is a credential: provider keys and
 addresses live in ``[stt.*]`` of ``providers.toml``. Which engine and which model size answer
-a recording are chosen under AI settings → Per feature (ADR-034); ``speech_provider`` and
+a recording are chosen in Voice Answer's Model section (ADR-034); ``speech_provider`` and
 ``local_model`` stay here only for older builds, and are read as that choice's first value.
 Choice-like fields are ``str`` with ``choices`` rather than ``Literal``, so a value saved by a
 newer build still loads (ADR-010).
@@ -21,7 +21,7 @@ from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
-from omnia.core.labels import AI_SETTINGS_WINDOW, LEGACY_FIELD_NOTE
+from omnia.core.labels import LEGACY_FIELD_NOTE
 from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
 from omnia.core.providers.tts import LANGUAGES
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
@@ -396,14 +396,14 @@ class VoiceAnswerSettings(PersistedModel):
         section=_CHECKING,
         description=Text(
             "Sends your transcript and the model answer to Voice Answer's text model, chosen "
-            "in {window} → Per feature (Omnia's default until you pick one), and shows the "
+            "under Model on this page (Omnia's default until you pick one), and shows the "
             "points you covered, the ones you missed, and one tip.\n"
             "• Costs one request per answer; never changes the grade.",
             "Gửi bản chép lời và đáp án mẫu tới model văn bản của Voice Answer, chọn trong "
-            "{window} → Theo tính năng (mặc định của Omnia cho tới khi bạn chọn), rồi hiện các "
+            "mục Model trên trang này (mặc định của Omnia cho tới khi bạn chọn), rồi hiện các "
             "ý bạn đã nói tới, các ý còn thiếu và một mẹo.\n"
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
-        ).format(window=AI_SETTINGS_WINDOW),
+        ),
     )
     # The model the Pronunciation check re-checks with: ONE choice in the shared two-source
     # control, stored as a provider id and a model id (ADR-010: new keys an older build

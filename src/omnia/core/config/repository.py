@@ -215,7 +215,7 @@ class ConfigRepository:
 
     # --- per-feature AI presets (ADR-034) ----------------------------------------------
     def stored_ai_preset(self, plugin_id: str) -> AIPreset:
-        """The choices stored for ``plugin_id`` under AI settings → Per feature, and only those.
+        """The choices stored for ``plugin_id`` in its Model section, and only those.
 
         Read through a view of the merged config, never a copy: a provider hub asks this once
         per generation, and the parse it feeds only reads.

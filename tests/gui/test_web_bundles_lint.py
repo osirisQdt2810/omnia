@@ -69,7 +69,7 @@ def _bundles() -> dict[str, str]:
     import omnia.gui.settings.html as settings_html
     import omnia.gui.smart_notes.html as sn_html
     import omnia.gui.typed_accuracy.stats_injector as ta_stats
-    from omnia.gui.assets import read_asset, read_assets, with_i18n, with_sender
+    from omnia.gui.assets import read_asset, with_i18n, with_sender
     from omnia.gui.assistant.html import AssistantHtml
 
     # By path: these packages import their Qt windows on import, which the stubs lack.
@@ -79,11 +79,7 @@ def _bundles() -> dict[str, str]:
     cultivation_html = str(gui / "cultivation" / "html.py")
 
     return {
-        "smart_notes.js": with_i18n(
-            with_sender(
-                read_assets(sn_html.__file__, "web", names=sn_html._PAGE_JS_PARTS)
-            )
-        ),
+        "smart_notes.js": with_i18n(sn_html.page_script()),
         # With every feature's preview inside it, as the page builder assembles it.
         "settings.js": with_i18n(settings_html.page_script()),
         # Its helpers are copies of the Smart Notes page's; a helper left uncopied is exactly

@@ -33,7 +33,7 @@ class TestOmniaSend:
             "const realPycmd = pycmd; pycmd = undefined;",
             with_sender(""),
             "let answer = null;"
-            "omniaSend('ai_settings', 'presets_data', {}, function (r) { answer = 'cb'; });"
+            "omniaSend('ai_settings', 'account_data', {}, function (r) { answer = 'cb'; });"
             "tick(); out.push(calls.length);"
             "pycmd = realPycmd; tick(); out.push([calls.length, answer]);",
         )
