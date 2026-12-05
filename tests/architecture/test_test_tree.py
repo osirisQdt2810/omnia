@@ -7,11 +7,17 @@ folder happens to be on ``sys.path``. And a test reaches the repo through ``REPO
 ``SRC_ROOT``, not through its own depth (``Path(__file__).parents[2]``), which changes the day
 the file moves. ``tests/smoke`` and ``tests/benchmarks`` are scripts run by path, outside these
 rules.
+
+The tree mirrors what it tests: every folder under ``tests/core``, ``tests/plugins`` and
+``tests/gui`` is a package at the same path under ``src/omnia``, and every folder under
+``tests/scripts`` one under ``scripts``. A test then moves with its module, and a folder left
+behind by a move is caught rather than kept as a stale address.
 """
 
 from __future__ import annotations
 
 import ast
+from pathlib import Path
 
 import pytest
 
@@ -37,6 +43,17 @@ def _climbs_from_file(node: ast.AST) -> bool:
             and _mentions_file(inner)
         )
     return False
+
+
+#: ``{test folder: source root}`` of the mirrored test trees.
+MIRRORED = {
+    "core": REPO_ROOT / "src" / "omnia" / "core",
+    "plugins": REPO_ROOT / "src" / "omnia" / "plugins",
+    "gui": REPO_ROOT / "src" / "omnia" / "gui",
+    "scripts": REPO_ROOT / "scripts",
+}
+#: Test folders allowed to have no source package at their path (none today).
+UNMIRRORED: frozenset[str] = frozenset()
 
 
 @pytest.fixture(scope="module")
@@ -88,3 +105,37 @@ class TestTheTestTree:
         ]
 
         assert found == [], "use REPO_ROOT / SRC_ROOT from tests.conftest"
+
+
+class TestTheTreeMirrorsTheSource:
+    def test_every_test_folder_has_a_source_package_at_its_path(self, tree):
+        orphans = []
+        for folder, source_root in MIRRORED.items():
+            test_root = tree.tests_root / folder
+            for path in sorted(p for p in test_root.rglob("*") if p.is_dir()):
+                if path.name == "__pycache__":
+                    continue
+                rel = path.relative_to(test_root)
+                name = path.relative_to(REPO_ROOT).as_posix()
+                if name in UNMIRRORED:
+                    continue
+                if not (source_root / rel / "__init__.py").is_file():
+                    orphans.append(name)
+
+        assert orphans == [], "move these to the path of the package they test"
+
+    def test_the_allowlist_holds_only_real_orphans(self):
+        stale = sorted(
+            name
+            for name in UNMIRRORED
+            if not (REPO_ROOT / name).is_dir()
+            or any(
+                (
+                    root / Path(name).relative_to(f"tests/{folder}") / "__init__.py"
+                ).is_file()
+                for folder, root in MIRRORED.items()
+                if name.startswith(f"tests/{folder}/")
+            )
+        )
+
+        assert stale == [], "drop these UNMIRRORED entries"

@@ -19,6 +19,19 @@ client-side. Each part is a class that turns the page's view-models into markup:
 * ``markup`` — the small shared pieces (icons, switches, the (i) popover).
 
 Pure: nothing here imports ``aqt``/``anki``, so the whole page tests headless.
+
+Also in this package:
+
+- ``overview``: The overview: every feature in one list, grouped, with how it is set up and its
+  switch.
+- ``panes``: The panes of the settings page: one per feature, per sample, and per category with
+  settings.
+- ``search``: What the settings page's search looks through: every feature, sample, pane and
+  setting by name.
+- ``sidebar``: The settings window's sidebar: every feature one click away, always showing where
+  you are.
+- ``status_lines``: Each feature's status line on the overview: how it is set up now, in one
+  line.
 """
 
 from omnia.gui.settings.page.entries import (

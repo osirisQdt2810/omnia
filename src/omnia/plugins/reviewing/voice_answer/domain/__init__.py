@@ -15,6 +15,19 @@ No ``aqt``/``anki`` import, so every rule here tests headless:
 
 When a hands-free answer starts and ends is the speech input seam's (``core/speech_input``),
 which the Assistant's microphone shares.
+
+Modules:
+
+- ``answer``: What a spoken answer is compared against: the model answer and its key phrases
+  (pure).
+- ``answer_source``: Which fields a spoken answer is compared with, on any note type (pure).
+- ``grading``: Grading a speaking card from its key-phrase coverage — only when the learner asks
+  (pure).
+- ``recheck_choice``: Which model the Pronunciation check re-checks with: always an explicit one
+  (pure).
+- ``shortcut``: Whether the record shortcut is free among the reviewer's own keys (pure).
+- ``spoken_typing``: What a spoken answer is typed into a card's ``{{type:}}`` box as (pure).
+- ``transcript``: Turning what a speech model heard into what a learner would have typed (pure).
 """
 
 from __future__ import annotations

@@ -16,6 +16,18 @@ Assistant's microphone works whether or not Voice Answer is switched on.
 
 The first three are pure (they read bytes and levels, so every rule tests on synthetic audio);
 the last two touch Qt and Anki only through what they are handed, or lazily.
+
+Modules:
+
+- ``endpointing``: When a spoken turn starts and ends: the endpointing parameters (pure).
+- ``frame_levels``: Raw microphone audio as one loudness reading per short frame (pure, stdlib
+  only).
+- ``spoken_turn``: One spoken turn → its text: record it, end it on a pause, transcribe it (no
+  ``aqt`` import).
+- ``turn_detector``: One spoken turn, found in a stream of frame levels: when it starts and when
+  it ends (pure).
+- ``turn_listener``: Hands-free listening, live: the microphone's levels endpointed off the main
+  thread.
 """
 
 from __future__ import annotations

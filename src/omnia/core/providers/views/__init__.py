@@ -10,6 +10,18 @@
   (Builtin providers and their models, Remote endpoints);
 * :mod:`.model_list_request` — :class:`ModelListRequest`, the page op that asks an endpoint for
   its models and answers the picker by push.
+
+Modules:
+
+- ``accounts``: Pure helpers behind the AI settings window: usage rows, central defaults, keys,
+  credit.
+- ``catalog``: Thin, functions-only aggregator over the provider-layer catalog data.
+- ``model_list_request``: The page op every model picker asks through: list an endpoint's
+  models, answer by push.
+- ``model_sources``: What a two-source model picker offers: Builtin providers or Remote
+  endpoints (pure).
+- ``provider_labels``: How every picker names a provider: ``builtin::piper``, ``remote::gemini``
+  (pure).
 """
 
 from __future__ import annotations

@@ -5,9 +5,17 @@ already over the limit when the rule was written are listed in :data:`OVER_LIMIT
 count. It is a ratchet: a listed package may not grow, and when one shrinks its entry must
 follow it down (or go, once the package is within the limit). The restructure emptied it: no
 package is over the limit, and none may be.
+
+A wide package — :data:`WIDE_PACKAGE` own modules or more — names every one of them in its
+``__init__`` docstring, as an inline literal between double backticks. That is the cohesion
+review made mechanical: a module cannot join a crowded package without a line saying what it
+is for, read beside its siblings'.
 """
 
 from __future__ import annotations
+
+import ast
+import re
 
 import pytest
 
@@ -15,14 +23,20 @@ from tests.architecture.source_tree import SourceTree
 from tests.conftest import REPO_ROOT
 
 MAX_OWN_MODULES = 7
+#: From this many own modules on, a package's docstring names each of them.
+WIDE_PACKAGE = 5
 
 #: ``{package: own modules}`` of the packages over the limit. Only ever shrinks.
 OVER_LIMIT: dict[str, int] = {}
 
 
 @pytest.fixture(scope="module")
-def sizes() -> dict[str, int]:
-    tree = SourceTree(REPO_ROOT)
+def tree() -> SourceTree:
+    return SourceTree(REPO_ROOT)
+
+
+@pytest.fixture(scope="module")
+def sizes(tree) -> dict[str, int]:
     return {
         package.name: len(tree.own_modules(package))
         for package in tree.packages("omnia")
@@ -50,3 +64,34 @@ class TestPackageSize:
             "set these OVER_LIMIT entries to the package's size now, or drop them once it "
             f"holds {MAX_OWN_MODULES} or fewer (None: the package is gone): {stale}"
         )
+
+
+class TestWidePackagesListTheirModules:
+    def test_every_own_module_is_named_in_the_package_docstring(self, tree):
+        unnamed: dict[str, list[str]] = {}
+        for package in tree.packages("omnia"):
+            own = tree.own_modules(package)
+            if len(own) < WIDE_PACKAGE:
+                continue
+            doc = ast.get_docstring(package.tree) or ""
+            missing = [
+                stem
+                for stem in sorted(m.name.rpartition(".")[2] for m in own)
+                if not re.search(rf"``{stem}(\.py)?``", doc)
+            ]
+            if missing:
+                unnamed[package.name] = missing
+
+        assert unnamed == {}, (
+            "name each module in its package's __init__ docstring, with what it is for: "
+            f"{unnamed}"
+        )
+
+    def test_the_rule_has_packages_to_check(self, tree):
+        # Guards against the check above passing vacuously if own_modules breaks.
+        wide = [
+            p
+            for p in tree.packages("omnia")
+            if len(tree.own_modules(p)) >= WIDE_PACKAGE
+        ]
+        assert len(wide) >= 20

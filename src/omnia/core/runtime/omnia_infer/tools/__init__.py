@@ -7,6 +7,17 @@
 * :mod:`.ports` — :class:`LoopbackPorts`, the gateway's per-machine loopback port.
 
 Pure: no ``aqt``/``anki``; processes go through the injected runtime manager and runner.
+
+Modules:
+
+- ``cli``: omnia-infer's command line, run in its venv: one method per command Omnia uses.
+- ``installer``: The install pipeline: the omnia-infer commands that set up its home, in order —
+  and no model.
+- ``leftover_engine``: An engine a dead gateway left behind on macOS/Linux, found and cleared
+  before the next start.
+- ``legacy_migration``: Moving an omnia-llm 0.3 install to omnia-infer 0.4, once (ADR-010).
+- ``ports``: Loopback ports for omnia-infer's gateway: whether one is free or answering, and
+  picking one.
 """
 
 from __future__ import annotations

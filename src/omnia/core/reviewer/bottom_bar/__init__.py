@@ -6,6 +6,18 @@
 * :data:`BOTTOM_BAR` / :data:`BAR_PLACEMENTS` — the ``position`` value for the bar, and the
   choice of the bar or a corner a bar widget's setting offers.
 * :data:`POPOVER_CSS` — the rules a plugin's panel stylesheet starts with.
+
+Modules:
+
+- ``bar_button``: A plugin's button in Anki's bottom bar (:class:`BarButton`) and its look on a
+  card (:class:`ButtonLook`).
+- ``bar_event``: What the bottom bar's script tells the seam: :class:`BarEvent`, validated
+  (pure).
+- ``bar_page``: The statements the seam runs in Anki's BOTTOM webview: :class:`BarPage` (pure).
+- ``bottom_bar``: Omnia's buttons in Anki's bottom bar, right after Edit: the :class:`BottomBar`
+  seam (ADR-038).
+- ``popover``: The bottom bar's popovers in the CARD webview: :class:`Popover` builds their
+  statements (pure).
 """
 
 from __future__ import annotations

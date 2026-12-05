@@ -9,6 +9,20 @@
 * :mod:`.token_source` — Vertex AI access-token strategies (static, service account);
 * :mod:`.waking` — the provider of an endpoint a local runtime serves, woken before each call;
 * :mod:`.waking_stt` — the same for its speech recognition.
+
+Modules:
+
+- ``model_listing``: What one of the user's endpoints serves for a kind of AI work, asked of the
+  endpoint itself.
+- ``openai_family``: Base URLs for the OpenAI-compatible family — one table, shared by every
+  provider kind.
+- ``server_control``: Remote control of a self-hosted endpoint: free its GPU now, set how long a
+  model stays, and choose its mode and models.
+- ``token_source``: Vertex AI access-token acquisition — a Strategy pattern.
+- ``waking``: A provider for an endpoint a local runtime serves: it wakes the runtime before
+  each call.
+- ``waking_stt``: A speech-to-text provider for an endpoint a local runtime serves, woken before
+  each call.
 """
 
 from __future__ import annotations
