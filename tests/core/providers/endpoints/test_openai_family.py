@@ -52,7 +52,7 @@ class TestTheTable:
         )
 
     def test_a_config_with_no_provider_key_resolves_to_nothing(self):
-        # ProviderHub._llm_config returns {} when settings are None, so this path is reachable.
+        # ProviderConfigs.llm_config returns {} when settings are None, so this path is reachable.
         # It used to resolve to OpenAI's endpoint, which is a vendor nobody named.
         assert openai_family_base_url({}) == ""
 

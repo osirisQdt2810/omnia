@@ -1,0 +1,340 @@
+"""The provider hub: builds the configured LLM/TTS/STT providers, and caches them.
+
+:class:`ProviderHub` is handed to plugins via the ``PluginContext`` (each plugin gets a view of
+the one hub, :meth:`ProviderHub.for_plugin`). What it builds from comes from
+:class:`~.provider_configs.ProviderConfigs`; what it has built is kept in a
+:class:`~.cache.ProviderCache` every view shares.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Optional, cast
+
+from omnia.core.i18n import Text
+from omnia.core.providers.endpoints.waking import RuntimeWakingLLMProvider
+from omnia.core.providers.endpoints.waking_stt import RuntimeWakingSTTProvider
+from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.hub.auto_voice import AutoVoiceMap
+from omnia.core.providers.hub.cache import ProviderCache
+from omnia.core.providers.hub.provider_configs import ProviderConfigs
+from omnia.core.providers.llm import LLMProvider, create_llm_provider
+from omnia.core.providers.presets import AIChoice, AIPreset
+from omnia.core.providers.stt import STTProvider, create_stt_provider
+from omnia.core.providers.tts import TTSProvider, create_tts_provider
+from omnia.core.providers.tts import speed as tts_speed_module
+from omnia.core.providers.tts.speed import NORMAL as TTS_NORMAL_SPEED
+from omnia.core.providers.usage import (
+    RecordingLLMProvider,
+    RecordingTTSProvider,
+    UsageRecorder,
+    default_recorder,
+)
+from omnia.core.runtime.wakers import runtime_waker
+
+if TYPE_CHECKING:
+    from omnia.core.config.models import LLMSettings, TTSSettings
+    from omnia.core.network.http import HttpClient
+    from omnia.core.providers.embedding import Embedder
+
+#: What a transcription through one of the user's endpoints is told when neither the endpoint
+#: nor the choice names a speech model (omnia-infer installs with none).
+_NO_ENDPOINT_SPEECH_MODEL = Text(
+    "This endpoint has no speech model chosen: pick one in AI settings → 🔑 Keys → its card → "
+    "Models & mode (or choose its model where this feature's model is chosen).",
+    "Endpoint này chưa chọn model giọng nói: hãy chọn trong Cài đặt AI → 🔑 Key → thẻ của nó → "
+    "Model & chế độ (hoặc chọn model của nó ở chỗ chọn model của tính năng này).",
+)
+
+
+class ProviderHub:
+    """Config-aware factory passed to plugins; builds the configured LLM/TTS providers.
+
+    Constructed from the typed provider settings + an injected HTTP client (DIP — features
+    depend on this hub, not on a concrete SDK). The LLM config is per-provider: the hub picks
+    the active ``[llm.<provider>]`` subsection and flattens it into the dict the registry
+    expects (``text_model`` → ``model``). ``google_cloud`` TTS reuses the Google auth that
+    lives under ``[llm.gemini_vertex]``, so the hub bridges those fields in.
+
+    Each plugin is handed a VIEW of the one hub (:meth:`for_plugin`): the same settings, HTTP
+    client, usage recorder and provider cache, plus the plugin's id. A view's calls that pin
+    neither a provider nor a model follow that plugin's AI preset before Omnia's default
+    (ADR-034); an unscoped hub — the AI settings window's own — only ever knows the default.
+    """
+
+    def __init__(
+        self,
+        llm_settings: Optional[LLMSettings] = None,
+        tts_settings: Optional[TTSSettings] = None,
+        http: Optional[HttpClient] = None,
+        recorder: Optional[UsageRecorder] = None,
+        *,
+        config: Any = None,
+        scope: str = "",
+        cache: Optional[ProviderCache] = None,
+    ) -> None:
+        # ``config`` is a ConfigRepository-like object exposing ``llm_settings()`` /
+        # ``tts_settings()``. When given, the hub reads settings FRESH on every access, so a live
+        # config change (e.g. an Auto-detect voice edit) is picked up without an Anki restart. The
+        # positional ``llm_settings``/``tts_settings`` snapshots stay for the dialog one-shot hubs
+        # and tests and are used only when ``config`` is None. Typed ``Any`` to avoid a hard import
+        # cycle with omnia.core.config.
+        self._configs = ProviderConfigs(config, llm_settings, tts_settings)
+        self._http = http
+        # Every built provider is wrapped so each generation records usage (calls + rough
+        # char counts) for the Account dialog. Defaults to the process-wide recorder set at
+        # bootstrap (a no-op until then).
+        self._recorder = recorder if recorder is not None else default_recorder()
+        # The built providers (the recording wrapper included, so it is reused too). Repeated
+        # rules reuse one instance instead of rebuilding it for every note, and every view of
+        # this hub shares them; see ProviderCache.
+        self._cache = cache if cache is not None else ProviderCache()
+        # The plugin this hub serves ("" for none): whose AI preset an unpinned call follows.
+        self._scope = scope
+
+    def for_plugin(self, plugin_id: str) -> ProviderHub:
+        """This hub as ``plugin_id`` sees it: an unpinned call follows that plugin's AI preset.
+
+        Everything else is shared — settings, HTTP client, usage recorder and the provider
+        cache — so a provider two plugins resolve to is built once, and a live config change
+        reaches every view.
+        """
+        return ProviderHub(
+            self._configs.llm_static,
+            self._configs.tts_static,
+            self._http,
+            self._recorder,
+            config=self._configs.repo,
+            scope=plugin_id,
+            cache=self._cache,
+        )
+
+    def preset_choice(self, kind: str) -> AIChoice:
+        """This hub's plugin's own choice for ``kind`` (Omnia's default when it has none).
+
+        For a caller that must know what an unpinned call will reach before making it — a
+        cache keyed on the model, say. Always Omnia's default on an unscoped hub.
+        """
+        return self._preset().choice(kind)
+
+    def _request(self, kind: str, provider: str, model: str) -> AIChoice:
+        """What to build for a ``kind`` call: the caller's pin as a pair, else the preset."""
+        return self._preset().request(kind, provider, model)
+
+    def _preset(self) -> AIPreset:
+        """This hub's plugin's AI preset, read fresh so an edit applies to the next call.
+
+        Nothing for an unscoped hub, or for one over a config that keeps no presets (a snapshot
+        hub, a test double): those follow Omnia's default, as every hub did before presets.
+        """
+        repo = self._configs.repo
+        if not self._scope or not hasattr(repo, "ai_preset"):
+            return AIPreset()
+        return cast("AIPreset", repo.ai_preset(self._scope))
+
+    def llm(
+        self,
+        *,
+        model: str = "",
+        image_model: Optional[str] = None,
+        provider: str = "",
+    ) -> LLMProvider:
+        """Build an LLM provider, optionally pinned to a different ``provider``/model.
+
+        With everything empty, returns the plugin's own text choice on a plugin's view
+        (:meth:`for_plugin`), else the configured active provider. A smart-notes rule may pin
+        its own ``provider`` and model, and a pin wins as a pair — the preset is not consulted.
+        The model is fixed at construction (never threaded per call), so the hub builds a
+        provider whose config has the model (and ``provider``) overridden — caching by
+        ``(provider, model, image_model)`` so repeated rules reuse one instance. ``model``
+        overrides the text/chat model; ``image_model`` overrides the image model — they are
+        distinct fields on the same provider, so an image rule pins ``image_model`` (a text rule
+        pins ``model``) and never clobbers the other.
+
+        Passing ``image_model`` at all — even ``""`` — makes it an image request, answered by
+        :meth:`image_llm`: an unpinned one follows the IMAGE choice, never the text one.
+
+        Args:
+            provider: Override the active provider name (empty = the configured one).
+            model: Override the text model id (empty = the subsection's configured model).
+            image_model: Ask for an image provider; its id overrides the image model (empty =
+                the image choice's, else the subsection's configured one). ``None``: text.
+        """
+        if image_model is not None:
+            return self.image_llm(provider=provider, model=image_model)
+        choice = self._request("text", provider, model)
+        return self._build_llm(choice.provider, choice.model, "")
+
+    def image_llm(self, *, provider: str = "", model: str = "") -> LLMProvider:
+        """Build the LLM provider an image is generated with.
+
+        ``provider``/``model`` pin it (``model`` is the IMAGE model); unpinned, a plugin's view
+        follows that plugin's image choice, and otherwise the configured active provider with
+        its configured image model — the text choice is never used for an image.
+        """
+        choice = self._request("image", provider, model)
+        return self._build_llm(choice.provider, "", choice.model)
+
+    def _build_llm(self, provider: str, model: str, image_model: str) -> LLMProvider:
+        """The cached LLM provider for exactly this request (no preset is consulted here)."""
+        # Construction is CHEAP but not always network-free: a gemini_vertex provider resolves a
+        # service-account token source, whose first use signs an RS256 JWT and POSTs for an
+        # access token. That is exactly why the unpinned path is cached too — see the key below.
+        #
+        # The UNPINNED call (a rule that pins neither provider nor model — the default for every
+        # field) resolves to the active provider, so it keys the same cache entry an
+        # explicitly-pinned call to that provider would. Leaving it uncached rebuilt the provider
+        # — and with it a token source holding an EMPTY token cache — for every single field of
+        # every single note, turning one JWT sign + OAuth round trip per generation into the
+        # dominant cost of a batch.
+        key = (provider or self._configs.active_llm_name(), model, image_model)
+
+        def build() -> LLMProvider:
+            config = self._configs.llm_config(provider)
+            if model:
+                config["model"] = model
+            if image_model:
+                config["image_model"] = image_model
+            built = self._woken(create_llm_provider(config, self._http), config)
+            return self._record_llm(built, config)
+
+        return self._cache.get_or_build("llm", self._configs.llm_settings, key, build)
+
+    def tts(self, *, provider: str = "") -> TTSProvider:
+        """Build a TTS provider, optionally pinned to a different ``provider``.
+
+        Empty ``provider`` builds the configured active provider; a named one builds that
+        provider (e.g. a sound field's pinned provider, or an Auto-detect voice's provider).
+        Wrapped so each synthesis records usage.
+
+        Cached, under the same lock and for the same measured reason as :meth:`llm`: this is
+        called once per audio field of every note, and a google_cloud rebuild mints a fresh
+        service-account token source whose empty cache turns one RS256 sign (pure-Python, so it
+        holds the GIL and serialises the workers) plus one OAuth round trip into a per-synthesis
+        cost. The unpinned call keys the same entry a call naming the active provider would, so
+        the default path is cached too — the omission that made the LLM version slow.
+
+        Args:
+            provider: Override the active provider name (empty = the configured one).
+        """
+
+        # Keyed on the provider name alone: unlike llm(), a TTS provider carries no per-rule
+        # model/voice on the instance (the voice is a per-call argument), so one instance serves
+        # every rule that names that provider.
+        def build() -> TTSProvider:
+            built = create_tts_provider(self._configs.tts_config(provider), self._http)
+            return RecordingTTSProvider(built, self._recorder)
+
+        key = provider or self._configs.active_tts_name()
+        return self._cache.get_or_build("tts", self._configs.tts_settings, key, build)
+
+    def stt(self, *, provider: str = "", model: str = "") -> STTProvider:
+        """Build a speech-to-text provider, optionally pinned to a ``provider``/``model``.
+
+        Unpinned, a plugin's view follows that plugin's speech-to-text choice and otherwise the
+        configured active ``[stt].provider``; a pin wins as a pair. Not cached, unlike
+        :meth:`llm`/:meth:`tts`: it is called once per recording rather than once per field of
+        a batch, building one is pure construction (no token source to warm), and the local
+        engine's server — the expensive part — is reused by the runtime manager anyway. Not
+        wrapped for usage recording either: transcription has no row in the Account tab.
+
+        Args:
+            provider: Override the active provider name (empty = the configured one).
+            model: Override the provider's configured model (empty = its own).
+
+        Raises:
+            ProviderError: If the provider name is unknown or its config cannot build it.
+        """
+        choice = self._request("stt", provider, model)
+        config = self._configs.stt_config(choice.provider)
+        unset = config.pop("endpoint_without_model", False)
+        if choice.model:
+            config["model"] = choice.model
+        elif unset:
+            # The protocol's own default (``whisper-1``) is not a model a server of the
+            # learner's own serves: say where to choose one instead of sending it.
+            raise ProviderError(_NO_ENDPOINT_SPEECH_MODEL)
+        built = create_stt_provider(config, self._http)
+        waker = runtime_waker(str(config.get("runtime", "") or ""))
+        return built if waker is None else RuntimeWakingSTTProvider(built, waker)
+
+    def embedder(self) -> Embedder:
+        """Sentence vectors from the local ``speech`` runtime (built per call; it is cheap).
+
+        Raises nothing here: an uninstalled runtime is reported by the first ``embed``.
+        """
+        from omnia.core.runtime.speech.sidecar import LocalEmbedder
+
+        return LocalEmbedder()
+
+    def endpoints(self) -> list[str]:
+        """The provider ids of the user's own endpoints (``custom:<label>``), in their order.
+
+        What a two-source model picker offers as Remote beside a kind's cloud providers: an
+        endpoint speaks the OpenAI protocol for every kind it serves.
+        """
+        settings = self._configs.llm_settings
+        return list(settings.custom_providers()) if settings is not None else []
+
+    def llm_settings(self) -> Optional[LLMSettings]:
+        """The current LLM settings (where the endpoints live), or None for a bare hub."""
+        return self._configs.llm_settings
+
+    def endpoint_models(self, provider: str, kind: str) -> list[str]:
+        """The models endpoint ``provider`` serves for ``kind`` (its card's), for a picker."""
+        settings = self._configs.llm_settings
+        return settings.endpoint_models(provider, kind) if settings is not None else []
+
+    def tts_speed(self) -> float:
+        """The configured pace for every generated voice, ``1.0`` being the voice's own.
+
+        The central default a Smart Notes field falls back to when it pins no rate of its own.
+        Read through the hub rather than from the settings directly so a live config change is
+        picked up the same way a provider change is — the caller holds a hub, not a snapshot.
+        """
+        settings = self._configs.tts_settings
+        if settings is None:
+            return TTS_NORMAL_SPEED
+        return tts_speed_module.clamp(getattr(settings, "speed", TTS_NORMAL_SPEED))
+
+    def resolve_auto_voice(self, lang: str, *, reason: object = "") -> tuple[str, str]:
+        """Resolve the global Auto-detect ``(provider, voice)`` for a language code.
+
+        ``[tts.auto_voices]`` is the SOLE source of truth for an Auto-detect field's voice (see
+        :meth:`~.auto_voice.AutoVoiceMap.resolve`, which also says what happens when detection
+        produced no code).
+
+        Raises:
+            ProviderError: When ``lang`` has no Auto-detect voice configured.
+        """
+        settings = self._configs.tts_settings
+        mapping = settings.auto_voices if settings else {}
+        return AutoVoiceMap(mapping).resolve(lang, reason=reason)
+
+    @staticmethod
+    def _woken(provider: LLMProvider, config: dict[str, Any]) -> LLMProvider:
+        """``provider``, woken before each call when its endpoint is served by a local runtime.
+
+        An endpoint names its runtime in ``runtime`` (omnia-infer writes ``"omnia_infer"`` on the
+        endpoint it registers, ADR-049; one omnia-llm 0.3 registered says ``"omnia_llm"``, whose
+        waker is the same). The runtime's registered waker then decides, per call,
+        whether the server may be started — the hub only asks. With no waker registered for
+        that name, the endpoint is used as it is.
+        """
+        waker = runtime_waker(str(config.get("runtime", "") or ""))
+        if waker is None:
+            return provider
+        return RuntimeWakingLLMProvider(provider, waker)
+
+    def _record_llm(self, provider: LLMProvider, config: dict[str, Any]) -> LLMProvider:
+        """Wrap ``provider`` so each generation records usage under the right model.
+
+        Text records under ``config['model']`` (the resolved text model) and image under
+        ``config['image_model']`` — the two are distinct on the same provider, so the recorder
+        must not log an image call under the text model.
+        """
+        return RecordingLLMProvider(
+            provider,
+            self._recorder,
+            model=str(config.get("model", "")) or "(default)",
+            image_model=str(config.get("image_model", "")),
+        )

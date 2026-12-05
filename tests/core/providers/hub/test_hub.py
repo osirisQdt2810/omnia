@@ -36,7 +36,7 @@ class TestProviderHub:
                 api_key="k", base_url="https://o/api/v1", text_model="x/y"
             ),
         )
-        config = ProviderHub(settings)._llm_config()
+        config = ProviderHub(settings)._configs.llm_config()
         assert config["provider"] == "openrouter"
         assert config["model"] == "x/y"  # text_model -> model
         assert "text_model" not in config  # mapped away, not duplicated
@@ -49,7 +49,7 @@ class TestProviderHub:
         # LAZILY (config load never fails).
         settings = LLMSettings(provider="openai")
         settings.provider = "nope"  # the field accepts any str by design
-        config = ProviderHub(settings)._llm_config()
+        config = ProviderHub(settings)._configs.llm_config()
         assert config == {"provider": "nope"}
         with pytest.raises(ProviderError):
             ProviderHub(settings).llm()
@@ -244,7 +244,7 @@ class TestProviderHub:
                 project="proj", access_token="tok", text_model="m", image_model="i"
             )
         )
-        auth = ProviderHub(llm)._vertex_auth()
+        auth = ProviderHub(llm)._configs.vertex_auth()
         assert auth["project"] == "proj"
         assert auth["access_token"] == "tok"
         # model ids are NOT auth — they must not leak into the TTS auth bridge
