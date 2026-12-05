@@ -11,11 +11,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from omnia.core.reviewer.voice_input.spoken_position import (
-    LEAD_IN,
-    SpokenPosition,
-    words_of,
-)
+from omnia.core.reviewer.voice_input.spoken_position import SpokenPosition
 
 #: Words between two positions that do not change the order.
 _JOINERS = frozenset(
@@ -52,12 +48,13 @@ class SpokenOrder:
     def sequence(self, text: str, count: int) -> Optional[list[int]]:
         """The 0-based lines in the order said, every line once; None when it is not that."""
         positions: list[int] = []
-        words = [w for w in words_of(text) if w not in LEAD_IN and w not in _JOINERS]
+        words = [w for w in self._positions.position_words(text) if w not in _JOINERS]
         for word in words:
             if word.isdigit() and len(word) > 1 and count < 10:
                 found = [self._positions.of_word(digit, count) for digit in word]
             else:
-                found = [self._positions.of_word(word, count)]
+                # Every word must be a position here: "to" can only be "two".
+                found = [self._positions.of_word(word, count, sound_alikes=True)]
             if any(position is None or position == 0 for position in found):
                 return None
             positions.extend(position for position in found if position)

@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import json
+import logging
 import types
 
 import pytest
 
 from omnia.core import anki_compat
-from omnia.core.reviewer.voice_input.expectation import CHOICE, Expectation
+from omnia.core.reviewer.voice_input.expectation import (
+    CHOICE,
+    ORDER,
+    Expectation,
+    Resolution,
+)
 from omnia.core.reviewer.voice_input.voice_input import EVENT, NAMESPACE, VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 
@@ -99,6 +105,41 @@ class TestTheVoicePublishes:
 
         assert resolution is None
         assert _detail(seam.evals[0]) == {"card_id": 7, "text": "hello", "final": True}
+
+    def test_what_was_heard_and_how_it_read_is_logged(self, seam, caplog):
+        seam.voice.expect(7, Expectation(CHOICE, tuple(OPTIONS)))
+
+        with caplog.at_level(logging.INFO):
+            seam.voice.publish(7, "banana", language="en")
+            seam.voice.publish(8, "hello")
+
+        assert (
+            "card 7 heard 'banana' (en) -> choice of 3: not understood" in caplog.text
+        )
+        assert (
+            "card 8 heard 'hello' (any language) -> no answer declared" in caplog.text
+        )
+
+    @pytest.mark.parametrize(
+        "resolution, outcome",
+        [
+            (Resolution(CHOICE, "b", True, index=1), "choice of 3: index 1"),
+            (Resolution(CHOICE, "", True, dont_know=True), "choice of 3: I don't know"),
+            (
+                Resolution(ORDER, "c a b", True, sequence=(2, 0, 1)),
+                "sequence [2, 0, 1]",
+            ),
+            (Resolution("number", "42", True, value=42.0), "number: value 42"),
+            (Resolution("text", "hi", True), "text: understood"),
+        ],
+    )
+    def test_each_outcome_reads_in_a_few_words(self, resolution, outcome):
+        expectation = Expectation(
+            resolution.kind,
+            tuple(OPTIONS) if resolution.kind in (CHOICE, ORDER) else (),
+        )
+
+        assert outcome in VoiceInput.outcome(expectation, resolution)
 
     def test_words_are_passed_as_json_never_as_script(self, seam):
         said = '"); alert(1); ("'
