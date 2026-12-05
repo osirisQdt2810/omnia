@@ -110,8 +110,10 @@ class LegacyOmniaLlmMigration:
             new_home.mkdir(parents=True, exist_ok=True)
             for name in _DATA:
                 if (old_home / name).exists():
-                    _merge_move(old_home / name, new_home / name)
+                    # Recorded first: a merge that stops half-way is put back too, before
+                    # the new venv (and its home) is removed.
                     moved.append((new_home / name, old_home / name))
+                    _merge_move(old_home / name, new_home / name)
             present = self._cli.capabilities().models_present if model else frozenset()
             report = self._cli.init(
                 mode=mode or FIRST_MODE,
@@ -138,8 +140,11 @@ def _merge_move(source: Path, target: Path) -> None:
     """Move ``source`` to ``target``; into it, child by child, when ``target`` exists already.
 
     A rename within one ``native_envs`` folder: no copy, so a model of gigabytes moves at once.
-    A file ``target`` already has is kept and the source's copy left where it was.
+    A file ``target`` already has is kept and the source's copy left where it was; a source that
+    is not there (a move recorded before it began) moves nothing.
     """
+    if not source.exists():
+        return
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
         os.replace(source, target)

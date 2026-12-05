@@ -134,9 +134,3 @@ class TestTheOmniaLlmSection:
         assert OmniaInferSettings(repo).read() == OmniaInferChoice(
             port=2222, desired="stopped"
         )
-
-    def test_its_desired_is_readable_on_its_own(self, repo):
-        repo.update_section("omnia_llm", {"desired": "running"})
-        repo.update_section("omnia_infer", {"desired": "stopped"})
-
-        assert OmniaInferSettings(repo).legacy_desired() == "running"

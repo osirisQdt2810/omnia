@@ -7,6 +7,7 @@ learner's ``native_envs`` would see.
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import pytest
 
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.omnia_infer.report import ServerCapabilities
+from omnia.core.runtime.omnia_infer.tools import legacy_migration
 from omnia.core.runtime.omnia_infer.tools.cli import InitReport, InstallCancelledError
 from omnia.core.runtime.omnia_infer.tools.legacy_migration import (
     LegacyOmniaLlmMigration,
@@ -232,6 +234,35 @@ class TestFailures:
         assert world.manager.uninstalls == 1
         assert not (world.root / "omnia_infer").exists()
         assert world.migration.needed()  # the next Install tries again
+
+    def test_a_merge_that_stops_half_way_is_put_back_before_the_venv_goes(
+        self, world, monkeypatch
+    ):
+        # A retry after a failed first attempt: the new home has state/ already, so state/
+        # is merged file by file, and a file still held (Windows) stops it half-way.
+        world.legacy()
+        (world.old_home / "state" / "logs").mkdir()
+        (world.old_home / "state" / "logs" / "gateway.log").write_text("held")
+        (world.new_home / "state" / "logs").mkdir(parents=True)
+        real_replace = os.replace
+        state_moves: list[str] = []
+
+        def held(source, target):
+            # Inside state/, the first file moves and the second is still held.
+            if "state" in Path(source).relative_to(world.root).parts:
+                state_moves.append(str(source))
+                if len(state_moves) == 2:
+                    raise PermissionError("in use")
+            real_replace(source, target)
+
+        monkeypatch.setattr(legacy_migration.os, "replace", held)
+
+        with pytest.raises(PermissionError):
+            world.run()
+
+        assert (world.old_home / _TOKENS).is_file()  # moved, then put back
+        assert (world.old_home / "state" / "logs" / "gateway.log").is_file()
+        assert (world.old_home / _MODEL_FILE).is_file()
 
     def test_a_cancel_before_anything_moved_leaves_everything(self, world):
         world.legacy()

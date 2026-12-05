@@ -766,6 +766,12 @@
       return;
     }
     res = res || {};
+    if (!res.running && !res.unsupported && !(res.error && !res.state) &&
+        !setupFollowing[provider]) {
+      // A job that ended before this card was drawn (or already said): what the row shows
+      // now — the result line just written under it — stays.
+      return;
+    }
     box.innerHTML = "";
     if (res.unsupported) {
       return;
@@ -814,9 +820,6 @@
         pollSetup(provider, el, 1000);
       }
       return;
-    }
-    if (!setupFollowing[provider]) {
-      return;  // a job that ended before this card was drawn: nothing new to say
     }
     delete setupFollowing[provider];
     if (res.state === "done" || res.state === "failed" || res.state === "cancelled") {
