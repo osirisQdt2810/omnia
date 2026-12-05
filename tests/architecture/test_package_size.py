@@ -3,8 +3,8 @@
 Past that, it is split into subpackages named after a responsibility. The packages that were
 already over the limit when the rule was written are listed in :data:`OVER_LIMIT` with their
 count. It is a ratchet: a listed package may not grow, and when one shrinks its entry must
-follow it down (or go, once the package is within the limit). The restructure empties it, down
-to ``omnia.core``, whose root holds the seams' fixed paths.
+follow it down (or go, once the package is within the limit). The restructure emptied it: no
+package is over the limit, and none may be.
 """
 
 from __future__ import annotations
@@ -17,9 +17,7 @@ from tests.conftest import REPO_ROOT
 MAX_OWN_MODULES = 7
 
 #: ``{package: own modules}`` of the packages over the limit. Only ever shrinks.
-OVER_LIMIT = {
-    "omnia.core": 8,
-}
+OVER_LIMIT: dict[str, int] = {}
 
 
 @pytest.fixture(scope="module")
