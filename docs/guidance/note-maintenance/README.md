@@ -29,7 +29,8 @@ network and no API key.
    - Select a task to see its options; the field boxes list that note type's fields.
    - Use **▲** / **▼** to change the order the tasks run in.
 3. Press **Save** at the bottom of the page (nothing is kept until you do; **Revert** throws your
-   changes away).
+   changes away). While changes wait to be saved, the **EN | VI** switch brings you back here
+   instead of changing the language: save or revert first.
 4. In **Browse**, select the notes to clean (a mix of note types is fine), right-click →
    **🧹 Omnia · Maintain Notes…**.
 5. The **Omnia — maintain notes** window lists each note that would change, and under it each

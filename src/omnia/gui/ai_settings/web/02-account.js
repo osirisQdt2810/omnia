@@ -35,6 +35,11 @@
   // the provider it was picked for, so the two are saved together, from the picker's Save bar,
   // rather than one at a time as each is picked.
   const acctDrafts = {};
+  // Asked by the settings window before a language switch, which would draw this page anew from
+  // what is stored (gui/settings 06-embed): a default picked and not saved yet is lost then.
+  window.omniaUnsaved = function () {
+    return Object.keys(acctDrafts).length > 0;
+  };
   let acctSubtab = "text";
   // Whether the credit line has been asked for in this window (06-init.js asks once).
   let creditLoaded = false;

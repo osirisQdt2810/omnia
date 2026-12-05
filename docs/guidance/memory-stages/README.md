@@ -90,7 +90,8 @@ Help is one click away:
 
 The settings and their explanations are in Omnia's language: switch it with **EN | VI** at the bottom
 of the sidebar in Omnia's settings, which changes the rest of Omnia too and follows your
-collection to your other computers.
+collection to your other computers. While this page has changes not saved yet, the switch brings
+you back here instead: save or revert them first.
 
 Values are shown in everyday units:
 

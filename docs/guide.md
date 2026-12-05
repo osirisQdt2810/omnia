@@ -72,7 +72,9 @@ back to the Overview. The window reopens on the page you were last on.
 
 **Search settings** at the top of the sidebar (Ctrl+F, ⌘F on macOS) finds a feature or a setting by
 its name and opens it, with the setting's row highlighted. The **EN | VI** switch is at the foot of
-the sidebar.
+the sidebar. While a page with a **Save** button of its own (Note Maintenance, Memory Stages, Smart
+Notes, a default model in the AI settings) has unsaved changes, the switch takes you to that page
+and asks you to save or revert them first, so they are not lost.
 
 | Category | Features |
 |---|---|

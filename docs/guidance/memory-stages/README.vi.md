@@ -90,7 +90,8 @@ Trợ giúp chỉ cách một cú nhấn:
 
 Phần cài đặt và phần giải thích của nó hiện theo ngôn ngữ của Omnia: đổi bằng công tắc **EN | VI** ở
 cuối thanh bên trong cài đặt của Omnia; công tắc này đổi cả phần còn lại của Omnia và đi theo bộ sưu
-tập sang các máy tính khác của bạn.
+tập sang các máy tính khác của bạn. Khi trang này còn thay đổi chưa lưu, công tắc đưa bạn quay lại
+đây thay vì đổi ngôn ngữ: hãy lưu hoặc hoàn lại trước.
 
 Giá trị được hiện bằng đơn vị quen thuộc:
 
