@@ -293,3 +293,42 @@ class TestOpenAIStreamCancellation:
         http = _LinesHttp(_ClosableLines(_sse(_delta("a"))))
         list(_openai(http).stream_text(_PARTS))
         assert http.lines.closed is True
+
+
+class _StrictHttp(FakeHttpClient):
+    """A server that answers 400 to a request carrying ``stream_options``."""
+
+    def __init__(self, body: bytes, status: int = 400) -> None:
+        super().__init__()
+        self.body = body
+        self.status = status
+
+    def post_json_lines(self, url, payload, *, headers=None, timeout=None):
+        self.calls.append(("post_json_lines", url, dict(payload), headers))
+        if "stream_options" in payload:
+
+            def refused():
+                raise ProviderError("HTTP 400: unknown field", status_code=self.status)
+                yield b""  # pragma: no cover (makes this a generator, as the real one is)
+
+            return refused()
+        return iter(self.body.splitlines())
+
+
+class TestAStrictServer:
+    def test_a_400_for_stream_options_is_asked_once_more_without_it(self):
+        http = _StrictHttp(_sse(_delta("a"), _delta("b")))
+
+        chunks = list(_openai(http).stream_text(_PARTS))
+
+        assert "".join(c.text for c in chunks) == "ab"
+        assert [("stream_options" in call[2]) for call in http.calls] == [True, False]
+        assert all(call[2]["stream"] is True for call in http.calls)
+
+    def test_any_other_failure_is_not_retried(self):
+        http = _StrictHttp(_sse(_delta("a")), status=401)
+
+        with pytest.raises(ProviderError):
+            list(_openai(http).stream_text(_PARTS))
+
+        assert len(http.calls) == 1
