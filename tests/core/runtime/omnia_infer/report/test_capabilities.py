@@ -6,7 +6,7 @@ import pytest
 
 from omnia.core import i18n
 from omnia.core.i18n import tr
-from omnia.core.runtime.omnia_infer.capabilities import ServerCapabilities
+from omnia.core.runtime.omnia_infer.report import ServerCapabilities
 
 _REPORT = {
     "version": "0.3.0",

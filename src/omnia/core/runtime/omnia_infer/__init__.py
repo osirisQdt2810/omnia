@@ -8,7 +8,7 @@ the runtime the endpoint's waker and starts the gateway if the learner left it r
 
 * :mod:`.spec` — the pinned release and the serve command;
 * :mod:`.settings` — :class:`OmniaInferSettings`, ``machine.toml [omnia_infer]``;
-* :mod:`.capabilities` — :class:`ServerCapabilities`, the machine's CPU/GPU modes and models;
+* :mod:`.report` — :class:`ServerCapabilities`, what the server reports about itself;
 * :mod:`.setup_state` — :class:`OmniaInferSetup`, the row's state machine;
 * :mod:`.endpoint_link` — :class:`OmniaInferEndpointLink`, the registered endpoint;
 * :mod:`.service` — :class:`OmniaInferRuntime`, the facade every caller uses;
@@ -19,12 +19,12 @@ Pure: no ``aqt``/``anki`` at import.
 
 from __future__ import annotations
 
-from omnia.core.runtime.omnia_infer.capabilities import (
+from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
+from omnia.core.runtime.omnia_infer.report import (
     ModeSupport,
     RecommendedModel,
     ServerCapabilities,
 )
-from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
 from omnia.core.runtime.omnia_infer.service import (
     NOT_INSTALLED_MESSAGE,
     STOPPED_MESSAGE,

@@ -6,7 +6,7 @@ import pytest
 
 from omnia.core.i18n import tr
 from omnia.core.providers.errors import ProviderError
-from omnia.core.runtime.omnia_infer.capabilities import ServerCapabilities
+from omnia.core.runtime.omnia_infer.report import ServerCapabilities
 from omnia.core.runtime.omnia_infer.tools.cli import (
     Download,
     InitReport,

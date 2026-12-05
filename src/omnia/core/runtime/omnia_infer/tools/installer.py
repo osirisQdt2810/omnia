@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime import NativeRuntimeManager
-from omnia.core.runtime.omnia_infer.capabilities import ServerCapabilities
+from omnia.core.runtime.omnia_infer.report import ServerCapabilities
 from omnia.core.runtime.omnia_infer.setup_state import NO_TEXT
 from omnia.core.runtime.omnia_infer.spec import SPEC
 from omnia.core.runtime.omnia_infer.tools.cli import (

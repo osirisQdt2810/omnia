@@ -50,8 +50,8 @@ from omnia.core.runtime.native_runtime import (
     SubprocessRunner,
     default_manager,
 )
-from omnia.core.runtime.omnia_infer.capabilities import ServerCapabilities
 from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
+from omnia.core.runtime.omnia_infer.report import ServerCapabilities
 from omnia.core.runtime.omnia_infer.settings import (
     RUNNING,
     STOPPED,

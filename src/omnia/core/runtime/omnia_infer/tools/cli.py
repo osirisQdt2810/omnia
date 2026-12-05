@@ -27,7 +27,7 @@ from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime import NativeRuntimeManager, NativeRuntimeSpec
-from omnia.core.runtime.omnia_infer.capabilities import ServerCapabilities
+from omnia.core.runtime.omnia_infer.report import ServerCapabilities
 from omnia.core.runtime.omnia_infer.spec import SPEC, TOKEN_NAME
 
 _logger = get_logger("omnia_infer")
