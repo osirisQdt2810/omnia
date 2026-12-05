@@ -4150,3 +4150,27 @@ ADR-034 put every feature's provider/model choice in one AI settings subtab, "Pe
 ### Alternatives considered
 - **Keep the tab and link to it from each pane**: rejected; still two places for one setting.
 - **Model fields in each plugin's settings model**: rejected; a second storage would disagree with `[ai_presets]`.
+
+---
+
+## ADR-060: A feature's model sits beside the setting that uses it — no trailing Model section (amends ADR-059)
+**Date:** 2026-12-05
+**Status:** Accepted
+
+### Context
+ADR-059 gave every AI feature's pane a Model section. On the generic settings form it was appended after the form and repeated it: Voice Answer's AI-feedback switch pointed down to it, "Re-check with" was already an inline model row above it, and its boxed Source/Engine/Model selects looked unlike the form's controls.
+
+### Decision
+- An `AINeed` declares where its model goes on the feature's form, by the keys of the form's own fields: `requires="<bool key>"` makes it that switch's dependent row, HIDDEN (not greyed) while the switch is off; `after="<key>"` places it after that field, in its group (defaults to `requires`).
+- `FeatureModels.place()` inserts one `ai_model` row per need into the form's field payloads; the row saves itself through `save-ai-choice`. The generic form has no Model section. A guard test requires every need on a settings form to name a field it has.
+- Pages that draw themselves (Smart Notes, the Assistant) keep `FeatureModels.payload()` + `omniaFeatureModels`.
+- Model pickers use the shared control's compact layout: one select — Omnia's default with what it resolves to, then builtin models and remote providers in optgroups — on the row's line (under the label only at ≤760 px). Builtin is not offered for a kind with no builtin engine. One style for every host in `model-source.css`.
+- Storage unchanged (ADR-010): `[ai_presets].<owner>.<kind>`.
+
+### Consequences
+- (+) Each model is found where the setting that uses it is; nothing is said twice; a model for switched-off work is out of sight.
+- (−) A new AI feature with a settings form must declare `after`/`requires` on each need (pinned by test).
+
+### Alternatives considered
+- **Placement metadata on the owning Field**: rejected; the choice is not stored in the plugin's section, and Omnia's own consumers have no Field.
+- **Grey the dependent row**: rejected by the maintainer; a model for work that is not done is not worth showing.
