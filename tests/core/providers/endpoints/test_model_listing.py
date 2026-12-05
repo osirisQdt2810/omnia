@@ -254,6 +254,25 @@ class TestFailures:
         assert found.models == ()
         assert "Network error: refused" in str(found.error)
 
+    def test_a_server_refusing_the_probe_is_still_listed(self):
+        http = _Http(
+            {
+                "/capabilities": ProviderError("HTTP 405 from x: {}", status_code=405),
+                "/models": {"data": [{"id": "qwen"}]},
+            }
+        )
+
+        found = _lister(http).fetch("custom:gpu", "text")
+
+        assert found.models == (("qwen", "qwen"),)
+
+    def test_an_unreachable_server_is_asked_once(self):
+        http = _Http({"/capabilities": ProviderError("Network error: timed out")})
+
+        _lister(http).fetch("custom:gpu", "text")
+
+        assert len(http.asked) == 1
+
     def test_an_endpoint_with_no_address_says_where_to_set_it(self):
         found = _lister(_Http({}), base_url="").fetch("custom:gpu", "stt")
 

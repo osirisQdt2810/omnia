@@ -339,6 +339,17 @@ class TestFollowingTheJob:
 
         assert OmniaInferEndpointLink(setup.repo).models() == ("typed", "")
 
+    def test_an_earlier_jobs_end_read_late_keeps_the_pick_pending(self, setup):
+        # The poll the card's draw sent answers after the pick: the earlier job j1 is done.
+        _picked(setup, setup.managed, job_id="j2")
+        setup.server.job = _job("done", id="j1", selection={"text": "old", "stt": []})
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+        setup.server.job = _job("done", id="j2", selection={"text": "q", "stt": []})
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == ("q", "")
+
     def test_a_pick_that_failed_is_forgotten(self, setup):
         # A server that sends no job id: the failed pick must not claim a later job.
         setup.repo.set_provider_fields(
@@ -866,6 +877,38 @@ class TestTheJobLine:
         # Its end is said as the earlier change it is, never as the learner's pick.
         assert "yours was not made" in state[2]
         assert "what you picked" not in state[2]
+
+    def test_a_refused_pick_gives_the_pickers_back_and_says_why(
+        self, run_in_page, script
+    ):
+        # The pick locks the row while it is asked; the server refuses (disk full): nothing
+        # runs, so the row is drawn again, usable, the refusal said under it.
+        refusal = {
+            "error": "Not enough free disk space: need 2.1 GB, have 0.9 GB",
+            "error_code": "disk_full",
+        }
+        state = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "const usable = () => card.querySelectorAll('.sn-key-mode-pick').filter("
+            "function (p) { return !p.disabled; }).length;"
+            "const sttPick = card.querySelectorAll('.sn-key-mode-pick')[1];"
+            "sttPick.value = 'whisper-small.en'; fire(sttPick, 'change');"
+            "out.push(usable());"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(refusal)});"
+            "out.push(sent('endpoint_capabilities').length);"
+            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
+            f"{json.dumps(_payload())});"
+            "out.push(usable() > 0);"
+            "out.push(card.querySelector('.sn-key-setup').textContent);",
+        )
+
+        assert state[0] == 0  # locked while asked
+        assert state[1] == 1  # drawn again from a fresh report
+        assert state[2] is True
+        assert "need 2.1 GB" in state[3]
 
     def test_a_refusal_is_said(self, run_in_page, script):
         refusal = {"error": "This key cannot change the server", "error_code": "x"}

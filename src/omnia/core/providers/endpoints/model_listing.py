@@ -189,23 +189,44 @@ class EndpointModelLister:
     def _ask(
         self, base_url: str, control: str, token: str, kind: str, hint: Text = _NONE
     ) -> ModelList:
-        """Ask the endpoint; ``hint`` goes with an unreachable one."""
+        """Ask the endpoint; ``hint`` goes with an unreachable one.
+
+        ``/capabilities`` is only a probe for omnia-infer's catalog: a server that refuses it
+        (a stock one behind a proxy answering 403 or 405) is listed from ``/v1/models``. Only a
+        server that cannot be reached at all is not asked twice.
+        """
         http = self._http()
+        report: Any = None
         try:
-            try:
-                report = ServerControl(base_url, control, http).capabilities()
-            except ProviderError as exc:
-                if control == token or exc.status_code not in (401, 403):
-                    raise
-                # The optional admin key was refused (rotated, mistyped): the list is still
-                # the endpoint's to give with the key it is used with.
-                report = ServerControl(base_url, token, http).capabilities()
+            report = self._probe(base_url, control, token, http)
+        except ProviderError as exc:
+            if (
+                exc.status_code is None
+            ):  # unreachable: the listing would wait as long again
+                _logger.info("providers: could not list %s models: %s", kind, exc)
+                return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
+            _logger.info("providers: no capability report (%s); listing models", exc)
+        try:
             if isinstance(report, dict) and kind in _dict(report.get("models")):
                 return self._from_catalog(report, kind)
             return self._from_listing(base_url, token, kind, http)
         except ProviderError as exc:
             _logger.info("providers: could not list %s models: %s", kind, exc)
             return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
+
+    @staticmethod
+    def _probe(
+        base_url: str, control: str, token: str, http: HttpClient
+    ) -> Optional[dict[str, Any]]:
+        """omnia-infer's report (None: not one), asked with the admin key when there is one."""
+        try:
+            return ServerControl(base_url, control, http).capabilities()
+        except ProviderError as exc:
+            if control == token or exc.status_code not in (401, 403):
+                raise
+            # The optional admin key was refused (rotated, mistyped): the list is still the
+            # endpoint's to give with the key it is used with.
+            return ServerControl(base_url, token, http).capabilities()
 
     @staticmethod
     def _from_catalog(report: Mapping[str, Any], kind: str) -> ModelList:
