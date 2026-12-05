@@ -7,11 +7,11 @@ import struct
 import pytest
 
 from omnia.core.audio.pcm_format import FLOAT32, INT32, UINT8, PcmFormat
-from omnia.plugins.voice_answer.domain.listening.frame_levels import (
+from omnia.core.speech_input.frame_levels import (
     SILENCE_DB,
     FrameLevels,
 )
-from tests.plugins.voice_answer.domain.listening.synthetic import MONO_16K, noise, tone
+from tests.core.speech_input.synthetic import MONO_16K, noise, tone
 
 
 class TestTheLevel:

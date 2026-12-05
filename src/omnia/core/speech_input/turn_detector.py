@@ -31,12 +31,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.plugins.voice_answer.domain.listening.endpointing import (
+from omnia.core.speech_input.endpointing import (
     HYSTERESIS_DB,
     ONSET_GAP_MS,
     Endpointing,
 )
-from omnia.plugins.voice_answer.domain.listening.frame_levels import FRAME_MS
+from omnia.core.speech_input.frame_levels import FRAME_MS
 
 SPEECH_STARTED = "speech_started"
 TURN_ENDED = "turn_ended"

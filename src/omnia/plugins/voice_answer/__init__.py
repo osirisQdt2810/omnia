@@ -29,8 +29,9 @@ an ``omnia:voice`` event (cancelable) carries it; a template that draws it itsel
 ``preventDefault()`` and Omnia's panel is not drawn. Its keys are append-only.
 
 Layered: :mod:`.domain` (pure: the model answer, the transcript, the three check tiers, the
-coverage grade, the record key, the hands-free voice activity detector), :mod:`.services` (the
-record → transcribe → deliver controller, its hands-free turns, the turn listener),
+coverage grade, the record key), :mod:`.services` (the record → transcribe → deliver
+controller and its hands-free turns, whose voice activity detector and turn listener are the
+speech input seam's, ``core/speech_input``),
 :mod:`.integration` (the reviewer bridge over ``anki_compat``, the question-audio gate),
 :mod:`.ui` (the card scripts and the 🎤 button), :mod:`.config` (the settings model),
 ``gui/voice_answer/web`` (the script and stylesheet). This module is the plugin and nothing
@@ -57,6 +58,7 @@ from omnia.core.reviewer.corner import CORNERS
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.web_injector import WebAsset
+from omnia.core.speech_input import TurnListener
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.voice_answer.domain.answer_source import AUTO, ModelAnswerResolver
 from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
@@ -65,7 +67,6 @@ from omnia.plugins.voice_answer.domain.shortcut import ReviewerShortcut
 from omnia.plugins.voice_answer.integration.audio_gate import QuestionAudioGate
 from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
 from omnia.plugins.voice_answer.services.hands_free import HandsFreeController
-from omnia.plugins.voice_answer.services.turn_listener import TurnListener
 from omnia.plugins.voice_answer.ui.record_button import (
     BarRecordButton,
     CardRecordButton,
