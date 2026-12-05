@@ -29,6 +29,7 @@ from omnia.gui.assets import (
     script_safe,
     speech_words,
     with_i18n,
+    with_sender,
     with_tokens,
 )
 from omnia.gui.settings.page.entries import AI_SETTINGS
@@ -79,12 +80,14 @@ _UNINSTALL = (
 def page_script() -> str:
     """The page's script as it runs: the shared drawings, then the parts in order.
 
-    The shared word drawing and the two-source model picker come first, for the speech
-    playground. Without the interface language: :func:`build_ai_settings_html` (and the bundle
+    The shared sender (:func:`~omnia.gui.assets.with_sender`), then the shared word drawing
+    and the two-source model picker, for the speech playground. Without the interface language: :func:`build_ai_settings_html` (and the bundle
     lint) wrap it with :func:`~omnia.gui.assets.with_i18n`.
     """
     shared = [speech_words()[1], model_source()[1]]
-    return "\n".join([*shared, read_assets(__file__, "web", names=_PAGE_JS_PARTS)])
+    return with_sender(
+        "\n".join([*shared, read_assets(__file__, "web", names=_PAGE_JS_PARTS)])
+    )
 
 
 def build_ai_settings_html(

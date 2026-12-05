@@ -17,7 +17,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.gui.assets import read_asset, with_i18n  # noqa: E402
+from omnia.gui.assets import read_asset, with_i18n, with_sender  # noqa: E402
 from omnia.gui.cultivation import html as html_module  # noqa: E402
 from omnia.gui.cultivation.page import CultivationPage  # noqa: E402
 from omnia.gui.embedded import FrameHost  # noqa: E402
@@ -75,7 +75,9 @@ const toastText = function () { return $("cv-toast").textContent; };
 
 def _run(run_in_page, settings: dict, *steps: str) -> list:
     harness = _HARNESS % {"settings": json.dumps(settings)}
-    script = with_i18n(read_asset(html_module.__file__, "web", "cultivation.js"))
+    script = with_i18n(
+        with_sender(read_asset(html_module.__file__, "web", "cultivation.js"))
+    )
     return run_in_page(harness, script, *steps)
 
 

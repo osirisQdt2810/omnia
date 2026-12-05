@@ -1,0 +1,60 @@
+"""A passage: the piece of a guide the Assistant finds, shows the model and cites."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+#: Where a passage comes from: a guide under the guidance root, a sample's study guide, the
+#: generated facts sheet, or a page of Anki's manual (a link only).
+SourceKind = Literal["guide", "sample", "facts", "manual"]
+
+
+@dataclass(frozen=True)
+class SourceRef:
+    """Which section of which page a passage is, so a citation can open it.
+
+    Attributes:
+        kind: :data:`SourceKind`.
+        key: Its owner: a guide's folder (``auto-flip``), a sample's id, ``""`` for none.
+        path: The page, as its catalog names it (``auto-flip/README.md``): always the English
+            file, whichever language the passage is in.
+        section: The section's index on the page (``GuideSections.split``): the tab a reader
+            opens.
+        title: The section's heading ("Watch out").
+        doc_title: The page's title ("Auto Flip").
+    """
+
+    kind: SourceKind
+    key: str
+    path: str
+    section: int
+    title: str
+    doc_title: str
+
+    @property
+    def label(self) -> str:
+        """How a source chip names it: "Auto Flip › Watch out"."""
+        if self.title and self.title != self.doc_title:
+            return f"{self.doc_title} › {self.title}"
+        return self.doc_title or self.title
+
+
+@dataclass(frozen=True)
+class Passage:
+    """One piece of a section, in one language.
+
+    A long section is cut at paragraph boundaries into several passages that share its
+    :class:`SourceRef`, so a citation of any of them opens the same tab.
+
+    Attributes:
+        id: Unique in the knowledge base, stable while the guides do not change.
+        ref: The section it is part of.
+        language: The language it is written in (``en`` / ``vi``).
+        text: Its Markdown.
+    """
+
+    id: str
+    ref: SourceRef
+    language: str
+    text: str

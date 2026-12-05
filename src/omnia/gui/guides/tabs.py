@@ -5,7 +5,9 @@ one per ``##`` section, labelled with the section's heading, in the language of 
 EN | VI switch. The first tab is the one shown. A ``###`` stays inside its section's tab, as a
 heading of its own. The page's title (``#``) is not drawn: the pane already names the feature.
 What comes before the first section — a guide's lead line and its picture — opens the first
-tab. A page with no ``##`` at all is one tab, named after its title.
+tab. A page with no ``##`` at all is one tab, named after its title. The page is cut by
+:class:`~omnia.core.guides.GuideSections`, the splitter the Assistant indexes with, so a tab and
+a cited section are the same thing.
 
 The page's images are drawn from the guide's own files (``data:`` URIs), under the catalog's
 rule (``GuideCatalog.image``): nothing outside the guides is read.
@@ -16,28 +18,15 @@ Pure: no ``aqt``/``anki``.
 from __future__ import annotations
 
 import base64
-import re
-from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.guides import IMAGE_TYPES, GuideCatalog, GuideDocument, GuideSections
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
-from omnia.gui.guides.catalog import IMAGE_TYPES, GuideCatalog, GuideDocument
-from omnia.gui.guides.markdown import GuideMarkdown, plain
+from omnia.gui.assets import read_asset
+from omnia.gui.guides.markdown import GuideMarkdown
 
 logger = get_logger()
-
-_TITLE = re.compile(r"^ {0,3}#\s+(.*?)(?:\s+#+)?\s*$")
-_SECTION = re.compile(r"^ {0,3}##\s+(.*?)(?:\s+#+)?\s*$")
-_FENCE = re.compile(r"^ {0,3}(```|~~~)")
-
-
-@dataclass(frozen=True)
-class GuideSection:
-    """One tab of a guide: its heading's words, and its Markdown (without the heading)."""
-
-    title: str
-    markdown: str
 
 
 class GuideTabs:
@@ -53,36 +42,18 @@ class GuideTabs:
         self._document = document
 
     @staticmethod
-    def sections(text: str) -> tuple[str, list[GuideSection]]:
-        """The page's title (its ``#``), and one section per ``##``, in order.
+    def script() -> str:
+        """The page script that lays a payload out as tabs (``web/guide_tabs.js``).
 
-        A ``#`` or ``##`` inside fenced code is code, not a heading. What comes before the first
-        ``##`` opens the first section; a page without one is a single section with no title.
+        ``OmniaGuideTabs.draw(container, payload, options)``: shared by the settings page's
+        guide reader and the Assistant's source reader, so a guide reads the same in both.
         """
-        title = ""
-        lead: list[str] = []
-        sections: list[tuple[str, list[str]]] = []
-        fenced = False
-        for line in text.splitlines():
-            if _FENCE.match(line):
-                fenced = not fenced
-            heading = None if fenced else _SECTION.match(line)
-            first = None if fenced or title or sections else _TITLE.match(line)
-            if heading is not None:
-                sections.append((plain(heading.group(1)), []))
-            elif first is not None:
-                title = plain(first.group(1))
-            elif sections:
-                sections[-1][1].append(line)
-            else:
-                lead.append(line)
-        if not sections:
-            return title, [GuideSection("", "\n".join(lead).strip())]
-        head, body = sections[0]
-        sections[0] = (head, [*lead, "", *body])
-        return title, [
-            GuideSection(name, "\n".join(lines).strip()) for name, lines in sections
-        ]
+        return read_asset(__file__, "web", "guide_tabs.js")
+
+    @staticmethod
+    def css() -> str:
+        """The sheet the tabs and the page in them are drawn with (``web/guide_tabs.css``)."""
+        return read_asset(__file__, "web", "guide_tabs.css")
 
     def payload(self, language: str) -> dict[str, Any]:
         """The page in ``language`` (in English when it has no such version), as tabs.
@@ -93,7 +64,7 @@ class GuideTabs:
             English for want of a translation, and its tabs, the first one first.
         """
         shown = language if language in self._document.texts else "en"
-        title, sections = self.sections(self._document.text_in(shown))
+        title, sections = GuideSections.split(self._document.text_in(shown))
         markdown = GuideMarkdown(image=self._image)
         return {
             "path": self._document.path,

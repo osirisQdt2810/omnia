@@ -244,9 +244,11 @@ class TestABodyThatIsNotAStream:
         with pytest.raises(ProviderError, match=r"Not a chat stream.*upstream down"):
             list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS))
 
-    def test_an_empty_body_raises_rather_than_answering_nothing(self):
-        with pytest.raises(ProviderError, match="Not a chat stream"):
-            list(_openai(FakeHttpClient(data=b"")).stream_text(_PARTS))
+    def test_an_empty_body_with_nothing_buffered_either_raises(self):
+        # An empty stream is asked again buffered (TestAnEmptyStream); an answer that is not
+        # a chat reply there either is an error, never a silent empty answer.
+        with pytest.raises(ProviderError):
+            list(_openai(FakeHttpClient(data=b"", json={})).stream_text(_PARTS))
 
     def test_keep_alives_before_real_data_are_still_a_stream(self):
         body = b": PROCESSING\n\n" + _sse(_delta("ok"))
@@ -293,3 +295,66 @@ class TestOpenAIStreamCancellation:
         http = _LinesHttp(_ClosableLines(_sse(_delta("a"))))
         list(_openai(http).stream_text(_PARTS))
         assert http.lines.closed is True
+
+
+class _StrictHttp(FakeHttpClient):
+    """A server that answers 400 to a request carrying ``stream_options``."""
+
+    def __init__(self, body: bytes, status: int = 400) -> None:
+        super().__init__()
+        self.body = body
+        self.status = status
+
+    def post_json_lines(self, url, payload, *, headers=None, timeout=None):
+        self.calls.append(("post_json_lines", url, dict(payload), headers))
+        if "stream_options" in payload:
+
+            def refused():
+                raise ProviderError("HTTP 400: unknown field", status_code=self.status)
+                yield b""  # pragma: no cover (makes this a generator, as the real one is)
+
+            return refused()
+        return iter(self.body.splitlines())
+
+
+class TestAStrictServer:
+    def test_a_400_for_stream_options_is_asked_once_more_without_it(self):
+        http = _StrictHttp(_sse(_delta("a"), _delta("b")))
+
+        chunks = list(_openai(http).stream_text(_PARTS))
+
+        assert "".join(c.text for c in chunks) == "ab"
+        assert [("stream_options" in call[2]) for call in http.calls] == [True, False]
+        assert all(call[2]["stream"] is True for call in http.calls)
+
+    def test_any_other_failure_is_not_retried(self):
+        http = _StrictHttp(_sse(_delta("a")), status=401)
+
+        with pytest.raises(ProviderError):
+            list(_openai(http).stream_text(_PARTS))
+
+        assert len(http.calls) == 1
+
+
+class _EmptyStreamHttp(FakeHttpClient):
+    """A gateway that answers a streamed request with an empty 200, and a buffered one fine."""
+
+    def post_json_lines(self, url, payload, *, headers=None, timeout=None):
+        self.calls.append(("post_json_lines", url, dict(payload), headers))
+        return iter([])
+
+
+class TestAnEmptyStream:
+    def test_an_empty_200_is_answered_by_one_buffered_call(self):
+        http = _EmptyStreamHttp(
+            json={
+                "choices": [{"message": {"content": "the answer"}}],
+                "usage": {"prompt_tokens": 5, "completion_tokens": 2},
+            }
+        )
+
+        chunks = list(_openai(http).stream_text(_PARTS))
+
+        assert [c.text for c in chunks if c.text] == ["the answer"]
+        assert [c.usage for c in chunks if c.usage] == [{"in": 5, "out": 2, "total": 0}]
+        assert [call[0] for call in http.calls] == ["post_json_lines", "post_json"]

@@ -37,8 +37,10 @@ from omnia.gui.assets import (
     read_assets,
     script_safe,
     with_i18n,
+    with_sender,
     with_tokens,
 )
+from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.settings.categories import category_order
 from omnia.gui.settings.page import (
     OMNIA_PANES,
@@ -150,7 +152,11 @@ def build_settings_html(
         pane=html.escape(shown),
         lang=i18n.language(),
         css=with_tokens(
-            read_asset(__file__, "web", "settings.css") + "\n" + Previews.css()
+            read_asset(__file__, "web", "settings.css")
+            + "\n"
+            + GuideTabs.css()
+            + "\n"
+            + Previews.css()
         ),
         sidebar=Sidebar(categories, current=shown, open_sample=open_sample).html(),
         overview=Overview(categories).html(hidden=bool(shown)),
@@ -163,13 +169,17 @@ def page_script() -> str:
     """The page's script, one IIFE: its own pieces in load order, each feature's preview inside.
 
     The previews follow the form they draw above (``FORM_JS_PARTS``), whose helpers they use,
-    and come before the pieces that open a pane and attach its preview.
+    and come before the pieces that open a pane and attach its preview. Before the IIFE: the
+    shared sender (``with_sender``) and the guide tabs renderer a guide is read with.
     """
     cut = _PAGE_JS_PARTS.index("06-search.js")
-    return "\n".join(
-        [
-            read_assets(__file__, "web", names=_PAGE_JS_PARTS[:cut]),
-            Previews.js(),
-            read_assets(__file__, "web", names=_PAGE_JS_PARTS[cut:]),
-        ]
+    return with_sender(
+        "\n".join(
+            [
+                GuideTabs.script(),
+                read_assets(__file__, "web", names=_PAGE_JS_PARTS[:cut]),
+                Previews.js(),
+                read_assets(__file__, "web", names=_PAGE_JS_PARTS[cut:]),
+            ]
+        )
     )

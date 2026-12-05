@@ -105,6 +105,13 @@ OMNIA_AI_CONSUMERS: tuple[AIConsumer, ...] = (
                     "Trả lời câu hỏi của bạn về Omnia và Anki dựa trên các hướng dẫn đi kèm.",
                 ),
             ),
+            AINeed(
+                "stt",
+                Text(
+                    "Turns a question you say into text in the Assistant's box.",
+                    "Chuyển câu hỏi bạn nói thành chữ trong ô nhập của Trợ lý.",
+                ),
+            ),
         ),
         "assistant",
     ),

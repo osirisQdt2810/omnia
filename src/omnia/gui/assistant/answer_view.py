@@ -1,0 +1,164 @@
+"""A reply as the pane draws it: escaped HTML with its citation chips, and every word to show.
+
+The answer's Markdown goes through the guides' renderer (:class:`~omnia.gui.guides.markdown.
+GuideMarkdown`), which escapes everything: HTML or a script a model wrote is shown as text, and a
+link is drawn without a target (the page asks Python where it goes, and only Anki's manual is
+followed). The markers are then drawn as chips: ``[S1]`` a numbered button that opens the
+section in the pane's reader, ``[F]`` a small tag for Omnia's own facts. A ``[ANKI]`` paragraph
+gets its label, "General Anki knowledge — not from Omnia's guides".
+
+Everything this returns is in Omnia's current language; it is computed again whenever the page
+is drawn, so the thread follows a language switch.
+
+Pure: no ``aqt``/``anki``.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from typing import Any, Optional
+
+from omnia.core.assistant import AssistantReply, Citation, ReplyKind
+from omnia.core.assistant.guard import (
+    GENERAL_LABEL,
+    MANUAL_LABEL,
+    REDACTED,
+    TRIMMED,
+    Refusals,
+)
+from omnia.core.assistant.knowledge import SourceRef
+from omnia.core.i18n import t, tr
+from omnia.gui.guides.markdown import GuideMarkdown
+
+_MARKER = re.compile(r"\[(S\d+|F)\]")
+_GENERAL = re.compile(r"<p>\[ANKI\]\s*(.*?)</p>", re.S)
+
+
+class AnswerView:
+    """Draws replies for the page (see the module docstring)."""
+
+    def __init__(self, markdown: Optional[GuideMarkdown] = None) -> None:
+        self._markdown = markdown or GuideMarkdown()
+
+    def reply(self, reply: AssistantReply) -> dict[str, Any]:
+        """The page's payload for ``reply``.
+
+        Returns:
+            ``{kind, html, message, notes, citations, suggestions, links, links_label,
+            footer, setup}``: ``setup`` is True when the reply offers to open AI settings.
+        """
+        notes = []
+        if reply.trimmed:
+            notes.append(tr(TRIMMED))
+        if reply.redacted:
+            notes.append(tr(REDACTED))
+        message = Refusals.message(reply.kind)
+        return {
+            "kind": reply.kind.value,
+            "html": self.html(reply.markdown, reply.citations),
+            "message": (
+                tr(message.format(error=reply.detail))
+                if reply.kind is ReplyKind.OFFLINE
+                else tr(message)
+            ),
+            "notes": notes,
+            "citations": [self.citation(c) for c in reply.citations],
+            "suggestions": [self.source(ref) for ref in reply.suggestions],
+            "links": [
+                {"title": tr(link.title), "url": link.url} for link in reply.links
+            ],
+            "links_label": tr(MANUAL_LABEL),
+            "footer": self.footer(reply),
+            "setup": reply.kind in (ReplyKind.NEEDS_SETUP, ReplyKind.STOPPED),
+        }
+
+    def html(self, markdown: str, citations: tuple[Citation, ...] = ()) -> str:
+        """``markdown`` as escaped HTML, its markers drawn as chips."""
+        if not markdown:
+            return ""
+        labels = {c.marker: c.ref.label for c in citations}
+        drawn = self._markdown.html(markdown)
+        drawn = _GENERAL.sub(
+            lambda match: '<div class="as-general">'
+            f'<span class="as-general-label">{html.escape(tr(GENERAL_LABEL))}</span>'
+            f"<p>{match.group(1)}</p></div>",
+            drawn,
+        )
+        return _MARKER.sub(lambda match: self._chip(match.group(1), labels), drawn)
+
+    def citation(self, citation: Citation) -> dict[str, Any]:
+        """One source the answer cites, for its chip under the answer."""
+        return {
+            "marker": citation.marker,
+            "number": self._number(citation.marker),
+            "label": self._label(citation.ref),
+            "facts": citation.ref.kind == "facts",
+            "ref": self.ref(citation.ref),
+            "language": citation.language,
+        }
+
+    def source(self, ref: SourceRef) -> dict[str, Any]:
+        """A section offered when there is no answer."""
+        return {"label": self._label(ref), "ref": self.ref(ref), "language": ""}
+
+    @staticmethod
+    def ref(ref: SourceRef) -> dict[str, Any]:
+        """What the page sends back to open a section (``source``)."""
+        return {
+            "kind": ref.kind,
+            "key": ref.key,
+            "path": ref.path,
+            "section": ref.section,
+        }
+
+    @staticmethod
+    def footer(reply: AssistantReply) -> str:
+        """ "provider · model · in/out tokens" for an answer a model wrote; ``""`` otherwise."""
+        if not reply.provider:
+            return ""
+        usage = reply.usage or {}
+        if usage:
+            return t(
+                "{provider} · {model} · {used} tokens",
+                "{provider} · {model} · {used} token",
+                provider=reply.provider,
+                model=reply.model or "?",
+                used=f"{usage.get('in', 0)}/{usage.get('out', 0)}",
+            )
+        return t(
+            "{provider} · {model}",
+            "{provider} · {model}",
+            provider=reply.provider,
+            model=reply.model or "?",
+        )
+
+    def _chip(self, marker: str, labels: dict[str, str]) -> str:
+        if marker == "F":
+            return (
+                '<span class="as-cite as-cite-facts" title="'
+                f'{html.escape(t("Omnia features", "Tính năng của Omnia"))}">F</span>'
+            )
+        number = self._number(marker)
+        label = labels.get(marker, "")
+        name = t(
+            "Source {number}: {label}",
+            "Nguồn {number}: {label}",
+            number=number,
+            label=label,
+        )
+        return (
+            f'<button type="button" class="as-cite" data-marker="{marker}" '
+            f'aria-label="{html.escape(name)}" title="{html.escape(label)}">'
+            f"{number}</button>"
+        )
+
+    @staticmethod
+    def _number(marker: str) -> str:
+        return marker[1:] if marker.startswith("S") else marker
+
+    @staticmethod
+    def _label(ref: SourceRef) -> str:
+        if ref.kind == "facts":
+            return t("Omnia features", "Tính năng của Omnia")
+        return ref.label

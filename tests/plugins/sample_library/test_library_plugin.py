@@ -106,3 +106,20 @@ class TestNoMenuEntry:
         plugin.on_disable(_ctx(FakeRepo(), WebInjector()))
 
         assert window.findChildren(QAction) == []
+
+
+class TestTheStudyGuidesAreOffered:
+    def test_offered_while_it_runs_and_withdrawn_when_it_stops(
+        self, window, interview_installed
+    ):
+        from omnia.core import services
+        from omnia.plugins.sample_library.services import SampleGuideShelf
+
+        plugin = SampleLibraryPlugin()
+        plugin.on_enable(_ctx(FakeRepo(), WebInjector()))
+
+        assert isinstance(services.lookup("sample_library.guides"), SampleGuideShelf)
+
+        plugin.on_disable(_ctx(FakeRepo(), WebInjector()))
+
+        assert services.lookup("sample_library.guides") is None

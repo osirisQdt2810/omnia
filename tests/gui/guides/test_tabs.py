@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from omnia.core.guides import GuideCatalog
 from omnia.core.i18n import LANGUAGE_CODES
-from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.tabs import GuideTabs
 
 _EN = """# Auto Flip
@@ -116,14 +116,6 @@ class TestOneTabPerSection:
 
         assert guide["fallback"] is True
         assert guide["tabs"][0]["html"] == "<p>Just words.</p>"
-
-    def test_a_heading_inside_code_is_not_a_section(self):
-        _title, sections = GuideTabs.sections(
-            "# T\n\n## A\n\n```\n## code\n```\n\n## B\n"
-        )
-
-        assert [section.title for section in sections] == ["A", "B"]
-        assert "## code" in sections[0].markdown
 
 
 class TestEveryShippedGuide:

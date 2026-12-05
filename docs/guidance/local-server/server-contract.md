@@ -67,6 +67,40 @@ JSON text. Omnia reads:
 
 ## Optional
 
+### Streamed answers: `"stream": true` on `POST BASE/chat/completions`
+
+The Assistant shows its answer as it is written. It sends the same request as a text field with
+two more keys:
+
+```json
+{"model": "…", "messages": […], "temperature": 0.3, "max_tokens": 700,
+ "stream": true, "stream_options": {"include_usage": true}}
+```
+
+and the header `Accept: text/event-stream`. Answer with server-sent events, one
+`chat.completion.chunk` per `data:` line, events separated by a blank line, and `data: [DONE]` at
+the end:
+
+```text
+data: {"choices": [{"delta": {"content": "Auto Flip "}}]}
+
+data: {"choices": [{"delta": {"content": "shows the answer"}}]}
+
+data: {"choices": [], "usage": {"prompt_tokens": 900, "completion_tokens": 42}}
+
+data: [DONE]
+```
+
+- The usage chunk is optional; when it is there, it feeds the Usage table once per answer.
+- Lines that start with `:` are keep-alive comments and are skipped, as are `event:` and `id:`
+  lines.
+- An error that happens after the answer has started goes in a chunk as
+  `{"error": {"message": "…"}}`; the Assistant shows it instead of the half-written answer.
+- A server that does not stream at all may answer with the ordinary JSON reply above: the answer
+  then appears all at once.
+- A server that rejects `stream_options` with a `400` is asked once more without it.
+- When the Assistant's Stop is pressed, the connection is closed: stop generating then.
+
 ### `POST BASE/images/generations`: image fields
 
 Omnia sends:

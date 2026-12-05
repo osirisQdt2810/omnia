@@ -101,13 +101,14 @@
   };
 
   /**
-   * Post an Omnia envelope to Python via the WebDialog bridge.
+   * Post an Omnia envelope to Python via the WebDialog bridge (`omniaSend`, gui/web/bridge.js,
+   * which waits for the bridge rather than throwing on a send made while the page loads).
    * @param {string} op The op name.
    * @param {!Object} data The op payload.
    * @param {?function(*)} cb Callback resolved with the handler's return value.
    */
   function send(op, data, cb) {
-    pycmd("omnia:" + JSON.stringify({plugin: "smart_notes", op: op, data: data}), cb);
+    omniaSend("smart_notes", op, data, cb);
   }
 
   /**

@@ -1,0 +1,88 @@
+  /**
+   * The Assistant's pane — part 3: the reader. A source chip (or a numbered marker in an
+   * answer) opens the cited guide on the cited tab, drawn by the shared renderer
+   * (OmniaGuideTabs, gui/guides/web/guide_tabs.js): beside the thread in a wide window, over it
+   * otherwise (the sheet decides). A link in the guide is followed in place; "Open in its pane"
+   * takes the guide to the pane it belongs to. A link in an answer may only go to Anki's manual,
+   * and Python checks that before the browser opens.
+   */
+
+  const reader = byId("as-reader");
+  const readerBody = byId("as-reader-body");
+  const readerPane = byId("as-reader-pane");
+  // The page on the reader: {kind, key, path}.
+  let reading = null;
+
+  /** @param {!Object} source A citation or a suggestion: its ref, and the passage's language. */
+  function openSource(source) {
+    send("source", {ref: source.ref, language: source.language || ""}, openReader);
+  }
+
+  /** @param {?Object} page What Python sent (source_reader.SourceReader.payload). */
+  function openReader(page) {
+    if (!page || !page.tabs || !page.tabs.length) {
+      return;
+    }
+    reading = {kind: page.kind, key: page.key, path: page.path};
+    reader.hidden = false;
+    byId("as-reader-title").textContent = page.title || "";
+    byId("as-reader-note").hidden = !page.fallback;
+    readerPane.hidden = !page.pane;
+    readerBody.textContent = "";
+    OmniaGuideTabs.draw(readerBody, page, {
+      initialTab: page.initialTab || 0,
+      stem: "as-reader",
+      onPick: function () { readerBody.scrollTop = 0; },
+      onLink: function (href) {
+        send("source-link", {current: reading, href: href}, function (next) {
+          if (next && next.tabs) {
+            openReader(next);
+          }
+        });
+      },
+    });
+    byId("as-reader-close").focus();
+  }
+
+  function closeReader() {
+    reader.hidden = true;
+    reading = null;
+    readerBody.textContent = "";
+  }
+
+  byId("as-reader-close").addEventListener("click", closeReader);
+
+  readerPane.addEventListener("click", function () {
+    if (reading) {
+      send("open-in-pane", {kind: reading.kind, key: reading.key});
+    }
+  });
+
+  byId("as-guide").addEventListener("click", function () {
+    send("open-guide", {}, openReader);
+  });
+
+  // A numbered marker in an answer opens its source; a link in an answer asks Python first.
+  thread.addEventListener("click", function (ev) {
+    const target = ev.target;
+    if (!target || !target.closest) {
+      return;
+    }
+    const cite = target.closest(".as-cite");
+    if (cite && cite.getAttribute("data-marker")) {
+      const answer = cite.closest(".as-a");
+      const marker = cite.getAttribute("data-marker");
+      const found = ((answer && answer._citations) || []).filter(function (c) {
+        return c.marker === marker;
+      })[0];
+      if (found) {
+        openSource(found);
+      }
+      return;
+    }
+    const link = target.closest(".omnia-guide-link");
+    if (link) {
+      ev.preventDefault();
+      send("manual-link", {href: link.getAttribute("data-href") || ""});
+    }
+  });

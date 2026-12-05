@@ -507,7 +507,7 @@ class TestHandsFreeWiring:
         assert not env.ctx.web._router._handlers
 
     def test_the_bar_button_shows_every_state_of_a_turn(self, env):
-        from omnia.plugins.voice_answer.domain.listening.turn_detector import (
+        from omnia.core.speech_input.turn_detector import (
             SPEECH_STARTED,
             TURN_ENDED,
         )
@@ -541,7 +541,7 @@ class TestHandsFreeWiring:
         ]
 
     def test_no_answer_is_shown_on_the_bar_button(self, env):
-        from omnia.plugins.voice_answer.domain.listening.turn_detector import NO_SPEECH
+        from omnia.core.speech_input.turn_detector import NO_SPEECH
         from omnia.plugins.voice_answer.services.hands_free import SETTLE_MS
 
         env.enable(mode="auto")
@@ -617,7 +617,7 @@ class TestHandsFreeWiring:
 
 class TestGradingAnEmptyAnswer:
     def _say_nothing(self, env):
-        from omnia.plugins.voice_answer.domain.listening.turn_detector import NO_SPEECH
+        from omnia.core.speech_input.turn_detector import NO_SPEECH
         from omnia.plugins.voice_answer.services.hands_free import SETTLE_MS
 
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)

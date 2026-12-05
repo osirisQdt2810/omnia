@@ -56,31 +56,14 @@
   const CATALOG = window.__SN_CATALOG || {};
 
   /**
-   * Post an Omnia envelope to Python via the WebDialog bridge.
-   *
-   * Waits for the bridge: Anki defines `pycmd` only once its QWebChannel connects, which is
-   * AFTER this inline script first runs — and this window opens straight onto a tab that loads
-   * its data. A send made before then is retried shortly instead of throwing, for a bounded
-   * time (the bridge either connects within moments or this page is not inside Anki at all).
+   * Post an Omnia envelope to Python via the WebDialog bridge (`omniaSend`, gui/web/bridge.js,
+   * which waits for the bridge: this window opens straight onto a tab that loads its data).
    * @param {string} op The op name.
    * @param {!Object} data The op payload.
    * @param {?function(*)} cb Callback resolved with the handler's return value.
-   * @param {number=} tries How many times this send has already waited.
    */
-  function send(op, data, cb, tries) {
-    if (typeof pycmd !== "function") {
-      if ((tries || 0) < 200) {
-        setTimeout(function () {
-          send(op, data, cb, (tries || 0) + 1);
-        }, 50);
-      } else {
-        // Said rather than dropped silently: a control that does nothing with no trace is the
-        // hardest report there is to diagnose.
-        console.warn("ai_settings: the Anki bridge never connected; dropped op " + op);
-      }
-      return;
-    }
-    pycmd("omnia:" + JSON.stringify({plugin: "ai_settings", op: op, data: data}), cb);
+  function send(op, data, cb) {
+    omniaSend("ai_settings", op, data, cb);
   }
 
   // ponytail: opt / esc / fillCellSelect / the catalog readers / the lightbox below are COPIES

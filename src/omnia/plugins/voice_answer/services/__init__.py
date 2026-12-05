@@ -5,8 +5,9 @@
   owns the domain objects and talks to Anki only through the integration bridge.
 * :mod:`.hands_free` — :class:`HandsFreeController`: the same controller answering in turns on
   its own (Auto mode): it waits for the card's audio, listens, and ends the turn after a pause.
-* :mod:`.turn_listener` — :class:`TurnListener`: the live microphone, endpointed off the main
-  thread, its events posted back to the controller.
+
+The live microphone, endpointed off the main thread (``TurnListener``), is the speech input
+seam's (``core/speech_input``).
 """
 
 from __future__ import annotations
@@ -23,7 +24,6 @@ from omnia.plugins.voice_answer.services.hands_free import (
     SETTLE_MS,
     HandsFreeController,
 )
-from omnia.plugins.voice_answer.services.turn_listener import TurnListener
 
 __all__ = [
     "LISTEN_GRACE_MS",
@@ -32,7 +32,6 @@ __all__ = [
     "SETTLE_MS",
     "STOP_WATCHDOG_MS",
     "HandsFreeController",
-    "TurnListener",
     "VoiceController",
     "VoiceResult",
 ]

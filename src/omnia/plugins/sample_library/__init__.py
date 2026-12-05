@@ -18,6 +18,7 @@ The moving parts, all unit-testable headless (each sample's pane in Omnia's sett
 * :mod:`.services.ledger` — the install record, and what Word Mastery and Voice Answer get;
 * :mod:`.services.library` — the facade the samples' panes drive;
 * :mod:`.services.exporter` — the developer aid that refreshes a sample from a real collection;
+* :mod:`.services.guide_shelf` — the study guides, offered to the Assistant while the library runs;
 * :mod:`.features` — the sample features it hosts (ADR-040), Conversation View the first.
 
 The library is not a feature one switches on: it is the collection of note types Omnia designs,
@@ -35,12 +36,16 @@ from omnia.core import anki_compat
 from omnia.core.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
+
+# Not ``core.services`` as a module: this package's own ``services`` subpackage shadows it.
+from omnia.core.services import provide, revoke
 from omnia.plugins.sample_library.config import SampleLibrarySettings
 from omnia.plugins.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.sample_library.features import (
     SampleFeatureHost,
     registered_sample_features,
 )
+from omnia.plugins.sample_library.services.guide_shelf import SampleGuideShelf
 
 
 @register("sample_library")
@@ -114,11 +119,13 @@ class SampleLibraryPlugin(FeaturePlugin):
         return (cls.id, *registered_sample_features())
 
     def on_enable(self, ctx: PluginContext) -> None:
-        """Start every sample feature on the note types it is on for."""
+        """Start every sample feature, and offer the study guides to the Assistant."""
         SampleFeatureHost(_catalog, anki_compat.note_type_names).start(ctx)
+        provide(SampleGuideShelf.CAPABILITY, SampleGuideShelf(_catalog))
 
     def on_disable(self, ctx: PluginContext) -> None:
-        """Stop every sample feature."""
+        """Stop every sample feature, and withdraw the study guides."""
+        revoke(SampleGuideShelf.CAPABILITY)
         SampleFeatureHost.stop(ctx)
 
 

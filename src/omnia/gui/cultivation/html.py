@@ -13,7 +13,13 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from omnia.gui.assets import read_asset, script_safe, with_i18n, with_tokens
+from omnia.gui.assets import (
+    read_asset,
+    script_safe,
+    with_i18n,
+    with_sender,
+    with_tokens,
+)
 from omnia.gui.settings.categories import feature_style
 
 
@@ -28,5 +34,5 @@ def build_cultivation_html(*, dark: bool, settings: Mapping[str, Any]) -> str:
         hue=feature_style("cultivation", "Progress").hue,
         css=with_tokens(read_asset(__file__, "web", "cultivation.css")),
         payload=script_safe(json.dumps(settings)),
-        js=with_i18n(read_asset(__file__, "web", "cultivation.js")),
+        js=with_i18n(with_sender(read_asset(__file__, "web", "cultivation.js"))),
     )

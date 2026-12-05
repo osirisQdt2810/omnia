@@ -4,8 +4,9 @@
   // ---------------------------------------------------------------------------------------
   // Bridge
   // ---------------------------------------------------------------------------------------
+  // `omniaSend` (gui/web/bridge.js) waits for Anki's bridge, which connects after this runs.
   function send(op, data, cb) {
-    pycmd("omnia:" + JSON.stringify({plugin: "cultivation", op: op, data: data || {}}), cb);
+    omniaSend("cultivation", op, data || {}, cb);
   }
 
   const $ = (id) => document.getElementById(id);
@@ -369,11 +370,7 @@
     },
   };
 
-  // Anki injects `pycmd` after the page's own scripts have run, so the first request waits for
-  // the bridge instead of throwing a ReferenceError and leaving the card on "Reading…".
-  function whenBridgeReady(start) {
-    if (typeof pycmd === "function") { start(); return; }
-    setTimeout(() => whenBridgeReady(start), 50);
-  }
-  whenBridgeReady(() => send("refresh"));
+  // The first request waits for the bridge in `omniaSend`, instead of throwing a ReferenceError
+  // and leaving the card on "Reading…".
+  send("refresh");
 })();

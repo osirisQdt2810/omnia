@@ -3,7 +3,7 @@
 Every other guide is read inside the settings window now (decision item 15,
 :mod:`omnia.gui.guides.tabs`); this window stays only until the library is a pane too. Qt glue
 only. Which page a link leads to and which files may be read are decided by
-:mod:`omnia.gui.guides.catalog`, which tests headless; the language is Omnia's one interface
+:mod:`omnia.core.guides.catalog`, which tests headless; the language is Omnia's one interface
 language (:mod:`omnia.core.i18n`), switched only in the settings window (decision item 12); the
 page itself is drawn by the shared :class:`~omnia.gui.guides.view.GuideView`, so it reads like
 the Sample Library's study guides.
@@ -19,9 +19,9 @@ from typing import TYPE_CHECKING, Optional, Union
 from aqt.qt import QDialog, QDialogButtonBox, QLabel, Qt, QVBoxLayout, QWidget
 
 from omnia.core import anki_compat, i18n
+from omnia.core.guides import GuideCatalog, GuideDocument
 from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
-from omnia.gui.guides.catalog import GuideCatalog, GuideDocument
 from omnia.gui.guides.view import GuideView
 from omnia.gui.widgets import hint_label, localize_buttons
 

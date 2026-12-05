@@ -73,6 +73,7 @@ from omnia.gui.assets import (
     read_assets,
     script_safe,
     with_i18n,
+    with_sender,
     with_tokens,
 )
 from omnia.gui.settings.categories import feature_style
@@ -693,7 +694,7 @@ def build_smart_notes_html(
             json.dumps(catalog if catalog is not None else catalog_payload())
         ),
         tools_json=script_safe(json.dumps(tools or [])),
-        js=with_i18n(read_assets(__file__, "web", names=_PAGE_JS_PARTS)),
+        js=with_i18n(with_sender(read_assets(__file__, "web", names=_PAGE_JS_PARTS))),
     )
 
 

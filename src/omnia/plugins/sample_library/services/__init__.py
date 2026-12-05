@@ -5,12 +5,14 @@
 * :mod:`.tools` — copying user tools without clobbering an edited one;
 * :mod:`.ledger` — the install record, and what is handed to Word Mastery and Voice Answer,
   via config;
-* :mod:`.exporter` — the developer aid that refreshes a sample from a real collection.
+* :mod:`.exporter` — the developer aid that refreshes a sample from a real collection;
+* :mod:`.guide_shelf` — :class:`SampleGuideShelf`, the study guides offered to the Assistant.
 """
 
 from __future__ import annotations
 
 from omnia.plugins.sample_library.services.exporter import ExportError, SampleExporter
+from omnia.plugins.sample_library.services.guide_shelf import SampleGuideShelf
 from omnia.plugins.sample_library.services.installer import (
     InstallError,
     InstallMode,
@@ -40,6 +42,7 @@ __all__ = [
     "InstallReport",
     "NoteTypeEntryLink",
     "SampleExporter",
+    "SampleGuideShelf",
     "SampleInstaller",
     "SampleLibrary",
     "SampleStatus",
