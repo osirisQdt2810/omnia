@@ -22,11 +22,15 @@ Pure, apart from the manager and CLI it is handed: no ``aqt``/``anki``.
 from __future__ import annotations
 
 import contextlib
+import errno
 import os
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
+from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.folder_remover import FolderRemover
 from omnia.core.runtime.native_runtime import NativeRuntimeManager
 from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, SPEC
@@ -50,6 +54,12 @@ _BREADCRUMB = ".moving-from-omnia-llm"
 #: What the old home kept that the new one reuses: downloads, builds, tokens and logs. Its
 #: ``config.toml`` stays behind: its paths point into the old venv, and ``init`` writes a new one.
 _DATA = (".model-cache", "bin", "state")
+
+_NOT_MOVED = Text(
+    "Could not move omnia-llm's “{name}” folder (a file may be in use): {reason}",
+    "Không chuyển được thư mục “{name}” của omnia-llm (có thể một tệp đang được dùng): "
+    "{reason}",
+)
 
 #: The token store, inside the moved ``state``: the key step rewrites it (revoke, then adopt).
 _TOKENS = Path("state") / "tokens.json"
@@ -91,6 +101,21 @@ class LegacyOmniaLlmMigration:
         if not self.legacy_dir().is_dir():
             return False
         return not self._manager.is_installed(SPEC) or self._breadcrumb().exists()
+
+    def put_back_unfinished(self) -> bool:
+        """Before an uninstall: move an unfinished move's folders back into omnia-llm's venv.
+
+        Returns:
+            True when nothing of the learner's is left in the new home (no move under way, or
+            every folder went back); False when something could not go back (a file still
+            held), and the uninstall must not delete the new home.
+        """
+        if not self._breadcrumb().exists() or not self.legacy_dir().is_dir():
+            return True
+        new_home = self._manager.home_dir(SPEC)
+        old_home = self.legacy_dir() / "home"
+        whole = self._put_back([(new_home / name, old_home / name) for name in _DATA])
+        return whole and not any((new_home / name).exists() for name in _DATA)
 
     def run(
         self,
@@ -139,7 +164,12 @@ class LegacyOmniaLlmMigration:
                     # Recorded first: a merge that stops half-way is put back too, before
                     # the new venv (and its home) is removed.
                     moved.append((new_home / name, old_home / name))
-                    _merge_move(old_home / name, new_home / name)
+                    try:
+                        _merge_move(old_home / name, new_home / name)
+                    except OSError as exc:  # a file in use: said as the step it is
+                        raise ProviderError(
+                            _NOT_MOVED.format(name=name, reason=str(exc))
+                        ) from exc
             present = self._cli.capabilities().models_present if model else frozenset()
             report = self._cli.init(
                 mode=mode or FIRST_MODE,
@@ -220,7 +250,13 @@ def _merge_move(source: Path, target: Path) -> None:
         return
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(source, target)
+        try:
+            os.replace(source, target)
+        except OSError as exc:
+            if exc.errno != errno.EXDEV:
+                raise
+            # ``native_envs`` linked across drives: a copy, then the source removed.
+            shutil.move(str(source), str(target))
         return
     if source.is_dir() and target.is_dir():
         for child in list(source.iterdir()):

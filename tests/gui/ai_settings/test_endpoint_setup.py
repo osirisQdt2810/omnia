@@ -350,6 +350,17 @@ class TestFollowingTheJob:
 
         assert OmniaInferEndpointLink(setup.repo).models() == ("q", "")
 
+    def test_a_jobless_reading_keeps_the_pick_pending(self, setup):
+        # The gateway restarted mid-change: GET /setup has no job (idle) for a moment.
+        _picked(setup, setup.managed, job_id="j2")
+        setup.server.job = {"selection": {"text": "", "stt": []}}
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+        setup.server.job = _job("done", id="j2", selection={"text": "q", "stt": []})
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == ("q", "")
+
     def test_a_pick_that_failed_is_forgotten(self, setup):
         # A server that sends no job id: the failed pick must not claim a later job.
         setup.repo.set_provider_fields(
@@ -909,6 +920,32 @@ class TestTheJobLine:
         assert state[1] == 1  # drawn again from a fresh report
         assert state[2] is True
         assert "need 2.1 GB" in state[3]
+
+    def test_a_change_the_server_no_longer_reports_frees_the_row(
+        self, run_in_page, script
+    ):
+        idle = {"state": "idle", "running": False, "selection": {}}
+        state = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "const sttPick = card.querySelectorAll('.sn-key-mode-pick')[1];"
+            "sttPick.value = 'whisper-small.en'; fire(sttPick, 'change');"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._RUNNING)});"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(idle)});"
+            "out.push(sent('endpoint_capabilities').length);"
+            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
+            f"{json.dumps(_payload())});"
+            "out.push(card.querySelectorAll('.sn-key-mode-pick').filter("
+            "function (p) { return !p.disabled; }).length > 0);"
+            "out.push(card.querySelector('.sn-key-setup').textContent);",
+        )
+
+        assert state[0] == 1
+        assert state[1] is True
+        assert "no longer reports your change" in state[2]
 
     def test_a_refusal_is_said(self, run_in_page, script):
         refusal = {"error": "This key cannot change the server", "error_code": "x"}

@@ -1025,6 +1025,21 @@ class TestRenamingOne:
         with pytest.raises(ValueError):
             repo.rename_custom_provider("llm", "custom:gone", "new")
 
+    def test_a_new_endpoint_may_not_take_a_former_label(self, repo):
+        # Synced choices still pin "custom:old": a new "old" would take them over.
+        repo.rename_custom_provider("llm", "custom:old", "new")
+
+        with pytest.raises(ValueError, match="former name"):
+            repo.add_custom_provider("llm", "OLD")
+        repo.add_custom_provider("llm", "other")
+        with pytest.raises(ValueError, match="former name"):
+            repo.rename_custom_provider("llm", "custom:other", "old")
+
+    def test_an_endpoint_may_take_back_its_own_former_label(self, repo):
+        repo.rename_custom_provider("llm", "custom:old", "new")
+
+        assert repo.rename_custom_provider("llm", "custom:new", "old") == "custom:old"
+
     def test_a_second_rename_keeps_every_former_label(self, repo):
         repo.rename_custom_provider("llm", "custom:old", "mid")
         repo.rename_custom_provider("llm", "custom:mid", "new")

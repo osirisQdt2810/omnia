@@ -119,8 +119,7 @@ class EndpointModelLister:
 
     Args:
         llm: The LLM settings (``LLMSettings``), where the endpoints and their keys live.
-        http: Builds the HTTP client for ``auto`` (a quick answer) or not; the default gives up
-            after 8 seconds without a retry.
+        http: Builds the HTTP client; the default gives up after 8 seconds without a retry.
     """
 
     #: Answers kept for this Anki process, by ``(endpoint, base URL, kind)``.

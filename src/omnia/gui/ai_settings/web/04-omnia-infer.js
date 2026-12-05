@@ -830,6 +830,12 @@
     }
     box.innerHTML = "";
     if (res.unsupported) {
+      if (setupFollowing[provider]) {
+        // The server stopped offering its setup API mid-change: drawn again as it is now.
+        delete setupFollowing[provider];
+        delete setupForeign[provider];
+        loadEndpointCapabilities(provider, el, true);
+      }
       return;
     }
     if (res.error && !res.state) {
@@ -904,6 +910,7 @@
       }
       return;
     }
+    const wasFollowing = !!setupFollowing[provider];
     delete setupFollowing[provider];
     const foreign = !!setupForeign[provider];
     delete setupForeign[provider];
@@ -920,5 +927,12 @@
       loadEndpointCapabilities(provider, el, true);
     } else if (res.error) {
       box.appendChild(modeNote(res.error, true));
+    } else if (wasFollowing) {
+      // No job any more (the server restarted mid-change): say so, and draw the row again
+      // from what it serves now, its pickers usable.
+      setupSaid[provider] = {text: t(
+        "The server no longer reports your change (it may have restarted): check what it serves below, and pick again if needed.",
+        "Server không còn báo về thay đổi của bạn (có thể nó đã khởi động lại): hãy xem nó đang phục vụ gì bên dưới, và chọn lại nếu cần."), isErr: true};
+      loadEndpointCapabilities(provider, el, true);
     }
   };

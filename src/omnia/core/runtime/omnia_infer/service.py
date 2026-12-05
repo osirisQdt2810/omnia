@@ -117,6 +117,14 @@ _OLD_STILL_RUNNING = Text(
     "omnia-llm vẫn đang chạy trên máy tính này (một Anki khác, hoặc còn sót sau khi bị sập): "
     "hãy đóng nó, rồi bấm Cài lại.",
 )
+_MOVE_UNFINISHED = Text(
+    "Not uninstalled: an unfinished move from omnia-llm keeps your downloaded models in "
+    "omnia-infer's folder, and they could not be put back (a file is still in use). Close what "
+    "uses them and try again, or press Install to finish the move.",
+    "Chưa gỡ cài đặt: việc chuyển từ omnia-llm còn dang dở nên các model bạn đã tải vẫn nằm "
+    "trong thư mục của omnia-infer, và chưa trả về được (một tệp vẫn đang được dùng). Hãy đóng "
+    "chương trình đang dùng chúng rồi thử lại, hoặc bấm Cài đặt để chuyển nốt.",
+)
 #: How long an uninstall waits for the engine to let its port go before deleting its files.
 _ENGINE_EXIT_SECONDS = 10.0
 _NOT_ANSWERING = Text(
@@ -464,6 +472,9 @@ class OmniaInferRuntime:
         """Stop the gateway and remove the venv and home; the endpoint stays, answering
         "not installed".
 
+        An unfinished move from omnia-llm puts its folders back into the old venv first; when
+        one cannot go back, nothing is deleted (FAILED, with the reason).
+
         The engine is waited for in between (:meth:`LeftoverEngine.released`): on Windows it
         outlives the stop for a moment, holding its binary and DLLs. Files that still could not
         be deleted are reported under the row, not passed off as a clean removal.
@@ -475,6 +486,10 @@ class OmniaInferRuntime:
                 _logger.warning(
                     "omnia_infer: the engine port is still held; deleting anyway"
                 )
+            if not self._migration.put_back_unfinished():
+                # The learner's models live only in the new home: never deleted with it.
+                self._apply("uninstall_refused", step="moving", reason=_MOVE_UNFINISHED)
+                return self.status()
             left = self._manager.uninstall(SPEC)
             unwritten = self._write_desired("")
             self._pending_token = ""
