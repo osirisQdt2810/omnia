@@ -5,7 +5,8 @@ mở toàn bộ cuộc hội thoại tới lúc này: từng câu hỏi của ng
 lần lượt từng lượt, với lượt của thẻ bạn đang ôn được tô sáng.
 
 Tính năng này đi kèm mẫu **Interview Speaking**: nó bật cho note type của mẫu ngay khi mẫu được cài,
-và bạn có thể bật nó cho bất kỳ note type nào khác trong Sample Library.
+và bạn có thể thêm nó vào các note type khác bằng nút **Tính năng**, cạnh **Mẫu & cách học** trong
+cài đặt của Omnia.
 
 ## Tác dụng
 
@@ -35,9 +36,11 @@ và bạn có thể bật nó cho bất kỳ note type nào khác trong Sample L
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Interview Speaking** ở thanh bên, trong mục **Mẫu & cách học** → **Tính năng
-  của note type** → **Conversation View**. Phần cài đặt của nó nằm ở đó; **Chi tiết** hiện hướng dẫn
-  này.
+- *Tools → Omnia* → **Tính năng**, ở bên phải tiêu đề **Mẫu & cách học** trên thanh bên → tab
+  **Conversation View**. Phần cài đặt của nó nằm ở đó, cùng mọi note type đã được thêm tính năng;
+  **Hướng dẫn** hiện hướng dẫn này.
+- Các cài đặt đó cũng có ở trang của một mẫu: *Tools → Omnia* → **Mẫu** → **Interview Speaking** →
+  **Tính năng của note type** → **Conversation View**.
 - Nó không có công tắc riêng trong danh sách tính năng: nó bật hay tắt theo từng note type.
 - Trong màn hình ôn: một nút 💬 **trong thẻ**, ở chỗ mà card template của thẻ dành cho nó, ngang
   hàng với dòng đó (ở thẻ Interview Speaking: cuối hàng nhãn trên cùng, bên phải). Ở thẻ có
@@ -48,12 +51,14 @@ và bạn có thể bật nó cho bất kỳ note type nào khác trong Sample L
 
 ## Bật cho một note type
 
-Trong mục **Tính năng của note type**, Conversation View liệt kê các note type mà nó có thể chạy:
+Ở tab **Conversation View** của **Tính năng** (và trong mục **Tính năng của note type** ở trang của
+một mẫu), Conversation View liệt kê các note type đã được thêm tính năng:
 
 - Note type **Interview Speaking** có trong danh sách khi mẫu đó đã được cài, với **Hiện nút** được
   đánh dấu. Bỏ đánh dấu để ẩn nút ở đó.
 - Muốn dùng cho một note type khác, gõ tên nó vào ô **Thêm note type…** dưới danh sách rồi chọn nó.
-  Nó được thêm vào với **Hiện nút** đã đánh dấu.
+  Nó được thêm vào với **Hiện nút** đã đánh dấu. Ở **Tính năng**, chỉ note type của các mẫu bạn đã
+  cài mới được gợi ý; trang của một mẫu gợi ý mọi note type.
 - Chọn một note type trong danh sách để xem cài đặt của nó ở bên phải: **Hiện nút**, và field nào
   của note type đó chứa câu hỏi và câu trả lời (chọn từ chính các field của nó).
 - **Gỡ** trong phần cài đặt của một note type sẽ bỏ cài đặt của nó. Note type Interview Speaking

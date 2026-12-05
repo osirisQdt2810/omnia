@@ -104,6 +104,13 @@ class TestTheMerge:
 
         assert merged == stored
 
+    def test_removing_one_never_stored_changes_nothing(self):
+        stored = {"Basic": {"answer_fields": "Back"}}
+
+        merged = NoteTypeMap(_MAP).merged(stored, {"entries": {}, "removed": ["Cloze"]})
+
+        assert merged == stored
+
     def test_a_removed_one_is_deleted(self):
         stored = {"Basic": {"answer_fields": "Back"}, "Cloze": {}}
 

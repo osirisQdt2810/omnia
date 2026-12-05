@@ -3,7 +3,7 @@
 Designing a good note type takes days. The Sample Library installs a finished one in one click,
 with a study guide that explains what each card is for.
 
-![Interview Speaking's pane in Omnia's settings: its status, its buttons and its note type features](images/sample-pane.png)
+![Interview Speaking's pane in Omnia's settings, nested under Samples in the sidebar: its status, its buttons and its note type features](images/sample-pane.png)
 
 ## What it does
 
@@ -15,7 +15,8 @@ with a study guide that explains what each card is for.
 - **Safe to install.** Installing never deletes a field, a card type or a note.
 - **Features for its note type.** A sample can bring a feature made for its note type, such as
   Conversation View with Interview Speaking. It is on for that note type once the sample is
-  installed, and you can turn it on for other note types too (see *Note type features* below).
+  installed, and you can add it to other note types too (see *Note type features* and *The
+  Features pane* below).
 
 Use it to get a note type you built on one computer onto another, or to give someone new a working
 setup without explaining how it was made.
@@ -30,9 +31,19 @@ setup without explaining how it was made.
 
 ## Where
 
-- *Tools → Omnia*: each sample is an item of the sidebar, under **Samples & study**
-  (**AnkiVocabulary**, **Interview Speaking**, **Learning Quiz**). Select one to open its pane.
-- The overview lists them too, each with its status.
+- *Tools → Omnia* → **Samples**, in the sidebar under **Samples & study**. Its pane lists every
+  sample (**AnkiVocabulary**, **Interview Speaking**, **Learning Quiz**), each with its status and,
+  when there is something to do, the button for it (**Install**, **Update**, **Install tools**).
+  Select a sample's row to open its pane.
+
+![The Samples pane: every sample with its status and the button its status calls for](images/samples-pane.png)
+
+- The sample you open is listed under **Samples** in the sidebar, indented, and marked while its
+  pane is on screen. It stays there while you visit other panes, so one click takes you back; opening
+  another sample takes its place.
+- **Features**, at the right end of the **Samples & study** heading, opens the note type features
+  in one pane (see *The Features pane* below).
+- The overview lists the samples too, each with its status.
 - A sample that is still being prepared is not listed. Search finds it by its name, marked
   *in preparation*; searching for *in preparation* lists every such sample. Its guide can be read,
   but it may not be ready to install.
@@ -43,7 +54,8 @@ setup without explaining how it was made.
 
 ## How to use
 
-1. Select the sample in the sidebar and press **Install** in its pane.
+1. Open **Samples** in the sidebar, select the sample and press **Install** in its pane (or the
+   **Install** on its row).
 2. If you already have a note type with that name, choose:
    - **Update templates & CSS (keep fields; add missing fields)**: your note type gets the
      sample's card designs and styling, plus any fields it is missing. Your notes, your fields
@@ -59,7 +71,8 @@ The note type change is one step: *Edit → Undo* right after installing takes i
 
 Installing **AnkiVocabulary**, from the Samples page to its first generated note:
 
-1. In *Tools → Omnia*, select **AnkiVocabulary** in the sidebar, under **Samples & study**.
+1. In *Tools → Omnia*, open **Samples** in the sidebar, under **Samples & study**, and select
+   **AnkiVocabulary**.
 2. Press **Install**. Read the summary and confirm.
 3. Restart Anki, so Smart Notes picks up the sample's helper tools.
 4. Switch on **Smart Notes** and **Memory Stages**, and set up a provider in
@@ -73,7 +86,7 @@ Installing **AnkiVocabulary**, from the Samples page to its first generated note
 | **Top** | the sample's name and summary, and **Guide**, which opens its study guide (below) |
 | **Status** | where the sample stands (below), its version, and what to do when that is not obvious |
 | **Buttons** | **Install** and **Update**; **Install tools** or **Mark as installed** when the status calls for one. Point at a button to read what it does. |
-| **Note type features** | the features the sample brings for its note type (below) |
+| **Note type features** | the features on its note type: the ones the sample brings, and any you added to it from **Features** (below) |
 
 | Status | Means | What to do |
 |---|---|---|
@@ -146,7 +159,7 @@ Some features are made for one sample's note type rather than for every card. **
 View** is the first: it shows the whole interview thread of an Interview Speaking card. Such a
 feature has no switch among Omnia's features; it is on or off per note type, here.
 
-1. Select the sample in the sidebar: its features are under **Note type features** in its pane. A
+1. Open the sample from **Samples**: its features are under **Note type features** in its pane. A
    sample without any says so.
 2. Each feature has its description and **Details**, which shows its guide in the pane.
 3. The list on the left holds the note types the feature can run on. The sample's own note type is
@@ -162,6 +175,38 @@ feature has no switch among Omnia's features; it is on or off per note type, her
 **Remove** on a note type's settings forgets them; the sample's own note type then goes back to its
 default. Installing or updating a sample also applies at once: a feature that is on for the note
 type it brings starts straight away.
+
+## The Features pane
+
+**Features**, at the right end of the **Samples & study** heading in the sidebar, shows every note
+type feature in one place, one tab each (today: **Conversation View**). It holds the same settings
+as the samples' panes: a change made in one shows in the other.
+
+![The Features pane: Conversation View's settings for every note type, then its note types, with Add a note type offering an installed sample's note type](images/features-pane.png)
+
+Each tab has, top to bottom:
+
+- the feature's description and **Guide**, which shows its guide in the pane;
+- **For every note type**: the settings that are the same on every note type it is added to (for
+  Conversation View, the tag prefixes, where its button sits, and whether the later turns show);
+- **Per note type**: the note types the feature is added to. Select one to see its own settings on
+  the right (for Conversation View, whether the button shows and which fields it reads).
+
+To add the feature to a note type:
+
+1. Install the sample whose note type it is (see *How to use*). Only the note types of installed
+   samples are offered here; with none installed, the tab says so.
+2. Type its name in **Add a note type…** under the list, or click the box and pick it.
+3. Set its fields on the right. It is added with the feature on.
+
+The sample's own pane then lists the feature under **Note type features**, with the same settings.
+**Remove** takes the note type off the list again, and its sample's pane stops listing the feature.
+A note type a sample brings the feature for (Interview Speaking for Conversation View) stays on the
+list: **Remove** there resets its settings to the sample's defaults; to stop the feature on it,
+untick its switch instead.
+
+A change is saved as you make it and applies from the next card; the message at the bottom of the
+window offers **Undo**.
 
 ## Card roles for Memory Stages
 
@@ -199,7 +244,9 @@ type it brings starts straight away.
 
 | You see | What to do |
 |---|---|
-| No sample under **Samples & study** | The samples did not ship with your copy of Omnia. Reinstall Omnia. |
+| No **Samples** under **Samples & study** | The samples did not ship with your copy of Omnia. Reinstall Omnia. |
+| **Add a note type…** on **Features** offers nothing, or not the note type you want | Only the note types of samples the library installed are offered, and each only once. Install the sample first (or press **Mark as installed** if its pane shows **In your collection**). To use the feature on a note type of your own, add it from a sample's pane instead, where every note type is offered. |
+| A sample you opened is no longer under **Samples** | Only the sample you opened last is listed there. Open **Samples** and select it again. |
 | Your own copy of a sample shows "Another note type uses this name" | At least one field or card type is missing or named differently, even only in capitals (*Word Web* is not *wordweb*). Compare the names in *Tools → Manage Note Types* with the sample's guide, or press **Install** and choose an update (your fields are kept, missing ones are added) or a copy. |
 | A sample's fields stay empty after adding a note | Check that Smart Notes is on and has a provider set up (*Tools → Omnia → Smart Notes*). If the sample's pane shows **Tools missing on this computer**, press **Install tools**, then restart Anki. |
 | You chose Update by mistake | Use *Edit → Undo* straight away. Tools and card roles are not part of the undo; your previous tool versions are in the `.bak` files. |

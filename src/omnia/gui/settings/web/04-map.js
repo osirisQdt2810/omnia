@@ -146,8 +146,8 @@
    * add another, and the selected one's entry as a form of its own.
    *
    * Reads back an edit, `{entries: {note type: values}, removed: [note type]}`: the entries
-   * whose form was opened (every other stored one is left as stored) and the stored ones taken
-   * off the list.
+   * whose form was opened (every other stored one is left as stored) and the ones taken off the
+   * list.
    * @param {!Object} field The field payload: `noteTypes` [{name, stored, inCollection,
    *     fields}], the stored ones first.
    * @return {{node: !Element, read: function(): *}}
@@ -213,9 +213,9 @@
     const removeEntry = function (name) {
       const at = listed.map(function (entry) { return entry.name; }).indexOf(name);
       listed = listed.filter(function (entry) { return entry.name !== name; });
-      if (entryNamed(name).stored) {
-        removed[name] = true;
-      }
+      // Said for one added since the list was drawn too: it may have been saved meanwhile.
+      // Python forgets only what is stored.
+      removed[name] = true;
       if (opened[name]) {
         opened[name].pane.parentNode.removeChild(opened[name].pane);
         delete opened[name];
