@@ -66,6 +66,14 @@ _REASONS = {
         "omnia-infer has no llama.cpp build for this computer.",
         "omnia-infer chưa có bản dựng llama.cpp cho máy tính này.",
     ),
+    "glibc_too_old": Text(
+        "This system's C library (glibc) is too old for the engine: {reason}",
+        "Thư viện C (glibc) của hệ thống này quá cũ cho engine: {reason}",
+    ),
+    "engine_unusable": Text(
+        "The engine cannot run on this computer: {reason}",
+        "Engine không chạy được trên máy tính này: {reason}",
+    ),
     "probe_failed": Text(
         "The GPU could not be used, so the server runs on the CPU for now: {reason}",
         "Không dùng được GPU nên server tạm chạy trên CPU: {reason}",

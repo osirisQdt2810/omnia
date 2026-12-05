@@ -7,10 +7,10 @@ from omnia.core.runtime.omnia_infer.spec import PACKAGE, SPEC, VERSION
 
 
 class TestThePin:
-    def test_it_is_omnia_infer_040_with_speech_recognition_and_a_digest(self):
-        assert VERSION == "0.4.0"
+    def test_it_is_omnia_infer_041_with_speech_recognition_and_a_digest(self):
+        assert VERSION == "0.4.1"
         assert PACKAGE.startswith("omnia-infer[stt] @ https://github.com/")
-        assert "/omnia-infer/archive/v0.4.0.zip#sha256=4b7ebf0b" in PACKAGE
+        assert "/omnia-infer/archive/v0.4.1.zip#sha256=17910456" in PACKAGE
 
 
 class TestTheServeCommand:
