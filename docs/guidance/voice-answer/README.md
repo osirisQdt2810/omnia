@@ -177,6 +177,23 @@ the card turns over, Auto Flip grades it after the answer's delay, and the next 
     the service's model name there (for example `whisper-1`).
 - With these, your recording is sent to that service.
 
+### Using a model on omnia-infer (your own server, or this computer)
+
+omnia-infer (installed from *AI settings → Native runtimes*, or running on a server of yours) can
+recognise speech with larger models than the builtin engine, which helps with one-letter and
+one-number answers.
+
+1. In *AI settings → 🔑 Keys*, on its card, open **Models & mode** and pick a **Speech model**
+   (for example `whisper-small.en` on a CPU, `whisper-large-v3-turbo` on an NVIDIA GPU). It is
+   downloaded on the server, with its progress on the card. A server on another machine needs its
+   admin key for this.
+2. Choose it like any engine, as **Remote** → **remote::omnia-infer (local)** (or your server's
+   name) → the model:
+   - on *AI settings → Speech recognition*, as this computer's default;
+   - in **Re-check with**, to hear a recording again with it.
+3. Your recording goes to that server; omnia-infer on this computer keeps it on this computer.
+   Its words come with their timing and confidence, as with the builtin engine.
+
 ### Example
 
 A speaking card asks *Describe your morning routine.* Its `KeyPhrases` field holds
@@ -235,8 +252,9 @@ steps:
 2. **Engine** (Builtin) or **Endpoint** (Remote): the engines are shown as `builtin::…` and the
    services as `remote::…`; your own endpoints, added under *AI settings → 🔑 Keys*, are at the end
    of the Remote list.
-3. **Model**: for Builtin, pick a size (`medium.en`, `large-v3`, …). For Remote, type the model the
-   endpoint serves, or leave it empty for the endpoint's own default.
+3. **Model**: for Builtin, pick a size (`medium.en`, `large-v3`, …). For Remote, pick the speech
+   model the endpoint serves (an omnia-infer lists the one chosen on its card in *🔑 Keys*), or
+   type the model a cloud service names, or leave it empty for the endpoint's own default.
 
 If you never chose one, the setting shows the builtin size one up from the one this computer uses
 to grade you (`small.en` → `medium.en`), and it is kept once you save the settings. A size you
