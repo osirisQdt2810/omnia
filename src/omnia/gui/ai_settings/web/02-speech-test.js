@@ -19,8 +19,10 @@
   const sttCompareBtn = document.getElementById("sn-stt-compare");
   const sttCompareMsg = document.getElementById("sn-stt-compare-msg");
   const sttColumnsEl = document.getElementById("sn-stt-columns");
-  // The playground's state: recording now, a take to transcribe, the main result shown.
-  const sttState = {recording: false, hasTake: false, main: null};
+  // The playground's state: recording now, a take to transcribe, the main result shown, and
+  // which transcription is on its way (a new take drops both: Python discards their results).
+  const sttState = {recording: false, hasTake: false, main: null, running: false,
+    comparing: false};
 
   /**
    * Say something in a message line.
@@ -47,9 +49,11 @@
     sttRecordBtn.textContent = sttState.recording
       ? t("■ Stop", "■ Dừng")
       : t("🎤 Record", "🎤 Ghi âm");
+    const waiting = sttState.running || sttState.comparing;
     sttPickBtn.disabled = sttState.recording;
     sttPlayBtn.disabled = sttState.recording || !sttState.hasTake;
-    sttRunBtn.disabled = sttState.recording || !sttState.hasTake;
+    sttRunBtn.disabled = sttState.recording || !sttState.hasTake || waiting;
+    sttCompareBtn.disabled = sttState.recording || waiting;
     sttCompareRow.hidden = !sttState.main;
   }
 
@@ -74,6 +78,7 @@
     }
     sttState.hasTake = true;
     sttState.main = null;
+    sttState.running = sttState.comparing = false;
     sttSay(sttTakeEl, res.label || "");
     sttSay(sttMsgEl, "");
     sttOutEl.className = "sn-stt-out";
@@ -127,10 +132,12 @@
     const sels = acctDefaultEl.querySelectorAll(".sn-acct-default-sel");
     const provider = sels[0] ? sels[0].value : "";
     const model = sels[1] ? sels[1].value : "";
-    sttRunBtn.disabled = true;
+    sttState.running = true;
+    sttRefresh();
     sttSay(sttMsgEl, t("Transcribing…", "Đang chép lời…"), false, true);
     send("stt_transcribe", {slot: "main", provider: provider, model: model}, function (res) {
       if (res && res.error) {
+        sttState.running = false;
         sttSay(sttMsgEl, res.error, true);
         sttRefresh();
       } else if (res && res.downloading) {
@@ -141,12 +148,14 @@
   });
 
   sttCompareBtn.addEventListener("click", function () {
-    sttCompareBtn.disabled = true;
+    sttState.comparing = true;
+    sttRefresh();
     sttSay(sttCompareMsg, t("Transcribing…", "Đang chép lời…"), false, true);
     send("stt_transcribe", {slot: "compare", model: sttCompareSel.value}, function (res) {
       if (res && res.error) {
-        sttCompareBtn.disabled = false;
+        sttState.comparing = false;
         sttSay(sttCompareMsg, res.error, true);
+        sttRefresh();
       }
     });
   });
@@ -188,7 +197,8 @@
       return;
     }
     if (res.slot === "compare") {
-      sttCompareBtn.disabled = false;
+      sttState.comparing = false;
+      sttRefresh();
       if (res.error) {
         sttSay(sttCompareMsg, res.error, true);
         return;
@@ -204,6 +214,7 @@
       sttColumnsEl.hidden = false;
       return;
     }
+    sttState.running = false;
     sttRefresh();
     if (res.error) {
       sttSay(sttMsgEl, res.error, true);

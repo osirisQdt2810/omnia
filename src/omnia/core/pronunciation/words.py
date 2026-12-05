@@ -67,7 +67,11 @@ class SpokenWords:
         ]
 
     def same(self, first: Token, second: Token) -> bool:
-        """Whether two tokens are the same word: equal keys, or the same number."""
+        """Whether two tokens are the same word: equal keys, or the same number.
+
+        One word against one word: a number said in several words ("twenty five") against one
+        written in digits ("25") lines up as a substitution and an extra word.
+        """
         if first.key == second.key:
             return True
         number = self._numbers.parse(first.key)

@@ -27,7 +27,7 @@ from __future__ import annotations
 import contextlib
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.i18n import message_of, t
@@ -57,10 +57,15 @@ PROBING = "probe"
 
 @dataclass
 class _Heard:
-    """A transcript of something, and the expected answer lined up against it."""
+    """A transcript of something, the expected answer lined up against it, and who heard it.
+
+    The model travels with its result: the panel names a transcript by the model that made it,
+    never by whatever is picked in the re-check list at the time.
+    """
 
     transcript: DetailedTranscript
     alignment: Optional[Alignment]
+    model: str = ""
 
 
 @dataclass
@@ -78,7 +83,10 @@ class _Check:
     take: Optional[_Heard] = None
     probe: Optional[_Heard] = None
     stronger: Optional[_Heard] = None
-    stronger_model: str = ""
+    # The size picked in the re-check list (what it shows), not who heard ``stronger``.
+    selected: str = ""
+    # Synthesised clips by text, for this check only (a word heard twice is synthesised once).
+    clips: dict[str, tuple[bytes, str]] = field(default_factory=dict)
 
 
 class PronunciationCheck:
@@ -118,8 +126,7 @@ class PronunciationCheck:
         self._view = PronunciationView()
         self._judge = PronunciationJudge()
         self._check: Optional[_Check] = None
-        # Synthesised clips by text, for this check (a word heard twice is synthesised once).
-        self._clips: dict[str, tuple[bytes, str]] = {}
+        # Guards each check's clips: a clip is synthesised on a background thread.
         self._clips_lock = threading.Lock()
 
     # --- the take ---------------------------------------------------------------------
@@ -141,8 +148,6 @@ class PronunciationCheck:
         """Delete the take and close the check (a new question, the review or profile ends)."""
         self._take.discard()
         self._check = None
-        with self._clips_lock:
-            self._clips.clear()
 
     def answer_js(self, card: Any) -> str:
         """On a card answered by voice: the button, and the panel when it was open."""
@@ -212,7 +217,7 @@ class PronunciationCheck:
         except Exception as exc:
             self._failed(check, exc)
             return
-        check.stronger_model = chosen
+        check.selected = chosen
         # Read now, on the Qt thread: the take may be let go before the work starts.
         audio, mime = self._take.audio, self._take.mime
         self._start(
@@ -224,7 +229,7 @@ class PronunciationCheck:
                 model=chosen,
             ),
             pending,
-            lambda: self._hear(stt, audio, mime, check),
+            lambda: self._hear(stt, audio, mime, check, chosen),
             lambda heard: setattr(check, "stronger", heard),
         )
 
@@ -243,7 +248,7 @@ class PronunciationCheck:
 
         def work() -> _Heard:
             audio, ext = self._clip(check.expected, check)
-            return self._hear(stt, audio, audio_mime(ext), check)
+            return self._hear(stt, audio, audio_mime(ext), check, check.model)
 
         self._start(
             check,
@@ -271,7 +276,7 @@ class PronunciationCheck:
 
         def heard(result: _Heard) -> None:
             check.take = result
-            check.model = result.transcript.model or check.model
+            check.model = result.model or check.model
 
         audio, mime = self._take.audio, self._take.mime
         self._start(
@@ -283,7 +288,7 @@ class PronunciationCheck:
                 model=check.model or stt.name,
             ),
             pending,
-            lambda: self._hear(stt, audio, mime, check),
+            lambda: self._hear(stt, audio, mime, check, check.model),
             heard,
         )
 
@@ -316,12 +321,18 @@ class PronunciationCheck:
             self._render(check)
 
         self._bridge.run_in_background(
-            work, done, lambda exc: self._failed(check, exc), label=label
+            work, done, lambda exc: self._failed(check, exc, busy), label=label
         )
         self._render(check)
 
-    def _hear(self, stt: Any, audio: bytes, mime: str, check: _Check) -> _Heard:
-        """Transcribe word by word and line the expected answer up (off the Qt thread)."""
+    def _hear(
+        self, stt: Any, audio: bytes, mime: str, check: _Check, model: str
+    ) -> _Heard:
+        """Transcribe word by word and line the expected answer up (off the Qt thread).
+
+        Args:
+            model: The model asked for, named on the result when the reply names none.
+        """
         transcript = stt.transcribe_detailed(audio, mime=mime, language=check.language)
         alignment = (
             SpeechPayload(check.language or transcript.language).align(
@@ -330,13 +341,13 @@ class PronunciationCheck:
             if check.expected
             else None
         )
-        return _Heard(transcript, alignment)
+        return _Heard(transcript, alignment, transcript.model or model)
 
     def _clip(self, text: str, check: _Check) -> tuple[bytes, str]:
         """``text`` in the configured voice for the answer's language (off the Qt thread)."""
         with self._clips_lock:
-            if text in self._clips:
-                return self._clips[text]
+            if text in check.clips:
+                return check.clips[text]
         hub = self._providers()
         language = check.language or (
             check.take.transcript.language if check.take else ""
@@ -351,14 +362,20 @@ class PronunciationCheck:
             tts.audio_ext,
         )
         with self._clips_lock:
-            self._clips[text] = clip
+            check.clips[text] = clip
         return clip
 
-    def _failed(self, check: _Check, exc: Exception) -> None:
+    def _failed(self, check: _Check, exc: Exception, step: str = "") -> None:
+        """Say why a step failed; only the step that set ``busy`` may clear it.
+
+        A 🔊 (no step) fails beside a re-check that is still downloading: the re-check stays
+        busy, so its buttons stay off and its result is not raced by a second one.
+        """
         if check is not self._check:
             return
         logger.warning("voice_answer: pronunciation check step failed: %s", exc)
-        check.busy = check.status = ""
+        if step and check.busy == step:
+            check.busy = check.status = ""
         check.error = message_of(exc)
         if check.open:
             self._render(check)
@@ -412,7 +429,9 @@ class PronunciationCheck:
                 {
                     "kind": verdict.kind,
                     "word": verdict.expected,
-                    "line": verdict.sentence(check.model, check.stronger_model),
+                    "line": verdict.sentence(
+                        check.model, check.stronger.model if check.stronger else ""
+                    ),
                 }
                 for verdict in self._judge.verdicts(take.alignment, probe, stronger)
             ]
@@ -421,7 +440,7 @@ class PronunciationCheck:
         return payload
 
     def _recheck_payload(self, check: _Check, words: SpeechPayload) -> dict[str, Any]:
-        selected = check.stronger_model or self._stronger_default(check)
+        selected = check.selected or self._stronger_default(check)
         recheck: dict[str, Any] = {
             "options": [
                 {"value": name, "label": self._model_label(name)}
@@ -436,7 +455,7 @@ class PronunciationCheck:
                 title=t(
                     "What {model} heard:",
                     "Những gì {model} nghe được:",
-                    model=check.stronger_model,
+                    model=heard.model,
                 ),
                 words=words.words(heard.transcript),
                 rows=words.alignment(heard.alignment) if heard.alignment else None,

@@ -114,6 +114,14 @@ class TestLocalDetailedTranscript:
         (word,) = _local(tmp_path, reply).transcribe_detailed(b"RIFF").words
         assert (word.start, word.end, word.probability) == (None, None, 1.0)
 
+    def test_a_json_boolean_is_not_a_number(self, tmp_path):
+        reply = {
+            "text": "x",
+            "words": [{"word": "x", "start": True, "probability": True}],
+        }
+        (word,) = _local(tmp_path, reply).transcribe_detailed(b"RIFF").words
+        assert (word.start, word.probability) == (None, None)
+
     def test_the_model_reports_itself(self, tmp_path):
         assert _local(tmp_path, {}, "medium.en").model == "medium.en"
 
