@@ -254,7 +254,7 @@ class Tool(ABC):
             is in them, which is what lets the Try-it form offer a file browser for a clip
             instead of asking someone to type ``[sound:x.mp3]`` by hand. It is a DECLARATION,
             read from the module's source text without executing it (see
-            :func:`~omnia.plugins.smart_notes.engine.tools.user.tester.declared_inputs`), so it
+            :func:`~omnia.plugins.smart_notes.engine.tools.user.trial.tester.declared_inputs`), so it
             must be a literal dict of literal strings; anything else, and anything left out,
             falls back to a text box that can still take an attached file.
     """
