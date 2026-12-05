@@ -79,6 +79,8 @@ models/                     # TTS voice models for DEV (piper .onnx via Git LFS 
                             #   resolves user_files/models/piper/ -> models/piper/ -> download on
                             #   first use (core/providers/tts/voice_models.py).
 config/                     # tracked *.example.toml templates + secrets.README.md (live *.toml/.secrets are runtime, gitignored)
+docs/guidance/              # the in-app user guides (shipped as guidance/ beside the package)
+docs/samples/               # the Sample Library's samples (shipped as samples/ beside the package)
 
 tests/                      # pytest; conftest.py stubs aqt/anki so logic tests run headless
 scripts/                    # build_addon.py (-> dist/*.ankiaddon), install_addon.py (assemble into addons21/)
@@ -227,7 +229,7 @@ All documentation (README, `docs/`, `.md` describing a process/feature, code doc
 comments) **must be in English**, regardless of the conversation language. Exception: only
 when the user explicitly asks for Vietnamese in a specific file.
 Standing exceptions the user asked for: `docs/guidance/**/README.vi.md` (the in-app guide's
-VI tab) and `samples/*/guide.vi.md` are Vietnamese translations of their English siblings.
+VI tab) and `docs/samples/*/guide.vi.md` are Vietnamese translations of their English siblings.
 
 **User guides (`docs/guidance/`) are usage only:** what the feature does, where it is, how to
 set it up and use it, and what to do when it looks wrong. No code, no scripts, no test

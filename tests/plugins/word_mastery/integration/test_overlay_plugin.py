@@ -568,7 +568,7 @@ class TestTemplatesWithTheirOwnQuiz:
 
     def test_ankivocabulary_is_untouched(self, gui_hooks, col, monkeypatch):
         # The sample's own Memory Stages entry names no answer field: no overlay at all.
-        sample = REPO_ROOT / "samples" / "ankivocabulary"
+        sample = REPO_ROOT / "docs" / "samples" / "ankivocabulary"
         document = SampleDocument.read(sample / DOCUMENT_FILE)
         manifest = document.manifest
         plugin = _enable({"enabled": True, **manifest["word_mastery"]})
