@@ -26,7 +26,7 @@ cd <repo root>
 claude
 ```
 
-Inside Claude Code, run `/resume` to read JOURNAL.md and get oriented.
+Inside Claude Code, read JOURNAL.md (newest on top) to get oriented.
 
 ---
 
@@ -178,7 +178,7 @@ vendored `src/omnia/vendor/` tree or any untracked reference checkouts.
 
 ## End a session
 
-Run `/daily-wrap` to append today's summary to JOURNAL.md. After a large feature, also add
+Append today's summary to JOURNAL.md if the day's work matters later. After a large feature, also add
 an entry to FEATURE_LOG.md.
 
 ## PR description format (MANDATORY — all repos, since 2026-08-14)

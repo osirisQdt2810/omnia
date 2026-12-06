@@ -422,7 +422,7 @@ a debug string — with `# i18n: keep` (Python), `// i18n: keep` (JS) or `<!-- i
 - Never log secrets, auth tokens, raw note content beyond what's needed, or PII.
 
 ## When you discover a new project rule
-1. Mention it in `/daily-wrap` (→ JOURNAL.md). 2. If significant, raise an ADR via `/adr`.
+1. Mention it in JOURNAL.md. 2. If significant, raise an ADR via `/adr`.
 3. Once stable, add it here. Never add personal preference — only correctness/consistency.
 
 ---
