@@ -194,6 +194,8 @@
       }
       integrationsList.appendChild(row);
     }
+    // Their explanation, like every option's, behind an ⓘ after the name.
+    omniaInfoFromTitles(integrationsList, ".sn-opt-row[title]");
     // Buttons render as "Checking…"; the actual status request is fired by refreshInstallStatus()
     // when the Options modal OPENS — NOT here. renderIntegrations runs during the server-baked
     // initial page render (see 07-init.js), and at that instant Anki's `pycmd` bridge isn't defined

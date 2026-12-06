@@ -324,8 +324,11 @@ class TestPlacingTheRowsInAForm:
         assert row["kind"] == "text"
         assert row["label"] == "Model"  # its only need: nothing else is meant
         assert row["value"] == {"provider": "gemini", "model": "flash"}
-        assert row["help"].startswith("Corrects.\n")
-        assert "AI → Settings" in row["help"]
+        # The row's line says what the feature does with it; its ⓘ, that and where Omnia's
+        # default comes from.
+        assert row["help"] == "Corrects."
+        assert row["info"].startswith("Corrects.\n")
+        assert "AI → Settings" in row["info"]
         assert "inherit" in row["sources"]
         assert row["labels"]["inherit"] == "Omnia’s default"
 
@@ -348,7 +351,7 @@ class TestPlacingTheRowsInAForm:
             "Model nhận dạng giọng nói",
             "Model văn bản",
         ]
-        assert "Mặc định của Omnia" in rows[0]["help"]
+        assert "Mặc định của Omnia" in rows[0]["info"]
 
     def test_the_form_it_was_given_is_left_as_it_was(self, repo):
         fields = _form([_text("a")])

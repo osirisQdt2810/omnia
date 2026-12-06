@@ -307,7 +307,7 @@ class TestAFormattedSlider:
 
 
 class TestOneLineOfHelp:
-    def test_the_row_says_its_first_sentence_and_keeps_the_rest_behind_show_more(
+    def test_the_row_says_its_first_sentence_and_keeps_the_rest_behind_its_info_marker(
         self, run_in_page
     ):
         before, after = run_in_page(
@@ -315,20 +315,26 @@ class TestOneLineOfHelp:
             _script(),
             _open(_payload(AutoFlipPlugin())),
             "const row = rowOf('delay_question_seconds');"
-            "const more = row.querySelector('.omnia-field-more');"
-            "const toggle = row.querySelector('.omnia-field-why');"
-            "out.push({line: row.querySelector('.omnia-field-help').children[0]"
-            ".textContent, toggle: toggle.textContent, hidden: more.hidden});"
-            "fire(toggle, 'click');"
-            "out.push({toggle: toggle.textContent, hidden: more.hidden});",
+            "const marker = row.querySelector('.omnia-field-label').querySelector('.omnia-im-btn');"
+            "const pop = row.querySelector('.omnia-im-pop');"
+            "out.push({line: row.querySelectorAll('.omnia-field-help')"
+            ".map(function (h) { return h.textContent; }),"
+            " more: row.querySelectorAll('.omnia-field-why').length,"
+            " marker: marker.getAttribute('aria-label'), hidden: pop.hidden});"
+            "fire(marker, 'click');"
+            "out.push({hidden: pop.hidden, text: pop.textContent.slice(0, 51)});",
         )
 
         assert before == {
-            "line": "Then the card flips to the answer; 0 flips at once.",
-            "toggle": "Show more",
+            "line": ["Then the card flips to the answer; 0 flips at once."],
+            "more": 0,
+            "marker": "About “Question shown for”",
             "hidden": True,
         }
-        assert after == {"toggle": "Show less", "hidden": False}
+        assert after == {
+            "hidden": False,
+            "text": "Then the card flips to the answer; 0 flips at once.",
+        }
 
 
 class TestClosingTheWindow:

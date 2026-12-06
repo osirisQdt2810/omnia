@@ -72,7 +72,7 @@ ROW_LABELS = {
     "image": Text("Image model", "Model ảnh"),
     "stt": Text("Speech recognition model", "Model nhận dạng giọng nói"),
 }
-#: The rest of a model row's help, after what the feature does with it (behind "Show more").
+#: The rest of a model row's help, after what the feature does with it (behind its ⓘ).
 ROW_NOTE = Text(
     "“Omnia’s default” follows AI → Settings. Saved with your collection, so it follows you "
     "to every computer you sync.",
@@ -211,7 +211,10 @@ class FeatureModels:
             "label": tr(label),
             "kind": need.kind,
             "control": AI_MODEL_CONTROL,
-            "help": "\n".join(
+            # The row's line says what the feature does with the model; its ⓘ says that and
+            # where Omnia's default comes from.
+            "help": tr(need.purpose),
+            "info": "\n".join(
                 part for part in (tr(need.purpose), tr(ROW_NOTE)) if part
             ),
             "section": "",

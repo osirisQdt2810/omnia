@@ -474,7 +474,11 @@ OmniaModelMenu.prototype.key = function (event) {
   } else if (key === "End") {
     this.focus(items[items.length - 1]);
   } else if (key === "ArrowRight") {
-    if (item._entry.sub) { this.expand(item, true); }
+    if (item._entry.sub) {
+      this.expand(item, true);
+    } else {
+      handled = false;  // nothing to open: the key is not the menu's
+    }
   } else if (key === "ArrowLeft" || key === "Escape") {
     if (parentItem) {
       this.collapse(parentItem);

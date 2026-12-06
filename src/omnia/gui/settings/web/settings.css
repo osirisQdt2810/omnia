@@ -26,7 +26,7 @@
 .omnia-configure:focus-visible, .omnia-guide:focus-visible, .omnia-result:focus-visible,
 .omnia-btn:focus-visible, .omnia-seg-btn:focus-visible, .omnia-drop-btn:focus-visible,
 .omnia-input:focus, .omnia-slide-value:focus, .omnia-keys-clear:focus-visible,
-.omnia-field-why:focus-visible, .omnia-bands-seg:focus-visible, .omnia-bands-chip:focus-visible,
+.omnia-bands-seg:focus-visible, .omnia-bands-chip:focus-visible,
 .omnia-bands-handle:focus-visible, .omnia-info:focus-visible, .omnia-job-stop:focus-visible,
 .omnia-range:focus-visible, .omnia-switch input:focus-visible + .omnia-slider,
 .omnia-color input[type="color"]:focus-visible, .omnia-search-input:focus-visible,
@@ -702,7 +702,7 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field-control {
   grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: end; min-width: 0;
 }
-.omnia-field-help, .omnia-field-more, .omnia-field-reason { grid-column: 1; }
+.omnia-field-help, .omnia-field-reason { grid-column: 1; }
 /* Controls that need the width sit under the label, full width. */
 .omnia-field[data-control="slider"] .omnia-field-control,
 .omnia-field[data-control="bands"] .omnia-field-control,
@@ -733,7 +733,7 @@ body[data-kind="embedded"] .omnia-content {
 }
 /* However wide the row grows, its words keep a line that reads in one sweep (UI_DESIGN §4.3:
    help is a line of at most 80 characters). */
-.omnia-field-help, .omnia-field-more, .omnia-field-reason, .omnia-choice-help,
+.omnia-field-help, .omnia-field-reason, .omnia-choice-help,
 .omnia-ov-sub { max-width: 80ch; }
 /* Inline code in the help, e.g. a value you could type. The plugins author these with RST
    double backticks; leaving them as literal characters put ``vi`` on screen. */
@@ -741,16 +741,8 @@ body[data-kind="embedded"] .omnia-content {
   font: 11.5px var(--mono); padding: 1px 5px; border-radius: 5px;
   background: var(--surface-2); border: 1px solid var(--hairline);
 }
-/* The rest of the help, behind a toggle. The row's one line says what the setting does; what
-   follows is for someone who wants to know more, and printing all of it under every row turns a
-   form into an essay. */
-.omnia-field-more[hidden] { display: none; }
-.omnia-field-more { margin-top: 4px; }
-.omnia-field-why {
-  margin-left: 6px; padding: 0; font: inherit; font-size: var(--t-help); font-weight: 500;
-  white-space: nowrap; color: var(--accent-text); background: none; border: 0; cursor: pointer;
-}
-.omnia-field-why:hover { text-decoration: underline; }
+/* The rest of the help is behind the ⓘ after the row's name (web/info-marker.css): the row's one
+   line says what the setting does; what follows is for someone who wants to know more. */
 
 /* A field that only acts while a switch is on (ConfigField.requires): set under its parent,
    indented with a connector, and greyed with the reason while the parent is off — its value
