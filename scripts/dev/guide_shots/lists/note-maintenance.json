@@ -1,0 +1,111 @@
+{
+  "guide": "note-maintenance",
+  "note_types": [
+    {
+      "name": "Vocabulary (demo)",
+      "fields": [
+        "Word",
+        "Meaning",
+        "Synonyms",
+        "SynonymsNoIPA"
+      ],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "{{Word}}",
+          "back": "{{FrontSide}}<hr id=answer>{{Meaning}}<br>{{Synonyms}}"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "key": "humble",
+      "note_type": "Vocabulary (demo)",
+      "fields": {
+        "Word": "humble",
+        "Meaning": "not proud",
+        "Synonyms": "modest, meek (ˈmɒdɪst, miːk)",
+        "SynonymsNoIPA": ""
+      }
+    }
+  ],
+  "enable": [
+    "note_maintenance"
+  ],
+  "config": {
+    "note_maintenance": {
+      "note_types": {
+        "Vocabulary (demo)": {
+          "enable": true,
+          "tasks": {
+            "reformat_synonyms": {
+              "enable": true,
+              "order": 10,
+              "field": "Synonyms",
+              "strict_count_match": true
+            },
+            "strip_ipa": {
+              "enable": true,
+              "order": 20,
+              "fields": {
+                "Synonyms": "SynonymsNoIPA"
+              }
+            },
+            "extract_audio_file_name": {
+              "enable": false,
+              "order": 30
+            },
+            "fill_first_example": {
+              "enable": false,
+              "order": 40
+            },
+            "replace_text_all_fields": {
+              "enable": false,
+              "order": 90
+            }
+          }
+        }
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "01-note-type",
+      "surface": "settings",
+      "pane": "note_maintenance"
+    },
+    {
+      "id": "02-tasks",
+      "surface": "settings",
+      "pane": "note_maintenance",
+      "steps": [
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.querySelectorAll('.nm-task-name').length > 1"
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": ".nm-task-name",
+          "index": 1
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.nm-editor').scrollIntoView({block:'start'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".nm-editor",
+        "in": "frame",
+        "pad": 8
+      }
+    }
+  ]
+}
