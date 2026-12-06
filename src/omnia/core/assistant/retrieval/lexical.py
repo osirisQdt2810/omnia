@@ -25,15 +25,20 @@ class LexicalRetriever(Retriever):
     Args:
         passages: Everything that can be found.
         tokenizer: Cuts the passages and the question into terms, the same way.
+        pairs: Index adjacent word pairs too (the guides do; source code does not, see
+            :meth:`Tokenizer.index_terms`).
     """
 
-    def __init__(self, passages: Sequence[Passage], tokenizer: Tokenizer) -> None:
+    def __init__(
+        self, passages: Sequence[Passage], tokenizer: Tokenizer, *, pairs: bool = True
+    ) -> None:
         self._passages = list(passages)
         self._tokenizer = tokenizer
         self._index = Bm25Index(
             [
                 tokenizer.index_terms(
-                    f"{passage.ref.doc_title}\n{passage.ref.title}\n{passage.text}"
+                    f"{passage.ref.doc_title}\n{passage.ref.title}\n{passage.text}",
+                    pairs=pairs,
                 )
                 for passage in self._passages
             ]

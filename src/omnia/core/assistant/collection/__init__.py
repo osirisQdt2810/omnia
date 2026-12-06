@@ -13,9 +13,11 @@ write.
 * :mod:`.snapshot` — :class:`CollectionSnapshot`, the facts and the lines they are sent as;
 * :mod:`.snapshot_builder` — :class:`SnapshotBuilder`, the reads, then the facts within a size;
 * :mod:`.collection_context` — :class:`CollectionContext`, one question's reads, on the
-  collection thread.
+  collection thread;
+* :mod:`.index` — :class:`CollectionIndex`, the learner's card templates and notes as passages
+  found by relevance (ADR-069).
 
-Seven modules: at the package limit.
+Seven modules: at the package limit (the index is a subpackage).
 
 Pure: no ``aqt``/``anki`` at import.
 
@@ -50,9 +52,13 @@ from omnia.core.assistant.collection.collection_view import (
     CollectionView,
     DeckOptions,
     DeckRow,
+    NoteRow,
     NoteTypeRow,
+    NoteTypeTemplates,
     TemplateRow,
+    TemplateText,
 )
+from omnia.core.assistant.collection.index import CollectionIndex
 from omnia.core.assistant.collection.name_resolver import NameResolver
 from omnia.core.assistant.collection.snapshot import (
     WITHHELD,
@@ -69,6 +75,7 @@ __all__ = [
     "CardFacts",
     "CardRow",
     "CollectionContext",
+    "CollectionIndex",
     "CollectionNames",
     "CollectionSnapshot",
     "CollectionView",
@@ -79,7 +86,10 @@ __all__ = [
     "FeatureFact",
     "Gathered",
     "NameResolver",
+    "NoteRow",
     "NoteTypeFacts",
+    "NoteTypeTemplates",
     "SnapshotBuilder",
     "TemplateRow",
+    "TemplateText",
 ]

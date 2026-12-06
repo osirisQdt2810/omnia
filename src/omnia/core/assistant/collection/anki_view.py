@@ -18,8 +18,11 @@ from omnia.core.assistant.collection.collection_view import (
     CollectionNames,
     DeckOptions,
     DeckRow,
+    NoteRow,
     NoteTypeRow,
+    NoteTypeTemplates,
     TemplateRow,
+    TemplateText,
 )
 
 #: A card's ``type``, as a word.
@@ -120,3 +123,27 @@ class AnkiCollectionView:
         """One note of ``note_type`` (in ``deck_id`` when given)."""
         note = anki_compat.random_note_of_type(note_type, deck_id, self._col)
         return None if note is None else {str(k): str(v) for k, v in note.items()}
+
+    def note_type_templates(self) -> Sequence[NoteTypeTemplates]:
+        """Every note type's templates and styling."""
+        return [
+            NoteTypeTemplates(
+                name=row["name"],
+                templates=tuple(
+                    TemplateText(t["name"], t["ord"], t["front"], t["back"])
+                    for t in row["templates"]
+                ),
+                css=row["css"],
+            )
+            for row in anki_compat.note_type_templates(self._col)
+        ]
+
+    def note_stamps(self, limit: int) -> Sequence[tuple[int, int]]:
+        """The notes changed last, newest first."""
+        return anki_compat.note_stamps(limit, self._col)
+
+    def note_rows(self, note_ids: Sequence[int]) -> Sequence[NoteRow]:
+        """Those notes' fields."""
+        return [
+            NoteRow(**row) for row in anki_compat.note_field_rows(note_ids, self._col)
+        ]

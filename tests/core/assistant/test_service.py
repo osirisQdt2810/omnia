@@ -401,7 +401,9 @@ def _marker(prompt: str, title: str, words: str) -> str:
     import re
 
     for match in re.finditer(
-        r'<source id="(S\d+)" title="([^"]*)">\n(.*?)\n</source>', prompt, re.S
+        r'<source id="(S\d+)" kind="[^"]*" title="([^"]*)">\n(.*?)\n</source>',
+        prompt,
+        re.S,
     ):
         if match.group(2) == title and words in match.group(3):
             return match.group(1)
