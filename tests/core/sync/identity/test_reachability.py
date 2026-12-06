@@ -29,9 +29,9 @@ class TestRankingWhatToPublish:
     def test_a_mesh_address_beats_a_lan_one(self):
         # The mesh address is the only kind that works when the two machines are not on the
         # same network — which is the case this feature exists for.
-        ranked = rank_addresses(["192.168.1.40", "100.71.161.7"])
+        ranked = rank_addresses(["192.168.1.40", "100.64.12.34"])
 
-        assert [address.ip for address in ranked] == ["100.71.161.7", "192.168.1.40"]
+        assert [address.ip for address in ranked] == ["100.64.12.34", "192.168.1.40"]
         assert ranked[0].kind == KIND_MESH
         assert ranked[1].kind == KIND_LAN
 
@@ -103,10 +103,10 @@ class TestRankingWhatToPublish:
         assert ranked[0].kind == KIND_MESH
 
     def test_another_unique_local_v6_sits_between_mesh_and_lan(self):
-        ranked = rank_addresses(["192.168.1.40", "fd00:abcd::1", "100.71.161.7"])
+        ranked = rank_addresses(["192.168.1.40", "fd00:abcd::1", "100.64.12.34"])
 
         assert [address.ip for address in ranked] == [
-            "100.71.161.7",
+            "100.64.12.34",
             "fd00:abcd::1",
             "192.168.1.40",
         ]

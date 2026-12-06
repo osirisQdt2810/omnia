@@ -176,16 +176,16 @@ class TestTheIdThisMachineShows:
         return MachineIdentity(key="1" * PASSCODE_DIGITS, port=8767, sharing=True)
 
     def test_it_carries_the_best_address(self):
-        code = machine_id(self._identity(), addresses=["192.168.1.40", "100.71.161.7"])
+        code = machine_id(self._identity(), addresses=["192.168.1.40", "100.64.12.34"])
 
-        assert parse_machine_id(code) == ("100.71.161.7", 8767)  # mesh outranks LAN
+        assert parse_machine_id(code) == ("100.64.12.34", 8767)  # mesh outranks LAN
 
     def test_it_carries_no_secret(self):
         # The ID is the ADDRESS; the access code is the second field. An ID that leaked the code
         # would make the code pointless, since the ID is the thing people paste into chat.
         identity = self._identity()
 
-        assert identity.key not in machine_id(identity, addresses=["100.71.161.7"])
+        assert identity.key not in machine_id(identity, addresses=["100.64.12.34"])
 
     def test_a_moved_port_travels_with_it(self):
         identity = MachineIdentity(key="1" * PASSCODE_DIGITS, port=9000, sharing=True)
