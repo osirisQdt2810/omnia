@@ -45,7 +45,8 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 
 6. **Cài một engine chạy trên máy (không bắt buộc).** Ở **Runtime cục bộ**, bật một công tắc: engine
    được tải và cài, dung lượng ghi bên cạnh. Tắt công tắc để gỡ nó.
-   - **omnia-infer (chạy trên máy)** chạy model ngôn ngữ và nhận dạng giọng nói trên máy này: xem
+   - **omnia-infer (chạy trên máy)** chạy model ngôn ngữ và nhận dạng giọng nói trên máy này. Cài
+     xong nó hiện địa chỉ và key, bạn thêm chúng làm endpoint trong **🔑 Key**: xem
      [omnia-infer](omnia-infer.md).
    - **Nhận dạng giọng nói (faster-whisper, chạy trên máy)** khoảng 250 MB, cộng mỗi cỡ model ở lần dùng
      đầu (80 MB tới 3,1 GB).

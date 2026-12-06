@@ -45,7 +45,8 @@ You add your first key, try it, and give one feature a model of its own.
 
 6. **Install a local engine (optional).** On **Native runtimes**, switch one on: it downloads and
    installs, with its size beside it. Switch it off to remove it.
-   - **omnia-infer (local)** runs language and speech models on this computer: see
+   - **omnia-infer (local)** runs language and speech models on this computer. Once installed it
+     shows its address and key, which you add in **🔑 Keys** as an endpoint: see
      [omnia-infer](omnia-infer.md).
    - **Speech recognition (faster-whisper, local)** is about 250 MB, plus each model size on first
      use (80 MB to 3.1 GB).

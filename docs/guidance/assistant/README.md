@@ -42,7 +42,7 @@ You ask how two features work together, then about one of your decks.
    ![What is sent: the setup and the collection facts sent with a question](images/06-what-is-sent.png)
 
 - **Model** chooses the text model that answers and the speech recognition the microphone uses.
-- Never chosen, it uses **omnia-infer (local)** when it is installed with a text model and not stopped;
+- Never chosen, it uses this computer's omnia-infer (the endpoint you added for it in **🔑 Keys**) when it has a text model and is not stopped;
   otherwise Omnia’s default text model.
 - A short follow-up ("and in Auto mode?") is read with your previous question. **Clear the thread**
   starts over.
@@ -71,7 +71,7 @@ You ask how two features work together, then about one of your decks.
 
 | You see | What to do |
 |---|---|
-| *Set up a model in AI settings …* | Press **Open AI settings**: install omnia-infer (local) or add a provider key. Then **Choose a model**. |
+| *Set up a model in AI settings …* | Press **Open AI settings**: install omnia-infer (local) and add it in **🔑 Keys**, or add a provider key. Then **Choose a model**. |
 | *omnia-infer is stopped — press Restart …* | Press **Restart** in *AI settings* → **Native runtimes**, or pick another **Model**. |
 | *The model could not be reached* | No internet, an expired key, or a busy server. Try again later. |
 | *I can only help with Omnia and Anki* for a real Omnia question | Name the feature ("in Auto Flip, …") or ask more fully. |

@@ -4373,3 +4373,70 @@ ADR-061 put one mode (CPU or GPU) on a whole omnia-infer server, chosen in a "Mo
 - **Keep one mode per server**: rejected by the maintainer; it forces unrelated models to move together.
 - **Mode as a request parameter**: rejected; requests stay OpenAI-compatible and the server owns where a model runs.
 - **Ask the server on every pick**: rejected; a pick in a Save/Undo form is not a commitment, and asking may start a download.
+
+---
+
+## ADR-068: The local runtime is a server that shows its address; it adds no endpoint (amends ADR-049, ADR-061)
+**Date:** 2026-12-06
+**Status:** Accepted
+
+### Context
+ADR-049 had omnia-infer's install register an endpoint of its own, "omnia-infer (local)", marked
+`runtime = "omnia_infer"`, and keep it in step on every start. A learner who had already added an
+endpoint for the same server saw it twice in every model picker (`remote::omnia-infer (local)` beside
+their own). The maintainer decided the runtime should behave like any server: installing it gives an
+address and a key, and the learner adds the endpoint themselves.
+
+### Decision
+1. **Install adds nothing to Keys.** Install, start and Restart create or update no endpoint. Once
+   installed (running, idle or stopped) the row on Native runtimes shows the address it serves on and its
+   key (masked, Show, Copy) and one line, "Add it in 🔑 Keys as an endpoint to use it", with an ⓘ saying how.
+   Nothing writes config for the learner.
+2. **The key belongs to the runtime.** It is kept in the secrets store as `runtime.omnia_infer.api_key`
+   (`RuntimeKey`), never in a TOML or a log. Uninstall keeps it, so a reinstall adopts the same key and
+   the learner's endpoint keeps working. Until it is stored, the key on an older build's registered
+   endpoint is read.
+3. **An endpoint is the runtime's by its address.** A Base URL with a loopback host (`127.0.0.1`,
+   `localhost`, `::1`) and the runtime's port, while it is installed (`desired` set), is this computer's
+   omnia-infer (`ServedEndpoints`); so is an endpoint still carrying the old `runtime` mark. The waker
+   registry resolves a waker by name, else by address (`endpoint_waker`, `ServingWaker.serves`), so the
+   hub, the model lists, the Assistant's chooser and the Keys card wake and recognise it with no mark
+   on the endpoint. ADR-049's lifecycle rule is unchanged.
+4. **When the runtime's address or key changes under the learner** (its port taken by another program,
+   or New key), endpoints that pointed at the old port, or held the old key there, are pointed at the
+   new one. No endpoint is ever added, and none that pointed elsewhere is touched.
+5. **The endpoint an older build registered is settled once per machine, at profile open**
+   (`RegisteredEndpointRetirement`): its key is kept for the runtime first; then it is removed if no
+   stored setting names it — the repository's own sections (providers, presets, feature settings,
+   `machine.toml`) and the collection's `omnia:*` entries (Smart Notes fields) — under its id or a label
+   it had before; otherwise it is kept as an ordinary endpoint the learner can delete in Keys. A match is
+   a case-insensitive substring, so a doubtful case keeps it. Without a readable collection nothing is
+   decided and the next start asks again. The outcome is recorded in `machine.toml [omnia_infer]
+   registered_endpoint`.
+6. The Keys card's "same server as omnia-infer (local)" note (ADR-067) becomes "This is this computer's
+   omnia-infer" on a card at the runtime's address; such a card has no admin-key field and no balance
+   note, as the registered one had.
+
+### Rationale
+- One way to reach a server: the learner names it and sees exactly one entry per endpoint they made.
+- Detection by address needs nothing stored on the endpoint, so a learner-made endpoint, a renamed one
+  and an older registered one are recognised the same way, and a remote omnia-infer is never mistaken
+  for the local runtime (its host is not loopback).
+- Removing a referenced endpoint would silently break a feature, a preset or a synced Smart Notes field
+  (ADR-010, ADR-022's reasoning); removing an unreferenced one fixes the duplicate with no loss.
+
+### Consequences
+- (+) No duplicate endpoint after an install; the row is the single place to copy the address and key.
+- (+) A reinstall, a port move and New key keep the learner's endpoint working.
+- (−) A fresh install needs one more step: adding the endpoint in Keys (the row and the guide say how).
+- (−) A downgrade to a build before this ADR re-creates "omnia-infer (local)" on its next start when the
+  old one was removed; the older build's own behaviour.
+- (−) An endpoint kept because something named it stays until the learner deletes it.
+
+### Alternatives considered
+- **Keep registering, hide the duplicate**: rejected; two ways to configure one server, which ADR-022
+  already removed for the self-hosted slot.
+- **An "Add to Keys" button on the row**: rejected by the maintainer; nothing writes config without the
+  learner doing it in Keys.
+- **Always remove the old endpoint**: rejected; it may be what a feature or a synced field is pinned to.
+- **Never remove it**: rejected; the learner who reported the duplicate would keep it with nothing using it.
