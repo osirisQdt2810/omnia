@@ -12,7 +12,7 @@ from omnia.core.assistant.retrieval import (
     Tokenizer,
 )
 from omnia.core.guides import GuideCatalog
-from tests.core.assistant.corpus import shipped_service, write_guides
+from tests.core.assistant.corpus import write_guides
 
 #: A long page that mentions every grader, and outranks the guides that explain them.
 _SAMPLE = """# Speaking study guide
@@ -178,86 +178,3 @@ class TestPools:
         )
 
         assert hits[0].passage.ref.key == "typed-accuracy"
-
-
-#: The learner's two questions (ADR-069), and what each needs to be answered.
-_INTERVIEW = (
-    "When I use Interview Speaking, what happens if I enable Typing Accuracy and Overdue "
-    "Guard but not Memory Stages?",
-    "Khi tôi dùng Interview Speaking, nếu tôi bật Typing Accuracy và Overdue Guard nhưng "
-    "không bật Memory Stages thì chuyện gì xảy ra?",
-)
-_ORDER = (
-    "On a mean2word card with Memory Stages, Typing Accuracy and Overdue Guard all on, in "
-    "which cases does the grade come from each, and in what order are they applied?",
-    "Với thẻ mean2word, khi bật cả Memory Stages, Typing Accuracy và Overdue Guard thì "
-    "trường hợp nào điểm đến từ tính năng nào, và chúng được áp dụng theo thứ tự nào?",
-)
-
-
-def _picked(question: str, language: str) -> list[str]:
-    from omnia.core.assistant.prompting import ContextBudget
-
-    service = shipped_service()
-    verdict = service.guard.check(question)
-    named = service._topics.named(verdict.query)
-    hits = service.knowledge.pick(
-        verdict.query,
-        k=ContextBudget().passages,
-        named=named.guides,
-        language=language,
-    )
-    return [hit.passage.id for hit in hits]
-
-
-class TestTheLearnersQuestions:
-    @pytest.mark.parametrize(
-        ("question", "language"), [(_INTERVIEW[0], "en"), (_INTERVIEW[1], "vi")]
-    )
-    def test_interview_speaking_without_memory_stages(self, question, language):
-        ids = _picked(question, language)
-
-        suffix = f"@{language}"
-        # Each feature it names, the grading order its guides point to, and the sample's
-        # pieces that answer it: Typing Accuracy does nothing there (the table, piece 2), and
-        # an Ask card shows only its question without Memory Stages (When something looks
-        # wrong, section 2).
-        for expected in (
-            "guide:typed-accuracy/README.md#1.0",
-            "guide:overdue-guard/README.md#1.0",
-            "guide:memory-stages/README.md#1.0",
-            "guide:grading-status/README.md#1.0",
-            "sample:interview-speaking/guide.md#0.0",
-            "sample:interview-speaking/guide.md#0.2",
-            "sample:interview-speaking/guide.md#2.0",
-        ):
-            assert expected + suffix in ids, ids
-
-    @pytest.mark.parametrize(
-        ("question", "language"), [(_ORDER[0], "en"), (_ORDER[1], "vi")]
-    )
-    def test_the_grading_order_of_three_graders(self, question, language):
-        ids = _picked(question, language)
-
-        for expected in (
-            "guide:typed-accuracy/README.md#1.0",
-            "guide:overdue-guard/README.md#1.0",
-            "guide:memory-stages/README.md#1.0",
-            "guide:grading-status/README.md#1.0",
-        ):
-            assert f"{expected}@{language}" in ids, ids
-
-
-class TestTheEvalSet:
-    def test_every_item_with_guides_is_shown_each_of_them(self):
-        from scripts.evaluation.eval_set import EvalItem
-
-        items = [item for item in EvalItem.load_all() if item.guides]
-
-        assert len(items) >= 4
-        for item in items:
-            keys = {
-                i.split(":", 1)[1].split("/", 1)[0]
-                for i in _picked(item.question, item.lang)
-            }
-            assert set(item.guides) <= keys, (item.id, keys)

@@ -46,12 +46,15 @@ class Pool:
         named: The keys the question names (a guide's key; a code folder, which covers what
             is under it), in the order it names them.
         links: Follow the links of its reserved pieces to other guides (guides only).
+        query: What this pool is searched for, when not the question itself (the code is
+            searched with the code's words added).
     """
 
     retriever: LexicalRetriever
     k: int
     named: tuple[str, ...] = ()
     links: bool = False
+    query: str = ""
 
 
 class PassagePicker:
@@ -66,7 +69,7 @@ class PassagePicker:
         reserved: list[Hit] = []
         filled: list[Hit] = []
         for pool in pools:
-            first, rest = self._pool(query, pool)
+            first, rest = self._pool(pool.query or query, pool)
             reserved += [self._in(language, hit, pool) for hit in first]
             filled += [self._in(language, hit, pool) for hit in rest]
         return reserved + filled

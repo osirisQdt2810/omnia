@@ -422,6 +422,72 @@ def note_type_rows(col: Optional[Any] = None) -> list[dict[str, Any]]:
     ]
 
 
+def note_type_templates(col: Optional[Any] = None) -> list[dict[str, Any]]:
+    """Every note type's card templates and styling: ``{name, css, templates: [{name, ord,
+    front, back}]}`` (read-only; the Assistant's template index)."""
+    if col is None:
+        col = anki_compat.main_window().col
+    return [
+        {
+            "name": str(model["name"]),
+            "css": str(model.get("css", "") or ""),
+            "templates": [
+                {
+                    "name": str(t["name"]),
+                    "ord": int(t.get("ord", index) or 0),
+                    "front": str(t.get("qfmt", "") or ""),
+                    "back": str(t.get("afmt", "") or ""),
+                }
+                for index, t in enumerate(model["tmpls"])
+            ],
+        }
+        for model in col.models.all()
+    ]
+
+
+def note_stamps(limit: int, col: Optional[Any] = None) -> list[tuple[int, int]]:
+    """``(note id, modified)`` of the ``limit`` notes changed last, newest first."""
+    if col is None:
+        col = anki_compat.main_window().col
+    rows = col.db.all("select id, mod from notes order by mod desc limit ?", int(limit))
+    return [(int(nid), int(mod)) for nid, mod in rows]
+
+
+def note_field_rows(
+    note_ids: Sequence[int], col: Optional[Any] = None
+) -> list[dict[str, Any]]:
+    """``{id, note_type, mod, fields}`` for each of ``note_ids`` still in the collection.
+
+    One query per 500 ids over the notes table, its fields split by Anki's field separator
+    and named from the note type: reading thousands of notes one ``get_note`` at a time
+    held the collection for seconds.
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    models = {int(m["id"]): m for m in col.models.all()}
+    found: list[dict[str, Any]] = []
+    ids = [int(nid) for nid in note_ids]
+    for start in range(0, len(ids), 500):
+        batch = ids[start : start + 500]
+        marks = ",".join("?" * len(batch))
+        query = f"select id, mid, mod, flds from notes where id in ({marks})"
+        for nid, mid, mod, flds in col.db.all(query, *batch):
+            model = models.get(int(mid))
+            if model is None:
+                continue
+            names = [str(f["name"]) for f in model["flds"]]
+            values = str(flds).split("\x1f")
+            found.append(
+                {
+                    "id": int(nid),
+                    "note_type": str(model["name"]),
+                    "mod": int(mod),
+                    "fields": dict(zip(names, values, strict=False)),
+                }
+            )
+    return found
+
+
 def selected_deck_id(col: Optional[Any] = None) -> int:
     """The deck selected in Anki's deck list (the one Study opens)."""
     if col is None:

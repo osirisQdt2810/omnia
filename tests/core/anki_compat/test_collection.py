@@ -7,10 +7,13 @@ import types
 from omnia.core.anki_compat import (
     card_note_fields,
     escape_search_term,
+    note_field_rows,
+    note_stamps,
     note_type_field_values,
     note_type_is_cloze,
     note_type_template_deck_ids,
     note_type_template_sources,
+    note_type_templates,
     random_note_of_type,
     reviewer_reveal_answer,
 )
@@ -158,7 +161,8 @@ class _ModelCollection:
             ],
         }
         self.models = types.SimpleNamespace(
-            by_name=lambda name: self.model if name == "Phrasal Verbs" else None
+            by_name=lambda name: self.model if name == "Phrasal Verbs" else None,
+            all=lambda: [self.model],
         )
         self.queries: list[tuple] = []
         self.rows: list[tuple] = []
@@ -167,6 +171,55 @@ class _ModelCollection:
     def _all(self, sql: str, *args):
         self.queries.append((sql, args))
         return list(self.rows)
+
+
+class TestTheAssistantsIndexReads:
+    """ADR-069: templates, the notes changed last, and only the changed notes' fields."""
+
+    def test_templates_and_styling_of_every_note_type(self):
+        col = _ModelCollection()
+        col.model["css"] = ".card { color: teal; }"
+
+        [row] = note_type_templates(col=col)
+
+        assert row["name"] == "Phrasal Verbs" and row["css"] == ".card { color: teal; }"
+        assert row["templates"][0] == {
+            "name": "Typed",
+            "ord": 0,
+            "front": "{{type:Phrasal}}",
+            "back": "A",
+        }
+        assert row["templates"][1]["back"] == ""
+
+    def test_stamps_are_the_last_changed_newest_first(self):
+        col = _ModelCollection()
+        col.rows = [(5, 300), (4, 200)]
+
+        assert note_stamps(2, col=col) == [(5, 300), (4, 200)]
+        [(sql, args)] = col.queries
+        assert "order by mod desc limit ?" in sql and args == (2,)
+
+    def test_field_rows_split_the_fields_and_name_them(self):
+        col = _ModelCollection()
+        col.rows = [(5, 77, 300, "give up\x1fstop\x1fgive")]
+
+        assert note_field_rows([5], col=col) == [
+            {
+                "id": 5,
+                "note_type": "Phrasal Verbs",
+                "mod": 300,
+                "fields": {"Phrasal": "give up", "Meaning": "stop", "Family": "give"},
+            }
+        ]
+        [(sql, args)] = col.queries
+        assert "where id in (?)" in sql and args == (5,)
+
+    def test_field_rows_read_in_batches_of_500(self):
+        col = _ModelCollection()
+
+        note_field_rows(list(range(1200)), col=col)
+
+        assert [len(args) for _sql, args in col.queries] == [500, 500, 200]
 
 
 class TestNoteTypeReads:

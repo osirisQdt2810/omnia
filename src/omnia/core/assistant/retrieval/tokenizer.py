@@ -93,19 +93,21 @@ class Tokenizer:
         words = self.words(text)
         return words + self._pairs(words)
 
-    def index_terms(self, text: str) -> list[str]:
+    def index_terms(self, text: str, *, pairs: bool = True) -> list[str]:
         """A guide's terms: every word folded and, where it has accents, as written; pairs too.
 
         What a passage is indexed under, so a question finds it whether it was typed with
-        accents or without.
+        accents or without. Without ``pairs``, the words alone: source code holds so many
+        distinct adjacent pairs that indexing them cost Omnia's code about 100 MB (ADR-069).
         """
         split = self._split(text)
         folded = [f for _typed, f in split]
         written = [typed for typed, _f in split]
-        terms = folded + self._pairs(folded)
+        terms = folded + (self._pairs(folded) if pairs else [])
         if written != folded:
             terms += [t for t, f in split if t != f]
-            terms += [pair for pair in self._pairs(written) if fold(pair) != pair]
+            if pairs:
+                terms += [pair for pair in self._pairs(written) if fold(pair) != pair]
         return terms
 
     def folded_words(self, text: str) -> list[str]:

@@ -15,8 +15,11 @@ from omnia.core.assistant.collection import (
     CollectionNames,
     DeckOptions,
     DeckRow,
+    NoteRow,
     NoteTypeRow,
+    NoteTypeTemplates,
     TemplateRow,
+    TemplateText,
 )
 from omnia.core.plugin import FeaturePlugin, FeatureTarget
 from omnia.core.sections import SectionFacility, SectionSetting
@@ -64,6 +67,46 @@ REVIEWING = CardRow(
 )
 
 
+#: Card templates and styling (ADR-069): a vocabulary note type whose cards ask a meaning.
+VOCAB_TEMPLATES = NoteTypeTemplates(
+    "Vocabulary Plus",
+    templates=(
+        TemplateText(
+            "word2mean",
+            0,
+            front="<div class=word>{{Word}}</div>",
+            back="{{FrontSide}}<hr id=answer>{{Meaning}}",
+        ),
+        TemplateText(
+            "mean2word",
+            1,
+            front="<div class=meaning>{{Meaning}}</div>{{type:Word}}",
+            back="{{FrontSide}}<hr id=answer><div class=word>{{Word}}</div>{{Example}}",
+        ),
+    ),
+    css=".card { font-family: serif; } .meaning { color: teal; }",
+)
+BASIC_TEMPLATES = NoteTypeTemplates(
+    "Basic",
+    templates=(TemplateText("Card 1", 0, front="{{Front}}", back="{{Back}}"),),
+    css=".card { font-size: 20px; }",
+)
+#: Notes, by id: ``(note type, modified, fields)``.
+NOTE_ROWS = {
+    501: ("Longman Picture", 100, {"Word": "cat", "Meaning": "con mèo"}),
+    601: (
+        "Vocabulary Plus",
+        200,
+        {"Word": "ephemeral", "Meaning": "lasting a very short time", "Example": ""},
+    ),
+    602: (
+        "Vocabulary Plus",
+        300,
+        {"Word": "ubiquitous", "Meaning": "found everywhere", "Example": "Phones are."},
+    ),
+}
+
+
 @dataclass
 class StubView:
     """:class:`~omnia.core.assistant.collection.CollectionView` over the rows above."""
@@ -85,6 +128,12 @@ class StubView:
                 "Meaning": "con mèo [sound:cat.mp3]",
             }
         }
+    )
+    templates: list[NoteTypeTemplates] = field(
+        default_factory=lambda: [VOCAB_TEMPLATES, BASIC_TEMPLATES]
+    )
+    note_table: dict[int, tuple[str, int, dict[str, str]]] = field(
+        default_factory=lambda: dict(NOTE_ROWS)
     )
     calls: list[str] = field(default_factory=list)
 
@@ -135,6 +184,24 @@ class StubView:
     ) -> Optional[Mapping[str, str]]:
         self.calls.append(f"example {note_type}")
         return self.notes[501] if note_type == "Longman Picture" else None
+
+    def note_type_templates(self) -> Sequence[NoteTypeTemplates]:
+        self.calls.append("templates")
+        return list(self.templates)
+
+    def note_stamps(self, limit: int) -> Sequence[tuple[int, int]]:
+        self.calls.append(f"stamps {limit}")
+        stamps = [(nid, mod) for nid, (_t, mod, _f) in self.note_table.items()]
+        return sorted(stamps, key=lambda s: -s[1])[:limit]
+
+    def note_rows(self, note_ids: Sequence[int]) -> Sequence[NoteRow]:
+        self.calls.append(f"note rows {sorted(note_ids)}")
+        return [
+            NoteRow(nid, kind, mod, fields)
+            for nid in note_ids
+            if nid in self.note_table
+            for kind, mod, fields in (self.note_table[nid],)
+        ]
 
 
 class StubRepo:

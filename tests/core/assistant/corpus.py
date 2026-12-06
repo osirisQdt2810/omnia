@@ -8,6 +8,7 @@ from pathlib import Path
 from omnia.core.assistant.knowledge import SampleGuideSource
 from omnia.core.assistant.knowledge_base import KnowledgeBase
 from omnia.core.guides import GuideCatalog
+from tests.conftest import SRC_ROOT
 
 AUTO_FLIP = """# Auto Flip
 
@@ -67,11 +68,16 @@ def shipped_samples() -> SampleGuideSource:
     return SampleGuideSource(shelf_lookup())
 
 
-@lru_cache(maxsize=1)
-def shipped_service():
-    """The Assistant wired as the add-on wires it, over the shipped guides (built once)."""
+@lru_cache(maxsize=2)
+def shipped_service(code: bool = False):
+    """The Assistant wired as the add-on wires it, over the shipped guides (built once).
+
+    With ``code``, Omnia's own source too (``src/omnia``; about two seconds to index, so only
+    the tests about code ask for it).
+    """
     import omnia.plugins  # noqa: F401  (runs every @register)
     from omnia.core.assistant import AssistantService
+    from omnia.core.assistant.knowledge.code import CodeSource
     from omnia.core.registry import get_registered
 
     service = AssistantService.create(
@@ -79,6 +85,7 @@ def shipped_service():
         lookup=shelf_lookup(),
         chooser=None,  # type: ignore[arg-type]
         hub=lambda: None,
+        code=[CodeSource.omnia(SRC_ROOT / "omnia")] if code else (),
     )
     service.knowledge.ensure_built()
     return service

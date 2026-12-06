@@ -53,11 +53,14 @@ class Citation:
         ref: The section.
         language: The language of the passage the model read (the reader falls back to it when
             the guide's translation has other sections).
+        text: What the model read, for a source that is not a guide page (code, a card
+            template, a note): its chip opens exactly this (``""`` for a guide).
     """
 
     marker: str
     ref: SourceRef
     language: str
+    text: str = ""
 
 
 @dataclass(frozen=True)

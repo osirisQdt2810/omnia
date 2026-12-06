@@ -6,9 +6,12 @@ from dataclasses import dataclass
 from typing import Literal
 
 #: Where a passage comes from: a guide under the guidance root, a sample's study guide, the
-#: generated facts sheet, a page of Anki's manual (a link only), or the learner's own
-#: collection (the facts read for one question, ADR-058).
-SourceKind = Literal["guide", "sample", "facts", "manual", "collection"]
+#: generated facts sheet, a page of Anki's manual (a link only), the learner's own collection
+#: (the facts read for one question, ADR-058), and (ADR-069) source code (Omnia's and its
+#: companion repositories'), one of the learner's card templates, or one of their notes.
+SourceKind = Literal[
+    "guide", "sample", "facts", "manual", "collection", "code", "template", "note"
+]
 
 
 @dataclass(frozen=True)
@@ -35,7 +38,13 @@ class SourceRef:
 
     @property
     def label(self) -> str:
-        """How a source chip names it: "Auto Flip › Watch out"."""
+        """How a source chip names it: "Auto Flip › Watch out", a code location
+        ("core/reviewer/ease_pipeline.py:trace_ease"), "Basic › Card 1 › Front", or a note
+        ("Note: bonjour (Basic)")."""
+        if self.kind == "code":
+            return f"{self.path}:{self.title}" if self.title else self.path
+        if self.kind == "note":
+            return f"Note: {self.title} ({self.doc_title})"
         if self.title and self.title != self.doc_title:
             return f"{self.doc_title} › {self.title}"
         return self.doc_title or self.title

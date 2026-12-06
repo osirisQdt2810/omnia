@@ -5,7 +5,9 @@ general-Anki paragraph. ADR-058 drops the split: every model reads the same cont
 answer the same way, so an answer does not change in kind with where the model runs. The one
 budget::
 
-    passages          7, ≤ 1,500 chars each (each named guide's best piece first, ADR-069)
+    passages          7 from the guides, ≤ 1,500 chars each (each named guide's best piece
+                      first), 2-5 of code, 2 card templates and 2 notes when asked about;
+                      ≤ 16 sources in all (ADR-069)
     facts             the features the question or its collection facts are about
     collection        ≤ 2,000 chars of the learner's collection (when shared)
     history           2 turns, ≤ 1,000 chars
@@ -53,6 +55,8 @@ class ContextBudget:
 
     passages: int = 7
     passage_chars: int = 1500
+    #: Every source the prompt may hold, of every kind (the input budget trims it first).
+    sources: int = 16
     history_turns: int = 2
     history_chars: int = 1000
     collection_chars: int = 2000

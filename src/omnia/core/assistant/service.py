@@ -35,12 +35,13 @@ Pure: no ``aqt``/``anki``.
 from __future__ import annotations
 
 import secrets
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, ClassVar, Optional
 
-from omnia.core.assistant.collection import CollectionContext, CollectionSnapshot
+from omnia.core.assistant.collection import CollectionContext
+from omnia.core.assistant.grounding import COLLECTION_REF, FACTS_REF, Grounding
 from omnia.core.assistant.guard import (
     AnswerAuditor,
     InjectionDetector,
@@ -59,9 +60,9 @@ from omnia.core.assistant.knowledge import (
     SampleGuideSource,
     SourceRef,
     TopicResolver,
-    Topics,
 )
-from omnia.core.assistant.knowledge_base import KnowledgeBase
+from omnia.core.assistant.knowledge.code import BundleSource, CodeSource
+from omnia.core.assistant.knowledge_base import KnowledgeBase, KnowledgeSource
 from omnia.core.assistant.model_chooser import (
     NEEDS_SETUP,
     STOPPED,
@@ -80,11 +81,10 @@ from omnia.core.assistant.reply import (
     AssistantReply,
     Begin,
     Chunk,
-    Citation,
     Final,
     ReplyKind,
 )
-from omnia.core.assistant.retrieval import Hit, Tokenizer
+from omnia.core.assistant.retrieval import Tokenizer
 from omnia.core.guides import GuideCatalog
 from omnia.core.i18n import message_of
 from omnia.core.logging import get_logger
@@ -92,24 +92,8 @@ from omnia.core.providers.errors import ProviderError
 
 logger = get_logger("assistant")
 
-#: The facts sheet, as a source the model cites ``[F]``.
-FACTS_REF = SourceRef(
-    kind="facts",
-    key="",
-    path="",
-    section=0,
-    title="Omnia's features",
-    doc_title="Omnia",
-)
-#: The learner's collection, as a source the model cites ``[C]`` (ADR-058).
-COLLECTION_REF = SourceRef(
-    kind="collection",
-    key="",
-    path="",
-    section=0,
-    title="Your collection",
-    doc_title="Your collection",
-)
+__all__ = ["COLLECTION_REF", "FACTS_REF", "AssistantService"]
+
 _VERDICT_REPLY = {
     Verdict.EMPTY: ReplyKind.EMPTY,
     Verdict.TOO_LONG: ReplyKind.TOO_LONG,
@@ -169,7 +153,7 @@ class AssistantService:
         self._redactor = redactor or QuestionRedactor()
         self._manual = manual or AnkiManualLinks(knowledge.tokenizer)
         self._canary = canary or f"omnia-{secrets.token_hex(6)}"
-        self._topics = topics
+        self._grounding = Grounding(knowledge, facts, prompts, topics=topics)
 
     @classmethod
     def create(
@@ -180,6 +164,7 @@ class AssistantService:
         chooser: AssistantModelChooser,
         hub: Callable[[], Any],
         guides: Optional[Path] = None,
+        code: Sequence[KnowledgeSource] = (),
     ) -> AssistantService:
         """The service as the add-on wires it: the shipped guides, the sample guides, the lot.
 
@@ -189,12 +174,14 @@ class AssistantService:
             chooser: Picks the model.
             hub: The Assistant's provider view, per question.
             guides: The guidance root (``GuideCatalog.default_root()`` by default).
+            code: Source code to answer from (:meth:`shipped_code`; none by default).
         """
         tokenizer = Tokenizer()
         samples = SampleGuideSource(lookup)
         knowledge = KnowledgeBase(
             [GuideSource(GuideCatalog(guides or GuideCatalog.default_root())), samples],
             tokenizer,
+            code=code,
         )
         facts = FactSheet(registry)
         manual = AnkiManualLinks(tokenizer)
@@ -218,10 +205,20 @@ class AssistantService:
             ),
         )
 
+    @staticmethod
+    def shipped_code() -> list[KnowledgeSource]:
+        """Omnia's own code, and the companion repositories' from the build's bundle."""
+        return [CodeSource.omnia(), BundleSource(BundleSource.default_path())]
+
     @property
     def knowledge(self) -> KnowledgeBase:
         """The indexed guides (the pane warms it when it opens)."""
         return self._knowledge
+
+    @property
+    def grounding(self) -> Grounding:
+        """What an answer is grounded in (the tests and the evaluation tool read it)."""
+        return self._grounding
 
     @property
     def guard(self) -> ScopeGuard:
@@ -353,51 +350,27 @@ class AssistantService:
         stop: Callable[[], bool],
     ) -> Iterator[AnswerEvent]:
         budget = ContextBudget()
-        named = self._topics.named(verdict.query) if self._topics else Topics()
-        hits = self._knowledge.pick(
-            verdict.query, k=budget.passages, named=named.guides, language=language
-        )
-        snapshot = self._snapshot(collection, text, budget)
-        sent = snapshot.text() if snapshot is not None else ""
-        only = self._relevant(hits, verdict.query) | self._acting(snapshot)
-        facts = self._facts.text(live=live_facts, only=only)
-        setup_text = self._setup_text(setup, only)
-        prompt = self._prompts.build(
+        grounded = self._grounding.ground(
             text,
-            hits=hits,
-            facts=facts,
-            setup=setup_text,
+            verdict=verdict,
             history=history,
+            setup=setup,
+            live_facts=live_facts,
+            collection=collection,
             language=language,
-            general_anki=verdict.allows_general_anki,
-            budget=budget,
             canary=self._canary,
-            collection=sent,
         )
-        allowed = {
-            slot.marker: Citation(slot.marker, slot.passage.ref, slot.passage.language)
-            for slot in prompt.sources
-        }
-        allowed["F"] = Citation("F", FACTS_REF, "en")
-        support = {
-            slot.marker: [p.text for p in self._knowledge.section(slot.passage.ref)]
-            or [slot.passage.text]
-            for slot in prompt.sources
-        }
-        support["F"] = [facts]
-        if sent:
-            allowed["C"] = Citation("C", COLLECTION_REF, "en")
-            support["C"] = [sent]
-        decks = snapshot.deck_names() if snapshot is not None else ()
+        prompt, allowed, sent = grounded.prompt, grounded.allowed, grounded.collection
+        decks = grounded.decks
         logger.info(
             "assistant: asking %s (local=%s) with %s (named %s), about %d tokens",
             pick.label or "the default provider",
             pick.local,
             [slot.passage.id for slot in prompt.sources],
-            list(named.guides),
+            [*grounded.named.guides, *grounded.named.code],
             ContextBudget.tokens(prompt.text()),
         )
-        suggestions = tuple(slot.passage.ref for slot in prompt.sources)
+        suggestions = grounded.suggestions
         stream = self._call(prompt, pick, budget, stop)
         yield Begin(tuple(allowed.values()), pick.label, pick.model, pick.local)
         raw = ""
@@ -438,7 +411,7 @@ class AssistantService:
             self._parser.parse(raw),
             verdict=verdict,
             allowed=allowed,
-            support=support,
+            support=grounded.support,
             canary=self._canary,
             suggestions=suggestions[: self.SUGGESTIONS],
             links=self._manual.matches(self._knowledge.tokenizer.words(text)),
@@ -529,50 +502,6 @@ class AssistantService:
     def _suggestions(self, verdict: ScopeVerdict) -> tuple[SourceRef, ...]:
         hits = self._knowledge.search(verdict.query, k=self.SUGGESTIONS)
         return tuple(hit.passage.ref for hit in hits)
-
-    def _relevant(self, hits: Sequence[Hit], query: str) -> set[str]:
-        """The features a question is about: named in it, or whose guide was retrieved."""
-        keys = {hit.passage.ref.key for hit in hits}
-        terms = set(self._knowledge.tokenizer.terms(query))
-        tokenizer = self._knowledge.tokenizer
-        relevant = set()
-        for plugin_id, name in self._facts.names().items():
-            if self._facts.guide_of(plugin_id) in keys:
-                relevant.add(plugin_id)
-                continue
-            for phrase in (name, plugin_id):
-                named = tokenizer.terms(phrase)
-                if named and set(named[-1:]) <= terms:
-                    relevant.add(plugin_id)
-        return relevant
-
-    @staticmethod
-    def _snapshot(
-        collection: Optional[CollectionContext], text: str, budget: ContextBudget
-    ) -> Optional[CollectionSnapshot]:
-        """The collection facts for ``text``, within the budget (None when not shared)."""
-        if collection is None:
-            return None
-        collection.set_max_chars(budget.collection_chars)
-        return collection.snapshot(text)
-
-    @staticmethod
-    def _acting(snapshot: Optional[CollectionSnapshot]) -> set[str]:
-        """The features the collection facts say act on what the question is about."""
-        if snapshot is None:
-            return set()
-        return snapshot.acting()
-
-    @staticmethod
-    def _setup_text(setup: Optional[SetupSnapshot], only: Collection[str]) -> str:
-        if setup is None:
-            return ""
-        try:
-            return setup.text(only=only)
-        # Boundary: an unreadable setup is not sent; the question is still answered.
-        except Exception:
-            logger.exception("assistant: could not read the setup")
-            return ""
 
 
 class _StoppedError(Exception):

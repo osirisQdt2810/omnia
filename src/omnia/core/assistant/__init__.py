@@ -4,9 +4,12 @@ Pure logic and services (ADR-047); the pane is ``gui/assistant``. Nothing here i
 ``aqt``/``anki``, nor a plugin: plugin facts come from the registry, sample guides through a
 ``core.services`` capability, guides through ``core/guides``.
 
-* :mod:`.knowledge` — the guides as passages, the facts sheet, the Anki manual's links;
-* :mod:`.retrieval` — finding the passages a question is about (BM25);
-* :mod:`.knowledge_base` — :class:`KnowledgeBase`, the index, rebuilt when a guide changes;
+* :mod:`.knowledge` — the guides and the code as passages, the facts sheet, the Anki manual's
+  links, what a question names;
+* :mod:`.retrieval` — finding the passages a question is about (BM25), pool by pool;
+* :mod:`.knowledge_base` — :class:`KnowledgeBase`, the guides' and the code's indexes, rebuilt
+  when a source changes;
+* :mod:`.grounding` — :class:`Grounding`, everything one answer is grounded in (ADR-069);
 * :mod:`.collection` — the learner's own collection as read-only, size-bounded facts (ADR-058);
 * :mod:`.guard` — the guardrails before, during and after the model call;
 * :mod:`.prompting` — the budget, the thread, the setup, the prompt, the answer read back;
@@ -18,7 +21,10 @@ Pure logic and services (ADR-047); the pane is ``gui/assistant``. Nothing here i
 
 Modules:
 
-- ``knowledge_base``: The Assistant's index of every passage, rebuilt only when a guide changed.
+- ``grounding``: What one answer is grounded in: its passages of every kind, the facts, the
+  setup, the prompt.
+- ``knowledge_base``: The Assistant's indexes: the guides, and the code, each rebuilt only when
+  its sources changed.
 - ``model_chooser``: Which model answers the Assistant: the learner's choice, the local runtime,
   the default, or none.
 - ``reply``: What the Assistant answers, and the events an answer arrives in while it streams.
@@ -29,6 +35,12 @@ Modules:
 
 from __future__ import annotations
 
+from omnia.core.assistant.grounding import (
+    COLLECTION_REF,
+    FACTS_REF,
+    Grounded,
+    Grounding,
+)
 from omnia.core.assistant.knowledge_base import KnowledgeBase, QueryStats
 from omnia.core.assistant.model_chooser import (
     CONSUMER,
@@ -47,7 +59,7 @@ from omnia.core.assistant.reply import (
     Final,
     ReplyKind,
 )
-from omnia.core.assistant.service import COLLECTION_REF, FACTS_REF, AssistantService
+from omnia.core.assistant.service import AssistantService
 from omnia.core.assistant.settings import AssistantSettings
 
 __all__ = [

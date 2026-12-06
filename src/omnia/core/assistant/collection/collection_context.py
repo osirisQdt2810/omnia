@@ -8,6 +8,11 @@ The answer's worker asks two things of it, and only while the learner shares the
    reads as a question about Anki. The names never leave the computer.
 2. :meth:`CollectionContext.snapshot`, once the question is in scope: the facts the model is
    sent (:class:`~.snapshot_builder.SnapshotBuilder`), read once per question and kept.
+3. :meth:`CollectionContext.pools`, once the question is in scope: the learner's card templates
+   and notes to pick passages from (ADR-069), from the window's
+   :class:`~.index.CollectionIndex`, refreshed first. Templates when the question names a note
+   type or card template, or asks about a template's sides; notes only when the learner
+   allows card contents AND the question names a note type or asks about a card's contents.
 
 Both reads go through ``read``: ``anki_compat.query_collection_and_wait`` around an
 :class:`~.anki_view.AnkiCollectionView` in the add-on, so a query runs on Anki's collection
@@ -20,6 +25,7 @@ Pure: no ``aqt``/``anki``.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from itertools import pairwise
 from typing import Any, Optional, TypeVar
 
 from omnia.core.assistant.collection.applicability import FeatureApplicability
@@ -27,9 +33,11 @@ from omnia.core.assistant.collection.collection_view import (
     CollectionNames,
     CollectionView,
 )
+from omnia.core.assistant.collection.index import CollectionIndex
 from omnia.core.assistant.collection.name_resolver import NameResolver
 from omnia.core.assistant.collection.snapshot import CollectionSnapshot
 from omnia.core.assistant.collection.snapshot_builder import SnapshotBuilder
+from omnia.core.assistant.retrieval.picker import Pool
 from omnia.core.assistant.retrieval.tokenizer import Tokenizer
 from omnia.core.logging import get_logger
 
@@ -38,6 +46,13 @@ logger = get_logger("assistant")
 T = TypeVar("T")
 #: Runs a read against the collection's view where the collection may be read.
 Reader = Callable[[Callable[[CollectionView], Any]], Any]
+#: Words (folded) and word pairs that ask what a card template shows.
+_TEMPLATE_WORDS = frozenset(
+    {"template", "front", "back", "styling", "css", "html", "mau"}
+)
+_TEMPLATE_PAIRS = frozenset(
+    {"mat+truoc", "mat+sau", "card+type", "loai+the", "giao+dien"}
+)
 
 
 class CollectionContext:
@@ -47,14 +62,26 @@ class CollectionContext:
         read: Runs ``fn(view)`` where the collection may be read; returns its result.
         builder: Gathers and composes the facts.
         include_cards: The learner allows card field contents ("Include card contents").
+        index: The window's template and note index (none: no templates or notes).
     """
 
+    #: How many template and note passages one answer may be shown.
+    TEMPLATE_PASSAGES = 2
+    NOTE_PASSAGES = 2
+
     def __init__(
-        self, read: Reader, builder: SnapshotBuilder, *, include_cards: bool = False
+        self,
+        read: Reader,
+        builder: SnapshotBuilder,
+        *,
+        include_cards: bool = False,
+        index: Optional[CollectionIndex] = None,
     ) -> None:
         self._read = read
         self._builder = builder
         self._include_cards = include_cards
+        self._index = index
+        self._indexed = False
         self._names: Optional[CollectionNames] = None
         self._snapshots: dict[str, Optional[CollectionSnapshot]] = {}
 
@@ -69,6 +96,7 @@ class CollectionContext:
         include_cards: bool = False,
         max_chars: int = 2000,
         tokenizer: Optional[Tokenizer] = None,
+        index: Optional[CollectionIndex] = None,
     ) -> CollectionContext:
         """The context as the add-on wires it (the registry's features, the grading order)."""
         builder = SnapshotBuilder(
@@ -76,7 +104,7 @@ class CollectionContext:
             FeatureApplicability(repo, registry, graders),
             max_chars=max_chars,
         )
-        return cls(read, builder, include_cards=include_cards)
+        return cls(read, builder, include_cards=include_cards, index=index)
 
     @property
     def include_cards(self) -> bool:
@@ -95,6 +123,40 @@ class CollectionContext:
         if question not in self._snapshots:
             self._snapshots[question] = self._build(question)
         return self._snapshots[question]
+
+    def pools(self, question: str) -> list[Pool]:
+        """The template and note pools ``question`` may be answered from (see the module
+        docstring); none when nothing in it asks about them."""
+        index = self._index
+        if index is None:
+            return []
+        self._refresh(index)
+        names = index.note_types()
+        found = self._builder.resolver.find(question, names, limit=3)
+        named = tuple(dict.fromkeys(kind for name in found for kind in names[name]))
+        words = self._builder.resolver.tokenizer.folded_words(question)
+        pairs = {f"{a}+{b}" for a, b in pairwise(words)}
+        pools = []
+        if named or _TEMPLATE_WORDS.intersection(words) or _TEMPLATE_PAIRS & pairs:
+            pools.append(index.template_pool(self.TEMPLATE_PASSAGES, named))
+        if self._include_cards and (
+            named or SnapshotBuilder.asks_card_contents(question)
+        ):
+            pools.append(index.note_pool(self.NOTE_PASSAGES, named))
+        return pools
+
+    def _refresh(self, index: CollectionIndex) -> None:
+        """Bring the index up to date, once per question (a failure costs only it)."""
+        if self._indexed:
+            return
+        self._indexed = True
+        include = self._include_cards
+        try:
+            reads = self._read(lambda view: index.gather(view, notes=include))
+            index.apply(reads)
+        # Boundary: an unreadable collection costs its templates and notes, never the answer.
+        except Exception:
+            logger.exception("assistant: could not refresh the collection index")
 
     def set_max_chars(self, max_chars: int) -> None:
         """How much the block may hold (the answer's budget decides)."""

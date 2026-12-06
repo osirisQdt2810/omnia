@@ -125,6 +125,49 @@ class CardRow:
 
 
 @dataclass(frozen=True)
+class TemplateText:
+    """One card template's source: what its front and back show (ADR-069).
+
+    Attributes:
+        name: The template's name ("Card 1", "mean2word").
+        ord: Its place in the note type (0 for the first).
+        front: The front template (``qfmt``), as written.
+        back: The back template (``afmt``), as written.
+    """
+
+    name: str
+    ord: int
+    front: str = ""
+    back: str = ""
+
+
+@dataclass(frozen=True)
+class NoteTypeTemplates:
+    """One note type's card templates and its styling (the template index reads these)."""
+
+    name: str
+    templates: tuple[TemplateText, ...] = ()
+    css: str = ""
+
+
+@dataclass(frozen=True)
+class NoteRow:
+    """One note's fields, read for the note index (only with "Include card contents").
+
+    Attributes:
+        id: The note's id.
+        note_type: Its note type's name.
+        mod: When it was last changed (seconds), so an unchanged note is not read again.
+        fields: Its fields by name, as stored (markup included).
+    """
+
+    id: int
+    note_type: str
+    mod: int
+    fields: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class CollectionNames:
     """Every deck and note type name: read first and cheaply, to tell what a question names."""
 
@@ -179,4 +222,16 @@ class CollectionView(Protocol):
         self, note_type: str, deck_id: Optional[int]
     ) -> Optional[Mapping[str, str]]:
         """The fields of one note of ``note_type`` (in ``deck_id`` when given), or None."""
+        ...
+
+    def note_type_templates(self) -> Sequence[NoteTypeTemplates]:
+        """Every note type's card templates and styling."""
+        ...
+
+    def note_stamps(self, limit: int) -> Sequence[tuple[int, int]]:
+        """``(note id, modified)`` of the ``limit`` notes changed last, newest first."""
+        ...
+
+    def note_rows(self, note_ids: Sequence[int]) -> Sequence[NoteRow]:
+        """Those notes' fields (a note that is gone is left out)."""
         ...
