@@ -13,6 +13,8 @@
   position: absolute; z-index: 70; top: calc(100% + 6px); left: -8px;
   display: flex; flex-direction: column; gap: 6px;
   width: max-content; max-width: min(360px, 80vw); padding: 9px 11px;
+  /* A backstop: placement gives it the room it has; a tooltip taller still scrolls itself. */
+  max-height: 70vh; overflow-y: auto; overscroll-behavior: contain;
   font-size: var(--t-help, 12px); font-weight: 400; line-height: 1.45; text-align: left;
   white-space: pre-line; color: var(--fg, CanvasText); background: var(--popover, Canvas);
   border: 1px solid var(--hairline-strong, ButtonBorder); border-radius: var(--r-group, 8px);

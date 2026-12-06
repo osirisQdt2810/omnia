@@ -56,8 +56,21 @@ function omniaInfoMarker(name, text) {
   wrap.appendChild(pop);
 
   var state = {hover: false, focus: false, pinned: false};
+  // Kept clear of the clipping area's edges, and the gap between the marker and its tooltip
+  // (`calc(100% + 6px)` in info-marker.css).
+  var EDGE = 8;
+  var GAP = 6;
+
+  /** Whether the marker is still on the page (a redrawn form may have dropped it). */
+  function attached() {
+    return !!document.body && document.body.contains(wrap);
+  }
 
   function outside(event) {
+    if (!attached()) {
+      close();  // dropped with its form: let go of the page, and leave its click alone
+      return;
+    }
     if (!wrap.contains(event.target)) {
       state.pinned = false;
       update();
@@ -67,6 +80,10 @@ function omniaInfoMarker(name, text) {
   /** Esc anywhere closes an open tooltip (a pinned one may have lost the focus long ago);
    * the key is spent on it, not left for the page. */
   function escape(event) {
+    if (!attached()) {
+      close();  // dropped with its form (mouseleave never came): this Esc is the page's
+      return;
+    }
     if (event.key !== "Escape") { return; }
     event.preventDefault();
     if (event.stopPropagation) { event.stopPropagation(); }
@@ -126,17 +143,45 @@ function omniaInfoMarker(name, text) {
     }
   }
 
-  /** Under the marker, leftwards when it would run past the right edge, above near the foot. */
+  /**
+   * Keep the whole tooltip readable inside the area that would clip it (a scrolling pane, such
+   * as Smart Notes' Options tab, else the window): under the marker; leftwards when it would
+   * run past the area's right edge; above it when it would run past the foot and there is
+   * more room above; and, when neither side has room for all of it, as tall as the larger
+   * side allows, scrolling inside itself — never cut off.
+   */
   function place() {
     pop.classList.remove("omnia-im-pop-end", "omnia-im-pop-up");
+    pop.style.maxHeight = "";
     if (!pop.getBoundingClientRect) { return; }
+    var box = area();
     var rect = pop.getBoundingClientRect();
-    var width = window.innerWidth || 0;
-    var height = window.innerHeight || 0;
-    if (width && rect.right > width - 8) { pop.classList.add("omnia-im-pop-end"); }
-    if (height && rect.bottom > height - 8 && rect.top - rect.height > 8) {
+    if (box.right && rect.right > box.right - EDGE) { pop.classList.add("omnia-im-pop-end"); }
+    if (!box.bottom || rect.height === undefined) { return; }
+    var mark = wrap.getBoundingClientRect();
+    var below = box.bottom - rect.top - EDGE;
+    var above = mark.top - box.top - GAP - EDGE;
+    var room = below;
+    if (rect.bottom > box.bottom - EDGE && above > below) {
       pop.classList.add("omnia-im-pop-up");
+      room = above;
     }
+    if (rect.height > room) { pop.style.maxHeight = Math.max(room, 60) + "px"; }
+  }
+
+  /** The rectangle that clips the tooltip: its nearest scrolling ancestor's, inside the window. */
+  function area() {
+    var view = {left: 0, top: 0, right: window.innerWidth || 0, bottom: window.innerHeight || 0};
+    for (var node = wrap.parentNode; node && node.nodeType === 1; node = node.parentNode) {
+      var style = window.getComputedStyle ? window.getComputedStyle(node) : null;
+      if (style && (style.overflowY !== "visible" || style.overflowX !== "visible")) {
+        var r = node.getBoundingClientRect();
+        return {left: Math.max(view.left, r.left), top: Math.max(view.top, r.top),
+          right: view.right ? Math.min(view.right, r.right) : r.right,
+          bottom: view.bottom ? Math.min(view.bottom, r.bottom) : r.bottom};
+      }
+    }
+    return view;
   }
 
   wrap.addEventListener("mouseenter", function () { state.hover = true; update(); });
