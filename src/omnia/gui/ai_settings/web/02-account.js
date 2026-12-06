@@ -193,8 +193,10 @@
     if (res && res.voices) {
       CATALOG.voices = Object.assign({}, CATALOG.voices || {}, res.voices);
     }
+    // Fetched once per page: a failure stays said in the voice list, with its Retry entry.
+    voicesFetch = res && res.error ? {error: res.error} : {done: true};
     if (acctSubtab === "sound") {
-      renderDefaultPicker();  // re-enables the Refresh button in the default-voice section
+      renderDefaultPicker();
       if (!autovoicesModal.hidden) {
         renderAutoVoicesList();  // refresh the open popup's dropdowns
       }
@@ -295,6 +297,9 @@
           "— this provider has no selectable voice —",
           "— nhà cung cấp này không có giọng để chọn —"
         );
+      } else if (kind === "sound" && voicesFetch && !voicesFetch.done) {
+        // The full voice list on its way, or why it did not come (with Retry in the list).
+        entry.status = voicesFetch;
       }
       sources[tag.builtin ? "builtin" : "remote"].push(entry);
     });
@@ -303,6 +308,15 @@
 
   // The default picker on screen (the shared two-source control), for the playgrounds.
   let acctPicker = null;
+  // The Sound tab's full voice list, fetched when the tab is first shown (no button asks for
+  // it): null until then, {loading}, {error} or {done}.
+  let voicesFetch = null;
+
+  /** Fetch every provider's full voice list (edge_tts's, say) for the voice pickers. */
+  function fetchVoices() {
+    voicesFetch = {loading: true};
+    send("refresh_voices", {}, null);
+  }
 
   /**
    * The provider and model the open kind's default picker shows now, saved or not: what its
@@ -318,10 +332,11 @@
 
   /**
    * Render the central default-model picker for the active kind, in the shared two-source
-   * control (gui/web/model-source.js): Builtin or Remote, then a provider wearing its
-   * `builtin::` / `remote::` tag, then its model or voice; seeded from the cached defaults.
-   * Picking drafts the pair; the Save bar persists Omnia's [llm]/[tts]/[stt] default — what
-   * every feature without a choice of its own reaches.
+   * control (gui/web/model-source.js): two selects, Provider (the builtin engines then the
+   * remote providers, each wearing its `builtin::` / `remote::` tag) and Model (or Voice);
+   * seeded from the cached defaults. Picking drafts the pair; the Save bar persists Omnia's
+   * [llm]/[tts]/[stt] default — what every feature without a choice of its own reaches. The
+   * Sound tab fetches the full voice list the first time it is shown.
    */
   function renderDefaultPicker() {
     if (KIND_PANES.indexOf(acctSubtab) < 0) {
@@ -329,6 +344,9 @@
       return;  // Keys / Native runtimes: no default picker
     }
     const kind = acctSubtab;
+    if (kind === "sound" && voicesFetch === null) {
+      fetchVoices();
+    }
     // What the picker shows: the unsaved pick, else what is saved.
     const def = acctDrafts[kind] || acctDefaults[kind] || {provider: "", model: ""};
     const isSound = kind === "sound";
@@ -350,32 +368,17 @@
     const labels = Object.assign({}, CATALOG.model_source_labels || {});
     if (isSound) {
       labels.model = t("Voice", "Giọng");
+      labels.loading = t("Loading voices…", "Đang tải danh sách giọng…");
     }
     acctPicker = omniaModelSource(kindSources(kind, def), def, labels, function (value) {
       draftDefault(kind, value.provider, value.model);
-    });
+    }, {retry: function () { fetchVoices(); renderDefaultPicker(); }});
     acctPicker.element.classList.add("sn-acct-default-row");
     acctDefaultEl.appendChild(acctPicker.element);
     if (acctDrafts[kind]) {
       acctDefaultEl.appendChild(defaultSaveBar(kind));
     }
 
-    if (isSound) {
-      const refresh = document.createElement("button");
-      refresh.type = "button";
-      refresh.className = "sn-btn sn-acct-refresh-voices";
-      refresh.textContent = t("↻ Refresh voices", "↻ Làm mới giọng");
-      refresh.title = t(
-        "Re-fetch the provider's full voice list (e.g. edge_tts) so more voices are available to pick — for this default and the Auto-detect map. Needs internet.",
-        "Tải lại toàn bộ danh sách giọng của nhà cung cấp (vd. edge_tts) để có thêm giọng mà chọn — cho mặc định này và bảng tự nhận diện. Cần có mạng."
-      );
-      refresh.addEventListener("click", function () {
-        refresh.disabled = true;
-        refresh.textContent = t("↻ Refreshing…", "↻ Đang làm mới…");
-        send("refresh_voices", {}, null);
-      });
-      acctDefaultEl.appendChild(refresh);
-    }
   }
 
   /**

@@ -188,9 +188,10 @@
       el.appendChild(keyField(card.id, f));
     });
 
-    // An endpoint whose ids belong to its operator lists them itself (GET /models): offer
-    // those instead of making the user type one. The boxes stay editable — a server that
-    // cannot list is still usable, and so is a model it does not list.
+    // An endpoint whose ids belong to its operator lists them itself (GET /models): its model
+    // fields are lists of what it serves, asked for when the card is drawn (and again after a
+    // Save, or from the Retry entry a failed list offers). Nothing is typed; the model a card
+    // already holds stays on offer, marked, when the server does not list it.
     if ((card.fields || []).some(function (f) { return f.type === "model"; })) {
       el.appendChild(modelsRow(card, el));
       // The same server may free its GPU on request (omnia-infer does): the row asks it.
@@ -214,7 +215,7 @@
   }
 
   /**
-   * The "↻ Load models" button and the line that says what the endpoint listed.
+   * The line that says what the endpoint listed (its model fields fill in themselves).
    * @param {!Object} card The provider card payload.
    * @param {!HTMLElement} el The card element.
    * @return {!HTMLElement}
@@ -228,17 +229,8 @@
     row.appendChild(label);
     const controls = document.createElement("div");
     controls.className = "sn-key-controls";
-    const load = document.createElement("button");
-    load.type = "button";
-    load.className = "sn-btn sn-key-load-models";
-    load.textContent = t("↻ Load models", "↻ Tải danh sách model");
-    load.title = t("Ask this endpoint which models it serves (GET /models)", "Hỏi endpoint này đang phục vụ những model nào (GET /models)");
-    load.addEventListener("click", function () {
-      loadEndpointModels(card.id, el);
-    });
     const note = document.createElement("span");
     note.className = "sn-key-models-note";
-    controls.appendChild(load);
     controls.appendChild(note);
     row.appendChild(controls);
     return row;
@@ -392,20 +384,73 @@
       const input = el.querySelector('.sn-key-input[data-key="' + key + '"]');
       return input ? input.value.trim() : "";
     };
-    const note = el.querySelector(".sn-key-models-note");
-    const button = el.querySelector(".sn-key-load-models");
-    if (button && button.disabled) {
+    if (modelsLoading[provider]) {
       return;  // one load at a time per card
     }
-    if (button) {
-      button.disabled = true;
-    }
+    modelsLoading[provider] = true;
+    const note = el.querySelector(".sn-key-models-note");
     if (note) {
       note.className = "sn-key-models-note";
-      note.textContent = t("Loading models…", "Đang tải danh sách model…");
+      note.textContent = "";
     }
+    modelSelects(el).forEach(function (select) { fillModelSelect(select, {loading: true}); });
     send("list_endpoint_models", {provider: provider, base_url: value("base_url"),
                                   api_key: value("api_key"), auto: !!auto}, null);
+  }
+
+  // The cards whose model list is on its way, by provider id.
+  const modelsLoading = {};
+
+  /**
+   * The model fields of an endpoint card (Text, Image, Speech model), each a list.
+   * @param {!HTMLElement} el The card element.
+   * @return {!Array<!HTMLElement>}
+   */
+  function modelSelects(el) {
+    return Array.prototype.slice.call(el.querySelectorAll(".sn-key-model"));
+  }
+
+  /**
+   * Fill a model field: "(not set)", the models the endpoint lists for its kind, the one it
+   * holds when the list does not name it ("… (saved)"), and, while the list is coming or after
+   * it failed, a line saying so — with a Retry entry that asks again.
+   * @param {!HTMLElement} select The field's select.
+   * @param {?Object} status {loading} | {error} | null once listed.
+   */
+  function fillModelSelect(select, status) {
+    const ids = select._ids || [];
+    const current = select._current || "";
+    select.textContent = "";
+    const add = function (value, label, disabled) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      option.disabled = !!disabled;
+      select.appendChild(option);
+    };
+    add("", t("(not set)", "(chưa đặt)"));
+    ids.forEach(function (id) { add(id, id); });
+    if (current && ids.indexOf(current) < 0) {
+      add(current, t("{model} (saved)", "{model} (đã lưu)", {model: current}));
+    }
+    if (status && status.loading) {
+      add(":loading", t("Loading models…", "Đang tải danh sách model…"), true);
+    } else if (status && status.error) {
+      add(":failed", t("Could not load the list", "Không tải được danh sách"), true);
+      add(":retry", t("Retry", "Thử lại"));
+    }
+    select.value = current;
+  }
+
+  /**
+   * Put `value` in a model field (adding it when its list does not have it): what the server
+   * serves after a job, written onto the card by Python.
+   * @param {!HTMLElement} select The field's select.
+   * @param {string} value The model id.
+   */
+  function chooseModel(select, value) {
+    select._current = value;
+    fillModelSelect(select, null);
   }
 
   /**
@@ -421,63 +466,30 @@
     if (!el) {
       return;
     }
+    delete modelsLoading[provider];
     const note = el.querySelector(".sn-key-models-note");
-    const button = el.querySelector(".sn-key-load-models");
-    if (button) {
-      button.disabled = false;
-    }
     if (res && res.error) {
       if (note) {
         note.className = "sn-key-models-note sn-err";
-        note.textContent = t("{error} — you can still type a model id.", "{error} — bạn vẫn có thể tự gõ id của model.", {error: res.error});
+        note.textContent = res.error;
       }
+      modelSelects(el).forEach(function (select) { fillModelSelect(select, {error: res.error}); });
       return;
     }
     const found = {text: (res && res.text) || [], image: (res && res.image) || [], stt: (res && res.stt) || []};
     const unlisted = [];
-    Array.prototype.forEach.call(el.querySelectorAll('.sn-key-input[data-ftype="model"]'),
-      function (input) {
-        const ids = found[input.dataset.kind] || [];
-        const list = document.getElementById(input.getAttribute("list"));
-        if (list) {
-          list.textContent = "";
-          ids.forEach(function (id) {
-            const option = document.createElement("option");
-            option.value = id;
-            list.appendChild(option);
-          });
-        }
-        const pick = el.querySelector('.sn-key-model-pick[data-kind="' + input.dataset.kind + '"]');
-        if (pick) {
-          pick.textContent = "";
-          const head = document.createElement("option");
-          head.value = "";
-          head.textContent = t("Pick…", "Chọn…");
-          pick.appendChild(head);
-          ids.forEach(function (id) {
-            const option = document.createElement("option");
-            option.value = id;
-            option.textContent = id;
-            pick.appendChild(option);
-          });
-          pick.selectedIndex = 0;
-          pick.hidden = !ids.length;
-          // Assigned, not added: a reload replaces the handler instead of stacking another.
-          pick.onchange = function () {
-            if (pick.value) {
-              input.value = pick.value;
-            }
-            pick.selectedIndex = 0;
-          };
-        }
-        // A speech model is never picked for the learner (it is the server's choice, made in
-        // Models & mode); the text and image boxes keep their first-listed suggestion.
-        if (!input.value && ids.length && input.dataset.kind !== "stt") {
-          input.value = ids[0];
-        } else if (input.value && ids.length && ids.indexOf(input.value) < 0) {
-          unlisted.push(input.value);
-        }
-      });
+    modelSelects(el).forEach(function (select) {
+      const ids = found[select.dataset.kind] || [];
+      select._ids = ids;
+      // A speech model is never picked for the learner (it is the server's choice, made in
+      // Models & mode); an empty text or image field starts on the first one listed.
+      if (!select._current && ids.length && select.dataset.kind !== "stt") {
+        select._current = ids[0];
+      } else if (select._current && ids.length && ids.indexOf(select._current) < 0) {
+        unlisted.push(select._current);
+      }
+      fillModelSelect(select, null);
+    });
     const baseInput = el.querySelector('.sn-key-input[data-key="base_url"]');
     if (res && res.base_url && baseInput) {
       baseInput.value = res.base_url;
@@ -500,9 +512,6 @@
     }
   };
 
-  /** Makes each model box's suggestion list id unique on the page. */
-  let modelListSeq = 0;
-
   /**
    * Build one credential field row: a masked/text/file input + an eye reveal (secret) or a
    * Browse button (file). The field's key + kind ride on the input's dataset so the card's
@@ -523,6 +532,11 @@
     const controls = document.createElement("div");
     controls.className = "sn-key-controls";
 
+    if (f.type === "model") {
+      controls.appendChild(modelField(provider, f));
+      row.appendChild(controls);
+      return row;
+    }
     const input = document.createElement("input");
     input.type = f.type === "secret" ? "password" : "text";
     input.className = "sn-key-input";
@@ -538,23 +552,6 @@
       input.placeholder = f.placeholder;
     }
     controls.appendChild(input);
-
-    if (f.type === "model") {
-      // Suggestions, not a lock: the box stays free text (see modelsRow).
-      input.dataset.kind = f.key === "image_model" ? "image" : f.key === "stt_model" ? "stt" : "text";
-      const list = document.createElement("datalist");
-      list.id = "sn-models-" + (++modelListSeq);
-      input.setAttribute("list", list.id);
-      controls.appendChild(list);
-      // A datalist only offers what matches the text already in its box, so a filled box
-      // hides every other model. This picker lists them all; __snEndpointModels fills it.
-      const pick = document.createElement("select");
-      pick.className = "sn-select sn-key-model-pick";
-      pick.dataset.kind = input.dataset.kind;
-      pick.title = t("Models this endpoint lists", "Các model mà endpoint này liệt kê");
-      pick.hidden = true;
-      controls.appendChild(pick);
-    }
 
     if (f.type === "secret") {
       const eye = document.createElement("button");
@@ -591,6 +588,35 @@
 
     row.appendChild(controls);
     return row;
+  }
+
+  /**
+   * A model field of an endpoint card: a list of what the endpoint serves for its kind (never a
+   * box to type into). It carries the field's key like every card input, so Save collects it.
+   * @param {string} provider The owning provider id.
+   * @param {!Object} f {key, label, type: "model", value}.
+   * @return {!HTMLElement}
+   */
+  function modelField(provider, f) {
+    const select = document.createElement("select");
+    select.className = "sn-select sn-key-input sn-key-model";
+    select.dataset.key = f.key;
+    select.dataset.ftype = f.type;
+    select.dataset.kind = f.key === "image_model" ? "image" : f.key === "stt_model" ? "stt" : "text";
+    select.setAttribute("aria-label", f.label);
+    select._ids = [];
+    select._current = f.value || "";
+    fillModelSelect(select, null);
+    select.addEventListener("change", function () {
+      if (select.value === ":retry") {
+        const el = endpointCard(provider);
+        select.value = select._current;
+        if (el) { loadEndpointModels(provider, el); }
+        return;
+      }
+      select._current = select.value;
+    });
+    return select;
   }
 
   /**

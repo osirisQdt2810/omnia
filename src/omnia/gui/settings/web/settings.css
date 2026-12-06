@@ -923,9 +923,9 @@ body[data-kind="embedded"] .omnia-content {
 }
 .omnia-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
-/* -- a model choice (gui/web/model-source.js, compact): on the row's line, at the right like
+/* -- a model choice (gui/web/model-menu.js): its button on the row's line, at the right like
    every other control; under the label and its help only where the window is too narrow. The
-   selects look like the page's own through model-source.css. */
+   button and its menu look like the page's own through model-menu.css. */
 @media (max-width: 760px) {
   .omnia-field[data-control="model_source"] .omnia-field-control,
   .omnia-field[data-control="ai_model"] .omnia-field-control {

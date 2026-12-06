@@ -683,15 +683,98 @@ class TestTheRowDrawsIt:
         assert asked[0]["stt"] == ["whisper-small.en"]
         assert asked[0]["provider"] == "custom:omnia-infer (local)"
 
-    def test_a_server_that_is_not_running_offers_refresh(self, run_in_page, script):
-        (text,) = _receive(
+    def test_a_server_that_is_not_running_offers_try_again(self, run_in_page, script):
+        text, asked = _receive(
             run_in_page,
             script,
             {"managed": True, "not_running": True},
-            "out.push(card.textContent);",
+            "out.push(card.textContent);"
+            "fire(card.querySelector('.sn-key-mode-retry'), 'click');"
+            "out.push(sent('endpoint_capabilities'));",
         )
 
-        assert "not running yet" in text and "↻" in text
+        assert "not running yet" in text and "Try again" in text
+        assert "↻" not in text
+        assert [a["auto"] for a in asked] == [False]
+
+    def test_a_drawn_row_has_no_reload_button(self, run_in_page, script):
+        (text,) = _receive(
+            run_in_page, script, _payload(), "out.push(card.textContent);"
+        )
+
+        assert "↻" not in text
+
+
+#: A server in CPU mode serving a model its catalog marks not viable on the GPU.
+_SWAP_REPORT = {
+    **_REPORT_04,
+    "models": {
+        "text": {
+            "cpu": [_REPORT_04["models"]["text"]["cpu"][0]],
+            "gpu": [
+                {
+                    **_REPORT_04["models"]["text"]["gpu"][0],
+                    "id": "qwen3-4b-gpu",
+                    "default": True,
+                },
+                {
+                    **_REPORT_04["models"]["text"]["cpu"][0],
+                    "id": "qwen3-1.7b-q4_k_m",
+                    "runs_on": "gpu",
+                    "viable": False,
+                    "default": False,
+                },
+            ],
+        },
+        "stt": {
+            "cpu": _REPORT_04["models"]["stt"]["cpu"],
+            "gpu": _REPORT_04["models"]["stt"]["gpu"],
+        },
+    },
+}
+
+
+class TestSwitchingTheMode:
+    """The server keeps its selection across a switch: what will not run there is swapped."""
+
+    def _switch(self, run_in_page, script, report: dict, confirm: bool = True) -> list:
+        return _receive(
+            run_in_page,
+            script,
+            _payload(report),
+            "const asked = [];"
+            f"window.confirm = function (q) {{ asked.push(q); return {json.dumps(confirm)}; }};"
+            "fire(card.querySelectorAll('.sn-seg-btn')[1], 'click');"
+            "out.push({asked: asked, sent: sent('endpoint_setup')});",
+        )
+
+    def test_a_model_not_viable_in_the_new_mode_is_swapped_for_its_default(
+        self, run_in_page, script
+    ):
+        (state,) = self._switch(run_in_page, script, _SWAP_REPORT)
+
+        assert len(state["asked"]) == 1
+        assert "Switch the server to GPU?" in state["asked"][0]
+        assert (
+            "qwen3-1.7b-q4_k_m is not recommended in GPU mode: it is replaced by "
+            "qwen3-4b-gpu, that mode's default." in state["asked"][0]
+        )
+        (asked,) = state["sent"]
+        assert (asked["mode"], asked["text"]) == ("gpu", "qwen3-4b-gpu")
+        assert "stt" not in asked
+
+    def test_a_model_that_runs_in_the_new_mode_is_kept(self, run_in_page, script):
+        (state,) = self._switch(run_in_page, script, _REPORT_04)
+
+        (asked,) = state["sent"]
+        assert asked["mode"] == "gpu"
+        assert "text" not in asked and "stt" not in asked
+        assert "replaced" not in state["asked"][0]
+
+    def test_saying_no_changes_nothing(self, run_in_page, script):
+        (state,) = self._switch(run_in_page, script, _SWAP_REPORT, confirm=False)
+
+        assert state["sent"] == []
 
     def test_an_older_server_hides_the_row(self, run_in_page, script):
         (hidden,) = _receive(

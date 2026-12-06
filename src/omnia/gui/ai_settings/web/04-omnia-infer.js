@@ -402,17 +402,18 @@
   }
 
   /**
-   * A ↻ that asks the server again (and starts this computer's omnia-infer if it may).
+   * "Try again", beside why the server could not be read: asks it again (and starts this
+   * computer's omnia-infer if it may). Only a failure offers it; the row is otherwise read
+   * when the card is drawn and after each change, never by a reload button.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @return {!HTMLElement}
    */
-  function refreshModelsButton(provider, el) {
+  function retryCapabilitiesLink(provider, el) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "sn-btn sn-key-mode-refresh";
-    btn.textContent = "↻";  // i18n: keep (a symbol)
-    btn.title = t("Ask the server again", "Hỏi lại server");
+    btn.className = "sn-key-mode-retry";
+    btn.textContent = t("Try again", "Thử lại");
     btn.addEventListener("click", function () {
       btn.disabled = true;
       loadEndpointCapabilities(provider, el, false);
@@ -462,9 +463,9 @@
       const line = document.createElement("div");
       line.className = "sn-key-mode-line";
       line.appendChild(modeNote(res.error || t(
-        "omnia-infer is not running yet: it starts with its first request, or press ↻ to start it now.",
-        "omnia-infer chưa chạy: nó sẽ chạy khi có yêu cầu đầu tiên, hoặc bấm ↻ để chạy ngay."), !!res.error));
-      line.appendChild(refreshModelsButton(provider, el));
+        "omnia-infer is not running yet: it starts with its first request, or press Try again to start it now.",
+        "omnia-infer chưa chạy: nó sẽ chạy khi có yêu cầu đầu tiên, hoặc bấm Thử lại để chạy ngay."), !!res.error));
+      line.appendChild(retryCapabilitiesLink(provider, el));
       controls.appendChild(line);
       return;
     }
@@ -510,7 +511,6 @@
       notes.appendChild(modeNote(t("Speech recognition is not installed on this server.",
         "Server này chưa cài phần nhận dạng giọng nói.")));
     }
-    notes.appendChild(refreshModelsButton(provider, el));
     controls.appendChild(notes);
     if (editable) {
       // A job started earlier (another window, before a reload) is followed, not hidden.
@@ -553,13 +553,24 @@
         btn.title = state.reason;
       }
       btn.addEventListener("click", function () {
-        const ok = window.confirm(t(
+        const swaps = modeSwaps(res, mode);
+        const lines = [t(
           "Switch the server to {mode}? Its models reload in that mode, and what that mode needs is downloaded first.",
           "Chuyển server sang {mode}? Các model sẽ nạp lại ở chế độ đó, và những gì chế độ đó cần sẽ được tải trước.",
-          {mode: mode.toUpperCase()}));
-        if (ok) {
-          startSetup(provider, el, {mode: mode});
+          {mode: mode.toUpperCase()})];
+        swaps.forEach(function (swap) { lines.push(swapLine(swap, mode)); });
+        if (!window.confirm(lines.join("\n\n"))) {
+          return;
         }
+        const change = {mode: mode};
+        swaps.forEach(function (swap) {
+          if (swap.kind === "stt") {
+            change.stt = swap.to ? [swap.to] : [];
+          } else {
+            change.text = swap.to;
+          }
+        });
+        startSetup(provider, el, change);
       });
       seg.appendChild(btn);
     });
@@ -572,6 +583,50 @@
         : t("GPU: not supported", "GPU: không hỗ trợ")));
     }
     return line;
+  }
+
+  /**
+   * The models the server serves now that its catalog marks not viable in `mode`: the server
+   * keeps its selection across a switch, so each is swapped for that mode's default (its
+   * recommended model, else the first that runs there; none when the mode lists no such model).
+   * A model the catalog does not list for `mode` is left as it is.
+   * @param {!Object} res The capability payload.
+   * @param {string} mode The mode switched to.
+   * @return {!Array<{kind: string, from: string, to: string}>}
+   */
+  function modeSwaps(res, mode) {
+    const selection = res.selection || {};
+    const swaps = [];
+    ["text", "stt"].forEach(function (kind) {
+      const served = kind === "stt" ? ((selection.stt || [])[0] || "") : (selection.text || "");
+      const models = ((res.models || {})[kind] || {})[mode] || [];
+      const entry = models.filter(function (m) { return m.id === served; })[0];
+      if (!served || !entry || entry.viable !== false) {
+        return;
+      }
+      const runs = models.filter(function (m) { return m.viable !== false; });
+      const to = runs.filter(function (m) { return m.default; })[0] ||
+        runs.filter(function (m) { return m.recommended; })[0] || runs[0] || null;
+      swaps.push({kind: kind, from: served, to: to ? to.id : ""});
+    });
+    return swaps;
+  }
+
+  /**
+   * What the switch question says of one swap.
+   * @param {{kind: string, from: string, to: string}} swap The swap.
+   * @param {string} mode The mode switched to.
+   * @return {string}
+   */
+  function swapLine(swap, mode) {
+    if (!swap.to) {
+      return t("{model} is not recommended in {mode} mode, and that mode has no default: the server stops serving it.",
+        "{model} không khuyên dùng ở chế độ {mode}, và chế độ đó không có model mặc định: server sẽ ngừng phục vụ nó.",
+        {model: swap.from, mode: mode.toUpperCase()});
+    }
+    return t("{model} is not recommended in {mode} mode: it is replaced by {other}, that mode's default.",
+      "{model} không khuyên dùng ở chế độ {mode}: nó sẽ được thay bằng {other}, model mặc định của chế độ đó.",
+      {model: swap.from, mode: mode.toUpperCase(), other: swap.to});
   }
 
   /**
@@ -750,9 +805,9 @@
    */
   function fillModelBoxes(el, remembered) {
     Object.keys(remembered).forEach(function (key) {
-      const input = el.querySelector('.sn-key-input[data-key="' + key + '"]');
-      if (input) {
-        input.value = remembered[key];
+      const select = el.querySelector('.sn-key-input[data-key="' + key + '"]');
+      if (select) {
+        chooseModel(select, remembered[key]);
       }
     });
   }

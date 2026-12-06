@@ -1,8 +1,9 @@
 """The Text, Image, Sound and Speech recognition defaults, drawn by the shared two-source control.
 
-Each provider sits under Builtin or Remote and wears its ``builtin::`` / ``remote::`` tag; what is
-saved is still the plain provider id and model the hub reads (ADR-010). The shipped page script
-runs whole on the shared fake DOM, with the elements the save-bar test lays out.
+Exactly two selects: Provider (the builtin engines, then the remote providers, each wearing its
+``builtin::`` / ``remote::`` tag) and Model; no Source select and no reload button. What is saved
+is still the plain provider id and model the hub reads (ADR-010). The shipped page script runs
+whole on the shared fake DOM, with the elements the save-bar test lays out.
 """
 
 from __future__ import annotations
@@ -67,13 +68,14 @@ def script() -> str:
             },
         },
         "model_source_labels": {
-            "source": "Source",
+            "provider": "Provider",
             "builtin": "Builtin",
             "remote": "Remote",
             "model": "Model",
             "model_default": "(default)",
             "kept": "{model} (saved)",
             "loading": "Loading models…",
+            "retry": "Retry",
         },
     }
     account = {"models": {"text": [], "image": [], "sound": []}, "defaults": _DEFAULTS}
@@ -105,26 +107,46 @@ def _run(run_in_page, script: str, *checks: str) -> list:
 
 
 class TestTheProvidersWearTheirSource:
-    def test_sound_starts_on_its_saved_builtin_voice(self, run_in_page, script):
-        (shown,) = _run(run_in_page, script, "tab('sound'); out.push(picked());")
-        assert shown == ["Builtin", "builtin::kokoro", "Heart (en-US)"]
-
-    def test_builtin_engines_come_by_name_and_remote_ones_under_remote(
+    def test_each_tab_has_exactly_two_selects_and_no_reload_button(
         self, run_in_page, script
     ):
-        builtin, remote = _run(
+        (counts,) = _run(
             run_in_page,
             script,
-            "tab('sound'); out.push(offered(1));"
-            "source().value = 'remote'; fire(source(), 'change'); out.push(offered(1));",
+            "out.push(['text', 'image', 'sound', 'stt'].map(function (kind) {"
+            " tab(kind); return [box().querySelectorAll('select').length,"
+            " box().querySelectorAll('.omnia-ms-caption').map(function (c) {"
+            "   return c.textContent; }),"
+            " box().querySelectorAll('button').filter(function (b) {"
+            "   return b.textContent.indexOf('\u21bb') >= 0; }).length]; }));",
         )
-        assert builtin == ["builtin::kokoro", "builtin::piper", "builtin::viettts"]
-        assert remote == ["remote::edge_tts", "remote::google_translate"]
+        assert counts == [
+            [2, ["Provider", "Model"], 0],
+            [2, ["Provider", "Model"], 0],
+            [2, ["Provider", "Voice"], 0],
+            [2, ["Provider", "Model"], 0],
+        ]
+
+    def test_sound_starts_on_its_saved_builtin_voice(self, run_in_page, script):
+        (shown,) = _run(run_in_page, script, "tab('sound'); out.push(picked());")
+        assert shown == ["builtin::kokoro", "Heart (en-US)"]
+
+    def test_one_provider_list_builtin_engines_first_then_remote_ones(
+        self, run_in_page, script
+    ):
+        (offered_,) = _run(run_in_page, script, "tab('sound'); out.push(offered(0));")
+        assert offered_ == [
+            "builtin::kokoro",
+            "builtin::piper",
+            "builtin::viettts",
+            "remote::edge_tts",
+            "remote::google_translate",
+        ]
 
     def test_a_users_endpoint_follows_the_shipped_remote_providers(
         self, run_in_page, script
     ):
-        (offered_,) = _run(run_in_page, script, "out.push(offered(1));")
+        (offered_,) = _run(run_in_page, script, "out.push(offered(0));")
         assert offered_ == ["remote::gemini", "remote::openai", "remote::infer"]
 
     def test_a_voice_less_engine_says_so_instead_of_an_empty_list(
@@ -133,14 +155,14 @@ class TestTheProvidersWearTheirSource:
         (state,) = _run(
             run_in_page,
             script,
-            "tab('sound'); source().value = 'remote'; fire(source(), 'change');"
+            "tab('sound');"
             "selects()[0].value = 'google_translate'; fire(selects()[0], 'change');"
             "out.push({selects: box().querySelectorAll('select').length,"
             " inputs: box().querySelectorAll('input').length,"
             " note: box().querySelector('.omnia-ms-note').textContent});",
         )
         assert state == {
-            "selects": 2,
+            "selects": 1,
             "inputs": 0,
             "note": "— this provider has no selectable voice —",
         }
@@ -149,18 +171,17 @@ class TestTheProvidersWearTheirSource:
         self, run_in_page, script
     ):
         (shown,) = _run(run_in_page, script, "tab('stt'); out.push(picked());")
-        assert shown == ["Builtin", "builtin::faster_whisper", "small"]
+        assert shown == ["builtin::faster_whisper", "small"]
 
 
 class TestSpeechRecognitionOffersTheUsersEndpoints:
-    def test_an_endpoint_is_listed_last_under_remote(self, run_in_page, script):
-        (offered_,) = _run(
-            run_in_page,
-            script,
-            "tab('stt'); source().value = 'remote'; fire(source(), 'change');"
-            "out.push(offered(1));",
-        )
-        assert offered_ == ["remote::openai", "remote::infer"]
+    def test_an_endpoint_is_listed_last(self, run_in_page, script):
+        (offered_,) = _run(run_in_page, script, "tab('stt'); out.push(offered(0));")
+        assert offered_ == [
+            "builtin::faster_whisper",
+            "remote::openai",
+            "remote::infer",
+        ]
 
     def test_it_is_asked_for_its_models_and_saved_by_its_plain_id(
         self, run_in_page, script
@@ -168,11 +189,11 @@ class TestSpeechRecognitionOffersTheUsersEndpoints:
         asked, loading, envelopes = _run(
             run_in_page,
             script,
-            "tab('stt'); source().value = 'remote'; fire(source(), 'change');"
+            "tab('stt');"
             "selects()[0].value = 'custom:infer'; fire(selects()[0], 'change');"
             "const request = sent('endpoint_models')[0].data;"
             "out.push({provider: request.provider, kind: request.kind});"
-            "out.push(box().querySelector('.omnia-ms-loading').textContent);"
+            "out.push(picked()[1]);"
             "omniaModelSourceLoaded(request.token, {models: [{value: 'whisper-large-v3',"
             " label: 'whisper-large-v3 · GPU · served'}], error: '', hint: ''});"
             "reply = {defaults: {}};"
@@ -189,7 +210,7 @@ class TestSpeechRecognitionOffersTheUsersEndpoints:
 class TestWhatIsSavedIsUnchanged:
     def test_a_saved_model_the_list_does_not_offer_is_kept(self, run_in_page, script):
         (shown,) = _run(run_in_page, script, "out.push(picked());")
-        assert shown == ["Remote", "remote::gemini", "my-tuned-model (saved)"]
+        assert shown == ["remote::gemini", "my-tuned-model (saved)"]
 
     def test_looking_at_every_tab_drafts_nothing(self, run_in_page, script):
         (state,) = _run(
@@ -215,7 +236,8 @@ class TestWhatIsSavedIsUnchanged:
         (envelopes,) = _run(
             run_in_page,
             script,
-            "tab('sound'); source().value = 'remote'; fire(source(), 'change');"
+            "tab('sound');"
+            "selects()[0].value = 'edge_tts'; fire(selects()[0], 'change');"
             "selects()[1].value = 'en-US-AriaNeural'; fire(selects()[1], 'change');"
             "reply = {defaults: {}};"
             "fire(bar().querySelector('.sn-savebar-save'), 'click');"
@@ -253,3 +275,50 @@ class TestTheCatalogTagsEveryProvider:
         labels = CatalogInputs([], {}, {}).catalog()["model_source_labels"]
         assert labels["kept"] == "{model} (saved)"
         assert labels["builtin"].startswith("Builtin")
+
+
+class TestTheSoundTabsVoiceList:
+    """The full voice list is fetched when the Sound tab is shown: no button asks for it."""
+
+    def test_it_is_fetched_once_and_said_loading_in_the_voice_list(
+        self, run_in_page, script
+    ):
+        (state,) = _run(
+            run_in_page,
+            script,
+            "tab('sound'); const loading = offered(1);"
+            "tab('text'); tab('sound');"
+            "out.push({asked: sent('refresh_voices').length, loading: loading});",
+        )
+        assert state == {
+            "asked": 1,
+            "loading": ["Heart (en-US)", "Loading voices…"],
+        }
+
+    def test_a_failure_is_said_in_the_list_and_retry_asks_again(
+        self, run_in_page, script
+    ):
+        (state,) = _run(
+            run_in_page,
+            script,
+            "tab('sound');"
+            "window.__snVoicesRefreshed({error: 'Could not load the full voice list'});"
+            "const failed = offered(1);"
+            "selects()[1].value = ':retry'; fire(selects()[1], 'change');"
+            "const again = offered(1);"
+            "window.__snVoicesRefreshed({voices: {kokoro: [{voice: 'af_heart',"
+            " label: 'Heart (en-US)'}, {voice: 'af_bella', label: 'Bella (en-US)'}]}});"
+            "out.push({failed: failed, again: again, asked: sent('refresh_voices').length,"
+            " done: offered(1), unsaved: window.omniaUnsaved()});",
+        )
+        assert state == {
+            "failed": [
+                "Heart (en-US)",
+                "Could not load the full voice list",
+                "Retry",
+            ],
+            "again": ["Heart (en-US)", "Loading voices…"],
+            "asked": 2,
+            "done": ["Heart (en-US)", "Bella (en-US)"],
+            "unsaved": False,
+        }
