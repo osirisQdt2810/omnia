@@ -47,6 +47,9 @@ class _Timer:
     def stop(self) -> None:
         self.stopped = True
 
+    def deleteLater(self) -> None:
+        """Let go once fired (``anki_compat.run_after``); nothing to free here."""
+
 
 class _Review:
     """Anki's reviewer, as far as both plugins reach it: show, flip, grade, next card."""
@@ -84,7 +87,7 @@ class _Review:
         self.hooks.reviewer_will_play_question_sounds.fire(self.card, [])
         self.hooks.reviewer_did_show_question.fire(self.card)
 
-    def timer(self, ms, callback, _repeat=False) -> _Timer:
+    def timer(self, ms, callback, _repeat=False, *, parent=None) -> _Timer:
         handle = _Timer(ms, callback)
         self.timers.append(handle)
         return handle

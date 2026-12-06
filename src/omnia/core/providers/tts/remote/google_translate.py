@@ -7,7 +7,8 @@ fragments are concatenated.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from collections.abc import Mapping
+from typing import Any, ClassVar, Optional
 
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.tts import speed as tts_speed
@@ -66,6 +67,9 @@ class GoogleTranslateTTS(TTSProvider):
     """Key-free TTS using translate.google.com."""
 
     name = "google_translate"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "google_translate": "Google Translate",  # i18n: keep (a name)
+    }
     audio_ext = "mp3"
     requires_api = False  # free, no key
 

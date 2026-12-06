@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from omnia.core.i18n import ShortcutLabel
+
 #: A sentence ends at ``.``, ``!`` or ``?`` followed by a space and then a capital, a digit or an
 #: opening quote or bracket — so "e.g. a hidden player" and "0.6" do not end one.
 _SENTENCE_END = re.compile(r"[.!?](?=\s+(\S))")
@@ -40,8 +42,13 @@ class HelpText:
         return self.text.strip() if rest else ""
 
     def payload(self) -> dict[str, str]:
-        """``{"help": line, "info": explanation}``, as a row's payload carries them."""
-        return {"help": self.line, "info": self.info}
+        """``{"help": line, "info": explanation}``, as a row's payload carries them.
+
+        A shortcut the help names (``e.g. Ctrl+Shift+R``) is written as this computer's
+        keyboard labels it.
+        """
+        keys = ShortcutLabel()
+        return {"help": keys.in_text(self.line), "info": keys.in_text(self.info)}
 
     def _split(self) -> tuple[str, str]:
         text = self.text.strip()

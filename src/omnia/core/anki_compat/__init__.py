@@ -121,6 +121,7 @@ from omnia.core.anki_compat.reviewer import (
 )
 from omnia.core.anki_compat.tasks import (
     call_on_main_and_wait,
+    drop_timer,
     progress_finish,
     progress_label,
     progress_start,
@@ -181,6 +182,7 @@ __all__ = [
     "deck_note_type_names",
     "deck_option_basics",
     "deck_tree_rows",
+    "drop_timer",
     "effective_deck_id",
     "escape_search_term",
     "find_card_ids",

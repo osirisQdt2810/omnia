@@ -48,9 +48,8 @@ class FlipTimer:
 
     def cancel(self) -> None:
         """Drop the pending step, the side it was for, the Enter cancel, and the ring."""
-        if self.timer is not None:
-            self.timer.stop()
-            self.timer = None
+        anki_compat.drop_timer(self.timer)
+        self.timer = None
         self.action = None
         self.pending_side = None
         self.enter_cancelled = False
@@ -60,7 +59,7 @@ class FlipTimer:
     def hold(self) -> None:
         """Stop the pending countdown but keep the side it was for (unlike :meth:`cancel`)."""
         if self.timer is not None:
-            self.timer.stop()
+            anki_compat.drop_timer(self.timer)
             self.timer = None
             self.action = None
             anki_compat.reviewer_eval(clear_countdown_js())
@@ -69,8 +68,7 @@ class FlipTimer:
     def cancel_by_enter(self) -> None:
         """The first Enter: stop the step and mark the ring cancelled, without acting."""
         self.enter_cancelled = True
-        if self.timer is not None:
-            self.timer.stop()
+        anki_compat.drop_timer(self.timer)
         self.timer = None
         self.action = None
         anki_compat.reviewer_eval(mark_countdown_cancelled_js())

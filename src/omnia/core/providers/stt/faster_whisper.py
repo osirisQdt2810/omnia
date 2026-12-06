@@ -17,7 +17,8 @@ server answers that request with each word's probability too.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from collections.abc import Mapping
+from typing import Any, ClassVar, Optional
 
 from omnia.core.i18n import Text, t
 from omnia.core.network.http import HttpClient
@@ -61,6 +62,9 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
     """Whisper on the learner's own machine (CTranslate2, CPU int8 by default)."""
 
     name = "faster_whisper"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "faster_whisper": "faster-whisper",  # i18n: keep (a name)
+    }
     requires_api = False
     locality = BUILTIN
     offered_models = LOCAL_STT_MODELS

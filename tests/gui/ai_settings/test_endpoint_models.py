@@ -155,6 +155,27 @@ class TestTheKeysCardOp:
             },
         )
 
+    def test_a_stock_listing_is_split_by_the_model_names(self, config_dir, monkeypatch):
+        """A stock OpenAI-compatible server names no kind: its whisper and tts models are
+        guessed from their ids, as the pickers do, instead of all counting as text."""
+        answer = [
+            ListedModel("llama3"),
+            ListedModel("whisper-1"),
+            ListedModel("tts-1"),
+            ListedModel("sdxl-turbo"),
+        ]
+        controller, evals, _ = self._controller(config_dir, monkeypatch, answer)
+
+        controller.on_list_endpoint_models(
+            {"provider": "custom:gpu", "base_url": "https://h/v1", "api_key": "tok"}
+        )
+
+        assert self._pushed(evals)[1] == {
+            "text": ["llama3"],
+            "image": ["sdxl-turbo"],
+            "stt": ["whisper-1"],
+        }
+
     def test_what_is_typed_is_used_before_it_is_saved(self, config_dir, monkeypatch):
         controller, _evals, seen = self._controller(config_dir, monkeypatch, [])
         controller.on_list_endpoint_models(

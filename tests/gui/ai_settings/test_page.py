@@ -137,7 +137,10 @@ class TestThePage:
         cost one, and switching between Text, Image and Sound must not repeat it."""
         js = _page_js(_page())
 
-        assert js.count('send("account_credit"') == 1
+        # Asked when a kind pane first shows, and again only once a new default is saved.
+        assert js.count('send("account_credit"') == 2
+        again = js[js.index("function refreshAfterDefaultChange(") :]
+        assert 'send("account_credit"' in again[: again.index("\n  }\n")]
         show = js[js.index("function showSubtab(") :]
         show = show[: show.index("\n  }\n")]
         branch = show[show.index("} else {") :]
@@ -206,6 +209,26 @@ class TestThePage:
 
 def _fake_ctx() -> types.SimpleNamespace:
     return types.SimpleNamespace(eval_js=lambda js: None)
+
+
+class TestTheModelsAndModeRowKeepsToItsCard:
+    """At 920 px its selects overflowed the card on both sides, with a scrollbar under it."""
+
+    @staticmethod
+    def _rule(css: str, selector: str) -> str:
+        found = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
+        assert found, selector
+        return " ".join(found.group(1).split())
+
+    def test_its_lines_start_at_the_left_and_its_selects_may_shrink(self):
+        from tests.conftest import SRC_ROOT
+
+        css = (SRC_ROOT / "omnia/gui/ai_settings/web/page.css").read_text("utf-8")
+
+        assert "align-items: stretch" in self._rule(css, ".sn-key-mode-controls")
+        kind = self._rule(css, ".sn-key-mode-kind")
+        assert "display: grid" in kind and "minmax(0, 1fr)" in kind
+        assert "min-width: 0" in self._rule(css, ".sn-key-mode-pick")
 
 
 class TestAiSettingsOps:

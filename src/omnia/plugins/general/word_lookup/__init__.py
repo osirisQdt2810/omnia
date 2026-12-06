@@ -30,18 +30,27 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text
+from omnia.core.i18n import Text, t
 from omnia.core.logging import get_logger
 from omnia.core.plugin import PluginContext
 from omnia.core.registry import register
 from omnia.core.sections import SectionFacility
+
+# Not ``from omnia.core import services``: this package's own ``services`` subpackage would
+# shadow it the moment it is imported below.
+from omnia.core.services import provide, revoke
 from omnia.plugins.general.word_lookup.config import WordLookupSettings
 from omnia.plugins.general.word_lookup.integration import (
     CollectionReader,
     PhraseCheckBridge,
     RegenerationGateway,
 )
-from omnia.plugins.general.word_lookup.services import LookupPayloads, LookupService
+from omnia.plugins.general.word_lookup.services import (
+    PORT_CAPABILITY,
+    LookupPayloads,
+    LookupService,
+    PortControl,
+)
 
 logger = get_logger("word_lookup")
 
@@ -75,7 +84,35 @@ class WordLookupFacility(SectionFacility):
         self._ctx = ctx
         settings = self._settings()
         port = int(getattr(settings, "port", 8766))
-        self._service = LookupService(
+        self._service = self._build_service(port)
+        if not self._service.start():
+            # The server logged the one line; the learner is told where to pick another.
+            anki_compat.show_tooltip(
+                t(
+                    "Word Lookup could not start: port {port} is in use. Pick another in "
+                    "Smart Notes → ⚙ Options → Integrations → Lookup… → Service port.",
+                    "Không khởi động được Word Lookup: cổng {port} đang bị dùng. Hãy chọn "
+                    "cổng khác trong Smart Notes → ⚙ Tùy chọn → Tích hợp → Tra cứu… → "
+                    "Cổng dịch vụ.",
+                    port=port,
+                ),
+                period_ms=10000,
+            )
+        provide(
+            PORT_CAPABILITY,
+            PortControl(self._port, self._serving, self._serve_on),
+        )
+
+    def on_disable(self, ctx: PluginContext) -> None:
+        revoke(PORT_CAPABILITY)
+        if self._service is not None:
+            self._service.stop()
+        self._service = None
+        self._ctx = None
+
+    def _build_service(self, port: int) -> LookupService:
+        """The loopback service on ``port`` (not bound yet)."""
+        return LookupService(
             self.lookup,
             media_dir=CollectionReader.media_dir,
             generate=self.generate,
@@ -84,16 +121,30 @@ class WordLookupFacility(SectionFacility):
             port=port,
             run_on_main=anki_compat.run_on_main,
         )
-        if not self._service.start():
-            logger.warning(
-                "word_lookup: lookup service did not start (port %s in use?)", port
-            )
 
-    def on_disable(self, ctx: PluginContext) -> None:
+    def _port(self) -> int:
+        return self._service.port if self._service is not None else 0
+
+    def _serving(self) -> bool:
+        return self._service is not None and self._service.running
+
+    def _serve_on(self, port: int) -> bool:
+        """Move the service to ``port``: the new socket first, so a taken port keeps the old.
+
+        Called from the Lookup dialog when its Service port is saved; the dialog writes the
+        setting only once this says the port is free.
+        """
+        if self._ctx is None:
+            return False
+        if self._serving() and self._port() == port:
+            return True
+        moved = self._build_service(port)
+        if not moved.start():
+            return False
         if self._service is not None:
             self._service.stop()
-        self._service = None
-        self._ctx = None
+        self._service = moved
+        return True
 
     # No ``custom_config_dialog``. What lookup returns is now a property of the CLIPPER asking,
     # not of the collection, so the picker is reached from each clipper's card in

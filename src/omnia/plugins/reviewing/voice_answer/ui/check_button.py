@@ -9,7 +9,7 @@ shortcut does.
 
 from __future__ import annotations
 
-from omnia.core.i18n import t
+from omnia.core.i18n import shortcut_label, t
 from omnia.core.reviewer.bottom_bar import BarButton, BottomBar, ButtonLook
 
 #: Its symbol.
@@ -48,7 +48,7 @@ class CheckBarButton:
                 t(
                     "Pronunciation check ({shortcut})",
                     "Kiểm tra phát âm ({shortcut})",
-                    shortcut=self._shortcut,
+                    shortcut=shortcut_label(self._shortcut),
                 )
                 if self._shortcut
                 else t("Pronunciation check", "Kiểm tra phát âm")

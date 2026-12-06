@@ -9,6 +9,7 @@ from omnia.core import anki_compat, i18n
 from omnia.core.guides import GuideCatalog
 from omnia.core.logging import get_logger
 from omnia.gui.guides.tabs import GuideTabs
+from omnia.gui.settings.page import pane_guide
 
 if TYPE_CHECKING:
     from omnia.gui.settings.dialog import SettingsDialog
@@ -29,8 +30,9 @@ class GuideOps:
     def on_guide(self, data: dict[str, Any]) -> dict[str, Any]:
         """A guide, read inside the pane that asked for it as tabs (decision items 14 and 15).
 
-        Asked by a pane's Guide button — a feature's, a settings tab's, or a sample's (its study
-        guide, by its pane id) — and by a sample feature's Details, by the feature's id. No
+        Asked by a pane's Guide button — a feature's, a settings tab's, a sample's (its study
+        guide, by its pane id) or another pane's that names a guide (Sync, Samples, the AI
+        settings, by its pane id) — and by a sample feature's Details, by the feature's id. No
         window opens: the page draws the tabs in place of the pane's settings, with the way
         back.
 
@@ -42,6 +44,9 @@ class GuideOps:
         sample = self._window._samples.sample_of_pane(wanted)
         if sample is not None:
             return self._window._samples.guide(sample, i18n.language())
+        pane = pane_guide(wanted)
+        if pane is not None:
+            return self._pane_guide(wanted, *pane)
         owner = self._window._plugin(wanted) or self._window._samples.feature(wanted)
         document = (
             self._window._guide_catalog.for_plugin(owner.guide)
@@ -53,6 +58,17 @@ class GuideOps:
         return {
             "id": owner.id,
             "name": owner.name or owner.id,
+            **GuideTabs(self._window._guide_catalog, document).payload(i18n.language()),
+        }
+
+    def _pane_guide(self, pane_id: str, name: str, guide: str) -> dict[str, Any]:
+        """The guide a pane that is not a feature's names (Sync, Samples, the AI settings)."""
+        document = self._window._guide_catalog.for_plugin(guide)
+        if document is None:
+            return {}
+        return {
+            "id": pane_id,
+            "name": name,
             **GuideTabs(self._window._guide_catalog, document).payload(i18n.language()),
         }
 

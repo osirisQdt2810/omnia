@@ -513,10 +513,26 @@
               delete acctDrafts[other];
             }
           });
+          refreshAfterDefaultChange(kind);
         }
         renderDefaultPicker();
       }
     );
+  }
+
+  /**
+   * A new default was saved: the usage tables list it and, for the language models, the credit
+   * line is for it and the Keys card that is "active" moved. Each is asked again rather than
+   * patched here.
+   * @param {string} kind text | image | sound | stt
+   */
+  function refreshAfterDefaultChange(kind) {
+    send("account_data", {}, renderAccount);
+    if (kind === "text" || kind === "image") {
+      keysLoaded = false;
+      creditLoaded = true;
+      send("account_credit", {}, null);
+    }
   }
 
   /** Render the usage table for the active sub-tab (kind) from the cached models. */
@@ -543,7 +559,7 @@
     rows.forEach(function (r) {
       html +=
         "<tr><td>" +
-        esc(r.provider) +
+        esc(r.label || r.provider) +
         "</td><td>" +
         // "(default)" is the row's join key, so it is translated only here, where it is shown.
         esc(r.model === "(default)" ? t("(default)", "(mặc định)") : r.model) +
@@ -583,7 +599,8 @@
     if (!ts) {
       return "—";
     }
-    return new Date(ts * 1000).toLocaleString();
+    // In Omnia's language, not the system's: a Vietnamese page says "14:58:51 6/12/2026".
+    return new Date(ts * 1000).toLocaleString(t("en-US", "vi-VN")); // i18n: keep (locale tags)
   }
 
   /**
@@ -653,6 +670,8 @@
     if (res && res.kind) {
       pgState[kindToSub(res.kind)].result = res;
     }
+    // The run was recorded: the usage table counts it now, not after the window reopens.
+    send("account_data", {}, renderAccount);
   };
 
   /**

@@ -165,6 +165,33 @@ class TestGuideLanguages:
         assert SampleCatalog(tmp_path).get("vocab").guide == "# Intro\n"
 
 
+class TestSummaryLanguages:
+    """``summary`` is English; ``summaries`` adds its Vietnamese, shown in the Samples list."""
+
+    def test_the_vietnamese_summary_is_carried_beside_the_english(self, tmp_path):
+        from omnia.core import i18n
+
+        write_sample(
+            tmp_path,
+            manifest={"summary": "A note type.", "summaries": {"vi": "Một note type."}},
+        )
+        summary = SampleCatalog(tmp_path).get("vocab").manifest.summary
+
+        assert summary == "A note type."
+        i18n.set_language("vi")
+        assert i18n.tr(summary) == "Một note type."
+
+    def test_an_older_manifest_reads_english_in_both(self, tmp_path):
+        from omnia.core import i18n
+
+        write_sample(tmp_path, manifest={"summary": "A note type."})
+        i18n.set_language("vi")
+
+        assert i18n.tr(SampleCatalog(tmp_path).get("vocab").manifest.summary) == (
+            "A note type."
+        )
+
+
 class TestBrokenSamplesAreSkipped:
     """Each case is one way a sample can be broken; each must cost only that sample."""
 
@@ -187,6 +214,8 @@ class TestBrokenSamplesAreSkipped:
             ({"manifest": {"guides": {"vie": "guide.vi.md"}}}, "language code"),
             ({"manifest": {"guides": {"vi": ""}}}, "name a file"),
             ({"manifest": {"guides": ["guide.vi.md"]}}, "'guides' must map"),
+            ({"manifest": {"summaries": ["x"]}}, "'summaries' must map"),
+            ({"manifest": {"summaries": {"vi": 3}}}, "'summaries' must map 'vi'"),
             ({"tools": {}}, "does not ship"),
             (
                 {"manifest": {"word_mastery": {"core_templates": ["No such card"]}}},

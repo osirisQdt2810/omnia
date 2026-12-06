@@ -555,6 +555,24 @@ class TestTheRowDrawsIt:
         }
         assert listed[1]["kind"] == "stt" and listed[1]["value"] == ""
 
+    def test_the_gpu_row_goes_while_the_server_runs_on_the_cpu(
+        self, run_in_page, script
+    ):
+        """It offered "■ Stop GPU now" for a server in CPU mode, which has no GPU to free."""
+        cpu, gpu = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "const gpuRow = make(card, 'div', {class: 'sn-key-field sn-key-server'});"
+            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
+            f"{json.dumps(_payload())}); out.push(gpuRow.hidden);"
+            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
+            f"{json.dumps(_payload(selection={'mode': 'gpu', 'text': '', 'stt': []}))});"
+            "out.push(gpuRow.hidden);",
+        )
+
+        assert (cpu, gpu) == (True, False)
+
     def test_a_large_model_is_marked_not_recommended_on_the_cpu(
         self, run_in_page, script
     ):

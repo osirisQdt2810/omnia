@@ -57,6 +57,7 @@ In the Desktop Clipper you can also press:
 | *Phrase Check is switched off in Omnia* | Switch Phrase Check on: Tools → Omnia → **Phrase Check** |
 | A new note has only the word and its sentence | Tick the clipper's box in **Integrations**; check that Smart Notes is on and set up for that note type |
 | The lookup panel's regenerate buttons are dimmed | Switch **Regenerate from clippers** on in Smart Notes' options |
+| *Word Lookup could not start: port 8766 is in use…* | Another program holds that port. Open **Lookup…** on a clipper's row in **Integrations**, pick another **Service port** and press **Save** |
 
 ## Where
 

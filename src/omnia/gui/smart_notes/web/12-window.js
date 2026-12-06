@@ -27,7 +27,7 @@
   function chipText(kind, used) {
     if (kind !== "sound") {
       return [
-        used.provider || t("(not set)", "(chưa đặt)"),
+        used.provider ? providerLabel(kind, used.provider) : t("(not set)", "(chưa đặt)"),
         used.model || t("its default model", "model mặc định của nó"),
       ];
     }
@@ -37,7 +37,7 @@
     }
     if (voices.length === 1) {
       const only = voices[0];
-      return [only.provider, only.voice ? only.voice + " · " + only.lang : only.lang];
+      return [providerLabel("tts", only.provider), only.voice ? only.voice + " · " + only.lang : only.lang];
     }
     return [
       t("Auto-detect voices", "Giọng tự nhận diện"),

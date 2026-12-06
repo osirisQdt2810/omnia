@@ -200,3 +200,42 @@ class TestTheStartDay:
         )
 
         assert armed is True and value == "2026-12-05" and ready is False
+
+
+class TestSwitchedOff:
+    """Off, the pane still draws the page: its settings, and a card saying when the level comes."""
+
+    @pytest.fixture
+    def off(self, settings) -> dict:
+        return {**settings, "running": False}
+
+    def test_the_card_says_the_level_comes_once_it_is_on(self, run_in_page, off):
+        (card,) = _run(
+            run_in_page,
+            off,
+            "window.cultivation.update('anki', {domain: 'anki', off: true});"
+            "out.push($('cv-anki').innerHTML);",
+        )
+
+        assert "Your level shows here once Cultivation is on." in card
+
+    def test_there_is_no_history_to_start_over_and_nothing_to_refresh(
+        self, run_in_page, off
+    ):
+        (state,) = _run(
+            run_in_page,
+            off,
+            "out.push({again: !!$('cv-start-over'), refresh: $('cv-refresh').hidden,"
+            " day: !!$('cv-set-start_date')});",
+        )
+
+        assert state == {"again": False, "refresh": True, "day": True}
+
+    def test_running_it_keeps_both(self, run_in_page, settings):
+        (state,) = _run(
+            run_in_page,
+            settings,
+            "out.push({again: !!$('cv-start-over'), refresh: !!$('cv-refresh').hidden});",
+        )
+
+        assert state == {"again": True, "refresh": False}

@@ -43,6 +43,17 @@ class TestCheckBarButton:
         assert (look.icon, look.enabled, name) == ("🗣", True, "pron")
         assert look.tip == "Pronunciation check (Ctrl+Shift+K)"
 
+    def test_on_a_mac_it_names_the_keys_its_keyboard_shows(self, monkeypatch):
+        """Qt binds ``Ctrl`` to ⌘ on macOS: a tip saying Ctrl+Shift+K sent the learner to
+        the Control key, which does nothing."""
+        from omnia.core.i18n import shortcuts
+
+        monkeypatch.setattr(shortcuts, "this_platform", lambda: "darwin")
+        bar = _Bar()
+        CheckBarButton(bar, "voice_answer", "Ctrl+Shift+K").show(True)
+
+        assert bar.shown[-1][1].tip == "Pronunciation check (⇧⌘K)"
+
     def test_without_a_shortcut_the_tip_names_none(self):
         bar = _Bar()
         CheckBarButton(bar, "voice_answer", "").show(True)

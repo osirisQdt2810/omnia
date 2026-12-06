@@ -63,11 +63,17 @@ PEER_CODE_KEY = "peer_code"
 
 #: One wording for one condition, used by both ops that can hit it.
 _PORT_TAKEN = Text(
-    "Sharing could not start — port {port} is already in use. Close the other copy of Anki, "
-    "or use a different port.",
-    "Không bật chia sẻ được — cổng {port} đang bị dùng. Hãy đóng bản Anki còn lại, hoặc dùng "
-    "một cổng khác.",
+    "Sharing could not start — port {port} is in use. Close the other copy of Anki, or pick "
+    "another port under Port {port} below.",
+    "Không bật chia sẻ được — cổng {port} đang bị dùng. Hãy đóng bản Anki còn lại, hoặc chọn "
+    "cổng khác ở mục Cổng {port} bên dưới.",
 )
+#: A port typed that no socket can use.
+_BAD_PORT = Text(
+    "Pick a port from 1024 to 65535.", "Hãy chọn một cổng từ 1024 đến 65535."
+)
+#: Lowest port a user program may bind everywhere (below it needs administrator rights).
+_FIRST_USER_PORT = 1024
 
 
 def _new_id(fresh: str, status: TailscaleStatus) -> Text:
@@ -118,6 +124,7 @@ class SyncPage(EmbeddedPage):
         """This page's ops, and the picker's while it is on screen (with its way back)."""
         ops: dict[str, PageOp] = {
             "sharing": self._on_sharing,
+            "port": self._on_port,
             "connect": self._on_connect,
             "copy": self._on_copy,
             "regenerate": self._on_regenerate,
@@ -154,6 +161,7 @@ class SyncPage(EmbeddedPage):
             access_code=access_code(identity) if live else "",
             peer_id=self._remembered(PEER_KEY),
             peer_code=self._remembered(PEER_CODE_KEY),
+            port=identity.port,
         )
 
     def _remembered(self, key: str) -> str:
@@ -218,6 +226,54 @@ class SyncPage(EmbeddedPage):
             self._settings.set_sharing(False)
             self._show(self._off(local_status=_PORT_TAKEN.format(port=identity.port)))
         return {"ok": started}
+
+    def _on_port(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Offer on another port (this computer's own setting), reopening a live socket on it.
+
+        The ID carries the port, so a new port is a new ID: said, so the other computer is
+        given the one on screen. A port that is taken too is said the same way as at the
+        switch, and sharing goes off, with the port kept to change again.
+        """
+        try:
+            port = int(str(data.get("port", "")).strip())
+        except ValueError:
+            port = 0
+        if not _FIRST_USER_PORT <= port <= 65535:
+            self._show(self._keeping_peer(**self._this_half(), local_status=_BAD_PORT))
+            return {"ok": False}
+        self._settings.set_port(port)
+        identity = self._settings.identity()
+        if not identity.sharing:
+            self._show(self._off())
+            return {"ok": True}
+        started = session.start(identity, self._inventory, self._repo)
+        if not started:
+            self._settings.set_sharing(False)
+            self._show(self._off(local_status=_PORT_TAKEN.format(port=port)))
+            return {"ok": False}
+        self._show(
+            self._keeping_peer(
+                sharing=True,
+                machine_id=machine_id(identity),
+                access_code=access_code(identity),
+                local_status=Text(
+                    "Sharing now uses port {port}, so this computer's ID changed. Give the "
+                    "other computer the new one.",
+                    "Giờ chia sẻ dùng cổng {port}, nên ID của máy tính này đã đổi. Hãy đưa ID "
+                    "mới cho máy tính kia.",
+                ).format(port=port),
+            )
+        )
+        return {"ok": True}
+
+    def _this_half(self) -> dict[str, Any]:
+        """This computer's half as it is on screen now (sharing, its ID and code)."""
+        state = self._state
+        return {
+            "sharing": state.sharing,
+            "machine_id": state.machine_id,
+            "access_code": state.access_code,
+        }
 
     def _on_regenerate(self, _data: dict[str, Any]) -> dict[str, Any]:
         """Mint a new access code, which stops the old one opening this machine."""
@@ -361,6 +417,7 @@ class SyncPage(EmbeddedPage):
                 machine=machine_name(inventory)
             ),
             connected=True,
+            port=self._state.port,
         )
         if self._offer is not None:
             self._offer.close()
@@ -392,6 +449,7 @@ class SyncPage(EmbeddedPage):
             peer_id=peer_id,
             peer_code=peer_code,
             status=status,
+            port=self._state.port,
         )
 
     def _off(self, *, local_status: str = "") -> PanelState:
@@ -427,4 +485,5 @@ class SyncPage(EmbeddedPage):
             peer_code=self._state.peer_code,
             status=self._state.status,
             connected=self._state.connected,
+            port=self._settings.identity().port,
         )

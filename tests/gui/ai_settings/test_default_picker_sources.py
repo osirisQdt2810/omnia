@@ -251,9 +251,9 @@ class TestWhatIsSavedIsUnchanged:
 class TestTheCatalogTagsEveryProvider:
     def test_engines_omnia_runs_are_builtin_and_the_rest_remote(self):
         tags = CatalogInputs(["custom:infer"], {}, {}).catalog()["provider_labels"]
-        assert tags["tts"]["kokoro"] == {"label": "builtin::kokoro", "builtin": True}
+        assert tags["tts"]["kokoro"] == {"label": "builtin::Kokoro", "builtin": True}
         assert tags["tts"]["edge_tts"] == {
-            "label": "remote::edge_tts",
+            "label": "remote::Edge TTS",
             "builtin": False,
         }
         assert tags["stt"]["faster_whisper"]["builtin"] is True

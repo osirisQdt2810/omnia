@@ -489,7 +489,58 @@ class TestSaveFailure:
 def test_the_state_helper_reads_what_the_page_would(config_repo):
     form = _form(config_repo)
     state = _state(form, "Vocab")
+    fields = _Reader().fields("Vocab")
 
-    assert NoteMaintenanceForm.task_map({}, copy.deepcopy(state)) == (
-        NoteMaintenanceForm.task_map({}, None)
+    assert NoteMaintenanceForm.task_map({}, copy.deepcopy(state), fresh=fields) == (
+        NoteMaintenanceForm.task_map({}, None, fresh=fields)
     )
+
+
+class TestANewNoteTypesTicks:
+    """It started with four tasks ticked on example fields ("First Example") it lacked."""
+
+    def test_only_tasks_whose_fields_it_has_start_ticked(self, config_repo):
+        ticked = {
+            task["id"]: task["enabled"]
+            for task in _form(config_repo).note_type("Vocab")["tasks"]
+        }
+
+        # Vocab has Synonyms and SynonymsNoIPA, so the two synonym tasks can run.
+        assert ticked == {
+            "reformat_synonyms": True,
+            "strip_ipa": True,
+            "extract_audio_file_name": False,
+            "fill_first_example": False,
+            "replace_text_all_fields": False,
+        }
+
+    def test_a_note_type_with_none_of_them_starts_with_nothing_ticked(
+        self, config_repo
+    ):
+        form = _form(config_repo, {"Basic": ["Front", "Back"]})
+
+        assert not any(t["enabled"] for t in form.note_type("Basic")["tasks"])
+
+    def test_merely_looking_at_it_still_writes_nothing(self, config_repo):
+        form = _form(config_repo, {"Basic": ["Front", "Back"]})
+
+        _save(form, chosen=[], opened=["Basic"])
+
+        assert _saved(config_repo) == {}
+
+    def test_its_own_saved_ticks_are_kept_as_they_are(self, config_repo):
+        config_repo.update_section(
+            _PLUGIN_ID,
+            {
+                "note_types": {
+                    "Basic": {
+                        "enable": True,
+                        "tasks": {"fill_first_example": {"enable": True}},
+                    }
+                }
+            },
+        )
+        form = _form(config_repo, {"Basic": ["Front", "Back"]})
+
+        tasks = {t["id"]: t["enabled"] for t in form.note_type("Basic")["tasks"]}
+        assert tasks["fill_first_example"] is True

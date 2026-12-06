@@ -198,10 +198,10 @@
         active: active,
         status: (res && res.status) || "",
       });
-      // A pane that draws what its running feature computes: the page comes with the feature,
-      // and goes with it (06-embed). A page that sets a feature up stays either way.
+      // A pane that draws what its running feature computes: its page is drawn anew for the
+      // feature's new state (06-embed). A page that only sets a feature up stays either way.
       if (res && res.pageFollows) {
-        featurePageFollows(id, active);
+        featurePageFollows(id);
       }
     });
   }

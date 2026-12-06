@@ -99,6 +99,19 @@ class TestTheGuideOp:
 
 
 class TestALinkInAGuide:
+    @pytest.mark.parametrize(("pane", "name"), [("settings:AI", "AI settings")])
+    def test_a_pane_that_is_not_a_features_reads_the_guide_its_look_names(
+        self, dialog, pane, name
+    ):
+        """The AI settings, Sync and Samples panes had no Guide although their guides ship."""
+        guide = dialog._on_guide({"id": pane})
+
+        assert (guide["id"], guide["name"]) == (pane, name)
+        assert [tab["title"] for tab in guide["tabs"]] == ["Keys"]
+
+    def test_a_pane_whose_guide_does_not_ship_answers_nothing(self, dialog):
+        assert dialog._on_guide({"id": "omnia:sync"}) == {}
+
     def test_another_guide_page_is_answered_to_draw_in_place(self, dialog):
         page = dialog._on_guide_link(
             {"path": "auto-flip/README.md", "href": "../ai-settings/README.md"}

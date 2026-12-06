@@ -29,7 +29,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.core.i18n import message_of, t
+from omnia.core.i18n import message_of, shortcut_label, t
 from omnia.core.logging import get_logger
 from omnia.core.reviewer.voice_input import Resolution, VoiceInput
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -221,7 +221,7 @@ class VoiceController:
             t(
                 "Cancelled. Press {shortcut} to answer by voice.",
                 "Đã hủy. Nhấn {shortcut} để trả lời bằng giọng nói.",
-                shortcut=self._settings.shortcut,
+                shortcut=shortcut_label(self._settings.shortcut),
             ),
         )
 
@@ -258,7 +258,7 @@ class VoiceController:
         self._card_id = int(card.id)
         self._language = self._language_of(card)
         take = self._take
-        shortcut = self._settings.shortcut
+        shortcut = shortcut_label(self._settings.shortcut)
         self._push(
             RECORDING,
             t("Recording…", "Đang ghi âm…"),

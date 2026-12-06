@@ -166,6 +166,18 @@ class TestPlacement:
         assert (spec["icon"], spec["label"], spec["state"]) == ("🎤", "", "idle")
         assert spec["name"] == "Answer by voice (Ctrl+Shift+R)"
 
+    def test_on_a_mac_the_button_names_the_keys_its_keyboard_shows(
+        self, env, monkeypatch
+    ):
+        """Its name (the tip and the aria-label) said Ctrl+Shift+R where the Mac shows ⇧⌘R."""
+        from omnia.core.i18n import shortcuts
+
+        monkeypatch.setattr(shortcuts, "this_platform", lambda: "darwin")
+        env.enable()._controller.question_js(FakeCard())
+
+        [spec] = env.ctx.bar.specs()
+        assert spec["name"] == "Answer by voice (⇧⌘R)"
+
     def test_recording_and_transcribing_show_on_the_bar_button(self, env):
         plugin = env.enable()
         plugin._controller.toggle()
@@ -736,7 +748,11 @@ class TestPronunciationCheckWiring:
         assert js.index("omnia-voice-panel") < js.index("omnia-pron-open")
 
     def test_a_typing_card_answered_by_voice_offers_it_too(self, env):
-        env.enable(bridge=FakeBridge(box=True))
+        bridge = FakeBridge(box=True)
+        bridge.expected_typed = (
+            "Training pays off"  # the field its box is checked against
+        )
+        env.enable(bridge=bridge)
         self._speak(env)
         js = env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
         # The button, not the speaking card's panel (whose script fires "omnia:voice").

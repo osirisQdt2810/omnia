@@ -22,6 +22,7 @@ import ssl
 import time
 import uuid
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 from xml.sax.saxutils import escape
 
@@ -449,6 +450,9 @@ class EdgeTTS(TTSProvider):
     """Synthesises speech via Microsoft Edge neural voices (MP3)."""
 
     name = "edge_tts"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "edge_tts": "Edge TTS",  # i18n: keep (a name)
+    }
     audio_ext = "mp3"
     requires_api = False  # free Microsoft Edge voices, no key
 

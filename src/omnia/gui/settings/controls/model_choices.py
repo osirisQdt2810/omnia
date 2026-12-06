@@ -14,10 +14,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.logging import get_logger
-from omnia.core.providers.views import ModelSources
+from omnia.core.providers.views import ModelSources, ProviderOffer
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.config import ConfigRepository
@@ -37,6 +37,7 @@ class ModelChoices:
         defaults: Omnia's default per kind (``text``, ``image``, ``stt``, ``tts``) as
             ``{provider, model}``, said beside the "Omnia's default" choice.
         served: Each endpoint's model per kind (its card's), listed under it.
+        offer: Which shipped providers can be used here (``ProviderOffer``); None offers all.
     """
 
     endpoints: tuple[str, ...] = ()
@@ -44,6 +45,8 @@ class ModelChoices:
     #: Each endpoint's model per kind, as its card in Keys names it: offered under it, and
     #: kept beside what the endpoint itself lists.
     served: Mapping[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)
+    #: The shipped providers that can be set up or are set up here: the only ones listed.
+    offer: Optional[ProviderOffer] = None
 
     @classmethod
     def read(cls, repo: ConfigRepository) -> ModelChoices:
@@ -56,7 +59,8 @@ class ModelChoices:
 
         try:
             llm = repo.llm_settings()
-            found = default_models(llm, repo.tts_settings(), repo.stt_settings())
+            tts, stt = repo.tts_settings(), repo.stt_settings()
+            found = default_models(llm, tts, stt)
         except Exception:
             logger.exception("settings: could not read the providers for model fields")
             return cls()
@@ -67,7 +71,12 @@ class ModelChoices:
             for endpoint in endpoints
             for kind in ("text", "image", "stt")
         }
-        return cls(endpoints=endpoints, defaults=defaults, served=served)
+        return cls(
+            endpoints=endpoints,
+            defaults=defaults,
+            served=served,
+            offer=ProviderOffer(llm, tts, stt),
+        )
 
     def sources(self, kind: str, *, offers_default: bool = False) -> ModelSources:
         """What a field choosing a ``kind`` model offers (Omnia's default only if asked)."""
@@ -78,8 +87,11 @@ class ModelChoices:
                 str(default.get("provider", "") or ""),
                 str(default.get("model", "") or ""),
             )
+        registry = _registry(kind)
+        if self.offer is not None:
+            registry = self.offer.registry(kind, registry)
         return ModelSources(
-            _registry(kind),
+            registry,
             self.endpoints,
             inherited=inherited,
             endpoint_models=lambda endpoint: self.served.get((endpoint, kind), ()),

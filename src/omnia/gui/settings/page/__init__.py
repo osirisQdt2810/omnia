@@ -43,6 +43,7 @@ from omnia.gui.settings.page.entries import (
     SectionTab,
     SettingsPane,
     category_models,
+    pane_guide,
     status_text,
 )
 from omnia.gui.settings.page.markup import render_tip
@@ -79,6 +80,7 @@ __all__ = [
     "Sidebar",
     "StatusLines",
     "category_models",
+    "pane_guide",
     "render_tip",
     "status_text",
 ]

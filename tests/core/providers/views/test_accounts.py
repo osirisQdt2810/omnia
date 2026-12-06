@@ -21,6 +21,7 @@ from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
 from omnia.core.providers.views.accounts import (
     KEY_CARD_SPECS,
     canonical_llm_provider,
+    card_state,
     central_models,
     credit_note,
     default_models,
@@ -102,6 +103,7 @@ class TestMergeUsage:
         assert merged == [
             {
                 "provider": "openai",
+                "label": "remote::OpenAI",
                 "model": "m",
                 "calls": 0,
                 "in_chars": 0,
@@ -218,6 +220,35 @@ class TestKeyCards:
         by_id = {c["id"]: c for c in key_cards(llm)}
         assert by_id["openrouter"]["active"] is True
         assert by_id["gemini"]["active"] is False
+
+    def test_a_fresh_profiles_default_is_not_set_up_rather_than_active(self):
+        """A fresh profile defaults to Vertex with nothing filled in: marking it "active" (and
+        then failing to read its balance) opened the AI settings on an error."""
+        by_id = {c["id"]: c for c in key_cards(LLMSettings())}
+
+        assert by_id["gemini_vertex"]["active"] is False
+        assert by_id["gemini_vertex"]["unset"] is True
+        assert by_id["gemini"]["unset"] is False  # not the default: no chip at all
+
+    def test_a_default_with_its_credentials_is_active(self):
+        llm = LLMSettings(provider="gemini_vertex")
+        llm.gemini_vertex.credentials_path = "/keys/sa.json"
+
+        assert card_state(llm, "gemini_vertex") == {"active": True, "unset": False}
+
+    def test_a_runtime_endpoint_says_nothing_about_a_balance(self):
+        from omnia.core.config.models import CustomEndpointLLMSettings
+
+        llm = LLMSettings(
+            custom={
+                "local": CustomEndpointLLMSettings(base_url="http://h", runtime="x"),
+                "box": CustomEndpointLLMSettings(base_url="http://h"),
+            }
+        )
+        by_id = {c["id"]: c for c in key_cards(llm)}
+
+        assert by_id["custom:local"]["note"] == ""
+        assert "no balance" in by_id["custom:box"]["note"]
 
     def test_field_values_reflect_config(self):
         llm = LLMSettings(provider="gemini")
@@ -386,9 +417,27 @@ class TestCentralModels:
         models = central_models(_llm(), TTSSettings())
 
         assert models == {
-            "text": [{"provider": "openai_compatible", "model": "gpt-text"}],
-            "image": [{"provider": "openai_compatible", "model": "gpt-image"}],
-            "sound": [{"provider": "google_translate", "model": "(default)"}],
+            "text": [
+                {
+                    "provider": "openai_compatible",
+                    "model": "gpt-text",
+                    "label": "remote::OpenAI",
+                }
+            ],
+            "image": [
+                {
+                    "provider": "openai_compatible",
+                    "model": "gpt-image",
+                    "label": "remote::OpenAI",
+                }
+            ],
+            "sound": [
+                {
+                    "provider": "google_translate",
+                    "model": "(default)",
+                    "label": "remote::Google Translate",
+                }
+            ],
         }
 
     def test_an_unset_model_reads_default(self):
@@ -403,6 +452,14 @@ class TestCentralModels:
         rows = central_models(llm, TTSSettings())["text"]
 
         assert rows[0]["provider"] == "openai_compatible"
+
+    def test_but_shown_by_its_label_not_the_class_name(self):
+        """The usage table named the endpoint "openai_compatible"; it reads as every picker."""
+        llm = LLMSettings.parse_obj({"provider": "custom:gpu", "custom": {"gpu": {}}})
+
+        rows = merge_usage(central_models(llm, TTSSettings())["text"], [], "text")
+
+        assert rows[0]["label"] == "remote::gpu"
 
 
 class TestCreditNote:

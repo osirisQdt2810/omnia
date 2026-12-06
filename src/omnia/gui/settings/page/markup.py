@@ -13,7 +13,7 @@ import html
 import re
 from itertools import groupby
 
-from omnia.core.i18n import t
+from omnia.core.i18n import ShortcutLabel, t
 
 #: The page's own glyphs (24x24, stroked), beside the features' and panes' icons.
 ICONS = {
@@ -155,6 +155,9 @@ def tip_html(tooltip: str, description: str, *, usage: str = "") -> str:
     extra = tooltip.strip()
     if extra == description.strip():
         extra = ""
+    # The help names shortcuts as they are bound (Ctrl+J); a Mac reads them as ⌘J.
+    keys = ShortcutLabel()
+    extra, usage = keys.in_text(extra), keys.in_text(usage)
     how = ""
     if usage.strip():
         how = (

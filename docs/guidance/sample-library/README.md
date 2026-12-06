@@ -16,7 +16,7 @@ You want to practise job-interview answers with the Interview Speaking sample.
    - Already have a note type with that name? Choose **Update templates & CSS (keep fields; add
      missing fields)**, or **Install as a copy**, which adds *(Omnia sample)* to its name.
      ![This collection already has a note type called AnkiVocabulary: update it, install a copy, or cancel](images/02-clash.png)
-   - If the sample brought new tools, restart Anki so Smart Notes picks them up.
+   - New tools a sample brings work as soon as Smart Notes is on. No restart.
    ![Interview Speaking's pane: status Installed, its buttons and its note type features](images/02-pane.png)
 3. **Press Guide.** The study guide opens in the pane, one tab per section.
    **← Settings** brings the pane back.
@@ -31,7 +31,7 @@ What a sample's status asks of you:
 |---|---|
 | **Not installed** | **Install** |
 | **Update available** | **Update** |
-| **Tools missing on this computer** | **Install tools**, then restart Anki |
+| **Tools missing on this computer** | **Install tools** |
 | **In your collection** | **Update**, or **Mark as installed** to change nothing |
 | **Another note type uses this name** | **Install**, then update it or install a copy |
 
@@ -68,7 +68,7 @@ What a sample's status asks of you:
 | **Add a note type…** on **Features** offers nothing | Install a sample first, or add the feature from a sample's pane, which offers every note type |
 | A sample you opened is gone from the sidebar | Only the last one opened stays listed. Open **Samples** again |
 | Your own copy shows **Another note type uses this name** | A field or card type is missing or named differently. Press **Install** and choose update or copy |
-| A sample's fields stay empty | Switch Smart Notes on with a provider. If the pane says **Tools missing on this computer**, press **Install tools** and restart |
+| A sample's fields stay empty | Switch Smart Notes on with a provider. If the pane says **Tools missing on this computer**, press **Install tools** |
 | You pressed **Update** by mistake | Edit → Undo right away. Old tool versions are kept as .bak files |
 
 ## Where

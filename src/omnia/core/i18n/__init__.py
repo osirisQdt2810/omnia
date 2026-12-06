@@ -5,12 +5,15 @@
   (:func:`language` / :func:`set_language`).
 - ``ui_language``: :class:`UiLanguage`, the synced ``[ui] language`` setting.
 - ``labels``: words more than one part of Omnia says, defined once (:data:`LEGACY_FIELD_NOTE`).
+- ``shortcuts``: :class:`ShortcutLabel` / :func:`shortcut_label`, a key combination as this
+  computer's keyboard writes it (``⇧⌘R`` on macOS).
 
 Callers import from this package. A test that patches something the package calls internally
 patches the defining submodule. Pure: no ``aqt``/``anki`` import.
 """
 
 from omnia.core.i18n.labels import LEGACY_FIELD_NOTE
+from omnia.core.i18n.shortcuts import ShortcutLabel, shortcut_label
 from omnia.core.i18n.text import (
     DEFAULT_LANGUAGE,
     LANGUAGE_CODES,
@@ -31,12 +34,14 @@ __all__ = [
     "LANGUAGES",
     "LANGUAGE_CODES",
     "LEGACY_FIELD_NOTE",
+    "ShortcutLabel",
     "Text",
     "UiLanguage",
     "join",
     "language",
     "message_of",
     "set_language",
+    "shortcut_label",
     "t",
     "text_of",
     "tr",
