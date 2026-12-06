@@ -148,58 +148,9 @@ deploy/Dockerfile           # CI/test image only
 which features use them. Pure logic modules (accuracy math, overdue rule, provider HTTP)
 must not import `aqt`/`anki` at top level so they unit-test headless.
 
-## Adding a new feature plugin
-1. Create `src/omnia/plugins/<section>/<name>/` under the settings section it belongs to
-   (`reviewing`, `grading`, `intelligence`, `editing`, `samples`, `progress`, `general`), and
-   set the class's `group` to that section's (a test keeps folder and `group` in step).
-   Layer it: `__init__.py` holds ONLY its component (pinned by
-   `tests/architecture/test_plugin_init.py`), `config.py` its settings model, `domain/` pure
-   logic (no `aqt`/`anki` at import), and `services/` / `integration/` / `ui/` as needed.
-   A plugin never imports another plugin or its own section package.
-2. Subclass `FeaturePlugin`, set `name`/`description`/`group`, implement `on_enable(ctx)` /
-   `on_disable(ctx)`, and set `config_model` (the default `config_schema()` derives the
-   settings form from it).
-3. Decorate the class with `@register("<name>")` from `core/registry.py`.
-4. Import it in `src/omnia/plugins/__init__.py` so the decorator runs. That block is the
-   registration order (alphabetical by id, pinned by `test_registration_order`), not sorted
-   by section; a new one goes in its alphabetical place.
-5. Use the seams — ease pipeline / web injector / providers / `ConfigRepository` — not raw Anki.
-6. Add tests under `tests/plugins/<section>/<name>/`, mirroring the source tree (pure logic;
-   stub Anki); the file names drop the plugin prefix the folder already carries.
-7. Mirror the settings model's defaults in a `[<name>]` block of `config/features.example.toml`.
-
-## Adding a section setting or facility
-A section's own setting (always on, a tab of the section's settings window) or a shared
-facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
-1. Subclass `SectionSetting` or `SectionFacility` (`core/sections/`) in
-   `plugins/<section>/<name>/__init__.py` (settings sit under `plugins/<section>/settings/`,
-   as Grading's do), and decorate it with `@register("<name>")`.
-2. List its id in the section's `Section` — `settings` (in tab order) or `facilities` — the
-   class declared with `@register_section` in `plugins/<section>/__init__.py`. A new section
-   is a new `plugins/<section>/` package with its own `Section`.
-3. Import it in `plugins/__init__.py` as for a feature. Other code reaches it with
-   `PluginManager.component(id)`, never `plugins()` (which lists features only).
-
-## Adding a new provider (LLM or TTS)
-1. Subclass `LLMProvider` in `core/providers/llm/<name>.py` (or `TTSProvider` in
-   `core/providers/tts/local/<name>.py` / `tts/remote/<name>.py`).
-2. Implement the abstract methods; keep network calls in pure modules (vendored HTTP lib
-   or stdlib), no UI imports.
-3. Register it — **one recipe, both kinds** (they share `ProviderRegistry`; ADR-014):
-   - Implement `from_config(cls, config, http)` **on the class itself** — never inherit a
-     parent's (that trap is why `GeminiVertexProvider` defines its own; a test pins it).
-   - Decorate it `@register_llm("<name>")` / `@register_tts("<name>")` from the kind's
-     `core/providers/<kind>/registry.py`. Several names may share one class (the openai family).
-   - Import the module in the kind's `__init__.py` so the decorator runs — the registry is
-     empty until it does, and every generation then fails with "Unknown provider".
-   - **TTS only:** declare `CURATED_VOICES` (so it shows in the voice pickers / Auto-detect map).
-   - Add the matching `[llm.<name>]` / `[tts.<name>]` subsection to `LLMSettings`/`TTSSettings`
-     and to `config/providers.example.toml` — a registered name with no settings field gets
-     built with zero credentials (pinned by `test_provider_metadata`).
-   - **LLM only:** add it to `LLM_PROVIDERS`/`_TEXT_MODELS` (`core/providers/llm/__init__.py`)
-     if it should appear in the picker, and to `KEY_CARD_SPECS` in
-     `core/providers/views/accounts.py` or it gets no key-entry card in Settings.
-4. Add tests with the HTTP layer mocked — never hit a real API in unit tests.
+## Recipes (read when doing the task)
+Step-by-step recipes live in **`.claude/RECIPES.md`** — read the relevant one before you start:
+adding a feature plugin, a section setting or facility, or a provider (LLM / TTS / STT).
 
 ## Branching & PRs (branch + PR for everything non-trivial — ALL repos)
 
@@ -222,34 +173,11 @@ every **large feature, new feature, or bug fix**, behave like a professional eng
 This is the default even when the user does not say "make a branch" — non-trivial work implies
 its own branch and its own PR.
 
-### PR description format (MANDATORY — all repos, since 2026-08-14)
-
-Every PR body uses `.github/pull_request_template.md`: **Context → Content / Changes → Test
-Plan** (with `### Test Details` and `### Test Output / Feature Demonstration`), then the
-repo's own checklist. GitHub pre-fills it in the web UI, but **`gh pr create --body` bypasses
-the template**, so when opening a PR from the CLI, fill the template explicitly:
-
-```bash
-# Start FROM the template so no section is ever dropped
-sed -e 's/^<!--.*-->$//' .github/pull_request_template.md > /tmp/pr-body.md   # then fill it in
-gh pr create --base main --title "…" --body-file /tmp/pr-body.md
-```
-
-Rules for filling it:
-- **Never quote the requester verbatim in Context — paraphrase.** Whatever language a request
-  arrives in (and it is often Vietnamese), the PR states the *problem* in the author's own
-  English words: what was wrong, for whom, and why it mattered. Do not paste the original
-  message into `Context`, not even as a blockquote or an "original request" aside. A PR is a
-  permanent public artefact read by people who were not in the conversation; a pasted chat
-  message is context they cannot use, and it drags the conversation's register into the
-  repository's. The same applies to ADRs, FEATURE_LOG entries and commit messages — see
-  **Documentation Language** above, which this is a specific case of.
-- **Never delete a heading.** A section that truly does not apply gets `N/A — <reason>`, not a
-  silent removal; the CI `pr-body` check fails a PR missing any required heading.
-- **Test Output is evidence, not a claim.** Paste the actual `pytest` tail, the lint result,
-  the CDP/manual-run output, or a screenshot. "Tests pass" on its own is not a test plan.
-- The checklist at the bottom is where the recurring bugs live (ADR-010 config compatibility,
-  cross-platform vendoring, `core/*` blast radius) — answer it, don't tick it blindly.
+### PR description format (MANDATORY — all repos)
+Every PR body follows `.github/pull_request_template.md` (Context → Content / Changes → Test Plan → checklist),
+filled explicitly when using `gh pr create`. Never quote the requester (paraphrase, English); never delete a heading
+(`N/A — <reason>`); Test Output is pasted evidence. Full rules: **`.claude/WORKFLOW.md` → PR description format**.
+**Push once per PR when the work is complete** — every push re-runs CI and its Opus review.
 
 ## Common Commands
 
@@ -330,13 +258,13 @@ for tiny edits, typo fixes, and pure docs.
 
 | Phase  | Agent                | Tools                   | Purpose |
 |--------|----------------------|-------------------------|---------|
-| Search | `Explore` (built-in) | read-only               | Locate code/patterns before planning. |
+| Search | `explorer` (Haiku)    | read-only               | Locate code/patterns before planning (cheap; use instead of the built-in Explore). |
 | Plan   | `planner`            | Read, Grep, Glob        | Produce the implementation plan; writes no code. |
 | Build  | `coder`              | Bash, Read, Write, Edit | Implement the plan + tests directly; validates with the tooling. |
 | Verify | `reviewer`           | Read, Grep, Bash        | Senior **solution-architecture** review: abstraction, reuse, cohesion, coupling — plus correctness, conventions, tests. |
 | Fix    | `debugger`           | Read, Grep, Bash, Edit  | Root-cause a failing test/error; minimal fix. |
 
-Typical order: **Explore → planner → coder → reviewer**, invoking `debugger` only when a
+Typical order: **explorer → planner → coder → reviewer**, invoking `debugger` only when a
 test or run fails. The `reviewer` is deliberately a solution architect: it judges whether
 the design achieves abstraction, reuse, high cohesion, and low coupling — not just whether
 the code runs.

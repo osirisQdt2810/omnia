@@ -180,3 +180,32 @@ vendored `src/omnia/vendor/` tree or any untracked reference checkouts.
 
 Run `/daily-wrap` to append today's summary to JOURNAL.md. After a large feature, also add
 an entry to FEATURE_LOG.md.
+
+## PR description format (MANDATORY — all repos, since 2026-08-14)
+
+Every PR body uses `.github/pull_request_template.md`: **Context → Content / Changes → Test
+Plan** (with `### Test Details` and `### Test Output / Feature Demonstration`), then the
+repo's own checklist. GitHub pre-fills it in the web UI, but **`gh pr create --body` bypasses
+the template**, so when opening a PR from the CLI, fill the template explicitly:
+
+```bash
+# Start FROM the template so no section is ever dropped
+sed -e 's/^<!--.*-->$//' .github/pull_request_template.md > /tmp/pr-body.md   # then fill it in
+gh pr create --base main --title "…" --body-file /tmp/pr-body.md
+```
+
+Rules for filling it:
+- **Never quote the requester verbatim in Context — paraphrase.** Whatever language a request
+  arrives in (and it is often Vietnamese), the PR states the *problem* in the author's own
+  English words: what was wrong, for whom, and why it mattered. Do not paste the original
+  message into `Context`, not even as a blockquote or an "original request" aside. A PR is a
+  permanent public artefact read by people who were not in the conversation; a pasted chat
+  message is context they cannot use, and it drags the conversation's register into the
+  repository's. The same applies to ADRs, FEATURE_LOG entries and commit messages — see
+  **Documentation Language** above, which this is a specific case of.
+- **Never delete a heading.** A section that truly does not apply gets `N/A — <reason>`, not a
+  silent removal; the CI `pr-body` check fails a PR missing any required heading.
+- **Test Output is evidence, not a claim.** Paste the actual `pytest` tail, the lint result,
+  the CDP/manual-run output, or a screenshot. "Tests pass" on its own is not a test plan.
+- The checklist at the bottom is where the recurring bugs live (ADR-010 config compatibility,
+  cross-platform vendoring, `core/*` blast radius) — answer it, don't tick it blindly.
