@@ -9,20 +9,15 @@ You copy your decks from your desktop to your laptop. Both are on the same home 
 
 1. **Share from the desktop.** Open **Sync** and switch sharing on. This computer shows its
    **ID** and **Access code**.
-   ![Sync: sharing on, with this computer's ID and access code](images/01-sharing.png)
 2. **Connect from the laptop.** Open **Sync** there. Under **The other computer**, type the ID
    and the code, then press **Check**.
-   ![Sync: the other computer's ID and code typed, then Check](images/02-check.png)
 3. **Pick what to copy.** The pane now lists what the desktop has. Click a deck to take it with
    its sub-decks. Note types a deck needs light up; click one to leave it behind. Under
    **Settings**, click the Omnia features whose settings you want.
-   ![The picker: a deck picked, its note type lit, two features' settings chosen](images/03-picker.png)
 4. **Press Copy to this computer.** A last check lists where each thing lands. Choose what
    happens to a note that is on both computers, then press **Copy**.
-   ![Before it copies: what lands where, and the choice for notes on both computers](images/04-before-copy.png)
 5. **Keep studying.** The **Sync** button fills up while it copies. A sentence then counts the
    decks, notes, media and settings that arrived.
-   ![The picker after the copy: what arrived](images/05-done.png)
 
 ### Two computers on different networks
 
@@ -31,17 +26,14 @@ Internet on both is not enough by itself.
 
 1. **Read the Tailscale line.** It sits at the foot of **This computer** and says where this
    computer stands.
-   ![The Tailscale line: not installed yet, with Install Tailscale](images/06-tailscale-install.png)
 2. **Press Install Tailscale.** Omnia downloads Tailscale's official installer and opens it.
    Windows asks if it may make changes: choose **Yes**. macOS asks you to approve the installer,
    its system extension and its VPN configuration.
    On Linux the button is **Open install page**.
 3. **Sign in with the same account on both computers.** Press **Open Tailscale** if the line
    says Tailscale is installed but not connected.
-   ![The Tailscale line: installed, not connected, with Open Tailscale](images/07-tailscale-sign-in.png)
 4. **Press Check again.** The line does not update by itself while Sync is open.
    It turns green once this computer is connected.
-   ![The Tailscale line: connected through Tailscale](images/08-tailscale-connected.png)
 5. **Do the same on the other computer.** Then share and connect as above.
    Use the ID the sharing computer shows after Tailscale connected: it changes once.
 
