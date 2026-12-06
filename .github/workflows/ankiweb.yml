@@ -71,20 +71,28 @@ jobs:
             # commit when the newest build on its history differs from it only in paths the
             # add-on never ships (the same rule as release.yml), so the package is that build's.
             base=""
-            for c in $(gh api "repos/${{ github.repository }}/releases?per_page=100" \
-                --jq '.[] | select(.tag_name | startswith("build-")) | .target_commitish'); do
+            # Newest first across every page; a release made without --target names a branch,
+            # not a commit, so only full SHAs are considered.
+            for c in $(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
+                --jq '.[] | select(.tag_name | startswith("build-")) | .target_commitish
+                      | select(test("^[0-9a-f]{40}$"))'); do
               if git merge-base --is-ancestor "$c" HEAD 2>/dev/null; then base=$c; break; fi
             done
             shipped=""
             if [ -n "$base" ]; then
               changed=$(git diff --name-only "$base" HEAD)
-              shipped=$( { printf '%s\n' "$changed" | grep -vE '^(tests/|docs/|\.claude/|\.github/|requirements/|deploy/)|^[^/]*\.md$'; printf '%s\n' "$changed" | grep -E '^docs/samples/'; } || true)
+              shipped=$( { printf '%s\n' "$changed" | grep -vE '^(tests/|docs/|\.claude/|\.github/|requirements/|deploy/)|^[^/]*\.md$'; printf '%s\n' "$changed" | grep -E '^docs/(samples|guidance)/'; } || true)
             fi
             if [ -n "$base" ] && [ -z "$shipped" ]; then
               echo "No build for this commit, but since build $base only docs/tests changed:"
               git diff --name-only "$base" HEAD
+            elif [ -z "$base" ]; then
+              echo "::error::This commit has no build release and no build on its history. Tag a commit on main that CI built, or run the Release workflow for it first."
+              exit 1
             else
-              echo "::error::This commit has no build release, so it never went through the pipeline. Tag a commit on main that CI built, or run the Release workflow for it first."
+              echo "::error::This commit has no build release, and since build $base it changes what the add-on ships:"
+              printf '%s\n' "$shipped"
+              echo "::error::Tag a commit on main that CI built, or run the Release workflow for it first."
               exit 1
             fi
           fi
