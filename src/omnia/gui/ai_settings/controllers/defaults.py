@@ -37,22 +37,33 @@ class DefaultsController:
         text/image → ``[llm]``, sound → ``[tts]``, stt → ``[stt]``. These central defaults are
         Omnia's default: what every AI feature reaches unless its own pane's Model section
         names another. Persists to providers.toml and returns the refreshed defaults so the
-        picker reflects the saved state.
+        picker reflects the saved state. ``mode`` is where an endpoint runs the model (written
+        beside it, ADR-067), ignored for any other provider.
         """
+        from omnia.core.config.models import custom_provider_label
+        from omnia.core.providers.presets import MODEL_MODES
+
         kind = str(data.get("kind", "text"))
         provider = str(data.get("provider", "")).strip()
         model = str(data.get("model", ""))
+        # Where an endpoint runs the model (ADR-067); none for any other provider.
+        mode = str(data.get("mode") or "")
+        mode = mode if mode in MODEL_MODES and custom_provider_label(provider) else ""
         if not provider:
             return {"defaults": self.payload(self._ctx.repo)}
         try:
             if kind == "sound":
                 self._ctx.repo.set_active_tts(provider, voice=model or None)
             elif kind == "stt":
-                self._ctx.repo.set_active_stt(provider, model=model or None)
+                self._ctx.repo.set_active_stt(provider, model=model or None, mode=mode)
             elif kind == "image":
-                self._ctx.repo.set_active_llm(provider, image_model=model or None)
+                self._ctx.repo.set_active_llm(
+                    provider, image_model=model or None, mode=mode if model else None
+                )
             else:
-                self._ctx.repo.set_active_llm(provider, text_model=model or None)
+                self._ctx.repo.set_active_llm(
+                    provider, text_model=model or None, mode=mode if model else None
+                )
         except Exception:  # boundary: a bad write must not crash the dialog
             logger.exception("ai_settings: failed to set default model")
             return {

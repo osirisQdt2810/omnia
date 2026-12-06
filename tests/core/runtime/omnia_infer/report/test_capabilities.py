@@ -206,11 +206,19 @@ class TestTheReportOf04:
     def test_selection_control_engines_and_disk(self):
         caps = ServerCapabilities.parse(_REPORT_04)
 
-        assert caps.selection == {
+        assert caps.selection.payload() == {
             "mode": "cpu",
             "text": "qwen3-1.7b-q4_k_m",
+            "image": "",
             "stt": [],
+            "models": {
+                "text": [{"model": "qwen3-1.7b-q4_k_m", "mode": "cpu"}],
+                "image": [],
+                "stt": [],
+            },
+            "per_model": False,
         }
+        assert not caps.per_model and not caps.gpu_in_use
         assert caps.can_setup
         assert caps.speech_installed
         assert caps.disk_free_mib == 12000
@@ -320,3 +328,103 @@ class TestOmniaInfer041Reasons:
         }
 
         assert ServerCapabilities.parse(report).speech_installed
+
+
+#: omnia-infer 0.5: each model in its own mode (ADR-067), an image engine listed too.
+_REPORT_05 = {
+    **_REPORT_04,
+    "version": "0.5.0",
+    "os": "linux",
+    "arch": "x86_64",
+    "models": {
+        **_REPORT_04["models"],
+        "image": {
+            "cpu": [],
+            "gpu": [_entry("sdxl-turbo", "image", runs_on="gpu", default=True)],
+        },
+    },
+    "selection": {
+        "mode": "gpu",
+        "text": "qwen3-1.7b-q4_k_m",
+        "stt": ["whisper-small.en"],
+        "choices": {
+            "text": {"model": "qwen3-1.7b-q4_k_m", "mode": "gpu"},
+            "stt": [{"model": "whisper-small.en", "mode": "cpu"}],
+        },
+    },
+}
+
+
+class TestTheReportOf05:
+    def test_the_servers_own_word_on_the_gpu_wins(self):
+        # 0.5 lists what computes on a GPU: a speech model in GPU mode off CUDA is not there.
+        report = {
+            **_REPORT_05,
+            "selection": {**_REPORT_05["selection"], "on_gpu": []},
+        }
+
+        assert not ServerCapabilities.parse(report).gpu_in_use
+        assert ServerCapabilities.parse(
+            {**report, "selection": {**report["selection"], "on_gpu": ["q"]}}
+        ).gpu_in_use
+
+    def test_each_model_runs_in_its_own_mode(self):
+        caps = ServerCapabilities.parse(_REPORT_05)
+
+        assert caps.per_model
+        assert caps.served_mode("text", "qwen3-1.7b-q4_k_m") == "gpu"
+        assert caps.served_mode("stt", "whisper-small.en") == "cpu"
+        assert caps.served_mode("stt", "whisper-large-v3-turbo") == ""
+
+    def test_an_image_engine_adds_its_kind(self):
+        payload = ServerCapabilities.parse(_REPORT_05).payload()
+
+        assert payload["kinds"] == ["text", "image", "stt"]
+        assert [m["id"] for m in payload["models"]["image"]["gpu"]] == ["sdxl-turbo"]
+        assert "image" not in ServerCapabilities.parse(_REPORT_04).payload()["kinds"]
+
+    def test_the_gpu_is_in_use_while_a_served_model_runs_there(self):
+        caps = ServerCapabilities.parse(_REPORT_05)
+
+        assert caps.gpu_in_use
+        assert caps.payload()["gpu_in_use"] is True
+        assert caps.payload()["per_model"] is True
+
+    def test_nothing_on_the_gpu_leaves_it_unused(self):
+        report = {
+            **_REPORT_05,
+            "selection": {
+                "choices": {
+                    "text": {"model": "qwen3-1.7b-q4_k_m", "mode": "cpu"},
+                    "stt": [],
+                }
+            },
+        }
+
+        assert not ServerCapabilities.parse(report).gpu_in_use
+
+    def test_speech_in_gpu_mode_on_a_mac_runs_on_the_cpu(self):
+        # A speech model's GPU listing says it runs on the CPU (no CUDA): no GPU to free.
+        report = {
+            **_REPORT_04,
+            "selection": {
+                "choices": {"stt": [{"model": "whisper-small.en", "mode": "gpu"}]}
+            },
+        }
+
+        assert not ServerCapabilities.parse(report).gpu_in_use
+
+    @pytest.mark.parametrize(
+        ("version", "per_model"),
+        [
+            ("0.5.0", True),
+            ("0.5.2", True),
+            ("1.0", True),
+            ("0.4.2", False),
+            ("", False),
+        ],
+    )
+    def test_a_05_server_is_per_model_by_its_version(self, version, per_model):
+        report = {**_REPORT_04, "version": version}
+
+        assert ServerCapabilities.parse(report).per_model is per_model

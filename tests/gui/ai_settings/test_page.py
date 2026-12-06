@@ -104,12 +104,14 @@ class TestThePage:
         assert 'input[type="password"]' in css
 
     def test_a_hidden_card_row_is_not_drawn(self):
-        # Models & mode stays hidden until its server reports what it can run. A card row is
-        # `display:flex`, which beats the UA `[hidden]` rule, so its label showed over an
-        # empty row unless the row's own rule says hidden means hidden.
+        # The block under an omnia-infer's rows stays hidden until its server reports what it
+        # can run, and so does each row's CPU | GPU. Both are `display:flex`, which beats the UA
+        # `[hidden]` rule, unless their own rule says hidden means hidden.
         html = _page()
 
-        assert 'row.className = "sn-key-field sn-key-mode";' in _page_js(html)
+        assert 'block.className = "sn-key-serving";' in _page_js(html)
+        assert re.search(r"\.sn-key-serving\[hidden\]\s*\{\s*display:\s*none;", html)
+        assert re.search(r"\.sn-key-row-mode\[hidden\]\s*\{\s*display:\s*none;", html)
         assert re.search(r"\.sn-key-field\[hidden\]\s*\{\s*display:\s*none;", html)
 
     def test_it_speaks_its_own_envelope(self):
@@ -211,8 +213,9 @@ def _fake_ctx() -> types.SimpleNamespace:
     return types.SimpleNamespace(eval_js=lambda js: None)
 
 
-class TestTheModelsAndModeRowKeepsToItsCard:
-    """At 920 px its selects overflowed the card on both sides, with a scrollbar under it."""
+class TestTheModelRowsKeepToTheirCard:
+    """At 920 px the old Models & mode selects overflowed the card on both sides; a model row's
+    list now shrinks beside its CPU | GPU, which keeps its own width."""
 
     @staticmethod
     def _rule(css: str, selector: str) -> str:
@@ -225,10 +228,10 @@ class TestTheModelsAndModeRowKeepsToItsCard:
 
         css = (SRC_ROOT / "omnia/gui/ai_settings/web/page.css").read_text("utf-8")
 
-        assert "align-items: stretch" in self._rule(css, ".sn-key-mode-controls")
-        kind = self._rule(css, ".sn-key-mode-kind")
-        assert "display: grid" in kind and "minmax(0, 1fr)" in kind
-        assert "min-width: 0" in self._rule(css, ".sn-key-mode-pick")
+        assert "min-width: 0" in self._rule(css, ".sn-key-model")
+        assert "flex: 0 0 auto" in self._rule(css, ".sn-key-row-mode")
+        # The list and its CPU | GPU share one line (ADR-067).
+        assert "nowrap" in self._rule(css, ".sn-key-model-row .sn-key-controls")
 
 
 class TestAiSettingsOps:

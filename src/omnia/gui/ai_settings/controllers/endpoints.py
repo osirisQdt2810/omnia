@@ -230,10 +230,14 @@ class EndpointController:
                 )
                 return
 
+        # The GPU's own timeout on a server that keeps one per device (ADR-067).
+        device = "gpu" if data.get("device") == "gpu" else None
+
         def apply(control: ServerControl) -> dict[str, Any]:
             if minutes is None:
                 return control.settings().to_payload()
-            return {**control.set_idle_timeout(minutes).to_payload(), "saved": True}
+            saved = control.set_idle_timeout(minutes, device)
+            return {**saved.to_payload(), "saved": True}
 
         self._run_server_control(
             provider,
@@ -257,10 +261,15 @@ class EndpointController:
         )
 
     def on_endpoint_stop_gpu(self, data: dict[str, Any]) -> None:
-        """Stop the server's running models now, freeing its GPU (off-thread; pushed back)."""
+        """Stop the server's running models now, freeing its GPU (off-thread; pushed back).
+
+        ``device: "gpu"`` (sent for an omnia-infer 0.5+, which runs each model in its own mode)
+        stops only the models on the GPU; an older server stops every one, as before.
+        """
+        device = "gpu" if data.get("device") == "gpu" else None
 
         def stop(control: ServerControl) -> dict[str, Any]:
-            control.stop()
+            control.stop(device)
             return {"stopped": True}
 
         self._run_server_control(

@@ -182,6 +182,9 @@ class ConfigField:
         provider_key: For a ``model_source``: the settings key the chosen provider id is
             stored under, beside the model id this field stores. The two are one choice and
             are saved together; the provider's own field is not drawn as a row.
+        mode_key: For a ``model_source``: the settings key where an endpoint runs the chosen
+            model is stored under (``cpu`` / ``gpu``, ADR-067), the choice's third half; ``""``
+            stores no mode. Not drawn as a row either.
         offers_default: For a ``model_source``: whether "Omnia's default" is offered, stored
             as a blank provider and model, and shown with what it resolves to now. Without it,
             only an explicit model can be chosen.
@@ -209,6 +212,7 @@ class ConfigField:
     off_label: str = ""
     model_kind: str = ""
     provider_key: str = ""
+    mode_key: str = ""
     offers_default: bool = False
 
     def __post_init__(self) -> None:

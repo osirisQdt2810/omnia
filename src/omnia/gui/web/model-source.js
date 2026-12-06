@@ -9,15 +9,19 @@
  * (`core/providers/views/model_sources.py`), each provider already tagged `builtin::<name>` or
  * `remote::<name>`, and so do all its words (`labels`). The value it gives back is the plain
  * `{provider, model}` pair the provider hub is asked with; the tags are display only. Omnia's
- * default is the blank pair.
+ * default is the blank pair. An endpoint that runs each model in a mode of its own (omnia-infer,
+ * ADR-067) answers its models per mode, with the modes it offers: the value then carries
+ * `mode` ("cpu" | "gpu") too, and a mode it cannot run is shown disabled with its reason, never
+ * swapped for the other.
  *
  * Two layouts of the same choice, both drawn from one {@link OmniaModelChoice}:
- * - the two selects (`OmniaModelSelects`): **Provider** (Omnia's default where offered, the
- *   builtin engines, then the remote providers) and **Model**. AI settings and the reviewer's
- *   panel use it.
+ * - the selects (`OmniaModelSelects`): **Provider** (Omnia's default where offered, the
+ *   builtin engines, then the remote providers), **Model**, and **Mode** — CPU | GPU for an
+ *   endpoint with modes, the device a builtin engine runs on (read-only), none otherwise. AI
+ *   settings and the reviewer's panel use it.
  * - the cascading menu (`options.compact`, `OmniaModelMenu` in model-menu.js): ONE button on the
- *   row's line that opens Omnia's default / Builtin ▸ engine ▸ model / Remote ▸ endpoint ▸ model.
- *   Every feature pane's model row uses it.
+ *   row's line that opens Omnia's default / Builtin ▸ engine ▸ model / Remote ▸ endpoint ▸
+ *   (CPU | GPU ▸) model. Every feature pane's model row uses it.
  * Neither offers Builtin where there is no builtin engine for the kind: a source with nothing in
  * it is a dead end.
  *
@@ -37,8 +41,9 @@
  * Take an endpoint's models answered for a request, and hand them to the control that asked.
  * Called by Python (`ModelListRequest.script`).
  * @param {string} token The request's token.
- * @param {!Object} payload {models: [{value, label, name, runs_on, note, warn}], error, hint,
- *     mode}.
+ * @param {!Object} payload {models: [{value, label, name, runs_on, note, warn, mode?, served?}],
+ *     error, hint, mode, modes?: [{id, label, supported, reason}], can_setup?} — or, for an
+ *     `ensure` request, {ensured, message}.
  */
 function omniaModelSourceLoaded(token, payload) {
   var waiting = window.__omniaModelWaiting || {};
@@ -67,7 +72,7 @@ window.omniaForgetModelLists = omniaForgetModelLists;
  *     runs_on?, note?, warn?}. A provider with no models offers its own default, or shows its
  *     `note` when it has one (a voice-less engine). `status` ({loading, error, hint}) is what a
  *     page says of a list it fetches itself; Retry then calls `options.retry(id)`.
- * @param {?Object} value {provider, model} to start on ("" model: the provider's own; both "":
+ * @param {?Object} value {provider, model, mode?} to start on ("" model: the provider's own; both "":
  *     Omnia's default, when offered). A stored model the provider does not list is kept, and
  *     so is a stored provider neither source lists (a removed endpoint, a newer build's engine):
  *     it is offered under Remote, marked, rather than swapped for the first one silently.
@@ -85,14 +90,15 @@ function OmniaModelChoice(sources, value, labels, onChange, options) {
   this.onChange = onChange || null;
   this.retry = (options && options.retry) || null;
   var start = value || {};
-  this.state = {source: "remote", provider: start.provider || "", model: start.model || ""};
+  this.state = {source: "remote", provider: start.provider || "", model: start.model || "",
+    mode: start.mode || ""};
   if (this.state.provider && !this.find(this.state.provider)) {
     this.lists.remote = this.lists.remote.concat([{
       id: this.state.provider, label: this.fill(this.labels.kept, "model", this.state.provider), models: [],
     }]);
   }
   // The stored model of the provider it was stored for, kept on offer while that is chosen.
-  this.kept = {provider: this.state.provider, model: this.state.model};
+  this.kept = {provider: this.state.provider, model: this.state.model, mode: this.state.mode};
   if (this.state.provider) {
     this.state.source = this.sourceOf(this.state.provider);
   } else if (this.inherit && !this.state.model) {
@@ -137,17 +143,22 @@ OmniaModelChoice.prototype.sourceOf = function (id) {
   return this.lists.builtin.some(function (p) { return p.id === id; }) ? "builtin" : "remote";
 };
 
-/** The plain pair the provider hub is asked with. */
+/** The plain pair the provider hub is asked with, and `mode` where an endpoint runs the model
+ * (only when one is said: any provider without modes gives the pair alone). */
 OmniaModelChoice.prototype.value = function () {
-  return {provider: this.state.provider, model: this.state.model};
+  var value = {provider: this.state.provider, model: this.state.model};
+  if (this.state.mode) { value.mode = this.state.mode; }
+  return value;
 };
 
-/** Choose `model` of `provider` ("" provider under "inherit": Omnia's default). */
-OmniaModelChoice.prototype.choose = function (source, provider, model) {
+/** Choose `model` of `provider` ("" provider under "inherit": Omnia's default), run in `mode`
+ * on an endpoint with modes ("" otherwise). */
+OmniaModelChoice.prototype.choose = function (source, provider, model, mode) {
   this.picked = true;
   this.state.source = source;
   this.state.provider = source === "inherit" ? "" : provider;
   this.state.model = source === "inherit" ? "" : model;
+  this.state.mode = source === "inherit" || !model ? "" : (mode || "");
 };
 
 /** The key an endpoint's answer is kept under. */
@@ -203,7 +214,8 @@ OmniaModelChoice.prototype.ask = function (provider, refresh) {
   var token = "m" + String(Math.random()).slice(2) + String(new Date().getTime());
   this.asked[key] = {loading: true, token: token,
     models: (this.asked[key] && this.asked[key].models) || null,
-    mode: (this.asked[key] && this.asked[key].mode) || ""};
+    mode: (this.asked[key] && this.asked[key].mode) || "",
+    modes: (this.asked[key] && this.asked[key].modes) || []};
   this.listen(provider);
   window.__omniaModelWaiting[token] = function (payload) {
     var entry = self.asked[key];
@@ -212,7 +224,7 @@ OmniaModelChoice.prototype.ask = function (provider, refresh) {
     }
     if (entry) {
       self.asked[key] = {token: token, models: payload.models || [], error: payload.error || "",
-        hint: payload.hint || "", mode: payload.mode || ""};
+        hint: payload.hint || "", mode: payload.mode || "", modes: payload.modes || []};
     }
     // Forgotten while on its way (a key was saved): the answer is not kept, and the
     // waiting pickers, drawn again, ask anew.
@@ -229,37 +241,52 @@ OmniaModelChoice.prototype.failed = function (answer) {
 };
 
 /** The provider's models (an endpoint's own list beside its card's), with its stored one
- * when neither offers it. */
-OmniaModelChoice.prototype.models = function (provider) {
+ * when neither offers it. For an endpoint with modes, `mode` narrows it to that mode's list
+ * (none given: every mode's). */
+OmniaModelChoice.prototype.models = function (provider, mode) {
   var answer = provider.live ? this.asked[this.keyOf(provider)] : null;
-  var models = ((answer && answer.models) || []).slice();
+  var listed = ((answer && answer.models) || []).slice();
+  var modal = this.modes(provider).length > 0;
+  var models = modal && mode ? listed.filter(function (m) { return (m.mode || "") === mode; }) : listed;
   // The models its card names stay on offer beside what the endpoint lists (or instead of
   // it, while it cannot be reached).
   (provider.models || []).forEach(function (m) {
-    if (!models.some(function (n) { return n.value === m.value; })) { models.push(m); }
+    if (!listed.some(function (n) { return n.value === m.value; })) { models.push(m); }
   });
   var kept = this.kept;
-  if (kept.model && provider.id === kept.provider &&
+  var keptHere = !modal || !mode || !kept.mode || kept.mode === mode;
+  if (kept.model && provider.id === kept.provider && keptHere &&
       !models.some(function (m) { return m.value === kept.model; })) {
-    models.push({value: kept.model, label: this.fill(this.labels.kept, "model", kept.model)});
+    models.push({value: kept.model, label: this.fill(this.labels.kept, "model", kept.model),
+      mode: modal ? (mode || kept.mode) : ""});
   }
   return models;
 };
 
-/** The mode an endpoint's server runs in ("CPU"/"GPU"), once its catalog has said; else "". */
-OmniaModelChoice.prototype.mode = function (provider) {
+/** The modes an endpoint offers ([{id, label, supported, reason}]) once it has answered with
+ * them; [] for any provider without modes. */
+OmniaModelChoice.prototype.modes = function (provider) {
   var answer = provider && provider.live ? this.asked[this.keyOf(provider)] : null;
-  return answer && answer.mode ? String(answer.mode).toUpperCase() : "";
+  return (answer && answer.modes) || [];
 };
 
-/** "GPU mode": the mode an endpoint's server runs in, as its menu entry says it; "" unknown. */
-OmniaModelChoice.prototype.modeLabel = function (provider) {
-  var mode = this.mode(provider);
-  return mode ? this.fill(this.labels.mode, "mode", mode) : "";
+/** "No model for this in GPU mode": what an endpoint's mode with nothing of this kind says. */
+OmniaModelChoice.prototype.modeEmpty = function (mode) {
+  return this.fill(this.labels.mode_empty, "mode", String(mode || "").toUpperCase());
+};
+
+/** The mode an endpoint with modes starts on for `model`: the one the choice names, else where
+ * the server serves it, else the first the endpoint can run. "" without modes. */
+OmniaModelChoice.prototype.startMode = function (provider, model) {
+  var modes = this.modes(provider).filter(function (m) { return m.supported; });
+  if (!modes.length) { return ""; }
+  var listed = ((this.asked[this.keyOf(provider)] || {}).models) || [];
+  var served = listed.filter(function (m) { return m.served && (!model || m.value === model); })[0];
+  return (served && served.mode) || modes[0].id;
 };
 
 /** What the choice reads as, closed: Omnia's default with what it resolves to, or
- * "builtin::faster_whisper · small.en". */
+ * "builtin::faster_whisper · small.en", or "remote::gpu · qwen3 · GPU". */
 OmniaModelChoice.prototype.summary = function () {
   if (this.state.source === "inherit") {
     return (this.inherit && this.inherit.label) || this.labels.inherit || "";
@@ -269,12 +296,38 @@ OmniaModelChoice.prototype.summary = function () {
   var model = this.state.model;
   var shown = this.models(provider).filter(function (m) { return m.value === model; })[0];
   var name = model ? ((shown && shown.name) || model) : (provider.live ? this.labels.pick_model : this.labels.model_default);
-  return provider.label + " · " + (name || "");
+  var mode = model && this.state.mode ? " · " + this.state.mode.toUpperCase() : "";
+  return provider.label + " · " + (name || "") + mode;
 };
 
 /**
- * The two selects: Provider, then Model. A live endpoint's list is asked for when it is chosen;
- * while it comes, or when it fails, the Model select says so, with a Retry entry.
+ * Ask the endpoint of the choice to serve its model in its mode, when the choice names one
+ * (ADR-067): the server loads it there if the card's key may change it, else the answer says
+ * what it runs instead. Nothing is asked for any other choice. Only a page that has SAVED the
+ * choice calls this: asking may start a download on the server. An answer overtaken by a newer
+ * ask is dropped.
+ * @param {function(!Object)} answered Called with {ensured: "ok"|"loading"|"refused", message}.
+ * @return {boolean} Whether anything was asked.
+ */
+OmniaModelChoice.prototype.ensure = function (answered) {
+  var self = this;
+  var state = this.state;
+  var provider = state.source === "remote" ? this.find(state.provider) : null;
+  if (!provider || !provider.live || !state.model || !state.mode || !this.canAsk()) { return false; }
+  var token = "e" + String(Math.random()).slice(2) + String(new Date().getTime());
+  this.ensuring = token;
+  window.__omniaModelWaiting[token] = function (payload) {
+    if (self.ensuring === token) { answered(payload || {}); }
+  };
+  window.omniaModelLoader({token: token, provider: provider.id, kind: this.kind,
+    ensure: {model: state.model, mode: state.mode}});
+  return true;
+};
+
+/**
+ * The selects: Provider, Model, then Mode (CPU | GPU for an endpoint with modes; the device of
+ * a builtin engine, read-only; none otherwise). A live endpoint's list is asked for when it is
+ * chosen; while it comes, or when it fails, the Model select says so, with a Retry entry.
  * @param {!OmniaModelChoice} choice The choice it draws.
  * @constructor
  */
@@ -352,12 +405,54 @@ OmniaModelSelects.prototype.draw = function () {
         (state.source === "inherit" || entry.id === state.provider)) { at = index; }
   });
   this.select(this.field(labels.provider), entries, at, function (entry) {
-    choice.choose(entry.source, entry.id, "");
+    choice.choose(entry.source, entry.id, "", "");
     self.draw();  // its model: the first it lists
     choice.told();
   });
   var provider = state.source === "inherit" ? null : choice.find(state.provider);
-  if (provider) { this.drawModel(provider); }
+  if (provider) {
+    this.drawModel(provider);
+    this.drawMode(provider);
+  }
+  this.element.classList.toggle("omnia-ms-three", this.element.children.length > 2);
+};
+
+/** The Mode cell: CPU | GPU for an endpoint with modes (an unsupported one disabled, with
+ * its reason), the device a builtin model runs on (read-only), or nothing. */
+OmniaModelSelects.prototype.drawMode = function (provider) {
+  var self = this;
+  var choice = this.choice;
+  var labels = choice.labels;
+  var modes = choice.modes(provider);
+  if (!modes.length) {
+    var model = choice.models(provider).filter(function (m) { return m.value === choice.state.model; })[0];
+    if (provider.live || !model || !model.runs_on) { return; }
+    var device = document.createElement("span");
+    device.className = "omnia-ms-device";
+    device.textContent = model.runs_on;
+    var shown = this.field(labels.mode);
+    shown.classList.add("omnia-ms-mode-field");
+    shown.appendChild(device);
+    return;
+  }
+  var entries = modes.map(function (m) {
+    return {value: m.id, disabled: !m.supported,
+      label: m.supported ? m.label : choice.fill(choice.fill(labels.mode_unsupported, "mode", m.label), "reason", m.reason || "")};
+  });
+  var at = -1;
+  entries.forEach(function (entry, index) { if (entry.value === choice.state.mode) { at = index; } });
+  var cell = this.field(labels.mode);
+  cell.classList.add("omnia-ms-mode-field");
+  var node = this.select(cell, entries, at, function (entry) {
+    var listed = choice.models(provider, entry.value);
+    var keep = listed.some(function (m) { return m.value === choice.state.model; });
+    choice.choose(choice.state.source, provider.id, keep ? choice.state.model : ((listed[0] || {}).value || ""), entry.value);
+    choice.state.mode = entry.value;
+    self.draw();
+    choice.told();
+  });
+  node.setAttribute("aria-label", labels.mode || "");
+  node.classList.add("omnia-ms-mode");
 };
 
 /** The Model select of `provider`: its models, and while a list is coming or after it failed,
@@ -368,7 +463,10 @@ OmniaModelSelects.prototype.drawModel = function (provider) {
   var labels = choice.labels;
   var cell = this.field(labels.model);
   var answer = choice.load(provider);
-  var models = choice.models(provider);
+  if (choice.modes(provider).length && !choice.state.mode) {
+    choice.state.mode = choice.startMode(provider, choice.state.model);
+  }
+  var models = choice.models(provider, choice.state.mode);
   if (!models.length && !answer && provider.note) {
     var line = document.createElement("span");
     line.className = "omnia-ms-note";
@@ -378,6 +476,10 @@ OmniaModelSelects.prototype.drawModel = function (provider) {
     return;
   }
   var entries = models.map(function (m) { return {label: m.label, value: m.value}; });
+  if (!entries.length && choice.modes(provider).length && !(answer && answer.loading)) {
+    // A mode the server runs with no model of this kind: said, not an empty list.
+    entries.push({value: ":none", label: choice.modeEmpty(choice.state.mode), disabled: true, wait: true});
+  }
   if (!entries.length && !provider.live && !answer) {
     // A provider that names no model of its own: its default, never a box to type into.
     entries.push({label: labels.model_default || "", value: ""});
@@ -410,7 +512,7 @@ OmniaModelSelects.prototype.drawModel = function (provider) {
       self.draw();  // back on the choice that stands, the list now coming
       return;
     }
-    choice.choose(choice.state.source, provider.id, entry.value);
+    choice.choose(choice.state.source, provider.id, entry.value, choice.state.mode);
     choice.told();
   });
   node.setAttribute("aria-label", labels.model || "");
@@ -421,14 +523,19 @@ OmniaModelSelects.prototype.drawModel = function (provider) {
  * @param {!Object} sources See {@link OmniaModelChoice}.
  * @param {?Object} value See {@link OmniaModelChoice}.
  * @param {!Object} labels The control's words: provider, builtin, remote, inherit, model,
- *     model_default, no_endpoint, kept ("{model} (saved)"), loading, retry, mode ("{mode}
- *     mode"), pick_model, no_loader.
+ *     model_default, no_endpoint, kept ("{model} (saved)"), loading, retry, mode ("Mode"),
+ *     mode_unsupported ("{mode} — not supported: {reason}"), mode_empty ("No model for this in
+ *     {mode} mode"), pick_model, no_loader.
  * @param {?function(!Object)=} onChange Called with the new value after each change made in it.
  * @param {?Object=} options {compact: true} for the cascading menu; {retry} for a page's own
  *     `status` lists.
- * @return {{element: !Element, value: function(): !Object, source: function(): string}}
+ * @return {{element: !Element, value: function(): !Object, source: function(): string,
+ *     ensure: function(function(!Object)): boolean}}
  *     `source` is the source on screen: "inherit", "builtin" or "remote". A blank pair is
  *     Omnia's default only while it is "inherit"; under Remote it means no endpoint exists yet.
+ *     `ensure` asks the endpoint to serve the choice in its mode ({@link OmniaModelChoice#ensure});
+ *     call it once the page has saved the choice. The cascading menu says the answer under its
+ *     button too.
  */
 function omniaModelSource(sources, value, labels, onChange, options) {
   var choice = new OmniaModelChoice(sources, value, labels, onChange, options || {});
@@ -437,5 +544,11 @@ function omniaModelSource(sources, value, labels, onChange, options) {
     element: view.element,
     value: function () { return choice.value(); },
     source: function () { return choice.state.source; },
+    ensure: function (answered) {
+      return choice.ensure(function (answer) {
+        if (view.say) { view.say(answer); }
+        if (answered) { answered(answer); }
+      });
+    },
   };
 }

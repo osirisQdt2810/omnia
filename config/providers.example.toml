@@ -85,8 +85,12 @@ json_output = false
 # [llm.custom.my-gpu-box]
 # base_url = "https://<your-server>/v1"   # the address, ending in /v1
 # api_key = "<the token>"                 # any text, if the server has no tokens
-# text_model = ""                         # ↻ Load models on its card lists what it serves
+# text_model = ""                         # picked on its card from what the server serves
 # image_model = ""                        # only if it serves /images/generations
+# stt_model = ""                          # its speech-recognition model, if it serves one
+# text_mode = ""                          # omnia-infer: where it runs text_model, "cpu" | "gpu"
+# image_mode = ""                         #   ... image_model
+# stt_mode = ""                           #   ... stt_model (each set by the card's CPU | GPU)
 #
 # The single [llm.openai_compatible] slot this file used to carry is retired: one with an
 # address in it becomes the endpoint "Self-hosted" the first time this version starts.
@@ -179,6 +183,7 @@ base_url = ""          # e.g. "http://<server>:8880/v1"; empty -> the managed lo
 # set up under [llm.custom.<label>]; its speech model is endpoint_model, "" = its own default)
 provider = "faster_whisper"
 endpoint_model = ""
+endpoint_mode = ""                   # omnia-infer endpoint: where it runs endpoint_model, "cpu" | "gpu"
 
 # Local and offline: Whisper on this computer. Enable its runtime in Smart Notes -> Options ->
 # Advanced (native runtimes). The model you pick downloads itself into the runtime's own folder

@@ -118,8 +118,16 @@ class TestMergeUsage:
 class TestDefaultModels:
     def test_text_and_image_read_active_llm_models(self):
         defaults = default_models(_llm(), TTSSettings(), STTSettings())
-        assert defaults["text"] == {"provider": "openai", "model": "gpt-text"}
-        assert defaults["image"] == {"provider": "openai", "model": "gpt-image"}
+        assert defaults["text"] == {
+            "provider": "openai",
+            "model": "gpt-text",
+            "mode": "",
+        }
+        assert defaults["image"] == {
+            "provider": "openai",
+            "model": "gpt-image",
+            "mode": "",
+        }
 
     def test_sound_reads_active_tts_voice(self):
         tts = TTSSettings(provider="edge_tts", edge_tts=EdgeTTSSettings(voice="v-id"))
@@ -148,6 +156,7 @@ class TestDefaultModels:
         assert default_models(_llm(), TTSSettings(), STTSettings())["stt"] == {
             "provider": "faster_whisper",
             "model": "small.en",
+            "mode": "",
         }
         cloud = STTSettings(
             provider="openai", openai=OpenAICompatibleSTTSettings(model="whisper-1")
@@ -155,6 +164,7 @@ class TestDefaultModels:
         assert default_models(_llm(), TTSSettings(), cloud)["stt"] == {
             "provider": "openai",
             "model": "whisper-1",
+            "mode": "",
         }
 
 
@@ -262,6 +272,7 @@ class TestKeyCards:
             "value": "secret-key",
             "placeholder": "",
             "info": "",  # an API key says what it is: no ⓘ
+            "mode": "",  # only an endpoint's model row has one
         }
 
     def test_a_field_that_needs_explaining_carries_what_it_means(self):
@@ -478,3 +489,66 @@ class TestKeyCardSpecsArePublic:
         ids = [c["id"] for c in key_cards(LLMSettings())]
 
         assert ids == [spec["id"] for spec in KEY_CARD_SPECS]
+
+
+class TestEndpointModes:
+    """An endpoint's model rows carry where it runs each model, and a card that is the same
+    server as this computer's omnia-infer says so (ADR-067)."""
+
+    def _llm(self) -> LLMSettings:
+        return LLMSettings.parse_obj(
+            {
+                "custom": {
+                    "omnia-infer (local)": {
+                        "base_url": "http://127.0.0.1:8771/v1",
+                        "runtime": "omnia_infer",
+                    },
+                    "mine": {
+                        "base_url": "http://localhost:8771/v1/",
+                        "text_model": "q",
+                        "text_mode": "gpu",
+                        "stt_model": "w",
+                        "stt_mode": "cpu",
+                    },
+                    "far": {"base_url": "https://gpu.example/v1"},
+                }
+            }
+        )
+
+    def test_each_model_row_carries_its_mode(self):
+        cards = {c["id"]: c for c in key_cards(self._llm())}
+        fields = {f["key"]: f for f in cards["custom:mine"]["fields"]}
+
+        assert (fields["text_model"]["value"], fields["text_model"]["mode"]) == (
+            "q",
+            "gpu",
+        )
+        assert fields["stt_model"]["mode"] == "cpu"
+        assert fields["image_model"]["mode"] == ""
+
+    def test_the_same_server_as_the_local_runtime_is_named(self):
+        cards = {c["id"]: c for c in key_cards(self._llm())}
+
+        assert cards["custom:mine"]["twin"] == "omnia-infer (local)"
+        assert cards["custom:far"]["twin"] == ""
+        assert cards["custom:omnia-infer (local)"]["twin"] == ""
+
+    def test_the_defaults_carry_an_endpoints_mode(self):
+        llm = self._llm()
+        llm.provider = "custom:mine"
+        stt = STTSettings(
+            provider="custom:mine", endpoint_model="w", endpoint_mode="gpu"
+        )
+
+        defaults = default_models(llm, TTSSettings(), stt)
+
+        assert defaults["text"] == {
+            "provider": "custom:mine",
+            "model": "q",
+            "mode": "gpu",
+        }
+        assert defaults["stt"] == {
+            "provider": "custom:mine",
+            "model": "w",
+            "mode": "gpu",
+        }

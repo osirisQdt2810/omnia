@@ -151,7 +151,7 @@ class TestAnEndpointWithNoSpeechModel:
         http = FakeHttpClient(json={"text": "x"})
         hub = ProviderHub(config=config_repo, http=http)
 
-        with pytest.raises(ProviderError, match="Models & mode"):
+        with pytest.raises(ProviderError, match="its card → Speech model"):
             hub.stt(provider="custom:omnia-infer (local)")
         assert http.calls == []
 

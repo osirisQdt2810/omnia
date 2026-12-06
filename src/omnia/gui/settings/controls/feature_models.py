@@ -235,7 +235,8 @@ class FeatureModels:
 
         Args:
             repo: The configuration the choice is written to.
-            data: ``{kind, provider, model}`` as the page sent it.
+            data: ``{kind, provider, model, mode?}`` as the page sent it; ``mode`` is where an
+                endpoint runs the model (ADR-067), kept only beside a model.
 
         Returns:
             ``{"models": <payload>}``, plus ``"error"`` when nothing was stored.
@@ -245,6 +246,7 @@ class FeatureModels:
             {"provider": str(data.get("provider") or "").strip()}
         )["provider"]
         model = str(data.get("model") or "").strip() if provider else ""
+        mode = str(data.get("mode") or "").strip() if model else ""
         models = ModelChoices.read(repo)
         error = ""
         if provider and not models.offers(kind, provider):
@@ -255,7 +257,12 @@ class FeatureModels:
             )
         else:
             try:
-                repo.set_ai_choice(self.owner, kind, AIChoice(provider, model))
+                choice = AIChoice.from_raw(
+                    {"provider": provider, "model": model, "mode": mode}
+                )
+                repo.set_ai_choice(
+                    self.owner, kind, choice or AIChoice(provider, model)
+                )
             # Boundary: a refused or failed write must not crash the page that sent it.
             except Exception:
                 logger.exception(

@@ -184,6 +184,41 @@ class TestSavingAChoice:
             "custom:infer", "whisper"
         )
 
+    def test_an_endpoints_model_is_stored_with_its_mode_and_drawn_with_it(self, repo):
+        repo.update_section(
+            "llm", {"custom": {"infer": {"base_url": "http://localhost:1/v1"}}}
+        )
+
+        answer = _section("voice_answer").save(
+            repo,
+            {"kind": "stt", "provider": "custom:infer", "model": "w", "mode": "gpu"},
+        )
+
+        assert repo.stored_ai_preset("voice_answer").choice("stt") == AIChoice(
+            "custom:infer", "w", "gpu"
+        )
+        assert _need(answer["models"], "stt")["value"] == {
+            "provider": "custom:infer",
+            "model": "w",
+            "mode": "gpu",
+        }
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"kind": "stt", "provider": "custom:infer", "model": "w", "mode": "tpu"},
+            {"kind": "stt", "provider": "custom:infer", "model": "", "mode": "gpu"},
+        ],
+    )
+    def test_a_mode_without_a_model_or_unknown_is_not_stored(self, repo, data):
+        repo.update_section(
+            "llm", {"custom": {"infer": {"base_url": "http://localhost:1/v1"}}}
+        )
+
+        _section("voice_answer").save(repo, data)
+
+        assert repo.stored_ai_preset("voice_answer").choice("stt").mode == ""
+
     def test_a_kind_the_feature_does_not_declare_is_refused(self, repo):
         answer = _section("phrase_check").save(
             repo, {"kind": "stt", "provider": "", "model": ""}

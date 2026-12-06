@@ -62,6 +62,50 @@ class TestAIChoice:
         assert AIChoice.from_raw(raw) is None
 
 
+class TestAChoicesMode:
+    """Where an endpoint runs the model (ADR-067): optional, additive, stored only when said."""
+
+    def test_it_round_trips_with_its_mode(self):
+        choice = AIChoice("custom:gpu", "qwen3", "gpu")
+
+        assert choice.to_raw() == {
+            "provider": "custom:gpu",
+            "model": "qwen3",
+            "mode": "gpu",
+        }
+        assert AIChoice.from_raw(choice.to_raw()) == choice
+
+    def test_an_older_choice_without_a_mode_reads_as_it_did(self):
+        choice = AIChoice.from_raw({"provider": "custom:gpu", "model": "qwen3"})
+
+        assert choice == AIChoice("custom:gpu", "qwen3")
+        assert choice.to_raw() == {"provider": "custom:gpu", "model": "qwen3"}
+
+    @pytest.mark.parametrize("mode", ["tpu", 3, None, " "])
+    def test_a_mode_this_build_does_not_know_reads_as_not_said(self, mode):
+        raw = {"provider": "custom:gpu", "model": "q", "mode": mode}
+
+        assert AIChoice.from_raw(raw) == AIChoice("custom:gpu", "q")
+
+    def test_a_choice_without_a_mode_drops_the_stored_one(self):
+        raw = {"f": {"text": {"provider": "custom:gpu", "model": "q", "mode": "gpu"}}}
+
+        written = AIPresetBook(raw).with_choice(
+            "f", "text", AIChoice("custom:gpu", "r")
+        )
+
+        assert written["f"]["text"] == {"provider": "custom:gpu", "model": "r"}
+
+    def test_a_new_mode_replaces_the_stored_one(self):
+        raw = {"f": {"text": {"provider": "custom:gpu", "model": "q", "mode": "gpu"}}}
+
+        written = AIPresetBook(raw).with_choice(
+            "f", "text", AIChoice("custom:gpu", "q", "cpu")
+        )
+
+        assert written["f"]["text"]["mode"] == "cpu"
+
+
 class TestAIPreset:
     def test_a_kind_without_an_entry_is_omnias_default(self):
         assert AIPreset().choice("text") == AIChoice()

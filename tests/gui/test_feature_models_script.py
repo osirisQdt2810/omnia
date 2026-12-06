@@ -163,6 +163,36 @@ class TestSaving:
 
         assert result == [{"kind": "text", "provider": "gemini", "model": "pro"}]
 
+    def test_an_endpoint_model_picked_in_a_mode_is_saved_with_it(self, run_in_page):
+        # Remote ▸ endpoint ▸ GPU ▸ model (ADR-067): the mode is the choice's third half.
+        (result,) = _run(
+            run_in_page,
+            "const asked = [];"
+            "window.omniaModelLoader = function (r) { asked.push(r); };"
+            "window.__omniaModelLists = {};"
+            "const P = JSON.parse(JSON.stringify(PAYLOAD));"
+            "P.needs[0].sources.kind = 'stt';"
+            "P.needs[0].sources.remote.push({id: 'custom:gpu', label: 'remote::gpu',"
+            " live: true, models: []});"
+            "const s = draw(P);"
+            "pick(s, 'stt', ['Remote', 'remote::gpu']);"
+            "omniaModelSourceLoaded(asked[0].token, {error: '', hint: '', models: ["
+            " {value: 'w', label: 'w', name: 'w', mode: 'gpu', runs_on: 'GPU'}],"
+            " modes: [{id: 'cpu', label: 'CPU', supported: true, reason: ''},"
+            " {id: 'gpu', label: 'GPU', supported: true, reason: ''}]});"
+            "fire(menuEntry(row(s, 'stt'), 'GPU'), 'click');"
+            "fire(menuEntry(row(s, 'stt'), 'w'), 'click');"
+            "out.push({sent: sent, shown: shown(row(s, 'stt')), ensure: asked[1].ensure});",
+        )
+
+        assert result == {
+            "sent": [
+                {"kind": "stt", "provider": "custom:gpu", "model": "w", "mode": "gpu"}
+            ],
+            "shown": ["remote::gpu · w · GPU"],
+            "ensure": {"model": "w", "mode": "gpu"},
+        }
+
     def test_remote_with_no_endpoint_yet_offers_the_reason_not_a_choice(
         self, run_in_page
     ):

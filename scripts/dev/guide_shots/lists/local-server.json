@@ -81,7 +81,7 @@
       }
     },
     {
-      "id": "05-models-mode",
+      "id": "05-model-rows",
       "surface": "settings",
       "pane": "settings:AI",
       "fakes": {
@@ -95,7 +95,9 @@
               "api_key": "sk-demo-0000",
               "admin_token": "admin-demo-0000",
               "text_model": "qwen2.5-1.5b-instruct",
-              "stt_model": "whisper-small"
+              "text_mode": "gpu",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
             }
           }
         }
@@ -109,12 +111,12 @@
         {
           "do": "wait_for",
           "in": "frame",
-          "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-mode');return c && !c.hidden;})()"
+          "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-serving');return c && !c.hidden;})()"
         },
         {
           "do": "js",
           "in": "frame",
-          "code": "document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-mode').scrollIntoView({block: 'center'})"
+          "code": "document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"]').scrollIntoView({block: 'center'})"
         },
         {
           "do": "wait",
@@ -122,7 +124,7 @@
         }
       ],
       "crop": {
-        "selector": ".sn-key-card[data-provider=\"custom:my-server\"] .sn-key-mode",
+        "selector": ".sn-key-card[data-provider=\"custom:my-server\"]",
         "in": "frame",
         "pad": 12
       }

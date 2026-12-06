@@ -1029,6 +1029,63 @@ class TestTheReCheckModel:
             "openai",
             "gpt-4o-transcribe",
         )
+        # The choice's third half (ADR-067) is saved with it: no mode for a cloud API.
+        assert values["recheck_mode"] == ""
+
+    def test_a_pick_in_a_mode_asks_its_endpoint_only_once_saved(
+        self, run_in_page, old_voice_payload
+    ):
+        # ADR-067: asking may start a download on the server, and the form's choice is not
+        # kept until Save (Undo must not leave the server changed).
+        payload = json.loads(json.dumps(old_voice_payload))
+        field = next(f for f in payload["fields"] if f["key"] == "recheck_model")
+        field["sources"]["remote"].append(
+            {"id": "custom:gpu", "label": "remote::gpu", "live": True, "models": []}
+        )
+        modal = {
+            "error": "",
+            "hint": "",
+            "modes": [
+                {"id": "cpu", "label": "CPU", "supported": True, "reason": ""},
+                {"id": "gpu", "label": "GPU", "supported": True, "reason": ""},
+            ],
+            "models": [
+                {
+                    "value": "w",
+                    "label": "w",
+                    "name": "w",
+                    "mode": "gpu",
+                    "runs_on": "GPU",
+                }
+            ],
+        }
+        before, after, values = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _RECHECK,
+            _open(payload),
+            "function asks() { return calls.map(function (m) {"
+            " return JSON.parse(m.slice('omnia:'.length)); }).filter(function (e) {"
+            " return e.op === 'endpoint-models'; }).map(function (e) { return e.data; }); }"
+            "recheckPick(['Remote (an endpoint)', 'remote::gpu']);"
+            f"omniaModelSourceLoaded(asks()[0].token, {json.dumps(modal)});"
+            "fire(menuEntry(recheck(), 'GPU'), 'click');"
+            "fire(menuEntry(recheck(), 'w'), 'click');"
+            "out.push(asks().filter(function (d) { return !!d.ensure; }).length);"
+            "saveNow(); tick();"
+            "out.push(asks().filter(function (d) { return !!d.ensure; }).map(function (d) {"
+            " return d.ensure; }));"
+            "out.push(JSON.parse(saves()[0].slice('omnia:'.length)).data.values);",
+        )
+
+        assert before == 0  # picked, not saved: the server is asked nothing
+        assert after == [{"model": "w", "mode": "gpu"}]
+        assert (values["recheck_provider"], values["recheck_model"]) == (
+            "custom:gpu",
+            "w",
+        )
+        assert values["recheck_mode"] == "gpu"
 
     def test_looking_at_the_panel_saves_nothing(self, run_in_page, old_voice_payload):
         # The translated choice is written only with a change the learner makes.

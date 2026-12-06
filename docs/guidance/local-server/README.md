@@ -17,8 +17,11 @@ You connect to a server someone gave you an address and a key for.
 2. **Fill in its card.** **Base URL** is the address, ending in `/v1` (such as
    `http://<server>:8000/v1`). **API key** is the key. Press **Save**.
    - **Text model**, **Image model** and **Speech model** then list what the server serves.
+   - On an omnia-infer, each list is its whole catalog for one mode, with **CPU | GPU** beside it.
    - Leave a list on **(not set)** when the server has no model of that kind.
    - A server without keys takes anything as **API key**.
+   - If it is this computer's omnia-infer added again, the card says it is the same server as
+     **omnia-infer (local)**.
 
    ![The endpoint's card: Base URL, API key and its model lists](images/02-card.png)
 
@@ -28,14 +31,18 @@ You connect to a server someone gave you an address and a key for.
 
 ### Change an omnia-infer server's models
 
-1. **Get an admin key** from whoever runs the server.
+1. **Get an admin key** from whoever runs the server. If your **API key** is one already, skip to
+   step 3.
 2. **Paste it** into **Admin key (optional)** on the card, and press **Save**.
-3. **Pick under Models & mode.** Choose **CPU** or **GPU**, a **Text model** and a **Speech model**.
-   The card shows the download's progress, with **Cancel**.
-   - Without an admin key the line is read-only: "This key cannot change the server".
-   - The **GPU** row frees the GPU (**■ Stop GPU now**) or sets **Auto-stop after** N minutes.
+3. **Pick on each model row.** Press **CPU** or **GPU** on the row, then pick its model. The card
+   shows the download's progress under the rows, with **Cancel**.
+   - Each row keeps its own mode: text on the GPU, speech on the CPU, say.
+   - Without an admin key, a row offers only what the server serves, and the card says
+     "paste an admin key to choose its models".
+   - The **GPU** row frees the GPU (**■ Stop GPU now**) or sets **Auto-stop after** N minutes. It is
+     blurred while no model of the card runs on the GPU.
 
-   ![Models & mode on the endpoint's card: CPU or GPU, its models, and a download in progress](images/05-models-mode.png)
+   ![The endpoint's card: each model row with CPU or GPU, what it serves, and a download in progress](images/05-model-rows.png)
 
 ## Watch out
 
@@ -57,8 +64,9 @@ You connect to a server someone gave you an address and a key for.
 | The first answer takes a minute or two | The model was starting. The next answers are fast. |
 | The model lists say they could not load the list | Check **Base URL** and **API key**, press **Save**, or pick **Retry** in a list. |
 | An image field fails but text works | The server has no image model. Pick one under **Image model**, or use another provider. |
-| *no text model is set up on this server yet* (501) | On an omnia-infer, pick one under **Models & mode** (admin key), or ask whoever runs it. |
-| **Models & mode** asks for an admin key | Your key may use the server but not change it. See *Change an omnia-infer server's models*. |
+| *no text model is set up on this server yet* (501) | On an omnia-infer, pick one on the card's **Text model** row (admin key), or ask whoever runs it. |
+| The card says "paste an admin key to choose its models" | Your key may use the server but not change it. See *Change an omnia-infer server's models*. |
+| Every row reads **(none)** and the card says **No model chosen yet** | The server has no model yet. Pick one per row (admin key). |
 
 ## Where
 

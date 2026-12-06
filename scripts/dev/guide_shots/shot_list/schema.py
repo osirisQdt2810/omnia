@@ -31,7 +31,7 @@ SCREENS = ("decks", "overview")
 TAILSCALE_STATES = ("not_installed", "not_connected", "connected")
 #: The omnia-infer row's states a list may fake (its ``SetupState`` values).
 OMNIA_INFER_STATES = ("not_installed", "idle", "running", "stopped")
-#: What a canned omnia-infer server's setup job is doing (its Models & mode row).
+#: What a canned omnia-infer server's setup job is doing (under its card's model rows).
 SERVER_JOBS = ("idle", "fetching", "done")
 
 

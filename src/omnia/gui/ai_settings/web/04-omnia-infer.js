@@ -1,8 +1,8 @@
   /**
    * AI settings page — the omnia-infer part of the page IIFE (after 04-runtimes).
-   * The omnia-infer (local) row on Native runtimes (ADR-049), and the Models & mode row of an
-   * endpoint card in 🔑 Keys: the one place a server's mode and models are chosen, for this
-   * computer's omnia-infer and a remote one alike.
+   * The omnia-infer (local) row on Native runtimes (ADR-049), and the model rows of an endpoint
+   * card in 🔑 Keys — each a model list beside CPU | GPU (ADR-067): the one place a server's
+   * models and their modes are chosen, for this computer's omnia-infer and a remote one alike.
    */
 
   // --- the omnia-infer row ----------------------------------------------------------------
@@ -113,8 +113,8 @@
       main.appendChild(oinfLine(st.notice, "sn-err"));
     }
     if (st.state === "running" || st.state === "idle" || st.state === "stopped") {
-      main.appendChild(oinfLine(t("Its models and mode: 🔑 Keys → its endpoint card → Models & mode.",
-        "Model và chế độ của nó: 🔑 Key → thẻ endpoint của nó → Model & chế độ.")));
+      main.appendChild(oinfLine(t("Its models, each on CPU or GPU: 🔑 Keys → its endpoint card → the model rows.",
+        "Model của nó, mỗi model chạy CPU hay GPU: 🔑 Key → thẻ endpoint của nó → các dòng model.")));
     }
     if (st.state === "running" && st.address) {
       main.appendChild(oinfCopyLine(t("Address", "Địa chỉ"), st.address, "address", false));
@@ -322,46 +322,65 @@
   }
 
 
-  // --- Models & mode on an endpoint's card ---------------------------------------------
+  // --- an omnia-infer's model rows on an endpoint's card --------------------------------
   // An omnia-infer server says what it can run (GET /capabilities): its modes, and per kind
-  // (text, speech) every model with its size, whether it fits and is worth running in each
-  // mode, which are recommended and which are downloaded. The row draws Mode (CPU | GPU) and a
-  // picker per kind. A pick asks the server to change (PUT /setup, an admin key): it downloads
-  // what is missing and loads it while the row shows the step, the percent and Cancel. Without
-  // an admin key, or on a server run from a hand-written config, the row is shown read-only
-  // with the reason. A server with no /capabilities keeps the card as it was.
+  // (text, image, speech) every model with its size, whether it fits and is worth running in
+  // each mode, which are recommended and downloaded, and which it serves in which mode. Each
+  // model row of the card is then a list of that kind's models beside CPU | GPU (ADR-067): the
+  // list is the row's mode's catalog, and a pick — a model, or the other mode — asks the server
+  // to change (PUT /setup with that kind's {model, mode}, an admin key, which may be the API key
+  // itself). It downloads what is missing and loads it while the block under the rows shows the
+  // step, the percent and Cancel. A key that may only use the server shows the catalog with only
+  // what it serves to pick, and says to paste an admin key; a mode the server cannot run is
+  // disabled with its reason, never run another way. A server with no /capabilities keeps the
+  // card's plain lists, with no mode.
 
   // The poll of each endpoint's running setup job, by provider id.
   const setupTimers = {};
   // The endpoints whose job this page is following (started here, or found running): only their
   // end is said and redrawn, so a job that ended before the card opened is not "done" again.
   const setupFollowing = {};
-  // What to say under an endpoint's row once it is drawn again after its job ended.
+  // What to say under an endpoint's rows once they are drawn again after its job ended.
   const setupSaid = {};
   // Polls in a row that could not reach the server, by provider id (a job is followed through
-  // a few of them, more slowly, before the row gives up on it).
+  // a few of them, more slowly, before the card gives up on it).
   const setupMisses = {};
   const SETUP_MISSES_MAX = 5;
   // Endpoints whose followed job is not the learner's pick (refused as busy): its end is said
   // as an earlier change finishing, never as what they picked.
   const setupForeign = {};
+  // The two modes, CPU first: CPU always works, and is what an install starts in.
+  const MODES = ["cpu", "gpu"];
 
   /**
-   * The Models & mode line of an endpoint card, filled when the server answers.
+   * The block under an endpoint card's model rows: the setup job's line, and what the server
+   * says (why the rows are read-only, a mode it cannot run). Filled when the server answers.
    * @return {!HTMLElement}
    */
-  function modelsModeRow() {
-    const row = document.createElement("div");
-    row.className = "sn-key-field sn-key-mode";
-    row.hidden = true;
-    const label = keyLabel(t("Models & mode", "Model & chế độ"), t(
-      "What this server can run in each mode (CPU or GPU) and which text and speech models it serves. A pick downloads what is missing; changing it needs an admin key.",
-      "Server này chạy được gì ở mỗi chế độ (CPU hay GPU) và đang phục vụ model văn bản, giọng nói nào. Chọn một model sẽ tải những gì còn thiếu; muốn đổi cần có admin key."));
-    const controls = document.createElement("div");
-    controls.className = "sn-key-controls sn-key-mode-controls";
-    row.appendChild(label);
-    row.appendChild(controls);
-    return row;
+  function servingBlock() {
+    const block = document.createElement("div");
+    block.className = "sn-key-serving";
+    block.hidden = true;
+    const job = document.createElement("div");
+    job.className = "sn-key-setup";
+    const notes = document.createElement("div");
+    notes.className = "sn-key-mode-line sn-key-serving-notes";
+    block.appendChild(job);
+    block.appendChild(notes);
+    return block;
+  }
+
+  /**
+   * The CPU | GPU control of a model row, empty and hidden until the server says it has modes.
+   * @return {!HTMLElement}
+   */
+  function rowModeControl() {
+    const seg = document.createElement("span");
+    seg.className = "sn-seg sn-key-row-mode";
+    seg.setAttribute("role", "group");
+    seg.setAttribute("aria-label", t("Mode", "Chế độ"));
+    seg.hidden = true;
+    return seg;
   }
 
   /**
@@ -403,7 +422,7 @@
 
   /**
    * "Try again", beside why the server could not be read: asks it again (and starts this
-   * computer's omnia-infer if it may). Only a failure offers it; the row is otherwise read
+   * computer's omnia-infer if it may). Only a failure offers it; the rows are otherwise read
    * when the card is drawn and after each change, never by a reload button.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
@@ -422,7 +441,7 @@
   }
 
   /**
-   * A muted (or error) line of the row.
+   * A muted (or error) line under the rows.
    * @param {string} text Plain text.
    * @param {boolean=} isErr Whether it is an error.
    * @return {!HTMLElement}
@@ -435,29 +454,35 @@
   }
 
   /**
-   * Receive what an endpoint's server can run, and draw its Models & mode row.
+   * Receive what an endpoint's server can run, and draw its model rows from it.
    * @param {string} provider The card's provider id.
    * @param {!Object} res The capability payload | {unsupported} | {not_running} | {error}.
    */
   window.__snEndpointCapabilities = function (provider, res) {
     const el = endpointCard(provider);
-    const row = el && el.querySelector(".sn-key-mode");
-    if (!row) {
+    const block = el && el.querySelector(".sn-key-serving");
+    if (!block) {
       return;
     }
-    const controls = row.querySelector(".sn-key-mode-controls");
-    controls.innerHTML = "";
+    const job = block.querySelector(".sn-key-setup");
+    const notes = block.querySelector(".sn-key-serving-notes");
+    job.innerHTML = "";
+    notes.innerHTML = "";
     res = res || {};
     if (res.unsupported) {
-      row.hidden = true;  // a stock server: the card stays as it was
+      // A stock server: the rows stay its plain lists, with no mode and no GPU state.
+      block.hidden = true;
+      el._caps = null;
+      catalogRows(el).forEach(function (select) { plainRow(el, select); });
+      gpuRowFollows(el, null);
       delete setupSaid[provider];
       return;
     }
-    row.hidden = false;
+    block.hidden = false;
     if (res.not_running || res.error) {
       if (setupSaid[provider]) {
         // A pick's result (a refusal, say) is said once, even when the server is down now.
-        controls.appendChild(modeNote(setupSaid[provider].text, setupSaid[provider].isErr));
+        notes.appendChild(modeNote(setupSaid[provider].text, setupSaid[provider].isErr));
         delete setupSaid[provider];
       }
       const line = document.createElement("div");
@@ -466,154 +491,356 @@
         "omnia-infer is not running yet: it starts with its first request, or press Try again to start it now.",
         "omnia-infer chưa chạy: nó sẽ chạy khi có yêu cầu đầu tiên, hoặc bấm Thử lại để chạy ngay."), !!res.error));
       line.appendChild(retryCapabilitiesLink(provider, el));
-      controls.appendChild(line);
+      notes.appendChild(line);
       return;
     }
-    drawModelsMode(provider, el, controls, res);
-  };
-
-  /**
-   * Draw Mode, a picker per kind, the read-only reason or a GPU fallback, and the job line.
-   * @param {string} provider The card's provider id.
-   * @param {!HTMLElement} el The card element.
-   * @param {!HTMLElement} controls Where to draw.
-   * @param {!Object} res The capability payload.
-   */
-  function drawModelsMode(provider, el, controls, res) {
-    const control = res.control;
-    const editable = !!(control && control.can_setup);
-    const selection = res.selection || {};
-    const current = selection.mode || res.current_mode || "cpu";
-    // The card's GPU row (Stop GPU now, auto-stop) is about a GPU: a server in CPU mode has
-    // none to free, so the row goes while it runs on the CPU.
-    const gpuRow = el.querySelector(".sn-key-server");
-    if (gpuRow) {
-      gpuRow.hidden = current !== "gpu";
-    }
-
-    controls.appendChild(modeSwitch(provider, el, res, current, editable));
-    (res.kinds && res.kinds.length ? res.kinds : ["text"]).forEach(function (kind) {
-      controls.appendChild(modelPicker(provider, el, res, kind, current, editable));
-    });
-
-    const job = document.createElement("div");
-    job.className = "sn-key-setup";
-    controls.appendChild(job);
+    el._caps = res;
+    drawServerRows(provider, el, res);
+    gpuRowFollows(el, res);
     if (setupSaid[provider]) {
       job.appendChild(modeNote(setupSaid[provider].text, setupSaid[provider].isErr));
       delete setupSaid[provider];
     }
-
-    const notes = document.createElement("div");
-    notes.className = "sn-key-mode-line";
-    const locked = lockedReason(res, current);
+    const locked = lockedReason(res);
     if (locked) {
       notes.appendChild(modeNote(locked));
     }
     if (res.mode_error) {
       notes.appendChild(modeNote(res.mode_error, true));
     }
+    const gpu = (res.modes && res.modes.gpu) || {};
+    if (!gpu.supported) {
+      // Said and disabled, nothing more: no fallback, no install, no "try anyway".
+      notes.appendChild(modeNote(gpu.reason
+        ? t("GPU: not supported — {reason}", "GPU: không hỗ trợ — {reason}", {reason: gpu.reason})
+        : t("GPU: not supported", "GPU: không hỗ trợ")));
+    }
     if ((res.kinds || []).indexOf("stt") >= 0 && !res.speech_installed) {
       notes.appendChild(modeNote(t("Speech recognition is not installed on this server.",
         "Server này chưa cài phần nhận dạng giọng nói.")));
     }
-    controls.appendChild(notes);
-    if (editable) {
+    if (canChange(res)) {
       // A job started earlier (another window, before a reload) is followed, not hidden.
       pollSetup(provider, 0);
+    }
+  };
+
+  /**
+   * Whether this key may change what the server serves.
+   * @param {!Object} res The capability payload.
+   * @return {boolean}
+   */
+  function canChange(res) {
+    return !!(res.control && res.control.can_setup);
+  }
+
+  /**
+   * The model rows of a card that show a server's catalog now (or did).
+   * @param {!HTMLElement} el The card element.
+   * @return {!Array<!HTMLElement>} Their selects.
+   */
+  function catalogRows(el) {
+    return modelSelects(el).filter(function (select) { return select._catalog; });
+  }
+
+  /**
+   * A row back to the card's plain list (the server has no catalog of its kind, or none at all).
+   * @param {!HTMLElement} el The card element.
+   * @param {!HTMLElement} select The row's select.
+   */
+  function plainRow(el, select) {
+    if (select._seg) {
+      select._seg.hidden = true;
+      select._seg.innerHTML = "";
+    }
+    if (select._catalog) {
+      select._catalog = false;
+      select.disabled = false;
+      // Still loading the plain list: said in it, as for any plain row.
+      fillModelSelect(select, modelsLoading[el.dataset.provider] ? {loading: true} : null);
     }
   }
 
   /**
-   * "Mode: [CPU] [GPU]", the mode the server runs in highlighted, each with its backend. The
-   * other mode is pressed to switch; it is disabled, with why, where it cannot run here or this
-   * key may not change the server.
+   * What the server serves as `kind`, first one: {model, mode}, or null.
+   * @param {!Object} res The capability (or job) payload.
+   * @param {string} kind text | image | stt
+   * @return {?{model: string, mode: string}}
+   */
+  function servedOf(res, kind) {
+    const selection = res.selection || {};
+    const served = ((selection.models || {})[kind] || [])[0];
+    if (!served || !served.model) {
+      return null;
+    }
+    return {model: served.model, mode: served.mode || selection.mode || res.current_mode || "cpu"};
+  }
+
+  /**
+   * Draw every model row whose kind the server lists from its catalog; the others keep their
+   * plain list. The models line above the GPU row says what the server serves.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The capability payload.
-   * @param {string} current The mode the server runs in.
-   * @param {boolean} editable Whether this key may change the server.
-   * @return {!HTMLElement}
    */
-  function modeSwitch(provider, el, res, current, editable) {
-    const line = document.createElement("div");
-    line.className = "sn-key-mode-line sn-key-modes";
-    const caption = document.createElement("span");
-    caption.className = "sn-key-mode-caption";
-    caption.textContent = t("Mode", "Chế độ");
-    line.appendChild(caption);
-    const seg = document.createElement("span");
-    seg.className = "sn-seg";
-    ["cpu", "gpu"].forEach(function (mode) {
+  function drawServerRows(provider, el, res) {
+    modelSelects(el).forEach(function (select) {
+      if ((res.kinds || []).indexOf(select.dataset.kind) < 0) {
+        plainRow(el, select);
+        return;
+      }
+      const served = servedOf(res, select.dataset.kind);
+      // The row's mode: where the server runs its model, else the one the card keeps, else
+      // the first the server can run.
+      const supported = MODES.filter(function (m) { return ((res.modes || {})[m] || {}).supported; });
+      select._mode = (served && served.mode) || (supported.indexOf(select._mode) >= 0 && select._mode) ||
+        (supported.indexOf(select._savedMode) >= 0 && select._savedMode) || supported[0] || "cpu";
+      drawRow(provider, el, res, select);
+    });
+    servedLine(el, res);
+  }
+
+  /**
+   * One row: its mode's catalog in the list (Recommended first, then what also runs there),
+   * and CPU | GPU beside it.
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} el The card element.
+   * @param {!Object} res The capability payload.
+   * @param {!HTMLElement} select The row's select.
+   */
+  function drawRow(provider, el, res, select) {
+    const kind = select.dataset.kind;
+    const mode = select._mode;
+    const editable = canChange(res);
+    const served = servedOf(res, kind);
+    const here = served && served.mode === mode ? served.model : "";
+    const models = ((res.models || {})[kind] || {})[mode] || [];
+    select._catalog = true;
+    select.disabled = false;
+    select.textContent = "";
+    const none = document.createElement("option");
+    none.value = "";
+    none.textContent = editable ? t("(none)", "(không có)") : t("(not set)", "(chưa đặt)");
+    select.appendChild(none);
+    const groups = [
+      [t("Recommended", "Khuyên dùng"), models.filter(function (m) { return m.recommended; })],
+      [t("Also runs here (slow, or may not fit)", "Cũng chạy được (chậm, hoặc có thể không đủ bộ nhớ)"),
+        models.filter(function (m) { return !m.recommended; })],
+    ];
+    groups.forEach(function (group) {
+      if (!group[1].length) {
+        return;
+      }
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = group[0];
+      group[1].forEach(function (m) {
+        const option = document.createElement("option");
+        option.value = m.id;
+        option.textContent = modelLabel(m, mode);
+        // A key that may only use the server picks among what it serves.
+        option.disabled = !editable && m.id !== here;
+        optgroup.appendChild(option);
+      });
+      select.appendChild(optgroup);
+    });
+    if (here && !models.some(function (m) { return m.id === here; })) {
+      // A model the server serves from its own config: shown as it is.
+      const option = document.createElement("option");
+      option.value = here;
+      option.textContent = t("{model} (served)", "{model} (đang phục vụ)", {model: here});
+      select.appendChild(option);
+    }
+    select.value = here;
+    if (!editable) {
+      // What the card sends is what the server serves (Save keeps it).
+      select._current = here || select._current;
+    }
+    select._onPick = function () {
+      const value = select.value;
+      if (!editable) {
+        select._current = value;
+        return;
+      }
+      const entry = models.filter(function (m) { return m.id === value; })[0];
+      if (!window.confirm(pickQuestion(kind, entry, value, mode))) {
+        select.value = here;
+        return;
+      }
+      startSetup(provider, el, setupChange(res, kind, value, mode));
+    };
+    drawRowMode(provider, el, res, select);
+  }
+
+  /**
+   * The CPU | GPU of a row: the row's mode highlighted; the other one moves this row's model
+   * there (or, with nothing chosen, shows that mode's list). Disabled, with why, where the
+   * server cannot run it or this key may not change the server.
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} el The card element.
+   * @param {!Object} res The capability payload.
+   * @param {!HTMLElement} select The row's select.
+   */
+  function drawRowMode(provider, el, res, select) {
+    const seg = select._seg;
+    if (!seg) {
+      return;
+    }
+    const editable = canChange(res);
+    const locked = lockedReason(res);
+    seg.hidden = false;
+    seg.innerHTML = "";
+    MODES.forEach(function (mode) {
       const state = (res.modes && res.modes[mode]) || {};
-      const on = mode === current;
+      const on = mode === select._mode;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "sn-btn sn-seg-btn" + (on ? " sn-seg-on" : "");
       btn.dataset.mode = mode;
-      btn.textContent = mode.toUpperCase() + (state.backend ? " (" + state.backend + ")" : "");
+      btn.textContent = mode.toUpperCase();
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
       btn.disabled = on || !editable || !state.supported;
       if (on) {
-        btn.title = t("The mode the server runs in", "Chế độ server đang chạy");
-      } else if (!state.supported && state.reason) {
-        btn.title = state.reason;
+        btn.title = t("Where the server runs this model", "Nơi server chạy model này");
+      } else if (!state.supported) {
+        btn.title = state.reason
+          ? t("{mode}: not supported — {reason}", "{mode}: không hỗ trợ — {reason}", {mode: mode.toUpperCase(), reason: state.reason})
+          : t("{mode}: not supported", "{mode}: không hỗ trợ", {mode: mode.toUpperCase()});
+      } else if (!editable) {
+        btn.title = locked;
       }
       btn.addEventListener("click", function () {
-        const swaps = modeSwaps(res, mode);
-        const lines = [t(
-          "Switch the server to {mode}? Its models reload in that mode, and what that mode needs is downloaded first.",
-          "Chuyển server sang {mode}? Các model sẽ nạp lại ở chế độ đó, và những gì chế độ đó cần sẽ được tải trước.",
-          {mode: mode.toUpperCase()})];
-        swaps.forEach(function (swap) { lines.push(swapLine(swap, mode)); });
-        if (!window.confirm(lines.join("\n\n"))) {
-          return;
-        }
-        const change = {mode: mode};
-        swaps.forEach(function (swap) {
-          if (swap.kind === "stt") {
-            change.stt = swap.to ? [swap.to] : [];
-          } else {
-            change.text = swap.to;
-          }
-        });
-        startSetup(provider, el, change);
+        switchRowMode(provider, el, res, select, mode);
       });
       seg.appendChild(btn);
     });
-    line.appendChild(seg);
-    const gpu = (res.modes && res.modes.gpu) || {};
-    if (!gpu.supported) {
-      // Said and disabled, nothing more: no fallback, no install, no "try anyway".
-      line.appendChild(modeNote(gpu.reason
-        ? t("GPU: not supported — {reason}", "GPU: không hỗ trợ — {reason}", {reason: gpu.reason})
-        : t("GPU: not supported", "GPU: không hỗ trợ")));
-    }
-    return line;
   }
 
   /**
-   * The models the server serves now that its catalog marks not viable in `mode`: the server
-   * keeps its selection across a switch, so each is swapped for that mode's default (its
-   * recommended model, else the first that runs there; none when the mode lists no such model).
-   * A model the catalog does not list for `mode` is left as it is.
+   * The other mode was pressed on a row.
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} el The card element.
+   * @param {!Object} res The capability payload.
+   * @param {!HTMLElement} select The row's select.
+   * @param {string} mode The mode pressed.
+   */
+  function switchRowMode(provider, el, res, select, mode) {
+    const kind = select.dataset.kind;
+    if (!res.per_model) {
+      // An omnia-infer before 0.5 runs every model in one mode: the whole server moves.
+      switchWholeServer(provider, el, res, mode);
+      return;
+    }
+    const current = select.value;
+    if (!current) {
+      // Nothing chosen on this row: the other mode's list, nothing asked of the server.
+      select._mode = mode;
+      drawRow(provider, el, res, select);
+      return;
+    }
+    const target = modelIn(res, kind, current, mode);
+    if (!target) {
+      window.alert(t("No model of this kind runs in {mode} mode on this server.",
+        "Server này không có model loại này chạy được ở chế độ {mode}.", {mode: mode.toUpperCase()}));
+      return;
+    }
+    const question = target.id === current
+      ? t("Run {model} on {mode}? What that needs is downloaded first.",
+        "Chạy {model} trên {mode}? Những gì cần cho việc đó sẽ được tải trước.",
+        {model: current, mode: mode.toUpperCase()})
+      : t("{model} is not listed for {mode}: use {other}, that mode's default, instead?",
+        "{model} không có trong danh sách của {mode}: dùng {other}, model mặc định của chế độ đó, thay thế?",
+        {model: current, mode: mode.toUpperCase(), other: target.id});
+    if (!window.confirm(question)) {
+      return;
+    }
+    select._mode = mode;
+    startSetup(provider, el, setupChange(res, kind, target.id, mode));
+  }
+
+  /**
+   * `model` among `kind`'s models in `mode`, else that mode's default (else recommended, else
+   * the first that runs there); null when the mode lists none.
+   * @param {!Object} res The capability payload.
+   * @param {string} kind text | image | stt
+   * @param {string} model The row's model.
+   * @param {string} mode The mode.
+   * @return {?Object} The model entry.
+   */
+  function modelIn(res, kind, model, mode) {
+    const models = ((res.models || {})[kind] || {})[mode] || [];
+    const same = models.filter(function (m) { return m.id === model; })[0];
+    if (same) {
+      return same;
+    }
+    const runs = models.filter(function (m) { return m.viable !== false; });
+    return runs.filter(function (m) { return m.default; })[0] ||
+      runs.filter(function (m) { return m.recommended; })[0] || runs[0] || null;
+  }
+
+  /**
+   * What to send for one row's pick: that kind's {model, mode} (0.5+), or the older form.
+   * @param {!Object} res The capability payload.
+   * @param {string} kind text | image | stt
+   * @param {string} model The model ("" serves none of the kind).
+   * @param {string} mode The mode.
+   * @return {!Object}
+   */
+  function setupChange(res, kind, model, mode) {
+    if (res.per_model) {
+      const selection = {};
+      selection[kind] = kind === "stt" ? (model ? [{model: model, mode: mode}] : []) : {model: model, mode: mode};
+      return {selection: selection};
+    }
+    return kind === "stt" ? {stt: model ? [model] : []} : {text: model};
+  }
+
+  /**
+   * An older server (one mode for all) switched: every model reloads in `mode`, and each the
+   * catalog marks not viable there is swapped for that mode's default, after one confirm.
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} el The card element.
+   * @param {!Object} res The capability payload.
+   * @param {string} mode The mode switched to.
+   */
+  function switchWholeServer(provider, el, res, mode) {
+    const swaps = modeSwaps(res, mode);
+    const lines = [t(
+      "This server runs every model in one mode: switch it to {mode}? Its models reload in that mode, and what that mode needs is downloaded first.",
+      "Server này chạy mọi model ở cùng một chế độ: chuyển nó sang {mode}? Các model sẽ nạp lại ở chế độ đó, và những gì chế độ đó cần sẽ được tải trước.",
+      {mode: mode.toUpperCase()})];
+    swaps.forEach(function (swap) { lines.push(swapLine(swap, mode)); });
+    if (!window.confirm(lines.join("\n\n"))) {
+      return;
+    }
+    const change = {mode: mode};
+    swaps.forEach(function (swap) {
+      if (swap.kind === "stt") {
+        change.stt = swap.to ? [swap.to] : [];
+      } else {
+        change.text = swap.to;
+      }
+    });
+    startSetup(provider, el, change);
+  }
+
+  /**
+   * The models the server serves now that its catalog marks not viable in `mode` (an older
+   * server keeps its selection across a switch): each swapped for that mode's default.
    * @param {!Object} res The capability payload.
    * @param {string} mode The mode switched to.
    * @return {!Array<{kind: string, from: string, to: string}>}
    */
   function modeSwaps(res, mode) {
-    const selection = res.selection || {};
     const swaps = [];
     ["text", "stt"].forEach(function (kind) {
-      const served = kind === "stt" ? ((selection.stt || [])[0] || "") : (selection.text || "");
+      const served = servedOf(res, kind);
       const models = ((res.models || {})[kind] || {})[mode] || [];
-      const entry = models.filter(function (m) { return m.id === served; })[0];
-      if (!served || !entry || entry.viable !== false) {
+      const entry = served && models.filter(function (m) { return m.id === served.model; })[0];
+      if (!entry || entry.viable !== false) {
         return;
       }
-      const runs = models.filter(function (m) { return m.viable !== false; });
-      const to = runs.filter(function (m) { return m.default; })[0] ||
-        runs.filter(function (m) { return m.recommended; })[0] || runs[0] || null;
-      swaps.push({kind: kind, from: served, to: to ? to.id : ""});
+      const to = modelIn(res, kind, "", mode);
+      swaps.push({kind: kind, from: served.model, to: to ? to.id : ""});
     });
     return swaps;
   }
@@ -636,101 +863,84 @@
   }
 
   /**
-   * Why the mode and models cannot be changed from this card, or "" when they can.
+   * Why the rows cannot change the server from this card, or "" when they can.
    * @param {!Object} res The capability payload.
-   * @param {string} current The mode the server runs in.
    * @return {string}
    */
-  function lockedReason(res, current) {
+  function lockedReason(res) {
     const control = res.control;
-    const mode = current.toUpperCase();
     if (!control) {
-      return t("Shown only: this server's version cannot be changed from Omnia (it runs in {mode}).",
-        "Chỉ để xem: phiên bản server này không đổi được từ Omnia (nó đang chạy {mode}).", {mode: mode});
+      return t("Shown only: this server's version cannot be changed from Omnia.",
+        "Chỉ để xem: phiên bản server này không đổi được từ Omnia.");
     }
     if (control.can_setup) {
       return "";
     }
     if (control.reason_code === "not_managed") {
-      return t("This server runs a hand-written config: its mode is fixed at {mode}. Move it to a managed home to switch from here.",
-        "Server này chạy theo tệp cấu hình viết tay: chế độ cố định là {mode}. Chuyển nó sang một managed home để đổi được từ đây.",
-        {mode: mode});
+      return t("This server runs a hand-written config: its models and modes are fixed. Move it to a managed home to choose them here.",
+        "Server này chạy theo tệp cấu hình viết tay: model và chế độ của nó cố định. Chuyển nó sang một managed home để chọn được ở đây.");
     }
     if (control.reason_code === "not_admin") {
-      return t("This key cannot change the server (it runs in {mode}): paste an admin key to change it.",
-        "Key này không đổi được server (đang chạy {mode}): hãy dán một admin key để đổi.", {mode: mode});
+      return t("This key can only use the server: paste an admin key to choose its models.",
+        "Key này chỉ dùng được server: hãy dán một admin key để chọn model cho nó.");
     }
     return control.reason;
   }
 
   /**
-   * One kind's model picker: Recommended first, then what also runs here (slow, or may not
-   * fit), each with its size and whether it is downloaded; "(none)" serves no model.
-   * @param {string} provider The card's provider id.
+   * The models line of an omnia-infer card: what the server serves, each with its mode, or that
+   * nothing is chosen yet (a model-free install) and how to choose — never a bare "0 models".
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The capability payload.
-   * @param {string} kind text | stt
-   * @param {string} mode The mode the server is in.
-   * @param {boolean} editable Whether this key may change the server.
-   * @return {!HTMLElement}
    */
-  function modelPicker(provider, el, res, kind, mode, editable) {
-    const wrap = document.createElement("label");
-    wrap.className = "sn-key-mode-kind";
-    const caption = document.createElement("span");
-    caption.className = "sn-key-mode-caption";
-    const speech = kind === "stt";
-    caption.textContent = speech ? t("Speech model", "Model giọng nói") : t("Text model", "Model văn bản");
-    wrap.appendChild(caption);
-    const models = ((res.models || {})[kind] || {})[mode] || [];
-    const selection = res.selection || {};
-    const chosen = kind === "stt" ? ((selection.stt || [])[0] || "") : (selection.text || "");
-    const pick = document.createElement("select");
-    pick.className = "sn-select sn-key-mode-pick";
-    pick.dataset.kind = kind;
-    pick.disabled = !editable;
-    const none = document.createElement("option");
-    none.value = "";
-    none.textContent = t("(none)", "(không có)");
-    pick.appendChild(none);
-    const groups = [
-      [t("Recommended", "Khuyên dùng"), models.filter(function (m) { return m.recommended; })],
-      [t("Also runs here (slow, or may not fit)", "Cũng chạy được (chậm, hoặc có thể không đủ bộ nhớ)"),
-        models.filter(function (m) { return !m.recommended; })],
-    ];
-    groups.forEach(function (group) {
-      if (!group[1].length) {
-        return;
-      }
-      const optgroup = document.createElement("optgroup");
-      optgroup.label = group[0];
-      group[1].forEach(function (m) {
-        const option = document.createElement("option");
-        option.value = m.id;
-        option.textContent = modelLabel(m, mode);
-        optgroup.appendChild(option);
-      });
-      pick.appendChild(optgroup);
-    });
-    if (chosen && !models.some(function (m) { return m.id === chosen; })) {
-      // A model the server serves from its own config: shown as it is.
-      const served = document.createElement("option");
-      served.value = chosen;
-      served.textContent = t("{model} (served)", "{model} (đang phục vụ)", {model: chosen});
-      pick.appendChild(served);
+  function servedLine(el, res) {
+    const note = el.querySelector(".sn-key-models-count");
+    if (!note) {
+      return;
     }
-    pick.value = chosen;
-    pick.addEventListener("change", function () {
-      const value = pick.value;
-      const entry = models.filter(function (m) { return m.id === value; })[0];
-      if (!window.confirm(pickQuestion(kind, entry, value, mode))) {
-        pick.value = chosen;
-        return;
-      }
-      startSetup(provider, el, kind === "stt" ? {stt: value ? [value] : []} : {text: value});
+    const served = [];
+    (res.kinds || []).forEach(function (kind) {
+      const selection = ((res.selection || {}).models || {})[kind] || [];
+      selection.forEach(function (entry) {
+        const mode = entry.mode || (res.selection || {}).mode || "cpu";
+        served.push(t("{model} ({mode})", "{model} ({mode})", {model: entry.model, mode: mode.toUpperCase()}));
+      });
     });
-    wrap.appendChild(pick);
-    return wrap;
+    note.className = "sn-key-models-note sn-key-models-count" + (served.length ? " sn-key-ok" : "");
+    if (served.length) {
+      note.textContent = t("Serving: {models}.", "Đang phục vụ: {models}.", {models: served.join(" · ")});
+    } else if (canChange(res)) {
+      note.textContent = t("No model chosen yet — pick one per row.",
+        "Chưa chọn model nào — hãy chọn ở từng dòng.");
+    } else {
+      note.textContent = t("No model chosen yet — paste an admin key to choose models.",
+        "Chưa chọn model nào — hãy dán một admin key để chọn model.");
+    }
+  }
+
+  /**
+   * The GPU row follows the card's models: usable (and Stop frees only the GPU's models, on a
+   * server that runs each model in its own mode) while one of them runs on the GPU; blurred
+   * and not clickable while none does. A server without a catalog leaves it as it is.
+   * @param {!HTMLElement} el The card element.
+   * @param {?Object} res The capability payload, or null for a server without one.
+   */
+  function gpuRowFollows(el, res) {
+    const row = el.querySelector(".sn-key-server");
+    if (!row) {
+      return;
+    }
+    const off = !!res && !res.gpu_in_use;
+    el._gpuOnly = !!(res && res.per_model);
+    row.classList.toggle("sn-key-server-off", off);
+    row.setAttribute("aria-disabled", off ? "true" : "false");
+    row.title = off ? t("No model on this card runs on the GPU.", "Không model nào của thẻ này chạy trên GPU.") : "";
+    [".sn-key-stop-gpu", ".sn-key-idle", ".sn-key-idle-apply"].forEach(function (selector) {
+      const node = row.querySelector(selector);
+      if (node) {
+        node.disabled = off;
+      }
+    });
   }
 
   /**
@@ -748,9 +958,7 @@
     if (m.default) {
       facts.push(t("the default", "mặc định"));
     }
-    if (m.present) {
-      facts.push(t("downloaded", "đã tải"));
-    }
+    facts.push(m.present ? t("downloaded", "đã tải") : t("not downloaded yet", "chưa tải"));
     if (!m.viable && mode === "cpu") {
       facts.push(t("not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"));
     } else if (!m.viable) {
@@ -763,8 +971,8 @@
   }
 
   /**
-   * What to ask before a pick: what is downloaded, and any warning the server gave.
-   * @param {string} kind text | stt
+   * What to ask before a pick: what is downloaded, where it runs, and any warning.
+   * @param {string} kind text | image | stt
    * @param {?Object} entry The model picked ("(none)": null).
    * @param {string} value Its id.
    * @param {string} mode The mode.
@@ -774,12 +982,14 @@
     if (!value) {
       return kind === "stt"
         ? t("Stop serving a speech model?", "Ngừng phục vụ model giọng nói?")
-        : t("Stop serving a text model?", "Ngừng phục vụ model văn bản?");
+        : kind === "image"
+          ? t("Stop serving an image model?", "Ngừng phục vụ model ảnh?")
+          : t("Stop serving a text model?", "Ngừng phục vụ model văn bản?");
     }
     let question = entry && !entry.present && entry.size_mb
-      ? t("Download {model} (~{size} MB) and use it?", "Tải {model} (~{size} MB) và dùng nó?",
-        {model: value, size: entry.size_mb})
-      : t("Use {model}?", "Dùng {model}?", {model: value});
+      ? t("Download {model} (~{size} MB) and run it on {mode}?", "Tải {model} (~{size} MB) và chạy nó trên {mode}?",
+        {model: value, size: entry.size_mb, mode: mode.toUpperCase()})
+      : t("Run {model} on {mode}?", "Chạy {model} trên {mode}?", {model: value, mode: mode.toUpperCase()});
     if (entry && !entry.viable && mode === "cpu") {
       question += " " + t("It is slow on the CPU.", "Nó chạy chậm trên CPU.");
     }
@@ -790,29 +1000,37 @@
   }
 
   /**
-   * Disable (or enable) the row's mode buttons and model pickers: one change at a time.
+   * Disable the rows' lists and modes while a job runs: one change at a time.
    * @param {!HTMLElement} el The card element.
-   * @param {boolean} locked Whether a job runs.
    */
-  function lockPickers(el, locked) {
-    [".sn-key-mode-pick", ".sn-seg-btn"].forEach(function (selector) {
-      Array.prototype.forEach.call(el.querySelectorAll(selector), function (node) {
-        if (locked) {
-          node.disabled = true;
-        }
-      });
+  function lockPickers(el) {
+    catalogRows(el).forEach(function (select) {
+      select.disabled = true;
+      if (select._seg) {
+        Array.prototype.forEach.call(select._seg.querySelectorAll(".sn-seg-btn"), function (btn) {
+          btn.disabled = true;
+        });
+      }
     });
   }
 
   /**
-   * Put what the server serves into the card's Text model and Speech model boxes.
+   * Put what the server serves now into the card's rows: what Python wrote onto the card.
    * @param {!HTMLElement} el The card element.
-   * @param {!Object} remembered {text_model?, stt_model?}: what Python wrote onto the card.
+   * @param {!Object} remembered {text_model?, text_mode?, …}.
    */
   function fillModelBoxes(el, remembered) {
     Object.keys(remembered).forEach(function (key) {
-      const select = el.querySelector('.sn-key-input[data-key="' + key + '"]');
-      if (select) {
+      const kindKey = key.replace(/_mode$/, "_model");
+      const select = el.querySelector('.sn-key-input[data-key="' + kindKey + '"]');
+      if (!select) {
+        return;
+      }
+      if (key !== kindKey) {
+        select._savedMode = remembered[key];
+      } else if (select._catalog) {
+        select._current = remembered[key];  // the rows are drawn again from a fresh report
+      } else {
         chooseModel(select, remembered[key]);
       }
     });
@@ -822,7 +1040,8 @@
    * Ask the server for a change, and follow the job it starts.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
-   * @param {!Object} change {mode} | {text} | {stt}.
+   * @param {!Object} change {selection: {kind: {model, mode}}} (0.5+), or the older {mode} |
+   *     {text} | {stt}.
    */
   function startSetup(provider, el, change) {
     setupFollowing[provider] = true;
@@ -860,7 +1079,7 @@
 
   /**
    * Receive a setup job's state: draw the step, percent and Cancel; poll again while it runs;
-   * at the end write the served models into the card's boxes and ask for the report again.
+   * at the end write the served models into the card's rows and ask for the report again.
    * @param {string} provider The card's provider id.
    * @param {!Object} res The job payload | {unsupported} | {error, error_code}.
    */
@@ -972,7 +1191,7 @@
         setupFollowing[provider] = true;
         pollSetup(provider, 1000);
       }
-      lockPickers(el, true);
+      lockPickers(el);
       if (setupForeign[provider]) {
         box.appendChild(modeNote(t("The server is still busy with an earlier change; pick again once it is done.",
           "Server vẫn đang bận với một thay đổi trước đó; hãy chọn lại khi nó xong.")));

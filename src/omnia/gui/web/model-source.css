@@ -1,5 +1,6 @@
 /* The two-source model picker (web/model-source.js), on an Omnia page and in the reviewer: the
-   two selects (Provider, Model). The cascading menu of a feature's row is web/model-menu.css. */
+   selects (Provider, Model, and Mode where the provider has one). The cascading menu of a
+   feature's row is web/model-menu.css. */
 .omnia-ms { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; }
 .omnia-ms-field { display: inline-flex; flex-direction: column; gap: 2px; }
 .omnia-ms-caption { font-size: 0.85em; opacity: 0.7; }
@@ -14,3 +15,5 @@
 }
 /* A provider with nothing to pick (a voice-less engine). */
 .omnia-ms-note { align-self: center; font-size: 0.9em; opacity: 0.75; }
+/* The device a builtin engine runs on, in the Mode column: said, not chosen. */
+.omnia-ms-device { display: inline-flex; align-items: center; height: 30px; opacity: 0.8; }

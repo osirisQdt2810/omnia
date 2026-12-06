@@ -350,6 +350,18 @@ class TestTheReCheckModel:
         assert "recheck_provider" not in rows
         assert "inherit" not in row["sources"]
 
+    def test_where_an_endpoint_runs_it_is_its_third_half(self):
+        # ADR-067: Remote ▸ endpoint ▸ GPU ▸ model keeps the mode beside the pair.
+        rows = _rows(
+            recheck_provider="custom:infer",
+            recheck_model="whisper-large-v3",
+            recheck_mode="gpu",
+        )
+        row = rows["recheck_model"]
+
+        assert (row["modeKey"], row["mode"]) == ("recheck_mode", "gpu")
+        assert "recheck_mode" not in rows
+
     def test_an_old_next_size_up_is_shown_as_the_builtin_model_it_means(self):
         values = VoiceAnswerPlugin().form_values(
             {"recheck_model": ""}, _Hub("small.en")

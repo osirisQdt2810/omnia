@@ -19,12 +19,15 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 
    ![🔑 Key: thẻ OpenRouter](images/02-keys.vi.png)
 
-3. **Chọn Mặc định của Omnia.** Ở **Văn bản**, chọn **Nhà cung cấp**, rồi **Model**.
-   - `builtin::…` là engine Omnia chạy trên máy này; model của nó ghi nơi chạy (`small.en · CPU`).
+3. **Chọn Mặc định của Omnia.** Ở **Văn bản**, chọn **Nhà cung cấp**, **Model**, và **Chế độ** của nó
+   nếu có.
+   - `builtin::…` là engine Omnia chạy trên máy này; **Chế độ** cho biết nó chạy ở đâu (**CPU**).
    - `remote::…` là dịch vụ trên mạng hoặc endpoint của riêng bạn; endpoint được hỏi danh sách model.
-   - Hai thứ được lưu cùng nhau: bấm **Lưu** trên thanh bên dưới (hoặc **Hoàn lại**).
+   - **Chế độ** (**CPU** hay **GPU**) dành cho endpoint omnia-infer: mỗi chế độ có danh sách model
+     riêng. Chế độ server không chạy được thì bị mờ, kèm lý do. Dịch vụ trên mạng không có **Chế độ**.
+   - Chúng được lưu cùng nhau: bấm **Lưu** trên thanh bên dưới (hoặc **Hoàn lại**).
 
-   ![Tab Văn bản: Mặc định của Omnia, một Nhà cung cấp và một Model](images/03-default.vi.png)
+   ![Tab Văn bản: Mặc định của Omnia, một Nhà cung cấp, một Model và Chế độ của nó](images/03-default.vi.png)
 
 4. **Chạy thử.** Gõ một prompt ở **Khu chạy thử** rồi bấm **Chạy thử**. Bảng phía trên đếm mức dùng
    của từng model: **Lượt gọi**, **Vào**, **Ra** và **Gần nhất**.
@@ -34,9 +37,11 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 5. **Cho một tính năng model riêng.** Trong trang của tính năng đó, bấm nút ở dòng **Model**. Trỏ vào
    **Remote (một endpoint)**, rồi một nhà cung cấp, rồi một model. Lựa chọn được lưu ngay.
    - **Builtin (trên máy này)** liệt kê engine chạy trên máy, nếu loại việc đó có engine như vậy.
+   - Endpoint omnia-infer hỏi **CPU** hay **GPU** trước, rồi liệt kê model của chế độ đó.
    - Mỗi model ghi **CPU** hay **GPU**, và cảnh báo khi nó sẽ chạy chậm.
+   - Nút khi đó ghi dạng `remote::omnia-infer (local) · qwen2.5-1.5b-instruct · GPU`.
 
-   ![Phrase Check: menu Model, Remote, rồi remote::openrouter, rồi các model của nó](images/05-cascade.vi.png)
+   ![Phrase Check: menu Model, Remote, rồi remote::omnia-infer (local), rồi GPU và các model của nó](images/05-cascade.vi.png)
 
 6. **Cài một engine chạy trên máy (không bắt buộc).** Ở **Runtime cục bộ**, bật một công tắc: engine
    được tải và cài, dung lượng ghi bên cạnh. Tắt công tắc để gỡ nó.
@@ -70,6 +75,8 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 - **Field Smart Notes có Nhà cung cấp riêng thì giữ nguyên.** Chỉ field để *(kế thừa)* theo mặc định.
 - **Nhà cung cấp trả phí tính tiền mỗi yêu cầu.** Bảng mức dùng đếm chúng.
 - **Engine nhận dạng trên mạng hoặc tự host nhận bản ghi âm.** Engine builtin giữ nó trên máy này.
+- **omnia-infer chạy mỗi model ở nơi đã chọn cho nó.** Chọn **GPU** cho một model là nạp nó lên GPU
+  cho mọi tính năng dùng nó; key trên thẻ phải được phép đổi server.
 - **Tắt một runtime là gỡ nó,** cùng các model nó đã tải.
 
 ## Khi có gì đó không đúng
@@ -85,6 +92,8 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 | "omnia-infer đang dừng — hãy bấm Khởi động lại" | Bấm **Khởi động lại** trên dòng của nó ở **Runtime cục bộ**. |
 | Một tính năng chỉ lỗi trên một máy | Máy đó chưa có key cho nhà cung cấp đã chọn. Thêm key ở máy đó, hoặc chọn **Mặc định của Omnia**. |
 | Một nhà cung cấp trong danh sách ghi "(đã lưu)" | Nó chưa được thiết lập trên máy này. Chọn cái khác, hoặc thêm nó ở **🔑 Key**. |
+| Dưới một dòng **Model**: "Server này chạy … trên CPU; hãy nhờ admin của nó hoặc chọn CPU" | Key của bạn chỉ dùng được server đó. Chọn **CPU**, hoặc dán một admin key trên thẻ của nó ở **🔑 Key**. |
+| **GPU** bị mờ trong danh sách model | Server đó không dùng được GPU; trỏ vào để xem lý do. Chọn **CPU**. |
 | Trong khu chạy thử giọng nói, mọi từ đều không tô | Engine đó không báo độ tin cậy cho từng từ. Engine builtin thì có. |
 
 ## Ở đâu

@@ -147,21 +147,38 @@
    * menu, one button on the row's line: Omnia's default (where the field offers it), Builtin ▸
    * engine ▸ model, Remote ▸ provider ▸ model. The field stores the model; the provider
    * is the other half of the same choice, stored under `providerKey` and read through `extra`,
-   * so the two are always saved together.
-   * @param {!Object} field The field payload (`sources`, `labels`, `provider`, `providerKey`).
+   * so the two are always saved together; where an endpoint runs it (CPU | GPU), when the field
+   * keeps it, is the third, under `modeKey`.
+   * @param {!Object} field The field payload (`sources`, `labels`, `provider`, `providerKey`,
+   *     `mode`?, `modeKey`?).
    * @return {{node: !Element, read: function(): *, extra: !Object}}
    */
   function modelSourceControl(field) {
     const picker = omniaModelSource(field.sources, {
       provider: String(field.provider || ""),
       model: String(field.value || ""),
+      mode: String(field.mode || ""),
     }, field.labels || {}, null, {compact: true});
     const extra = {};
     extra[field.providerKey] = function () { return picker.value().provider; };
+    if (field.modeKey) {
+      extra[field.modeKey] = function () { return picker.value().mode || ""; };
+    }
+    // What the form last saved: only a choice SAVED in a mode asks its endpoint to serve it
+    // there (a pick is not saved until the form is, and Undo must not leave a download behind).
+    const asKey = function (v) { return [v.provider, v.model, v.mode || ""].join("|"); };
+    let committed = asKey(picker.value());
     return {
       node: picker.element,
       read: function () { return picker.value().model; },
       extra: extra,
+      saved: function () {
+        const now = asKey(picker.value());
+        if (now !== committed) {
+          committed = now;
+          picker.ensure();
+        }
+      },
     };
   }
 
@@ -180,9 +197,9 @@
       const picker = omniaModelSource(sources, value, field.labels || {}, function (next) {
         // Remote with no endpoint yet is a blank pair too, and not a choice of Omnia's default.
         if (!next.provider && picker.source() !== "inherit") { return; }
-        send("save-ai-choice", {
-          id: field.owner, kind: field.kind, provider: next.provider, model: next.model,
-        }, function (answer) {
+        const choice = {id: field.owner, kind: field.kind, provider: next.provider, model: next.model};
+        if (next.mode) { choice.mode = next.mode; }
+        send("save-ai-choice", choice, function (answer) {
           if (answer && answer.error) {
             const stored = ((answer.models && answer.models.needs) || []).filter(function (need) {
               return need.kind === field.kind;
@@ -192,6 +209,7 @@
             return;
           }
           toast(t("Saved", "Đã lưu"));
+          picker.ensure();  // saved in a mode: the endpoint is asked to serve it there
         });
       }, {compact: true});
       wrap.appendChild(picker.element);
@@ -295,6 +313,8 @@
       // A control whose value can arrive from outside the page (a recorded shortcut), and
       // which can be told about a clash on the panel.
       set: control.set || null,
+      // Told after each save of the form (a model choice asks its endpoint then).
+      saved: control.saved || null,
       warn: control.warn || null,
       // Greyed, not hidden, and still read on save: the value is kept as it is, and the row
       // says which switch brings it back. A row that `requiresHides` is hidden instead.
@@ -471,6 +491,9 @@
       Object.keys(built.extra || {}).forEach(function (key) {
         form.readers[key] = built.extra[key];
       });
+      if (built.saved) {
+        form.savedHooks = (form.savedHooks || []).concat([built.saved]);
+      }
       group = placeRow(container, built.node, field.section || "", group);
     });
     linkRequires(fields, rows);

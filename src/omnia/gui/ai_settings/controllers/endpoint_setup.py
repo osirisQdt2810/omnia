@@ -1,22 +1,25 @@
-"""The AI settings window's endpoint "Models & mode" controller: one path, local or remote.
+"""The AI settings window's endpoint model rows controller: one path, local or remote.
 
 An omnia-infer server says what it can run (``GET /capabilities``) and lets an admin key change
-it (``PUT /setup``, ``GET /setup``, ``DELETE /setup/job``). The endpoint's card in 🔑 Keys draws
-Mode (CPU | GPU) and a text and a speech model picker from the report, and this controller is
-its door to the server — for this computer's managed omnia-infer and for a remote one alike:
+it (``PUT /setup``, ``GET /setup``, ``DELETE /setup/job``). Each model row of the endpoint's card
+in 🔑 Keys (Text, Image, Speech) is a model list beside a CPU | GPU control, drawn from the
+report (ADR-067), and this controller is its door to the server — for this computer's managed
+omnia-infer and for a remote one alike:
 
 * ``endpoint_capabilities`` reads the report and pushes it to ``window.__snEndpointCapabilities``:
-  the models per kind and mode, whether this key may change them (``control``), and
-  ``{unsupported}`` for a server without ``/capabilities`` (the card keeps today's row);
+  the models per kind and mode, what is served in which mode, whether this key may change them
+  (``control``), and ``{unsupported}`` for a server without ``/capabilities`` (the card keeps its
+  plain model lists);
 * ``endpoint_models`` lists an endpoint's models of a kind for the page's model pickers
   (:class:`~omnia.core.providers.views.ModelListRequest`, pushed to ``omniaModelSourceLoaded``);
-* ``endpoint_setup`` asks for a mode or a model, ``endpoint_setup_status`` follows the job (the
-  card asks about once a second) and ``endpoint_setup_cancel`` cancels its download; each pushes
-  the job to ``window.__snEndpointSetup``. When a job a pick in this Anki session started ends,
-  the models of the kinds it asked for are written onto the card (``text_model`` /
-  ``stt_model``), so every feature using the endpoint uses them; the payload's ``remembered``
-  says which (the card's boxes follow it). A finished job read merely by opening the card
-  changes nothing: a model typed by hand stays.
+* ``endpoint_setup`` asks for models — each kind with its own mode (``selection``, 0.5+), or
+  the older server-wide ``mode`` — ``endpoint_setup_status`` follows the job (the card asks about
+  once a second) and ``endpoint_setup_cancel`` cancels its download; each pushes the job to
+  ``window.__snEndpointSetup``. When a job a pick in this Anki session started ends, the models
+  of the kinds it asked for, and their modes, are written onto the card (``text_model`` /
+  ``text_mode``, …), so every feature using the endpoint uses them; the payload's
+  ``remembered`` says which (the card's rows follow it). A finished job read merely by opening
+  the card changes nothing.
 
 The key: a remote card's optional admin key (``admin_token``) when it has one, else its API key;
 the managed endpoint's own key is already an admin one. Every refusal shows its code's words
@@ -44,18 +47,20 @@ from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
     from omnia.core.providers.endpoints.server_control import ServerControl
-    from omnia.core.runtime.omnia_infer import OmniaInferRuntime
+    from omnia.core.runtime.omnia_infer import OmniaInferRuntime, ServedSelection
 
 logger = get_logger("ai_settings")
 
 _MODES = ("cpu", "gpu")
+#: The kinds a card's rows select a model for, and the card field each is written to.
+_KIND_FIELDS = {"text": "text_model", "image": "image_model", "stt": "stt_model"}
 
 #: The states a job ends in: only those settle the learner's pick.
 _ENDED = ("done", "failed", "cancelled")
 
 
 class EndpointSetupController:
-    """The Models & mode row of an endpoint card: read the server, change it, follow the job.
+    """An endpoint card's model rows: read the server, change it, follow the job.
 
     Args:
         ctx: The shared AI settings context (the page push, the repository).
@@ -65,7 +70,8 @@ class EndpointSetupController:
     """
 
     #: Per provider, the job a pick in this Anki session started: its id (``""`` when the
-    #: server sends none) and the kinds the pick asked for (``text``, ``stt``). Only that job
+    #: server sends none) and the kinds the pick asked for (``text``, ``image``, ``stt``). Only
+    #: that job
     #: writes onto the card, only those kinds, once; any end of it (done, failed, cancelled)
     #: forgets it. A reopened window still finishes it.
     _asked: ClassVar[dict[str, tuple[str, frozenset[str]]]] = {}
@@ -138,41 +144,93 @@ class EndpointSetupController:
 
     # --- changing --------------------------------------------------------------------------
     def on_endpoint_setup(self, data: dict[str, Any]) -> None:
-        """Ask the server for a mode and/or models; pushes the job it started."""
+        """Ask the server for models (and their modes); pushes the job it started.
+
+        ``selection`` (0.5+): ``{kind: {model, mode}}``, speech a list of them — each kind in
+        its own mode. Otherwise the older form: ``mode`` for the whole server, ``text`` and
+        ``stt`` as ids.
+        """
         provider = str(data.get("provider", ""))
         base_url, key = self._address(provider, data)
         if not base_url:
             self._push("__snEndpointSetup", provider, {"unsupported": True})
             return
+        selection = self._selection(data.get("selection"))
         mode = data.get("mode")
-        if mode is not None and mode not in _MODES:
+        if (mode is not None and mode not in _MODES) or selection == {}:
             self._push("__snEndpointSetup", provider, self._refusal("bad_request"))
             return
         text = data.get("text")
         stt = data.get("stt")
         managed = self._is_managed(provider)
+        kinds = (
+            frozenset(selection)
+            if selection is not None
+            else frozenset(
+                kind
+                for kind, value in (("text", text), ("stt", stt))
+                if value is not None
+            )
+        )
 
         def request() -> dict[str, Any]:
             if managed:
                 self._woken(start=True)
-            answer = self._control(base_url, key, False).request_setup(
-                mode=mode if isinstance(mode, str) else None,
-                text=str(text) if isinstance(text, str) else None,
-                stt=[str(s) for s in stt if s] if isinstance(stt, list) else None,
-            )
+            control = self._control(base_url, key, False)
+            if selection is not None:
+                answer = control.select_models(selection)
+            else:
+                answer = control.request_setup(
+                    mode=mode if isinstance(mode, str) else None,
+                    text=str(text) if isinstance(text, str) else None,
+                    stt=[str(s) for s in stt if s] if isinstance(stt, list) else None,
+                )
             if isinstance(answer, dict):
                 job = answer.get("job")
                 job_id = job.get("id") if isinstance(job, dict) else ""
-                kinds = frozenset(
-                    kind
-                    for kind, value in (("text", text), ("stt", stt))
-                    if value is not None
-                )
                 with type(self)._asked_lock:
                     type(self)._asked[provider] = (str(job_id or ""), kinds)
             return self._job(provider, answer)
 
         self._run(provider, request)
+
+    @staticmethod
+    def _selection(raw: Any) -> Optional[dict[str, Any]]:
+        """A page's per-kind ``selection`` as the server takes it: None when it sent none,
+        ``{}`` when what it sent is not one (an unknown kind or mode, a blank model)."""
+        if raw is None:
+            return None
+        if not isinstance(raw, dict) or not raw:
+            return {}
+
+        def entry(value: Any) -> Optional[dict[str, str]]:
+            if not isinstance(value, dict):
+                return None
+            model, mode = value.get("model"), value.get("mode")
+            if not isinstance(model, str) or mode not in _MODES:
+                return None
+            return {"model": model, "mode": str(mode)}
+
+        clean: dict[str, Any] = {}
+        for kind, value in raw.items():
+            if kind not in _KIND_FIELDS:
+                return {}
+            if kind == "stt":
+                entries = (
+                    [entry(item) for item in value or []]
+                    if isinstance(value, list)
+                    else [None]
+                )
+                if any(item is None for item in entries):
+                    return {}
+                clean[kind] = [item for item in entries if item and item["model"]]
+            else:
+                single = entry(value)
+                if single is None:
+                    return {}
+                # A blank model serves none of the kind: the server clears it.
+                clean[kind] = single if single["model"] else ""
+        return clean
 
     def on_endpoint_setup_status(self, data: dict[str, Any]) -> None:
         """Read the running (or last) job; a finished one's models go onto the card."""
@@ -243,27 +301,29 @@ class EndpointSetupController:
             return payload
         # Only kinds the server actually named: a malformed "done" must not clear the card's
         # models. The values are the parsed ones (a model id is a string).
+        from omnia.core.runtime.omnia_infer import ServedSelection
+
         sent = answer.get("selection")
         if isinstance(sent, dict) and sent:
-            named = kinds & {kind for kind in ("text", "stt") if kind in sent}
+            named = frozenset(k for k in kinds if ServedSelection.names(sent, k))
             payload["remembered"] = self._remember(provider, status.selection, named)
         return payload
 
     def _remember(
-        self, provider: str, selection: dict[str, Any], kinds: frozenset[str]
+        self, provider: str, selection: ServedSelection, kinds: frozenset[str]
     ) -> dict[str, str]:
-        """Point the card's text and speech model at what the server serves now — only
+        """Point the card's models (and their modes) at what the server serves now — only
         ``kinds``: those the pick asked for and the server's answer names (the server's whole
         selection is sent: a speech model it serves from its own config never clears the
         card's); the fields set.
         """
         wanted: dict[str, str] = {}
-        if "text" in kinds:
-            wanted["text_model"] = str(selection.get("text") or "")
-        if "stt" in kinds:
-            stt = selection.get("stt")
-            first = stt[0] if isinstance(stt, list) and stt else ""
-            wanted["stt_model"] = str(first)
+        for kind in sorted(kinds & set(_KIND_FIELDS)):
+            served = selection.first(kind)
+            field = _KIND_FIELDS[kind]
+            wanted[field] = served.model if served else ""
+            mode = (served.mode or selection.mode) if served else ""
+            wanted[field.replace("_model", "_mode")] = mode
         repo = self._ctx.repo
         current = repo.llm_settings().subsection(provider)
         if current is None:

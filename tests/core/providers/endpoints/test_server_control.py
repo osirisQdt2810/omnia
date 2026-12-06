@@ -269,3 +269,89 @@ class TestTheSetupApi:
 
         assert caught.value.code == "disk_full"
         assert "need 2.1 GB" in str(caught.value)
+
+
+class TestPerModelModes:
+    """omnia-infer 0.5: each kind's model in its own mode, and a stop for the GPU only."""
+
+    def test_a_selection_puts_each_kinds_model_with_its_mode(self):
+        http = _Http({"job": {"id": "j", "state": "fetching"}})
+        selection = {
+            "text": {"model": "q", "mode": "gpu"},
+            "stt": [{"model": "whisper-small.en", "mode": "cpu"}],
+        }
+
+        answer = ServerControl("http://h/v1", "adm", http).select_models(selection)
+
+        assert answer == {"job": {"id": "j", "state": "fetching"}}
+        assert http.calls == [
+            (
+                "PUT",
+                "http://h/setup",
+                {**selection, "load": True},
+                {"Authorization": "Bearer adm"},
+            )
+        ]
+
+    def test_an_older_server_answers_none(self):
+        http = _Http(_refused(404, "http://h/setup", "{}"))
+
+        assert ServerControl("http://h", "k", http).select_models({"text": {}}) is None
+
+    def test_an_unsupported_mode_is_refused_with_its_code(self):
+        url = "http://h/setup"
+        body = json.dumps(
+            {"error": {"message": "text: no GPU", "type": "unsupported_mode"}}
+        )
+        http = _Http(_refused(400, url, body))
+
+        with pytest.raises(ServerRefusedError) as raised:
+            ServerControl("http://h", "k", http).select_models(
+                {"text": {"model": "q", "mode": "gpu"}}
+            )
+
+        assert raised.value.code == "unsupported_mode"
+        assert str(raised.value) == "text: no GPU"
+
+    def test_stop_for_the_gpu_says_so_and_a_plain_stop_says_nothing(self):
+        http = _Http({"stopped": True})
+        control = ServerControl("http://h/v1", "k", http)
+
+        control.stop("gpu")
+        control.stop()
+
+        assert [call[2] for call in http.calls] == [{"device": "gpu"}, {}]
+
+    @pytest.mark.parametrize(
+        ("one", "other", "same"),
+        [
+            ("http://127.0.0.1:8771/v1", "http://localhost:8771/v1/", True),
+            ("http://LOCALHOST:8771", "http://127.0.0.1:8771/v1", True),
+            ("http://127.0.0.1:8771/v1", "http://127.0.0.1:8772/v1", False),
+            ("", "", False),
+        ],
+    )
+    def test_two_addresses_reach_the_same_server(self, one, other, same):
+        assert ServerControl.same_server(one, other) is same
+
+
+class TestTheGpusOwnTimeout:
+    """0.5 keeps an idle timeout per device: the GPU row reads and sets the GPU's."""
+
+    def test_the_gpus_timeout_is_read_where_the_server_keeps_one(self):
+        answer = {**_SETTINGS, "device_idle_timeout_minutes": {"cpu": 30, "gpu": 10}}
+
+        settings = ServerControl("http://h", "k", _Http(answer)).settings()
+
+        assert settings.idle_timeout_minutes == 10
+
+    def test_setting_it_for_the_gpu_says_so(self):
+        http = _Http()
+
+        ServerControl("http://h", "k", http).set_idle_timeout(10, "gpu")
+        ServerControl("http://h", "k", http).set_idle_timeout(5)
+
+        assert [call[2] for call in http.calls] == [
+            {"idle_timeout_minutes": 10, "device": "gpu"},
+            {"idle_timeout_minutes": 5},
+        ]

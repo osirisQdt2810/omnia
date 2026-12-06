@@ -111,7 +111,7 @@ class TestTheControllerOps:
             }
         )
 
-        assert (self.seen["call"], self.seen["args"]) == ("set_idle_timeout", (5,))
+        assert (self.seen["call"], self.seen["args"]) == ("set_idle_timeout", (5, None))
         assert self._pushed(evals)[1] == {
             "idle_timeout_minutes": 5,
             "default_idle_timeout_minutes": 30,
@@ -139,6 +139,37 @@ class TestTheControllerOps:
 
         assert self.seen["call"] == "stop"
         assert self._pushed(evals) == ("custom:gpu", {"stopped": True})
+
+    def test_stop_frees_only_the_gpu_when_the_card_asks(self, config_dir, monkeypatch):
+        # A server running each model in its own mode (ADR-067): speech on the CPU goes on.
+        controller, _evals = self._controller(config_dir, monkeypatch)
+        address = {"provider": "custom:gpu", "base_url": "https://h/v1", "api_key": "t"}
+
+        controller.on_endpoint_stop_gpu({**address, "device": "gpu"})
+        gpu_only = self.seen["args"]
+        controller.on_endpoint_stop_gpu({**address, "device": "tpu"})
+
+        assert gpu_only == ("gpu",)
+        assert self.seen["args"] == (
+            None,
+        )  # anything else stops every model, as before
+
+    def test_the_gpu_rows_timeout_is_the_gpus_when_the_card_asks(
+        self, config_dir, monkeypatch
+    ):
+        controller, _evals = self._controller(config_dir, monkeypatch)
+
+        controller.on_endpoint_server_settings(
+            {
+                "provider": "custom:gpu",
+                "base_url": "https://h/v1",
+                "api_key": "t",
+                "minutes": "10",
+                "device": "gpu",
+            }
+        )
+
+        assert self.seen["args"] == (10, "gpu")
 
     def test_a_server_without_remote_control_is_unsupported_not_an_error(
         self, config_dir, monkeypatch

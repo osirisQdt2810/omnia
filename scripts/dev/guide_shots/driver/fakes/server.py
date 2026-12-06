@@ -6,8 +6,9 @@ the harness substitutes it too: a request to an omnia-infer endpoint (``/capabil
 ``/setup``, ``/setup/job``, ``/settings``, ``/models``) is answered by a canned server, and any
 other request fails as if offline. No picture can then depend on, or reveal, a real server.
 
-The canned server runs on CPU or GPU with two text models and two speech models, one of each
-downloaded and served. Its setup job is the shot's ``server_job`` fake: ``idle`` (no job),
+The canned server is an omnia-infer 0.5 that runs each model in its own mode (ADR-067): two text
+models and two speech models, one of each downloaded, the text model served on the GPU and the
+speech model on the CPU. Its setup job is the shot's ``server_job`` fake: ``idle`` (no job),
 ``fetching`` (a model download part-way) or ``done``; a model picked on the card starts a fetch.
 """
 
@@ -29,7 +30,17 @@ _STT = [
     {"id": "whisper-small", "size_mb": 460, "needs_mib": 1024, "language": "multi"},
     {"id": "whisper-medium", "size_mb": 1530, "needs_mib": 2560, "language": "multi"},
 ]
-_SERVED = {"mode": "cpu", "text": "qwen2.5-1.5b-instruct", "stt": ["whisper-small"]}
+#: What it serves: the 0.4 keys older clients read, and each model with its own mode (0.5).
+_SERVED = {
+    "mode": "gpu",
+    "text": "qwen2.5-1.5b-instruct",
+    "stt": ["whisper-small"],
+    "choices": {
+        "text": {"model": "qwen2.5-1.5b-instruct", "mode": "gpu", "runs_on": "gpu"},
+        "stt": [{"model": "whisper-small", "mode": "cpu", "runs_on": "cpu"}],
+    },
+    "on_gpu": ["qwen2.5-1.5b-instruct"],
+}
 
 
 def _models(models: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
@@ -47,10 +58,10 @@ def _models(models: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
 
 #: ``GET /capabilities``: what the canned server's machine can run.
 CAPABILITIES: dict[str, Any] = {
-    "version": "0.4.2",
+    "version": "0.5.0",
     "os": "Linux",
     "arch": "x86_64",
-    "current_mode": "cpu",
+    "current_mode": "gpu",
     "modes": {
         "cpu": {"supported": True, "backend": "llama.cpp (CPU)", "engine_ready": True},
         "gpu": {"supported": True, "backend": "llama.cpp (CUDA)", "engine_ready": True},
@@ -136,11 +147,16 @@ class CannedServer:
             return deepcopy(CAPABILITIES)
         if path.endswith("/setup/job") and method == "DELETE":
             self._job = "idle"
-            return {"job": {"id": "job-1", "state": "cancelled"}, "selection": _SERVED}
+            return {
+                "job": {"id": "job-1", "state": "cancelled"},
+                "selection": deepcopy(_SERVED),
+            }
         if path.endswith("/setup"):
             if method == "PUT":
                 self._job = "fetching"
-            return {"job": deepcopy(JOBS[self._job]), "selection": dict(_SERVED)}
+            return {"job": deepcopy(JOBS[self._job]), "selection": deepcopy(_SERVED)}
+        if path.endswith("/stop") and method == "POST":
+            return {"stopped": True}
         if path.endswith("/settings"):
             sent = json.loads(data) if method == "PUT" and data else {}
             return {**_SETTINGS, **sent}
