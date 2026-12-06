@@ -17,10 +17,8 @@ paired with its own IPA, and a copy without IPA in **SynonymsNoIPA**.
    ![Strip IPA selected: read Synonyms, write to SynonymsNoIPA](images/02-tasks.png)
 3. **Select the notes in Browse.** Right-click them → **🧹 Omnia · Maintain Notes…**.
    A mix of note types is fine.
-   ![Browse: the right-click menu with Omnia · Maintain Notes…](images/03-menu.png)
 4. **Check the preview.** Each note that would change is listed, with every field before (−) and
    after (+). Untick anything you want to keep as it is.
-   ![The preview: Synonyms reformatted, SynonymsNoIPA filled](images/04-preview.png)
 5. **Press Apply.** A tooltip counts the notes updated. **Ctrl+Z** puts the whole batch back.
 
 What the two tasks do to one note:
