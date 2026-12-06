@@ -31,6 +31,15 @@ class TestCheck:
         assert _cli(tmp_path).main(["--check"]) == 0
         assert "1 list(s), 1 shot(s): OK" in capsys.readouterr().out
 
+    def test_lists_may_come_from_another_folder(self, tmp_path, capsys):
+        other = tmp_path / "other"
+        other.mkdir()
+        two = {**_LIST, "shots": [*_LIST["shots"], {**_LIST["shots"][0], "id": "02-a"}]}
+        (other / "auto-flip.json").write_text(json.dumps(two), encoding="utf-8")
+
+        assert _cli(tmp_path).main(["--check", "--lists", str(other)]) == 0
+        assert "1 list(s), 2 shot(s): OK" in capsys.readouterr().out
+
     def test_a_broken_list_fails_with_its_reason(self, tmp_path, capsys):
         broken = {**_LIST, "shots": [{"id": "01-pane", "surface": "settings"}]}
 

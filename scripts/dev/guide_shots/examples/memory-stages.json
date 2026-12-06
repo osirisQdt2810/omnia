@@ -1,0 +1,41 @@
+{
+  "guide": "memory-stages",
+  "note_types": [
+    {
+      "name": "Phrasal Verbs (demo)",
+      "fields": ["Meaning", "Phrasal", "Cue"],
+      "templates": [
+        {"name": "Meaning to Phrasal", "front": "<div class=prompt>{{Meaning}}</div>", "back": "{{FrontSide}}<hr id=answer>{{Phrasal}}"}
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    }
+  ],
+  "notes": [
+    {"key": "give-up-weak", "note_type": "Phrasal Verbs (demo)", "fields": {"Meaning": "to stop trying to do something", "Phrasal": "give up", "Cue": "She never ___ ___ on her dream."}, "memory": {"stability": 6, "recall": 0.5}},
+    {"key": "give-up-fading", "note_type": "Phrasal Verbs (demo)", "fields": {"Meaning": "to stop trying to do something", "Phrasal": "give up", "Cue": "She never ___ ___ on her dream."}, "memory": {"stability": 12, "recall": 0.8}},
+    {"key": "give-up-known", "note_type": "Phrasal Verbs (demo)", "fields": {"Meaning": "to stop trying to do something", "Phrasal": "give up", "Cue": "She never ___ ___ on her dream."}, "memory": {"stability": 40, "recall": 0.95}},
+    {"key": "give-in", "note_type": "Phrasal Verbs (demo)", "fields": {"Meaning": "to finally agree after refusing", "Phrasal": "give in", "Cue": "He ___ ___ and said yes."}, "suspended": true},
+    {"key": "take-up", "note_type": "Phrasal Verbs (demo)", "fields": {"Meaning": "to start a new hobby", "Phrasal": "take up", "Cue": "I ___ ___ the guitar last year."}, "suspended": true},
+    {"key": "find-out", "note_type": "Phrasal Verbs (demo)", "fields": {"Meaning": "to discover a fact", "Phrasal": "find out", "Cue": "Did you ___ ___ who called?"}, "suspended": true}
+  ],
+  "enable": ["word_mastery"],
+  "config": {
+    "word_mastery": {
+      "note_types": {
+        "Phrasal Verbs (demo)": {
+          "enabled": true,
+          "core_templates": ["Meaning to Phrasal"],
+          "truth_templates": ["Meaning to Phrasal"],
+          "answer_field": "Phrasal",
+          "cue_field": "Cue",
+          "overlay": true
+        }
+      }
+    }
+  },
+  "shots": [
+    {"id": "04-choice", "surface": "reviewer", "cards": ["give-up-weak", "give-in", "take-up", "find-out"]},
+    {"id": "05-cued", "surface": "reviewer", "cards": ["give-up-fading", "give-in", "take-up", "find-out"]},
+    {"id": "06-produce", "surface": "reviewer", "cards": ["give-up-known", "give-in", "take-up", "find-out"]}
+  ]
+}

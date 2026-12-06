@@ -1,0 +1,39 @@
+{
+  "guide": "ai-settings",
+  "shots": [
+    {
+      "id": "04-test",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {"do": "llm_reply", "text": "Resilient means able to recover quickly after something difficult."},
+        {"do": "js", "in": "frame", "code": "var e=document.getElementById('sn-acct-input');e.value='What does resilient mean?';e.dispatchEvent(new Event('input',{bubbles:true}))"},
+        {"do": "click", "in": "frame", "selector": "#sn-acct-run"},
+        {"do": "wait_for", "in": "frame", "js": "document.getElementById('sn-acct-out').textContent.trim().length > 0"},
+        {"do": "wait", "ms": 500}
+      ],
+      "crop": {"selector": "#sn-acct-test", "in": "frame", "pad": 8}
+    },
+    {
+      "id": "06-native",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "fakes": {"runtimes": ["speech", "kokoro"], "omnia_infer": "running"},
+      "steps": [
+        {"do": "click", "in": "frame", "selector": "[data-subtab=runtimes]"},
+        {"do": "wait", "ms": 600}
+      ]
+    },
+    {
+      "id": "o02-running",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "fakes": {"omnia_infer": "running"},
+      "steps": [
+        {"do": "click", "in": "frame", "selector": "[data-subtab=runtimes]"},
+        {"do": "wait", "ms": 600}
+      ],
+      "crop": {"selector": "#sn-omnia-infer", "in": "frame", "pad": 8}
+    }
+  ]
+}

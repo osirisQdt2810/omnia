@@ -24,6 +24,13 @@ THEMES = ("light", "dark")
 DIALOGS = ("auto_flip_deck",)
 #: The settings window's overview (every feature's switch), as a settings shot's ``pane``.
 OVERVIEW = "overview"
+#: The screens of Anki's main window a ``main`` shot can show: the deck list, a deck's study
+#: screen (the first being the default).
+SCREENS = ("decks", "overview")
+#: What a list may fake about Tailscale on this computer (the Sync pane's row).
+TAILSCALE_STATES = ("not_installed", "not_connected", "connected")
+#: The omnia-infer row's states a list may fake (its ``SetupState`` values).
+OMNIA_INFER_STATES = ("not_installed", "idle", "running", "stopped")
 
 
 class Surface(str, Enum):
@@ -39,6 +46,14 @@ class Surface(str, Enum):
     REVIEWER = "reviewer"
     #: A Qt dialog of Omnia's (``dialog`` = one of :data:`DIALOGS`).
     DIALOG = "dialog"
+    #: Anki's main window on the deck list or the shot's deck (``screen``, one of
+    #: :data:`SCREENS`; ``cards`` = the notes dealt into the deck, optional).
+    MAIN = "main"
+    #: Anki's Add window, its note type and fields typed in from one note (``note`` = its key;
+    #: the note itself is not added).
+    ADD = "add"
+    #: Anki's Browser on the shot's deck (``cards`` = the notes dealt and listed).
+    BROWSER = "browser"
 
 
 class Region(str, Enum):
@@ -50,28 +65,36 @@ class Region(str, Enum):
     PANE = "pane"
     #: Anki's main area: its toolbar, the card and the bottom bar, no menu bar.
     REVIEWER = "reviewer"
+    #: The main window's area, as for :attr:`REVIEWER`, on the deck list or a study screen.
+    AREA = "area"
     #: The card webview only.
     CARD = "card"
     #: The reviewer's bottom bar only.
     BAR = "bar"
     #: The box of the first element a CSS selector matches (``selector`` / ``within``).
     SELECTOR = "selector"
+    #: The window a step opened last, whole: a dialog (shown, never run modally), a menu, or a
+    #: new window such as the Browser.
+    OPENED = "opened"
 
 
 #: Where a script, a click or a selector runs: the surface's own page (the settings page, the
-#: card), the page drawn in the open settings pane's frame (AI settings, Sync, Smart Notes…), or
-#: the reviewer's bottom bar.
-PAGE, FRAME, BAR = "page", "frame", "bar"
+#: card, the deck list, the editor), the page drawn in the open settings pane's frame (AI
+#: settings, Sync, Smart Notes…), the reviewer's bottom bar, or the main window's toolbar.
+PAGE, FRAME, BAR, TOOLBAR = "page", "frame", "bar", "toolbar"
 #: The pages each surface has, the first being the default.
 SURFACE_PAGES: Mapping[Surface, tuple[str, ...]] = {
     Surface.SETTINGS: (PAGE, FRAME),
     Surface.GUIDE: (PAGE,),
     Surface.REVIEWER: (PAGE, BAR),
     Surface.DIALOG: (),
+    Surface.MAIN: (PAGE, TOOLBAR),
+    Surface.ADD: (PAGE,),
+    Surface.BROWSER: (PAGE,),
 }
 #: The regions each surface can be cropped to, the first being the default.
 SURFACE_REGIONS: Mapping[Surface, tuple[Region, ...]] = {
-    Surface.SETTINGS: (Region.PANE, Region.WINDOW, Region.SELECTOR),
+    Surface.SETTINGS: (Region.PANE, Region.WINDOW, Region.SELECTOR, Region.OPENED),
     Surface.GUIDE: (Region.PANE, Region.WINDOW, Region.SELECTOR),
     Surface.REVIEWER: (
         Region.REVIEWER,
@@ -79,8 +102,23 @@ SURFACE_REGIONS: Mapping[Surface, tuple[Region, ...]] = {
         Region.BAR,
         Region.WINDOW,
         Region.SELECTOR,
+        Region.OPENED,
     ),
     Surface.DIALOG: (Region.WINDOW,),
+    Surface.MAIN: (Region.AREA, Region.WINDOW, Region.SELECTOR, Region.OPENED),
+    Surface.ADD: (Region.WINDOW, Region.SELECTOR, Region.OPENED),
+    Surface.BROWSER: (Region.WINDOW, Region.SELECTOR, Region.OPENED),
+}
+#: What each surface must name, and what it may name, of its targets (``pane``, ``dialog``,
+#: ``cards``, ``note``, ``screen``).
+SURFACE_TARGETS: Mapping[Surface, tuple[frozenset[str], frozenset[str]]] = {
+    Surface.SETTINGS: (frozenset({"pane"}), frozenset({"pane", "cards"})),
+    Surface.GUIDE: (frozenset({"pane"}), frozenset({"pane"})),
+    Surface.REVIEWER: (frozenset({"cards"}), frozenset({"cards"})),
+    Surface.DIALOG: (frozenset({"dialog"}), frozenset({"dialog"})),
+    Surface.MAIN: (frozenset(), frozenset({"cards", "screen"})),
+    Surface.ADD: (frozenset({"note"}), frozenset({"note"})),
+    Surface.BROWSER: (frozenset({"cards"}), frozenset({"cards"})),
 }
 
 
@@ -103,6 +141,7 @@ def _spec(
 
 
 _REVIEWER = (Surface.REVIEWER,)
+_SETTINGS = (Surface.SETTINGS,)
 #: Every step a list may use. The reviewer's go through Anki's own reviewer calls and the
 #: features' own entry points; ``js`` and ``click`` are the escape hatch for a state no named step
 #: reaches (a subtab of a framed page, a guide link).
@@ -111,15 +150,33 @@ STEP_SPECS: Mapping[str, StepSpec] = {
     "js": _spec(("code",), ("in",)),
     "wait_for": _spec(("js",), ("in", "timeout_ms")),
     "click": _spec(("selector",), ("in", "index")),
+    # What the canned text model writes for a prompt that contains ``match`` (for any prompt
+    # without one); the steps add up and the first match wins.
+    "llm_reply": _spec(("text",), ("match",)),
+    # What the canned speech models hear in a take from now on; ``recheck`` / ``voice``: what a
+    # stronger model hears in it, and what the model hears in the synthetic voice
+    # (``{transcript, words}``), each defaulting to the take's.
+    "heard": _spec(("transcript",), ("words", "recheck", "voice")),
     "show_answer": _spec(surfaces=_REVIEWER),
     "type": _spec(("text",), surfaces=_REVIEWER),
     "enter": _spec(surfaces=_REVIEWER),
     "answer": _spec(("ease",), surfaces=_REVIEWER),
     "menu": _spec(("action",), surfaces=_REVIEWER),
     "record": _spec(surfaces=_REVIEWER),
-    "speak": _spec(("transcript",), ("words",), surfaces=_REVIEWER),
+    # A take of the shot's answer: ``heard``'s arguments, then the record shortcut twice.
+    "speak": _spec(("transcript",), ("words", "recheck", "voice"), _REVIEWER),
     "pronunciation": _spec(surfaces=_REVIEWER),
+    "recheck": _spec(optional=("provider", "model"), surfaces=_REVIEWER),
+    "probe": _spec(surfaces=_REVIEWER),
+    "say": _spec(optional=("text",), surfaces=_REVIEWER),
     "freeze_countdown": _spec(("seconds",), surfaces=_REVIEWER),
+    "ask": _spec(
+        ("question",), ("reply", "send", "pause_after", "provider", "model"), _SETTINGS
+    ),
+    "sync_connect": _spec(optional=("inventory", "check"), surfaces=_SETTINGS),
+    "select": _spec(optional=("cards",), surfaces=(Surface.BROWSER,)),
+    "context_menu": _spec(optional=("action",), surfaces=(Surface.BROWSER,)),
+    "wait_filled": _spec(("field",), ("timeout_ms",), (Surface.ADD,)),
 }
 
 
@@ -153,6 +210,38 @@ class Crop:
 
 
 @dataclass(frozen=True)
+class Fakes:
+    """What a shot pretends about the world outside Anki; ``None``: left as the default.
+
+    Attributes:
+        runtimes: Native runtimes the AI settings show as installed (their registry names,
+            ``faster_whisper``, ``kokoro``…); nothing is installed.
+        omnia_infer: The omnia-infer row's state (:data:`OMNIA_INFER_STATES`).
+        tailscale: Tailscale on this computer, as the Sync pane's row finds it
+            (:data:`TAILSCALE_STATES`; ``not_installed`` by default).
+        sharing: Whether the Sync pane opens with sharing on (no socket is opened).
+    """
+
+    runtimes: tuple[str, ...] | None = None
+    omnia_infer: str | None = None
+    tailscale: str | None = None
+    sharing: bool | None = None
+
+    def merged(self, other: Fakes) -> Fakes:
+        """These fakes with every one ``other`` sets laid over them."""
+        return Fakes(
+            runtimes=other.runtimes if other.runtimes is not None else self.runtimes,
+            omnia_infer=(
+                other.omnia_infer if other.omnia_infer is not None else self.omnia_infer
+            ),
+            tailscale=(
+                other.tailscale if other.tailscale is not None else self.tailscale
+            ),
+            sharing=other.sharing if other.sharing is not None else self.sharing,
+        )
+
+
+@dataclass(frozen=True)
 class Shot:
     """One picture of a guide, taken once per language and theme it lists.
 
@@ -163,7 +252,10 @@ class Shot:
             ``"settings:AI"``, ``"sample:learning-quiz"``, ``"omnia:assistant"``).
         tab: For guide shots, the tab to show (0 = the first).
         dialog: For dialog shots, which one (:data:`DIALOGS`).
-        cards: For reviewer shots, the keys of the notes whose cards are studied, in order.
+        cards: For reviewer, browser and main shots, the keys of the notes dealt into the
+            deck (and studied, or listed), in order.
+        note: For add shots, the key of the note typed into the Add window.
+        screen: For main shots, the screen shown (:data:`SCREENS`).
         steps: What is done, in order, before the picture is taken.
         crop: The part of the surface kept.
         langs: The languages it is taken in (``("en",)`` when no Omnia text shows).
@@ -171,6 +263,7 @@ class Shot:
         mask: ``(selector, text)``: elements whose text is replaced before the picture.
         enable: Features switched on for this shot on top of the list's.
         config: Settings sections written for this shot on top of the list's.
+        fakes: What it pretends on top of the list's.
     """
 
     id: str
@@ -179,6 +272,8 @@ class Shot:
     tab: int = 0
     dialog: str = ""
     cards: tuple[str, ...] = ()
+    note: str = ""
+    screen: str = SCREENS[0]
     steps: tuple[Step, ...] = ()
     crop: Crop = Crop(Region.WINDOW)
     langs: tuple[str, ...] = LANGS
@@ -186,6 +281,7 @@ class Shot:
     mask: tuple[tuple[str, str], ...] = ()
     enable: tuple[str, ...] = ()
     config: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    fakes: Fakes = Fakes()
 
 
 @dataclass(frozen=True)
@@ -208,6 +304,22 @@ class NoteTypeSpec:
 
 
 @dataclass(frozen=True)
+class MemorySpec:
+    """An FSRS memory state forged onto a note's cards (FSRS is on for the list's shots).
+
+    Attributes:
+        stability: FSRS stability ``S``, in days.
+        recall: The probability of recalling the card now (0 < R < 1); the last review is
+            dated so the forgetting curve gives it, and the card is due today.
+        difficulty: FSRS difficulty (1-10).
+    """
+
+    stability: float
+    recall: float
+    difficulty: float = 5.0
+
+
+@dataclass(frozen=True)
 class NoteSpec:
     """A synthetic note, added fresh before every shot that studies it.
 
@@ -218,6 +330,10 @@ class NoteSpec:
         tags: Its tags.
         overdue: ``(interval days, days late)`` to make its cards an overdue review, or None
             for new cards.
+        memory: An FSRS memory state to make its cards a review due today with that
+            recall, or None.
+        suspended: Its cards are suspended: in the collection (a choice's wrong options are
+            drawn from the note type's notes), never studied.
     """
 
     key: str
@@ -225,6 +341,21 @@ class NoteSpec:
     fields: Mapping[str, str]
     tags: tuple[str, ...] = ()
     overdue: tuple[int, int] | None = None
+    memory: MemorySpec | None = None
+    suspended: bool = False
+
+
+@dataclass(frozen=True)
+class DeckSpec:
+    """The deck a list's notes are dealt into.
+
+    Attributes:
+        name: Its full name (``Python::01 Lists``); ``""``: ``Omnia demo::<guide>``.
+        description: Its description, as the study screen shows it (HTML allowed).
+    """
+
+    name: str = ""
+    description: str = ""
 
 
 @dataclass(frozen=True)
@@ -238,8 +369,12 @@ class ShotList:
         samples: Samples installed through the Sample Library's own installer first.
         media: Files the notes reference, written into the collection's media as a short tone.
         notes: The notes, by key.
+        deck: The deck they are dealt into.
+        collection_config: Keys written into the collection's own config before the shots
+            (Smart Notes' rules live there: ``omnia:smart_notes``), removed after them.
         enable: Features switched on for every shot (every other feature is off).
         config: Settings sections written for every shot, by section name.
+        fakes: What every shot pretends about the world outside Anki.
         shots: The pictures, in order.
     """
 
@@ -249,8 +384,11 @@ class ShotList:
     samples: tuple[str, ...] = ()
     media: tuple[str, ...] = ()
     notes: tuple[NoteSpec, ...] = ()
+    deck: DeckSpec = DeckSpec()
+    collection_config: Mapping[str, Any] = field(default_factory=dict)
     enable: tuple[str, ...] = ()
     config: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    fakes: Fakes = Fakes()
 
     def note(self, key: str) -> NoteSpec:
         """The note called ``key``.

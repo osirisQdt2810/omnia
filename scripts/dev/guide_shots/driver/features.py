@@ -1,19 +1,26 @@
 """Which features are on, and with which settings, for the shot being taken (:class:`FeatureState`).
 
-Each shot starts from the same place: exactly the features its list (and the shot itself)
-switches on, every other feature off, and the settings its list and shot write laid over what
-the fresh profile had. Every component touched is then restarted, so nothing a previous shot
-left in a feature's memory (Auto Flip switched on with Ctrl+J, a take kept for the
-Pronunciation check) shows in this one.
+Each shot starts from the same place: the configuration as its list's preparation left it (a
+sample installed, its fields handed over), exactly the features its list (and the shot itself)
+switches on, every other feature off, and the settings its list and shot write laid over that.
+Every component touched is then restarted, so nothing a previous shot left in a feature's memory
+(Auto Flip switched on with Ctrl+J, a take kept for the Pronunciation check) shows in this one.
 
-A section a previous shot wrote and this one does not is put back: its stored keys go back to
-the model's defaults, which reads exactly as the fresh profile did.
+"The same place" is the live configuration files as a whole, not only the sections a list
+names: a step that clicks a switch in a settings page (the Assistant's "Use my collection", a
+picker in AI settings) saves it, and the next shot must not inherit it. The files are put back
+before every shot, and once more when the list is done.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from copy import deepcopy
 from typing import Any
+
+#: The live files a shot's steps may write through a settings page (``omnia.toml`` holds the
+#: switches, which every shot sets itself).
+_FILES = ("features.toml", "providers.toml", "machine.toml")
 
 
 class FeatureState:
@@ -21,25 +28,38 @@ class FeatureState:
 
     def __init__(self, manager: Any) -> None:
         self._manager = manager
-        #: Each section as the fresh profile had it, saved before the first write to it.
-        self._pristine: dict[str, dict[str, Any]] = {}
-        self._touched: set[str] = set()
+        #: Each live file as the list's preparation left it.
+        self._baseline: dict[str, dict[str, Any]] = {}
+
+    def capture(self) -> None:
+        """Remember the configuration as it is now: the start of every shot of the list."""
+        loader = self._loader()
+        self._baseline = {name: deepcopy(loader.read_file(name)) for name in _FILES}
+
+    def restore(self) -> None:
+        """Put the configuration back as :meth:`capture` found it."""
+        if not self._baseline:
+            return
+        loader = self._loader()
+        for name, data in self._baseline.items():
+            if loader.read_file(name) != data:
+                loader.write_file(name, deepcopy(data))
+        # The repository has no "the files changed under you"; the harness reloads it.
+        self._manager.config._reload()
 
     def apply(
         self, enable: Iterable[str], config: Mapping[str, Mapping[str, Any]]
     ) -> None:
-        """Switch on exactly ``enable``, write ``config`` over the fresh profile's, restart.
+        """Start from the baseline, switch on exactly ``enable``, write ``config``, restart.
 
         Raises:
             RuntimeError: A feature in ``enable`` refused to start (its error is in the log).
         """
+        self.restore()
         repo = self._manager.config
         wanted = set(enable)
-        for section in sorted(self._touched - set(config)):
-            repo.update_section(section, self._fresh(section))
         for section, values in config.items():
-            repo.update_section(section, {**self._fresh(section), **dict(values)})
-        self._touched = set(config)
+            repo.update_section(section, dict(values))
         for plugin in self._manager.plugins():
             self._manager.set_enabled(plugin.id, plugin.id in wanted)
         refused = sorted(pid for pid in wanted if not self._manager.is_active(pid))
@@ -49,11 +69,7 @@ class FeatureState:
             if self._manager.is_active(component_id):
                 self._manager.reload(component_id)
 
-    def _fresh(self, section: str) -> dict[str, Any]:
-        """``section`` as the fresh profile read it: the model's defaults, then what it stored."""
-        if section not in self._pristine:
-            repo = self._manager.config
-            current = repo.feature_settings(section)
-            defaults = type(current)().dict() if current is not None else {}
-            self._pristine[section] = {**defaults, **repo.raw_section(section)}
-        return dict(self._pristine[section])
+    def _loader(self) -> Any:
+        # The repository reads and writes whole files only through its loader, which it does
+        # not expose: the harness reaches in.
+        return self._manager.config._loader
