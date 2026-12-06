@@ -5,11 +5,9 @@ settings row, the endpoint's card in Keys, the provider hub's waker and the prof
 an install in flight, the row's state and a request's start are one story, not four.
 
 **Install fetches no model and adds no endpoint (ADR-061, ADR-068).** It builds the venv, writes a
-home in CPU mode with no model, adopts the key and serves. The row then shows the address it
-serves on and its key; the learner adds an endpoint with them in Keys and picks the models on
-that card, where the running server fetches and loads them itself (its setup API): the same
-path as for a remote omnia-infer. An endpoint at the runtime's address is woken before each call
-(:meth:`serves`, :class:`~.served_endpoints.ServedEndpoints`).
+home in CPU mode with no model, adopts the key and serves. The row shows its address and key; the
+learner adds an endpoint with them in Keys and picks its models there (the server's setup API),
+as for a remote omnia-infer. An endpoint at that address is woken before each call (:meth:`serves`).
 
 **omnia-llm 0.3 (ADR-010).** An install left by omnia-llm is moved over by Install, or by itself
 at profile open when the learner had it running or stopped (:meth:`migrate`): its downloads,
@@ -225,7 +223,7 @@ class OmniaInferRuntime:
             notice=notice,
             progress=progress,
             address=address,
-            key=self._key().read() if address else "",
+            key=(self._key().read() or self._pending_token) if address else "",
             platform=f"{platform.system()} {platform.machine()}".strip(),
         )
 
@@ -382,8 +380,8 @@ class OmniaInferRuntime:
         return self.status()
 
     def uninstall(self) -> RuntimeStatus:
-        """Stop the gateway and remove the venv and home; the key stays for the next install, and
-        an endpoint the learner added stays in Keys, answering "not installed".
+        """Stop the gateway and remove the venv and home, and forget the port; the key stays for
+        the next install, and an endpoint the learner added stays in Keys.
 
         An unfinished move from omnia-llm puts its folders back into the old venv first; when
         one cannot go back, nothing is deleted (FAILED, with the reason).
@@ -411,7 +409,7 @@ class OmniaInferRuntime:
             except Exception as exc:
                 self._fail("uninstall_refused", "", exc)
                 return self.status()
-            unwritten = self._write_desired("")
+            unwritten = self._write_desired("", forget_port=True)
             self._pending_token = ""
             notice = unwritten
             if left:
@@ -455,9 +453,7 @@ class OmniaInferRuntime:
                 raise ProviderError(failure.reason if failure else NOT_ANSWERING)
 
     def serves(self, base_url: str) -> bool:
-        """Whether an endpoint at ``base_url`` is this runtime (the hub's question, ADR-068):
-        a loopback host on its port (its waker then says "not installed" once it is uninstalled).
-        Reads settings only."""
+        """Whether ``base_url`` is this runtime's address (the hub's question, ADR-068)."""
         return self._served().serves(base_url)
 
     def needs_move(self) -> bool:
@@ -553,11 +549,14 @@ class OmniaInferRuntime:
         """Installed, and no move from omnia-llm left to finish (its home is not ready)."""
         return self._manager.is_installed(SPEC) and not self._migration.needed()
 
-    def _write_desired(self, desired: str) -> Text:
-        """Remember ``desired``; a config that cannot be written is said, never left to wedge
-        the row in a busy state (its reason, else the empty pair)."""
+    def _write_desired(self, desired: str, *, forget_port: bool = False) -> Text:
+        """Remember ``desired`` (and forget the port); a config that cannot be written is said,
+        never left to wedge the row in a busy state (its reason, else the empty pair).
+        """
         try:
             self._settings().set_desired(desired)
+            if forget_port:
+                self._settings().remember(port=0)
         # Boundary: a full disk or a locked machine.toml must not stop the lifecycle.
         except Exception as exc:
             _logger.warning(

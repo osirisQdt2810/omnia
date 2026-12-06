@@ -50,10 +50,10 @@ class TestTheAddress:
         assert ServedEndpoints(repo).address() == "http://127.0.0.1:8771/v1"
 
     @pytest.mark.parametrize("desired", ["", "garbage"])
-    def test_uninstalled_it_shows_no_address_but_its_port_is_still_its(
+    def test_not_installed_it_shows_no_address_and_its_port_decides(
         self, repo, desired
     ):
-        # So a request there is told "not installed" by its waker, not refused.
+        # The runtime forgets the port on Uninstall; while one is remembered it is its.
         repo.update_section("omnia_infer", {"desired": desired})
 
         served = ServedEndpoints(repo)
@@ -103,7 +103,7 @@ class TestFollowing:
     def test_a_new_key_reaches_the_endpoints_that_held_the_old_one(self, repo):
         mine = _endpoint(repo, "mine", "http://127.0.0.1:8771/v1", "old")
         other_key = _endpoint(repo, "typed", "http://127.0.0.1:8771/v1", "typed")
-        elsewhere = _endpoint(repo, "remote", "http://10.0.0.2:8771/v1", "old")
+        elsewhere = _endpoint(repo, "remote", "http://10.0.0.2:8771/v1", "theirs")
 
         updated = ServedEndpoints(repo).follow(
             port_before=_PORT, port_now=_PORT, key_before="old", key_now="new"
@@ -113,7 +113,7 @@ class TestFollowing:
         assert updated == [mine]
         assert llm.subsection(mine).api_key == "new"
         assert llm.subsection(other_key).api_key == "typed"
-        assert llm.subsection(elsewhere).api_key == "old"
+        assert llm.subsection(elsewhere).api_key == "theirs"
 
     def test_a_new_port_moves_the_endpoints_that_pointed_at_the_old_one(self, repo):
         mine = _endpoint(repo, "mine", "http://localhost:8771/v1", "k")
@@ -128,20 +128,27 @@ class TestFollowing:
         assert llm.subsection(mine).api_key == "k"
         assert llm.subsection(other).base_url == "http://127.0.0.1:9000/v1"
 
-    def test_a_lost_key_reaches_every_endpoint_at_its_address(self, repo):
-        # The secrets store lost the key: the server took a new one, and whatever the
-        # endpoints held no longer works there.
+    def test_an_address_alone_proves_nothing(self, repo):
+        # Review of #265: another program held the old port, and the learner's endpoint
+        # for it (its own key) must stay as they made it.
+        lm = _endpoint(repo, "LM", "http://127.0.0.1:8771/v1", "lm-studio")
+
+        updated = ServedEndpoints(repo).follow(
+            port_before=_PORT, port_now=8772, key_before="ours", key_now="ours"
+        )
+
+        assert updated == []
+        assert repo.llm_settings().subsection(lm).base_url == "http://127.0.0.1:8771/v1"
+
+    def test_with_no_key_before_nothing_is_touched(self, repo):
         mine = _endpoint(repo, "mine", "http://127.0.0.1:8771/v1", "old")
-        typed = _endpoint(repo, "typed", "http://localhost:8771/v1", "typed")
-        elsewhere = _endpoint(repo, "remote", "http://10.0.0.2:8771/v1", "old")
 
         updated = ServedEndpoints(repo).follow(
             port_before=_PORT, port_now=_PORT, key_before="", key_now="new"
         )
 
-        llm = repo.llm_settings()
-        assert updated == [mine, typed]
-        assert llm.subsection(elsewhere).api_key == "old"
+        assert updated == []
+        assert repo.llm_settings().subsection(mine).api_key == "old"
 
     def test_a_registered_endpoint_pointed_elsewhere_still_gets_a_new_key(self, repo):
         old = _endpoint(

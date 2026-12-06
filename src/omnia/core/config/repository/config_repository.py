@@ -196,14 +196,6 @@ class ConfigRepository:
         value = self._merged.get(section)
         return deepcopy(value) if isinstance(value, dict) else {}
 
-    def raw_config(self) -> dict[str, Any]:
-        """Every section as stored, unvalidated (a deep copy): :meth:`raw_section` for all.
-
-        For a reader that must see whatever this build cannot parse too, such as a check
-        that no stored setting still names an endpoint before it is removed.
-        """
-        return deepcopy(self._merged)
-
     # --- secrets that belong to no provider section -----------------------------------
     def secret(self, name: str) -> str:
         """The value stored under ``name`` in the secrets store, or ``""`` when none is.

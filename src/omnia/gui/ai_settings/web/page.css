@@ -341,7 +341,7 @@ select:disabled { opacity: 0.7; }
 .sn-key-row-mode .sn-seg-btn { padding: 5px 10px; }
 .sn-key-serving { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 2px; }
 .sn-key-serving[hidden] { display: none; }
-/* The same server as this computer's omnia-infer, added again by hand. */
+/* A card at the address of this computer's omnia-infer says it is that runtime (ADR-068). */
 .sn-key-local { margin: 2px 0 6px; font-size: 12px; color: var(--fg-muted); }
 /* The GPU row while no model of the card runs on the GPU: blurred, and nothing in it answers. */
 .sn-key-server.sn-key-server-off .sn-key-controls {
