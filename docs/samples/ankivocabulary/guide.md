@@ -19,7 +19,7 @@ You learn the word *resilient*:
      **Answer shown for** 1 second or more.
    - **Overdue Guard:** on. It lowers a late card's grade only when nothing measured it.
    - **Voice Answer:** not as a grader. On mean2word it can type what you say into the box.
-   - **Grading Status:** label shown. It names the feature that grades the card.
+   - **Grading Status:** label shown (**Show the label**). It names who grades the card.
 
    ![The AnkiVocabulary pane in Samples, with Install](images/01-install.png)
 2. **Add the word.** In Anki's Add window, choose **AnkiVocabulary** and fill in only **Word**.

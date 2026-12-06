@@ -15,7 +15,7 @@ You study the first module of a Python subject:
    - **Auto Flip:** off for these decks. In the deck list, the deck's gear →
      **Omnia: Auto-Flip…**, untick **Auto-flip in this deck**.
    - **Overdue Guard:** on. After a break it lowers only a grade nothing measured.
-   - **Grading Status:** label shown. It says which feature will grade the card, and which one did.
+   - **Grading Status:** label shown (**Show the label**). It names who will grade, and who did.
    - **Typing Accuracy:** no effect. These cards have their own answer box.
    - **Voice Answer:** optional, to answer a Quiz card aloud.
 

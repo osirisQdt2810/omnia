@@ -15,7 +15,7 @@ Bạn học module đầu tiên của một môn Python:
    - **Auto Flip:** tắt cho các deck này. Trong danh sách deck, bánh răng của deck →
      **Omnia: Auto-Flip…**, bỏ chọn **Tự lật trong deck này**.
    - **Overdue Guard:** bật. Sau một thời gian nghỉ, nó chỉ hạ điểm không được đo.
-   - **Grading Status:** hiện nhãn. Nhãn cho biết tính năng nào sẽ chấm thẻ, và tính năng nào đã chấm.
+   - **Grading Status:** bật **Hiện nhãn**. Nhãn cho biết ai sẽ chấm thẻ, và ai đã chấm.
    - **Typing Accuracy:** không có tác dụng. Các thẻ này có ô trả lời riêng.
    - **Voice Answer:** không bắt buộc, để trả lời thẻ Quiz bằng giọng nói.
 

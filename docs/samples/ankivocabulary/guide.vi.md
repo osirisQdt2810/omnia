@@ -19,7 +19,7 @@ Bạn học từ *resilient*:
      **Đáp án hiện trong** từ 1 giây trở lên.
    - **Overdue Guard:** bật. Nó chỉ hạ điểm của thẻ trễ hạn khi không gì đo câu trả lời.
    - **Voice Answer:** không dùng để chấm. Ở mean2word, nó có thể gõ lời bạn nói vào ô.
-   - **Grading Status:** hiện nhãn. Nhãn cho biết tính năng nào chấm thẻ.
+   - **Grading Status:** bật **Hiện nhãn**. Nhãn cho biết ai chấm thẻ.
 
    ![Trang AnkiVocabulary trong Samples, có nút Cài](images/01-install.vi.png)
 2. **Thêm từ.** Trong cửa sổ Add của Anki, chọn **AnkiVocabulary** và chỉ điền **Word**.
@@ -39,7 +39,7 @@ Bạn học từ *resilient*:
 5. **Gõ từ khi đã biết.** Gõ từ rồi bấm Enter. **Typing Accuracy** chấm theo tỉ lệ chữ cái bạn gõ
    đúng: từ 70% trở lên là Good, thấp hơn là Hard. *resilent* đúng 8 trên 9 chữ cái: 89%, Good.
 
-   ![Mặt sau mean2word: resil-ent so với resilient, Good bởi Typing Accuracy](images/05-mean2word.vi.png)
+   ![Mặt sau mean2word: resil-ent so với resilient, Good do Typing Accuracy](images/05-mean2word.vi.png)
 6. **Nối từ ở wordweb.** Thẻ tự mở khi mean2word có stability 21 ngày và khả năng nhớ 0.85, tối
    đa 10 từ mỗi ngày. Điền ≈, ≠ và dạng word family: bằng cách bấm chọn, nhớ từ gợi ý, hoặc gõ.
    Bài kiểm tra làm xong sẽ lật thẻ và chấm điểm.

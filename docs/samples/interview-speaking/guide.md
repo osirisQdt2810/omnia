@@ -17,7 +17,7 @@ You take today's mock interview:
    - **Conversation View:** a 💬 button on notes tagged `thread::` shows the whole conversation.
 
    Then set the graders: **Auto Flip** to **Mode** *Semi-auto* on most days, **Overdue Guard**
-   on, **Grading Status** label shown. **Typing Accuracy** has no effect: no card has a typing box.
+   on, **Grading Status** with **Show the label** on. **Typing Accuracy** has no effect: no card has a typing box.
 
    ![The Interview Speaking pane: installed, with Conversation View](images/01-install.png)
 2. **Take today's mock interview.** Study the deck's reviews first, then **▶ Mock interview**,
