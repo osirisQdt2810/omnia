@@ -548,3 +548,87 @@ class TestTheFakes:
     )
     def test_a_fake_is_checked(self, fakes, match):
         _refused(match, fakes=fakes)
+
+
+class TestAMenuEntryInEachLanguage:
+    def test_a_browser_menu_entry_may_be_named_in_each_language(self):
+        names = ["🧹 Omnia · Maintain Notes…", "🧹 Omnia · Dọn dẹp note…"]
+        shot = _shot(
+            id="01-a",
+            surface="browser",
+            cards=["a"],
+            steps=[{"do": "context_menu", "action": names}],
+        )
+
+        assert shot.steps[0].arg("action") == names
+        _refused_shot(
+            "a name, or a list",
+            id="01-b",
+            surface="browser",
+            cards=["a"],
+            steps=[{"do": "context_menu", "action": []}],
+        )
+
+
+class TestAStepInEachLanguage:
+    def test_an_argument_may_be_written_in_each_language(self):
+        question = {"en": "Why?", "vi": "Tại sao?"}
+        reply = {"en": "Because [S1].", "vi": "Vì [S1]."}
+        step = _shot(
+            id="01-a",
+            surface="settings",
+            pane="omnia:assistant",
+            steps=[{"do": "ask", "question": question, "reply": reply}],
+        ).steps[0]
+
+        assert step.in_language("vi").arg("question") == "Tại sao?"
+        assert step.in_language("en").arg("reply") == "Because [S1]."
+
+    def test_a_pair_without_the_language_reads_in_english(self):
+        step = _shot(
+            id="01-a",
+            surface="settings",
+            pane="x",
+            steps=[{"do": "llm_reply", "text": {"en": "fine"}}],
+        ).steps[0]
+
+        assert step.in_language("vi").arg("text") == "fine"
+
+    def test_each_language_is_checked(self):
+        _refused_shot(
+            "expected text",
+            id="01-a",
+            surface="settings",
+            pane="omnia:assistant",
+            steps=[{"do": "ask", "question": {"en": "Why?", "vi": 3}, "reply": "x"}],
+        )
+
+    def test_an_object_that_is_not_a_language_pair_is_left_alone(self):
+        inventory = {"machine": "Desktop", "decks": []}
+        step = _shot(
+            id="01-a",
+            surface="settings",
+            pane="omnia:sync",
+            steps=[{"do": "sync_connect", "inventory": inventory}],
+        ).steps[0]
+
+        assert step.in_language("vi").arg("inventory") == inventory
+
+
+class TestACropsHeight:
+    def test_a_region_may_keep_only_its_first_pixels(self):
+        crop = _shot(
+            id="01-a", surface="guide", pane="x", crop={"region": "pane", "height": 560}
+        ).crop
+
+        assert (crop.region, crop.height) == (Region.PANE, 560)
+
+    def test_a_height_alone_keeps_the_surfaces_own_region(self):
+        crop = _shot(id="01-a", surface="settings", pane="x", crop={"height": 300}).crop
+
+        assert (crop.region, crop.height) == (Region.PANE, 300)
+
+    def test_a_height_is_a_number_of_pixels(self):
+        _refused_shot(
+            "height", id="01-a", surface="settings", pane="x", crop={"height": -1}
+        )

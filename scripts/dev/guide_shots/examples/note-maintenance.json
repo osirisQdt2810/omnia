@@ -37,7 +37,7 @@
       "cards": ["modest", "brave", "quiet"],
       "steps": [
         {"do": "select"},
-        {"do": "context_menu", "action": "🧹 Omnia · Maintain Notes…"}
+        {"do": "context_menu", "action": ["🧹 Omnia · Maintain Notes…", "🧹 Omnia · Dọn dẹp note…"]}
       ],
       "crop": "opened"
     }

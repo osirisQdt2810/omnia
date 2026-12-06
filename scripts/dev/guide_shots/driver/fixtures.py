@@ -8,7 +8,8 @@ Before each shot the guide's deck is dealt anew with only the notes that shot st
 cards, overdue reviews, or reviews with a forged FSRS memory (a stability and the recall it has
 today), as each note says. A shot therefore always starts on the same card in the same state,
 however the previous one ended: answered, flipped or mid-recording. FSRS is on exactly for the
-lists whose notes carry a memory, so every other list's intervals read as they always did.
+lists whose notes carry a memory, so every other list's intervals read as they always did. A
+list's own note types last for its shots; a sample it installs stays installed.
 """
 
 from __future__ import annotations
@@ -59,11 +60,18 @@ class SyntheticCollection:
         self.notes: dict[str, int] = {}
         #: The collection config keys the current list wrote.
         self._config_keys: list[str] = []
+        #: The note types the current list made (a sample's stay installed).
+        self._made_types: list[int] = []
 
     def prepare(self, shots: ShotList) -> None:
         """Make what every shot of ``shots`` needs: note types, samples, media, FSRS or not,
         and its collection config (the previous list's keys removed first)."""
         self._col.set_config("fsrs", any(note.memory for note in shots.notes))
+        # A list's own note types are for its shots: one that collides with a sample (to
+        # picture the name clash) must not stop the next list installing that sample.
+        for notetype_id in self._made_types:
+            self._col.models.remove(notetype_id)
+        self._made_types = []
         for key in self._config_keys:
             self._col.remove_config(key)
         self._config_keys = list(shots.collection_config)
@@ -103,7 +111,9 @@ class SyntheticCollection:
         if spec.css:
             model["css"] = spec.css
         models.add(model)
-        return int(models.by_name(spec.name)["id"])
+        made = int(models.by_name(spec.name)["id"])
+        self._made_types.append(made)
+        return made
 
     def install_sample(self, sample_id: str) -> None:
         """Install a sample as its Install button does, once: the note type, then the rest.

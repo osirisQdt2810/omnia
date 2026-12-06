@@ -36,16 +36,32 @@ class FeatureState:
         loader = self._loader()
         self._baseline = {name: deepcopy(loader.read_file(name)) for name in _FILES}
 
-    def restore(self) -> None:
-        """Put the configuration back as :meth:`capture` found it."""
+    def restore(self) -> set[str]:
+        """Put the configuration back as :meth:`capture` found it.
+
+        Returns:
+            The sections it changed: their components still hold the old settings.
+        """
         if not self._baseline:
-            return
+            return set()
         loader = self._loader()
+        changed: set[str] = set()
         for name, data in self._baseline.items():
-            if loader.read_file(name) != data:
+            current = loader.read_file(name)
+            if current != data:
+                changed |= {
+                    section
+                    for section in {*current, *data}
+                    if current.get(section) != data.get(section)
+                }
                 loader.write_file(name, deepcopy(data))
         # The repository has no "the files changed under you"; the harness reloads it.
         self._manager.config._reload()
+        return changed
+
+    def reset(self) -> None:
+        """Put the configuration back (the list is done) and restart what that changed."""
+        self._restart(self.restore())
 
     def apply(
         self, enable: Iterable[str], config: Mapping[str, Mapping[str, Any]]
@@ -55,7 +71,7 @@ class FeatureState:
         Raises:
             RuntimeError: A feature in ``enable`` refused to start (its error is in the log).
         """
-        self.restore()
+        restored = self.restore()
         repo = self._manager.config
         wanted = set(enable)
         for section, values in config.items():
@@ -65,7 +81,12 @@ class FeatureState:
         refused = sorted(pid for pid in wanted if not self._manager.is_active(pid))
         if refused:
             raise RuntimeError(f"these features did not start: {refused}")
-        for component_id in sorted(wanted | set(config)):
+        # A component whose section the restore put back (Grading Status moved to a corner by
+        # the last shot) restarts too, or it keeps the last shot's settings in memory.
+        self._restart(wanted | set(config) | restored)
+
+    def _restart(self, component_ids: Iterable[str]) -> None:
+        for component_id in sorted(component_ids):
             if self._manager.is_active(component_id):
                 self._manager.reload(component_id)
 

@@ -48,7 +48,7 @@
       "steps": [
         {"do": "llm_reply", "text": "a short canned meaning"},
         {"do": "select"},
-        {"do": "context_menu", "action": "✨ Omnia · Generate Smart Fields"}
+        {"do": "context_menu", "action": ["✨ Omnia · Generate Smart Fields", "✨ Omnia · Tạo field thông minh"]}
       ]
     }
   ]
