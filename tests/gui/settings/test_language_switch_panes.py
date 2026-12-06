@@ -71,6 +71,10 @@ class _Reader:
     def same_name(_sample, _names):
         return None
 
+    @staticmethod
+    def names_of(_name):
+        return None
+
 
 def _settings_window(config_dir: Path, tools_dir: Path) -> SettingsDialog:
     """The settings window over a real config: every registered feature, the shipped samples."""

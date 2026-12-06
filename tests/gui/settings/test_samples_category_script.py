@@ -184,6 +184,7 @@ def _features(tmp_path, installed: tuple[str, ...] = ("ankivocabulary",)) -> dic
     class _Reader:
         note_types = staticmethod(lambda: list(names))
         same_name = staticmethod(lambda _sample, _names: None)
+        names_of = staticmethod(lambda _name: None)
 
     catalog = SampleCatalog(REPO_ROOT / "docs" / "samples")
     record = {

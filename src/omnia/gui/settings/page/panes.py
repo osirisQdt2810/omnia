@@ -321,7 +321,8 @@ class Panes:
         """One sample's row: its title and summary, its status, its button, a chevron.
 
         The button is always drawn, hidden while the status points at none, so the page can
-        show it when a later status does (``showSample``).
+        show it when a later status does (``showSample``); so is the line of its newest change,
+        hidden while no update is available.
         """
         action = sample.action
         button = (
@@ -345,7 +346,11 @@ class Panes:
             f'<span class="omnia-tone-dot" data-hue="{html.escape(sample.tone)}" '
             'aria-hidden="true"></span>'
             f'<span class="omnia-frow-status-text">{html.escape(tr(sample.status))}</span>'
-            "</span></span>"
+            "</span>"
+            # One line, cut to the row's width: the whole change is its tooltip.
+            f'<span class="omnia-frow-line omnia-frow-news" title="{html.escape(sample.news)}"'
+            f'{"" if sample.news else " hidden"}>{html.escape(sample.news)}</span>'
+            "</span>"
             "</button>"
             # Outside the row's button: a button inside a button is invalid markup.
             f"{button}"

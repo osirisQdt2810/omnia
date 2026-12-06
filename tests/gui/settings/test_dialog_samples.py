@@ -36,6 +36,10 @@ class _Reader:
     def same_name(_sample, _names):
         return None
 
+    @staticmethod
+    def names_of(_name):
+        return None
+
 
 @pytest.fixture
 def profile(monkeypatch) -> dict:

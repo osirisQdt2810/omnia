@@ -37,6 +37,9 @@ class _Reader:
     def same_name(self, _sample: Sample, _names: list[str]) -> Optional[NoteTypeNames]:
         return self.same
 
+    def names_of(self, _name: str) -> Optional[NoteTypeNames]:
+        return self.same
+
 
 @pytest.fixture(scope="module")
 def catalog() -> SampleCatalog:
@@ -69,13 +72,13 @@ def _ops(payload: dict) -> list[tuple[str, bool, bool]]:
     return [(a["op"], a["enabled"], a["primary"]) for a in payload["actions"]]
 
 
-def _installed(sample: Sample) -> FakeRepo:
+def _installed(sample: Sample, version: str = "") -> FakeRepo:
     return FakeRepo(
         {
             "sample_library": {
                 "installed": {
                     sample.id: {
-                        "version": sample.manifest.version,
+                        "version": version or sample.manifest.version,
                         "note_type": sample.note_type.name,
                         "tools": {},
                     }
@@ -211,6 +214,89 @@ class TestTheButtons:
         assert payload["status"]["tone"] == "green"
         assert _ops(payload) == [("install", True, False), ("update", True, False)]
         assert payload["version"] == f"version {sample.manifest.version}"
+
+
+class TestWhatAnUpdateBrings:
+    """With an update available, the pane and the row say what changed since the install."""
+
+    _OLD = "1.1.0"
+
+    def _outdated(self, catalog, tmp_path, same: Optional[NoteTypeNames] = None):
+        sample = catalog.get("learning-quiz")
+        panes = _panes(
+            catalog,
+            tmp_path,
+            repo=_installed(sample, self._OLD),
+            reader=_Reader((sample.note_type.name,), same),
+        )
+        return sample, panes
+
+    @staticmethod
+    def _shape(sample: Sample, *, drop_field: bool = False) -> NoteTypeNames:
+        fields = tuple(sample.note_type.fields)
+        return NoteTypeNames(
+            fields=fields[:-1] if drop_field else fields,
+            templates=tuple(t.name for t in sample.note_type.templates),
+        )
+
+    def test_the_pane_lists_the_versions_after_the_installed_one(
+        self, catalog, tmp_path
+    ):
+        sample = catalog.get("learning-quiz")
+        _sample, panes = self._outdated(catalog, tmp_path, self._shape(sample))
+
+        payload = panes.payload(sample)
+
+        newer = sample.manifest.changes.newer_than(self._OLD)
+        assert payload["status"]["label"] == "Update available"
+        assert newer and newer[0].version == sample.manifest.version
+        assert [e["version"] for e in payload["whatsNew"]["entries"]] == [
+            f"Version {c.version}" for c in newer[:3]
+        ]
+        assert payload["whatsNew"]["entries"][0]["notes"] == list(newer[0].notes)
+        # The note type already has every field and card type: no full-sync line.
+        assert len(payload["whatsNew"]["reassure"]) == 1
+        assert payload["news"] == f"New in {newer[0].version}: {newer[0].notes[0]}"
+
+    def test_an_update_adding_a_field_says_the_full_sync(self, catalog, tmp_path):
+        sample = catalog.get("learning-quiz")
+        _sample, panes = self._outdated(
+            catalog, tmp_path, self._shape(sample, drop_field=True)
+        )
+
+        reassure = panes.payload(sample)["whatsNew"]["reassure"]
+
+        assert len(reassure) == 2 and "one-way (full) sync" in reassure[1]
+
+    def test_the_samples_row_carries_the_newest_change(self, catalog, tmp_path):
+        sample, panes = self._outdated(catalog, tmp_path)
+
+        models = {m.id: m for m in panes.models()}
+
+        newest = sample.manifest.changes.newer_than(self._OLD)[0]
+        assert models["learning-quiz"].news == (
+            f"New in {newest.version}: {newest.notes[0]}"
+        )
+        assert models["ankivocabulary"].news == ""
+
+    def test_an_up_to_date_sample_says_nothing_new(self, catalog, tmp_path):
+        sample = catalog.get("learning-quiz")
+        panes = _panes(
+            catalog,
+            tmp_path,
+            repo=_installed(sample),
+            reader=_Reader((sample.note_type.name,)),
+        )
+
+        payload = panes.payload(sample)
+
+        assert (payload["whatsNew"], payload["news"]) == (None, "")
+        assert {m.id: m for m in panes.models()}["learning-quiz"].news == ""
+
+    def test_a_sample_never_installed_has_no_notes(self, catalog, tmp_path):
+        panes = _panes(catalog, tmp_path)
+
+        assert panes.update_notes(catalog.get("learning-quiz")) is None
 
 
 class TestItsFeatures:
