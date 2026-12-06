@@ -164,10 +164,21 @@
     if (field.modeKey) {
       extra[field.modeKey] = function () { return picker.value().mode || ""; };
     }
+    // What the form last saved: only a choice SAVED in a mode asks its endpoint to serve it
+    // there (a pick is not saved until the form is, and Undo must not leave a download behind).
+    const asKey = function (v) { return [v.provider, v.model, v.mode || ""].join("|"); };
+    let committed = asKey(picker.value());
     return {
       node: picker.element,
       read: function () { return picker.value().model; },
       extra: extra,
+      saved: function () {
+        const now = asKey(picker.value());
+        if (now !== committed) {
+          committed = now;
+          picker.ensure();
+        }
+      },
     };
   }
 
@@ -198,6 +209,7 @@
             return;
           }
           toast(t("Saved", "Đã lưu"));
+          picker.ensure();  // saved in a mode: the endpoint is asked to serve it there
         });
       }, {compact: true});
       wrap.appendChild(picker.element);
@@ -301,6 +313,8 @@
       // A control whose value can arrive from outside the page (a recorded shortcut), and
       // which can be told about a clash on the panel.
       set: control.set || null,
+      // Told after each save of the form (a model choice asks its endpoint then).
+      saved: control.saved || null,
       warn: control.warn || null,
       // Greyed, not hidden, and still read on save: the value is kept as it is, and the row
       // says which switch brings it back. A row that `requiresHides` is hidden instead.
@@ -477,6 +491,9 @@
       Object.keys(built.extra || {}).forEach(function (key) {
         form.readers[key] = built.extra[key];
       });
+      if (built.saved) {
+        form.savedHooks = (form.savedHooks || []).concat([built.saved]);
+      }
       group = placeRow(container, built.node, field.section || "", group);
     });
     linkRequires(fields, rows);

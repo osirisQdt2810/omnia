@@ -68,7 +68,11 @@ function omniaFeatureModels(payload, save) {
       say("", false);
       var choice = {kind: need.kind, provider: value.provider, model: value.model};
       if (value.mode) { choice.mode = value.mode; }
-      save(choice, answered);
+      save(choice, function (answer) {
+        answered(answer);
+        // Saved in a mode: the endpoint is asked to serve it there (ADR-067).
+        if (!(answer && answer.error)) { picker.ensure(); }
+      });
     }, {compact: true});
     wrap.appendChild(picker.element);
     return wrap;
