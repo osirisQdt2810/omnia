@@ -1,0 +1,28 @@
+{
+  "guide": "assistant",
+  "shots": [
+    {"id": "01-open", "surface": "settings", "pane": "omnia:assistant", "crop": "window"},
+    {
+      "id": "02-question",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "steps": [
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var box=document.getElementById('as-input'); box.value='What happens if I use Memory Stages together with Auto Flip?'; box.dispatchEvent(new Event('input', {bubbles: true})); return true;})()"
+        },
+        {"do": "wait", "ms": 300}
+      ]
+    },
+    {
+      "id": "06-what-is-sent",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "steps": [
+        {"do": "click", "in": "frame", "selector": "#as-sent"},
+        {"do": "wait", "ms": 400}
+      ]
+    }
+  ]
+}
