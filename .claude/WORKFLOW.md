@@ -64,6 +64,7 @@ python -m scripts.dev.guide_shots                            # every list, EN+VI
 python -m scripts.dev.guide_shots --guides voice-answer      # one guide (or several)
 python -m scripts.dev.guide_shots --langs en --themes light  # a quick pass while editing a list
 python -m scripts.dev.guide_shots --guides auto-flip --publish   # copy passing pictures into docs/
+python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --guides sync  # an example
 ```
 
 - **Runs on the host venv**; it starts Anki's own interpreter for the shooting
@@ -80,22 +81,51 @@ python -m scripts.dev.guide_shots --guides auto-flip --publish   # copy passing 
 - **Budget**: 100 KB and 960 px wide per picture, 15 MB in total, enforced by
   `tests/scripts/dev/guide_shots/image/test_budget.py` on every harness-named picture in
   `docs/`. Over it: crop (`"crop": "card"`, `"bar"`, or `{"selector": "...", "pad": 16}`).
-- **Deterministic**: fixed window sizes (settings 920×680, main window 960×720), US-English
-  locale, stable card ids, transitions off, looping animations held at their first frame,
-  Auto Flip's ring held by `freeze_countdown`, and a stdlib PNG encoder. A re-run changes a file
-  only when the interface did (`tests/scripts/dev/guide_shots/driver/test_camera.py` checks a
-  render twice where Anki's interpreter exists; it skips on CI).
-- **Canned services**: the microphone records silence; speech-to-text "hears" the `speak` step's
-  transcript (with per-word probabilities for the Pronunciation check); text and TTS answer
-  from a script. They are registered only for reviewer shots, so panes list the real providers.
+- **Deterministic**: fixed window sizes (settings 920×680, main window 960×720, Add 900×640,
+  Browser 960×640), US-English locale, stable card and note ids, transitions off, looping
+  animations held at their first frame, Auto Flip's ring held by `freeze_countdown`, and a stdlib
+  PNG encoder. Every shot starts from its list's configuration (the live config files are put
+  back before each shot, so a switch a step clicked never leaks into the next picture). A re-run
+  changes a file only when the interface did (`tests/scripts/dev/guide_shots/driver/test_camera.py`
+  checks a render twice where Anki's interpreter exists; it skips on CI).
+- **Canned services**: the microphone records silence (Voice Answer's and the speech
+  playground's). Every registered provider is shadowed on every shot (same name, models and
+  voices in the panes; its answers come from the shot's script), so a Run test, a re-check model,
+  an Auto-detect voice or the Assistant never reach a network or a download. Outside the settings
+  window the canned providers are also registered and routed. `heard` / `speak` say what speech
+  models hear (the take; `recheck`: a stronger model; `voice`: the synthetic voice of "Is it me or
+  the model?"); `llm_reply` says what the text model writes (by `match` on the prompt).
+- **Fakes** (`"fakes"` on the list or a shot): `runtimes` (Native runtimes shown installed:
+  `speech`, `kokoro`, `piper`, `viettts`, `audio`), `omnia_infer` (`running`, `stopped`, `idle`,
+  `not_installed`; a placeholder address and key), `tailscale` (`not_installed` by default,
+  `not_connected`, `connected`), `sharing` (the Sync pane opens with sharing on; no socket). The
+  Sync pane's ID and access code are canned too (the same on every machine, no real address).
 - **Privacy check**: a picture whose text shows an IPv4 address, the home folder or the user
   name fails; replace such text with `"mask": [["<selector>", "<placeholder>"]]`.
 - **Shot list vocabulary**: surfaces `settings` (`pane`: a plugin id, `settings:AI`,
-  `omnia:sync`, `omnia:assistant`, `sample:<id>`, or `overview`), `guide` (`pane` + `tab`),
-  `reviewer` (`cards`: note keys), `dialog` (`auto_flip_deck`). Steps: `wait`, `js`, `wait_for`,
-  `click` (each with `"in": "page" | "frame" | "bar"`), and on the reviewer `show_answer`,
-  `type`, `enter`, `answer`, `menu`, `record`, `speak`, `pronunciation`, `freeze_countdown`.
-  `ShotListParser` (`scripts/dev/guide_shots/shot_list/parser.py`) is the full schema.
+  `omnia:sync`, `omnia:assistant`, `sample:<id>`, or `overview`; optional `cards` for a pane that
+  reads the collection), `guide` (`pane` + `tab`), `reviewer` (`cards`: note keys), `dialog`
+  (`auto_flip_deck`), `main` (`screen`: `decks` or `overview`, optional `cards`), `add` (`note`:
+  the note typed into the Add window, not added), `browser` (`cards`). Steps everywhere: `wait`,
+  `js`, `wait_for`, `click` (each with `"in": "page" | "frame" | "bar" | "toolbar"`), `heard`,
+  `llm_reply`; on the reviewer `show_answer`, `type`, `enter` (a typed answer needs `enter`),
+  `answer`, `menu`, `record`, `speak`, `pronunciation`, `recheck`, `probe`, `say`,
+  `freeze_countdown`; in settings `ask` (the Assistant: `question`, `reply` with `[S1]`/`[F]`/`[C]`
+  markers, `send`, `pause_after`, `provider`, `model`) and `sync_connect` (`inventory`, `check`);
+  in the Browser `select` and `context_menu` (`action`); in Add `wait_filled`. A dialog or menu a
+  step opens is shown instead of run modally; `"crop": "opened"` frames the last one (or a window
+  such as the Browser opened from the Assistant). Notes may carry `memory` (FSRS `stability`,
+  `recall`, `difficulty`: a review due today at that recall; FSRS is on for that list) or be
+  `suspended`; a list may name its `deck` (`name`, `description`) and `collection_config` keys
+  (Smart Notes' rules live in `omnia:smart_notes`). `ShotListParser`
+  (`scripts/dev/guide_shots/shot_list/parser.py`) is the full schema.
+- **Examples**: `scripts/dev/guide_shots/examples/` holds working lists for every surface, step
+  and fake (Add window ✨, Browser batch and menus, the Assistant flow, Sync, forged memory, the
+  Pronunciation check's verdict and re-check, the playground, omnia-infer running, Grading
+  Status in a corner). Borrow shots from them into a guide's own list; `--lists` runs them.
+- **Grading Status at 960 px**: on the answer side the bottom bar has no room for its label
+  (the four answer buttons take it); give that shot `"config": {"grading_status": {"position":
+  "top_right"}}`. The question side fits in the bar.
 - **Debugging a list**: `--keep` keeps the scratch Anki (`anki.log`, `report.json`, the base
   folder); `--cdp 9333` exposes its webviews to Chrome DevTools while it runs.
 - Settings-pane pictures depend on the settings UI on `main`: re-shoot after a UI PR merges.

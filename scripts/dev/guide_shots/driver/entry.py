@@ -81,4 +81,5 @@ class GuideShotsDriver:
             data=SyntheticCollection(mw.col, SampleCatalog.default_root()),
             canned=CannedServices(manager),
         )
-        director.run(ShotListLoader().load_many(job.guides), report)
+        loader = ShotListLoader(Path(job.lists)) if job.lists else ShotListLoader()
+        director.run(loader.load_many(job.guides), report)

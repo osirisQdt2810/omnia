@@ -1,0 +1,45 @@
+{
+  "guide": "note-maintenance",
+  "note_types": [
+    {
+      "name": "Synonyms (demo)",
+      "fields": ["Word", "Synonyms"],
+      "templates": [{"name": "Card 1", "front": "{{Word}}", "back": "{{FrontSide}}<hr id=answer>{{Synonyms}}"}]
+    }
+  ],
+  "notes": [
+    {"key": "modest", "note_type": "Synonyms (demo)", "fields": {"Word": "modest", "Synonyms": "modest (ˈmɒdɪst), meek (miːk)"}},
+    {"key": "brave", "note_type": "Synonyms (demo)", "fields": {"Word": "brave", "Synonyms": "brave (breɪv), bold (bəʊld)"}},
+    {"key": "quiet", "note_type": "Synonyms (demo)", "fields": {"Word": "quiet", "Synonyms": "quiet (ˈkwaɪət), calm (kɑːm)"}}
+  ],
+  "enable": ["note_maintenance"],
+  "config": {
+    "note_maintenance": {
+      "note_types": {
+        "Synonyms (demo)": {
+          "enable": true,
+          "tasks": {"strip_ipa": {"enable": true, "fields": {"Synonyms": ""}}}
+        }
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "02-menu",
+      "surface": "browser",
+      "cards": ["modest", "brave", "quiet"],
+      "steps": [{"do": "select"}, {"do": "context_menu"}],
+      "crop": "opened"
+    },
+    {
+      "id": "03-preview",
+      "surface": "browser",
+      "cards": ["modest", "brave", "quiet"],
+      "steps": [
+        {"do": "select"},
+        {"do": "context_menu", "action": "🧹 Omnia · Maintain Notes…"}
+      ],
+      "crop": "opened"
+    }
+  ]
+}

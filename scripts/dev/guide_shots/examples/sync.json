@@ -1,0 +1,24 @@
+{
+  "guide": "sync",
+  "shots": [
+    {"id": "01-share", "surface": "settings", "pane": "omnia:sync", "fakes": {"sharing": true}},
+    {
+      "id": "02-tailscale",
+      "surface": "settings",
+      "pane": "omnia:sync",
+      "fakes": {"sharing": true, "tailscale": "connected"}
+    },
+    {
+      "id": "03-connect",
+      "surface": "settings",
+      "pane": "omnia:sync",
+      "steps": [{"do": "sync_connect", "check": false}]
+    },
+    {
+      "id": "04-picker",
+      "surface": "settings",
+      "pane": "omnia:sync",
+      "steps": [{"do": "sync_connect"}]
+    }
+  ]
+}
