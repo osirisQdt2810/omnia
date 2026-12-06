@@ -1,0 +1,351 @@
+"""Builds a :class:`~.schema.ShotList` from its JSON, refusing what the schema does not say.
+
+Strict on purpose: an unknown key is a typo, and a typo in a list that only shows up inside a
+launched Anki costs a minute per try. Every error names where it is (``shots[3].crop``).
+
+Pure: stdlib only.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+from scripts.dev.guide_shots.shot_list.naming import ShotFile
+from scripts.dev.guide_shots.shot_list.schema import (
+    DIALOGS,
+    LANGS,
+    PAGE,
+    STEP_SPECS,
+    SURFACE_PAGES,
+    SURFACE_REGIONS,
+    THEMES,
+    Crop,
+    NoteSpec,
+    NoteTypeSpec,
+    Region,
+    Shot,
+    ShotList,
+    Step,
+    Surface,
+    TemplateSpec,
+)
+
+
+class ShotListError(ValueError):
+    """A shot list that does not follow the schema."""
+
+
+_LIST_KEYS = {"guide", "note_types", "samples", "media", "notes", "enable", "config"}
+_SHOT_KEYS = {
+    "id",
+    "surface",
+    "pane",
+    "tab",
+    "dialog",
+    "cards",
+    "steps",
+    "crop",
+    "langs",
+    "themes",
+    "mask",
+    "enable",
+    "config",
+}
+
+
+class ShotListParser:
+    """Parses one shot list (``parse``); every method raises :class:`ShotListError`."""
+
+    def parse(self, data: Any) -> ShotList:
+        """The shot list ``data`` describes (the JSON, already decoded)."""
+        top = self._mapping(data, "the list")
+        self._keys(top, _LIST_KEYS | {"shots"}, "the list", required={"guide", "shots"})
+        guide = self._text(top["guide"], "guide")
+        note_types = tuple(
+            self._note_type(item, f"note_types[{i}]")
+            for i, item in enumerate(
+                self._list(top.get("note_types", []), "note_types")
+            )
+        )
+        notes = tuple(
+            self._note(item, f"notes[{i}]")
+            for i, item in enumerate(self._list(top.get("notes", []), "notes"))
+        )
+        self._unique((note.key for note in notes), "notes")
+        shots = tuple(
+            self._shot(item, f"shots[{i}]")
+            for i, item in enumerate(self._list(top["shots"], "shots"))
+        )
+        if not shots:
+            raise ShotListError("shots: a list needs at least one shot")
+        self._unique((shot.id for shot in shots), "shots")
+        keys = {note.key for note in notes}
+        for i, shot in enumerate(shots):
+            missing = [card for card in shot.cards if card not in keys]
+            if missing:
+                raise ShotListError(f"shots[{i}].cards: no note called {missing}")
+        return ShotList(
+            guide=guide,
+            shots=shots,
+            note_types=note_types,
+            samples=self._texts(top.get("samples", []), "samples"),
+            media=self._texts(top.get("media", []), "media"),
+            notes=notes,
+            enable=self._texts(top.get("enable", []), "enable"),
+            config=self._config(top.get("config", {}), "config"),
+        )
+
+    # --- the shots ------------------------------------------------------------------------
+    def _shot(self, data: Any, where: str) -> Shot:
+        item = self._mapping(data, where)
+        self._keys(item, _SHOT_KEYS, where, required={"id", "surface"})
+        shot_id = self._text(item["id"], f"{where}.id")
+        if not ShotFile.ID.match(shot_id):
+            raise ShotListError(
+                f"{where}.id: {shot_id!r} is not NN-<words> in lowercase"
+            )
+        surface = self._choice(item["surface"], Surface, f"{where}.surface")
+        pane = self._text(item.get("pane", ""), f"{where}.pane", empty=True)
+        dialog = self._text(item.get("dialog", ""), f"{where}.dialog", empty=True)
+        cards = self._texts(item.get("cards", []), f"{where}.cards")
+        self._target(surface, pane=pane, dialog=dialog, cards=cards, where=where)
+        tab = item.get("tab", 0)
+        if not isinstance(tab, int) or isinstance(tab, bool) or tab < 0:
+            raise ShotListError(f"{where}.tab: a tab is a number from 0")
+        if tab and surface is not Surface.GUIDE:
+            raise ShotListError(f"{where}.tab: only a guide shot has tabs")
+        return Shot(
+            id=shot_id,
+            surface=surface,
+            pane=pane,
+            tab=tab,
+            dialog=dialog,
+            cards=cards,
+            steps=tuple(
+                self._step(step, surface, f"{where}.steps[{n}]")
+                for n, step in enumerate(self._list(item.get("steps", []), where))
+            ),
+            crop=self._crop(item.get("crop"), surface, f"{where}.crop"),
+            langs=self._variants(
+                item.get("langs", list(LANGS)), LANGS, f"{where}.langs"
+            ),
+            themes=self._variants(
+                item.get("themes", list(THEMES)), THEMES, f"{where}.themes"
+            ),
+            mask=self._mask(item.get("mask", []), f"{where}.mask"),
+            enable=self._texts(item.get("enable", []), f"{where}.enable"),
+            config=self._config(item.get("config", {}), f"{where}.config"),
+        )
+
+    @staticmethod
+    def _target(
+        surface: Surface, *, pane: str, dialog: str, cards: tuple[str, ...], where: str
+    ) -> None:
+        """Each surface names exactly what it shows, and nothing another surface needs."""
+        wanted = {
+            Surface.SETTINGS: "pane",
+            Surface.GUIDE: "pane",
+            Surface.REVIEWER: "cards",
+            Surface.DIALOG: "dialog",
+        }[surface]
+        given = {"pane": bool(pane), "dialog": bool(dialog), "cards": bool(cards)}
+        if not given[wanted]:
+            raise ShotListError(f"{where}: a {surface.value} shot names its {wanted}")
+        extra = [name for name, present in given.items() if present and name != wanted]
+        if extra:
+            raise ShotListError(f"{where}: a {surface.value} shot has no {extra}")
+        if surface is Surface.DIALOG and dialog not in DIALOGS:
+            raise ShotListError(f"{where}.dialog: {dialog!r} is not one of {DIALOGS}")
+
+    def _step(self, data: Any, surface: Surface, where: str) -> Step:
+        item = self._mapping(data, where)
+        action = str(item.get("do", ""))
+        spec = STEP_SPECS.get(action)
+        if spec is None:
+            raise ShotListError(f"{where}.do: unknown step {action!r}")
+        if spec.surfaces and surface not in spec.surfaces:
+            raise ShotListError(f"{where}: {action!r} is not a {surface.value} step")
+        if not SURFACE_PAGES[surface]:
+            raise ShotListError(f"{where}: a {surface.value} shot takes no steps")
+        args = {key: value for key, value in item.items() if key != "do"}
+        self._keys(args, spec.required | spec.optional, where, required=spec.required)
+        page = args.get("in", PAGE)
+        if page not in SURFACE_PAGES[surface]:
+            raise ShotListError(
+                f"{where}.in: {page!r} is not a page of a {surface.value}"
+            )
+        return Step(action, args)
+
+    def _crop(self, data: Any, surface: Surface, where: str) -> Crop:
+        regions = SURFACE_REGIONS[surface]
+        if data is None:
+            return Crop(regions[0])
+        if isinstance(data, str):
+            data = {"region": data}
+        item = self._mapping(data, where)
+        self._keys(item, {"region", "selector", "in", "pad"}, where)
+        region = self._choice(item.get("region", Region.SELECTOR.value), Region, where)
+        if region not in regions:
+            raise ShotListError(
+                f"{where}: a {surface.value} shot has no {region.value}"
+            )
+        selector = self._text(item.get("selector", ""), f"{where}.selector", empty=True)
+        if (region is Region.SELECTOR) != bool(selector):
+            raise ShotListError(
+                f"{where}: a selector crop, and only that, has a selector"
+            )
+        within = item.get("in", PAGE)
+        if within not in (SURFACE_PAGES[surface] or (PAGE,)):
+            raise ShotListError(f"{where}.in: {within!r} is not a page of this surface")
+        pad = item.get("pad", 0)
+        if not isinstance(pad, int) or isinstance(pad, bool) or not 0 <= pad <= 64:
+            raise ShotListError(f"{where}.pad: 0 to 64 pixels")
+        return Crop(region, selector, within, pad)
+
+    def _variants(
+        self, data: Any, known: tuple[str, ...], where: str
+    ) -> tuple[str, ...]:
+        values = self._texts(data, where)
+        if not values or any(value not in known for value in values):
+            raise ShotListError(f"{where}: one or more of {known}")
+        self._unique(values, where)
+        return tuple(value for value in known if value in values)
+
+    def _mask(self, data: Any, where: str) -> tuple[tuple[str, str], ...]:
+        pairs = []
+        for i, item in enumerate(self._list(data, where)):
+            if (
+                not isinstance(item, list)
+                or len(item) != 2
+                or not all(isinstance(part, str) and part for part in item)
+            ):
+                raise ShotListError(f"{where}[{i}]: [selector, replacement text]")
+            pairs.append((item[0], item[1]))
+        return tuple(pairs)
+
+    # --- the synthetic data ---------------------------------------------------------------
+    def _note_type(self, data: Any, where: str) -> NoteTypeSpec:
+        item = self._mapping(data, where)
+        self._keys(
+            item,
+            {"name", "fields", "templates", "css"},
+            where,
+            required={"name", "fields"},
+        )
+        fields = self._texts(item["fields"], f"{where}.fields")
+        if not fields:
+            raise ShotListError(f"{where}.fields: a note type has fields")
+        templates = []
+        for i, template in enumerate(self._list(item.get("templates", []), where)):
+            spot = f"{where}.templates[{i}]"
+            entry = self._mapping(template, spot)
+            self._keys(
+                entry, {"name", "front", "back"}, spot, required={"name", "front"}
+            )
+            templates.append(
+                TemplateSpec(
+                    self._text(entry["name"], f"{spot}.name"),
+                    self._text(entry["front"], f"{spot}.front"),
+                    self._text(
+                        entry.get("back", "{{FrontSide}}"), f"{spot}.back", empty=True
+                    ),
+                )
+            )
+        if not templates:
+            raise ShotListError(f"{where}.templates: a note type has a card template")
+        return NoteTypeSpec(
+            name=self._text(item["name"], f"{where}.name"),
+            fields=fields,
+            templates=tuple(templates),
+            css=self._text(item.get("css", ""), f"{where}.css", empty=True),
+        )
+
+    def _note(self, data: Any, where: str) -> NoteSpec:
+        item = self._mapping(data, where)
+        self._keys(
+            item,
+            {"key", "note_type", "fields", "tags", "overdue"},
+            where,
+            required={"key", "note_type", "fields"},
+        )
+        fields = self._mapping(item["fields"], f"{where}.fields")
+        if not all(isinstance(value, str) for value in fields.values()):
+            raise ShotListError(f"{where}.fields: every field is text")
+        overdue = item.get("overdue")
+        if overdue is not None and (
+            not isinstance(overdue, list)
+            or len(overdue) != 2
+            or not all(isinstance(n, int) and n > 0 for n in overdue)
+        ):
+            raise ShotListError(f"{where}.overdue: [interval days, days late]")
+        return NoteSpec(
+            key=self._text(item["key"], f"{where}.key"),
+            note_type=self._text(item["note_type"], f"{where}.note_type"),
+            fields=dict(fields),
+            tags=self._texts(item.get("tags", []), f"{where}.tags"),
+            overdue=(overdue[0], overdue[1]) if overdue else None,
+        )
+
+    def _config(self, data: Any, where: str) -> dict[str, dict[str, Any]]:
+        sections = self._mapping(data, where)
+        return {
+            str(name): dict(self._mapping(values, f"{where}.{name}"))
+            for name, values in sections.items()
+        }
+
+    # --- primitives -----------------------------------------------------------------------
+    @staticmethod
+    def _keys(
+        item: Mapping[str, Any],
+        allowed: Iterable[str],
+        where: str,
+        *,
+        required: Iterable[str] = (),
+    ) -> None:
+        unknown = sorted(set(item) - set(allowed))
+        if unknown:
+            raise ShotListError(f"{where}: unknown {unknown}")
+        missing = sorted(set(required) - set(item))
+        if missing:
+            raise ShotListError(f"{where}: missing {missing}")
+
+    @staticmethod
+    def _mapping(data: Any, where: str) -> Mapping[str, Any]:
+        if not isinstance(data, dict):
+            raise ShotListError(f"{where}: expected an object")
+        return data
+
+    @staticmethod
+    def _list(data: Any, where: str) -> list[Any]:
+        if not isinstance(data, list):
+            raise ShotListError(f"{where}: expected a list")
+        return data
+
+    @staticmethod
+    def _text(data: Any, where: str, *, empty: bool = False) -> str:
+        if not isinstance(data, str) or (not empty and not data.strip()):
+            raise ShotListError(f"{where}: expected text")
+        return data
+
+    def _texts(self, data: Any, where: str) -> tuple[str, ...]:
+        return tuple(
+            self._text(item, f"{where}[{i}]")
+            for i, item in enumerate(self._list(data, where))
+        )
+
+    @staticmethod
+    def _choice(data: Any, kind: type[Any], where: str) -> Any:
+        try:
+            return kind(data)
+        except ValueError:
+            known = [member.value for member in kind]
+            raise ShotListError(f"{where}: {data!r} is not one of {known}") from None
+
+    @staticmethod
+    def _unique(values: Iterable[str], where: str) -> None:
+        seen: set[str] = set()
+        for value in values:
+            if value in seen:
+                raise ShotListError(f"{where}: {value!r} appears twice")
+            seen.add(value)

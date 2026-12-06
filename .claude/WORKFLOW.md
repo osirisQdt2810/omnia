@@ -51,6 +51,57 @@ python -m scripts.packaging.build_addon     # -> dist/omnia.ankiaddon
 
 ---
 
+## Guide screenshots (`scripts/dev/guide_shots`)
+
+The pictures in `docs/guidance/<slug>/images/` and `docs/samples/<id>/images/` come from a real
+Anki on a throwaway profile, never from the maintainer's own Anki, collection or `user_files`.
+One JSON shot list per guide (`scripts/dev/guide_shots/lists/<guide>.json`, a sample's guide is
+`samples-<id>.json`) declares the synthetic notes, the features switched on, and each picture.
+
+```bash
+python -m scripts.dev.guide_shots --check                    # parse every list (no Anki)
+python -m scripts.dev.guide_shots                            # every list, EN+VI, light+dark
+python -m scripts.dev.guide_shots --guides voice-answer      # one guide (or several)
+python -m scripts.dev.guide_shots --langs en --themes light  # a quick pass while editing a list
+python -m scripts.dev.guide_shots --guides auto-flip --publish   # copy passing pictures into docs/
+```
+
+- **Runs on the host venv**; it starts Anki's own interpreter for the shooting
+  (`~/Library/Application Support/AnkiProgramFiles/.venv/bin/python` on macOS; override with
+  `--anki-python` or `OMNIA_ANKI_PYTHON`). Anki runs `offscreen` (no window, no focus taken) with
+  `--disable-gpu`, on a scratch base folder in the system temp dir, beside a running Anki (its
+  own single-instance key). A real Anki base folder is refused.
+- **Output**: `build/guide-shots/<repo path>` (git-ignored), then a table of every picture with
+  its size and pixels. Exit code 1 if any picture failed. `--publish` copies only the passing
+  ones into `docs/` and never stages them: review them, then `git add` by path.
+- **Names**: `NN-<step>[.vi][.dark].png` (`p…`/`o…` for the pronunciation / omnia-infer
+  sub-pages; plain names such as `settings-home` for the index). A shot showing no Omnia text
+  lists `"langs": ["en"]`.
+- **Budget**: 100 KB and 960 px wide per picture, 15 MB in total, enforced by
+  `tests/scripts/dev/guide_shots/image/test_budget.py` on every harness-named picture in
+  `docs/`. Over it: crop (`"crop": "card"`, `"bar"`, or `{"selector": "...", "pad": 16}`).
+- **Deterministic**: fixed window sizes (settings 920×680, main window 960×720), US-English
+  locale, stable card ids, transitions off, looping animations held at their first frame,
+  Auto Flip's ring held by `freeze_countdown`, and a stdlib PNG encoder. A re-run changes a file
+  only when the interface did (`tests/scripts/dev/guide_shots/driver/test_camera.py` checks a
+  render twice where Anki's interpreter exists; it skips on CI).
+- **Canned services**: the microphone records silence; speech-to-text "hears" the `speak` step's
+  transcript (with per-word probabilities for the Pronunciation check); text and TTS answer
+  from a script. They are registered only for reviewer shots, so panes list the real providers.
+- **Privacy check**: a picture whose text shows an IPv4 address, the home folder or the user
+  name fails; replace such text with `"mask": [["<selector>", "<placeholder>"]]`.
+- **Shot list vocabulary**: surfaces `settings` (`pane`: a plugin id, `settings:AI`,
+  `omnia:sync`, `omnia:assistant`, `sample:<id>`, or `overview`), `guide` (`pane` + `tab`),
+  `reviewer` (`cards`: note keys), `dialog` (`auto_flip_deck`). Steps: `wait`, `js`, `wait_for`,
+  `click` (each with `"in": "page" | "frame" | "bar"`), and on the reviewer `show_answer`,
+  `type`, `enter`, `answer`, `menu`, `record`, `speak`, `pronunciation`, `freeze_countdown`.
+  `ShotListParser` (`scripts/dev/guide_shots/shot_list/parser.py`) is the full schema.
+- **Debugging a list**: `--keep` keeps the scratch Anki (`anki.log`, `report.json`, the base
+  folder); `--cdp 9333` exposes its webviews to Chrome DevTools while it runs.
+- Settings-pane pictures depend on the settings UI on `main`: re-shoot after a UI PR merges.
+
+---
+
 ## Subagent workflow (ENABLED — all on Opus 4.8)
 
 For non-trivial features/refactors:

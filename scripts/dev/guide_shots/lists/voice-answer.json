@@ -1,0 +1,118 @@
+{
+  "guide": "voice-answer",
+  "note_types": [
+    {
+      "name": "Speaking (demo)",
+      "fields": ["Front", "Back", "KeyPhrases"],
+      "templates": [
+        {
+          "name": "Speak",
+          "front": "<div class=prompt>{{Front}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Back}}"
+        }
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    }
+  ],
+  "notes": [
+    {
+      "key": "routine",
+      "note_type": "Speaking (demo)",
+      "fields": {
+        "Front": "Describe your morning routine.",
+        "Back": "I wake up at seven, have breakfast, take the bus to work and listen to a podcast on the way.",
+        "KeyPhrases": "wake up || have breakfast || take the bus || listen to a podcast"
+      }
+    }
+  ],
+  "enable": ["voice_answer"],
+  "config": {
+    "voice_answer": {
+      "language": "en",
+      "grade_from_coverage": true,
+      "note_types": {
+        "Speaking (demo)": {"answer_fields": "Back", "key_phrases_field": "KeyPhrases"}
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "01-runtime",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {"do": "click", "in": "frame", "selector": "[data-subtab=runtimes]"},
+        {"do": "wait", "ms": 400}
+      ]
+    },
+    {"id": "02-pane", "surface": "settings", "pane": "voice_answer"},
+    {"id": "03-question", "surface": "reviewer", "cards": ["routine"]},
+    {
+      "id": "04-recording",
+      "surface": "reviewer",
+      "cards": ["routine"],
+      "steps": [{"do": "record"}]
+    },
+    {
+      "id": "05-result",
+      "surface": "reviewer",
+      "cards": ["routine"],
+      "steps": [
+        {
+          "do": "speak",
+          "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work.",
+          "words": [
+            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["around", 0.91], ["seven,", 0.95],
+            ["eat", 0.62], ["breakfast", 0.94], ["quickly", 0.88], ["and", 0.97],
+            ["then", 0.93], ["I", 0.98], ["take", 0.95], ["the", 0.97], ["bus", 0.71],
+            ["to", 0.98], ["work.", 0.96]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "06-pronunciation-button",
+      "surface": "reviewer",
+      "cards": ["routine"],
+      "steps": [
+        {
+          "do": "speak",
+          "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work."
+        }
+      ],
+      "crop": {"selector": "#omnia-pron-open", "pad": 24}
+    },
+    {
+      "id": "07-mode-auto",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "config": {"voice_answer": {"mode": "auto"}}
+    },
+    {
+      "id": "08-listening",
+      "surface": "reviewer",
+      "cards": ["routine"],
+      "config": {"voice_answer": {"mode": "auto"}},
+      "steps": [{"do": "wait", "ms": 1500}]
+    },
+    {
+      "id": "p01-panel",
+      "surface": "reviewer",
+      "cards": ["routine"],
+      "steps": [
+        {
+          "do": "speak",
+          "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work.",
+          "words": [
+            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["around", 0.91], ["seven,", 0.95],
+            ["eat", 0.62], ["breakfast", 0.94], ["quickly", 0.88], ["and", 0.97],
+            ["then", 0.93], ["I", 0.98], ["take", 0.95], ["the", 0.97], ["bus", 0.71],
+            ["to", 0.98], ["work.", 0.96]
+          ]
+        },
+        {"do": "pronunciation"}
+      ],
+      "crop": "card"
+    }
+  ]
+}
