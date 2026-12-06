@@ -1,0 +1,210 @@
+{
+  "guide": "memory-stages",
+  "note_types": [
+    {
+      "name": "Phrasal Verbs (demo)",
+      "fields": ["Meaning", "Phrasal", "Choices"],
+      "templates": [
+        {
+          "name": "Meaning → Phrasal",
+          "front": "<div class=prompt>{{Meaning}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Phrasal}}"
+        },
+        {
+          "name": "Other particles",
+          "front": "<div class=prompt>{{Phrasal}}: what do the other particles mean?</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Meaning}}"
+        }
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    },
+    {
+      "name": "Phrasal Verbs (one card)",
+      "fields": ["Meaning", "Phrasal", "Choices"],
+      "templates": [
+        {
+          "name": "Meaning → Phrasal",
+          "front": "<div class=prompt>{{Meaning}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Phrasal}}"
+        }
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    }
+  ],
+  "notes": [
+    {
+      "key": "give_up",
+      "note_type": "Phrasal Verbs (demo)",
+      "fields": {
+        "Meaning": "to stop trying to do something",
+        "Phrasal": "give up",
+        "Choices": "give in || give out || take up"
+      }
+    },
+    {
+      "key": "give_in",
+      "note_type": "Phrasal Verbs (demo)",
+      "fields": {
+        "Meaning": "to finally agree to something you refused before",
+        "Phrasal": "give in",
+        "Choices": "give up || give out || give away"
+      }
+    },
+    {
+      "key": "take_up",
+      "note_type": "Phrasal Verbs (demo)",
+      "fields": {
+        "Meaning": "to start a new hobby or activity",
+        "Phrasal": "take up",
+        "Choices": "take on || take off || pick up"
+      }
+    },
+    {
+      "key": "find_out",
+      "note_type": "Phrasal Verbs (demo)",
+      "fields": {
+        "Meaning": "to learn a fact you did not know",
+        "Phrasal": "find out",
+        "Choices": "figure out || find in || look up"
+      }
+    },
+    {
+      "key": "give_up_break",
+      "note_type": "Phrasal Verbs (one card)",
+      "fields": {
+        "Meaning": "to stop trying to do something",
+        "Phrasal": "give up",
+        "Choices": "give in || give out || take up"
+      },
+      "overdue": [10, 10]
+    },
+    {
+      "key": "give_up_known",
+      "note_type": "Phrasal Verbs (one card)",
+      "fields": {
+        "Meaning": "to stop trying to do something",
+        "Phrasal": "give up",
+        "Choices": "give in || give out || take up"
+      },
+      "overdue": [100, 1]
+    }
+  ],
+  "enable": ["word_mastery"],
+  "config": {
+    "word_mastery": {
+      "note_types": {
+        "Phrasal Verbs (demo)": {
+          "enabled": true,
+          "truth_templates": ["Meaning → Phrasal"],
+          "core_templates": [],
+          "relation_templates": ["Other particles"],
+          "answer_field": "Phrasal",
+          "choices_field": "Choices"
+        },
+        "Phrasal Verbs (one card)": {
+          "enabled": true,
+          "truth_templates": ["Meaning → Phrasal"],
+          "core_templates": [],
+          "relation_templates": [],
+          "answer_field": "Phrasal",
+          "choices_field": "Choices"
+        }
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "01-add",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "config": {"word_mastery": {"note_types": {}}},
+      "steps": [
+        {
+          "do": "js",
+          "code": "(function(){var i=document.querySelector('.ntl-add-input');i.value='Phrasal';i.dispatchEvent(new Event('input',{bubbles:true}));return true;})()",
+          "in": "frame"
+        },
+        {"do": "wait", "ms": 300}
+      ]
+    },
+    {
+      "id": "02-roles-overlay",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "steps": [
+        {
+          "do": "js",
+          "code": "document.querySelector('.ms-editor').scrollIntoView({block:'start'})",
+          "in": "frame"
+        },
+        {"do": "wait", "ms": 300}
+      ]
+    },
+    {
+      "id": "03-check",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "steps": [
+        {
+          "do": "js",
+          "code": "document.querySelector('.ms-checks').scrollIntoView({block:'center'})",
+          "in": "frame"
+        },
+        {"do": "wait", "ms": 300}
+      ]
+    },
+    {
+      "id": "04-choice",
+      "surface": "reviewer",
+      "cards": ["give_up", "give_in", "take_up", "find_out"],
+      "steps": [
+        {"do": "wait_for", "js": "document.querySelectorAll('.omw-ov__option').length >= 4"},
+        {
+          "do": "js",
+          "code": "(function(){var b=[].slice.call(document.querySelectorAll('.omw-ov__option')).filter(function(x){return x.textContent.trim()!=='give up';});b[0].click();return true;})()"
+        }
+      ]
+    },
+    {
+      "id": "05-cued",
+      "surface": "reviewer",
+      "cards": ["give_up_break"],
+      "steps": [
+        {"do": "wait_for", "js": "!!document.querySelector('.omw-ov__cue')"},
+        {"do": "wait", "ms": 300}
+      ]
+    },
+    {
+      "id": "06-produce",
+      "surface": "reviewer",
+      "cards": ["give_up_known"],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Phrasal Verbs (demo)": {
+              "enabled": true,
+              "truth_templates": ["Meaning → Phrasal"],
+              "core_templates": [],
+              "relation_templates": ["Other particles"],
+              "answer_field": "Phrasal",
+              "choices_field": "Choices"
+            },
+            "Phrasal Verbs (one card)": {
+              "enabled": true,
+              "truth_templates": ["Meaning → Phrasal"],
+              "core_templates": [],
+              "relation_templates": [],
+              "answer_field": "Phrasal",
+              "choices_field": "Choices"
+            }
+          },
+          "produce_from": 0.85
+        }
+      },
+      "steps": [
+        {"do": "wait_for", "js": "!!document.querySelector('.omw-ov__input')"},
+        {"do": "wait", "ms": 300}
+      ]
+    }
+  ]
+}

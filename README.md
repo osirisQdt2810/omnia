@@ -32,7 +32,7 @@ helps you, and everything else stays out of your way.
    Pick the feature to open its page: its options, the **(i)** beside its name that explains it,
    and **Guide** for its full guide.
 
-![A feature's page: its switch at the top, its options below](docs/guidance/auto-flip/images/settings-pane.png)
+![A feature's page: its switch at the top, its options below](docs/guidance/auto-flip/images/01-pane.png)
 
 Most features start switched off, and a feature that is off does nothing at all. The AI features
 also need a provider key or a local engine: see [Setting up AI](#setting-up-ai).
@@ -74,7 +74,7 @@ your collection, and fixes a sentence you wrote.
 multiple choice while it is shaky, a hint as it gets stronger, free recall once you know it. It
 works on any note type, with no template editing.
 
-![A Phrasal Verbs card asked as multiple choice; the wrong pick is red and the right answer green](docs/guidance/memory-stages/images/overlay-choice.png)
+![A Phrasal Verbs card asked as multiple choice; the wrong pick is red and the right answer green](docs/guidance/memory-stages/images/04-choice.png)
 
 **[Full guide →](docs/guidance/memory-stages/README.md)**
 
@@ -84,7 +84,7 @@ works on any note type, with no template editing.
 **Typing Accuracy** grades a typed answer by how much of it was right, and **Grading Status**
 shows in Anki's bottom bar, after Edit, which feature decides the grade, and why.
 
-![A typed answer with one missing letter, graded Good by Typing Accuracy; the label explains why](docs/guidance/grading-status/images/typed-answer.png)
+![A typed answer with one missing letter, graded Good by Typing Accuracy; the label explains why](docs/guidance/typed-accuracy/images/03-graded.png)
 
 **Full guides →** [Auto Flip](docs/guidance/auto-flip/README.md) ·
 [Typing Accuracy](docs/guidance/typed-accuracy/README.md) ·
@@ -96,7 +96,7 @@ shows in Anki's bottom bar, after Edit, which feature decides the grade, and why
 computer, and on a speaking card the back shows which key points you covered and which you
 missed.
 
-![After speaking: "You said:", 3 of 4 key phrases, and the one that was missed](docs/guidance/voice-answer/images/speaking-card.png)
+![After speaking: "You said:", 3 of 4 key phrases, and the one that was missed](docs/guidance/voice-answer/images/05-result.png)
 
 **[Full guide →](docs/guidance/voice-answer/README.md)**
 
