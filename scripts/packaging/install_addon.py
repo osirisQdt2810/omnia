@@ -15,7 +15,10 @@ side-by-side in ONE folder, so this script *assembles* that folder by:
   subdirs) as REAL directories in the target, only if absent (never clobbering user data on
   re-run); and
 * seeding the secrets README into ``user_files/config/.secrets`` if missing (live ``*.toml``
-  are NEVER seeded — the add-on writes them under ``user_files/config`` on first run).
+  are NEVER seeded — the add-on writes them under ``user_files/config`` on first run); and
+* writing the Assistant's knowledge bundle (``knowledge/subrepos.json.gz``, the companion
+  repositories' source from ``3rdparty/``; ADR-069) as a real file, fresh on every run: a
+  snapshot of the submodules as they are now.
 
 The LIVE config + secrets live under ``user_files/`` so Anki preserves them across add-on
 updates; the root ``config/`` is templates-only (refreshed on every update).
@@ -46,6 +49,7 @@ from scripts import REPO_ROOT
 from scripts.console import Utf8Console
 from scripts.packaging.anki_folders import AnkiFolders
 from scripts.packaging.folder_links import FolderLinks
+from scripts.packaging.knowledge_bundle import KnowledgeBundle
 
 
 class AddonInstaller:
@@ -118,6 +122,7 @@ class AddonInstaller:
             (target / name).mkdir(parents=True, exist_ok=True)
 
         self.seed_runtime(target)
+        KnowledgeBundle(self._repo_root).write(target / "knowledge")
 
         verb = "Copied" if copy else ("Assembled" if fallbacks else "Symlinked")
         print(f"{verb} the add-on into {target}")
