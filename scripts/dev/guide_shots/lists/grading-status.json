@@ -1,0 +1,66 @@
+{
+  "guide": "grading-status",
+  "notes": [
+    {
+      "key": "typed",
+      "note_type": "Basic (type in the answer)",
+      "fields": {"Front": "to make someone extremely interested", "Back": "fascinate"},
+      "overdue": [10, 8]
+    }
+  ],
+  "enable": ["auto_flip", "typed_accuracy", "overdue_guard"],
+  "config": {"auto_flip": {"delay_question_seconds": 30.0, "delay_answer_seconds": 30.0}},
+  "shots": [
+    {
+      "id": "01-tab",
+      "surface": "settings",
+      "pane": "settings:Grading",
+      "steps": [
+        {"do": "click", "selector": ".omnia-tab[data-tab=grading_status]"},
+        {"do": "wait", "ms": 400}
+      ]
+    },
+    {
+      "id": "02-question",
+      "surface": "reviewer",
+      "cards": ["typed"],
+      "steps": [
+        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "wait", "ms": 500},
+        {"do": "freeze_countdown", "seconds": 25.0}
+      ],
+      "crop": "bar"
+    },
+    {
+      "id": "03-answer",
+      "surface": "reviewer",
+      "cards": ["typed"],
+      "steps": [
+        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "type", "text": "fasinate"},
+        {"do": "js", "code": "pycmd('ans')"},
+        {"do": "wait", "ms": 600},
+        {"do": "freeze_countdown", "seconds": 25.0}
+      ],
+      "crop": "card",
+      "config": {"grading_status": {"position": "top_right"}}
+    },
+    {
+      "id": "04-panel",
+      "surface": "reviewer",
+      "cards": ["typed"],
+      "steps": [
+        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "type", "text": "fasinate"},
+        {"do": "js", "code": "pycmd('ans')"},
+        {"do": "wait", "ms": 600},
+        {"do": "freeze_countdown", "seconds": 25.0},
+        {"do": "wait", "ms": 600},
+        {"do": "click", "selector": "#omnia-grading-status"},
+        {"do": "wait", "ms": 400}
+      ],
+      "config": {"grading_status": {"position": "top_right"}},
+      "crop": "card"
+    }
+  ]
+}

@@ -31,7 +31,7 @@ from scripts.dev.guide_shots.driver.fakes import (
 )
 from scripts.dev.guide_shots.driver.features import FeatureState
 from scripts.dev.guide_shots.driver.fixtures import SyntheticCollection
-from scripts.dev.guide_shots.driver.page import pump
+from scripts.dev.guide_shots.driver.page import hide_tooltips, pump
 from scripts.dev.guide_shots.driver.surfaces import (
     AddWindowSurface,
     BrowserSurface,
@@ -98,13 +98,18 @@ class ShotDirector:
         path = ShotFile.path(shots.guide, shot.id, lang, theme).as_posix()
         surface: Any = None
         try:
+            # A tooltip a previous shot raised is still on screen for a few seconds, and the
+            # camera composes every tooltip: it goes first.
+            hide_tooltips()
             # The deck first: a feature reads the collection as it starts (Memory Stages
-            # indexes the answers its choices are drawn from).
+            # indexes the answers its choices are drawn from). The language before the
+            # features: a feature builds its Tools-menu entries and other enable-time words
+            # in the language chosen when it starts.
             deck_id = self._data.deal(shots, shot.cards)
+            self._language(lang)
             self._features.apply(
                 (*shots.enable, *shot.enable), {**shots.config, **shot.config}
             )
-            self._language(lang)
             self._theme(theme)
             self._fake(shots, shot)
             surface = self._open(shots, shot, deck_id)

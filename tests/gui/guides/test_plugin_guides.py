@@ -207,3 +207,32 @@ class TestTheExampleSitsInHowToUse:
         english = page.with_name(page.name.replace(".vi.md", ".md"))
 
         assert _has_example(page) == _has_example(english), _rel(page)
+
+
+class TestTheGradingOrder:
+    """Grading Status' guide holds the one full "who decides the grade" table.
+
+    Every other guide links to it, so its numbering must be the ease pipeline's: the graders
+    act by priority, and a later one wins.
+    """
+
+    @pytest.mark.parametrize("name", ["README.md", "README.vi.md"])
+    def test_the_table_numbers_the_graders_as_the_pipeline_orders_them(self, name):
+        from omnia.plugins.grading import overdue_guard, typed_accuracy
+        from omnia.plugins.reviewing import voice_answer, word_mastery
+
+        priorities = {
+            "Typing Accuracy": typed_accuracy._PRIORITY,
+            "Voice Answer": voice_answer._PRIORITY,
+            "Memory Stages": word_mastery._PRIORITY,
+            "Overdue Guard": overdue_guard._PRIORITY,
+        }
+        text = (_ROOT / "grading-status" / name).read_text(encoding="utf-8")
+        steps = {
+            match[1]: int(match[0])
+            for match in re.findall(r"^\s*\| (\d) \| \*\*([^*]+)\*\* \|", text, re.M)
+        }
+
+        assert set(priorities) <= set(steps), steps
+        by_step = sorted(priorities, key=steps.__getitem__)
+        assert by_step == sorted(priorities, key=priorities.__getitem__)
