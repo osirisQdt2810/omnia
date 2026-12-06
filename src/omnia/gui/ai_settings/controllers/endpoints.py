@@ -31,6 +31,7 @@ class EndpointController:
         return {
             "add_endpoint": self.on_add_endpoint,
             "remove_endpoint": self.on_remove_endpoint,
+            "endpoint_catalog": self.on_endpoint_catalog,
             "list_endpoint_models": self.on_list_endpoint_models,
             "endpoint_server_settings": self.on_endpoint_server_settings,
             "endpoint_stop_gpu": self.on_endpoint_stop_gpu,
@@ -69,6 +70,15 @@ class EndpointController:
             return {
                 "error": t("Could not remove — see logs.", "Không gỡ được — xem log.")
             }
+        return {"ok": True, **self._endpoints_payload()}
+
+    def on_endpoint_catalog(self, _data: dict[str, Any]) -> dict[str, Any]:
+        """The endpoints as they are now, for a change the page did not make itself.
+
+        omnia-infer's Install adds the endpoint "omnia-infer (local)" and its Uninstall removes
+        it, on a thread of their own: the page reads this once the omnia-infer row settles, so
+        the default pickers offer (or stop offering) it without the window being reopened.
+        """
         return {"ok": True, **self._endpoints_payload()}
 
     def _endpoints_payload(self) -> dict[str, Any]:
