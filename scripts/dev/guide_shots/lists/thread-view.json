@@ -1,0 +1,161 @@
+{
+  "guide": "thread-view",
+  "samples": [
+    "interview-speaking"
+  ],
+  "notes": [
+    {
+      "key": "t2p2",
+      "note_type": "Interview Speaking",
+      "tags": [
+        "thread::mock-01",
+        "thread-step::2",
+        "thread-part::2"
+      ],
+      "fields": {
+        "ID": "MOCK-2b",
+        "Format": "speak",
+        "Section": "Projects",
+        "Prompt": "Tell me about a project you led.",
+        "Answer": "In the end the new system cut our costs by a third.",
+        "AskCard": "x"
+      }
+    },
+    {
+      "key": "t1",
+      "note_type": "Interview Speaking",
+      "tags": [
+        "thread::mock-01",
+        "thread-step::1",
+        "thread-part::1"
+      ],
+      "fields": {
+        "ID": "MOCK-1",
+        "Format": "speak",
+        "Section": "Opening",
+        "Prompt": "Why do you want to join us?",
+        "Answer": "Because I like building products for real customers.",
+        "AskCard": "x"
+      }
+    },
+    {
+      "key": "t2p1",
+      "note_type": "Interview Speaking",
+      "tags": [
+        "thread::mock-01",
+        "thread-step::2",
+        "thread-part::1"
+      ],
+      "fields": {
+        "ID": "MOCK-2a",
+        "Format": "speak",
+        "Section": "Projects",
+        "Prompt": "Tell me about a project you led.",
+        "Answer": "Last year I led the move of our billing system to a new platform.",
+        "AskCard": "x"
+      }
+    },
+    {
+      "key": "t3",
+      "note_type": "Interview Speaking",
+      "tags": [
+        "thread::mock-01",
+        "thread-step::3",
+        "thread-part::1"
+      ],
+      "fields": {
+        "ID": "MOCK-3",
+        "Format": "speak",
+        "Section": "Closing",
+        "Prompt": "Do you have questions for us?",
+        "Answer": "What does a first week look like here?",
+        "AskCard": "x"
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "01-features",
+      "surface": "settings",
+      "pane": "samples:features",
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map-list *')"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map').scrollIntoView({block:'center'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "02-button",
+      "surface": "reviewer",
+      "cards": [
+        "t2p2",
+        "t1",
+        "t2p1",
+        "t3"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__button')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".iv",
+        "pad": 16
+      }
+    },
+    {
+      "id": "03-panel",
+      "surface": "reviewer",
+      "cards": [
+        "t2p2",
+        "t1",
+        "t2p1",
+        "t3"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__button')"
+        },
+        {
+          "do": "click",
+          "selector": "#omnia-thread-view .omnia-tv__button"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__body *')"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        }
+      ],
+      "crop": "card"
+    }
+  ],
+  "config": {
+    "sample_library": {
+      "installed": {
+        "interview-speaking": {
+          "version": "1.4.0",
+          "note_type": "Interview Speaking",
+          "tools": {}
+        }
+      }
+    }
+  }
+}
