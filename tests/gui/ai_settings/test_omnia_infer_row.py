@@ -155,6 +155,15 @@ class TestTheOps:
 
         assert controller.on_copy({"what": "key"})["error"]
 
+    def test_copy_with_no_key_says_so(self, controller):
+        controller.runtime.current = _status(
+            SetupState.FAILED,
+            {"install"},
+            address="http://127.0.0.1:8771/v1",
+        )
+
+        assert controller.on_copy({"what": "key"})["ok"] is False
+
     def test_copy_works_while_stopped(self, controller, monkeypatch):
         # ADR-068: the learner copies them into Keys whether or not it runs now.
         copied: list[str] = []

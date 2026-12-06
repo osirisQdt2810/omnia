@@ -456,9 +456,8 @@ def _served_here(endpoint: object) -> bool:
     from omnia.core.runtime.wakers import endpoint_waker
 
     runtime = str(getattr(endpoint, "runtime", "") or "")
-    if runtime:
-        return True
-    return endpoint_waker("", str(getattr(endpoint, "base_url", "") or "")) is not None
+    base_url = str(getattr(endpoint, "base_url", "") or "")
+    return endpoint_waker(runtime, base_url) is not None
 
 
 def _admin_field(endpoint: object) -> list[tuple[str, Text, str, Text]]:

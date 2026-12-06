@@ -110,13 +110,14 @@ class OmniaInferController:
         from aqt.qt import QApplication
 
         status = self._runtime().status()
-        if not status.address:
+        what = status.key if data.get("what") == "key" else status.address
+        if not status.address or not what:
             return {
+                "ok": False,
                 "error": t(
                     "omnia-infer is not installed.", "omnia-infer chưa được cài."
-                )
+                ),
             }
-        what = status.key if data.get("what") == "key" else status.address
         QApplication.clipboard().setText(what)
         return {"ok": True}
 

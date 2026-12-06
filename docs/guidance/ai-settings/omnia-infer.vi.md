@@ -61,7 +61,7 @@ Bạn cài nó, thêm nó làm endpoint trong **🔑 Key**, chọn model cho nó
 - **Key mới thay key cũ.** Các endpoint của bạn trong **🔑 Key** đang dùng key cũ được đổi sang key
   mới; chương trình khác thì cần dán lại key mới.
 - **Gỡ cài đặt là xóa nó,** cùng engine và model. Key của nó được giữ cho lần cài sau, và endpoint của
-  bạn vẫn ở **🔑 Key**. Sau khi cài lại, kiểm tra **Base URL** của nó vẫn là **Địa chỉ** dòng đang hiện.
+  bạn vẫn ở **🔑 Key**. Khi cài lại, endpoint dùng key đó tự được trỏ tới **Địa chỉ** mới.
 - **Nâng cấp từ bản trước?** Bản trước tự thêm một endpoint tên **omnia-infer (local)**. Endpoint đó
   vẫn còn, như một endpoint bình thường: xóa nó trong **🔑 Key** nếu bạn không dùng.
 - **Bản cài omnia-llm được tự chuyển sang,** giữ model và key.

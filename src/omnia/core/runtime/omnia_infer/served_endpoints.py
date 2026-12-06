@@ -12,9 +12,10 @@ An endpoint an older build registered (``runtime = "omnia_infer"``, or 0.3's ``"
 is served too, whatever its address says.
 
 When the runtime's address or key changes under the learner (its port was taken by another
-program, or they pressed New key), :meth:`ServedEndpoints.follow` points the endpoints that
-held the runtime's key at the new address and key, so what the learner added keeps working. It
-never adds an endpoint, and an address alone is never proof that an endpoint is the runtime's.
+program, a reinstall that landed elsewhere, New key), :meth:`ServedEndpoints.follow` points the
+endpoints that hold the runtime's key at its address and key, so what the learner added keeps
+working. It never adds an endpoint, and an address alone is never proof that an endpoint is the
+runtime's.
 
 Pure, apart from the repository it is handed.
 """
@@ -51,22 +52,26 @@ class ServedEndpoints:
         return f"http://{SPEC.host}:{port}/v1"
 
     @staticmethod
-    def points_at(base_url: str, port: int) -> bool:
-        """Whether ``base_url`` reaches a loopback host on ``port`` (its path is not compared).
+    def loopback_port(base_url: str) -> int:
+        """The port ``base_url`` reaches on a loopback host, or 0 (another host, no port, or
+        a port that cannot be read). Its path is not compared."""
+        try:
+            parts = urlsplit(str(base_url or "").strip())
+            given = parts.port
+        except ValueError:
+            return 0
+        host = (parts.hostname or "").lower()
+        return (given or 0) if host in _LOOPBACK else 0
+
+    @classmethod
+    def points_at(cls, base_url: str, port: int) -> bool:
+        """Whether ``base_url`` reaches a loopback host on ``port``.
 
         Pure: ``http://localhost:8771/v1``, ``http://127.0.0.1:8771`` and
         ``http://[::1]:8771/v1/`` all point at port 8771; a URL with no port, another host, or
         a port that cannot be read points at nothing.
         """
-        if not port:
-            return False
-        try:
-            parts = urlsplit(str(base_url or "").strip())
-            given = parts.port
-        except ValueError:
-            return False
-        host = (parts.hostname or "").lower()
-        return host in _LOOPBACK and given == port
+        return bool(port) and cls.loopback_port(base_url) == port
 
     def address(self) -> str:
         """Where the installed runtime serves, or ``""`` while it is not installed."""
@@ -101,33 +106,35 @@ class ServedEndpoints:
             if endpoint.runtime in (NAME, LEGACY_NAME)
         ]
 
-    def follow(
-        self, *, port_before: int, port_now: int, key_before: str, key_now: str
-    ) -> list[str]:
-        """Point the endpoints that reached the runtime before at where it is now.
+    def follow(self, *, port: int, key: str, key_before: str = "") -> list[str]:
+        """Align the endpoints that hold the runtime's key with where it serves now.
 
-        Only an endpoint that proves it was the runtime's is touched: it held ``key_before``,
-        the key the runtime took until now. Such an endpoint gets ``key_now``, and, when it
-        pointed at ``port_before``, the address on ``port_now``. An address alone proves
-        nothing (another program may hold that port, and the learner's endpoint for it must
-        stay as they made it), and with no ``key_before`` nothing is touched. Writes nothing
-        when nothing changed.
+        Idempotent: run after every start, and on New key. An endpoint proves it is the
+        runtime's by its key (``key``, or ``key_before`` when New key just replaced it; both
+        compared stripped): if its Base URL is a loopback address on another port (a port taken
+        by another program, a reinstall that landed elsewhere), it gets the address on
+        ``port``; if it held ``key_before``, it gets ``key``. An address alone proves nothing
+        (another program may hold that port, and the learner's endpoint for it stays as they
+        made it). Writes nothing when everything is already aligned.
 
         Returns:
             The provider ids that were updated.
         """
-        moved = bool(port_before) and port_before != port_now
-        if not key_before or not (moved or key_before != key_now):
+        key, key_before = key.strip(), key_before.strip()
+        owned = {k for k in (key, key_before) if k}
+        if not owned or not port:
             return []
         updated: list[str] = []
         for label, endpoint in self._repo.llm_settings().custom.items():
-            if endpoint.api_key != key_before:
+            held = str(endpoint.api_key or "").strip()
+            if held not in owned:
                 continue
             fields: list[tuple[str, str, str]] = []
-            if moved and self.points_at(endpoint.base_url, port_before):
-                fields.append(("base_url", "text", self.address_at(port_now)))
-            if key_now != key_before:
-                fields.append(("api_key", "secret", key_now))
+            elsewhere = self.loopback_port(endpoint.base_url)
+            if elsewhere and elsewhere != port:
+                fields.append(("base_url", "text", self.address_at(port)))
+            if held != key:
+                fields.append(("api_key", "secret", key))
             if fields:
                 provider = custom_provider_name(label)
                 self._repo.set_provider_fields("llm", provider, fields)

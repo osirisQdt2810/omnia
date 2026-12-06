@@ -4401,20 +4401,23 @@ address and a key, and the learner adds the endpoint themselves.
    installed". The waker registry resolves a waker by name, else by address (`endpoint_waker`,
    `ServingWaker.serves`), so the hub, the model lists, the Assistant's chooser and the Keys card wake
    and recognise it with no mark on the endpoint. ADR-049's lifecycle rule is unchanged.
-4. **When the runtime's port or key changes under the learner** (its port taken by another program, or
-   New key), only endpoints that prove they were the runtime's — they hold the key it took until now —
-   are given the new key and, if they pointed at the old port, the new address. An address alone proves
-   nothing (another program may hold that port, and the learner's endpoint for it stays as they made
-   it); with no key before (one lost from the secrets store), nothing is touched and the row shows the
-   new key to copy. No endpoint is ever added.
+4. **Endpoints holding the runtime's key are aligned with it.** The key is stored the moment install
+   adopts it (before any start), so the key the row shows is always the stored one. After every
+   successful start, and on New key, every endpoint whose key (stripped) is the runtime's key — or
+   the one New key just replaced — and whose Base URL is a loopback address on another port is pointed
+   at the runtime's current address, and one holding the replaced key gets the new key. This is
+   idempotent and covers a port taken by another program, a reinstall that landed on another port and
+   restarts alike. An address alone proves nothing (another program may hold that port, and the
+   learner's endpoint for it stays as they made it). A key lost from the secrets store is made anew and
+   shown; nothing holds it yet. No endpoint is ever added.
 5. **The endpoint an older build registered is left alone.** It is no longer created or updated, and
    never removed for the learner: it stays an ordinary endpoint, with its `runtime` mark (so the
    Assistant's default chooser and the hub keep finding it), which the learner deletes in Keys if they
    do not use it. At profile open its key is copied to the runtime's own secret when none is stored
    (`RuntimeKey.keep_registered`), so deleting it never loses the runtime's key.
 6. The Keys card's "same server as omnia-infer (local)" note (ADR-067) becomes "This is this computer's
-   omnia-infer" on a card at the runtime's address; such a card has no admin-key field and no balance
-   note, as the registered one had.
+   omnia-infer" on a card a registered waker serves (its address, or the old mark while that runtime is
+   on this machine); such a card has no admin-key field and no balance note, as the registered one had.
 
 ### Rationale
 - One way to reach a server: the learner names it and sees exactly one entry per endpoint they made.
@@ -4430,7 +4433,8 @@ address and a key, and the learner adds the endpoint themselves.
 
 ### Consequences
 - (+) No duplicate endpoint after an install; the row is the single place to copy the address and key.
-- (+) A reinstall, a port move and New key keep an endpoint made with the runtime's key working.
+- (+) A reinstall (on any port), a port move, a failed first start and New key keep an endpoint made
+  with the runtime's key working.
 - (−) A fresh install needs one more step: adding the endpoint in Keys (the row and the guide say how).
 - (−) A learner upgrading with the old auto endpoint and an endpoint of their own sees both until they
   delete one in Keys (the guide says so).
