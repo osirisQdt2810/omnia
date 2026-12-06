@@ -497,3 +497,14 @@ class VoiceAnswerSettings(PersistedModel):
             "Độ bao phủ từ mức này trở lên (và dưới Good) được chấm Hard; thấp hơn là Again.",
         ),
     )
+
+    @property
+    def record_in_bar(self) -> bool:
+        """Whether the 🎤 is in Anki's bottom bar: shown, and ``position`` is the bar.
+
+        The 🗣 follows it: a learner who hid the 🎤, or moved it to a card corner to keep
+        Omnia out of the bar, gets no Voice Answer button there at all.
+        """
+        return (
+            self.show_button and BAR_PLACEMENTS.normalize(self.position) == BOTTOM_BAR
+        )

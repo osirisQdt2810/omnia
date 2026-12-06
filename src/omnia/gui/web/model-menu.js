@@ -122,11 +122,14 @@ OmniaModelMenu.prototype.close = function (refocus) {
   if (refocus && this.button.focus) { this.button.focus(); }
 };
 
-/** Lift the settings row holding the open menu above the rows after it (each row isolates). */
+/**
+ * Lift the settings row holding the open menu above the rows after it (each row isolates),
+ * with a class of its own so the row's ⓘ closing cannot drop it under an open menu.
+ */
 OmniaModelMenu.prototype.raise = function (on) {
   for (var node = this.element.parentNode; node && node.classList; node = node.parentNode) {
     if (node.classList.contains("omnia-field")) {
-      node.classList.toggle("omnia-raised", on);
+      node.classList.toggle("omnia-raised-menu", on);
       return;
     }
   }

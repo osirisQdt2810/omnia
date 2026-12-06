@@ -69,10 +69,10 @@ class TestTheMarker:
             "const m = row('Ratio', 'Measured against the interval.');"
             "fire(m.marker, 'mouseenter'); const over = shown(m);"
             "const described = m.button.getAttribute('aria-describedby') === m.pop.id;"
-            "const raised = m.row.classList.contains('omnia-raised');"
+            "const raised = m.row.classList.contains('omnia-raised-info');"
             "fire(m.marker, 'mouseleave');"
             "out.push({over: over, described: described, raised: raised, after: shown(m),"
-            " lowered: !m.row.classList.contains('omnia-raised')});",
+            " lowered: !m.row.classList.contains('omnia-raised-info')});",
         )
         assert state == {
             "over": True,
@@ -81,6 +81,21 @@ class TestTheMarker:
             "after": False,
             "lowered": True,
         }
+
+    def test_leaving_it_keeps_the_row_raised_for_a_dropdown_still_open(
+        self, run_in_page
+    ):
+        # The row's dropdown raised it first; the ⓘ closing must not drop that list under
+        # the rows after it.
+        (state,) = _run(
+            run_in_page,
+            "const m = row('Ratio', 'Measured against the interval.');"
+            "m.row.classList.add('omnia-raised');"
+            "fire(m.marker, 'mouseenter'); fire(m.marker, 'mouseleave');"
+            "out.push({closed: !shown(m),"
+            " dropdown: m.row.classList.contains('omnia-raised')});",
+        )
+        assert state == {"closed": True, "dropdown": True}
 
     def test_focus_shows_it_and_esc_closes_it_without_reaching_the_page(
         self, run_in_page
@@ -134,7 +149,7 @@ class TestTheMarker:
             "fire(m.marker, 'mouseleave'); const kept = shown(m);"
             "fire(document.body, 'mousedown');"
             "out.push({kept: kept, closed: !shown(m),"
-            " lowered: !m.row.classList.contains('omnia-raised')});",
+            " lowered: !m.row.classList.contains('omnia-raised-info')});",
         )
         assert state == {"kept": True, "closed": True, "lowered": True}
 

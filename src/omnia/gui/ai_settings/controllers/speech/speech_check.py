@@ -24,7 +24,8 @@ from omnia.core.providers.stt.base import DetailedTranscript, audio_mime
 
 logger = get_logger("ai_settings")
 
-#: The longest expected text taken from the page (a few paragraphs; the aligner cuts longer).
+#: The longest text taken from the page (a few paragraphs; the aligner cuts longer): the
+#: Expected text, and what 🔊 reads, so "hear it" and the probe speak the same text.
 MAX_EXPECTED = 4000
 #: What the check is waiting for.
 PROBING = "probe"
@@ -65,9 +66,14 @@ class SpeechCheck:
 
     # --- what the playground tells it -------------------------------------------------
     def reset(self) -> None:
-        """A new take (or the page let go): nothing heard yet; the expected text stays."""
+        """A new take (or the page let go): nothing heard yet; the expected text stays.
+
+        The clips go too, as each reviewer check has its own voice: a page kept open for a
+        whole session would otherwise hold every text it ever read aloud.
+        """
         self._generation += 1
         self._state = CheckState(expected=self._state.expected)
+        self._voice = CheckVoice(self._providers)
 
     def expect(self, text: str) -> Optional[dict[str, Any]]:
         """The Expected text box changed: line every transcript up against it again."""
@@ -106,7 +112,7 @@ class SpeechCheck:
     # --- what the panel asks ----------------------------------------------------------
     def say(self, text: str) -> dict[str, Any]:
         """Speak ``text`` (a word, or the whole expected text) in the configured voice."""
-        text = " ".join(str(text or "").split())[:1000]
+        text = " ".join(str(text or "").split())[:MAX_EXPECTED]
         if not text:
             return {"ok": False}
         generation, language = self._generation, self._state.spoken_language
