@@ -4298,3 +4298,31 @@ Voice Answer's Pronunciation check was reachable only through a button inside th
 - **A pseudo plugin id**: rejected; a second router namespace that a disable could leave behind.
 - **Hiding the 🗣 instead of dimming it**: rejected; the row would shift ⚖ on every card.
 - **Suspending Auto Flip (Ctrl+J)**: rejected; that is the learner's own toggle.
+
+---
+
+## ADR-065: A feature row's model is a cascading menu; model lists load when opened, with no reload buttons (amends ADR-060, ADR-061)
+**Date:** 2026-12-06
+**Status:** Accepted
+
+### Context
+ADR-060 drew a feature's model row as one native select holding Omnia's default, every builtin size and every remote provider's models in optgroups. It could not show where a model runs or what its catalog warns of, asked every endpoint for its list as soon as a pane drew, and kept a ↻ entry. The full layout had three selects, Keys still had free-text model boxes with "↻ Load models", and the server kept its selection across a CPU/GPU switch, so a model unfit for the new mode stayed selected.
+
+### Decision
+- The compact model control is ONE button showing the choice (`builtin::<engine> · <model>`, `remote::<endpoint> · <model>`, `Omnia's default — …`) that opens a cascading WAI-ARIA menu: Omnia's default / Builtin ▸ engine ▸ model / Remote ▸ endpoint ▸ model. Each model carries its CPU/GPU badge and the catalog's warning; each endpoint its server's mode once known.
+- The full layout is two selects: Provider (one list: Omnia's default where offered, builtin engines, remote providers) and Model.
+- A model list loads when its provider is chosen or its submenu opens; loading and failure are entries inside the list, with Retry. No reload button for any model or voice list; no free-text model box.
+- Endpoint answers carry each model's facts (`ModelFacts`: runs_on, note, warn) and the server's `mode`.
+- Switching an omnia-infer's mode swaps every selected model marked `viable:false` in the new mode for that mode's default (else recommended, else first viable), in the same setup request, after one confirm naming each swap.
+- Storage unchanged (ADR-010).
+
+### Consequences
+- (+) A row stays one line yet shows where each model runs and what to avoid; endpoints are asked only when looked at.
+- (+) One choice model drives both layouts.
+- (−) A model served from a hand-written config, or typed before this change, appears as "(saved)" until changed.
+- (−) In a narrow pane a submenu opens below its parent.
+
+### Alternatives considered
+- **A single select with richer labels**: rejected; no badges/warnings, no lazy groups.
+- **A drill-down single-panel menu**: rejected in favour of the cascading menu the maintainer asked for.
+- **Keep a ↻**: rejected; a list is asked when opened, and a failure offers Retry where shown.
