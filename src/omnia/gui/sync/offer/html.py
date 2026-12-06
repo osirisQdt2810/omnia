@@ -24,7 +24,8 @@ from __future__ import annotations
 import html
 from typing import Any
 
-from omnia.core.i18n import t
+from omnia.core.i18n import t, tr
+from omnia.core.registry import get_registered
 from omnia.core.sync.pull.tree import DeckRow, DeckTree
 from omnia.gui.assets import read_asset, with_i18n, with_sender, with_tokens
 
@@ -147,7 +148,7 @@ def _extras_html(inventory: Any) -> str:
                 "chép đi.",
             ),
             [
-                _chip_html("feature", name, "")
+                _chip_html("feature", name, "", shown=_feature_name(name))
                 for name in getattr(inventory.config, "features", ())
             ],
             empty=t(
@@ -175,8 +176,12 @@ def _section_html(
     )
 
 
-def _chip_html(kind: str, name: str, detail: str) -> str:
-    """One clickable chip. Its state is a class the page is TOLD, never one it works out."""
+def _chip_html(kind: str, name: str, detail: str, *, shown: str = "") -> str:
+    """One clickable chip. Its state is a class the page is TOLD, never one it works out.
+
+    ``name`` is what is picked (a note type's name, a settings section's id); ``shown`` what
+    the chip says when that is not the name itself.
+    """
     suffix = (
         f'<span class="offer-chip-detail">{html.escape(detail)}</span>'
         if detail
@@ -185,9 +190,16 @@ def _chip_html(kind: str, name: str, detail: str) -> str:
     return (
         f'<button type="button" class="offer-chip offer-idle" data-kind="{kind}" '
         f'data-name="{html.escape(name, quote=True)}">'
-        f'<span class="offer-chip-name">{html.escape(name)}</span>{suffix}'
+        f'<span class="offer-chip-name">{html.escape(shown or name)}</span>{suffix}'
         "</button>"
     )
+
+
+def _feature_name(section: str) -> str:
+    """A settings section by the name its feature goes by ("Audio Speed", not
+    ``audio_speed``); a section this build does not know keeps its id."""
+    component = get_registered().get(section)
+    return tr(getattr(component, "name", "") or section)
 
 
 def _notes_label(entry: Any) -> str:

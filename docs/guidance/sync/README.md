@@ -94,8 +94,10 @@ Internet on both is not enough by itself.
 | *Could not find Tailscale's installer…* under the Tailscale line | Check your internet, try again, or install Tailscale from its website |
 | The Tailscale line still says not connected after signing in | Press **Check again**. Make sure Tailscale is switched on in its own menu |
 | A big deck takes minutes before a percentage shows | Normal: the other computer packs everything, media too, first |
+| *Sharing could not start — port 8767 is in use…* | Close the other copy of Anki. Or open **Port 8767** at the foot of **This computer**, type another port (1024–65535) and press **Use this port**. Then give the other computer the new ID |
 
 ## Where
 
 - Tools → Omnia → the **Sync** button (↻) beside **Omnia** at the top of the sidebar.
 - The Tailscale line: at the foot of **This computer**, in Sync.
+- **Port**: the closed line under it. Change it only when another program holds the port.

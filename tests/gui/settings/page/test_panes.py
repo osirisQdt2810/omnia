@@ -221,6 +221,19 @@ class TestTheSettingsPanes:
         ) in pane
         assert "omnia-tab-panel" not in pane
 
+    def test_the_ai_settings_offer_their_guide_in_the_header(self):
+        """Their guide ships (ai-settings) and the pane had no way to it."""
+        head = _pane(_settings_panes(), "settings:AI").split("</header>", 1)[0]
+
+        assert 'class="omnia-guide" data-id="settings:AI" aria-pressed="false">' in head
+
+    def test_a_category_of_sections_has_no_header_guide(self):
+        head = _pane(_settings_panes(section_tab("a")), "settings:Grading").split(
+            "</header>", 1
+        )[0]
+
+        assert "omnia-guide" not in head
+
     def test_no_native_tooltip_and_it_reads_vietnamese(self):
         i18n.set_language("vi")
         html = _settings_panes(section_tab("a", has_guide=True))
@@ -285,6 +298,31 @@ class TestTheSamplesCategorysPanes:
             sample_features=[sample_feature()] if features else [],
         )
         return Panes(categories).html(shown=shown)
+
+    def test_samples_and_the_panes_of_the_add_on_offer_their_guides(self):
+        html = self._html()
+
+        for pane in ("samples:library", "omnia:sync"):
+            head = _pane(html, pane).split("</header>", 1)[0]
+            assert f'class="omnia-guide" data-id="{pane}"' in head, pane
+        # The Assistant's page has its own Guide; the Features pane's tabs have theirs.
+        for pane in ("omnia:assistant", "samples:features"):
+            assert "omnia-guide" not in _pane(html, pane).split("</header>", 1)[0]
+
+    def test_a_samples_summary_reads_vietnamese_in_vietnamese(self):
+        """The list and the sample's own pane read it in English whatever the language."""
+        from omnia.core.i18n import Text
+
+        i18n.set_language("vi")
+        summary = Text("A note type.", "Một note type.")
+        html = Panes(
+            category_models(
+                [], order=("Samples & study",), samples=[sample("v", summary=summary)]
+            )
+        ).html()
+
+        assert html.count("Một note type.") == 2  # its row, and its pane's header
+        assert "A note type." not in html
 
     def test_samples_lists_each_listed_sample_as_a_row(self):
         pane = _pane(self._html(shown="samples:library"), "samples:library")

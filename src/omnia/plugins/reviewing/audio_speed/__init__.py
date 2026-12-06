@@ -27,7 +27,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, t
+from omnia.core.i18n import Text, shortcut_label, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.web_injector import WebAsset
@@ -275,7 +275,7 @@ class AudioSpeedPlugin(FeaturePlugin):
             t(
                 "{key} is already used by {holders}",
                 "{key} đã được dùng cho {holders}",
-                key=key,
+                key=shortcut_label(key),
                 holders=", ".join(names),
             )
             for key, names in sorted(clashes.items())

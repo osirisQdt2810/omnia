@@ -244,7 +244,8 @@ class Session:
         try:
             self._server = _Server((self._host, self._port), self._handler())
         except OSError as exc:
-            logger.error(
+            # A taken port is an ordinary state (another copy of Anki): one line, a warning.
+            logger.warning(
                 "sync: could not open the sharing port %s: %s", self._port, exc
             )
             self._server = None

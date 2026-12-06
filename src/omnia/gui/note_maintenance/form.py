@@ -127,14 +127,26 @@ class NoteMaintenanceForm:
             each picker's entries ``{"value", "label", "stale"}``.
         """
         fields = self._reader.fields(name)
+        fresh = self._fresh_fields(name)
         return {
             "name": name,
             "missing": name in self._missing,
             "tasks": [
-                _task(task, fields)
+                _task(task, fields, ticked=_starts_ticked(task, fresh))
                 for task in in_run_order(build_tasks(self._task_sections_for(name)))
             ],
         }
+
+    def _fresh_fields(self, note_type: str) -> Optional[Sequence[str]]:
+        """``note_type``'s fields when it has no tasks of its own yet, else None.
+
+        Its tasks then start from the shipped (or legacy) map, whose options name example
+        fields ("Synonyms", "First Example"): a task naming a field this note type lacks would
+        find nothing, so it starts unticked rather than ticked for nothing.
+        """
+        if self._scope.task_sections(note_type):
+            return None
+        return self._reader.fields(note_type)
 
     def _task_sections_for(self, note_type: str) -> dict[str, Any]:
         """The task map to show for ``note_type``: its own, or the legacy global one as a seed."""
@@ -193,8 +205,9 @@ class NoteMaintenanceForm:
             state = states.get(name)
             opened = isinstance(state, Mapping)
             stored_tasks = self._task_sections_for(name)
-            tasks = self.task_map(stored_tasks, state) if opened else None
-            touched = opened and tasks != self.task_map(stored_tasks, None)
+            fresh = self._fresh_fields(name)
+            tasks = self.task_map(stored_tasks, state, fresh=fresh) if opened else None
+            touched = opened and tasks != self.task_map(stored_tasks, None, fresh=fresh)
             if not ticked and not touched and not self._scope.is_configured(name):
                 continue
             merge.apply(
@@ -208,13 +221,17 @@ class NoteMaintenanceForm:
 
     @staticmethod
     def task_map(
-        stored_tasks: Mapping[str, Any], state: Optional[Mapping[str, Any]]
+        stored_tasks: Mapping[str, Any],
+        state: Optional[Mapping[str, Any]],
+        *,
+        fresh: Optional[Sequence[str]] = None,
     ) -> dict[str, Any]:
         """One note type's ``tasks`` map to persist: what was stored, with the page's edit.
 
         ``order`` comes from the list POSITION (row 1 is 10, row 2 is 20…), never from a number
         anyone typed. Without a ``state`` it is the map as the page opened it: what an untouched
-        note type would save.
+        note type would save. ``fresh`` is the note type's fields when it has no tasks of its
+        own (:meth:`_fresh_fields`): a task the page did not post a tick for starts as shown.
         """
         tasks = in_run_order(build_tasks(dict(stored_tasks)))
         by_id = {task.task_id: task for task in tasks}
@@ -237,7 +254,11 @@ class NoteMaintenanceForm:
             enabled = edit.get("enabled")
             merge.apply(
                 task_id,
-                enable=enabled if isinstance(enabled, bool) else task.is_enabled,
+                enable=(
+                    enabled
+                    if isinstance(enabled, bool)
+                    else _starts_ticked(task, fresh)
+                ),
                 order=(row + 1) * ORDER_STEP,
                 options={
                     **options.passthrough,
@@ -250,16 +271,37 @@ class NoteMaintenanceForm:
         return merge.result()
 
 
-def _task(task: MaintenanceTask, fields: Sequence[str]) -> dict[str, Any]:
+def _task(
+    task: MaintenanceTask, fields: Sequence[str], *, ticked: bool
+) -> dict[str, Any]:
     """One task as the page lists it: its words, its tick, and its options."""
     options = TaskOptions(task.config)
     return {
         "id": task.task_id,
         "name": tr(task.name) or task.task_id,
         "description": tr(task.description),
-        "enabled": task.is_enabled,
+        "enabled": ticked,
         "options": [_option(row, options, fields) for row in options.rows],
     }
+
+
+def _starts_ticked(task: MaintenanceTask, fresh: Optional[Sequence[str]]) -> bool:
+    """Whether ``task`` is ticked: as stored, or, for a note type with no tasks of its own
+    (``fresh``: its fields), only when every field its options name is one of them."""
+    if not task.is_enabled or fresh is None:
+        return task.is_enabled
+    return all(name in fresh for name in _named_fields(task))
+
+
+def _named_fields(task: MaintenanceTask) -> list[str]:
+    """Every field ``task``'s options name: its field pickers and both sides of its maps."""
+    named: list[str] = []
+    for row in TaskOptions(task.config).rows:
+        if row.kind is OptionKind.NOTE_FIELD and isinstance(row.value, str):
+            named.append(row.value)
+        elif row.kind is OptionKind.FIELD_MAP and isinstance(row.value, Mapping):
+            named.extend(str(name) for pair in row.value.items() for name in pair)
+    return [name for name in named if name.strip()]
 
 
 def _option(

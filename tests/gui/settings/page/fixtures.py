@@ -62,12 +62,13 @@ def sample(
     has_guide: bool = True,
     hidden: bool = False,
     action: SampleAction | None = None,
+    summary: str = "Summary.",
 ) -> SampleModel:
     """A sample as the Samples category lists it."""
     return SampleModel(
         id=sample_id,
         title=title,
-        summary="Summary.",
+        summary=summary,
         status=status,
         tone=tone,
         has_guide=has_guide,

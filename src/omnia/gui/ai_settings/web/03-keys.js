@@ -24,7 +24,7 @@
   function applyEndpointChange(res) {
     // An endpoint added or removed: the model pickers ask the endpoints anew.
     if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
-    applyLlmCatalog(res);
+    applyEndpointCatalog(res);
     if (res && res.defaults) {
       acctDefaults = res.defaults;
     }
@@ -119,6 +119,25 @@
   }
 
   /**
+   * The chip after a card's title: "active" for Omnia's default text provider once it is set
+   * up; "not set up" while it is the default with nothing filled in, said in a neutral grey
+   * (a fresh profile is not an error); none otherwise.
+   * @param {!Object} card The provider card payload ({active, unset}).
+   * @return {?HTMLElement}
+   */
+  function keyChip(card) {
+    if (!card.active && !card.unset) {
+      return null;
+    }
+    const chip = document.createElement("span");
+    chip.className = "sn-key-chip" + (card.active ? "" : " sn-key-chip-unset");
+    chip.textContent = card.active
+      ? t("active", "đang dùng") // i18n: keep (a provider in use; elsewhere "active" is a running plugin)
+      : t("not set up", "chưa thiết lập");
+    return chip;
+  }
+
+  /**
    * Build one provider's credential card: a header (title + active chip + an inline Save on the
    * right), its credential field rows, then the credit/quota block. ONE Save per card; keeping it
    * in the header row (rather than a separate footer) makes the card compact so several cards fit
@@ -137,10 +156,8 @@
     title.className = "sn-key-title";
     title.textContent = card.label;
     head.appendChild(title);
-    if (card.active) {
-      const chip = document.createElement("span");
-      chip.className = "sn-key-chip";
-      chip.textContent = t("active", "đang dùng"); // i18n: keep (a provider in use; elsewhere "active" is a running plugin)
+    const chip = keyChip(card);
+    if (chip) {
       head.appendChild(chip);
     }
     if (card.custom) {
@@ -655,8 +672,20 @@
       if (r && r.ok) {
         status.className = "sn-key-status sn-key-ok";
         status.textContent = t("✓ Saved", "✓ Đã lưu");
-        // A key or an address changed: the model pickers ask the endpoints anew.
+        // A key or an address changed: the model pickers ask the endpoints anew, the other tabs
+        // offer what the card now holds, and the credit line is asked again when next shown.
         if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
+        applyEndpointCatalog(r);
+        creditLoaded = false;
+        if (r.card) {
+          card.active = r.card.active;
+          card.unset = r.card.unset;
+          const head = el.querySelector(".sn-key-head");
+          const old = head && head.querySelector(".sn-key-chip");
+          if (old) { old.parentNode.removeChild(old); }
+          const chip = keyChip(card);
+          if (head && chip) { head.insertBefore(chip, head.children[1] || null); }
+        }
         if (card.credit === "live") {
           send("account_keys_credit", {}, null);
         }

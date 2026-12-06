@@ -43,6 +43,8 @@ class SampleActions:
         on_features_changed: Called after anything that changes where a sample feature runs:
             a sample installed or recorded (a feature may now be on for the note type it
             brought). The library restarts its features then.
+        on_tools_written: Called when an install wrote Smart Notes tools: a running Smart
+            Notes is started again, which loads them (it loads them on start only).
     """
 
     def __init__(
@@ -52,12 +54,14 @@ class SampleActions:
         *,
         on_done: Callable[[str], None],
         on_features_changed: Callable[[], None],
+        on_tools_written: Callable[[], None] = lambda: None,
     ) -> None:
         self._panes = panes
         self._library = panes.library
         self._parent = parent
         self._on_done = on_done
         self._on_features_changed = on_features_changed
+        self._on_tools_written = on_tools_written
 
     def run(self, op: str, sample: Sample) -> None:
         """Run the button ``op`` (``install``, ``update``, ``tools`` or ``mark``) for ``sample``."""
@@ -155,6 +159,8 @@ class SampleActions:
                 parent=self._parent,
             )
             return
+        if report.loads_tools:
+            self._on_tools_written()
         showInfo("\n".join(report.lines()), parent=self._parent, title=sample.title)
         self._on_done(sample.id)
 
@@ -302,6 +308,8 @@ class SampleActions:
             self._on_done(sample.id)
             return
         self._features_changed()
+        if report.loads_tools:
+            self._on_tools_written()
         showInfo("\n".join(report.lines()), parent=self._parent, title=sample.title)
         self._on_done(sample.id)
 

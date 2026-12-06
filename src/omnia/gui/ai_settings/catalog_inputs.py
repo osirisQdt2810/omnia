@@ -6,17 +6,24 @@ This is the other half — reading those arguments off a context — and it live
 place, because three readers need it and they must not disagree: the AI settings window bakes
 it, the Smart Notes dialog bakes it, and adding or removing an endpoint rebuilds it.
 The windows bake the catalog once, when they open. The AI settings window then lets the user
-add and remove their own endpoints while it is open, so it has to rebuild the same thing from
-the same reader; a second derivation of "which providers exist" is how a removed endpoint
-stayed on offer in one picker after it had gone from another.
+add and remove their own endpoints, and save a card's key and models, while it is open, so it
+has to rebuild the same thing from the same reader; a second derivation of "which providers
+exist" is how a removed endpoint stayed on offer in one picker after it had gone from another,
+and how an endpoint added in 🔑 Keys was missing from Speech recognition until the window was
+opened again.
+
+Which SHIPPED providers are listed is :class:`~omnia.core.providers.views.ProviderOffer`'s: the
+ones that can be set up from 🔑 Keys, or are set up already.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, Optional, cast
 
 from omnia.core.logging import get_logger
 from omnia.core.providers.llm import LLM_PROVIDERS
+from omnia.core.providers.views import ProviderOffer
 from omnia.core.providers.views.catalog import catalog_payload
 
 logger = get_logger(__name__)
@@ -35,12 +42,15 @@ class CatalogInputs:
         text_models: dict[str, str],
         image_models: dict[str, str],
         stt_models: Optional[dict[str, str]] = None,
+        offer: Optional[ProviderOffer] = None,
     ) -> None:
         self.custom_providers = custom_providers
         self.text_models = text_models
         self.image_models = image_models
         #: Each endpoint's speech model (its card's ``stt_model``), where it names one.
         self.stt_models = dict(stt_models or {})
+        #: Which shipped providers can be used here; None lists every one.
+        self.offer = offer
 
     @classmethod
     def read(cls, ctx: Any) -> CatalogInputs:
@@ -75,8 +85,22 @@ class CatalogInputs:
             image[provider] = str(getattr(sub, "image_model", "") or "")
         stt = {provider: llm.endpoint_models(provider, "stt") for provider in custom}
         return cls(
-            custom, text, image, {p: models[0] for p, models in stt.items() if models}
+            custom,
+            text,
+            image,
+            {p: models[0] for p, models in stt.items() if models},
+            offer=cls._offer(ctx, llm),
         )
+
+    @staticmethod
+    def _offer(ctx: Any, llm: Any) -> Optional[ProviderOffer]:
+        """What the pickers list, or None (every provider) when the speech settings cannot be
+        read — a picker with too much on it beats a window that does not open."""
+        try:
+            return ProviderOffer(llm, ctx.repo.tts_settings(), ctx.repo.stt_settings())
+        except Exception:  # boundary: the dialog must still open
+            logger.exception("ai_settings: could not read the speech settings")
+            return None
 
     def catalog(
         self, fetched_voices: Optional[dict[str, Any]] = None
@@ -100,6 +124,10 @@ class CatalogInputs:
             self.custom_providers,
         )
         stt = stt_options()
+        engines: Mapping[str, Any] = STT_REGISTRY
+        if self.offer is not None:
+            stt["providers"] = self.offer.names("stt", stt["providers"])
+            engines = self.offer.registry("stt", STT_REGISTRY)
         # An endpoint of the user's own may serve /audio/transcriptions too (omnia-infer does).
         stt["providers"] = [*stt["providers"], *self.custom_providers]
         return {
@@ -108,7 +136,7 @@ class CatalogInputs:
             # "Compare with" in the speech playground: Builtin sizes, or Remote endpoints.
             "stt_sources": {
                 "sources": ModelSources(
-                    STT_REGISTRY,
+                    engines,
                     self.custom_providers,
                     endpoint_models=self.served_speech,
                     kind="stt",
@@ -148,16 +176,27 @@ class CatalogInputs:
             "stt": ProviderLabels(STT_REGISTRY).tags(stt_providers),
         }
 
-    def llm_catalog(self) -> dict[str, object]:
-        """Just the parts an endpoint being added or removed invalidates.
+    #: What adding or removing an endpoint, or saving a card, can change: the language models'
+    #: lists and the speech recognition ones (an endpoint may serve /audio/transcriptions).
+    ENDPOINT_KEYS = (
+        "llm_providers",
+        "image_providers",
+        "text_models",
+        "image_models",
+        "stt",
+        "stt_sources",
+        "stt_endpoint_models",
+    )
 
-        Sent back with the click that changed them, so the page never holds a provider list
-        the config has moved past.
+    def endpoint_catalog(self) -> dict[str, object]:
+        """Just the parts an endpoint being added, removed or saved invalidates.
+
+        Sent back with the click that changed them, so no tab of the page holds a provider list
+        the config has moved past. The voices are not in it: no endpoint changes them.
         """
         full = self.catalog()
-        keys = ("llm_providers", "image_providers", "text_models", "image_models")
-        half: dict[str, object] = {key: full[key] for key in keys}
-        # Only the language models' tags: the speech and voice ones are not this half's.
+        half: dict[str, object] = {key: full[key] for key in self.ENDPOINT_KEYS}
+        # The language and speech models' tags: the voice ones are not this half's.
         tags = cast("dict[str, object]", full["provider_labels"])
-        half["provider_labels"] = {"llm": tags["llm"]}
+        half["provider_labels"] = {"llm": tags["llm"], "stt": tags["stt"]}
         return half

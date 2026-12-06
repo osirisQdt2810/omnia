@@ -13,7 +13,8 @@ and overrides just those two hooks — same wire format, different host + bearer
 from __future__ import annotations
 
 import base64
-from typing import Any, Optional
+from collections.abc import Mapping
+from typing import Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
@@ -69,6 +70,9 @@ class GeminiProvider(LLMProvider):
     """Talks to Google's Generative Language API (AI Studio, API-key auth)."""
 
     name = "gemini"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "gemini": "Gemini (AI Studio)",  # i18n: keep (a name)
+    }
     # Gemini caches implicitly: a request whose ``contents`` START with the same tokens as a
     # recent one is discounted automatically, with nothing extra on the wire. That is exactly
     # the shape ``PromptParts`` produces, so the inherited concatenating ``generate_cached_text``

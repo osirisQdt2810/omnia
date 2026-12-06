@@ -139,10 +139,10 @@ class WordLookupSettings(PersistedModel):
             "Loopback port the clippers call to run a lookup.\n"
             "• Bound to 127.0.0.1 ONLY — never reachable from the network.\n"
             "• One server for every client, so this is deliberately NOT a per-client setting.\n"
-            "• Change it only if another program already uses this port.\n"
-            "• Takes effect after Anki restarts (or after you switch Word Lookup off and on "
-            "again) — the port is bound to a socket when the feature starts. Every other "
-            "lookup setting applies to the very next lookup."
+            "• Change it only if another program already uses this port: Smart Notes → "
+            "⚙ Options → Integrations → Lookup… → Service port.\n"
+            "• Takes effect when it is saved there; a port that is in use is said there and "
+            "not saved. Every other lookup setting applies to the very next lookup."
         ),
     )
 

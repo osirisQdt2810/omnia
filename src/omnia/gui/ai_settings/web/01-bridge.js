@@ -135,27 +135,30 @@
   }
 
   /**
-   * Replace the LLM half of the catalog — the provider list and the model ids per provider.
+   * Replace the part of the catalog the learner's endpoints decide: the language models' provider
+   * list and model ids, and the speech recognition engines and models.
    *
-   * The catalog is baked once, when the dialog opens, and the user can add and remove their
-   * own endpoints while it is open. Whatever changed them sends the rebuilt half back.
-   * @param {?Object} half {llm_providers, image_providers, text_models, image_models,
-   *     provider_labels: {llm}}
+   * The catalog is baked once, when the dialog opens, and the user can add, remove and save
+   * their own endpoints while it is open. Whatever changed them sends the rebuilt half back
+   * (CatalogInputs.endpoint_catalog), so every tab offers what 🔑 Keys now holds.
+   * @param {?Object} half {llm_providers, image_providers, text_models, image_models, stt,
+   *     stt_sources, stt_endpoint_models, provider_labels: {llm, stt}}
    */
-  function applyLlmCatalog(half) {
+  function applyEndpointCatalog(half) {
     if (!half) {
       return;
     }
-    const keys = ["llm_providers", "image_providers", "text_models", "image_models"];
+    const keys = ["llm_providers", "image_providers", "text_models", "image_models", "stt",
+      "stt_sources", "stt_endpoint_models"];
     keys.forEach(function (key) {
       if (half[key]) {
         CATALOG[key] = half[key];
       }
     });
-    // An endpoint added or removed is tagged remote:: like the rest; the other kinds' tags stay.
-    if (half.provider_labels && half.provider_labels.llm) {
+    // An endpoint added or removed is tagged remote:: like the rest; the voices' tags stay.
+    if (half.provider_labels) {
       CATALOG.provider_labels = Object.assign({}, CATALOG.provider_labels || {},
-        {llm: half.provider_labels.llm});
+        half.provider_labels);
     }
   }
 

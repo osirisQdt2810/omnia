@@ -133,51 +133,46 @@ class TestDiffPalette:
         )
 
 
+class _Timer:
+    """The tree's own single-shot timer: counts starts; ``fire`` is the drag settling."""
+
+    def __init__(self, slot) -> None:
+        self.starts = 0
+        self._slot = slot
+
+    def start(self) -> None:
+        self.starts += 1
+
+    def fire(self) -> None:
+        self._slot()
+
+
 class TestPreviewTreeRelayout:
     """A column drag must cost ONE relayout, not one per pixel (every row is re-measured)."""
 
-    def _tree(self, scheduled: list) -> Any:
+    def _tree(self, laid_out: list) -> Any:
         # __new__: the tree is a QTreeWidget, which needs a real Qt. Only the debounce state
         # the two methods touch is filled in.
         tree = _PreviewTree.__new__(_PreviewTree)
-        tree._relayout_pending = False
-        tree.doItemsLayout = lambda: scheduled.append("laid out")
+        tree.doItemsLayout = lambda: laid_out.append("laid out")
+        tree._relayout_timer = _Timer(tree._relayout)
         return tree
 
-    def test_a_burst_of_resizes_schedules_one_pass(self, monkeypatch):
-        timers: list = []
-        monkeypatch.setattr(
-            _qt.QTimer, "singleShot", lambda _ms, _ctx, fn: timers.append(fn)
-        )
+    def test_a_burst_of_resizes_lays_out_once_when_it_settles(self):
         done: list = []
         tree = self._tree(done)
 
         for _ in range(50):
             tree._on_section_resized(_DIFF_COLUMN, 0, 0)
 
-        assert len(timers) == 1
-        timers[0]()  # the drag settles
+        # Each resize restarts the ONE timer; nothing is laid out until it fires.
+        assert tree._relayout_timer.starts == 50 and done == []
+        tree._relayout_timer.fire()  # the drag settles
         assert done == ["laid out"]
 
-    def test_a_later_drag_schedules_again(self, monkeypatch):
-        timers: list = []
-        monkeypatch.setattr(
-            _qt.QTimer, "singleShot", lambda _ms, _ctx, fn: timers.append(fn)
-        )
+    def test_the_label_column_never_schedules(self):
         tree = self._tree([])
 
-        tree._on_section_resized(_DIFF_COLUMN, 0, 0)
-        timers[0]()
-        tree._on_section_resized(_DIFF_COLUMN, 0, 0)
+        tree._on_section_resized(0, 0, 0)
 
-        assert len(timers) == 2
-
-    def test_the_label_column_never_schedules(self, monkeypatch):
-        timers: list = []
-        monkeypatch.setattr(
-            _qt.QTimer, "singleShot", lambda _ms, _ctx, fn: timers.append(fn)
-        )
-
-        self._tree([])._on_section_resized(0, 0, 0)
-
-        assert timers == []
+        assert tree._relayout_timer.starts == 0

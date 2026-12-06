@@ -234,6 +234,7 @@ class Panes:
             ),
             kind="embedded" if pane.embedded else "sections",
             shown=shown,
+            actions=cls._guide_button(pane.id, pane.look),
         )
 
     @classmethod
@@ -248,6 +249,18 @@ class Panes:
             body=cls._frame_html(pane.id, title),
             kind="embedded",
             shown=shown,
+            actions=cls._guide_button(pane.id, pane.look),
+        )
+
+    @staticmethod
+    def _guide_button(pane_id: str, look: PaneLook) -> str:
+        """The header's Guide toggle of a pane whose look names a guide (06-guide), or ""."""
+        if not look.guide:
+            return ""
+        return (
+            f'<button type="button" class="omnia-guide" data-id="{html.escape(pane_id)}" '
+            'aria-pressed="false">'
+            f'{icon_svg(ICONS["guide"])}{html.escape(t("Guide", "Hướng dẫn"))}</button>'
         )
 
     @classmethod
@@ -272,7 +285,7 @@ class Panes:
             crumb=category.title,
             title=sample.title,
             look=SAMPLE_LOOK,
-            blurb=sample.summary,
+            blurb=tr(sample.summary),
             actions=guide,
             body=(
                 '<div class="omnia-callout omnia-callout-error omnia-pane-refused" '
@@ -300,6 +313,7 @@ class Panes:
             body=f'<div class="omnia-group omnia-samples-list">{rows}</div>',
             kind="samples",
             shown=shown,
+            actions=cls._guide_button(SAMPLES_PANE.id, SAMPLES_PANE.look),
         )
 
     @staticmethod
@@ -325,7 +339,7 @@ class Panes:
             f'<span class="omnia-f-ico">{icon_svg(SAMPLE_LOOK.icon)}</span>'
             '<span class="omnia-frow-text">'
             f'<span class="omnia-frow-name">{html.escape(sample.title)}</span>'
-            f'<span class="omnia-frow-line omnia-frow-summary">{html.escape(sample.summary)}'
+            f'<span class="omnia-frow-line omnia-frow-summary">{html.escape(tr(sample.summary))}'
             "</span>"
             '<span class="omnia-frow-line omnia-frow-status">'
             f'<span class="omnia-tone-dot" data-hue="{html.escape(sample.tone)}" '

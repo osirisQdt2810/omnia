@@ -413,8 +413,12 @@ class TestAWholeInstall:
         assert library.status(sample, col.models.names()) is SampleStatus.INSTALLED
         assert library.installed_as(sample) == "Vocab"
         assert report.roles_written
-        assert report.needs_restart
-        assert report.lines()[-1] == "Restart Anki so Smart Notes loads the new tools."
+        assert report.loads_tools
+        # Not "restart Anki": the settings window starts a running Smart Notes again, and one
+        # that is off loads them when it is turned on.
+        assert (
+            report.lines()[-1] == "Smart Notes uses the new tools as soon as it is on."
+        )
 
     def test_reinstalling_an_untouched_tool_needs_no_question(
         self, library, sample, tmp_path
@@ -425,7 +429,7 @@ class TestAWholeInstall:
         [action] = library.tool_plan(sample)
 
         assert action.change is ToolChange.SAME
-        assert not self._install(library, sample, col, InstallMode.UPDATE).needs_restart
+        assert not self._install(library, sample, col, InstallMode.UPDATE).loads_tools
 
     def test_an_edited_tool_is_a_conflict_and_keeping_it_is_remembered(
         self, library, sample, tmp_path
@@ -576,7 +580,7 @@ class TestASecondComputer:
         assert tools_b.read("say-it") == sample.tools["say-it"]
         assert library_b.status(sample, col.models.names()) is SampleStatus.INSTALLED
         assert report.lines()[0] == "“Vocab”: its tools are on this computer now."
-        assert report.needs_restart
+        assert report.loads_tools
 
     def test_install_tools_keeps_the_record_and_respects_a_kept_conflict(
         self, synced, sample, tmp_path

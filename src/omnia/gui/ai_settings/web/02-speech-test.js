@@ -22,8 +22,14 @@
   const sttOutEl = document.getElementById("sn-stt-out");
   const sttCompareRow = document.getElementById("sn-stt-compare-row");
   const sttCompareEngineEl = document.getElementById("sn-stt-compare-engine");
-  // What "Compare with" offers, and its words (baked by Python: core/providers/views).
-  const STT_SOURCES = CATALOG.stt_sources || {sources: {builtin: [], remote: []}, labels: {}};
+  /**
+   * What "Compare with" offers, and its words (baked by Python: core/providers/views), read
+   * when a picker is built: an endpoint added in 🔑 Keys replaces them (applyEndpointCatalog).
+   * @return {{sources: !Object, labels: !Object}}
+   */
+  function sttSources() {
+    return CATALOG.stt_sources || {sources: {builtin: [], remote: []}, labels: {}};
+  }
   // The model to compare with (built with each result, the next size up).
   let sttComparePicker = null;
   const sttCompareBtn = document.getElementById("sn-stt-compare");
@@ -78,7 +84,8 @@
    * @return {{element: !Element, value: function(): !Object}}
    */
   function sttPicker(host, value) {
-    const picker = omniaModelSource(STT_SOURCES.sources, value, STT_SOURCES.labels);
+    const offered = sttSources();
+    const picker = omniaModelSource(offered.sources, value, offered.labels);
     host.innerHTML = "";
     host.appendChild(picker.element);
     return picker;

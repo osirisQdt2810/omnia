@@ -985,7 +985,7 @@ class TestTheReCheckModel:
 
         # One button, on the row's line: the builtin engine and its model.
         assert shown == {
-            "shown": ["builtin::faster_whisper · medium.en"],
+            "shown": ["builtin::faster-whisper · medium.en"],
             "buttons": 1,
             "selects": 0,
         }
@@ -1020,7 +1020,7 @@ class TestTheReCheckModel:
             _RECHECK,
             _open(old_voice_payload),
             # The provider's models are entries of its level: nothing is typed.
-            "recheckPick(['Remote (an endpoint)', 'remote::openai', 'gpt-4o-transcribe']);"
+            "recheckPick(['Remote (an endpoint)', 'remote::OpenAI', 'gpt-4o-transcribe']);"
             "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
@@ -1171,7 +1171,7 @@ class TestTheModelRows:
             _READ,
             _MODELS,
             _open(modelled_payload),
-            "pick('stt', ['Builtin (on this computer)', 'builtin::faster_whisper',"
+            "pick('stt', ['Builtin (on this computer)', 'builtin::faster-whisper',"
             " 'medium.en']);"
             "saveNow(); tick();"
             "out.push({ai: aiSaves(), form: saves().length,"
@@ -1242,7 +1242,7 @@ class TestTheModelRows:
             "pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb("
             + json.dumps(answer)
             + "); } };"
-            "pick('stt', ['Builtin (on this computer)', 'builtin::faster_whisper',"
+            "pick('stt', ['Builtin (on this computer)', 'builtin::faster-whisper',"
             " 'medium.en']);"
             "out.push({on: menuShown(modelRow('stt'))[0],"
             " toast: document.getElementById('omnia-toast').textContent});",

@@ -341,8 +341,8 @@ class SettingsDialog(WebDialog):
         # A page that shows what its running feature computes says so; one that sets its
         # feature up stays, on or off.
         follows = self._frames.follows_feature(plugin_id)
-        if follows and not active:
-            # Its page is let go with its feature (the page empties its frame).
+        if follows:
+            # Its page is let go, and drawn anew for the feature's new state (06-embed).
             self._frames.close(plugin_id)
         return {
             "active": active,

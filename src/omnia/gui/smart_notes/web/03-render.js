@@ -243,7 +243,7 @@
     // or on a provider this build no longer lists, turned into the default provider.
     const current = presetProvider || "";
     const options = providers.map(function (p) {
-      return {value: p, label: p === "" ? t("(inherit)", "(kế thừa)") : p};
+      return {value: p, label: p === "" ? t("(inherit)", "(kế thừa)") : providerLabel(kind, p)};
     });
     fillCellSelect(
       tr.querySelector(".sn-provider-cell"),

@@ -51,8 +51,15 @@ class ProviderLabels:
         return str(getattr(cls, "locality", REMOTE)) if cls is not None else REMOTE
 
     def label(self, name: str) -> str:
-        """``"builtin::faster_whisper"``, ``"remote::openai"``, ``"remote::gpu"``."""
-        return f"{self.locality(name)}::{_endpoint_label(name) or name}"
+        """``"builtin::faster-whisper"``, ``"remote::Gemini (Vertex)"``, ``"remote::gpu"``.
+
+        After the tag, the provider's display name when its class declares one
+        (:attr:`~omnia.core.providers.base.ProviderBase.display_names`), an endpoint's label,
+        or else the id itself.
+        """
+        cls = self._registry.get(name)
+        shown = getattr(cls, "display_names", {}).get(name, "") if cls else ""
+        return f"{self.locality(name)}::{_endpoint_label(name) or shown or name}"
 
     def tags(self, names: Iterable[str]) -> dict[str, dict[str, object]]:
         """``{name: {"label", "builtin"}}`` for each of ``names``, for a page that sorts them.

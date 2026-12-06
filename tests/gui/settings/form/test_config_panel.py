@@ -1023,7 +1023,7 @@ class TestAModelField:
             "recheck_provider",
         )
         (builtin,) = payload["sources"]["builtin"]
-        assert builtin["label"] == "builtin::faster_whisper"
+        assert builtin["label"] == "builtin::faster-whisper"
         assert payload["sources"]["remote"][-1]["label"] == "remote::infer"
         assert "inherit" not in payload["sources"]
         assert payload["labels"]["builtin"].startswith("Builtin")
@@ -1040,7 +1040,7 @@ class TestAModelField:
         )
 
         assert payload["sources"]["inherit"] == {
-            "label": "Omnia’s default — remote::openai"
+            "label": "Omnia’s default — remote::OpenAI"
         }
 
     def test_the_panel_reads_the_provider_from_its_own_key(self):

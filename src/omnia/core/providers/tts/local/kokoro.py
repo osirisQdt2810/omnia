@@ -36,7 +36,7 @@ from __future__ import annotations
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, ClassVar, Optional
 
@@ -180,6 +180,9 @@ class KokoroTTS(ManagedServerTTS):
     """Kokoro-82M via the managed local server (or a remote one at ``base_url``), MP3."""
 
     name = "kokoro"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "kokoro": "Kokoro",  # i18n: keep (a name)
+    }
     audio_ext = "mp3"
     requires_api = False  # local open-weight model, no cloud key
     locality = BUILTIN

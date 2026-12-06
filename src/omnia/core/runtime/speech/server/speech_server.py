@@ -402,9 +402,9 @@ def mean_confidence(logprobs: list[float]) -> Optional[float]:
 
 
 def word_row(word: Any) -> dict[str, Any]:
-    """One faster-whisper ``Word`` as a reply row (its text without the leading space)."""
+    """One faster-whisper ``Word`` as a reply row; a leading space says it starts a word."""
     return {
-        "word": str(word.word).strip(),
+        "word": str(word.word),
         "start": round(float(word.start), 2),
         "end": round(float(word.end), 2),
         "probability": round(min(1.0, max(0.0, float(word.probability))), 3),

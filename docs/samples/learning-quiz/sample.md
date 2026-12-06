@@ -8,6 +8,9 @@
   "id": "learning-quiz",
   "title": "Learning Quiz",
   "summary": "A quiz note type for learning a technical subject one small step at a time. Each card asks one thing in one of 13 formats (predict the output, code cloze, spot the bug, put in order, worked and faded examples, estimates...) and grades itself: a pick among options, one typed value, lines tapped in order, or a key-point checklist. Memory Stages turns the result into the card's grade. One card per note; the cards are yours.",
+  "summaries": {
+    "vi": "Note type dạng quiz để học một môn kỹ thuật từng bước nhỏ. Mỗi thẻ hỏi một điều theo một trong 13 dạng (đoán kết quả, cloze mã, tìm lỗi, sắp xếp thứ tự, ví dụ giải sẵn và ví dụ khuyết dần, ước lượng...) và tự chấm: chọn một phương án, gõ một giá trị, chạm các dòng theo thứ tự, hoặc đánh dấu danh sách ý chính. Memory Stages biến kết quả thành điểm của thẻ. Mỗi note một thẻ; thẻ là của bạn."
+  },
   "version": "1.2.0",
   "hidden": false,
   "smart_notes": "",

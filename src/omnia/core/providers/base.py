@@ -10,6 +10,7 @@ Pure module — stdlib only, no Anki imports.
 from __future__ import annotations
 
 from abc import ABC
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 if TYPE_CHECKING:
@@ -41,6 +42,10 @@ class ProviderBase(ABC):  # noqa: B024
     # (``builtin::piper``, ``remote::gemini``; see ``views.provider_labels``), and no stored id
     # ever carries it.
     locality: ClassVar[str] = REMOTE
+    # How a picker names each registry name this class serves, after its tag
+    # (``remote::Gemini (Vertex)``); a name with none is shown as its id. Keyed by NAME, since
+    # one class may serve several (the openai family), and display only like ``locality``.
+    display_names: ClassVar[Mapping[str, str]] = {}
 
     @classmethod
     def from_config(
