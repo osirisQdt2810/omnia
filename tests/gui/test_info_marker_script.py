@@ -185,6 +185,73 @@ class TestTheMarker:
         assert state == {"toggled": 0, "open": True}
 
 
+class TestWhereItOpens:
+    """Inside a scrolling pane (Smart Notes' Options tab) it is never cut off at the pane's edge."""
+
+    _PANE = """
+Node.prototype.nodeType = 1;
+function rect(node, r) { node.getBoundingClientRect = function () { return r; }; }
+window.innerWidth = 1000; window.innerHeight = 800;
+const pane = make(document.body, "div", {class: "pane"});
+window.getComputedStyle = function (node) {
+  const scrolls = node === pane;
+  return {overflowY: scrolls ? "auto" : "visible", overflowX: scrolls ? "auto" : "visible"};
+};
+rect(pane, {left: 0, top: 100, right: 600, bottom: 400, width: 600, height: 300});
+function inPane(name, text, markTop, popHeight) {
+  const marker = omniaInfoMarker(name, text);
+  pane.appendChild(marker);
+  rect(marker, {left: 20, top: markTop, right: 34, bottom: markTop + 15, width: 14, height: 15});
+  const pop = marker.querySelector(".omnia-im-pop");
+  const top = markTop + 21;
+  rect(pop, {left: 12, top: top, right: 372, bottom: top + popHeight, width: 360,
+             height: popHeight});
+  return {marker: marker, pop: pop};
+}
+"""
+
+    def test_near_the_panes_foot_it_opens_above_within_the_room_there(
+        self, run_in_page
+    ):
+        (state,) = _run(
+            run_in_page,
+            self._PANE,
+            "const m = inPane('Overwrite', 'A long explanation.', 300, 200);"
+            "fire(m.marker.querySelector('.omnia-im-btn'), 'click');"
+            "out.push({up: m.pop.classList.contains('omnia-im-pop-up'),"
+            " max: m.pop.style.maxHeight});",
+        )
+        # 186 px above the marker inside the pane (300 - 100 - gap - edge), 71 below.
+        assert state == {"up": True, "max": "186px"}
+
+    def test_with_room_below_it_opens_below_whole(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            self._PANE,
+            "const m = inPane('Short', 'A short one.', 120, 90);"
+            "fire(m.marker.querySelector('.omnia-im-btn'), 'click');"
+            "out.push({up: m.pop.classList.contains('omnia-im-pop-up'),"
+            " max: m.pop.style.maxHeight || ''});",
+        )
+        assert state == {"up": False, "max": ""}
+
+
+class TestAMarkerItsFormDropped:
+    def test_esc_after_its_row_is_redrawn_away_is_the_pages_again(self, run_in_page):
+        # Hovered, then its form redrawn (a key saved in Keys): mouseleave never comes.
+        (state,) = _run(
+            run_in_page,
+            "const m = row('Base URL', 'The address of the server.');"
+            "fire(m.marker, 'mouseenter');"
+            "document.body.removeChild(m.row);"
+            "fire(document.body, 'keydown', {key: 'Escape'});"
+            "const first = pageSaw;"
+            "fire(document.body, 'keydown', {key: 'Escape'});"
+            "out.push({first: first, second: pageSaw});",
+        )
+        assert state == {"first": 1, "second": 2}
+
+
 class TestAStaticPagesTitledRows:
     def test_each_titled_row_gives_its_title_to_an_marker_after_its_name(
         self, run_in_page
