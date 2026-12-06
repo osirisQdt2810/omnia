@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from pathlib import Path
 
 import pytest
@@ -71,6 +72,32 @@ def catalog(tmp_path: Path) -> GuideCatalog:
 
 def _payload(catalog: GuideCatalog, slug: str, language: str) -> dict:
     return GuideTabs(catalog, catalog.for_plugin(slug)).payload(language)
+
+
+class TestADarkTheme:
+    """In Anki's dark theme a picture is drawn as its ``.dark`` sibling when there is one."""
+
+    @pytest.fixture
+    def dark_catalog(self, catalog: GuideCatalog, tmp_path: Path) -> GuideCatalog:
+        (tmp_path / "auto-flip" / "images" / "pane.dark.png").write_bytes(
+            b"\x89PNG-dark"
+        )
+        return catalog
+
+    def _src(self, catalog: GuideCatalog, *, dark: bool) -> str:
+        tabs = GuideTabs(catalog, catalog.for_plugin("auto-flip"), dark=dark)
+        html = "".join(tab["html"] for tab in tabs.payload("en")["tabs"])
+        return html.split('src="', 1)[1].split('"', 1)[0]
+
+    def test_the_dark_sibling_is_drawn_in_the_dark_theme(self, dark_catalog):
+        light = self._src(dark_catalog, dark=False)
+        dark = self._src(dark_catalog, dark=True)
+
+        assert light != dark
+        assert base64.b64decode(dark.split(",", 1)[1]) == b"\x89PNG-dark"
+
+    def test_a_picture_without_one_stays_light_in_the_dark_theme(self, catalog):
+        assert self._src(catalog, dark=True) == self._src(catalog, dark=False)
 
 
 class TestOneTabPerSection:
