@@ -26,15 +26,23 @@ from omnia.core.runtime.native_runtime import (
 #: backwards; 0.5.0 runs each model in a mode of its own — ``selection.choices``,
 #: ``selection.on_gpu``, ``PUT /setup`` per kind, ``POST /stop {"device"}`` — ADR-067; 0.5.1
 #: refuses a ``model`` it does not serve with ``404 model_not_served`` instead of answering with
-#: another model of the kind). Its CLI contract:
-#: ``init --home H [--mode] [--text] [--stt]...`` (a home with no model is valid; a 0.3 home is
-#: upgraded in place), ``token adopt <name> --stdin [--admin]``, ``serve --home H
+#: another model of the kind). **0.6.0** (ADR-071 to -076) moves every model-running algorithm
+#: into omnia-infer itself, behind an explicit typed ``/admin`` + ``/v1`` API (one gateway
+#: process; engines run in their own per-engine environments it owns, D3). The install is split
+#: in two (D4): Native runtimes **prepares** an engine's environment, and picking a model on its
+#: endpoint in Keys fetches its weights. The 0.5 extras are gone — an engine's own requirements
+#: install into its own env, never the gateway's — so ``PACKAGE`` below carries no ``[stt]``
+#: (or any other extra) anymore. Its CLI contract:
+#: ``init --home H [--mode] [--text] [--stt]...`` (a home with no model is valid; a 0.3/0.5 home
+#: is upgraded in place), ``token adopt <name> --stdin [--admin]``, ``serve --home H
 #: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
-VERSION = "0.5.1"
+VERSION = "0.6.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "bb2bb85bf7715aece384988d77c661f0368824ad68af7b50d865b7fd236f9eb2"
+_SHA256 = "1ee73385dfcff52922703efeac71fbe825aad0b8911d43859cce30b6eb3cd9b8"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
-PACKAGE = f"omnia-infer[stt] @ {_ARCHIVE}#sha256={_SHA256}"
+#: No extra (0.6.0 drops them all, §2.1): an engine's requirements install into its own
+#: environment, built by omnia-infer itself (D3), never the gateway's.
+PACKAGE = f"omnia-infer @ {_ARCHIVE}#sha256={_SHA256}"
 
 #: The name of the one token Omnia adopts into omnia-infer's store (a persisted name, ADR-010).
 TOKEN_NAME = "omnia"
