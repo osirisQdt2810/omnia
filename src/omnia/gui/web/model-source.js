@@ -1,37 +1,44 @@
 /**
- * @fileoverview The two-source model picker: Builtin → a provider → its model, or Remote → an
- * endpoint → its model; and, where a choice may be left to Omnia, Omnia's default.
+ * @fileoverview The two-source model picker: a builtin engine's model, or a remote endpoint's;
+ * and, where a choice may be left to Omnia, Omnia's default.
  *
  * One control for every place a model is chosen (the AI settings defaults, the speech
- * playground's "Compare with", a settings form's model field, the Pronunciation check's
- * re-check). ES5 and self-contained: the reviewer evaluates it inside a snippet of its own. What
- * it offers comes from Python (`core/providers/views/model_sources.py`), each provider already
- * tagged `builtin::<name>` or `remote::<name>`, and so do all its words (`labels`). The value it
- * gives back is the plain `{provider, model}` pair the provider hub is asked with; the tags are
- * display only. Omnia's default is the blank pair.
+ * playground's "Compare with", a settings form's model row, the Pronunciation check's re-check).
+ * ES5 and self-contained: the reviewer evaluates it inside a snippet of its own, together with
+ * `model-menu.js`, which must follow it. What it offers comes from Python
+ * (`core/providers/views/model_sources.py`), each provider already tagged `builtin::<name>` or
+ * `remote::<name>`, and so do all its words (`labels`). The value it gives back is the plain
+ * `{provider, model}` pair the provider hub is asked with; the tags are display only. Omnia's
+ * default is the blank pair.
  *
- * Two layouts of the same choice. The full one draws Source, then Engine or Endpoint, then
- * Model, each a select of its own (AI settings, the reviewer's panel). The compact one
- * (`options.compact`, a settings form's row) is ONE select, small enough to sit on the row's
- * line: Omnia's default, saying what it resolves to; every builtin engine's models; then one
- * group per remote provider with its models. Neither offers Builtin where there is no builtin
- * engine for the kind: a source with nothing in it is a dead end.
+ * Two layouts of the same choice, both drawn from one {@link OmniaModelChoice}:
+ * - the two selects (`OmniaModelSelects`): **Provider** (Omnia's default where offered, the
+ *   builtin engines, then the remote providers) and **Model**. AI settings and the reviewer's
+ *   panel use it.
+ * - the cascading menu (`options.compact`, `OmniaModelMenu` in model-menu.js): ONE button on the
+ *   row's line that opens Omnia's default / Builtin ▸ engine ▸ model / Remote ▸ endpoint ▸ model.
+ *   Every feature pane's model row uses it.
+ * Neither offers Builtin where there is no builtin engine for the kind: a source with nothing in
+ * it is a dead end.
  *
- * The learner never types a model name. A builtin engine lists its sizes and a cloud provider the
- * models Omnia knows; one of the learner's own endpoints (`live`) is asked for its models through
- * the page's `window.omniaModelLoader({token, provider, kind, refresh})`, and Python answers with
- * `omniaModelSourceLoaded(token, {models, error, hint})`. The answer is kept per endpoint and kind
- * for the page's life (↻ asks again); while it comes the control says so ("Loading models…"),
- * and when the endpoint cannot be reached or lists nothing it says why, with Retry. The models
- * the endpoint's card names stay on offer beside its list, and a stored model neither offers
- * stays selectable as "{model} (saved)".
+ * The learner never types a model name, and nothing is reloaded by a button. A builtin engine
+ * lists its sizes and a cloud provider the models Omnia knows; one of the learner's own endpoints
+ * (`live`) is asked for its models through the page's
+ * `window.omniaModelLoader({token, provider, kind, refresh})` when it is chosen (the selects) or
+ * its submenu opens (the menu), and Python answers with
+ * `omniaModelSourceLoaded(token, {models, error, hint, mode})`. The answer is kept per endpoint
+ * and kind for the page's life; while it comes the list says so ("Loading models…"), and when
+ * the endpoint cannot be reached or lists nothing it says why, with a Retry entry inside the
+ * list. The models the endpoint's card names stay on offer beside its list, and a stored model
+ * neither offers stays selectable as "{model} (saved)".
  */
 
 /**
  * Take an endpoint's models answered for a request, and hand them to the control that asked.
  * Called by Python (`ModelListRequest.script`).
  * @param {string} token The request's token.
- * @param {!Object} payload {models: [{value, label}], error, hint}.
+ * @param {!Object} payload {models: [{value, label, name, runs_on, note, warn}], error, hint,
+ *     mode}.
  */
 function omniaModelSourceLoaded(token, payload) {
   var waiting = window.__omniaModelWaiting || {};
@@ -53,441 +60,382 @@ function omniaForgetModelLists() {
 window.omniaForgetModelLists = omniaForgetModelLists;
 
 /**
- * Build the picker.
- * @param {!Object} sources {kind, builtin: [{id, label, models: [{value, label}], note}],
- *     remote: [{id, label, models, live}], inherit: {label}}. A provider with no models offers
- *     its own default, or shows its `note` instead when it has one (a voice-less engine); a
- *     `live` one (an endpoint of the learner's) is asked for its models of `kind`. `inherit`,
- *     when present, offers Omnia's default, its label saying what that resolves to now.
+ * One model choice and what it may be chosen from: the providers of both sources, the stored
+ * value, and each endpoint's answer (shared by every picker on the page). Both layouts draw it.
+ * @param {!Object} sources {kind, builtin: [{id, label, models, note}], remote: [{id, label,
+ *     models, live, note, status}], inherit: {label}}; each model {value, label, name?,
+ *     runs_on?, note?, warn?}. A provider with no models offers its own default, or shows its
+ *     `note` when it has one (a voice-less engine). `status` ({loading, error, hint}) is what a
+ *     page says of a list it fetches itself; Retry then calls `options.retry(id)`.
  * @param {?Object} value {provider, model} to start on ("" model: the provider's own; both "":
  *     Omnia's default, when offered). A stored model the provider does not list is kept, and
  *     so is a stored provider neither source lists (a removed endpoint, a newer build's engine):
  *     it is offered under Remote, marked, rather than swapped for the first one silently.
- * @param {!Object} labels The control's words: source, builtin, remote, inherit, engine,
- *     endpoint, model, model_default, no_endpoint, kept ("{model} (saved)"), loading, retry,
- *     refresh, no_loader.
+ * @param {!Object} labels The control's words (`ModelSources.labels()`).
+ * @param {?function(!Object)} onChange Called with the new value after each change made in it.
+ * @param {!Object} options {retry: function(string)} for a page's own `status` lists.
+ * @constructor
+ */
+function OmniaModelChoice(sources, value, labels, onChange, options) {
+  var self = this;
+  this.labels = labels || {};
+  this.kind = (sources && sources.kind) || "";
+  this.inherit = (sources && sources.inherit) || null;
+  this.lists = {builtin: (sources && sources.builtin) || [], remote: (sources && sources.remote) || []};
+  this.onChange = onChange || null;
+  this.retry = (options && options.retry) || null;
+  var start = value || {};
+  this.state = {source: "remote", provider: start.provider || "", model: start.model || ""};
+  if (this.state.provider && !this.find(this.state.provider)) {
+    this.lists.remote = this.lists.remote.concat([{
+      id: this.state.provider, label: this.fill(this.labels.kept, "model", this.state.provider), models: [],
+    }]);
+  }
+  // The stored model of the provider it was stored for, kept on offer while that is chosen.
+  this.kept = {provider: this.state.provider, model: this.state.model};
+  if (this.state.provider) {
+    this.state.source = this.sourceOf(this.state.provider);
+  } else if (this.inherit && !this.state.model) {
+    this.state.source = "inherit";
+  } else {
+    // No Omnia's default to fall back on: the first model offered, as a list would show it.
+    var first = this.lists.builtin[0] || this.lists.remote[0] || null;
+    if (first) {
+      this.state.source = this.sourceOf(first.id);
+      this.state.provider = first.id;
+      this.state.model = (this.models(first)[0] || {value: ""}).value;
+    }
+  }
+  // Whether the learner picked something here: only then may a list that comes later change
+  // the value (merely opening a picker never does).
+  this.picked = false;
+  // Each endpoint's answer, by "provider|kind", shared by every picker on the page.
+  this.asked = window.__omniaModelLists = window.__omniaModelLists || {};
+  window.__omniaModelWaiting = window.__omniaModelWaiting || {};
+  // Every picker waiting on an answer, by "provider|kind": each is told when it comes, so two
+  // pickers of one kind on a page both fill in, whichever asked.
+  this.listeners = window.__omniaModelListeners = window.__omniaModelListeners || {};
+  // The keys this picker already waits on (it is told once per answer).
+  this.listening = {};
+  // Set by the layout: told which provider's answer just came.
+  this.heard = function () {};
+  this.told = function () { if (self.onChange) { self.onChange(self.value()); } };
+}
+
+/** `text` with `{name}` replaced by `value` (the control's words carry their placeholders). */
+OmniaModelChoice.prototype.fill = function (text, name, value) {
+  return String(text || "{" + name + "}").replace("{" + name + "}", function () { return value; });
+};
+
+/** The provider `id` in either source, or null. */
+OmniaModelChoice.prototype.find = function (id) {
+  return this.lists.builtin.concat(this.lists.remote).filter(function (p) { return p.id === id; })[0] || null;
+};
+
+/** "builtin" or "remote": where `id` is listed. */
+OmniaModelChoice.prototype.sourceOf = function (id) {
+  return this.lists.builtin.some(function (p) { return p.id === id; }) ? "builtin" : "remote";
+};
+
+/** The plain pair the provider hub is asked with. */
+OmniaModelChoice.prototype.value = function () {
+  return {provider: this.state.provider, model: this.state.model};
+};
+
+/** Choose `model` of `provider` ("" provider under "inherit": Omnia's default). */
+OmniaModelChoice.prototype.choose = function (source, provider, model) {
+  this.picked = true;
+  this.state.source = source;
+  this.state.provider = source === "inherit" ? "" : provider;
+  this.state.model = source === "inherit" ? "" : model;
+};
+
+/** The key an endpoint's answer is kept under. */
+OmniaModelChoice.prototype.keyOf = function (provider) {
+  return provider.id + "|" + this.kind;
+};
+
+/** What is known of `provider`'s list now (never asks): an endpoint's answer, a page's own
+ * `status`, or null. */
+OmniaModelChoice.prototype.answer = function (provider) {
+  if (!provider) { return null; }
+  if (provider.live) { return this.asked[this.keyOf(provider)] || null; }
+  return provider.status || null;
+};
+
+/** `provider`'s list, asked for first when it is an endpoint not asked yet; while it is on its
+ * way, this picker waits for it too. */
+OmniaModelChoice.prototype.load = function (provider) {
+  if (provider && provider.live) {
+    var key = this.keyOf(provider);
+    if (!this.asked[key] && this.canAsk()) { this.ask(provider, false); }
+    if (this.asked[key] && this.asked[key].loading) { this.listen(provider); }
+  }
+  return this.answer(provider);
+};
+
+/** Whether this page can ask an endpoint for its models. */
+OmniaModelChoice.prototype.canAsk = function () {
+  return typeof window.omniaModelLoader === "function" && !!this.kind;
+};
+
+/** Wait (once) for the answer about `provider`, then tell the layout. */
+OmniaModelChoice.prototype.listen = function (provider) {
+  var self = this;
+  var key = this.keyOf(provider);
+  if (this.listening[key]) { return; }
+  this.listening[key] = true;
+  (this.listeners[key] = this.listeners[key] || []).push(function () {
+    self.listening[key] = false;
+    self.heard(provider);
+  });
+};
+
+/** Ask for `provider`'s list (again, with `refresh`): an endpoint through the page's loader, a
+ * page's own list through `options.retry`. */
+OmniaModelChoice.prototype.ask = function (provider, refresh) {
+  if (!provider.live) {
+    if (this.retry) { this.retry(provider.id); }
+    return;
+  }
+  var self = this;
+  var key = this.keyOf(provider);
+  var token = "m" + String(Math.random()).slice(2) + String(new Date().getTime());
+  this.asked[key] = {loading: true, token: token,
+    models: (this.asked[key] && this.asked[key].models) || null,
+    mode: (this.asked[key] && this.asked[key].mode) || ""};
+  this.listen(provider);
+  window.__omniaModelWaiting[token] = function (payload) {
+    var entry = self.asked[key];
+    if (entry && entry.token !== token) {
+      return;  // a newer request (Retry, a corrected key) answers instead
+    }
+    if (entry) {
+      self.asked[key] = {token: token, models: payload.models || [], error: payload.error || "",
+        hint: payload.hint || "", mode: payload.mode || ""};
+    }
+    // Forgotten while on its way (a key was saved): the answer is not kept, and the
+    // waiting pickers, drawn again, ask anew.
+    var waiting = self.listeners[key] || [];
+    delete self.listeners[key];
+    waiting.forEach(function (heard) { heard(); });
+  };
+  window.omniaModelLoader({token: token, provider: provider.id, kind: this.kind, refresh: !!refresh});
+};
+
+/** Whether an answer says why there is no list (an error, or nothing listed). */
+OmniaModelChoice.prototype.failed = function (answer) {
+  return !!answer && !answer.loading && (!!answer.error || (!!answer.token && !(answer.models || []).length));
+};
+
+/** The provider's models (an endpoint's own list beside its card's), with its stored one
+ * when neither offers it. */
+OmniaModelChoice.prototype.models = function (provider) {
+  var answer = provider.live ? this.asked[this.keyOf(provider)] : null;
+  var models = ((answer && answer.models) || []).slice();
+  // The models its card names stay on offer beside what the endpoint lists (or instead of
+  // it, while it cannot be reached).
+  (provider.models || []).forEach(function (m) {
+    if (!models.some(function (n) { return n.value === m.value; })) { models.push(m); }
+  });
+  var kept = this.kept;
+  if (kept.model && provider.id === kept.provider &&
+      !models.some(function (m) { return m.value === kept.model; })) {
+    models.push({value: kept.model, label: this.fill(this.labels.kept, "model", kept.model)});
+  }
+  return models;
+};
+
+/** The mode an endpoint's server runs in ("CPU"/"GPU"), once its catalog has said; else "". */
+OmniaModelChoice.prototype.mode = function (provider) {
+  var answer = provider && provider.live ? this.asked[this.keyOf(provider)] : null;
+  return answer && answer.mode ? String(answer.mode).toUpperCase() : "";
+};
+
+/** "GPU mode": the mode an endpoint's server runs in, as its menu entry says it; "" unknown. */
+OmniaModelChoice.prototype.modeLabel = function (provider) {
+  var mode = this.mode(provider);
+  return mode ? this.fill(this.labels.mode, "mode", mode) : "";
+};
+
+/** What the choice reads as, closed: Omnia's default with what it resolves to, or
+ * "builtin::faster_whisper · small.en". */
+OmniaModelChoice.prototype.summary = function () {
+  if (this.state.source === "inherit") {
+    return (this.inherit && this.inherit.label) || this.labels.inherit || "";
+  }
+  var provider = this.find(this.state.provider);
+  if (!provider) { return this.labels.no_endpoint || ""; }
+  var model = this.state.model;
+  var shown = this.models(provider).filter(function (m) { return m.value === model; })[0];
+  var name = model ? ((shown && shown.name) || model) : (provider.live ? this.labels.pick_model : this.labels.model_default);
+  return provider.label + " · " + (name || "");
+};
+
+/**
+ * The two selects: Provider, then Model. A live endpoint's list is asked for when it is chosen;
+ * while it comes, or when it fails, the Model select says so, with a Retry entry.
+ * @param {!OmniaModelChoice} choice The choice it draws.
+ * @constructor
+ */
+function OmniaModelSelects(choice) {
+  var self = this;
+  this.choice = choice;
+  this.element = document.createElement("div");
+  this.element.className = "omnia-ms";
+  choice.heard = function (provider) {
+    if (choice.state.provider !== provider.id) { return; }
+    // The list just came: the model on screen may be its first one now, as a list known at
+    // once would have shown; whoever drew the picker is told, as for any change.
+    var before = choice.state.model;
+    self.draw();
+    if (choice.picked && choice.state.model !== before) { choice.told(); }
+  };
+  this.draw();
+}
+
+/** A captioned cell of the layout. */
+OmniaModelSelects.prototype.field = function (caption) {
+  var wrap = document.createElement("label");
+  wrap.className = "omnia-ms-field";
+  var text = document.createElement("span");
+  text.className = "omnia-ms-caption";
+  text.textContent = caption || "";
+  wrap.appendChild(text);
+  this.element.appendChild(wrap);
+  return wrap;
+};
+
+/** A select of `entries` ({value, label, disabled?}), the one at `at` on screen; `onPick`
+ * gets the entry picked. Each option's value is its entry's (a provider id, a model id; the
+ * lines that only say something are marked with a value no id starts with). */
+OmniaModelSelects.prototype.select = function (parent, entries, at, onPick) {
+  var node = document.createElement("select");
+  entries.forEach(function (entry, index) {
+    var item = document.createElement("option");
+    item.value = entry.value;
+    item.textContent = entry.label;
+    item.disabled = !!entry.disabled;
+    item.selected = index === at;
+    node.appendChild(item);
+  });
+  node.addEventListener("change", function () {
+    var picked = entries.filter(function (entry) { return !entry.disabled && entry.value === node.value; })[0];
+    if (picked) { onPick(picked); }
+  });
+  parent.appendChild(node);
+  return node;
+};
+
+/** Draw both selects again from the choice. */
+OmniaModelSelects.prototype.draw = function () {
+  var self = this;
+  var choice = this.choice;
+  var labels = choice.labels;
+  var state = choice.state;
+  this.element.textContent = "";
+  var entries = [];
+  if (choice.inherit) {
+    entries.push({value: ":inherit", label: choice.inherit.label || labels.inherit, source: "inherit", id: ""});
+  }
+  ["builtin", "remote"].forEach(function (source) {
+    choice.lists[source].forEach(function (p) {
+      entries.push({value: p.id, label: p.label, source: source, id: p.id});
+    });
+  });
+  if (!choice.lists.remote.length) {
+    entries.push({value: ":none", label: labels.no_endpoint || "", disabled: true});
+  }
+  var at = -1;
+  entries.forEach(function (entry, index) {
+    if (at < 0 && !entry.disabled && entry.source === state.source &&
+        (state.source === "inherit" || entry.id === state.provider)) { at = index; }
+  });
+  this.select(this.field(labels.provider), entries, at, function (entry) {
+    choice.choose(entry.source, entry.id, "");
+    self.draw();  // its model: the first it lists
+    choice.told();
+  });
+  var provider = state.source === "inherit" ? null : choice.find(state.provider);
+  if (provider) { this.drawModel(provider); }
+};
+
+/** The Model select of `provider`: its models, and while a list is coming or after it failed,
+ * an entry that says so (with Retry). */
+OmniaModelSelects.prototype.drawModel = function (provider) {
+  var self = this;
+  var choice = this.choice;
+  var labels = choice.labels;
+  var cell = this.field(labels.model);
+  var answer = choice.load(provider);
+  var models = choice.models(provider);
+  if (!models.length && !answer && provider.note) {
+    var line = document.createElement("span");
+    line.className = "omnia-ms-note";
+    line.textContent = provider.note;
+    cell.appendChild(line);
+    choice.state.model = "";
+    return;
+  }
+  var entries = models.map(function (m) { return {label: m.label, value: m.value}; });
+  if (!entries.length && !provider.live && !answer) {
+    // A provider that names no model of its own: its default, never a box to type into.
+    entries.push({label: labels.model_default || "", value: ""});
+  }
+  if (answer && answer.loading) {
+    entries.push({value: ":loading", label: labels.loading || "", disabled: true, wait: true});
+  } else if (choice.failed(answer)) {
+    entries.push({value: ":failed", label: [answer.error, answer.hint].filter(Boolean).join(" "),
+      disabled: true, wait: true});
+    entries.push({value: ":retry", label: labels.retry || "", retry: true});
+  } else if (provider.live && !answer && !models.length) {
+    entries.push({value: ":none", label: labels.no_loader || "", disabled: true, wait: true});
+  }
+  var chosen = models.filter(function (m) { return m.value === choice.state.model; })[0];
+  if (!chosen && models.length) {
+    choice.state.model = models[0].value;
+  } else if (!models.length && entries.length && !entries[0].wait) {
+    choice.state.model = entries[0].value;
+  }
+  var at = -1;
+  entries.forEach(function (entry, index) {
+    if (at < 0 && !entry.wait && !entry.retry && entry.value === choice.state.model) { at = index; }
+  });
+  if (at < 0) {
+    entries.forEach(function (entry, index) { if (at < 0 && entry.wait) { at = index; } });
+  }
+  var node = this.select(cell, entries, at, function (entry) {
+    if (entry.retry) {
+      choice.ask(provider, true);
+      self.draw();  // back on the choice that stands, the list now coming
+      return;
+    }
+    choice.choose(choice.state.source, provider.id, entry.value);
+    choice.told();
+  });
+  node.setAttribute("aria-label", labels.model || "");
+};
+
+/**
+ * Build the picker.
+ * @param {!Object} sources See {@link OmniaModelChoice}.
+ * @param {?Object} value See {@link OmniaModelChoice}.
+ * @param {!Object} labels The control's words: provider, builtin, remote, inherit, model,
+ *     model_default, no_endpoint, kept ("{model} (saved)"), loading, retry, mode ("{mode}
+ *     mode"), pick_model, no_loader.
  * @param {?function(!Object)=} onChange Called with the new value after each change made in it.
- * @param {?Object=} options {compact: true} for the one-select layout.
+ * @param {?Object=} options {compact: true} for the cascading menu; {retry} for a page's own
+ *     `status` lists.
  * @return {{element: !Element, value: function(): !Object, source: function(): string}}
  *     `source` is the source on screen: "inherit", "builtin" or "remote". A blank pair is
  *     Omnia's default only while it is "inherit"; under Remote it means no endpoint exists yet.
  */
 function omniaModelSource(sources, value, labels, onChange, options) {
-  var lists = {builtin: (sources && sources.builtin) || [], remote: (sources && sources.remote) || []};
-  var inherit = (sources && sources.inherit) || null;
-  var compact = !!(options && options.compact);
-  var kind = (sources && sources.kind) || "";
-  var start = value || {};
-  var state = {
-    source: lists.builtin.length ? "builtin" : "remote",
-    provider: start.provider || "",
-    model: start.model || "",
-  };
-  var listed = function (id) {
-    return lists.builtin.concat(lists.remote).some(function (p) { return p.id === id; });
-  };
-  if (state.provider && !listed(state.provider)) {
-    var keptLabel = String(labels.kept || "{model}").replace("{model}", function () { return state.provider; });
-    lists.remote = lists.remote.concat([{id: state.provider, label: keptLabel, models: []}]);
-  }
-  if (lists.remote.some(function (p) { return p.id === state.provider; })) {
-    state.source = "remote";
-  } else if (inherit && !state.provider && !state.model) {
-    state.source = "inherit";
-  }
-  // The stored model of the provider it was stored for, kept on offer while that is chosen.
-  var kept = {provider: state.provider, model: state.model};
-  // Whether the learner picked something here: only then may a list that comes later change
-  // the value (merely opening a picker never does).
-  var picked = false;
-  // Each endpoint's answer, by "provider|kind", shared by every picker on the page.
-  var asked = window.__omniaModelLists = window.__omniaModelLists || {};
-  window.__omniaModelWaiting = window.__omniaModelWaiting || {};
-  // Every picker waiting on an answer, by "provider|kind": each is told when it comes, so two
-  // pickers of one kind on a page both fill in, whichever asked.
-  var listeners = window.__omniaModelListeners = window.__omniaModelListeners || {};
-  // The keys this picker already waits on (it is told once per answer).
-  var listening = {};
-  var box = document.createElement("div");
-  box.className = compact ? "omnia-ms omnia-ms-compact" : "omnia-ms";
-
-  function find(id) {
-    return (lists[state.source] || []).filter(function (p) { return p.id === id; })[0] || null;
-  }
-
-  function changed() {
-    if (onChange) { onChange({provider: state.provider, model: state.model}); }
-  }
-
-  function field(caption) {
-    var wrap = document.createElement("label");
-    wrap.className = "omnia-ms-field";
-    var text = document.createElement("span");
-    text.className = "omnia-ms-caption";
-    text.textContent = caption;
-    wrap.appendChild(text);
-    box.appendChild(wrap);
-    return wrap;
-  }
-
-  function select(parent, choices, chosen, onPick) {
-    var node = document.createElement("select");
-    choices.forEach(function (choice) {
-      var item = document.createElement("option");
-      item.value = choice.value;
-      item.textContent = choice.label;
-      item.selected = choice.value === chosen;
-      node.appendChild(item);
-    });
-    node.addEventListener("change", function () { onPick(node.value); });
-    parent.appendChild(node);
-    return node;
-  }
-
-  function note(parent, text, cls) {
-    var line = document.createElement("span");
-    line.className = "omnia-ms-note" + (cls ? " " + cls : "");
-    line.textContent = text;
-    parent.appendChild(line);
-    return line;
-  }
-
-  function button(parent, text, title, cls, onClick) {
-    var node = document.createElement("button");
-    node.type = "button";
-    node.className = cls;
-    node.textContent = text;
-    node.title = title || "";
-    node.addEventListener("click", function (event) {
-      event.preventDefault();
-      onClick();
-    });
-    parent.appendChild(node);
-    return node;
-  }
-
-  /** The answer an endpoint gave for this kind (asked for it first when none is kept yet);
-   * while it is on its way, this picker waits for it too. */
-  function answerOf(provider) {
-    if (!provider.live) { return null; }
-    var key = provider.id + "|" + kind;
-    if (!asked[key] && typeof window.omniaModelLoader === "function" && kind) {
-      ask(provider, false);
-    }
-    if (asked[key] && asked[key].loading) { listen(provider); }
-    return asked[key] || null;
-  }
-
-  /** Wait (once) for the answer about `provider`, then draw again. */
-  function listen(provider) {
-    var key = provider.id + "|" + kind;
-    if (listening[key]) { return; }
-    listening[key] = true;
-    (listeners[key] = listeners[key] || []).push(function () {
-      listening[key] = false;
-      if (state.provider === provider.id || compact) {
-        // The list just came: the model on screen may be its first one now, as a list known
-        // at once would have shown; whoever drew the picker is told, as for any change.
-        var before = state.model;
-        draw();
-        if (picked && state.provider === provider.id && state.model !== before) { changed(); }
-      }
-    });
-  }
-
-  /** Tell every picker waiting on `key`. */
-  function tell(key) {
-    var waiting = listeners[key] || [];
-    delete listeners[key];
-    waiting.forEach(function (heard) { heard(); });
-  }
-
-  /** The provider's models (an endpoint's own list beside its card's), with its stored one
-   * when neither offers it. */
-  function modelsOf(provider) {
-    var answer = provider.live ? asked[provider.id + "|" + kind] : null;
-    var models = ((answer && answer.models) || []).slice();
-    // The models its card names stay on offer beside what the endpoint lists (or instead of
-    // it, while it cannot be reached).
-    (provider.models || []).forEach(function (m) {
-      if (!models.some(function (n) { return n.value === m.value; })) { models.push(m); }
-    });
-    var has = models.some(function (m) { return m.value === kept.model; });
-    if (kept.model && provider.id === kept.provider && !has) {
-      var words = String(labels.kept || "{model}").replace("{model}", function () { return kept.model; });
-      models.push({value: kept.model, label: words});
-    }
-    return models;
-  }
-
-  /** Ask the page for an endpoint's models (once, or again with `refresh`), then draw again. */
-  function ask(provider, refresh) {
-    var key = provider.id + "|" + kind;
-    var token = "m" + String(Math.random()).slice(2) + String(new Date().getTime());
-    asked[key] = {loading: true, token: token,
-      models: (asked[key] && asked[key].models) || null};
-    listen(provider);
-    window.__omniaModelWaiting[token] = function (payload) {
-      var entry = asked[key];
-      if (entry && entry.token !== token) {
-        return;  // a newer request (Retry, a corrected key) answers instead
-      }
-      if (entry) {
-        asked[key] = {
-          token: token,
-          models: payload.models || [],
-          error: payload.error || "",
-          hint: payload.hint || "",
-        };
-      }
-      // Forgotten while on its way (a key was saved): the answer is not kept, and the
-      // waiting pickers, drawn again, ask anew.
-      tell(key);
-    };
-    window.omniaModelLoader({token: token, provider: provider.id, kind: kind, refresh: !!refresh});
-  }
-
-  /** Whether an endpoint's answer says why it has no list (an error, or nothing listed). */
-  function failed(answer) {
-    return !!answer && !answer.loading && (!!answer.error || !(answer.models || []).length);
-  }
-
-  function drawSource() {
-    var choices = [{value: "remote", label: labels.remote}];
-    if (lists.builtin.length) {
-      choices.unshift({value: "builtin", label: labels.builtin});
-    }
-    if (inherit) {
-      choices.unshift({value: "inherit", label: labels.inherit});
-    }
-    select(field(labels.source), choices, state.source, function (chosen) {
-      picked = true;
-      state.source = chosen;
-      state.provider = "";
-      state.model = "";
-      draw();
-      changed();
-    });
-  }
-
-  /** An endpoint's own list: loading, its models with ↻, or why there are none with Retry. */
-  function drawLive(provider, model) {
-    var answer = answerOf(provider);
-    var models = modelsOf(provider);
-    if (answer && answer.loading && !models.length) {
-      note(model, labels.loading || "", "omnia-ms-loading");
-      return;
-    }
-    if (models.length) {
-      if (!models.some(function (m) { return m.value === state.model; })) {
-        state.model = models[0].value;
-      }
-      select(model, models, state.model, function (chosen) {
-        state.model = chosen;
-        changed();
-      });
-    }
-    if (answer && answer.loading) {
-      note(model, labels.loading || "", "omnia-ms-loading");
-    } else if (failed(answer)) {
-      note(model, answer.error || "", "omnia-ms-error");
-      if (answer.hint) { note(model, answer.hint, "omnia-ms-hint"); }
-      button(model, labels.retry || "", "", "omnia-ms-retry", function () { ask(provider, true); draw(); });
-      return;
-    } else if (!answer && !models.length) {
-      note(model, labels.no_loader || "", "omnia-ms-error");
-      return;
-    }
-    if (answer && !answer.loading) {
-      button(model, "↻", labels.refresh || "", "omnia-ms-refresh", function () { ask(provider, true); draw(); });  // i18n: keep (a symbol)
-    }
-  }
-
-  function drawModel(provider) {
-    var model = field(labels.model);
-    if (provider.live) {
-      drawLive(provider, model);
-      return;
-    }
-    var models = modelsOf(provider);
-    if (models.length) {
-      if (!models.some(function (m) { return m.value === state.model; })) {
-        state.model = models[0].value;
-      }
-      select(model, models, state.model, function (chosen) {
-        state.model = chosen;
-        changed();
-      });
-    } else if (provider.note) {
-      note(model, provider.note, "");
-    } else {
-      // A provider that names no model of its own: its default, never a box to type into.
-      state.model = "";
-      select(model, [{value: "", label: labels.model_default || ""}], "", function () {});
-    }
-  }
-
-  /**
-   * The compact layout's one select: Omnia's default, then each builtin engine's models, then
-   * one group per remote provider with its models; an endpoint's group also says while its list
-   * is coming, or why there is none, with an entry that asks again.
-   */
-  function drawCompact() {
-    var entries = [];
-    var items = [];
-    var node = document.createElement("select");
-    node.setAttribute("aria-label", labels.model || "");
-    function add(parent, entry, label, disabled) {
-      var item = document.createElement("option");
-      item.value = String(entries.length);
-      item.textContent = label;
-      item.disabled = !!disabled;
-      entries.push(entry);
-      items.push(item);
-      parent.appendChild(item);
-    }
-    function group(label) {
-      var holder = document.createElement("optgroup");
-      holder.label = label;
-      node.appendChild(holder);
-      return holder;
-    }
-    if (inherit) {
-      add(node, {source: "inherit", provider: "", model: ""}, inherit.label || labels.inherit);
-    }
-    if (lists.builtin.length) {
-      var builtin = group(labels.builtin);
-      lists.builtin.forEach(function (provider) {
-        var models = modelsOf(provider);
-        if (!models.length) {
-          add(builtin, {source: "builtin", provider: provider.id, model: ""}, provider.label);
-        }
-        models.forEach(function (m) {
-          add(builtin, {source: "builtin", provider: provider.id, model: m.value},
-            provider.label + " · " + m.label);
-        });
-      });
-    }
-    lists.remote.forEach(function (provider) {
-      var holder = group(provider.label);
-      var answer = answerOf(provider);
-      var models = modelsOf(provider);
-      models.forEach(function (m) {
-        add(holder, {source: "remote", provider: provider.id, model: m.value}, m.label);
-      });
-      if (answer && answer.loading) {
-        add(holder, {source: "remote", provider: provider.id, model: state.model, wait: true},
-          labels.loading || "", true);
-      } else if (failed(answer)) {
-        add(holder, {source: "remote", provider: provider.id, model: state.model, wait: true},
-          [answer.error, answer.hint].filter(Boolean).join(" "), true);
-        add(holder, {source: "remote", provider: provider.id, action: "retry"},
-          "↻ " + (labels.retry || ""));  // i18n: keep (a symbol before the word)
-      } else if (provider.live && answer) {
-        add(holder, {source: "remote", provider: provider.id, action: "retry"},
-          "↻ " + (labels.refresh || ""));  // i18n: keep (a symbol before the word)
-      } else if (provider.live && !models.length) {
-        add(holder, {source: "remote", provider: provider.id, model: "", wait: true},
-          labels.no_loader || "", true);
-      } else if (!models.length) {
-        // A provider that names no model of its own: its default (or why there is nothing
-        // to pick, for a voice-less engine).
-        add(holder, {source: "remote", provider: provider.id, model: ""},
-          provider.note || labels.model_default || "");
-      }
-    });
-    if (!lists.remote.length) {
-      var none = document.createElement("option");
-      none.disabled = true;
-      none.textContent = labels.no_endpoint || "";
-      group(labels.remote).appendChild(none);
-    }
-    // The entry on screen: the stored choice; else, while that endpoint's list is coming (or
-    // failed), its line saying so; else that provider's first model; else the first model, as
-    // the full layout starts on its first engine and model.
-    function pick(test) {
-      for (var index = 0; index < entries.length; index += 1) {
-        if (test(entries[index])) { return index; }
-      }
-      return -1;
-    }
-    function mine(entry) {
-      return !entry.action && entry.source === state.source && entry.provider === state.provider;
-    }
-    var at = pick(function (e) { return mine(e) && !e.wait && e.model === state.model; });
-    if (at < 0) { at = pick(function (e) { return mine(e) && e.wait; }); }
-    if (at < 0) { at = pick(function (e) { return mine(e) && !e.wait; }); }
-    if (at < 0) { at = pick(function (e) { return !e.action && !e.wait; }); }
-    if (at >= 0) {
-      var chosen = entries[at];
-      items[at].selected = true;
-      state.source = chosen.source;
-      state.provider = chosen.provider;
-      if (!chosen.wait) { state.model = chosen.model; }
-    }
-    node.addEventListener("change", function () {
-      var entry = entries[Number(node.value)];
-      if (!entry) { return; }
-      if (entry.action === "retry") {
-        var provider = find(entry.provider) ||
-          lists.remote.filter(function (p) { return p.id === entry.provider; })[0];
-        if (provider) { ask(provider, true); }
-        draw();  // back on the choice that stands, the list now coming
-        return;
-      }
-      picked = true;
-      state.source = entry.source;
-      state.provider = entry.provider;
-      state.model = entry.model;
-      draw();
-      changed();
-    });
-    box.appendChild(node);
-  }
-
-  function draw() {
-    box.textContent = "";
-    if (compact) {
-      drawCompact();
-      return;
-    }
-    drawSource();
-    if (state.source === "inherit") {
-      state.provider = "";
-      state.model = "";
-      var resolved = document.createElement("span");
-      resolved.className = "omnia-ms-note omnia-ms-inherit";
-      resolved.textContent = inherit.label || labels.inherit;
-      box.appendChild(resolved);
-      return;
-    }
-    var provider = find(state.provider);
-    if (!provider) {
-      provider = lists[state.source][0] || null;
-      state.provider = provider ? provider.id : "";
-    }
-    var engine = field(state.source === "remote" ? labels.endpoint : labels.engine);
-    if (!provider) {
-      var none = select(engine, [{value: "", label: labels.no_endpoint}], "", function () {});
-      none.disabled = true;
-      return;
-    }
-    select(engine, lists[state.source].map(function (p) {
-      return {value: p.id, label: p.label};
-    }), state.provider, function (chosen) {
-      picked = true;
-      state.provider = chosen;
-      state.model = "";
-      draw();
-      changed();
-    });
-    drawModel(provider);
-  }
-
-  draw();
+  var choice = new OmniaModelChoice(sources, value, labels, onChange, options || {});
+  var view = options && options.compact ? new OmniaModelMenu(choice) : new OmniaModelSelects(choice);
   return {
-    element: box,
-    value: function () { return {provider: state.provider, model: state.model}; },
-    source: function () { return state.source; },
+    element: view.element,
+    value: function () { return choice.value(); },
+    source: function () { return choice.state.source; },
   };
 }

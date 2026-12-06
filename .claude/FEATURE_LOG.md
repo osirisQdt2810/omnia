@@ -21,6 +21,29 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — Cascading model picker; two-select AI defaults; no reload buttons; mode-switch swap
+
+**What:** Every feature-pane model row (Voice Answer, Phrase Check, Smart Notes, the Assistant) is ONE button that opens a
+cascading menu: Omnia's default / Builtin ▸ engine ▸ model / Remote ▸ endpoint ▸ model, each model with its CPU/GPU badge and
+the catalog's "not recommended on CPU" warning, each endpoint with its server's mode once known; an endpoint's list loads when
+its submenu opens, with "Loading models…" and an inline Retry entry. WAI-ARIA menu button (roles, aria-expanded/checked,
+arrows, Enter/Space, Esc, Home/End, typeahead, Tab). The AI settings defaults (and every other full picker) are exactly two
+selects, Provider + Model. No ↻ anywhere: Keys' model fields are lists filled when the card is drawn (Retry entry on
+failure), the Sound tab fetches its voices on first show, Models & mode offers "Try again" only beside a failure. Switching
+an omnia-infer's mode swaps selected models that are `viable:false` there for that mode's default, after a confirm. omnia-infer
+pinned to v0.4.2.
+**Why:** one compact, keyboard-accessible way to pick a model where the setting is; models always from the source's list.
+**Files:** `gui/web/model-source.{js,css}` (`OmniaModelChoice`, `OmniaModelSelects`), `gui/web/model-menu.{js,css}`
+(`OmniaModelMenu`), `gui/assets.py`, `core/providers/endpoints/model_listing.py` (`ModelFacts`, `mode`),
+`core/providers/views/model_sources.py`, `gui/ai_settings/web/{02-account,03-keys,04-omnia-infer}.js`,
+`gui/ai_settings/controllers/defaults.py`, `core/runtime/omnia_infer/spec.py`, guides (ai-settings, voice-answer, local-server).
+**How to verify:** `pytest tests/gui/test_model_menu_script.py tests/gui/test_model_source_script.py tests/gui/ai_settings -q`;
+by hand: a Voice Answer model row → open → Remote → an omnia-infer → models with badges; AI settings → Text → two selects.
+**Notes / rollback:** stored values unchanged (ADR-010); `ModelSources.labels()` drops `source`/`engine`/`endpoint`/`refresh`
+and adds `provider`/`mode`/`pick_model`. Reverting restores the one-select compact layout.
+
+---
+
 ## 2026-12-06 — Package layout v2: sections, components, SRP splits, scripts by job (PRs #250 + #251, ADR-062, ADR-063)
 
 **What:** A behaviour-preserving restructure in two PRs. The `core` root is now the plugin framework only (`manager`,

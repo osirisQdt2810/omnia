@@ -52,7 +52,11 @@ class TestTheOp:
         token, payload = json.loads(f"[{args.split('(', 1)[-1]}]")
         assert token == "t1"
         assert payload["models"] == [
-            {"value": "whisper-small.en", "label": "whisper-small.en · CPU"}
+            {
+                "value": "whisper-small.en",
+                "label": "whisper-small.en · CPU",
+                "name": "whisper-small.en",
+            }
         ]
 
     @pytest.mark.parametrize(

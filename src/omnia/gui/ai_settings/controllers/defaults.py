@@ -98,6 +98,9 @@ class DefaultsController:
     def on_refresh_voices(self, _data: dict[str, Any]) -> None:
         """Refresh the voice catalog off-thread (provider-agnostic), cache it, push the options.
 
+        Asked by the page when the Sound tab is first shown (no button asks for it), so it runs
+        without a progress window: the voice list itself says it is loading.
+
         Calls the generic :func:`omnia.core.providers.tts.refresh_voices` — each provider decides
         whether it can fetch a live list (only edge_tts does this pass; google_cloud needs auth);
         no concrete provider is named here. Enriches ONLY the dropdown options (the fetched voices
@@ -135,10 +138,13 @@ class DefaultsController:
             on_success=on_success,
             on_failure=lambda exc: self._push_voices_refreshed(
                 error=self._ctx.friendly(
-                    exc, t("Refresh voices failed", "Không làm mới được giọng")
+                    exc,
+                    t(
+                        "Could not load the full voice list",
+                        "Không tải được danh sách giọng đầy đủ",
+                    ),
                 )
             ),
-            label=t("Omnia: refreshing voices…", "Omnia: đang làm mới giọng…"),
         )
 
     def _push_voices_refreshed(

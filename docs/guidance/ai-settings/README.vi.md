@@ -37,26 +37,27 @@ Trang có sáu tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm thanh
    - **Gemini · Vertex AI** cần một tệp JSON của service account (chọn bằng **Chọn tệp…**) và một
      vùng (location).
    - **Máy chủ của riêng bạn, hoặc dịch vụ nào khác tương thích OpenAI**: gõ một cái tên bên dưới
-     các thẻ rồi nhấn **Thêm endpoint**, sau đó điền **Base URL** và **API key** rồi nhấn
-     **↻ Tải danh sách model**. Xem [Model tự host](../local-server/README.md).
+     các thẻ rồi nhấn **Thêm endpoint**, sau đó điền **Base URL** và **API key**: các danh sách
+     **Model văn bản**, **Model ảnh** và **Model giọng nói** tự hiện những model nó phục vụ. Xem
+     [Model tự host](../local-server/README.md).
 
    Nhấn **Lưu** trên thẻ. Key chỉ được giữ trên máy tính này; chúng không bao giờ được đồng bộ.
 2. Mở **Văn bản** và đặt **Mặc định của Omnia**: nhà cung cấp và model mà mọi tính năng AI dùng, trừ
-   khi bạn chọn model khác trong trang của tính năng đó. Chọn qua ba bước: **Nguồn** là
-   **Builtin (trên máy này)** cho engine Omnia tự chạy, hoặc **Remote (một endpoint)** cho một dịch
-   vụ trên mạng hay một endpoint của riêng bạn; rồi engine hoặc endpoint, hiện dạng `builtin::…` hay
-   `remote::…` (endpoint của riêng bạn, chẳng hạn omnia-infer, nằm cuối phần Remote); rồi model của
-   nó (ở **Âm thanh** là giọng), chọn trong một danh sách: engine builtin liệt kê các cỡ kèm nơi chạy
+   khi bạn chọn model khác trong trang của tính năng đó. Chọn trong hai danh sách: **Nhà cung cấp**,
+   trong đó các engine Omnia tự chạy đứng đầu dạng `builtin::…`, rồi tới các dịch vụ trên mạng và
+   endpoint của riêng bạn dạng `remote::…` (endpoint của bạn, chẳng hạn omnia-infer, nằm cuối); rồi
+   **Model** (ở **Âm thanh** là **Giọng**): engine builtin liệt kê các cỡ kèm nơi chạy
    (`small.en · CPU`), dịch vụ trên mạng liệt kê các model Omnia biết, và endpoint của bạn liệt kê các
-   model nó phục vụ, hỏi trực tiếp endpoint (**Đang tải danh sách model…** trong lúc chờ; omnia-infer
-   ghi rõ `· CPU` hay `· GPU` và model nào đang phục vụ; **↻** hỏi lại). Nếu không kết nối được endpoint
-   hoặc nó không có model loại đó, dòng này cho biết lý do, kèm **Thử lại**. Model bạn đã lưu trước đây
+   model nó phục vụ, hỏi trực tiếp endpoint khi bạn chọn nó (**Đang tải danh sách model…** trong lúc
+   chờ; omnia-infer ghi rõ `· CPU` hay `· GPU` và model nào đang phục vụ). Nếu không kết nối được
+   endpoint hoặc nó không có model loại đó, danh sách cho biết lý do, kèm một mục **Thử lại**. Model bạn đã lưu trước đây
    mà danh sách không còn vẫn được giữ, ghi "(đã lưu)". Model thuộc về nhà cung cấp của
    nó, nên hai thứ được lưu cùng nhau: chọn cả hai, rồi nhấn **Lưu** trên thanh hiện ra bên dưới
    (`Ctrl+S`, `⌘S` trên macOS), hoặc **Hoàn lại** để giữ như đã lưu. Làm tương tự ở **Hình ảnh** nếu
    bạn tạo ảnh, ở **Nhận dạng giọng nói** nếu bạn trả lời thẻ bằng giọng nói, và ở **Âm thanh** cho
-   phần đọc thành tiếng. Ở **Âm thanh**, **↻ Làm mới giọng** tải về toàn bộ danh sách giọng, còn
-   **Chọn giọng…** đặt giọng nào đọc mỗi ngôn ngữ khi một field âm thanh để ở *Tự nhận diện*.
+   phần đọc thành tiếng. **Âm thanh** tải toàn bộ danh sách giọng ở lần đầu bạn mở nó (trong lúc chờ,
+   danh sách giọng hiện **Đang tải danh sách giọng…**, kèm một mục **Thử lại** nếu không tải được),
+   còn **Chọn giọng…** đặt giọng nào đọc mỗi ngôn ngữ khi một field âm thanh để ở *Tự nhận diện*.
 3. Kiểm tra: gõ gì đó trong **Khu chạy thử** rồi nhấn **Chạy thử**. Văn bản hiện trong khung, ảnh mở
    bằng **🔍 Xem ảnh**, còn âm thanh được phát (kèm **🔊 Phát lại**).
 
@@ -114,13 +115,17 @@ Lựa chọn này nằm trong trang của chính tính năng đó, không nằm 
    đặt dùng tới nó, kèm một câu nói tính năng dùng nó để làm gì. Model chỉ được dùng khi một công
    tắc đang bật (**Model văn bản** của Voice Answer, cho **Nhờ AI nhận xét**) hiện ra dưới công tắc
    đó khi bạn bật, và ẩn đi khi bạn tắt.
-2. Mở danh sách của nó. Mục đầu tiên, **Mặc định của Omnia — …**, theo tab cùng loại ở đây và cho
-   biết mặc định hiện là gì. Trong nhóm **Builtin (trên máy này)** là các model của từng engine
-   (`builtin::faster_whisper · small.en · CPU`); sau đó mỗi dịch vụ trên mạng (`remote::…`) và mỗi
-   endpoint của riêng bạn có một nhóm model riêng. Nhóm của một endpoint được hỏi trực tiếp
-   endpoint: hiện **Đang tải danh sách model…** trong lúc chờ, cho biết lý do kèm **↻ Thử lại** khi
-   không hỏi được, và **↻ Hỏi lại endpoint** làm mới nhóm. Loại việc nào chưa có engine builtin
-   (hiện là văn bản) thì chỉ có các nhóm remote.
+2. Nhấn nút trên dòng đó: nút cho biết model đang dùng (`builtin::faster_whisper · small.en`,
+   `remote::<endpoint> · <model>`, hoặc **Mặc định của Omnia — …**) và mở một menu. Mục đầu tiên,
+   **Mặc định của Omnia — …**, theo tab cùng loại ở đây và cho biết mặc định hiện là gì. Trỏ vào
+   **Builtin (trên máy này)** để thấy từng engine và các model của nó, hoặc vào **Remote (một
+   endpoint)** để thấy từng dịch vụ trên mạng (`remote::…`) và từng endpoint của riêng bạn (kèm chế
+   độ server của nó đang chạy, khi đã biết), rồi chọn model. Mỗi model ghi rõ nơi chạy (**CPU** hay
+   **GPU**), kèm cảnh báo như "không khuyên dùng trên CPU (chậm)" khi server của nó nói vậy. Model
+   của một endpoint được hỏi trực tiếp endpoint khi bạn mở nó: **Đang tải danh sách model…** trong
+   lúc chờ, và lý do kèm một mục **Thử lại** khi không hỏi được. Bàn phím cũng dùng được: phím mũi
+   tên để di chuyển và mở, **Enter** để chọn, **Esc** để đóng, gõ một chữ cái để nhảy tới mục bắt
+   đầu bằng chữ đó. Loại việc nào chưa có engine builtin (hiện là văn bản) thì chỉ có **Remote**.
 3. Lựa chọn được lưu ngay khi bạn chọn: chữ **Đã lưu** hiện ở cuối cửa sổ.
 
 **Ví dụ.** Phrase Check được dùng thường xuyên với câu ngắn, nên bạn cho nó một model rẻ: trong
@@ -144,7 +149,7 @@ dạng giọng nói ngay trên máy tính của bạn.
 |---|---|
 | **Văn bản**, **Hình ảnh**, **Âm thanh** | Nhà cung cấp và model mặc định cho loại đó, một bảng mức dùng (số lượt gọi, số ký tự hoặc token vào và ra, lần dùng gần nhất) cho mọi model đang dùng, số dư OpenRouter khi đó là nhà cung cấp của bạn, và khu chạy thử |
 | **Nhận dạng giọng nói** | Engine nhận dạng giọng nói và model mặc định của máy tính này: engine chạy trên máy với một cỡ model, một dịch vụ trên mạng được thiết lập trong mục `[stt]` của `providers.toml`, hoặc một endpoint của riêng bạn trong **🔑 Key** có phục vụ nhận dạng giọng nói (các model giọng nói của nó được liệt kê, hỏi trực tiếp endpoint); và một khu chạy thử cho thấy model nghe được gì, từng từ một |
-| **🔑 Key** | Mỗi nhà cung cấp một thẻ, với các ô cần điền, đường dẫn tới trang quản lý của nó, và với OpenRouter là thanh credit trực tiếp. Endpoint bạn thêm còn có ô **Model giọng nói**, **↻ Tải danh sách model** và, khi máy chủ hỗ trợ, một dòng **GPU** để dừng các model hoặc đặt thời gian chúng được giữ trong bộ nhớ, và **Model & chế độ** để chọn model của nó (omnia-infer) |
+| **🔑 Key** | Mỗi nhà cung cấp một thẻ, với các ô cần điền, đường dẫn tới trang quản lý của nó, và với OpenRouter là thanh credit trực tiếp. Endpoint bạn thêm còn có các danh sách **Model văn bản**, **Model ảnh** và **Model giọng nói** gồm những model nó phục vụ và, khi máy chủ hỗ trợ, một dòng **GPU** để dừng các model hoặc đặt thời gian chúng được giữ trong bộ nhớ, và **Model & chế độ** để chọn model của nó (omnia-infer) |
 | **Runtime cục bộ** | Các engine chạy trên máy tính này (không bắt buộc): **omnia-infer (chạy trên máy)**, một model ngôn ngữ, ở trên cùng; giọng đọc không cần mạng như Piper và VietTTS; và bộ mã hóa âm thanh giúp cloze audio cắt được giọng MP3. Bật một runtime để cài; tắt để gỡ (omnia-infer thì có các nút, xem bên dưới) |
 
 Bảng mức dùng liệt kê các mặc định, mọi model mà một field của Smart Notes được đặt để dùng, và bất
@@ -215,8 +220,12 @@ Thẻ endpoint của một omnia-infer (của máy này, hoặc trên một serv
 
 Chọn một model, hoặc chế độ kia, rồi xác nhận. Server tải những gì còn thiếu và nạp nó; dòng này hiện
 bước đang làm, phần trăm và tệp đang tải, kèm **Hủy** trong lúc tải (khi đó chưa có gì thay đổi). Xong
-rồi, ô **Model văn bản** hoặc **Model giọng nói** của thẻ hiện model đã chọn, và mọi tính năng dùng
-endpoint này đều dùng nó. **↻** hỏi lại server.
+rồi, danh sách **Model văn bản** hoặc **Model giọng nói** của thẻ hiện model đã chọn, và mọi tính năng
+dùng endpoint này đều dùng nó.
+
+Khi đổi chế độ, server giữ nguyên các model đang phục vụ, nên model nào mà catalog của nó đánh dấu là
+không đáng chạy ở chế độ mới (chẳng hạn một model văn bản lớn khi bạn quay về **CPU**) sẽ được thay bằng
+model mặc định của chế độ đó: câu hỏi trước khi đổi nêu rõ từng model và model thay thế.
 
 - Model giọng nói chọn ở đây xuất hiện dưới endpoint trong mọi lựa chọn nhận dạng giọng nói: mặc định
   của **Nhận dạng giọng nói**, khu chạy thử của nó, và việc nghe lại của Voice Answer
@@ -247,7 +256,7 @@ omnia-llm chưa cài xong sẽ đợi bạn: nhấn **Cài**, những gì nó đ
 | Một tính năng báo nhà cung cấp chưa có key, hoặc trả về "HTTP 401" | Thẻ trên **🔑 Key**: key, rồi **Lưu** |
 | "Nhà cung cấp này chưa có Base URL" | Thẻ của endpoint trên **🔑 Key**: điền **Base URL**, rồi **Lưu** |
 | Endpoint vừa thêm không có trong các ô chọn của Smart Notes | Đóng Cài đặt: Smart Notes làm mới các ô chọn khi cửa sổ đóng lại |
-| Giọng tải bằng **↻ Làm mới giọng** không có trong các ô chọn của Smart Notes | Cửa sổ đã đóng trước khi việc làm mới xong. Đóng rồi mở lại Smart Notes; các giọng vẫn được giữ nên lúc đó sẽ hiện ra |
+| Giọng tải ở **Âm thanh** không có trong các ô chọn của Smart Notes | Cửa sổ đã đóng trước khi danh sách giọng tải xong. Đóng rồi mở lại Smart Notes; các giọng vẫn được giữ nên lúc đó sẽ hiện ra |
 | "… chưa được cài — hãy bật nó trong … Runtime cục bộ" | Bật runtime đó trong **Runtime cục bộ** |
 | "omnia-infer đang dừng — hãy bấm Khởi động lại …" | Bạn đã nhấn **Dừng**. Nhấn **Khởi động lại** ở dòng của nó trong **Runtime cục bộ** |
 | "omnia-infer chưa được cài — hãy cài …" | Nó đã bị gỡ. **Cài** lại, hoặc chọn nhà cung cấp khác |
@@ -255,14 +264,14 @@ omnia-llm chưa cài xong sẽ đợi bạn: nhấn **Cài**, những gì nó đ
 | Dòng omnia-infer báo **Lỗi** | **Xem log** để biết lý do. Trên Windows, phần mềm diệt virus có thể đã chặn engine: cho phép nó, rồi nhấn **Khởi động lại**. Nếu chế độ GPU không còn chạy được, thẻ của nó trong **🔑 Key** sẽ báo: chọn **CPU** ở đó |
 | Việc cài omnia-infer dừng lại với một lỗi | Dòng này cho biết bước nào và lý do do chính omnia-infer đưa ra. Bảo đảm máy tính có mạng và còn trống khoảng 1 GB, rồi nhấn **Cài** lại |
 | Một tính năng dùng omnia-infer báo chưa có model văn bản (hoặc giọng nói) | Chưa chọn model nào: **🔑 Key** → thẻ của nó → **Model & chế độ** |
-| **Model & chế độ** báo "omnia-infer chưa chạy" | Nó sẽ chạy khi có yêu cầu đầu tiên; bấm **↻** để chạy ngay. Nếu bạn đã nhấn **Dừng**, hãy nhấn **Khởi động lại** trước |
+| **Model & chế độ** báo "omnia-infer chưa chạy" | Nó sẽ chạy khi có yêu cầu đầu tiên; bấm **Thử lại** để chạy ngay. Nếu bạn đã nhấn **Dừng**, hãy nhấn **Khởi động lại** trước |
 | **Model & chế độ** bị làm mờ với "hãy dán một admin key" | Key đó được dùng server nhưng không đổi được nó. Dán một admin key vào **Admin key (không bắt buộc)** rồi **Lưu** |
 | Việc tải model bị lỗi hoặc dừng lại | Dòng này cho biết lý do (đầy ổ đĩa thì báo cần bao nhiêu). Chưa có gì thay đổi: chọn lại model đó, hoặc một model nhỏ hơn |
 | Một chương trình khác ngừng chạy sau khi nhấn **Key mới** | Đưa key mới cho chương trình đó |
 | Việc cài kết thúc bằng một lỗi | Bảo đảm máy tính có mạng, rồi bật lại. Nếu lỗi yêu cầu một phiên bản Python, hãy cài đúng bản đó từ python.org trước |
 | Bảng mức dùng chỉ có các mặc định | Chưa có gì khác được dùng. Các dòng hiện ra sau lần gọi đầu tiên |
 | Ở khu chạy thử giọng nói, từ nào cũng trông bình thường | Engine không báo độ tin cậy cho từng từ (dịch vụ trên mạng, hoặc endpoint không gửi dữ liệu từng từ). Engine builtin thì có |
-| Một endpoint remote ở khu chạy thử giọng nói trả về lỗi | Endpoint đó có thể không phục vụ nhận dạng giọng nói, hoặc không còn model đó: bấm **↻** cạnh model để liệt kê những gì nó đang phục vụ |
+| Một endpoint remote ở khu chạy thử giọng nói trả về lỗi | Endpoint đó có thể không phục vụ nhận dạng giọng nói, hoặc không còn model đó: chọn lại endpoint đó ở **Nhà cung cấp** để liệt kê những gì nó đang phục vụ |
 | Danh sách model của một endpoint báo không kết nối được, hoặc không có model nào | Kiểm tra **Base URL** và **API key** của nó trong **🔑 Key**, rồi bấm **Thử lại**. omnia-infer chưa có model loại đó: chọn một model trên thẻ của nó (**Model & chế độ**) |
 | Khu chạy thử giọng nói báo "Không mở được micro" | Cho phép Anki dùng micro trong phần quyền riêng tư của hệ thống, hoặc chọn một tệp thay vào đó |
 | Một tính năng chỉ lỗi trên một máy tính, nhắc tới một nhà cung cấp hoặc đòi key | Model chọn trong trang của nó đã đi theo khi đồng bộ, nhưng máy đó chưa có key cho nhà cung cấp. Thêm key trong **🔑 Key** của máy đó, hoặc đặt dòng model đó về **Mặc định của Omnia** |

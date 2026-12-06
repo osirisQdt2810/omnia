@@ -245,15 +245,15 @@ Nếu một model lớn hơn cũng nghe đúng bạn, kết luận sẽ thêm r�
 **Chọn model kiểm tra lại**
 
 Trong cài đặt của Voice Answer, ở phần *Kiểm tra*, **Kiểm tra lại bằng** luôn là một model cụ thể,
-chọn trong một danh sách:
+chọn trong menu mà nút của nó mở ra:
 
-- Trong nhóm **Builtin (trên máy này)**, mỗi cỡ của từng engine là một mục
-  (`builtin::faster_whisper · medium.en · CPU`, `… · large-v3 · CPU`): chọn một lần là đủ.
-- Mỗi dịch vụ trên mạng (`remote::…`) và mỗi endpoint của riêng bạn (thêm trong *Cài đặt: AI →
-  🔑 Key*) có một nhóm riêng, liệt kê các model giọng nói nó cung cấp, mỗi model một mục. Danh sách
-  của một endpoint được hỏi trực tiếp endpoint: **Đang tải danh sách model…** trong lúc chờ,
-  omnia-infer ghi rõ `· CPU` hay `· GPU`, và **↻ Hỏi lại endpoint** làm mới danh sách. Nếu không kết
-  nối được hoặc không có model nào, nhóm đó cho biết lý do, kèm **↻ Thử lại**.
+- **Builtin (trên máy này)** → một engine → một cỡ của nó (`medium.en`, `large-v3`, mỗi cỡ ghi rõ
+  **CPU** hay **GPU**).
+- **Remote (một endpoint)** → một dịch vụ trên mạng (`remote::…`) hoặc một endpoint của riêng bạn
+  (thêm trong *Cài đặt: AI → 🔑 Key*) → một model giọng nói nó cung cấp. Model của một endpoint được
+  hỏi trực tiếp endpoint khi bạn mở nó: **Đang tải danh sách model…** trong lúc chờ, omnia-infer ghi
+  rõ **CPU** hay **GPU**. Nếu không kết nối được hoặc không có model nào, menu đó cho biết lý do, kèm
+  một mục **Thử lại**.
 
 Nếu bạn chưa từng chọn, mục này hiện cỡ builtin lớn hơn kế tiếp so với cỡ máy này đang dùng để chấm
 bạn (`small.en` → `medium.en`), và được giữ lại khi bạn lưu cài đặt. Cỡ bạn đã chọn trước đây vẫn

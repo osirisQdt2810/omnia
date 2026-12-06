@@ -49,9 +49,8 @@ IDS.forEach(function (id) { make(document.body, "div", {id: id}); });
 let reply = null;
 pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb(reply); } };
 const box = () => document.getElementById("sn-acct-default");
-// The shared two-source control's provider and model selects, after its Source.
-const selects = () => box().querySelectorAll("select").slice(1);
-const source = () => box().querySelectorAll("select")[0];
+// The shared two-source control's two selects: Provider, then Model.
+const selects = () => box().querySelectorAll("select");
 const bar = () => box().querySelector(".sn-savebar");
 function pick(index, value) {
   const sel = selects()[index];
