@@ -768,8 +768,10 @@ def _run_js(script: str) -> dict:
     import json
     import subprocess
 
+    # On stdin, not `-e`: the script outgrows Windows' 32k command line (WinError 206).
     result = subprocess.run(
-        ["node", "-e", script],
+        ["node", "-"],
+        input=script,
         capture_output=True,
         text=True,
         encoding="utf-8",
