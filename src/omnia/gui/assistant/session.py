@@ -36,10 +36,11 @@ from omnia.core.assistant import (
     Final,
     ReplyKind,
 )
-from omnia.core.assistant.collection import CollectionContext
+from omnia.core.assistant.collection import CollectionContext, CollectionIndex
 from omnia.core.assistant.guard import QuestionRedactor
 from omnia.core.assistant.knowledge import LiveFacts
 from omnia.core.assistant.prompting import Conversation, SetupSnapshot
+from omnia.core.assistant.retrieval import Tokenizer
 from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
 from omnia.core.registry import get_registered, registered_features
@@ -139,6 +140,9 @@ class AssistantSession:
         self._listener: Optional[Callable[[str, dict[str, Any]], None]] = None
         self._redactor = QuestionRedactor()
         self._service_lock = threading.Lock()
+        # The learner's templates and notes, kept for the window and refreshed per question
+        # (only what changed is read again, ADR-069).
+        self._index = CollectionIndex(Tokenizer())
 
     # --- the service --------------------------------------------------------------------
     @property
@@ -156,6 +160,7 @@ class AssistantSession:
                     lookup=services.lookup,
                     chooser=AssistantModelChooser(repo, self._omnia_infer(repo)),
                     hub=lambda: self._manager.provider_view("assistant"),
+                    code=AssistantService.shipped_code(),
                 )
             return self._service
 
@@ -182,7 +187,8 @@ class AssistantSession:
     def warm(
         self, spawn: Optional[Callable[[Callable[[], None]], None]] = None
     ) -> None:
-        """Index the guides off the main thread, if they changed (the pane just opened)."""
+        """Index the guides and the code off the main thread, if they changed (the pane just
+        opened)."""
         from omnia.core.runtime.omnia_infer import in_background
 
         def build() -> None:
@@ -387,6 +393,26 @@ class AssistantSession:
         anki_compat.open_browser(f'deck:"{anki_compat.escape_search_term(deck)}"')
         return True
 
+    def browse_note(self, note_id: str) -> bool:
+        """Open Anki's Browse window on a note, if one of this thread's answers cites it.
+
+        Only a note an answer cites: the page cannot make Omnia open anything else.
+        Read-only: Browse shows the note, it changes nothing.
+        """
+        cited = {
+            citation.ref.path
+            for turn in self._turns
+            for citation in turn.reply.citations
+            if citation.ref.kind == "note"
+        }
+        if note_id not in cited or not note_id.isdigit():
+            logger.warning("assistant: refused to browse a note no answer cited")
+            return False
+        from omnia.core import anki_compat
+
+        anki_compat.open_browser(f"nid:{int(note_id)}")
+        return True
+
     def _collection(self, *, include_cards: bool) -> CollectionContext:
         """One question's collection reads (the registry's features, the grading order)."""
         return CollectionContext.create(
@@ -395,6 +421,7 @@ class AssistantSession:
             registry=get_registered(),
             graders=self._manager.grader_order,
             include_cards=include_cards,
+            index=self._index,
         )
 
     def _live_facts(self) -> LiveFacts:

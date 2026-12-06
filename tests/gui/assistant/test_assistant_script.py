@@ -387,6 +387,54 @@ class TestTheCollectionSource:
         assert hidden is False and sent == []
 
 
+class TestSourcesThatAreNotGuides:
+    """ADR-069: code, a card template or a note opens what the model read; a note, Browse."""
+
+    _NOTE = (
+        "const NOTE = {marker: 'S2', number: '2', label: 'Note: ephemeral (Vocab)',"
+        " kind: 'note', facts: false, collection: false,"
+        " ref: {kind: 'note', key: 'Vocab', path: '601', section: 0}, language: '',"
+        " page: {title: 'Note: ephemeral (Vocab)', kind: 'note', key: 'Vocab', path: '601',"
+        " pane: false, fallback: false, initialTab: 0,"
+        " tabs: [{title: 'What was read', html: '<pre>Word: ephemeral</pre>'}],"
+        " notes: ['601']}};"
+        "const WITH_NOTE = Object.assign({}, ANSWER, {citations: [NOTE]});"
+    )
+
+    def test_a_note_chip_opens_what_was_read_and_offers_browse(self, run_in_page):
+        hidden, title, browse, sent = _run(
+            run_in_page,
+            self._NOTE,
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: WITH_NOTE}); calls.length = 0;"
+            "fire(lastAnswer().querySelector('.as-chip'), 'click');"
+            "out.push(reader.hidden); out.push(document.getElementById('as-reader-title')"
+            ".textContent);"
+            "const b = readerBody.querySelectorAll('.as-browse');"
+            "out.push(b.map(function (x) { return x.textContent; }));"
+            "fire(b[0], 'click'); out.push(calls);",
+        )
+
+        assert hidden is False and title == "Note: ephemeral (Vocab)"
+        assert browse == ["Open in Browse"]
+        assert sent == [
+            {"plugin": "assistant", "op": "browse-note", "data": {"note": "601"}}
+        ]
+
+    def test_its_marker_in_the_answer_opens_it_without_asking_python(self, run_in_page):
+        hidden, sent = _run(
+            run_in_page,
+            self._NOTE,
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: WITH_NOTE}); calls.length = 0;"
+            "const cite = make(lastAnswer(), 'button', {'data-marker': 'S2'});"
+            "cite.className = 'as-cite'; fire(cite, 'click');"
+            "out.push(reader.hidden); out.push(ops());",
+        )
+
+        assert hidden is False and sent == []
+
+
 class TestTheOtherControls:
     def test_a_suggestion_asks_it(self, run_in_page):
         (sent,) = _run(
