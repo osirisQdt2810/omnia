@@ -127,11 +127,13 @@ class SyntheticCollection:
 
         Anki fuzzes an interval with a seed taken from the card's id, and a new card's id is
         the time it was added: without this, the Easy button reads 3d in one picture and 4d
-        in the next. The deck is dealt anew each shot, so the old card is gone first.
+        in the next. The deck is dealt anew each shot, so the old card is gone first; its
+        reviews are not (Anki keeps the revlog of a deleted card), and they would be read as
+        this card's, so they go too.
         """
-        self._col.db.execute(
-            "update cards set id = ? where id = ?", _FIRST_CARD_ID + serial, card_id
-        )
+        stable = _FIRST_CARD_ID + serial
+        self._col.db.execute("delete from revlog where cid = ?", stable)
+        self._col.db.execute("update cards set id = ? where id = ?", stable, card_id)
 
     def forge_overdue(self, card: Any, interval: int, late: int) -> None:
         """Make ``card`` a review card ``late`` days past its ``interval``-day due date.
