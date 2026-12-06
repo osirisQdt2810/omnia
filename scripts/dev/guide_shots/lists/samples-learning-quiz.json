@@ -71,36 +71,47 @@
       }
     }
   ],
-  "enable": ["word_mastery"],
+  "enable": ["word_mastery", "overdue_guard"],
   "shots": [
-    {"id": "02-quiz-pick", "surface": "reviewer", "cards": ["pick"], "crop": "card"},
     {
-      "id": "03-feedback",
+      "id": "01-install",
+      "surface": "settings",
+      "pane": "sample:learning-quiz",
+      "steps": [
+        {"do": "js", "code": "var b = document.querySelector('[data-op=mark]'); if (b) b.click();"},
+        {"do": "wait", "ms": 800}
+      ]
+    },
+    {"id": "03-quiz-pick", "surface": "reviewer", "cards": ["pick"]},
+    {
+      "id": "04-feedback",
       "surface": "reviewer",
       "cards": ["pick"],
       "steps": [
         {"do": "click", "selector": ".lq-opt", "index": 2},
-        {"do": "wait", "ms": 400}
-      ],
-      "crop": "card"
+        {"do": "wait", "ms": 3500}
+      ]
     },
     {
-      "id": "04-typed",
+      "id": "05-typed",
       "surface": "reviewer",
       "cards": ["typed"],
       "steps": [
         {"do": "js", "code": "document.querySelector('.lq-input').value = '5'"},
         {"do": "click", "selector": ".lq-primary"},
-        {"do": "wait", "ms": 400}
-      ],
-      "crop": "card"
+        {"do": "wait", "ms": 2500}
+      ]
     },
-    {"id": "05-order", "surface": "reviewer", "cards": ["order"], "crop": "card"},
+    {"id": "06-order", "surface": "reviewer", "cards": ["order"], "crop": "card", "langs": ["en"]},
     {
-      "id": "06-self",
+      "id": "07-self",
       "surface": "reviewer",
       "cards": ["self"],
-      "steps": [{"do": "show_answer"}]
+      "steps": [
+        {"do": "show_answer"},
+        {"do": "click", "selector": ".lq-point", "index": 2},
+        {"do": "wait", "ms": 300}
+      ]
     }
   ]
 }

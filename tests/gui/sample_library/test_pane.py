@@ -327,12 +327,12 @@ class TestItsGuide:
         headings = _HEADING.findall(sample.guide_in(language))
 
         assert [tab["title"] for tab in guide["tabs"]] == headings
-        assert len(headings) == 5
+        assert len(headings) == 4
         assert (guide["id"], guide["name"]) == ("sample:" + sample_id, sample.title)
 
     @pytest.mark.parametrize("language", ["en", "vi"])
     def test_the_recommended_setup_is_not_appended(self, catalog, tmp_path, language):
-        # The guide's Grading section is the one place the setup is written for the learner;
+        # The guide's first step is the one place the setup is written for the learner;
         # the manifest's table is not added after it, as a tab or inside one.
         sample = catalog.get("ankivocabulary")
         assert sample.manifest.recommended, "the manifest still carries its record"
