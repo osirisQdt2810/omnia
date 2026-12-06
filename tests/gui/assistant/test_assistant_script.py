@@ -6,6 +6,7 @@ import json
 
 from omnia.gui.assets import with_i18n
 from omnia.gui.assistant import AssistantHtml
+from tests.gui.model_menu_page import MENU_STEPS
 
 _DOM = """
 Object.defineProperty(Node.prototype, "innerHTML", {
@@ -435,9 +436,8 @@ class TestTheOtherControls:
                 "inherit": "Omnia’s default",
                 "builtin": "Builtin",
                 "remote": "Remote",
-                "source": "Source",
-                "engine": "Engine",
                 "model": "Model",
+                "model_default": "(default)",
             },
             "needs": [
                 {
@@ -461,10 +461,9 @@ class TestTheOtherControls:
             "fire(modelsButton, 'click');"
             "out.push([ops(), modelBox.hidden, modelBox.querySelectorAll('.omnia-fm').length]);"
             "calls.length = 0;"
-            "const sel = modelBox.querySelector('select');"
-            "sel.value = sel.querySelectorAll('option').filter(function (o) {"
-            "  return o.parentNode.label === 'remote::gemini'; })[0].value;"
-            "fire(sel, 'change'); out.push(calls.map(function (c) { return [c.op, c.data]; }));",
+            + MENU_STEPS
+            + "menuPick(modelBox, ['Remote', 'remote::gemini', '(default)']);"
+            "out.push(calls.map(function (c) { return [c.op, c.data]; }));",
         )
 
         assert opened == [["models"], False, 1]

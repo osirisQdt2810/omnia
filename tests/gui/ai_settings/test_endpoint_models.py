@@ -2,16 +2,14 @@
 
 A self-hosted endpoint's model ids belong to its operator, so the user had to know and type
 them. Omnia now asks the endpoint (`GET /models`, the OpenAI shape plus an optional `kind` per
-model) and offers the answer in the Text model / Image model boxes, which stay editable for a
-server that cannot list.
+model) and offers the answer as the Text, Image and Speech model lists of its Keys card; a server
+that cannot list says why, with a Retry entry in each list.
 """
 
 from __future__ import annotations
 
 import json
 import re
-import shutil
-import subprocess
 import types
 
 import pytest
@@ -21,7 +19,6 @@ from omnia.core.providers.llm.openai_compatible import (
     ListedModel,
     OpenAICompatibleProvider,
 )
-from tests.conftest import SRC_ROOT
 from tests.gui.aqt_stubs import install_gui_stubs
 
 # The Account controller's module imports Qt widgets; there is no display here.
@@ -294,141 +291,197 @@ class TestTheKeysCardOp:
         assert "https://h/models" in error and "/v1" not in error
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
-class TestTheCardOffersWhatWasListed:
-    """The page half: the shipped receiver, run in node over a DOM just big enough."""
+#: An endpoint's card as Python sends it: its address, key and three model fields.
+def _endpoint_card(text: str = "", image: str = "", stt: str = "") -> dict:
+    return {
+        "id": "custom:gpu",
+        "label": "gpu",
+        "custom": True,
+        "fields": [
+            {
+                "key": "base_url",
+                "label": "Base URL",
+                "type": "text",
+                "value": "https://h",
+            },
+            {"key": "api_key", "label": "API key", "type": "secret", "value": ""},
+            {
+                "key": "text_model",
+                "label": "Text model",
+                "type": "model",
+                "value": text,
+            },
+            {
+                "key": "image_model",
+                "label": "Image model",
+                "type": "model",
+                "value": image,
+            },
+            {
+                "key": "stt_model",
+                "label": "Speech model",
+                "type": "model",
+                "value": stt,
+            },
+        ],
+    }
 
-    def _run(
-        self,
-        typed_text="",
-        typed_image="",
-        payload=None,
-        base="https://h/v1",
-        pick=None,
-    ):
-        source = (SRC_ROOT / "omnia/gui/ai_settings/web/03-keys.js").read_text(
-            encoding="utf-8"
-        )
-        receiver = re.search(
-            r"  window\.__snEndpointModels = function.*?\n  \};", source, re.S
-        )
-        assert receiver, "__snEndpointModels moved"
-        # The page's translator, as every page builder prepends it (gui/assets.with_i18n).
-        i18n_js = (SRC_ROOT / "omnia/gui/web/i18n.js").read_text(encoding="utf-8")
-        pick_js = ""
-        if pick:
-            kind, chosen = pick
-            pick_js = (
-                f"picks.{kind}.value = {json.dumps(chosen)}; picks.{kind}.onchange();"
-            )
-        script = f"""
-{i18n_js}
-function node(props) {{ return Object.assign({{children: [], className: "", textContent: "",
-  value: "", hidden: false, selectedIndex: -1,
-  appendChild(c) {{ this.children.push(c); }}, getAttribute(k) {{ return this.attrs[k]; }}, attrs: {{}} }}, props); }}
-const lists = {{L1: node({{}}), L2: node({{}})}};
-const text = node({{value: {json.dumps(typed_text)}, dataset: {{kind: "text"}}, attrs: {{list: "L1"}}}});
-const image = node({{value: {json.dumps(typed_image)}, dataset: {{kind: "image"}}, attrs: {{list: "L2"}}}});
-const base = node({{value: {json.dumps(base)}}});
-const picks = {{text: node({{hidden: true}}), image: node({{hidden: true}})}};
-const note = node({{}});
-const card = node({{dataset: {{provider: "custom:gpu"}},
-  querySelector(s) {{
-    if (s === ".sn-key-models-note") return note;
-    if (s === '.sn-key-input[data-key="base_url"]') return base;
-    const m = s.match(/^\\.sn-key-model-pick\\[data-kind="(\\w+)"\\]$/);
-    return m ? picks[m[1]] : null;
-  }},
-  querySelectorAll(s) {{ return [text, image]; }} }});
-const document = {{
-  querySelectorAll() {{ return [card]; }},
-  getElementById(id) {{ return lists[id]; }},
-  createElement() {{ return node({{}}); }},
-}};
-const window = {{}};
-{receiver.group(0).strip()}
-window.__snEndpointModels("custom:gpu", {json.dumps(payload)});
-{pick_js}
-console.log(JSON.stringify({{
-  textOptions: lists.L1.children.map((o) => o.value), imageOptions: lists.L2.children.map((o) => o.value),
-  textPick: picks.text.children.map((o) => o.value), imagePick: picks.image.children.map((o) => o.value),
-  imagePickHidden: picks.image.hidden, base: base.value,
-  text: text.value, image: image.value, note: note.textContent, noteClass: note.className }}));
+
+#: The Keys tab drawn by the shipped page script, over the save-bar test's elements; each node
+#: gets a dataset that writes its data-* attribute, as a browser's does (the card finds its
+#: fields by them).
+_KEYS = """
+const _plainCreate = document.createElement;
+document.createElement = function (tag) {
+  const node = _plainCreate(tag);
+  node.dataset = new Proxy({}, {set: function (all, key, value) {
+    all[key] = value;
+    node.setAttribute("data-" + key.replace(/[A-Z]/g, function (c) {
+      return "-" + c.toLowerCase(); }), value);
+    return true;
+  }});
+  return node;
+};
+function drawKeys(card) { reply = {providers: [card]}; tab("keys"); }
+function card() { return document.querySelector(".sn-key-card"); }
+function field(key) {
+  return card().querySelectorAll(".sn-key-input").filter(function (n) {
+    return n.dataset.key === key;
+  })[0];
+}
+function listed(key) {
+  return field(key).children.map(function (o) { return o.textContent; });
+}
+function note() { return card().querySelector(".sn-key-models-note"); }
 """
-        out = subprocess.run(
-            ["node", "-e", script],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=60,
-        )
-        assert out.returncode == 0, out.stderr
-        return json.loads(out.stdout)
 
-    def test_each_box_is_offered_the_models_of_its_kind(self):
-        got = self._run(
-            payload={"text": ["omnia-local", "qwen"], "image": ["sdxl-turbo"]}
-        )
 
-        assert got["textOptions"] == ["omnia-local", "qwen"]
-        assert got["imageOptions"] == ["sdxl-turbo"]
+class TestTheCardOffersWhatWasListed:
+    """The page half: the shipped Keys tab, its model fields lists of what the endpoint serves."""
 
-    def test_an_empty_box_is_filled_with_the_first_model(self):
-        got = self._run(payload={"text": ["omnia-local"], "image": ["sdxl-turbo"]})
+    @pytest.fixture(scope="class")
+    def script(self) -> str:
+        from omnia.gui.ai_settings.html import build_ai_settings_html
 
-        assert (got["text"], got["image"]) == ("omnia-local", "sdxl-turbo")
+        page = build_ai_settings_html(dark=False, catalog={}, tab="text", account={})
+        scripts = page.split("<script>")[1:]
+        return "\n".join(chunk.split("</script>", 1)[0] for chunk in scripts)
 
-    def test_a_box_the_user_already_filled_is_left_alone(self):
-        got = self._run(
-            typed_text="my-model", payload={"text": ["omnia-local"], "image": []}
+    def _run(self, run_in_page, script, card: dict, *steps: str) -> list:
+        from tests.gui.ai_settings.test_default_save_bar import _PAGE
+
+        return run_in_page(
+            _PAGE, script, _KEYS, f"drawKeys({json.dumps(card)});", *steps
         )
 
-        assert got["text"] == "my-model"
-
-    def test_a_failure_says_so_and_leaves_typing_possible(self):
-        got = self._run(payload={"error": "Could not list models: HTTP 404"})
-
-        assert "404" in got["note"] and "type a model id" in got["note"]
-        assert "sn-err" in got["noteClass"]
-
-    def test_the_picker_lists_every_model_even_when_the_box_is_filled(self):
-        """A datalist hides whatever does not match the text in its box, so a box holding
-        gpt-image-1 offered nothing at all. The picker beside it always lists every model.
-        """
-        got = self._run(
-            typed_image="gpt-image-1",
-            payload={"text": ["qwen"], "image": ["sdxl-turbo"]},
+    def test_each_model_field_is_a_list_never_a_box_and_asks_when_drawn(
+        self, run_in_page, script
+    ):
+        (state,) = self._run(
+            run_in_page,
+            script,
+            _endpoint_card(text="my-model"),
+            "out.push({tags: ['text_model', 'image_model', 'stt_model'].map(function (k) {"
+            " return field(k).tagName; }), loading: listed('text_model'),"
+            " asked: sent('list_endpoint_models').length,"
+            " buttons: card().querySelectorAll('button').filter(function (b) {"
+            "   return b.textContent.indexOf('\u21bb') >= 0; }).length});",
         )
+        assert state == {
+            "tags": ["SELECT", "SELECT", "SELECT"],
+            "loading": ["(not set)", "my-model (saved)", "Loading models…"],
+            "asked": 1,
+            "buttons": 0,
+        }
 
-        assert got["imagePick"] == ["", "sdxl-turbo"] and not got["imagePickHidden"]
-        assert got["image"] == "gpt-image-1"  # left alone until the user picks
-
-    def test_picking_a_model_puts_it_in_its_box(self):
-        got = self._run(
-            typed_image="gpt-image-1",
-            payload={"text": [], "image": ["sdxl-turbo"]},
-            pick=("image", "sdxl-turbo"),
+    def test_each_field_is_offered_the_models_of_its_kind(self, run_in_page, script):
+        (state,) = self._run(
+            run_in_page,
+            script,
+            _endpoint_card(),
+            "window.__snEndpointModels('custom:gpu', {text: ['omnia-local', 'qwen'],"
+            " image: ['sdxl-turbo'], stt: ['whisper-small.en']});"
+            "out.push({text: listed('text_model'), image: listed('image_model'),"
+            " stt: listed('stt_model'), values: [field('text_model').value,"
+            " field('image_model').value, field('stt_model').value]});",
         )
+        assert state == {
+            "text": ["(not set)", "omnia-local", "qwen"],
+            "image": ["(not set)", "sdxl-turbo"],
+            "stt": ["(not set)", "whisper-small.en"],
+            # An empty text or image field starts on the first listed; speech is never picked.
+            "values": ["omnia-local", "sdxl-turbo", ""],
+        }
 
-        assert got["image"] == "sdxl-turbo"
-
-    def test_a_model_the_server_does_not_have_is_named(self):
-        got = self._run(
-            typed_image="gpt-image-1",
-            payload={"text": ["qwen"], "image": ["sdxl-turbo"]},
+    def test_a_model_the_server_does_not_list_stays_and_is_named(
+        self, run_in_page, script
+    ):
+        (state,) = self._run(
+            run_in_page,
+            script,
+            _endpoint_card(image="gpt-image-1"),
+            "window.__snEndpointModels('custom:gpu', {text: ['qwen'], image: ['sdxl-turbo']});"
+            "out.push({image: listed('image_model'), value: field('image_model').value,"
+            " note: note().textContent});",
         )
+        assert state["image"] == ["(not set)", "sdxl-turbo", "gpt-image-1 (saved)"]
+        assert state["value"] == "gpt-image-1"
+        assert "gpt-image-1 is not on this server" in state["note"]
 
-        assert "gpt-image-1 is not on this server" in got["note"]
-
-    def test_a_kind_with_nothing_listed_shows_no_picker(self):
-        got = self._run(payload={"text": ["qwen"], "image": []})
-
-        assert got["imagePickHidden"]
-
-    def test_a_corrected_address_is_written_into_the_base_url_box(self):
-        got = self._run(
-            base="https://h",
-            payload={"text": ["qwen"], "image": [], "base_url": "https://h/v1"},
+    def test_a_failure_is_said_in_each_list_with_a_retry_entry(
+        self, run_in_page, script
+    ):
+        (state,) = self._run(
+            run_in_page,
+            script,
+            _endpoint_card(text="my-model"),
+            "window.__snEndpointModels('custom:gpu', {error: 'Could not list models: HTTP 404'});"
+            "const failed = listed('text_model');"
+            "const errorNote = [note().textContent, note().className];"
+            "field('text_model').value = ':retry'; fire(field('text_model'), 'change');"
+            "out.push({failed: failed, note: errorNote, value: field('text_model').value,"
+            " asked: sent('list_endpoint_models').length, again: listed('text_model')});",
         )
+        assert state == {
+            "failed": [
+                "(not set)",
+                "my-model (saved)",
+                "Could not load the list",
+                "Retry",
+            ],
+            "note": ["Could not list models: HTTP 404", "sn-key-models-note sn-err"],
+            "value": "my-model",
+            "asked": 2,
+            "again": ["(not set)", "my-model (saved)", "Loading models…"],
+        }
 
-        assert got["base"] == "https://h/v1" and "/v1" in got["note"]
+    def test_a_pick_is_what_save_sends(self, run_in_page, script):
+        (fields,) = self._run(
+            run_in_page,
+            script,
+            _endpoint_card(),
+            "window.__snEndpointModels('custom:gpu', {text: ['a', 'b'], image: []});"
+            "field('text_model').value = 'b'; fire(field('text_model'), 'change');"
+            "reply = {ok: true};"
+            "fire(card().querySelector('.sn-key-save'), 'click');"
+            "out.push(sent('set_secrets')[0].data.fields.filter(function (f) {"
+            " return f.type === 'model'; }));",
+        )
+        assert fields == [
+            {"key": "text_model", "type": "model", "value": "b"},
+            {"key": "image_model", "type": "model", "value": ""},
+            {"key": "stt_model", "type": "model", "value": ""},
+        ]
+
+    def test_a_corrected_address_is_written_into_the_base_url_box(
+        self, run_in_page, script
+    ):
+        (state,) = self._run(
+            run_in_page,
+            script,
+            _endpoint_card(),
+            "window.__snEndpointModels('custom:gpu', {text: ['qwen'], image: [],"
+            " base_url: 'https://h/v1'});"
+            "out.push({base: field('base_url').value, note: note().textContent});",
+        )
+        assert state["base"] == "https://h/v1" and "/v1" in state["note"]

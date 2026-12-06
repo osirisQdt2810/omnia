@@ -24,6 +24,7 @@ from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.gui.settings.form.config_panel import panel_payload
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
+from tests.gui.model_menu_page import MENU_STEPS
 
 #: What the page script needs of the document and the window to load and open a pane, beyond
 #: what the fake DOM gives: the skeleton of ``settings.html`` with one feature's pane, its
@@ -951,24 +952,16 @@ def old_voice_payload() -> dict:
     )
 
 
-#: The re-check row's compact model control: what its one select shows and offers, and a pick
-#: by an option's words.
-_RECHECK = """
+#: The re-check row's cascading model menu: what its button says, and a pick through it by its
+#: entries' words.
+_RECHECK = MENU_STEPS + """
 function recheck() {
   return fields.querySelectorAll(".omnia-field").filter(function (row) {
     return row.getAttribute("data-key") === "recheck_model";
   })[0];
 }
-function recheckShown() {
-  return recheck().querySelectorAll("option").filter(function (o) { return o.selected; })
-    .map(function (o) { return o.textContent; });
-}
-function recheckPick(words) {
-  const sel = recheck().querySelector("select");
-  sel.value = sel.querySelectorAll("option")
-    .filter(function (o) { return o.textContent === words; })[0].value;
-  fire(sel, "change");
-}
+function recheckShown() { return menuShown(recheck()); }
+function recheckPick(path) { menuPick(recheck(), path); }
 """
 
 
@@ -983,15 +976,16 @@ class TestTheReCheckModel:
             _RECHECK,
             _open(old_voice_payload),
             "out.push({shown: recheckShown(),"
-            " selects: recheck().querySelectorAll('select').length,"
-            " options: recheck().querySelectorAll('option').map(function (o) {"
-            "   return o.textContent; })});",
+            " buttons: recheck().querySelectorAll('.omnia-mm-button').length,"
+            " selects: recheck().querySelectorAll('select').length});",
         )
 
-        # One select, on the row's line: the builtin engine and its model in one entry.
-        assert shown["shown"] == ["builtin::faster_whisper · medium.en · CPU"]
-        assert shown["selects"] == 1
-        assert "The next size up" not in shown["options"]
+        # One button, on the row's line: the builtin engine and its model.
+        assert shown == {
+            "shown": ["builtin::faster_whisper · medium.en"],
+            "buttons": 1,
+            "selects": 0,
+        }
 
     def test_it_sits_on_its_rows_line_not_under_the_label(
         self, run_in_page, old_voice_payload
@@ -1022,8 +1016,9 @@ class TestTheReCheckModel:
             _READ,
             _RECHECK,
             _open(old_voice_payload),
-            # The provider's models are options in its group: nothing is typed.
-            "recheckPick('gpt-4o-transcribe');" "saveNow(); out.push(saves()[0]);",
+            # The provider's models are entries of its level: nothing is typed.
+            "recheckPick(['Remote (an endpoint)', 'remote::openai', 'gpt-4o-transcribe']);"
+            "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
 
@@ -1085,19 +1080,14 @@ def modelled_payload(config_dir, voice_payload) -> dict:
     return _placed(config_dir, VoiceAnswerPlugin, voice_payload)
 
 
-#: The model rows, and a way to pick in one of them by an option's words.
-_MODELS = """
+#: The model rows, and a way to pick in one of them through its menu by the entries' words.
+_MODELS = MENU_STEPS + """
 function modelRow(kind) {
   return fields.querySelectorAll(".omnia-field").filter(function (row) {
     return row.getAttribute("data-key") === "ai_presets." + kind;
   })[0];
 }
-function pick(kind, words) {
-  const sel = modelRow(kind).querySelector("select");
-  sel.value = sel.querySelectorAll("option")
-    .filter(function (o) { return o.textContent === words; })[0].value;
-  fire(sel, "change");
-}
+function pick(kind, path) { menuPick(modelRow(kind), path); }
 function aiSaves() {
   return calls.filter(function (m) { return m.indexOf('"save-ai-choice"') >= 0; })
     .map(function (m) { return JSON.parse(m.slice("omnia:".length)).data; });
@@ -1178,7 +1168,8 @@ class TestTheModelRows:
             _READ,
             _MODELS,
             _open(modelled_payload),
-            "pick('stt', 'builtin::faster_whisper \u00b7 medium.en \u00b7 CPU');"
+            "pick('stt', ['Builtin (on this computer)', 'builtin::faster_whisper',"
+            " 'medium.en']);"
             "saveNow(); tick();"
             "out.push({ai: aiSaves(), form: saves().length,"
             " toast: document.getElementById('omnia-toast').textContent});",
@@ -1212,7 +1203,7 @@ class TestTheModelRows:
             _READ,
             _MODELS,
             _open(modelled_payload),
-            f"pick('stt', {default!r}); out.push(aiSaves());",
+            f"pick('stt', [{default!r}]); out.push(aiSaves());",
         )
 
         assert sent == [
@@ -1248,9 +1239,9 @@ class TestTheModelRows:
             "pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb("
             + json.dumps(answer)
             + "); } };"
-            "pick('stt', 'builtin::faster_whisper \u00b7 medium.en \u00b7 CPU');"
-            "out.push({on: modelRow('stt').querySelectorAll('option')"
-            "   .filter(function (o) { return o.selected; })[0].textContent,"
+            "pick('stt', ['Builtin (on this computer)', 'builtin::faster_whisper',"
+            " 'medium.en']);"
+            "out.push({on: menuShown(modelRow('stt'))[0],"
             " toast: document.getElementById('omnia-toast').textContent});",
         )
 
@@ -1282,7 +1273,7 @@ class TestTheModelRows:
             "const row = modelRow('text');"
             "out.push({after: order()[order().indexOf('language') + 1],"
             " label: row.querySelector('.omnia-field-label').textContent,"
-            " selects: row.querySelectorAll('select').length,"
+            " buttons: row.querySelectorAll('.omnia-mm-button').length,"
             " parts: row.children.map(function (c) { return c.className; }).slice(1, 4),"
             " hidden: !!row.hidden, models: fields.querySelectorAll('.omnia-ms').length});",
         )
@@ -1290,7 +1281,7 @@ class TestTheModelRows:
         assert drawn == {
             "after": "ai_presets.text",
             "label": "Model",
-            "selects": 1,
+            "buttons": 1,
             "parts": ["omnia-field-head", "omnia-field-control", "omnia-field-help"],
             "hidden": False,
             "models": 1,

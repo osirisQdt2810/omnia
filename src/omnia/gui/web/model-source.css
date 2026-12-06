@@ -1,27 +1,16 @@
-/* The two-source model picker (web/model-source.js), on an Omnia page and in the reviewer. */
+/* The two-source model picker (web/model-source.js), on an Omnia page and in the reviewer: the
+   two selects (Provider, Model). The cascading menu of a feature's row is web/model-menu.css. */
 .omnia-ms { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; }
 .omnia-ms-field { display: inline-flex; flex-direction: column; gap: 2px; }
 .omnia-ms-caption { font-size: 0.85em; opacity: 0.7; }
 /* One look wherever a model is chosen, in both themes: drawn like the settings form's own
    controls, on Omnia's tokens, with the system's field colours where a page has none (the
    reviewer). */
-.omnia-ms select, .omnia-ms input {
-  font: inherit; max-width: 16em; height: 30px; padding: 0 8px;
+.omnia-ms select {
+  font: inherit; max-width: 18em; height: 30px; padding: 0 8px;
   color: var(--fg, FieldText); background: var(--control-bg, Field);
   border: 1px solid var(--control-border, ButtonBorder); border-radius: var(--r-ctl, 6px);
   box-shadow: var(--control-shadow, none);
 }
-/* A provider with nothing to pick (a voice-less engine), and what Omnia's default resolves to. */
+/* A provider with nothing to pick (a voice-less engine). */
 .omnia-ms-note { align-self: center; font-size: 0.9em; opacity: 0.75; }
-/* The compact layout: one select on its row's line, a remote provider's model box beside it. */
-.omnia-ms-compact { flex-wrap: nowrap; align-items: center; justify-content: flex-end; }
-.omnia-ms-compact select { max-width: 26em; }
-.omnia-ms-compact input { width: 10em; }
-/* The model box keeps its name for a screen reader, without a caption line above it. */
-.omnia-ms-compact .omnia-ms-caption {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-@media (max-width: 760px) {
-  .omnia-ms-compact { flex-wrap: wrap; justify-content: flex-start; }
-}

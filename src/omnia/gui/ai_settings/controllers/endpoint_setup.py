@@ -101,8 +101,8 @@ class EndpointSetupController:
     def on_endpoint_capabilities(self, data: dict[str, Any]) -> None:
         """Ask the card's server what it can run (off-thread; pushed back).
 
-        ``auto`` (the card just drew) gives up fast and never starts the managed server; a
-        click on ↻ starts it when the learner left it running.
+        ``auto`` (the card just drew) gives up fast and never starts the managed server; its
+        Try again (offered beside a failure) starts it when the learner left it running.
         """
         provider = str(data.get("provider", ""))
         base_url, key = self._address(provider, data)

@@ -30,7 +30,7 @@ read-only and asks for an admin key.
 ### `GET BASE/models`: what the model pickers offer
 
 Omnia asks for this when a Keys card with a Base URL opens, after **Save**, and when the user
-presses **↻ Load models**.
+picks **Retry** in one of the card's model lists.
 
 ```json
 {"object": "list", "data": [
@@ -199,7 +199,7 @@ Put a server that is not on `localhost` behind HTTPS, and give every user a toke
 
 Add an endpoint for it in Omnia ([how](README.md#connect-omnia-to-a-server)), then:
 
-- **↻ Load models** lists your models, each in the right box: text models under **Text model**,
+- The card's model lists offer your models, each in the right list: text models under **Text model**,
   image models under **Image model**, speech models under **Speech model**.
 - **Run test** on the **Text** tab answers, and so does the **Image** tab if you serve images, and
   the **Speech recognition** playground if you serve speech.
