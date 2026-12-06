@@ -23,11 +23,6 @@ class GatewayProbe:
         self._http = http
         self._adopt = adopt
 
-    @staticmethod
-    def address(port: int) -> str:
-        """The endpoint address of the gateway on ``port``."""
-        return f"http://{SPEC.host}:{port}/v1"
-
     def answers(self, port: int, token: str) -> bool:
         """Whether the gateway on ``port`` is omnia-infer and takes ``token``.
 

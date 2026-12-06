@@ -96,8 +96,8 @@
     main.appendChild(status);
 
     if (st.state === "not_installed") {
-      main.appendChild(oinfLine(t("This computer: {platform}. Installs omnia-infer (~200 MB) and starts it in CPU mode with no model; you then pick its models and mode in 🔑 Keys, and only what you pick is downloaded.",
-        "Máy tính này: {platform}. Sẽ cài omnia-infer (~200 MB) và chạy ở chế độ CPU, chưa có model nào; sau đó bạn chọn model và chế độ trong 🔑 Key, và chỉ tải những gì bạn chọn.",
+      main.appendChild(oinfLine(t("This computer: {platform}. Installs omnia-infer (~200 MB) and starts it with no model. It then shows its address and key: add it in 🔑 Keys as an endpoint and pick its models there; only what you pick is downloaded.",
+        "Máy tính này: {platform}. Sẽ cài omnia-infer (~200 MB) và chạy khi chưa có model nào. Sau đó nó hiện địa chỉ và key: thêm nó làm endpoint trong 🔑 Key rồi chọn model ở đó; chỉ tải những gì bạn chọn.",
         {platform: st.platform || "?"})));
     }
     if (st.progress) {
@@ -112,13 +112,12 @@
     if (st.notice) {
       main.appendChild(oinfLine(st.notice, "sn-err"));
     }
-    if (st.state === "running" || st.state === "idle" || st.state === "stopped") {
-      main.appendChild(oinfLine(t("Its models, each on CPU or GPU: 🔑 Keys → its endpoint card → the model rows.",
-        "Model của nó, mỗi model chạy CPU hay GPU: 🔑 Key → thẻ endpoint của nó → các dòng model.")));
-    }
-    if (st.state === "running" && st.address) {
+    if (st.address) {
+      // Installed: what it serves on and its key, to add it in Keys like any server (ADR-068).
+      // Nothing is added for the learner.
       main.appendChild(oinfCopyLine(t("Address", "Địa chỉ"), st.address, "address", false));
       main.appendChild(oinfCopyLine(t("API key", "API key"), st.key, "key", true));
+      main.appendChild(oinfAddHint());
     }
     main.appendChild(oinfActions(st));
     const note = document.createElement("div");
@@ -146,6 +145,19 @@
     const line = document.createElement("div");
     line.className = "sn-native-size sn-oinf-line" + (cls ? " " + cls : "");
     line.textContent = text;
+    return line;
+  }
+
+  /**
+   * "Add it in 🔑 Keys as an endpoint to use it", with an ⓘ saying how (gui/web/info-marker.js).
+   * @return {!HTMLElement}
+   */
+  function oinfAddHint() {
+    const line = oinfLine(t("Add it in 🔑 Keys as an endpoint to use it",
+      "Thêm nó làm endpoint trong 🔑 Key để dùng"));
+    line.appendChild(omniaInfoMarker(t("Add it in 🔑 Keys", "Thêm trong 🔑 Key"), t(
+      "In 🔑 Keys, name an endpoint and press Add endpoint. Paste this Address as its Base URL and this API key as its API key, then Save.\n\nThen pick its models on that card, each on CPU or GPU, and choose it wherever you pick a model.",
+      "Trong 🔑 Key, đặt tên cho một endpoint rồi bấm Thêm endpoint. Dán Địa chỉ này vào Base URL và API key này vào API key, rồi bấm Lưu.\n\nSau đó chọn model trên thẻ đó, mỗi model chạy CPU hay GPU, và chọn nó ở bất cứ đâu bạn chọn model.")));
     return line;
   }
 
@@ -274,13 +286,13 @@
       return;
     }
     if (action === "uninstall" && !window.confirm(t(
-      "Uninstall omnia-infer? Its engine, models and key are removed from this computer; the endpoint stays in 🔑 Keys.",
-      "Gỡ cài đặt omnia-infer? Engine, các model và key của nó sẽ bị xóa khỏi máy tính này; endpoint vẫn còn trong 🔑 Key."))) {
+      "Uninstall omnia-infer? Its engine and models are removed from this computer. Its key is kept for the next install, and endpoints you added stay in 🔑 Keys.",
+      "Gỡ cài đặt omnia-infer? Engine và các model của nó sẽ bị xóa khỏi máy tính này. Key của nó được giữ cho lần cài sau, và các endpoint bạn đã thêm vẫn còn trong 🔑 Key."))) {
       return;
     }
     if (action === "new_key" && !window.confirm(t(
-      "Make a new key? Other programs using the old key will stop working until you give them the new one.",
-      "Tạo key mới? Các chương trình khác đang dùng key cũ sẽ ngừng chạy cho đến khi bạn đưa key mới cho chúng."))) {
+      "Make a new key? Endpoints in 🔑 Keys that used the old key get the new one; other programs using it stop working until you give them the new one.",
+      "Tạo key mới? Các endpoint trong 🔑 Key đang dùng key cũ sẽ được đổi sang key mới; các chương trình khác dùng key cũ sẽ ngừng chạy cho đến khi bạn đưa key mới cho chúng."))) {
       return;
     }
     btn.disabled = true;
@@ -1045,6 +1057,9 @@
    */
   function startSetup(provider, el, change) {
     setupFollowing[provider] = true;
+    // What the server serves is about to change: the pickers' lists kept from before would
+    // go on badging the old selection as served.
+    if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
     window.__snEndpointSetup(provider, {running: true, step_label: t("Asking the server…", "Đang hỏi server…"), percent: -1});
     const data = endpointAccess(el);
     data.provider = provider;

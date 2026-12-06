@@ -11,7 +11,7 @@ or restarted it — means a request, or a profile opening, may start it when no 
 Restart. ``""`` means the install never finished (or the runtime was uninstalled): the row
 offers Install. Quitting Anki writes nothing, so the server comes back with Anki.
 
-The token is NOT here: it lives only in the secrets store, as the registered endpoint's key.
+The key is NOT here: it lives only in the secrets store (:class:`~.runtime_key.RuntimeKey`).
 
 Renamed from ``[omnia_llm]`` in 0.4 (ADR-010): while ``[omnia_infer]`` is absent the old section
 is read in its place, and the first write copies it across before changing anything, so the

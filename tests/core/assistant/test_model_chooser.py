@@ -18,7 +18,7 @@ from omnia.core.assistant import (
 from omnia.core.config.repository import ConfigRepository
 from omnia.core.config.storage.loader import TomlConfigLoader
 from omnia.core.providers.presets import AIChoice
-from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink, SetupState
+from omnia.core.runtime.omnia_infer import SetupState
 
 
 @pytest.fixture
@@ -37,10 +37,18 @@ class _Runtime:
 
 
 def _managed(repo, *, desired="running", model="qwen3") -> str:
-    provider = OmniaInferEndpointLink(repo).link(
-        base_url="http://127.0.0.1:8771/v1", token="t" * 43, model=model
+    """The endpoint the learner added at the installed runtime's address (ADR-068)."""
+    provider = repo.add_custom_provider("llm", "omnia-infer (local)")
+    repo.set_provider_fields(
+        "llm",
+        provider,
+        [
+            ("base_url", "text", "http://127.0.0.1:8771/v1"),
+            ("api_key", "secret", "t" * 43),
+            ("text_model", "text", model),
+        ],
     )
-    repo.update_section("omnia_infer", {"desired": desired})
+    repo.update_section("omnia_infer", {"desired": desired, "port": 8771})
     return provider
 
 
@@ -143,3 +151,40 @@ class TestOrder:
         _with_default_key(repo)
 
         assert AssistantModelChooser(repo, _Broken()).pick().label == "openai"
+
+
+class TestTheRuntimeIsFoundByItsAddress:
+    """No endpoint is registered for the runtime (ADR-068): the one at its address is it."""
+
+    def test_an_endpoint_on_another_port_is_not_the_runtime(self, repo):
+        provider = _managed(repo)
+        repo.set_provider_fields(
+            "llm", provider, [("base_url", "text", "http://127.0.0.1:9999/v1")]
+        )
+        _with_default_key(repo)
+
+        assert AssistantModelChooser(repo, _Runtime()).pick().label == "openai"
+
+    def test_a_chosen_endpoint_at_its_address_is_stopped_with_it(self, repo):
+        provider = _managed(repo, desired="stopped")
+        repo.set_ai_choice("assistant", "text", AIChoice(provider, "qwen3"))
+
+        pick = AssistantModelChooser(repo, _Runtime()).pick()
+
+        assert pick.state == STOPPED and pick.local
+
+    def test_the_first_endpoint_with_a_text_model_answers(self, repo):
+        _managed(repo, model="")
+        second = repo.add_custom_provider("llm", "mine")
+        repo.set_provider_fields(
+            "llm",
+            second,
+            [
+                ("base_url", "text", "http://localhost:8771/v1"),
+                ("text_model", "text", "gemma"),
+            ],
+        )
+
+        pick = AssistantModelChooser(repo, _Runtime()).pick()
+
+        assert (pick.provider, pick.model) == (second, "gemma")

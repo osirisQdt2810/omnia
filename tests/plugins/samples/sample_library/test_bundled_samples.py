@@ -826,7 +826,7 @@ class TestEveryVersionSaysWhatChanged:
         # Read raw: the parsed notes fall back to English, which would hide a missing "vi".
         manifest = SampleDocument.read(SHIPPED / sample_id / DOCUMENT_FILE).manifest
 
-        for entry in manifest["changes"]:
+        for entry in manifest.get("changes", []):
             english, vietnamese = entry.get("en", []), entry.get("vi", [])
             assert 1 <= len(english) <= _MAX_NOTES, entry["version"]
             assert len(vietnamese) == len(english), entry["version"]

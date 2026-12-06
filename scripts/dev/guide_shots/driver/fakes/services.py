@@ -14,9 +14,10 @@ The providers, per shot:
   canned providers are registered as :data:`~.providers.CANNED`, each active feature's text and
   speech-to-text choices point at it, and Omnia's text-to-speech default too.
 
-Afterwards everything goes back: the real classes, the runtimes' wakers, Omnia's default choices,
-and the canned name leaves the registries, because the settings pages list every registered
-provider and a pane shot must show only the real ones.
+Afterwards everything goes back: the real classes, the runtimes' wakers (held asleep meanwhile:
+they start nothing, and still say which addresses they serve), Omnia's default choices, and the
+canned name leaves the registries, because the settings pages list every registered provider and
+a pane shot must show only the real ones.
 """
 
 from __future__ import annotations
@@ -45,6 +46,21 @@ _ROUTED_KINDS = ("text", "stt")
 _REGISTRIES = (("llm", LLM_REGISTRY), ("tts", TTS_REGISTRY), ("stt", STT_REGISTRY))
 #: The Assistant's own AI consumer (its Model section), which an ``ask`` step answers as.
 _ASSISTANT = "assistant"
+
+
+class _Asleep:
+    """A runtime's waker for the length of a shot: it never starts the runtime, and it still
+    answers which addresses the runtime serves."""
+
+    def __init__(self, waker: Any) -> None:
+        self._waker = waker
+
+    def wake(self) -> None:
+        """Nothing: no shot starts a runtime."""
+
+    def serves(self, base_url: str) -> bool:
+        serves = getattr(self._waker, "serves", None)
+        return bool(serves(base_url)) if callable(serves) else False
 
 
 class CannedServices:
@@ -130,8 +146,11 @@ class CannedServices:
                 registry._classes[name] = shadows[real]
                 self._real.append((registry, name, real))
         # A shadow needs no server: an endpoint served by a local runtime must not start it.
+        # Each waker still says which addresses it serves, so a card in Keys still knows this
+        # computer's runtime (ADR-068); its wake does nothing.
         self._wakers = dict(RUNTIME_WAKERS)
-        RUNTIME_WAKERS.clear()
+        for name, waker in self._wakers.items():
+            RUNTIME_WAKERS[name] = _Asleep(waker)
         self._drop_built()
 
     def route(self) -> None:

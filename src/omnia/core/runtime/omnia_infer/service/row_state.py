@@ -49,7 +49,7 @@ BUSY = frozenset(
 
 @dataclass(frozen=True)
 class RuntimeStatus:
-    """What the row shows. ``address`` and ``key`` are filled only while RUNNING."""
+    """What the row shows. ``address`` and ``key`` are filled once it is installed (ADR-068)."""
 
     state: SetupState
     allowed: frozenset[str]

@@ -112,6 +112,38 @@ class TestAnAdminKey:
         assert "loading q on GPU" in tr(answer.message)
         assert server.puts() == [{"text": {"model": "q", "mode": "gpu"}, "load": True}]
 
+    def test_a_load_drops_the_model_lists_kept_from_before(self, monkeypatch):
+        from omnia.core.providers.endpoints import EndpointModelLister
+
+        forgotten: list[bool] = []
+        monkeypatch.setattr(
+            EndpointModelLister,
+            "forget",
+            classmethod(lambda cls: forgotten.append(True)),
+        )
+
+        _switch(_Server(_report(_SERVED_ON_CPU))).ensure(
+            "custom:gpu", "text", "q", "gpu"
+        )
+
+        assert forgotten, "a list badging the old selection as served was kept"
+
+    def test_nothing_to_load_keeps_the_model_lists(self, monkeypatch):
+        from omnia.core.providers.endpoints import EndpointModelLister
+
+        forgotten: list[bool] = []
+        monkeypatch.setattr(
+            EndpointModelLister,
+            "forget",
+            classmethod(lambda cls: forgotten.append(True)),
+        )
+
+        _switch(_Server(_report(_SERVED_ON_CPU))).ensure(
+            "custom:gpu", "text", "q", "cpu"
+        )
+
+        assert forgotten == []
+
     def test_a_speech_model_joins_the_others_it_serves(self):
         server = _Server(_report(_SERVED_ON_CPU))
 
