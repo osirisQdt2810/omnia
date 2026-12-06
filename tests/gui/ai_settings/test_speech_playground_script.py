@@ -111,6 +111,39 @@ class TestTheSpeechPlayground:
         )
         assert ops == {"sent": ["start", "stop"], "during": "■ Stop"}
 
+    def test_a_take_pushed_before_the_stop_reply_is_not_hidden_by_saving(
+        self, run_in_page, script
+    ):
+        # macOS's native recorder calls back at once: Python pushes the take while the
+        # Stop click is still waiting for its reply, and the reply must not cover it.
+        (state,) = _run(
+            run_in_page,
+            script,
+            "const rec = document.getElementById('sn-stt-record');"
+            "reply = {ok: true, recording: true}; fire(rec, 'click');"
+            "const plain = pycmd;"
+            "pycmd = function (msg, cb) {"
+            "  calls.push(msg);"
+            "  window.__sttTake({ok: true, label: 'Your recording, 1.5 s'});"
+            "  if (cb) { cb({ok: true, recording: false}); }"
+            "};"
+            "fire(rec, 'click'); pycmd = plain;"
+            "out.push({take: document.getElementById('sn-stt-take').textContent,"
+            " run: document.getElementById('sn-stt-run').disabled});",
+        )
+        assert state == {"take": "Your recording, 1.5 s", "run": False}
+
+    def test_a_take_still_on_its_way_says_it_is_being_saved(self, run_in_page, script):
+        (take,) = _run(
+            run_in_page,
+            script,
+            "const rec = document.getElementById('sn-stt-record');"
+            "reply = {ok: true, recording: true}; fire(rec, 'click');"
+            "reply = {ok: true, recording: false}; fire(rec, 'click');"
+            "out.push(document.getElementById('sn-stt-take').textContent);",
+        )
+        assert "Saving the recording" in take
+
     def test_a_take_enables_transcribe_with_the_pickers_engine(
         self, run_in_page, script
     ):
