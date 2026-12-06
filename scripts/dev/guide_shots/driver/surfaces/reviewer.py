@@ -150,9 +150,19 @@ class ReviewerSurface:
         pump(800)
 
     def _menu(self, step: Step) -> None:
+        """Trigger a Tools-menu entry, named by its text, its English label or its shortcut.
+
+        The English label and the shortcut name it in every language, so one list serves the
+        EN and the VI pictures.
+        """
+        from omnia.core.anki_compat import ui as anki_ui
+
         wanted = str(step.arg("action"))
         for action in self._mw.form.menuTools.actions():
-            if action.text() == wanted:
+            names = {action.text(), action.shortcut().toString()}
+            # Omnia keeps each entry's label pair to relabel it; its str is the English.
+            names.add(str(anki_ui._tools_labels.get(action, "")))
+            if wanted in names:
                 hide_tooltips()  # the action's own tooltip replaces any older one
                 action.trigger()
                 pump(600)

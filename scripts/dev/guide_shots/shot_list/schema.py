@@ -31,6 +31,8 @@ SCREENS = ("decks", "overview")
 TAILSCALE_STATES = ("not_installed", "not_connected", "connected")
 #: The omnia-infer row's states a list may fake (its ``SetupState`` values).
 OMNIA_INFER_STATES = ("not_installed", "idle", "running", "stopped")
+#: What a canned omnia-infer server's setup job is doing (its Models & mode row).
+SERVER_JOBS = ("idle", "fetching", "done")
 
 
 class Surface(str, Enum):
@@ -220,12 +222,15 @@ class Fakes:
         tailscale: Tailscale on this computer, as the Sync pane's row finds it
             (:data:`TAILSCALE_STATES`; ``not_installed`` by default).
         sharing: Whether the Sync pane opens with sharing on (no socket is opened).
+        server_job: What every omnia-infer endpoint's (canned) setup job is doing
+            (:data:`SERVER_JOBS`; ``idle`` by default).
     """
 
     runtimes: tuple[str, ...] | None = None
     omnia_infer: str | None = None
     tailscale: str | None = None
     sharing: bool | None = None
+    server_job: str | None = None
 
     def merged(self, other: Fakes) -> Fakes:
         """These fakes with every one ``other`` sets laid over them."""
@@ -238,6 +243,9 @@ class Fakes:
                 other.tailscale if other.tailscale is not None else self.tailscale
             ),
             sharing=other.sharing if other.sharing is not None else self.sharing,
+            server_job=(
+                other.server_job if other.server_job is not None else self.server_job
+            ),
         )
 
 

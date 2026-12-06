@@ -6,8 +6,9 @@ For each list, each shot, each language and each theme, in that order:
    then the features and settings are put in the shot's state (:class:`~.features.FeatureState`);
 2. Omnia's language and Anki's theme are switched, before anything is drawn;
 3. the world outside Anki is faked as the shot says (native runtimes, omnia-infer, Tailscale,
-   sharing), and the providers are canned: shadowed for every shot, routed for a shot outside
-   the settings window;
+   sharing, an omnia-infer server's setup job; no request reaches the network), and the
+   providers are canned: shadowed for every shot, routed for a shot outside the settings
+   window;
 4. the surface is opened, the steps are run (a dialog or menu they open is shown, not run:
    :class:`~.windows.WindowCatcher`), and the camera takes the picture;
 5. the windows the steps opened and the surface are closed, and every fake withdrawn, whatever
@@ -26,6 +27,7 @@ from typing import Any
 from scripts.dev.guide_shots.driver.camera import Camera
 from scripts.dev.guide_shots.driver.fakes import (
     CannedRuntimes,
+    CannedServer,
     CannedServices,
     CannedSync,
 )
@@ -78,6 +80,7 @@ class ShotDirector:
         self._features = FeatureState(manager)
         self._runtimes = CannedRuntimes(manager)
         self._sync = CannedSync(manager)
+        self._server = CannedServer()
         self._windows = WindowCatcher()
 
     def run(self, lists: Sequence[ShotList], report: RunReport) -> None:
@@ -140,12 +143,14 @@ class ShotDirector:
             self._canned.withdraw()
             self._runtimes.withdraw()
             self._sync.withdraw()
+            self._server.withdraw()
 
     def _fake(self, shots: ShotList, shot: Shot) -> None:
         """The world outside Anki as the list and the shot pretend it, providers canned."""
         fakes = shots.fakes.merged(shot.fakes)
         self._runtimes.apply(fakes.runtimes or (), fakes.omnia_infer or "")
         self._sync.apply(fakes.tailscale or "not_installed", bool(fakes.sharing))
+        self._server.apply(fakes.server_job or "idle")
         self._canned.shadow()
         if shot.surface not in _SETTINGS_WINDOW:
             self._canned.route()
@@ -181,9 +186,19 @@ class ShotDirector:
         self._canned.add_reply(str(step.arg("text")), str(step.arg("match", "")))
 
     def _language(self, lang: str) -> None:
+        """Omnia's interface language, and the locale Qt formats numbers in (``8.00`` in an
+        English picture, ``8,00`` in a Vietnamese one), whatever the Mac taking it uses.
+        """
+        from aqt.qt import QLocale
+
         from omnia.core.i18n import UiLanguage
 
         UiLanguage(self._manager.config).choose(lang)
+        QLocale.setDefault(
+            QLocale(QLocale.Language.Vietnamese, QLocale.Country.Vietnam)
+            if lang == "vi"
+            else QLocale(QLocale.Language.English, QLocale.Country.UnitedStates)
+        )
 
     def _theme(self, theme: str) -> None:
         from aqt.theme import Theme

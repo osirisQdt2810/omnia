@@ -98,8 +98,12 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
 - **Fakes** (`"fakes"` on the list or a shot): `runtimes` (Native runtimes shown installed:
   `speech`, `kokoro`, `piper`, `viettts`, `audio`), `omnia_infer` (`running`, `stopped`, `idle`,
   `not_installed`; a placeholder address and key), `tailscale` (`not_installed` by default,
-  `not_connected`, `connected`), `sharing` (the Sync pane opens with sharing on; no socket). The
-  Sync pane's ID and access code are canned too (the same on every machine, no real address).
+  `not_connected`, `connected`), `sharing` (the Sync pane opens with sharing on; no socket),
+  `server_job` (`idle` by default, `fetching`, `done`: the setup job of the canned omnia-infer
+  server that answers every endpoint's Models & mode row). The Sync pane's ID and access code are
+  canned too (the same on every machine, no real address). No request reaches the network during
+  a shot: omnia-infer's `/capabilities`, `/setup`, `/settings` and `/models` are answered by the
+  canned server and anything else fails as offline.
 - **Privacy check**: a picture whose text shows an IPv4 address, the home folder or the user
   name fails; replace such text with `"mask": [["<selector>", "<placeholder>"]]`.
 - **Shot list vocabulary**: surfaces `settings` (`pane`: a plugin id, `settings:AI`,
@@ -109,12 +113,16 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
   the note typed into the Add window, not added), `browser` (`cards`). Steps everywhere: `wait`,
   `js`, `wait_for`, `click` (each with `"in": "page" | "frame" | "bar" | "toolbar"`), `heard`,
   `llm_reply`; on the reviewer `show_answer`, `type`, `enter` (a typed answer needs `enter`),
-  `answer`, `menu`, `record`, `speak`, `pronunciation`, `recheck`, `probe`, `say`,
+  `answer`, `menu` (a Tools entry by its text, English label or shortcut, so one list serves EN
+  and VI), `record`, `speak`, `pronunciation`, `recheck`, `probe`, `say`,
   `freeze_countdown`; in settings `ask` (the Assistant: `question`, `reply` with `[S1]`/`[F]`/`[C]`
   markers, `send`, `pause_after`, `provider`, `model`) and `sync_connect` (`inventory`, `check`);
-  in the Browser `select` and `context_menu` (`action`); in Add `wait_filled`. A dialog or menu a
-  step opens is shown instead of run modally; `"crop": "opened"` frames the last one (or a window
-  such as the Browser opened from the Assistant). Notes may carry `memory` (FSRS `stability`,
+  in the Browser `select` and `context_menu` (`action`); in Add `wait_filled`. A dialog, message
+  box (Anki's `askUser`/`showInfo` included) or menu a step opens is shown instead of run
+  modally; `"crop": "opened"` frames the last one (or a window such as the Browser opened from
+  the Assistant). A sample a list installs is finished as its Install button finishes it (tools,
+  Memory Stages roles, Voice Answer fields). Qt formats numbers per shot language (`8.00` / `8,00`);
+  the offscreen screen is 1920×1200, so no dialog is squeezed. Notes may carry `memory` (FSRS `stability`,
   `recall`, `difficulty`: a review due today at that recall; FSRS is on for that list) or be
   `suspended`; a list may name its `deck` (`name`, `description`) and `collection_config` keys
   (Smart Notes' rules live in `omnia:smart_notes`). `ShotListParser`
