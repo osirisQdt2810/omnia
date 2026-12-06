@@ -53,6 +53,22 @@ mode for the whole server, the old swap question). Requests stay OpenAI-compatib
 time keeps its mode, and the server runs the model where it is served. Rollback: revert the PR; stored `*_mode` keys are
 ignored by older builds (ADR-010).
 
+## 2026-12-06 — Pre-release fixes from the end-to-end test (PR #259)
+
+**What:** Note Maintenance preview no longer crashes on PyQt 6.9 (`QTimer.singleShot` context overload banned by an architecture
+test); `ProviderOffer` offers only providers that can be set up, with `display_names` labels (`remote::Gemini (Vertex)`);
+`ShortcutLabel` renders ⌘/Ctrl per platform everywhere; providers report `is_set_up()` (a fresh profile shows "not set up", no
+credit fetch); AI settings refresh their catalogs after Keys saves; Guide buttons on AI settings/Sync/Samples; Cultivation set up
+while off; Sync and Word Lookup ports editable, a taken port is a one-line warning; `run_after` timers have a parent; VI sample
+summaries; Voice Answer keeps no take without an answer to check.
+**Why:** defects found installing the built add-on on a fresh profile, the way a learner will after the AnkiWeb release.
+**Files:** `core/providers/views/provider_offer.py`, `core/i18n/shortcuts.py`, `core/anki_compat/*`, `gui/ai_settings/**`,
+`gui/note_maintenance/preview_dialog.py`, `gui/sync/page.py`, word_lookup port control, `tests/architecture/test_qt_calls.py`.
+**How to verify:** `pytest tests/ -q`; real-Qt smoke `tests/smoke/run_smoke.py` (note_maintenance step resizes the preview).
+**Notes / rollback:** additive config only (`[sync] port` per machine already existed; sample `summaries.vi` optional).
+
+---
+
 ## 2026-12-06 — Learner-first guides, pictured by the harness (ADR-066)
 
 **What:** Every in-app guide (20 feature and Omnia guides, their sub-pages, the index and the three sample study guides; EN + VI)
