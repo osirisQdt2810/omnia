@@ -14,7 +14,7 @@ You study a speaking card:
      (25–70 MB).
 
    ![AI settings, Native runtimes: the Speech recognition (faster-whisper, local) row](images/01-runtime.png)
-2. **Switch Voice Answer on.** **Speech recognition model** stays on **Omnia's default**: each
+2. **Switch Voice Answer on.** **Speech recognition model** stays on **Omnia’s default**: each
    computer's own size, `small.en` out of the box.
    - A cloud service or omnia-infer is picked here too: see [AI settings](../ai-settings/README.md).
 
