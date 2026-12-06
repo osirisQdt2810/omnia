@@ -47,7 +47,8 @@ function omniaSpeechLegend(legend, labels) {
   var box = document.createElement("span");
   box.className = "omnia-sw-legend";
   box.tabIndex = 0;
-  box.setAttribute("role", "button");
+  // Not a button: focus (or hover) opens it, there is nothing to press.
+  box.setAttribute("role", "note");
   box.setAttribute("aria-label", labels.legend || "");
   var icon = document.createElement("span");
   icon.className = "omnia-sw-legend-icon";
@@ -99,7 +100,9 @@ function omniaSpeechAlignment(rows, labels, onSay, sayLabel) {
     cell.appendChild(top);
     var under = "";
     if (row.op === "sub") {
-      under = (labels.heard_as || "{word}").replace("{word}", row.heard || "");
+      under = (labels.heard_as || "{word}").replace("{word}", function () {
+        return row.heard || "";
+      });
     } else if (row.op === "miss") {
       under = labels.missing || "—";
     } else if (row.op === "extra") {
