@@ -215,6 +215,8 @@ class SampleModel:
             opens like any other — so whoever prepares it can read its guide and try it.
         action: The button its status points at, drawn on its row of the Samples pane; none
             when nothing needs doing.
+        news: With an update available, its newest change in one line, under its status on
+            its row of the Samples pane; ``""`` otherwise.
     """
 
     id: str
@@ -225,6 +227,7 @@ class SampleModel:
     has_guide: bool = False
     hidden: bool = False
     action: SampleAction | None = None
+    news: str = ""
 
     @property
     def pane_id(self) -> str:

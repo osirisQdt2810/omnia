@@ -408,6 +408,15 @@ coverage of every area and the bare strings of one. **Opt out** of one line — 
 a debug string — with `# i18n: keep` (Python), `// i18n: keep` (JS) or `<!-- i18n: keep -->`
 (HTML), and say why when it is not obvious.
 
+## Samples (`docs/samples/<id>/sample.md`)
+- Bump a sample's manifest `version` whenever its note type, Smart Notes entry or tools change,
+  so installed copies are offered **Update available**.
+- **Every sample version bump adds a `changes` entry (EN + VI, learner-facing, ≤4 bullets)**:
+  `{"version": "<the new version>", "en": [...], "vi": [...]}`, the two lists bullet for bullet.
+  Say what the learner will notice on their cards, never how it was built. The sample's pane
+  shows these before Update; `test_bundled_samples.TestEveryVersionSaysWhatChanged` fails a
+  bump without one.
+
 ## Logging
 - Use the add-on logger from `core/logging`. Include the plugin id in messages.
 - Never log secrets, auth tokens, raw note content beyond what's needed, or PII.

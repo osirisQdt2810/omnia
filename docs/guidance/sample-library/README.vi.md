@@ -45,6 +45,8 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 
 ## Lưu ý
 
+- **Trước khi cập nhật, khung của mẫu cho biết có gì thay đổi** so với phiên bản của bạn, trong mục
+  **Có gì mới**, và những gì được giữ. Danh sách Mẫu cũng hiện thay đổi mới nhất.
 - **Cập nhật sẽ thay giao diện (CSS) của note type** bằng của mẫu. Giao diện riêng của bạn không
   được giữ.
 - **Không có gì bị xóa.** Field, loại thẻ và note vẫn còn. Field còn thiếu được thêm vào.

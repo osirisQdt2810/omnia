@@ -63,6 +63,7 @@ def sample(
     hidden: bool = False,
     action: SampleAction | None = None,
     summary: str = "Summary.",
+    news: str = "",
 ) -> SampleModel:
     """A sample as the Samples category lists it."""
     return SampleModel(
@@ -74,6 +75,7 @@ def sample(
         has_guide=has_guide,
         hidden=hidden,
         action=action,
+        news=news,
     )
 
 

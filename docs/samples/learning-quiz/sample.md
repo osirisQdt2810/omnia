@@ -12,6 +12,48 @@
     "vi": "Note type dạng quiz để học một môn kỹ thuật từng bước nhỏ. Mỗi thẻ hỏi một điều theo một trong 13 dạng (đoán kết quả, cloze mã, tìm lỗi, sắp xếp thứ tự, ví dụ giải sẵn và ví dụ khuyết dần, ước lượng...) và tự chấm: chọn một phương án, gõ một giá trị, chạm các dòng theo thứ tự, hoặc đánh dấu danh sách ý chính. Memory Stages biến kết quả thành điểm của thẻ. Mỗi note một thẻ; thẻ là của bạn."
   },
   "version": "1.2.0",
+  "changes": [
+    {
+      "version": "1.2.0",
+      "en": [
+        "Answer a quiz card aloud: say the option, the value or the order; “zero” or “I don't know” counts as 0."
+      ],
+      "vi": [
+        "Trả lời thẻ quiz bằng giọng nói: nói phương án, giá trị hoặc thứ tự; “zero” hay “I don't know” được tính là 0."
+      ]
+    },
+    {
+      "version": "1.1.1",
+      "en": [
+        "The “What to do” box now says correctly whether the card grades itself or you use the buttons.",
+        "Clicking the folded box no longer takes the keyboard away from a typed answer."
+      ],
+      "vi": [
+        "Ô What to do giờ nói đúng thẻ tự chấm điểm hay bạn dùng các nút.",
+        "Bấm vào ô đã thu gọn không còn lấy mất bàn phím khỏi ô gõ câu trả lời."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "en": [
+        "Every card front has a short “What to do” box with the steps for its format; it folds away once the card is familiar.",
+        "The guide explains how to study and grade these cards."
+      ],
+      "vi": [
+        "Mặt trước mỗi thẻ có ô What to do ngắn với các bước của dạng câu hỏi đó; ô tự thu gọn khi bạn đã quen thẻ.",
+        "Hướng dẫn giải thích cách học và chấm điểm các thẻ này."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "en": [
+        "First version: 13 quiz formats that grade themselves."
+      ],
+      "vi": [
+        "Phiên bản đầu tiên: 13 dạng quiz tự chấm điểm."
+      ]
+    }
+  ],
   "hidden": false,
   "smart_notes": "",
   "guide": "guide.md",
