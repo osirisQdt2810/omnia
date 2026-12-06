@@ -174,6 +174,8 @@ class EndpointSetupController:
         )
 
         def request() -> dict[str, Any]:
+            from omnia.core.providers.endpoints import EndpointModelLister
+
             if managed:
                 self._woken(start=True)
             control = self._control(base_url, key, False)
@@ -186,6 +188,9 @@ class EndpointSetupController:
                     stt=[str(s) for s in stt if s] if isinstance(stt, list) else None,
                 )
             if isinstance(answer, dict):
+                # A job started: what the server serves is changing, so a model list kept
+                # from before must not go on badging the old selection as served.
+                EndpointModelLister.forget()
                 job = answer.get("job")
                 job_id = job.get("id") if isinstance(job, dict) else ""
                 with type(self)._asked_lock:

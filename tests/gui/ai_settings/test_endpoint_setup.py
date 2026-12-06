@@ -296,6 +296,43 @@ class TestEachKindInItsOwnMode:
         assert calls == [{"text": {"model": "q", "mode": "gpu"}}]
         assert _pushed(setup.evals, "__snEndpointSetup")["running"] is True
 
+    def test_a_started_job_drops_the_model_lists_kept_from_before(
+        self, setup, monkeypatch
+    ):
+        from omnia.core.providers.endpoints import EndpointModelLister
+
+        forgotten: list[bool] = []
+        monkeypatch.setattr(
+            EndpointModelLister,
+            "forget",
+            classmethod(lambda cls: forgotten.append(True)),
+        )
+        setup.server.select_models = lambda selection: setup.server.job
+
+        setup.controller.on_endpoint_setup(
+            {
+                "provider": "custom:gpu",
+                "selection": {"text": {"model": "q", "mode": "gpu"}},
+            }
+        )
+
+        assert forgotten, "a list badging the old selection as served was kept"
+
+    def test_a_refused_job_keeps_the_model_lists(self, setup, monkeypatch):
+        from omnia.core.providers.endpoints import EndpointModelLister
+
+        forgotten: list[bool] = []
+        monkeypatch.setattr(
+            EndpointModelLister,
+            "forget",
+            classmethod(lambda cls: forgotten.append(True)),
+        )
+        setup.server.refusal = ProviderError("no")
+
+        setup.controller.on_endpoint_setup({"provider": "custom:gpu", "mode": "gpu"})
+
+        assert forgotten == []
+
     @pytest.mark.parametrize(
         "selection",
         [
