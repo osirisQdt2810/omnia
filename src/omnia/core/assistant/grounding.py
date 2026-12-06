@@ -96,6 +96,16 @@ class Grounded:
     named: Topics = field(default_factory=Topics)
 
     @property
+    def collection_sources(self) -> str:
+        """The learner's card templates and notes sent, exactly as sent ("What is sent")."""
+        cut = ContextBudget().passage_chars
+        return "\n\n".join(
+            f"{slot.passage.ref.label}:\n{slot.passage.text[:cut]}"
+            for slot in self.prompt.sources
+            if slot.passage.ref.kind in ("template", "note")
+        )
+
+    @property
     def suggestions(self) -> tuple[SourceRef, ...]:
         """The guide sections sent, to offer when there is no answer (they open in the reader)."""
         return tuple(

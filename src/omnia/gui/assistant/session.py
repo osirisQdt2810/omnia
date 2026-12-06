@@ -350,7 +350,8 @@ class AssistantSession:
 
         Returns:
             ``{text, collection, collection_note}``: the setup sent with every question, as
-            it reads now; the collection facts the last question was sent with, exactly; and
+            it reads now; the collection facts, card templates and notes the last question was
+            sent with, exactly; and
             what to say instead when there were none (in the current language).
         """
         repo = self._manager.config
@@ -367,14 +368,18 @@ class AssistantSession:
                 "Chưa có: thông tin bộ sưu tập được chọn theo từng câu hỏi (deck và note "
                 "type được nhắc tới, deck đang chọn, thẻ đang ôn).",
             )
-        elif not last.collection:
+        elif not last.collection and not last.collection_sources:
             note = t(
                 "Nothing from your collection was sent with your last question.",
                 "Câu hỏi gần nhất không gửi kèm gì từ bộ sưu tập của bạn.",
             )
         return {
             "text": f"{setup}\n{live}",
-            "collection": last.collection if last is not None else "",
+            "collection": (
+                "\n\n".join(p for p in (last.collection, last.collection_sources) if p)
+                if last is not None
+                else ""
+            ),
             "collection_note": note,
         }
 

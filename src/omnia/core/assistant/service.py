@@ -393,6 +393,7 @@ class AssistantService:
                     detail=message_of(exc),
                     collection=sent,
                     collection_decks=decks,
+                    collection_sources=grounded.collection_sources,
                 )
             )
             return
@@ -404,6 +405,7 @@ class AssistantService:
                     model=pick.model,
                     collection=sent,
                     collection_decks=decks,
+                    collection_sources=grounded.collection_sources,
                 )
             )
             return
@@ -433,6 +435,7 @@ class AssistantService:
                 redacted=redacted,
                 collection=sent,
                 collection_decks=decks,
+                collection_sources=grounded.collection_sources,
             )
         )
 
