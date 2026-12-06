@@ -42,7 +42,7 @@
   // The playground's state: recording now, a take to transcribe, the main result shown, and
   // which transcription is on its way (a new take drops both: Python discards their results).
   const sttState = {recording: false, hasTake: false, main: null, running: false,
-    comparing: false};
+    comparing: false, awaitingTake: false};
 
   /**
    * Say something in a message line.
@@ -145,12 +145,15 @@
 
   sttRecordBtn.addEventListener("click", function () {
     const action = sttState.recording ? "stop" : "start";
+    // macOS's recorder hands the take over at once, so ``__sttTake`` can run before this
+    // reply: only a take still on its way is "being saved".
+    sttState.awaitingTake = action === "stop";
     send("stt_record", {action: action}, function (res) {
       if (res && res.error) {
         sttSay(sttTakeEl, res.error, true);
       }
       sttState.recording = !!(res && res.recording);
-      if (action === "stop" && res && res.ok) {
+      if (action === "stop" && res && res.ok && sttState.awaitingTake) {
         sttSay(sttTakeEl, t("Saving the recording…", "Đang lưu bản ghi…"), false, true);
       } else if (sttState.recording) {
         sttSay(sttTakeEl, t("Recording… press Stop when you are done.",
@@ -174,6 +177,7 @@
    */
   window.__sttTake = function (res) {
     sttState.recording = false;
+    sttState.awaitingTake = false;
     if (res && res.error) {
       sttSay(sttTakeEl, res.error, true);
       sttRefresh();
