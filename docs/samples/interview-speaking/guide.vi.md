@@ -18,7 +18,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    - **Conversation View:** nút 💬 trên note có tag `thread::` hiện cả cuộc hội thoại.
 
    Sau đó đặt các tính năng chấm điểm: **Auto Flip** để **Chế độ** *Bán tự động* hầu hết các ngày,
-   **Overdue Guard** bật, **Grading Status** hiện nhãn. **Typing Accuracy** không có tác dụng.
+   **Overdue Guard** bật, **Grading Status** bật **Hiện nhãn**. **Typing Accuracy** không có tác dụng.
 
    ![Trang Interview Speaking: đã cài, kèm Conversation View](images/01-install.vi.png)
 2. **Làm buổi phỏng vấn thử hôm nay.** Ôn các thẻ đến hạn của deck trước, rồi học
@@ -55,7 +55,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    | 3 | **Memory Stages** | lựa chọn, dấu chọn và các cú chạm của bạn |
    | 4 | **Overdue Guard** | hạ điểm trễ hạn mà không gì đo |
 
-   ![Bảng Grading Status: Hard bởi Memory Stages, đúng 1 trên 2](images/06-label.vi.png)
+   ![Bảng Grading Status: Hard do Memory Stages, đúng 1 trên 2](images/06-label.vi.png)
 
 ## Lưu ý
 
