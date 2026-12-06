@@ -217,7 +217,10 @@
     task.options.forEach(function (option) {
       const row = el("div", option.control === "field_map" ? "nm-row nm-row-wide" : "nm-row");
       row.setAttribute("data-key", option.key);
-      const label = el("label", "nm-label", option.label);
+      const label = el("label", "nm-label");
+      label.appendChild(el("span", "nm-label-name", option.label));
+      // What the option means, when its help says more than the line under it.
+      if (option.info) { label.appendChild(omniaInfoMarker(option.label, option.info)); }
       row.appendChild(label);
       const control = optionControl(option);
       readers[option.key] = control.read;

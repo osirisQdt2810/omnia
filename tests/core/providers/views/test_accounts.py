@@ -230,7 +230,24 @@ class TestKeyCards:
             "type": "secret",
             "value": "secret-key",
             "placeholder": "",
+            "info": "",  # an API key says what it is: no ⓘ
         }
+
+    def test_a_field_that_needs_explaining_carries_what_it_means(self):
+        from omnia.core.config.models import CustomEndpointLLMSettings
+
+        llm = LLMSettings(
+            provider="gemini",
+            custom={"box": CustomEndpointLLMSettings(base_url="http://h/v1")},
+        )
+        by_id = {c["id"]: c for c in key_cards(llm)}
+        vertex = {f["key"]: f for f in by_id["gemini_vertex"]["fields"]}
+        endpoint = {f["key"]: f for f in by_id["custom:box"]["fields"]}
+
+        assert vertex["location"]["info"].startswith("The region Vertex AI runs")
+        assert endpoint["admin_token"]["info"].startswith("A key that may also change")
+        assert endpoint["stt_model"]["info"]
+        assert endpoint["api_key"]["info"] == ""
 
     def test_vertex_exposes_a_browseable_json_file_field(self):
         by_id = {c["id"]: c for c in key_cards(_llm())}

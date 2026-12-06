@@ -287,7 +287,12 @@
     const words = el("div", "cv-field-words");
     const label = el("label", "cv-field-label", field.label);
     label.setAttribute("for", "cv-set-" + field.key);
-    words.appendChild(label);
+    // The name, and after it (outside the <label>, which names the control) an ⓘ saying what
+    // the setting means when its help says more than the line under it.
+    const name = el("div", "cv-field-name");
+    name.appendChild(label);
+    if (field.info) name.appendChild(omniaInfoMarker(field.label, field.info));
+    words.appendChild(name);
     if (field.help) words.appendChild(el("div", "cv-field-help", field.help));
     line.appendChild(words);
     const control = field.control === "date" ? dateControl(field) : switchControl(field);
