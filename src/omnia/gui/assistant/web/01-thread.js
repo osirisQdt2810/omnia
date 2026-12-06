@@ -2,9 +2,11 @@
  * @fileoverview The Assistant's pane — part 1 of the page IIFE: the thread.
  * This fragment OPENS the IIFE (the pieces gui/assistant/html.py lists are concatenated with
  * "\n"; 04-init closes it). The thread is a log (role="log", aria-live="polite"): each turn is
- * the question, then the answer as it streams, replaced by the audited answer when it ends
- * (Python drew it, every word escaped: gui/assistant/answer_view.py). Words this script writes
- * itself go through `t()` (web/i18n.js).
+ * the question, then the model's DRAFT as it streams, dimmed under a line saying it is checked
+ * against its sources before it is shown, replaced by the audited answer when it ends (Python
+ * drew it, every word escaped: gui/assistant/answer_view.py). The draft is never drawn as the
+ * answer: the audit may remove all of it, and an answer that appears and then vanishes reads as
+ * a bug (ADR-069). Words this script writes itself go through `t()` (web/i18n.js).
  */
 
 (function () {
@@ -198,10 +200,16 @@
     const turn = newTurn(question);
     const answer = el("div", "as-a as-pending");
     answer.setAttribute("data-kind", "pending");
-    const body = el("div", "as-a-body as-streaming");
+    const label = el("p", "as-draft-label",
+                     t("Draft — it is checked against its sources before it is shown.",
+                       "Bản nháp — được đối chiếu với nguồn trước khi hiển thị."));
+    label.hidden = true;
+    answer.appendChild(label);
+    const body = el("div", "as-a-body as-streaming as-draft");
     answer.appendChild(body);
     turn.appendChild(answer);
-    pending = {request: request, answer: answer, body: body, text: "", citations: []};
+    pending = {request: request, answer: answer, body: body, label: label, text: "",
+               citations: []};
     composerBusy(true);
     setStatus(t("Reading the guides…", "Đang đọc hướng dẫn…"));
     scrollDown();
@@ -256,8 +264,9 @@
     }
     pending.text += payload.text;
     pending.body.textContent = pending.text;
+    pending.label.hidden = false;
     streamedChips();
-    setStatus(t("Answering… Esc stops.", "Đang trả lời… Esc để dừng."));
+    setStatus(t("Writing a draft… Esc stops.", "Đang viết bản nháp… Esc để dừng."));
     scrollDown();
   }
 
@@ -270,9 +279,14 @@
     drawReply(pending.answer, payload.reply);
     if (payload.reply.kind === "cancelled" && streamed) {
       // Stopped by the learner, often because they had read enough: what streamed stays, with
-      // "Stopped." under it.
-      const kept = el("div", "as-a-body as-streaming", streamed);
+      // "Stopped." under it — still dimmed, and said to be unchecked: it never was the answer.
+      const kept = el("div", "as-a-body as-streaming as-draft", streamed);
       pending.answer.insertBefore(kept, pending.answer.firstChild);
+      pending.answer.insertBefore(
+        el("p", "as-draft-label",
+           t("Draft, not checked against its sources: it was stopped first.",
+             "Bản nháp, chưa được đối chiếu với nguồn: đã dừng trước khi xong.")),
+        kept);
     }
     pending = null;
     composerBusy(false);

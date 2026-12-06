@@ -365,7 +365,7 @@ class SnapshotBuilder:
 
     def _fit(self, ranked: Sequence[tuple[int, int, str]]) -> tuple[list[str], bool]:
         """The lines that fit, most useful first, written back in the block's order."""
-        budget = self.max_chars - len(CollectionSnapshot.HEADER) - len(_MORE) - 2
+        budget = self.max_chars - len(_MORE) - 1
         kept: list[tuple[int, str]] = []
         used = 0
         for _rank, place, line in sorted(ranked):
