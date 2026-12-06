@@ -40,7 +40,8 @@ const IDS = ["sn-acct-autovoices", "sn-acct-credit", "sn-acct-default", "sn-acct
   "sn-omnia-infer", "sn-oinf-log-modal", "sn-oinf-log-text", "sn-oinf-log-close",
   "sn-stt-test", "sn-stt-record", "sn-stt-pick", "sn-stt-play", "sn-stt-take", "sn-stt-run",
   "sn-stt-msg", "sn-stt-out", "sn-stt-compare-row", "sn-stt-engine", "sn-stt-compare-engine",
-  "sn-stt-compare", "sn-stt-compare-msg", "sn-stt-columns"];
+  "sn-stt-compare", "sn-stt-compare-msg", "sn-stt-columns", "sn-stt-expected",
+  "sn-stt-check"];
 IDS.forEach(function (id) { make(document.body, "div", {id: id}); });
 ["text", "image", "sound", "stt", "features", "keys", "runtimes"].forEach(function (tab) {
   const button = make(document.body, "button", {class: "sn-subtab"});

@@ -50,6 +50,7 @@ segfaults ``QWebEngineView`` (the same reason ``capture_screens.py`` does not us
 
 from __future__ import annotations
 
+import json
 import shutil
 import socket
 import sys
@@ -1204,6 +1205,80 @@ def _check_every_plugin_disables(smoke: OmniaSmoke) -> None:
 
 #: The run, in order. Later steps depend on earlier ones (the features must be on before their
 #: surfaces exist; the staged typing grade must outlive no show-question, which clears it).
+#: A picture the back of a card shows; Anki swaps ``#qa`` only once it has loaded.
+_TINY_SVG = (
+    "data:image/svg+xml;base64,"
+    "PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnLz4="
+)
+
+
+def _check_voice_answer_survives_a_slow_back(_smoke: OmniaSmoke) -> None:
+    """Voice Answer's answer side lands in the card Anki swaps in after its images load.
+
+    Real Chromium and Anki's own ``reviewer.js``: ``_showAnswer`` swaps ``#qa`` in a queued
+    action, only after the back's images and ``@import`` sheets have loaded. Anything appended
+    right after ``reviewer_did_show_answer`` was wiped, and the Pronunciation check's button
+    never appeared on a back with a picture. The snippets now join Anki's queue.
+    """
+    from aqt.qt import QEventLoop, QTimer, QUrl
+    from aqt.utils import aqt_data_path
+    from PyQt6.QtWebEngineCore import QWebEnginePage
+
+    from omnia.plugins.reviewing.voice_answer.ui.pronunciation_view import (
+        PronunciationView,
+    )
+    from omnia.plugins.reviewing.voice_answer.ui.view import VoiceView
+
+    page = QWebEnginePage()
+
+    def wait(ms: int, until: Any = None) -> None:
+        loop = QEventLoop()
+        if until is not None:
+            until.connect(lambda *_a: loop.quit())
+        QTimer.singleShot(ms, loop.quit)
+        loop.exec()
+
+    def ask(js: str) -> Any:
+        seen: dict[str, Any] = {}
+        loop = QEventLoop()
+        page.runJavaScript(js, lambda value: (seen.update(value=value), loop.quit()))
+        QTimer.singleShot(5000, loop.quit)
+        loop.exec()
+        return seen.get("value")
+
+    page.setHtml(
+        "<html><head><script>window.MathJax={startup:{promise:Promise.resolve()},"
+        "typesetClear:function(){},typesetPromise:function(){return Promise.resolve();}};"
+        # Anki's page bridges both names; reviewer.js calls bridgeCommand once a card shows.
+        "window.pycmd=function(){};window.bridgeCommand=window.pycmd;</script>"
+        "<script src='reviewer.js'></script></head>"
+        "<body><div id='qa'></div></body></html>",
+        QUrl.fromLocalFile(str(aqt_data_path() / "web" / "js") + "/"),
+    )
+    wait(10_000, page.loadFinished)
+    answer_side = (
+        VoiceView.render_js(
+            {"transcript": "it will pay off", "coverage": None, "pending": []}
+        )
+        + PronunciationView.button_js()
+    )
+    backs = {
+        "an image": f"<div>BACK</div><img src='{_TINY_SVG}'>",
+        "an @import": "<style>@import url('missing.css');</style><div>BACK</div>",
+    }
+    for name, back in backs.items():
+        page.runJavaScript(f"_showQuestion({json.dumps('<div>Q</div>')}, '', 'card');")
+        wait(300)
+        page.runJavaScript(f"_showAnswer({json.dumps(back)});")
+        page.runJavaScript(answer_side)  # the web injector's eval, right after the hook
+        wait(1200)
+        drawn = ask(
+            "[!!document.getElementById('omnia-voice-panel'),"
+            " !!document.getElementById('omnia-pron-open')]"
+        )
+        assert drawn == [True, True], f"a back with {name}: panel, button = {drawn}"
+
+
 _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("manager.setup() (seams installed on real aqt)", _check_setup),
     ("enable EVERY plugin (active set)", _check_every_plugin_enables),
@@ -1239,6 +1314,10 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("Configure dialog for EVERY plugin", _check_every_configure_dialog),
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
     ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
+    (
+        "voice_answer · panel + Pronunciation check survive a back with an image",
+        _check_voice_answer_survives_a_slow_back,
+    ),
     (
         "settings · Grading, AI, Sync, Smart Notes, Memory Stages, Note Maintenance,"
         " sample panes",

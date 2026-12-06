@@ -8,6 +8,9 @@ no word data: untinted). "Compare with" runs another choice, picked in the share
 control (Builtin: a size the local engine runs; Remote: an endpoint and the model it names), on
 the same take and marks the words the two heard differently.
 
+With an **Expected text** typed in, the take is also checked against it
+(:class:`~.speech_check.SpeechCheck`): the reviewer's Pronunciation check, on this page.
+
 The take lives in the temp folder (:class:`~omnia.core.pronunciation.TakeFile`) until the next
 take or until the page is let go; nothing is written to the collection. Transcriptions run off
 the Qt thread; their results come back through ``window.__sttResult``, recordings through
@@ -32,8 +35,10 @@ from omnia.core.pronunciation import SpeechPayload, TakeFile
 from omnia.core.providers.stt import LOCAL_STT_PROVIDER
 from omnia.core.providers.stt.base import AUDIO_EXTENSIONS, DetailedTranscript
 from omnia.core.providers.stt.faster_whisper import DEFAULT_MODEL, FasterWhisperSTT
+from omnia.gui.ai_settings.controllers.speech.speech_check import SpeechCheck
 
 if TYPE_CHECKING:
+    from omnia.core.providers import ProviderHub
     from omnia.core.providers.stt.base import STTProvider
     from omnia.gui.ai_settings.context import AiSettingsContext
 
@@ -77,6 +82,13 @@ class SpeechTestController:
         self._build_stt = build_stt or self._configured_stt
         self._run_async = run_async or _run_in_background
         self._main: Optional[DetailedTranscript] = None
+        self._check = SpeechCheck(
+            providers=self._hub,
+            build_stt=self._build_stt,
+            push=self._push_check,
+            run_async=self._run_async,
+            play_audio=anki_compat.play_audio,
+        )
         # Bumped by every new take: a transcription of the previous one is dropped on arrival.
         self._generation = 0
         # Set once the page is let go: a recording Qt finishes writing afterwards is dropped,
@@ -90,6 +102,9 @@ class SpeechTestController:
             "stt_pick": self.on_pick,
             "stt_play": self.on_play,
             "stt_transcribe": self.on_transcribe,
+            "stt_check": self.on_check,
+            "stt_say": lambda data: self._check.say(str(data.get("text", ""))),
+            "stt_probe": lambda _data: self._check.probe(),
         }
 
     def close(self) -> None:
@@ -104,6 +119,7 @@ class SpeechTestController:
             self._recorder.stop(lambda _data, _error: None)
         self._take.discard()
         self._main = None
+        self._check.reset()
 
     # --- the take ---------------------------------------------------------------------
     def on_record(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -205,6 +221,7 @@ class SpeechTestController:
             }
         self._generation += 1
         self._main = None
+        self._check.reset()
         return {"ok": True, "label": label}
 
     def on_play(self, _data: dict[str, Any]) -> dict[str, Any]:
@@ -222,6 +239,8 @@ class SpeechTestController:
         picker shows;
         ``{"slot": "compare", "provider", "model"}`` runs another choice (Builtin or Remote) on
         the same take, beside the main. Both pairs are the two-source picker's plain ids.
+        ``expected`` (either slot) is the Expected text box: the result carries the
+        Pronunciation check against it (``check``, None without one).
         """
         slot = COMPARE if data.get("slot") == COMPARE else MAIN
         if not self._take.audio:
@@ -232,8 +251,10 @@ class SpeechTestController:
         provider_name = str(data.get("provider", "") or "")
         if slot == COMPARE and not provider_name:
             provider_name = LOCAL_STT_PROVIDER
+        model_name = str(data.get("model", ""))
+        self._check.expect(str(data.get("expected", "")))
         try:
-            stt = self._build_stt(provider_name, str(data.get("model", "")))
+            stt = self._build_stt(provider_name, model_name)
             pending = stt.pending_download()
         # Boundary: an unknown provider or a config that cannot build it is a message.
         except Exception as exc:
@@ -248,8 +269,13 @@ class SpeechTestController:
         def done(result: dict[str, Any]) -> None:
             if generation != self._generation:
                 return
+            transcript = result.pop("_transcript")
             if slot == MAIN:
-                self._main = result.pop("_transcript")
+                self._main = transcript
+                self._check.heard(transcript, provider_name, model_name)
+            else:
+                self._check.compared(transcript)
+            result["check"] = self._check.payload()
             self._push_result(result)
 
         def failed(exc: Exception) -> None:
@@ -298,14 +324,22 @@ class SpeechTestController:
             result["main_words"], result["words"] = payload.compared(main, detailed)
         else:
             result["words"] = payload.words(detailed)
-            result["_transcript"] = detailed
+        result["_transcript"] = detailed
         return result
+
+    def on_check(self, data: dict[str, Any]) -> dict[str, Any]:
+        """The Expected text box changed: the check against it (None: nothing to check yet)."""
+        return {"ok": True, "check": self._check.expect(str(data.get("expected", "")))}
 
     def _configured_stt(self, provider: str, model: str) -> STTProvider:
         """The engine the picker shows, from this machine's settings (Omnia's default)."""
+        return self._hub().stt(provider=provider, model=model)
+
+    def _hub(self) -> ProviderHub:
+        """This machine's providers (the speech engines, and the voice that reads a text)."""
         from omnia.core.providers import ProviderHub
 
-        return ProviderHub(config=self._ctx.repo).stt(provider=provider, model=model)
+        return ProviderHub(config=self._ctx.repo)
 
     # --- pushes -----------------------------------------------------------------------
     def _push_take(self, payload: dict[str, Any]) -> None:
@@ -313,6 +347,10 @@ class SpeechTestController:
 
     def _push_result(self, payload: dict[str, Any]) -> None:
         self._ctx.eval_js(f"window.__sttResult({json.dumps(payload)});")
+
+    def _push_check(self, payload: Optional[dict[str, Any]]) -> None:
+        if not self._closed:
+            self._ctx.eval_js(f"window.__sttCheck({json.dumps(payload)});")
 
 
 _NO_TAKE = Text(

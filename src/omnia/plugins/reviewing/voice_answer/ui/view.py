@@ -31,6 +31,8 @@ LABELS = {
     # Where the transcript goes when a hands-free listen heard nothing in time.
     "no_answer": Text("No answer", "Không có câu trả lời"),
 }
+#: The heading of the line a card its own page answered shows on its back.
+HEARD_LABEL = Text("Heard:", "Đã nghe:")
 
 IDLE = "idle"
 RECORDING = "recording"
@@ -48,6 +50,22 @@ DEFAULT_CORNER = "bottom_left"
 
 
 _JS = ScriptSections(_gui.__file__, "web", "voice.js")
+#: Runs a snippet once Anki has drawn the card. Anki's ``_showAnswer`` swaps ``#qa`` in a queued
+#: action, only after the back's images and ``@import`` stylesheets have loaded (up to most of a
+#: second), so anything appended to ``#qa`` right after ``reviewer_did_show_answer`` is wiped. The
+#: snippet joins the same queue. The ``try`` is load-bearing: a throw would reject Anki's queue
+#: and stop every later card from being drawn. Outside a reviewer page it runs at once.
+_AFTER_RENDER = (
+    "(function (run) {\n"
+    '  if (typeof _queueAction === "function") {\n'
+    "    _queueAction(function () {\n"
+    '      try { run(); } catch (e) { console.error("omnia voice_answer:", e); }\n'
+    "    });\n"
+    "  } else {\n"
+    "    run();\n"
+    "  }\n"
+    "})(function () {\n"
+)
 #: The corner rules shared by every corner widget, then the button's and the panel's own look.
 CSS = corner_css("#omnia-voice-btn", "omnia-voice-at--") + read_asset(
     _gui.__file__, "web", "voice.css"
@@ -95,6 +113,22 @@ class VoiceView:
     def render_js(payload: dict[str, Any]) -> str:
         """Publish ``payload`` to the template and draw the answer panel (unless it does)."""
         labels = {key: tr(text) for key, text in LABELS.items()}
-        return _JS["RENDER"].replace(
-            "__PAYLOAD__", json.dumps({**payload, "labels": labels})
+        return VoiceView.after_render(
+            _JS["RENDER"].replace(
+                "__PAYLOAD__", json.dumps({**payload, "labels": labels})
+            )
         )
+
+    @staticmethod
+    def heard_js(text: str) -> str:
+        """Say what was heard, in one line where the back starts (a card its page answered)."""
+        return VoiceView.after_render(
+            _JS["HEARD"]
+            .replace("__LABEL__", json.dumps(tr(HEARD_LABEL)))
+            .replace("__TEXT__", json.dumps(text))
+        )
+
+    @staticmethod
+    def after_render(js: str) -> str:
+        """``js``, run once Anki has put the card in ``#qa`` (see :data:`_AFTER_RENDER`)."""
+        return f"{_AFTER_RENDER}{js}\n}});"

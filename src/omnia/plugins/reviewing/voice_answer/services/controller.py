@@ -83,8 +83,10 @@ class VoiceController:
         button: Where the 🎤 button is drawn; by default a card corner, through the bridge.
         voice_input: The voice input seam (``ctx.voice``): a card whose question declared what
             answers it is answered by its own page. None: every card is answered here.
-        on_take: Called with ``(card_id, audio, language)`` for every recording about to be
-            transcribed: the Pronunciation check keeps it for replay and diagnosis.
+        on_take: Called with ``(card_id, audio, language)`` for every recording whose
+            transcription heard something, before it is delivered: the Pronunciation check
+            keeps it for replay and diagnosis. A take that failed or heard nothing is not
+            handed on, in Manual and Auto mode alike.
     """
 
     def __init__(
@@ -122,6 +124,10 @@ class VoiceController:
         # recorder to write it), which is what tells the stop watchdog to stand down.
         self._busy = False
         self._results: dict[int, VoiceResult] = {}
+        # What was heard on a card its own page answered (a choice, an order), for its back.
+        self._page_heard: dict[int, str] = {}
+        # The recording being transcribed, handed to ``on_take`` once it heard something.
+        self._recording = b""
         self._voice_input = voice_input
         self._on_take = on_take
         self._tiers = CheckTiers(
@@ -161,17 +167,24 @@ class VoiceController:
         return self._button.draw(self._idle_state())
 
     def answer_js(self, card: Any) -> str:
-        """The button, plus the result panel when this card was answered by voice."""
+        """The button, plus the result panel when this card was answered by voice.
+
+        A card its own page answered by voice gets one line saying what was heard instead.
+        """
         js = self._button.draw(self._idle_state() if self._phase == IDLE else None)
         result = self.result_for(card)
+        heard = self._page_heard.get(int(getattr(card, "id", 0) or 0), "")
         if result is not None and not result.typed:
             js += self._view.render_js(result.payload())
+        elif result is None and heard:
+            js += self._view.heard_js(heard)
         return js
 
     # --- lifecycle hooks ------------------------------------------------------------------
     def on_question(self, _card: Any) -> None:
         """A question was shown: a new take, with nothing carried over."""
         self._abandon()
+        self._page_heard.clear()
         if self._results:
             self._results.clear()
             self._on_change()
@@ -180,6 +193,7 @@ class VoiceController:
         """Leaving the reviewer: stop listening and forget everything."""
         self._abandon()
         self._results.clear()
+        self._page_heard.clear()
 
     # --- the toggle -----------------------------------------------------------------------
     def toggle(self) -> None:
@@ -285,8 +299,7 @@ class VoiceController:
         if error or not data:
             self._fail(error or t("Nothing was recorded.", "Không ghi âm được gì."))
             return
-        if self._card_id is not None:
-            self._on_take(self._card_id, data, self._language)
+        self._recording = data
         try:
             provider = self._transcriber()
             pending = provider.pending_download()
@@ -341,6 +354,11 @@ class VoiceController:
                 )
             )
             return
+        if text:
+            # Only a take that heard something is worth checking; an empty one is an answer
+            # (hands-free) but nothing to diagnose.
+            self._on_take(int(card.id), self._recording, self._language)
+        self._recording = b""
         self._deliver(
             card,
             text,
@@ -368,7 +386,7 @@ class VoiceController:
                 int(card.id), text, language=self._language or language
             )
             if resolution is not None:
-                self._answered_by_page(text, resolution)
+                self._answered_by_page(int(card.id), text, resolution)
                 return
         if on_question and self._bridge.has_typing_box(card):
             self._results[int(card.id)] = VoiceResult(
@@ -387,8 +405,16 @@ class VoiceController:
             return
         self._deliver_display(card, text, confidence, language)
 
-    def _answered_by_page(self, text: str, resolution: Resolution) -> None:
-        """The page took the answer: it picks, orders or types it, and grades it itself."""
+    def _answered_by_page(
+        self, card_id: int, text: str, resolution: Resolution
+    ) -> None:
+        """The page took the answer: it picks, orders or types it, and grades it itself.
+
+        What was heard is kept for the back, where one line says it (the Pronunciation
+        check's button sits under it).
+        """
+        if text:
+            self._page_heard[card_id] = text
         if not resolution.understood:
             self._not_understood(resolution.kind, text)
         elif text:
@@ -453,8 +479,11 @@ class VoiceController:
         self._phase = IDLE
         self._busy = False
         self._card_id = None
+        self._recording = b""
 
     def _fail(self, message: str) -> None:
+        # The take is not kept for the Pronunciation check: there is nothing to diagnose.
+        logger.info("voice_answer: the take failed, nothing kept: %s", message)
         self._reset()
         self._feedback.failed(message)
 

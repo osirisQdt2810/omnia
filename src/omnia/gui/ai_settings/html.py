@@ -24,6 +24,7 @@ from omnia.core.i18n import Text, t, tr
 from omnia.core.providers.views.catalog import catalog_payload
 from omnia.gui.assets import (
     model_source,
+    pronunciation_panel,
     read_asset,
     read_assets,
     script_safe,
@@ -80,11 +81,11 @@ _UNINSTALL = (
 def page_script() -> str:
     """The page's script as it runs: the shared drawings, then the parts in order.
 
-    The shared sender (:func:`~omnia.gui.assets.with_sender`), then the shared word drawing
-    and the two-source model picker, for the speech playground. Without the interface language: :func:`build_ai_settings_html` (and the bundle
+    The shared sender (:func:`~omnia.gui.assets.with_sender`), then the shared word drawing,
+    the two-source model picker and the Pronunciation check's panel, for the speech playground. Without the interface language: :func:`build_ai_settings_html` (and the bundle
     lint) wrap it with :func:`~omnia.gui.assets.with_i18n`.
     """
-    shared = [speech_words()[1], model_source()[1]]
+    shared = [speech_words()[1], model_source()[1], pronunciation_panel()[1]]
     return with_sender(
         "\n".join([*shared, read_assets(__file__, "web", names=_PAGE_JS_PARTS)])
     )
@@ -126,6 +127,7 @@ def build_ai_settings_html(
                     read_asset(__file__, "web", "page.css"),
                     speech_words()[0],
                     model_source()[0],
+                    pronunciation_panel()[0],
                 ]
             )
         ),
