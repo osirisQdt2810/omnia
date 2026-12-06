@@ -103,6 +103,15 @@ class TestThePage:
 
         assert 'input[type="password"]' in css
 
+    def test_a_hidden_card_row_is_not_drawn(self):
+        # Models & mode stays hidden until its server reports what it can run. A card row is
+        # `display:flex`, which beats the UA `[hidden]` rule, so its label showed over an
+        # empty row unless the row's own rule says hidden means hidden.
+        html = _page()
+
+        assert 'row.className = "sn-key-field sn-key-mode";' in _page_js(html)
+        assert re.search(r"\.sn-key-field\[hidden\]\s*\{\s*display:\s*none;", html)
+
     def test_it_speaks_its_own_envelope(self):
         # The router matches on the plugin name; a page posting "smart_notes" would be talking
         # to a window that is not there.

@@ -425,7 +425,7 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | **Longest answer** | Auto only: your answer is stopped and transcribed this long after you started speaking, pause or not (default 60 s, up to 90 s). |
 | **Sensitivity** | Auto only: how loud you must speak for your answer to start. *Low* for a noisy room, *Medium* (the default), *High* for a quiet voice in a quiet room. |
 | **Show the answer after transcribing** | On: the card is answered (or its back opened) as soon as your words are in. Off: they wait until you press Enter or Show Answer. |
-| **Show the 🎤 button** / **Position** | The microphone button, and where it sits: **Bottom bar, after Edit** (the default) or a corner of the card area. Off: only the shortcut records. |
+| **Show the 🎤 button** / **Position** | The microphone button, and where it sits: **Bottom bar, after Edit** (the default) or a corner of the card area. Off: only the shortcut records. The 🗣 follows the 🎤: it is in the bottom bar only while the 🎤 is; otherwise use the button in the card or **Ctrl+Shift+K**. |
 | **Fields per note type** | Each listed note type's model answer fields, key phrases field, language and mode (see *Give a note type its own fields* and *Answer hands-free*). A note type not in the list is worked out from its cards. |
 | **Default language** | The language you answer in, on every note type that does not set its own, picked from the list. **Detect automatically** lets the model work it out, which is slower and guesses short answers wrong. The engine and its model size are chosen in *AI → Settings* (see *Set it up*). |
 | **Phrase match** | How much of a key phrase must be said for a ✓ (default 60%). |

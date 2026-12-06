@@ -133,11 +133,15 @@ function omniaInfoMarker(name, text) {
     update();
   }
 
-  /** Lift the settings row it is in above the rows after it (each row isolates). */
+  /**
+   * Lift the settings row it is in above the rows after it (each row isolates). With a class
+   * of its own: the row's dropdown and model menu raise it too, and a tooltip closing must
+   * not drop the row from under a list that is still open.
+   */
   function raise(on) {
     for (var node = wrap.parentNode; node && node.classList; node = node.parentNode) {
       if (node.classList.contains("omnia-field")) {
-        node.classList.toggle("omnia-raised", on);
+        node.classList.toggle("omnia-raised-info", on);
         return;
       }
     }

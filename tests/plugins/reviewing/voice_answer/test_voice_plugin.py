@@ -188,6 +188,27 @@ class TestPlacement:
         assert "(false, " in plugin._controller.question_js(FakeCard())
         assert env.ctx.bar.specs() == []
 
+    @pytest.mark.parametrize(
+        "placement", [{"position": "top_left"}, {"show_button": False}]
+    )
+    def test_the_check_button_leaves_the_bar_with_the_record_button(
+        self, env, placement
+    ):
+        plugin = env.enable(**placement)
+        plugin._controller.question_js(FakeCard())
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+        env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
+        assert env.ctx.bar.specs() == []  # neither the 🎤 nor the 🗣
+
+    def test_the_check_button_sits_beside_a_record_button_in_the_bar(self, env):
+        plugin = env.enable()
+        plugin._controller.question_js(FakeCard())
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+        assert [s["plugin"] for s in env.ctx.bar.specs()] == [
+            "voice_answer",
+            "voice_answer.pron",
+        ]
+
     def test_a_config_from_before_the_bar_loads_into_it(self):
         settings = VoiceAnswerSettings.parse_obj(
             {"shortcut": "F9", "show_button": True}
