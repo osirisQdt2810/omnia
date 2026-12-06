@@ -13,8 +13,8 @@
   /**
    * Draw sample pane `id` from what Python sent, and keep its features' forms saved.
    * @param {string} id The pane's id (`sample:<id>`).
-   * @param {!Object} payload What Python sent: id, title, version, status, actions, features,
-   *     featuresNote.
+   * @param {!Object} payload What Python sent: id, title, version, status, actions, whatsNew,
+   *     news, features, featuresNote.
    */
   function openSample(id, payload) {
     const pane = paneOf(id);
@@ -56,6 +56,9 @@
     if (payload.status.explanation) {
       card.appendChild(el("p", "omnia-sample-explain", payload.status.explanation));
     }
+    if (payload.whatsNew) {
+      card.appendChild(whatsNew(payload.whatsNew));
+    }
     const row = el("div", "omnia-sample-actions");
     // What the button under the pointer or the focus does, said under the row.
     const tip = el("p", "omnia-sample-tip");
@@ -84,6 +87,30 @@
     card.appendChild(row);
     card.appendChild(tip);
     return card;
+  }
+
+  /**
+   * What an available update brings: each newer version's bullets, then what it keeps.
+   * @param {!Object} notes Python's `whatsNew`: title, entries [{version, notes}], more,
+   *     reassure.
+   * @return {!Element}
+   */
+  function whatsNew(notes) {
+    const block = el("div", "omnia-sample-news");
+    block.appendChild(el("h3", "omnia-sample-news-title", notes.title));
+    notes.entries.forEach(function (entry) {
+      block.appendChild(el("p", "omnia-sample-news-version", entry.version));
+      const list = el("ul", "omnia-sample-news-list");
+      entry.notes.forEach(function (note) { list.appendChild(el("li", "", note)); });
+      block.appendChild(list);
+    });
+    if (notes.more) {
+      block.appendChild(el("p", "omnia-sample-news-more", notes.more));
+    }
+    notes.reassure.forEach(function (line) {
+      block.appendChild(el("p", "omnia-sample-news-keep", line));
+    });
+    return block;
   }
 
   /**
@@ -165,7 +192,7 @@
 
   /**
    * Re-state a sample's status on its rows (the overview's, the Samples pane's), and the button
-   * that status now points at on its Samples row.
+   * that status now points at and its newest change on its Samples row.
    * @param {!Object} payload
    */
   function restateSample(payload) {
@@ -180,6 +207,12 @@
       const dot = row.querySelector(".omnia-tone-dot");
       if (dot) {
         dot.setAttribute("data-hue", payload.status.tone);
+      }
+      const news = row.querySelector(".omnia-frow-news");
+      if (news) {
+        news.textContent = payload.news || "";
+        news.setAttribute("title", payload.news || "");
+        news.hidden = !payload.news;
       }
       const button = row.querySelector(".omnia-frow-action");
       if (button) {

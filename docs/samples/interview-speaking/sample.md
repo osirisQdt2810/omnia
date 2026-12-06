@@ -12,6 +12,55 @@
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý với các cụm từ chính bị ẩn khi bạn nhớ chắc hơn, và thành một câu trả lời nói trọn vẹn khi đã vững; kèm các thẻ Order, Shadow và Run. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
   "version": "1.4.0",
+  "changes": [
+    {
+      "version": "1.4.0",
+      "en": [
+        "The Order card letters its parts A, B, C until you tap them, so you can say the order aloud.",
+        "The guide shows how to answer aloud."
+      ],
+      "vi": [
+        "Thẻ Order đánh chữ A, B, C cho các phần cho tới khi bạn chạm vào, nên bạn có thể nói thứ tự thành lời.",
+        "Hướng dẫn chỉ cách trả lời bằng giọng nói."
+      ]
+    },
+    {
+      "version": "1.3.0",
+      "en": [
+        "Voice Answer is set up for you: it knows which fields hold the answer and its key phrases. A field you already chose is kept."
+      ],
+      "vi": [
+        "Voice Answer được thiết lập sẵn: nó biết field nào chứa câu trả lời và các cụm từ chính. Field bạn đã chọn được giữ nguyên."
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "en": [
+        "A new Figure field: a diagram you put there shows on the back of every card, under the answer; click it to enlarge."
+      ],
+      "vi": [
+        "Field mới Figure: sơ đồ bạn đặt vào đó hiện ở mặt sau của mọi thẻ, dưới câu trả lời; bấm vào để phóng to."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "en": [
+        "Every card keeps a place at the top right for Conversation View's 💬 button."
+      ],
+      "vi": [
+        "Mọi thẻ chừa một chỗ ở góc trên bên phải cho nút 💬 của Conversation View."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "en": [
+        "First version you can install: Ask, Order, Shadow and Run cards."
+      ],
+      "vi": [
+        "Phiên bản đầu tiên cài được: các thẻ Ask, Order, Shadow và Run."
+      ]
+    }
+  ],
   "hidden": false,
   "smart_notes": "",
   "guide": "guide.md",

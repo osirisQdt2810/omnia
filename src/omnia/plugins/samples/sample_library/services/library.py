@@ -186,6 +186,11 @@ class SampleLibrary:
         record = self._ledger.record(sample.id)
         return record.note_type if record else None
 
+    def installed_version(self, sample: Sample) -> Optional[str]:
+        """The version of ``sample`` last installed, if the library installed it."""
+        record = self._ledger.record(sample.id)
+        return record.version if record else None
+
     def installed_note_types(
         self, note_type_names: Collection[str]
     ) -> dict[str, Sample]:

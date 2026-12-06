@@ -96,3 +96,75 @@ class TestTheButtons:
         _actions(library, done, restarted).run("delete", _SAMPLE)
 
         assert (library.calls, done, said) == ([], [], [])
+
+
+class _Plan:
+    confirm_by_default = False
+
+    @staticmethod
+    def describe():
+        return ["Update the note type “Vocab”:", "• no field, card or note is deleted"]
+
+
+class _PlanningLibrary(_Library):
+    """A library whose installer plans an update without a collection."""
+
+    def installer(self, _sample):
+        return types.SimpleNamespace(
+            plan=lambda _col, _mode, target_name="": _Plan(),
+            modes=lambda _col: (),
+        )
+
+    @staticmethod
+    def installed_as(_sample):
+        return "Vocab"
+
+
+class TestTheUpdateConfirmation:
+    @pytest.fixture
+    def asked(self, monkeypatch, said) -> list[str]:
+        """What the confirmation asks; it is answered No, so nothing is installed."""
+        from omnia.gui.sample_library import actions as module
+
+        asked: list[str] = []
+        sys.modules["aqt.utils"].askUser = (
+            lambda text, **_kw: asked.append(text) or False
+        )
+        monkeypatch.setattr(
+            module.anki_compat,
+            "main_window",
+            lambda: types.SimpleNamespace(col=object()),
+        )
+        return asked
+
+    def _run(self, op: str, notes) -> None:
+        library = _PlanningLibrary()
+        panes = types.SimpleNamespace(library=library, update_notes=lambda _s: notes)
+        SampleActions(
+            panes, None, on_done=lambda _id: None, on_features_changed=lambda: None
+        ).run(op, _SAMPLE)
+
+    def test_update_opens_with_what_is_new_and_what_is_kept(self, asked):
+        from omnia.gui.sample_library.update_notes import REASSURANCE, UpdateNotes
+        from omnia.plugins.samples.sample_library.domain.catalog import ChangeLog
+
+        changes = ChangeLog.from_value(
+            [{"version": "1.1.2", "en": ["A pause before the audio."], "vi": ["Dừng."]}]
+        ).entries
+
+        self._run("update", UpdateNotes(changes))
+
+        (text,) = asked
+        assert text.startswith(
+            "What's new:\n1.1.2\n• A pause before the audio.\n"
+            f"{REASSURANCE}\n\nUpdate the note type “Vocab”:"
+        )
+        assert text.endswith("Go ahead?")
+
+    def test_update_of_a_sample_not_installed_by_the_library_says_only_the_plan(
+        self, asked
+    ):
+        self._run("update", None)
+
+        (text,) = asked
+        assert text.startswith("Update the note type “Vocab”:")
