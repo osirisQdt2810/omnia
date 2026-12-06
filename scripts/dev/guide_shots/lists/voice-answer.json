@@ -23,6 +23,15 @@
         "Back": "I wake up at seven, have breakfast, take the bus to work and listen to a podcast on the way.",
         "KeyPhrases": "wake up || have breakfast || take the bus || listen to a podcast"
       }
+    },
+    {
+      "key": "pron",
+      "note_type": "Speaking (demo)",
+      "fields": {
+        "Front": "Describe your morning routine.",
+        "Back": "I wake up at seven and have breakfast.",
+        "KeyPhrases": "wake up || have breakfast"
+      }
     }
   ],
   "enable": ["voice_answer"],
@@ -92,15 +101,14 @@
     {
       "id": "p01-panel",
       "surface": "reviewer",
-      "cards": ["routine"],
+      "cards": ["pron"],
       "steps": [
         {
           "do": "speak",
-          "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work.",
+          "transcript": "I wake up at seven and eat breakfast.",
           "words": [
-            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["around", 0.91], ["seven,", 0.95],
-            ["eat", 0.62], ["breakfast", 0.94], ["quickly", 0.88], ["and", 0.97], ["then", 0.93],
-            ["I", 0.98], ["take", 0.95], ["the", 0.97], ["bus", 0.71], ["to", 0.98], ["work.", 0.96]
+            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["at", 0.95], ["seven", 0.93], ["and", 0.97],
+            ["eat", 0.58], ["breakfast.", 0.94]
           ]
         },
         {"do": "pronunciation"}
@@ -110,15 +118,14 @@
     {
       "id": "p02-verdict",
       "surface": "reviewer",
-      "cards": ["routine"],
+      "cards": ["pron"],
       "steps": [
         {
           "do": "speak",
-          "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work.",
+          "transcript": "I wake up at seven and eat breakfast.",
           "words": [
-            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["around", 0.91], ["seven,", 0.95],
-            ["eat", 0.62], ["breakfast", 0.94], ["quickly", 0.88], ["and", 0.97], ["then", 0.93],
-            ["I", 0.98], ["take", 0.95], ["the", 0.97], ["bus", 0.71], ["to", 0.98], ["work.", 0.96]
+            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["at", 0.95], ["seven", 0.93], ["and", 0.97],
+            ["eat", 0.58], ["breakfast.", 0.94]
           ]
         },
         {"do": "pronunciation"},
@@ -133,20 +140,19 @@
         },
         {"do": "wait", "ms": 300}
       ],
-      "crop": {"selector": ".omnia-pron-verdicts", "pad": 24}
+      "crop": "card"
     },
     {
       "id": "p03-recheck",
       "surface": "reviewer",
-      "cards": ["routine"],
+      "cards": ["pron"],
       "steps": [
         {
           "do": "speak",
-          "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work.",
+          "transcript": "I wake up at seven and eat breakfast.",
           "words": [
-            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["around", 0.91], ["seven,", 0.95],
-            ["eat", 0.62], ["breakfast", 0.94], ["quickly", 0.88], ["and", 0.97], ["then", 0.93],
-            ["I", 0.98], ["take", 0.95], ["the", 0.97], ["bus", 0.71], ["to", 0.98], ["work.", 0.96]
+            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["at", 0.95], ["seven", 0.93], ["and", 0.97],
+            ["eat", 0.58], ["breakfast.", 0.94]
           ]
         },
         {"do": "pronunciation"},
@@ -156,7 +162,7 @@
         },
         {"do": "wait", "ms": 300}
       ],
-      "crop": {"selector": ".omnia-pron-row:has(.omnia-ms)", "pad": 40}
+      "crop": {"selector": ".omnia-pron-row:has(.omnia-ms)", "pad": 24}
     },
     {
       "id": "p04-playground",
