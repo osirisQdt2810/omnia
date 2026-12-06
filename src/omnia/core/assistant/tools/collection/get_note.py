@@ -48,7 +48,7 @@ class GetNoteTool(AssistantTool):
     def __init__(self, ledger: SourceLedger, collection: CollectionContext) -> None:
         super().__init__(ledger)
         self._collection = collection
-        self._writer = NoteText(field_chars=400, max_fields=10)
+        self._writer = NoteText(field_chars=400, max_fields=10, budget=1800)
 
     def run(self, arguments: Mapping[str, Any]) -> ToolResult:
         """The note, or why there is none."""

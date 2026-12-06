@@ -27,12 +27,17 @@ class ToolResult:
             refs: a note, a guide section, a template); collected into the trace.
         truncated: The tool left part of what it found out.
         error: The call could not be answered; ``content`` says why (the model may try again).
+        tail: ``content``'s own closing part, that a cut to fit the policy's size must never
+            touch (a tool's own trailer line, said last on purpose — e.g. naming the markers
+            to cite). The agent cuts ``content``'s *body* instead, so a long observation still
+            ends the way the tool meant it to.
     """
 
     content: str
     sources: tuple[Any, ...] = ()
     truncated: bool = False
     error: bool = False
+    tail: str = ""
 
     @classmethod
     def failure(cls, message: str) -> ToolResult:

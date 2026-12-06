@@ -65,8 +65,17 @@ class AssistantTool(Tool):
         markers = tuple(
             self._ledger.marker_of(passage.id) or "" for passage in passages
         )
-        # Said under the sources, where a small model reads it last: without it qwen3-4b
-        # answered from tool results with no marker, and the audit kept nothing.
-        cite = "Cite what you use from these as " + ", ".join(f"[{m}]" for m in markers)
-        content = "\n".join(([head] if head else []) + blocks + [cite + "."])
-        return ToolResult(content=content, sources=markers)
+        parts = ([head] if head else []) + blocks
+        tail = ""
+        if markers:
+            # Said under the sources, where a small model reads it last: without it
+            # qwen3-4b answered from tool results with no marker, and the audit kept
+            # nothing. Kept as `tail` too, so a cut that fits a long observation to the
+            # policy's size never takes it (ADR-070): the agent cuts the sources above it
+            # instead. Nothing was found to cite: no trailer rather than an empty one.
+            cite = "Cite what you use from these as " + ", ".join(
+                f"[{m}]" for m in markers
+            )
+            tail = ("\n" if parts else "") + cite + "."
+        content = "\n".join(parts) + tail
+        return ToolResult(content=content, sources=markers, tail=tail)

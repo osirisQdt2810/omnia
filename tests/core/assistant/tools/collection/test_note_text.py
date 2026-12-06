@@ -57,3 +57,31 @@ class TestThePassage:
 
     def test_a_note_with_no_words_is_no_passage(self):
         assert NoteText().passage(NoteDetail(7, "Basic", {"Front": ""})) is None
+
+    def test_a_budget_reserves_the_cards_room_before_the_fields(self):
+        # get_note exists to answer "how is this card doing?" — several long fields must
+        # never push every card schedule past the size the passage is later shown at
+        # (BLOCKING, PR #269 re-review addendum).
+        note = NoteDetail(
+            603,
+            "Vocabulary Plus",
+            {f"Field{i}": "word " * 200 for i in range(10)},
+            cards=(_card(), _card(template="Card 2")),
+        )
+
+        passage = NoteText(field_chars=400, max_fields=10, budget=1800).passage(note)
+
+        assert passage is not None
+        assert len(passage.text) <= 1800
+        assert 'Card "Card 1" (deck "Default"): review' in passage.text
+        assert 'Card "Card 2" (deck "Default"): review' in passage.text
+
+    def test_a_note_with_many_cards_is_capped_and_counted(self):
+        cards = tuple(_card(template=f"Card {i}") for i in range(10))
+        note = NoteDetail(603, "Cloze", {"Text": "cloze text"}, cards=cards)
+
+        passage = NoteText().passage(note)
+
+        assert passage is not None
+        assert passage.text.count('Card "Card ') == NoteText.MAX_CARDS
+        assert "(and 2 more cards)" in passage.text

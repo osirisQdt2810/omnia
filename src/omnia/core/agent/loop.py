@@ -289,4 +289,22 @@ class AgentLoop:
         limit = max(200, min(self._policy.observation_chars, room))
         if len(content) <= limit:
             return content, False
-        return content[: limit - len(CUT_NOTE)] + CUT_NOTE, True
+        return self._cut(content, limit, result.tail), True
+
+    @staticmethod
+    def _cut(content: str, limit: int, tail: str) -> str:
+        """``content`` kept to ``limit`` chars in all (with :data:`CUT_NOTE`).
+
+        ``tail`` — ``content``'s own closing part (a tool's trailer line, e.g. naming the
+        markers to cite) — is reserved first and never touched: cutting the *body* instead of
+        slicing the whole string is what keeps it, whatever the body's size. A ``<source>``
+        block (:mod:`..assistant.tools`'s own frame) whose close falls past the cut is
+        dropped whole rather than left open.
+        """
+        tail = tail if tail and content.endswith(tail) else ""
+        body = content[: len(content) - len(tail)] if tail else content
+        body = body[: max(0, limit - len(CUT_NOTE) - len(tail))]
+        opened, closed = body.rfind("<source"), body.rfind("</source>")
+        if opened > closed:
+            body = body[:opened].rstrip("\n")
+        return body + CUT_NOTE + tail

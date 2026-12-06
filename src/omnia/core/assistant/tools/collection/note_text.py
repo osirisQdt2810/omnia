@@ -10,6 +10,12 @@ reads as an instruction. Each card then gets one line of its schedule (ADR-070):
     Card "word2mean" (deck "English"): review, due in 3 days, interval 12 days, stability
     15.2 days, recall 91%, ease 2.50, 9 reviews, 1 lapse
 
+The card lines are composed FIRST and never cut: a caller that gives ``budget`` (the size its
+passage is later shown at, e.g. ``get_note``'s ``cut=1800``) gets the fields trimmed into
+whatever room is left, rather than long fields silently pushing every card's schedule past the
+cut (``get_note`` exists to answer "how is this card doing?"). :attr:`MAX_CARDS` bounds a note
+with many cards (cloze, Image Occlusion) the same way, whatever ``budget`` is.
+
 A name is quoted (:func:`~...collection.snapshot.quoted`), so a deck or template name that reads
 as an instruction is withheld too.
 
@@ -37,14 +43,23 @@ class NoteText:
     Args:
         field_chars: The most of each field kept.
         max_fields: The most fields kept (the first ones, in the note type's order).
+        budget: The size the passage is shown at downstream (a tool's ``cite(cut=…)``); 0
+            leaves the fields uncut here (the caller's own cut may still apply, with no
+            guarantee the cards survive it). Set to reserve their room first.
     """
 
     #: The most tags repeated.
     MAX_TAGS: ClassVar[int] = 8
+    #: The most cards whose schedule is said; the rest are only counted (a cloze or Image
+    #: Occlusion note can carry dozens).
+    MAX_CARDS: ClassVar[int] = 8
 
-    def __init__(self, *, field_chars: int = 300, max_fields: int = 8) -> None:
+    def __init__(
+        self, *, field_chars: int = 300, max_fields: int = 8, budget: int = 0
+    ) -> None:
         self._field_chars = field_chars
         self._max_fields = max_fields
+        self._budget = budget
 
     def passage(self, note: NoteDetail) -> Optional[Passage]:
         """``note`` as a passage (None when none of its fields holds a word)."""
@@ -56,12 +71,18 @@ class NoteText:
         # The id in plain text, so the model can read it back to get_note (its source title
         # alone is not enough: the block's title is also its chip's label, read far less
         # reliably than the body).
-        lines = [f"Note {note.id}", base.text]
+        head = [f"Note {note.id}", base.text]
         if note.tags:
             tags = ", ".join(quoted(tag, 40) for tag in note.tags[: self.MAX_TAGS])
-            lines.append(f"Tags: {tags}")
-        lines += [self.card_line(card) for card in note.cards]
-        return replace(base, text="\n".join(lines))
+            head.append(f"Tags: {tags}")
+        cards = [self.card_line(card) for card in note.cards[: self.MAX_CARDS]]
+        if len(note.cards) > self.MAX_CARDS:
+            cards.append(f"(and {len(note.cards) - self.MAX_CARDS} more cards)")
+        head_text = "\n".join(head)
+        if self._budget:
+            room = max(0, self._budget - len("\n".join(cards)) - 1)
+            head_text = head_text[:room]
+        return replace(base, text="\n".join([head_text, *cards]))
 
     @staticmethod
     def card_line(card: CardSchedule) -> str:

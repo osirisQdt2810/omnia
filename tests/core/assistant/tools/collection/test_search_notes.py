@@ -13,7 +13,7 @@ class TestSearchNotes:
 
         result = SearchNotesTool(book, collection()).run({"query": "resilient"})
 
-        assert result.content.startswith("1 notes match; showing 1.")
+        assert result.content.startswith("1 note matches; showing 1.")
         assert "Word: resilient" in result.content
         assert 'Card "mean2word" (deck "English::Vocabulary"): review' in result.content
         assert "overdue by 2 days" in result.content
@@ -54,6 +54,23 @@ class TestSearchNotes:
         result = SearchNotesTool(ledger(), collection()).run({"query": "zzzz"})
 
         assert not result.error and "No note matches" in result.content
+
+    def test_more_than_one_note_is_plural(self):
+        view = StubView()
+
+        result = SearchNotesTool(ledger(), collection(view=view)).run({"query": "e"})
+
+        assert result.content.startswith("2 notes match")
+
+    def test_a_match_with_no_displayable_text_has_no_dangling_cite_line(self):
+        # Every field strips to nothing (a bare tag, no media): total > 0 but no passage —
+        # the trailer used to read "...as ." with nothing to cite.
+        view = StubView()
+        view.note_table[999] = ("Basic", 1, {"Front": "<br>"})
+
+        result = SearchNotesTool(ledger(), collection(view=view)).run({"query": "br"})
+
+        assert result.content == "1 note matches; showing 0."
 
     def test_the_limit_is_kept_within_ten(self):
         view = StubView()

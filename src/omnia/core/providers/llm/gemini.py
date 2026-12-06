@@ -357,6 +357,11 @@ class GeminiProvider(LLMProvider):
         }
         if max_tokens is not None:
             gen_config["maxOutputTokens"] = max_tokens
+            if max_tokens <= _THINKING_OFF_MAX_TOKENS:
+                # Matches _build_payload's text path (see _THINKING_OFF_MAX_TOKENS): a small
+                # tool-loop step asking for a handful of tokens must not spend them all on
+                # thoughts and come back with no call and no text either.
+                gen_config["thinkingConfig"] = {"thinkingBudget": 0}
         payload: dict[str, Any] = {"contents": contents, "generationConfig": gen_config}
         if system:
             payload["systemInstruction"] = {"parts": [{"text": system}]}

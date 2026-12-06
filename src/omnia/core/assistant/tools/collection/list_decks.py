@@ -10,6 +10,7 @@ Pure: no ``aqt``/``anki``; the reads go through the question's ``CollectionConte
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any, ClassVar
 
 from omnia.core.agent import ToolResult
@@ -70,6 +71,4 @@ class ListDecksTool(AssistantTool):
             id="deck:*", ref=DECKS_REF, language="", text="\n".join(lines)
         )
         result = self.cite([passage], cut=len(passage.text))
-        return ToolResult(
-            result.content, result.sources, truncated=len(decks) > self.MAX_DECKS
-        )
+        return replace(result, truncated=len(decks) > self.MAX_DECKS)
