@@ -10,13 +10,15 @@ You answered a speaking card by voice, and a word you said is marked wrong:
    the bottom bar, or `Ctrl+Shift+K` (**Pronunciation check shortcut**), does the same.
    - **▶ Replay what I said** plays your own recording.
    - A dotted underline marks a word the model was unsure of; a wavy one and **?** mean it nearly
-     guessed. Hover a word for its percentage.
-   - Under the expected answer: **≠** a word heard as another, **—** a word not heard, **+** an
-     extra word.
+     guessed. Hover a word for its percentage, or the **ⓘ** for what the lines mean.
+   - The score line says how many words of the answer were heard right.
+   - Each word of the answer gets a box. A word heard right is just the word. A **red** word was
+     heard differently: under it, *heard "…"* (what the model heard) or *not heard*.
+   - A word you said beyond the answer gets a grey box: *extra word*, with the word under it.
 
-   ![The Pronunciation check panel: Replay what I said, what the model heard, the expected answer over what was heard](images/p01-panel.png)
-2. **Ask "Is it me or the model?"** A synthetic voice reads the expected answer, and the same model
-   transcribes it. **What it means** then gives one line per wrong word:
+   ![The Pronunciation check panel: Replay what I said, what the model heard, each word of the answer](images/p01-panel.png)
+2. **Ask "Is it me or the model?"** It appears only when a word was missed. A synthetic voice reads
+   the answer, and the same model transcribes it. **What it means** then gives one line per wrong word:
 
    | On the synthetic voice, the model… | Verdict |
    |---|---|
