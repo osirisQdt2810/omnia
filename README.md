@@ -108,7 +108,7 @@ guide to studying with it. The first sample, AnkiVocabulary, has three cards per
 **Features**, beside it, adds a sample's note type features (Conversation View) to the note types
 of the samples you installed.
 
-![A sample's pane in Omnia's settings: its status, its buttons and its note type features](docs/guidance/sample-library/images/sample-pane.png)
+![A sample's pane in Omnia's settings: its status, its buttons and its note type features](docs/guidance/sample-library/images/02-pane.png)
 
 **[Full guide →](docs/guidance/sample-library/README.md)**
 

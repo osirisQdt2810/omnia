@@ -1,0 +1,30 @@
+{
+  "guide": "cultivation",
+  "enable": ["cultivation"],
+  "shots": [
+    {
+      "id": "01-level",
+      "surface": "settings",
+      "pane": "cultivation",
+      "steps": [{"do": "wait_for", "in": "frame", "js": "document.querySelector('#cv-anki .cv-realm')"}],
+      "crop": {"selector": "#cv-anki .cv-card-top", "in": "frame", "pad": 12}
+    },
+    {
+      "id": "02-today",
+      "surface": "settings",
+      "pane": "cultivation",
+      "steps": [{"do": "wait_for", "in": "frame", "js": "document.querySelector('#cv-anki .cv-stats')"}],
+      "crop": {"selector": "#cv-anki .cv-stats", "in": "frame", "pad": 12}
+    },
+    {
+      "id": "03-how-it-counts",
+      "surface": "settings",
+      "pane": "cultivation",
+      "steps": [
+        {"do": "wait_for", "in": "frame", "js": "document.querySelector('#cv-anki .cv-realm')"},
+        {"do": "click", "in": "frame", "selector": ".cv-tab[data-tab=setup]"},
+        {"do": "wait", "ms": 300}
+      ]
+    }
+  ]
+}
