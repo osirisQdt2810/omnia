@@ -221,6 +221,36 @@ class TestOpenAICompatibleSTT:
             OpenAICompatibleSTT("k", "https://h/v1", http=http).transcribe(b"")
         assert http.calls == []
 
+    @pytest.mark.parametrize("detailed", [False, True])
+    def test_a_reply_from_another_model_is_refused_not_shown(self, detailed):
+        """whisper-small.en picked, the server answered with the model it serves: say so
+        instead of showing that model's transcript for the pick."""
+        http = FakeHttpClient(
+            json={"text": "capital B.", "model": "whisper-large-v3-turbo"}
+        )
+        provider = OpenAICompatibleSTT(
+            "k", "https://h/v1", model="whisper-small.en", http=http
+        )
+        transcribe = provider.transcribe_detailed if detailed else provider.transcribe
+        with pytest.raises(ProviderError) as caught:
+            transcribe(b"RIFF")
+        assert str(caught.value) == (
+            "This server isn't serving whisper-small.en (it serves "
+            "whisper-large-v3-turbo). Save whisper-small.en as your choice in AI settings "
+            "to ask the server to load it, or pick a model it serves."
+        )
+        assert len(http.calls) == 1  # not asked again without word timing
+
+    @pytest.mark.parametrize(
+        "reply", [{}, {"model": ""}, {"model": "whisper-small.en"}]
+    )
+    def test_a_reply_from_the_model_asked_for_or_naming_none_is_kept(self, reply):
+        http = FakeHttpClient(json={"text": "B.", **reply})
+        provider = OpenAICompatibleSTT(
+            "k", "https://h/v1", model="whisper-small.en", http=http
+        )
+        assert provider.transcribe_detailed(b"RIFF").model == "whisper-small.en"
+
 
 class TestFasterWhisperSTT:
     def test_needs_no_key_and_defaults_to_small_en_on_cpu_int8(self, tmp_path):
