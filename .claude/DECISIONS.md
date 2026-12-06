@@ -4401,3 +4401,38 @@ A learner asked, in Vietnamese, what happens on Interview Speaking with Typing A
 - **One BM25 index across all kinds:** rejected; code's vocabulary would change the guides' idf and the scope guard's calibrated thresholds (ADR-018), and scores of different kinds do not compare. Pools with quotas give each kind its share instead.
 - **Embeddings:** rejected for now; a model download and a native dependency, against ADR-047's offline, pure-Python retrieval.
 - **Hiding the stream until the audit ends:** rejected; a CPU model writes for 10-20 s, and a dimmed draft shows progress without passing for the answer.
+
+---
+
+## ADR-070: The Assistant is a tool-calling agent inside its guarded workflow; the agent is a core seam (amends ADR-047, ADR-058, ADR-069)
+**Date:** 2026-12-06
+**Status:** Accepted
+
+### Context
+Through ADR-069 the Assistant was a fixed workflow: scope guard → passages retrieved by BM25 → one model call → answer audit. Retrieval decided what the model could know, so a question whose wording missed the right page got a wrong or empty answer however capable the model was, and questions about the learner's own words ("how is my word *resilient* doing?") could not be answered at all: no index held a note's schedule. The maintainer asked for a standard agent — the model decides what to look up — kept inside the same guards, placed in core so other AI features can reuse it, with the "What is sent" panel removed and the card-contents switch turned into one plain switch, on by default.
+
+### Decision
+- **A generic agent seam, `core/agent/`** (no plugins, no `aqt`/`anki`): `Tool` (name, description, JSON-schema arguments, `read_only`, `run(args) -> ToolResult`), `ToolRegistry` (a read-only registry refuses a tool that writes, at registration; every call is checked: unknown tool, unreadable or wrong arguments), `AgentPolicy` (4 model calls, the last offered no tool; 4 calls a round; an observation cut to 4,600 characters and a round's to 4,800; no more tools past 6,000 estimated input tokens or 120 s), `AgentTrace` (each step's tool, argument names, size, time; never an argument's value in the log), `AgentLoop` (ReAct: model → checked calls run in order → screened observations as `tool` messages → repeat). A bad call or a failing tool is an error observation, never an exception; Stop closes the model's stream and raises.
+- **Tool calling in the provider layer:** `LLMProvider.supports_tools`, `chat_with_tools(messages, tools) -> ChatTurn` and `stream_chat_with_tools` (text pieces, then the turn) as new methods (ADR-016), over vendor-neutral `ChatMessage`/`ToolSpec`/`ToolCall`/`ChatTurn` (`core/providers/llm/chat.py`). The OpenAI-compatible family (OpenAI, OpenRouter, every endpoint, omnia-infer) streams calls over SSE; Gemini (AI Studio and Vertex) uses function calling, echoing thought signatures. The waking and recording wrappers forward both. `openai_compatible.py` (595 lines) became a package: provider, stream decoder, listed model, tool wire.
+- **The Assistant's turn:** the scope and injection guard first, unchanged; then, for a provider that can call tools, `AgentTurn`: a small pack (`ContextBudget.agent()`: 4 guide passages, the facts, the setup when shared, the thread, and, last, "First call the tools this question needs"; no collection facts — shown a deck's counts, qwen3-4b answered a question about one word from them and called no tool), then the loop over read-only tools — `search_guides`, `search_code` (ADR-069's indexes); with "Use my collection", `list_decks`, `deck_stats`, `get_templates`; with "Let the Assistant read my cards" too, `search_notes` (Anki's search syntax) and `get_note` (fields, and each card's due, interval, ease, stability, recall, lapses). Collection reads run on Anki's collection thread through `CollectionContext.read` (the existing `query_collection_and_wait` hop), never on the Qt main thread.
+- **Grounding stays:** every tool result is `<source>` blocks entered in one `SourceLedger` per question, beside the pack's sources; the audit checks each paragraph against what it cites, tool results included, and drops anything uncited. Tool results are data: a field, template or title that reads as an instruction is withheld, and the whole observation is screened line by line.
+- **Fallback:** a provider without tools, or one that refused them this session (400, 422, 501 on the first call), answers the ADR-069 way in one call (`WorkflowTurn`); a 404 or 500 before anything is tried that way once, unremembered.
+- **The pane:** a dimmed step line ("Searching your notes for resilient…") replaces the draft while a tool runs; the audited answer replaces both. A deck source opens its numbers and offers Browse; a note, Open in Browse. "What is sent" is gone (panel, op, strings, tests, guide). "Include card contents" is "Let the Assistant read my cards", stored under the same key (`include_cards`, ADR-010), now on unless the learner set it off.
+- **Language and small talk:** the answer is in the question's language (`core/lang/LanguageGuess`), not the interface's. A greeting, thanks or "ok" is `SMALL_TALK`: a short reply in that language saying what the Assistant can help with, no model call. "My word / thẻ … của tôi" counts as an Anki term for the guard.
+- **Package hygiene in the same change:** `core/assistant/service.py` became `service/` (service, the two turns, the draft stream, small talk); `tools/` holds the Assistant's tools in `knowledge/` and `collection/`; the knowledge base's loose helpers moved into its classes.
+
+### Rationale
+The model, not a lexical ranker, is best placed to decide what a question needs; a loop of read-only lookups bounded by a policy gives it that without giving it any write. Keeping the guard before and the audit after means the agent changes how evidence is gathered, not what may be shown: an answer is still only what its sources say. A generic seam in core lets Smart Notes or a future feature reuse the loop with its own tools.
+
+### Consequences
+- (+) Questions retrieval used to miss are answered from what the model looked up; the learner's own words, decks and templates are answerable with their real numbers.
+- (+) One audit and one citation model for every source, pack or tool.
+- (−) Up to 4 model calls per answer: slower on a CPU model, though llama.cpp reuses the prompt prefix between rounds.
+- (−) A small model may call tools poorly; the policy bounds it, the audit catches unsupported claims, and the fallback keeps providers without tools working.
+- (−) llama.cpp needs Jinja templates for tool calls; a server without them falls back to one call.
+
+### Alternatives considered
+- **More retrieval heuristics in the workflow:** rejected; each fixed one question and missed the next.
+- **Letting the model answer from tool results without the audit:** rejected; it would end ADR-047's grounding guarantee.
+- **Tools that write (suspend, edit):** rejected for now; the Assistant tells the learner where to change things (rule 7). A read-only registry enforces it.
+- **The agent inside `core/assistant`:** rejected; it is a seam other AI features should reuse, so it knows nothing of the Assistant.

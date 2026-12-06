@@ -21,6 +21,14 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — The Assistant becomes a tool-calling agent; `core/agent` seam (ADR-070)
+
+**What:** A generic ReAct agent in `core/agent/` (Tool, ToolRegistry with a read-only policy, AgentPolicy, AgentTrace, AgentLoop) and tool calling in the provider layer (`supports_tools`, `chat_with_tools`, `stream_chat_with_tools`) for the OpenAI-compatible family (streamed) and Gemini (function calling). The Assistant answers as an agent inside its guards: a small guide pack, then read-only tools (`search_guides`, `search_code`, `list_decks`, `deck_stats`, `get_templates`, `search_notes`, `get_note`), then the audit over every source, tool results included; providers without tools keep the one-call answer. The pane shows a dimmed step line while tools run; "What is sent" is removed; "Include card contents" became "Let the Assistant read my cards" (same key, on by default). Answers follow the question's language; small talk gets a short reply with no model call.
+**Why:** Retrieval chose what the model could know, so a missed page meant a wrong answer, and the learner's own words and schedules were out of reach.
+**Files:** `core/agent/`, `core/providers/llm/{chat.py,base.py,gemini.py,gemini_tool_wire.py,openai_compatible/}`, `core/providers/{endpoints/waking.py,usage/recording.py}`, `core/assistant/{service/,tools/,prompting/source_ledger.py,grounding.py,settings.py,reply.py}`, `core/assistant/guard/scope_guard.py`, `core/assistant/collection/{collection_view,anki_view,collection_context,name_resolver}.py`, `core/anki_compat/cards.py`, `core/lang/language_guess.py`, `gui/assistant/{session,page,answer_view}.py` + `web/`, `scripts/evaluation/agent/`, `docs/guidance/assistant/`.
+**How to verify:** `pytest tests/core/agent tests/core/assistant tests/gui/assistant tests/core/providers -q`; `python -m scripts.evaluation.assistant_eval --agent` (scripted: 10/10 answered, every truth stated); with an endpoint: `--agent --base-url … --model …`.
+**Notes / rollback:** `AssistantService.create(agent=False)` restores the one-call answer everywhere. Screenshots 01–05 of the Assistant guide still show the old header (no step line; the old switch label) until the next guide-shot run.
+
 ## 2026-12-06 — Assistant grounding: every named guide, code, templates and notes; no vanishing answers (ADR-069)
 
 **What:** The Assistant picks passages pool by pool (guides, Omnia's code and the companion repositories', the learner's card templates and notes), each named feature's guide and code first, within a budget sized to omnia-infer 0.5's 8,192-token request; passages come in the answer's language. The streamed text is a dimmed draft; when the audit removes it all, the pane says the answer couldn't be matched to its sources (`UNMATCHED`), not that the guides don't say. Citations name their kind (guide, `path:symbol`, `note type › card › side`, note → Open in Browse).

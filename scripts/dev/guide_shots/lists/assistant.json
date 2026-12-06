@@ -130,22 +130,6 @@
           }
         }
       ]
-    },
-    {
-      "id": "06-what-is-sent",
-      "surface": "settings",
-      "pane": "omnia:assistant",
-      "steps": [
-        {
-          "do": "click",
-          "in": "frame",
-          "selector": "#as-sent"
-        },
-        {
-          "do": "wait",
-          "ms": 400
-        }
-      ]
     }
   ]
 }
