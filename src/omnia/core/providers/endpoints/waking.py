@@ -17,10 +17,16 @@ recorder forwards each one too). A test enumerates the interface to keep it so. 
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from typing import Any, Optional
 
-from omnia.core.providers.llm.base import LLMProvider, PromptParts, StreamChunk
+from omnia.core.providers.llm.base import (
+    ChatStreamItem,
+    LLMProvider,
+    PromptParts,
+    StreamChunk,
+)
+from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
 from omnia.core.runtime.wakers import RuntimeWaker
 
 
@@ -38,6 +44,10 @@ class RuntimeWakingLLMProvider(LLMProvider):
     @property
     def requires_api(self) -> bool:  # type: ignore[override]
         return self._inner.requires_api
+
+    @property
+    def supports_tools(self) -> bool:  # type: ignore[override]
+        return self._inner.supports_tools
 
     def generate_text(
         self,
@@ -108,6 +118,33 @@ class RuntimeWakingLLMProvider(LLMProvider):
         self._waker.wake()
         yield from self._inner.stream_text(
             parts, system=system, temperature=temperature, max_tokens=max_tokens
+        )
+
+    def chat_with_tools(
+        self,
+        messages: Sequence[ChatMessage],
+        tools: Sequence[ToolSpec],
+        *,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> ChatTurn:
+        self._waker.wake()
+        return self._inner.chat_with_tools(
+            messages, tools, temperature=temperature, max_tokens=max_tokens
+        )
+
+    def stream_chat_with_tools(
+        self,
+        messages: Sequence[ChatMessage],
+        tools: Sequence[ToolSpec],
+        *,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> Iterator[ChatStreamItem]:
+        """Wake, then yield the wrapped stream (lazily, as :meth:`stream_text`)."""
+        self._waker.wake()
+        yield from self._inner.stream_chat_with_tools(
+            messages, tools, temperature=temperature, max_tokens=max_tokens
         )
 
     def generate_image(self, prompt: str, *, size: str = "1024x1024") -> bytes:

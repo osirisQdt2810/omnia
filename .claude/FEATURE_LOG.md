@@ -21,6 +21,13 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — The Assistant becomes a tool-calling agent; `core/agent` seam (ADR-070)
+
+**What:** A generic ReAct agent in `core/agent/` (Tool, ToolRegistry with a read-only policy, AgentPolicy, AgentTrace, AgentLoop) and tool calling in the provider layer (`supports_tools`, `chat_with_tools`, `stream_chat_with_tools`) for the OpenAI-compatible family (streamed) and Gemini (function calling). The Assistant answers as an agent inside its guards: a small guide pack, then read-only tools (`search_guides`, `search_code`, `list_decks`, `deck_stats`, `get_templates`, `search_notes`, `get_note`), then the audit over every source, tool results included; providers without tools keep the one-call answer. The pane shows a dimmed step line while tools run; "What is sent" is removed; "Include card contents" became "Let the Assistant read my cards" (same key, on by default). Answers follow the question's language; small talk gets a short reply with no model call.
+**Why:** Retrieval chose what the model could know, so a missed page meant a wrong answer, and the learner's own words and schedules were out of reach.
+**Files:** `core/agent/`, `core/providers/llm/{chat.py,base.py,gemini.py,gemini_tool_wire.py,openai_compatible/}`, `core/providers/{endpoints/waking.py,usage/recording.py}`, `core/assistant/{service/,tools/,prompting/source_ledger.py,grounding.py,settings.py,reply.py}`, `core/assistant/guard/scope_guard.py`, `core/assistant/collection/{collection_view,anki_view,collection_context,name_resolver}.py`, `core/anki_compat/cards.py`, `core/lang/language_guess.py`, `gui/assistant/{session,page,answer_view}.py` + `web/`, `scripts/evaluation/agent/`, `docs/guidance/assistant/`.
+**How to verify:** `pytest tests/core/agent tests/core/assistant tests/gui/assistant tests/core/providers -q`; `python -m scripts.evaluation.assistant_eval --agent` (scripted: 10/10 answered, every truth stated); with an endpoint: `--agent --base-url … --model …`.
+**Notes / rollback:** `AssistantService.create(agent=False)` restores the one-call answer everywhere. The guide's pictures were re-shot; the harness's canned model calls no tools, so they show the one-call answer (no step line).
 ## 2026-12-06 — omnia-infer adds no endpoint; its row shows the address and key (ADR-068, PR #265)
 
 **What:** Installing omnia-infer no longer registers "omnia-infer (local)" in 🔑 Keys. Once installed, its row on Native

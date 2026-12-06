@@ -7,10 +7,13 @@ data. Pure module — no Anki imports; never imports ``omnia.core.providers.view
 Modules:
 
 - ``base``: LLM provider interface (adapted from vio-ai's ``LLMProvider``).
+- ``chat``: Chat with tools: the messages, the tools a model may call, the turn it answers with
+  (ADR-070).
 - ``gemini``: Google Gemini (AI Studio) LLM provider.
+- ``gemini_tool_wire``: Chat with tools on Gemini's wire (function calling).
 - ``gemini_vertex``: Gemini via Vertex AI — the provider vio-ai uses in production.
 - ``openai_compatible``: OpenAI-compatible LLM provider (OpenAI, OpenRouter, or any compatible
-  endpoint).
+  endpoint), a package: the provider, its stream decoder and its tool wire.
 - ``registry``: The LLM binding of the generic provider registry.
 """
 
@@ -19,7 +22,8 @@ from __future__ import annotations
 # Import every provider module so its ``@register_llm`` runs at package import (mirrors how
 # ``plugins/__init__.py`` imports each feature). The registry is empty until these run.
 from omnia.core.providers.llm import gemini, gemini_vertex, openai_compatible
-from omnia.core.providers.llm.base import LLMProvider
+from omnia.core.providers.llm.base import ChatStreamItem, LLMProvider, StreamChunk
+from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolCall, ToolSpec
 from omnia.core.providers.llm.registry import (
     available_keyless_llm_providers,
     available_llm_providers,
@@ -107,7 +111,13 @@ _IMAGE_MODELS: dict[str, list[str]] = {
 
 __all__ = [
     "LLM_PROVIDERS",
+    "ChatMessage",
+    "ChatStreamItem",
+    "ChatTurn",
     "LLMProvider",
+    "StreamChunk",
+    "ToolCall",
+    "ToolSpec",
     "available_keyless_llm_providers",
     "available_llm_providers",
     "available_llm_providers_requiring_api",

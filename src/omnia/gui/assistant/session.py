@@ -7,11 +7,13 @@ is open; the session is what survives the redraw: the thread, the answer still s
 
 With "Use my collection" on, each question gets its own
 :class:`~omnia.core.assistant.collection.CollectionContext`: the answer's worker reads the
-collection through it, on Anki's collection thread (``anki_compat.query_collection_and_wait``),
-never on the Qt main thread. The facts sent come back on the reply, so "What is sent" and the
-``[C]`` source show what the last question was actually sent with. A page attaches itself to
-hear the session's pushes and detaches when it goes; an event that arrives while no page is
-attached updates the thread, and the next page draws it.
+collection through it — the facts, and every read the agent's tools make (ADR-070) — on Anki's
+collection thread (``anki_compat.query_collection_and_wait``), never on the Qt main thread. The
+facts sent come back on the reply, so the ``[C]`` source shows what the question was actually
+sent with; a tool's source opens what it read. While the agent works, each tool it runs is a
+step line on the page, replaced by the answer. A page attaches itself to hear the session's
+pushes and detaches when it goes; an event that arrives while no page is attached updates the
+thread, and the next page draws it.
 
 Main thread only, apart from the answer's worker (``AnswerWorker``) and the index's warm-up,
 which post back to it.
@@ -35,6 +37,7 @@ from omnia.core.assistant import (
     Citation,
     Final,
     ReplyKind,
+    Step,
 )
 from omnia.core.assistant.collection import CollectionContext, CollectionIndex
 from omnia.core.assistant.guard import QuestionRedactor
@@ -88,6 +91,7 @@ class _Pending:
     streamed: str = ""
     citations: tuple[Citation, ...] = ()
     provider: str = ""
+    step: str = ""
 
 
 @dataclass
@@ -224,6 +228,7 @@ class AssistantSession:
                 "question": self._pending.question,
                 "streamed": self._pending.streamed,
                 "citations": [self._view.citation(c) for c in self._pending.citations],
+                "step": self._pending.step,
             }
         return {
             "thread": [
@@ -345,46 +350,9 @@ class AssistantSession:
         self._pending = None
         self._listener = None
 
-    def sent_preview(self) -> dict[str, str]:
-        """What "Use my collection" sends ("What is sent").
-
-        Returns:
-            ``{text, collection, collection_note}``: the setup sent with every question, as
-            it reads now; the collection facts, card templates and notes the last question was
-            sent with, exactly; and
-            what to say instead when there were none (in the current language).
-        """
-        repo = self._manager.config
-        setup = SetupSnapshot(repo, get_registered()).text()
-        live = self.service.facts.live_text(self._live_facts())
-        last = next(
-            (turn.reply for turn in reversed(self._turns) if turn.reply.provider), None
-        )
-        note = ""
-        if last is None:
-            note = t(
-                "Nothing yet: the collection facts are chosen for each question (the decks "
-                "and note types it names, the selected deck, the card under review).",
-                "Chưa có: thông tin bộ sưu tập được chọn theo từng câu hỏi (deck và note "
-                "type được nhắc tới, deck đang chọn, thẻ đang ôn).",
-            )
-        elif not last.collection and not last.collection_sources:
-            note = t(
-                "Nothing from your collection was sent with your last question.",
-                "Câu hỏi gần nhất không gửi kèm gì từ bộ sưu tập của bạn.",
-            )
-        return {
-            "text": f"{setup}\n{live}",
-            "collection": (
-                "\n\n".join(p for p in (last.collection, last.collection_sources) if p)
-                if last is not None
-                else ""
-            ),
-            "collection_note": note,
-        }
-
     def browse(self, deck: str) -> bool:
-        """Open Anki's Browse window on ``deck``, if an answer's collection facts named it.
+        """Open Anki's Browse window on ``deck``, if an answer's collection facts or deck
+        sources named it.
 
         Only a deck one of this thread's answers describes: the page cannot make Omnia open
         anything else. Read-only: Browse shows the cards, it changes nothing.
@@ -454,6 +422,19 @@ class AssistantSession:
                     "citations": [self._view.citation(c) for c in event.citations],
                     "provider": event.provider,
                     "local": event.local,
+                },
+            )
+        elif isinstance(event, Step):
+            # The draft so far was the model thinking aloud before a tool: it goes.
+            pending.streamed, pending.step = "", tr(event.label)
+            pending.citations = event.citations or pending.citations
+            self._push(
+                "step",
+                {
+                    "request": request,
+                    "label": pending.step,
+                    "tool": event.tool,
+                    "citations": [self._view.citation(c) for c in pending.citations],
                 },
             )
         elif isinstance(event, Chunk):

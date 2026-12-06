@@ -7,10 +7,19 @@ from typing import Literal
 
 #: Where a passage comes from: a guide under the guidance root, a sample's study guide, the
 #: generated facts sheet, a page of Anki's manual (a link only), the learner's own collection
-#: (the facts read for one question, ADR-058), and (ADR-069) source code (Omnia's and its
-#: companion repositories'), one of the learner's card templates, or one of their notes.
+#: (the facts read for one question, ADR-058), (ADR-069) source code (Omnia's and its
+#: companion repositories'), one of the learner's card templates, or one of their notes, and
+#: (ADR-070) a deck's numbers as the agent's tools read them.
 SourceKind = Literal[
-    "guide", "sample", "facts", "manual", "collection", "code", "template", "note"
+    "guide",
+    "sample",
+    "facts",
+    "manual",
+    "collection",
+    "code",
+    "template",
+    "note",
+    "deck",
 ]
 
 

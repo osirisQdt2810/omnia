@@ -1,0 +1,356 @@
+"""The agent's answer inside the guarded workflow (``service/agent_turn.py``, ADR-070).
+
+A tiny corpus (Auto Flip, Overdue Guard) and scripted tool-calling providers: what streams, what
+the page is told while tools run, what the audit keeps, and what happens when a provider that
+says it can call tools refuses them.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+import pytest
+
+from omnia.core.assistant import (
+    READY,
+    AssistantService,
+    Begin,
+    Chunk,
+    Final,
+    ModelPick,
+    ReplyKind,
+    Step,
+)
+from omnia.core.assistant.collection import CollectionContext, CollectionIndex
+from omnia.core.assistant.retrieval import Tokenizer
+from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.llm.base import StreamChunk
+from omnia.core.providers.llm.chat import ChatTurn, ToolCall
+from tests.core.assistant.collection.stub_view import RESILIENT, StubRepo, StubView
+from tests.core.assistant.corpus import write_guides
+
+_GOOD = "The question timer starts when the question appears. Pause it with Ctrl+J."
+
+
+class _Agent:
+    """A tool-calling provider: each call answers with the next turn (text streamed first)."""
+
+    supports_tools = True
+
+    def __init__(self, *turns: Any, plain: Optional[list[str]] = None) -> None:
+        self.turns = list(turns)
+        self.chats: list[dict[str, Any]] = []
+        self.streams: list[dict[str, Any]] = []
+        self.closed = 0
+        self._plain = plain or []
+
+    def stream_chat_with_tools(self, messages, tools, **kwargs):
+        self.chats.append(
+            {"messages": list(messages), "tools": [t.name for t in tools]}
+        )
+        turn = self.turns.pop(0)
+        try:
+            if isinstance(turn, Exception):
+                raise turn
+            if callable(turn):
+                turn = turn(messages)
+            for piece in turn.text.split(" "):
+                yield StreamChunk(text=piece + " ")
+            yield turn
+        finally:
+            self.closed += 1
+
+    def stream_text(self, parts, **kwargs):
+        self.streams.append({"parts": parts, **kwargs})
+        for piece in self._plain:
+            yield StreamChunk(text=piece)
+        yield StreamChunk(usage={"in": 10, "out": 2})
+
+
+class _Hub:
+    def __init__(self, provider):
+        self.provider = provider
+
+    def llm(self, **_kwargs):
+        return self.provider
+
+
+class _Chooser:
+    def pick(self):
+        return ModelPick("", False, READY, "omnia-infer", "qwen3-4b")
+
+
+class _AutoFlip:
+    name = "Auto Flip"
+    group = "Reviewing"
+    description = "Auto-advance question -> answer -> grade."
+    guide = "auto-flip"
+    ai_needs = ()
+
+
+def _service(tmp_path, provider) -> AssistantService:
+    return AssistantService.create(
+        registry={"auto_flip": _AutoFlip},
+        lookup=lambda _name: None,
+        chooser=_Chooser(),  # type: ignore[arg-type]
+        hub=lambda: _Hub(provider),
+        guides=write_guides(tmp_path / "guides").root,
+    )
+
+
+def _collection(include_cards: bool = True) -> CollectionContext:
+    view = StubView()
+    view.note_table[603] = RESILIENT
+    return CollectionContext.create(
+        lambda fn: fn(view),
+        repo=StubRepo(),
+        registry={},
+        include_cards=include_cards,
+        index=CollectionIndex(Tokenizer()),
+    )
+
+
+def _cite_from_tool(marker_line: str):
+    """A final turn that cites the first source a tool returned, quoting the line given."""
+
+    def answer(messages) -> ChatTurn:
+        tool = next(m for m in messages if m.role == "tool")
+        marker = tool.content.split('id="', 1)[1].split('"', 1)[0]
+        line = next(ln for ln in tool.content.splitlines() if marker_line in ln)
+        return ChatTurn(f"{line} [{marker}]", (), {"in": 300, "out": 30})
+
+    return answer
+
+
+def _events(service, question, **kwargs):
+    return list(service.answer_stream(question, **kwargs))
+
+
+class TestAnsweringWithTools:
+    def test_tools_run_then_the_answer_streams_and_cites_what_they_read(self, tmp_path):
+        provider = _Agent(
+            ChatTurn(
+                "", (ToolCall.parse("c1", "search_notes", {"query": "resilient"}),)
+            ),
+            _cite_from_tool('Card "mean2word"'),
+        )
+        service = _service(tmp_path, provider)
+
+        events = _events(
+            service, "How is my word 'resilient' doing?", collection=_collection()
+        )
+
+        kinds = [type(e) for e in events]
+        assert kinds[0] is Begin and kinds[1] is Step and kinds[-1] is Final
+        assert Chunk in kinds
+        step = events[1]
+        assert str(step.label) == "Searching your notes for resilient…"
+        assert step.label.vi == "Đang tìm trong note của bạn: resilient…"
+        reply = events[-1].reply
+        assert reply.kind is ReplyKind.ANSWER and reply.steps == 1
+        [note] = [c for c in reply.citations if c.ref.kind == "note"]
+        assert note.ref.path == "603" and "overdue by 2 days" in note.text
+        assert reply.usage == {"in": 300, "out": 30}
+
+    def test_the_tools_offered_follow_what_the_learner_lets_it_read(self, tmp_path):
+        provider = _Agent(ChatTurn(_GOOD + " [S1]"))
+        service = _service(tmp_path, provider)
+
+        _events(service, "How do I pause Auto Flip?", collection=_collection(False))
+
+        assert provider.chats[0]["tools"] == [
+            "search_guides",
+            "search_code",
+            "list_decks",
+            "deck_stats",
+            "get_templates",
+        ]
+
+    def test_without_the_collection_only_guides_and_code_are_offered(self, tmp_path):
+        provider = _Agent(ChatTurn(_GOOD + " [S1]"))
+
+        _events(_service(tmp_path, provider), "How do I pause Auto Flip?")
+
+        assert provider.chats[0]["tools"] == ["search_guides", "search_code"]
+
+    def test_text_before_a_tool_is_dropped_from_the_draft(self, tmp_path):
+        provider = _Agent(
+            ChatTurn(
+                "Let me look that up in the guides first.",
+                (ToolCall.parse("c1", "search_guides", {"query": "Auto Flip timer"}),),
+            ),
+            ChatTurn(_GOOD + " [S1]"),
+        )
+
+        events = _events(_service(tmp_path, provider), "How do I pause Auto Flip?")
+
+        after = events[[type(e) for e in events].index(Step) + 1 :]
+        drafted = "".join(e.text for e in after if isinstance(e, Chunk))
+        assert "Let me look" not in drafted and "Ctrl+J" in drafted
+        assert events[-1].reply.kind is ReplyKind.ANSWER
+
+    def test_a_deck_source_lets_its_deck_be_browsed(self, tmp_path):
+        provider = _Agent(
+            ChatTurn(
+                "", (ToolCall.parse("c1", "deck_stats", {"deck": "Spanish Verbs"}),)
+            ),
+            _cite_from_tool("Today:"),
+        )
+
+        reply = _events(
+            _service(tmp_path, provider),
+            "How many cards are due in my Spanish Verbs deck?",
+            collection=_collection(),
+        )[-1].reply
+
+        assert reply.kind is ReplyKind.ANSWER
+        assert "Spanish Verbs" in reply.collection_decks
+
+    def test_a_claim_no_tool_result_supports_is_dropped(self, tmp_path):
+        provider = _Agent(
+            ChatTurn(
+                "", (ToolCall.parse("c1", "search_notes", {"query": "resilient"}),)
+            ),
+            lambda messages: ChatTurn(
+                "Your word resilient is mastered and never comes back again. [S2]"
+            ),
+        )
+
+        reply = _events(
+            _service(tmp_path, provider),
+            "How is my word 'resilient' doing?",
+            collection=_collection(),
+        )[-1].reply
+
+        assert reply.kind is ReplyKind.UNMATCHED
+
+
+class TestFallingBack:
+    def test_a_provider_that_refuses_tools_answers_in_one_call_from_then_on(
+        self, tmp_path
+    ):
+        provider = _Agent(
+            ProviderError("tools param requires --jinja flag", status_code=400),
+            plain=[_GOOD, " [S1]"],
+        )
+        service = _service(tmp_path, provider)
+
+        first = _events(service, "How do I pause Auto Flip?")
+        provider._plain = [_GOOD, " [S1]"]
+        _events(service, "How do I pause Auto Flip's timer?")
+
+        assert first[-1].reply.kind is ReplyKind.ANSWER
+        assert len(provider.chats) == 1 and len(provider.streams) == 2
+
+    def test_a_server_error_answers_in_one_call_without_being_remembered(
+        self, tmp_path
+    ):
+        provider = _Agent(
+            ProviderError("HTTP 500", status_code=500),
+            ChatTurn(_GOOD + " [S1]"),
+            plain=[_GOOD, " [S1]"],
+        )
+        service = _service(tmp_path, provider)
+
+        _events(service, "How do I pause Auto Flip?")
+        _events(service, "How do I pause Auto Flip's timer?")
+
+        assert len(provider.chats) == 2 and len(provider.streams) == 1
+
+    def test_a_failure_after_a_tool_ran_is_offline(self, tmp_path):
+        provider = _Agent(
+            ChatTurn("", (ToolCall.parse("c1", "search_guides", {"query": "x"}),)),
+            ProviderError("HTTP 503", status_code=503),
+        )
+
+        reply = _events(_service(tmp_path, provider), "How do I pause Auto Flip?")[
+            -1
+        ].reply
+
+        assert reply.kind is ReplyKind.OFFLINE and "503" in reply.detail
+        assert provider.streams == []
+
+
+class TestStopping:
+    def test_stop_ends_the_agent_and_closes_its_stream(self, tmp_path):
+        provider = _Agent(ChatTurn(_GOOD + " [S1]"))
+        asked = []
+
+        def stop() -> bool:
+            asked.append(1)
+            return len(asked) > 2
+
+        reply = _events(
+            _service(tmp_path, provider), "How do I pause Auto Flip?", stop=stop
+        )[-1].reply
+
+        assert reply.kind is ReplyKind.CANCELLED and provider.closed == 1
+
+
+class TestTheAnswersLanguage:
+    @pytest.mark.parametrize(
+        "question,asked",
+        [
+            ("Auto Flip tạm dừng thế nào?", "Answer in Vietnamese."),
+            ("How do I pause Auto Flip?", "Answer in English."),
+        ],
+    )
+    def test_the_answer_is_asked_in_the_question_s_language(
+        self, tmp_path, question, asked
+    ):
+        provider = _Agent(ChatTurn(_GOOD + " [S1]"))
+
+        _events(
+            _service(tmp_path, provider),
+            question,
+            language="en" if "tạm" in question else "vi",
+        )
+
+        assert provider.chats[0]["messages"][-1].content.endswith(asked)
+
+
+class TestSmallTalk:
+    @pytest.mark.parametrize(
+        "said,language,starts",
+        [
+            ("hi", "vi", "Hi! I'm the Omnia Assistant."),
+            ("cảm ơn", "en", "Không có chi!"),
+            ("ok", "en", "Got it."),
+        ],
+    )
+    def test_a_friendly_reply_in_its_own_language_and_no_model(
+        self, tmp_path, said, language, starts
+    ):
+        provider = _Agent()
+
+        [final] = _events(_service(tmp_path, provider), said, language=language)
+
+        assert final.reply.kind is ReplyKind.SMALL_TALK
+        assert final.reply.markdown.startswith(starts)
+        assert provider.chats == [] and provider.streams == []
+
+
+class TestAnAnswerWithNoMarker:
+    def test_it_is_asked_once_more_with_its_sources_markers(self, tmp_path):
+        provider = _Agent(
+            ChatTurn(
+                "", (ToolCall.parse("c1", "search_guides", {"query": "Auto Flip"}),)
+            ),
+            ChatTurn(_GOOD),
+            ChatTurn(_GOOD + " [S1]"),
+        )
+
+        events = _events(_service(tmp_path, provider), "How do I pause Auto Flip?")
+
+        steps = [str(e.label) for e in events if isinstance(e, Step)]
+        assert steps[-1] == "Matching the answer to its sources…"
+        assert provider.chats[-1]["tools"] == []
+        assert "cites no source" in provider.chats[-1]["messages"][-1].content
+        assert events[-1].reply.kind is ReplyKind.ANSWER
+
+    def test_a_cited_answer_is_not_asked_again(self, tmp_path):
+        provider = _Agent(ChatTurn(_GOOD + " [S1]"))
+
+        _events(_service(tmp_path, provider), "How do I pause Auto Flip?")
+
+        assert len(provider.chats) == 1

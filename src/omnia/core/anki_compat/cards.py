@@ -350,3 +350,82 @@ def card_side_av_text(card: Any, side: str) -> str:
 def card_note_fields(card: Any) -> dict[str, str]:
     """The fields of ``card``'s note, by name (stored values, markup included)."""
     return {str(name): str(value) for name, value in card.note().items()}
+
+
+#: A card's ``type``, as a word.
+_CARD_TYPES = {0: "new", 1: "learning", 2: "review", 3: "relearning"}
+
+
+def card_schedule(card: Any, col: Optional[Any] = None) -> dict[str, Any]:
+    """Where ``card`` stands in its schedule, as plain values (read-only; the Assistant's tools).
+
+    ``{id, template, deck, state, suspended, buried, due_in_days, interval_days, ease,
+    stability_days, elapsed_days, decay, reps, lapses}``. ``due_in_days`` is days from today
+    (negative: overdue) for a review or day-learning card, ``None`` for a new or intraday
+    learning card; ``ease`` is the SM-2 factor (2.5 for 250 %), ``0`` under FSRS or when new.
+    Memory values are ``None`` when the card has none (no FSRS, or never reviewed).
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    queue = int(getattr(card, "queue", 0))
+    due_in_days: Optional[int] = None
+    if queue in _QUEUES_DUE_BY_DAY or (queue < 0 and int(card.type) == _TYPE_REVIEW):
+        due = card.odue if getattr(card, "odid", 0) else card.due
+        due_in_days = int(due) - int(col.sched.today)
+    deck_id = anki_compat.effective_deck_id(card) or 0
+    return {
+        "id": int(card.id),
+        "template": anki_compat.card_template_name(card),
+        "deck": anki_compat.deck_name(int(deck_id), col),
+        "state": _CARD_TYPES.get(int(card.type), "new"),
+        "suspended": anki_compat.card_is_suspended(card),
+        "buried": anki_compat.card_is_buried(card),
+        "due_in_days": due_in_days,
+        "interval_days": max(0, int(card.ivl)),
+        "ease": int(getattr(card, "factor", 0) or 0) / 1000,
+        "stability_days": anki_compat.card_stability_days(card),
+        "elapsed_days": anki_compat.card_elapsed_days(card, col),
+        "decay": anki_compat.card_decay(card),
+        "reps": int(card.reps),
+        "lapses": int(card.lapses),
+    }
+
+
+def note_card_schedules(
+    note_id: int, col: Optional[Any] = None
+) -> list[dict[str, Any]]:
+    """:func:`card_schedule` of every card of note ``note_id``, in template order."""
+    if col is None:
+        col = anki_compat.main_window().col
+    note = anki_compat.get_note_or_none(note_id, col)
+    if note is None:
+        return []
+    cards = sorted(note.cards(), key=lambda card: int(card.ord))
+    return [anki_compat.card_schedule(card, col) for card in cards]
+
+
+def review_pass_counts(
+    deck_ids: Sequence[int], days: int, col: Optional[Any] = None
+) -> tuple[int, int]:
+    """``(passed, answered)`` of the review answers in ``deck_ids`` over the last ``days``.
+
+    Review answers only (``revlog.type = 1``; learning steps excluded), home decks included (a
+    card in a filtered deck counts for its own). ``passed`` is every answer but Again: the
+    share is the deck's true retention.
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    ids = ",".join(str(int(deck_id)) for deck_id in deck_ids)
+    if not ids:
+        return (0, 0)
+    import time
+
+    since = int((time.time() - days * _SECS_PER_DAY) * 1000)
+    row = col.db.first(
+        "select count(), sum(case when r.ease > 1 then 1 else 0 end) from revlog r "
+        f"join cards c on c.id = r.cid where (c.did in ({ids}) or c.odid in ({ids})) "
+        "and r.type = 1 and r.id > ?",
+        since,
+    )
+    answered, passed = (row or (0, 0))[:2]
+    return (int(passed or 0), int(answered or 0))

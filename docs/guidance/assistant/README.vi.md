@@ -2,19 +2,24 @@
 
 ## Cách dùng
 
-Trả lời câu hỏi của bạn về Omnia, Anki và các deck của bạn, và cho biết mỗi phần lấy từ đâu.
+Trả lời câu hỏi của bạn về Omnia, Anki, các deck và các từ của bạn, và cho biết mỗi phần lấy từ đâu.
+Trước khi trả lời, nó tự tra cứu:
 
-Trợ lý đọc:
-
-- **Hướng dẫn của Omnia**, luôn luôn. Mỗi tính năng bạn nhắc tên đều có các mục hướng dẫn của riêng nó.
-- **Code của Omnia**, và của omnia-infer cùng các clipper, khi code nói chính xác một việc chạy thế nào
-  (thứ tự các tính năng chấm điểm). Câu trả lời nói lại bằng lời thường; hãy hỏi xin code nếu muốn xem.
-- **Bộ sưu tập của bạn**, khi bật **Dùng bộ sưu tập của tôi**: deck, note type và thẻ bạn hỏi tới, và
-  card template (mặt trước, mặt sau, styling) của note type hay thẻ bạn nhắc tên.
-- **Các note của bạn**, chỉ khi bật **Kèm nội dung thẻ**, khi bạn hỏi về nội dung một thẻ.
+- **Hướng dẫn của Omnia**: mỗi tính năng làm gì và các tính năng chạy cùng nhau ra sao.
+- **Code của Omnia**, và của omnia-infer cùng các clipper, khi chỉ code mới nói chính xác một việc chạy
+  thế nào (thứ tự các tính năng chấm điểm). Câu trả lời nói lại bằng lời thường; hãy hỏi xin code nếu
+  muốn xem.
+- **Các deck của bạn**, khi bật **Dùng bộ sưu tập của tôi**: số thẻ hôm nay, thẻ theo trạng thái,
+  retention, options preset, và card template (mặt trước, mặt sau, styling) của note type hay thẻ bạn
+  nhắc tên.
+- **Note và thẻ của bạn**, khi bật thêm **Cho Trợ lý đọc thẻ của tôi** (mặc định đang bật): nó tìm
+  trong note của bạn và đọc các field của một note cùng lịch ôn của từng thẻ (đến hạn, interval,
+  stability, khả năng nhớ, số lần quên).
 - **Kiến thức chung về Anki**, có ghi rõ, kèm liên kết tới hướng dẫn của Anki.
 
-Không cần tải gì: nó tìm thứ cần đọc theo từ ngữ. Nó cần một model văn bản.
+Trong lúc tra cứu, một dòng mờ cho biết nó đang làm gì (*Đang tìm trong note của bạn: resilient…*). Nó
+chỉ đọc: không bao giờ thay đổi deck, thẻ, note hay cài đặt nào. Nó trả lời bằng ngôn ngữ bạn hỏi.
+Không cần tải gì. Nó cần một model văn bản.
 
 Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một deck của bạn.
 
@@ -42,10 +47,9 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 
    ![Câu hỏi về một deck: câu trả lời dẫn nguồn C, Bộ sưu tập của bạn](images/05-collection.vi.png)
 
-6. **Xem những gì được gửi.** Bấm **Những gì được gửi**: phần thiết lập gửi kèm mọi câu hỏi, và những
-   gì đã đọc cho câu gần nhất. **Kèm nội dung thẻ** (mặc định tắt) gửi thêm các field của thẻ dạng chữ.
-
-   ![Những gì được gửi: thiết lập và dữ liệu bộ sưu tập gửi kèm câu hỏi](images/06-what-is-sent.vi.png)
+6. **Hỏi về một từ của bạn.** "Từ *resilient* của tôi học tới đâu rồi?" Nó tìm note, đọc lịch ôn của
+   các thẻ, và trả lời kèm một nguồn **Note**. Bấm vào để xem những gì đã đọc, rồi **Mở trong Browse**
+   để xem note đó trong Anki.
 
 - **Model** chọn model văn bản trả lời, và bộ nhận dạng giọng nói mà micro dùng.
 - Nếu chưa chọn, nó dùng omnia-infer trên máy này (endpoint bạn đã thêm cho nó trong **🔑 Key**) khi nó có model văn bản và không bị dừng;
@@ -68,8 +72,11 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 - **Bản nháp không khớp với nguồn thì không được hiển thị.** *Câu trả lời không khớp được với nguồn của nó*
   báo điều đó, kèm các mục nên đọc.
 - **Câu hỏi ngoài chủ đề bị từ chối** trước khi hỏi model, nên không tốn gì.
-- **Nội dung thẻ chỉ được gửi khi bật Kèm nội dung thẻ.** Khi đó các note khớp với câu hỏi được gửi tới
-  model bạn đã chọn. Ảnh và âm thanh được ghi là *(picture)* và *(sound)*.
+- **Nó chỉ đọc thẻ của bạn khi bật Cho Trợ lý đọc thẻ của tôi.** Khi đó các note nó tra cứu được gửi tới
+  model bạn đã chọn. Ảnh và âm thanh được ghi là *(picture)* và *(sound)*. Tắt đi thì nó không tìm hay
+  đọc note của bạn nữa; deck và template vẫn cần **Dùng bộ sưu tập của tôi**.
+- **Model không tự tra cứu được** (một số server chạy trên máy) thì trả lời một lần, từ hướng dẫn và
+  những phần bộ sưu tập mà câu hỏi nhắc tới, như trước.
 - **Không bao giờ gửi:** file media, lịch sử ôn ngoài các con số tổng, key, địa chỉ endpoint.
 - **Tên deck đọc như một mệnh lệnh** thì không được gửi: nó hiện là
   *[withheld: reads like an instruction]*.
@@ -86,7 +93,8 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 | *Hướng dẫn của Omnia không nói về điều này* | Mở các mục được gợi ý bên dưới, hoặc hỏi về cài đặt của tính năng. |
 | *Câu trả lời không khớp được với nguồn của nó* | Hỏi lại, gọi tên từng tính năng. Hoặc mở các mục được gợi ý bên dưới. |
 | Nó không biết deck của bạn | Bật **Dùng bộ sưu tập của tôi** và gọi tên deck đúng như danh sách deck ghi. |
-| Nó không nói gì về nội dung một thẻ | Bật **Kèm nội dung thẻ**, và hỏi khi thẻ đang hiện trong màn hình ôn. |
+| Nó không nói gì về nội dung một thẻ | Bật **Cho Trợ lý đọc thẻ của tôi**, và nhắc tên từ hoặc thẻ đó. |
+| *Mình chỉ giúp được về Omnia và Anki* sau "chào" hay "cảm ơn" | Câu đó dành cho câu hỏi về chủ đề khác. Lời chào chỉ nhận một câu chào ngắn; hãy hỏi tiếp câu của bạn. |
 | Câu trả lời đầu từ omnia-infer bị chậm | Nó nạp model ở câu hỏi đầu tiên. Các câu sau nhanh hơn. |
 | Micro không mở được | Cho Anki dùng micro trong phần quyền riêng tư của hệ thống. |
 | Câu hỏi nói ra bị chép sai | Nói gần micro hơn, và sửa chữ trước khi gửi. |
@@ -95,4 +103,4 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 
 - *Tools → Omnia* → nút bong bóng hội thoại cạnh Sync.
 - Model của nó: **Model**, ở đầu trang Trợ lý.
-- Dữ liệu của bạn: **Dùng bộ sưu tập của tôi**, **Kèm nội dung thẻ**, **Những gì được gửi**.
+- Dữ liệu của bạn: **Dùng bộ sưu tập của tôi**, **Cho Trợ lý đọc thẻ của tôi**.

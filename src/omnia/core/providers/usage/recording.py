@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import contextlib
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from typing import Any, Optional
 
-from omnia.core.providers.llm.base import LLMProvider, PromptParts, StreamChunk
+from omnia.core.providers.llm.base import (
+    ChatStreamItem,
+    LLMProvider,
+    PromptParts,
+    StreamChunk,
+)
+from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
 from omnia.core.providers.tts.base import TTSProvider
 from omnia.core.providers.tts.speed import NORMAL
 from omnia.core.providers.usage.recorder import UsageRecorder
@@ -57,6 +63,10 @@ class RecordingLLMProvider(LLMProvider):
     @property
     def requires_api(self) -> bool:  # type: ignore[override]
         return self._wrapped.requires_api
+
+    @property
+    def supports_tools(self) -> bool:  # type: ignore[override]
+        return self._wrapped.supports_tools
 
     def generate_text(
         self,
@@ -192,6 +202,79 @@ class RecordingLLMProvider(LLMProvider):
                     out_chars=out_chars,
                     usage=usage,
                 )
+
+    def chat_with_tools(
+        self,
+        messages: Sequence[ChatMessage],
+        tools: Sequence[ToolSpec],
+        *,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> ChatTurn:
+        """Forward a chat with tools (ADR-070), recording it as one text call.
+
+        ``temperature`` passes through as given (``None``: the provider's configured default):
+        the literal the older methods keep is about not changing what they sampled with, and a
+        method that did not exist before has nothing to keep.
+        """
+        turn = self._wrapped.chat_with_tools(
+            messages, tools, temperature=temperature, max_tokens=max_tokens
+        )
+        self.last_usage = turn.usage
+        self._record(
+            kind="text",
+            model=self._model,
+            in_chars=self._chars(messages),
+            out_chars=len(turn.text),
+            usage=turn.usage,
+        )
+        return turn
+
+    def stream_chat_with_tools(
+        self,
+        messages: Sequence[ChatMessage],
+        tools: Sequence[ToolSpec],
+        *,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> Iterator[ChatStreamItem]:
+        """Forward a streamed chat with tools, recording it ONCE when it ends (as
+        :meth:`stream_text`: an early stop, or a failure after text arrived, is recorded too).
+        """
+        stream = self._wrapped.stream_chat_with_tools(
+            messages, tools, temperature=temperature, max_tokens=max_tokens
+        )
+        out_chars = 0
+        usage: Optional[dict[str, int]] = None
+        failed = False
+        try:
+            for item in stream:
+                if isinstance(item, ChatTurn):
+                    usage = item.usage if item.usage is not None else usage
+                else:
+                    out_chars += len(item.text)
+                    usage = item.usage if item.usage is not None else usage
+                yield item
+        except Exception:
+            failed = True
+            raise
+        finally:
+            close = getattr(stream, "close", None)
+            if callable(close):
+                close()
+            self.last_usage = usage
+            if not failed or out_chars:
+                self._record(
+                    kind="text",
+                    model=self._model,
+                    in_chars=self._chars(messages),
+                    out_chars=out_chars,
+                    usage=usage,
+                )
+
+    @staticmethod
+    def _chars(messages: Sequence[ChatMessage]) -> int:
+        return sum(len(message.content) for message in messages)
 
     def generate_image(self, prompt: str, *, size: str = "1024x1024") -> bytes:
         result, usage = self._wrapped.generate_image_with_usage(prompt, size=size)

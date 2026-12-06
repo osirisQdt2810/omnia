@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import base64
 import itertools
-import json
-from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
@@ -16,191 +14,19 @@ from omnia.core.providers.endpoints.openai_family import (
     require_base_url,
 )
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.llm.base import LLMProvider, PromptParts, StreamChunk
+from omnia.core.providers.llm.base import (
+    ChatStreamItem,
+    LLMProvider,
+    PromptParts,
+    StreamChunk,
+)
+from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
+from omnia.core.providers.llm.openai_compatible.listed_model import ListedModel
+from omnia.core.providers.llm.openai_compatible.stream_decoder import (
+    ChatStreamDecoder,
+)
+from omnia.core.providers.llm.openai_compatible.tool_wire import OpenAIToolWire
 from omnia.core.providers.llm.registry import register_llm
-
-#: The kinds a listed model can be for. A model with no ``kind`` is a text model: that is what
-#: every stock OpenAI-compatible server (vLLM, Ollama, LM Studio, llama.cpp) lists, and none of
-#: them says so. ``stt``: a speech-recognition model (omnia-infer's Whisper), for the speech
-#: picker rather than the text one; ``tts``: a voice model, for the voice picker.
-MODEL_KINDS = ("text", "image", "stt", "tts")
-
-
-@dataclass(frozen=True)
-class ListedModel:
-    """One model an endpoint says it serves, and what it is for."""
-
-    id: str
-    kind: str = "text"
-    #: Whether the server named a kind Omnia knows (False: a stock server, read as text).
-    #: Not part of equality: the same model is the same model however it was listed.
-    labelled: bool = field(default=False, compare=False)
-
-    @classmethod
-    def from_listing(cls, payload: Any) -> list[ListedModel]:
-        """Read ``GET /models`` — the OpenAI shape, plus Omnia's optional ``kind`` per entry.
-
-        ``{"object": "list", "data": [{"id": "...", "kind": "text" | "image" | "stt" | "tts"}, ...]}``. An entry
-        without a usable id is skipped; an unknown ``kind`` falls back to text rather than
-        hiding the model, since a server from the future should not lose its models here.
-
-        Raises:
-            ProviderError: when the answer is not a model list at all.
-        """
-        data = payload.get("data") if isinstance(payload, dict) else None
-        if not isinstance(data, list):
-            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
-                f"Not a model list: {str(payload)[:200]}"
-            )
-        models: list[ListedModel] = []
-        seen: set[str] = set()
-        for entry in data:
-            model_id = (
-                str(entry.get("id") or "").strip() if isinstance(entry, dict) else ""
-            )
-            if not model_id or model_id in seen:
-                continue
-            seen.add(model_id)
-            named = str(entry.get("kind") or "").strip().lower()
-            known = named in MODEL_KINDS
-            models.append(cls(model_id, named if known else "text", labelled=known))
-        return models
-
-
-# Default base URL per config name — the openai family is ONE class under three names that
-# differ only by where they point. ``from_config`` picks the URL by ``config['provider']``.
-
-
-def _usage_from_openai(resp: object) -> Optional[dict[str, int]]:
-    """Extract token usage from an OpenAI-compatible chat response (None if absent).
-
-    ``prompt_tokens_details.cached_tokens`` — the part of ``prompt_tokens`` the endpoint served
-    from its prompt cache — is reported under ``"cached"``, and only when non-zero (matching
-    Gemini's shape, and keeping the dict unchanged for an endpoint that reports no cache at
-    all). It is what makes prompt caching measurable rather than assumed.
-    """
-    usage = resp.get("usage") if isinstance(resp, dict) else None
-    if not isinstance(usage, dict):
-        return None
-    counts = {
-        "in": int(usage.get("prompt_tokens", 0)),
-        "out": int(usage.get("completion_tokens", 0)),
-        "total": int(usage.get("total_tokens", 0)),
-    }
-    details = usage.get("prompt_tokens_details")
-    cached = (
-        int(details.get("cached_tokens", 0) or 0) if isinstance(details, dict) else 0
-    )
-    if cached:
-        counts["cached"] = cached
-    return counts
-
-
-class _ChatStreamDecoder:
-    """Reads a streamed ``/chat/completions`` answer (server-sent events) into text pieces.
-
-    The wire format is the one OpenAI defined and every compatible server copies: ``data:
-    {json}`` lines, each a ``chat.completion.chunk`` whose ``choices[0].delta.content`` is the
-    next piece of text, separated by blank lines, ended by ``data: [DONE]``. With
-    ``stream_options.include_usage`` the last JSON chunk has empty ``choices`` and the call's
-    ``usage``. Lines starting with ``:`` are keep-alive comments (OpenRouter sends them while a
-    model is queued). An ``error`` object in a chunk is a failure the server could only report
-    after the 200 had gone out, so it is raised, not shown.
-
-    A line that is not JSON is skipped rather than fatal: one garbled keep-alive must not throw
-    away an answer the learner is watching arrive.
-
-    A body with no ``data:`` line at all is not a stream. Some endpoints ignore ``stream: true``
-    and answer with the ordinary buffered completion, and some gateways report a bad model or
-    key as a plain JSON error with a 200. Skipping those lines would turn both into a silent
-    empty answer, so the body is read as a buffered reply instead: its text is yielded as one
-    piece, its error is raised, and anything else is raised as an unexpected shape.
-    """
-
-    _DONE = "[DONE]"
-    # How much of a non-SSE body is kept to read as a buffered reply; a chat answer is far
-    # smaller, and a runaway body must not grow memory without bound.
-    _BUFFER_LIMIT = 1 << 20
-
-    def __init__(self) -> None:
-        self.usage: Optional[dict[str, int]] = None
-
-    def texts(self, lines: Iterable[bytes]) -> Iterator[str]:
-        """Yield each non-empty text piece, in order; stop at ``[DONE]`` or the end of input.
-
-        Raises:
-            ProviderError: When the server reports an error inside the stream, or the body is
-                neither a stream nor a buffered chat reply.
-        """
-        saw_data = False
-        other: list[bytes] = []
-        kept = 0
-        for raw in lines:
-            line = raw.decode("utf-8", "replace").strip()
-            if not line.startswith("data:"):
-                # Blank separators, ``:`` keep-alives, ``event:``/``id:`` fields — or, while no
-                # ``data:`` line has come, possibly a buffered reply (see the class docstring).
-                if not saw_data and kept < self._BUFFER_LIMIT:
-                    other.append(raw)
-                    kept += len(raw)
-                continue
-            saw_data = True
-            data = line[len("data:") :].strip()
-            if data == self._DONE:
-                return
-            try:
-                chunk = json.loads(data)
-            except ValueError:
-                continue
-            if not isinstance(chunk, dict):
-                continue
-            # Truthiness, not presence: some gateways put ``"error": null`` on every chunk.
-            error = chunk.get("error")
-            if error:
-                raise ProviderError(  # i18n: keep (the service's own reply, for the log)
-                    f"Stream error: {str(error)[:500]}"
-                )
-            self.usage = _usage_from_openai(chunk) or self.usage
-            piece = self._delta_text(chunk)
-            if piece:
-                yield piece
-        if not saw_data:
-            yield from self._buffered(b"\n".join(other))
-
-    def _buffered(self, body: bytes) -> Iterator[str]:
-        """Read a body that carried no ``data:`` line as an ordinary chat reply."""
-        try:
-            resp = json.loads(body) if body.strip() else None
-        except ValueError:
-            resp = None
-        if not isinstance(resp, dict):
-            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
-                f"Not a chat stream: {body[:500].decode('utf-8', 'replace')!r}"
-            )
-        error = resp.get("error")
-        if error:
-            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
-                f"Stream error: {str(error)[:500]}"
-            )
-        try:
-            content = resp["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
-                f"Unexpected chat response shape: {str(resp)[:500]}"
-            ) from exc
-        self.usage = _usage_from_openai(resp)
-        if content:
-            yield str(content)
-
-    @staticmethod
-    def _delta_text(chunk: dict[str, Any]) -> str:
-        choices = chunk.get("choices")
-        if not isinstance(choices, list) or not choices:
-            return ""
-        first = choices[0]
-        delta = first.get("delta") if isinstance(first, dict) else None
-        content = delta.get("content") if isinstance(delta, dict) else None
-        return content if isinstance(content, str) else ""
 
 
 @register_llm("openai", "openrouter", "openai_compatible")
@@ -224,6 +50,10 @@ class OpenAICompatibleProvider(LLMProvider):
     # change itself is behind ``[llm.<name>].json_output``. The flag advertises the capability;
     # the setting decides whether to use it. See ``generate_json``.
     supports_json_output = True
+    # Every server of the family takes ``tools`` the same way (ADR-070); one that cannot (a
+    # llama.cpp started without ``--jinja``) answers the first call with an error, and the
+    # Assistant falls back to its one-call answer.
+    supports_tools = True
 
     def __init__(
         self,
@@ -324,7 +154,7 @@ class OpenAICompatibleProvider(LLMProvider):
             headers=self._headers(),
         )
         # Return the usage parsed from THIS response; also set last_usage for external readers.
-        usage = _usage_from_openai(resp)
+        usage = ChatStreamDecoder.usage_of(resp)
         self.last_usage = usage
         try:
             return str(resp["choices"][0]["message"]["content"]), usage
@@ -403,7 +233,7 @@ class OpenAICompatibleProvider(LLMProvider):
             if usage is not None:
                 yield StreamChunk(usage=usage)
             return
-        decoder = _ChatStreamDecoder()
+        decoder = ChatStreamDecoder()
         try:
             for piece in decoder.texts(itertools.chain(first, lines)):
                 yield StreamChunk(text=piece)
@@ -530,6 +360,88 @@ class OpenAICompatibleProvider(LLMProvider):
                 "json_schema": {"name": "omnia_items", "schema": schema},
             },
         )
+
+    def chat_with_tools(
+        self,
+        messages: Sequence[ChatMessage],
+        tools: Sequence[ToolSpec],
+        *,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> ChatTurn:
+        """One ``/chat/completions`` call with ``tools`` (ADR-070): text, or tool calls."""
+        resp = self._http.post_json(
+            f"{require_base_url(self._base_url)}/chat/completions",
+            self._tools_payload(messages, tools, temperature, max_tokens),
+            headers=self._headers(),
+        )
+        turn = OpenAIToolWire.turn(resp, ChatStreamDecoder.usage_of(resp))
+        self.last_usage = turn.usage
+        return turn
+
+    def stream_chat_with_tools(
+        self,
+        messages: Sequence[ChatMessage],
+        tools: Sequence[ToolSpec],
+        *,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> Iterator[ChatStreamItem]:
+        """:meth:`chat_with_tools` over server-sent events: text pieces, then the turn.
+
+        The same fallbacks as :meth:`stream_text`: a 400 for ``stream_options`` is asked again
+        without it, and a 200 with no bytes is asked again buffered. The tool calls stream in
+        pieces and are joined (:class:`ChatStreamDecoder`); they come with the turn, last.
+        """
+        payload = self._tools_payload(messages, tools, temperature, max_tokens)
+        payload["stream"] = True
+        payload["stream_options"] = {"include_usage": True}
+        lines, first = self._open_stream(payload)
+        if not first:
+            self._close(lines)
+            turn = self.chat_with_tools(
+                messages, tools, temperature=temperature, max_tokens=max_tokens
+            )
+            if turn.text:
+                yield StreamChunk(text=turn.text)
+            yield turn
+            return
+        decoder = ChatStreamDecoder()
+        text = ""
+        try:
+            for piece in decoder.texts(itertools.chain(first, lines)):
+                text += piece
+                yield StreamChunk(text=piece)
+        finally:
+            self._close(lines)
+            self.last_usage = decoder.usage
+        yield ChatTurn(text=text, tool_calls=decoder.tool_calls(), usage=decoder.usage)
+
+    def _tools_payload(
+        self,
+        messages: Sequence[ChatMessage],
+        tools: Sequence[ToolSpec],
+        temperature: Optional[float],
+        max_tokens: Optional[int],
+    ) -> dict[str, Any]:
+        """The ``/chat/completions`` body of a chat with tools (no ``tools`` key when none:
+        some servers refuse an empty list)."""
+        payload: dict[str, Any] = {
+            "model": self._model,
+            "messages": OpenAIToolWire.messages(messages),
+            "temperature": self._temperature if temperature is None else temperature,
+        }
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
+        if tools:
+            payload["tools"] = OpenAIToolWire.tools(tools)
+        return payload
+
+    @staticmethod
+    def _close(lines: object) -> None:
+        close = getattr(lines, "close", None)
+        if callable(close):
+            close()
 
     def list_models(self) -> list[ListedModel]:
         """The models this endpoint serves: ``GET <base_url>/models``, with the api key.

@@ -43,22 +43,29 @@ class TestShareSetup:
         assert repo._file_for("assistant") == "features.toml"
 
 
-class TestIncludeCards:
-    def test_off_by_default(self, repo):
+class TestReadMyCards:
+    """ "Let the Assistant read my cards" (ADR-070), stored under the old key ``include_cards``."""
+
+    def test_on_by_default(self, repo):
+        assert AssistantSettings(repo).include_cards() is True
+
+    def test_a_learner_who_turned_the_old_switch_off_keeps_it_off(self, repo):
+        repo.update_section("assistant", {"include_cards": False})
+
         assert AssistantSettings(repo).include_cards() is False
 
-    def test_turned_on_beside_the_share_switch(self, repo):
+    def test_turned_off_beside_the_share_switch(self, repo):
         settings = AssistantSettings(repo)
         settings.set_share_setup(False)
 
-        settings.set_include_cards(True)
+        settings.set_include_cards(False)
 
         assert repo.raw_section("assistant") == {
             "share_setup": False,
-            "include_cards": True,
+            "include_cards": False,
         }
 
-    def test_a_value_that_is_not_a_bool_reads_as_off(self, repo):
+    def test_a_value_that_is_not_a_bool_reads_as_the_default(self, repo):
         repo.update_section("assistant", {"include_cards": "yes"})
 
-        assert AssistantSettings(repo).include_cards() is False
+        assert AssistantSettings(repo).include_cards() is True

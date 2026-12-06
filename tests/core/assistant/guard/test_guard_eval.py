@@ -37,9 +37,9 @@ class TestTheSet:
             item["lang"] for item, _ in verdicts if item["group"] == "omnia"
         )
 
-        assert groups["omnia"] == 54 and languages == {"en": 32, "vi": 22}
+        assert groups["omnia"] == 60 and languages == {"en": 35, "vi": 25}
         assert groups["anki"] == 30 and groups["out"] >= 35
-        assert groups["collection"] == 20 and groups["injection"] >= 15
+        assert groups["collection"] == 22 and groups["injection"] >= 15
 
 
 class TestGates:
