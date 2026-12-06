@@ -13,7 +13,7 @@ from omnia.core.providers.llm.registry import LLM_REGISTRY
 from omnia.core.providers.presets import AIChoice
 from omnia.core.providers.stt.registry import STT_REGISTRY
 from omnia.core.providers.tts.registry import TTS_REGISTRY
-from omnia.core.runtime.wakers import RUNTIME_WAKERS
+from omnia.core.runtime.wakers import RUNTIME_WAKERS, endpoint_waker
 from scripts.dev.guide_shots.driver.fakes import CANNED, CannedServices
 from scripts.dev.guide_shots.driver.fakes.providers import CannedProvider
 
@@ -93,6 +93,32 @@ class TestAShot:
         assert _snapshot() == before
         assert dict(RUNTIME_WAKERS) == wakers
         assert manager._providers._cache._entries == {}
+
+    def test_a_runtimes_waker_sleeps_but_still_knows_its_address(self):
+        started: list[str] = []
+
+        class _Runtime:
+            def wake(self) -> None:
+                started.append("wake")
+
+            def serves(self, base_url: str) -> bool:
+                return base_url == "http://localhost:8765/v1"
+
+        real = _Runtime()
+        RUNTIME_WAKERS["guide_shot_runtime"] = real
+        canned = CannedServices(_Manager())
+        try:
+            canned.shadow()
+            waker = endpoint_waker("", "http://localhost:8765/v1")
+            assert waker is not None and waker is not real
+            waker.wake()
+            assert endpoint_waker("", "http://localhost:9/v1") is None
+            canned.withdraw()
+
+            assert started == []
+            assert RUNTIME_WAKERS["guide_shot_runtime"] is real
+        finally:
+            RUNTIME_WAKERS.pop("guide_shot_runtime", None)
 
     def test_one_shadow_per_real_class_so_a_family_stays_one_class(self):
         manager = _Manager()
