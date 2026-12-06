@@ -215,6 +215,7 @@ llm_feedback = false                 # Tier 3: AI feedback (Smart Notes' model, 
 # the builtin size one up from the one this computer runs (small.en -> medium.en).
 recheck_provider = ""                # "" | faster_whisper | openai | openai_compatible | custom:<label>
 recheck_model = ""                   # a builtin size (tiny … large-v3), or the remote model id
+check_shortcut = "Ctrl+Shift+K"      # opens/closes the Pronunciation check (as the 🗣 in the bottom bar)
 grade_from_coverage = false          # off: your own press grades; only notes with key phrases
 good_from = 0.8                      # coverage >= this -> Good
 hard_from = 0.5                      # coverage >= this -> Hard; below -> Again

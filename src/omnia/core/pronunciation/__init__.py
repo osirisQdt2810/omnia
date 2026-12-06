@@ -11,6 +11,8 @@ check. No ``aqt``/``anki`` import; nothing here grades a card.
 * :mod:`.verdict` — :class:`PronunciationJudge`: "is it me or the model?" per mismatched word.
 * :mod:`.payload` — :class:`SpeechPayload`: the rows the pages draw, worded.
 * :mod:`.take` — :class:`TakeFile`: the latest recording, kept in the temp folder for replay.
+* :mod:`.check` — the Pronunciation check both pages run on a take: its state, its panel's
+  payload and the voice that reads the expected text.
 
 Modules:
 

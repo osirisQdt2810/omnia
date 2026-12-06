@@ -66,3 +66,13 @@
 #omnia-voice-panel .omnia-voice-miss::before { content: "\2717  "; color: #dc2626; }
 #omnia-voice-panel .omnia-voice-note { opacity: 0.7; font-size: 0.9em; }
 #omnia-voice-panel .omnia-voice-label { opacity: 0.7; margin-top: 0.5em; }
+
+/* A card its own page answered by voice: what was heard, one line where the back starts. */
+#omnia-voice-heard {
+  margin: 0.6em auto;
+  max-width: 42em;
+  text-align: left;
+  font-size: 0.85em;
+}
+#omnia-voice-heard .omnia-voice-label { opacity: 0.7; margin-right: 0.4em; }
+#omnia-voice-heard .omnia-voice-heard { font-style: italic; }

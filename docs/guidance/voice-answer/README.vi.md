@@ -46,6 +46,8 @@ thành chữ, rồi:
 - Trong màn hình ôn: **Ctrl+Shift+R**, hoặc nút 🎤 trong thanh dưới cùng của Anki, ngay sau nút
   **Edit**. Rê chuột lên nút để xem phím tắt, trong một gợi ý phía trên thanh. **Vị trí** có thể
   dời nút sang một góc của vùng thẻ.
+- Kiểm tra phát âm, ở mặt sau của thẻ bạn đã trả lời bằng giọng nói: nút **🗣 Kiểm tra phát âm**
+  trong thẻ, nút **🗣** ở thanh dưới cùng ngay sau nút 🎤, hoặc **Ctrl+Shift+K**.
 
 ## Cách dùng
 
@@ -207,9 +209,22 @@ Khi một từ bạn nói bị chép sai, hoặc bạn phát âm chưa đúng, h
 nhầm (`small.en` mặc định chạy nhanh nhưng không phải chính xác nhất). Phần **Kiểm tra phát âm**
 giúp bạn biết là trường hợp nào.
 
-Sau khi bạn trả lời một thẻ bằng giọng nói, mặt sau của thẻ có nút **🗣 Kiểm tra phát âm**, bên
-dưới những gì bạn đã nói (ở thẻ có ô gõ đáp án thì bên dưới phần so sánh). Nhấn nút để mở bảng
-kiểm tra. Nó làm việc trên chính bản ghi bạn vừa nói.
+**Mở bảng kiểm tra**
+
+1. Trả lời một thẻ bằng giọng nói. Bản ghi không nghe thấy gì, hoặc chép lời thất bại, sẽ không
+   được giữ, nên không có phần kiểm tra.
+2. Hiện đáp án. Nút **🗣 Kiểm tra phát âm** nằm trong thẻ, ngay dưới những gì bạn đã nói. Ở thẻ có
+   ô gõ đáp án, nút nằm dưới phần so sánh; ở thẻ trắc nghiệm bạn trả lời bằng giọng nói, nút nằm
+   dưới dòng *Đã nghe:* ở đầu mặt sau.
+3. Nhấn nút. Hoặc nhấn **🗣** ở thanh dưới cùng của Anki (ngay sau nút 🎤), hoặc **Ctrl+Shift+K**
+   (**Phím kiểm tra phát âm**). Hai cách này dùng được ở mọi mặt sau, kể cả mặt sau dài hay mặt
+   sau mà template tự hiện câu trả lời của bạn, và cuộn bảng vào tầm nhìn. Chúng bị làm mờ cho tới
+   khi mặt sau của một thẻ bạn đã trả lời bằng giọng nói hiện trên màn hình.
+4. Nhấn lại **🗣** hoặc phím tắt để đóng bảng.
+
+- Bảng làm việc trên chính bản ghi bạn vừa nói.
+- Khi bảng đang mở, Auto Flip chờ: thẻ không bị đồng hồ chấm điểm cho tới khi bạn đóng bảng.
+- Sau khi **Undo**, phần kiểm tra trở lại cho thẻ bạn vừa undo, cho tới thẻ tiếp theo.
 
 | Phần của bảng | Cho bạn biết gì |
 |---|---|
@@ -417,6 +432,7 @@ mờ đi cho tới khi bạn bật công tắc đó, và các cài đặt rảnh
 | **Model văn bản** | Nằm dưới **Nhờ AI nhận xét**, hiện khi mục đó đang bật: model văn bản viết nhận xét, trên mọi máy tính bạn đồng bộ: **Mặc định của Omnia** hoặc một dịch vụ hay endpoint remote cùng model của nó. Được lưu ngay khi bạn chọn. |
 | **Khớp nghĩa** | Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói theo cách khác (mặc định 0.6). |
 | **Kiểm tra lại bằng** | Model mà phần Kiểm tra phát âm đề xuất trước để nghe lại bản ghi của bạn: một cỡ **Builtin** hoặc một endpoint **Remote** cùng model của nó (xem *Chọn model kiểm tra lại*). |
+| **Phím kiểm tra phát âm** | Phím mở và đóng phần Kiểm tra phát âm ở mặt sau của thẻ bạn đã trả lời bằng giọng nói, như nút 🗣 ở thanh dưới cùng (mặc định Ctrl+Shift+K). Đổi phím như phím ghi âm. |
 | **Chấm thẻ nói theo độ bao phủ** / **Good từ** / **Hard từ** | Để điểm số cụm từ khóa chấm thẻ luyện nói (mặc định 0.8 và 0.5). |
 
 ## Khi có gì đó không đúng
@@ -441,7 +457,8 @@ mờ đi cho tới khi bạn bật công tắc đó, và các cài đặt rảnh
 | *“Chưa nghe ra lựa chọn nào”* hoặc *“Hãy nói số của mọi dòng”* | Điều bạn nói không chỉ ra lựa chọn nào, hoặc thiếu một dòng. Hãy nói số hoặc chữ cái của lựa chọn, hoặc mọi số theo thứ tự; ở chế độ Tự động nó tự nghe lại. |
 | Lời bạn nói được so với nhầm nội dung | Voice Answer đã chọn một field khác với field bạn muốn, hoặc đang theo *Field đáp án mẫu* bạn đặt ở phiên bản trước. Thêm note type đó vào **Field theo từng note type**: để *Field đáp án mẫu* ở *Tự nhận ra từ thẻ* để mỗi thẻ tự cho biết (thẻ đảo khi đó dùng đúng mặt của nó), hoặc tự chọn field (xem *Thẻ luyện nói: kiểm tra những gì*). |
 | Một cụm từ khóa bạn đã nói lại bị đánh ✗ | Bộ nhận dạng có thể đã nghe ra một từ khác (xem *Bạn đã nói:*, hoặc mở **Kiểm tra phát âm**), hoặc *Khớp cụm từ* quá chặt. Hạ nó xuống một chút, hoặc bật phần kiểm tra nghĩa. |
-| Không có nút **Kiểm tra phát âm** | Nút chỉ hiện ở mặt sau của thẻ bạn đã trả lời bằng giọng nói, cho tới thẻ tiếp theo. Hãy trả lời lại thẻ bằng giọng nói. |
+| Không có nút **Kiểm tra phát âm** | Nút chỉ hiện ở mặt sau của thẻ bạn đã trả lời bằng giọng nói, cho tới thẻ tiếp theo (và lại hiện sau khi **Undo**). Bản ghi không nghe thấy gì sẽ không được giữ. Nếu mặt sau dài hoặc template tự hiện câu trả lời của bạn, hãy nhấn **🗣** ở thanh dưới cùng hoặc **Ctrl+Shift+K**. |
+| Nút **🗣** ở thanh dưới cùng bị làm mờ | Thẻ này chưa có gì để kiểm tra: hãy trả lời bằng giọng nói, rồi hiện đáp án. |
 | *"Không còn bản ghi của thẻ này"* | Bản ghi đã bị bỏ khi thẻ đổi hoặc phiên ôn kết thúc. Hãy trả lời lại thẻ bằng giọng nói. |
 | **🔊** hoặc *Do tôi hay do model?* báo lỗi về giọng đọc | Đặt một giọng mặc định trong *Cài đặt: AI → Âm thanh*, rồi nhấn **Chạy thử** ở đó để kiểm tra. |
 | **Kiểm tra lại** hoặc bảng kiểm tra lâu ở lần đầu | Cỡ model đó đang được tải về (cửa sổ tiến trình cho biết). Những lần sau chỉ mất vài giây. |

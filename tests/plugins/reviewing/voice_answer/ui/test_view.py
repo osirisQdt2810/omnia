@@ -18,6 +18,7 @@ class TestVoiceView:
             VoiceView.render_js({"transcript": "x"}),
             VoiceView.watch_js(),
             VoiceView.remove_js(),
+            VoiceView.heard_js("x"),
         ]
         for js in snippets:
             # A placeholder is ``__NAME__``; the scripts' own ``window.__omnia…`` are not.
@@ -148,3 +149,100 @@ class TestTheEmptyAnswer:
         )
 
         assert heard == "“it pays off”"
+
+
+#: Anki's reviewer queue, held: ``flush()`` runs what was queued, as Anki does once the card's
+#: images and stylesheets have loaded and ``#qa`` has been swapped. A rejected action would stop
+#: every later one, as a rejected promise stops Anki's chain.
+_QUEUE = """
+var queued = [];
+var broken = false;
+function _queueAction(action) { queued.push(action); }
+function flush() {
+  var pending = queued; queued = [];
+  pending.forEach(function (action) {
+    if (broken) { return; }
+    try { action(); } catch (e) { broken = true; }
+  });
+}
+"""
+
+
+class TestDrawnAfterAnkisRender:
+    """Anki swaps ``#qa`` in a queued action, after the back's images load: the snippets join it."""
+
+    def test_the_panel_waits_for_the_queue_and_lands_in_the_new_card(self, run_in_page):
+        (state,) = run_in_page(
+            _EVENTS,
+            _QUEUE,
+            "make(document.body, 'div', {id: 'qa'});",
+            VoiceView.render_js({"transcript": "it pays off", "coverage": None}),
+            "var before = !!document.getElementById('omnia-voice-panel');",
+            "flush();",
+            "out.push({before: before,"
+            " after: !!document.getElementById('omnia-voice-panel'), broken: broken});",
+        )
+        assert state == {"before": False, "after": True, "broken": False}
+
+    def test_a_throwing_snippet_never_breaks_anki_s_queue(self, run_in_page):
+        (state,) = run_in_page(
+            _QUEUE,
+            # No CustomEvent on this page: the panel's script throws inside the queue.
+            "make(document.body, 'div', {id: 'qa'});",
+            VoiceView.render_js({"transcript": "x"}),
+            "var next = false; _queueAction(function () { next = true; });",
+            "flush();",
+            "out.push({broken: broken, next: next});",
+        )
+        assert state == {"broken": False, "next": True}
+
+    def test_outside_a_reviewer_page_it_runs_at_once(self, run_in_page):
+        (drawn,) = run_in_page(
+            _EVENTS,
+            VoiceView.render_js({"transcript": "x"}),
+            "out.push(!!document.getElementById('omnia-voice-panel'));",
+        )
+        assert drawn is True
+
+
+class TestTheHeardLine:
+    """A card its own page answered by voice: one line on the back, where the back starts."""
+
+    def test_it_goes_after_ankis_answer_rule(self, run_in_page):
+        (state,) = run_in_page(
+            "var qa = make(document.body, 'div', {id: 'qa'});",
+            "make(qa, 'div', {}, 'front'); make(qa, 'hr', {id: 'answer'});",
+            "make(qa, 'div', {}, 'a long back');",
+            VoiceView.heard_js("the second one"),
+            VoiceView.heard_js("number two"),
+            "out.push({order: qa.children.map(function (n) { return n.id || n.tagName; }),"
+            " text: document.getElementById('omnia-voice-heard').textContent});",
+        )
+        assert state["order"] == ["DIV", "answer", "omnia-voice-heard", "DIV"]
+        assert state["text"] == "Heard:“number two”"
+
+    def test_without_a_rule_it_opens_the_card(self, run_in_page):
+        (first,) = run_in_page(
+            "var qa = make(document.body, 'div', {id: 'qa'});",
+            "make(qa, 'div', {}, 'card');",
+            VoiceView.heard_js("B"),
+            "out.push(qa.children[0].id);",
+        )
+        assert first == "omnia-voice-heard"
+
+
+class TestThePanelKeepsItsPlace:
+    def test_a_redraw_stays_where_it_was_and_keeps_the_check_under_it(
+        self, run_in_page
+    ):
+        (order,) = run_in_page(
+            _EVENTS,
+            "var qa = make(document.body, 'div', {id: 'qa'});",
+            "make(qa, 'div', {}, 'back');",
+            VoiceView.render_js({"transcript": "it pays off", "pending": ["meaning"]}),
+            "make(qa, 'div', {id: 'omnia-pron'});",
+            "make(qa, 'div', {}, 'template footer');",
+            VoiceView.render_js({"transcript": "it pays off", "pending": []}),
+            "out.push(qa.children.map(function (n) { return n.id || n.textContent; }));",
+        )
+        assert order == ["back", "omnia-voice-panel", "omnia-pron", "template footer"]
