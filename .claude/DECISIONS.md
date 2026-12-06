@@ -4271,3 +4271,30 @@ Four "plugins" were not features a learner chooses. Display Interval and Grading
 - **Keep them as `FeaturePlugin`s with an "always on" flag**: rejected; every card-shaped attribute (tooltip, default switch, AI needs) would stay on classes that have no card, and every consumer would keep filtering.
 - **A separate registry per kind**: rejected; it would split the id namespace the config sections and `pycmd` routing depend on, and give activation more than one order.
 - **Sections declared in core**: rejected; core would then know which features exist, against the coupling rule.
+
+---
+
+## ADR-064: A plugin may own several bottom-bar buttons; Auto Flip's answer can be held (amends ADR-038, ADR-019)
+**Date:** 2026-12-06
+**Status:** Accepted
+
+### Context
+Voice Answer's Pronunciation check was reachable only through a button inside the card's back. On a back with an image or an `@import` stylesheet Anki swaps `#qa` after `reviewer_did_show_answer`, and the button was wiped; on a long back, a template that draws the spoken result itself, or a quiz card answered through the voice input seam, it was missing or out of sight. The bottom bar keyed every button by plugin id (one per plugin) and could not show a button that exists but cannot act yet. Auto Flip could hold a question but not an answer, so with the check's panel open the timer graded the card while it was being read.
+
+### Decision
+- `BottomBar.add_button(plugin_id, button, name="")` / `show(plugin_id, look, name="")`: a plugin's further buttons are named and go by `<plugin id>.<name>`; each sorts by its own order key; a click still sends the owning plugin's `omnia:<plugin>:<op>`; `remove_button(plugin_id)` removes all of them.
+- `ButtonLook(enabled=False)` draws a dimmed button (`aria-disabled`), ignores clicks, and its tip says what makes it available.
+- Order keys: 10 Voice Answer 🎤, 15 Voice Answer 🗣 (`voice_answer.pron`), 20 Grading Status ⚖.
+- `auto_flip.runtime` gains `hold_answer(card_id)` / `release_answer(card_id)`: a held answer is not graded by timer; release re-arms it with its full delay; answering ends the hold. Callers look the calls up with `getattr`, so an older Auto Flip is left alone.
+- Reviewer-side drawing that must survive the answer render runs through Anki's `_queueAction` inside a try/catch (`VoiceView.after_render`).
+
+### Consequences
+- (+) The check is reachable on every back, by bar button and shortcut, whatever the template.
+- (+) A plugin with two controls needs no second plugin id; teardown stays one call.
+- (+) Reading the panel never races Auto Flip's grade.
+- (−) The 🗣 sits in the bar even when the 🎤 is moved to a corner or hidden.
+
+### Alternatives considered
+- **A pseudo plugin id**: rejected; a second router namespace that a disable could leave behind.
+- **Hiding the 🗣 instead of dimming it**: rejected; the row would shift ⚖ on every card.
+- **Suspending Auto Flip (Ctrl+J)**: rejected; that is the learner's own toggle.
