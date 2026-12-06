@@ -21,6 +21,18 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — Guide screenshot harness (PR #256, ADR-066)
+
+**What:** `python -m scripts.dev.guide_shots` renders settings panes, guides, sample panes and the real reviewer (Voice Answer,
+Pronunciation check, Auto Flip, overdue cards…) in a scratch Anki (own base folder, synthetic collection, Anki's interpreter,
+offscreen) from per-guide JSON shot lists; canned STT/TTS/LLM; deterministic, size-capped, privacy-checked PNGs; `--publish`.
+**Why:** the user-first guide rewrite needs one screenshot per step, reproducible after every UI change, never from a real profile.
+**Files:** `scripts/dev/guide_shots/**`, `tests/scripts/dev/guide_shots/**`, `.claude/WORKFLOW.md`; `tests/smoke/capture_screens.py` removed.
+**How to verify:** `python -m scripts.dev.guide_shots --check`; `python -m scripts.dev.guide_shots --guides voice-answer`.
+**Notes / rollback:** needs Anki's interpreter (`--anki-python` / `OMNIA_ANKI_PYTHON`); CI runs only the schema/size tests.
+
+---
+
 ## 2026-12-06 — ⓘ info markers on settings fields
 
 **What:** A setting whose help says more than its row's line gets an **ⓘ** after its name; hover, focus or click shows
