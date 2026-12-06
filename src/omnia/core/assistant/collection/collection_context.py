@@ -37,6 +37,7 @@ from omnia.core.assistant.collection.index import CollectionIndex
 from omnia.core.assistant.collection.name_resolver import NameResolver
 from omnia.core.assistant.collection.snapshot import CollectionSnapshot
 from omnia.core.assistant.collection.snapshot_builder import SnapshotBuilder
+from omnia.core.assistant.knowledge.passage import Passage
 from omnia.core.assistant.retrieval.picker import Pool
 from omnia.core.assistant.retrieval.tokenizer import Tokenizer
 from omnia.core.logging import get_logger
@@ -119,8 +120,40 @@ class CollectionContext:
 
     @property
     def include_cards(self) -> bool:
-        """Whether card field contents may be read."""
+        """Whether the learner lets the Assistant read their cards' contents."""
         return self._include_cards
+
+    @property
+    def resolver(self) -> NameResolver:
+        """Finds the deck and note type names a question or a tool's argument means."""
+        return self._builder.resolver
+
+    def read(self, fn: Callable[[CollectionView], T]) -> T:
+        """``fn(view)`` where the collection may be read (the agent's tools, ADR-070).
+
+        Raises:
+            Exception: Whatever the read raised (the caller decides what a failure costs).
+        """
+        return self._read(fn)  # type: ignore[no-any-return]
+
+    def names(self) -> CollectionNames:
+        """Every deck and note type name (read once; empty when unreadable)."""
+        return self._read_names()
+
+    def templates(self, written: str) -> tuple[tuple[str, ...], list[Passage]]:
+        """The note types ``written`` names (a note type, or a card template's name), and
+        their templates' passages: each side and the styling, as the index holds them.
+        """
+        index = self._index
+        if index is None:
+            return (), []
+        self._refresh(index, notes=False)
+        kinds = index.note_types()
+        name = self.resolver.best(written, kinds)
+        if name is None:
+            return (), []
+        named = kinds[name]
+        return named, index.templates_of(named)
 
     def mentions(self, question: str) -> int:
         """How many deck and note type names ``question`` uses (0 when unreadable)."""

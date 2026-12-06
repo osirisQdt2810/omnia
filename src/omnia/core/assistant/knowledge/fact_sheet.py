@@ -102,7 +102,7 @@ class FactSheet:
         return "\n".join(lines)
 
     def live_text(self, live: LiveFacts, only: Collection[str] = ()) -> str:
-        """The live part alone: the switches and the graders (part of "What is sent")."""
+        """The live part alone: the switches and the graders."""
         return "\n".join(self._live_lines(live, only))
 
     @staticmethod

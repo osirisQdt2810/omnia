@@ -239,28 +239,7 @@ class TestCitable:
         assert all(ref.kind in ("guide", "sample") for ref in grounded.suggestions)
 
 
-class TestWhatIsSent:
-    def test_the_templates_sent_are_listed_exactly_as_sent(self):
-        service = shipped_service()
-        question = "What does the back of my mean2word card show?"
-        grounded = service.grounding.ground(
-            question,
-            verdict=ScopeVerdict(Verdict.IN_SCOPE, 1.0, 1.0, 1, 1, question),
-            history=(),
-            setup=None,
-            live_facts=None,
-            collection=_collection(include_cards=False),
-            language="en",
-            canary="c",
-        )
-
-        sent = grounded.collection_sources
-        assert "Vocabulary Plus › mean2word › Back:" in sent
-        assert "{{FrontSide}}<hr id=answer>" in sent
-        for slot in grounded.prompt.sources:
-            if slot.passage.ref.kind == "template":
-                assert slot.passage.text in sent
-
+class TestTemplateSources:
     def test_a_long_template_is_checked_and_shown_only_as_far_as_it_was_read(self):
         from dataclasses import replace
 

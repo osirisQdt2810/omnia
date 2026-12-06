@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Optional, Protocol
+from typing import ClassVar, Optional, Protocol
 
 
 @dataclass(frozen=True)
@@ -170,6 +170,78 @@ class NoteRow:
 
 
 @dataclass(frozen=True)
+class CardSchedule:
+    """Where one card stands in its schedule (the Assistant's ``get_note`` tool, ADR-070).
+
+    Attributes:
+        template: The card template it comes from.
+        deck: Its home deck.
+        state: ``new``, ``learning``, ``review`` or ``relearning``.
+        suspended: It is suspended.
+        buried: It is buried.
+        due_in_days: Days from today it is due (negative: overdue); None for a new or an
+            intraday learning card.
+        interval_days: Its current interval.
+        ease: The SM-2 ease factor (2.5 for 250 %); 0 under FSRS or when new.
+        stability_days: FSRS stability; None without a memory state.
+        elapsed_days: Days since its last review; None when unknown.
+        decay: FSRS-6 decay; None for the FSRS-4.5 curve.
+        reps: How many times it was answered.
+        lapses: How many times it was forgotten.
+    """
+
+    template: str
+    deck: str
+    state: str
+    suspended: bool = False
+    buried: bool = False
+    due_in_days: Optional[int] = None
+    interval_days: int = 0
+    ease: float = 0.0
+    stability_days: Optional[float] = None
+    elapsed_days: Optional[float] = None
+    decay: Optional[float] = None
+    reps: int = 0
+    lapses: int = 0
+
+    #: The FSRS-4.5 curve's decay, for a card that carries none.
+    DEFAULT_DECAY: ClassVar[float] = 0.5
+
+    @property
+    def recall(self) -> Optional[float]:
+        """FSRS's estimate that it would be recalled now, 0..1 (None without stability).
+
+        ``R = (1 + factor * t / S) ** -decay`` with ``factor = 0.9 ** (-1 / decay) - 1``: the
+        curve Anki schedules with (``R = 0.9`` when ``t = S``, for any decay).
+        """
+        if not self.stability_days or self.elapsed_days is None:
+            return None
+        decay = abs(self.decay) if self.decay else self.DEFAULT_DECAY
+        factor = 0.9 ** (-1.0 / decay) - 1.0
+        return float((1.0 + factor * self.elapsed_days / self.stability_days) ** -decay)
+
+
+@dataclass(frozen=True)
+class NoteDetail:
+    """One note and its cards' schedules (read only while the learner allows the Assistant to
+    read their cards).
+
+    Attributes:
+        id: The note's id.
+        note_type: Its note type's name.
+        fields: Its fields by name, as stored (markup included).
+        tags: Its tags.
+        cards: Each card's schedule, in template order.
+    """
+
+    id: int
+    note_type: str
+    fields: Mapping[str, str] = field(default_factory=dict)
+    tags: tuple[str, ...] = ()
+    cards: tuple[CardSchedule, ...] = ()
+
+
+@dataclass(frozen=True)
 class CollectionNames:
     """Every deck and note type name: read first and cheaply, to tell what a question names."""
 
@@ -236,4 +308,21 @@ class CollectionView(Protocol):
 
     def note_rows(self, note_ids: Sequence[int]) -> Sequence[NoteRow]:
         """Those notes' fields (a note that is gone is left out)."""
+        ...
+
+    def find_notes(self, query: str, limit: int) -> tuple[tuple[int, ...], int]:
+        """The first ``limit`` notes an Anki search finds, and how many it found in all.
+
+        Raises:
+            ValueError: Anki cannot read the search (its message says why).
+        """
+        ...
+
+    def note_details(self, note_ids: Sequence[int]) -> Sequence[NoteDetail]:
+        """Those notes, their tags and their cards' schedules (a note that is gone is left
+        out)."""
+        ...
+
+    def review_retention(self, deck_ids: Sequence[int], days: int) -> tuple[int, int]:
+        """``(passed, answered)`` review answers in those decks over the last ``days``."""
         ...

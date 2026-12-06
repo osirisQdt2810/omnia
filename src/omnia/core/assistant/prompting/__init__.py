@@ -4,7 +4,8 @@
 * :mod:`.conversation` — :class:`Conversation` and :class:`Turn`, the thread a follow-up leans on;
 * :mod:`.setup_snapshot` — :class:`SetupSnapshot`, the learner's setup under a strict allowlist;
 * :mod:`.prompt_builder` — :class:`PromptBuilder`, the rules, the facts, the sources, the question;
-* :mod:`.reply_parser` — :class:`ReplyParser`, the answer's sentinel, paragraphs and markers.
+* :mod:`.reply_parser` — :class:`ReplyParser`, the answer's sentinel, paragraphs and markers;
+* :mod:`.source_ledger` — :class:`SourceLedger`, every source an answer may cite, by marker.
 
 Modules:
 
@@ -15,8 +16,9 @@ Modules:
   prefix, then the sources, the learner's collection, the setup, the thread and the question.
 - ``reply_parser``: What the model wrote, read back: its sentinel, or its paragraphs and what
   each one cites.
-- ``setup_snapshot``: The learner's setup as the model may see it: a strict allowlist, shown
-  verbatim in "What is sent".
+- ``setup_snapshot``: The learner's setup as the model may see it: a strict allowlist.
+- ``source_ledger``: Every source one answer may cite, under its marker, and what a citation of
+  it is checked against (the prompt's sources and the agent's tool results, ADR-070).
 """
 
 from __future__ import annotations
@@ -37,11 +39,13 @@ from omnia.core.assistant.prompting.reply_parser import (
     ReplyParser,
 )
 from omnia.core.assistant.prompting.setup_snapshot import SELF_HOSTED, SetupSnapshot
+from omnia.core.assistant.prompting.source_ledger import OWN_TEXT, SourceLedger
 
 __all__ = [
     "GENERAL",
     "NO_ANSWER",
     "OUT_OF_SCOPE",
+    "OWN_TEXT",
     "SELF_HOSTED",
     "AssistantPrompt",
     "ContextBudget",
@@ -51,6 +55,7 @@ __all__ = [
     "PromptBuilder",
     "ReplyParser",
     "SetupSnapshot",
+    "SourceLedger",
     "SourceSlot",
     "Turn",
 ]

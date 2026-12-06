@@ -10,9 +10,10 @@ decks they describe). A ``[ANKI]`` paragraph gets its label, "General Anki knowl
 Omnia's guides".
 
 A source that is not a guide page (ADR-069) says what it is on its chip — a code location
-(``core/reviewer/ease_pipeline.py:trace_ease``), a card template (``Basic › Card 1 › Front``) or
-a note — and opens, in the reader, exactly what the model read (:meth:`AnswerView.source_page`);
-a note's page offers to open it in Anki's Browse window.
+(``core/reviewer/ease_pipeline.py:trace_ease``), a card template (``Basic › Card 1 › Front``), a
+note, or a deck's numbers as the agent's tools read them (ADR-070) — and opens, in the reader,
+exactly what the model read (:meth:`AnswerView.source_page`); a note's page offers to open it in
+Anki's Browse window, a deck's to browse the deck.
 
 Everything this returns is in Omnia's current language; it is computed again whenever the page
 is drawn, so the thread follows a language switch.
@@ -159,7 +160,7 @@ class AnswerView:
         (the reader opens the guide itself) and for a source with no text.
         """
         ref = citation.ref
-        if not citation.text or ref.kind not in ("code", "template", "note"):
+        if not citation.text or ref.kind not in ("code", "template", "note", "deck"):
             return None
         if ref.kind == "code":
             lead = t(
@@ -174,6 +175,13 @@ class AnswerView:
             lead = t(
                 "Your card template, exactly as it was read. Nothing was changed.",
                 "Card template của bạn, đúng như đã được đọc. Không có gì bị thay đổi.",
+            )
+        elif ref.kind == "deck":
+            lead = t(
+                "Read from your collection for the answer, exactly as the model saw it. "
+                "Nothing was changed.",
+                "Đọc từ bộ sưu tập của bạn cho câu trả lời, đúng như model đã thấy. Không có "
+                "gì bị thay đổi.",
             )
         else:
             lead = t(
@@ -198,6 +206,7 @@ class AnswerView:
                 }
             ],
             "notes": [ref.path] if ref.kind == "note" else [],
+            "decks": [ref.key] if ref.kind == "deck" and ref.key else [],
         }
 
     def source(self, ref: SourceRef) -> dict[str, Any]:
@@ -283,4 +292,8 @@ class AnswerView:
                 words=ref.title,
                 note_type=ref.doc_title,
             )
+        if ref.kind == "deck":
+            if not ref.key:
+                return t("Your decks", "Các deck của bạn")
+            return t("Deck: {deck}", "Deck: {deck}", deck=ref.key)
         return ref.label

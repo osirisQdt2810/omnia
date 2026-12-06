@@ -12,9 +12,11 @@ from typing import Any, Optional
 
 from omnia.core.assistant.collection import (
     CardRow,
+    CardSchedule,
     CollectionNames,
     DeckOptions,
     DeckRow,
+    NoteDetail,
     NoteRow,
     NoteTypeRow,
     NoteTypeTemplates,
@@ -107,6 +109,44 @@ NOTE_ROWS = {
 }
 
 
+#: The note the agent's tests look up (ADR-070): the word "resilient", its two cards' schedules.
+RESILIENT = (
+    "Vocabulary Plus",
+    400,
+    {
+        "Word": "resilient",
+        "Meaning": "able to recover quickly",
+        "Example": "Children are resilient.",
+    },
+)
+SCHEDULES: dict[int, tuple[CardSchedule, ...]] = {
+    603: (
+        CardSchedule(
+            "word2mean",
+            "English::Vocabulary",
+            "review",
+            due_in_days=3,
+            interval_days=12,
+            stability_days=15.0,
+            elapsed_days=9.0,
+            reps=9,
+            lapses=1,
+        ),
+        CardSchedule(
+            "mean2word",
+            "English::Vocabulary",
+            "review",
+            due_in_days=-2,
+            interval_days=5,
+            stability_days=4.0,
+            elapsed_days=7.0,
+            reps=6,
+            lapses=2,
+        ),
+    ),
+}
+
+
 @dataclass
 class StubView:
     """:class:`~omnia.core.assistant.collection.CollectionView` over the rows above."""
@@ -135,6 +175,7 @@ class StubView:
     note_table: dict[int, tuple[str, int, dict[str, str]]] = field(
         default_factory=lambda: dict(NOTE_ROWS)
     )
+    retention: tuple[int, int] = (455, 500)
     calls: list[str] = field(default_factory=list)
 
     def names(self) -> CollectionNames:
@@ -202,6 +243,46 @@ class StubView:
             if nid in self.note_table
             for kind, mod, fields in (self.note_table[nid],)
         ]
+
+    # --- the agent's reads (ADR-070) ----------------------------------------------------
+    def find_notes(self, query: str, limit: int) -> tuple[tuple[int, ...], int]:
+        """A word search over the note table; ``(`` unbalanced is Anki's syntax error."""
+        self.calls.append(f"find {query}")
+        if query.count("(") != query.count(")"):
+            raise ValueError("unbalanced parentheses")
+        terms = [t.strip("()") for t in query.replace('"', " ").split()]
+        words = [t.lower() for t in terms if t and ":" not in t]
+        scoped = [
+            t.lower().split(":", 1)
+            for t in terms
+            if ":" in t and not t.lower().startswith(("deck:", "note:", "tag:"))
+        ]
+        found = tuple(
+            nid
+            for nid, (_kind, _mod, fields) in self.note_table.items()
+            if all(any(w in v.lower() for v in fields.values()) for w in words)
+            and all(
+                value in fields.get(name, "").lower()
+                for key, value in scoped
+                for name in fields
+                if name.lower() == key
+            )
+            and all(any(name.lower() == key for name in fields) for key, _ in scoped)
+        )
+        return found[:limit], len(found)
+
+    def note_details(self, note_ids: Sequence[int]) -> Sequence[NoteDetail]:
+        self.calls.append(f"details {list(note_ids)}")
+        return [
+            NoteDetail(nid, kind, fields, ("english",), SCHEDULES.get(nid, ()))
+            for nid in note_ids
+            if nid in self.note_table
+            for kind, _mod, fields in (self.note_table[nid],)
+        ]
+
+    def review_retention(self, deck_ids: Sequence[int], days: int) -> tuple[int, int]:
+        self.calls.append(f"retention {sorted(deck_ids)} {days}")
+        return self.retention
 
 
 class StubRepo:

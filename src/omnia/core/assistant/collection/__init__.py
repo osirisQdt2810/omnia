@@ -5,7 +5,8 @@ collection"); card field contents only when they also allow them, and only for a
 about a card's contents. Never media, never a review log beyond aggregate counts, never a
 write.
 
-* :mod:`.collection_view` — :class:`CollectionView`, every read the Assistant makes, and its rows;
+* :mod:`.collection_view` — :class:`CollectionView`, every read the Assistant makes (its agent's
+  tools' too, ADR-070), and its rows;
 * :mod:`.anki_view` — :class:`AnkiCollectionView`, that port over Anki (``anki_compat``);
 * :mod:`.name_resolver` — :class:`NameResolver`, the deck and note type names a question uses;
 * :mod:`.applicability` — :class:`FeatureApplicability`, the features acting on a deck or note
@@ -48,10 +49,12 @@ from omnia.core.assistant.collection.applicability import (
 from omnia.core.assistant.collection.collection_context import CollectionContext
 from omnia.core.assistant.collection.collection_view import (
     CardRow,
+    CardSchedule,
     CollectionNames,
     CollectionView,
     DeckOptions,
     DeckRow,
+    NoteDetail,
     NoteRow,
     NoteTypeRow,
     NoteTypeTemplates,
@@ -74,6 +77,7 @@ __all__ = [
     "AnkiCollectionView",
     "CardFacts",
     "CardRow",
+    "CardSchedule",
     "CollectionContext",
     "CollectionIndex",
     "CollectionNames",
@@ -86,6 +90,7 @@ __all__ = [
     "FeatureFact",
     "Gathered",
     "NameResolver",
+    "NoteDetail",
     "NoteRow",
     "NoteTypeFacts",
     "NoteTypeTemplates",

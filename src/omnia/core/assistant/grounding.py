@@ -14,9 +14,13 @@ ADR-069). In order:
 3. **The collection facts**, the **facts sheet** trimmed to the features the passages and
    the facts are about, and the **setup**.
 4. **The prompt**, trimmed to the budget (a pool's fill goes before any reserved passage).
-5. **What may be cited, and against what**: each source by its marker; a guide's citation is
-   checked against its whole section in every language, code against its piece, a template or
-   a note against its own text; ``[F]`` against the facts, ``[C]`` against the collection facts.
+5. **What may be cited, and against what** (:class:`~.prompting.SourceLedger`): each source by
+   its marker; a guide's citation is checked against its whole section in every language, code
+   against its piece, a template or a note against its own text; ``[F]`` against the facts,
+   ``[C]`` against the collection facts. The agent's tools (ADR-070) add to the same ledger.
+
+The budget decides what is picked: the one-call answer gets every pool; the agent's small pack
+(:meth:`~.prompting.ContextBudget.agent`) only the guides, the rest left to its tools.
 
 Pure: no ``aqt``/``anki``.
 """
@@ -43,6 +47,7 @@ from omnia.core.assistant.prompting import (
     ContextBudget,
     PromptBuilder,
     SetupSnapshot,
+    SourceLedger,
     Turn,
 )
 from omnia.core.assistant.reply import Citation
@@ -69,8 +74,6 @@ COLLECTION_REF = SourceRef(
     title="Your collection",
     doc_title="Your collection",
 )
-#: Sources whose citation opens a page of their own in the reader (their text travels along).
-_OWN_TEXT = frozenset({"code", "template", "note"})
 
 
 @dataclass(frozen=True)
@@ -79,8 +82,7 @@ class Grounded:
 
     Attributes:
         prompt: What the model is sent.
-        allowed: Each marker it may cite, with its source.
-        support: Each marker's texts, what a paragraph citing it is checked against.
+        ledger: Every source it may cite (the agent's tools add theirs to it).
         facts: The facts sheet as sent.
         collection: The collection facts as sent (``""``: none were).
         decks: The decks those facts describe.
@@ -89,8 +91,7 @@ class Grounded:
     """
 
     prompt: AssistantPrompt
-    allowed: dict[str, Citation]
-    support: dict[str, list[str]]
+    ledger: SourceLedger
     facts: str = ""
     collection: str = ""
     decks: tuple[str, ...] = ()
@@ -98,14 +99,14 @@ class Grounded:
     budget: ContextBudget = field(default_factory=ContextBudget)
 
     @property
-    def collection_sources(self) -> str:
-        """The learner's card templates and notes sent, exactly as sent ("What is sent")."""
-        cut = self.budget.passage_chars
-        return "\n\n".join(
-            f"{slot.passage.ref.label}:\n{slot.passage.text[:cut]}"
-            for slot in self.prompt.sources
-            if slot.passage.ref.kind in ("template", "note")
-        )
+    def allowed(self) -> dict[str, Citation]:
+        """Each marker the model may cite, with its source."""
+        return self.ledger.allowed()
+
+    @property
+    def support(self) -> dict[str, list[str]]:
+        """Each marker's texts, what a paragraph citing it is checked against."""
+        return self.ledger.support()
 
     @property
     def suggestions(self) -> tuple[SourceRef, ...]:
@@ -127,10 +128,6 @@ class Grounding:
         topics: Finds what a question names (none: nothing is reserved).
     """
 
-    #: Code passages for a question naming no feature, and the most for one naming several.
-    CODE_PASSAGES = 2
-    MAX_CODE_PASSAGES = 5
-
     def __init__(
         self,
         knowledge: KnowledgeBase,
@@ -146,6 +143,11 @@ class Grounding:
         self._glossary = CodeGlossary(knowledge.tokenizer)
         self._picker = PassagePicker()
 
+    @property
+    def topics(self) -> Optional[TopicResolver]:
+        """Finds what a question names (the agent's guide and code tools search with it)."""
+        return self._topics
+
     def ground(
         self,
         text: str,
@@ -158,9 +160,10 @@ class Grounding:
         language: str,
         canary: str,
         budget: Optional[ContextBudget] = None,
+        tools: str = "",
     ) -> Grounded:
         """Everything the answer to ``text`` is grounded in (within ``budget``, the one
-        budget by default)."""
+        budget by default; ``tools`` says what the agent's tools may read, ADR-070)."""
         budget = budget or ContextBudget()
         named = self._topics.named(verdict.query) if self._topics else Topics()
         hits = self.passages(verdict.query, named, collection, language, budget)
@@ -181,12 +184,11 @@ class Grounding:
             budget=budget,
             canary=canary,
             collection=sent,
+            tools=tools,
         )
-        allowed, support = self._citable(prompt, facts, sent, budget.passage_chars)
         return Grounded(
             prompt=prompt,
-            allowed=allowed,
-            support=support,
+            ledger=self._ledger(prompt, facts, sent, budget.passage_chars),
             facts=facts,
             collection=sent,
             decks=snapshot.deck_names() if snapshot is not None else (),
@@ -202,54 +204,42 @@ class Grounding:
         language: str,
         budget: ContextBudget,
     ) -> list[Hit]:
-        """The passages of every kind the answer to ``query`` is shown."""
+        """The passages of every kind the answer to ``query`` is shown (as ``budget`` says)."""
         code_k = (
-            min(self.MAX_CODE_PASSAGES, len(named.code) + 2)
+            min(budget.max_code_passages, len(named.code) + budget.code_passages)
             if named.code
-            else self.CODE_PASSAGES
+            else budget.code_passages
         )
-        pools: list[Pool] = [
-            self._knowledge.guide_pool(budget.passages, named.guides),
-            replace(
-                self._knowledge.code_pool(code_k, named.code),
-                query=self._glossary.expand(query),
-            ),
-        ]
-        if collection is not None:
+        pools: list[Pool] = [self._knowledge.guide_pool(budget.passages, named.guides)]
+        if code_k > 0:
+            pools.append(
+                replace(
+                    self._knowledge.code_pool(code_k, named.code),
+                    query=self._glossary.expand(query),
+                )
+            )
+        if collection is not None and budget.card_sources:
             pools += collection.pools(query)
         # Every pool's reserved passages come first: a prompt trimmed to its budget loses a
         # pool's fill before any passage the question asked for by name.
         return self._picker.pick(query, pools, language=language)
 
     # --- helpers ------------------------------------------------------------------------
-    def _citable(
+    def _ledger(
         self, prompt: AssistantPrompt, facts: str, sent: str, cut: int
-    ) -> tuple[dict[str, Citation], dict[str, list[str]]]:
-        """Each marker's source, and what a paragraph citing it is checked against.
+    ) -> SourceLedger:
+        """The prompt's sources, the facts and the collection facts, by marker.
 
         Code, a template or a note is checked against, and shows, only what the model read
         of it: the prompt cuts a source to ``cut`` characters.
         """
-        allowed: dict[str, Citation] = {}
-        support: dict[str, list[str]] = {}
+        ledger = SourceLedger(self._knowledge.section, cut=cut)
         for slot in prompt.sources:
-            ref = slot.passage.ref
-            own = ref.kind in _OWN_TEXT
-            read = slot.passage.text[:cut]
-            allowed[slot.marker] = Citation(
-                slot.marker, ref, slot.passage.language, text=read if own else ""
-            )
-            if own:
-                support[slot.marker] = [read]
-                continue
-            section = self._knowledge.section(ref)
-            support[slot.marker] = [p.text for p in section] or [slot.passage.text]
-        allowed["F"] = Citation("F", FACTS_REF, "en")
-        support["F"] = [facts]
+            ledger.enter(slot.passage, marker=slot.marker)
+        ledger.enter_text("F", FACTS_REF, facts)
         if sent:
-            allowed["C"] = Citation("C", COLLECTION_REF, "en")
-            support["C"] = [sent]
-        return allowed, support
+            ledger.enter_text("C", COLLECTION_REF, sent)
+        return ledger
 
     def _relevant(self, hits: Sequence[Hit], query: str) -> set[str]:
         """The features a question is about: named in it, or whose guide was retrieved."""
@@ -272,7 +262,7 @@ class Grounding:
         collection: Optional[CollectionContext], text: str, budget: ContextBudget
     ) -> Optional[CollectionSnapshot]:
         """The collection facts for ``text``, within the budget (None when not shared)."""
-        if collection is None:
+        if collection is None or budget.collection_chars <= 0:
             return None
         collection.set_max_chars(budget.collection_chars)
         return collection.snapshot(text)

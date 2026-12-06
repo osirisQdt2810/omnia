@@ -13,10 +13,12 @@ from omnia.core.assistant import (
     Citation,
     Final,
     ReplyKind,
+    Step,
 )
 from omnia.core.assistant.knowledge import SourceRef
 from omnia.core.config.repository import ConfigRepository
 from omnia.core.config.storage.loader import TomlConfigLoader
+from omnia.core.i18n import Text
 from omnia.gui.assistant import AnswerWorker, AssistantSession
 
 _REF = SourceRef(
@@ -30,9 +32,6 @@ class _Service:
     def __init__(self) -> None:
         self.asked: list[dict] = []
         self.events: list = []
-        self.facts = SimpleNamespace(
-            live_text=lambda live: f"LIVE {sorted(live.enabled)}"
-        )
 
     def answer_stream(self, question, **kwargs):
         self.asked.append({"question": question, **kwargs})
@@ -218,69 +217,7 @@ class TestTheThreadSurvivesARedraw:
         assert len(rig.session.state()["thread"]) == 1
 
 
-class TestWhatIsSent:
-    def test_the_preview_is_the_setup_then_the_live_facts(self, rig):
-        preview = rig.session.sent_preview()
-
-        assert preview["text"].startswith("Features switched on:")
-        assert "\nLIVE " in preview["text"]
-
-    def test_before_any_question_it_says_facts_are_chosen_per_question(self, rig):
-        preview = rig.session.sent_preview()
-
-        assert preview["collection"] == ""
-        assert "chosen for each question" in preview["collection_note"]
-
-    def test_it_shows_exactly_the_facts_the_last_question_was_sent_with(self, rig):
-        facts = 'The learner\'s own Anki collection...\nDeck "Spanish": 61 review.'
-        rig.service.events = [
-            Final(
-                AssistantReply(
-                    ReplyKind.ANSWER,
-                    markdown="61 due. [C]",
-                    provider="openai",
-                    collection=facts,
-                    collection_decks=("Spanish",),
-                )
-            )
-        ]
-        rig.session.ask("How many cards are due in my Spanish deck?")
-        rig.drain()
-
-        preview = rig.session.sent_preview()
-
-        assert preview["collection"] == facts and preview["collection_note"] == ""
-
-    def test_the_templates_and_notes_sent_are_shown_after_the_facts(self, rig):
-        rig.service.events = [
-            Final(
-                AssistantReply(
-                    ReplyKind.ANSWER,
-                    markdown="x [S1]",
-                    provider="openai",
-                    collection_sources="Basic › Card 1 › Front:\n{{Front}}",
-                )
-            )
-        ]
-        rig.session.ask("What does the front of my Basic card show?")
-        rig.drain()
-
-        preview = rig.session.sent_preview()
-
-        assert preview["collection"] == "Basic › Card 1 › Front:\n{{Front}}"
-        assert preview["collection_note"] == ""
-
-    def test_a_question_sent_without_facts_says_so(self, rig):
-        rig.service.events = [
-            Final(AssistantReply(ReplyKind.ANSWER, markdown="x", provider="openai"))
-        ]
-        rig.session.ask("What is Auto Flip?")
-        rig.drain()
-
-        assert "Nothing from your collection" in (
-            rig.session.sent_preview()["collection_note"]
-        )
-
+class TestSuggestionsAndSpeech:
     def test_suggestions_name_switched_on_features(self, rig):
         import omnia.plugins  # noqa: F401  (runs every @register)
 
@@ -301,15 +238,15 @@ class TestTheCollection:
         rig.drain()
 
         context = rig.service.asked[0]["collection"]
-        assert context is not None and context.include_cards is False
+        assert context is not None and context.include_cards is True
 
-    def test_card_contents_follow_their_switch(self, rig):
-        rig.session.settings.set_include_cards(True)
+    def test_reading_cards_follows_its_switch(self, rig):
+        rig.session.settings.set_include_cards(False)
 
         rig.session.ask("What does this card say?")
         rig.drain()
 
-        assert rig.service.asked[0]["collection"].include_cards is True
+        assert rig.service.asked[0]["collection"].include_cards is False
 
     def test_nothing_is_read_while_not_shared(self, rig):
         rig.session.settings.set_share_setup(False)
@@ -388,5 +325,31 @@ class TestTheCollection:
         assert rig.session.browse_note("601") is True
         assert opened == ["nid:601"]
 
-    def test_the_page_state_carries_the_card_contents_switch(self, rig):
-        assert rig.session.state()["cards"] is False
+    def test_the_page_state_carries_the_read_my_cards_switch(self, rig):
+        assert rig.session.state()["cards"] is True
+
+
+class TestTheAgentsSteps:
+    """A tool the agent runs is a step line on the page (ADR-070)."""
+
+    def test_a_step_is_pushed_and_drops_the_draft_so_far(self, rig):
+        rig.service.events = [
+            Begin((), "omnia-infer", "qwen", True),
+            Chunk("Let me look that up."),
+            Step(
+                Text("Searching your notes for {q}…", "Đang tìm: {q}…").format(
+                    q="resilient"
+                ),
+                tool="search_notes",
+                citations=(Citation("S5", _REF, "en"),),
+            ),
+        ]
+        rig.session.ask("How is my word resilient doing?")
+        rig.drain()
+
+        [step] = [p for m, p in rig.pushed if m == "step"]
+        assert step["label"] == "Searching your notes for resilient…"
+        assert step["tool"] == "search_notes"
+        assert [c["marker"] for c in step["citations"]] == ["S5"]
+        pending = rig.session.state()["pending"]
+        assert pending["streamed"] == "" and pending["step"] == step["label"]

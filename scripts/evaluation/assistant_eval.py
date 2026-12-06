@@ -18,6 +18,10 @@ Usage::
     python -m scripts.evaluation.assistant_eval --base-url http://127.0.0.1:PORT/v1 \\
         --api-key-env OMNIA_EVAL_KEY --model qwen3-1.7b-q4_k_m [--limit 40]
 
+    # The agent's items (ADR-070), answered with tools over a synthetic collection in memory:
+    # scripted (no model: the item's plan, then its truths), or by an endpoint's model.
+    python -m scripts.evaluation.assistant_eval --agent [--base-url … --model …]
+
     # Questions about the learner's own collection (ADR-058), against a SYNTHETIC collection
     # built in a temporary folder — never a profile's. Needs ``anki``: run it with Anki's own
     # interpreter. Without --base-url it prints the collection facts each question is sent.
@@ -73,6 +77,11 @@ class AssistantEvalCli:
             action="store_true",
             help="with --collection: the facts as JSON too",
         )
+        parser.add_argument(
+            "--agent",
+            action="store_true",
+            help="the agent's items, with tools (scripted without --base-url)",
+        )
         return parser
 
     @classmethod
@@ -83,6 +92,8 @@ class AssistantEvalCli:
             from scripts.evaluation.collection_eval import CollectionEval
 
             return CollectionEval.run(args)
+        if args.agent:
+            return cls._agent(args)
         items = cls._items(args)
         if args.base_url:
             return cls._answers(args, items)
@@ -109,6 +120,28 @@ class AssistantEvalCli:
             service, recorder, items, SupportCheck(service.knowledge.tokenizer)
         )
         print(AnswerEval.table(rows, label))
+        return 0
+
+    @staticmethod
+    def _agent(args: argparse.Namespace) -> int:
+        from scripts.evaluation.agent import AgentEval
+
+        items = AgentEval.items(args.groups.split(",") if args.groups else ())
+        if args.limit:
+            items = items[: args.limit]
+        if args.base_url:
+            label = args.label or args.model
+            model_for = AgentEval.live(args.base_url, args.model, args.api_key_env)
+            local = "127.0.0.1" in args.base_url or "localhost" in args.base_url
+        else:
+            label, model_for, local = "scripted", AgentEval.scripted, False
+        rows = AgentEval.run(items, model_for, label=label, local=local)
+        print(AgentEval.table(rows, label))
+        for row in rows:
+            print(
+                f"\n## {row.item.id}: {row.item.question}\n{row.answer}",
+                file=sys.stderr,
+            )
         return 0
 
     @staticmethod
