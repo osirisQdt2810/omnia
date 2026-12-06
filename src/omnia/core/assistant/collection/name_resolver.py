@@ -55,6 +55,11 @@ class NameResolver:
     def __init__(self, tokenizer: Tokenizer) -> None:
         self._tokenizer = tokenizer
 
+    @property
+    def tokenizer(self) -> Tokenizer:
+        """How it cuts a question (the collection index reads a question's words with it)."""
+        return self._tokenizer
+
     def find(self, question: str, names: Iterable[str], *, limit: int = 3) -> list[str]:
         """The names ``question`` uses, the most specific first, at most ``limit``."""
         words = self._tokenizer.folded_words(question)

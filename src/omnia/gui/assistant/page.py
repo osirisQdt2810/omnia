@@ -10,7 +10,8 @@ The ops: ``ask``, ``stop``, ``clear``, ``source`` (a cited section, for the read
 ``source-link`` (a link in the reader), ``open-in-pane``, ``open-guide`` (the Assistant's own
 guide), ``open-ai-settings``, ``share-setup`` ("Use my collection"), ``include-cards``
 ("Include card contents"), ``sent-preview``, ``browse-deck`` (a deck an answer's collection facts
-describe, in Anki's Browse window), ``manual-link`` (a link in an answer: only Anki's manual
+describe, in Anki's Browse window), ``browse-note`` (a note an answer cites, in Browse),
+``manual-link`` (a link in an answer: only Anki's manual
 opens), ``mic`` and ``mic-cancel`` (a spoken question), ``models`` and ``save-ai-choice`` (its
 Model section: which text model answers and which speech recognition the microphone uses,
 ADR-048). Only loaded inside Anki; Qt is touched only through the host and lazily.
@@ -99,6 +100,7 @@ class AssistantPage(EmbeddedPage):
             "include-cards": self._on_include_cards,
             "sent-preview": lambda _data: self._session.sent_preview(),
             "browse-deck": self._on_browse_deck,
+            "browse-note": self._on_browse_note,
             "manual-link": self._on_manual_link,
             "mic": lambda _data: self._mic.press(),
             "mic-cancel": lambda _data: self._mic.cancel(),
@@ -179,6 +181,9 @@ class AssistantPage(EmbeddedPage):
 
     def _on_browse_deck(self, data: dict[str, Any]) -> None:
         self._session.browse(str(data.get("deck", ""))[:500])
+
+    def _on_browse_note(self, data: dict[str, Any]) -> None:
+        self._session.browse_note(str(data.get("note", ""))[:30])
 
     def _on_manual_link(self, data: dict[str, Any]) -> None:
         href = str(data.get("href", ""))
