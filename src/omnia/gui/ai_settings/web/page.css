@@ -148,6 +148,8 @@ select:disabled { opacity: 0.7; }
   width: 100%; max-width: none; min-width: 0;
 }
 .sn-acct-default-row .omnia-ms-note { flex: 1 1 0; font-style: italic; padding: 6px 0; }
+/* Mode (CPU | GPU, or a builtin engine's device): a short third column (ADR-067). */
+.sn-acct-default-row .omnia-ms-field.omnia-ms-mode-field { flex: 0 0 8em; }
 
 /* The Auto-detect voice map lives in its own popup: a scrollable column of language → voice
    rows (full-width selects), instead of dumping ~40 dropdowns into the pane. */
@@ -183,8 +185,8 @@ select:disabled { opacity: 0.7; }
 /* Save + status, pinned to the far right of the header row (margin-left:auto). */
 .sn-key-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .sn-key-field { display: flex; align-items: center; gap: 10px; margin: 5px 0; }
-/* `display:flex` beats the UA `[hidden]` rule: a row hidden until its server answers (Models &
-   mode) would show its label over an empty row. */
+/* `display:flex` beats the UA `[hidden]` rule: a row hidden until its server answers would show
+   its label over an empty row. */
 .sn-key-field[hidden] { display: none; }
 .sn-key-label {
   flex: none; width: 150px; font-size: 12px; font-weight: 600; color: var(--fg-muted);
@@ -329,17 +331,21 @@ select:disabled { opacity: 0.7; }
   font-family: var(--mono); background: var(--surface); padding: 10px;
   border-radius: var(--r-group); border: 1px solid var(--group-line);
 }
-/* Models & mode on an endpoint's card (an omnia-infer that reports its capabilities). */
-/* A column whose lines START at the left edge and keep to the card's width: `.sn-key-controls`
-   centres its items, which in a column centred every line and let a select wider than the card
-   (a long model name) overflow it on both sides at 920 px. */
-.sn-key-mode-controls { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-.sn-key-modes { display: flex; flex-wrap: wrap; gap: 14px; }
-.sn-key-mode-option { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-/* Caption, then a select that takes the rest of the line and may shrink below its longest
-   option (the option text is clipped inside it, never the card). */
-.sn-key-mode-kind {
-  display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 8px;
+/* An omnia-infer's model rows (ADR-067): each row's list, and CPU | GPU beside it. The block
+   under them holds the setup job and what the server says. */
+.sn-key-row-mode { flex: 0 0 auto; }
+/* The list and its CPU | GPU stay on one line: the list shrinks (its option text is clipped). */
+.sn-key-model-row .sn-key-controls { flex-wrap: nowrap; }
+.sn-key-model-row .sn-key-model { flex: 1 1 0; }
+.sn-key-row-mode[hidden] { display: none; }
+.sn-key-row-mode .sn-seg-btn { padding: 5px 10px; }
+.sn-key-serving { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 2px; }
+.sn-key-serving[hidden] { display: none; }
+/* The same server as this computer's omnia-infer, added again by hand. */
+.sn-key-twin { margin: 2px 0 6px; font-size: 12px; color: var(--fg-muted); }
+/* The GPU row while no model of the card runs on the GPU: blurred, and nothing in it answers. */
+.sn-key-server.sn-key-server-off .sn-key-controls {
+  filter: blur(1.5px); opacity: .55; pointer-events: none; user-select: none;
 }
 /* Mode: a segmented pair, the mode the server runs in highlighted. */
 .sn-seg { display: inline-flex; }
@@ -349,8 +355,6 @@ select:disabled { opacity: 0.7; }
 .sn-seg-btn.sn-seg-on, .sn-seg-btn.sn-seg-on:disabled {
   opacity: 1; color: var(--on-accent); background: var(--accent); border-color: transparent;
 }
-.sn-key-mode-caption { min-width: 96px; font-size: 12px; color: var(--fg-muted); }
-.sn-key-mode-pick { width: 100%; min-width: 0; max-width: 100%; }
 .sn-key-mode-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sn-key-mode-line .sn-key-models-note { margin-left: 0; }
 /* "Try again" beside why the server could not be read: a link, not a reload button. */

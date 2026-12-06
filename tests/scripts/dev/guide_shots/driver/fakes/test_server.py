@@ -1,6 +1,6 @@
 """Tests for ``CannedServer``: an omnia-infer server's answers, and nothing else gets out.
 
-The Models & mode pictures read the report and the job through Omnia's own parsers, so the
+The model-row pictures read the report and the job through Omnia's own parsers, so the
 canned answers must be ones those parsers read; and a request to anywhere else must fail, or a
 picture could show (or depend on) a real server.
 """
@@ -25,6 +25,14 @@ class TestTheCannedServer:
         text = report.models["text"]["cpu"]
         assert [m.present for m in text] == [True, False]
         assert report.control is not None and report.control.can_setup
+
+    def test_it_runs_text_on_the_gpu_and_speech_on_the_cpu(self):
+        # The per-model modes the guides show (ADR-067).
+        report = ServerCapabilities.parse(CannedServer().answer("GET", "/capabilities"))
+
+        assert report.per_model and report.gpu_in_use
+        assert report.served_mode("text", "qwen2.5-1.5b-instruct") == "gpu"
+        assert report.served_mode("stt", "whisper-small") == "cpu"
 
     @pytest.mark.parametrize(
         ("job", "running"), [("idle", False), ("fetching", True), ("done", False)]

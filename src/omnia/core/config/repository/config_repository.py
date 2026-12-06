@@ -250,13 +250,14 @@ class ConfigRepository:
         *,
         text_model: Optional[str] = None,
         image_model: Optional[str] = None,
+        mode: Optional[str] = None,
     ) -> None:
         """Set the active LLM provider (and optionally its text/image model), preserving creds.
 
         See :meth:`ProviderSettingsWriter.set_active_llm`.
         """
         self._providers.set_active_llm(
-            provider, text_model=text_model, image_model=image_model
+            provider, text_model=text_model, image_model=image_model, mode=mode
         )
 
     def set_active_tts(self, provider: str, *, voice: Optional[str] = None) -> None:
@@ -266,12 +267,14 @@ class ConfigRepository:
         """
         self._providers.set_active_tts(provider, voice=voice)
 
-    def set_active_stt(self, provider: str, *, model: Optional[str] = None) -> None:
+    def set_active_stt(
+        self, provider: str, *, model: Optional[str] = None, mode: Optional[str] = None
+    ) -> None:
         """Set the active speech-to-text provider (and optionally its model), keeping the rest.
 
         See :meth:`ProviderSettingsWriter.set_active_stt`.
         """
-        self._providers.set_active_stt(provider, model=model)
+        self._providers.set_active_stt(provider, model=model, mode=mode)
 
     def set_auto_voice(self, lang: str, value: str) -> None:
         """Set (or clear) the global Auto-detect voice for ``lang`` in ``[tts.auto_voices]``.

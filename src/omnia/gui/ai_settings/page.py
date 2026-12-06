@@ -3,7 +3,7 @@
 What used to be the AI settings window's whole body: it builds the shared
 :class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the five controllers (provider
 defaults and keys, native runtimes, the omnia-infer runtime row, ADR-049, an endpoint card's
-Models & mode, and the speech-recognition playground), draws the page, and names the ops it
+model rows and their modes, and the speech-recognition playground), draws the page, and names the ops it
 answers. A feature's own model is chosen in its own pane, not here. Everything that
 decides anything lives in the controllers and in ``html.py``. Drawn in the AI category's
 settings pane of the settings window (``gui/embedded``), and by

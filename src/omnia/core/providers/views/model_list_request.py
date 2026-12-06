@@ -8,6 +8,11 @@ It answers at once, lists the models off the Qt thread
 answer back as ``omniaModelSourceLoaded(token, payload)``, which the picker matches to the
 request by its token.
 
+The same op carries a picker's other question to an endpoint: a request with ``ensure:
+{model, mode}`` (a model just chosen in a mode, ADR-067) asks
+:class:`~omnia.core.providers.endpoints.mode_switch.EndpointModeSwitch` to have the server run
+it there, and answers ``{ensured, message}`` the same way, by its token.
+
 One class for the AI settings page, the settings window's forms and Model sections, Smart
 Notes, the Assistant and the reviewer's Pronunciation check: a page differs only in how it
 pushes a script into its own webview. No ``aqt`` at import; background work goes through
@@ -22,6 +27,7 @@ from typing import Any
 
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
+from omnia.core.providers.endpoints.mode_switch import EndpointModeSwitch, ModeAnswer
 from omnia.core.providers.endpoints.model_listing import EndpointModelLister, ModelList
 
 _logger = get_logger("providers")
@@ -42,6 +48,7 @@ class ModelListRequest:
         llm: Returns the current LLM settings (where the endpoints live), read per request.
         push: Runs a script in the page's own webview.
         lister: Builds the lister for those settings; injected by tests.
+        switch: Builds the mode switch for those settings; injected by tests.
     """
 
     def __init__(
@@ -49,10 +56,12 @@ class ModelListRequest:
         llm: Callable[[], Any],
         push: Callable[[str], None],
         lister: Callable[[Any], EndpointModelLister] = EndpointModelLister,
+        switch: Callable[[Any], EndpointModeSwitch] = EndpointModeSwitch,
     ) -> None:
         self._llm = llm
         self._push = push
         self._lister = lister
+        self._switch = switch
 
     def __call__(self, data: Any) -> dict[str, Any]:
         """Start listing; the answer arrives later in ``omniaModelSourceLoaded``."""
@@ -70,6 +79,11 @@ class ModelListRequest:
             self._push(self.script(token, ModelList(error=_CANNOT_ASK).payload()))
             return {"ok": False}
 
+        ensure = data.get("ensure")
+        if isinstance(ensure, dict):
+            self._ensure(token, provider, kind, ensure)
+            return {"ok": True}
+
         def answer(found: ModelList) -> None:
             self._push(self.script(token, found.payload()))
 
@@ -80,6 +94,31 @@ class ModelListRequest:
             uses_collection=False,
         )
         return {"ok": True}
+
+    def _ensure(
+        self, token: str, provider: str, kind: str, ensure: dict[str, Any]
+    ) -> None:
+        """Have ``provider`` serve ``ensure``'s model in its mode (off the Qt thread)."""
+        from omnia.core import anki_compat
+
+        model = str(ensure.get("model", ""))
+        mode = str(ensure.get("mode", ""))
+
+        def failed(exc: Exception) -> ModeAnswer:
+            _logger.exception(
+                "providers: asking for a model's mode failed", exc_info=exc
+            )
+            words = str(exc)
+            return ModeAnswer("refused", Text(words, words))  # i18n: keep
+
+        anki_compat.run_in_background(
+            lambda: self._switch(self._llm()).ensure(provider, kind, model, mode),
+            on_success=lambda done: self._push(self.script(token, done.payload())),
+            on_failure=lambda exc: self._push(
+                self.script(token, failed(exc).payload())
+            ),
+            uses_collection=False,
+        )
 
     @staticmethod
     def script(token: str, payload: dict[str, Any]) -> str:

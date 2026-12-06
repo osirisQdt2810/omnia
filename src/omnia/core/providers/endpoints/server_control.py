@@ -6,12 +6,16 @@ after it has sat idle for a while. Optional endpoints let Omnia steer it from th
 at the server ROOT rather than under the OpenAI API path:
 
 - ``GET  {root}/settings`` -> ``{"idle_timeout_minutes", "default_idle_timeout_minutes"}``
-- ``PUT  {root}/settings`` with ``{"idle_timeout_minutes": N}`` (1..1440) -> the same shape
-- ``POST {root}/stop`` -> ``{"stopped": true}``
+- ``PUT  {root}/settings`` with ``{"idle_timeout_minutes": N}`` (1..1440) -> the same shape; with
+  ``"device": "gpu"`` (0.5+) only the GPU's models get N, read back from
+  ``device_idle_timeout_minutes``
+- ``POST {root}/stop`` -> ``{"stopped": true}``; with ``{"device": "gpu"}`` (0.5+) only the
+  models on the GPU stop
 - ``GET  {root}/capabilities`` -> the machine's CPU/GPU modes and its models per kind (0.3+)
 - ``GET  {root}/setup`` -> what it serves and its last setup job (0.4+)
 - ``PUT  {root}/setup`` with ``{"mode"?, "text"?, "stt"?, "load"?}`` -> 202 and the job; an admin
-  key only (403 ``forbidden`` otherwise)
+  key only (403 ``forbidden`` otherwise). From 0.5 each kind may name its own mode:
+  ``{"text": {"model", "mode"}, "stt": [{"model", "mode"}], "image": {...}}``
 - ``DELETE {root}/setup/job`` -> cancels the job's download (an admin key)
 
 A refusal carries ``{"error": {"message", "type"}}``: :class:`ServerRefusedError` keeps both, so
@@ -59,7 +63,8 @@ class ServerSettings:
 
     @classmethod
     def from_answer(cls, payload: Any) -> ServerSettings:
-        """Read a ``/settings`` answer.
+        """Read a ``/settings`` answer: the GPU's own timeout where the server keeps one per
+        device (0.5+), else the one every model has.
 
         Raises:
             ProviderError: when the answer is not one.
@@ -72,6 +77,10 @@ class ServerSettings:
                     f"Not a settings answer: {str(payload)[:200]}"
                 )
             values.append(value)
+        devices = payload.get("device_idle_timeout_minutes")
+        gpu = devices.get("gpu") if isinstance(devices, dict) else None
+        if isinstance(gpu, (int, float)) and not isinstance(gpu, bool):
+            values[0] = gpu
         return cls(values[0], values[1])
 
     def to_payload(self) -> dict[str, float]:
@@ -102,6 +111,15 @@ class ServerControl:
             url = url[: -len("/v1")].rstrip("/")
         return url
 
+    @classmethod
+    def same_server(cls, one: str, other: str) -> bool:
+        """Whether two Base URLs reach the same server (``localhost`` is ``127.0.0.1``)."""
+
+        def where(url: str) -> str:
+            return cls.root_url(url).lower().replace("://localhost", "://127.0.0.1")
+
+        return bool(where(one)) and where(one) == where(other)
+
     def settings(self) -> ServerSettings:
         """The idle timeout now in force, and the server's default."""
         url = f"{self._root}/settings"
@@ -109,13 +127,19 @@ class ServerControl:
             self._call(url, lambda: self._http.get_json(url, headers=self._headers()))
         )
 
-    def set_idle_timeout(self, minutes: int) -> ServerSettings:
+    def set_idle_timeout(
+        self, minutes: int, device: str | None = None
+    ) -> ServerSettings:
         """Keep an idle model on the GPU for ``minutes`` (the server accepts 1..1440).
 
-        The range is the server's to enforce: its refusal comes back with its own message.
+        ``device="gpu"`` (0.5+) sets it for the GPU's models only; None for every model, as an
+        older server always does. The range is the server's to enforce: its refusal comes back
+        with its own message.
         """
         url = f"{self._root}/settings"
-        payload = {"idle_timeout_minutes": minutes}
+        payload: dict[str, Any] = {"idle_timeout_minutes": minutes}
+        if device:
+            payload["device"] = device
         return ServerSettings.from_answer(
             self._call(
                 url,
@@ -142,10 +166,17 @@ class ServerControl:
         except RemoteControlUnsupportedError:
             return None
 
-    def stop(self) -> None:
-        """Stop every running model on the server now, freeing its GPU."""
+    def stop(self, device: str | None = None) -> None:
+        """Stop the server's running models now, freeing its GPU.
+
+        ``device="gpu"`` (omnia-infer 0.5+) stops only the models on the GPU, so a speech model
+        on the CPU keeps serving; None stops every one, as an older server always does.
+        """
         url = f"{self._root}/stop"
-        self._call(url, lambda: self._http.post_json(url, {}, headers=self._headers()))
+        body = {"device": device} if device else {}
+        self._call(
+            url, lambda: self._http.post_json(url, body, headers=self._headers())
+        )
 
     def setup_status(self) -> dict[str, Any] | None:
         """What the server serves and its last setup job (omnia-infer 0.4+), or None for an
@@ -186,6 +217,28 @@ class ServerControl:
             body["text"] = text
         if stt is not None:
             body["stt"] = list(stt)
+        url = f"{self._root}/setup"
+        try:
+            return self._call(
+                url, lambda: self._http.put_json(url, body, headers=self._headers())
+            )
+        except RemoteControlUnsupportedError:
+            return None
+
+    def select_models(
+        self, selection: dict[str, Any], *, load: bool = True
+    ) -> dict[str, Any] | None:
+        """Ask the server (0.5+) to serve each kind's model in its own mode.
+
+        ``selection`` is ``{"text": {"model", "mode"}, "stt": [{"model", "mode"}], "image":
+        {...}}``; a kind left out keeps its current choice. Answered like
+        :meth:`request_setup` (202 and the job; None for a server without the setup API).
+
+        Raises:
+            ServerRefusedError: Refused with a code (``unsupported_mode`` names the kind).
+            ProviderError: The server could not be reached.
+        """
+        body: dict[str, Any] = {**selection, "load": load}
         url = f"{self._root}/setup"
         try:
             return self._call(

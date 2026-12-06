@@ -1029,6 +1029,8 @@ class TestTheReCheckModel:
             "openai",
             "gpt-4o-transcribe",
         )
+        # The choice's third half (ADR-067) is saved with it: no mode for a cloud API.
+        assert values["recheck_mode"] == ""
 
     def test_looking_at_the_panel_saves_nothing(self, run_in_page, old_voice_payload):
         # The translated choice is written only with a change the learner makes.

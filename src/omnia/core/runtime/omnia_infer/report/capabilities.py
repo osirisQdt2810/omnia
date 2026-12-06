@@ -8,8 +8,9 @@ managed local server and a remote one alike:
 * per kind (``text``, ``stt``) and per mode, every pinned model: its size, whether it fits and
   is worth running there (``viable``), the ones recommended, the one default, and which are
   downloaded already;
-* what it serves now (``selection``), whether the key asking may change that (``control``), and
-  why the configured mode fell back to the CPU (``mode_error``).
+* what it serves now (``selection``: :class:`ServedSelection`, each model with its mode from
+  0.5 on), whether the key asking may change that (``control``), and why the configured mode
+  fell back to the CPU (``mode_error``).
 
 A 0.3 server (omnia-llm) has no ``models``, ``selection`` or ``control``: its text models are
 read from ``recommended_models``, and with no ``control`` the row is shown read-only, as before.
@@ -29,14 +30,20 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.i18n import Text, tr
+from omnia.core.runtime.omnia_infer.report.selection import ServedSelection
 
 #: No reason: the empty pair.
 _EMPTY = Text("", "")  # i18n: keep (empty)
 
 #: The two modes, CPU first: CPU always works, and is what an install starts in.
 MODES = ("cpu", "gpu")
-#: The kinds of model the Keys card offers, in its order.
-KINDS = ("text", "stt")
+#: The kinds of model the Keys card offers, in its order: text and speech always, an image
+#: model only on a server that lists image models (an image engine).
+KINDS = ("text", "image", "stt")
+#: The kinds read even when the report lists none (an older server has no image engine).
+_ALWAYS = ("text", "stt")
+#: The first omnia-infer release that runs each model in a mode of its own (ADR-067).
+PER_MODEL_VERSION = (0, 5, 0)
 
 #: A sentence for each reason code omnia-infer gives, in both languages. ``{reason}`` is
 #: omnia-infer's own English sentence, kept where it carries a detail (the driver version needed).
@@ -163,8 +170,8 @@ class ServerCapabilities:
         default_factory=dict
     )
     models_present: frozenset[str] = frozenset()
-    #: What the server serves now: ``{"mode", "text", "stt": [...]}``.
-    selection: Mapping[str, Any] = field(default_factory=dict)
+    #: What the server serves now, each model with its mode.
+    selection: ServedSelection = field(default_factory=ServedSelection)
     #: None for a server that does not say (omnia-llm 0.3): it cannot be changed from here.
     control: Optional[SetupControl] = None
     mode_error: Optional[Text] = None
@@ -192,7 +199,7 @@ class ServerCapabilities:
             modes={name: cls._mode(name, modes_raw.get(name)) for name in MODES},
             models=cls._all_models(raw, present),
             models_present=present,
-            selection=cls._selection(raw.get("selection")),
+            selection=ServedSelection.parse(raw.get("selection")),
             control=cls._control(raw.get("control")),
             mode_error=cls._mode_error(raw.get("mode_error")),
             speech_installed=bool(
@@ -228,6 +235,7 @@ class ServerCapabilities:
                     for mode in MODES
                 }
                 for kind in KINDS
+                if kind in _ALWAYS or isinstance(by_kind.get(kind), dict)
             }
         legacy = _dict(raw.get("recommended_models"))
         return {
@@ -265,20 +273,6 @@ class ServerCapabilities:
                 )
             )
         return tuple(found)
-
-    @staticmethod
-    def _selection(raw: Any) -> dict[str, Any]:
-        selection = _dict(raw)
-        stt = selection.get("stt")
-        return {
-            "mode": str(selection.get("mode") or ""),
-            "text": str(selection.get("text") or ""),
-            "stt": (
-                [str(s) for s in stt if isinstance(s, str)]
-                if isinstance(stt, list)
-                else []
-            ),
-        }
 
     @staticmethod
     def _control(raw: Any) -> Optional[SetupControl]:
@@ -321,6 +315,50 @@ class ServerCapabilities:
         """Whether this report says the asking key may change the server."""
         return self.control is not None and self.control.can_setup
 
+    @property
+    def per_model(self) -> bool:
+        """Whether the server runs each model in a mode of its own (omnia-infer 0.5+).
+
+        An older one runs every model in one mode: switching one kind moves them all.
+        """
+        return self.selection.per_model or _version(self.version) >= PER_MODEL_VERSION
+
+    def served_mode(self, kind: str, model: str) -> str:
+        """The mode ``model`` is served in as ``kind``: its own (0.5), else the server's one
+        mode; ``""`` when it is not served."""
+        if not self.selection.is_served(kind, model):
+            return ""
+        return (
+            self.selection.mode_of(kind, model)
+            or self.selection.mode
+            or self.current_mode
+            or "cpu"
+        )
+
+    def runs_on(self, kind: str, model: str, mode: str) -> str:
+        """Where ``model`` runs in ``mode``: its listing's ``runs_on`` (a speech model stays on
+        the CPU in GPU mode on a Mac), else the mode itself."""
+        entry = self.entry(model, mode, kind)
+        return (entry.runs_on if entry is not None else "") or mode
+
+    @property
+    def gpu_in_use(self) -> bool:
+        """Whether any model the server serves computes on its GPU (what Stop GPU would free):
+        the server's own ``on_gpu`` (0.5), else worked out from each model's mode."""
+        if self.selection.on_gpu is not None:
+            return bool(self.selection.on_gpu)
+        return any(
+            (
+                served.runs_on
+                or self.runs_on(
+                    kind, served.model, self.served_mode(kind, served.model)
+                )
+            )
+            == "gpu"
+            for kind in KINDS
+            for served in self.selection.served(kind)
+        )
+
     def payload(self) -> dict[str, Any]:
         """The report as the page shows it, every reason in Omnia's current language."""
         control = None
@@ -354,7 +392,9 @@ class ServerCapabilities:
                 for kind in KINDS
                 if kind in self.models
             },
-            "selection": dict(self.selection),
+            "selection": self.selection.payload(),
+            "per_model": self.per_model,
+            "gpu_in_use": self.gpu_in_use,
             "control": control,
             "mode_error": tr(self.mode_error) if self.mode_error is not None else "",
             "speech_installed": self.speech_installed,
@@ -380,6 +420,15 @@ class ServerCapabilities:
 def _dict(value: Any) -> dict[str, Any]:
     """``value`` when it is a dict, else an empty one."""
     return value if isinstance(value, dict) else {}
+
+
+def _version(text: str) -> tuple[int, ...]:
+    """``"0.5.1"`` as ``(0, 5, 1)``; what is not a number reads as 0 (``""``: ``(0,)``)."""
+    parts: list[int] = []
+    for part in text.split(".")[:3]:
+        digits = "".join(c for c in part if c.isdigit())
+        parts.append(int(digits) if digits else 0)
+    return tuple(parts)
 
 
 def _int(value: Any) -> int:

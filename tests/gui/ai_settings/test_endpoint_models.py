@@ -470,7 +470,10 @@ class TestTheCardOffersWhatWasListed:
                 "Could not load the list",
                 "Retry",
             ],
-            "note": ["Could not list models: HTTP 404", "sn-key-models-note sn-err"],
+            "note": [
+                "Could not list models: HTTP 404",
+                "sn-key-models-note sn-key-models-count sn-err",
+            ],
             "value": "my-model",
             "asked": 2,
             "again": ["(not set)", "my-model (saved)", "Loading models…"],

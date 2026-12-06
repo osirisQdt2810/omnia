@@ -41,9 +41,9 @@ if TYPE_CHECKING:
 #: nor the choice names a speech model (omnia-infer installs with none).
 _NO_ENDPOINT_SPEECH_MODEL = Text(
     "This endpoint has no speech model chosen: pick one in AI settings → 🔑 Keys → its card → "
-    "Models & mode (or choose its model where this feature's model is chosen).",
+    "Speech model (or choose its model where this feature's model is chosen).",
     "Endpoint này chưa chọn model giọng nói: hãy chọn trong Cài đặt AI → 🔑 Key → thẻ của nó → "
-    "Model & chế độ (hoặc chọn model của nó ở chỗ chọn model của tính năng này).",
+    "Model giọng nói (hoặc chọn model của nó ở chỗ chọn model của tính năng này).",
 )
 
 

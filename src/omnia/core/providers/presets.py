@@ -11,9 +11,11 @@ parsed tolerantly — an entry this build cannot read is skipped, never an error
 merging onto what is stored, so a plugin, a kind or a key another device wrote survives
 (ADR-010, ADR-027).
 
-Hardware stays out of it on purpose: a device or compute type belongs to the provider on one
-machine (``[stt.faster_whisper].device``), and two features asking for two devices would make a
-single-process runtime reload its model between them.
+Hardware stays out of it on purpose for Omnia's own engines: a device or compute type belongs to
+the provider on one machine (``[stt.faster_whisper].device``), and two features asking for two
+devices would make a single-process runtime reload its model between them. The one exception is
+an endpoint with per-model modes (omnia-infer, ADR-067): there the mode is the server's selection
+for that model, which a choice names (``mode``) so the picker can ask the server for it.
 
 Pure: stdlib and :mod:`omnia.core.i18n` only — no ``aqt``/``anki`` and no provider package, so
 the config repository and the provider hub can both import it without closing a cycle.
@@ -36,6 +38,10 @@ AI_KINDS = ("text", "image", "stt")
 
 #: The ``features.toml`` section the choices are stored in (synced with the collection).
 AI_PRESETS_SECTION = "ai_presets"
+
+#: Where a server of the learner's own may run a model (omnia-infer's per-model modes,
+#: ADR-067): a choice names one of these, or none.
+MODEL_MODES = ("cpu", "gpu")
 
 
 @dataclass(frozen=True)
@@ -142,10 +148,14 @@ class AIChoice:
     An empty ``provider`` is Omnia's default provider; an empty ``model`` is that provider's
     configured model. The two travel as a PAIR: a model id only means something on the provider
     it was picked for, so nothing ever combines one choice's provider with another's model.
+    ``mode`` is where an endpoint with per-model modes (omnia-infer) runs the model, one of
+    :data:`MODEL_MODES`, ``""`` when not said (any other provider, or an older stored choice):
+    the server's own selection decides. Stored only when set (ADR-010, ADR-067).
     """
 
     provider: str = ""
     model: str = ""
+    mode: str = ""
 
     @property
     def inherits(self) -> bool:
@@ -164,11 +174,17 @@ class AIChoice:
         provider, model = raw.get("provider", ""), raw.get("model", "")
         if not isinstance(provider, str) or not isinstance(model, str):
             return None
-        return cls(provider.strip(), model.strip())
+        mode = raw.get("mode", "")
+        # A mode this build does not know (a newer one's) reads as not said: the server decides.
+        mode = mode.strip() if isinstance(mode, str) else ""
+        return cls(provider.strip(), model.strip(), mode if mode in MODEL_MODES else "")
 
     def to_raw(self) -> dict[str, str]:
-        """The table this choice is stored as."""
-        return {"provider": self.provider, "model": self.model}
+        """The table this choice is stored as (``mode`` only when it is said)."""
+        raw = {"provider": self.provider, "model": self.model}
+        if self.mode:
+            raw["mode"] = self.mode
+        return raw
 
 
 @dataclass(frozen=True)
@@ -267,5 +283,8 @@ class AIPresetBook:
         entry[kind] = (
             {**stored, **choice.to_raw()} if same_provider else choice.to_raw()
         )
+        if not choice.mode:
+            # A choice that says no mode is not the stored one's mode: it goes with its model.
+            entry[kind].pop("mode", None)
         merged[plugin_id] = entry
         return merged

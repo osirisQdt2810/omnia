@@ -8,7 +8,8 @@ endpoint itself for (``live``: :class:`~omnia.core.providers.endpoints.model_lis
 EndpointModelLister`, through the page's ``omniaModelLoader``). The learner never types a model
 name. :class:`ModelSources` builds what the shared control
 (``gui/web/model-source.js``) draws, each provider tagged by :class:`ProviderLabels`; the value it
-gives back is a plain ``{provider, model}`` pair, the same ids a hub is asked with.
+gives back is a plain ``{provider, model}`` pair, the same ids a hub is asked with — and, for an
+endpoint that runs each model in a mode of its own (omnia-infer), ``mode`` (ADR-067).
 
 A choice that may also be left to Omnia (a feature's own choice for one kind of AI work) offers a
 third source, **Omnia's default**: the blank pair, shown with what it resolves to now
@@ -43,8 +44,14 @@ LABELS = {
     "loading": Text("Loading models…", "Đang tải danh sách model…"),
     # An entry inside the list that asks the endpoint again, after it could not answer.
     "retry": Text("Retry", "Thử lại"),
-    # The mode an endpoint's server runs in, beside its name; ``{mode}`` is CPU or GPU.
-    "mode": Text("{mode} mode", "chế độ {mode}"),
+    # The third column of the full layout: where an endpoint runs the model (CPU | GPU), or
+    # the device a builtin engine runs on (ADR-067).
+    "mode": Text("Mode", "Chế độ"),
+    # A mode the endpoint cannot run, said where it is offered; ``{mode}`` is CPU or GPU,
+    # ``{reason}`` the server's reason.
+    "mode_unsupported": Text(
+        "{mode} — not supported: {reason}", "{mode} — không hỗ trợ: {reason}"
+    ),
     # An endpoint chosen with no model yet (an older stored choice): what the button says.
     "pick_model": Text("pick a model", "hãy chọn một model"),
     # A page that cannot ask an endpoint (none should be left): where its models are set.
@@ -63,8 +70,9 @@ class ModelSources:
         endpoints: The user's own endpoint ids (``custom:<label>``), offered as remote.
         size_mb: What a builtin model downloads on first use, in MB (0: nothing to say).
         cached: Whether a builtin model is downloaded already; None: never say.
-        inherited: What Omnia's default for the kind resolves to now, ``(provider, model)``,
-            for a choice that may be left to it; None (the default) offers no such source.
+        inherited: What Omnia's default for the kind resolves to now, ``(provider, model)``
+            or ``(provider, model, mode)``, for a choice that may be left to it; None (the
+            default) offers no such source.
         endpoint_models: The models an endpoint is known to serve for this kind (its card's,
             ``LLMSettings.endpoint_models``), offered until the control has asked the endpoint.
         kind: The kind of AI work (``text``, ``image``, ``stt``, ``tts``): what the control
@@ -80,7 +88,7 @@ class ModelSources:
         *,
         size_mb: Callable[[str], int] = lambda _model: 0,
         cached: Optional[Callable[[str], bool]] = None,
-        inherited: Optional[tuple[str, str]] = None,
+        inherited: Optional[tuple[str, ...]] = None,
         endpoint_models: Callable[[str], Sequence[str]] = lambda _endpoint: (),
         kind: str = "",
         remote_models: Optional[Callable[[str], Sequence[str]]] = None,
@@ -152,17 +160,19 @@ class ModelSources:
             payload["inherit"] = {"label": self.inherit_label(*self._inherited)}
         return payload
 
-    def inherit_label(self, provider: str, model: str) -> str:
-        """``"Omnia’s default — builtin::kokoro · af_heart"``, or the bare words when unknown.
+    def inherit_label(self, provider: str, model: str, mode: str = "") -> str:
+        """``"Omnia’s default — builtin::kokoro · af_heart"`` (``… · GPU`` where an endpoint
+        runs it in a mode), or the bare words when unknown.
 
         Provider labels and model ids are names, never translated, so they are joined as they
         are; only the sentence around them is a pair.
         """
-        resolved = " · ".join(
-            part
-            for part in (self._labels.label(provider) if provider else "", model)
-            if part
+        shown = (
+            self._labels.label(provider) if provider else "",
+            model,
+            mode.upper() if model else "",
         )
+        resolved = " · ".join(part for part in shown if part)
         if not resolved:
             return tr(LABELS["inherit"])
         return t(

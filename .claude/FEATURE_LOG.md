@@ -21,6 +21,38 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — Per-model CPU/GPU mode (ADR-067; Omnia side of omnia-infer 0.5)
+
+**What:** On an omnia-infer endpoint card in 🔑 Keys each model row (Text, Image, Speech) is the server's catalog for the
+row's mode beside a CPU | GPU control; a pick (a model, or the other mode) sends `PUT /setup` with that kind's
+`{model, mode}` (0.5) or the older form (0.4), with the job's progress and Cancel under the rows. The "Models & mode"
+section is gone. A use-only key sees the catalog with only what is served to pick, and is told to paste an admin key; a
+model-free server says "No model chosen yet — pick one per row"; a hand-added card for this computer's omnia-infer says it
+is the same server. The GPU row is blurred and disabled while no model of the card runs on the GPU, and Stop frees only the
+GPU's models on a 0.5 server. Omnia's default cards are Provider | Model | Mode; the feature panes' cascading menu is
+Remote ▸ endpoint ▸ CPU | GPU ▸ model (no mode badge on the endpoint). A choice in a mode the server is not serving asks
+the server to load it there when the card's key is an admin key, else says what it runs ("ask its admin or pick CPU").
+Stored additively: `text_mode` / `image_mode` / `stt_mode` on the card, `[stt].endpoint_mode`, `mode` in `[ai_presets]`
+choices and Voice Answer's `recheck_mode`.
+**Why:** the maintainer wants each model to run where it is chosen (speech on CPU beside text on GPU on one server); a
+server-wide mode forced every model to move together, and a model-free install's card read "0 models" as if it could run
+nothing.
+**Files:** `src/omnia/core/runtime/omnia_infer/report/{selection,capabilities,setup_job}.py`;
+`src/omnia/core/providers/endpoints/{mode_switch,model_listing,server_control}.py`;
+`src/omnia/core/providers/{presets.py,views/{accounts,model_list_request,model_sources}.py}`;
+`src/omnia/core/config/{models,fields,schema}.py`, `core/config/repository/{config_repository,provider_writer}.py`;
+`src/omnia/gui/ai_settings/{controllers/{endpoint_setup,endpoints,defaults}.py,web/{02-account,03-keys,04-omnia-infer}.js,web/page.css}`;
+`src/omnia/gui/web/{model-source,model-menu,feature-models}.{js,css}`; `src/omnia/gui/settings/{controls/*,form/config_panel/fields.py,web/05-form.js}`;
+`src/omnia/plugins/reviewing/voice_answer/config.py`; guides `docs/guidance/{ai-settings,local-server}/**`;
+`scripts/dev/guide_shots/{driver/fakes/server.py,lists/{ai-settings,local-server}.json}`.
+**How to verify:** `pytest tests/ -q`; `python -m scripts.dev.guide_shots --guides ai-settings local-server` (Anki's
+interpreter); in Anki, 🔑 Keys → an omnia-infer card: press GPU on one row, CPU on another.
+**Notes / rollback:** built against the 0.5 contract before omnia-infer 0.5.0 was tagged: the per-model selection is read
+from `selection.<kind>` as `{model, mode}` or from `selection.models|per_kind|by_kind`; a 0.4 server keeps working (one
+mode for the whole server, the old swap question). Requests stay OpenAI-compatible (model id only): a choice refused at pick
+time keeps its mode, and the server runs the model where it is served. Rollback: revert the PR; stored `*_mode` keys are
+ignored by older builds (ADR-010).
+
 ## 2026-12-06 — Learner-first guides, pictured by the harness (ADR-066)
 
 **What:** Every in-app guide (20 feature and Omnia guides, their sub-pages, the index and the three sample study guides; EN + VI)

@@ -46,7 +46,8 @@ _LABELS = {
     "kept": "{model} (saved)",
     "loading": "Loading models…",
     "retry": "Retry",
-    "mode": "{mode} mode",
+    "mode": "Mode",
+    "mode_unsupported": "{mode} — not supported: {reason}",
     "pick_model": "pick a model",
     "no_loader": "Listed in AI settings",
 }
@@ -503,4 +504,126 @@ class TestAPagesOwnList:
             "failed": ["nova", "Could not fetch voices", "Retry"],
             "retried": ["openai"],
             "value": {"provider": "openai", "model": "nova"},
+        }
+
+
+_MODAL = """
+function modal(gpu) {
+  return {mode: 'cpu', error: '', hint: '',
+    modes: [{id: 'cpu', label: 'CPU', supported: true, reason: ''},
+            {id: 'gpu', label: 'GPU', supported: gpu, reason: gpu ? '' : 'No GPU was found.'}],
+    models: [
+      {value: 'small.en', label: 'small.en · CPU · served', mode: 'cpu', served: true},
+      {value: 'large-v3', label: 'large-v3 · CPU · not downloaded yet', mode: 'cpu'},
+      {value: 'large-v3', label: 'large-v3 · GPU · recommended', mode: 'gpu'}]};
+}
+function captions(p) {
+  return p.element.querySelectorAll('.omnia-ms-caption').map(function (c) { return c.textContent; });
+}
+"""
+
+
+class TestTheModeColumn:
+    """Provider | Model | Mode: Mode only where the provider has modes (ADR-067)."""
+
+    def _run(self, run_in_page, *steps: str) -> list:
+        return run_in_page(
+            _PAGE,
+            model_source()[1],
+            _LOADER,
+            _MODAL,
+            "window.__omniaModelLists = {};",
+            *steps,
+        )
+
+    def test_an_endpoint_with_modes_has_three_columns(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "answer(0, modal(false));"
+            "const mode = selects(p)[2];"
+            "out.push({captions: captions(p), shown: picked(p), models: options(p, 1),"
+            " modes: options(p, 2), disabled: mode.children.map(function (o) { return o.disabled; }),"
+            " three: p.element.classList.contains('omnia-ms-three'), value: p.value(), told: told});",
+        )
+        assert state == {
+            "captions": ["Provider", "Model", "Mode"],
+            "shown": ["remote::gpu", "small.en · CPU · served", "CPU"],
+            "models": [
+                "small.en · CPU · served",
+                "large-v3 · CPU · not downloaded yet",
+            ],
+            "modes": ["CPU", "GPU — not supported: No GPU was found."],
+            "disabled": [False, True],
+            "three": True,
+            # Where the server serves it: shown, but nothing was picked, so nothing is told.
+            "value": {"provider": "custom:gpu", "model": "small.en", "mode": "cpu"},
+            "told": [],
+        }
+
+    def test_each_mode_lists_its_own_models(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "answer(0, modal(true));"
+            "pick(p, 2, 'GPU');"
+            "out.push({models: options(p, 1), shown: picked(p), told: told});",
+        )
+        assert state == {
+            "models": ["large-v3 · GPU · recommended"],
+            "shown": ["remote::gpu", "large-v3 · GPU · recommended", "GPU"],
+            "told": [{"provider": "custom:gpu", "model": "large-v3", "mode": "gpu"}],
+        }
+
+    def test_a_stored_choice_opens_on_its_mode(self, run_in_page):
+        (shown,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: 'large-v3', mode: 'gpu'});"
+            "answer(0, modal(true));"
+            "out.push(picked(p));",
+        )
+        assert shown == ["remote::gpu", "large-v3 · GPU · recommended", "GPU"]
+
+    def test_a_builtin_engine_shows_its_device_read_only(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const sources = {kind: 'stt', remote: [], builtin: [{id: 'faster_whisper',"
+            " label: 'builtin::faster_whisper', models: [{value: 'small.en',"
+            " label: 'small.en · CPU', runs_on: 'CPU'}]}]};"
+            "const p = draw(sources, {provider: 'faster_whisper', model: 'small.en'});"
+            "out.push({captions: captions(p), selects: selects(p).length,"
+            " device: p.element.querySelector('.omnia-ms-device').textContent});",
+        )
+        assert state == {
+            "captions": ["Provider", "Model", "Mode"],
+            "selects": 2,
+            "device": "CPU",
+        }
+
+    def test_a_cloud_api_has_no_mode(self, run_in_page):
+        (captions,) = self._run(
+            run_in_page,
+            "const p = draw(SOURCES, {provider: 'openai', model: ''});"
+            "out.push(captions(p));",
+        )
+        assert captions == ["Provider", "Model"]
+
+    def test_ensure_asks_the_endpoint_for_the_choice_in_its_mode(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: 'large-v3', mode: 'gpu'});"
+            "answer(0, modal(true));"
+            "const said = [];"
+            "const sent = p.ensure(function (a) { said.push(a); });"
+            "answer(1, {ensured: 'loading', message: 'loading it'});"
+            "const cloud = draw(SOURCES, {provider: 'openai', model: 'whisper-1'});"
+            "out.push({sent: sent, ensure: asked[1].ensure, said: said,"
+            " cloud: cloud.ensure(function () {}), asked: asked.length});",
+        )
+        assert state == {
+            "sent": True,
+            "ensure": {"model": "large-v3", "mode": "gpu"},
+            "said": [{"ensured": "loading", "message": "loading it"}],
+            "cloud": False,
+            "asked": 2,
         }

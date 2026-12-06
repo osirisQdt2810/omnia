@@ -7,12 +7,16 @@
  *
  *   Omnia's default — what it resolves to now
  *   Builtin (on this computer) ▸ engine ▸ model
- *   Remote (an endpoint)       ▸ endpoint (its mode, once known) ▸ model
+ *   Remote (an endpoint)       ▸ endpoint ▸ CPU | GPU ▸ model   (an endpoint with modes)
+ *                              ▸ endpoint ▸ model               (any other)
  *
  * Each model shows where it runs as a badge (CPU/GPU), and what its catalog warns of ("not
  * recommended on CPU (slow)") in the warning colour. An endpoint of the learner's is asked for
  * its models only when its submenu opens: "Loading models…" while it answers, and, when it
- * cannot, why, with a Retry entry inside the submenu. Nothing changes the choice but a pick.
+ * cannot, why, with a Retry entry inside the submenu. An omnia-infer answers its models per
+ * mode (ADR-067): its level is then CPU | GPU, a mode it cannot run shown disabled with its
+ * reason. Nothing changes the choice but a pick; a pick in a mode asks the endpoint to serve the
+ * model there, and what it answered is said under the button (loading, or why it will not).
  *
  * A WAI-ARIA menu button: the button has aria-haspopup/aria-expanded; each level is a `menu` of
  * `menuitem` (a level below, with aria-expanded) and `menuitemradio` (a choice, aria-checked)
@@ -46,6 +50,12 @@ function OmniaModelMenu(choice) {
   this.button.appendChild(this.shown);
   this.button.appendChild(caret);
   this.element.appendChild(this.button);
+  // What the endpoint answered a pick in a mode: loading it there, or why it will not.
+  this.status = document.createElement("div");
+  this.status.className = "omnia-mm-status";
+  this.status.setAttribute("role", "status");
+  this.status.hidden = true;
+  this.element.appendChild(this.status);
   this.root = null;
   // The open models level of each provider, by id: filled again when its list comes.
   this.levels = {};
@@ -171,25 +181,47 @@ OmniaModelMenu.prototype.providerEntries = function (source) {
         pick: {source: source, provider: provider.id, model: ""}};
     }
     return {label: provider.label, on: on, provider: provider.id,
-      badge: choice.modeLabel(provider),
       sub: function () { return self.modelEntries(provider); }};
   });
 };
 
-/** A provider's models; for an endpoint, its list asked for now, and while it comes or after
- * it failed, an entry that says so (with Retry). */
-OmniaModelMenu.prototype.modelEntries = function (provider) {
+/** An endpoint with modes: CPU | GPU, each a level of that mode's models; a mode it cannot run
+ * disabled, with its reason. */
+OmniaModelMenu.prototype.modeEntries = function (provider) {
+  var self = this;
+  var choice = this.choice;
+  var on = choice.state.source === "remote" && choice.state.provider === provider.id;
+  return choice.modes(provider).map(function (mode) {
+    if (!mode.supported) {
+      return {label: mode.label, note: mode.reason || "", disabled: true};
+    }
+    return {label: mode.label, on: on && choice.state.mode === mode.id,
+      sub: function () { return self.modelEntries(provider, mode.id); }};
+  });
+};
+
+/** A provider's models (of `mode`, for an endpoint with modes); for an endpoint, its list
+ * asked for now, and while it comes or after it failed, an entry that says so (with Retry).
+ * Once an endpoint has answered with modes, its level is CPU | GPU instead. */
+OmniaModelMenu.prototype.modelEntries = function (provider, mode) {
   var choice = this.choice;
   var labels = choice.labels;
   var source = choice.sourceOf(provider.id);
   var answer = choice.load(provider);
-  var models = choice.models(provider);
-  var on = choice.state.source === source && choice.state.provider === provider.id;
+  if (!mode && choice.modes(provider).length) {
+    return this.modeEntries(provider);
+  }
+  var models = choice.models(provider, mode || "");
+  var on = choice.state.source === source && choice.state.provider === provider.id &&
+    (!mode || choice.state.mode === mode);
   var entries = models.map(function (m) {
     return {label: m.name || m.label, badge: m.runs_on || "", note: m.note || "", warn: m.warn || "",
       checked: on && choice.state.model === m.value,
-      pick: {source: source, provider: provider.id, model: m.value}};
+      pick: {source: source, provider: provider.id, model: m.value, mode: mode || ""}};
   });
+  if (mode) {
+    return entries;  // a mode's level: its list came with the modes
+  }
   if (!models.length && !provider.live && !answer) {
     // A provider that names no model of its own: its default (or why there is nothing to pick,
     // for a voice-less engine).
@@ -414,36 +446,40 @@ OmniaModelMenu.prototype.activate = function (item, byKey) {
   if (entry.pick) {
     var pick = entry.pick;
     var before = this.choice.value();
-    this.choice.choose(pick.source, pick.provider, pick.model);
+    this.choice.choose(pick.source, pick.provider, pick.model, pick.mode);
     this.update();
     this.close(true);
     var after = this.choice.value();
     if (before.provider !== after.provider || before.model !== after.model ||
-        pick.source === "inherit") {
+        before.mode !== after.mode || pick.source === "inherit") {
       this.choice.told();
+      this.say(null);
+      var self = this;
+      this.choice.ensure(function (answer) { self.say(answer); });
     }
   }
 };
 
+/** Say under the button what the endpoint answered a pick in a mode; null clears it. */
+OmniaModelMenu.prototype.say = function (answer) {
+  var words = (answer && answer.ensured !== "ok" && answer.message) || "";
+  this.status.textContent = words;
+  this.status.hidden = !words;
+  this.status.classList.toggle("omnia-mm-status-error", !!answer && answer.ensured === "refused");
+};
+
 /** Draw a provider's open models level again (its list came, or is asked for again), keeping
- * the focus inside it; the endpoint's mode beside its name is said again too. */
+ * the focus inside it: an endpoint with modes becomes its CPU | GPU level. */
 OmniaModelMenu.prototype.refill = function (id) {
   var open = this.levels[id];
   if (!open) { return; }
   var provider = this.choice.find(id);
   var focused = document.activeElement;
   var had = !!focused && open.box.contains(focused);
-  this.fillLevel(open.box, this.modelEntries(provider));
-  var mode = this.choice.modeLabel(provider);
-  // The endpoint's own line (its level, with its models' badges, sits inside the entry too).
-  var line = this.childrenOf(open.item, "omnia-mm-line")[0];
-  var badge = this.childrenOf(line, "omnia-mm-badge")[0];
-  if (mode && !badge) {
-    badge = document.createElement("span");
-    badge.className = "omnia-mm-badge";
-    line.insertBefore(badge, this.childrenOf(line, "omnia-mm-arrow")[0] || null);
-  }
-  if (badge && mode) { badge.textContent = mode; }
+  var entries = this.modelEntries(provider);
+  this.fillLevel(open.box, entries);
+  // A level with levels inside must not scroll (it would clip them).
+  open.box.classList.toggle("omnia-mm-leaf", !entries.some(function (entry) { return entry.sub; }));
   if (had) {
     var items = this.items(open.box);
     this.focus(this.checkedIn(open.box) || items.filter(function (n) {
