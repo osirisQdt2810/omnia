@@ -16,7 +16,7 @@ import pytest
 from omnia.core.pronunciation import TakeFile
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.stt.base import DetailedTranscript, TimedWord
-from omnia.gui.ai_settings.controllers.speech_test import SpeechTestController
+from omnia.gui.ai_settings.controllers.speech.speech_test import SpeechTestController
 
 
 def _wav(seconds: float = 0.5, rate: int = 16000) -> bytes:
@@ -175,7 +175,7 @@ class TestTheTake:
 
     def test_a_file_over_the_cap_is_refused(self, tmp_path, monkeypatch):
         from omnia.core import anki_compat
-        from omnia.gui.ai_settings.controllers import speech_test
+        from omnia.gui.ai_settings.controllers.speech import speech_test
 
         big = tmp_path / "long.wav"
         big.write_bytes(b"x" * 11)
