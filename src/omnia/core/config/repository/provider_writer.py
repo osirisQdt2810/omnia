@@ -57,8 +57,12 @@ class ProviderSettingsWriter:
         *,
         text_model: Optional[str] = None,
         image_model: Optional[str] = None,
+        mode: Optional[str] = None,
     ) -> None:
         """Set the active LLM provider (and optionally its text/image model), preserving creds.
+
+        ``mode`` (an endpoint with per-model modes, ADR-067) is written beside the model given,
+        as ``text_mode`` / ``image_mode``; ``""`` clears it.
 
         Writes ``[llm].provider`` plus the chosen model field on that provider's subsection in
         providers.toml, then reloads. Other fields (api keys, base urls) are left untouched.
@@ -77,8 +81,12 @@ class ProviderSettingsWriter:
             sub = self.provider_table(data, "llm", provider)
             if text_model is not None:
                 sub["text_model"] = text_model
+                if mode is not None:
+                    sub["text_mode"] = mode
             if image_model is not None:
                 sub["image_model"] = image_model
+                if mode is not None:
+                    sub["image_mode"] = mode
         self._loader.write_file("providers.toml", data)
         self._reload()
 
@@ -99,7 +107,9 @@ class ProviderSettingsWriter:
         self._loader.write_file("providers.toml", data)
         self._reload()
 
-    def set_active_stt(self, provider: str, *, model: Optional[str] = None) -> None:
+    def set_active_stt(
+        self, provider: str, *, model: Optional[str] = None, mode: Optional[str] = None
+    ) -> None:
         """Set the active speech-to-text provider (and optionally its model), keeping the rest.
 
         Writes ``[stt].provider`` plus, when given, ``model`` on that provider's subsection in
@@ -108,7 +118,8 @@ class ProviderSettingsWriter:
 
         An endpoint of the user's own (``custom:<label>``) has no speech section: its model is
         ``[stt].endpoint_model``, always written with it (blank: the endpoint's own default), so
-        one endpoint's model never carries over to another.
+        one endpoint's model never carries over to another; so is its ``endpoint_mode``
+        (``mode``, ADR-067; blank: the server's own choice).
 
         Raises:
             ValueError: for an endpoint that does not exist.
@@ -121,6 +132,7 @@ class ProviderSettingsWriter:
             stt = data.setdefault("stt", {})
             stt["provider"] = provider
             stt["endpoint_model"] = model or ""
+            stt["endpoint_mode"] = mode or ""
             self._loader.write_file("providers.toml", data)
             self._reload()
             return

@@ -90,11 +90,11 @@ class TestStates:
         answer = _answer(state="done")
         answer["selection"] = {"mode": "gpu", "text": "q", "stt": ["whisper-small.en"]}
 
-        assert SetupJobStatus.parse(answer).selection == {
-            "mode": "gpu",
-            "text": "q",
-            "stt": ["whisper-small.en"],
-        }
+        selection = SetupJobStatus.parse(answer).selection
+
+        assert (selection.mode, selection.first("text").model) == ("gpu", "q")
+        assert [s.model for s in selection.served("stt")] == ["whisper-small.en"]
+        assert selection.mode_of("stt", "whisper-small.en") == "gpu"
 
     @pytest.mark.parametrize("answer", [{}, {"job": 3}, {"job": {"percent": "x"}}])
     def test_a_malformed_answer_reads_as_idle(self, answer):

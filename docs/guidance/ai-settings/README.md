@@ -19,12 +19,15 @@ You add your first key, try it, and give one feature a model of its own.
 
    ![🔑 Keys: the OpenRouter card](images/02-keys.png)
 
-3. **Choose Omnia’s default.** On **Text**, pick a **Provider**, then a **Model**.
-   - `builtin::…` is an engine Omnia runs on this computer; its models say where they run (`small.en · CPU`).
+3. **Choose Omnia’s default.** On **Text**, pick a **Provider**, a **Model**, and its **Mode** when
+   there is one.
+   - `builtin::…` is an engine Omnia runs on this computer; **Mode** shows where it runs (**CPU**).
    - `remote::…` is a cloud service or one of your own endpoints; an endpoint is asked for its models.
-   - The two are saved together: press **Save** in the bar under them (or **Revert**).
+   - **Mode** (**CPU** or **GPU**) is for an omnia-infer endpoint: each mode lists its own models.
+     A mode the server cannot run is greyed out with its reason. A cloud service has no **Mode**.
+   - They are saved together: press **Save** in the bar under them (or **Revert**).
 
-   ![Text tab: Omnia’s default, a Provider and a Model](images/03-default.png)
+   ![Text tab: Omnia’s default, a Provider, a Model and its Mode](images/03-default.png)
 
 4. **Try it.** Type a prompt under **Test playground** and press **Run test**. The table above counts
    each model's use: **Calls**, **In**, **Out** and **Last**.
@@ -34,9 +37,11 @@ You add your first key, try it, and give one feature a model of its own.
 5. **Give one feature its own model.** In that feature's pane, press the button of its **Model** row.
    Point at **Remote (an endpoint)**, then a provider, then a model. It is saved at once.
    - **Builtin (on this computer)** lists the local engines, where there is one for that work.
+   - An omnia-infer endpoint asks **CPU** or **GPU** first, then lists that mode's models.
    - Each model says **CPU** or **GPU**, and warns when it would be slow.
+   - The button then reads like `remote::omnia-infer (local) · qwen2.5-1.5b-instruct · GPU`.
 
-   ![Phrase Check: the Model menu, Remote, then remote::openrouter, then its models](images/05-cascade.png)
+   ![Phrase Check: the Model menu, Remote, then remote::omnia-infer (local), then GPU and its models](images/05-cascade.png)
 
 6. **Install a local engine (optional).** On **Native runtimes**, switch one on: it downloads and
    installs, with its size beside it. Switch it off to remove it.
@@ -70,6 +75,8 @@ You add your first key, try it, and give one feature a model of its own.
 - **A Smart Notes field with its own Provider keeps it.** Only fields on *(inherit)* follow the default.
 - **A paid provider bills every request.** The usage table counts them.
 - **A cloud or self-hosted speech engine receives the recording.** The builtin one keeps it here.
+- **An omnia-infer runs each model where it is chosen to.** Picking **GPU** for a model loads it on
+  the GPU for every feature that uses it; the card's key must be allowed to change the server.
 - **Switching a runtime off removes it,** with the models it downloaded.
 
 ## When something looks wrong
@@ -85,6 +92,8 @@ You add your first key, try it, and give one feature a model of its own.
 | "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Native runtimes**. |
 | A feature fails on one computer only | That computer has no key for the provider chosen. Add it there, or pick **Omnia’s default**. |
 | A provider in a model list reads "(saved)" | It is not set up on this computer. Pick another, or add it under **🔑 Keys**. |
+| Under a **Model** row: "This server runs … on CPU; ask its admin or pick CPU" | Your key may only use that server. Pick **CPU**, or paste an admin key on its card in **🔑 Keys**. |
+| **GPU** is greyed out in a model list | That server cannot use a GPU; hover it for the reason. Pick **CPU**. |
 | In the speech playground, every word is plain | That engine reports no confidence per word. The builtin engine does. |
 
 ## Where

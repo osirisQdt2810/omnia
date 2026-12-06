@@ -114,3 +114,59 @@ class TestTheOp:
         )
 
         assert '"error": "why"' in script and '"models": []' in script
+
+
+class _Switch:
+    """Stands for EndpointModeSwitch: records what was ensured, answers ``loading``."""
+
+    asked: list[tuple] = []
+
+    def __init__(self, llm) -> None:
+        self.llm = llm
+
+    def ensure(self, provider, kind, model, mode):
+        from omnia.core.providers.endpoints.mode_switch import ModeAnswer
+
+        _Switch.asked.append((self.llm, provider, kind, model, mode))
+        return ModeAnswer("loading", Text("loading it", "đang nạp"))
+
+
+class TestEnsuringAMode:
+    """A pick in a mode asks the endpoint through the same op (ADR-067)."""
+
+    def test_an_ensure_request_asks_the_switch_and_answers_by_token(self, now):
+        pushed: list[str] = []
+        _Switch.asked = []
+
+        answer = ModelListRequest(lambda: "LLM", pushed.append, _Lister, _Switch)(
+            {
+                "token": "e1",
+                "provider": "custom:gpu",
+                "kind": "text",
+                "ensure": {"model": "q", "mode": "gpu"},
+            }
+        )
+
+        assert answer == {"ok": True}
+        assert _Switch.asked == [("LLM", "custom:gpu", "text", "q", "gpu")]
+        args = pushed[0][pushed[0].index("(") + 1 : -2]
+        token, payload = json.loads(f"[{args.split('(', 1)[-1]}]")
+        assert (token, payload) == (
+            "e1",
+            {"ensured": "loading", "message": "loading it"},
+        )
+
+    def test_a_failure_is_answered_as_refused(self, now):
+        pushed: list[str] = []
+
+        class _Broken(_Switch):
+            def ensure(self, provider, kind, model, mode):
+                raise RuntimeError("boom")
+
+        ModelListRequest(lambda: "LLM", pushed.append, _Lister, _Broken)(
+            {"token": "e2", "provider": "p", "kind": "stt", "ensure": {}}
+        )
+
+        args = pushed[0][pushed[0].index("(") + 1 : -2]
+        _token, payload = json.loads(f"[{args.split('(', 1)[-1]}]")
+        assert payload == {"ensured": "refused", "message": "boom"}

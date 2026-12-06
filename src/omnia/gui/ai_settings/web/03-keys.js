@@ -2,8 +2,8 @@
   /**
    * AI settings page — part 3 of 6 of the page IIFE.
    * The 🔑 Keys subtab: one card per credentialed provider we ship and per endpoint the user
-   * added, the "Add endpoint" row, model listing and GPU control for an endpoint, and the
-   * OpenRouter quota bar.
+   * added, the "Add endpoint" row, model listing (each model row with its CPU | GPU on an
+   * omnia-infer) and GPU control for an endpoint, and the OpenRouter quota bar.
    */
 
   // --- Keys subtab -----------------------------------------------------------------
@@ -203,6 +203,16 @@
     actions.appendChild(save);
     head.appendChild(actions);
     el.appendChild(head);
+    if (card.twin) {
+      // The same server as this computer's omnia-infer, added again by hand.
+      const twin = document.createElement("div");
+      twin.className = "sn-key-twin";
+      twin.textContent = t(
+        "This is the same server as “{name}”: its models are the same on both cards.",
+        "Đây là cùng một server với “{name}”: model của nó giống nhau trên cả hai thẻ.",
+        {name: card.twin});
+      el.appendChild(twin);
+    }
 
     (card.fields || []).forEach(function (f) {
       el.appendChild(keyField(card.id, f));
@@ -216,9 +226,10 @@
       el.appendChild(modelsRow(card, el));
       // The same server may free its GPU on request (omnia-infer does): the row asks it.
       el.appendChild(serverRow(card, el));
-      // omnia-infer says what its machine can run, and lets an admin key choose its mode and
-      // models: the Models & mode row (04-omnia-infer.js).
-      el.appendChild(modelsModeRow());
+      // omnia-infer says what its machine can run, and lets an admin key choose each row's
+      // model and mode: the rows fill from it, and the setup job shows under them
+      // (04-omnia-infer.js).
+      el.appendChild(servingBlock());
       const url = (card.fields || []).filter(function (f) { return f.key === "base_url"; })[0];
       const key = (card.fields || []).filter(function (f) { return f.key === "api_key"; })[0];
       if (url && url.value) {
@@ -250,7 +261,7 @@
     const controls = document.createElement("div");
     controls.className = "sn-key-controls";
     const note = document.createElement("span");
-    note.className = "sn-key-models-note";
+    note.className = "sn-key-models-note sn-key-models-count";
     controls.appendChild(note);
     row.appendChild(controls);
     return row;
@@ -334,6 +345,11 @@
       note.className = "sn-key-models-note sn-key-server-note";
       note.textContent = pending;
     }
+    if (el._gpuOnly && (op === "endpoint_stop_gpu" || "minutes" in extra)) {
+      // A server that runs each model in its own mode stops, and times out, only the GPU's
+      // models from this row (ADR-067).
+      extra = Object.assign({device: "gpu"}, extra);
+    }
     send(op, Object.assign({provider: provider, base_url: value("base_url"),
                             api_key: value("api_key")}, extra), null);
   }
@@ -354,10 +370,12 @@
     const note = el.querySelector(".sn-key-server-note");
     const actions = el.querySelector(".sn-key-server-actions");
     const idle = el.querySelector(".sn-key-idle");
+    // Usable again after an answer, unless no model of the card runs on the GPU.
+    const off = !!el.querySelector(".sn-key-server.sn-key-server-off");
     ["sn-key-stop-gpu", "sn-key-idle-apply"].forEach(function (cls) {
       const button = el.querySelector("." + cls);
       if (button) {
-        button.disabled = false;
+        button.disabled = off;
       }
     });
     const say = function (text, state) {
@@ -407,12 +425,15 @@
       return;  // one load at a time per card
     }
     modelsLoading[provider] = true;
-    const note = el.querySelector(".sn-key-models-note");
-    if (note) {
-      note.className = "sn-key-models-note";
+    const note = el.querySelector(".sn-key-models-count");
+    if (note && !el._caps) {
+      note.className = "sn-key-models-note sn-key-models-count";
       note.textContent = "";
     }
-    modelSelects(el).forEach(function (select) { fillModelSelect(select, {loading: true}); });
+    // A row showing an omnia-infer's catalog keeps it: the listing only fills the plain ones.
+    modelSelects(el).forEach(function (select) {
+      if (!select._catalog) { fillModelSelect(select, {loading: true}); }
+    });
     send("list_endpoint_models", {provider: provider, base_url: value("base_url"),
                                   api_key: value("api_key"), auto: !!auto}, null);
   }
@@ -486,13 +507,15 @@
       return;
     }
     delete modelsLoading[provider];
-    const note = el.querySelector(".sn-key-models-note");
+    // An omnia-infer's rows and its models line follow its catalog (04-omnia-infer.js).
+    const note = el._caps ? null : el.querySelector(".sn-key-models-count");
+    const plain = modelSelects(el).filter(function (select) { return !select._catalog; });
     if (res && res.error) {
       if (note) {
-        note.className = "sn-key-models-note sn-err";
+        note.className = "sn-key-models-note sn-key-models-count sn-err";
         note.textContent = res.error;
       }
-      modelSelects(el).forEach(function (select) { fillModelSelect(select, {error: res.error}); });
+      plain.forEach(function (select) { fillModelSelect(select, {error: res.error}); });
       return;
     }
     const found = {text: (res && res.text) || [], image: (res && res.image) || [], stt: (res && res.stt) || []};
@@ -500,8 +523,11 @@
     modelSelects(el).forEach(function (select) {
       const ids = found[select.dataset.kind] || [];
       select._ids = ids;
-      // A speech model is never picked for the learner (it is the server's choice, made in
-      // Models & mode); an empty text or image field starts on the first one listed.
+      if (select._catalog) {
+        return;  // kept for when the row goes back to its plain list
+      }
+      // A speech model is never picked for the learner (it is the server's choice, made on
+      // its row); an empty text or image field starts on the first one listed.
       if (!select._current && ids.length && select.dataset.kind !== "stt") {
         select._current = ids[0];
       } else if (select._current && ids.length && ids.indexOf(select._current) < 0) {
@@ -526,7 +552,7 @@
         parts.push(t("{models} is not on this server — pick one", "{models} không có trên server này — hãy chọn một model khác",
                      {models: unlisted[0]}));
       }
-      note.className = "sn-key-models-note sn-key-ok";
+      note.className = "sn-key-models-note sn-key-models-count sn-key-ok";
       note.textContent = t("{parts}. Then Save.", "{parts}. Sau đó bấm Lưu.", {parts: parts.join(" · ")});
     }
   };
@@ -568,7 +594,12 @@
     controls.className = "sn-key-controls";
 
     if (f.type === "model") {
-      controls.appendChild(modelField(provider, f));
+      // The list, and beside it CPU | GPU once an omnia-infer says it has modes (ADR-067).
+      const select = modelField(provider, f);
+      select._seg = rowModeControl();
+      controls.appendChild(select);
+      controls.appendChild(select._seg);
+      row.classList.add("sn-key-model-row");
       row.appendChild(controls);
       return row;
     }
@@ -641,8 +672,14 @@
     select.setAttribute("aria-label", f.label);
     select._ids = [];
     select._current = f.value || "";
+    // Where the card keeps it running (``text_mode``…): the row starts there.
+    select._savedMode = f.mode || "";
     fillModelSelect(select, null);
     select.addEventListener("change", function () {
+      if (select._catalog) {
+        select._onPick();  // a pick on an omnia-infer asks its server (04-omnia-infer.js)
+        return;
+      }
       if (select.value === ":retry") {
         const el = endpointCard(provider);
         select.value = select._current;

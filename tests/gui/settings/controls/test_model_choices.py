@@ -24,6 +24,7 @@ class TestReadingTheSettings:
         assert choices.defaults["stt"] == {
             "provider": "faster_whisper",
             "model": "small.en",
+            "mode": "",
         }
         # Text-to-speech is kept as the "sound" default; a field asks for it as "tts".
         assert choices.defaults["tts"]["provider"] == "google_translate"

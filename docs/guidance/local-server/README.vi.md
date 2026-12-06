@@ -17,8 +17,11 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 2. **Điền thẻ của nó.** **Base URL** là địa chỉ, kết thúc bằng `/v1` (chẳng hạn
    `http://<server>:8000/v1`). **API key** là key. Bấm **Lưu**.
    - **Model văn bản**, **Model ảnh** và **Model giọng nói** sẽ liệt kê những gì server phục vụ.
+   - Với omnia-infer, mỗi danh sách là toàn bộ catalog của một chế độ, có **CPU | GPU** bên cạnh.
    - Để danh sách ở **(chưa đặt)** khi server không có model loại đó.
    - Server không dùng key thì gõ gì vào **API key** cũng được.
+   - Nếu đó là omnia-infer của máy này được thêm lần nữa, thẻ ghi đây là cùng một server với
+     **omnia-infer (local)**.
 
    ![Thẻ của endpoint: Base URL, API key và các danh sách model](images/02-card.vi.png)
 
@@ -29,14 +32,17 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 
 ### Đổi model của một server omnia-infer
 
-1. **Xin một admin key** từ người chạy server.
+1. **Xin một admin key** từ người chạy server. Nếu **API key** của bạn đã là admin key, sang bước 3.
 2. **Dán nó** vào **Admin key (không bắt buộc)** trên thẻ, rồi bấm **Lưu**.
-3. **Chọn ở Model & chế độ.** Chọn **CPU** hay **GPU**, một **Model văn bản** và một **Model giọng nói**.
-   Thẻ hiện tiến độ tải, kèm **Hủy**.
-   - Không có admin key thì dòng này chỉ để xem: "Key này không đổi được server".
-   - Dòng **GPU** giải phóng GPU (**■ Dừng GPU ngay**) hoặc đặt **Tự dừng sau** N phút.
+3. **Chọn ở từng dòng model.** Bấm **CPU** hay **GPU** trên dòng, rồi chọn model của nó. Thẻ hiện tiến
+   độ tải dưới các dòng, kèm **Hủy**.
+   - Mỗi dòng giữ chế độ riêng: ví dụ văn bản trên GPU, giọng nói trên CPU.
+   - Không có admin key thì mỗi dòng chỉ cho chọn những gì server đang phục vụ, và thẻ ghi
+     "hãy dán một admin key để chọn model cho nó".
+   - Dòng **GPU** giải phóng GPU (**■ Dừng GPU ngay**) hoặc đặt **Tự dừng sau** N phút. Nó bị làm mờ
+     khi không model nào của thẻ chạy trên GPU.
 
-   ![Model & chế độ trên thẻ endpoint: CPU hay GPU, các model, và một lượt tải đang chạy](images/05-models-mode.vi.png)
+   ![Thẻ của endpoint: mỗi dòng model có CPU hay GPU, model đang phục vụ, và một lượt tải đang chạy](images/05-model-rows.vi.png)
 
 ## Lưu ý
 
@@ -57,8 +63,9 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 | Câu trả lời đầu mất một hai phút | Model đang khởi động. Các câu sau sẽ nhanh. |
 | Danh sách model báo không tải được | Kiểm tra **Base URL** và **API key**, bấm **Lưu**, hoặc chọn **Thử lại** trong danh sách. |
 | Field ảnh lỗi nhưng văn bản vẫn chạy | Server không có model ảnh. Chọn một model ở **Model ảnh**, hoặc dùng nhà cung cấp khác. |
-| *no text model is set up on this server yet* (501) | Với omnia-infer, chọn model ở **Model & chế độ** (cần admin key), hoặc hỏi người chạy server. |
-| **Model & chế độ** đòi admin key | Key của bạn dùng được server nhưng không đổi được nó. Xem *Đổi model của một server omnia-infer*. |
+| *no text model is set up on this server yet* (501) | Với omnia-infer, chọn model ở dòng **Model văn bản** trên thẻ (cần admin key), hoặc hỏi người chạy server. |
+| Thẻ ghi "hãy dán một admin key để chọn model cho nó" | Key của bạn dùng được server nhưng không đổi được nó. Xem *Đổi model của một server omnia-infer*. |
+| Mọi dòng ghi **(không có)** và thẻ ghi **Chưa chọn model nào** | Server chưa có model nào. Chọn ở từng dòng (cần admin key). |
 
 ## Ở đâu
 

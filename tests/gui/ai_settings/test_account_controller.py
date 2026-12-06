@@ -552,6 +552,7 @@ class TestTheSpeechRecognitionDefault:
         assert res["defaults"]["stt"] == {
             "provider": "faster_whisper",
             "model": "small.en",
+            "mode": "",
         }
 
     def test_picking_one_writes_the_engine_and_its_model(self, config_dir):
@@ -561,11 +562,56 @@ class TestTheSpeechRecognitionDefault:
             {"kind": "stt", "provider": "openai", "model": "whisper-1"}
         )
 
-        assert res["defaults"]["stt"] == {"provider": "openai", "model": "whisper-1"}
+        assert res["defaults"]["stt"] == {
+            "provider": "openai",
+            "model": "whisper-1",
+            "mode": "",
+        }
         stored = controller._ctx.repo._loader.read_file("providers.toml")["stt"]
         assert (
             stored["provider"] == "openai" and stored["openai"]["model"] == "whisper-1"
         )
+
+    def test_an_endpoints_model_is_saved_with_its_mode(self, config_dir):
+        controller = self._controller(config_dir)
+        controller._ctx.repo.add_custom_provider("llm", "gpu")
+
+        res = controller.on_set_default_model(
+            {"kind": "stt", "provider": "custom:gpu", "model": "w", "mode": "gpu"}
+        )
+
+        assert res["defaults"]["stt"] == {
+            "provider": "custom:gpu",
+            "model": "w",
+            "mode": "gpu",
+        }
+        stored = controller._ctx.repo._loader.read_file("providers.toml")["stt"]
+        assert (stored["endpoint_model"], stored["endpoint_mode"]) == ("w", "gpu")
+
+    def test_a_text_default_on_an_endpoint_keeps_its_mode_on_the_card(self, config_dir):
+        controller = self._controller(config_dir)
+        controller._ctx.repo.add_custom_provider("llm", "gpu")
+
+        res = controller.on_set_default_model(
+            {"kind": "text", "provider": "custom:gpu", "model": "q", "mode": "cpu"}
+        )
+
+        assert res["defaults"]["text"] == {
+            "provider": "custom:gpu",
+            "model": "q",
+            "mode": "cpu",
+        }
+        card = controller._ctx.repo.llm_settings().subsection("custom:gpu")
+        assert (card.text_model, card.text_mode) == ("q", "cpu")
+
+    def test_a_mode_for_a_cloud_api_is_ignored(self, config_dir):
+        controller = self._controller(config_dir)
+
+        res = controller.on_set_default_model(
+            {"kind": "stt", "provider": "openai", "model": "whisper-1", "mode": "gpu"}
+        )
+
+        assert res["defaults"]["stt"]["mode"] == ""
 
     def test_a_blank_model_only_switches_the_engine(self, config_dir):
         controller = self._controller(config_dir)
@@ -581,4 +627,5 @@ class TestTheSpeechRecognitionDefault:
         assert res["defaults"]["stt"] == {
             "provider": "faster_whisper",
             "model": "tiny.en",
+            "mode": "",
         }

@@ -6,6 +6,8 @@
   of the endpoint itself (omnia-infer's catalog, else its model list);
 * :mod:`.server_control` — remote control of a self-hosted endpoint (free its GPU, keep-alive,
   its mode and models through the setup API);
+* :mod:`.mode_switch` — :class:`EndpointModeSwitch`, an endpoint asked to serve a chosen model in
+  the mode the choice names (or why it cannot);
 * :mod:`.token_source` — Vertex AI access-token strategies (static, service account);
 * :mod:`.waking` — the provider of an endpoint a local runtime serves, woken before each call;
 * :mod:`.waking_stt` — the same for its speech recognition.
@@ -14,6 +16,8 @@ Modules:
 
 - ``model_listing``: What one of the user's endpoints serves for a kind of AI work, asked of the
   endpoint itself.
+- ``mode_switch``: Making an endpoint serve a model in the mode a choice names, or saying why it
+  cannot.
 - ``openai_family``: Base URLs for the OpenAI-compatible family — one table, shared by every
   provider kind.
 - ``server_control``: Remote control of a self-hosted endpoint: free its GPU now, set how long a
@@ -27,10 +31,12 @@ Modules:
 
 from __future__ import annotations
 
+from omnia.core.providers.endpoints.mode_switch import EndpointModeSwitch, ModeAnswer
 from omnia.core.providers.endpoints.model_listing import (
     EndpointModelLister,
     ModelFacts,
     ModelList,
+    ModeOption,
 )
 from omnia.core.providers.endpoints.openai_family import (
     OPENAI_FAMILY_BASE_URLS,
@@ -57,7 +63,10 @@ from omnia.core.providers.endpoints.waking_stt import RuntimeWakingSTTProvider
 
 __all__ = [
     "OPENAI_FAMILY_BASE_URLS",
+    "EndpointModeSwitch",
     "EndpointModelLister",
+    "ModeAnswer",
+    "ModeOption",
     "ModelFacts",
     "ModelList",
     "RemoteControlUnsupportedError",

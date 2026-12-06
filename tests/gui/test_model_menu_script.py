@@ -1,10 +1,12 @@
 """The cascading model menu (gui/web/model-menu.js), run in node on the fake DOM.
 
 One button saying the choice; a menu of Omnia's default / Builtin ▸ engine ▸ model / Remote ▸
-endpoint ▸ model, each model with its CPU/GPU badge and its catalog's warning; an endpoint's
-models asked for only when its level opens, "Loading models…" while they come, why they did
-not with a Retry entry inside the level; keys and roles of a WAI-ARIA menu button; the value
-round-tripped as the plain ``{provider, model}`` pair, told only when a pick changes it.
+endpoint ▸ (CPU | GPU ▸) model, each model with its CPU/GPU badge and its catalog's warning; an
+endpoint's models asked for only when its level opens, "Loading models…" while they come, why
+they did not with a Retry entry inside the level; an endpoint with modes (ADR-067) a level per
+mode, an unsupported one disabled with its reason, and a pick in a mode asking the endpoint to
+serve it there; keys and roles of a WAI-ARIA menu button; the value round-tripped as the plain
+``{provider, model}`` pair (``mode`` beside it only when said), told only when a pick changes it.
 """
 
 from __future__ import annotations
@@ -58,7 +60,8 @@ _LABELS = {
     "kept": "{model} (saved)",
     "loading": "Loading models…",
     "retry": "Retry",
-    "mode": "{mode} mode",
+    "mode": "Mode",
+    "mode_unsupported": "{mode} — not supported: {reason}",
     "pick_model": "pick a model",
     "no_loader": "Listed in AI settings",
 }
@@ -351,7 +354,7 @@ class TestAnEndpointsModels:
             "told": [],
         }
 
-    def test_its_answer_fills_the_open_level_with_badges_mode_and_warnings(
+    def test_its_answer_fills_the_open_level_with_badges_and_warnings(
         self, run_in_page
     ):
         (state,) = _run(
@@ -367,14 +370,15 @@ class TestAnEndpointsModels:
             "out.push({models: names(level),"
             " badges: level.querySelectorAll('.omnia-mm-badge').map(function (b) { return b.textContent; }),"
             " warn: level.querySelectorAll('.omnia-mm-warn').map(function (w) { return w.textContent; }),"
-            " mode: entry(p, 'remote::gpu').querySelector('.omnia-mm-badge').textContent,"
+            " endpointBadge: !!entry(p, 'remote::gpu').querySelector('.omnia-mm-line .omnia-mm-badge'),"
             " focused: focused(), told: told});",
         )
+        # No mode on the endpoint's own entry: an endpoint may run models in both (ADR-067).
         assert state == {
             "models": ["qwen3-4b", "qwen3-14b"],
             "badges": ["CPU", "CPU"],
             "warn": ["not recommended on CPU (slow)"],
-            "mode": "CPU mode",
+            "endpointBadge": False,
             "focused": "qwen3-4b",
             "told": [],
         }
@@ -419,7 +423,9 @@ class TestAnEndpointsModels:
             "shown": "remote::gpu · a",
         }
 
-    def test_its_mode_is_shown_once_any_picker_has_heard_it(self, run_in_page):
+    def test_no_mode_is_shown_on_the_endpoint_once_any_picker_has_heard_it(
+        self, run_in_page
+    ):
         (badge,) = _run(
             run_in_page,
             "const first = menu({provider: 'openai', model: 'whisper-1'});"
@@ -427,9 +433,184 @@ class TestAnEndpointsModels:
             "answer(0, {mode: 'gpu', models: [{value: 'a', label: 'a'}], error: '', hint: ''});"
             "const second = menu({provider: 'openai', model: 'whisper-1'});"
             "walk(second, ['Remote (an endpoint)']);"
-            "out.push(entry(second, 'remote::gpu').querySelector('.omnia-mm-badge').textContent);",
+            "out.push(entry(second, 'remote::gpu').querySelectorAll('.omnia-mm-badge').length);",
         )
-        assert badge == "GPU mode"
+        assert badge == 0
+
+
+#: An omnia-infer's answer: its models per mode, GPU supported or not (ADR-067).
+_MODAL = """
+function modal(gpu) {
+  return {mode: 'cpu', error: '', hint: '', can_setup: true,
+    modes: [{id: 'cpu', label: 'CPU', supported: true, reason: ''},
+            {id: 'gpu', label: 'GPU', supported: gpu, reason: gpu ? '' : 'No GPU was found.'}],
+    models: [
+      {value: 'qwen3-4b', label: 'qwen3-4b · CPU', name: 'qwen3-4b', runs_on: 'CPU', mode: 'cpu',
+       served: true, note: 'served', warn: ''},
+      {value: 'qwen3-14b', label: 'qwen3-14b · CPU', name: 'qwen3-14b', runs_on: 'CPU', mode: 'cpu',
+       served: false, note: 'not downloaded yet', warn: 'not recommended on CPU (slow)'},
+      {value: 'qwen3-4b', label: 'qwen3-4b · GPU', name: 'qwen3-4b', runs_on: 'GPU', mode: 'gpu',
+       served: false, note: 'downloaded', warn: ''},
+      {value: 'qwen3-14b', label: 'qwen3-14b · GPU', name: 'qwen3-14b', runs_on: 'GPU', mode: 'gpu',
+       served: false, note: 'recommended', warn: ''}]};
+}
+"""
+
+
+class TestAnEndpointWithModes:
+    """Remote ▸ endpoint ▸ CPU | GPU ▸ model: each mode its own list (ADR-067)."""
+
+    def test_its_level_is_cpu_and_gpu_each_with_its_own_models(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _MODAL,
+            "const p = menu({provider: 'openai', model: 'whisper-1'});"
+            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "answer(0, modal(true));"
+            "const modes = names(last(p));"
+            "fire(entry(p, 'GPU'), 'click');"
+            "const gpu = last(p);"
+            "out.push({modes: modes, gpu: names(gpu),"
+            " badges: gpu.querySelectorAll('.omnia-mm-badge').map(function (b) { return b.textContent; }),"
+            " warn: gpu.querySelectorAll('.omnia-mm-warn').length, told: told});",
+        )
+        assert state == {
+            "modes": ["CPU", "GPU"],
+            "gpu": ["qwen3-4b", "qwen3-14b"],
+            "badges": ["GPU", "GPU"],
+            "warn": 0,  # the 14b warns on the CPU only
+            "told": [],
+        }
+
+    def test_a_mode_it_cannot_run_is_disabled_with_its_reason(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _MODAL,
+            "const p = menu({provider: 'openai', model: 'whisper-1'});"
+            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "answer(0, modal(false));"
+            "const gpu = entry(p, 'GPU');"
+            "fire(gpu, 'click');"
+            "out.push({disabled: gpu.getAttribute('aria-disabled'),"
+            " reason: gpu.querySelector('.omnia-mm-note').textContent,"
+            " opened: gpu.querySelectorAll('.omnia-mm-sub').length, told: told});",
+        )
+        assert state == {
+            "disabled": "true",
+            "reason": "No GPU was found.",
+            "opened": 0,  # never swapped for the CPU: nothing opens
+            "told": [],
+        }
+
+    def test_a_pick_is_told_with_its_mode_and_the_button_says_it(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _MODAL,
+            "const p = menu({provider: 'openai', model: 'whisper-1'});"
+            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "answer(0, modal(true));"
+            "fire(entry(p, 'GPU'), 'click');"
+            "fire(last(p).children[0], 'click');"
+            "out.push({told: told, shown: shown(p), value: p.value(),"
+            " ensure: asked[1].ensure, kind: asked[1].kind, provider: asked[1].provider});",
+        )
+        assert state == {
+            "told": [{"provider": "custom:gpu", "model": "qwen3-4b", "mode": "gpu"}],
+            "shown": "remote::gpu · qwen3-4b · GPU",
+            "value": {"provider": "custom:gpu", "model": "qwen3-4b", "mode": "gpu"},
+            "ensure": {"model": "qwen3-4b", "mode": "gpu"},
+            "kind": "stt",
+            "provider": "custom:gpu",
+        }
+
+    def test_what_the_endpoint_answers_is_said_under_the_button(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _MODAL,
+            "function pickGpu(p) {"
+            " walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            " if (asked.length === 1) { answer(0, modal(true)); }"
+            " fire(entry(p, 'GPU'), 'click'); fire(last(p).children[0], 'click'); }"
+            "const p = menu({provider: 'openai', model: 'whisper-1'});"
+            "pickGpu(p);"
+            "const status = p.element.querySelector('.omnia-mm-status');"
+            "const before = status.hidden;"
+            "answer(1, {ensured: 'refused',"
+            " message: 'This server runs qwen3-4b on CPU; ask its admin or pick CPU.'});"
+            "const refused = [status.hidden, status.textContent,"
+            " status.classList.contains('omnia-mm-status-error')];"
+            "const q = menu({provider: 'openai', model: 'whisper-1'});"
+            "pickGpu(q);"
+            "answer(2, {ensured: 'loading', message: 'The server is loading qwen3-4b on GPU.'});"
+            "const qs = q.element.querySelector('.omnia-mm-status');"
+            "const r = menu({provider: 'openai', model: 'whisper-1'});"
+            "pickGpu(r);"
+            "answer(3, {ensured: 'ok', message: ''});"
+            "out.push({before: before, refused: refused,"
+            " loading: [qs.hidden, qs.textContent, qs.classList.contains('omnia-mm-status-error')],"
+            " ok: r.element.querySelector('.omnia-mm-status').hidden});",
+        )
+        assert state == {
+            "before": True,
+            "refused": [
+                False,
+                "This server runs qwen3-4b on CPU; ask its admin or pick CPU.",
+                True,
+            ],
+            "loading": [False, "The server is loading qwen3-4b on GPU.", False],
+            "ok": True,
+        }
+
+    def test_a_stored_choice_opens_on_its_mode_and_model(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _MODAL,
+            "const p = menu({provider: 'custom:gpu', model: 'qwen3-14b', mode: 'gpu'});"
+            "const before = shown(p);"
+            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "answer(0, modal(true));"
+            "const gpu = entry(p, 'GPU');"
+            "const on = gpu.classList.contains('omnia-mm-on');"
+            "fire(gpu, 'click');"
+            "const checked = last(p).children.filter(function (i) {"
+            " return i.getAttribute('aria-checked') === 'true'; }).map(function (i) {"
+            " return i.querySelector('.omnia-mm-name').textContent; });"
+            "out.push({before: before, on: on, checked: checked, asked: asked.length});",
+        )
+        assert state == {
+            "before": "remote::gpu · qwen3-14b · GPU",
+            "on": True,
+            "checked": ["qwen3-14b"],
+            "asked": 1,  # opening asks for the list, never for a mode
+        }
+
+    def test_an_older_choice_without_a_mode_reads_as_it_did(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _MODAL,
+            "const p = menu({provider: 'custom:gpu', model: 'qwen3-4b'});"
+            "const before = shown(p);"
+            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "answer(0, modal(true));"
+            "out.push({before: before, value: p.value(), told: told, asked: asked.length});",
+        )
+        assert state == {
+            "before": "remote::gpu · qwen3-4b",
+            "value": {"provider": "custom:gpu", "model": "qwen3-4b"},
+            "told": [],
+            "asked": 1,
+        }
+
+    def test_a_pick_without_a_mode_asks_nothing_of_the_endpoint(self, run_in_page):
+        (asked,) = _run(
+            run_in_page,
+            "const p = menu({provider: 'faster_whisper', model: 'small.en'});"
+            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "answer(0, {models: [{value: 'a', label: 'a', name: 'a'}], error: '', hint: ''});"
+            "fire(entry(p, 'a'), 'click');"
+            "out.push(asked.map(function (r) { return !!r.ensure; }));",
+        )
+        assert asked == [False]
 
 
 class TestKeys:

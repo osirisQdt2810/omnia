@@ -15,26 +15,26 @@
   },
   "shots": [
     {
-      "id": "05-models-mode",
+      "id": "05-model-rows",
       "surface": "settings",
       "pane": "settings:AI",
       "steps": [
         {"do": "click", "in": "frame", "selector": "[data-subtab=keys]"},
-        {"do": "wait_for", "in": "frame", "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-mode');return c && !c.hidden;})()"},
-        {"do": "js", "in": "frame", "code": "document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-mode').scrollIntoView({block: 'center'})"},
+        {"do": "wait_for", "in": "frame", "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-serving');return c && !c.hidden;})()"},
+        {"do": "js", "in": "frame", "code": "document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-serving').scrollIntoView({block: 'center'})"},
         {"do": "wait", "ms": 600}
       ],
       "crop": {"selector": ".sn-key-card[data-provider=\"custom:my-server\"]", "in": "frame", "pad": 8}
     },
     {
-      "id": "05-models-mode-job",
+      "id": "05-model-rows-job",
       "surface": "settings",
       "pane": "settings:AI",
       "fakes": {"server_job": "fetching"},
       "steps": [
         {"do": "click", "in": "frame", "selector": "[data-subtab=keys]"},
-        {"do": "wait_for", "in": "frame", "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-mode');return c && !c.hidden;})()"},
-        {"do": "js", "in": "frame", "code": "document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-mode').scrollIntoView({block: 'center'})"},
+        {"do": "wait_for", "in": "frame", "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-serving');return c && !c.hidden;})()"},
+        {"do": "js", "in": "frame", "code": "document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-serving').scrollIntoView({block: 'center'})"},
         {"do": "wait", "ms": 2500}
       ],
       "crop": {"selector": ".sn-key-card[data-provider=\"custom:my-server\"]", "in": "frame", "pad": 8}

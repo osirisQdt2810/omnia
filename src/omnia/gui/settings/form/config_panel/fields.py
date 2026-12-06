@@ -38,6 +38,7 @@ def field_payload(
     fresh: Optional[Callable[[Sequence[str]], Mapping[str, Any]]] = None,
     provider: Any = "",
     models: Optional[ModelChoices] = None,
+    mode: Any = "",
 ) -> dict[str, Any]:
     """One field, as the page needs it.
 
@@ -117,6 +118,9 @@ def field_payload(
         )
         payload["provider"] = "" if provider is None else str(provider)
         payload["providerKey"] = field.provider_key
+        if field.mode_key:
+            payload["mode"] = "" if mode is None else str(mode)
+            payload["modeKey"] = field.mode_key
         payload["sources"] = sources.payload()
         payload["labels"] = sources.labels()
     if control == "note_type_map":
@@ -325,6 +329,7 @@ def field_payloads(
                 note_fields=note_fields,
                 provider=values.get(solo.provider_key, "") if solo.provider_key else "",
                 models=models,
+                mode=values.get(solo.mode_key, "") if solo.mode_key else "",
             )
         else:
             payload = bands_payload(field, group, values)

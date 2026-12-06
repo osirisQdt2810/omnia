@@ -397,5 +397,5 @@ class TestWhatTheRowSays:
     ):
         (text,) = _run(run_in_page, script, _RUNNING, "out.push(row().textContent);")
 
-        assert "Models & mode" in text
+        assert "its endpoint card → the model rows" in text
         assert "Mode CPU" not in text

@@ -148,6 +148,11 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
     #: The speech-recognition model the endpoint serves at ``/audio/transcriptions``
     #: (omnia-infer's ``whisper-small.en``), ``""`` when none is chosen. Additive (ADR-010).
     stt_model: str = ""
+    #: Where omnia-infer runs each of the card's models (``cpu`` / ``gpu``; ``""``: not said, a
+    #: server without per-model modes or not an omnia-infer). Additive (ADR-010, ADR-067).
+    text_mode: str = ""
+    image_mode: str = ""
+    stt_mode: str = ""
     #: A key that may also CHANGE the server (omnia-infer's admin scope: its mode and models,
     #: ``PUT /setup``), kept in the secrets store; ``""`` leaves the card read-only. Unused for
     #: the managed endpoint, whose own key is already an admin one.
@@ -499,6 +504,9 @@ class STTSettings(PersistedModel):
     # is the default: the endpoint's own section lives under ``[llm.custom.<label>]`` and holds
     # no speech model. "" is the endpoint's own default.
     endpoint_model: str = ""
+    #: Where that endpoint runs ``endpoint_model`` (``cpu`` / ``gpu``; ``""``: the server's own
+    #: choice). Additive (ADR-067).
+    endpoint_mode: str = ""
     faster_whisper: FasterWhisperSTTSettings = Field(
         default_factory=FasterWhisperSTTSettings
     )

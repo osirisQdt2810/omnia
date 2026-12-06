@@ -147,17 +147,23 @@
    * menu, one button on the row's line: Omnia's default (where the field offers it), Builtin ▸
    * engine ▸ model, Remote ▸ provider ▸ model. The field stores the model; the provider
    * is the other half of the same choice, stored under `providerKey` and read through `extra`,
-   * so the two are always saved together.
-   * @param {!Object} field The field payload (`sources`, `labels`, `provider`, `providerKey`).
+   * so the two are always saved together; where an endpoint runs it (CPU | GPU), when the field
+   * keeps it, is the third, under `modeKey`.
+   * @param {!Object} field The field payload (`sources`, `labels`, `provider`, `providerKey`,
+   *     `mode`?, `modeKey`?).
    * @return {{node: !Element, read: function(): *, extra: !Object}}
    */
   function modelSourceControl(field) {
     const picker = omniaModelSource(field.sources, {
       provider: String(field.provider || ""),
       model: String(field.value || ""),
+      mode: String(field.mode || ""),
     }, field.labels || {}, null, {compact: true});
     const extra = {};
     extra[field.providerKey] = function () { return picker.value().provider; };
+    if (field.modeKey) {
+      extra[field.modeKey] = function () { return picker.value().mode || ""; };
+    }
     return {
       node: picker.element,
       read: function () { return picker.value().model; },
@@ -180,9 +186,9 @@
       const picker = omniaModelSource(sources, value, field.labels || {}, function (next) {
         // Remote with no endpoint yet is a blank pair too, and not a choice of Omnia's default.
         if (!next.provider && picker.source() !== "inherit") { return; }
-        send("save-ai-choice", {
-          id: field.owner, kind: field.kind, provider: next.provider, model: next.model,
-        }, function (answer) {
+        const choice = {id: field.owner, kind: field.kind, provider: next.provider, model: next.model};
+        if (next.mode) { choice.mode = next.mode; }
+        send("save-ai-choice", choice, function (answer) {
           if (answer && answer.error) {
             const stored = ((answer.models && answer.models.needs) || []).filter(function (need) {
               return need.kind === field.kind;

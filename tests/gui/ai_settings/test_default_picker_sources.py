@@ -76,6 +76,8 @@ def script() -> str:
             "kept": "{model} (saved)",
             "loading": "Loading models…",
             "retry": "Retry",
+            "mode": "Mode",
+            "mode_unsupported": "{mode} — not supported: {reason}",
         },
     }
     account = {"models": {"text": [], "image": [], "sound": []}, "defaults": _DEFAULTS}
@@ -205,6 +207,54 @@ class TestSpeechRecognitionOffersTheUsersEndpoints:
         assert envelopes == [
             {"kind": "stt", "provider": "custom:infer", "model": "whisper-large-v3"}
         ]
+
+
+class TestAnEndpointsModeOnTheDefaultCard:
+    """Provider | Model | Mode (ADR-067): an omnia-infer's mode is saved with its model, and the
+    endpoint is then asked to serve it there."""
+
+    _MODAL = (
+        "{models: [{value: 'whisper-small.en', label: 'whisper-small.en · CPU · served',"
+        " mode: 'cpu', served: true}, {value: 'whisper-large-v3',"
+        " label: 'whisper-large-v3 · GPU · recommended', mode: 'gpu'}], error: '', hint: '',"
+        " modes: [{id: 'cpu', label: 'CPU', supported: true, reason: ''},"
+        " {id: 'gpu', label: 'GPU', supported: true, reason: ''}]}"
+    )
+
+    def test_the_mode_is_a_third_column_and_saved_with_the_model(
+        self, run_in_page, script
+    ):
+        captions, envelopes, ensure, message = _run(
+            run_in_page,
+            script,
+            "tab('stt');"
+            "selects()[0].value = 'custom:infer'; fire(selects()[0], 'change');"
+            "const request = sent('endpoint_models')[0].data;"
+            f"omniaModelSourceLoaded(request.token, {self._MODAL});"
+            "out.push(box().querySelectorAll('.omnia-ms-caption').map(function (c) {"
+            " return c.textContent; }));"
+            "selects()[2].value = 'gpu'; fire(selects()[2], 'change');"
+            "reply = {defaults: {}};"
+            "fire(bar().querySelector('.sn-savebar-save'), 'click');"
+            "out.push(sent('set_default_model').map(function (e) { return e.data; }));"
+            "const ensure = sent('endpoint_models')[1].data;"
+            "out.push(ensure.ensure);"
+            "omniaModelSourceLoaded(ensure.token, {ensured: 'refused',"
+            " message: 'This server runs whisper-large-v3 on CPU; ask its admin or pick CPU.'});"
+            "out.push(document.getElementById('sn-acct-msg').textContent);",
+        )
+
+        assert captions == ["Provider", "Model", "Mode"]
+        assert envelopes == [
+            {
+                "kind": "stt",
+                "provider": "custom:infer",
+                "model": "whisper-large-v3",
+                "mode": "gpu",
+            }
+        ]
+        assert ensure == {"model": "whisper-large-v3", "mode": "gpu"}
+        assert message.startswith("This server runs whisper-large-v3 on CPU")
 
 
 class TestWhatIsSavedIsUnchanged:

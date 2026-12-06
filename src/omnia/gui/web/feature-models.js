@@ -16,7 +16,8 @@
  * @param {!Object} payload {heading, intro, saved, labels, needs: [{kind, label, purpose,
  *     value: {provider, model}, sources}]}.
  * @param {function(!Object, function(?Object))} save Sends one choice, `{kind, provider,
- *     model}`, and calls back with the answer, `{models, error}`: on an error the section is
+ *     model, mode?}` (`mode`: where an endpoint runs it, only when said), and calls back with
+ *     the answer, `{models, error}`: on an error the section is
  *     drawn again from `models` (what is stored) and says why.
  * @return {{element: !Element, update: function(!Object)}} `update` draws it again from a
  *     payload read anew (Omnia's default may have changed in another pane).
@@ -65,7 +66,9 @@ function omniaFeatureModels(payload, save) {
       // Remote with no endpoint yet is a blank pair as well, and not a choice of Omnia's default.
       if (!value.provider && picker.source() !== "inherit") { return; }
       say("", false);
-      save({kind: need.kind, provider: value.provider, model: value.model}, answered);
+      var choice = {kind: need.kind, provider: value.provider, model: value.model};
+      if (value.mode) { choice.mode = value.mode; }
+      save(choice, answered);
     }, {compact: true});
     wrap.appendChild(picker.element);
     return wrap;

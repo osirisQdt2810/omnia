@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from omnia.core.i18n import Text, tr
+from omnia.core.runtime.omnia_infer.report.selection import ServedSelection
 
 #: No error: the empty pair.
 _EMPTY = Text("", "")  # i18n: keep (empty)
@@ -150,17 +151,15 @@ class SetupJobStatus:
     error: Text = _EMPTY
     error_code: str = ""
     job_id: str = ""
-    #: What the server serves now: ``{"mode", "text", "stt": [...]}``.
-    selection: Mapping[str, Any] = field(default_factory=dict)
+    #: What the server serves now, each model with its mode.
+    selection: ServedSelection = field(default_factory=ServedSelection)
 
     @classmethod
     def parse(cls, raw: Mapping[str, Any]) -> SetupJobStatus:
         """Read ``{"selection", "job"}``; anything not shaped as expected reads as absent."""
         job = _dict(raw.get("job"))
-        selection = _dict(raw.get("selection"))
         code = str(job.get("error_code") or "")
         message = str(job.get("error") or "")
-        stt = selection.get("stt")
         return cls(
             state=str(job.get("state") or "idle"),
             step=str(job.get("step") or ""),
@@ -171,15 +170,7 @@ class SetupJobStatus:
             error=setup_error_text(code, message) if (code or message) else _EMPTY,
             error_code=code,
             job_id=str(job.get("id") or ""),
-            selection={
-                "mode": _text(selection.get("mode")),
-                "text": _text(selection.get("text")),
-                "stt": (
-                    [str(s) for s in stt if isinstance(s, str)]
-                    if isinstance(stt, list)
-                    else []
-                ),
-            },
+            selection=ServedSelection.parse(raw.get("selection")),
         )
 
     @property
@@ -203,13 +194,8 @@ class SetupJobStatus:
             "cancellable": self.state == "fetching",
             "error": tr(self.error),
             "error_code": self.error_code,
-            "selection": dict(self.selection),
+            "selection": self.selection.payload(),
         }
-
-
-def _text(value: Any) -> str:
-    """``value`` when it is a string (a model id, a mode), else ``""``."""
-    return value if isinstance(value, str) else ""
 
 
 def _dict(value: Any) -> dict[str, Any]:

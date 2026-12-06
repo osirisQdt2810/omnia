@@ -23,17 +23,17 @@
   // playground. Loaded once when the window opens (06-init.js).
   let acctModels = {text: [], image: [], sound: []};
   let acctDefaults = {
-    text: {provider: "", model: ""},
-    image: {provider: "", model: ""},
+    text: {provider: "", model: "", mode: ""},
+    image: {provider: "", model: "", mode: ""},
     sound: {provider: "", model: ""},
-    stt: {provider: "", model: ""}
+    stt: {provider: "", model: "", mode: ""}
   };
   // The sub-tabs that show a default picker: one per kind of AI work. Omnia's default for
   // each is what every feature reaches unless its own pane's Model section names another.
   const KIND_PANES = ["text", "image", "sound", "stt"];
-  // A kind's default picked but not saved yet, by kind: {provider, model}. A model belongs to
-  // the provider it was picked for, so the two are saved together, from the picker's Save bar,
-  // rather than one at a time as each is picked.
+  // A kind's default picked but not saved yet, by kind: {provider, model, mode}. A model belongs
+  // to the provider it was picked for (and runs in the mode picked with it on an endpoint with
+  // modes), so they are saved together, from the picker's Save bar, rather than one at a time.
   const acctDrafts = {};
   // Asked by the settings window before a language switch, which would draw this page anew from
   // what is stored (gui/settings 06-embed): a default picked and not saved yet is lost then.
@@ -332,11 +332,13 @@
 
   /**
    * Render the central default-model picker for the active kind, in the shared two-source
-   * control (gui/web/model-source.js): two selects, Provider (the builtin engines then the
-   * remote providers, each wearing its `builtin::` / `remote::` tag) and Model (or Voice);
-   * seeded from the cached defaults. Picking drafts the pair; the Save bar persists Omnia's
-   * [llm]/[tts]/[stt] default — what every feature without a choice of its own reaches. The
-   * Sound tab fetches the full voice list the first time it is shown.
+   * control (gui/web/model-source.js): three columns, Provider (the builtin engines then the
+   * remote providers, each wearing its `builtin::` / `remote::` tag), Model (or Voice) and Mode
+   * (CPU | GPU for an endpoint with modes, a builtin engine's device read-only, none for a
+   * cloud API); seeded from the cached defaults. Picking drafts the choice; the Save bar
+   * persists Omnia's [llm]/[tts]/[stt] default — what every feature without a choice of its own
+   * reaches — and then asks an endpoint to serve the model in its mode (ADR-067). The Sound tab
+   * fetches the full voice list the first time it is shown.
    */
   function renderDefaultPicker() {
     if (KIND_PANES.indexOf(acctSubtab) < 0) {
@@ -371,7 +373,7 @@
       labels.loading = t("Loading voices…", "Đang tải danh sách giọng…");
     }
     acctPicker = omniaModelSource(kindSources(kind, def), def, labels, function (value) {
-      draftDefault(kind, value.provider, value.model);
+      draftDefault(kind, value.provider, value.model, value.mode);
     }, {retry: function () { fetchVoices(); renderDefaultPicker(); }});
     acctPicker.element.classList.add("sn-acct-default-row");
     acctDefaultEl.appendChild(acctPicker.element);
@@ -405,12 +407,13 @@
    * @param {string} kind text | image | sound | stt
    * @param {string} provider The provider picked.
    * @param {string} model The model or voice picked ("" = the provider's own).
+   * @param {string=} mode Where an endpoint runs it ("" or absent: not said).
    */
-  function draftDefault(kind, provider, model) {
-    if (isSaved(kind, provider, model)) {
+  function draftDefault(kind, provider, model, mode) {
+    if (isSaved(kind, provider, model, mode)) {
       delete acctDrafts[kind];
     } else {
-      acctDrafts[kind] = {provider: provider, model: model};
+      acctDrafts[kind] = {provider: provider, model: model, mode: mode || ""};
     }
     renderDefaultPicker();
   }
@@ -419,11 +422,13 @@
    * @param {string} kind
    * @param {string} provider
    * @param {string} model
-   * @return {boolean} Whether `provider` and `model` are what is saved for `kind`.
+   * @param {string=} mode
+   * @return {boolean} Whether `provider`, `model` and `mode` are what is saved for `kind`.
    */
-  function isSaved(kind, provider, model) {
+  function isSaved(kind, provider, model, mode) {
     const saved = acctDefaults[kind] || {provider: "", model: ""};
-    return provider === (saved.provider || "") && model === (saved.model || "");
+    return provider === (saved.provider || "") && model === (saved.model || "") &&
+      (mode || "") === (saved.mode || "");
   }
 
   /**
@@ -471,7 +476,7 @@
     if (!draft) {
       return;
     }
-    applyDefaultModel(kind, draft.provider, draft.model);
+    applyDefaultModel(kind, draft.provider, draft.model, draft.mode);
   }
 
   // Ctrl+S (⌘S on macOS) saves the open pane's unsaved default, as the Save bar does.
@@ -490,12 +495,19 @@
    * @param {string} kind text | image | sound | stt
    * @param {string} provider The chosen provider.
    * @param {string} model The chosen model/voice ("" = keep the provider's stored model).
+   * @param {string=} mode Where an endpoint runs it ("" or absent: not said).
    */
-  function applyDefaultModel(kind, provider, model) {
+  function applyDefaultModel(kind, provider, model, mode) {
+    const choice = {kind: kind, provider: provider, model: model};
+    if (mode) {
+      choice.mode = mode;
+    }
     send(
       "set_default_model",
-      {kind: kind, provider: provider, model: model},
+      choice,
       function (res) {
+        // The picker the choice was made in (drawn again below): it asks the endpoint.
+        const picked = acctPicker;
         if (res && res.defaults) {
           acctDefaults = res.defaults;
         }
@@ -509,13 +521,22 @@
           // Text and image share one provider, so this save may have saved the other's pick.
           Object.keys(acctDrafts).forEach(function (other) {
             const draft = acctDrafts[other];
-            if (isSaved(other, draft.provider, draft.model)) {
+            if (isSaved(other, draft.provider, draft.model, draft.mode)) {
               delete acctDrafts[other];
             }
           });
           refreshAfterDefaultChange(kind);
         }
         renderDefaultPicker();
+        if (res && !res.error && mode && picked) {
+          // Saved in a mode: the endpoint is asked to serve it there, or says why it will not.
+          picked.ensure(function (answer) {
+            if (answer.ensured !== "ok" && answer.message) {
+              acctMsgEl.className = "sn-msg" + (answer.ensured === "refused" ? " sn-err" : "");
+              acctMsgEl.textContent = answer.message;
+            }
+          });
+        }
       }
     );
   }
