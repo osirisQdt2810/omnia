@@ -21,6 +21,8 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    ![Thanh dưới cùng: "⚖ Tự lật Good · Gõ · Quá hạn"](images/02-question.vi.png)
 3. **Đọc mặt đáp án.** Bạn gõ từ, thiếu một chữ cái. Giờ nhãn cho biết điểm sắp được chấm:
    *→ Good do Typing Accuracy*.
+   - Khi cửa sổ hẹp, thanh dưới cùng cắt bớt nhãn. **Vị trí** có thể đặt nó ở một góc, như trong
+     hình.
 
    | Nhãn ghi | Nghĩa là |
    |---|---|
@@ -29,7 +31,7 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    | *→ Good do Auto Flip* | Auto Flip sẽ nhấn Good khi hết giờ. |
    | *→ nút bạn nhấn được giữ nguyên* | Không gì đổi nút bạn nhấn. |
 
-   ![Thanh dưới cùng ở mặt đáp án: "→ Good do Typing Accuracy"](images/03-answer.vi.png)
+   ![Mặt đáp án: "→ Good do Typing Accuracy" ở góc trên bên phải](images/03-answer.vi.png)
 4. **Mở bảng chi tiết.** Đưa chuột lên nhãn, hoặc nhấn vào để giữ bảng mở. Mỗi tính năng hiện
    trạng thái và một dòng lý do. Overdue Guard *nhường lại*: điểm đã đo quyết định thẻ này.
    - Nhấn lần nữa, nhấn `Esc` hoặc nhấn vào thẻ để đóng.

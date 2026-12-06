@@ -3,7 +3,7 @@
   "note_types": [
     {
       "name": "Phrasal Verbs (demo)",
-      "fields": ["Meaning", "Phrasal", "Choices"],
+      "fields": ["Meaning", "Phrasal"],
       "templates": [
         {
           "name": "Meaning → Phrasal",
@@ -20,7 +20,7 @@
     },
     {
       "name": "Phrasal Verbs (one card)",
-      "fields": ["Meaning", "Phrasal", "Choices"],
+      "fields": ["Meaning", "Phrasal"],
       "templates": [
         {
           "name": "Meaning → Phrasal",
@@ -35,58 +35,58 @@
     {
       "key": "give_up",
       "note_type": "Phrasal Verbs (demo)",
-      "fields": {
-        "Meaning": "to stop trying to do something",
-        "Phrasal": "give up",
-        "Choices": "give in || give out || take up"
-      }
+      "fields": {"Meaning": "to stop trying to do something", "Phrasal": "give up"}
     },
     {
       "key": "give_in",
       "note_type": "Phrasal Verbs (demo)",
       "fields": {
         "Meaning": "to finally agree to something you refused before",
-        "Phrasal": "give in",
-        "Choices": "give up || give out || give away"
+        "Phrasal": "give in"
       }
     },
     {
       "key": "take_up",
       "note_type": "Phrasal Verbs (demo)",
-      "fields": {
-        "Meaning": "to start a new hobby or activity",
-        "Phrasal": "take up",
-        "Choices": "take on || take off || pick up"
-      }
+      "fields": {"Meaning": "to start a new hobby or activity", "Phrasal": "take up"}
     },
     {
       "key": "find_out",
       "note_type": "Phrasal Verbs (demo)",
-      "fields": {
-        "Meaning": "to learn a fact you did not know",
-        "Phrasal": "find out",
-        "Choices": "figure out || find in || look up"
-      }
+      "fields": {"Meaning": "to learn a fact you did not know", "Phrasal": "find out"}
     },
     {
       "key": "give_up_break",
       "note_type": "Phrasal Verbs (one card)",
-      "fields": {
-        "Meaning": "to stop trying to do something",
-        "Phrasal": "give up",
-        "Choices": "give in || give out || take up"
-      },
-      "overdue": [10, 10]
+      "fields": {"Meaning": "to stop trying to do something", "Phrasal": "give up"},
+      "memory": {"stability": 12, "recall": 0.8}
     },
     {
       "key": "give_up_known",
       "note_type": "Phrasal Verbs (one card)",
+      "fields": {"Meaning": "to stop trying to do something", "Phrasal": "give up"},
+      "memory": {"stability": 40, "recall": 0.95}
+    },
+    {
+      "key": "give_in_b",
+      "note_type": "Phrasal Verbs (one card)",
       "fields": {
-        "Meaning": "to stop trying to do something",
-        "Phrasal": "give up",
-        "Choices": "give in || give out || take up"
+        "Meaning": "to finally agree to something you refused before",
+        "Phrasal": "give in"
       },
-      "overdue": [100, 1]
+      "suspended": true
+    },
+    {
+      "key": "take_up_b",
+      "note_type": "Phrasal Verbs (one card)",
+      "fields": {"Meaning": "to start a new hobby or activity", "Phrasal": "take up"},
+      "suspended": true
+    },
+    {
+      "key": "find_out_b",
+      "note_type": "Phrasal Verbs (one card)",
+      "fields": {"Meaning": "to learn a fact you did not know", "Phrasal": "find out"},
+      "suspended": true
     }
   ],
   "enable": ["word_mastery"],
@@ -98,16 +98,14 @@
           "truth_templates": ["Meaning → Phrasal"],
           "core_templates": [],
           "relation_templates": ["Other particles"],
-          "answer_field": "Phrasal",
-          "choices_field": "Choices"
+          "answer_field": "Phrasal"
         },
         "Phrasal Verbs (one card)": {
           "enabled": true,
           "truth_templates": ["Meaning → Phrasal"],
           "core_templates": [],
           "relation_templates": [],
-          "answer_field": "Phrasal",
-          "choices_field": "Choices"
+          "answer_field": "Phrasal"
         }
       }
     }
@@ -168,7 +166,7 @@
     {
       "id": "05-cued",
       "surface": "reviewer",
-      "cards": ["give_up_break"],
+      "cards": ["give_up_break", "give_in_b", "take_up_b", "find_out_b"],
       "steps": [
         {"do": "wait_for", "js": "!!document.querySelector('.omw-ov__cue')"},
         {"do": "wait", "ms": 300}
@@ -177,30 +175,7 @@
     {
       "id": "06-produce",
       "surface": "reviewer",
-      "cards": ["give_up_known"],
-      "config": {
-        "word_mastery": {
-          "note_types": {
-            "Phrasal Verbs (demo)": {
-              "enabled": true,
-              "truth_templates": ["Meaning → Phrasal"],
-              "core_templates": [],
-              "relation_templates": ["Other particles"],
-              "answer_field": "Phrasal",
-              "choices_field": "Choices"
-            },
-            "Phrasal Verbs (one card)": {
-              "enabled": true,
-              "truth_templates": ["Meaning → Phrasal"],
-              "core_templates": [],
-              "relation_templates": [],
-              "answer_field": "Phrasal",
-              "choices_field": "Choices"
-            }
-          },
-          "produce_from": 0.85
-        }
-      },
+      "cards": ["give_up_known", "give_in_b", "take_up_b", "find_out_b"],
       "steps": [
         {"do": "wait_for", "js": "!!document.querySelector('.omw-ov__input')"},
         {"do": "wait", "ms": 300}

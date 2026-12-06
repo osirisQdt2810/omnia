@@ -52,7 +52,8 @@
       "steps": [
         {"do": "click", "in": "frame", "selector": "[data-subtab=runtimes]"},
         {"do": "wait", "ms": 400}
-      ]
+      ],
+      "fakes": {"runtimes": ["speech"]}
     },
     {"id": "02-pane", "surface": "settings", "pane": "voice_answer"},
     {"id": "03-question", "surface": "reviewer", "cards": ["routine"]},
@@ -126,19 +127,11 @@
           "words": [
             ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["at", 0.95], ["seven", 0.93], ["and", 0.97],
             ["eat", 0.58], ["breakfast.", 0.94]
-          ]
+          ],
+          "voice": {"transcript": "I wake up at seven and have breakfast."}
         },
         {"do": "pronunciation"},
-        {
-          "do": "js",
-          "code": "(function(){var r=document.querySelectorAll('.omnia-pron-panel .omnia-pron-row');var b=r.length&&r[r.length-1].querySelector('button');if(!b)return false;b.click();return true;})()"
-        },
-        {"do": "wait", "ms": 3000},
-        {
-          "do": "js",
-          "code": "var v=document.querySelector('.omnia-pron-verdicts');v&&v.scrollIntoView({block:'center'})"
-        },
-        {"do": "wait", "ms": 300}
+        {"do": "probe"}
       ],
       "crop": "card"
     },
@@ -153,31 +146,47 @@
           "words": [
             ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["at", 0.95], ["seven", 0.93], ["and", 0.97],
             ["eat", 0.58], ["breakfast.", 0.94]
-          ]
+          ],
+          "recheck": {"transcript": "I wake up at seven and have breakfast."}
         },
         {"do": "pronunciation"},
-        {
-          "do": "js",
-          "code": "var v=document.querySelector('.omnia-pron-panel .omnia-ms');v&&v.scrollIntoView({block:'center'})"
-        },
-        {"do": "wait", "ms": 300}
+        {"do": "recheck"}
       ],
-      "crop": {"selector": ".omnia-pron-row:has(.omnia-ms)", "pad": 24}
+      "crop": "card"
     },
     {
       "id": "p04-playground",
       "surface": "settings",
       "pane": "settings:AI",
+      "fakes": {"runtimes": ["speech"]},
       "steps": [
         {"do": "click", "in": "frame", "selector": "[data-subtab=stt]"},
-        {"do": "wait", "ms": 500},
+        {"do": "wait", "ms": 400},
         {
           "do": "js",
           "in": "frame",
-          "code": "document.getElementById('sn-stt-test').scrollIntoView({block:'start'})"
+          "code": "var e=document.getElementById('sn-stt-expected');e.value='I take the bus to work';e.dispatchEvent(new Event('input',{bubbles:true}))"
         },
-        {"do": "wait", "ms": 300}
-      ]
+        {
+          "do": "heard",
+          "transcript": "I take the bus to work",
+          "words": [
+            ["I", 0.97], ["take", 0.9], ["the", 0.96], ["bus", 0.58], ["to", 0.97], ["work", 0.94]
+          ]
+        },
+        {"do": "click", "in": "frame", "selector": "#sn-stt-record"},
+        {"do": "wait", "ms": 500},
+        {"do": "click", "in": "frame", "selector": "#sn-stt-record"},
+        {"do": "wait_for", "in": "frame", "js": "!document.getElementById('sn-stt-run').disabled"},
+        {"do": "click", "in": "frame", "selector": "#sn-stt-run"},
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.getElementById('sn-stt-out').textContent.trim().length > 0"
+        },
+        {"do": "wait", "ms": 800}
+      ],
+      "crop": {"selector": "#sn-stt-test", "in": "frame", "pad": 8}
     }
   ]
 }
