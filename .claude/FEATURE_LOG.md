@@ -21,6 +21,14 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — Sample updates say what changed (PR #263)
+
+**What:** A sample manifest carries an optional `changes` list (per version, EN+VI bullets). When a sample shows "Update available", its pane lists what is new since the installed version (newest 3, older ones counted), one line on what an update keeps, and a full-sync warning only when the update adds a field or card type; the Update confirmation repeats it; the Samples list row shows "New in <version>: …".
+**Why:** An update replaces the note type's templates and styling; learners need to see what changes, and that their notes, cards and history stay, before pressing Update.
+**Files:** `plugins/samples/sample_library/domain/catalog/changes.py`, `gui/sample_library/update_notes.py`, `gui/sample_library/{pane,actions}.py`, `gui/settings/web/06-samples.js`, `docs/samples/*/sample.md` (`changes`), CONVENTIONS "Samples".
+**How to verify:** `pytest tests/plugins/samples tests/gui/sample_library -q`; bump a sample's version without a `changes` entry → `TestEveryVersionSaysWhatChanged` fails.
+**Notes / rollback:** `changes` is optional and `manifest_version` stays 1, so older Omnia ignores it. Every version bump must add its bullets (guard test).
+
 ## 2026-12-06 — Per-model CPU/GPU mode, and the omnia-infer 0.5.0 pin (ADR-067)
 
 **What:** On an omnia-infer endpoint card in 🔑 Keys each model row (Text, Image, Speech) is the server's catalog for the
