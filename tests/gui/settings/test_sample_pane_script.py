@@ -101,6 +101,8 @@ make(overview, "span", {class: "omnia-ov-on"}, "0");
 const row = make(overview, "div", {class: "omnia-frow omnia-frow-sample", "data-sample": "vocab"});
 const dot = make(row, "span", {class: "omnia-tone-dot", "data-hue": "indigo"});
 const rowStatus = make(row, "span", {class: "omnia-frow-status-text"}, "Not installed");
+const rowNews = make(row, "span", {class: "omnia-frow-line omnia-frow-news"}, "");
+rowNews.hidden = true;
 const pane = make(main, "section",
   {class: "omnia-pane omnia-settings-pane", "data-pane": "sample:vocab", "data-kind": "sample"});
 pane.hidden = true;
@@ -153,6 +155,7 @@ def _shipped(tmp_path) -> dict:
     class _Reader:
         note_types = staticmethod(lambda: ["Interview Speaking", "Basic"])
         same_name = staticmethod(lambda _sample, _names: None)
+        names_of = staticmethod(lambda _name: None)
 
     catalog = SampleCatalog(REPO_ROOT / "docs" / "samples")
     panes = SamplePanes(
@@ -173,6 +176,34 @@ def _shipped(tmp_path) -> dict:
         **panes.payload(catalog.get("interview-speaking"), choices=choices),
         "id": "vocab",
     }
+
+
+def _outdated(tmp_path) -> dict:
+    """What Python sends for the shipped Learning Quiz installed at 1.1.0, its note type here."""
+    from omnia.core.guides import GuideCatalog
+    from omnia.gui.sample_library.pane import SamplePanes
+    from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+    from tests.conftest import REPO_ROOT
+    from tests.plugins.samples.sample_library.library_fakes import FakeRepo
+
+    catalog = SampleCatalog(REPO_ROOT / "docs" / "samples")
+    sample = catalog.get("learning-quiz")
+    name = sample.note_type.name
+
+    class _Reader:
+        note_types = staticmethod(lambda: [name])
+        same_name = staticmethod(lambda _sample, _names: None)
+        names_of = staticmethod(lambda _name: None)
+
+    record = {sample.id: {"version": "1.1.0", "note_type": name, "tools": {}}}
+    panes = SamplePanes(
+        FakeRepo({"sample_library": {"installed": record}}),
+        GuideCatalog(REPO_ROOT / "docs" / "guidance"),
+        catalog=catalog,
+        tools_dir=tmp_path,
+        reader=_Reader(),
+    )
+    return {**panes.payload(sample), "id": "vocab"}
 
 
 class TestOpeningASample:
@@ -215,6 +246,58 @@ class TestOpeningASample:
         )
 
         assert tip == "Install the sample first."
+
+
+class TestWhatAnUpdateBrings:
+    def test_the_pane_says_what_is_new_and_what_is_kept(self, run_in_page, tmp_path):
+        sample = _outdated(tmp_path)
+
+        title, versions, bullets, keep, badge = _run(
+            run_in_page,
+            "fire(navVocab, 'click');"
+            "const news = body.querySelector('.omnia-sample-news');"
+            "out.push(news.querySelector('.omnia-sample-news-title').textContent);"
+            "out.push(news.querySelectorAll('.omnia-sample-news-version')"
+            " .map((n) => n.textContent));"
+            "out.push(news.querySelectorAll('li').map((n) => n.textContent));"
+            "out.push(news.querySelectorAll('.omnia-sample-news-keep')"
+            " .map((n) => n.textContent));"
+            "out.push(body.querySelector('.omnia-sample-badge').textContent);",
+            sample=sample,
+        )
+
+        notes = sample["whatsNew"]
+        assert badge == "Update available" and title == "What's new" and versions
+        assert versions == [e["version"] for e in notes["entries"]]
+        assert bullets == [n for e in notes["entries"] for n in e["notes"]]
+        assert keep == notes["reassure"] and "Undo in Anki's Edit menu" in keep[0]
+
+    def test_its_row_shows_the_newest_change(self, run_in_page, tmp_path):
+        sample = _outdated(tmp_path)
+
+        text, tip, hidden = _run(
+            run_in_page,
+            "window.omniaSettings.showSample(replies['open-pane'].sample);"
+            "out.push(rowNews.textContent); out.push(rowNews.getAttribute('title'));"
+            "out.push(!!rowNews.hidden);",
+            sample=sample,
+        )
+
+        assert (text, tip, hidden) == (sample["news"], sample["news"], False)
+        assert text.startswith("New in ")
+
+    def test_once_up_to_date_neither_is_shown(self, run_in_page, tmp_path):
+        blocks, hidden = _run(
+            run_in_page,
+            "window.omniaSettings.showSample(replies['open-pane'].sample);"
+            "fire(navVocab, 'click');"
+            "window.omniaSettings.showSample(replies['undo-sample-feature'].sample);"
+            "out.push(body.querySelectorAll('.omnia-sample-news').length);"
+            "out.push(!!rowNews.hidden);",
+            sample=_outdated(tmp_path),
+        )
+
+        assert (blocks, hidden) == (0, True)
 
 
 class TestItsFeatures:

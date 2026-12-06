@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from omnia.core.i18n import Text
+from omnia.plugins.samples.sample_library.domain.catalog.changes import ChangeLog
 from omnia.plugins.samples.sample_library.domain.catalog.declarations import (
     RecommendedSetting,
     SampleFeatureDecl,
@@ -43,6 +44,9 @@ class SampleManifest:
     ``summary`` is a :class:`~omnia.core.i18n.Text`: the manifest's English ``summary`` with the
     optional ``summaries`` map's Vietnamese (``{"vi": "…"}``); a manifest without one reads
     English in both languages, as every manifest did before.
+
+    ``changes`` is the optional changelog (:class:`~.changes.ChangeLog`): what each version
+    changed, in the learner's words.
     """
 
     id: str
@@ -59,6 +63,7 @@ class SampleManifest:
     recommended: tuple[RecommendedSetting, ...] = ()
     features: tuple[SampleFeatureDecl, ...] = ()
     voice_answer: VoiceAnswerFields = field(default_factory=VoiceAnswerFields)
+    changes: ChangeLog = field(default_factory=ChangeLog)
 
     @classmethod
     def from_dict(cls, data: Any, *, folder_name: str) -> SampleManifest:
@@ -109,6 +114,7 @@ class SampleManifest:
             recommended=_recommended(data.get("recommended", [])),
             features=SampleFeatureDecl.all_from(data.get("features")),
             voice_answer=VoiceAnswerFields.from_dict(data.get("voice_answer")),
+            changes=ChangeLog.from_value(data.get("changes")),
         )
 
     def is_newer_than(self, version: str) -> bool:

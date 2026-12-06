@@ -33,12 +33,20 @@ class TestTemplateScore:
     def test_elapsed_is_optional(self):
         assert TemplateScore.parse({"args": ["2", "2"]}) == TemplateScore(2, 2, 0)
 
+    def test_nothing_asked_is_a_report_that_asked_nothing(self):
+        # A hint round says so with 0 of 0, so the label stops waiting for a quiz.
+        score = TemplateScore.parse({"args": ["0", "0", "0", "77"]})
+
+        assert score == TemplateScore(0, 0, 0, 77)
+        assert score.asked is False
+        assert TemplateScore(0, 1, 0).asked is True
+
     @pytest.mark.parametrize(
         "args",
         [
             ["x", "4", "10"],  # not a number
             ["5", "4", "10"],  # more right than asked
-            ["0", "0", "10"],  # nothing asked
+            ["1", "0", "10"],  # right answers to nothing asked
             ["1", "2", "-5"],  # negative time
             ["1"],  # too short
             [],
@@ -65,6 +73,9 @@ class TestScoreGrader:
     )
     def test_grades(self, score, ease):
         assert self.grader.ease_for(score) == ease
+
+    def test_nothing_asked_has_no_grade(self):
+        assert self.grader.ease_for(TemplateScore(0, 0, 3_000)) is None
 
     def test_zero_slow_ms_ignores_speed(self):
         assert ScoreGrader(slow_ms=0).ease_for(TemplateScore(1, 1, 99_999)) == 3
@@ -112,6 +123,50 @@ class TestScoreStatus:
             "waiting for a quiz answer",
             True,
         )
+
+    def test_the_answer_side_waits_for_nothing(self):
+        # The quiz is asked on the question side: turned over with no score, none is coming.
+        status = ScoreGrader().status(
+            "wm", "Memory Stages", None, reports_scores=True, answer_side=True
+        )
+        assert (status.label, status.state, status.applies) == (
+            "Quiz",
+            "no quiz score",
+            False,
+        )
+        assert status.reason.endswith("the button you press decides.")
+
+    def test_a_card_whose_template_does_not_report_is_not_listed_on_the_answer_side(
+        self,
+    ):
+        assert (
+            ScoreGrader().status(
+                "wm", "Memory Stages", None, reports_scores=False, answer_side=True
+            )
+            is None
+        )
+
+    @pytest.mark.parametrize("answer_side", [False, True])
+    def test_nothing_asked_leaves_the_grade_to_the_button(self, answer_side):
+        status = ScoreGrader().status(
+            "wm",
+            "Memory Stages",
+            TemplateScore(0, 0, 0),
+            reports_scores=True,
+            answer_side=answer_side,
+        )
+        assert (status.state, status.applies) == ("nothing to score", False)
+        assert status.reason.endswith("the button you press decides.")
+
+    def test_a_staged_score_is_the_measured_grade_on_either_side(self):
+        status = ScoreGrader().status(
+            "wm",
+            "Memory Stages",
+            TemplateScore(4, 4, 3000),
+            reports_scores=True,
+            answer_side=True,
+        )
+        assert (status.state, status.applies) == ("measured: Good", True)
 
     def test_a_staged_score_is_the_measured_grade(self):
         status = ScoreGrader().status(

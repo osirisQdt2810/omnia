@@ -23,6 +23,7 @@ Pure logic — no ``aqt``/``anki`` — so every rule here unit-tests headless.
   every part uses (:class:`ManifestError`).
 - ``declarations``: what a sample declares for Omnia's features — recommended settings, Memory
   Stages roles, Voice Answer fields, its own sample features.
+- ``changes``: :class:`ChangeLog`, what each version changed, in the learner's words.
 - ``manifest``: :class:`SampleManifest`, the manifest read and checked as a whole.
 - ``sample``: :class:`Sample`, one sample folder, its files checked against its manifest.
 - ``catalog``: :class:`SampleCatalog`, every sample under ``samples/``, the broken ones left out.
@@ -33,6 +34,10 @@ from __future__ import annotations
 
 from omnia.plugins.samples.sample_library.domain.catalog.catalog import (
     SampleCatalog,
+)
+from omnia.plugins.samples.sample_library.domain.catalog.changes import (
+    ChangeLog,
+    SampleChange,
 )
 from omnia.plugins.samples.sample_library.domain.catalog.declarations import (
     OVERLAY_FIELD_KEYS,
@@ -66,10 +71,12 @@ __all__ = [
     "OVERLAY_TEMPLATES_KEY",
     "OVERLAY_TEXT_KEYS",
     "VOICE_ANSWER_KEYS",
+    "ChangeLog",
     "ManifestError",
     "RecommendedSetting",
     "Sample",
     "SampleCatalog",
+    "SampleChange",
     "SampleFeatureDecl",
     "SampleManifest",
     "VoiceAnswerFields",

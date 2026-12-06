@@ -424,6 +424,9 @@
 .omnia-frow-sample .omnia-frow-status { display: flex; align-items: center; gap: 6px; }
 /* On the Samples pane its summary too, faint, and the button its status points at. */
 .omnia-frow-summary { color: var(--fg-faint); }
+/* With an update available, its newest change. */
+.omnia-frow-news { color: var(--fg-muted); }
+.omnia-frow-news[hidden] { display: none; }
 .omnia-frow-action { flex: none; }
 .omnia-frow-action[hidden] { display: none; }
 .omnia-tone-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--hue); }
@@ -438,6 +441,13 @@
 }
 .omnia-sample-version { font-size: var(--t-help); color: var(--fg-faint); }
 .omnia-sample-explain { max-width: 80ch; margin: 8px 0 0; color: var(--fg-muted); }
+/* What an available update brings, and what it keeps: compact, at a reading width. */
+.omnia-sample-news { max-width: 80ch; margin: 10px 0 0; }
+.omnia-sample-news-title { margin: 0 0 4px; font-size: var(--t-body); font-weight: 650; }
+.omnia-sample-news-version { margin: 6px 0 2px; font-size: var(--t-help); color: var(--fg-faint); }
+.omnia-sample-news-list { margin: 0; padding-left: 18px; }
+.omnia-sample-news-more { margin: 4px 0 0; font-size: var(--t-help); color: var(--fg-faint); }
+.omnia-sample-news-keep { margin: 8px 0 0; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-sample-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .omnia-sample-tip { max-width: 80ch; margin: 8px 0 0; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-sample-heading { margin: 26px 2px 10px; font-size: var(--t-lead); font-weight: 650; }
