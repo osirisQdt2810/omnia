@@ -1,8 +1,22 @@
 {
   "guide": "index",
-  "enable": ["auto_flip", "voice_answer"],
+  "enable": [
+    "auto_flip",
+    "voice_answer",
+    "cultivation"
+  ],
   "shots": [
-    {"id": "settings-home", "surface": "settings", "pane": "overview", "crop": "window"},
-    {"id": "guide-pane", "surface": "guide", "pane": "auto_flip", "tab": 1}
+    {
+      "id": "settings-home",
+      "surface": "settings",
+      "pane": "overview",
+      "crop": "window"
+    },
+    {
+      "id": "guide-pane",
+      "surface": "guide",
+      "pane": "cultivation",
+      "tab": 0
+    }
   ]
 }
