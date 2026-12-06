@@ -4201,3 +4201,73 @@ omnia-llm was renamed omnia-infer (v0.4.1). The server now starts without a mode
 ### Alternatives considered
 - **Keep the v0.3 install that fetched a model**: rejected by the maintainer; Omnia cannot know the server's catalog before it runs.
 - **Free-text model names for remote endpoints**: rejected; names come from the source's own list.
+
+---
+
+## ADR-062: Package layout v2 — a plugin-framework core root, section-shaped plugins, bounded packages and modules, scripts by job
+**Date:** 2026-12-06
+**Status:** Accepted
+
+### Context
+The tree had grown by dropping each new module into the nearest folder. `core/` held loose top-level modules (`anki_compat.py` at ~1.6k lines, `i18n.py`, `labels.py`, `services.py`, `ai_presets.py`); 33 modules ran past 600 lines, several of them god classes (the provider hub, the omnia-infer runtime, the settings window and its controllers); `plugins/` was a flat list that did not follow the sections the settings window shows; and `scripts/` was a flat folder of free functions sharing a `common.py`. The structure no longer explained the code, and the CONVENTIONS "Package structure" rules (≤ ~7 modules per package, one primary class per module) were honoured only where someone remembered them. This was the last structural step before the AnkiWeb release (PRs #250 and #251).
+
+### Decision
+1. **The `core` root is the plugin framework only:** `__init__`, `manager`, `plugin`, `registry`. Everything else lives in a subpackage named after its responsibility (`anki_compat/`, `i18n/` (with `labels`), `sections/`, `services/`, `config/` (with `fields`, the settings-form descriptors), `providers/` (with `presets`, formerly `core/ai_presets.py`), `runtime/`, `network/`…). `tests/architecture/test_core_root.py` pins the allowlist; adding to it needs an ADR.
+2. **A module that becomes a package keeps its import path:** `foo.py` → `foo/`, whose `__init__` re-exports the module's public names. Private names are not re-exported; code and tests that need one import or patch it in the defining submodule. This is not a shim: the path is the same path, and no old path survives a move. A module that moves elsewhere is `git mv`ed and its importers rewritten (`test_import_paths` resolves every dotted path, lazy imports and `monkeypatch` strings included). Converted this way: `core/i18n`, `core/services`, `core/anki_compat` (host, tasks, cards, collection, media, reviewer, ui), `core/runtime/native_runtime`, `core/providers/usage`, `core/network/http`, `core/providers/hub`, `core/runtime/omnia_infer/service`, and several plugin and GUI modules.
+3. **Package size:** at most 7 own modules per package, now with no exceptions — `OVER_LIMIT` in `test_package_size.py` is empty. A package with 5 or more own modules names each of them in its `__init__` docstring.
+4. **Module length:** 600 lines (`test_module_length.py`), a shrink-only ratchet. Three recorded exceptions remain, each with its reason in the test: `core/runtime/speech/server/speech_server.py` and `core/providers/tts/local/kokoro_server.py` (venv-side scripts run as `python -I <script>`, which keeps their folder off `sys.path`, so a split could not import its own parts); `plugins/smart_notes/config.py` (on the ADR-039 surface: a module on the list stays a module). Help-content modules are exempt as words, not logic.
+5. **`plugins/<section>/<plugin>/`:** `plugins/` mirrors the settings window's sections — `reviewing`, `grading` (with `settings/` for the section's own settings), `editing`, `intelligence`, `progress`, `samples`, `general` — and `test_sections.py` keeps each component under the section its `group` names. `plugins/smart_notes` keeps its path (ADR-039). A plugin's `__init__` holds only its component; its helpers live in `domain/`, `services/`, `integration/`. God classes were split into collaborators the main class wires (`ProviderHub`, `OmniaInferRuntime`, `ConfigRepository`, `SettingsDialog`, `VoiceController`, the Auto Flip, Word Mastery and Smart Notes plugin classes, …).
+6. **Tests mirror the source:** every folder under `tests/core`, `tests/plugins` and `tests/gui` is a package at the same path under `src/omnia`; `tests/scripts/` mirrors `scripts/`.
+7. **`scripts/` is a package grouped by job, one class per tool:** `packaging/` (`AddonBuilder`, `AddonInstaller` over `AnkiFolders`/`FolderLinks`, `DependencyVendor`), `release/` (`AnkiWebPublisher`, `CoverageBadge`), `dev/` (`CloneSync`, `run_tests.sh`), `evaluation/` (the Assistant eval); `common.py` became `console.Utf8Console`. Every tool runs from the repo root as `python -m scripts.<group>.<tool>`.
+
+### Rationale
+- A rule that is only written down drifts; each rule above is an architecture test, so the next feature cannot quietly re-flatten a folder or grow a 1,500-line module.
+- Keeping the import path through re-exports makes a split a local change: no importer, no user tool and no `monkeypatch` string elsewhere has to change, and the tests still say where private state lives.
+- A `plugins/` tree shaped like the settings window lets a reader go from what they see to where it lives.
+- One class per script makes the tools testable like the add-on, and `python -m` from the repo root removes the `sys.path` tricks the free-standing scripts needed.
+
+### Consequences
+- (+) The structure explains the code; the 8th module, the 601st line and a stray core-root module each fail a test.
+- (+) Behaviour unchanged: persisted config keys, component ids, `pycmd` ops, sample ids, guide folders and the ADR-039 surface are byte-identical (ADR-010); screenshots and smoke runs match the pre-refactor `main`.
+- (−) Internal import paths moved with no shims: an unmerged branch written against the old tree must be rebased onto the new paths.
+- (−) The built `.ankiaddon` holds more, smaller files (896 → 1,048).
+- (−) The `plugins/__init__.py` import block must keep registration order (alphabetical by id) rather than isort's section order, and is fenced off from isort.
+
+### Alternatives considered
+- **Compatibility shims at the old paths**: rejected; internal modules have no outside importers, and a shim keeps two addresses for one thing. ADR-039's surface is the only exception, and it did not move.
+- **Keep `OVER_LIMIT` and `LONG_MODULES` as standing allowances**: rejected; an exception list that never shrinks is a second rule. Only exemptions with a reason that will not change remain.
+- **`plugins/` grouped by kind (features / settings / facilities)**: rejected; the learner and the maintainer find things by section, and the kind is already the class.
+
+---
+
+## ADR-063: Sections own their settings; settings and facilities are components, not plugins
+**Date:** 2026-12-06
+**Status:** Accepted
+
+### Context
+Four "plugins" were not features a learner chooses. Display Interval and Grading Status explain the grading rather than change it and were already drawn as tabs of the Grading settings window (ADR-041, ADR-035); Sample Library hosts the sample features (ADR-040) and Word Lookup serves the clippers over loopback, so a switch for either could only break what depends on it. All four were still `FeaturePlugin` subclasses, so every consumer of the plugin list had to filter them out by special case, and nothing in the code said which section a setting or facility belonged to.
+
+### Decision
+1. **`Component`** (`core/plugin.py`) is anything Omnia hosts with a `PluginContext`: one id, one config section (`config_sections()`), one `on_enable`/`on_disable` lifecycle, and `starts_on(config)` (always, by default).
+2. **`FeaturePlugin(Component)`** is the feature a learner switches on: a card, a pane, an entry in the `enabled` map; only it carries a tooltip, `enabled_by_default` and `ai_needs`, and only it starts from its stored switch.
+3. **`SectionSetting(Component)`** (`core/sections/setting.py`) is always on and drawn as a tab of its section's settings window (Display Interval, Grading Status). **`SectionFacility(Component)`** (`core/sections/facility.py`) is always on with no switch and no tab (Sample Library, Word Lookup).
+4. **`Section`** (`core/sections/section.py`) is declared once per `plugins/<section>/__init__.py` with **`@register_section`**: its `group`, its `settings` ids in tab order and its `facilities` ids. Ids are named, never imported, so a section package imports nothing from the components inside it; core holds only the mechanism and never learns which sections exist.
+5. **One `COMPONENT_REGISTRY`** (`core/registry.py`, formerly `FEATURE_REGISTRY`) holds every kind: one id namespace (the one config sections and `pycmd` routing share), one activation order, one `@register`.
+6. **`PluginManager.plugins()`** returns features only (the cards, sorted for display); **`components()`** returns every kind in registration order and **`component(id)`** looks one up by id.
+7. **Nothing persisted changes (ADR-010):** component ids, config section names, `enabled` keys and `pycmd` namespaces are byte-identical. The manager never writes an `enabled` flag for a non-feature; a stale `[plugins.<id>] enabled = false` an older build left is kept and ignored, and `SectionSetting.switch_setting` seeds a former switch's replacement setting from it (ADR-035).
+
+### Rationale
+- The kind is a property of the class, not of a list some consumer filters; a new setting or facility is declared once, in its section, and every page follows.
+- One registry keeps one id namespace: a setting and a feature cannot collide on a config section or a `pycmd` namespace, and activation order stays a single, pinned sequence.
+- Sections declared beside their plugins keep `core` feature-agnostic, as the coupling rule requires.
+
+### Consequences
+- (+) The settings window, the Assistant's setup facts and the run-capture log read the kind from the class instead of special-casing ids.
+- (+) `test_sections.py` keeps folder, `group` and section declaration in step.
+- (−) Code that looks up a setting or facility must use `component(id)` / `components()`; `plugins()` no longer returns them, and an old call site that did would silently find nothing.
+- (−) Two registries to know about (components and sections), though a section holds only ids.
+
+### Alternatives considered
+- **Keep them as `FeaturePlugin`s with an "always on" flag**: rejected; every card-shaped attribute (tooltip, default switch, AI needs) would stay on classes that have no card, and every consumer would keep filtering.
+- **A separate registry per kind**: rejected; it would split the id namespace the config sections and `pycmd` routing depend on, and give activation more than one order.
+- **Sections declared in core**: rejected; core would then know which features exist, against the coupling rule.
