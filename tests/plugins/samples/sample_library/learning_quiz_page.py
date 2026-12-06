@@ -9,7 +9,8 @@ What the tests need from Anki, without Anki:
   is empty; a negated section's content counts).
 * :class:`PageScript` turns a rendered side into JavaScript for ``tests/fake_dom.js``: the
   elements built under ``#qa`` as the reviewer puts them there, then the side's own scripts in
-  order. Flipping a card is rendering the back into the same page, so what a front leaves on
+  order. A data script (``<script type="application/json">``) is not run: it is an element
+  holding its text, as a browser keeps it. Flipping a card is rendering the back into the same page, so what a front leaves on
   ``window`` (the reviewer keeps its page) is still there.
 """
 
@@ -33,6 +34,8 @@ SAMPLE_DIR = REPO_ROOT / "docs" / "samples" / "learning-quiz"
 _TAG = re.compile(r"\{\{(.*?)\}\}", re.S)
 _EMPTY_HTML = re.compile(r"<br\s*/?>|<div>|</div>|&nbsp;|\s", re.I)
 _VOID = frozenset({"br", "hr", "img", "input", "link", "meta"})
+#: The ``type`` values a browser runs a ``<script>`` of; any other is data.
+_JS_TYPES = frozenset({"", "text/javascript"})
 
 # A parsed template: text, a field reference ("ref", name), or a section
 # ("if" | "unless", name, children).
@@ -197,13 +200,13 @@ class _PageBuilder(HTMLParser):
         self._in_script = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag == "script":
+        attributes = {key: value or "" for key, value in attrs}
+        if tag == "script" and attributes.get("type", "") in _JS_TYPES:
             self._in_script = True
             self.scripts.append("")
             return
         name = f"n{self._count}"
         self._count += 1
-        attributes = {key: value or "" for key, value in attrs}
         self.statements.append(
             f"var {name} = make({self._parents[-1]}, {json.dumps(tag)}, "
             f"{json.dumps(attributes)});"
@@ -212,7 +215,7 @@ class _PageBuilder(HTMLParser):
             self._parents.append(name)
 
     def handle_endtag(self, tag: str) -> None:
-        if tag == "script":
+        if tag == "script" and self._in_script:
             self._in_script = False
         elif tag not in _VOID:
             self._parents.pop()
