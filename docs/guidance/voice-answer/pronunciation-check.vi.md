@@ -13,8 +13,8 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
      một từ để xem phần trăm, hoặc lên **ⓘ** để xem ý nghĩa các kiểu gạch.
    - Dòng điểm cho biết bao nhiêu từ của đáp án được nghe đúng.
    - Mỗi từ của đáp án có một ô. Từ nghe đúng chỉ hiện chính từ đó. Từ **tô đỏ** bị nghe khác: bên
-     dưới ghi *nghe thành "…"* (model nghe ra gì), *không nghe thấy*, hoặc, với từ bạn nói thêm
-     ngoài đáp án, *từ thừa*.
+     dưới ghi *nghe thành "…"* (model nghe ra gì) hoặc *không nghe thấy*.
+   - Từ bạn nói thêm ngoài đáp án có ô màu xám: *từ thừa*, bên dưới là từ đó.
 
    ![Bảng Kiểm tra phát âm: Nghe lại câu tôi nói, những gì model nghe được, từng từ của đáp án](images/p01-panel.vi.png)
 2. **Nhấn "Do tôi hay do model?"** Nút này chỉ hiện khi có từ bị nghe sai. Một giọng đọc tổng hợp

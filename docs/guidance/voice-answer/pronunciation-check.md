@@ -13,8 +13,8 @@ You answered a speaking card by voice, and a word you said is marked wrong:
      guessed. Hover a word for its percentage, or the **ⓘ** for what the lines mean.
    - The score line says how many words of the answer were heard right.
    - Each word of the answer gets a box. A word heard right is just the word. A **red** word was
-     heard differently: under it, *heard "…"* (what the model heard), *not heard*, or, for a word
-     you said beyond the answer, *extra word*.
+     heard differently: under it, *heard "…"* (what the model heard) or *not heard*.
+   - A word you said beyond the answer gets a grey box: *extra word*, with the word under it.
 
    ![The Pronunciation check panel: Replay what I said, what the model heard, each word of the answer](images/p01-panel.png)
 2. **Ask "Is it me or the model?"** It appears only when a word was missed. A synthetic voice reads

@@ -59,9 +59,9 @@
   max-width: min(360px, calc(100vw - 16px));
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(127, 127, 127, 0.45);
-  background: var(--popover, var(--surface, #2b2b2b));
-  color: var(--fg, inherit);
+  border: 1px solid var(--hairline-strong, ButtonBorder);
+  background: var(--popover, Canvas);
+  color: var(--fg, CanvasText);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   font-size: 12.5px;
   font-style: normal;

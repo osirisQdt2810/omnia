@@ -312,6 +312,8 @@ _CHECK = {
         "expected": "Expected",
         "heard": "Heard",
         "heard_as": "heard “{word}”",
+        "missing": "not heard",
+        "extra": "extra word",
     },
     "legend": [],
     "busy": "",
@@ -331,6 +333,8 @@ _CHECK = {
                 "tip": "",
             },
             {"op": "match", "expected": "so", "heard": "so", "band": "sure", "tip": ""},
+            {"op": "miss", "expected": "much", "heard": "", "band": "", "tip": ""},
+            {"op": "extra", "expected": "", "heard": "um", "band": "sure", "tip": ""},
         ],
     },
     "heard": None,
@@ -365,7 +369,7 @@ class TestThePronunciationCheck:
         )
         assert drawn["hidden"] is False
         assert drawn["score"] == "2 of 3 words heard right"
-        assert drawn["cells"] == 3
+        assert drawn["cells"] == 5
         # Hear the expected answer, the verdict's 🔊, then the cell's 🔊.
         assert drawn["said"] == ["I thought so", "thought", "thought"]
         assert drawn["probes"] == 1
@@ -414,7 +418,13 @@ class TestThePronunciationCheck:
             "   return s.textContent; }); }));",
         )
         # A word heard right is just the word; one heard as another says what was heard.
-        assert cells == [["I"], ["thought", "heard “taught”"], ["so"]]
+        assert cells == [
+            ["I"],
+            ["thought", "heard “taught”"],
+            ["so"],
+            ["much", "not heard"],
+            ["extra word", "um"],
+        ]
 
     def test_the_legend_is_an_info_mark_in_the_results_corner(
         self, run_in_page, script
