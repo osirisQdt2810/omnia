@@ -4326,3 +4326,24 @@ ADR-060 drew a feature's model row as one native select holding Omnia's default,
 - **A single select with richer labels**: rejected; no badges/warnings, no lazy groups.
 - **A drill-down single-panel menu**: rejected in favour of the cascading menu the maintainer asked for.
 - **Keep a ↻**: rejected; a list is asked when opened, and a failure offers Retry where shown.
+
+---
+
+## ADR-066: Every guide follows one learner-first template; screenshots come from a scratch-Anki harness (amends ADR-031, ADR-036)
+**Date:** 2026-12-06
+**Status:** Accepted
+
+### Context
+The in-app guides grew to 100–450 lines with many topic tabs; the maintainer read them and still did not know what a feature was for. Pictures were taken ad hoc and went stale with every UI change.
+
+### Decision
+- Every guide (plugins, Omnia surfaces, sample guides; EN and VI with the same section count) has these tabs: **How to use** (what it does in as few words as possible, then one worked study flow as numbered steps with one screenshot per step; settings named inline in bold where the flow touches them — no Settings tab), **Watch out** (verified interactions and what to do), **When something looks wrong** (short table), **Where** (optional, last). No big paragraphs; usage only.
+- Screenshots are produced by `python -m scripts.dev.guide_shots` from per-guide JSON shot lists: a scratch Anki base folder with a synthetic collection, Anki's own interpreter, offscreen; canned STT/TTS/LLM; deterministic PNGs named `NN-<step>[.vi][.dark].png`, capped in size, privacy-checked; real Anki base folders refused.
+
+### Consequences
+- (+) A learner sees what a feature does and how a study session looks with it in a minute; pictures are re-shot after a UI change with one command.
+- (−) Shot lists must be kept in step with the UI; the harness needs Anki's interpreter (not available on CI, where only its schema/size tests run).
+
+### Alternatives considered
+- **Keep topic tabs and add a summary at the top**: rejected; length was the problem.
+- **Hand-taken screenshots**: rejected; not reproducible, and they risk showing private data.
