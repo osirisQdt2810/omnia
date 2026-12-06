@@ -59,9 +59,10 @@ class EchoTool(Tool):
         "required": ["word"],
     }
 
-    def __init__(self, content: str = "") -> None:
+    def __init__(self, content: str = "", tail: str = "") -> None:
         self.runs: list[Mapping[str, Any]] = []
         self._content = content
+        self._tail = tail
 
     def label(self, arguments: Mapping[str, Any]) -> str:
         return f"Echoing {arguments.get('word')}…"
@@ -69,7 +70,7 @@ class EchoTool(Tool):
     def run(self, arguments: Mapping[str, Any]) -> ToolResult:
         self.runs.append(dict(arguments))
         text = self._content or f"echo: {arguments['word']}"
-        return ToolResult(text, sources=(f"src:{arguments['word']}",))
+        return ToolResult(text, sources=(f"src:{arguments['word']}",), tail=self._tail)
 
 
 class FailingTool(Tool):

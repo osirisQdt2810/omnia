@@ -229,6 +229,47 @@ class TestLimits:
         assert len(sent) == 500 and sent.endswith(CUT_NOTE)
         assert _outcome(events).trace.steps[0].truncated
 
+    def test_a_long_observations_tail_survives_the_cut(self):
+        # A tool's own trailer (e.g. "Cite what you use from these as [S5].") is said last on
+        # purpose; slicing the whole string from the end used to delete it first (BLOCKING,
+        # PR #269 re-review).
+        tail = "\nCite what you use from these as [S5]."
+        model = ScriptedModel(
+            ChatTurn("", (call("echo", {"word": "a"}),)), ChatTurn("ok")
+        )
+
+        events = _run(
+            model,
+            _registry(EchoTool(content="y" * 5000 + tail, tail=tail)),
+            AgentPolicy(observation_chars=500),
+        )
+
+        sent = model.asked[1]["messages"][-1].content
+        assert sent.endswith(tail)
+        assert CUT_NOTE in sent
+        assert _outcome(events).trace.steps[0].truncated
+
+    def test_a_source_block_cut_short_is_dropped_whole_not_left_open(self):
+        opened = '<source id="S1" kind="note" title="x">\n' + "y" * 5000
+        closed_one = (
+            '<source id="S2" kind="note" title="x">\nshort\n</source>\n' + opened
+        )
+        tail = "\nCite what you use from these as [S1], [S2]."
+        model = ScriptedModel(
+            ChatTurn("", (call("echo", {"word": "a"}),)), ChatTurn("ok")
+        )
+
+        events = _run(
+            model,
+            _registry(EchoTool(content=closed_one + tail, tail=tail)),
+            AgentPolicy(observation_chars=500),
+        )
+
+        sent = model.asked[1]["messages"][-1].content
+        assert sent.count("<source") == sent.count("</source>")
+        assert sent.endswith(tail)
+        assert _outcome(events).trace.steps[0].truncated
+
 
 class TestInjectionInAToolResult:
     def test_a_result_reaches_the_model_as_a_tool_message_never_as_the_rules(self):

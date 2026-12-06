@@ -33,5 +33,20 @@ class TestLanguageGuess:
     def test_english(self, text):
         assert LanguageGuess.of(text, fallback="vi") == "en"
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "How is my word *café* doing?",
+            "What does résumé mean?",
+            "How is my word piñata doing?",
+            "Is my Español deck overdue?",
+            "What does Dvořák mean?",
+        ],
+    )
+    def test_one_accented_loan_word_does_not_flip_an_english_question(self, text):
+        # A single Vietnamese-looking tone mark used to decide the whole text (BLOCKING, PR
+        # #269 re-review): a vocabulary add-on is exactly where accented head-words live.
+        assert LanguageGuess.of(text) == "en"
+
     def test_a_text_with_no_letters_keeps_the_fallback(self):
         assert LanguageGuess.of("603?", fallback="vi") == "vi"

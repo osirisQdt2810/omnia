@@ -12,6 +12,7 @@ Pure: no ``aqt``/``anki``; the reads go through the question's ``CollectionConte
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any, ClassVar
 
 from omnia.core.agent import ToolResult
@@ -94,4 +95,4 @@ class GetTemplatesTool(AssistantTool):
         truncated = any(len(p.text) > share for p in sides) or len(sides) < len(
             passages
         )
-        return ToolResult(result.content, result.sources, truncated=truncated)
+        return replace(result, truncated=truncated)

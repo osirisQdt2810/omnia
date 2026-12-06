@@ -102,6 +102,28 @@ class TestTheRequest:
         assert payload["systemInstruction"] == {"parts": [{"text": "rules"}]}
         assert payload["tools"][0]["functionDeclarations"][0]["name"] == "get_note"
 
+    def test_a_small_max_tokens_turns_thinking_off_like_the_text_path(self):
+        # chat_with_tools used to skip thinkingConfig entirely: a small step budget could
+        # spend it all on thoughts and come back with no call and no text (PR #269
+        # re-review).
+        http = FakeHttpClient(json=_CALLS)
+
+        GeminiProvider(api_key="k", http=http).chat_with_tools(
+            [ChatMessage.user("q")], [_SPEC], max_tokens=8
+        )
+
+        gen_config = http.calls[0][2]["generationConfig"]
+        assert gen_config["thinkingConfig"] == {"thinkingBudget": 0}
+
+    def test_an_ordinary_max_tokens_leaves_thinking_alone(self):
+        http = FakeHttpClient(json=_CALLS)
+
+        GeminiProvider(api_key="k", http=http).chat_with_tools(
+            [ChatMessage.user("q")], [_SPEC], max_tokens=500
+        )
+
+        assert "thinkingConfig" not in http.calls[0][2]["generationConfig"]
+
 
 class TestTheAnswer:
     def test_text_calls_signatures_and_usage_are_read(self):

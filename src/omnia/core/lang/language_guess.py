@@ -3,9 +3,10 @@
 The Assistant answers in the language a question is asked in (ADR-070), whatever the interface
 language is. Two languages only, so two signals do:
 
-* **Vietnamese letters**: ``ă â đ ê ô ơ ư`` or a tone mark on a vowel (``á ạ ả ã à``…). One is
-  enough: English never writes them, and a Vietnamese learner who types accents types them on
-  most words.
+* **Vietnamese letters**: ``ă â đ ê ô ơ ư`` or a tone mark on a vowel (``á ạ ả ã à``…), on a
+  real share of the text's words (:data:`_DIACRITIC_SHARE`). A Vietnamese learner who types
+  accents types them on most words — but a single accented loanword (café, résumé, piñata,
+  Dvořák) must not flip an otherwise-English question to Vietnamese.
 * **Vietnamese words typed without accents** ("lam sao de", "the nao", "cam on"): at least two of
   the common ones in :data:`_PLAIN_VI` (one alone may be English: "the", "con", "do").
 
@@ -87,6 +88,17 @@ _PLAIN_EN = frozenset(
     }
 )
 _WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
+#: The share of a text's words that must carry a Vietnamese letter or tone mark before that
+#: alone decides the language: below it, one accented loanword (café, piñata) is not enough.
+_DIACRITIC_SHARE = 0.3
+
+
+def _has_vi_diacritic(word: str) -> bool:
+    """Whether ``word`` (already folded) carries a letter or tone mark only Vietnamese
+    writes."""
+    if _VI_LETTERS.intersection(unicodedata.normalize("NFC", word)):
+        return True
+    return any(char in _TONES for char in unicodedata.normalize("NFD", word))
 
 
 class LanguageGuess:
@@ -98,10 +110,8 @@ class LanguageGuess:
         words = [w.casefold() for w in _WORD.findall(text or "")]
         if not words:
             return fallback
-        for char in unicodedata.normalize("NFD", text.casefold()):
-            if char in _TONES:
-                return "vi"
-        if _VI_LETTERS.intersection(unicodedata.normalize("NFC", text.casefold())):
+        marked = [w for w in words if _has_vi_diacritic(w)]
+        if marked and len(marked) / len(words) >= _DIACRITIC_SHARE:
             return "vi"
         plain = [w for w in words if w in _PLAIN_VI]
         english = [w for w in words if w in _PLAIN_EN]

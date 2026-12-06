@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any, ClassVar
 
 from omnia.core import anki_compat
@@ -87,7 +88,7 @@ class SearchNotesTool(AssistantTool):
     def __init__(self, ledger: SourceLedger, collection: CollectionContext) -> None:
         super().__init__(ledger)
         self._collection = collection
-        self._writer = NoteText(field_chars=120, max_fields=4)
+        self._writer = NoteText(field_chars=120, max_fields=4, budget=1200)
 
     def run(self, arguments: Mapping[str, Any]) -> ToolResult:
         """The notes the search finds, or Anki's reason it cannot read it."""
@@ -117,9 +118,10 @@ class SearchNotesTool(AssistantTool):
             )
         details = self._collection.read(lambda view: view.note_details(ids))
         passages = [p for p in map(self._writer.passage, details) if p is not None]
-        head += f"{total} notes match; showing {len(passages)}."
+        noun, verb = ("note", "matches") if total == 1 else ("notes", "match")
+        head += f"{total} {noun} {verb}; showing {len(passages)}."
         result = self.cite(passages, head=head, cut=1200)
-        return ToolResult(result.content, result.sources, truncated=total > len(ids))
+        return replace(result, truncated=total > len(ids))
 
     def _find(self, query: str, limit: int) -> tuple[tuple[int, ...], int]:
         return self._collection.read(lambda view: view.find_notes(query, limit))
