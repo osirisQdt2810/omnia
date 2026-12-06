@@ -68,11 +68,13 @@ class ShotDirector:
         path = ShotFile.path(shots.guide, shot.id, lang, theme).as_posix()
         surface: Any = None
         try:
+            # The language first: a feature reloaded below builds its Tools-menu entries and
+            # other enable-time words in the language chosen at that moment.
+            self._language(lang)
             self._features.apply(
                 (*shots.enable, *shot.enable), {**shots.config, **shot.config}
             )
             deck_id = self._data.deal(shots, shot.cards)
-            self._language(lang)
             self._theme(theme)
             surface = self._open(shot, deck_id)
             runner = surface.steps()
