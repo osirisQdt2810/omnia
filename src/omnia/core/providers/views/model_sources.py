@@ -54,7 +54,8 @@ LABELS = {
     ),
     # A mode the endpoint runs, with no model of this kind in it.
     "mode_empty": Text(
-        "No model for this in {mode} mode", "Không có model cho việc này ở chế độ {mode}"
+        "No model for this in {mode} mode",
+        "Không có model cho việc này ở chế độ {mode}",
     ),
     # An endpoint chosen with no model yet (an older stored choice): what the button says.
     "pick_model": Text("pick a model", "hãy chọn một model"),
