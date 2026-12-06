@@ -35,7 +35,7 @@ from typing import Any, Optional, Protocol
 from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.settings.controls.field_choices import FieldChoices
-from omnia.gui.settings.form.config_panel import field_payload
+from omnia.gui.settings.form.config_panel import HelpText, field_payload
 from omnia.plugins.editing.note_maintenance.domain.note_types import NoteTypeScope
 from omnia.plugins.editing.note_maintenance.domain.runner import in_run_order
 from omnia.plugins.editing.note_maintenance.domain.settings_merge import (
@@ -274,7 +274,8 @@ def _option(
         return {
             "key": row.name,
             "label": tr(info.title) or row.name.replace("_", " ").capitalize(),
-            "help": tr(info.description),
+            # One line under it, the whole description behind its ⓘ, as every option.
+            **HelpText(tr(info.description)).payload(),
             "control": "field_map",
             "rows": [
                 {"source": str(source), "target": str(target or "")}

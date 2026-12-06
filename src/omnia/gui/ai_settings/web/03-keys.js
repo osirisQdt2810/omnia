@@ -37,6 +37,9 @@
    */
   function renderKeys(res) {
     keysData = (res && res.providers) || [];
+    // New cards ask for their lists anew: a list still on its way for a card drawn over (an
+    // endpoint removed meanwhile) must not keep the new card from asking.
+    Object.keys(modelsLoading).forEach(function (provider) { delete modelsLoading[provider]; });
     keysEl.innerHTML = "";
     if (!keysData.length) {
       keysEl.innerHTML =
@@ -247,10 +250,9 @@
   function serverRow(card, el) {
     const row = document.createElement("div");
     row.className = "sn-key-field sn-key-server";
-    const label = document.createElement("div");
-    label.className = "sn-key-label";
-    label.textContent = "GPU"; // i18n: keep (an acronym, the same in both)
-    row.appendChild(label);
+    row.appendChild(keyLabel("GPU", t(  // i18n: keep (an acronym, the same in both)
+      "Frees the server's GPU now, or sets how many minutes an unused model keeps it before the server stops it. Only a server with remote control (omnia-infer) offers this.",
+      "Giải phóng GPU của server ngay, hoặc đặt số phút một model không dùng còn giữ GPU trước khi server dừng nó. Chỉ server có điều khiển từ xa (omnia-infer) mới có mục này.")));
     const controls = document.createElement("div");
     controls.className = "sn-key-controls";
     const actions = document.createElement("span");
@@ -513,6 +515,25 @@
   };
 
   /**
+   * A card row's name, with an ⓘ saying what it means when there is more to say than its
+   * name (gui/web/info-marker.js).
+   * @param {string} name The row's name.
+   * @param {string=} info What it means ("" or absent: no ⓘ).
+   * @return {!HTMLElement}
+   */
+  function keyLabel(name, info) {
+    const label = document.createElement("div");
+    label.className = "sn-key-label";
+    const words = document.createElement("span");
+    words.textContent = name;
+    label.appendChild(words);
+    if (info) {
+      label.appendChild(omniaInfoMarker(name, info));
+    }
+    return label;
+  }
+
+  /**
    * Build one credential field row: a masked/text/file input + an eye reveal (secret) or a
    * Browse button (file). The field's key + kind ride on the input's dataset so the card's
    * single Save can collect them.
@@ -524,10 +545,7 @@
     const row = document.createElement("div");
     row.className = "sn-key-field";
 
-    const label = document.createElement("div");
-    label.className = "sn-key-label";
-    label.textContent = f.label;
-    row.appendChild(label);
+    row.appendChild(keyLabel(f.label, f.info));
 
     const controls = document.createElement("div");
     controls.className = "sn-key-controls";

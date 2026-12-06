@@ -12,7 +12,13 @@ import types
 
 import pytest
 
-from omnia.gui.assets import note_type_list, read_asset, with_i18n, with_sender
+from omnia.gui.assets import (
+    info_marker,
+    note_type_list,
+    read_asset,
+    with_i18n,
+    with_sender,
+)
 from omnia.gui.note_maintenance import page as page_module
 from omnia.gui.note_maintenance.form import NoteMaintenanceForm
 
@@ -75,6 +81,8 @@ def _run(run_in_page, payloads: dict, *steps: str) -> list:
     script = with_i18n(
         with_sender(
             note_type_list()[1]
+            + "\n"
+            + info_marker()[1]
             + "\n"
             + read_asset(page_module.__file__, "web", "settings-page.js")
         )

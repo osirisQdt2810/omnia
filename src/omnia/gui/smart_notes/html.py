@@ -69,6 +69,7 @@ import json
 from omnia.core.providers.views.catalog import catalog_payload
 from omnia.gui.assets import (
     feature_models,
+    info_marker,
     model_source,
     read_asset,
     read_assets,
@@ -143,6 +144,7 @@ def build_smart_notes_html(
                 [
                     model_source()[0],
                     feature_models()[0],
+                    info_marker()[0],
                     read_asset(__file__, "web", "page.css"),
                 ]
             )
@@ -160,12 +162,14 @@ def build_smart_notes_html(
 def page_script() -> str:
     """The page's script, without the language (``with_i18n`` adds it): the shared sender, the
     shared model picker and the Model section drawn with it in the hero (Smart Notes' own text
-    and image model, ``CATALOG.ai_models``), then the page's IIFE."""
+    and image model, ``CATALOG.ai_models``), the ⓘ its options' names carry, then the page's
+    IIFE."""
     return with_sender(
         "\n".join(
             [
                 model_source()[1],
                 feature_models()[1],
+                info_marker()[1],
                 read_assets(__file__, "web", names=_PAGE_JS_PARTS),
             ]
         )

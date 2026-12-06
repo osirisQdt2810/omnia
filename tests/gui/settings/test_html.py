@@ -751,8 +751,12 @@ def _extract(*names: str) -> str:
     source = read_assets(
         settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
     )
-    # The page's `t()` comes from web/i18n.js, which every page builder prepends (with_i18n).
-    out = [read_asset(assets.__file__, "web", "i18n.js")]
+    # The page's `t()` comes from web/i18n.js, which every page builder prepends (with_i18n),
+    # and a row's ⓘ from web/info-marker.js, which the page puts before its own script.
+    out = [
+        read_asset(assets.__file__, "web", "i18n.js"),
+        read_asset(assets.__file__, "web", "info-marker.js"),
+    ]
     for name in names:
         found = re.search(r"  function " + name + r"\(.*?\n  \}", source, re.S)
         assert found, f"{name} moved"
@@ -764,8 +768,10 @@ def _run_js(script: str) -> dict:
     import json
     import subprocess
 
+    # On stdin, not `-e`: the script outgrows Windows' 32k command line (WinError 206).
     result = subprocess.run(
-        ["node", "-e", script],
+        ["node", "-"],
+        input=script,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -1524,7 +1530,6 @@ class TestTheBandsControlIsWiredIn:
             + _extract(
                 "bandsControl",
                 "appendHelp",
-                "splitHelp",
                 "helpBlock",
                 "isWide",
                 "fieldRow",
@@ -1550,5 +1555,7 @@ console.log(JSON.stringify({{extra: Object.keys(built.extra).sort(), read: built
                 "high_ease",
             ]
         )
-        # The row's one line: the help's first sentence (the rest is behind "Show more").
-        assert track["help"].split(". ")[0] + "." in out["text"]
+        # The row's one line: the help's first sentence; the whole explanation is behind the
+        # ⓘ after its name.
+        assert track["help"] and track["help"] in out["text"]
+        assert track["info"].startswith(track["help"])

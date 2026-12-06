@@ -48,6 +48,8 @@ The pages that keep settings of their own (Note Maintenance's tasks) draw each o
 - ``values``: a stored value made safe for the page, and the fallback when it is unreadable.
 - ``fields``: one field's payload (:func:`field_payload`), a group of bands
   (:func:`bands_payload`), and the payloads of a whole form.
+- ``help_text``: a setting's help as its row shows it (:class:`HelpText`): one line under the
+  label, the whole explanation behind its ⓘ when it says more.
 - ``panel``: a feature's panel (:func:`panel_payload`) over its stored values
   (:func:`stored_values`).
 
@@ -66,6 +68,7 @@ from omnia.gui.settings.form.config_panel.fields import (
     bands_payload,
     field_payload,
 )
+from omnia.gui.settings.form.config_panel.help_text import HelpText
 from omnia.gui.settings.form.config_panel.panel import (
     panel_payload,
     stored_values,
@@ -75,6 +78,7 @@ __all__ = [
     "CONTROLS",
     "MAX_SLIDER_STEPS",
     "SEGMENTED_MAX",
+    "HelpText",
     "ShortcutDescriber",
     "bands_payload",
     "control_for",

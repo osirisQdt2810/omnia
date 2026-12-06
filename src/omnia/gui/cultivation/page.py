@@ -23,6 +23,7 @@ from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.cultivation.html import build_cultivation_html
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.settings.form.config_panel import HelpText
 
 if TYPE_CHECKING:
     from omnia.plugins.progress.cultivation import CultivationPlugin
@@ -82,7 +83,8 @@ class CultivationPage(EmbeddedPage):
                     "key": field.key,
                     "control": self.CONTROLS[field.key],
                     "label": tr(field.label),
-                    "help": tr(field.help),
+                    # The row's line, and the whole explanation behind its ⓘ when it says more.
+                    **HelpText(tr(field.help)).payload(),
                     "value": getattr(stored, field.key),
                 }
                 for field in self._plugin.config_schema()

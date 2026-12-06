@@ -69,7 +69,7 @@ def _bundles() -> dict[str, str]:
     import omnia.gui.settings.html as settings_html
     import omnia.gui.smart_notes.html as sn_html
     import omnia.gui.typed_accuracy.stats_injector as ta_stats
-    from omnia.gui.assets import read_asset, with_i18n, with_sender
+    from omnia.gui.assets import info_marker, read_asset, with_i18n, with_sender
     from omnia.gui.assistant.html import AssistantHtml
 
     # By path: these packages import their Qt windows on import, which the stubs lack.
@@ -93,8 +93,13 @@ def _bundles() -> dict[str, str]:
                 {"thread": [], "pending": None, "share": True, "suggestions": []}
             )
         ),
+        # With the shared ⓘ (gui/web/info-marker.js) its settings carry.
         "cultivation.js": with_i18n(
-            with_sender(read_asset(cultivation_html, "web", "cultivation.js"))
+            with_sender(
+                info_marker()[1]
+                + "\n"
+                + read_asset(cultivation_html, "web", "cultivation.js")
+            )
         ),
         # Evaluated into Anki's Statistics screen, scoped in a function of its own.
         "typed_accuracy_stats.js": ta_stats._scoped(
