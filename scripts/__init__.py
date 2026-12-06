@@ -7,8 +7,8 @@ Run each from the repo root as a module, e.g. ``python -m scripts.packaging.buil
 - ``packaging``: build the ``.ankiaddon``, assemble the add-on into a local Anki, vendor the
   pure-Python dependencies.
 - ``release``: publish a build to AnkiWeb, and turn ``coverage.xml`` into the README badge.
-- ``dev``: bring a fresh clone up to a working add-on, and the one test-suite invocation CI runs
-  (``dev/run_tests.sh``).
+- ``dev``: bring a fresh clone up to a working add-on, the one test-suite invocation CI runs
+  (``dev/run_tests.sh``), and the guides' screenshot harness (``dev/guide_shots``).
 - ``evaluation``: the Assistant's evaluation tool.
 
 Stdlib only at import time: CI runs some of these before anything is vendored.
