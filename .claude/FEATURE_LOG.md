@@ -29,7 +29,7 @@ the learner adds the endpoint like any server. An endpoint is recognised as this
 (loopback host + the runtime's port), so it is still woken before each call and the Assistant still finds it. The key
 lives in the secrets store (`runtime.omnia_infer.api_key`) and survives Uninstall; a port move or New key points the
 endpoints that reached the old address/key at the new one. The endpoint an older build registered is removed once if no
-stored setting names it, kept otherwise. The `endpoint_catalog` op (refresh after an install) is gone again.
+model is chosen on it and no stored setting names it, kept otherwise. The `endpoint_catalog` op (refresh after an install) is gone again.
 **Why:** a learner who had added their own endpoint for the server saw it twice in every picker.
 **Files:** `src/omnia/core/runtime/omnia_infer/{runtime_key,served_endpoints,endpoint_retirement,settings}.py`,
 `core/runtime/omnia_infer/service/{runtime,activation,messages,row_state}.py` (`endpoint_link.py` removed),

@@ -4397,19 +4397,23 @@ address and a key, and the learner adds the endpoint themselves.
    the learner's endpoint keeps working. Until it is stored, the key on an older build's registered
    endpoint is read.
 3. **An endpoint is the runtime's by its address.** A Base URL with a loopback host (`127.0.0.1`,
-   `localhost`, `::1`) and the runtime's port, while it is installed (`desired` set), is this computer's
-   omnia-infer (`ServedEndpoints`); so is an endpoint still carrying the old `runtime` mark. The waker
+   `localhost`, `::1`) and the port the runtime was given (remembered after an Uninstall, so a request
+   there is told "not installed" instead of being refused) is this computer's omnia-infer
+   (`ServedEndpoints`); so is an endpoint still carrying the old `runtime` mark. The waker
    registry resolves a waker by name, else by address (`endpoint_waker`, `ServingWaker.serves`), so the
    hub, the model lists, the Assistant's chooser and the Keys card wake and recognise it with no mark
    on the endpoint. ADR-049's lifecycle rule is unchanged.
 4. **When the runtime's address or key changes under the learner** (its port taken by another program,
-   or New key), endpoints that pointed at the old port, or held the old key there, are pointed at the
-   new one. No endpoint is ever added, and none that pointed elsewhere is touched.
+   New key, or a key lost from the secrets store and made anew), endpoints that pointed at the old port,
+   or held the old key there (or, after a lost key, any key there), are pointed at the new one; so is a
+   kept registered endpoint the learner re-pointed elsewhere, for a new key. No endpoint is ever added, and none that pointed elsewhere is touched.
 5. **The endpoint an older build registered is settled once per machine, at profile open**
-   (`RegisteredEndpointRetirement`): its key is kept for the runtime first; then it is removed if no
-   stored setting names it — the repository's own sections (providers, presets, feature settings,
+   (`RegisteredEndpointRetirement`): its key is kept for the runtime first; it is kept if a model is
+   chosen on its card (the Assistant, left on Omnia's default, answers through it with no setting
+   naming it); otherwise it is removed if no stored setting names it — the repository's own sections (providers, presets, feature settings,
    `machine.toml`) and the collection's `omnia:*` entries (Smart Notes fields) — under its id or a label
-   it had before; otherwise it is kept as an ordinary endpoint the learner can delete in Keys. A match is
+   it had before; otherwise it is kept, with its `runtime` mark, as an ordinary endpoint the learner
+   can delete in Keys. A match is
    a case-insensitive substring, so a doubtful case keeps it. Without a readable collection nothing is
    decided and the next start asks again. The outcome is recorded in `machine.toml [omnia_infer]
    registered_endpoint`.

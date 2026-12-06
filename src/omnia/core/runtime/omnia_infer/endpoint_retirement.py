@@ -5,11 +5,14 @@ Up to ADR-068, installing omnia-infer added an endpoint, "omnia-infer (local)" (
 the same server saw it twice in every picker. From ADR-068 on, the runtime adds none, and at the
 first profile open on this build the old one is settled, once per machine:
 
-* **Named nowhere** — no stored setting (Omnia's defaults, a feature's model, a preset, a Smart
-  Notes field, …) holds its id or a label it had before — it is removed, like a removal in Keys.
-* **Named somewhere** — it is kept, as an ordinary endpoint the learner can delete in Keys.
-  Removing it would leave that setting pointing at an endpoint that no longer exists, silently
-  breaking a feature (ADR-010).
+* **Unused** — no model is chosen on its card, and no stored setting (Omnia's defaults, a
+  feature's model, a preset, a Smart Notes field, …) holds its id or a label it had before — it is
+  removed, like a removal in Keys.
+* **In use** — a model chosen on its card (the Assistant answers through it with no setting
+  naming it), or a setting naming it — it is kept, still marked as the runtime's (so the
+  Assistant and the hub go on finding it), as an ordinary endpoint the learner can delete in
+  Keys. Removing it would lose the learner's model choices, or leave a setting pointing at an
+  endpoint that no longer exists, silently breaking a feature (ADR-010).
 * **Cannot tell** — the synced settings could not be read (no collection open): nothing is
   done, and the next start asks again.
 
@@ -75,7 +78,9 @@ class RegisteredEndpointRetirement:
         RuntimeKey(self._repo).keep_registered()
         kept = False
         for provider in providers:
-            if self._named(provider, [*elsewhere, self._repo_settings(provider)]):
+            if self._has_models(provider) or self._named(
+                provider, [*elsewhere, self._repo_settings(provider)]
+            ):
                 kept = True
                 _logger.info("omnia_infer: %s is in use; it stays in Keys", provider)
             else:
@@ -84,6 +89,15 @@ class RegisteredEndpointRetirement:
         outcome = KEPT if kept else REMOVED
         settings.remember_registered_endpoint(outcome)
         return outcome
+
+    def _has_models(self, provider: str) -> bool:
+        """Whether a model is chosen on its card: then it is in use with no setting naming it
+        (the Assistant answers through it when its own Model is left on the default)."""
+        settings = self._repo.llm_settings().subsection(provider)
+        return any(
+            str(getattr(settings, field, "") or "")
+            for field in ("text_model", "image_model", "stt_model")
+        )
 
     def _repo_settings(self, provider: str) -> dict[str, Any]:
         """Everything the repository holds, without the endpoint's own table."""

@@ -63,8 +63,8 @@ Bạn cài nó, thêm nó làm endpoint trong **🔑 Key**, chọn model cho nó
 - **Gỡ cài đặt là xóa nó,** cùng engine và model. Key của nó được giữ cho lần cài sau, và endpoint của
   bạn vẫn ở **🔑 Key**, ghi "chưa cài".
 - **Nâng cấp từ bản trước?** Bản trước tự thêm một endpoint tên **omnia-infer (local)**. Endpoint đó
-  được xóa một lần nếu không gì dùng nó. Nếu Mặc định của Omnia hay một tính năng vẫn dùng nó, nó được
-  giữ lại: giờ nó là một endpoint bình thường, bạn có thể xóa trong **🔑 Key**.
+  được xóa một lần nếu nó chưa có model nào được chọn và không gì dùng nó. Nếu không, nó được giữ
+  lại: giờ nó là một endpoint bình thường, bạn có thể xóa trong **🔑 Key**.
 - **Bản cài omnia-llm được tự chuyển sang,** giữ model và key.
 - **omnia-infer trên máy khác** là một endpoint bạn tự thêm: xem
   [Model tự host](../local-server/README.md).

@@ -456,7 +456,8 @@ class OmniaInferRuntime:
 
     def serves(self, base_url: str) -> bool:
         """Whether an endpoint at ``base_url`` is this runtime (the hub's question, ADR-068):
-        a loopback host on its port, while it is installed. Reads settings only."""
+        a loopback host on its port (its waker then says "not installed" once it is uninstalled).
+        Reads settings only."""
         return self._served().serves(base_url)
 
     def needs_move(self) -> bool:

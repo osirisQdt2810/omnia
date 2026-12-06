@@ -50,10 +50,19 @@ class TestTheAddress:
         assert ServedEndpoints(repo).address() == "http://127.0.0.1:8771/v1"
 
     @pytest.mark.parametrize("desired", ["", "garbage"])
-    def test_not_installed_it_serves_nothing(self, repo, desired):
+    def test_uninstalled_it_shows_no_address_but_its_port_is_still_its(
+        self, repo, desired
+    ):
+        # So a request there is told "not installed" by its waker, not refused.
         repo.update_section("omnia_infer", {"desired": desired})
 
         served = ServedEndpoints(repo)
+        assert served.address() == ""
+        assert served.serves("http://127.0.0.1:8771/v1")
+
+    def test_a_machine_it_never_ran_on_serves_nothing(self, tmp_path):
+        served = ServedEndpoints(ConfigRepository(TomlConfigLoader(tmp_path)))
+
         assert served.address() == ""
         assert not served.serves("http://127.0.0.1:8771/v1")
 
@@ -119,6 +128,34 @@ class TestFollowing:
         assert llm.subsection(mine).api_key == "k"
         assert llm.subsection(other).base_url == "http://127.0.0.1:9000/v1"
 
+    def test_a_lost_key_reaches_every_endpoint_at_its_address(self, repo):
+        # The secrets store lost the key: the server took a new one, and whatever the
+        # endpoints held no longer works there.
+        mine = _endpoint(repo, "mine", "http://127.0.0.1:8771/v1", "old")
+        typed = _endpoint(repo, "typed", "http://localhost:8771/v1", "typed")
+        elsewhere = _endpoint(repo, "remote", "http://10.0.0.2:8771/v1", "old")
+
+        updated = ServedEndpoints(repo).follow(
+            port_before=_PORT, port_now=_PORT, key_before="", key_now="new"
+        )
+
+        llm = repo.llm_settings()
+        assert updated == [mine, typed]
+        assert llm.subsection(elsewhere).api_key == "old"
+
+    def test_a_registered_endpoint_pointed_elsewhere_still_gets_a_new_key(self, repo):
+        old = _endpoint(
+            repo, "kept", "http://10.0.0.9/v1", "old", runtime="omnia_infer"
+        )
+
+        ServedEndpoints(repo).follow(
+            port_before=_PORT, port_now=_PORT, key_before="old", key_now="new"
+        )
+
+        llm = repo.llm_settings()
+        assert llm.subsection(old).api_key == "new"
+        assert llm.subsection(old).base_url == "http://10.0.0.9/v1"
+
     def test_nothing_changed_writes_nothing(self, repo, tmp_path):
         _endpoint(repo, "mine", "http://127.0.0.1:8771/v1", "k")
         stamp = (tmp_path / "providers.toml").stat().st_mtime_ns
@@ -131,7 +168,7 @@ class TestFollowing:
         assert (tmp_path / "providers.toml").stat().st_mtime_ns == stamp
 
     def test_a_first_install_has_nothing_to_follow(self, repo):
-        _endpoint(repo, "mine", "http://127.0.0.1:8771/v1", "k")
+        _endpoint(repo, "remote", "http://10.0.0.2:8771/v1", "k")
 
         assert (
             ServedEndpoints(repo).follow(
