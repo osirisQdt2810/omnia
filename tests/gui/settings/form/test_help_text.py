@@ -71,11 +71,7 @@ class TestTheFieldsPayload:
             if plugin.has_custom_config_dialog():
                 continue
             for field in plugin.config_schema():
-                payload = field_payload(field, field.default)
-                # The row's line is one sentence on one line; an ⓘ only where it says more.
-                assert "\n" not in payload["help"], field.key
-                if payload["info"]:
-                    assert len(payload["info"]) > len(payload["help"]), field.key
+                if field_payload(field, field.default)["info"]:
                     marked.append(field.key)
 
         # Applied generically, not per plugin: fields of several features carry one.

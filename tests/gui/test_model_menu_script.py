@@ -162,7 +162,7 @@ class TestOpeningAndClosing:
             "out.push({expanded: button(p).getAttribute('aria-expanded'),"
             " role: levels(p)[0].getAttribute('role'), top: names(levels(p)[0]),"
             " roles: levels(p)[0].children.map(function (i) { return i.getAttribute('role'); }),"
-            " focused: focused(), raised: p.element.parentNode.classList.contains('omnia-raised')});",
+            " focused: focused(), raised: p.element.parentNode.classList.contains('omnia-raised-menu')});",
         )
         assert state == {
             "expanded": "true",
@@ -188,9 +188,20 @@ class TestOpeningAndClosing:
             "open(p); open(p);"
             "out.push({outside: outside, again: levels(p).length,"
             " expanded: button(p).getAttribute('aria-expanded'),"
-            " raised: p.element.parentNode.classList.contains('omnia-raised')});",
+            " raised: p.element.parentNode.classList.contains('omnia-raised-menu')});",
         )
         assert state == {"outside": 0, "again": 0, "expanded": "false", "raised": False}
+
+    def test_closing_it_keeps_the_row_raised_for_another_overlay(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const p = menu({provider: 'faster_whisper', model: 'small.en'});"
+            "p.element.parentNode.classList.add('omnia-raised-info');"
+            "open(p); open(p);"
+            "out.push({menus: levels(p).length,"
+            " info: p.element.parentNode.classList.contains('omnia-raised-info')});",
+        )
+        assert state == {"menus": 0, "info": True}
 
 
 class TestNestedLevels:

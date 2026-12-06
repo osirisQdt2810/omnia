@@ -61,7 +61,7 @@ from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.providers.presets import AIChoice, AINeed
 from omnia.core.providers.stt import LOCAL_STT_PROVIDER
 from omnia.core.registry import register
-from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR, BarButton
+from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BarButton
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.placement.corner import CORNERS
@@ -313,9 +313,11 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._keys = ReviewerKeys()
         grading = settings.grade_from_coverage
         self._gate = QuestionAudioGate()
-        # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take.
+        # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
+        # sits beside the 🎤, so it is in the bar only while the 🎤 is.
         check_button = CheckBarButton(ctx.bar, self.id, settings.check_shortcut)
-        check_button.declare()
+        if settings.record_in_bar:
+            check_button.declare()
         self._check = PronunciationCheck(
             settings,
             bridge=self._bridge,
@@ -393,10 +395,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
         Hidden (``show_button`` off), it stays the card's hidden button wherever it was set.
         """
-        position = BAR_PLACEMENTS.normalize(settings.position)
-        if position == BOTTOM_BAR and settings.show_button:
+        if settings.record_in_bar:
             ctx.bar.add_button(self.id, BarButton(order=_BAR_ORDER, click_op="toggle"))
             return BarRecordButton(ctx.bar, self.id)
+        position = BAR_PLACEMENTS.normalize(settings.position)
         corner = position if position in CORNERS else DEFAULT_CORNER
         return CardRecordButton(
             self._bridge.eval, show=settings.show_button, corner=corner

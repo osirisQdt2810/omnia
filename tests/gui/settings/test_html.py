@@ -1042,6 +1042,13 @@ console.log(JSON.stringify({{
   chips: chips.map((c) => ({{name: textOf(c.children[0]), range: textOf(c.children[1]),
                              hidden: c.hidden, type: c.type, pressed: c.attrs["aria-pressed"],
                              label: c.attrs["aria-label"], tone: c.attrs["data-tone"] || ""}})),
+  titles: NODES.filter((n) => n.title).map((n) => n.className),
+  markers: NODES.filter((n) => n.className === "omnia-im")
+    .map((m) => m.children[0].attrs["aria-label"]),
+  chipItems: NODES.filter((n) => n.className === "omnia-bands-chip-item")
+    .map((n) => ({{hidden: n.hidden, info: n.children.length > 1}})),
+  outs: NODES.filter((n) => n.className === "omnia-bands-out")
+    .map((n) => n.children.map((c) => c.className || c.tag)),
 }}));
 """
     return _run_js(script)
@@ -1373,6 +1380,40 @@ class TestWhatTheTrackShows:
         labels = [h["label"] for h in _drive(_LIVE)["handles"]]
 
         assert labels == ["Again below", "Pass mark", "Easy from"]
+
+
+@_NEEDS_NODE
+class TestWhatABandMeansIsBehindAnInfoMarker:
+    """A band's and a cutoff's explanation is an ⓘ the keys reach, never a pointer-only title."""
+
+    def test_nothing_in_the_track_carries_a_title(self):
+        assert _drive(_LIVE)["titles"] == []
+
+    def test_every_band_and_every_cutoff_but_the_lead_has_a_marker(self):
+        read = _drive(_LIVE)
+
+        assert sorted(read["markers"]) == sorted(
+            [
+                "About “Again”",
+                "About “Hard”",
+                "About “Good”",
+                "About “Easy”",
+                "About “Again below”",  # the lead (Pass mark) prints its help on its row
+                "About “Easy from”",
+            ]
+        )
+        # A cutoff's ⓘ follows its name, before its box.
+        assert read["outs"] == [
+            ["omnia-im", "omnia-slide-value"],
+            ["omnia-slide-value"],
+            ["omnia-im", "omnia-slide-value"],
+        ]
+
+    def test_a_hidden_band_hides_its_marker_with_its_chip(self):
+        items = _drive({})["chipItems"]  # no Again band, no Easy band
+
+        assert [i["hidden"] for i in items] == [True, False, False, True]
+        assert all(i["info"] for i in items)
 
 
 @_NEEDS_NODE

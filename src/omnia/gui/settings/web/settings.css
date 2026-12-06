@@ -690,8 +690,12 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field + .omnia-field { border-top-color: var(--hairline); }
 .omnia-field:not(:last-child):not(.omnia-field-end) { border-bottom: 0; }
 /* The row holding an open dropdown lifts above the rows after it. Each field isolates, so
-   without this the list is painted over by whatever comes next in the column. */
-.omnia-field.omnia-raised { z-index: 40; }
+   without this the list is painted over by whatever comes next in the column. Each overlay
+   that can open in a row (a dropdown, the model menu, an ⓘ) owns its own class, so one
+   closing never lowers the row under another that is still open. */
+.omnia-field.omnia-raised, .omnia-field.omnia-raised-menu, .omnia-field.omnia-raised-info {
+  z-index: 40;
+}
 /* Kept in the markup, drawn by nothing: rows do not light up on hover. */
 .omnia-field-wash { display: none; }
 
@@ -1101,6 +1105,9 @@ body {
   content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
 }
 .omnia-bands-chip[hidden] { display: none; }
+/* A chip and the ⓘ saying what its band means, hidden together with the band. */
+.omnia-bands-chip-item { display: inline-flex; align-items: center; }
+.omnia-bands-chip-item[hidden] { display: none; }
 .omnia-bands-chip[data-tone] { color: var(--tone-bg); background: rgba(var(--tone-rgb), .14); }
 .omnia-bands-chip[aria-pressed="false"] {
   color: var(--fg-muted); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline);
@@ -1125,6 +1132,8 @@ body {
 }
 /* Each cutoff's name beside the box that sets it — the slider's readout, one per handle. */
 .omnia-bands-out { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+/* The flex gap already parts a cutoff's ⓘ from its name. */
+.omnia-bands-out .omnia-im { margin-left: 0; }
 
 /* ======================================================================================
    A feature's live preview (05-preview.js; each feature's own in gui/<feature>/web/preview.*):
