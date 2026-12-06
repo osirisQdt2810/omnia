@@ -64,8 +64,30 @@ function omniaInfoMarker(name, text) {
     }
   }
 
+  /** Esc anywhere closes an open tooltip (a pinned one may have lost the focus long ago);
+   * the key is spent on it, not left for the page. */
+  function escape(event) {
+    if (event.key !== "Escape") { return; }
+    event.preventDefault();
+    if (event.stopPropagation) { event.stopPropagation(); }
+    close();
+  }
+
   function update() {
     var open = state.hover || state.focus || state.pinned;
+    // Bound before the early return: pinning a tooltip that hover or focus already opened (a
+    // real click focuses its button first) changes nothing on screen but must still be
+    // undone by a click elsewhere.
+    if (state.pinned) {
+      document.addEventListener("mousedown", outside, true);
+    } else {
+      document.removeEventListener("mousedown", outside, true);
+    }
+    if (open) {
+      document.addEventListener("keydown", escape, true);
+    } else {
+      document.removeEventListener("keydown", escape, true);
+    }
     if (open === !pop.hidden) { return; }
     if (open && window.__omniaInfoOpen && window.__omniaInfoOpen !== close) {
       window.__omniaInfoOpen();  // one at a time
@@ -83,11 +105,6 @@ function omniaInfoMarker(name, text) {
       place();
     } else if (window.__omniaInfoOpen === close) {
       window.__omniaInfoOpen = null;
-    }
-    if (state.pinned) {
-      document.addEventListener("mousedown", outside, true);
-    } else {
-      document.removeEventListener("mousedown", outside, true);
     }
   }
 
@@ -136,16 +153,6 @@ function omniaInfoMarker(name, text) {
       state.hover = false;
       state.focus = false;
     }
-    update();
-  });
-  button.addEventListener("keydown", function (event) {
-    if (event.key !== "Escape" || pop.hidden) { return; }
-    // Spent on the tooltip: the page's own Esc (leave the pane) is not for this key.
-    event.preventDefault();
-    if (event.stopPropagation) { event.stopPropagation(); }
-    state.pinned = false;
-    state.hover = false;
-    state.focus = false;
     update();
   });
   return wrap;
