@@ -399,3 +399,52 @@ class TestWhatTheRowSays:
 
         assert "its endpoint card → the model rows" in text
         assert "Mode CPU" not in text
+
+
+class TestTheEndpointsFollowAnInstall:
+    """Install adds the endpoint "omnia-infer (local)" (Uninstall removes it) on a thread of
+    its own: once the row settles the page reads the endpoints again, and Keys asks for its
+    cards anew, so the card and the default pickers show it without reopening the window.
+    """
+
+    _OPS = (
+        "out.push(calls.map(function (m) { return JSON.parse(m.slice(6)).op; })"
+        ".filter(function (op) { return op === 'endpoint_catalog' || op === 'account_keys'; }));"
+    )
+
+    def test_a_row_drawn_settled_reads_nothing_more(self, run_in_page, script):
+        (ops,) = _run(run_in_page, script, _RUNNING, self._OPS)
+
+        assert ops == []
+
+    def test_an_install_that_ends_reads_the_endpoints_again(self, run_in_page, script):
+        installing = _status(SetupState.INSTALLING, {"cancel"}).payload()
+        (ops,) = _run(
+            run_in_page,
+            script,
+            installing,
+            f"replies.omnia_infer_status = {json.dumps(_RUNNING.payload())};"
+            "timers.shift()();",  # the row's next poll: the install has ended
+            self._OPS,
+        )
+
+        assert ops == ["endpoint_catalog"]
+
+    def test_keys_asks_for_its_cards_again_after_an_install(self, run_in_page, script):
+        installing = _status(SetupState.INSTALLING, {"cancel"}).payload()
+        before, after = _run(
+            run_in_page,
+            script,
+            installing,
+            "function tab(name) { fire(document.querySelectorAll('.sn-subtab')"
+            ".filter(function (b) { return b.dataset.subtab === name; })[0], 'click'); }"
+            "function keysAsked() { return calls.filter(function (m) {"
+            " return JSON.parse(m.slice(6)).op === 'account_keys'; }).length; }"
+            # Keys opened while it installs: its cards hold no omnia-infer yet.
+            "tab('keys'); tab('runtimes'); out.push(keysAsked());"
+            f"replies.omnia_infer_status = {json.dumps(_RUNNING.payload())};"
+            "timers.shift()();"
+            "tab('keys'); out.push(keysAsked());",
+        )
+
+        assert after == before + 1

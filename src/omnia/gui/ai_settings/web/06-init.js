@@ -9,7 +9,8 @@
    *
    * The kind panes (text / image / sound) share the default picker, usage table and
    * playground; Speech recognition (stt) has its default picker and a playground of its own.
-   * Keys loads its cards once and re-checks the OpenRouter quota each time;
+   * Keys loads its cards once (each time while omnia-infer installs or uninstalls, which adds
+   * or removes its endpoint) and re-checks the OpenRouter quota each time;
    * Native runtimes re-reads the install state each time (an install may have finished
    * elsewhere).
    * @param {string} name text | image | sound | stt | keys | runtimes.
@@ -28,7 +29,7 @@
     keysEl.hidden = name !== "keys";
     runtimesEl.hidden = name !== "runtimes";
     if (name === "keys") {
-      if (!keysLoaded) {
+      if (!keysLoaded || oinfWasBusy) {
         keysLoaded = true;
         send("account_keys", {}, renderKeys);
       }

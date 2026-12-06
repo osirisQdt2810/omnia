@@ -23,6 +23,11 @@
   let oinfTimer = null;
   // Whether the learner pressed Show on the key (kept across the one-second redraws).
   let oinfKeyShown = false;
+  // Whether the row last showed an operation in flight. Install and Uninstall add or remove the
+  // endpoint "omnia-infer (local)", so meanwhile what the page holds about endpoints (the Keys
+  // cards, the default pickers' providers) may be out of date: Keys asks for its cards on each
+  // visit, and once the row settles the endpoint catalog is read again.
+  let oinfWasBusy = false;
 
   /** Ask for the row's state and draw it. */
   function loadOmniaInfer() {
@@ -86,6 +91,13 @@
 
     const status = document.createElement("div");
     const busy = OINF_BUSY.indexOf(st.state) >= 0;
+    if (busy) {
+      oinfWasBusy = true;
+    } else if (oinfWasBusy) {
+      oinfWasBusy = false;
+      keysLoaded = false;
+      send("endpoint_catalog", {}, applyEndpointSet);
+    }
     status.className = "sn-native-status" + (st.state === "running" ? " sn-native-ok" : "") +
       (st.state === "failed" ? " sn-err" : "");
     if (busy) {
