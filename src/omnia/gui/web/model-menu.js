@@ -15,8 +15,9 @@
  * its models only when its submenu opens: "Loading models…" while it answers, and, when it
  * cannot, why, with a Retry entry inside the submenu. An omnia-infer answers its models per
  * mode (ADR-067): its level is then CPU | GPU, a mode it cannot run shown disabled with its
- * reason. Nothing changes the choice but a pick; a pick in a mode asks the endpoint to serve the
- * model there, and what it answered is said under the button (loading, or why it will not).
+ * reason. Nothing changes the choice but a pick. Once the page has saved a choice in a mode it
+ * asks the endpoint to serve the model there (`picker.ensure()`), and what the endpoint answered
+ * is said under the button (loading, or why it will not); a pick alone asks the server nothing.
  *
  * A WAI-ARIA menu button: the button has aria-haspopup/aria-expanded; each level is a `menu` of
  * `menuitem` (a level below, with aria-expanded) and `menuitemradio` (a choice, aria-checked)
@@ -220,7 +221,10 @@ OmniaModelMenu.prototype.modelEntries = function (provider, mode) {
       pick: {source: source, provider: provider.id, model: m.value, mode: mode || ""}};
   });
   if (mode) {
-    return entries;  // a mode's level: its list came with the modes
+    // A mode's level: its list came with the modes; a mode the server runs but has no model
+    // of this kind for says so rather than opening empty.
+    return entries.length ? entries
+      : [{label: choice.modeEmpty(mode), disabled: true}];
   }
   if (!models.length && !provider.live && !answer) {
     // A provider that names no model of its own: its default (or why there is nothing to pick,
@@ -452,10 +456,8 @@ OmniaModelMenu.prototype.activate = function (item, byKey) {
     var after = this.choice.value();
     if (before.provider !== after.provider || before.model !== after.model ||
         before.mode !== after.mode || pick.source === "inherit") {
+      this.say(null);  // what was said was about the choice before this one
       this.choice.told();
-      this.say(null);
-      var self = this;
-      this.choice.ensure(function (answer) { self.say(answer); });
     }
   }
 };

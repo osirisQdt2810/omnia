@@ -5,7 +5,8 @@ endpoint ▸ (CPU | GPU ▸) model, each model with its CPU/GPU badge and its ca
 endpoint's models asked for only when its level opens, "Loading models…" while they come, why
 they did not with a Retry entry inside the level; an endpoint with modes (ADR-067) a level per
 mode, an unsupported one disabled with its reason, and a pick in a mode asking the endpoint to
-serve it there; keys and roles of a WAI-ARIA menu button; the value round-tripped as the plain
+serve it there only once the page saved it; keys and roles of a WAI-ARIA menu button; the value
+round-tripped as the plain
 ``{provider, model}`` pair (``mode`` beside it only when said), told only when a pick changes it.
 """
 
@@ -62,6 +63,7 @@ _LABELS = {
     "retry": "Retry",
     "mode": "Mode",
     "mode_unsupported": "{mode} — not supported: {reason}",
+    "mode_empty": "No model for this in {mode} mode",
     "pick_model": "pick a model",
     "no_loader": "Listed in AI settings",
 }
@@ -511,13 +513,16 @@ class TestAnEndpointWithModes:
             "answer(0, modal(true));"
             "fire(entry(p, 'GPU'), 'click');"
             "fire(last(p).children[0], 'click');"
-            "out.push({told: told, shown: shown(p), value: p.value(),"
+            "const before = asked.length;"
+            "p.ensure();"  # the page saved it
+            "out.push({told: told, shown: shown(p), value: p.value(), before: before,"
             " ensure: asked[1].ensure, kind: asked[1].kind, provider: asked[1].provider});",
         )
         assert state == {
             "told": [{"provider": "custom:gpu", "model": "qwen3-4b", "mode": "gpu"}],
             "shown": "remote::gpu · qwen3-4b · GPU",
             "value": {"provider": "custom:gpu", "model": "qwen3-4b", "mode": "gpu"},
+            "before": 1,  # the pick alone asked the server nothing
             "ensure": {"model": "qwen3-4b", "mode": "gpu"},
             "kind": "stt",
             "provider": "custom:gpu",
@@ -530,7 +535,8 @@ class TestAnEndpointWithModes:
             "function pickGpu(p) {"
             " walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
             " if (asked.length === 1) { answer(0, modal(true)); }"
-            " fire(entry(p, 'GPU'), 'click'); fire(last(p).children[0], 'click'); }"
+            " fire(entry(p, 'GPU'), 'click'); fire(last(p).children[0], 'click');"
+            " p.ensure(); }"
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
             "pickGpu(p);"
             "const status = p.element.querySelector('.omnia-mm-status');"
@@ -697,3 +703,51 @@ class TestKeys:
         # The ArrowDown on the button reached the page (it is the button's own key); the
         # menu's Esc did not.
         assert state == {"afterEsc": 1, "menus": 0}
+
+
+class TestEnsuringOnlyWhatWasSaved:
+    """The endpoint is asked only by the page, after it saved the choice (ADR-067)."""
+
+    def test_a_pick_alone_asks_the_server_nothing(self, run_in_page):
+        (asked_,) = _run(
+            run_in_page,
+            _MODAL,
+            "const p = menu({provider: 'openai', model: 'whisper-1'});"
+            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "answer(0, modal(true));"
+            "fire(entry(p, 'GPU'), 'click'); fire(last(p).children[0], 'click');"
+            "out.push(asked.filter(function (r) { return !!r.ensure; }).length);",
+        )
+
+        assert asked_ == 0
+
+    def test_an_answer_overtaken_by_a_newer_ask_is_dropped(self, run_in_page):
+        (said,) = _run(
+            run_in_page,
+            _MODAL,
+            "const p = menu({provider: 'custom:gpu', model: 'qwen3-4b', mode: 'gpu'});"
+            "const heard = [];"
+            "p.ensure(function (a) { heard.push(a.message); });"
+            "p.ensure(function (a) { heard.push(a.message); });"
+            "answer(0, {ensured: 'loading', message: 'first'});"
+            "answer(1, {ensured: 'loading', message: 'second'});"
+            "out.push(heard);",
+        )
+
+        assert said == ["second"]
+
+    def test_a_mode_with_nothing_of_the_kind_says_so(self, run_in_page):
+        (level,) = _run(
+            run_in_page,
+            _MODAL,
+            "const p = menu({provider: 'openai', model: 'whisper-1'});"
+            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "const answer_ = modal(true);"
+            "answer_.models = answer_.models.filter(function (m) { return m.mode === 'cpu'; });"
+            "answer(0, answer_);"
+            "fire(entry(p, 'GPU'), 'click');"
+            "out.push({names: names(last(p)),"
+            " disabled: last(p).children[0].getAttribute('aria-disabled')});",
+        )
+
+        assert level == {"names": ["No model for this in GPU mode"], "disabled": "true"}

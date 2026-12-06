@@ -456,8 +456,9 @@ def _twin(llm: LLMSettings, label: str, endpoint: object) -> str:
     if not url or str(getattr(endpoint, "runtime", "") or ""):
         return ""
     for other, settings in llm.custom.items():
-        same = ServerControl.same_server(url, settings.base_url)
-        if other != label and settings.runtime and same:
+        if other == label or not settings.runtime:
+            continue
+        if ServerControl.same_server(url, settings.base_url):
             return other
     return ""
 

@@ -419,7 +419,9 @@ class VoiceAnswerSettings(PersistedModel):
         title=Text("Re-check provider", "Nhà cung cấp kiểm tra lại"),
         section=_CHECKING,
     )
-    # Where an endpoint runs the re-check model (``cpu`` / ``gpu``; "" not said), ADR-067.
+    # Where an endpoint runs the re-check model (``cpu`` / ``gpu``; "" not said), ADR-067. Shown
+    # and kept with the choice, and asked of the server when the form saves it; a request names
+    # only the model (the mode is the server's selection), so nothing reads it at runtime.
     recheck_mode: str = Field(
         "",
         title=Text("Re-check mode", "Chế độ kiểm tra lại"),

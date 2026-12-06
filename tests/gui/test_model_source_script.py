@@ -48,6 +48,7 @@ _LABELS = {
     "retry": "Retry",
     "mode": "Mode",
     "mode_unsupported": "{mode} — not supported: {reason}",
+    "mode_empty": "No model for this in {mode} mode",
     "pick_model": "pick a model",
     "no_loader": "Listed in AI settings",
 }
@@ -627,3 +628,16 @@ class TestTheModeColumn:
             "cloud": False,
             "asked": 2,
         }
+
+    def test_a_mode_with_nothing_of_the_kind_says_so_in_the_list(self, run_in_page):
+        (models,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: '', mode: 'gpu'});"
+            "const a = modal(true);"
+            "a.models = a.models.filter(function (m) { return m.mode === 'cpu'; });"
+            "answer(0, a);"
+            "pick(p, 2, 'GPU');"
+            "out.push(options(p, 1));",
+        )
+
+        assert models == ["No model for this in GPU mode"]
