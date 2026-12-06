@@ -22,7 +22,7 @@ from aqt.qt import QKeySequence, QRect, QShortcut
 
 from scripts.dev.guide_shots.driver.camera import Framing
 from scripts.dev.guide_shots.driver.fakes import CannedServices
-from scripts.dev.guide_shots.driver.page import PageScript, pump
+from scripts.dev.guide_shots.driver.page import PageScript, hide_tooltips, pump
 from scripts.dev.guide_shots.driver.surfaces.steps import StepRunner
 from scripts.dev.guide_shots.shot_list import BAR, PAGE, Crop, Region, Step
 
@@ -153,6 +153,7 @@ class ReviewerSurface:
         wanted = str(step.arg("action"))
         for action in self._mw.form.menuTools.actions():
             if action.text() == wanted:
+                hide_tooltips()  # the action's own tooltip replaces any older one
                 action.trigger()
                 pump(600)
                 return
