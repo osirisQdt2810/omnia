@@ -46,6 +46,8 @@ speech into text, then:
 - In the reviewer: **Ctrl+Shift+R**, or the 🎤 button in Anki's bottom bar, right after **Edit**.
   Hover it to see the shortcut, in a tip above the bar. **Position** moves the button to a corner
   of the card area instead.
+- The Pronunciation check, on the back of a card you answered by voice: the **🗣 Pronunciation
+  check** button in the card, the **🗣** in the bottom bar right after the 🎤, or **Ctrl+Shift+K**.
 
 ## How to use
 
@@ -208,9 +210,22 @@ When a word you said is transcribed wrong, either you mispronounced it or the sp
 not catch it (the default `small.en` is quick but not the most accurate). The **Pronunciation
 check** helps you tell which.
 
-After you answer a card by voice, the back of the card has a **🗣 Pronunciation check** button,
-under what you said (on a card with a typing box, under the comparison). Press it to open the
-panel. It works on the recording you just made.
+**Open it**
+
+1. Answer a card by voice. A recording in which nothing was heard, or whose transcription failed,
+   is not kept, so it has no check.
+2. Show the answer. The **🗣 Pronunciation check** button is in the card, right under what you
+   said. On a card with a typing box it is under the comparison; on a quiz card you answered by
+   voice, under the *Heard:* line at the top of the back.
+3. Press it. Or press the **🗣** in Anki's bottom bar (right after the 🎤), or **Ctrl+Shift+K**
+   (**Pronunciation check shortcut**). These two work on any back, even a long one or one whose
+   template shows your answer itself, and bring the panel into view. They are dimmed until the
+   back of a card you answered by voice is on screen.
+4. Press the 🗣 or the shortcut again to close it.
+
+- The panel works on the recording you just made.
+- While it is open, Auto Flip waits: the card is not graded by its timer until you close it.
+- After **Undo**, the check comes back for the card you undid, until the next card.
 
 | Part of the panel | What it tells you |
 |---|---|
@@ -418,6 +433,7 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | **Text model** | Under **Ask the AI for feedback**, shown while it is on: the text model that writes the feedback, on every computer you sync: **Omnia’s default** or a remote service or endpoint and its model. Saved as soon as you pick it. |
 | **Meaning match** | How close in meaning a missed phrase must be to count as said another way (default 0.6). |
 | **Re-check with** | The model the Pronunciation check offers first to hear your recording again: a **Builtin** size or a **Remote** endpoint and its model (see *Choose the re-check model*). |
+| **Pronunciation check shortcut** | The key that opens and closes the Pronunciation check on the back of a card you answered by voice, as the 🗣 in the bottom bar does (default Ctrl+Shift+K). Change it as the record shortcut. |
 | **Grade speaking cards from coverage** / **Good from** / **Hard from** | Let the key-phrase score grade speaking cards (default 0.8 and 0.5). |
 
 ## When something looks wrong
@@ -442,7 +458,8 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | *"Didn't catch which one"* or *"Say every line's number"* | What you said named no option, or left out a line. Say the option's number or letter, or every number in order; in Auto mode it listens again by itself. |
 | What you said is compared with the wrong text | Voice Answer picked another field than you meant, or follows the *Model answer fields* you set in an earlier version. Add the note type under **Fields per note type**: leave *Model answer fields* on *Detect from the card* to let each card say (a reversed card then uses its own side), or choose the fields (see *Speaking cards: what is checked*). |
 | A key phrase you said is marked ✗ | The recogniser may have heard a different word (look at *You said:*, or open the **Pronunciation check**), or *Phrase match* is too strict. Lower it a little, or turn on the meaning check. |
-| No **Pronunciation check** button | It appears only on the back of a card you answered by voice, until the next card. Answer the card by voice again. |
+| No **Pronunciation check** button | It appears only on the back of a card you answered by voice, until the next card (and again after **Undo**). A recording in which nothing was heard is not kept. If the back is long or its template draws your answer, press the **🗣** in the bottom bar or **Ctrl+Shift+K**. |
+| The **🗣** in the bottom bar is dimmed | There is nothing to check on this card yet: answer it by voice, then show the answer. |
 | *"No recording of this card is kept"* | The recording was let go when the card changed or the review ended. Answer the card by voice again. |
 | **🔊** or *Is it me or the model?* shows an error about a voice | Set up a default voice in *AI settings → Sound*, and press **Run test** there to check it. |
 | **Re-check** or the panel takes long the first time | That model size is downloading (the progress window says so). Later checks take seconds. |

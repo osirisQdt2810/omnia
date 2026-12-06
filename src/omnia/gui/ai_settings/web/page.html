@@ -39,6 +39,8 @@
     <div id="sn-stt-test" class="sn-acct-test sn-acct-section" hidden>
       <div class="sn-acct-test-title" data-vi="Khu chạy thử">Test playground</div>
       <div class="sn-modal-fields" data-vi="Ghi âm giọng bạn hoặc chọn một tệp âm thanh, rồi chép lời: mỗi từ được tô theo mức model chắc chắn về nó.">Record yourself or choose an audio file, then transcribe it: each word is tinted by how sure the model was of it.</div>
+      <label class="sn-stt-expected-label" for="sn-stt-expected" data-vi="Câu bạn định nói (không bắt buộc)">Expected text (optional)</label>
+      <textarea id="sn-stt-expected" class="sn-acct-input sn-stt-expected" rows="2" placeholder="Type or paste what you mean to say: the Pronunciation check compares it with what the model hears." data-vi-placeholder="Gõ hoặc dán câu bạn định nói: phần Kiểm tra phát âm so nó với những gì model nghe được."></textarea>
       <div class="sn-acct-test-row">
         <button id="sn-stt-record" class="sn-btn" type="button" data-vi="🎤 Ghi âm">🎤 Record</button>
         <button id="sn-stt-pick" class="sn-btn" type="button" data-vi="📂 Chọn tệp…">📂 Choose a file…</button>
@@ -51,6 +53,7 @@
         <span id="sn-stt-msg" class="sn-msg" role="status"></span>
       </div>
       <div id="sn-stt-out" class="sn-stt-out"></div>
+      <div id="sn-stt-check" class="sn-stt-check" hidden></div>
       <div id="sn-stt-compare-row" class="sn-stt-compare" hidden>
         <div class="sn-acct-test-title" data-vi="So sánh với">Compare with</div>
         <div id="sn-stt-compare-engine" class="sn-stt-engine"></div>

@@ -87,6 +87,25 @@ một bản ghi. Khu này dùng nhà cung cấp và model đang chọn ở ô ph
    nhấn **So sánh**. Hai kết quả hiện cạnh nhau; từ nào hai model nghe
    khác nhau được đóng khung và đánh dấu **≠**.
 
+**Kiểm tra phát âm của bạn với một câu**
+
+Khu chạy thử có phần **Kiểm tra phát âm** của Voice Answer, cho bất kỳ câu nào bạn chọn.
+
+1. Gõ hoặc dán câu bạn định nói vào **Câu bạn định nói**, phía trên **🎤 Ghi âm**.
+2. Ghi âm khi bạn nói câu đó (hoặc chọn một tệp), rồi nhấn **Chép lời**.
+3. Bên dưới kết quả, phần **Kiểm tra phát âm** so câu của bạn với những gì model nghe được: từ bị
+   nghe thành từ khác được đánh dấu **≠**, từ không nghe thấy hiện **—**, từ thừa hiện **+**, và
+   dòng phía trên đếm số từ được nghe đúng.
+4. Nhấn **🔊** cạnh một từ, hoặc **🔊 Nghe đáp án**, để nghe nó bằng giọng mặc định của bạn (đặt
+   trong **Âm thanh**).
+5. Nhấn **Do tôi hay do model?**: một giọng đọc tổng hợp đọc câu của bạn cho chính model đó nghe.
+   *Ý nghĩa* khi đó cho biết, với từng từ, bạn nên luyện từ đó hay model mới là chỗ yếu.
+6. **So sánh với** một model lớn hơn: kết quả của nó được tính là lần kiểm tra lại, và *Ý nghĩa*
+   cho biết khi nó nghe đúng bạn nói.
+
+- Bạn có thể sửa câu bất cứ lúc nào: phần kiểm tra cập nhật theo mà không cần chép lời lại.
+- Để trống **Câu bạn định nói** nếu chỉ muốn chép lời.
+
 - Lần đầu dùng một cỡ model, nó được tải về (từ khoảng 80 MB với `tiny` tới khoảng 3,1 GB với
   `large-v3`), và một cửa sổ tiến trình báo điều đó.
 - Bản ghi ở lại trên máy tính này, trong một tệp tạm, bị xóa khi bạn ghi âm lại hoặc đóng Cài

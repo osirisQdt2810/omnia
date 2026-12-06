@@ -21,8 +21,9 @@ empty answer. Auto Flip's question timer is held meanwhile, through the capabili
 After a spoken answer, the answer side offers a **Pronunciation check**
 (:mod:`.services.pronunciation`): the take replayed, heard word by word with the model's
 confidence, lined up against the expected answer, re-checked by a bigger model, and the "is it
-me or the model?" probe. Diagnostic only: it never touches a grade, and the grading
-transcription is never biased with the expected answer.
+me or the model?" probe. Its button sits in the card under what was heard; the 🗣 in the bottom
+bar (Voice Answer's second bar button) and a shortcut open it from anywhere. Diagnostic only: it
+never touches a grade, and the grading transcription is never biased with the expected answer.
 
 Grading stays the learner's unless they switch on "grade speaking cards from coverage": then
 the key-phrase score is a MEASURED ease in the shared pipeline (ADR-023), with a describer so
@@ -78,15 +79,19 @@ from omnia.plugins.reviewing.voice_answer.domain.grading import (
     CoverageGrader,
 )
 from omnia.plugins.reviewing.voice_answer.domain.recheck_choice import RecheckChoice
-from omnia.plugins.reviewing.voice_answer.domain.shortcut import ReviewerShortcut
 from omnia.plugins.reviewing.voice_answer.integration.audio_gate import (
     QuestionAudioGate,
 )
 from omnia.plugins.reviewing.voice_answer.integration.reviewer import ReviewerBridge
+from omnia.plugins.reviewing.voice_answer.integration.shortcuts import (
+    ReviewerKey,
+    ReviewerKeys,
+)
 from omnia.plugins.reviewing.voice_answer.services.hands_free import HandsFreeController
 from omnia.plugins.reviewing.voice_answer.services.pronunciation import (
     PronunciationCheck,
 )
+from omnia.plugins.reviewing.voice_answer.ui.check_button import CheckBarButton
 from omnia.plugins.reviewing.voice_answer.ui.pronunciation_view import (
     CSS as PRONUNCIATION_CSS,
 )
@@ -231,7 +236,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
         self._grader = CoverageGrader()
-        self._warned_shortcut = False
+        self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
 
@@ -305,9 +310,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
         settings = cast(VoiceAnswerSettings, ctx.settings)
         self._settings = settings
         self._grader = CoverageGrader(settings.good_from, settings.hard_from)
-        self._warned_shortcut = False
+        self._keys = ReviewerKeys()
         grading = settings.grade_from_coverage
         self._gate = QuestionAudioGate()
+        # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take.
+        check_button = CheckBarButton(ctx.bar, self.id, settings.check_shortcut)
+        check_button.declare()
         self._check = PronunciationCheck(
             settings,
             bridge=self._bridge,
@@ -316,6 +324,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             play_file=anki_compat.replay_audio_file,
             play_audio=anki_compat.play_audio,
             cached=SpeechSidecar().is_cached,
+            on_available=check_button.show,
         )
         self._controller = HandsFreeController(
             settings,
@@ -362,6 +371,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ("reviewer_did_show_answer", self._on_answer),
             ("reviewer_will_end", self._on_review_end),
             ("state_shortcuts_will_change", self._on_shortcuts),
+            ("state_did_undo", self._on_undo),
         ]
         if hands_free:
             ctx.web.add_handler(self.id, MEDIA_BUSY, self._gate.media_busy)
@@ -414,13 +424,18 @@ class VoiceAnswerPlugin(FeaturePlugin):
     # --- reviewer hooks ---------------------------------------------------------------
     def _on_question(self, card: Any) -> None:
         if self._check is not None:
-            self._check.forget()
+            self._check.on_question(card)
         if self._controller is not None:
             self._controller.on_question(card)
 
     def _on_answer(self, _card: Any) -> None:
         if self._controller is not None:
             self._controller.on_answer_shown()
+
+    def _on_undo(self, _changes: Any) -> None:
+        """Anki undid a step: the answered card may come back, and its check with it."""
+        if self._check is not None:
+            self._check.undone()
 
     def _on_review_end(self) -> None:
         if self._check is not None:
@@ -444,47 +459,28 @@ class VoiceAnswerPlugin(FeaturePlugin):
         return self._controller.model_answer(card).text
 
     def _on_shortcuts(self, state: str, shortcuts: list[Any]) -> None:
-        """Add the record key to the reviewer's keys, unless something already holds it."""
+        """Add the record and check keys to the reviewer's, unless something holds them."""
         if state != "review" or self._controller is None:
             return
-        shortcut = ReviewerShortcut(self._settings.shortcut)
-        if not shortcut.sequence:
-            return
-        taken = anki_compat.shortcut_already_taken(shortcut.sequence)
-        if shortcut.clashes_with(shortcuts) or taken:
-            self._warn_taken(shortcut.sequence, taken)
-            return
-        shortcuts.append((shortcut.sequence, self._on_shortcut))
+        self._keys.bind(
+            [
+                ReviewerKey(self._settings.shortcut, self._on_shortcut, "🎤"),
+                ReviewerKey(
+                    self._settings.check_shortcut, self._on_check_shortcut, "🗣"
+                ),
+            ],
+            shortcuts,
+        )
 
+    # Both bound through the plugin, not the controller or the check: the reviewer keeps its
+    # key list until the next state change, so a key bound to either would outlive a disable.
     def _on_shortcut(self) -> None:
-        # Bound through the plugin, not the controller: the reviewer keeps its key list until
-        # the next state change, so a key bound to a controller would outlive a disable.
         if self._controller is not None:
             self._controller.toggle()
 
-    def _warn_taken(self, sequence: str, holders: list[str]) -> None:
-        """Say once why the record key does nothing (a doubly bound key fires neither)."""
-        if self._warned_shortcut:
-            return
-        self._warned_shortcut = True
-        if holders:
-            message = Text(
-                "Voice Answer: {key} is already used by {holders}, so it was not bound. "
-                "Pick another key in Voice Answer's settings; the 🎤 button still works.",
-                "Voice Answer: {key} đã được dùng cho {holders}, nên không được gán. "
-                "Hãy chọn phím khác trong cài đặt của Voice Answer; nút 🎤 vẫn dùng được.",
-            ).format(key=sequence, holders=", ".join(holders))
-        else:
-            message = Text(
-                "Voice Answer: {key} is already used by one of Anki's reviewer keys, so it "
-                "was not bound. Pick another key in Voice Answer's settings; the 🎤 button "
-                "still works.",
-                "Voice Answer: {key} trùng với một phím của màn hình ôn trong Anki, nên "
-                "không được gán. Hãy chọn phím khác trong cài đặt của Voice Answer; nút 🎤 "
-                "vẫn dùng được.",
-            ).format(key=sequence)
-        logger.warning(message)  # a Text logs its English
-        anki_compat.show_tooltip(tr(message), 8000)
+    def _on_check_shortcut(self) -> None:
+        if self._check is not None:
+            self._check.toggle()
 
     # --- pycmd ------------------------------------------------------------------------
     def _on_toggle(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:
@@ -530,6 +526,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
         return {
             "pron_open": guarded(lambda check, _data: check.open()),
+            # The 🗣 in the bottom bar: opens (and brings into view) or closes the panel.
+            "pron_toggle": guarded(lambda check, _data: check.toggle()),
             "pron_close": guarded(lambda check, _data: check.close()),
             "pron_play": guarded(lambda check, _data: check.replay()),
             "pron_say": guarded(

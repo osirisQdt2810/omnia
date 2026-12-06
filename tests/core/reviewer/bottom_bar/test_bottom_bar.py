@@ -117,6 +117,23 @@ class TestRegistration:
         assert page.bar[1:] == [BarPage.drop_js("grading_status")]
         assert page.seam.specs() == []
 
+    def test_a_plugins_further_button_takes_its_own_place(self, page):
+        check = BarButton(order=15, click_op="pron_toggle")
+        page.seam.add_button("grading_status", _STATUS)
+        page.seam.add_button("voice_answer", _VOICE)
+        page.seam.add_button("voice_answer", check, name="pron")
+        page.seam.show("grading_status", _SCALE)
+        page.seam.show("voice_answer", _MIC)
+        page.seam.show("voice_answer", ButtonLook("🗣", enabled=False), name="pron")
+
+        specs = page.seam.specs()
+        assert [s["plugin"] for s in specs] == [
+            "voice_answer",
+            "voice_answer.pron",
+            "grading_status",
+        ]
+        assert specs[1]["click"] == "omnia:voice_answer:pron_toggle"
+
     def test_a_late_look_of_a_switched_off_plugin_is_dropped(self, page):
         page.seam.show("voice_answer", _MIC)
         assert page.bar == []
@@ -138,6 +155,17 @@ class TestRemoval:
 
         assert page.bar == [BarPage.drop_js("grading_status")]
         assert page.card == [Popover.close_js("grading_status")]
+
+    def test_removing_a_plugin_takes_every_one_of_its_buttons(self, page):
+        page.seam.add_button("voice_answer", _VOICE)
+        page.seam.add_button("voice_answer", _VOICE, name="pron")
+        page.seam.add_button("grading_status", _STATUS)
+        page.seam.remove_button("voice_answer")
+
+        assert sorted(page.bar) == sorted(
+            [BarPage.drop_js("voice_answer"), BarPage.drop_js("voice_answer.pron")]
+        )
+        assert [s for s in page.seam._buttons] == ["grading_status"]
 
     def test_the_last_button_takes_the_row_and_both_scripts_with_it(self, page):
         page.seam.add_button("voice_answer", _VOICE)

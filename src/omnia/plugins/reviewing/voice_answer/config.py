@@ -438,6 +438,21 @@ class VoiceAnswerSettings(PersistedModel):
             "🔑 Key), và model nó cung cấp.",
         ),
     )
+    # A new key (ADR-010): an older build ignores it.
+    check_shortcut: str = Field(
+        "Ctrl+Shift+K",
+        title=Text("Pronunciation check shortcut", "Phím kiểm tra phát âm"),
+        section=_CHECKING,
+        renders_as="shortcut",
+        description=Text(
+            "Opens or closes the Pronunciation check on the back of a card you answered by "
+            "voice, as the 🗣 in Anki's bottom bar does (reviewer only).\n"
+            "• One that Anki or another add-on already uses is not bound; you are told why.",
+            "Mở hoặc đóng phần Kiểm tra phát âm ở mặt sau của thẻ bạn đã trả lời bằng giọng "
+            "nói, như nút 🗣 ở thanh dưới cùng của Anki (chỉ trong màn hình ôn).\n"
+            "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
+        ),
+    )
     grade_from_coverage: bool = Field(
         False,
         title=Text(

@@ -7,7 +7,8 @@
 //
 // BUTTON draws the 🎤 button in a corner of the card (``core/reviewer/placement/corner.py`` places it by its
 // omnia-voice-at-<corner> class). In Anki's bottom bar the button is the bar's own, and BUTTON
-// and STATE are never sent.
+// and STATE are never sent. RENDER and HEARD draw inside #qa: Python runs them only once Anki has
+// put the answer there (``_queueAction``), or a back with an image would wipe them.
 
 // ===BUTTON===
 (function (show, corner) {
@@ -82,15 +83,21 @@
   var drawOwn = document.dispatchEvent(event);
   var ID = "omnia-voice-panel";
   var old = document.getElementById(ID);
-  if (old) {
-    old.parentNode.removeChild(old);
-  }
   if (!drawOwn) {
+    if (old) {
+      old.parentNode.removeChild(old);
+    }
     return;
   }
   var host = document.getElementById("qa") || document.body;
   var panel = document.createElement("div");
   panel.id = ID;
+  if (old && old.parentNode) {
+    // A slower check finished: the panel is redrawn where it was.
+    old.parentNode.insertBefore(panel, old);
+  } else {
+    host.appendChild(panel);
+  }
 
   function add(parent, tag, cls, text) {
     var node = document.createElement(tag);
@@ -143,9 +150,44 @@
   (payload.pending || []).forEach(function (tier) {
     add(panel, "div", "omnia-voice-note", labels["pending_" + tier]);
   });
-  // Before the Pronunciation check's box, when it is drawn: the panel is what it checks.
-  host.insertBefore(panel, document.getElementById("omnia-pron"));
+  if (old && old.parentNode) {
+    old.parentNode.removeChild(old);
+  }
+  // The Pronunciation check's box, when it is drawn, sits right under what it checks.
+  var box = document.getElementById("omnia-pron");
+  if (box && panel.parentNode) {
+    panel.parentNode.insertBefore(box, panel.nextSibling);
+  }
 })(__PAYLOAD__);
+
+// ===HEARD===
+(function (label, text) {
+  // A card its own page answered by voice (a choice, an order): one line saying what was heard,
+  // where the back starts (after Anki's <hr id=answer>, else at the top of the card), so the
+  // Pronunciation check has something to sit under.
+  var ID = "omnia-voice-heard";
+  var old = document.getElementById(ID);
+  if (old) {
+    old.parentNode.removeChild(old);
+  }
+  var line = document.createElement("div");
+  line.id = ID;
+  var head = document.createElement("span");
+  head.className = "omnia-voice-label";
+  head.textContent = label;
+  var said = document.createElement("span");
+  said.className = "omnia-voice-heard";
+  said.textContent = "“" + text + "”";
+  line.appendChild(head);
+  line.appendChild(said);
+  var answer = document.getElementById("answer");
+  var host = document.getElementById("qa") || document.body;
+  if (answer && answer.parentNode) {
+    answer.parentNode.insertBefore(line, answer.nextSibling);
+  } else {
+    host.insertBefore(line, host.firstChild);
+  }
+})(__LABEL__, __TEXT__);
 
 // ===WATCH===
 (function () {
@@ -206,7 +248,7 @@
 
 // ===REMOVE===
 (function () {
-  ["omnia-voice-btn", "omnia-voice-panel"].forEach(function (id) {
+  ["omnia-voice-btn", "omnia-voice-panel", "omnia-voice-heard"].forEach(function (id) {
     var node = document.getElementById(id);
     if (node) {
       node.parentNode.removeChild(node);

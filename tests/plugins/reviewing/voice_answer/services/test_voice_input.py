@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from omnia.core.reviewer.voice_input import CHOICE, ORDER, Expectation
 from omnia.core.speech_input.turn_detector import (
     NO_SPEECH,
@@ -70,6 +72,17 @@ class TestThePageAnswersIt:
         assert bridge.answers_shown == 0
         assert controller.result_for(bridge.card) is None
         assert _states(bridge)[-1] == IDLE
+
+    def test_its_back_says_what_was_heard_for_the_check_to_sit_under(self):
+        controller, bridge, voice = _manual()
+        voice.expect(7, Expectation(CHOICE, OPTIONS))
+        controller.toggle()
+        controller.toggle()
+
+        js = controller.answer_js(bridge.card)
+        assert "omnia-voice-heard" in js and json.dumps("number two") in js
+        controller.on_question(bridge.card)  # the next question forgets it
+        assert "omnia-voice-heard" not in controller.answer_js(bridge.card)
 
     def test_a_card_that_declared_nothing_is_answered_as_before(self):
         controller, bridge, voice = _manual(stt_text="It will pay off")
