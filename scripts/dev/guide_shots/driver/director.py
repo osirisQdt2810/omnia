@@ -2,11 +2,16 @@
 
 For each list, each shot, each language and each theme, in that order:
 
-1. the features and settings are put in the shot's state (:class:`~.features.FeatureState`) and
-   the guide's deck is dealt anew with the shot's notes (:class:`~.fixtures.SyntheticCollection`);
+1. the guide's deck is dealt anew with the shot's notes (:class:`~.fixtures.SyntheticCollection`),
+   then the features and settings are put in the shot's state (:class:`~.features.FeatureState`);
 2. Omnia's language and Anki's theme are switched, before anything is drawn;
-3. the surface is opened, the steps are run, and the camera takes the picture;
-4. the surface is closed and the canned providers withdrawn, whatever happened.
+3. the world outside Anki is faked as the shot says (native runtimes, omnia-infer, Tailscale,
+   sharing), and the providers are canned: shadowed for every shot, routed for a shot outside
+   the settings window;
+4. the surface is opened, the steps are run (a dialog or menu they open is shown, not run:
+   :class:`~.windows.WindowCatcher`), and the camera takes the picture;
+5. the windows the steps opened and the surface are closed, and every fake withdrawn, whatever
+   happened.
 
 A failing variant is reported with its reason and the run goes on: one broken shot does not
 cost the other pictures of the run.
@@ -19,17 +24,36 @@ from collections.abc import Sequence
 from typing import Any
 
 from scripts.dev.guide_shots.driver.camera import Camera
-from scripts.dev.guide_shots.driver.fakes import CannedServices
+from scripts.dev.guide_shots.driver.fakes import (
+    CannedRuntimes,
+    CannedServices,
+    CannedSync,
+)
 from scripts.dev.guide_shots.driver.features import FeatureState
 from scripts.dev.guide_shots.driver.fixtures import SyntheticCollection
 from scripts.dev.guide_shots.driver.page import pump
 from scripts.dev.guide_shots.driver.surfaces import (
+    AddWindowSurface,
+    BrowserSurface,
     DialogSurface,
+    MainWindowSurface,
     ReviewerSurface,
     SettingsSurface,
 )
+from scripts.dev.guide_shots.driver.windows import WindowCatcher
 from scripts.dev.guide_shots.job import RunJob, RunReport, ShotResult
-from scripts.dev.guide_shots.shot_list import Shot, ShotFile, ShotList, Surface
+from scripts.dev.guide_shots.shot_list import (
+    Region,
+    Shot,
+    ShotFile,
+    ShotList,
+    Step,
+    Surface,
+)
+
+#: The surfaces drawn in Omnia's settings window, whose pages list the registered providers:
+#: the canned name is not registered for them (their providers are shadowed all the same).
+_SETTINGS_WINDOW = (Surface.SETTINGS, Surface.GUIDE)
 
 
 class ShotDirector:
@@ -52,40 +76,54 @@ class ShotDirector:
         self._data = data
         self._canned = canned
         self._features = FeatureState(manager)
+        self._runtimes = CannedRuntimes(manager)
+        self._sync = CannedSync(manager)
+        self._windows = WindowCatcher()
 
     def run(self, lists: Sequence[ShotList], report: RunReport) -> None:
         """Take every variant of every shot of ``lists``, adding each result to ``report``."""
         self._canned.replace_microphone()
+        self._sync.install()
         for shots in lists:
             self._data.prepare(shots)
+            self._features.capture()
             for shot in shots.shots:
                 for lang in (lang for lang in shot.langs if lang in self._job.langs):
                     for theme in (t for t in shot.themes if t in self._job.themes):
                         report.results.append(self.take(shots, shot, lang, theme))
+            self._features.restore()
 
     def take(self, shots: ShotList, shot: Shot, lang: str, theme: str) -> ShotResult:
         """One variant of one shot; a failure comes back as a result with its reason."""
         path = ShotFile.path(shots.guide, shot.id, lang, theme).as_posix()
         surface: Any = None
         try:
-            # The language first: a feature reloaded below builds its Tools-menu entries and
-            # other enable-time words in the language chosen at that moment.
+            # The deck first: a feature reads the collection as it starts (Memory Stages
+            # indexes the answers its choices are drawn from). The language before the
+            # features: a feature builds its Tools-menu entries and other enable-time words
+            # in the language chosen when it starts.
+            deck_id = self._data.deal(shots, shot.cards)
             self._language(lang)
             self._features.apply(
                 (*shots.enable, *shot.enable), {**shots.config, **shot.config}
             )
-            deck_id = self._data.deal(shots, shot.cards)
             self._theme(theme)
-            surface = self._open(shot, deck_id)
-            runner = surface.steps()
-            for step in shot.steps:
-                runner.run(step)
-            return self._camera.capture(
-                surface.framing(shot.crop),
-                guide=shots.guide,
-                path=path,
-                mask=shot.mask,
+            self._fake(shots, shot)
+            surface = self._open(shots, shot, deck_id)
+            runner = surface.steps().extend(
+                {"llm_reply": self._llm_reply, "heard": self._canned.hear_step}
             )
+            with self._windows.catching():
+                for step in shot.steps:
+                    runner.run(step)
+                framing = (
+                    self._windows.framing()
+                    if shot.crop.region is Region.OPENED
+                    else surface.framing(shot.crop)
+                )
+                return self._camera.capture(
+                    framing, guide=shots.guide, path=path, mask=shot.mask
+                )
         # A shot's failure is the report's to show; the run goes on to the next one.
         except Exception as exc:
             detail = traceback.format_exc(limit=4)
@@ -93,24 +131,51 @@ class ShotDirector:
                 guide=shots.guide, path=path, error=f"{exc!r}\n{detail}".strip()
             )
         finally:
+            self._windows.release()
             if surface is not None:
                 surface.close()
             self._canned.withdraw()
+            self._runtimes.withdraw()
+            self._sync.withdraw()
 
-    def _open(self, shot: Shot, deck_id: int) -> Any:
-        """Open the shot's surface; a reviewer shot runs on the canned providers."""
-        if shot.surface is Surface.REVIEWER:
+    def _fake(self, shots: ShotList, shot: Shot) -> None:
+        """The world outside Anki as the list and the shot pretend it, providers canned."""
+        fakes = shots.fakes.merged(shot.fakes)
+        self._runtimes.apply(fakes.runtimes or (), fakes.omnia_infer or "")
+        self._sync.apply(fakes.tailscale or "not_installed", bool(fakes.sharing))
+        self._canned.shadow()
+        if shot.surface not in _SETTINGS_WINDOW:
             self._canned.route()
-            reviewer = ReviewerSurface(self._mw, self._manager, self._canned)
+
+    def _open(self, shots: ShotList, shot: Shot, deck_id: int) -> Any:
+        """Open the shot's surface."""
+        mw, manager = self._mw, self._manager
+        if shot.surface is Surface.REVIEWER:
+            reviewer = ReviewerSurface(mw, manager, self._canned)
             reviewer.open(deck_id)
             return reviewer
         if shot.surface is Surface.DIALOG:
-            dialog = DialogSurface(self._mw, self._manager)
+            dialog = DialogSurface(mw, manager)
             dialog.open(shot.dialog, deck_id)
             return dialog
-        settings = SettingsSurface(self._mw, self._manager)
+        if shot.surface is Surface.MAIN:
+            main = MainWindowSurface(mw)
+            main.open(shot.screen, deck_id)
+            return main
+        if shot.surface is Surface.ADD:
+            add = AddWindowSurface(mw)
+            add.open(shots.note(shot.note), deck_id)
+            return add
+        if shot.surface is Surface.BROWSER:
+            browser = BrowserSurface(mw, self._windows, self._data.notes)
+            browser.open(self._data.deck_name(shots))
+            return browser
+        settings = SettingsSurface(mw, manager, self._canned, self._sync)
         settings.open(shot)
         return settings
+
+    def _llm_reply(self, step: Step) -> None:
+        self._canned.add_reply(str(step.arg("text")), str(step.arg("match", "")))
 
     def _language(self, lang: str) -> None:
         from omnia.core.i18n import UiLanguage

@@ -1,0 +1,44 @@
+{
+  "guide": "grading-status",
+  "notes": [
+    {
+      "key": "fascinate",
+      "note_type": "Basic (type in the answer)",
+      "fields": {"Front": "to make someone extremely interested", "Back": "fascinate"},
+      "overdue": [10, 8]
+    }
+  ],
+  "enable": ["auto_flip", "typed_accuracy", "overdue_guard"],
+  "config": {
+    "auto_flip": {"delay_question_seconds": 30.0, "delay_answer_seconds": 30.0}
+  },
+  "shots": [
+    {
+      "id": "02-question",
+      "surface": "reviewer",
+      "cards": ["fascinate"],
+      "steps": [{"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"}, {"do": "freeze_countdown", "seconds": 25.0}],
+      "crop": "bar"
+    },
+    {
+      "id": "03-answer",
+      "surface": "reviewer",
+      "cards": ["fascinate"],
+      "config": {"grading_status": {"position": "top_right"}},
+      "steps": [{"do": "type", "text": "fasinate"}, {"do": "enter"}]
+    },
+    {
+      "id": "04-panel",
+      "surface": "reviewer",
+      "cards": ["fascinate"],
+      "config": {"grading_status": {"position": "top_right"}},
+      "steps": [
+        {"do": "type", "text": "fasinate"},
+        {"do": "enter"},
+        {"do": "click", "selector": "#omnia-grading-status"},
+        {"do": "wait", "ms": 400}
+      ],
+      "crop": "card"
+    }
+  ]
+}

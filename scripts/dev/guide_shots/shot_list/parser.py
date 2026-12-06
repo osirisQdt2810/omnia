@@ -15,12 +15,19 @@ from scripts.dev.guide_shots.shot_list.naming import ShotFile
 from scripts.dev.guide_shots.shot_list.schema import (
     DIALOGS,
     LANGS,
+    OMNIA_INFER_STATES,
     PAGE,
+    SCREENS,
     STEP_SPECS,
     SURFACE_PAGES,
     SURFACE_REGIONS,
+    SURFACE_TARGETS,
+    TAILSCALE_STATES,
     THEMES,
     Crop,
+    DeckSpec,
+    Fakes,
+    MemorySpec,
     NoteSpec,
     NoteTypeSpec,
     Region,
@@ -36,7 +43,18 @@ class ShotListError(ValueError):
     """A shot list that does not follow the schema."""
 
 
-_LIST_KEYS = {"guide", "note_types", "samples", "media", "notes", "enable", "config"}
+_LIST_KEYS = {
+    "guide",
+    "note_types",
+    "samples",
+    "media",
+    "notes",
+    "deck",
+    "collection_config",
+    "enable",
+    "config",
+    "fakes",
+}
 _SHOT_KEYS = {
     "id",
     "surface",
@@ -44,6 +62,8 @@ _SHOT_KEYS = {
     "tab",
     "dialog",
     "cards",
+    "note",
+    "screen",
     "steps",
     "crop",
     "langs",
@@ -51,7 +71,10 @@ _SHOT_KEYS = {
     "mask",
     "enable",
     "config",
+    "fakes",
 }
+#: The keys of a canned speech (a ``speak`` step's ``recheck`` / ``voice``).
+_SPEECH_KEYS = {"transcript", "words"}
 
 
 class ShotListParser:
@@ -83,8 +106,12 @@ class ShotListParser:
         keys = {note.key for note in notes}
         for i, shot in enumerate(shots):
             missing = [card for card in shot.cards if card not in keys]
+            for step in shot.steps:
+                missing += [key for key in step.arg("cards", []) if key not in keys]
             if missing:
                 raise ShotListError(f"shots[{i}].cards: no note called {missing}")
+            if shot.note and shot.note not in keys:
+                raise ShotListError(f"shots[{i}].note: no note called {shot.note!r}")
         return ShotList(
             guide=guide,
             shots=shots,
@@ -92,8 +119,13 @@ class ShotListParser:
             samples=self._texts(top.get("samples", []), "samples"),
             media=self._texts(top.get("media", []), "media"),
             notes=notes,
+            deck=self._deck(top.get("deck", {}), "deck"),
+            collection_config=dict(
+                self._mapping(top.get("collection_config", {}), "collection_config")
+            ),
             enable=self._texts(top.get("enable", []), "enable"),
             config=self._config(top.get("config", {}), "config"),
+            fakes=self._fakes(top.get("fakes", {}), "fakes"),
         )
 
     # --- the shots ------------------------------------------------------------------------
@@ -109,7 +141,19 @@ class ShotListParser:
         pane = self._text(item.get("pane", ""), f"{where}.pane", empty=True)
         dialog = self._text(item.get("dialog", ""), f"{where}.dialog", empty=True)
         cards = self._texts(item.get("cards", []), f"{where}.cards")
-        self._target(surface, pane=pane, dialog=dialog, cards=cards, where=where)
+        note = self._text(item.get("note", ""), f"{where}.note", empty=True)
+        screen = self._text(item.get("screen", ""), f"{where}.screen", empty=True)
+        self._target(
+            surface,
+            {
+                "pane": pane,
+                "dialog": dialog,
+                "cards": cards,
+                "note": note,
+                "screen": screen,
+            },
+            where,
+        )
         tab = item.get("tab", 0)
         if not isinstance(tab, int) or isinstance(tab, bool) or tab < 0:
             raise ShotListError(f"{where}.tab: a tab is a number from 0")
@@ -122,6 +166,8 @@ class ShotListParser:
             tab=tab,
             dialog=dialog,
             cards=cards,
+            note=note,
+            screen=screen or SCREENS[0],
             steps=tuple(
                 self._step(step, surface, f"{where}.steps[{n}]")
                 for n, step in enumerate(self._list(item.get("steps", []), where))
@@ -136,27 +182,30 @@ class ShotListParser:
             mask=self._mask(item.get("mask", []), f"{where}.mask"),
             enable=self._texts(item.get("enable", []), f"{where}.enable"),
             config=self._config(item.get("config", {}), f"{where}.config"),
+            fakes=self._fakes(item.get("fakes", {}), f"{where}.fakes"),
         )
 
     @staticmethod
-    def _target(
-        surface: Surface, *, pane: str, dialog: str, cards: tuple[str, ...], where: str
-    ) -> None:
+    def _target(surface: Surface, given: Mapping[str, Any], where: str) -> None:
         """Each surface names exactly what it shows, and nothing another surface needs."""
-        wanted = {
-            Surface.SETTINGS: "pane",
-            Surface.GUIDE: "pane",
-            Surface.REVIEWER: "cards",
-            Surface.DIALOG: "dialog",
-        }[surface]
-        given = {"pane": bool(pane), "dialog": bool(dialog), "cards": bool(cards)}
-        if not given[wanted]:
-            raise ShotListError(f"{where}: a {surface.value} shot names its {wanted}")
-        extra = [name for name, present in given.items() if present and name != wanted]
+        required, allowed = SURFACE_TARGETS[surface]
+        present = {name for name, value in given.items() if value}
+        missing = sorted(required - present)
+        if missing:
+            raise ShotListError(
+                f"{where}: a {surface.value} shot names its {', '.join(missing)}"
+            )
+        extra = sorted(present - allowed)
         if extra:
             raise ShotListError(f"{where}: a {surface.value} shot has no {extra}")
-        if surface is Surface.DIALOG and dialog not in DIALOGS:
-            raise ShotListError(f"{where}.dialog: {dialog!r} is not one of {DIALOGS}")
+        if surface is Surface.DIALOG and given["dialog"] not in DIALOGS:
+            raise ShotListError(
+                f"{where}.dialog: {given['dialog']!r} is not one of {DIALOGS}"
+            )
+        if given["screen"] and given["screen"] not in SCREENS:
+            raise ShotListError(
+                f"{where}.screen: {given['screen']!r} is not one of {SCREENS}"
+            )
 
     def _step(self, data: Any, surface: Surface, where: str) -> Step:
         item = self._mapping(data, where)
@@ -175,7 +224,43 @@ class ShotListParser:
             raise ShotListError(
                 f"{where}.in: {page!r} is not a page of a {surface.value}"
             )
+        self._step_values(action, args, where)
         return Step(action, args)
+
+    def _step_values(self, action: str, args: Mapping[str, Any], where: str) -> None:
+        """The arguments whose shape a typo gets wrong: speech, a reply, note keys."""
+        if action in ("speak", "heard"):
+            self._words(args.get("words", []), f"{where}.words")
+            for name in ("recheck", "voice"):
+                if name in args:
+                    speech = self._mapping(args[name], f"{where}.{name}")
+                    self._keys(
+                        speech, _SPEECH_KEYS, f"{where}.{name}", required={"transcript"}
+                    )
+                    self._text(speech["transcript"], f"{where}.{name}.transcript")
+                    self._words(speech.get("words", []), f"{where}.{name}.words")
+        elif action == "ask":
+            self._text(args["question"], f"{where}.question")
+            if args.get("send", True) and not isinstance(args.get("reply"), str):
+                raise ShotListError(f"{where}.reply: a question sent needs its reply")
+            pause = args.get("pause_after", 0)
+            if not isinstance(pause, int) or isinstance(pause, bool) or pause < 0:
+                raise ShotListError(f"{where}.pause_after: a number of characters")
+        elif action == "sync_connect" and "inventory" in args:
+            self._mapping(args["inventory"], f"{where}.inventory")
+        elif action == "select":
+            self._texts(args.get("cards", []), f"{where}.cards")
+
+    def _words(self, data: Any, where: str) -> None:
+        for i, pair in enumerate(self._list(data, where)):
+            if (
+                not isinstance(pair, list)
+                or len(pair) != 2
+                or not isinstance(pair[0], str)
+                or not isinstance(pair[1], (int, float))
+                or isinstance(pair[1], bool)
+            ):
+                raise ShotListError(f"{where}[{i}]: [word, probability]")
 
     def _crop(self, data: Any, surface: Surface, where: str) -> Crop:
         regions = SURFACE_REGIONS[surface]
@@ -265,10 +350,15 @@ class ShotListParser:
         item = self._mapping(data, where)
         self._keys(
             item,
-            {"key", "note_type", "fields", "tags", "overdue"},
+            {"key", "note_type", "fields", "tags", "overdue", "memory", "suspended"},
             where,
             required={"key", "note_type", "fields"},
         )
+        if "overdue" in item and "memory" in item:
+            raise ShotListError(f"{where}: a note is overdue or has a memory, not both")
+        suspended = item.get("suspended", False)
+        if not isinstance(suspended, bool):
+            raise ShotListError(f"{where}.suspended: true or false")
         fields = self._mapping(item["fields"], f"{where}.fields")
         if not all(isinstance(value, str) for value in fields.values()):
             raise ShotListError(f"{where}.fields: every field is text")
@@ -285,6 +375,63 @@ class ShotListParser:
             fields=dict(fields),
             tags=self._texts(item.get("tags", []), f"{where}.tags"),
             overdue=(overdue[0], overdue[1]) if overdue else None,
+            memory=(
+                self._memory(item["memory"], f"{where}.memory")
+                if "memory" in item
+                else None
+            ),
+            suspended=suspended,
+        )
+
+    def _memory(self, data: Any, where: str) -> MemorySpec:
+        item = self._mapping(data, where)
+        self._keys(
+            item,
+            {"stability", "recall", "difficulty"},
+            where,
+            required={"stability", "recall"},
+        )
+        stability = self._number(item["stability"], f"{where}.stability")
+        recall = self._number(item["recall"], f"{where}.recall")
+        difficulty = self._number(item.get("difficulty", 5.0), f"{where}.difficulty")
+        if stability <= 0:
+            raise ShotListError(f"{where}.stability: days, above 0")
+        if not 0 < recall < 1:
+            raise ShotListError(f"{where}.recall: a probability between 0 and 1")
+        if not 1 <= difficulty <= 10:
+            raise ShotListError(f"{where}.difficulty: from 1 to 10")
+        return MemorySpec(stability, recall, difficulty)
+
+    def _deck(self, data: Any, where: str) -> DeckSpec:
+        item = self._mapping(data, where)
+        self._keys(item, {"name", "description"}, where)
+        return DeckSpec(
+            name=self._text(item.get("name", ""), f"{where}.name", empty=True),
+            description=self._text(
+                item.get("description", ""), f"{where}.description", empty=True
+            ),
+        )
+
+    def _fakes(self, data: Any, where: str) -> Fakes:
+        item = self._mapping(data, where)
+        self._keys(item, {"runtimes", "omnia_infer", "tailscale", "sharing"}, where)
+        for name, known in (
+            ("omnia_infer", OMNIA_INFER_STATES),
+            ("tailscale", TAILSCALE_STATES),
+        ):
+            if name in item and item[name] not in known:
+                raise ShotListError(f"{where}.{name}: one of {known}")
+        if "sharing" in item and not isinstance(item["sharing"], bool):
+            raise ShotListError(f"{where}.sharing: true or false")
+        return Fakes(
+            runtimes=(
+                self._texts(item["runtimes"], f"{where}.runtimes")
+                if "runtimes" in item
+                else None
+            ),
+            omnia_infer=item.get("omnia_infer"),
+            tailscale=item.get("tailscale"),
+            sharing=item.get("sharing"),
         )
 
     def _config(self, data: Any, where: str) -> dict[str, dict[str, Any]]:
@@ -327,6 +474,12 @@ class ShotListParser:
         if not isinstance(data, str) or (not empty and not data.strip()):
             raise ShotListError(f"{where}: expected text")
         return data
+
+    @staticmethod
+    def _number(data: Any, where: str) -> float:
+        if not isinstance(data, (int, float)) or isinstance(data, bool):
+            raise ShotListError(f"{where}: expected a number")
+        return float(data)
 
     def _texts(self, data: Any, where: str) -> tuple[str, ...]:
         return tuple(

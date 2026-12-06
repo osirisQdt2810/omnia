@@ -17,6 +17,9 @@ from scripts.dev.guide_shots.shot_list import (
     LANGS,
     PAGE,
     THEMES,
+    TOOLBAR,
+    Fakes,
+    MemorySpec,
     Region,
     ShotListError,
     ShotListParser,
@@ -195,7 +198,7 @@ class TestAShotIsStrict:
         _refused_shot("not NN-", id="05 Result", surface="settings", pane="x")
 
     def test_an_unknown_surface_names_the_known_ones(self):
-        _refused_shot("settings", id="01-a", surface="browser", pane="x")
+        _refused_shot("settings", id="01-a", surface="window", pane="x")
 
     @pytest.mark.parametrize(
         ("surface", "missing"),
@@ -204,13 +207,15 @@ class TestAShotIsStrict:
             ("guide", "pane"),
             ("reviewer", "cards"),
             ("dialog", "dialog"),
+            ("add", "note"),
+            ("browser", "cards"),
         ],
     )
     def test_each_surface_names_what_it_shows(self, surface, missing):
         _refused_shot(f"names its {missing}", id="01-a", surface=surface)
 
     def test_a_surface_takes_nothing_another_one_needs(self):
-        _refused_shot("has no", id="01-a", surface="settings", pane="x", cards=["a"])
+        _refused_shot("has no", id="01-a", surface="settings", pane="x", dialog="y")
 
     def test_an_unknown_dialog_is_refused(self):
         _refused_shot("is not one of", id="01-a", surface="dialog", dialog="browser")
@@ -309,3 +314,236 @@ class TestAShotIsStrict:
         _refused_shot(
             "replacement", id="01-b", surface="settings", pane="x", mask=[["#x"]]
         )
+
+
+class TestTheAnkiWindows:
+    def test_the_main_window_shows_the_deck_list_unless_told_otherwise(self):
+        decks = _shot(id="01-a", surface="main")
+        study = _shot(id="01-b", surface="main", screen="overview", cards=["a"])
+
+        assert (decks.screen, decks.crop.region) == ("decks", Region.AREA)
+        assert (study.screen, study.cards) == ("overview", ("a",))
+
+    def test_an_unknown_screen_is_refused(self):
+        _refused_shot("is not one of", id="01-a", surface="main", screen="stats")
+
+    def test_the_toolbar_is_a_page_of_the_main_window_only(self):
+        steps = [{"do": "click", "in": TOOLBAR, "selector": "#sync"}]
+
+        assert _shot(id="01-a", surface="main", steps=steps).steps[0].arg("in") == (
+            TOOLBAR
+        )
+        _refused_shot(
+            "not a page", id="01-b", surface="reviewer", cards=["a"], steps=steps
+        )
+
+    def test_the_add_window_types_in_one_note_of_the_list(self):
+        assert _shot(id="01-a", surface="add", note="a").note == "a"
+        _refused_shot("no note called", id="01-b", surface="add", note="zz")
+
+    def test_the_browser_selects_and_opens_its_menu(self):
+        shot = _shot(
+            id="01-a",
+            surface="browser",
+            cards=["a"],
+            steps=[
+                {"do": "select", "cards": ["a"]},
+                {"do": "context_menu", "action": "Omnia"},
+            ],
+            crop="opened",
+        )
+
+        assert [step.action for step in shot.steps] == ["select", "context_menu"]
+        assert shot.crop.region is Region.OPENED
+
+    def test_a_selection_names_notes_of_the_list(self):
+        steps = [{"do": "select", "cards": ["zz"]}]
+        _refused_shot(
+            "no note called", id="01-a", surface="browser", cards=["a"], steps=steps
+        )
+
+    def test_a_window_a_step_opens_is_framed_where_steps_run(self):
+        assert _shot(id="01-a", surface="settings", pane="x", crop="opened")
+        _refused_shot(
+            "has no opened",
+            id="01-b",
+            surface="dialog",
+            dialog="auto_flip_deck",
+            crop="opened",
+        )
+
+    def test_a_settings_pane_may_be_shown_over_dealt_cards(self):
+        shot = _shot(id="01-a", surface="settings", pane="omnia:assistant", cards=["a"])
+
+        assert shot.cards == ("a",)
+
+
+class TestTheCannedFlows:
+    def test_a_question_sent_to_the_assistant_needs_its_reply(self):
+        typed = _shot(
+            id="01-a",
+            surface="settings",
+            pane="omnia:assistant",
+            steps=[{"do": "ask", "question": "Why?", "send": False}],
+        )
+
+        assert typed.steps[0].arg("send") is False
+        _refused_shot(
+            "needs its reply",
+            id="01-b",
+            surface="settings",
+            pane="omnia:assistant",
+            steps=[{"do": "ask", "question": "Why?"}],
+        )
+
+    def test_a_held_answer_stops_after_a_number_of_characters(self):
+        _refused_shot(
+            "pause_after",
+            id="01-a",
+            surface="settings",
+            pane="omnia:assistant",
+            steps=[{"do": "ask", "question": "Why?", "reply": "x", "pause_after": "x"}],
+        )
+
+    def test_speech_is_a_transcript_with_word_probabilities(self):
+        recheck = {"transcript": "a b", "words": [["a", 0.9], ["b", 0.8]]}
+        shot = _shot(
+            id="01-a",
+            surface="reviewer",
+            cards=["a"],
+            steps=[{"do": "speak", "transcript": "a b", "recheck": recheck}],
+        )
+
+        assert shot.steps[0].arg("recheck") == recheck
+        _refused_shot(
+            "word, probability",
+            id="01-b",
+            surface="reviewer",
+            cards=["a"],
+            steps=[{"do": "speak", "transcript": "a", "words": [["a"]]}],
+        )
+        _refused_shot(
+            "missing",
+            id="01-c",
+            surface="reviewer",
+            cards=["a"],
+            steps=[{"do": "speak", "transcript": "a", "voice": {"words": []}}],
+        )
+
+    def test_what_is_heard_and_written_may_be_set_on_any_surface(self):
+        shot = _shot(
+            id="01-a",
+            surface="settings",
+            pane="settings:AI",
+            steps=[
+                {"do": "heard", "transcript": "I take the bus"},
+                {"do": "llm_reply", "text": "fine", "match": "meaning"},
+            ],
+        )
+
+        assert [step.action for step in shot.steps] == ["heard", "llm_reply"]
+
+    def test_the_pronunciation_checks_steps_belong_to_the_reviewer(self):
+        for action in ("recheck", "probe", "say"):
+            _refused_shot(
+                "not a settings step",
+                id="01-a",
+                surface="settings",
+                pane="x",
+                steps=[{"do": action}],
+            )
+
+
+class TestTheSyntheticWorld:
+    def test_a_note_may_carry_a_forged_memory(self):
+        notes = [
+            {
+                "key": "a",
+                "note_type": "Basic",
+                "fields": {},
+                "memory": {"stability": 12, "recall": 0.8},
+            }
+        ]
+
+        assert _parse(notes=notes).note("a").memory == MemorySpec(12.0, 0.8, 5.0)
+
+    @pytest.mark.parametrize(
+        ("memory", "match"),
+        [
+            ({"stability": 0, "recall": 0.8}, "above 0"),
+            ({"stability": 5, "recall": 1}, "between 0 and 1"),
+            ({"stability": 5, "recall": 0.5, "difficulty": 11}, "from 1 to 10"),
+            ({"stability": 5}, "missing"),
+            ({"stability": "5", "recall": 0.5}, "a number"),
+        ],
+    )
+    def test_a_memory_is_checked(self, memory, match):
+        notes = [{"key": "a", "note_type": "Basic", "fields": {}, "memory": memory}]
+        _refused(match, notes=notes)
+
+    def test_a_note_is_overdue_or_remembered_not_both(self):
+        note = {
+            "key": "a",
+            "note_type": "Basic",
+            "fields": {},
+            "overdue": [10, 8],
+            "memory": {"stability": 5, "recall": 0.5},
+        }
+        _refused("not both", notes=[note])
+
+    def test_a_note_may_be_suspended(self):
+        notes = [{"key": "a", "note_type": "Basic", "fields": {}, "suspended": True}]
+
+        assert _parse(notes=notes).note("a").suspended is True
+        notes[0]["suspended"] = "yes"
+        _refused("true or false", notes=notes)
+
+    def test_the_deck_and_the_collection_config_are_read(self):
+        shots = _parse(
+            deck={"name": "Python::01 Lists", "description": "<b>Goal</b>"},
+            collection_config={"omnia:smart_notes": {"note_types": []}},
+        )
+
+        assert (shots.deck.name, shots.deck.description) == (
+            "Python::01 Lists",
+            "<b>Goal</b>",
+        )
+        assert shots.collection_config == {"omnia:smart_notes": {"note_types": []}}
+        _refused(r"unknown \['title'\]", deck={"title": "x"})
+
+
+class TestTheFakes:
+    def test_the_list_and_the_shot_pretend_together(self):
+        shots = _parse(
+            fakes={"runtimes": ["speech"], "tailscale": "connected"},
+            shots=[
+                {
+                    "id": "01-a",
+                    "surface": "settings",
+                    "pane": "omnia:sync",
+                    "fakes": {"sharing": True, "tailscale": "not_connected"},
+                }
+            ],
+        )
+
+        merged = shots.fakes.merged(shots.shots[0].fakes)
+
+        assert merged == Fakes(
+            runtimes=("speech",), tailscale="not_connected", sharing=True
+        )
+
+    def test_nothing_set_leaves_the_defaults(self):
+        assert _parse().fakes == Fakes()
+
+    @pytest.mark.parametrize(
+        ("fakes", "match"),
+        [
+            ({"tailscale": "on"}, "tailscale"),
+            ({"omnia_infer": "busy"}, "omnia_infer"),
+            ({"sharing": "yes"}, "true or false"),
+            ({"runtimes": "speech"}, "expected a list"),
+            ({"network": True}, "unknown"),
+        ],
+    )
+    def test_a_fake_is_checked(self, fakes, match):
+        _refused(match, fakes=fakes)
