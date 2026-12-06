@@ -54,7 +54,6 @@
             "omnia-infer (local)": {
               "base_url": "http://localhost:8765/v1",
               "api_key": "omnia-guide-shots-key",
-              "runtime": "omnia_infer",
               "text_model": "qwen2.5-1.5b-instruct",
               "text_mode": "gpu",
               "stt_model": "whisper-small",
@@ -139,7 +138,6 @@
             "omnia-infer (local)": {
               "base_url": "http://localhost:8765/v1",
               "api_key": "omnia-guide-shots-key",
-              "runtime": "omnia_infer",
               "text_model": "qwen2.5-1.5b-instruct",
               "text_mode": "gpu",
               "stt_model": "whisper-small",
@@ -329,19 +327,6 @@
       "fakes": {
         "omnia_infer": "running"
       },
-      "config": {
-        "llm": {
-          "custom": {
-            "omnia-infer (local)": {
-              "base_url": "http://localhost:8765/v1",
-              "api_key": "omnia-guide-shots-key",
-              "runtime": "omnia_infer",
-              "text_model": "qwen2.5-1.5b-instruct",
-              "stt_model": "whisper-small"
-            }
-          }
-        }
-      },
       "steps": [
         {
           "do": "click",
@@ -373,7 +358,6 @@
             "omnia-infer (local)": {
               "base_url": "http://localhost:8765/v1",
               "api_key": "omnia-guide-shots-key",
-              "runtime": "omnia_infer",
               "text_model": "qwen2.5-1.5b-instruct",
               "text_mode": "gpu",
               "stt_model": "whisper-small",
