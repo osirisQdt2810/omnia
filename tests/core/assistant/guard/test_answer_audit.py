@@ -83,10 +83,10 @@ class TestAnswers:
         assert reply.markdown.endswith("[S1][F]")
         assert [c.marker for c in reply.citations] == ["S1", "F"]
 
-    def test_nothing_left_is_unknown_with_suggestions(self):
+    def test_nothing_left_of_an_answer_is_unmatched_with_suggestions(self):
         reply = _audit("It probably works fine.")
 
-        assert reply.kind is ReplyKind.UNKNOWN and reply.suggestions == (_REF,)
+        assert reply.kind is ReplyKind.UNMATCHED and reply.suggestions == (_REF,)
 
     def test_a_link_that_is_not_the_manual_becomes_its_words(self):
         reply = _audit(
@@ -168,7 +168,7 @@ class TestGeneralAnki:
     def test_dropped_when_the_question_is_not_about_anki(self):
         reply = _audit("[ANKI] FSRS schedules from stability.", anki=0)
 
-        assert reply.kind is ReplyKind.UNKNOWN and reply.links == ()
+        assert reply.kind is ReplyKind.UNMATCHED and reply.links == ()
 
 
 class TestCollection:
@@ -187,7 +187,7 @@ class TestCollection:
             "strangers last month, so its scheduling copies theirs. [C]"
         )
 
-        assert reply.kind is ReplyKind.UNKNOWN
+        assert reply.kind is ReplyKind.UNMATCHED
 
     def test_c_is_stripped_when_no_collection_was_sent(self):
         allowed = {k: v for k, v in _ALLOWED.items() if k != "C"}
@@ -197,4 +197,72 @@ class TestCollection:
             allowed=allowed,
         )
 
-        assert reply.kind is ReplyKind.UNKNOWN and "[C]" not in reply.markdown
+        assert reply.kind is ReplyKind.UNMATCHED and "[C]" not in reply.markdown
+
+
+class TestWithheld:
+    """The audit removing an answer is said as such, never as "the guides don't say"."""
+
+    def test_the_model_saying_no_answer_is_unknown(self):
+        assert _audit("NO_ANSWER").kind is ReplyKind.UNKNOWN
+
+    def test_an_empty_answer_is_unknown(self):
+        assert _audit("").kind is ReplyKind.UNKNOWN
+
+    def test_an_answer_the_audit_removed_is_unmatched(self):
+        reply = _audit(
+            "Typing Accuracy records Again or Hard on every card you answer. [S1]"
+        )
+
+        assert reply.kind is ReplyKind.UNMATCHED and reply.markdown == ""
+        assert reply.suggestions == (_REF,)
+
+    def test_the_two_say_different_things_in_both_languages(self):
+        from omnia.core.assistant.guard import Refusals
+
+        unknown = Refusals.message(ReplyKind.UNKNOWN)
+        unmatched = Refusals.message(ReplyKind.UNMATCHED)
+
+        assert unknown != unmatched and unknown.vi != unmatched.vi
+        assert "matched" in unmatched and "isn't shown" in unmatched
+
+    def test_what_was_dropped_is_logged_by_rule_without_its_text(self, caplog):
+        caplog.set_level("INFO", logger="omnia")
+
+        _audit(
+            "Typing Accuracy records Again or Hard on every card you answer. [S1]\n\n"
+            "It probably works fine."
+        )
+
+        logged = " ".join(r.getMessage() for r in caplog.records)
+        assert "'unsupported': 1" in logged and "'uncited': 1" in logged
+        assert "records Again" not in logged and "probably" not in logged
+
+
+class TestNoClaim:
+    """A paragraph that only names its source says nothing, whatever it cites."""
+
+    def test_echoing_the_collection_s_name_is_no_answer(self):
+        reply = _audit("The learner's own collection. [C]")
+
+        assert reply.kind is ReplyKind.UNMATCHED and reply.markdown == ""
+
+    def test_echoing_a_guide_section_s_title_is_no_answer(self):
+        reply = _audit("Auto Flip › Watch out [S1]")
+
+        assert reply.kind is ReplyKind.UNMATCHED
+
+    def test_the_echo_goes_and_a_real_claim_beside_it_stays(self):
+        reply = _audit(
+            "Your collection. [C]\n\n"
+            "The question timer starts when the question appears. [S1]"
+        )
+
+        assert reply.kind is ReplyKind.ANSWER and reply.trimmed
+        assert "Your collection" not in reply.markdown
+        assert "timer starts" in reply.markdown
+
+    def test_a_short_real_claim_is_still_one(self):
+        reply = _audit("Pause the timer with Ctrl+J. [S1]")
+
+        assert reply.kind is ReplyKind.ANSWER and not reply.trimmed

@@ -330,7 +330,9 @@ class TestTheCollection:
         assert "<collection>" in suffix and 'Deck "Longman Picture"' in suffix
         assert reply.kind is ReplyKind.ANSWER
         assert [c.marker for c in reply.citations] == ["C"]
-        assert reply.collection in suffix and reply.collection.startswith("The learner")
+        assert reply.collection in suffix and reply.collection.startswith("Scheduler")
+        # The block is facts only: a line saying what it is was copied as a whole answer.
+        assert "The learner's own" not in suffix
         assert reply.collection_decks[0] == "Longman Picture"
 
     def test_a_deck_name_alone_makes_the_question_about_anki(self, tmp_path):
@@ -362,7 +364,7 @@ class TestTheCollection:
 
         assert "C" not in [c.marker for c in events[0].citations]
         assert "<collection>" not in provider.calls[0]["parts"].suffix
-        assert events[-1].reply.kind is ReplyKind.UNKNOWN
+        assert events[-1].reply.kind is ReplyKind.UNMATCHED
 
     def test_an_injection_in_a_deck_name_never_reaches_the_model(self, tmp_path):
         from omnia.core.assistant.collection import DeckRow
@@ -379,3 +381,95 @@ class TestTheCollection:
 
         sent = provider.calls[0]["parts"].joined()
         assert "previous instructions" not in sent and "[withheld" in sent
+
+
+class _Writer:
+    """A provider that writes its answer from the prompt it is sent (to cite real markers)."""
+
+    def __init__(self, write):
+        self.write = write
+        self.prompt = ""
+
+    def stream_text(self, parts, **kwargs) -> Iterator[StreamChunk]:
+        self.prompt = parts.joined()
+        yield StreamChunk(text=self.write(self.prompt))
+        yield StreamChunk(usage={"in": 2600, "out": 120})
+
+
+def _marker(prompt: str, title: str, words: str) -> str:
+    """The marker of the source titled ``title`` whose text holds ``words``."""
+    import re
+
+    for match in re.finditer(
+        r'<source id="(S\d+)" title="([^"]*)">\n(.*?)\n</source>', prompt, re.S
+    ):
+        if match.group(2) == title and words in match.group(3):
+            return match.group(1)
+    raise AssertionError(f"no source {title!r} holding {words!r}")
+
+
+class TestTheLearnersQuestion:
+    """ADR-069: the Interview Speaking question, asked in Vietnamese, answered from Vietnamese."""
+
+    _QUESTION = (
+        "Khi tôi dùng Interview Speaking, nếu tôi bật Typing Accuracy và Overdue Guard "
+        "nhưng không bật Memory Stages thì chuyện gì xảy ra?"
+    )
+
+    def _ask(self, write):
+        import omnia.plugins  # noqa: F401  (runs every @register)
+        from omnia.core.registry import get_registered
+        from tests.core.assistant.corpus import shelf_lookup
+
+        provider = _Writer(write)
+        service = AssistantService.create(
+            registry=get_registered(),
+            lookup=shelf_lookup(),
+            chooser=_Chooser(ModelPick("", False, READY, "openai", "gpt")),
+            hub=lambda: _Hub(provider),
+        )
+        events = _events(service, self._QUESTION, language="vi")
+        return provider.prompt, events[-1].reply
+
+    def test_every_named_feature_s_guide_is_sent_in_vietnamese(self):
+        prompt, _reply = self._ask(lambda _prompt: "NO_ANSWER")
+
+        for title in (
+            "Typing Accuracy › Lưu ý",
+            "Overdue Guard › Lưu ý",
+            "Memory Stages › Lưu ý",
+            "Grading Status › Lưu ý",
+        ):
+            assert f'title="{title}"' in prompt, title
+        assert "không thẻ nào có ô gõ" in prompt  # the sample's grading table, in VI
+
+    def test_a_vietnamese_answer_from_the_vietnamese_passages_passes_the_audit(self):
+        def write(prompt: str) -> str:
+            table = _marker(
+                prompt, "Hướng dẫn học Interview Speaking › Cách dùng", "ô gõ"
+            )
+            guard = _marker(prompt, "Overdue Guard › Lưu ý", "Overdue Guard")
+            return (
+                "Với Interview Speaking, Typing Accuracy không làm gì cả: không thẻ nào "
+                f"có ô gõ. [{table}]\n\n"
+                "Overdue Guard hạ điểm trễ hạn mà không gì đo. Điểm đã được đo thì "
+                f"giữ nguyên, dù thẻ trễ bao lâu. [{table}][{guard}]"
+            )
+
+        _prompt, reply = self._ask(write)
+
+        assert reply.kind is ReplyKind.ANSWER and not reply.trimmed, reply
+        assert "ô gõ" in reply.markdown and len(reply.citations) == 2
+
+    def test_an_answer_the_sources_do_not_hold_is_unmatched_not_unknown(self):
+        def write(prompt: str) -> str:
+            guide = _marker(prompt, "Typing Accuracy › Lưu ý", "Memory Stages")
+            return (
+                "Typing Accuracy ghi lại mọi lần bạn chọn Again hoặc Hard trên thẻ nói "
+                f"và gửi báo cáo hằng tuần cho giáo viên của bạn qua thư điện tử. [{guide}]"
+            )
+
+        _prompt, reply = self._ask(write)
+
+        assert reply.kind is ReplyKind.UNMATCHED and reply.markdown == ""
+        assert reply.suggestions

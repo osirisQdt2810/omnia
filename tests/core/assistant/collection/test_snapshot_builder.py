@@ -205,7 +205,7 @@ class TestSize:
         snapshot = _snapshot("How is my collection doing today?", view, max_chars=limit)
 
         assert len(snapshot.text()) <= limit
-        assert snapshot.text().startswith("The learner's own Anki collection")
+        assert snapshot.text().startswith("Scheduler: FSRS on.")
 
     def test_what_did_not_fit_is_said_and_the_targets_are_kept_first(self):
         snapshot = _snapshot(max_chars=700, view=StubView(card=REVIEWING))

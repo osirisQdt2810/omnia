@@ -15,12 +15,22 @@ In order (ADR-047):
    kept as text, it only cites.
 5. A cited paragraph must share :attr:`~.support_check.SupportCheck.MIN_SHARE` of its words
    with the sections it cites, or it is dropped.
+5a. **A paragraph that only says what its sources are called is no claim**, and is dropped:
+   fewer than :attr:`AnswerAuditor.MIN_CLAIM_WORDS` of its words are beyond the names of the
+   sources it was given ("The learner's own collection. [C]": every word of it names the
+   collection, so it passes the support check and says nothing). A small model wrote exactly
+   that as a whole answer (ADR-069).
 6. A ``[ANKI]`` paragraph survives only when the question is about Anki, whichever model wrote
    it (ADR-058); the reply then carries links to Anki's manual. A ``[C]`` paragraph is checked
    against the collection facts the model was sent, like any other source.
 7. A link that is not one of Anki's manual pages becomes its words: an answer cannot send the
    learner anywhere else.
-8. Nothing left: ``UNKNOWN``, with the sections retrieval found as suggestions.
+8. Nothing left: ``UNMATCHED`` when the audit removed what the model wrote (the pane says so,
+   rather than "the guides don't say"), ``UNKNOWN`` when the model itself said ``NO_ANSWER`` or
+   wrote nothing; both with the sections retrieval found as suggestions.
+
+What was dropped, by which rule, is logged as counts (and the support shares, as numbers),
+never as text: an answer that vanished can be explained from the log.
 
 Everything is still Markdown; the page draws it through the guides' renderer, which escapes it
 all, so HTML or a script in an answer is shown as text.
@@ -31,7 +41,9 @@ Pure: stdlib only.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Mapping, Sequence
+from typing import ClassVar
 
 from omnia.core.assistant.guard.scope_guard import ScopeVerdict
 from omnia.core.assistant.guard.support_check import SupportCheck
@@ -46,8 +58,41 @@ from omnia.core.assistant.prompting.reply_parser import (
     ReplyParser,
 )
 from omnia.core.assistant.reply import AssistantReply, Citation, ReplyKind
+from omnia.core.logging import get_logger
+
+logger = get_logger("assistant")
 
 _LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+#: How the rules name the sources: a paragraph made of these words names a source, no more.
+_SOURCE_WORDS = (
+    "the learner's own collection decks note types cards, Omnia's guides sources source "
+    "facts features code templates notes"
+)
+
+
+class _Tally:
+    """What the audit dropped, by rule (logged as counts, never as text)."""
+
+    def __init__(self) -> None:
+        self.dropped: Counter[str] = Counter()
+        self.shares: list[float] = []
+        self.kept = 0
+
+    def drop(self, rule: str, share: float | None = None) -> None:
+        self.dropped[rule] += 1
+        if share is not None:
+            self.shares.append(round(share, 2))
+
+    def log(self, paragraphs: int) -> None:
+        if not self.dropped:
+            return
+        logger.info(
+            "assistant: audit kept %d of %d paragraphs; dropped %s; support shares %s",
+            self.kept,
+            paragraphs,
+            dict(sorted(self.dropped.items())),
+            self.shares,
+        )
 
 
 class AnswerAuditor:
@@ -57,6 +102,9 @@ class AnswerAuditor:
         support: The lexical support check.
         manual: Anki's manual pages (the only links an answer may keep).
     """
+
+    #: A paragraph needs this many words beyond the names of its sources to be a claim.
+    MIN_CLAIM_WORDS: ClassVar[int] = 2
 
     def __init__(self, support: SupportCheck, manual: AnkiManualLinks) -> None:
         self._support = support
@@ -99,9 +147,10 @@ class AnswerAuditor:
         if reply.sentinel == NO_ANSWER:
             return unknown
         general_ok = verdict.allows_general_anki
+        names = self._names(allowed)
+        tally = _Tally()
         kept: list[str] = []
         used: list[str] = []
-        dropped = False
         general_kept = False
         # Paragraphs waiting for the marker that covers them (a block ends at a marker).
         waiting: list[Paragraph] = []
@@ -114,7 +163,7 @@ class AnswerAuditor:
                     kept.append(f"{GENERAL} {text}")
                     general_kept = True
                 else:
-                    dropped = True
+                    tally.drop("general")
                 continue
             valid = [m for m in paragraph.markers if m in allowed]
             if not valid:
@@ -123,17 +172,30 @@ class AnswerAuditor:
             cited = [text for marker in valid for text in support.get(marker, ())]
             block, waiting = [*waiting, paragraph], []
             for member in block:
-                if not self._support.words(member.text):
+                words = self._support.words(member.text)
+                if not words:
                     continue  # markers alone: they cite the block, they are not a claim
+                if len(words - names) < self.MIN_CLAIM_WORDS:
+                    tally.drop("no_claim")
+                    continue
                 if not self._support.supported(member.text, cited):
-                    dropped = True
+                    tally.drop("unsupported", self._support.share(member.text, cited))
                     continue
                 own = set(valid) if member is paragraph else set()
                 kept.append(self._links(ReplyParser.rewrite_markers(member.text, own)))
                 used.extend(m for m in valid if m not in used)
-        if any(self._support.words(left.text) for left in waiting):
-            dropped = True
+        for left in waiting:
+            if self._support.words(left.text):
+                tally.drop("uncited")
+        tally.kept = len(kept)
+        tally.log(len(reply.paragraphs))
         if not kept:
+            if tally.dropped:
+                return AssistantReply(
+                    ReplyKind.UNMATCHED,
+                    suggestions=unknown.suggestions,
+                    links=unknown.links,
+                )
             return unknown
         order = [marker for marker in allowed if marker in used]
         return AssistantReply(
@@ -141,8 +203,15 @@ class AnswerAuditor:
             markdown="\n\n".join(kept),
             citations=tuple(allowed[marker] for marker in order),
             links=tuple(links) if general_kept else self._anki_links(verdict, links),
-            trimmed=dropped,
+            trimmed=bool(tally.dropped),
         )
+
+    def _names(self, allowed: Mapping[str, Citation]) -> set[str]:
+        """The words that name the sources: their titles, and how the rules call them."""
+        text = " ".join(
+            f"{c.ref.doc_title} {c.ref.title} {c.ref.key}" for c in allowed.values()
+        )
+        return self._support.words(f"{text} {_SOURCE_WORDS}")
 
     def _anki_links(
         self, verdict: ScopeVerdict, links: Sequence[ManualLink]

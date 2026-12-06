@@ -230,6 +230,53 @@ class TestTheStream:
 
         assert kept == "Press Ctrl+J" and message == "Stopped."
 
+    def test_the_draft_is_marked_as_one_until_the_audited_answer_replaces_it(
+        self, run_in_page
+    ):
+        draft, label, status, after = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.chunk({request: 1, text: 'draft that will go'});"
+            "out.push(lastAnswer().querySelector('.as-a-body').className);"
+            "out.push(lastAnswer().querySelector('.as-draft-label').hidden);"
+            "out.push(statusLine.textContent);"
+            "window.omniaAssistant.final({request: 1, reply: ANSWER});"
+            "out.push(lastAnswer().querySelectorAll('.as-draft, .as-draft-label').length);",
+        )
+
+        assert "as-draft" in draft.split() and label is False
+        assert status == "Writing a draft… Esc stops."
+        assert after == 0
+
+    def test_a_draft_the_audit_removed_is_gone_and_said_so(self, run_in_page):
+        body, message = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.chunk({request: 1, text: 'an ungrounded draft'});"
+            "window.omniaAssistant.final({request: 1, reply: Object.assign({}, ANSWER,"
+            " {kind: 'unmatched', html: '', citations: [],"
+            " message: 'The answer could not be matched to its sources.'})});"
+            "out.push(lastAnswer().textContent.indexOf('ungrounded'));"
+            "out.push(lastAnswer().querySelector('.as-a-msg').textContent);",
+        )
+
+        assert body == -1
+        assert message == "The answer could not be matched to its sources."
+
+    def test_a_stopped_draft_stays_marked_unchecked(self, run_in_page):
+        cls, label = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.chunk({request: 1, text: 'Press Ctrl+J'});"
+            "window.omniaAssistant.final({request: 1, reply: Object.assign({}, ANSWER,"
+            " {kind: 'cancelled', html: '', citations: [], message: 'Stopped.'})});"
+            "out.push(lastAnswer().querySelector('.as-streaming').className);"
+            "out.push(lastAnswer().querySelector('.as-draft-label').textContent);",
+        )
+
+        assert "as-draft" in cls.split()
+        assert label == "Draft, not checked against its sources: it was stopped first."
+
     def test_a_stale_reply_is_ignored(self, run_in_page):
         (body,) = _run(
             run_in_page,

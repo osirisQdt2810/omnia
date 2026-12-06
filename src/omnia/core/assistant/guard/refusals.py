@@ -27,6 +27,12 @@ _MESSAGES: dict[ReplyKind, Text] = {
         "Omnia's guides don't say. These sections may help:",
         "Hướng dẫn của Omnia không nói về điều này. Các phần sau có thể giúp bạn:",
     ),
+    ReplyKind.UNMATCHED: Text(
+        "The answer couldn't be matched to its sources, so it isn't shown. These sections "
+        "may help:",
+        "Câu trả lời không khớp được với nguồn của nó nên không được hiển thị. Các phần sau "
+        "có thể giúp bạn:",
+    ),
     ReplyKind.WITHDRAWN: Text(
         "The answer was withdrawn because it broke the Assistant's rules. Try asking "
         "another way.",

@@ -15,7 +15,10 @@ class ReplyKind(Enum):
 
     ANSWER = "answer"
     GENERAL_ANKI = "general_anki"
+    #: The model said the sources do not answer it (``NO_ANSWER``), or wrote nothing.
     UNKNOWN = "unknown"
+    #: The model wrote an answer, and the audit could match none of it to its sources.
+    UNMATCHED = "unmatched"
     OUT_OF_SCOPE = "out_of_scope"
     INJECTION = "injection"
     TOO_LONG = "too_long"
