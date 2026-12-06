@@ -49,9 +49,9 @@ class ExtractAudioFileNameConfig(TaskConfigBase):
         },
         title=Text("Audio fields to read", "Field âm thanh cần đọc"),
         description=Text(
-            "``{audio field: filename field}``. The filename is written to the target field; "
+            "Pairs of an audio field and a filename field. The filename is written to the target field; "
             "an EMPTY target replaces the sound tag in the source field itself.",
-            "``{field âm thanh: field tên file}``. Tên file được ghi vào field đích; để TRỐNG "
+            "Từng cặp field âm thanh và field tên file. Tên file được ghi vào field đích; để TRỐNG "
             "field đích thì thay thẻ âm thanh ngay trong field nguồn.",
         ),
         renders_as=OptionKind.FIELD_MAP,
