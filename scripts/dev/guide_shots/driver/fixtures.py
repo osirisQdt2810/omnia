@@ -2,11 +2,13 @@
 
 Everything comes from the shot list: note types it describes, samples installed through the
 Sample Library's own installer, notes whose fields it spells out. Nothing is read from any real
-collection, and every deck sits under ``Omnia demo::``.
+collection; every deck sits under ``Omnia demo::`` unless the list names its deck.
 
 Before each shot the guide's deck is dealt anew with only the notes that shot studies, as new
-cards (or overdue reviews, when a note says so). A shot therefore always starts on the same
-card in the same state, however the previous one ended: answered, flipped or mid-recording.
+cards, overdue reviews, or reviews with a forged FSRS memory (a stability and the recall it has
+today), as each note says. A shot therefore always starts on the same card in the same state,
+however the previous one ended: answered, flipped or mid-recording. FSRS is on exactly for the
+lists whose notes carry a memory, so every other list's intervals read as they always did.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from scripts.dev.guide_shots.shot_list import NoteTypeSpec, ShotList
+from scripts.dev.guide_shots.shot_list import MemorySpec, NoteTypeSpec, ShotList
 
 #: Every synthetic deck sits under this one.
 DECK_ROOT = "Omnia demo"
@@ -32,6 +34,9 @@ _GOOD = 3
 _FIRST_CARD_ID = 1_600_000_000_000
 #: The tone written for a media file a note references: a soft A for half a second.
 _TONE_HZ, _TONE_SECONDS, _TONE_RATE = 440.0, 0.5, 16000
+#: The forgetting curve's decay a forged memory is dated with, and written onto its card: the
+#: FSRS-4.5 curve, which Memory Stages also reads for a card that carries no decay.
+FORGED_DECAY = 0.5
 
 
 class SyntheticCollection:
@@ -41,9 +46,22 @@ class SyntheticCollection:
         self._col = col
         self._samples_root = samples_root
         self._installed: set[str] = set()
+        #: Every deck dealt so far, removed before the next deal.
+        self._dealt: set[str] = {DECK_ROOT}
+        #: The notes of the last deal: their ids, by key.
+        self.notes: dict[str, int] = {}
+        #: The collection config keys the current list wrote.
+        self._config_keys: list[str] = []
 
     def prepare(self, shots: ShotList) -> None:
-        """Make what every shot of ``shots`` needs: note types, samples, media."""
+        """Make what every shot of ``shots`` needs: note types, samples, media, FSRS or not,
+        and its collection config (the previous list's keys removed first)."""
+        self._col.set_config("fsrs", any(note.memory for note in shots.notes))
+        for key in self._config_keys:
+            self._col.remove_config(key)
+        self._config_keys = list(shots.collection_config)
+        for key, value in shots.collection_config.items():
+            self._col.set_config(key, value)
         for sample_id in shots.samples:
             self.install_sample(sample_id)
         for spec in shots.note_types:
@@ -53,10 +71,20 @@ class SyntheticCollection:
                 self._col.media.write_data(name, self.tone())
 
     def note_type(self, spec: NoteTypeSpec) -> int:
-        """The id of note type ``spec``, created when the collection has none by its name."""
+        """The id of note type ``spec``, created when the collection has none by its name.
+
+        Raises:
+            ValueError: One of that name exists with other fields (another list's).
+        """
         models = self._col.models
         existing = models.by_name(spec.name)
         if existing is not None:
+            fields = tuple(field["name"] for field in existing["flds"])
+            if fields != spec.fields:
+                raise ValueError(
+                    f"a note type {spec.name!r} already has the fields {fields}: give this "
+                    "list's another name"
+                )
             return int(existing["id"])
         model = models.new(spec.name)
         for name in spec.fields:
@@ -92,34 +120,54 @@ class SyntheticCollection:
             installer.apply(self._col, installer.plan(self._col, InstallMode.CREATE))
         self._installed.add(sample_id)
 
+    @staticmethod
+    def deck_name(shots: ShotList) -> str:
+        """The full name of the deck ``shots``' notes are dealt into."""
+        return shots.deck.name or f"{DECK_ROOT}::{shots.guide.replace('/', '::')}"
+
     def deal(self, shots: ShotList, keys: Sequence[str]) -> int:
         """Deal the guide's deck anew with the notes ``keys``, in order; return its id."""
-        name = f"{DECK_ROOT}::{shots.guide.replace('/', '::')}"
-        # Every synthetic deck goes, the previous list's too: the cards dealt next take the
+        name = self.deck_name(shots)
+        # Every synthetic deck goes, the previous lists' too: the cards dealt next take the
         # same stable ids (see _stable_id).
-        old = self._col.decks.id_for_name(DECK_ROOT)
-        if old:
-            self._col.decks.remove([old])
+        for dealt in sorted(self._dealt):
+            old = self._col.decks.id_for_name(dealt)
+            if old:
+                self._col.decks.remove([old])
+        self._dealt.add(name.split("::")[0])
         deck_id = int(self._col.decks.id(name))
+        if shots.deck.description:
+            deck = self._col.decks.get(deck_id)
+            deck["desc"] = shots.deck.description
+            self._col.decks.save(deck)
         # The card's own sounds never play: a picture needs no audio, and a reader's speakers
         # should not sound while the harness runs.
         config = self._col.decks.config_dict_for_deck_id(deck_id)
         config["autoplay"] = False
         self._col.decks.update_config(config)
         serial = 0
-        for key in keys:
+        self.notes = {}
+        for number, key in enumerate(keys, start=1):
             spec = shots.note(key)
             note = self._col.new_note(self._col.models.by_name(spec.note_type))
             for field, value in spec.fields.items():
                 note[field] = value
             note.tags = list(spec.tags)
             self._col.add_note(note, deck_id)
-            for card_id in note.card_ids():
+            card_ids = list(note.card_ids())
+            self.notes[key] = self._stable_note_id(int(note.id), number)
+            stable_ids = []
+            for card_id in card_ids:
                 serial += 1
                 self._stable_id(card_id, serial)
-            if spec.overdue is not None:
-                for card in note.cards():
+                stable_ids.append(_FIRST_CARD_ID + serial)
+                card = self._col.get_card(stable_ids[-1])
+                if spec.overdue is not None:
                     self.forge_overdue(card, *spec.overdue)
+                elif spec.memory is not None:
+                    self.forge_memory(card, spec.memory)
+            if spec.suspended:
+                self._col.sched.suspend_cards(stable_ids)
         return deck_id
 
     def _stable_id(self, card_id: int, serial: int) -> None:
@@ -132,6 +180,13 @@ class SyntheticCollection:
         self._col.db.execute(
             "update cards set id = ? where id = ?", _FIRST_CARD_ID + serial, card_id
         )
+
+    def _stable_note_id(self, note_id: int, number: int) -> int:
+        """Give a dealt note the same id in every shot (a preview names notes by id)."""
+        stable = _FIRST_CARD_ID + number
+        self._col.db.execute("update notes set id = ? where id = ?", stable, note_id)
+        self._col.db.execute("update cards set nid = ? where nid = ?", stable, note_id)
+        return stable
 
     def forge_overdue(self, card: Any, interval: int, late: int) -> None:
         """Make ``card`` a review card ``late`` days past its ``interval``-day due date.
@@ -146,12 +201,52 @@ class SyntheticCollection:
         card.reps = 5
         card.factor = 2500
         self._col.update_card(card)
-        reviewed_ms = int((time.time() - (interval + late) * _SECONDS_PER_DAY) * 1000)
+        self._log_review(card.id, interval, interval + late)
+
+    def forge_memory(self, card: Any, memory: MemorySpec) -> None:
+        """Make ``card`` a review whose FSRS memory gives ``memory.recall`` today.
+
+        The stability and difficulty are written as its memory state and its last review is
+        dated :meth:`elapsed_days` ago (on the card, and in the revlog). Its interval is the
+        stability, rounded; it is due today whatever that says, so the shot studies it.
+        """
+        from anki.cards import FSRSMemoryState
+
+        elapsed = self.elapsed_days(memory.recall, memory.stability)
+        interval = max(1, round(memory.stability))
+        card.type = card.queue = _REVIEW
+        card.ivl = interval
+        card.due = self._col.sched.today
+        card.reps = 5
+        card.factor = 2500
+        card.memory_state = FSRSMemoryState(
+            stability=memory.stability, difficulty=memory.difficulty
+        )
+        card.decay = FORGED_DECAY
+        card.last_review_time = int(time.time() - elapsed * _SECONDS_PER_DAY)
+        self._col.update_card(card)
+        self._log_review(card.id, interval, elapsed)
+
+    @staticmethod
+    def elapsed_days(
+        recall: float, stability: float, decay: float = FORGED_DECAY
+    ) -> float:
+        """Days since the last review at which a ``stability``-day memory recalls ``recall``.
+
+        The FSRS forgetting curve, ``R = (1 + factor * t / S) ** -decay`` with
+        ``factor = 0.9 ** (-1 / decay) - 1``, solved for ``t``.
+        """
+        factor = 0.9 ** (-1.0 / decay) - 1.0
+        return float(stability * (recall ** (-1.0 / decay) - 1.0) / factor)
+
+    def _log_review(self, card_id: int, interval: int, days_ago: float) -> None:
+        """A Good review of ``card_id`` ``days_ago`` days ago, with ``interval`` as its result."""
+        reviewed_ms = int((time.time() - days_ago * _SECONDS_PER_DAY) * 1000)
         # revlog: id(=review time ms), cid, usn, ease, ivl, lastIvl, factor, time, type.
         self._col.db.execute(
             "insert or replace into revlog values (?,?,?,?,?,?,?,?,?)",
             reviewed_ms,
-            card.id,
+            card_id,
             -1,
             _GOOD,
             interval,

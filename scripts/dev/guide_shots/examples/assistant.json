@@ -1,0 +1,97 @@
+{
+  "guide": "assistant",
+  "note_types": [
+    {
+      "name": "Quiz (demo)",
+      "fields": ["Prompt", "Answer"],
+      "templates": [{"name": "Card 1", "front": "{{Prompt}}", "back": "{{FrontSide}}<hr id=answer>{{Answer}}"}]
+    }
+  ],
+  "notes": [
+    {"key": "q1", "note_type": "Quiz (demo)", "fields": {"Prompt": "What does list.sort() return?", "Answer": "None"}},
+    {"key": "q2", "note_type": "Quiz (demo)", "fields": {"Prompt": "How do you copy a list?", "Answer": "a.copy()"}}
+  ],
+  "deck": {"name": "Python::01 Lists"},
+  "enable": ["auto_flip", "word_mastery"],
+  "shots": [
+    {"id": "01-open", "surface": "settings", "pane": "omnia:assistant", "crop": "window"},
+    {
+      "id": "02-question",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "steps": [{"do": "ask", "question": "What happens if I use Memory Stages together with Auto Flip?", "send": false}]
+    },
+    {
+      "id": "03-answer",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "steps": [
+        {
+          "do": "ask",
+          "question": "What happens if I use Memory Stages together with Auto Flip?",
+          "reply": "Memory Stages holds the question while its choice or typing box is open, so Auto Flip does not turn the card over while you answer [S1]. A cued hint does not wait, and a spoken cue needs Semi-auto mode [S1]."
+        }
+      ]
+    },
+    {
+      "id": "03-streaming",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "steps": [
+        {
+          "do": "ask",
+          "question": "What happens if I use Memory Stages together with Auto Flip?",
+          "reply": "Memory Stages holds the question while its choice or typing box is open, so Auto Flip does not turn the card over while you answer [S1]. A cued hint does not wait, and a spoken cue needs Semi-auto mode [S1].",
+          "pause_after": 70
+        }
+      ]
+    },
+    {
+      "id": "04-source",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "steps": [
+        {
+          "do": "ask",
+          "question": "What happens if I use Memory Stages together with Auto Flip?",
+          "reply": "Memory Stages holds the question while its choice or typing box is open, so Auto Flip does not turn the card over while you answer [S1]."
+        },
+        {"do": "click", "in": "frame", "selector": ".as-chip"},
+        {"do": "wait_for", "in": "frame", "js": "!document.getElementById('as-reader').hidden"},
+        {"do": "wait", "ms": 500}
+      ]
+    },
+    {
+      "id": "05-collection",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "cards": ["q1", "q2"],
+      "steps": [
+        {
+          "do": "ask",
+          "question": "How many cards are in my Python::01 Lists deck?",
+          "reply": "Your deck Python::01 Lists has 2 cards, both new [C]."
+        }
+      ]
+    },
+    {
+      "id": "06-browse",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "cards": ["q1", "q2"],
+      "langs": ["en"],
+      "steps": [
+        {
+          "do": "ask",
+          "question": "How many cards are in my Python::01 Lists deck?",
+          "reply": "Your deck Python::01 Lists has 2 cards, both new [C]."
+        },
+        {"do": "click", "in": "frame", "selector": ".as-chip"},
+        {"do": "wait_for", "in": "frame", "js": "document.querySelector('.as-browse')"},
+        {"do": "click", "in": "frame", "selector": ".as-browse"},
+        {"do": "wait", "ms": 1500}
+      ],
+      "crop": "opened"
+    }
+  ]
+}

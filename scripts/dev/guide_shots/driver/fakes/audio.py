@@ -16,6 +16,8 @@ from omnia.core.audio.pcm_format import INT16, PcmFormat
 #: The sample rate of the silence handed over, and how long it lasts.
 _RATE = 16000
 _SECONDS = 2.0
+#: How long after a stop the take is handed over.
+_HANDOVER_MS = 150
 
 
 def silent_wav(seconds: float = _SECONDS) -> bytes:
@@ -45,12 +47,18 @@ class CannedRecorder:
         self._recording = True
 
     def stop(self, on_done: Callable[[bytes, str], None]) -> None:
-        """End the take and hand over its silence (``"Not recording."`` when none ran)."""
+        """End the take and hand over its silence (``"Not recording."`` when none ran).
+
+        A moment later, as Anki's recorder does once it has written the file: a caller that
+        says "saving…" after asking for the stop must see the take arrive after that.
+        """
+        from aqt.qt import QTimer
+
         if not self._recording:
-            on_done(b"", "Not recording.")
+            QTimer.singleShot(_HANDOVER_MS, lambda: on_done(b"", "Not recording."))
             return
         self._recording = False
-        on_done(silent_wav(), "")
+        QTimer.singleShot(_HANDOVER_MS, lambda: on_done(silent_wav(), ""))
 
     def duration(self) -> float:
         """Seconds recorded so far, as the take's timer shows them."""

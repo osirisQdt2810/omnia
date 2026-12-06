@@ -29,6 +29,12 @@ class StepRunner:
         self._pages = pages
         self._actions = dict(actions or {})
 
+    def extend(self, actions: Mapping[str, Callable[[Step], Any]]) -> StepRunner:
+        """This runner with ``actions`` added (the steps every surface shares, like
+        ``llm_reply``, which the director answers)."""
+        self._actions.update(actions)
+        return self
+
     def run(self, step: Step) -> None:
         """Do ``step``.
 
