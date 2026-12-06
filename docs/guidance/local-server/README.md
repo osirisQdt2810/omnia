@@ -40,8 +40,9 @@ You need two things from whoever runs the server: its **address**, ending in `/v
    [AI settings](../ai-settings/README.md)).
 2. Type a name for the endpoint (for example `my-gpu-box`) and press **Add endpoint**.
 3. On its card, fill in **Base URL** (the address) and **API key** (the token).
-4. Press **↻ Load models**. The **Text model**, **Image model** and **Speech model** boxes now
-   offer the models the server lists; pick one for each. Leave a box empty if the server has no
+4. The **Text model**, **Image model** and **Speech model** lists fill in with the models the
+   server lists (if they say they could not load the list, check the address and token, then pick
+   **Retry** in a list); pick one for each. Leave a list on **(not set)** if the server has no
    model of that kind. Press **Save**.
 5. Open the **Text** tab next to **🔑 Keys** (or **Image**), set **Default model** to your
    endpoint and its model, type a prompt under **Test playground** and press **Run test**. An
@@ -121,7 +122,7 @@ Each guide ends with the Base URL, token and model names to enter above.
 
 Any server that speaks the OpenAI API works too, for example Ollama, LM Studio, llama.cpp's own
 server or vLLM. Use its address ending in `/v1`; if it does not use tokens, type anything as the
-API key. **↻ Load models** lists its models in the same way.
+API key. Its card's model lists fill in with its models in the same way.
 
 ## Develop and integrate
 
@@ -130,13 +131,14 @@ To change models, or to work on the server itself, run it on the computer you de
 1. Start omnia-infer there (the Mac and CPU guides take a few minutes).
 2. Add an endpoint for it in Omnia as above, with its local address, for example
    `http://127.0.0.1:8731/v1` for the Mac setup.
-3. After each change, restart omnia-infer, then press **↻ Load models** and **Run test** in Omnia.
+3. After each change, restart omnia-infer, then press **Save** on its card (its model lists ask
+   the server again) and **Run test** in Omnia.
 
 Omnia needs no change, no restart and no new code for any of this: it only knows the address,
 the token and the model names.
 
 - **Change or add models:** [omnia-infer's models guide](https://github.com/osirisQdt2810/omnia-infer/blob/main/docs/guidance/models.md).
-  A model you add shows up in **↻ Load models** under the name you gave it.
+  A model you add shows up in the card's model lists under the name you gave it.
 - **Build your own server:** [the server contract](server-contract.md) lists every request Omnia
   makes and what it expects back.
 
@@ -148,7 +150,7 @@ the token and the model names.
 | *too many wrong tokens* (429) | Too many wrong tokens came from your address; wait 15 minutes |
 | *no device has … free* (503) | Every GPU on the server is busy right now; try again later |
 | The first answer takes a minute or two | The model was not running and is starting; the next answers are fast |
-| **↻ Load models** says it could not load | Check the Base URL and the token. You can still type a model name into the box |
+| The card's model lists say they could not load the list | Check the Base URL and the token, press **Save**, or pick **Retry** in a list |
 | An image field fails but text works | The endpoint has no image model: pick one under **Image model**, or use another provider for images |
 | *no text model is set up on this server yet* (501) | The server has no model of that kind chosen. On an omnia-infer, pick one under **Models & mode** (with an admin key), or ask whoever runs it |
 | **Models & mode** says "paste an admin key" | The token may use the server but not change it; see "Choose an omnia-infer server's models and mode" |

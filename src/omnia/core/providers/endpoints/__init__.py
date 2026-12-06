@@ -29,6 +29,7 @@ from __future__ import annotations
 
 from omnia.core.providers.endpoints.model_listing import (
     EndpointModelLister,
+    ModelFacts,
     ModelList,
 )
 from omnia.core.providers.endpoints.openai_family import (
@@ -57,6 +58,7 @@ from omnia.core.providers.endpoints.waking_stt import RuntimeWakingSTTProvider
 __all__ = [
     "OPENAI_FAMILY_BASE_URLS",
     "EndpointModelLister",
+    "ModelFacts",
     "ModelList",
     "RemoteControlUnsupportedError",
     "RuntimeWakingLLMProvider",

@@ -12,6 +12,7 @@ import json
 import omnia.gui.smart_notes.html as html_module
 from omnia.core import i18n
 from omnia.gui.assets import feature_models, model_source, read_asset, with_i18n
+from tests.gui.model_menu_page import MENU_STEPS
 
 _STAGE = """
 const _create = document.createElement;
@@ -235,7 +236,12 @@ _AI_MODELS = {
     "heading": "Model",
     "intro": "",
     "saved": "Saved",
-    "labels": {"inherit": "Omnia’s default", "builtin": "Builtin", "remote": "Remote"},
+    "labels": {
+        "inherit": "Omnia’s default",
+        "builtin": "Builtin",
+        "remote": "Remote",
+        "model_default": "(default)",
+    },
     "needs": [
         {
             "kind": kind,
@@ -261,6 +267,7 @@ class TestItsModelSection:
             _STAGE,
             model_source()[1],
             feature_models()[1],
+            MENU_STEPS,
             _chunk({"in_use": _IN_USE, "ai_models": _AI_MODELS}, checks, answer),
         )
 
@@ -288,11 +295,8 @@ class TestItsModelSection:
             run_in_page,
             "const hero = document.getElementById('sn-models');"
             "const row = hero.querySelector('.omnia-fm-need[data-kind=\"text\"]');"
-            # One compact select: the provider's default is the first entry of its group.
-            "const sel = row.querySelector('select');"
-            "sel.value = sel.querySelectorAll('option').filter(function (o) {"
-            "  return o.parentNode.label === 'remote::openai'; })[0].value;"
-            "fire(sel, 'change');"
+            # The row's menu: a provider that lists no model offers its own default.
+            "menuPick(row, ['Remote', 'remote::openai', '(default)']);"
             "out.push({sent: JSON.parse(calls[calls.length - 1]),"
             " chip: hero.querySelectorAll('.sn-model-chip')[0].children"
             ".map(function (c) { return c.textContent; })});",

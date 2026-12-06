@@ -44,7 +44,7 @@ def script() -> str:
                 "openai": {"label": "remote::openai", "builtin": False},
             }
         },
-        "model_source_labels": {"source": "Source", "model_default": "(default)"},
+        "model_source_labels": {"provider": "Provider", "model_default": "(default)"},
         "stt": {
             "providers": ["faster_whisper", "openai"],
             "local": "faster_whisper",
@@ -68,7 +68,11 @@ def script() -> str:
                     {"id": "custom:infer", "label": "remote::infer", "models": []},
                 ],
             },
-            "labels": {"source": "Source", "builtin": "Builtin", "remote": "Remote"},
+            "labels": {
+                "provider": "Provider",
+                "builtin": "Builtin",
+                "remote": "Remote",
+            },
         },
     }
     account = {"models": {"text": [], "image": [], "sound": []}, "defaults": _DEFAULTS}
@@ -159,8 +163,8 @@ class TestTheSpeechPlayground:
         assert drawn["legend"] == 1
         assert drawn["meta"] == "model small.en · took 1.2 s"
         assert drawn["compare"] is False
-        # Builtin, the take's engine, the next size up.
-        assert drawn["offered"] == ["builtin", "faster_whisper", "medium.en"]
+        # The take's engine, the next size up.
+        assert drawn["offered"] == ["faster_whisper", "medium.en"]
 
     def test_compare_draws_both_takes_side_by_side_with_differences_marked(
         self, run_in_page, script
@@ -237,7 +241,6 @@ class TestThePlaygroundUsesThePickerAbove:
             run_in_page,
             script,
             "tab('stt');"
-            "source().value = 'remote'; fire(source(), 'change');"
             "selects()[0].value = 'openai'; fire(selects()[0], 'change');"
             "const model = selects()[1];"
             "model.value = 'whisper-1'; fire(model, 'change');"

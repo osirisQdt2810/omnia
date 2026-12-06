@@ -26,11 +26,9 @@ from omnia.core.providers.views.provider_labels import ProviderLabels
 
 #: The control's words (``gui/web/model-source.js`` holds none of its own).
 LABELS = {
-    "source": Text("Source", "Nguồn"),
+    "provider": Text("Provider", "Nhà cung cấp"),
     "builtin": Text("Builtin (on this computer)", "Builtin (trên máy này)"),
     "remote": Text("Remote (an endpoint)", "Remote (một endpoint)"),
-    "engine": Text("Engine", "Engine"),
-    "endpoint": Text("Endpoint", "Endpoint"),
     "model": Text("Model", "Model"),
     "model_default": Text("(default)", "(mặc định)"),
     "no_endpoint": Text(
@@ -43,8 +41,12 @@ LABELS = {
     # the control.
     "kept": Text("{model} (saved)", "{model} (đã lưu)"),
     "loading": Text("Loading models…", "Đang tải danh sách model…"),
+    # An entry inside the list that asks the endpoint again, after it could not answer.
     "retry": Text("Retry", "Thử lại"),
-    "refresh": Text("Ask the endpoint again", "Hỏi lại endpoint"),
+    # The mode an endpoint's server runs in, beside its name; ``{mode}`` is CPU or GPU.
+    "mode": Text("{mode} mode", "chế độ {mode}"),
+    # An endpoint chosen with no model yet (an older stored choice): what the button says.
+    "pick_model": Text("pick a model", "hãy chọn một model"),
     # A page that cannot ask an endpoint (none should be left): where its models are set.
     "no_loader": Text(
         "This endpoint's models are listed in AI settings → 🔑 Keys.",
@@ -119,7 +121,7 @@ class ModelSources:
             if self._labels.locality(name) == BUILTIN:
                 runs_on = str(getattr(self._registry[name], "runs_on", "") or "")
                 entry["models"] = [
-                    {"value": model, "label": self.model_label(model, runs_on)}
+                    self.model_entry(model, runs_on)
                     for model in getattr(self._registry[name], "offered_models", ())
                 ]
                 builtin.append(entry)
@@ -169,16 +171,31 @@ class ModelSources:
             choice=resolved,
         )
 
+    def model_entry(self, model: str, runs_on: str = "") -> dict[str, str]:
+        """One builtin model as the control reads it.
+
+        ``label`` is the one-line form a select shows (:meth:`model_label`); ``name``,
+        ``runs_on`` and ``note`` are the same facts apart, for the cascading menu, which draws
+        where a model runs as a badge and what it downloads in a muted line.
+        """
+        return {
+            "value": model,
+            "label": self.model_label(model, runs_on),
+            "name": model,
+            "runs_on": runs_on,
+            "note": self._download_note(model),
+        }
+
     def model_label(self, model: str, runs_on: str = "") -> str:
         """``"medium.en · CPU"``, or ``"medium.en · CPU · downloads ~1528 MB"`` before its first
         use; ``runs_on`` is where the provider runs it (``""``: not said)."""
         shown = f"{model} · {runs_on}" if runs_on else model
+        note = self._download_note(model)
+        return f"{shown} · {note}" if note else shown
+
+    def _download_note(self, model: str) -> str:
+        """``"downloads ~1528 MB"`` before a builtin model's first use; ``""`` otherwise."""
         size = self._size_mb(model)
         if self._cached is None or not size or self._cached(model):
-            return shown
-        return t(
-            "{model} · downloads ~{size} MB",
-            "{model} · tải về ~{size} MB",
-            model=shown,
-            size=size,
-        )
+            return ""
+        return t("downloads ~{size} MB", "tải về ~{size} MB", size=size)
