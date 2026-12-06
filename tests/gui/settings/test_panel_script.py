@@ -14,6 +14,7 @@ import pytest
 
 from omnia.core.config.fields import ConfigField
 from omnia.gui.assets import (
+    info_marker,
     model_source,
     read_assets,
     with_i18n,
@@ -136,6 +137,8 @@ def _script() -> str:
     return with_i18n(
         with_sender(
             model_source()[1]
+            + "\n"
+            + info_marker()[1]
             + "\n"
             + read_assets(
                 settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
@@ -1126,7 +1129,7 @@ class TestTheModelRows:
             "   return h.textContent; }),"
             " section: !!fields.querySelector('.omnia-fm'),"
             " labels: [modelRow('stt'), modelRow('text')].map(function (row) {"
-            "   return row.querySelector('.omnia-field-label').textContent; })});",
+            "   return row.querySelector('.omnia-field-name').textContent; })});",
         )
 
         assert drawn["afterShortcut"] == "ai_presets.stt"
@@ -1272,7 +1275,7 @@ class TestTheModelRows:
             _open(payload),
             "const row = modelRow('text');"
             "out.push({after: order()[order().indexOf('language') + 1],"
-            " label: row.querySelector('.omnia-field-label').textContent,"
+            " label: row.querySelector('.omnia-field-name').textContent,"
             " buttons: row.querySelectorAll('.omnia-mm-button').length,"
             " parts: row.children.map(function (c) { return c.className; }).slice(1, 4),"
             " hidden: !!row.hidden, models: fields.querySelectorAll('.omnia-ms').length});",

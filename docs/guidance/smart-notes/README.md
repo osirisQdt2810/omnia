@@ -248,7 +248,7 @@ To hear more than one speaker across your cards:
 
 ## Settings
 
-**⚙ Options → General** applies to every note type. Hover an option for its full explanation.
+**⚙ Options → General** applies to every note type. The **ⓘ** after an option's name gives its full explanation: point at it, move to it with Tab, or click it.
 
 | Option | On |
 |---|---|

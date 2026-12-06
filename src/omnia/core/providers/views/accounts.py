@@ -287,6 +287,64 @@ KEY_CARD_SPECS: list[Row] = [
 ]
 
 
+#: What a card's field means, for the ⓘ after its name (``gui/web/info-marker.js``), by field
+#: key; a field whose name says it all (an API key) has none.
+FIELD_INFO: dict[str, Text] = {
+    "project": Text(
+        "The Google Cloud project Vertex AI bills. Left blank, it is read from the "
+        "service-account JSON.",
+        "Project Google Cloud mà Vertex AI tính phí. Để trống thì đọc từ tệp JSON của service "
+        "account.",
+    ),
+    "location": Text(
+        "The region Vertex AI runs your requests in, such as us-central1. Some models are "
+        "offered in some regions only.",
+        "Vùng Vertex AI chạy yêu cầu của bạn, chẳng hạn us-central1. Có model chỉ có ở một "
+        "số vùng.",
+    ),
+    "credentials_path": Text(
+        "The key file of a service account allowed to use Vertex AI, downloaded from the "
+        "Google Cloud Console. It stays on this computer.",
+        "Tệp key của một service account được phép dùng Vertex AI, tải từ Google Cloud "
+        "Console. Tệp này chỉ nằm trên máy tính này.",
+    ),
+    "access_token": Text(
+        "A short-lived token used instead of the JSON file. It expires within an hour, so the "
+        "JSON file is the one to keep.",
+        "Một token ngắn hạn dùng thay cho tệp JSON. Nó hết hạn trong vòng một giờ, nên tệp "
+        "JSON mới là thứ nên giữ.",
+    ),
+    "base_url": Text(
+        "The address of the server's OpenAI-compatible API, usually ending in /v1.",
+        "Địa chỉ API tương thích OpenAI của server, thường kết thúc bằng /v1.",
+    ),
+    "admin_token": Text(
+        "A key that may also change the server (an omnia-infer admin key): its mode and models, "
+        "under Models & mode. Leave it empty if you only use the server.",
+        "Một key được phép thay đổi cả server (admin key của omnia-infer): chế độ và model của "
+        "nó, ở mục Model & chế độ. Để trống nếu bạn chỉ dùng server.",
+    ),
+    "text_model": Text(
+        "The model a feature writes text with through this endpoint, from the list the server "
+        "serves.",
+        "Model mà một tính năng dùng để viết văn bản qua endpoint này, chọn trong danh sách "
+        "server phục vụ.",
+    ),
+    "image_model": Text(
+        "The model a feature makes pictures with through this endpoint. Leave it unset if the "
+        "server has none.",
+        "Model mà một tính năng dùng để tạo ảnh qua endpoint này. Để trống nếu server không "
+        "có.",
+    ),
+    "stt_model": Text(
+        "The speech-recognition model used through this endpoint (Voice Answer, the speech "
+        "playground). On an omnia-infer it is picked under Models & mode.",
+        "Model nhận dạng giọng nói dùng qua endpoint này (Voice Answer, khu chạy thử giọng "
+        "nói). Với omnia-infer, nó được chọn ở mục Model & chế độ.",
+    ),
+}
+
+
 def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
     """One card spec per endpoint the user has added.
 
@@ -368,7 +426,8 @@ def key_cards(llm: LLMSettings) -> list[Row]:
     Returns:
         One card dict per managed provider:
         ``{id, label, console: [label, url], credit, note, active, fields: [{key, label,
-        type, value}]}`` where ``type`` is ``secret`` / ``text`` / ``file`` / ``model`` (text the
+        type, value, placeholder, info}]}`` (``info``: what the field means, for its ⓘ;
+        ``""`` when its name says it all) where ``type`` is ``secret`` / ``text`` / ``file`` / ``model`` (text the
         page can fill from the endpoint's own model list).
     """
     cards: list[Row] = []
@@ -381,6 +440,7 @@ def key_cards(llm: LLMSettings) -> list[Row]:
                 "type": ftype,
                 "value": str(getattr(sub, key, "") or ""),
                 "placeholder": tr(placeholder),
+                "info": tr(FIELD_INFO[key]) if key in FIELD_INFO else "",
             }
             for key, label, ftype, placeholder in spec["fields"]
         ]

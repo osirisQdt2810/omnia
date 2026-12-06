@@ -244,7 +244,7 @@ Muốn nghe nhiều người đọc khác nhau trên các thẻ:
 
 ## Cài đặt
 
-**⚙ Tùy chọn → Chung** áp dụng cho mọi note type. Rê chuột lên một tùy chọn để xem giải thích đầy đủ.
+**⚙ Tùy chọn → Chung** áp dụng cho mọi note type. Dấu **ⓘ** sau tên một tùy chọn cho xem giải thích đầy đủ: rê chuột lên, dùng Tab để tới, hoặc bấm vào nó.
 
 | Tùy chọn | Khi bật |
 |---|---|

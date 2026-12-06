@@ -23,6 +23,7 @@ from typing import Any, Optional
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
 from omnia.gui.assets import (
+    info_marker,
     note_type_list,
     read_asset,
     script_safe,
@@ -142,19 +143,25 @@ class NoteMaintenancePage(EmbeddedPage):
 def build_note_maintenance_html(payload: Mapping[str, Any], *, dark: bool) -> str:
     """The page's document: its shell, sheet and script, with ``payload`` baked in.
 
-    The shared note type list (``gui/web/note-type-list.*``) comes before the page's own.
+    The shared note type list (``gui/web/note-type-list.*``) and the ⓘ an option's name carries
+    when its help says more (``gui/web/info-marker.*``) come before the page's own.
     """
     list_css, list_js = note_type_list()
+    info_css, info_js = info_marker()
     return read_asset(__file__, "web", "settings-page.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
         hue=feature_style("note_maintenance", "Editing").hue,
         css=with_tokens(
-            list_css + "\n" + read_asset(__file__, "web", "settings-page.css")
+            "\n".join(
+                [list_css, info_css, read_asset(__file__, "web", "settings-page.css")]
+            )
         ),
         payload=script_safe(json.dumps(payload)),
         js=with_i18n(
             with_sender(
-                list_js + "\n" + read_asset(__file__, "web", "settings-page.js")
+                "\n".join(
+                    [list_js, info_js, read_asset(__file__, "web", "settings-page.js")]
+                )
             )
         ),
     )
