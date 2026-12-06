@@ -369,6 +369,36 @@ class TestThePronunciationCheck:
         assert drawn["said"] == ["I thought so", "thought", "thought"]
         assert drawn["probes"] == 1
 
+    def test_is_it_me_shows_only_after_a_miss_and_keeps_its_help_in_the_tooltip(
+        self, run_in_page, script
+    ):
+        all_heard = {**_CHECK, "verdicts": []}
+        drawn = _run(
+            run_in_page,
+            script,
+            *(
+                "{ window.__sttTake({ok: true, label: 'x'});"
+                f"window.__sttResult({json.dumps({**_RESULT, 'check': check})});"
+                "const panel = document.getElementById('sn-stt-check')"
+                ".querySelector('.omnia-pron-panel');"
+                "const probe = Array.prototype.filter.call("
+                " panel.querySelectorAll('.omnia-pron-btn'),"
+                " function (b) { return b.textContent === 'Is it me or the model?'; });"
+                "out.push({probe: probe.length,"
+                " title: probe.length ? probe[0].title : '',"
+                " help_shown: panel.textContent.indexOf('A synthetic voice') >= 0"
+                "  && !probe.length}); }"
+                for check in (_CHECK, all_heard)
+            ),
+        )
+        missed, clean = drawn
+        assert missed == {
+            "probe": 1,
+            "title": "A synthetic voice reads it.",
+            "help_shown": False,
+        }
+        assert clean["probe"] == 0 and clean["help_shown"] is False
+
     def test_the_expected_text_goes_with_transcribe(self, run_in_page, script):
         (sent,) = _run(
             run_in_page,

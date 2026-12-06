@@ -15,7 +15,7 @@ You answered a speaking card by voice, and a word you said is marked wrong:
      extra word.
 
    ![The Pronunciation check panel: Replay what I said, what the model heard, the expected answer over what was heard](images/p01-panel.png)
-2. **Ask "Is it me or the model?"** A synthetic voice reads the expected answer, and the same model
+2. **Ask "Is it me or the model?"** (it appears only when a word was missed) A synthetic voice reads the expected answer, and the same model
    transcribes it. **What it means** then gives one line per wrong word:
 
    | On the synthetic voice, the model… | Verdict |

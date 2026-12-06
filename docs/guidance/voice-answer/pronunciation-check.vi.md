@@ -14,7 +14,7 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    - Dưới đáp án: **≠** là từ bị nghe thành từ khác, **—** là từ không nghe thấy, **+** là từ thừa.
 
    ![Bảng Kiểm tra phát âm: Nghe lại câu tôi nói, những gì model nghe được, đáp án trên những gì nghe được](images/p01-panel.vi.png)
-2. **Nhấn "Do tôi hay do model?"** Một giọng đọc tổng hợp đọc đáp án, và cùng model đó chép lại.
+2. **Nhấn "Do tôi hay do model?"** (chỉ hiện khi có từ bị nghe sai) Một giọng đọc tổng hợp đọc đáp án, và cùng model đó chép lại.
    **Ý nghĩa:** khi đó có một dòng cho mỗi từ sai:
 
    | Với giọng đọc tổng hợp, model… | Kết luận |
