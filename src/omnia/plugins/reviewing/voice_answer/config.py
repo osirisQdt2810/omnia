@@ -267,13 +267,13 @@ class VoiceAnswerSettings(PersistedModel):
         ),
         section=_RECORDING,
         description=Text(
-            "On a typing card, your words go into the answer box and the card flips, so "
-            "Typing Accuracy grades it exactly as if you had typed. On a speaking card, the "
-            "card flips to show what you said next to the model answer.\n"
+            "The card flips by itself once your words are written down. On a typing card "
+            "they go into the answer box first, so Typing Accuracy grades them exactly as if "
+            "you had typed; on a speaking card, what you said shows next to the model answer.\n"
             "• Off: the transcript waits; press Enter (or Show Answer) yourself.",
-            "Ở thẻ gõ đáp án, lời bạn được điền vào ô đáp án và thẻ được lật, nên Typing "
-            "Accuracy chấm nó đúng như khi bạn gõ. Ở thẻ nói, thẻ lật để hiện những gì bạn đã "
-            "nói cạnh đáp án mẫu.\n"
+            "Thẻ tự lật khi lời bạn đã được chép xong. Ở thẻ gõ đáp án, lời bạn được điền vào ô "
+            "đáp án trước, nên Typing Accuracy chấm đúng như khi bạn gõ; ở thẻ nói, những gì "
+            "bạn đã nói hiện cạnh đáp án mẫu.\n"
             "• Tắt: bản chép lời chờ sẵn; bạn tự nhấn Enter (hoặc Show Answer).",
         ),
     )
@@ -370,11 +370,12 @@ class VoiceAnswerSettings(PersistedModel):
         ),
         section=_CHECKING,
         description=Text(
-            "Counts paraphrases: “over time” for “in the long run”, and shows how close your "
-            "answer's meaning is to the model answer.\n"
+            "Also counts a key phrase said in other words. For example “over time” for "
+            "“in the long run”; it also shows how close your answer's meaning is to the model "
+            "answer.\n"
             "• Needs the faster_whisper runtime; downloads a ~90 MB model once. Offline.",
-            "Tính cả cách nói khác: “over time” cho “in the long run”, và cho thấy nghĩa câu "
-            "trả lời của bạn gần với đáp án mẫu tới đâu.\n"
+            "Tính cả cụm từ khóa được nói theo cách khác. Ví dụ “over time” cho “in the long "
+            "run”; nó cũng cho thấy nghĩa câu trả lời của bạn gần với đáp án mẫu tới đâu.\n"
             "• Cần runtime faster_whisper; tải về một model ~90 MB một lần. Không cần mạng.",
         ),
     )
@@ -398,13 +399,13 @@ class VoiceAnswerSettings(PersistedModel):
         title=Text("Ask the AI for feedback", "Nhờ AI nhận xét"),
         section=_CHECKING,
         description=Text(
-            "Sends your transcript and the model answer to Voice Answer's text model, chosen "
-            "just below once this is on (Omnia's default until you pick one), and shows the "
-            "points you covered, the ones you missed, and one tip.\n"
+            "After each answer, the AI lists the points you covered, the ones you missed, and "
+            "one tip. Your transcript and the model answer go to Voice Answer's text model, "
+            "chosen just below once this is on (Omnia's default until you pick one).\n"
             "• Costs one request per answer; never changes the grade.",
-            "Gửi bản chép lời và đáp án mẫu tới model văn bản của Voice Answer, chọn ngay bên "
-            "dưới khi mục này được bật (mặc định của Omnia cho tới khi bạn chọn), rồi hiện các "
-            "ý bạn đã nói tới, các ý còn thiếu và một mẹo.\n"
+            "Sau mỗi câu trả lời, AI liệt kê các ý bạn đã nói tới, các ý còn thiếu và một mẹo. "
+            "Bản chép lời và đáp án mẫu được gửi tới model văn bản của Voice Answer, chọn ngay "
+            "bên dưới khi mục này được bật (mặc định của Omnia cho tới khi bạn chọn).\n"
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
         ),
     )
@@ -445,12 +446,12 @@ class VoiceAnswerSettings(PersistedModel):
         ),
         section=_GRADING,
         description=Text(
-            "On cards without a typing box, grade from the share of key phrases you said "
-            "instead of the button you press: at or above the Good mark → Good, at or above "
-            "the Hard mark → Hard, below → Again. Never Easy.\n"
+            "On cards without a typing box, the key phrases you said grade the card, not the "
+            "button you press. At or above the Good mark → Good, at or above the Hard mark → "
+            "Hard, below → Again. Never Easy.\n"
             "• Off: what you said is only shown; your own press grades the card.",
-            "Ở thẻ không có ô gõ, chấm theo tỉ lệ cụm từ khóa bạn đã nói thay cho nút bạn "
-            "nhấn: từ mốc Good trở lên → Good, từ mốc Hard trở lên → Hard, thấp hơn → Again. "
+            "Ở thẻ không có ô gõ, các cụm từ khóa bạn đã nói chấm điểm thẻ, không phải nút bạn "
+            "nhấn. Từ mốc Good trở lên → Good, từ mốc Hard trở lên → Hard, thấp hơn → Again. "
             "Không bao giờ là Easy.\n"
             "• Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm thẻ.",
         ),

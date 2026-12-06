@@ -15,6 +15,7 @@ from omnia.gui.settings.form.config_panel.controls import (
     is_draggable,
     step,
 )
+from omnia.gui.settings.form.config_panel.help_text import HelpText
 from omnia.gui.settings.form.config_panel.values import as_json, on_value
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -63,6 +64,9 @@ def field_payload(
     ``provider_key``, which it names as ``providerKey`` so the page saves both), plus
     ``sources`` and ``labels``, what the shared two-source control offers and says, from
     ``models`` (the shipped providers alone without it).
+
+    ``help`` is the line under the label and ``info`` the whole explanation behind the label's
+    ⓘ, ``""`` when the help is one sentence (:class:`HelpText`).
     """
     control = control_for(field)
     current = getattr(value, "value", value)
@@ -71,7 +75,8 @@ def field_payload(
         "label": tr(field.label),
         "kind": field.kind,
         "control": control,
-        "help": tr(field.help),
+        # The row's line, and the whole explanation behind its ⓘ when it says more.
+        **HelpText(tr(field.help)).payload(),
         "value": as_json(current, field),
         "section": tr(field.section),
     }

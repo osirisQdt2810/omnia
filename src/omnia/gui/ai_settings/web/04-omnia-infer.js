@@ -354,9 +354,9 @@
     const row = document.createElement("div");
     row.className = "sn-key-field sn-key-mode";
     row.hidden = true;
-    const label = document.createElement("div");
-    label.className = "sn-key-label";
-    label.textContent = t("Models & mode", "Model & chế độ");
+    const label = keyLabel(t("Models & mode", "Model & chế độ"), t(
+      "What this server can run in each mode (CPU or GPU) and which text and speech models it serves. A pick downloads what is missing; changing it needs an admin key.",
+      "Server này chạy được gì ở mỗi chế độ (CPU hay GPU) và đang phục vụ model văn bản, giọng nói nào. Chọn một model sẽ tải những gì còn thiếu; muốn đổi cần có admin key."));
     const controls = document.createElement("div");
     controls.className = "sn-key-controls sn-key-mode-controls";
     row.appendChild(label);

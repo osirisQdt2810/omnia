@@ -1,0 +1,211 @@
+"""The ⓘ after a setting's name (gui/web/info-marker.js), run in node on the fake DOM.
+
+A focusable button read as "About “<name>”" owning a tooltip; hover or focus shows it, a click
+keeps it until a second click, Esc or a click elsewhere; one open at a time; it opens over the
+page (its row raised, nothing moved); ``code`` drawn as code. A static page's titled rows give
+their explanation to an ⓘ instead of a pointer-only title.
+"""
+
+from __future__ import annotations
+
+from omnia.gui.assets import info_marker, read_asset
+
+_PAGE = """
+Node.prototype.focus = function () { document.activeElement = this; };
+let pageSaw = 0;
+document.addEventListener("keydown", function () { pageSaw += 1; });
+function row(name, text) {
+  const node = make(document.body, "div", {class: "omnia-field"});
+  const label = make(node, "div", {class: "omnia-field-label"});
+  make(label, "span", {class: "omnia-field-name"}, name);
+  const marker = omniaInfoMarker(name, text);
+  label.appendChild(marker);
+  return {row: node, marker: marker, button: marker.querySelector(".omnia-im-btn"),
+          pop: marker.querySelector(".omnia-im-pop")};
+}
+function shown(m) { return !m.pop.hidden; }
+"""
+
+
+def _run(run_in_page, *steps: str) -> list:
+    import omnia.gui.assets as assets
+
+    return run_in_page(
+        read_asset(assets.__file__, "web", "i18n.js"),
+        _PAGE,
+        info_marker()[1],
+        *steps,
+    )
+
+
+class TestTheMarker:
+    def test_it_is_a_named_button_owning_a_hidden_tooltip(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const m = row('Question shown for', 'Then it flips.\\n\\nUse ``0`` to flip at once.');"
+            "out.push({glyph: m.button.textContent, type: m.button.type,"
+            " label: m.button.getAttribute('aria-label'),"
+            " controls: m.button.getAttribute('aria-controls') === m.pop.id,"
+            " role: m.pop.getAttribute('role'), hidden: m.pop.hidden,"
+            " expanded: m.button.getAttribute('aria-expanded'),"
+            " paragraphs: m.pop.querySelectorAll('.omnia-im-para').length,"
+            " code: m.pop.querySelector('code').textContent});",
+        )
+        assert state == {
+            "glyph": "ⓘ",
+            "type": "button",
+            "label": "About “Question shown for”",
+            "controls": True,
+            "role": "tooltip",
+            "hidden": True,
+            "expanded": "false",
+            "paragraphs": 2,
+            "code": "0",
+        }
+
+    def test_hover_shows_it_and_leaving_hides_it(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const m = row('Ratio', 'Measured against the interval.');"
+            "fire(m.marker, 'mouseenter'); const over = shown(m);"
+            "const described = m.button.getAttribute('aria-describedby') === m.pop.id;"
+            "const raised = m.row.classList.contains('omnia-raised');"
+            "fire(m.marker, 'mouseleave');"
+            "out.push({over: over, described: described, raised: raised, after: shown(m),"
+            " lowered: !m.row.classList.contains('omnia-raised')});",
+        )
+        assert state == {
+            "over": True,
+            "described": True,
+            "raised": True,
+            "after": False,
+            "lowered": True,
+        }
+
+    def test_focus_shows_it_and_esc_closes_it_without_reaching_the_page(
+        self, run_in_page
+    ):
+        (state,) = _run(
+            run_in_page,
+            "const m = row('Ratio', 'Measured against the interval.');"
+            "fire(m.button, 'focus'); const focused = shown(m);"
+            "fire(m.button, 'keydown', {key: 'Escape'});"
+            "const afterEsc = shown(m); const seen = pageSaw;"
+            "fire(m.button, 'keydown', {key: 'Escape'});"  # closed: Esc is the page's again
+            "out.push({focused: focused, afterEsc: afterEsc, pageBefore: seen,"
+            " pageAfter: pageSaw, expanded: m.button.getAttribute('aria-expanded')});",
+        )
+        assert state == {
+            "focused": True,
+            "afterEsc": False,
+            "pageBefore": 0,
+            "pageAfter": 1,
+            "expanded": "false",
+        }
+
+    def test_a_click_keeps_it_open_until_a_second_click(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const m = row('Ratio', 'Measured against the interval.');"
+            "fire(m.marker, 'mouseenter'); fire(m.button, 'click');"
+            "fire(m.marker, 'mouseleave'); const pinned = shown(m);"
+            "fire(m.button, 'click');"
+            "out.push({pinned: pinned, closed: !shown(m)});",
+        )
+        assert state == {"pinned": True, "closed": True}
+
+    def test_a_click_elsewhere_closes_a_pinned_one(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const m = row('Ratio', 'Measured against the interval.');"
+            "fire(m.button, 'click'); const pinned = shown(m);"
+            "fire(m.pop, 'mousedown'); const inside = shown(m);"
+            "fire(document.body, 'mousedown');"
+            "out.push({pinned: pinned, inside: inside, outside: shown(m)});",
+        )
+        assert state == {"pinned": True, "inside": True, "outside": False}
+
+    def test_only_one_is_open_at_a_time(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const a = row('A', 'First.'); const b = row('B', 'Second.');"
+            "fire(a.button, 'click'); fire(b.button, 'click');"
+            "out.push({a: shown(a), b: shown(b)});",
+        )
+        assert state == {"a": False, "b": True}
+
+    def test_a_click_does_not_reach_a_label_it_sits_in(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const label = make(document.body, 'label', {});"
+            "let toggled = 0; label.addEventListener('click', function () { toggled += 1; });"
+            "const marker = omniaInfoMarker('Opt', 'What it does.');"
+            "label.appendChild(marker);"
+            "fire(marker.querySelector('.omnia-im-btn'), 'click');"
+            "out.push({toggled: toggled,"
+            " open: !marker.querySelector('.omnia-im-pop').hidden});",
+        )
+        assert state == {"toggled": 0, "open": True}
+
+
+class TestAStaticPagesTitledRows:
+    def test_each_titled_row_gives_its_title_to_an_marker_after_its_name(
+        self, run_in_page
+    ):
+        (state,) = _run(
+            run_in_page,
+            "const modal = make(document.body, 'div', {id: 'opts'});"
+            "const r = make(modal, 'label', {class: 'sn-opt-row', title: 'ON: it fills.'});"
+            "make(r, 'input', {type: 'checkbox'});"
+            "const words = make(r, 'span', {});"
+            "make(words, 'b', {}, 'Pre-generate at review');"
+            "const plain = make(modal, 'label', {class: 'sn-opt-row'});"
+            "make(plain, 'b', {}, 'No title');"
+            "omniaInfoFromTitles(modal, '.sn-opt-row[title]');"
+            "const marker = words.querySelector('.omnia-im');"
+            "out.push({title: r.getAttribute('title'),"
+            " after: words.children[1] === marker,"
+            " label: marker.querySelector('.omnia-im-btn').getAttribute('aria-label'),"
+            " text: marker.querySelector('.omnia-im-pop').textContent,"
+            " plain: plain.querySelectorAll('.omnia-im').length});",
+        )
+        assert state == {
+            "title": None,
+            "after": True,
+            "label": "About “Pre-generate at review”",
+            "text": "ON: it fills.",
+            "plain": 0,
+        }
+
+
+class TestThePagesThatUseIt:
+    def test_smart_notes_turns_its_option_titles_into_markers(self):
+        import omnia.gui.smart_notes.html as html_module
+
+        init = read_asset(html_module.__file__, "web", "07-init.js")
+        handlers = read_asset(html_module.__file__, "web", "05-handlers.js")
+
+        assert 'omniaInfoFromTitles(optionsModal, ".sn-opt-row[title]")' in init
+        assert 'omniaInfoFromTitles(integrationsList, ".sn-opt-row[title]")' in handlers
+
+    def test_every_page_that_names_settings_carries_the_marker(self):
+        from omnia.gui.ai_settings.html import page_script as ai_script
+        from omnia.gui.settings.html import page_script as settings_script
+        from omnia.gui.smart_notes.html import page_script as sn_script
+
+        for script in (settings_script(), ai_script(), sn_script()):
+            assert "function omniaInfoMarker(" in script
+
+    def test_the_pages_that_draw_their_own_settings_carry_it_too(self):
+        from tests.gui.aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()  # Note Maintenance's package imports its Qt panel
+        import omnia.gui.note_maintenance.page as nm_page
+        from omnia.gui.cultivation.html import build_cultivation_html
+
+        cultivation = build_cultivation_html(dark=False, settings={"fields": []})
+        maintenance = nm_page.build_note_maintenance_html({}, dark=False)
+
+        for page in (cultivation, maintenance):
+            assert "function omniaInfoMarker(" in page
+            assert ".omnia-im-pop" in page

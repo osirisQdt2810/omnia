@@ -485,3 +485,31 @@ class TestTheCardOffersWhatWasListed:
             "out.push({base: field('base_url').value, note: note().textContent});",
         )
         assert state["base"] == "https://h/v1" and "/v1" in state["note"]
+
+
+class TestACardsRowsSayWhatTheyMean:
+    """A Keys row whose name needs explaining carries an ⓘ (gui/web/info-marker.js)."""
+
+    def test_a_field_with_info_gets_a_marker_and_one_without_does_not(
+        self, run_in_page
+    ):
+        from omnia.gui.ai_settings.html import build_ai_settings_html
+        from tests.gui.ai_settings.test_default_save_bar import _PAGE
+
+        page = build_ai_settings_html(dark=False, catalog={}, tab="text", account={})
+        script = "\n".join(
+            chunk.split("</script>", 1)[0] for chunk in page.split("<script>")[1:]
+        )
+        card = _endpoint_card()
+        card["fields"][0]["info"] = "The address of the server's API."
+        (state,) = run_in_page(
+            _PAGE,
+            script,
+            _KEYS,
+            f"drawKeys({json.dumps(card)});",
+            "const labels = card().querySelectorAll('.sn-key-label');"
+            "out.push(labels.map(function (l) {"
+            " const b = l.querySelector('.omnia-im-btn');"
+            " return b ? b.getAttribute('aria-label') : null; }).slice(0, 2));",
+        )
+        assert state == ["About “Base URL”", None]

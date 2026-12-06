@@ -21,6 +21,28 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — ⓘ info markers on settings fields
+
+**What:** A setting whose help says more than its row's line gets an **ⓘ** after its name; hover, focus or click shows
+the whole explanation in a tooltip laid over the page (Esc / a second click / a click elsewhere closes it; one open at
+a time; `aria-label` "About “…”", `aria-describedby`, `aria-expanded`). Decided in Python from the schema's help
+(`config_panel.HelpText`: `help` = first sentence, `info` = the whole text when there is more), so every plugin's form,
+sample features and Note Maintenance get it generically; "Show more" is gone. The same shared marker
+(`gui/web/info-marker.{js,css}`) is used by the AI settings Keys rows (`accounts.FIELD_INFO`, Models & mode, GPU) and
+Smart Notes' options (their pointer-only `title`s become markers via `omniaInfoFromTitles`). Four long Voice Answer help
+lines were rewritten to a short first sentence.
+**Why:** non-obvious settings explained on demand, keyboard-accessible, without turning rows into paragraphs.
+**Files:** `gui/web/info-marker.{js,css}`, `gui/assets.py`, `gui/settings/form/config_panel/{help_text,fields}.py`,
+`gui/settings/web/{05-form.js,settings.css}`, `gui/settings/controls/feature_models.py`, `gui/note_maintenance/**`,
+`gui/ai_settings/{html.py,web/03-keys.js,web/04-omnia-infer.js}`, `core/providers/views/accounts.py`,
+`gui/smart_notes/{html.py,web/05-handlers.js,web/07-init.js}`, `plugins/reviewing/voice_answer/config.py`, guides.
+**How to verify:** `pytest tests/gui/test_info_marker_script.py tests/gui/settings/form/test_help_text.py -q`; by hand: a
+feature pane → point at an ⓘ; Tab to it, Esc.
+**Notes / rollback:** stored values unchanged; the field payload's `help` is now the first sentence only (`info` carries
+the rest), so a page drawing `field_payload` must show `info` to keep the full text.
+
+---
+
 ## 2026-12-06 — Cascading model picker; two-select AI defaults; no reload buttons; mode-switch swap
 
 **What:** Every feature-pane model row (Voice Answer, Phrase Check, Smart Notes, the Assistant) is ONE button that opens a

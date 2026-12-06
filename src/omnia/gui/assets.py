@@ -118,6 +118,19 @@ def note_type_list() -> tuple[str, str]:
     )
 
 
+def info_marker() -> tuple[str, str]:
+    """The ⓘ after a setting's name (``web/info-marker.*``): its sheet, and its script.
+
+    Every page that names settings puts both before its own (the settings window's forms, Note
+    Maintenance's options, the AI settings rows, Smart Notes' options): hover, focus or click
+    shows what the setting means, in a tooltip laid over the page.
+    """
+    return (
+        read_asset(__file__, "web", "info-marker.css"),
+        read_asset(__file__, "web", "info-marker.js"),
+    )
+
+
 def speech_words() -> tuple[str, str]:
     """The shared drawing of a speech model's words (``web/speech-words.*``): sheet, script.
 
