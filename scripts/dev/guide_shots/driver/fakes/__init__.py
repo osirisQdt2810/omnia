@@ -9,6 +9,8 @@
   running, with nothing installed.
 - ``sync``: :class:`CannedSync`, the Sync pane's world: addresses, Tailscale, the sharing
   socket, the other computer.
+- ``server``: :class:`CannedServer`, no network in a shot, and a canned omnia-infer server
+  behind every endpoint.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from scripts.dev.guide_shots.driver.fakes.providers import (
     CannedTTS,
 )
 from scripts.dev.guide_shots.driver.fakes.runtimes import CannedRuntimes
+from scripts.dev.guide_shots.driver.fakes.server import CannedServer
 from scripts.dev.guide_shots.driver.fakes.services import CannedServices
 from scripts.dev.guide_shots.driver.fakes.sync import CannedSync
 
@@ -38,6 +41,7 @@ __all__ = [
     "CannedRuntimes",
     "CannedSTT",
     "CannedScript",
+    "CannedServer",
     "CannedServices",
     "CannedSpeech",
     "CannedSync",

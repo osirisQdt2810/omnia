@@ -12,6 +12,7 @@ import json
 import pytest
 
 import omnia.plugins  # noqa: F401  (registers every component)
+from omnia.core.config.models import PROVIDER_SECTIONS
 from omnia.core.registry import get_registered
 from scripts.dev.guide_shots.shot_list import (
     EXAMPLES_DIR,
@@ -56,7 +57,8 @@ class TestTheShippedLists:
         for shot in shots.shots:
             named |= {*shot.enable, *shot.config}
 
-        assert named <= set(get_registered()), sorted(named - set(get_registered()))
+        known = set(get_registered()) | set(PROVIDER_SECTIONS)
+        assert named <= known, sorted(named - known)
 
     def test_no_two_pictures_share_a_path(self):
         paths = [
@@ -96,7 +98,8 @@ class TestTheExamples:
         for shot in shots.shots:
             named |= {*shot.enable, *shot.config}
 
-        assert named <= set(get_registered()), sorted(named - set(get_registered()))
+        known = set(get_registered()) | set(PROVIDER_SECTIONS)
+        assert named <= known, sorted(named - known)
 
 
 class TestTheLoader:

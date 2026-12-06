@@ -542,6 +542,7 @@ class TestTheFakes:
             ({"omnia_infer": "busy"}, "omnia_infer"),
             ({"sharing": "yes"}, "true or false"),
             ({"runtimes": "speech"}, "expected a list"),
+            ({"server_job": "busy"}, "server_job"),
             ({"network": True}, "unknown"),
         ],
     )

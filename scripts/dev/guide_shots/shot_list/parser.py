@@ -18,6 +18,7 @@ from scripts.dev.guide_shots.shot_list.schema import (
     OMNIA_INFER_STATES,
     PAGE,
     SCREENS,
+    SERVER_JOBS,
     STEP_SPECS,
     SURFACE_PAGES,
     SURFACE_REGIONS,
@@ -414,10 +415,15 @@ class ShotListParser:
 
     def _fakes(self, data: Any, where: str) -> Fakes:
         item = self._mapping(data, where)
-        self._keys(item, {"runtimes", "omnia_infer", "tailscale", "sharing"}, where)
+        self._keys(
+            item,
+            {"runtimes", "omnia_infer", "tailscale", "sharing", "server_job"},
+            where,
+        )
         for name, known in (
             ("omnia_infer", OMNIA_INFER_STATES),
             ("tailscale", TAILSCALE_STATES),
+            ("server_job", SERVER_JOBS),
         ):
             if name in item and item[name] not in known:
                 raise ShotListError(f"{where}.{name}: one of {known}")
@@ -432,6 +438,7 @@ class ShotListParser:
             omnia_infer=item.get("omnia_infer"),
             tailscale=item.get("tailscale"),
             sharing=item.get("sharing"),
+            server_job=item.get("server_job"),
         )
 
     def _config(self, data: Any, where: str) -> dict[str, dict[str, Any]]:
