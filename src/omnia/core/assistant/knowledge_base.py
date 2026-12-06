@@ -29,7 +29,7 @@ from typing import Optional, Protocol
 
 from omnia.core.assistant.knowledge.passage import Passage, SourceRef
 from omnia.core.assistant.retrieval.lexical import LexicalRetriever
-from omnia.core.assistant.retrieval.picker import PassagePicker, Pool
+from omnia.core.assistant.retrieval.picker import Pool
 from omnia.core.assistant.retrieval.retriever import Hit
 from omnia.core.assistant.retrieval.tokenizer import Tokenizer
 from omnia.core.logging import get_logger
@@ -169,27 +169,6 @@ class KnowledgeBase:
     def code_pool(self, k: int, named: Sequence[str] = ()) -> Pool:
         """The code as a pool to pick from: the ``named`` folders first."""
         return Pool(self._code.state().retriever, k, tuple(named))
-
-    def pick(
-        self,
-        query: str,
-        *,
-        k: int,
-        named: Sequence[str] = (),
-        language: str = "en",
-    ) -> list[Hit]:
-        """The guide passages an answer to ``query`` is shown (:class:`PassagePicker`).
-
-        Args:
-            query: What retrieval searches for.
-            k: How many.
-            named: The guide keys the question names, which each get their best piece, as
-                does each guide those pieces link to.
-            language: The answer's language: a piece is shown in it where its page has it.
-        """
-        return PassagePicker().pick(
-            query, [self.guide_pool(k, named)], language=language
-        )
 
     def stats(self, query: str) -> QueryStats:
         """How much of ``query`` the guides know about (see :class:`QueryStats`)."""

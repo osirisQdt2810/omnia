@@ -76,18 +76,6 @@ class BundleSource:
             return "absent"
         return f"{stat.st_size}|{stat.st_mtime_ns}"
 
-    def repos(self) -> dict[str, str]:
-        """Each bundled repository's commit, by name (what the build packed)."""
-        try:
-            data = self._read()
-        except (OSError, ValueError):
-            return {}
-        return {
-            str(name): str(repo.get("commit", ""))
-            for name, repo in data.get("repos", {}).items()
-            if isinstance(repo, dict)
-        }
-
     def _repos(self) -> dict[str, dict[str, str]]:
         if not self._path.is_file():
             return {}

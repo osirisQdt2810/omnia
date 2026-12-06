@@ -32,6 +32,28 @@ class TestRefresh:
         assert "note rows [602]" in view.calls
         assert "note:602" in _found(index.note_pool(3), "seen everywhere")
 
+    def test_a_renamed_field_reads_every_note_again(self):
+        from dataclasses import replace
+
+        view, index = StubView(), CollectionIndex(Tokenizer())
+        _refresh(index, view)
+        view.calls.clear()
+
+        renamed = replace(view.templates[0], fields=("Term", "Meaning"))
+        view.templates = [renamed, *view.templates[1:]]
+        index.apply(index.gather(view, notes=False))
+        _refresh(index, view)
+
+        assert "note rows [501, 601, 602]" in view.calls
+
+    def test_forgetting_notes_empties_them(self):
+        view, index = StubView(), CollectionIndex(Tokenizer())
+        _refresh(index, view)
+
+        index.forget_notes()
+
+        assert index.sizes["notes"] == 0
+
     def test_a_deleted_note_leaves_the_index(self):
         view, index = StubView(), CollectionIndex(Tokenizer())
         _refresh(index, view)
@@ -48,6 +70,14 @@ class TestRefresh:
 
         assert not any(c.startswith(("stamps", "note rows")) for c in view.calls)
         assert index.sizes == {"templates": 8, "notes": 0}
+
+    def test_a_refresh_without_notes_keeps_the_notes_read(self):
+        view, index = StubView(), CollectionIndex(Tokenizer())
+        _refresh(index, view)
+
+        _refresh(index, view, notes=False)
+
+        assert index.sizes["notes"] == 3
 
     def test_at_most_max_notes_are_kept(self, monkeypatch):
         monkeypatch.setattr(CollectionIndex, "MAX_NOTES", 2)

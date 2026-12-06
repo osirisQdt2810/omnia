@@ -16,10 +16,10 @@ In order (ADR-047):
 5. A cited paragraph must share :attr:`~.support_check.SupportCheck.MIN_SHARE` of its words
    with the sections it cites, or it is dropped.
 5a. **A paragraph that only says what its sources are called is no claim**, and is dropped:
-   fewer than :attr:`AnswerAuditor.MIN_CLAIM_WORDS` of its words are beyond the names of the
-   sources it was given ("The learner's own collection. [C]": every word of it names the
-   collection, so it passes the support check and says nothing). A small model wrote exactly
-   that as a whole answer (ADR-069).
+   every word of it names a source it cites, or is how the rules call the sources ("The
+   learner's own collection. [C]": it passes the support check and says nothing; a small model
+   wrote exactly that as a whole answer, ADR-069). A paragraph with a number or a yes/no/on/off
+   word is always a claim, however short ("Memory Stages is off. [S1]").
 6. A ``[ANKI]`` paragraph survives only when the question is about Anki, whichever model wrote
    it (ADR-058); the reply then carries links to Anki's manual. A ``[C]`` paragraph is checked
    against the collection facts the model was sent, like any other source.
@@ -43,7 +43,6 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from typing import ClassVar
 
 from omnia.core.assistant.guard.scope_guard import ScopeVerdict
 from omnia.core.assistant.guard.support_check import SupportCheck
@@ -67,6 +66,12 @@ _LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\
 _SOURCE_WORDS = (
     "the learner's own collection decks note types cards, Omnia's guides sources source "
     "facts features code templates notes"
+)
+
+
+#: A number or a yes/no/on/off word: a paragraph holding one says something, however short.
+_POLAR = re.compile(
+    r"\d|\b(?:on|off|not|no|yes|never|always|bật|tắt|không|có|chưa)\b", re.IGNORECASE
 )
 
 
@@ -102,9 +107,6 @@ class AnswerAuditor:
         support: The lexical support check.
         manual: Anki's manual pages (the only links an answer may keep).
     """
-
-    #: A paragraph needs this many words beyond the names of its sources to be a claim.
-    MIN_CLAIM_WORDS: ClassVar[int] = 2
 
     def __init__(self, support: SupportCheck, manual: AnkiManualLinks) -> None:
         self._support = support
@@ -147,7 +149,6 @@ class AnswerAuditor:
         if reply.sentinel == NO_ANSWER:
             return unknown
         general_ok = verdict.allows_general_anki
-        names = self._names(allowed)
         tally = _Tally()
         kept: list[str] = []
         used: list[str] = []
@@ -175,7 +176,7 @@ class AnswerAuditor:
                 words = self._support.words(member.text)
                 if not words:
                     continue  # markers alone: they cite the block, they are not a claim
-                if len(words - names) < self.MIN_CLAIM_WORDS:
+                if self._names_only(member.text, words, valid, allowed):
                     tally.drop("no_claim")
                     continue
                 if not self._support.supported(member.text, cited):
@@ -206,11 +207,21 @@ class AnswerAuditor:
             trimmed=bool(tally.dropped),
         )
 
-    def _names(self, allowed: Mapping[str, Citation]) -> set[str]:
-        """The words that name the sources: their titles, and how the rules call them."""
-        text = " ".join(
-            f"{c.ref.doc_title} {c.ref.title} {c.ref.key}" for c in allowed.values()
-        )
+    def _names_only(
+        self,
+        text: str,
+        words: set[str],
+        cited: Sequence[str],
+        allowed: Mapping[str, Citation],
+    ) -> bool:
+        """Whether a paragraph only names the sources it cites (no number, no yes or no)."""
+        if _POLAR.search(ReplyParser.rewrite_markers(text, set())):
+            return False
+        return words <= self._names([allowed[m] for m in cited])
+
+    def _names(self, cited: Sequence[Citation]) -> set[str]:
+        """The words that name the cited sources: their titles, and how the rules call them."""
+        text = " ".join(f"{c.ref.doc_title} {c.ref.title} {c.ref.key}" for c in cited)
         return self._support.words(f"{text} {_SOURCE_WORDS}")
 
     def _anki_links(

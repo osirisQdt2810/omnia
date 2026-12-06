@@ -85,6 +85,7 @@ class Grounded:
         collection: The collection facts as sent (``""``: none were).
         decks: The decks those facts describe.
         named: What the question names.
+        budget: The budget it was grounded within.
     """
 
     prompt: AssistantPrompt
@@ -94,11 +95,12 @@ class Grounded:
     collection: str = ""
     decks: tuple[str, ...] = ()
     named: Topics = field(default_factory=Topics)
+    budget: ContextBudget = field(default_factory=ContextBudget)
 
     @property
     def collection_sources(self) -> str:
         """The learner's card templates and notes sent, exactly as sent ("What is sent")."""
-        cut = ContextBudget().passage_chars
+        cut = self.budget.passage_chars
         return "\n\n".join(
             f"{slot.passage.ref.label}:\n{slot.passage.text[:cut]}"
             for slot in self.prompt.sources
@@ -155,9 +157,11 @@ class Grounding:
         collection: Optional[CollectionContext],
         language: str,
         canary: str,
+        budget: Optional[ContextBudget] = None,
     ) -> Grounded:
-        """Everything the answer to ``text`` is grounded in."""
-        budget = ContextBudget()
+        """Everything the answer to ``text`` is grounded in (within ``budget``, the one
+        budget by default)."""
+        budget = budget or ContextBudget()
         named = self._topics.named(verdict.query) if self._topics else Topics()
         hits = self.passages(verdict.query, named, collection, language, budget)
         snapshot = self._snapshot(collection, text, budget)
@@ -178,7 +182,7 @@ class Grounding:
             canary=canary,
             collection=sent,
         )
-        allowed, support = self._citable(prompt, facts, sent)
+        allowed, support = self._citable(prompt, facts, sent, budget.passage_chars)
         return Grounded(
             prompt=prompt,
             allowed=allowed,
@@ -187,6 +191,7 @@ class Grounding:
             collection=sent,
             decks=snapshot.deck_names() if snapshot is not None else (),
             named=named,
+            budget=budget,
         )
 
     def passages(
@@ -218,20 +223,26 @@ class Grounding:
 
     # --- helpers ------------------------------------------------------------------------
     def _citable(
-        self, prompt: AssistantPrompt, facts: str, sent: str
+        self, prompt: AssistantPrompt, facts: str, sent: str, cut: int
     ) -> tuple[dict[str, Citation], dict[str, list[str]]]:
+        """Each marker's source, and what a paragraph citing it is checked against.
+
+        Code, a template or a note is checked against, and shows, only what the model read
+        of it: the prompt cuts a source to ``cut`` characters.
+        """
         allowed: dict[str, Citation] = {}
         support: dict[str, list[str]] = {}
         for slot in prompt.sources:
             ref = slot.passage.ref
             own = ref.kind in _OWN_TEXT
+            read = slot.passage.text[:cut]
             allowed[slot.marker] = Citation(
-                slot.marker,
-                ref,
-                slot.passage.language,
-                text=slot.passage.text if own else "",
+                slot.marker, ref, slot.passage.language, text=read if own else ""
             )
-            section = [] if own and ref.kind != "code" else self._knowledge.section(ref)
+            if own:
+                support[slot.marker] = [read]
+                continue
+            section = self._knowledge.section(ref)
             support[slot.marker] = [p.text for p in section] or [slot.passage.text]
         allowed["F"] = Citation("F", FACTS_REF, "en")
         support["F"] = [facts]

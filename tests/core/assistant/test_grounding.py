@@ -176,6 +176,32 @@ class TestTheLearnersCollection:
         notes = [h.passage for h in on if h.passage.ref.kind == "note"]
         assert notes and {n.ref.key for n in notes} == {"Vocabulary Plus"}
 
+    def test_a_question_about_a_feature_never_reads_the_notes(self):
+        view = StubView()
+
+        _passages(
+            "How do I pause Auto Flip?",
+            "en",
+            code=False,
+            collection=_collection(include_cards=True, view=view),
+        )
+
+        assert not any(c.startswith(("stamps", "note rows")) for c in view.calls)
+
+    @pytest.mark.parametrize(
+        "question",
+        ["How do I go back to the previous card in Auto Flip?", "Đổi màu thẻ thế nào?"],
+    )
+    def test_back_or_colour_alone_asks_for_no_template(self, question):
+        assert _collection(include_cards=False).pools(question) == []
+
+    @pytest.mark.parametrize(
+        "question",
+        ["What is on the back side of my cards?", "Mẫu thẻ của tôi hiện gì ở mặt sau?"],
+    )
+    def test_a_question_about_a_card_s_sides_asks_for_templates(self, question):
+        assert len(_collection(include_cards=False).pools(question)) == 1
+
     def test_a_question_about_a_feature_reads_no_template_or_note(self):
         hits = _passages(
             "How do I pause Auto Flip?",
@@ -234,3 +260,36 @@ class TestWhatIsSent:
         for slot in grounded.prompt.sources:
             if slot.passage.ref.kind == "template":
                 assert slot.passage.text in sent
+
+    def test_a_long_template_is_checked_and_shown_only_as_far_as_it_was_read(self):
+        from dataclasses import replace
+
+        from omnia.core.assistant.collection import TemplateText
+        from tests.core.assistant.collection.stub_view import VOCAB_TEMPLATES
+
+        long = TemplateText("mean2word", 1, front="{{Meaning}}", back="x " * 2000)
+        view = StubView(
+            templates=[
+                replace(VOCAB_TEMPLATES, templates=(long,)),
+                *StubView().templates[1:],
+            ]
+        )
+        question = "What does the back of my mean2word card show?"
+        budget = ContextBudget()
+        grounded = shipped_service().grounding.ground(
+            question,
+            verdict=ScopeVerdict(Verdict.IN_SCOPE, 1.0, 1.0, 1, 1, question),
+            history=(),
+            setup=None,
+            live_facts=None,
+            collection=_collection(include_cards=False, view=view),
+            language="en",
+            canary="c",
+            budget=budget,
+        )
+
+        [back] = [
+            c for c in grounded.allowed.values() if c.ref.title == "mean2word › Back"
+        ]
+        assert len(back.text) == budget.passage_chars
+        assert grounded.support[back.marker] == [back.text]

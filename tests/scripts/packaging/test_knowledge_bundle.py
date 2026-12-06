@@ -61,6 +61,37 @@ class TestCollect:
             "a.py"
         ]
 
+    def test_private_and_hidden_folders_stay_out_of_a_plain_folder(self, tmp_path):
+        _repo(
+            tmp_path,
+            "omnia-infer",
+            {
+                "a.py": "x = 1\n",
+                "archive/notes.md": "private",
+                ".cache/b.py": "y = 2\n",
+            },
+        )
+
+        assert list(KnowledgeBundle(tmp_path).collect()["omnia-infer"]["files"]) == [
+            "a.py"
+        ]
+
+    def test_a_checkout_git_cannot_list_is_skipped_not_walked(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        import subprocess
+
+        _repo(tmp_path, "omnia-infer", {"a.py": "x = 1\n", "secret.md": "ignored"})
+        (tmp_path / "3rdparty" / "omnia-infer" / ".git").write_text("gitdir: elsewhere")
+
+        def refuse(*_args, **_kwargs):
+            raise subprocess.CalledProcessError(128, "git", stderr="dubious ownership")
+
+        monkeypatch.setattr(subprocess, "run", refuse)
+
+        assert KnowledgeBundle(tmp_path).collect() == {}
+        assert "git cannot list omnia-infer" in capsys.readouterr().out
+
 
 class TestWrite:
     def test_the_bundle_is_the_format_the_add_on_reads(self, tmp_path):

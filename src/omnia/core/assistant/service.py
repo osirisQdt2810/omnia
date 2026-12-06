@@ -359,6 +359,7 @@ class AssistantService:
             collection=collection,
             language=language,
             canary=self._canary,
+            budget=budget,
         )
         prompt, allowed, sent = grounded.prompt, grounded.allowed, grounded.collection
         decks = grounded.decks

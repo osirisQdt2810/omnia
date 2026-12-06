@@ -177,7 +177,16 @@ class TestSourcesThatAreNotGuides:
         assert "from line 169" in chip["page"]["tabs"][0]["html"]
 
     def test_a_template_is_named_note_type_card_side(self):
-        assert self._chip(self._TEMPLATE)["label"] == "Basic › Card 1 › Front"
+        assert self._chip(self._TEMPLATE)["label"] == "Basic › Card 1 › Front side"
+
+    def test_a_template_s_side_is_said_in_omnia_s_language(self):
+        i18n.set_language("vi")
+        try:
+            label = self._chip(self._TEMPLATE)["label"]
+        finally:
+            i18n.set_language("en")
+
+        assert label == "Basic › Card 1 › Mặt trước"
 
     def test_a_note_is_named_by_its_words_and_offers_browse(self):
         chip = self._chip(self._NOTE)

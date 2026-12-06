@@ -122,7 +122,9 @@ class AddonInstaller:
             (target / name).mkdir(parents=True, exist_ok=True)
 
         self.seed_runtime(target)
-        KnowledgeBundle(self._repo_root).write(target / "knowledge")
+        if KnowledgeBundle(self._repo_root).write(target / "knowledge") is None:
+            # No submodule checked out: an older bundle would describe code no longer there.
+            (target / "knowledge" / KnowledgeBundle.FILE).unlink(missing_ok=True)
 
         verb = "Copied" if copy else ("Assembled" if fallbacks else "Symlinked")
         print(f"{verb} the add-on into {target}")

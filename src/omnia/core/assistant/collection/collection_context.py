@@ -46,12 +46,23 @@ logger = get_logger("assistant")
 T = TypeVar("T")
 #: Runs a read against the collection's view where the collection may be read.
 Reader = Callable[[Callable[[CollectionView], Any]], Any]
-#: Words (folded) and word pairs that ask what a card template shows.
-_TEMPLATE_WORDS = frozenset(
-    {"template", "front", "back", "styling", "css", "html", "mau"}
-)
+#: Words and word pairs that ask what a card template shows: English folded, Vietnamese with
+#: its accents (folded, "mẫu thẻ", template, is "màu thẻ", card colour). Never "front", "back"
+#: or "mẫu" alone: "go back" would send templates to the model for nothing.
+_TEMPLATE_WORDS = frozenset({"template", "styling", "css", "html"})
 _TEMPLATE_PAIRS = frozenset(
-    {"mat+truoc", "mat+sau", "card+type", "loai+the", "giao+dien"}
+    {
+        "front+side",
+        "back+side",
+        "card+front",
+        "card+back",
+        "card+type",
+        "mặt+trước",
+        "mặt+sau",
+        "mẫu+thẻ",
+        "loại+thẻ",
+        "giao+diện",
+    }
 )
 
 
@@ -81,7 +92,7 @@ class CollectionContext:
         self._builder = builder
         self._include_cards = include_cards
         self._index = index
-        self._indexed = False
+        self._indexed: set[bool] = set()
         self._names: Optional[CollectionNames] = None
         self._snapshots: dict[str, Optional[CollectionSnapshot]] = {}
 
@@ -130,29 +141,34 @@ class CollectionContext:
         index = self._index
         if index is None:
             return []
-        self._refresh(index)
+        self._refresh(index, notes=False)
+        if not self._include_cards:
+            index.forget_notes()
         names = index.note_types()
         found = self._builder.resolver.find(question, names, limit=3)
         named = tuple(dict.fromkeys(kind for name in found for kind in names[name]))
-        words = self._builder.resolver.tokenizer.folded_words(question)
-        pairs = {f"{a}+{b}" for a, b in pairwise(words)}
+        tokenizer = self._builder.resolver.tokenizer
+        words = tokenizer.folded_words(question)
+        typed = tokenizer.words(question)
+        pairs = {f"{a}+{b}" for seq in (words, typed) for a, b in pairwise(seq)}
         pools = []
         if named or _TEMPLATE_WORDS.intersection(words) or _TEMPLATE_PAIRS & pairs:
             pools.append(index.template_pool(self.TEMPLATE_PASSAGES, named))
         if self._include_cards and (
             named or SnapshotBuilder.asks_card_contents(question)
         ):
+            # Notes are read only now that a question wants them.
+            self._refresh(index, notes=True)
             pools.append(index.note_pool(self.NOTE_PASSAGES, named))
         return pools
 
-    def _refresh(self, index: CollectionIndex) -> None:
-        """Bring the index up to date, once per question (a failure costs only it)."""
-        if self._indexed:
+    def _refresh(self, index: CollectionIndex, *, notes: bool) -> None:
+        """Bring the index up to date, once per question and kind (a failure costs only it)."""
+        if notes in self._indexed:
             return
-        self._indexed = True
-        include = self._include_cards
+        self._indexed.add(notes)
         try:
-            reads = self._read(lambda view: index.gather(view, notes=include))
+            reads = self._read(lambda view: index.gather(view, notes=notes))
             index.apply(reads)
         # Boundary: an unreadable collection costs its templates and notes, never the answer.
         except Exception:

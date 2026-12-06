@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.core.assistant.guard import (
     AnswerAuditor,
     ScopeVerdict,
@@ -266,3 +268,37 @@ class TestNoClaim:
         reply = _audit("Pause the timer with Ctrl+J. [S1]")
 
         assert reply.kind is ReplyKind.ANSWER and not reply.trimmed
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "Memory Stages is off. [C]",
+            "Overdue Guard is on for that deck. [C]",
+            "You have 3 decks. [C]",
+            "It is turned off. [C]",
+            "Có, Overdue Guard đang bật. [C]",
+            "Auto Flip is off. [S1]",
+        ],
+    )
+    def test_a_short_yes_no_on_off_or_number_answer_is_a_claim(self, answer):
+        support = {**_SUPPORT, "C": [answer.replace("[C]", "")], "S1": [answer]}
+
+        reply = AnswerAuditor(SupportCheck(_TOKENIZER), _MANUAL).audit(
+            ReplyParser().parse(answer),
+            verdict=ScopeVerdict(Verdict.IN_SCOPE, 0.9, 0.9, 1, 0),
+            allowed=_ALLOWED,
+            support=support,
+            canary=_CANARY,
+        )
+
+        assert reply.kind is ReplyKind.ANSWER, answer
+
+    def test_only_the_cited_source_s_name_counts(self, caplog):
+        # "Auto Flip › Watch out" names S1, which this paragraph does not cite: it is a claim
+        # about the collection, left to the support check (too short to measure, so kept).
+        caplog.set_level("INFO", logger="omnia")
+
+        reply = _audit("Auto Flip › Watch out [C]")
+
+        logged = " ".join(r.getMessage() for r in caplog.records)
+        assert reply.kind is ReplyKind.ANSWER and "no_claim" not in logged

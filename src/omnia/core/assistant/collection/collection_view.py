@@ -143,11 +143,13 @@ class TemplateText:
 
 @dataclass(frozen=True)
 class NoteTypeTemplates:
-    """One note type's card templates and its styling (the template index reads these)."""
+    """One note type's card templates, its styling and its field names (the template index
+    reads these; a renamed field is a changed note type)."""
 
     name: str
     templates: tuple[TemplateText, ...] = ()
     css: str = ""
+    fields: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -8,9 +8,12 @@ beside the package, which the add-on reads (``core/assistant/knowledge/code/bund
     {"format": 1,
      "repos": {"omnia-infer": {"commit": "<sha>", "files": {"src/x.py": "<text>", ...}}, ...}}
 
-What is packed: the files git tracks (every file, when the folder is not a checkout) with a
-``.py``, ``.js``, ``.css`` or ``.md`` suffix, minus tests, CI and vendored or built folders,
-minified scripts and any file over :attr:`KnowledgeBundle.MAX_FILE_BYTES`. A submodule that is
+What is packed: the files git tracks with a ``.py``, ``.js``, ``.css`` or ``.md`` suffix, minus
+tests, CI, hidden, private (``archive``) and vendored or built folders, minified scripts and any
+file over :attr:`KnowledgeBundle.MAX_FILE_BYTES`. **It fails closed:** a checkout whose files git
+cannot list (a "dubious ownership" refusal in a CI container) is skipped, never packed by
+walking its folder, which would sweep its git-ignored files into a public archive. Only a plain
+folder that is not a checkout at all is walked. A submodule that is
 not checked out is skipped with a warning; with none, there is no bundle, and the Assistant
 knows Omnia's own code only.
 
@@ -58,6 +61,7 @@ class KnowledgeBundle:
             "vendor",
             "dist",
             "build",
+            "archive",
         }
     )
     MAX_FILE_BYTES = 300_000
@@ -107,6 +111,7 @@ class KnowledgeBundle:
             if (
                 path.suffix not in self.SUFFIXES
                 or self.SKIP_PARTS.intersection(parts[:-1])
+                or any(part.startswith(".") for part in parts[:-1])
                 or path.name.startswith("test_")
                 or path.name.endswith(".min.js")
                 or not path.is_file()
@@ -118,23 +123,26 @@ class KnowledgeBundle:
 
     @staticmethod
     def _tracked(folder: Path) -> list[str]:
-        """The files git tracks in ``folder`` (every file when it is not a checkout)."""
+        """The files git tracks in ``folder``; every file of a plain folder (not a checkout);
+        nothing for a checkout git cannot list (see the module docstring)."""
         if not folder.is_dir():
             return []
+        if not (folder / ".git").exists():
+            return [
+                p.relative_to(folder).as_posix()
+                for p in folder.rglob("*")
+                if p.is_file()
+            ]
         try:
-            listed = subprocess.run(
+            return subprocess.run(
                 ["git", "-C", str(folder), "ls-files"],
                 capture_output=True,
                 text=True,
                 check=True,
             ).stdout.splitlines()
-        except (OSError, subprocess.CalledProcessError):
-            listed = []
-        if listed:
-            return listed
-        return [
-            p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()
-        ]
+        except (OSError, subprocess.CalledProcessError) as exc:
+            print(f"WARNING: git cannot list {folder.name} ({exc}); not packed")
+            return []
 
     @staticmethod
     def _commit(folder: Path) -> str:
