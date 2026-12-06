@@ -11,7 +11,12 @@ The order is each button's :attr:`BarButton.order`, so the row reads the same wh
 are on (``Edit 🎤 ⚖``, or ``Edit ⚖`` with Voice Answer off). The keys in use:
 
 * 10 — Voice Answer's 🎤 record button;
+* 15 — Voice Answer's 🗣 Pronunciation check (its second button, named ``pron``);
 * 20 — Grading Status' ⚖ label.
+
+A plugin may declare more than one button: each further one has a ``name``, and goes by the id
+``<plugin id>.<name>`` in the bar (:func:`~.bar_button.button_id`). A click on any of them is the
+plugin's own op; disabling the plugin takes all of them away.
 
 The bar is too short to hold anything opened from it, so a button's panel and its hover tip are
 drawn in the CARD webview, above the bar (:mod:`.popover`), and closed on Esc, a click outside
@@ -30,7 +35,11 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.i18n import Text
-from omnia.core.reviewer.bottom_bar.bar_button import BarButton, ButtonLook
+from omnia.core.reviewer.bottom_bar.bar_button import (
+    BarButton,
+    ButtonLook,
+    button_id,
+)
 from omnia.core.reviewer.bottom_bar.bar_event import (
     CLOSE,
     HOVER,
@@ -77,42 +86,52 @@ class BottomBar:
         self._installed = False
 
     # --- registration (used by feature plugins via the context) --------------------
-    def add_button(self, plugin_id: str, button: BarButton) -> None:
-        """Declare ``plugin_id``'s button; it is drawn from its first :meth:`show`."""
-        self._buttons[plugin_id] = button
-        self._looks.pop(plugin_id, None)
+    def add_button(self, plugin_id: str, button: BarButton, name: str = "") -> None:
+        """Declare ``plugin_id``'s button (``name``: a further one); drawn from its first show."""
+        key = button_id(plugin_id, name)
+        self._buttons[key] = button
+        self._looks.pop(key, None)
 
-    def show(self, plugin_id: str, look: Optional[ButtonLook]) -> None:
+    def show(self, plugin_id: str, look: Optional[ButtonLook], name: str = "") -> None:
         """Draw ``plugin_id``'s button with ``look`` now; None takes it off for this card.
 
         A look for a button that is no longer declared is dropped: it is the late callback of a
         plugin switched off meanwhile (a transcription that finished after the disable).
         """
-        button = self._buttons.get(plugin_id)
+        key = button_id(plugin_id, name)
+        button = self._buttons.get(key)
         if button is None:
             return
         if look is None:
-            if self._looks.pop(plugin_id, None) is not None:
-                self._forget_hover(plugin_id)
-                self._bar_eval(BarPage.drop_js(plugin_id))
+            if self._looks.pop(key, None) is not None:
+                self._forget_hover(key)
+                self._bar_eval(BarPage.drop_js(key))
             return
-        self._looks[plugin_id] = look
-        self._bar_eval(BarPage.upsert_js(button.spec(plugin_id, look)))
-        self._follow_tip(plugin_id)
+        self._looks[key] = look
+        self._bar_eval(BarPage.upsert_js(button.spec(key, look)))
+        self._follow_tip(key)
 
     def remove_button(self, plugin_id: str) -> None:
-        """Take ``plugin_id``'s button, popover and tip away (on disable). Idempotent.
+        """Take every button of ``plugin_id``, their popovers and tip away (on disable).
 
-        With no button left, the row, the bar's script and the popover's script go as well.
+        Idempotent. With no button left, the row, the bar's script and the popover's script go
+        as well.
         """
-        button = self._buttons.pop(plugin_id, None)
-        self._looks.pop(plugin_id, None)
-        if button is None:
+        keys = [
+            key
+            for key in self._buttons
+            if key == plugin_id or key.startswith(plugin_id + ".")
+        ]
+        for key in keys:
+            del self._buttons[key]
+            self._looks.pop(key, None)
+            self._forget_hover(key)
+        if not keys:
             return
-        self._forget_hover(plugin_id)
         if self._buttons:
-            self._card_eval(Popover.close_js(plugin_id))
-            self._bar_eval(BarPage.drop_js(plugin_id))
+            for key in keys:
+                self._card_eval(Popover.close_js(key))
+                self._bar_eval(BarPage.drop_js(key))
         else:
             self._card_eval(Popover.remove_js())
             self._bar_eval(BarPage.remove_js())

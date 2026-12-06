@@ -218,6 +218,35 @@ class TestWhatItSends:
             "omnia:bottom_bar:pin:grading_status:0.1200",
         ]
 
+    def test_a_disabled_button_says_so_and_a_click_sends_nothing(self, run_in_page):
+        check = BarButton(order=15, click_op="pron_toggle")
+        off = BarPage.upsert_js(
+            check.spec(
+                "voice_answer.pron",
+                ButtonLook("🗣", tip="Answer by voice first", enabled=False),
+            )
+        )
+        on = BarPage.upsert_js(check.spec("voice_answer.pron", ButtonLook("🗣")))
+        (state,) = run_in_page(
+            _ANKI_BAR,
+            _voice(),
+            off,
+            'var pron = button("voice_answer.pron");',
+            'var dimmed = pron.getAttribute("aria-disabled");',
+            'fire(pron, "click");',
+            on,
+            'fire(pron, "click");',
+            'out.push({dimmed: dimmed, now: pron.getAttribute("aria-disabled"),'
+            ' order: row().children.map(function (b) { return b.getAttribute("data-plugin"); }),'
+            " calls: calls.slice()});",
+        )
+        assert state == {
+            "dimmed": "true",
+            "now": "false",
+            "order": ["voice_answer", "voice_answer.pron"],
+            "calls": ["omnia:voice_answer:pron_toggle"],
+        }
+
     def test_hovering_says_where_the_button_is_as_a_share_of_the_bar(self, run_in_page):
         (state,) = run_in_page(
             _ANKI_BAR,

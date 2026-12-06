@@ -74,14 +74,31 @@ class ReviewerBridge:
         Through the capability Auto Flip publishes while it is on, as Memory Stages' answer
         overlay holds it; the hold lasts until the card is answered. Nothing when it is off.
         """
-        hold = getattr(services.lookup(_AUTO_FLIP_SERVICE), "hold_question", None)
-        if not callable(hold):
+        self._auto_flip("hold_question", card_id)
+
+    def hold_auto_flip_answer(self, card_id: int) -> None:
+        """Keep Auto Flip from grading ``card_id``'s answer: the Pronunciation check is open.
+
+        Until :meth:`release_auto_flip_answer`, or the card is answered. Nothing when Auto Flip
+        is off, or is a build without the call.
+        """
+        self._auto_flip("hold_answer", card_id)
+
+    def release_auto_flip_answer(self, card_id: int) -> None:
+        """Let Auto Flip time ``card_id``'s answer again (the check was closed)."""
+        self._auto_flip("release_answer", card_id)
+
+    @staticmethod
+    def _auto_flip(call: str, card_id: int) -> None:
+        """Make ``call`` on Auto Flip's runtime capability, if it is published and has it."""
+        act = getattr(services.lookup(_AUTO_FLIP_SERVICE), call, None)
+        if not callable(act):
             return
         try:
-            hold(card_id)
+            act(card_id)
         # Another plugin's failure must not cost the answer; its timer then simply runs.
         except Exception:
-            logger.exception("voice_answer: could not hold Auto Flip's question timer")
+            logger.exception("voice_answer: Auto Flip's %s failed", call)
 
     def has_typing_box(self, card: Any) -> bool:
         """Whether ``card``'s front template asks for a typed answer (``{{type:…}}``)."""

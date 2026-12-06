@@ -28,7 +28,8 @@ CLOSE = "close"
 #: Every op the bar sends, and whether it names a button.
 OPS: dict[str, bool] = {HOVER: True, LEAVE: True, PIN: True, CLOSE: False}
 
-_PLUGIN = re.compile(r"[a-z][a-z0-9_]*\Z")
+# A button's id: its plugin's id, or ``<plugin id>.<name>`` for a further button.
+_PLUGIN = re.compile(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?\Z")
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,8 @@ class BarEvent:
 
     Attributes:
         op: One of :data:`OPS`.
-        plugin: The button's plugin id; ``""`` for :data:`CLOSE`.
+        plugin: The button's id (its plugin id, or ``<plugin id>.<name>``); ``""`` for
+            :data:`CLOSE`.
         at: The button's left edge as a fraction of the bar's width, 0 to 1 (0 when the
             message carries none).
     """

@@ -9,7 +9,7 @@ Each takes the shared :class:`~omnia.gui.ai_settings.context.AiSettingsContext` 
 - ``endpoint_setup``: :class:`EndpointSetupController`, setting up a self-hosted endpoint.
 - ``native_runtime``: :class:`NativeRuntimeController`, the local engines.
 - ``omnia_infer``: :class:`OmniaInferController`, the managed omnia-infer runtime.
-- ``speech_test``: :class:`SpeechTestController`, the speech-recognition playground.
+- ``speech``: :class:`SpeechTestController`, the speech-recognition playground.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from omnia.gui.ai_settings.controllers.endpoint_setup import EndpointSetupContro
 from omnia.gui.ai_settings.controllers.endpoints import EndpointController
 from omnia.gui.ai_settings.controllers.native_runtime import NativeRuntimeController
 from omnia.gui.ai_settings.controllers.omnia_infer import OmniaInferController
-from omnia.gui.ai_settings.controllers.speech_test import SpeechTestController
+from omnia.gui.ai_settings.controllers.speech import SpeechTestController
 
 __all__ = [
     "AccountController",

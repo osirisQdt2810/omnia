@@ -69,3 +69,35 @@ class TestHoldingAutoFlip:
             ReviewerBridge().hold_auto_flip(7)
         finally:
             services.revoke("auto_flip.runtime")
+
+    def test_the_answer_is_held_and_released_through_the_same_capability(self):
+        from omnia.core import services
+
+        calls: list[tuple[str, int]] = []
+        runtime = type(
+            "R",
+            (),
+            {
+                "hold_answer": lambda _s, cid: calls.append(("hold", cid)),
+                "release_answer": lambda _s, cid: calls.append(("release", cid)),
+            },
+        )()
+        services.provide("auto_flip.runtime", runtime)
+        try:
+            ReviewerBridge().hold_auto_flip_answer(7)
+            ReviewerBridge().release_auto_flip_answer(7)
+        finally:
+            services.revoke("auto_flip.runtime")
+
+        assert calls == [("hold", 7), ("release", 7)]
+
+    def test_an_auto_flip_without_the_answer_hold_is_left_alone(self):
+        from omnia.core import services
+
+        services.provide(
+            "auto_flip.runtime", type("R", (), {"hold_question": lambda _s, _c: None})()
+        )
+        try:
+            ReviewerBridge().hold_auto_flip_answer(7)  # an older Auto Flip: no error
+        finally:
+            services.revoke("auto_flip.runtime")

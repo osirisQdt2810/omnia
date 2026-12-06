@@ -108,6 +108,12 @@ def env(monkeypatch, gui_hooks, tmp_path):
     return space
 
 
+def _record_spec(env) -> dict:
+    """The 🎤's spec in the bar (the 🗣 of the Pronunciation check sits beside it)."""
+    (spec,) = [s for s in env.ctx.bar.specs() if s["plugin"] == "voice_answer"]
+    return spec
+
+
 class TestRegistration:
     def test_registered_and_opt_in(self):
         import omnia.plugins  # noqa: F401 - runs every @register
@@ -251,9 +257,24 @@ class TestShortcut:
         plugin = env.enable()
         keys = [("e", object())]
         plugin._on_shortcuts("review", keys)
-        assert keys[-1] == ("Ctrl+Shift+R", plugin._on_shortcut)
-        keys[-1][1]()
+        assert keys[1:] == [
+            ("Ctrl+Shift+R", plugin._on_shortcut),
+            ("Ctrl+Shift+K", plugin._on_check_shortcut),
+        ]
+        keys[1][1]()
         assert plugin._controller.phase == "recording"
+
+    def test_the_check_key_opens_the_check_of_the_card_on_screen(self, env):
+        plugin = env.enable(bridge=FakeBridge(side="answer"))
+        plugin._controller.toggle()
+        plugin._controller.toggle()
+        keys: list = []
+        plugin._on_shortcuts("review", keys)
+        keys[-1][1]()
+        assert any("omnia-pron-panel" in js for js in env.bridge.evals)
+        assert ("hold", 7) in env.bridge.answer_holds
+        keys[-1][1]()  # again: closes it, and Auto Flip times the answer again
+        assert env.bridge.answer_holds[-1] == ("release", 7)
 
     def test_a_key_still_bound_after_disable_does_nothing(self, env):
         plugin = env.enable()
@@ -270,7 +291,7 @@ class TestShortcut:
         assert keys == []
 
     def test_a_clash_with_an_anki_key_is_not_bound_and_said_once(self, env):
-        plugin = env.enable(shortcut="shift+v")
+        plugin = env.enable(shortcut="shift+v", check_shortcut="")
         keys = [("Shift+v", object())]
         plugin._on_shortcuts("review", keys)
         plugin._on_shortcuts("review", keys)
@@ -290,8 +311,15 @@ class TestShortcut:
         assert keys == []
         assert "already used by Some Add-on" in env.tooltips[0]
 
+    def test_a_taken_check_key_names_the_button_that_still_works(self, env):
+        plugin = env.enable(check_shortcut="shift+v")
+        keys = [("Shift+v", object())]
+        plugin._on_shortcuts("review", keys)
+        assert [key for key, _action in keys] == ["Shift+v", "Ctrl+Shift+R"]
+        assert "the 🗣 button still works" in env.tooltips[0]
+
     def test_an_empty_shortcut_binds_nothing(self, env):
-        plugin = env.enable(shortcut="  ")
+        plugin = env.enable(shortcut="  ", check_shortcut="")
         keys: list = []
         plugin._on_shortcuts("review", keys)
         assert keys == [] and env.tooltips == []
@@ -520,7 +548,7 @@ class TestHandsFreeWiring:
         states = []
 
         def look():
-            (spec,) = env.ctx.bar.specs()
+            spec = _record_spec(env)
             states.append((spec["state"], spec["label"]))
 
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
@@ -552,7 +580,7 @@ class TestHandsFreeWiring:
 
         env.listener.emit(NO_SPEECH, 6000)
 
-        (spec,) = env.ctx.bar.specs()
+        spec = _record_spec(env)
         assert (spec["state"], spec["label"]) == ("no_answer", "No answer")
         assert spec["name"].startswith("Nothing was heard, so the answer is empty.")
 
@@ -561,9 +589,9 @@ class TestHandsFreeWiring:
 
         env.enable(mode="auto")
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
-        waiting = env.ctx.bar.specs()[0]["name"]
+        waiting = _record_spec(env)["name"]
         env.bridge.fire_timers(SETTLE_MS)
-        listening = env.ctx.bar.specs()[0]["name"]
+        listening = _record_spec(env)["name"]
 
         assert "Ctrl+Shift+R: listen now. Esc: cancel." in waiting
         assert "Ctrl+Shift+R: stop now. Esc: cancel." in listening
@@ -690,7 +718,8 @@ class TestPronunciationCheckWiring:
         env.enable(bridge=FakeBridge(box=True))
         self._speak(env)
         js = env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
-        assert "omnia-pron-open" in js and "omnia-voice-panel" not in js
+        # The button, not the speaking card's panel (whose script fires "omnia:voice").
+        assert "omnia-pron-open" in js and 'CustomEvent("omnia:voice"' not in js
 
     def test_a_card_never_answered_by_voice_offers_nothing(self, env):
         env.enable()
@@ -698,11 +727,80 @@ class TestPronunciationCheckWiring:
             FakeCard()
         )
 
-    def test_the_next_question_deletes_the_take(self, env):
+    def test_the_take_is_let_go_one_question_later(self, env):
         env.enable()
         self._speak(env)
         env.hooks.reviewer_did_show_question.fire(FakeCard(8))
+        assert len(self._takes(env)) == 1  # put aside, in case the answer is undone
+        assert env.plugin._check.answer_js(FakeCard(8)) == ""
+        env.hooks.reviewer_did_show_question.fire(FakeCard(9))
         assert self._takes(env) == []
+
+    def test_undo_brings_the_check_back_to_its_card(self, env):
+        env.enable()
+        self._speak(env)
+        env.hooks.reviewer_did_show_question.fire(FakeCard(8))
+        env.hooks.state_did_undo.fire(object())
+        env.hooks.reviewer_did_show_question.fire(FakeCard(7))
+        assert "omnia-pron-open" in env.plugin._check.answer_js(FakeCard(7))
+
+    def test_a_question_after_undo_of_another_card_lets_the_take_go(self, env):
+        env.enable()
+        self._speak(env)
+        env.hooks.reviewer_did_show_question.fire(FakeCard(8))
+        env.hooks.state_did_undo.fire(object())
+        env.hooks.reviewer_did_show_question.fire(FakeCard(9))
+        assert self._takes(env) == []
+
+    def test_a_take_that_heard_nothing_is_not_kept(self, env):
+        env.enable()
+        env.stt.text = "   "
+        self._speak(env)
+        assert self._takes(env) == []
+        assert "omnia-pron" not in env.ctx.web._dynamic["voice_answer"]["answer"](
+            env.bridge.card
+        )
+
+    def test_a_failed_transcription_keeps_no_take(self, env):
+        env.enable()
+        env.stt.error = RuntimeError("server down")
+        self._speak(env)
+        assert self._takes(env) == []
+
+    def test_the_bar_button_is_dimmed_until_the_answer_of_a_card_with_a_take(self, env):
+        env.enable()
+
+        def pron() -> dict:
+            (spec,) = [
+                s for s in env.ctx.bar.specs() if s["plugin"] == "voice_answer.pron"
+            ]
+            return spec
+
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+        assert pron()["enabled"] is False and pron()["order"] == 15
+        self._speak(env)
+        env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
+        assert pron()["enabled"] is True
+        assert pron()["click"] == "omnia:voice_answer:pron_toggle"
+        assert pron()["name"] == "Pronunciation check (Ctrl+Shift+K)"
+        env.hooks.reviewer_did_show_question.fire(FakeCard(8))
+        assert pron()["enabled"] is False
+
+    def test_the_bar_button_toggles_the_panel_from_the_bottom_bar(
+        self, env, monkeypatch
+    ):
+        env.enable(bridge=FakeBridge(side="answer"))
+        self._speak(env)
+        monkeypatch.setattr(anki_compat, "is_reviewer_bottom_bar", lambda c: True)
+        _handled, opened = env.ctx.web._router.dispatch(
+            "omnia:voice_answer:pron_toggle", object()
+        )
+        assert opened == {"ok": True}
+        drawn = [
+            js for js in env.bridge.evals if "omniaPronunciationPanel(payload" in js
+        ]
+        # The first drawing brings the panel into view; the redraws after it do not.
+        assert '"reveal": true' in drawn[0] and '"reveal": false' in drawn[-1]
 
     def test_disable_deletes_the_take(self, env):
         plugin = env.enable()

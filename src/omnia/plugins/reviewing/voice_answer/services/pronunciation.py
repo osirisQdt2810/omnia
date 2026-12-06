@@ -1,9 +1,11 @@
 """The Pronunciation check: what the model heard in the last take, and why (no ``aqt`` import).
 
-After a spoken answer, the answer side offers a **Pronunciation check** button. The panel it
-opens works on the take the answer was transcribed from, kept in the temp folder
-(:class:`~omnia.core.pronunciation.TakeFile`) until the next question, the end of the review or
-the profile closing; never in the collection, never synced:
+After a spoken answer, the answer side offers a **Pronunciation check**: a button in the card
+(:class:`~..ui.pronunciation_view.PronunciationView`, under what was heard), the 🗣 in Anki's
+bottom bar and a shortcut, the last two available only while a take of the card on screen is
+kept. The panel works on the take the answer was transcribed from, kept in the temp folder
+(:class:`~omnia.core.pronunciation.TakeFile`) only when its transcription heard something; never
+in the collection, never synced:
 
 * **replay** the take;
 * the take transcribed again by the grading model, **word by word**
@@ -19,6 +21,14 @@ the profile closing; never in the collection, never synced:
   SAME model; :class:`~omnia.core.pronunciation.PronunciationJudge` turns the evidence into a
   verdict per mismatched word.
 
+What it shows is :class:`~omnia.core.pronunciation.check.CheckReport`'s, the same as the speech
+playground in AI settings. While the panel is open, Auto Flip's answer timer is held, through the
+capability it publishes (ADR-019), and released when the panel closes.
+
+The take outlives its card by one question: when the next question is shown it is put aside,
+and a question shown right after an Undo, of the card it belongs to, takes it back. Anything
+else lets it go.
+
 Diagnostic only. The grading transcription is never biased with the expected answer (no prompt,
 no hotwords), and nothing here reaches a result, a grade or the ease pipeline. Every slow step
 runs off the Qt thread; each result carries the check it belongs to, so a late one never lands
@@ -27,28 +37,21 @@ on the next card.
 
 from __future__ import annotations
 
-import contextlib
-import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
-from omnia.core.pronunciation import (
-    Alignment,
-    PronunciationJudge,
-    SpeechPayload,
-    TakeFile,
-)
-from omnia.core.providers.errors import ProviderError
+from omnia.core.pronunciation import TakeFile
+from omnia.core.pronunciation.check import CheckReport, CheckState, CheckVoice, Heard
 from omnia.core.providers.stt import (
     CLOUD_STT_MODELS,
     LOCAL_STT_MODELS,
     LOCAL_STT_PROVIDER,
     STT_REGISTRY,
 )
-from omnia.core.providers.stt.base import DetailedTranscript, audio_mime
+from omnia.core.providers.stt.base import audio_mime
 from omnia.core.providers.views import ModelSources
 from omnia.core.runtime.speech.sidecar import local_model_size_mb
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -65,37 +68,16 @@ PROBING = "probe"
 
 
 @dataclass
-class _Heard:
-    """A transcript of something, the expected answer lined up against it, and who heard it.
+class _Check(CheckState):
+    """The check of one take, on one card, as the reviewer shows it."""
 
-    The model travels with its result: the panel names a transcript by the model that made it,
-    never by whatever is picked in the re-check list at the time.
-    """
-
-    transcript: DetailedTranscript
-    alignment: Optional[Alignment]
-    model: str = ""
-
-
-@dataclass
-class _Check:
-    """The check of one take, on one card."""
-
-    card_id: int
-    language: str
-    expected: str = ""
+    card_id: int = 0
     open: bool = False
-    busy: str = ""
-    status: str = ""
-    error: str = ""
-    model: str = ""
-    take: Optional[_Heard] = None
-    probe: Optional[_Heard] = None
-    stronger: Optional[_Heard] = None
+    # Bring the panel into view on its next drawing (it was opened from the bar or a key).
+    reveal: bool = False
     # What the re-check picker shows (``{provider, model}``), not who heard ``stronger``.
     selected: dict[str, str] = field(default_factory=dict)
-    # Synthesised clips by text, for this check only (a word heard twice is synthesised once).
-    clips: dict[str, tuple[bytes, str]] = field(default_factory=dict)
+    voice: Optional[CheckVoice] = None
 
 
 class PronunciationCheck:
@@ -110,6 +92,8 @@ class PronunciationCheck:
         play_audio: Plays audio bytes of an extension through Anki's player.
         cached: Whether a local model size is downloaded already.
         take: Where the take is kept.
+        on_available: Told whether the card on screen can be checked now (its answer is shown
+            and its take is kept): the 🗣 in the bottom bar follows it.
     """
 
     def __init__(
@@ -123,6 +107,7 @@ class PronunciationCheck:
         play_audio: Callable[[bytes, str], Any],
         cached: Callable[[str], bool],
         take: Optional[TakeFile] = None,
+        on_available: Callable[[bool], None] = lambda _available: None,
     ) -> None:
         self._settings = settings
         self._bridge = bridge
@@ -132,15 +117,17 @@ class PronunciationCheck:
         self._play_audio = play_audio
         self._cached = cached
         self._take = take or TakeFile("omnia-take-voice-")
+        self._on_available = on_available
         self._view = PronunciationView()
-        self._judge = PronunciationJudge()
+        self._report = CheckReport()
         self._check: Optional[_Check] = None
-        # Guards each check's clips: a clip is synthesised on a background thread.
-        self._clips_lock = threading.Lock()
+        # The answered card's check, put aside at the next question in case it is undone.
+        self._shelved: Optional[_Check] = None
+        self._undone = False
 
     # --- the take ---------------------------------------------------------------------
     def keep(self, card_id: int, audio: bytes, language: str) -> None:
-        """Keep a new take of ``card_id`` (the recording a transcription was made from)."""
+        """Keep a new take of ``card_id``: a recording whose transcription heard something."""
         self.forget()
         try:
             self._take.keep(audio, ext="wav", owner=card_id)
@@ -148,29 +135,95 @@ class PronunciationCheck:
             # Only the check is lost: the answer itself goes on as recorded.
             logger.exception("voice_answer: could not keep the take for the check")
             return
-        self._check = _Check(card_id, language)
-        card = self._bridge.current_card()
-        if self._bridge.side() == "answer" and _id(card) == card_id:
+        self._check = _Check(
+            card_id=card_id, language=language, voice=CheckVoice(self._providers)
+        )
+        logger.info(
+            "voice_answer: kept the take of card %s for the Pronunciation check "
+            "(%d bytes)",
+            card_id,
+            len(audio),
+        )
+        if self._on_screen(card_id) and self._bridge.side() == "answer":
+            logger.info(
+                "voice_answer: Pronunciation check button drawn (card %s)", card_id
+            )
             self._bridge.eval(self._view.button_js())
+            self._on_available(True)
+
+    def on_question(self, card: Any) -> None:
+        """A question is shown: the take is put aside, or taken back after an Undo.
+
+        Only the card the take belongs to, shown right after an Undo, takes it back; anything
+        else lets the previous one go.
+        """
+        undone, self._undone = self._undone, False
+        older, self._shelved = self._shelved, None
+        if self._check is not None:
+            # The card just left the screen: its take waits one question, for an Undo.
+            self._release(self._check)
+            self._shelved, self._check = self._check, None
+        elif (
+            undone
+            and older is not None
+            and older.card_id == _id(card)
+            and self._take.holds(older.card_id)
+        ):
+            self._restore(older)
+        if undone and self._check is None:
+            logger.info(
+                "voice_answer: no Pronunciation check to restore after Undo: no take of "
+                "card %s is kept (none was, or a later recording replaced it)",
+                _id(card),
+            )
+        if self._check is None and self._shelved is None:
+            self._take.discard()
+        self._on_available(False)
+
+    def undone(self) -> None:
+        """Anki undid a step: the next question may be the answered card shown again."""
+        self._undone = True
 
     def forget(self) -> None:
-        """Delete the take and close the check (a new question, the review or profile ends)."""
+        """Delete the take and close the check (a new take, the review or the profile ends)."""
+        if self._check is not None:
+            self._release(self._check)
         self._take.discard()
-        self._check = None
+        self._check = self._shelved = None
+        self._undone = False
+        self._on_available(False)
 
     def answer_js(self, card: Any) -> str:
         """On a card answered by voice: the button, and the panel when it was open."""
         check = self._check
         if check is None or not self._take.holds(_id(card)):
+            self._on_available(False)
             return ""
+        logger.info(
+            "voice_answer: Pronunciation check button drawn (card %s)", _id(card)
+        )
+        self._on_available(True)
         js = self._view.button_js()
         if check.open:
+            self._hold(check)
             js += self._view.render_js(self._payload(check))
         return js
 
     # --- what the panel asks ----------------------------------------------------------
-    def open(self) -> None:
-        """Open the panel; the first time, transcribe the take word by word."""
+    def toggle(self) -> None:
+        """The 🗣 in the bar, or its shortcut: open the panel and bring it into view, or close it."""
+        check = self._live()
+        if check is not None and check.open:
+            self.close()
+        else:
+            self.open(reveal=True)
+
+    def open(self, *, reveal: bool = False) -> None:
+        """Open the panel; the first time, transcribe the take word by word.
+
+        Args:
+            reveal: Scroll the panel into view (it was opened from outside the card).
+        """
         check = self._live()
         if check is None:
             self._bridge.tooltip(
@@ -180,8 +233,17 @@ class PronunciationCheck:
                 )
             )
             return
-        check.open = True
+        if self._bridge.side() != "answer":
+            self._bridge.tooltip(
+                t(
+                    "Show the answer first, then check your pronunciation.",
+                    "Hãy hiện đáp án trước, rồi mới kiểm tra phát âm.",
+                )
+            )
+            return
+        check.open, check.reveal = True, reveal
         check.expected = self._expected(self._bridge.current_card())
+        self._hold(check)
         if check.take is None and not check.busy:
             self._transcribe_take(check)
         self._render(check)
@@ -189,7 +251,7 @@ class PronunciationCheck:
     def close(self) -> None:
         """Close the panel; the take stays for the button."""
         if self._check is not None:
-            self._check.open = False
+            self._release(self._check)
         self._bridge.eval(self._view.close_js())
 
     def replay(self) -> None:
@@ -274,7 +336,7 @@ class PronunciationCheck:
             self._failed(check, exc)
             return
 
-        def work() -> _Heard:
+        def work() -> Heard:
             audio, ext = self._clip(check.expected, check)
             return self._hear(stt, audio, audio_mime(ext), check, check.model)
 
@@ -302,7 +364,7 @@ class PronunciationCheck:
             return
         check.model = stt.model
 
-        def heard(result: _Heard) -> None:
+        def heard(result: Heard) -> None:
             check.take = result
             check.model = result.model or check.model
 
@@ -326,8 +388,8 @@ class PronunciationCheck:
         busy: str,
         status: str,
         pending: str,
-        work: Callable[[], _Heard],
-        store: Callable[[_Heard], None],
+        work: Callable[[], Heard],
+        store: Callable[[Heard], None],
     ) -> None:
         """Run ``work`` off the Qt thread; ``store`` its result if the check is still live."""
         check.busy, check.status, check.error = busy, status, ""
@@ -341,7 +403,7 @@ class PronunciationCheck:
             else None
         )
 
-        def done(result: _Heard) -> None:
+        def done(result: Heard) -> None:
             if check is not self._check:
                 return
             store(result)
@@ -353,45 +415,23 @@ class PronunciationCheck:
         )
         self._render(check)
 
-    def _hear(
-        self, stt: Any, audio: bytes, mime: str, check: _Check, model: str
-    ) -> _Heard:
-        """Transcribe word by word and line the expected answer up (off the Qt thread).
-
-        Args:
-            model: The model asked for, named on the result when the reply names none.
-        """
-        transcript = stt.transcribe_detailed(audio, mime=mime, language=check.language)
-        alignment = (
-            SpeechPayload(check.language or transcript.language).align(
-                check.expected, transcript
-            )
-            if check.expected
-            else None
+    @staticmethod
+    def _hear(stt: Any, audio: bytes, mime: str, check: _Check, model: str) -> Heard:
+        """Transcribe word by word and line the expected answer up (off the Qt thread)."""
+        return Heard.listen(
+            stt,
+            audio,
+            mime,
+            language=check.language,
+            expected=check.expected,
+            model=model,
         )
-        return _Heard(transcript, alignment, transcript.model or model)
 
-    def _clip(self, text: str, check: _Check) -> tuple[bytes, str]:
+    @staticmethod
+    def _clip(text: str, check: _Check) -> tuple[bytes, str]:
         """``text`` in the configured voice for the answer's language (off the Qt thread)."""
-        with self._clips_lock:
-            if text in check.clips:
-                return check.clips[text]
-        hub = self._providers()
-        language = check.language or (
-            check.take.transcript.language if check.take else ""
-        )
-        provider, voice = "", ""
-        # No Auto-detect voice for the language: the default voice speaks it.
-        with contextlib.suppress(ProviderError):
-            provider, voice = hub.resolve_auto_voice(language)
-        tts = hub.tts(provider=provider)
-        clip = (
-            tts.synthesize(text, lang=language or None, voice=voice or None),
-            tts.audio_ext,
-        )
-        with self._clips_lock:
-            check.clips[text] = clip
-        return clip
+        assert check.voice is not None  # every kept take's check has its voice
+        return check.voice.clip(text, check.spoken_language)
 
     def _failed(self, check: _Check, exc: Exception, step: str = "") -> None:
         """Say why a step failed; only the step that set ``busy`` may clear it.
@@ -414,60 +454,15 @@ class PronunciationCheck:
     def _render(self, check: _Check) -> None:
         if check.open and self._bridge.side() == "answer":
             self._bridge.eval(self._view.render_js(self._payload(check)))
+            check.reveal = False
 
     def _payload(self, check: _Check) -> dict[str, Any]:
         """What the panel draws, every sentence in the interface language."""
-        take = check.take
-        language = check.language or (take.transcript.language if take else "")
-        words = SpeechPayload(language)
-        payload: dict[str, Any] = {
-            "labels": words.labels(),
-            "legend": words.legend(),
-            "busy": check.busy,
-            "status": check.status,
-            "error": check.error,
-            "can_probe": bool(check.expected),
-            "expected": {"text": check.expected} if check.expected else None,
-            "heard": None,
-            "verdicts": [],
-            "recheck": self._recheck_payload(check, words),
-            "probe": None,
-        }
-        if take is None:
-            return payload
-        payload["heard"] = {
-            "title": t(
-                "What {model} heard:", "Những gì {model} nghe được:", model=check.model
-            ),
-            "words": words.words(take.transcript),
-            "meta": _confidence_line(take.transcript),
-        }
-        expected = payload["expected"]
-        if take.alignment is not None and expected is not None:
-            expected["rows"] = words.alignment(take.alignment)
-            expected["score"] = t(
-                "{matched} of {total} expected words heard as expected",
-                "{matched} trên {total} từ của đáp án được nghe đúng",
-                matched=take.alignment.matched,
-                total=take.alignment.expected_count,
-            )
-            stronger = check.stronger.alignment if check.stronger else None
-            probe = check.probe.alignment if check.probe else None
-            payload["verdicts"] = [
-                {
-                    "kind": verdict.kind,
-                    "word": verdict.expected,
-                    "line": verdict.sentence(
-                        check.model, check.stronger.model if check.stronger else ""
-                    ),
-                }
-                for verdict in self._judge.verdicts(take.alignment, probe, stronger)
-            ]
-        if check.probe is not None:
-            payload["probe"] = {"words": words.words(check.probe.transcript)}
+        payload = self._report.payload(check, recheck=self._recheck_picker(check))
+        payload["reveal"] = check.reveal
         return payload
 
-    def _recheck_payload(self, check: _Check, words: SpeechPayload) -> dict[str, Any]:
+    def _recheck_picker(self, check: _Check) -> dict[str, Any]:
         sources = ModelSources(
             STT_REGISTRY,
             self._endpoints(),
@@ -481,25 +476,11 @@ class PronunciationCheck:
         if not selected:
             stored = self._stored_choice()
             selected = {"provider": stored.provider, "model": stored.model}
-        recheck: dict[str, Any] = {
+        return {
             "sources": sources.payload(),
             "labels": sources.labels(),
             "selected": selected,
-            "words": None,
         }
-        heard = check.stronger
-        if heard is not None:
-            recheck.update(
-                title=t(
-                    "What {model} heard:",
-                    "Những gì {model} nghe được:",
-                    model=heard.model,
-                ),
-                words=words.words(heard.transcript),
-                rows=words.alignment(heard.alignment) if heard.alignment else None,
-                meta=_confidence_line(heard.transcript),
-            )
-        return recheck
 
     def _endpoints(self) -> list[str]:
         """The user's own endpoints, offered as Remote (none when the hub cannot say)."""
@@ -528,6 +509,29 @@ class PronunciationCheck:
             settings.recheck_provider, settings.recheck_model, self._providers()
         )
 
+    # --- Auto Flip, the take's card -----------------------------------------------------
+    def _hold(self, check: _Check) -> None:
+        """The panel is open: Auto Flip does not grade the card while it is read."""
+        self._bridge.hold_auto_flip_answer(check.card_id)
+
+    def _release(self, check: _Check) -> None:
+        """The panel closes: Auto Flip times the answer again."""
+        if check.open:
+            check.open = False
+            self._bridge.release_auto_flip_answer(check.card_id)
+
+    def _restore(self, check: _Check) -> None:
+        """Take back the check of a card shown again by an Undo (its panel closed)."""
+        check.busy = check.status = check.error = ""
+        self._check = check
+        logger.info(
+            "voice_answer: restored the Pronunciation check of card %s after Undo",
+            check.card_id,
+        )
+
+    def _on_screen(self, card_id: int) -> bool:
+        return _id(self._bridge.current_card()) == card_id
+
     def _live(self) -> Optional[_Check]:
         """The check of the card on screen, when its take is kept."""
         check = self._check
@@ -540,25 +544,3 @@ class PronunciationCheck:
 def _id(card: Any) -> Optional[int]:
     card_id = getattr(card, "id", None)
     return int(card_id) if card_id is not None else None
-
-
-def _confidence_line(transcript: DetailedTranscript) -> str:
-    """``"Model confidence 87% · 3.2 s of audio"``, or ``""`` when neither is known."""
-    parts = []
-    if transcript.confidence is not None:
-        parts.append(
-            t(
-                "Model confidence {percent}%",
-                "Độ tin cậy của model {percent}%",
-                percent=round(transcript.confidence * 100),
-            )
-        )
-    if transcript.duration is not None:
-        parts.append(
-            t(
-                "{seconds} s of audio",
-                "{seconds} giây âm thanh",
-                seconds=f"{transcript.duration:.1f}",
-            )
-        )
-    return " · ".join(parts)

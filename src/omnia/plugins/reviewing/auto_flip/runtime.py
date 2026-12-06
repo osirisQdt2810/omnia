@@ -10,24 +10,31 @@ from typing import Any
 #: tells card templates, so a template does not wait for a click that will never come),
 #: ``flips_question(card) -> bool``, for one that must know whether a timer will turn THIS
 #: question over (false in Semi-auto mode, where the learner flips it: word_mastery's answer
-#: overlay asks the learner to mark a spoken answer only then), and ``hold_question(card_id)``,
+#: overlay asks the learner to mark a spoken answer only then), ``hold_question(card_id)``,
 #: for a plugin that draws a question on the card which the learner must answer before it may
-#: be turned over (word_mastery's answer overlay). Calls are only ever added to it.
+#: be turned over (word_mastery's answer overlay), and ``hold_answer(card_id)`` /
+#: ``release_answer(card_id)``, for a plugin that opens something on the answer side the
+#: learner is reading (voice_answer's Pronunciation check): the answer is not graded by timer
+#: until it is released. Calls are only ever added to it.
 RUNTIME_SERVICE = "auto_flip.runtime"
 
 
 class AutoFlipRuntime:
-    """What :data:`RUNTIME_SERVICE` hands out: three calls, not the plugin."""
+    """What :data:`RUNTIME_SERVICE` hands out: a few calls, not the plugin."""
 
     def __init__(
         self,
         grades: Callable[[Any], bool],
         hold: Callable[[int], None],
         flips_question: Callable[[Any], bool],
+        hold_answer: Callable[[int], None],
+        release_answer: Callable[[int], None],
     ) -> None:
         self._grades = grades
         self._hold = hold
         self._flips_question = flips_question
+        self._hold_answer = hold_answer
+        self._release_answer = release_answer
 
     def grades(self, card: Any) -> bool:
         """Auto Flip is switched on (Ctrl+J) and will grade ``card``'s deck by timer."""
@@ -43,3 +50,15 @@ class AutoFlipRuntime:
         The hold lasts until that card is answered; its answer side is timed as usual.
         """
         self._hold(card_id)
+
+    def hold_answer(self, card_id: int) -> None:
+        """Do not grade ``card_id``'s answer by timer: the learner is reading something on it.
+
+        The countdown stops (or is never armed) until :meth:`release_answer`, or until the card
+        is answered another way.
+        """
+        self._hold_answer(card_id)
+
+    def release_answer(self, card_id: int) -> None:
+        """Time ``card_id``'s answer again, its full delay from now (nothing if not held)."""
+        self._release_answer(card_id)

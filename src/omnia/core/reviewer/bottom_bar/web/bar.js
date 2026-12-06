@@ -160,6 +160,9 @@
       event.preventDefault();
       button.blur(); // Space and Enter must keep answering the card
       var spec = specs[plugin];
+      if (spec && spec.enabled === false) {
+        return; // dimmed until it has something to do; its tip says what
+      }
       if (spec && spec.panel) {
         mayBeOpen = true;
         send(SEAM + "pin:" + plugin + ":" + at(button));
@@ -200,6 +203,7 @@
     button.querySelector(".omnia-bar__icon").textContent = spec.icon;
     button.querySelector(".omnia-bar__label").textContent = spec.label;
     button.setAttribute("aria-label", spec.name);
+    button.setAttribute("aria-disabled", spec.enabled === false ? "true" : "false");
     if (spec.panel) {
       button.setAttribute("aria-haspopup", "dialog");
     } else {

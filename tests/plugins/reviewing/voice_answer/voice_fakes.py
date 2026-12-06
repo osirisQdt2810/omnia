@@ -61,6 +61,7 @@ class FakeBridge:
         self.defer = False
         self.deferred: list[tuple[Any, Any, Any]] = []
         self.holds: list[int] = []
+        self.answer_holds: list[tuple[str, int]] = []
         self.note_type_name = "Interview"
         self.expected_typed = ""
 
@@ -96,6 +97,12 @@ class FakeBridge:
 
     def hold_auto_flip(self, card_id: int) -> None:
         self.holds.append(card_id)
+
+    def hold_auto_flip_answer(self, card_id: int) -> None:
+        self.answer_holds.append(("hold", card_id))
+
+    def release_auto_flip_answer(self, card_id: int) -> None:
+        self.answer_holds.append(("release", card_id))
 
     def has_typing_box(self, card) -> bool:
         return self.box

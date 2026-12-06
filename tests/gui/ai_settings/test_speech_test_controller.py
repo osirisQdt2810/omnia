@@ -16,7 +16,7 @@ import pytest
 from omnia.core.pronunciation import TakeFile
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.stt.base import DetailedTranscript, TimedWord
-from omnia.gui.ai_settings.controllers.speech_test import SpeechTestController
+from omnia.gui.ai_settings.controllers.speech.speech_test import SpeechTestController
 
 
 def _wav(seconds: float = 0.5, rate: int = 16000) -> bytes:
@@ -175,7 +175,7 @@ class TestTheTake:
 
     def test_a_file_over_the_cap_is_refused(self, tmp_path, monkeypatch):
         from omnia.core import anki_compat
-        from omnia.gui.ai_settings.controllers import speech_test
+        from omnia.gui.ai_settings.controllers.speech import speech_test
 
         big = tmp_path / "long.wav"
         big.write_bytes(b"x" * 11)
@@ -289,3 +289,51 @@ class TestTranscription:
         page = self._recorded(tmp_path, **{model: ProviderError("Unknown provider")})
         reply = page.controller.on_transcribe({"slot": "main", "model": model})
         assert reply == {"ok": False, "error": "Unknown provider"}
+
+
+class TestThePronunciationCheck:
+    """The Expected text box: each result carries the check against it."""
+
+    def test_a_transcription_with_an_expected_text_carries_the_check(self, tmp_path):
+        page = _Page(
+            tmp_path, stts={"small.en": _Stt(_heard("small.en", "I", "taught", "so"))}
+        )
+        page.controller._keep(_wav(), "wav", "take")
+        page.controller.on_transcribe(
+            {
+                "slot": "main",
+                "provider": "",
+                "model": "small.en",
+                "expected": "I thought so",
+            }
+        )
+        page.finish()
+        hook, result = page.pushed[-1]
+        assert hook == "__sttResult"
+        assert result["check"]["expected"]["score"] == (
+            "2 of 3 expected words heard as expected"
+        )
+        assert "_transcript" not in result
+
+    def test_without_an_expected_text_there_is_no_check(self, tmp_path):
+        page = _Page(tmp_path, stts={"small.en": _Stt(_heard("small.en", "hi"))})
+        page.controller._keep(_wav(), "wav", "take")
+        page.controller.on_transcribe({"slot": "main", "model": "small.en"})
+        page.finish()
+        assert page.pushed[-1][1]["check"] is None
+
+    def test_editing_the_text_rechecks_the_last_take(self, tmp_path):
+        page = _Page(
+            tmp_path, stts={"small.en": _Stt(_heard("small.en", "I", "taught", "so"))}
+        )
+        page.controller._keep(_wav(), "wav", "take")
+        page.controller.on_transcribe({"slot": "main", "model": "small.en"})
+        page.finish()
+        reply = page.controller.on_check({"expected": "I taught so"})
+        assert reply["check"]["expected"]["score"] == (
+            "3 of 3 expected words heard as expected"
+        )
+
+    def test_its_ops_are_routed(self, tmp_path):
+        ops = _Page(tmp_path).controller.ops()
+        assert {"stt_check", "stt_say", "stt_probe"} <= set(ops)

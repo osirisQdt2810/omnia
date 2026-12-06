@@ -90,6 +90,25 @@ or not: change the picker to try another one.
    Then press **Compare**. The two results appear side by side; a word
    the two heard differently is framed and marked **≠**.
 
+**Check your pronunciation against a text**
+
+The playground has Voice Answer's **Pronunciation check**, for any sentence you choose.
+
+1. Type or paste what you mean to say in **Expected text**, above **🎤 Record**.
+2. Record yourself saying it (or choose a file), and press **Transcribe**.
+3. Under the result, the **Pronunciation check** lines your text up against what was heard: a word
+   heard as another is marked **≠**, a word not heard shows **—**, an extra word shows **+**, and
+   the line above counts the words heard as expected.
+4. Press **🔊** beside a word, or **🔊 Hear the expected answer**, to hear it in your default voice
+   (set in **Sound**).
+5. Press **Is it me or the model?**: a synthetic voice reads your text to the same model. *What it
+   means* then says, per word, whether to practise it or whether the model is the weak link.
+6. **Compare with** a bigger model: its result counts as the re-check, and *What it means* says
+   when it heard you right.
+
+- Edit the text at any time: the check follows without transcribing again.
+- Leave **Expected text** empty to only transcribe.
+
 - The first time a model size is used, it downloads (from about 80 MB for `tiny` to about
   3.1 GB for `large-v3`), and a progress window says so.
 - The recording stays on this computer, in a temporary file that is deleted when you record

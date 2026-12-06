@@ -129,7 +129,12 @@ class TestTheSpeechPlayground:
         assert state["before"] is True and state["after"] is False
         assert state["label"] == "Your recording, 2.0 s"
         assert state["sent"] == [
-            {"slot": "main", "provider": "faster_whisper", "model": "small"}
+            {
+                "slot": "main",
+                "provider": "faster_whisper",
+                "model": "small",
+                "expected": "",
+            }
         ]
 
     def test_a_result_draws_tinted_words_with_their_tips_and_a_legend(
@@ -193,7 +198,12 @@ class TestTheSpeechPlayground:
         assert drawn["titles"] == ["small.en", "medium.en"]
         assert drawn["diff"] == ["taught", "thought"]
         assert drawn["sent"] == [
-            {"slot": "compare", "provider": "faster_whisper", "model": "medium.en"}
+            {
+                "slot": "compare",
+                "provider": "faster_whisper",
+                "model": "medium.en",
+                "expected": "",
+            }
         ]
 
     def test_an_error_is_said_in_the_message_line(self, run_in_page, script):
@@ -251,5 +261,115 @@ class TestThePlaygroundUsesThePickerAbove:
         )
         assert sent["saved"] == 0
         assert sent["sent"] == [
-            {"slot": "main", "provider": "openai", "model": "whisper-1"}
+            {"slot": "main", "provider": "openai", "model": "whisper-1", "expected": ""}
         ]
+
+
+#: A check as ``SpeechCheck.payload`` sends it: the reviewer's panel, without the transcript.
+_CHECK = {
+    "labels": {
+        "title": "Pronunciation check",
+        "diagnostic": "",
+        "hear_expected": "🔊 Hear the expected answer",
+        "say": "Hear it",
+        "expected_title": "The expected answer, over what was heard:",
+        "verdicts_title": "What it means:",
+        "probe": "Is it me or the model?",
+        "probe_help": "A synthetic voice reads it.",
+        "expected": "Expected",
+        "heard": "Heard",
+    },
+    "legend": [],
+    "busy": "",
+    "status": "",
+    "error": "",
+    "can_probe": True,
+    "expected": {
+        "text": "I thought so",
+        "score": "2 of 3 expected words heard as expected",
+        "rows": [
+            {"op": "match", "expected": "I", "heard": "I", "band": "sure", "tip": ""},
+            {
+                "op": "sub",
+                "expected": "thought",
+                "heard": "taught",
+                "band": "doubtful",
+                "tip": "",
+            },
+            {"op": "match", "expected": "so", "heard": "so", "band": "sure", "tip": ""},
+        ],
+    },
+    "heard": None,
+    "verdicts": [{"kind": "unchecked", "word": "thought", "line": "“thought”: heard."}],
+    "recheck": None,
+    "probe": None,
+}
+
+
+class TestThePronunciationCheck:
+    """The Expected text: the take checked against it, with the reviewer's panel."""
+
+    def test_a_result_with_a_check_draws_the_panel_and_its_buttons_send(
+        self, run_in_page, script
+    ):
+        result = {**_RESULT, "check": _CHECK}
+        (drawn,) = _run(
+            run_in_page,
+            script,
+            "window.__sttTake({ok: true, label: 'x'});"
+            f"window.__sttResult({json.dumps(result)});"
+            "const checkBox = document.getElementById('sn-stt-check');"
+            "const panel = checkBox.querySelector('.omnia-pron-panel');"
+            "panel.querySelectorAll('.omnia-pron-btn').forEach(function (b) {"
+            " fire(b, 'click'); });"
+            "fire(panel.querySelector('.omnia-sw-say'), 'click');"
+            "out.push({hidden: checkBox.hidden,"
+            " score: panel.querySelector('.omnia-pron-score').textContent,"
+            " cells: panel.querySelectorAll('.omnia-sw-cell').length,"
+            " said: sent('stt_say').map(function (e) { return e.data.text; }),"
+            " probes: sent('stt_probe').length});",
+        )
+        assert drawn["hidden"] is False
+        assert drawn["score"] == "2 of 3 expected words heard as expected"
+        assert drawn["cells"] == 3
+        # Hear the expected answer, the verdict's 🔊, then the cell's 🔊.
+        assert drawn["said"] == ["I thought so", "thought", "thought"]
+        assert drawn["probes"] == 1
+
+    def test_the_expected_text_goes_with_transcribe(self, run_in_page, script):
+        (sent,) = _run(
+            run_in_page,
+            script,
+            "window.__sttTake({ok: true, label: 'x'});"
+            "document.getElementById('sn-stt-expected').value = 'I thought so';"
+            "reply = {ok: true}; fire(document.getElementById('sn-stt-run'), 'click');"
+            "out.push(sent('stt_transcribe')[0].data.expected);",
+        )
+        assert sent == "I thought so"
+
+    def test_editing_the_text_after_a_result_checks_it_again(self, run_in_page, script):
+        (state,) = _run(
+            run_in_page,
+            script,
+            # The debounce, run at once.
+            "setTimeout = function (fn) { fn(); return 0; };",
+            "window.__sttTake({ok: true, label: 'x'});"
+            f"window.__sttResult({json.dumps(_RESULT)});"
+            "const area = document.getElementById('sn-stt-expected');"
+            "area.value = 'I thought so';"
+            f"reply = {{ok: true, check: {json.dumps(_CHECK)}}};"
+            "fire(area, 'input');"
+            "out.push({sent: sent('stt_check').map(function (e) { return e.data; }),"
+            " shown: !document.getElementById('sn-stt-check').hidden});",
+        )
+        assert state == {"sent": [{"expected": "I thought so"}], "shown": True}
+
+    def test_a_pushed_empty_check_takes_the_panel_away(self, run_in_page, script):
+        (hidden,) = _run(
+            run_in_page,
+            script,
+            f"window.__sttCheck({json.dumps(_CHECK)});"
+            "window.__sttCheck(null);"
+            "out.push(document.getElementById('sn-stt-check').hidden);",
+        )
+        assert hidden is True
