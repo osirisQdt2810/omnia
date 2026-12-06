@@ -440,16 +440,16 @@ class TestAttempts:
 
 
 class TestTheTakeIsHandedOn:
-    """Every recording about to be transcribed reaches ``on_take`` (the Pronunciation check)."""
+    """A recording that heard something reaches ``on_take`` (the Pronunciation check)."""
 
-    def _controller(self, recorder=None):
+    def _controller(self, recorder=None, stt=None):
         taken: list[tuple] = []
         settings = VoiceAnswerSettings()
         controller = VoiceController(
             settings,
             bridge=FakeBridge(FakeCard(42)),
             recorder=recorder or FakeRecorder(b"RIFF-said"),
-            transcriber=lambda: FakeSTT(),
+            transcriber=lambda: stt or FakeSTT(),
             checker=AnswerChecker(settings, embedder=_Vectors, llm=_LLM),
             on_take=lambda *take: taken.append(take),
         )
@@ -462,5 +462,15 @@ class TestTheTakeIsHandedOn:
 
     def test_nothing_recorded_hands_nothing_on(self):
         controller, taken = self._controller(FakeRecorder(b"", "too short"))
+        _speak(controller)
+        assert taken == []
+
+    def test_a_transcription_that_failed_hands_nothing_on(self):
+        controller, taken = self._controller(stt=FakeSTT(error=RuntimeError("down")))
+        _speak(controller)
+        assert taken == []
+
+    def test_a_transcription_that_heard_nothing_hands_nothing_on(self):
+        controller, taken = self._controller(stt=FakeSTT(text="  "))
         _speak(controller)
         assert taken == []

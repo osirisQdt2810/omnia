@@ -3,8 +3,14 @@
 :class:`PronunciationView` builds them: the button that opens the check on the answer side, the
 panel (redrawn whole from a payload each time something arrives), and the snippets that close or
 remove it. Every value reaches a script as JSON and every word comes from Python (the reviewer's
-scripts hold no English, as :mod:`.view`'s ``LABELS`` pattern requires); the shared word drawing
-is ``gui/web/speech-words.js`` and the re-check's picker ``gui/web/model-source.js``.
+scripts hold no English, as :mod:`.view`'s ``LABELS`` pattern requires). The panel is the shared
+one (``gui/web/pronunciation-panel.js``, drawn from
+:class:`~omnia.core.pronunciation.check.CheckReport`'s payload), with the shared word drawing
+(``gui/web/speech-words.js``) and the re-check's picker (``gui/web/model-source.js``).
+
+The button and the panel are drawn after Anki has put the answer in ``#qa``
+(:meth:`VoiceView.after_render`): Anki swaps ``#qa`` only once the back's images and imported
+stylesheets have loaded, and a box drawn before that is wiped and never drawn again.
 """
 
 from __future__ import annotations
@@ -14,9 +20,16 @@ from typing import Any
 
 import omnia.gui.voice_answer as _gui
 from omnia.core.i18n import Text, tr
-from omnia.gui.assets import ScriptSections, model_source, read_asset, speech_words
+from omnia.gui.assets import (
+    ScriptSections,
+    model_source,
+    pronunciation_panel,
+    read_asset,
+    speech_words,
+)
+from omnia.plugins.reviewing.voice_answer.ui.view import VoiceView
 
-#: The panel's fixed words (a sentence with a model's name in it is built per payload).
+#: The words of the button that opens the check (the panel's are ``PANEL_LABELS``).
 LABELS = {
     "open": Text("🗣 Pronunciation check", "🗣 Kiểm tra phát âm"),
     "open_title": Text(
@@ -25,45 +38,19 @@ LABELS = {
         "Nghe lại câu bạn nói, xem model chưa chắc ở những từ nào, và tìm hiểu lỗi là do bạn "
         "hay do model.",
     ),
-    "title": Text("Pronunciation check", "Kiểm tra phát âm"),
-    "close": Text("Close", "Đóng"),
-    "diagnostic": Text(
-        "Diagnostic only: it never changes the card's grade.",
-        "Chỉ để chẩn đoán: không bao giờ đổi điểm của thẻ.",
-    ),
-    "replay": Text("▶ Replay what I said", "▶ Nghe lại câu tôi nói"),
-    "hear_expected": Text("🔊 Hear the expected answer", "🔊 Nghe đáp án"),
-    "say": Text("Hear it", "Nghe từ này"),
-    "expected_title": Text(
-        "The expected answer, over what was heard:",
-        "Đáp án, bên trên những gì nghe được:",
-    ),
-    "no_expected": Text(
-        "This card has no expected answer to compare with.",
-        "Thẻ này không có đáp án để so sánh.",
-    ),
-    "all_heard": Text(
-        "Every expected word was heard as expected.",
-        "Mọi từ của đáp án đều được nghe đúng.",
-    ),
-    "verdicts_title": Text("What it means:", "Ý nghĩa:"),
-    "recheck": Text("Re-check with", "Kiểm tra lại bằng"),
-    "recheck_go": Text("Re-check", "Kiểm tra lại"),
-    "probe": Text("Is it me or the model?", "Do tôi hay do model?"),
-    "probe_help": Text(
-        "A synthetic voice reads the expected answer, and the same model transcribes it.",
-        "Một giọng đọc tổng hợp đọc đáp án, rồi chính model đó chép lời lại.",
-    ),
-    "probe_heard": Text(
-        "The synthetic voice was heard as:", "Giọng đọc tổng hợp được nghe thành:"
-    ),
 }
 
 _JS = ScriptSections(_gui.__file__, "web", "pronunciation.js")
 _WORDS_CSS, _WORDS_JS = speech_words()
 _SOURCE_CSS, _SOURCE_JS = model_source()
-#: The shared word drawing and model picker, then the panel's own look.
-CSS = _WORDS_CSS + _SOURCE_CSS + read_asset(_gui.__file__, "web", "pronunciation.css")
+_PANEL_CSS, _PANEL_JS = pronunciation_panel()
+#: The shared word drawing, model picker and panel, then the box's own look.
+CSS = (
+    _WORDS_CSS
+    + _SOURCE_CSS
+    + _PANEL_CSS
+    + read_asset(_gui.__file__, "web", "pronunciation.css")
+)
 
 
 class PronunciationView:
@@ -77,16 +64,20 @@ class PronunciationView:
     @classmethod
     def button_js(cls) -> str:
         """Draw (once) the button that opens the check, and take a stale panel away."""
-        return _JS["BUTTON"].replace("__LABELS__", json.dumps(cls.labels()))
+        return VoiceView.after_render(
+            _JS["BUTTON"]
+            .replace("/*__BOX__*/", _JS["BOX"])
+            .replace("__LABELS__", json.dumps(cls.labels()))
+        )
 
-    @classmethod
-    def render_js(cls, payload: dict[str, Any]) -> str:
-        """Draw the panel from ``payload`` (its ``labels`` merged over the fixed ones)."""
-        labels = {**cls.labels(), **payload.get("labels", {})}
-        return (
+    @staticmethod
+    def render_js(payload: dict[str, Any]) -> str:
+        """Draw the panel from ``payload`` (``CheckReport.payload``, plus ``reveal``)."""
+        return VoiceView.after_render(
             _JS["RENDER"]
-            .replace("/*__WORDS__*/", _WORDS_JS + "\n" + _SOURCE_JS)
-            .replace("__PAYLOAD__", json.dumps({**payload, "labels": labels}))
+            .replace("/*__BOX__*/", _JS["BOX"])
+            .replace("/*__PANEL__*/", "\n".join([_WORDS_JS, _SOURCE_JS, _PANEL_JS]))
+            .replace("__PAYLOAD__", json.dumps(payload))
         )
 
     @staticmethod

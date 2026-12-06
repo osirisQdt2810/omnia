@@ -106,6 +106,7 @@ def _install_anki_stubs() -> None:
         deck_browser_will_show_options_menu=FakeHook(),
         state_did_change=FakeHook(),
         state_shortcuts_will_change=FakeHook(),
+        state_did_undo=FakeHook(),
         webview_did_inject_style_into_page=FakeHook(),
         sync_did_finish=FakeHook(),
         day_did_change=FakeHook(),

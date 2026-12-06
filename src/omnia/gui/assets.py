@@ -161,6 +161,19 @@ def model_source() -> tuple[str, str]:
     )
 
 
+def pronunciation_panel() -> tuple[str, str]:
+    """The Pronunciation check's panel (``web/pronunciation-panel.*``): sheet, script.
+
+    Voice Answer's check in the reviewer and the Speech recognition playground draw the same
+    panel from :class:`~omnia.core.pronunciation.check.CheckReport`'s payload. Its script needs
+    :func:`speech_words`' and, for a re-check picker, :func:`model_source`'s before it.
+    """
+    return (
+        read_asset(__file__, "web", "pronunciation-panel.css"),
+        read_asset(__file__, "web", "pronunciation-panel.js"),
+    )
+
+
 def feature_models() -> tuple[str, str]:
     """The Model section of an AI feature's pane (``web/feature-models.*``): sheet, script.
 

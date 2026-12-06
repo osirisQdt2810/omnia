@@ -43,6 +43,36 @@ the rest), so a page drawing `field_payload` must show `info` to keep the full t
 
 ---
 
+## 2026-12-06 — Pronunciation check everywhere (ADR-064)
+
+**What:** Voice Answer's answer side (the "You said" panel and the Pronunciation check's button/panel) is drawn inside Anki's
+own render queue (`VoiceView.after_render` → `_queueAction`, try/catch so a throw never stops the next card). The check's
+box sits under the "You said" panel, else a new "Heard:" line (choice/Order cards answered through the voice input seam),
+else the typing comparison, else after `<hr id=answer>`. A second bottom-bar button, the 🗣 (`voice_answer.pron`, order 15),
+dimmed until the back of a card with a kept take is on screen, and a **Pronunciation check shortcut** (`check_shortcut`,
+default Ctrl+Shift+K) toggle the panel and scroll it in. The open panel holds Auto Flip's answer timer
+(`hold_answer`/`release_answer` on `auto_flip.runtime`). A take is kept only when its transcription heard something; the
+take waits one question so Undo restores the check. The Speech recognition playground gains an **Expected text** box and the
+same check, drawn by one shared panel (`gui/web/pronunciation-panel.js`) from `core/pronunciation/check/` (`CheckState`,
+`Heard`, `CheckReport`, `CheckVoice`). The bottom-bar seam lets a plugin declare further named buttons and a disabled look.
+**Why:** On any back with an image or an `@import` stylesheet Anki swaps `#qa` 200–800 ms after `reviewer_did_show_answer`,
+so the button was wiped and never redrawn; a long back, a template drawing its own result, a page-answered quiz card or Auto
+mode left no reliable way to open the check, and the playground could not test pronunciation against a chosen text.
+**Files:** `core/reviewer/bottom_bar/{bar_button,bar_event,bottom_bar}.py`, `bottom_bar/web/bar.{js,css}`,
+`core/pronunciation/check/`, `gui/web/pronunciation-panel.{js,css}`, `gui/assets.py`, `gui/voice_answer/web/*`,
+`plugins/reviewing/voice_answer/{__init__,config}.py`, `voice_answer/services/{pronunciation,controller}.py`,
+`voice_answer/integration/{reviewer,shortcuts}.py`, `voice_answer/ui/{view,pronunciation_view,check_button}.py`,
+`plugins/reviewing/auto_flip/{__init__,runtime}.py`, `gui/ai_settings/controllers/speech/` (moved `speech_test.py` +
+`speech_check.py`), `gui/ai_settings/{html.py,web/02-speech-test.js,web/page.html,web/page.css}`, guides (voice-answer,
+ai-settings; EN + VI), `tests/smoke/run_smoke.py` (real-Chromium step).
+**How to verify:** `pytest tests/plugins/reviewing/voice_answer tests/plugins/reviewing/auto_flip tests/core/reviewer/bottom_bar
+tests/core/pronunciation tests/gui/ai_settings -q`; with Anki's interpreter, `QT_QPA_PLATFORM=offscreen <anki python>
+tests/smoke/run_smoke.py` → step "voice_answer · panel + Pronunciation check survive a back with an image" OK.
+**Notes / rollback:** `check_shortcut` is a new key (ADR-010: older builds ignore it). The 🗣 is in the bar whatever the 🎤's
+Position. Revert the feature commit to roll back; the `controllers/speech/` move is its own refactor commit.
+
+---
+
 ## 2026-12-06 — Cascading model picker; two-select AI defaults; no reload buttons; mode-switch swap
 
 **What:** Every feature-pane model row (Voice Answer, Phrase Check, Smart Notes, the Assistant) is ONE button that opens a
