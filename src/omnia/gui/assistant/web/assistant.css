@@ -90,6 +90,9 @@ html, body { height: 100%; }
 .as-a-body ul, .as-a-body ol { margin: 0 0 8px; padding-left: 20px; }
 .as-a-body code { font: 12px var(--mono); padding: 1px 4px; border-radius: 4px; background: var(--surface-2); }
 .as-streaming { white-space: pre-wrap; }
+/* The model's draft: never drawn as the answer, which replaces it once audited (ADR-069). */
+.as-draft { color: var(--fg-muted); font-style: italic; }
+.as-draft-label { margin: 0 0 4px; font-size: var(--t-cap); color: var(--fg-muted); }
 .as-a-msg { margin: 0; }
 .as-a-body + .as-a-msg:not(:empty) { margin-top: var(--s2); }
 .as-general {
@@ -105,7 +108,7 @@ html, body { height: 100%; }
 }
 .as-cite-facts { cursor: default; color: var(--fg-muted); background: var(--surface-2); }
 .as-cite-collection { color: var(--fg); background: var(--surface-2); }
-.as-collection-text { white-space: pre-wrap; font: 11.5px/1.5 var(--mono); }
+.as-collection-text, .as-source-text { white-space: pre-wrap; font: 11.5px/1.5 var(--mono); }
 .as-reader-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 0; }
 .as-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s2) 0 0; padding: 0; list-style: none; }
 .as-chip {

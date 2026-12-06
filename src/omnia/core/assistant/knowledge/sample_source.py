@@ -45,6 +45,10 @@ class SampleGuideSource:
         """Every sample's title (the scope lexicon names them as Omnia's)."""
         return [guide.title for guide in self._guides()]
 
+    def named(self) -> dict[str, str]:
+        """Every sample's title by its id (what a question names a sample's guide by)."""
+        return {guide.key: guide.title for guide in self._guides()}
+
     def fingerprint(self) -> str:
         """What changes when a sample's guide does, or the capability comes or goes."""
         digest = hashlib.sha256()

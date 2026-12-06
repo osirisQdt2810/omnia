@@ -42,6 +42,7 @@
       },
     });
     drawBrowse(page.decks || [], drawn);
+    drawBrowseNotes(page.notes || [], drawn);
     byId("as-reader-close").focus();
   }
 
@@ -71,6 +72,27 @@
                         t("Browse {deck}", "Xem {deck} trong Browse", {deck: deck}));
       button.type = "button";
       button.addEventListener("click", function () { send("browse-deck", {deck: deck}); });
+      actions.appendChild(button);
+    });
+    drawn.panels[0].appendChild(actions);
+  }
+
+  /**
+   * "Open in Browse" under a note an answer cites: Anki's Browse window opens on that note
+   * (Python checks an answer cited it).
+   * @param {!Array<string>} notes Note ids.
+   * @param {!Object} drawn What OmniaGuideTabs.draw returned.
+   */
+  function drawBrowseNotes(notes, drawn) {
+    if (!notes.length || !drawn.panels.length) {
+      return;
+    }
+    const actions = el("div", "as-reader-actions");
+    notes.forEach(function (note) {
+      const button = el("button", "as-btn as-browse",
+                        t("Open in Browse", "Mở trong Browse"));
+      button.type = "button";
+      button.addEventListener("click", function () { send("browse-note", {note: note}); });
       actions.appendChild(button);
     });
     drawn.panels[0].appendChild(actions);
@@ -109,6 +131,8 @@
       })[0];
       if (found && found.collection) {
         openCollection(answer._collection);
+      } else if (found && found.page) {
+        openReader(found.page);
       } else if (found) {
         openSource(found);
       }

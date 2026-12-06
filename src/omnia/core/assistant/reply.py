@@ -15,7 +15,10 @@ class ReplyKind(Enum):
 
     ANSWER = "answer"
     GENERAL_ANKI = "general_anki"
+    #: The model said the sources do not answer it (``NO_ANSWER``), or wrote nothing.
     UNKNOWN = "unknown"
+    #: The model wrote an answer, and the audit could match none of it to its sources.
+    UNMATCHED = "unmatched"
     OUT_OF_SCOPE = "out_of_scope"
     INJECTION = "injection"
     TOO_LONG = "too_long"
@@ -50,11 +53,14 @@ class Citation:
         ref: The section.
         language: The language of the passage the model read (the reader falls back to it when
             the guide's translation has other sections).
+        text: What the model read, for a source that is not a guide page (code, a card
+            template, a note): its chip opens exactly this (``""`` for a guide).
     """
 
     marker: str
     ref: SourceRef
     language: str
+    text: str = ""
 
 
 @dataclass(frozen=True)
@@ -77,6 +83,8 @@ class AssistantReply:
         collection: The collection facts sent with the question, exactly as sent (``""``:
             none were). The ``[C]`` source and "What is sent" show it.
         collection_decks: The decks those facts describe (the source offers to browse them).
+        collection_sources: The learner's card templates and notes sent with the question,
+            exactly as sent (``""``: none were; ADR-069). "What is sent" shows them.
     """
 
     kind: ReplyKind
@@ -92,6 +100,7 @@ class AssistantReply:
     detail: str = ""
     collection: str = ""
     collection_decks: tuple[str, ...] = ()
+    collection_sources: str = ""
 
 
 @dataclass(frozen=True)
