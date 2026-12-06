@@ -119,6 +119,14 @@
   function renderAnki(card) {
     const el = $("cv-anki");
     el.className = "cv-card cv-anki";
+    if (card.off) {
+      el.innerHTML = '<div class="cv-loading">' +
+        esc(t(
+          "Your level shows here once Cultivation is on. You can set how it counts now, under How it counts.",
+          "Cấp độ của bạn hiện ở đây khi Cultivation được bật. Bạn có thể đặt cách tính điểm ngay bây giờ, ở mục Cách tính điểm.")) +
+        "</div>";
+      return;
+    }
     if (card.missing) {
       el.innerHTML = '<div class="cv-loading">' +
         esc(t("Could not read the collection: {error}", "Không đọc được bộ sưu tập: {error}", {error: card.error})) +
@@ -307,15 +315,18 @@
     const box = el("div", "cv-box");
     box.appendChild(el("h2", null, t("What counts", "Những gì được tính")));
     settings.fields.forEach((field) => box.appendChild(settingRow(field)));
-    box.appendChild(el("div", "cv-line", t(
-      "Starting over forgets the recorded days and counts from today; your cards are not touched.",
-      "Bắt đầu lại sẽ quên các ngày đã ghi và tính từ hôm nay; thẻ của bạn không bị động tới.")));
-    const foot = el("div", "cv-setup-foot");
-    const again = el("button", "cv-btn cv-btn-quiet", startOverLabel());
-    again.id = "cv-start-over";
-    again.addEventListener("click", startOver);
-    foot.appendChild(again);
-    box.appendChild(foot);
+    // Off, nothing has been counted: there is no history to start over.
+    if (settings.running !== false) {
+      box.appendChild(el("div", "cv-line", t(
+        "Starting over forgets the recorded days and counts from today; your cards are not touched.",
+        "Bắt đầu lại sẽ quên các ngày đã ghi và tính từ hôm nay; thẻ của bạn không bị động tới.")));
+      const foot = el("div", "cv-setup-foot");
+      const again = el("button", "cv-btn cv-btn-quiet", startOverLabel());
+      again.id = "cv-start-over";
+      again.addEventListener("click", startOver);
+      foot.appendChild(again);
+      box.appendChild(foot);
+    }
     setup.appendChild(box);
     const rules = el("div", "cv-box");
     rules.innerHTML = "<h2>" +
@@ -364,6 +375,8 @@
   }
 
   drawSetup();
+  // Off, there is nothing to recompute.
+  $("cv-refresh").hidden = settings.running === false;
 
   // ---------------------------------------------------------------------------------------
   // Entry points for Python

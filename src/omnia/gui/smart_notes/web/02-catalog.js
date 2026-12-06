@@ -33,6 +33,18 @@
   }
 
   /**
+   * How a provider is named in a picker, as every other picker names it (`provider_labels`,
+   * baked by Python: ProviderLabels): `remote::Gemini (Vertex)`, an endpoint by its label.
+   * @param {string} kind text | image | tts
+   * @param {string} name The provider id.
+   * @return {string}
+   */
+  function providerLabel(kind, name) {
+    const tags = (CATALOG.provider_labels || {})[isTts(kind) ? "tts" : "llm"] || {};
+    return (tags[name] && tags[name].label) || name;
+  }
+
+  /**
    * The curated model ids for a (kind, provider): image models for image, text models else.
    * @param {string} kind text | image | tts
    * @param {string} provider The selected provider.

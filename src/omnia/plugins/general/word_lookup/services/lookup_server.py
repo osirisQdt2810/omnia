@@ -144,6 +144,11 @@ class LookupService:
         """Whether the socket is currently bound and serving."""
         return self._server is not None
 
+    @property
+    def port(self) -> int:
+        """The port it serves on, or was asked to."""
+        return self._port
+
     def start(self) -> bool:
         """Bind and serve in a daemon thread. Returns whether the service came up.
 
@@ -161,9 +166,14 @@ class LookupService:
             self._server = _ExclusiveBindHTTPServer(
                 (self._host, self._port), LookupRequestHandler.bound_to(self)
             )
-        except OSError:
-            logger.exception(
-                "word_lookup: could not bind %s:%s", self._host, self._port
+        except OSError as exc:
+            # A port another program holds is an ordinary state, not a crash: one line, a
+            # warning, and the facility tells the learner where to pick another.
+            logger.warning(
+                "word_lookup: port %s on %s is in use or not allowed (%s)",
+                self._port,
+                self._host,
+                exc.strerror or exc,
             )
             self._server = None
             return False

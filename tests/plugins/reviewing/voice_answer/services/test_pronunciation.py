@@ -88,6 +88,14 @@ class _Hub:
     def endpoints(self):
         return ["custom:infer"]
 
+    def offered(self, kind, registry):
+        """As a fresh profile's hub: no OpenAI speech key set, so it is not offered."""
+        from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
+        from omnia.core.providers.views import ProviderOffer
+
+        offer = ProviderOffer(LLMSettings(), TTSSettings(), STTSettings())
+        return offer.registry(kind, registry)
+
     def resolve_auto_voice(self, lang, *, reason=""):
         if lang == "en":
             return "edge_tts", "en-US-AriaNeural"
@@ -134,6 +142,17 @@ def env(tmp_path) -> _Env:
 
 
 class TestTheTake:
+    def test_a_card_with_no_answer_to_check_against_keeps_no_recording(self, tmp_path):
+        """In Auto mode every card listens; a take kept where no check can use it was the
+        learner's voice on disk for nothing."""
+        environment = _Env(tmp_path)
+        environment.check._expected = lambda card: "  "
+
+        environment.check.keep(7, b"RIFF-take", "en")
+
+        assert not environment.take.holds(7)
+        assert environment.check.answer_js(FakeCard(7)) == ""
+
     def test_a_take_is_kept_in_the_temp_folder_for_its_card(self, env):
         assert env.take.holds(7)
         assert Path(env.take.path).read_bytes() == b"RIFF-take"
@@ -287,12 +306,13 @@ class TestTheSteps:
         env.check.open()
         recheck = env.payload()["recheck"]
         (builtin,) = recheck["sources"]["builtin"]
-        assert builtin["label"] == "builtin::faster_whisper"
+        assert builtin["label"] == "builtin::faster-whisper"
         labels = {m["value"]: m["label"] for m in builtin["models"]}
         assert labels["small.en"] == "small.en · CPU"
         assert labels["medium.en"].startswith("medium.en · CPU · downloads ~")
         remote = [entry["label"] for entry in recheck["sources"]["remote"]]
-        assert "remote::openai" in remote and remote[-1] == "remote::infer"
+        # OpenAI has no 🔑 Keys card: with no key set by hand it is a dead end, not offered.
+        assert "remote::OpenAI" not in remote and remote[-1] == "remote::infer"
         assert recheck["labels"]["builtin"].startswith("Builtin")
 
     def test_a_remote_endpoint_rechecks_with_the_model_it_names(self, env):

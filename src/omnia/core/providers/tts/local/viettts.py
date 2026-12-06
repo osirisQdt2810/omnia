@@ -21,6 +21,7 @@ just wants a non-empty string, so a placeholder is sent).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
@@ -74,6 +75,9 @@ class VietTTS(ManagedServerTTS):
     """Open-source Vietnamese TTS via a managed-venv viet-tts server (WAV)."""
 
     name = "viettts"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "viettts": "VietTTS",  # i18n: keep (a name)
+    }
     audio_ext = "wav"
     requires_api = False  # local open-source server, no cloud key
     locality = BUILTIN

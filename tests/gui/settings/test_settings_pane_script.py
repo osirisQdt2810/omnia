@@ -328,7 +328,7 @@ class TestTheAiSettingsInAFrame:
 
 
 class TestAFeaturesOwnPage:
-    """Cultivation draws its own page in its pane, while it runs."""
+    """Cultivation draws its own page in its pane, drawn anew when it is switched."""
 
     def test_switching_it_on_on_its_pane_asks_for_its_page(self, run_in_page, page):
         sent, doc = _run(
@@ -343,18 +343,24 @@ class TestAFeaturesOwnPage:
         assert sent == ["toggle", "open-pane"]
         assert doc == "<p>cards</p>"
 
-    def test_switching_it_off_takes_its_page_off(self, run_in_page, page):
-        doc, loaded = _run(
+    def test_switching_it_off_draws_its_page_anew_for_setting_it_up(
+        self, run_in_page, page
+    ):
+        """Off, the pane said "You can still set it up" over an empty frame."""
+        sent, doc, loaded = _run(
             run_in_page,
             page,
             "replies['open-pane']['cultivation'] = {embed: '<p>cards</p>'};"
-            "fire(navCultivation, 'click');"
+            "fire(navCultivation, 'click'); calls.length = 0;"
             "replies['toggle'] = {active: false, status: 'off', pageFollows: true};"
+            "replies['open-pane']['cultivation'] = {embed: '<p>set it up</p>'};"
             "featureSwitch.checked = false; fire(featureSwitch, 'change');"
-            "out.push(featureFrame.srcdoc); out.push(featureFrame.getAttribute('data-loaded'));",
+            "out.push(ops()); out.push(featureFrame.srcdoc);"
+            "out.push(featureFrame.getAttribute('data-loaded'));",
         )
 
-        assert doc == "" and loaded == "false"
+        assert sent == ["toggle", "open-pane"]
+        assert doc == "<p>set it up</p>" and loaded == "false"
 
     def test_a_page_that_sets_its_feature_up_stays_when_it_is_switched_off(
         self, run_in_page, page

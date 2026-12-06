@@ -11,7 +11,7 @@ class TestModelSources:
     def test_builtin_lists_the_local_engine_with_its_sizes(self):
         (builtin,) = ModelSources(STT_REGISTRY).payload()["builtin"]
         assert builtin["id"] == "faster_whisper"
-        assert builtin["label"] == "builtin::faster_whisper"
+        assert builtin["label"] == "builtin::faster-whisper"
         assert [m["value"] for m in builtin["models"]] == list(LOCAL_STT_MODELS)
 
     def test_remote_lists_cloud_providers_then_the_users_endpoints(self):
@@ -149,7 +149,7 @@ class TestOmniasDefault:
         sources = ModelSources(STT_REGISTRY, inherited=("faster_whisper", "small.en"))
 
         assert sources.payload()["inherit"] == {
-            "label": "Omnia’s default — builtin::faster_whisper · small.en"
+            "label": "Omnia’s default — builtin::faster-whisper · small.en"
         }
 
     def test_a_provider_with_its_own_model_is_said_alone(self):
@@ -166,5 +166,5 @@ class TestOmniasDefault:
             words = ModelSources.labels()
         finally:
             i18n.set_language("en")
-        assert label == "Mặc định của Omnia — builtin::faster_whisper"
+        assert label == "Mặc định của Omnia — builtin::faster-whisper"
         assert words["kept"] == "{model} (đã lưu)"

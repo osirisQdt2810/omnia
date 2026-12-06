@@ -28,6 +28,15 @@ _TRANSLATOR = 'var window = {__OMNIA_LANG: "en"};\n' + (
 
 #: What the text kind's picker offers in these tests.
 _OFFERED = ["gemini", "openrouter", "custom:gpu"]
+#: How Python tags them (``provider_labels``); openrouter is left out, to show the fallback.
+_CATALOG = {
+    "provider_labels": {
+        "llm": {
+            "gemini": {"label": "remote::Gemini (AI Studio)", "builtin": False},
+            "custom:gpu": {"label": "remote::gpu", "builtin": False},
+        }
+    }
+}
 
 
 def _function(source: str, name: str) -> str:
@@ -41,10 +50,13 @@ def _function(source: str, name: str) -> str:
 class TestAPinTheListDoesNotOffer:
     def _run(self, preset: str) -> dict:
         bridge = (_WEB / "01-bridge.js").read_text(encoding="utf-8")
+        catalog = (_WEB / "02-catalog.js").read_text(encoding="utf-8")
         render = (_WEB / "03-render.js").read_text(encoding="utf-8")
         shipped = "\n".join(
             [
                 _function(bridge, "opt"),
+                _function(catalog, "isTts"),
+                _function(catalog, "providerLabel"),
                 _function(render, "fillCellSelect"),
                 _function(render, "rebuildProvider"),
             ]
@@ -60,6 +72,7 @@ const cell = node("td");
 const tr = {{dataset: {{}},
   querySelector(s) {{ return s === ".sn-provider-cell" ? cell : null; }}}};
 function providerNames(kind) {{ return {json.dumps(_OFFERED)}; }}
+const CATALOG = {json.dumps(_CATALOG)};
 const rebuilt = [];
 function rebuildModel(row, kind, provider) {{ rebuilt.push(provider); }}
 function rebuildVoice() {{}}
@@ -100,5 +113,11 @@ console.log(JSON.stringify({{
     def test_a_listed_pin_gets_no_saved_copy(self):
         got = self._run("custom:gpu")
 
-        assert got["selected"] == [["custom:gpu", "custom:gpu"]]
-        assert got["labels"] == ["(inherit)", *_OFFERED]
+        assert got["selected"] == [["custom:gpu", "remote::gpu"]]
+        # Named as every other picker names them; an untagged id is shown as it is.
+        assert got["labels"] == [
+            "(inherit)",
+            "remote::Gemini (AI Studio)",
+            "openrouter",
+            "remote::gpu",
+        ]

@@ -624,9 +624,10 @@ class TestWithTheRealAutoFlip:
 
         timers: list = []
 
-        def timer(ms, callback, _repeat):
+        def timer(ms, callback, _repeat, *, parent=None):
             handle = types.SimpleNamespace(stopped=False, ms=ms, fire=callback)
             handle.stop = lambda: setattr(handle, "stopped", True)
+            handle.deleteLater = lambda: None
             timers.append(handle)
             return handle
 

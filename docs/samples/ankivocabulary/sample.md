@@ -8,6 +8,9 @@
   "id": "ankivocabulary",
   "title": "AnkiVocabulary",
   "summary": "An English vocabulary note type with three cards per word: word2mean (listen and understand), mean2word (type the word) and wordweb (synonym, antonym, word family). Smart Notes fills every field from the word alone: definition, examples, Vietnamese meaning, cloze, audio and pictures.",
+  "summaries": {
+    "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
+  },
   "version": "1.1.1",
   "hidden": false,
   "smart_notes": "smart_notes.json",

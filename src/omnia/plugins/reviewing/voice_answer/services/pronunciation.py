@@ -37,7 +37,7 @@ on the next card.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -127,8 +127,19 @@ class PronunciationCheck:
 
     # --- the take ---------------------------------------------------------------------
     def keep(self, card_id: int, audio: bytes, language: str) -> None:
-        """Keep a new take of ``card_id``: a recording whose transcription heard something."""
+        """Keep a new take of ``card_id``: a recording whose transcription heard something.
+
+        Only when the card has an answer to check it against: the check lines the take up
+        with what was meant, and a card with none (a back that is only a picture, a note type
+        nothing names an answer field for) would keep the learner's recording for nothing.
+        """
         self.forget()
+        if not self._expected(self._bridge.current_card()).strip():
+            logger.info(
+                "voice_answer: card %s has no answer to check a take against; not kept",
+                card_id,
+            )
+            return
         try:
             self._take.keep(audio, ext="wav", owner=card_id)
         except OSError:
@@ -464,7 +475,7 @@ class PronunciationCheck:
 
     def _recheck_picker(self, check: _Check) -> dict[str, Any]:
         sources = ModelSources(
-            STT_REGISTRY,
+            self._offered_engines(),
             self._endpoints(),
             size_mb=local_model_size_mb,
             cached=self._cached,
@@ -481,6 +492,16 @@ class PronunciationCheck:
             "labels": sources.labels(),
             "selected": selected,
         }
+
+    def _offered_engines(self) -> Mapping[str, Any]:
+        """The speech engines the re-check offers: those usable here (``ProviderOffer``)."""
+        try:
+            offered: Mapping[str, Any] = self._providers().offered("stt", STT_REGISTRY)
+            return offered
+        # Boundary: the picker still offers every engine, as before.
+        except Exception:
+            logger.exception("voice_answer: could not tell which engines are set up")
+            return STT_REGISTRY
 
     def _endpoints(self) -> list[str]:
         """The user's own endpoints, offered as Remote (none when the hub cannot say)."""

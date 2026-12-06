@@ -76,11 +76,14 @@ class PaneLook:
         blurb: One line under its title (a ``Text`` pair).
         icon: SVG path data, a TRUSTED constant like a category's.
         hue: A name from the hue table in ``gui/web/tokens.css``.
+        guide: The guide its header's Guide button reads (``docs/guidance/<guide>``), or ""
+            for none.
     """
 
     blurb: str
     icon: str
     hue: str
+    guide: str = ""
 
 
 #: The AI settings (ADR-030): providers, keys, usage and local engines shared by every AI
@@ -93,6 +96,7 @@ AI_SETTINGS = PaneLook(
     ),
     icon=_SLIDERS,
     hue="grey",
+    guide="ai-settings",
 )
 
 #: A category's settings sections (ADR-041), one tab each: the Grading settings.
@@ -264,6 +268,7 @@ SYNC = OmniaPane(
             "M20 12a8 8 0 0 1-13.7 5.7L4 15.5 M4 20v-4.5h4.5"
         ),
         hue="blue",
+        guide="sync",
     ),
     job="sync",
 )
@@ -286,6 +291,7 @@ ASSISTANT = OmniaPane(
             "M8.5 12h.01 M12 12h.01 M15.5 12h.01"
         ),
         hue="cyan",
+        # No header Guide: its page draws one of its own, beside its other buttons.
     ),
 )
 
@@ -305,6 +311,7 @@ SAMPLES_PANE = OmniaPane(
         ),
         icon=SAMPLE_LOOK.icon,
         hue=SAMPLE_LOOK.hue,
+        guide="sample-library",
     ),
 )
 
@@ -326,6 +333,26 @@ SAMPLE_FEATURES_PANE = OmniaPane(
         hue=SAMPLE_LOOK.hue,
     ),
 )
+
+
+def pane_guide(pane_id: str) -> tuple[str, str] | None:
+    """``(name, guide)`` of the pane that is not a feature's whose Guide asked, or None.
+
+    The panes of the whole add-on, the Samples list and the AI settings: each names its guide
+    in its look, as a feature names it in its plugin.
+    """
+    panes = {pane.id: (pane.label, pane.look) for pane in (*OMNIA_PANES, SAMPLES_PANE)}
+    for category, look in EMBEDDED_SETTINGS.items():
+        pane = SettingsPane(category, look, embedded=True)
+        panes[pane.id] = (
+            pane.title(tr(category_style(category).title or category)),
+            look,
+        )
+    found = panes.get(pane_id)
+    if found is None or not found[1].guide:
+        return None
+    return tr(found[0]), found[1].guide
+
 
 #: The Features button's words, on the Samples category's heading.
 FEATURES_BUTTON = Text("Features", "Tính năng")

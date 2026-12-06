@@ -87,16 +87,22 @@ class PanePages:
         self._window._push_card_state(plugin_id)
 
     def cultivation(self, host: FrameHost) -> EmbeddedPage | Declined:
-        """Cultivation's cards, once it is running: switched off, it has nothing to compute.
+        """Cultivation's page, on or off: off, its settings can still be set up.
 
-        Declined then, saying so: its page comes with its switch.
+        Its card is what the RUNNING feature computes, so the page follows the switch: it is
+        drawn anew when the feature is switched on or off (``CultivationPage.follows_feature``).
         """
         plugin = self._window._plugin("cultivation")
-        if plugin is None or not self._window._manager.is_active(plugin.id):
+        if plugin is None:
             return Declined(follows_feature=True)
         from omnia.gui.cultivation.page import CultivationPage
 
-        return CultivationPage(plugin, host)
+        return CultivationPage(
+            plugin,
+            host,
+            repo=self._window._manager.config,
+            running=self._window._manager.is_active(plugin.id),
+        )
 
     def ai_settings(self, host: FrameHost) -> EmbeddedPage:
         from omnia.gui.ai_settings.page import AiSettingsPage

@@ -44,6 +44,8 @@ Các cấp, theo số từ bạn nhớ được lúc này:
   hơn. Trang sẽ cảnh báo khi có thẻ chưa có trạng thái trí nhớ FSRS.
 - **Không gì trước ngày bắt đầu được tính** cho tới khi bạn ôn lại nó.
 - **Nó chỉ đọc.** Cultivation không bao giờ đổi thẻ, note hay deck nào.
+- **Đang tắt vẫn thiết lập được.** Trang của nó vẫn mở mục **Cách tính điểm**: bạn có thể đặt
+  **Tính từ ngày** trước nếu muốn. Cấp độ hiện ra khi nó được bật.
 
 ## Khi có gì đó không đúng
 

@@ -157,11 +157,16 @@ class TestParseMpvRangeExtraSeconds:
 
 
 class _FakeTimer:
-    def __init__(self) -> None:
+    def __init__(self, parent=None) -> None:
         self.stopped = False
+        self.deleted = False
+        self.parent = parent
 
     def stop(self) -> None:
         self.stopped = True
+
+    def deleteLater(self) -> None:
+        self.deleted = True
 
 
 def _settings(**kw):
@@ -173,8 +178,8 @@ def _settings(**kw):
 def _fake_mw(monkeypatch, schedule, calls, *, card=None):
     import aqt
 
-    def timer(ms, cb, repeat):
-        t = _FakeTimer()
+    def timer(ms, cb, repeat, *, parent=None):
+        t = _FakeTimer(parent)
         schedule.append((ms, cb, t))
         return t
 
@@ -244,6 +249,31 @@ class TestAutoFlipPlugin:
         assert schedule[-1][0] == 2000
         schedule[-1][1]()
         assert ("answer", 3) in calls
+
+        plugin.on_disable(ctx)
+
+    def test_the_timer_has_a_parent_and_goes_once_it_fired(
+        self, gui_hooks, monkeypatch
+    ):
+        """Anki warns on every ``progress.timer`` without a parent; Auto Flip armed one per
+        card side. A parented timer lives as long as its parent, so it is let go once fired.
+        """
+        schedule, calls = [], []
+        mw = _fake_mw(monkeypatch, schedule, calls)
+        _record_reviewer_eval(monkeypatch)
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
+            settings=_settings(delay_question_seconds=3, wait_for_audio=False),
+        )
+        plugin = AutoFlipPlugin()
+        plugin.on_enable(ctx)
+        plugin._on_toggle(True)
+
+        gui_hooks.reviewer_did_show_question.fire(object())
+        _ms, fire, timer = schedule[-1]
+        assert timer.parent is mw and not timer.deleted
+        fire()
+        assert timer.deleted
 
         plugin.on_disable(ctx)
 
@@ -1376,6 +1406,13 @@ class TestFlipState:
             "paused (Ctrl+J)",
             None,
         )
+
+    def test_paused_names_the_command_key_on_a_mac(self, monkeypatch):
+        from omnia.core.i18n import shortcuts
+
+        monkeypatch.setattr(shortcuts, "this_platform", lambda: "darwin")
+
+        assert self._state(active=False).state == "paused (⌘J)"
 
     def test_off_for_the_deck(self):
         assert self._state(deck_enabled=False).state == "off for this deck"

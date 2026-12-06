@@ -44,8 +44,8 @@ class TestWhatAFieldOffers:
         stt = choices.sources("stt").payload()
         tts = choices.sources("tts").payload()
 
-        assert [p["label"] for p in stt["builtin"]] == ["builtin::faster_whisper"]
-        assert "builtin::kokoro" in [p["label"] for p in tts["builtin"]]
+        assert [p["label"] for p in stt["builtin"]] == ["builtin::faster-whisper"]
+        assert "builtin::Kokoro" in [p["label"] for p in tts["builtin"]]
         assert stt["remote"][-1]["label"] == "remote::infer"
 
     def test_omnias_default_is_offered_only_when_asked_and_says_what_it_is(self):
@@ -56,7 +56,7 @@ class TestWhatAFieldOffers:
         assert "inherit" not in choices.sources("tts").payload()
         offered = choices.sources("tts", offers_default=True).payload()
         assert offered["inherit"] == {
-            "label": "Omnia’s default — builtin::kokoro · af_heart"
+            "label": "Omnia’s default — builtin::Kokoro · af_heart"
         }
 
     def test_a_default_not_read_is_offered_in_bare_words(self):
@@ -74,6 +74,41 @@ class TestAnImageField:
 
         assert ids <= set(providers_for(KIND_IMAGE))
         assert "openrouter" not in ids
+
+
+class TestOnlyWhatCanBeSetUpIsOffered:
+    """``openai`` and ``openai_compatible`` have no 🔑 Keys card: offered, they failed with
+    "requires an api_key" and nothing said where a key would go."""
+
+    @staticmethod
+    def _ids(sources: dict) -> list[str]:
+        return [p["id"] for p in sources["builtin"] + sources["remote"]]
+
+    def test_a_fresh_profile_lists_no_provider_it_cannot_set_up(self):
+        choices = ModelChoices.read(_repo(custom={"gpu": {"base_url": "http://x"}}))
+
+        stt = self._ids(choices.sources("stt").payload())
+        text = self._ids(choices.sources("text").payload())
+        tts = self._ids(choices.sources("tts").payload())
+
+        assert stt == ["faster_whisper", "custom:gpu"]
+        assert set(text) == {"gemini", "gemini_vertex", "openrouter", "custom:gpu"}
+        assert "openai" not in tts and "openrouter" not in tts
+        assert "google_cloud" in tts  # signs in with the Vertex card's service account
+
+    def test_a_key_set_by_hand_puts_it_back(self):
+        repo = _repo()
+        repo.stt_settings = lambda: STTSettings.parse_obj({"openai": {"api_key": "k"}})
+
+        stt = self._ids(ModelChoices.read(repo).sources("stt").payload())
+
+        assert "openai" in stt
+
+    def test_a_stored_choice_it_hides_is_still_accepted(self):
+        """Display only (ADR-010): a choice saved before stays savable."""
+        choices = ModelChoices.read(_repo())
+
+        assert choices.offers("stt", "openai_compatible")
 
 
 class TestWhatAFieldAccepts:

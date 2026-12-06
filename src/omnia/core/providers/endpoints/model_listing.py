@@ -321,13 +321,23 @@ class EndpointModelLister:
         listed = OpenAICompatibleProvider(
             api_key=token, base_url=base_url, http=http
         ).list_models()
-        # What the server labelled of the kind wins; only the entries it named no kind for
-        # are guessed (a stock server's whole list, or the odd unlabelled one).
-        ids = [m.id for m in listed if m.labelled and m.kind == kind]
-        ids += EndpointModelLister.guess(kind, [m.id for m in listed if not m.labelled])
+        ids = EndpointModelLister.of_kind(kind, listed)
         if not ids:
             return ModelList(error=_EMPTY.format(kind=_kind_words(kind)))
         return ModelList(models=tuple((model_id, model_id) for model_id in ids))
+
+    @staticmethod
+    def of_kind(kind: str, listed: Sequence[Any]) -> list[str]:
+        """The ids of ``kind`` in an OpenAI listing (``ListedModel`` entries).
+
+        What the server labelled of the kind wins; only the entries it named no kind for are
+        guessed (a stock server's whole list, or the odd unlabelled one) — a stock server
+        reports its whisper and tts models as plain ``model`` entries, which would otherwise
+        all count as text.
+        """
+        ids = [m.id for m in listed if m.labelled and m.kind == kind]
+        ids += EndpointModelLister.guess(kind, [m.id for m in listed if not m.labelled])
+        return ids
 
     @staticmethod
     def guess(kind: str, ids: Sequence[str]) -> list[str]:

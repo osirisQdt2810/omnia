@@ -67,6 +67,12 @@ class TestTheShippedLibrary:
     def test_nothing_shipped_is_broken(self, catalog):
         assert catalog.broken == {}
 
+    def test_every_sample_says_its_summary_in_vietnamese_too(self, catalog):
+        """A Vietnamese learner read every summary in English in the Samples list."""
+        for sample in catalog.samples():
+            summary = sample.manifest.summary
+            assert summary.vi and summary.vi != str(summary), sample.id
+
     def test_ankivocabulary_is_listed_and_installable(self, catalog):
         visible = catalog.get("ankivocabulary")
 

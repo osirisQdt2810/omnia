@@ -79,6 +79,44 @@ class TestRemoteDetailedTranscript:
         assert detailed.confidence == 0.823
         assert (detailed.model, detailed.duration) == ("whisper-1", 1.2)
 
+    def test_the_pieces_of_a_hyphenated_word_are_one_word(self):
+        """Whisper times " end", "-to", "-end," apart: shown apart, they read "end -to -end"."""
+        reply = {
+            "text": "an end-to-end test",
+            "words": [
+                {"word": " an", "start": 0.0, "end": 0.1, "probability": 0.9},
+                {"word": " end", "start": 0.1, "end": 0.3, "probability": 0.95},
+                {"word": "-to", "start": 0.3, "end": 0.4, "probability": 0.6},
+                {"word": "-end,", "start": 0.4, "end": 0.6, "probability": 0.8},
+                {"word": " test", "start": 0.6, "end": 0.9, "probability": 0.99},
+            ],
+        }
+        provider = OpenAICompatibleSTT(
+            "k", "https://h/v1", http=FakeHttpClient(json=reply)
+        )
+
+        words = provider.transcribe_detailed(b"RIFF").words
+
+        assert words == (
+            TimedWord("an", 0.0, 0.1, 0.9),
+            TimedWord("end-to-end,", 0.1, 0.6, 0.6),  # as sure as its least sure piece
+            TimedWord("test", 0.6, 0.9, 0.99),
+        )
+
+    def test_a_server_that_marks_no_word_start_lists_whole_words(self):
+        reply = {
+            "text": "a b",
+            "words": [{"word": "a"}, {"word": "-b"}],
+        }
+        provider = OpenAICompatibleSTT(
+            "k", "https://h/v1", http=FakeHttpClient(json=reply)
+        )
+
+        assert [w.text for w in provider.transcribe_detailed(b"RIFF").words] == [
+            "a",
+            "-b",
+        ]
+
     @pytest.mark.parametrize("status", [400, 422])
     def test_a_server_refusing_the_format_is_asked_plainly(self, status):
         class Refusing(FakeHttpClient):

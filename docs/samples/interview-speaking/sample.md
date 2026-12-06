@@ -8,6 +8,9 @@
   "id": "interview-speaking",
   "title": "Interview Speaking",
   "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with its key phrases hidden as it gets stronger, and a full spoken answer once it is secure; plus Order, Shadow and Run cards. Add your own questions and answers, or import a deck.",
+  "summaries": {
+    "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý với các cụm từ chính bị ẩn khi bạn nhớ chắc hơn, và thành một câu trả lời nói trọn vẹn khi đã vững; kèm các thẻ Order, Shadow và Run. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
+  },
   "version": "1.4.0",
   "hidden": false,
   "smart_notes": "",

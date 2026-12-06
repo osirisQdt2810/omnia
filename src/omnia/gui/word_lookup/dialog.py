@@ -34,7 +34,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
     QWidget,
 )
 
-from omnia.core import anki_compat
+from omnia.core import anki_compat, services
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.gui.note_type_picker import NoteTypePicker
@@ -44,8 +44,16 @@ from omnia.plugins.general.word_lookup.config import (
     WordLookupSettings,
     store_profile,
 )
+from omnia.plugins.general.word_lookup.services import PORT_CAPABILITY, PortControl
 
 logger = get_logger("word_lookup")
+
+
+def _port_control() -> Optional[PortControl]:
+    """The running service's port, as Word Lookup publishes it (None when it does not run)."""
+    control = services.lookup(PORT_CAPABILITY)
+    return control if isinstance(control, PortControl) else None
+
 
 _PLUGIN_ID = "word_lookup"
 # Field-name hints used ONLY to pre-tick Auto for the search list. Not a hard rule: the user can
@@ -201,6 +209,14 @@ class WordLookupSettingsDialog(QDialog):
         numbers.addWidget(self._port)
         numbers.addStretch(1)
         root.addLayout(numbers)
+        # A port another program holds is said here, beside the box that changes it.
+        self._port_note = QLabel("")
+        self._port_note.setWordWrap(True)
+        self._port_note.hide()
+        root.addWidget(self._port_note)
+        control = _port_control()
+        if control is not None and not control.serving:
+            self._say_port_taken(control.port)
 
         buttons = localize_buttons(
             QDialogButtonBox(
@@ -384,8 +400,37 @@ class WordLookupSettingsDialog(QDialog):
 
     # -- persistence ----------------------------------------------------------------------
 
+    def _say_port_taken(self, port: int) -> None:
+        self._port_note.setText(
+            t(
+                "Port {port} is in use by another program: pick another Service port, then "
+                "Save.",
+                "Cổng {port} đang bị một chương trình khác dùng: hãy chọn Cổng dịch vụ khác, "
+                "rồi bấm Lưu.",
+                port=port,
+            )
+        )
+        self._port_note.show()
+
+    def _move_port(self) -> bool:
+        """Serve on the port typed before it is saved; False (said, kept open) when taken.
+
+        The running service moves at once, so the new port works without restarting Anki;
+        it is only written once it is known to be free.
+        """
+        control = _port_control()
+        port = self._port.value()
+        if control is None or (control.serving and control.port == port):
+            return True
+        if control.serve_on(port):
+            return True
+        self._say_port_taken(port)
+        return False
+
     def _save(self) -> None:
         """Write every setting back into the plugin's config section and close."""
+        if not self._move_port():
+            return
         self._remember(self._current)  # the visible note type has unsaved ticks
         note_types = self._note_types.chosen()
         # Drop empty entries so the config stays a record of real choices only.

@@ -180,3 +180,60 @@ class TestItsSheet:
             assert depth >= 0, "a } closes no rule"
 
         assert depth == 0
+
+
+class TestSwitchedOff:
+    """Off, the page still sets Cultivation up: its settings go to its config section."""
+
+    @pytest.fixture
+    def off(self):
+        writes: list = []
+        stored = CultivationSettings(start_date="2026-10-01", include_suspended=False)
+        repo = type(
+            "Repo",
+            (),
+            {
+                "feature_settings": lambda self, _id: stored,
+                "update_section": lambda self, section, values: writes.append(
+                    (section, values)
+                ),
+            },
+        )()
+        pushed: list[str] = []
+        plugin = _Plugin()
+        host = FrameHost(
+            eval_js=pushed.append,
+            set_html=lambda html: None,
+            parent_widget=lambda: None,
+        )
+        page = CultivationPage(plugin, host, repo=repo, running=False)
+        return page, plugin, writes, pushed
+
+    def test_it_shows_what_is_stored_and_says_it_is_off(self, off):
+        page, _plugin, _writes, _pushed = off
+
+        payload = page.settings_payload()
+
+        assert payload["running"] is False
+        assert [f["value"] for f in payload["fields"]] == ["2026-10-01", False]
+
+    def test_a_setting_is_written_to_its_config_and_nothing_is_counted(self, off):
+        page, plugin, writes, pushed = off
+
+        page.ops()["start_date"]({"value": "2026-09-01"})
+        page.ops()["include_suspended"]({"value": True})
+
+        assert writes == [
+            ("cultivation", {"start_date": "2026-09-01"}),
+            ("cultivation", {"include_suspended": True}),
+        ]
+        assert plugin.calls == []  # the plugin, off, is never asked to count
+        assert all('"off": true' in js for js in pushed)
+
+    def test_refresh_says_it_is_off_and_start_over_is_refused(self, off):
+        page, plugin, _writes, pushed = off
+
+        page.ops()["refresh"]({})
+
+        assert pushed[-1].endswith('{"domain": "anki", "off": true})')
+        assert page.ops()["start_over"]({}) is False and plugin.calls == []

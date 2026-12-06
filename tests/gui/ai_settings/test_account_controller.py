@@ -371,6 +371,30 @@ class TestSavingACardForAnEndpointThatIsGone:
 
         assert res.get("ok")
 
+    def test_a_save_hands_the_other_tabs_what_the_card_now_holds(self, config_dir):
+        """An endpoint's speech model saved in Keys was missing from Speech recognition until
+        the window was reopened: the reply carries the rebuilt lists and the card's chip.
+        """
+        controller = self._controller(config_dir)
+        controller.on_add_endpoint({"label": "gpu-box"})
+
+        res = controller.on_set_secrets(
+            {
+                "provider": "custom:gpu-box",
+                "fields": [
+                    {"key": "base_url", "type": "text", "value": "http://h/v1"},
+                    {"key": "stt_model", "type": "model", "value": "whisper-x"},
+                ],
+            }
+        )
+
+        assert "custom:gpu-box" in res["stt"]["providers"]
+        assert res["stt_endpoint_models"]["custom:gpu-box"] == ["whisper-x"]
+        assert res["provider_labels"]["stt"]["custom:gpu-box"]["label"] == (
+            "remote::gpu-box"
+        )
+        assert res["card"] == {"active": False, "unset": False}
+
 
 class TestTheUsageTablesOpenWithoutSmartNotes:
     """The window is reached with every AI feature off; its first op must still answer."""
@@ -471,16 +495,44 @@ class TestTheCreditFetch:
         monkeypatch.setattr(
             anki_compat, "run_in_background", lambda op, **kw: calls.append(kw)
         )
+        from omnia.core.config.models import LLMSettings
+
+        llm = LLMSettings(provider="gemini")
+        llm.gemini.api_key = "k"
         ctx = _fake_ctx(
             build_hub=lambda: object(),
-            repo=types.SimpleNamespace(
-                llm_settings=lambda: types.SimpleNamespace(provider="gemini")
-            ),
+            repo=types.SimpleNamespace(llm_settings=lambda: llm),
         )
 
         keys_controllers(ctx).on_account_credit({})
 
         assert calls and calls[0]["uses_collection"] is False
+
+    def test_a_default_not_set_up_is_not_asked_and_says_so_plainly(self, monkeypatch):
+        """A fresh profile defaults to Vertex with nothing filled in: asking it built the
+        provider and opened the AI settings on "Credit fetch failed: … requires a GCP
+        'project'"."""
+        import json
+
+        from omnia.core import anki_compat
+        from omnia.core.config.models import LLMSettings
+
+        calls: list[dict] = []
+        monkeypatch.setattr(
+            anki_compat, "run_in_background", lambda op, **kw: calls.append(kw)
+        )
+        pushed: list[str] = []
+        ctx = _fake_ctx(
+            eval_js=pushed.append,
+            build_hub=lambda: object(),
+            repo=types.SimpleNamespace(llm_settings=LLMSettings),
+        )
+
+        keys_controllers(ctx).on_account_credit({})
+
+        assert calls == []
+        payload = json.loads(pushed[-1][len("window.__snCreditResult(") : -2])
+        assert set(payload) == {"note"} and "Not set up yet" in payload["note"]
 
 
 class TestTheSpeechRecognitionDefault:

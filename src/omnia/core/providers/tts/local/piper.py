@@ -25,6 +25,7 @@ from __future__ import annotations
 import os
 import tempfile
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
@@ -246,6 +247,9 @@ class PiperTTS(TTSProvider):
 
     name = "piper"
     audio_ext = "wav"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "piper": "Piper",  # i18n: keep (a name)
+    }
     # offline, open-source; needs the native piper-tts package, not a key
     requires_api = False
     locality = BUILTIN

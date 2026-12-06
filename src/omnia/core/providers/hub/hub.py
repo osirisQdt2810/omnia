@@ -8,6 +8,7 @@ the one hub, :meth:`ProviderHub.for_plugin`). What it builds from comes from
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 from omnia.core.i18n import Text
@@ -278,6 +279,21 @@ class ProviderHub:
     def llm_settings(self) -> Optional[LLMSettings]:
         """The current LLM settings (where the endpoints live), or None for a bare hub."""
         return self._configs.llm_settings
+
+    def offered(self, kind: str, registry: Mapping[str, Any]) -> dict[str, Any]:
+        """``registry`` with only the providers a ``kind`` picker offers here (``ProviderOffer``).
+
+        A bare hub, with no settings to read, offers the whole registry.
+        """
+        settings = self._configs.llm_settings
+        if settings is None:
+            return dict(registry)
+        from omnia.core.providers.views.provider_offer import ProviderOffer
+
+        offer = ProviderOffer(
+            settings, self._configs.tts_settings, self._configs.stt_settings()
+        )
+        return offer.registry(kind, registry)
 
     def endpoint_models(self, provider: str, kind: str) -> list[str]:
         """The models endpoint ``provider`` serves for ``kind`` (its card's), for a picker."""

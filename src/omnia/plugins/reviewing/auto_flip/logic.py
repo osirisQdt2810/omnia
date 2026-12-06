@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from omnia.core.i18n import t
+from omnia.core.i18n import shortcut_label, t
 from omnia.core.reviewer.ease_pipeline import GraderStatus
 
 if TYPE_CHECKING:
@@ -157,13 +157,15 @@ class FlipState:
             return GraderStatus(plugin_id, name, label, state, reason, False)
 
         if not self.active:
+            keys = shortcut_label("Ctrl+J")
             return off(
-                t("paused (Ctrl+J)", "tạm dừng (Ctrl+J)"),
+                t("paused ({keys})", "tạm dừng ({keys})", keys=keys),
                 t(
-                    "Auto Flip starts paused each session; press Ctrl+J to let it grade "
+                    "Auto Flip starts paused each session; press {keys} to let it grade "
                     "Good by timer.",
-                    "Auto Flip bắt đầu ở trạng thái tạm dừng mỗi phiên; nhấn Ctrl+J để nó "
+                    "Auto Flip bắt đầu ở trạng thái tạm dừng mỗi phiên; nhấn {keys} để nó "
                     "tự chấm Good theo giờ.",
+                    keys=keys,
                 ),
             )
         if not self.deck_enabled:

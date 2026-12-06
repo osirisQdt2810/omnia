@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from omnia.core.i18n import Text, tr
+from omnia.core.i18n import ShortcutLabel, Text, tr
 
 _BUTTON_LABEL = "✨"
 _BUTTON_TIP = Text(
@@ -42,7 +42,7 @@ def add_generate_button(
         icon=None,
         cmd=_BUTTON_CMD,
         func=lambda ed: on_click(ed),
-        tip=tr(_BUTTON_TIP),
+        tip=ShortcutLabel().in_text(tr(_BUTTON_TIP)),
         label=_BUTTON_LABEL,
         id=_BUTTON_ID,
         keys=_SHORTCUT,

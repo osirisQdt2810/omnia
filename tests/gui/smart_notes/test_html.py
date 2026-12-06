@@ -1582,18 +1582,21 @@ class TestRandomVoicesReachTheCatalog:
 
         assert "random_voices" not in CatalogInputs([], {}, {}).catalog()
 
-    def test_the_llm_half_still_carries_only_its_keys(self):
+    def test_the_endpoint_half_still_carries_only_its_keys(self):
         # The half sent back after an endpoint edit must carry only what it owns, or the page
-        # would overwrite keys that half never owned.
+        # would overwrite keys that half never owned (the voices).
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
-        half = CatalogInputs([], {}, {}).llm_catalog()
+        half = CatalogInputs([], {}, {}).endpoint_catalog()
 
         assert set(half) == {
             "llm_providers",
             "image_providers",
             "text_models",
             "image_models",
+            "stt",
+            "stt_sources",
+            "stt_endpoint_models",
             "provider_labels",
         }
-        assert set(half["provider_labels"]) == {"llm"}
+        assert set(half["provider_labels"]) == {"llm", "stt"}

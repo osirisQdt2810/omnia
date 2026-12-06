@@ -74,6 +74,7 @@ class SampleOps:
             self._window,
             on_done=self._show_sample,
             on_features_changed=self.restart_sample_features,
+            on_tools_written=self.restart_smart_notes,
         )
         QTimer.singleShot(0, lambda: actions.run(op, sample))
 
@@ -132,6 +133,16 @@ class SampleOps:
             return {"sampleFeatures": self.features_payload()}
         sample = self._window._samples.sample_of_pane(self._window._pane)
         return {"sample": self.sample_payload(sample)} if sample is not None else {}
+
+    def restart_smart_notes(self) -> None:
+        """Start a running Smart Notes again, so it loads the tools a sample just wrote.
+
+        A Smart Notes that is off loads them when it is turned on; a failure is only logged.
+        """
+        try:
+            self._window._manager.reload("smart_notes")
+        except Exception:
+            logger.exception("settings: restarting Smart Notes for new tools failed")
 
     def restart_sample_features(self) -> None:
         """Start the sample features again on what is stored now; a failure is only logged."""

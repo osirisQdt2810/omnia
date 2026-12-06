@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import ShortcutLabel
 from omnia.plugins.reviewing.auto_flip.integration.flip_timer import FlipTimer
 
 DECK_MENU_HOOK = "deck_browser_will_show_options_menu"
@@ -40,7 +41,7 @@ class FlipControls:
     def install(self, on_toggle: Callable[[bool], None], *, active: bool) -> None:
         """Add the Ctrl+J Tools action (checked as ``active``) and wrap Anki's Enter key."""
         self._tools_action = anki_compat.add_tools_menu_action(
-            TOOLS_ACTION_LABEL,
+            ShortcutLabel().in_text(TOOLS_ACTION_LABEL),
             on_toggle,
             checkable=True,
             checked=active,

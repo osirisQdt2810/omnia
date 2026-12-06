@@ -8,6 +8,7 @@ the baked catalog, ``send``, the collectors and the Save path) stood in for.
 from __future__ import annotations
 
 import json
+import re
 
 import omnia.gui.smart_notes.html as html_module
 from omnia.core import i18n
@@ -47,10 +48,29 @@ def _chunk(catalog: dict, checks: str, answer: dict | None = None) -> str:
         "function send(op, data, cb) { calls.push(JSON.stringify({op: op, data: data}));"
         f" if (cb) {{ cb({json.dumps(answer)}); }} }}\n"
     )
+    # How a provider is named: the catalog piece's own two functions, not a stand-in.
+    catalog_piece = read_asset(html_module.__file__, "web", "02-catalog.js")
+    labels = "\n".join(
+        _shipped(catalog_piece, name) for name in ("isTts", "providerLabel")
+    )
     script = read_asset(html_module.__file__, "web", "12-window.js")
     return with_i18n(
-        "(function () {\n" + stand_ins + script + "\n" + checks + "\n})();"
+        "(function () {\n"
+        + stand_ins
+        + labels
+        + "\n"
+        + script
+        + "\n"
+        + checks
+        + "\n})();"
     )
+
+
+def _shipped(source: str, name: str) -> str:
+    """The top-level page function ``name``, cut out of its piece of the page IIFE."""
+    found = re.search(rf"  function {name}\(.*?\n  \}}", source, re.S)
+    assert found, f"{name} moved"
+    return found.group(0)
 
 
 _IN_USE = {
@@ -89,6 +109,24 @@ class TestTheModelsHero:
             ["Text", "gemini", "gemini-2.5-flash", "false"],
             ["Speech", "edge_tts", "en-GB-RyanNeural · en", "false"],
             ["Image", "openai", "its default model", "true"],
+        ]
+
+    def test_each_provider_is_named_as_every_picker_names_it(self, run_in_page):
+        """``custom:stubserver`` on a chip read as an id; it reads as its picker label."""
+        catalog = {
+            "in_use": {**_IN_USE, "text": {"provider": "custom:gpu", "model": "m"}},
+            "provider_labels": {
+                "llm": {"custom:gpu": {"label": "remote::gpu"}},
+                "tts": {"edge_tts": {"label": "remote::Edge TTS"}},
+            },
+        }
+
+        (chips,) = run_in_page(_STAGE, _chunk(catalog, _CHIPS))
+
+        assert [chip[1] for chip in chips] == [
+            "remote::gpu",
+            "remote::Edge TTS",
+            "openai",
         ]
 
     def test_speech_with_a_voice_per_language_names_the_languages(self, run_in_page):

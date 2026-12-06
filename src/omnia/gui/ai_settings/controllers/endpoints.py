@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core import anki_compat
 from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
+from omnia.core.providers.endpoints import EndpointModelLister
 from omnia.gui.ai_settings.context import AiSettingsContext, save_failed_message
 from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 
@@ -93,7 +94,7 @@ class EndpointController:
         return {
             "providers": key_cards(self._ctx.repo.llm_settings()),
             "defaults": DefaultsController.payload(self._ctx.repo),
-            **CatalogInputs.read(self._ctx).llm_catalog(),
+            **CatalogInputs.read(self._ctx).endpoint_catalog(),
         }
 
     def on_list_endpoint_models(self, data: dict[str, Any]) -> None:
@@ -345,7 +346,7 @@ class EndpointController:
             payload: dict[str, Any] = {"error": error}
         else:
             payload = {
-                kind: [m.id for m in (models or []) if m.kind == kind]
+                kind: EndpointModelLister.of_kind(kind, models or [])
                 for kind in ("text", "image", "stt")
             }
             if base_url:

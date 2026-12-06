@@ -28,6 +28,9 @@ from omnia.core.i18n import Text, tr
 if TYPE_CHECKING:
     from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
 
+#: No words: a card with nothing to say about its balance.
+_NONE = Text("", "")  # i18n: keep (empty)
+
 #: One JSON-shaped row or card handed to the page. ``Any`` because the values are whatever the
 #: page renders (names, counts, timestamps, nested field lists), checked by the tests that pin
 #: each payload's keys rather than by a type the page could not read anyway.
@@ -64,6 +67,20 @@ def canonical_llm_provider(provider: str) -> str:
     return cls.name if cls is not None else provider
 
 
+def usage_label(kind: str, provider: str) -> str:
+    """How the usage table names ``provider`` for ``kind``: as every picker does.
+
+    ``remote::Gemini (Vertex)``, and one of the learner's endpoints by its label
+    (``remote::gpu``), never the class name its calls are recorded under.
+    """
+    from omnia.core.providers.llm.registry import LLM_REGISTRY
+    from omnia.core.providers.tts.registry import TTS_REGISTRY
+    from omnia.core.providers.views.provider_labels import ProviderLabels
+
+    registry = TTS_REGISTRY if kind == "sound" else LLM_REGISTRY
+    return ProviderLabels(registry).label(provider)
+
+
 def central_models(llm: LLMSettings, tts: TTSSettings) -> dict[str, list[Row]]:
     """The central default (provider, model) per kind, as the usage recorder names them.
 
@@ -82,15 +99,23 @@ def central_models(llm: LLMSettings, tts: TTSSettings) -> dict[str, list[Row]]:
             {
                 "provider": provider,
                 "model": llm_default_model(llm, "text") or "(default)",
+                "label": usage_label("text", llm.provider),
             }
         ],
         "image": [
             {
                 "provider": provider,
                 "model": llm_default_model(llm, "image") or "(default)",
+                "label": usage_label("image", llm.provider),
             }
         ],
-        "sound": [{"provider": tts.provider, "model": "(default)"}],
+        "sound": [
+            {
+                "provider": tts.provider,
+                "model": "(default)",
+                "label": usage_label("sound", tts.provider),
+            }
+        ],
     }
 
 
@@ -120,17 +145,27 @@ def merge_usage(models: list[Row], usage_rows: list[Row], kind: str) -> list[Row
     for entry in models:
         key = (entry["provider"], entry["model"])
         matched.add(key)
-        merged.append(_with_usage(entry["provider"], entry["model"], by_key.get(key)))
+        label = entry.get("label") or usage_label(kind, entry["provider"])
+        merged.append(
+            _with_usage(entry["provider"], entry["model"], by_key.get(key), label)
+        )
     for (provider, model), row in by_key.items():
         if (provider, model) not in matched:
-            merged.append(_with_usage(provider, model, row))
+            merged.append(
+                _with_usage(provider, model, row, usage_label(kind, provider))
+            )
     return merged
 
 
-def _with_usage(provider: str, model: str, row: Row | None) -> Row:
-    """A merged row: the (provider, model) plus usage counts from ``row`` (0/None if absent)."""
+def _with_usage(provider: str, model: str, row: Row | None, label: str = "") -> Row:
+    """A merged row: the (provider, model) plus usage counts from ``row`` (0/None if absent).
+
+    ``label`` is how the table names the provider (:func:`usage_label`); ``provider`` stays
+    the join key.
+    """
     return {
         "provider": provider,
+        "label": label or provider,
         "model": model,
         "calls": int(row.get("calls", 0)) if row else 0,
         "in_chars": int(row.get("in_chars", 0)) if row else 0,
@@ -368,9 +403,15 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                     "https://github.com/osirisQdt2810/omnia/blob/main/docs/guidance/local-server/README.md",
                 ],
                 "credit": "note",
-                "note": Text(
-                    "Your own endpoint — no balance to read.",
-                    "Endpoint của riêng bạn — không có số dư để đọc.",
+                # A runtime Omnia runs on this computer has no balance at all, so it says
+                # nothing; a server of your own may, somewhere Omnia cannot read.
+                "note": (
+                    _NONE
+                    if getattr(endpoint, "runtime", "")
+                    else Text(
+                        "Your own endpoint — no balance to read.",
+                        "Endpoint của riêng bạn — không có số dư để đọc.",
+                    )
                 ),
                 "fields": [
                     ("base_url", "Base URL", "text", "http://127.0.0.1:8721/v1"),
@@ -415,6 +456,18 @@ def _admin_field(endpoint: object) -> list[tuple[str, Text, str, Text]]:
     ]
 
 
+def card_state(llm: LLMSettings, provider: str) -> Row:
+    """A Keys card's chip: ``active`` once Omnia's default is set up, ``unset`` before that.
+
+    A fresh profile's default (Vertex) has no credentials yet. Marking it "active" — and then
+    asking it for a balance it cannot give — opened the AI settings on an error before the
+    learner had done anything; "not set up" is the truth.
+    """
+    default = llm.provider == provider
+    ready = llm.is_set_up(provider)
+    return {"active": default and ready, "unset": default and not ready}
+
+
 def key_cards(llm: LLMSettings) -> list[Row]:
     """Build the Keys subtab cards: each managed LLM provider's credential fields + state.
 
@@ -425,7 +478,7 @@ def key_cards(llm: LLMSettings) -> list[Row]:
 
     Returns:
         One card dict per managed provider:
-        ``{id, label, console: [label, url], credit, note, active, fields: [{key, label,
+        ``{id, label, console: [label, url], credit, note, active, unset, fields: [{key, label,
         type, value, placeholder, info}]}`` (``info``: what the field means, for its ⓘ;
         ``""`` when its name says it all) where ``type`` is ``secret`` / ``text`` / ``file`` / ``model`` (text the
         page can fill from the endpoint's own model list).
@@ -451,7 +504,7 @@ def key_cards(llm: LLMSettings) -> list[Row]:
                 "console": [tr(spec["console"][0]), spec["console"][1]],
                 "credit": spec["credit"],
                 "note": tr(spec["note"]),
-                "active": llm.provider == spec["id"],
+                **card_state(llm, spec["id"]),
                 "custom": bool(spec.get("custom")),
                 "fields": fields,
             }
@@ -492,6 +545,17 @@ _NO_CREDIT_API = Text(
     "This provider exposes no credit/quota API — check its console.",
     "Nhà cung cấp này không có API xem credit/hạn mức — hãy xem trong trang quản lý của nó.",
 )
+
+
+_NOT_SET_UP = Text(
+    "Not set up yet: fill in its card under 🔑 Keys to use it.",
+    "Chưa thiết lập: hãy điền thẻ của nó trong 🔑 Key để dùng.",
+)
+
+
+def not_set_up_note() -> str:
+    """The credit line for a default provider with no credentials yet: neutral, not an error."""
+    return tr(_NOT_SET_UP)
 
 
 def credit_note(provider: str) -> str:

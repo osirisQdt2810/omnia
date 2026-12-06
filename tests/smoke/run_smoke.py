@@ -225,7 +225,9 @@ class AnkiStandIn(QMainWindow):
             _showAnswer=lambda: None,
         )
         self.progress = SimpleNamespace(
-            timer=lambda ms, cb, repeat: SimpleNamespace(stop=lambda: None),
+            timer=lambda ms, cb, repeat, parent=None: SimpleNamespace(
+                stop=lambda: None, deleteLater=lambda: None
+            ),
             start=lambda **k: None,
             update=lambda **k: None,
             finish=lambda: None,
@@ -553,8 +555,11 @@ def _check_typed_accuracy_composes_with_overdue_guard(smoke: OmniaSmoke) -> None
 
 def _check_auto_flip_surfaces(smoke: OmniaSmoke) -> None:
     """auto_flip's Tools action, its per-deck gear entry, and its HTML5-media bridge."""
+    from omnia.core.i18n import ShortcutLabel
+
     tools = [action.text() for action in smoke.anki.form.menuTools.actions()]
-    assert "Omnia · Auto-Flip (Ctrl+J)" in tools, tools
+    # Named with the key this computer's keyboard shows: ⌘J on macOS.
+    assert ShortcutLabel().in_text("Omnia · Auto-Flip (Ctrl+J)") in tools, tools
 
     gear = smoke.menu_labels(
         lambda menu: gui_hooks.deck_browser_will_show_options_menu(
@@ -620,6 +625,37 @@ def _check_note_maintenance_plans_a_change(smoke: OmniaSmoke) -> None:
         "front",
         "FRONT",
     ), change
+    _check_note_maintenance_preview_lays_out(plan)
+
+
+def _check_note_maintenance_preview_lays_out(plan: Any) -> None:
+    """The preview opens, re-lays out after a column resize, and closes — on real PyQt6.
+
+    Its resize handler once called ``QTimer.singleShot(msec, context, slot)``, an overload
+    PyQt6 6.9.1 does not have: the ``TypeError`` fired as the dialog laid itself out, so every
+    preview opened on Anki's error dialog. A slot's exception reaches ``sys.excepthook``, not
+    the caller, so the hook is what this listens on.
+    """
+    from aqt.qt import QEventLoop, QTimer
+
+    from omnia.gui.note_maintenance.preview_dialog import MaintenancePreviewDialog
+
+    raised: list[BaseException] = []
+    hook = sys.excepthook
+    sys.excepthook = lambda _type, value, _tb: raised.append(value)
+    try:
+        dialog = MaintenancePreviewDialog(plan)
+        dialog.show()
+        for width in (700, 900, 1100):
+            dialog.resize(width, 600)
+            loop = QEventLoop()
+            QTimer.singleShot(300, loop.quit)  # past the relayout debounce
+            loop.exec()
+        dialog.close()
+        dialog.deleteLater()
+    finally:
+        sys.excepthook = hook
+    assert raised == [], raised
 
 
 def _lookup_port(smoke: OmniaSmoke) -> int:
@@ -1035,13 +1071,14 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         )
         assert tasks["tasks"] and tasks["missing"] is False, tasks
 
-        # Cultivation draws nothing in its pane while it is off (the stand-in cannot run it), and
-        # its page builds on real Qt from the registered plugin.
+        # Cultivation's pane draws its page while it is off too (its settings can be set up
+        # then), and its page builds on real Qt from the registered plugin.
         from omnia.gui.cultivation.page import CultivationPage
         from omnia.gui.embedded import FrameHost
 
         if not smoke.manager.is_active("cultivation"):
-            assert window._on_open_pane({"id": "cultivation"}) == {}, "drawn while off"
+            off = window._on_open_pane({"id": "cultivation"})
+            assert "cv-page" in off.get("embed", ""), "nothing drawn while off"
         cards = CultivationPage(
             smoke.plugin("cultivation"),
             FrameHost(
@@ -1053,6 +1090,8 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         assert "cv-page" in cards.html() and set(cards.ops()) == {
             "refresh",
             "start_over",
+            "start_date",
+            "include_suspended",
         }
         cards.close()
 

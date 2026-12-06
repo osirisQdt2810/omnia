@@ -9,6 +9,7 @@ and decodes the base64 ``audioContent``.
 from __future__ import annotations
 
 import base64
+from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
@@ -44,6 +45,9 @@ class GoogleCloudTTS(TTSProvider):
     """Synthesises speech via Google Cloud Text-to-Speech (MP3)."""
 
     name = "google_cloud"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "google_cloud": "Google Cloud TTS",  # i18n: keep (a name)
+    }
     audio_ext = "mp3"
     # A small curated seed (the full list needs an authenticated voices.list call). Each carries
     # its ISO 639-1 lang_code so the Auto-detect editor groups it.

@@ -348,7 +348,12 @@ class _SmartNotes(_Cultivation):
 
 
 class TestAFeatureDrawnInItsPane:
-    """Cultivation's page is drawn in its own pane while it runs (decision item 8)."""
+    """Cultivation's page is drawn in its own pane, on or off (decision item 8).
+
+    Off, it still draws (its settings can be set up, as every feature's can while off); it is
+    drawn anew when the feature is switched, since what it shows is what the running feature
+    computes.
+    """
 
     @pytest.fixture
     def window(self, dialog, monkeypatch):
@@ -358,17 +363,20 @@ class TestAFeatureDrawnInItsPane:
         dialog._manager.set_enabled = lambda _id, on: state.update(active=on) or on
         import omnia.gui.cultivation.page as cultivation_page
 
-        monkeypatch.setattr(
-            cultivation_page,
-            "CultivationPage",
-            lambda plugin, host: _FollowingPage(host),
-        )
+        built: list[bool] = []
+
+        def page(plugin, host, *, repo=None, running=True):
+            built.append(running)
+            return _FollowingPage(host)
+
+        monkeypatch.setattr(cultivation_page, "CultivationPage", page)
         dialog._frames = EmbeddedFrames(
             {"cultivation": dialog._pane_pages.cultivation},
             eval_js=dialog.eval_js,
             parent_widget=lambda: dialog,
         )
         dialog.state = state
+        dialog.built = built
         return dialog
 
     def test_its_pane_draws_its_page_once(self, window, profile):
@@ -378,12 +386,14 @@ class TestAFeatureDrawnInItsPane:
         assert "parent.omniaEmbed.send" in first["embed"] and again == {}
         assert window.titles[-1] == "Omnia — Cultivation"
 
-    def test_switched_off_it_draws_nothing_until_it_runs(self, window, profile):
+    def test_switched_off_it_still_draws_its_page_for_setting_it_up(
+        self, window, profile
+    ):
+        """It said "You can still set it up" over an empty pane."""
         window.state["active"] = False
 
-        assert window._on_open_pane({"id": "cultivation"}) == {}
-        window.state["active"] = True
         assert window._on_open_pane({"id": "cultivation"})["embed"]
+        assert window.built == [False]
 
     def test_switching_it_off_lets_its_page_go(self, window, profile):
         window._on_open_pane({"id": "cultivation"})
@@ -402,14 +412,21 @@ class TestAFeatureDrawnInItsPane:
 
         assert answer["active"] is True and answer["pageFollows"] is True
         assert window._on_open_pane({"id": "cultivation"})["embed"]
+        assert window.built == [True, True]
 
-    def test_opened_while_off_switching_it_on_asks_for_its_page(self, window, profile):
+    def test_opened_while_off_switching_it_on_draws_it_anew_running(
+        self, window, profile
+    ):
         window.state["active"] = False
         window._on_open_pane({"id": "cultivation"})
+        page = window._frames._pages["cultivation"]
 
         answer = window._on_toggle({"id": "cultivation", "enabled": True})
 
         assert answer["pageFollows"] is True
+        assert page.closed and "cultivation" not in window._frames._pages
+        window._on_open_pane({"id": "cultivation"})
+        assert window.built == [False, True]
 
     def test_the_shipped_page_says_it_follows_its_feature(self):
         from omnia.gui.cultivation.page import CultivationPage

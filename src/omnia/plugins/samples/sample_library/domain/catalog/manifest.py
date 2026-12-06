@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from omnia.core.i18n import Text
 from omnia.plugins.samples.sample_library.domain.catalog.declarations import (
     RecommendedSetting,
     SampleFeatureDecl,
@@ -38,11 +39,15 @@ class SampleManifest:
     ``guide_files`` is ``{language: file name}``. ``guide`` is the English guide (what a
     manifest written before translations names); the optional ``guides`` map adds the other
     languages and may restate or replace the English one.
+
+    ``summary`` is a :class:`~omnia.core.i18n.Text`: the manifest's English ``summary`` with the
+    optional ``summaries`` map's Vietnamese (``{"vi": "…"}``); a manifest without one reads
+    English in both languages, as every manifest did before.
     """
 
     id: str
     title: str
-    summary: str
+    summary: Text
     version: str
     hidden: bool = False
     smart_notes_file: str = ""
@@ -94,7 +99,7 @@ class SampleManifest:
         return cls(
             id=sample_id,
             title=string_value(data, "title"),
-            summary=string_value(data, "summary", required=False),
+            summary=_summary(data),
             version=version,
             hidden=hidden,
             smart_notes_file=string_value(data, "smart_notes", required=False),
@@ -113,6 +118,18 @@ class SampleManifest:
         except ManifestError:
             return True
         return parse_version(self.version) > installed
+
+
+def _summary(data: Mapping[str, Any]) -> Text:
+    """The English ``summary`` with the Vietnamese from the optional ``summaries`` map."""
+    english = string_value(data, "summary", required=False)
+    summaries = data.get("summaries", {})
+    if not isinstance(summaries, Mapping):
+        raise ManifestError("'summaries' must map a language code to a summary")
+    vietnamese = summaries.get("vi", "")
+    if not isinstance(vietnamese, str):
+        raise ManifestError("'summaries' must map 'vi' to a summary")
+    return Text(english, vietnamese or english)  # i18n: keep (its own words)
 
 
 def _guide_files(data: Mapping[str, Any]) -> dict[str, str]:

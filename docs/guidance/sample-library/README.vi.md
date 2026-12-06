@@ -15,7 +15,7 @@ Bạn muốn luyện trả lời phỏng vấn xin việc với mẫu Interview 
    - Đã có một note type cùng tên? Chọn **Cập nhật template & CSS (giữ field; thêm field còn
      thiếu)**, hoặc **Cài thành bản sao**, bản sao có thêm *(Omnia sample)* sau tên.
      ![Bộ sưu tập đã có note type AnkiVocabulary: cập nhật nó, cài bản sao, hoặc hủy](images/02-clash.vi.png)
-   - Nếu mẫu mang theo công cụ mới, khởi động lại Anki để Smart Notes nhận chúng.
+   - Công cụ mới mà mẫu mang theo dùng được ngay khi Smart Notes được bật. Không cần khởi động lại.
    ![Khung của Interview Speaking: trạng thái Đã cài, các nút và tính năng của note type](images/02-pane.vi.png)
 3. **Bấm Hướng dẫn.** Hướng dẫn học mở ngay trong khung, mỗi phần một tab.
    **← Cài đặt** đưa khung về như cũ.
@@ -30,7 +30,7 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 |---|---|
 | **Chưa cài** | **Cài** |
 | **Có bản cập nhật** | **Cập nhật** |
-| **Máy tính này thiếu công cụ của mẫu** | **Cài công cụ**, rồi khởi động lại Anki |
+| **Máy tính này thiếu công cụ của mẫu** | **Cài công cụ** |
 | **Có trong bộ sưu tập của bạn** | **Cập nhật**, hoặc **Đánh dấu đã cài** để không đổi gì |
 | **Một note type khác đang dùng tên này** | **Cài**, rồi cập nhật nó hoặc cài bản sao |
 
@@ -69,7 +69,7 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 | **Thêm note type…** trong **Tính năng** không có gì | Cài một mẫu trước, hoặc thêm tính năng từ khung của một mẫu, nơi có mọi note type |
 | Mẫu bạn vừa mở biến mất khỏi thanh bên | Chỉ mẫu mở gần nhất được giữ lại. Mở **Mẫu** lại |
 | Bản tự làm của bạn báo **Một note type khác đang dùng tên này** | Thiếu một field hay loại thẻ, hoặc tên khác. Bấm **Cài** rồi chọn cập nhật hoặc bản sao |
-| Field của mẫu vẫn trống | Bật Smart Notes với một nhà cung cấp. Nếu khung báo **Máy tính này thiếu công cụ của mẫu**, bấm **Cài công cụ** rồi khởi động lại |
+| Field của mẫu vẫn trống | Bật Smart Notes với một nhà cung cấp. Nếu khung báo **Máy tính này thiếu công cụ của mẫu**, bấm **Cài công cụ** |
 | Lỡ bấm **Cập nhật** | Edit → Undo ngay. Bản công cụ cũ được giữ trong các file .bak |
 
 ## Ở đâu
