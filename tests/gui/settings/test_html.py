@@ -808,9 +808,9 @@ class TestBandsPayload:
     """Python decides whether a declared track can be drawn, and what it carries."""
 
     def _payloads(self, fields, values=None):
-        from omnia.gui.settings.form.config_panel import _field_payloads
+        from omnia.gui.settings.form.config_panel.fields import field_payloads
 
-        return _field_payloads(fields, values or {})
+        return field_payloads(fields, values or {})
 
     def test_the_track_is_one_row_carrying_every_member(self):
         rows = self._payloads(
@@ -919,10 +919,10 @@ _LIVE = {"again_threshold": 0.4, "threshold": 0.9, "high_threshold": 1.0}
 
 def _typed_accuracy_rows(values):
     from omnia.core.config.schema import schema_from_model
-    from omnia.gui.settings.form.config_panel import _field_payloads
+    from omnia.gui.settings.form.config_panel.fields import field_payloads
     from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
-    return _field_payloads(schema_from_model(TypedAccuracySettings), values)
+    return field_payloads(schema_from_model(TypedAccuracySettings), values)
 
 
 class TestTypedAccuracyDrawsOneBandsTrack:

@@ -3,12 +3,16 @@
 Everything here runs against a live collection or reviewer, through
 :mod:`omnia.core.anki_compat`:
 
-* :mod:`.sweeper` — reads cards into the domain's value objects, sweeps, and applies the plan
-  in one undoable step;
-* :mod:`.answer_overlay` — what to draw on the card on screen, and the typed check;
-* :mod:`.template_bridge` — what a card template is told about the card on screen
-  (``window.omniaMastery``), and what it was told;
-* :mod:`.auto_flip_bridge` — what Auto Flip will do with the card on screen, asked by name.
+* ``sweeper`` — reads cards into the domain's value objects, sweeps, and applies the plan in
+  one undoable step;
+* ``sweep_schedule`` — when the sweeps run (profile open, a sync, an answer) and what each
+  leaves for the next (the unlock count, the one-off catch-up);
+* ``answer_overlay`` — what to draw on the card on screen, and the typed check;
+* ``overlay_ops`` — the overlay wired into the web injector: drawn on the question, and the
+  ops its panel sends;
+* ``template_bridge`` — what a card template is told about the card on screen
+  (``window.omniaMastery``), what it was told, and whose messages are taken;
+* ``auto_flip_bridge`` — what Auto Flip will do with the card on screen, asked by name.
 """
 
 from __future__ import annotations

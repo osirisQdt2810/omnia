@@ -97,7 +97,7 @@ class TestBuildingOne:
     def test_it_builds_as_an_openai_compatible_provider(self):
         hub = self._hub(mine={"base_url": "http://x/v1", "text_model": "m"})
 
-        assert hub._llm_config("custom:mine")["provider"] == "openai_compatible"
+        assert hub._configs.llm_config("custom:mine")["provider"] == "openai_compatible"
 
     def test_it_carries_that_endpoints_own_config(self):
         hub = self._hub(
@@ -105,22 +105,22 @@ class TestBuildingOne:
             b={"base_url": "http://b/v1", "text_model": "model-b"},
         )
 
-        assert hub._llm_config("custom:a")["base_url"] == "http://a/v1"
-        assert hub._llm_config("custom:b")["model"] == "model-b"
+        assert hub._configs.llm_config("custom:a")["base_url"] == "http://a/v1"
+        assert hub._configs.llm_config("custom:b")["model"] == "model-b"
 
     def test_two_endpoints_do_not_share_a_configuration(self):
         # The whole point of "many": editing one must not reach the other.
         hub = self._hub(a={"base_url": "http://a/v1"}, b={"base_url": "http://b/v1"})
 
         assert (
-            hub._llm_config("custom:a")["base_url"]
-            != hub._llm_config("custom:b")["base_url"]
+            hub._configs.llm_config("custom:a")["base_url"]
+            != hub._configs.llm_config("custom:b")["base_url"]
         )
 
     def test_a_shipped_provider_still_resolves_to_itself(self):
         hub = self._hub(mine={"base_url": "http://x/v1"})
 
-        assert hub._llm_config("gemini")["provider"] == "gemini"
+        assert hub._configs.llm_config("gemini")["provider"] == "gemini"
 
 
 class TestOfferingThem:
@@ -787,12 +787,12 @@ class TestAFieldPinnedToADeletedEndpoint:
     ):
         _repo, hub = self._hub(config_dir)
 
-        assert hub._llm_config("custom:gpu")["provider"] == "openai_compatible"
+        assert hub._configs.llm_config("custom:gpu")["provider"] == "openai_compatible"
 
     def test_it_carries_the_endpoints_own_address(self, config_dir):
         _repo, hub = self._hub(config_dir)
 
-        assert hub._llm_config("custom:gpu")["base_url"] == "http://x/v1"
+        assert hub._configs.llm_config("custom:gpu")["base_url"] == "http://x/v1"
 
     def test_a_deleted_one_keeps_its_own_name(self, config_dir):
         from omnia.core.providers import ProviderHub
@@ -801,7 +801,7 @@ class TestAFieldPinnedToADeletedEndpoint:
         repo.remove_custom_provider("llm", "custom:gpu")
         hub = ProviderHub(llm_settings=repo.llm_settings())
 
-        assert hub._llm_config("custom:gpu")["provider"] == "custom:gpu"
+        assert hub._configs.llm_config("custom:gpu")["provider"] == "custom:gpu"
 
     def test_so_the_error_says_the_provider_is_unknown(self, config_dir):
         """Not "requires an api_key", which sends the user to look for a key they have."""

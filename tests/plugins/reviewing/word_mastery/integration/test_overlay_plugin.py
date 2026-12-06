@@ -522,7 +522,7 @@ class TestWarmedScopedPool:
         plugin = _enable({**_ENTRY, "group_field": "Section"})
         [(op, done)] = background
         done(op())  # read and indexed on the collection thread
-        [pool] = plugin._overlay._pools.values()
+        [pool] = plugin._overlay.overlay._pools.values()
         assert set(pool.groups) == {"a", "b"}
         plugin.on_disable(plugin._ctx)
 
@@ -664,14 +664,14 @@ class TestWithTheRealAutoFlip:
     ):
         auto, timers = flipper
         self._show(plugin, col, gui_hooks, _new_card(col), draw_first=draw_first)
-        assert auto._timer is None
+        assert auto._timer.timer is None
         assert all(t.stopped for t in timers)  # armed first: stopped by the hold
 
     def test_a_cued_card_keeps_its_timer(self, plugin, col, gui_hooks, flipper):
         auto, timers = flipper
         card = _known_card(col, days=60)
         self._show(plugin, col, gui_hooks, card, draw_first=False)
-        assert auto._timer is not None and timers[-1].ms == 3000
+        assert auto._timer.timer is not None and timers[-1].ms == 3000
 
     @pytest.mark.parametrize(
         ("mode", "self_mark"), [("auto", False), ("semi_auto", True)]
