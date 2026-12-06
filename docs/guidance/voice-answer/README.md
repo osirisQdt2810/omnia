@@ -261,16 +261,16 @@ If a bigger model heard you right too, the verdict adds that you are close.
 
 **Choose the re-check model**
 
-In Voice Answer's settings, under *Checking*, **Re-check with** is always one model, picked from one
-list:
+In Voice Answer's settings, under *Checking*, **Re-check with** is always one model, picked from the
+menu its button opens:
 
-- Under **Builtin (on this computer)**, each engine's sizes, one entry each
-  (`builtin::faster_whisper · medium.en · CPU`, `… · large-v3 · CPU`): one pick chooses both.
-- Under each remote service (`remote::…`) and each of your own endpoints (added under *AI settings →
-  🔑 Keys*), the speech models it offers, one entry each. An endpoint's are asked of the endpoint:
-  **Loading models…** while it answers, an omnia-infer marks each `· CPU` or `· GPU`, and
-  **↻ Ask the endpoint again** refreshes the list. If it cannot be reached or has none, its group
-  says why, with **↻ Retry**.
+- **Builtin (on this computer)** → an engine → one of its sizes (`medium.en`, `large-v3`, each
+  marked **CPU** or **GPU**).
+- **Remote (an endpoint)** → a remote service (`remote::…`) or one of your own endpoints (added
+  under *AI settings → 🔑 Keys*) → one of the speech models it offers. An endpoint's are asked of
+  the endpoint when you open it: **Loading models…** while it answers, an omnia-infer marks each
+  **CPU** or **GPU**. If it cannot be reached or has none, its menu says why, with a **Retry**
+  entry.
 
 If you never chose one, the setting shows the builtin size one up from the one this computer uses
 to grade you (`small.en` → `medium.en`), and it is kept once you save the settings. A size you

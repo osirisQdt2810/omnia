@@ -1,9 +1,9 @@
 """The Model section (gui/web/feature-models.js), run in node on the fake DOM.
 
-One row per kind of AI work, its words and its compact picker side by side (one select: Omnia's
-default saying what it resolves to, the builtin engines' models, the remote providers); each change
-handed to the page's ``save`` as ``{kind, provider, model}``; a refused change drawn again from what
-is stored, with the reason; Remote with no endpoint yet shown as the reason, never a choice.
+One row per kind of AI work, its words and its cascading model menu side by side (Omnia's default
+saying what it resolves to, Builtin ▸ engine ▸ model, Remote ▸ provider ▸ model); each pick handed
+to the page's ``save`` as ``{kind, provider, model}``; a refused pick drawn again from what is
+stored, with the reason; Remote with no endpoint yet shown as the reason, never a choice.
 """
 
 from __future__ import annotations
@@ -11,14 +11,13 @@ from __future__ import annotations
 import json
 
 from omnia.gui.assets import feature_models, model_source
+from tests.gui.model_menu_page import MENU_STEPS
 
 _LABELS = {
-    "source": "Source",
+    "provider": "Provider",
     "builtin": "Builtin",
     "remote": "Remote",
     "inherit": "Omnia’s default",
-    "engine": "Engine",
-    "endpoint": "Endpoint",
     "model": "Model",
     "model_default": "(default)",
     "no_endpoint": "No endpoint yet",
@@ -81,20 +80,9 @@ function draw(payload) {
 function row(section, kind) {
   return section.element.querySelector('.omnia-fm-need[data-kind="' + kind + '"]');
 }
-// What each select shows (options sit in optgroups too), and a pick by an option's words.
-function shown(node) {
-  return node.querySelectorAll("select").map(function (sel) {
-    return sel.querySelectorAll("option").filter(function (o) { return o.selected; })
-      .map(function (o) { return o.textContent; })[0];
-  });
-}
-function pick(section, kind, words) {
-  const sel = row(section, kind).querySelector("select");
-  sel.value = sel.querySelectorAll("option").filter(function (o) {
-    return o.textContent === words;
-  })[0].value;
-  fire(sel, "change");
-}
+// What each row's menu says, and a pick through it by its entries' words.
+function shown(node) { return menuShown(node); }
+function pick(section, kind, path) { menuPick(row(section, kind), path); }
 function status(section) {
   const node = section.element.querySelector(".omnia-fm-status");
   return [node.textContent, node.className];
@@ -104,7 +92,9 @@ _PAGE += f"const PAYLOAD = {json.dumps(_PAYLOAD)};\n"
 
 
 def _run(run_in_page, *steps: str) -> list:
-    return run_in_page(_PAGE, model_source()[1], feature_models()[1], *steps)
+    return run_in_page(
+        _PAGE, model_source()[1], feature_models()[1], MENU_STEPS, *steps
+    )
 
 
 class TestWhatItDraws:
@@ -127,10 +117,10 @@ class TestWhatItDraws:
             "intro": "Which model does each kind of AI work here.",
             "kinds": ["Speech recognition", "Text"],
             "purpose": "Turns your spoken answer into text.",
-            # One select, Omnia's default saying what it resolves to.
+            # One button, Omnia's default saying what it resolves to.
             "stt": ["Omnia’s default — builtin::faster_whisper · small.en"],
-            # A saved model the provider does not list is kept, and says so: never a box.
-            "text": ["flash (saved)"],
+            # A saved model the provider does not list is kept: never a box.
+            "text": ["remote::gemini · flash"],
             "inputs": 0,
             "compact": True,
         }
@@ -142,7 +132,7 @@ class TestWhatItDraws:
             "out.push(row(s, 'stt').children.map(function (c) { return c.className; }));",
         )
 
-        assert parts == ["omnia-fm-text", "omnia-ms omnia-ms-compact"]
+        assert parts == ["omnia-fm-text", "omnia-ms omnia-ms-compact omnia-mm"]
 
 
 class TestSaving:
@@ -150,8 +140,8 @@ class TestSaving:
         (result,) = _run(
             run_in_page,
             "const s = draw(PAYLOAD);"
-            "pick(s, 'stt', 'builtin::faster_whisper \u00b7 medium.en');"
-            "pick(s, 'text', 'Omnia’s default — remote::gemini');"
+            "pick(s, 'stt', ['Builtin', 'builtin::faster_whisper', 'medium.en']);"
+            "pick(s, 'text', ['Omnia’s default — remote::gemini']);"
             "out.push({sent: sent, status: status(s)});",
         )
 
@@ -167,7 +157,8 @@ class TestSaving:
             "const P = JSON.parse(JSON.stringify(PAYLOAD));"
             "P.needs[1].sources.remote[0].models = [{value: 'flash', label: 'flash'},"
             " {value: 'pro', label: 'pro'}];"
-            "const s = draw(P); pick(s, 'text', 'pro'); out.push(sent);",
+            "const s = draw(P); pick(s, 'text', ['Remote', 'remote::gemini', 'pro']);"
+            "out.push(sent);",
         )
 
         assert result == [{"kind": "text", "provider": "gemini", "model": "pro"}]
@@ -178,12 +169,13 @@ class TestSaving:
         (result,) = _run(
             run_in_page,
             "const s = draw(PAYLOAD);"
-            "const none = row(s, 'stt').querySelectorAll('option')"
-            ".filter(function (o) { return o.textContent === 'No endpoint yet'; })[0];"
-            "out.push({disabled: none.disabled, sent: sent});",
+            "pick(s, 'stt', ['Remote']);"
+            "fire(menuEntry(row(s, 'stt'), 'No endpoint yet'), 'click');"
+            "const none = menuEntry(row(s, 'stt'), 'No endpoint yet');"
+            "out.push({disabled: none.getAttribute('aria-disabled'), sent: sent});",
         )
 
-        assert result == {"disabled": True, "sent": []}
+        assert result == {"disabled": "true", "sent": []}
 
     def test_a_refused_choice_is_drawn_again_as_stored_and_says_why(self, run_in_page):
         stored = json.loads(json.dumps(_PAYLOAD))
@@ -191,7 +183,7 @@ class TestSaving:
             run_in_page,
             f"answer = {{error: 'not on this computer', models: {json.dumps(stored)}}};"
             "const s = draw(PAYLOAD);"
-            "pick(s, 'stt', 'builtin::faster_whisper \u00b7 medium.en');"
+            "pick(s, 'stt', ['Builtin', 'builtin::faster_whisper', 'medium.en']);"
             "out.push({stt: shown(row(s, 'stt')), status: status(s)});",
         )
 

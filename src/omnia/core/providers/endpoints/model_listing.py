@@ -89,6 +89,30 @@ _SLOW = Text("slow here", "chậm trên máy này")
 
 
 @dataclass(frozen=True)
+class ModelFacts:
+    """What a catalog says of one model, for a picker that draws them apart from its name.
+
+    The cascading model menu shows where a model runs as a badge and a warning in its own
+    colour; the one-line ``label`` of :class:`ModelList` carries the same facts for a select.
+    """
+
+    #: Where it runs: ``CPU`` or ``GPU``.
+    runs_on: str = ""
+    #: What else is true of it (served, downloaded, recommended), in the catalog's order.
+    notes: tuple[Text, ...] = ()
+    #: Why it is not worth running here ("not recommended on CPU (slow)"); empty when it is.
+    warn: Text = _NONE
+
+    def payload(self) -> dict[str, str]:
+        """The facts as the menu reads them, in Omnia's current language."""
+        return {
+            "runs_on": self.runs_on,
+            "note": " · ".join(tr(note) for note in self.notes),
+            "warn": tr(self.warn),
+        }
+
+
+@dataclass(frozen=True)
 class ModelList:
     """What an endpoint answered for one kind: its models, or why there are none."""
 
@@ -96,15 +120,25 @@ class ModelList:
     models: tuple[tuple[str, str], ...] = ()
     error: Text = _NONE
     hint: Text = _NONE
+    #: The mode the server runs in (``cpu``/``gpu``), when its catalog says; ``""`` otherwise.
+    mode: str = ""
+    #: A catalog's facts per model value; a plain listing has none.
+    facts: Mapping[str, ModelFacts] = field(default_factory=dict)
 
     def payload(self) -> dict[str, Any]:
         """The list as the picker reads it, its words in Omnia's current language."""
+        models: list[dict[str, str]] = []
+        for value, label in self.models:
+            entry = {"value": value, "label": label, "name": value}
+            facts = self.facts.get(value)
+            if facts is not None:
+                entry.update(facts.payload())
+            models.append(entry)
         return {
-            "models": [
-                {"value": value, "label": label} for value, label in self.models
-            ],
+            "models": models,
             "error": tr(self.error),
             "hint": tr(self.hint),
+            "mode": self.mode,
         }
 
 
@@ -155,7 +189,7 @@ class EndpointModelLister:
             generation = cache.generation
         runtime = str(getattr(settings, "runtime", "") or "")
         if refresh and runtime:
-            # Retry / ↻ on this computer's runtime starts it (when the learner left it
+            # Retry on this computer's runtime starts it (when the learner left it
             # running); merely drawing a picker never does.
             woken = self._wake(runtime)
             if woken is not None:
@@ -244,29 +278,38 @@ class EndpointModelLister:
         chosen = selection.get("stt")
         stt: list[Any] = chosen if isinstance(chosen, list) else []
         served = {str(selection.get("text") or "")} | {str(s) for s in stt}
-        rows: list[tuple[bool, str, str]] = []
+        rows: list[tuple[bool, str, ModelFacts]] = []
         for entry in entries:
             if not isinstance(entry, dict) or not entry.get("id"):
                 continue
             model_id = str(entry["id"])
-            facts = [str(entry.get("runs_on") or mode).upper()]
+            runs_on = str(entry.get("runs_on") or mode).upper()
+            notes: list[Text] = []
             if model_id in served:
-                facts.append(tr(_SERVED))
+                notes.append(_SERVED)
             elif entry.get("present"):
-                facts.append(tr(_DOWNLOADED))
+                notes.append(_DOWNLOADED)
+            warn = _NONE
             if entry.get("recommended"):
-                facts.append(tr(_RECOMMENDED))
+                notes.append(_RECOMMENDED)
             elif entry.get("viable") is False:
-                facts.append(tr(_SLOW_ON_CPU if facts[0] == "CPU" else _SLOW))
-            rows.append((model_id in served, model_id, " · ".join([model_id, *facts])))
+                warn = _SLOW_ON_CPU if runs_on == "CPU" else _SLOW
+            facts = ModelFacts(runs_on=runs_on, notes=tuple(notes), warn=warn)
+            rows.append((model_id in served, model_id, facts))
         rows.sort(
             key=lambda row: not row[0]
         )  # stable: served first, then the server's order
         if not rows:
             control = _dict(report.get("control"))
             hint = _PICK_IN_KEYS if control.get("can_setup") else _NONE
-            return ModelList(error=_EMPTY.format(kind=_kind_words(kind)), hint=hint)
-        return ModelList(models=tuple((value, label) for _, value, label in rows))
+            return ModelList(
+                error=_EMPTY.format(kind=_kind_words(kind)), hint=hint, mode=mode
+            )
+        return ModelList(
+            models=tuple((value, _label(value, facts)) for _, value, facts in rows),
+            mode=mode,
+            facts={value: facts for _, value, facts in rows},
+        )
 
     @staticmethod
     def _from_listing(
@@ -297,6 +340,14 @@ class EndpointModelLister:
             for model_id in ids
             if not any(other.search(model_id.lower()) for other in _GUESSES.values())
         ]
+
+
+def _label(model_id: str, facts: ModelFacts) -> str:
+    """``"whisper-small.en · CPU · downloaded · recommended"``: the model and its facts."""
+    words = [model_id, facts.runs_on, *(tr(note) for note in facts.notes)]
+    if str(facts.warn):
+        words.append(tr(facts.warn))
+    return " · ".join(words)
 
 
 def _kind_words(kind: str) -> Text:

@@ -131,14 +131,20 @@ def speech_words() -> tuple[str, str]:
 
 
 def model_source() -> tuple[str, str]:
-    """The shared two-source model picker (``web/model-source.*``): sheet, script.
+    """The shared two-source model picker (``web/model-source.*``, ``web/model-menu.*``).
 
-    Builtin → a provider → its model, or Remote → an endpoint → its model; what it offers is
-    :class:`~omnia.core.providers.views.ModelSources`' payload.
+    A builtin engine's model or a remote endpoint's, as two selects (Provider, Model) or as the
+    cascading menu of a feature's row; what it offers is
+    :class:`~omnia.core.providers.views.ModelSources`' payload. Sheet and script, each both
+    files in order: the menu draws the choice the picker's script defines.
     """
     return (
-        read_asset(__file__, "web", "model-source.css"),
-        read_asset(__file__, "web", "model-source.js"),
+        read_asset(__file__, "web", "model-source.css")
+        + "\n"
+        + read_asset(__file__, "web", "model-menu.css"),
+        read_asset(__file__, "web", "model-source.js")
+        + "\n"
+        + read_asset(__file__, "web", "model-menu.js"),
     )
 
 

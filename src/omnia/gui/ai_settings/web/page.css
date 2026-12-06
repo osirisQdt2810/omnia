@@ -197,11 +197,8 @@ select:disabled { opacity: 0.7; }
 .sn-key-save { padding: 6px 18px; }
 .sn-key-status { font-size: 12px; }
 .sn-key-ok { color: var(--ok); }
-/* The endpoint's own model list: a button, and one line saying what it found. */
-.sn-key-load-models { padding: 5px 12px; }
-/* Beside a model box: every listed model, whatever the box already says. A fixed width, as it
-   always shows "Pick…" again after a pick, so both model rows line up. */
-.sn-key-model-pick { flex: 0 0 110px; width: 110px; }
+/* An endpoint's model field: a list of what it serves, as wide as the card's other fields. */
+.sn-key-model { flex: 1 1 auto; min-width: 0; }
 .sn-key-models-note { font-size: 12px; color: var(--fg-muted); margin-left: 10px; }
 .sn-key-models-note.sn-key-ok { color: var(--ok); }
 /* The GPU row: stop now, and the idle timeout. Hidden whole for a server without remote
@@ -344,6 +341,12 @@ select:disabled { opacity: 0.7; }
 .sn-key-mode-pick { max-width: 100%; }
 .sn-key-mode-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sn-key-mode-line .sn-key-models-note { margin-left: 0; }
+/* "Try again" beside why the server could not be read: a link, not a reload button. */
+.sn-key-mode-retry {
+  padding: 0; font: inherit; font-size: 12px; color: var(--accent-text); background: none;
+  border: 0; cursor: pointer; text-decoration: underline;
+}
+.sn-key-mode-retry:disabled { color: var(--fg-muted); cursor: default; }
 .sn-key-setup { display: flex; flex-direction: column; gap: 4px; }
 .sn-key-setup:empty { display: none; }
 .sn-key-setup .sn-key-models-note { margin-left: 0; }
@@ -389,7 +392,6 @@ select:disabled { opacity: 0.7; }
 #sn-autovoices-modal { z-index: 60; }
 /* The width the Auto-detect voices popup had in Smart Notes, whose deck-picker card it borrowed. */
 .sn-decks-card { max-width: 620px; }
-.sn-acct-refresh-voices { margin-top: 10px; }
 .sn-modal[hidden] { display: none; }
 .sn-modal-card {
   width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 10px;

@@ -1,0 +1,75 @@
+/* The cascading model menu (web/model-menu.js): one button on its row's line, at the right like
+   every other control, and the levels it opens, on Omnia's tokens in both themes (the system's
+   colours where a page has none). */
+.omnia-mm { position: relative; display: inline-flex; justify-content: flex-end; max-width: 100%; }
+.omnia-mm-button {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 26em; height: 30px;
+  padding: 0 8px 0 11px; font: inherit; text-align: left; cursor: pointer;
+  color: var(--fg, ButtonText); background: var(--control-bg, ButtonFace);
+  border: 1px solid var(--control-border, ButtonBorder); border-radius: var(--r-ctl, 6px);
+  box-shadow: var(--control-shadow, none);
+}
+.omnia-mm-button:focus-visible { outline: 2px solid var(--focus, Highlight); outline-offset: 1px; }
+.omnia-mm-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.omnia-mm-caret { flex: none; font-size: 11px; color: var(--fg-muted, GrayText); }
+
+/* A level: the first under the button, aligned to its right edge; each next one beside the
+   entry it opens from (to the left, or to the right where the left has no room). */
+.omnia-mm-menu {
+  position: absolute; z-index: 60; top: calc(100% + 4px); right: 0;
+  min-width: 15em; max-width: 26em; padding: 5px; text-align: left;
+  color: var(--fg, CanvasText); background: var(--popover, Canvas);
+  border: 1px solid var(--hairline-strong, ButtonBorder); border-radius: var(--r-group, 8px);
+  box-shadow: var(--shadow-pop, 0 8px 24px rgba(0, 0, 0, .2));
+  animation: omnia-mm-fade var(--dur, 140ms) var(--ease, ease-out);
+}
+.omnia-mm-menu.omnia-mm-up { top: auto; bottom: calc(100% + 4px); }
+.omnia-mm-sub { top: -6px; right: calc(100% + 2px); }
+.omnia-mm-sub.omnia-mm-right { right: auto; left: calc(100% + 2px); }
+/* No room on either side: under the entry it opens from, over its siblings. */
+.omnia-mm-sub.omnia-mm-below { top: calc(100% + 2px); right: 0; }
+.omnia-mm-sub.omnia-mm-up { top: auto; bottom: -6px; }
+.omnia-mm-sub.omnia-mm-below.omnia-mm-up { bottom: calc(100% + 2px); }
+.omnia-mm-leaf { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
+@keyframes omnia-mm-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* An entry: a mark (✓ the choice, • the path to it), its name, a badge, ▸ for a level; a muted
+   line under it for what else is true, and a warning in the warning colour. */
+.omnia-mm-item {
+  position: relative; display: flex; flex-direction: column; gap: 1px;
+  padding: 4px 8px; border-radius: 6px; cursor: pointer; outline: none;
+}
+.omnia-mm-line { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+.omnia-mm-mark { flex: none; width: 12px; color: var(--accent-text, Highlight); }
+.omnia-mm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.omnia-mm-badge {
+  flex: none; padding: 0 6px; font-size: var(--t-cap, 11px); line-height: 16px; font-weight: 600;
+  color: var(--fg-muted, GrayText); border: 1px solid var(--hairline-strong, ButtonBorder);
+  border-radius: 999px;
+}
+.omnia-mm-arrow { flex: none; font-size: 16px; line-height: 1; color: var(--fg-muted, GrayText); }
+.omnia-mm-note, .omnia-mm-warn { padding-left: 20px; font-size: var(--t-help, 12px); line-height: 1.35; }
+.omnia-mm-note { color: var(--fg-muted, GrayText); }
+.omnia-mm-warn { color: var(--warn, #b45309); }
+.omnia-mm-item.omnia-mm-on > .omnia-mm-line .omnia-mm-name { font-weight: 600; }
+.omnia-mm-item[aria-expanded="true"] { background: var(--hover, rgba(127, 127, 127, .12)); }
+/* The entry the keys or the pointer are on is the one Enter picks: drawn as a menu draws it. */
+.omnia-mm-item:focus { color: var(--on-accent, HighlightText); background: var(--accent, Highlight); }
+.omnia-mm-item:focus .omnia-mm-mark, .omnia-mm-item:focus .omnia-mm-arrow,
+.omnia-mm-item:focus .omnia-mm-note, .omnia-mm-item:focus .omnia-mm-warn,
+.omnia-mm-item:focus .omnia-mm-badge { color: inherit; border-color: currentColor; }
+.omnia-mm-item:focus > .omnia-mm-sub { color: var(--fg, CanvasText); }
+.omnia-mm-item[aria-disabled="true"] { cursor: default; color: var(--fg-muted, GrayText); }
+.omnia-mm-item[aria-disabled="true"]:focus { color: var(--fg, CanvasText); background: var(--hover, rgba(127, 127, 127, .12)); }
+.omnia-mm-item.omnia-mm-error { color: var(--danger, #dc2626); white-space: normal; }
+.omnia-mm-item.omnia-mm-error .omnia-mm-name { white-space: normal; }
+.omnia-mm-item.omnia-mm-error .omnia-mm-note { color: var(--fg-muted, GrayText); }
+.omnia-mm-item.omnia-mm-retry .omnia-mm-name { color: var(--accent-text, LinkText); font-weight: 600; }
+.omnia-mm-item.omnia-mm-retry:focus .omnia-mm-name { color: inherit; }
+
+/* Only where the window is too narrow does the button wrap under its row's label; its menu then
+   opens from its left edge. */
+@media (max-width: 760px) {
+  .omnia-mm { justify-content: flex-start; }
+  .omnia-mm > .omnia-mm-menu { right: auto; left: 0; }
+}
