@@ -29,6 +29,8 @@ LABELS = {
     "extra": Text("extra word", "từ thừa"),
     "expected": Text("Expected", "Đáp án"),
     "heard": Text("Heard", "Đã nghe"),
+    # Under a word heard as another: what the model heard instead.
+    "heard_as": Text("heard “{word}”", "nghe thành “{word}”"),
 }
 
 

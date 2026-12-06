@@ -37,23 +37,37 @@ function omniaSpeechWords(rows, labels) {
 }
 
 /**
- * The legend: one sample chip per band, worded with its marking.
+ * The legend, folded into a small ⓘ: hover or focus shows one sample chip per band, worded
+ * with its marking. The host places it (a block's top-right corner, or the end of a line).
  * @param {!Array<!Object>} legend Entries of {band, label}.
  * @param {!Object} labels The fixed words (`legend`, the heading).
  * @return {!Element}
  */
 function omniaSpeechLegend(legend, labels) {
-  var box = document.createElement("div");
+  var box = document.createElement("span");
   box.className = "omnia-sw-legend";
+  box.tabIndex = 0;
+  // Not a button: focus (or hover) opens it, there is nothing to press.
+  box.setAttribute("role", "note");
+  box.setAttribute("aria-label", labels.legend || "");
+  var icon = document.createElement("span");
+  icon.className = "omnia-sw-legend-icon";
+  icon.textContent = "i";
+  box.appendChild(icon);
+  var tip = document.createElement("span");
+  tip.className = "omnia-sw-legend-tip";
+  tip.setAttribute("role", "tooltip");
   var head = document.createElement("span");
+  head.className = "omnia-sw-legend-head";
   head.textContent = labels.legend || "";
-  box.appendChild(head);
+  tip.appendChild(head);
   (legend || []).forEach(function (item) {
     var chip = document.createElement("span");
     chip.className = "omnia-sw-word omnia-sw--" + item.band;
     chip.textContent = item.label;
-    box.appendChild(chip);
+    tip.appendChild(chip);
   });
+  box.appendChild(tip);
   return box;
 }
 
@@ -77,14 +91,29 @@ function omniaSpeechAlignment(rows, labels, onSay, sayLabel) {
       labels.expected + ": " + (row.expected || "—") + ", " + labels.heard + ": " +
         (row.heard || "—") + (row.tip ? " (" + row.tip + ")" : "")
     );
+    // The answer's word on top; under it, only what went differently: the word the model
+    // heard instead, "not heard", or, for a word said beyond the answer, that word.
     var top = document.createElement("span");
     top.className = "omnia-sw-exp";
-    top.textContent = row.expected || "+";
-    var bottom = document.createElement("span");
-    bottom.className = "omnia-sw-heard omnia-sw--" + row.band;
-    bottom.textContent = row.heard || "—";
+    var extra = row.op === "extra";
+    top.textContent = extra ? labels.extra || "+" : row.expected;
     cell.appendChild(top);
-    cell.appendChild(bottom);
+    var under = "";
+    if (row.op === "sub") {
+      under = (labels.heard_as || "{word}").replace("{word}", function () {
+        return row.heard || "";
+      });
+    } else if (row.op === "miss") {
+      under = labels.missing || "—";
+    } else if (row.op === "extra") {
+      under = row.heard || "";
+    }
+    if (under) {
+      var bottom = document.createElement("span");
+      bottom.className = "omnia-sw-heard omnia-sw--" + row.band;
+      bottom.textContent = under;
+      cell.appendChild(bottom);
+    }
     if (onSay && row.expected && row.op !== "match") {
       var say = document.createElement("button");
       say.type = "button";

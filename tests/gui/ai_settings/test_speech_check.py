@@ -99,7 +99,7 @@ class TestTheCheck:
         page = _Page()
         page.transcribed()
         payload = page.check.payload()
-        assert payload["expected"]["score"] == "2 of 3 expected words heard as expected"
+        assert payload["expected"]["score"] == "2 of 3 words heard right"
         assert payload["heard"] is None  # the playground shows the transcript itself
         assert payload["labels"]["diagnostic"] == ""  # no card's grade on this page
         (verdict,) = payload["verdicts"]
@@ -109,7 +109,7 @@ class TestTheCheck:
         page = _Page()
         page.transcribed()
         payload = page.check.expect("I taught so")
-        assert payload["expected"]["score"] == "3 of 3 expected words heard as expected"
+        assert payload["expected"]["score"] == "✓ All 3 words heard right"
         assert page.stt.calls == []
 
     def test_compare_with_is_the_recheck(self):

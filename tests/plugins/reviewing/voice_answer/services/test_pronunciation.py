@@ -187,7 +187,7 @@ class TestOpening:
             ("I", "sure"),
             ("taught", "doubtful"),
         ]
-        assert payload["expected"]["score"] == "6 of 7 expected words heard as expected"
+        assert payload["expected"]["score"] == "6 of 7 words heard right"
         rows = payload["expected"]["rows"]
         assert ("sub", "thought", "taught") in [
             (r["op"], r["expected"], r["heard"]) for r in rows
