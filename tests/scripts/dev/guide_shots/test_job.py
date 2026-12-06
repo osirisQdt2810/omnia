@@ -18,6 +18,23 @@ class TestTheJob:
 
         assert RunJob.read(tmp_path / "job.json") == job
 
+    def test_a_job_names_the_folder_its_lists_come_from(self, tmp_path):
+        job = RunJob(("sync",), ("en",), ("light",), "/o", "/r", lists="/repo/examples")
+        job.write(tmp_path / "job.json")
+
+        assert RunJob.read(tmp_path / "job.json").lists == "/repo/examples"
+
+    def test_a_job_file_from_before_the_lists_folder_reads_the_shipped_lists(
+        self, tmp_path
+    ):
+        (tmp_path / "job.json").write_text(
+            '{"guides": [], "langs": ["en"], "themes": ["light"], "out": "/o", '
+            '"report": "/r"}',
+            encoding="utf-8",
+        )
+
+        assert RunJob.read(tmp_path / "job.json").lists == ""
+
 
 class TestTheReport:
     def test_it_survives_the_trip_through_its_file(self, tmp_path):

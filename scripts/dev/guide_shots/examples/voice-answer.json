@@ -1,0 +1,145 @@
+{
+  "guide": "voice-answer",
+  "note_types": [
+    {
+      "name": "Speaking (demo)",
+      "fields": ["Front", "Back", "KeyPhrases"],
+      "templates": [
+        {
+          "name": "Speak",
+          "front": "<div class=prompt>{{Front}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Back}}"
+        }
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    }
+  ],
+  "notes": [
+    {
+      "key": "routine",
+      "note_type": "Speaking (demo)",
+      "fields": {
+        "Front": "Describe your morning routine.",
+        "Back": "I wake up at seven, have breakfast, take the bus to work and listen to a podcast on the way.",
+        "KeyPhrases": "wake up || have breakfast || take the bus || listen to a podcast"
+      }
+    }
+  ],
+  "enable": ["voice_answer"],
+  "config": {
+    "voice_answer": {
+      "language": "en",
+      "grade_from_coverage": true,
+      "note_types": {"Speaking (demo)": {"answer_fields": "Back", "key_phrases_field": "KeyPhrases"}}
+    }
+  },
+  "shots": [
+    {
+      "id": "01-runtime",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "fakes": {"runtimes": ["speech"]},
+      "steps": [
+        {"do": "click", "in": "frame", "selector": "[data-subtab=runtimes]"},
+        {"do": "wait", "ms": 400}
+      ]
+    },
+    {
+      "id": "p01-panel",
+      "surface": "reviewer",
+      "cards": ["routine"],
+      "steps": [
+        {
+          "do": "speak",
+          "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work.",
+          "words": [
+            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["around", 0.91], ["seven,", 0.95],
+            ["eat", 0.62], ["breakfast", 0.94], ["quickly", 0.88], ["and", 0.97], ["then", 0.93],
+            ["I", 0.98], ["take", 0.95], ["the", 0.97], ["bus", 0.71], ["to", 0.98],
+            ["work.", 0.96]
+          ]
+        },
+        {"do": "pronunciation"}
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "p02-verdict",
+      "surface": "reviewer",
+      "cards": ["routine"],
+      "steps": [
+        {
+          "do": "speak",
+          "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work.",
+          "words": [
+            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["around", 0.91], ["seven,", 0.95],
+            ["eat", 0.62], ["breakfast", 0.94], ["quickly", 0.88], ["and", 0.97], ["then", 0.93],
+            ["I", 0.98], ["take", 0.95], ["the", 0.97], ["bus", 0.71], ["to", 0.98],
+            ["work.", 0.96]
+          ],
+          "voice": {
+            "transcript": "I wake up at seven, have breakfast, take the bus to work and listen to a podcast on the way."
+          }
+        },
+        {"do": "pronunciation"},
+        {"do": "probe"}
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "p03-recheck",
+      "surface": "reviewer",
+      "cards": ["routine"],
+      "steps": [
+        {
+          "do": "speak",
+          "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work.",
+          "words": [
+            ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["around", 0.91], ["seven,", 0.95],
+            ["eat", 0.62], ["breakfast", 0.94], ["quickly", 0.88], ["and", 0.97], ["then", 0.93],
+            ["I", 0.98], ["take", 0.95], ["the", 0.97], ["bus", 0.71], ["to", 0.98],
+            ["work.", 0.96]
+          ],
+          "recheck": {
+            "transcript": "I wake up around seven, have breakfast quickly and then I take the bus to work."
+          }
+        },
+        {"do": "pronunciation"},
+        {"do": "recheck"}
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "p04-playground",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "fakes": {"runtimes": ["speech"]},
+      "steps": [
+        {"do": "click", "in": "frame", "selector": "[data-subtab=stt]"},
+        {"do": "wait", "ms": 400},
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "var e=document.getElementById('sn-stt-expected');e.value='I take the bus to work';e.dispatchEvent(new Event('input',{bubbles:true}))"
+        },
+        {
+          "do": "heard",
+          "transcript": "I take the bus to work",
+          "words": [["I", 0.97], ["take", 0.9], ["the", 0.96], ["bus", 0.58], ["to", 0.97], ["work", 0.94]]
+        },
+        {"do": "click", "in": "frame", "selector": "#sn-stt-record"},
+        {"do": "wait", "ms": 500},
+        {"do": "click", "in": "frame", "selector": "#sn-stt-record"},
+        {"do": "wait_for", "in": "frame", "js": "!document.getElementById('sn-stt-run').disabled"},
+        {"do": "click", "in": "frame", "selector": "#sn-stt-run"},
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.getElementById('sn-stt-out').textContent.trim().length > 0"
+        },
+        {"do": "wait", "ms": 800}
+      ],
+      "crop": {"selector": "#sn-stt-test", "in": "frame", "pad": 8}
+    }
+  ]
+}

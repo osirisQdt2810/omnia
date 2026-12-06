@@ -1,0 +1,55 @@
+{
+  "guide": "smart-notes",
+  "note_types": [
+    {
+      "name": "Vocabulary (demo)",
+      "fields": ["Word", "Meaning", "Example", "Audio"],
+      "templates": [{"name": "Card 1", "front": "{{Word}}", "back": "{{FrontSide}}<hr id=answer>{{Meaning}}<br>{{Example}}<br>{{Audio}}"}]
+    }
+  ],
+  "notes": [
+    {"key": "resilient", "note_type": "Vocabulary (demo)", "fields": {"Word": "resilient"}},
+    {"key": "curious", "note_type": "Vocabulary (demo)", "fields": {"Word": "curious"}},
+    {"key": "patient", "note_type": "Vocabulary (demo)", "fields": {"Word": "patient"}}
+  ],
+  "collection_config": {
+    "omnia:smart_notes": {
+      "note_types": [
+        {
+          "note_type": "Vocabulary (demo)",
+          "base_field": "Word",
+          "fields": [
+            {"field": "Meaning", "enabled": true, "type": "text", "prompt": "Give a short learner's definition of {{Word}}."},
+            {"field": "Example", "enabled": true, "type": "text", "prompt": "Write one everyday example sentence using {{Word}}."},
+            {"field": "Audio", "enabled": true, "type": "tts", "prompt": "{{Word}}", "language": "en", "provider": "kokoro", "voice": "af_heart"}
+          ]
+        }
+      ]
+    }
+  },
+  "enable": ["smart_notes"],
+  "shots": [
+    {"id": "03-add-button", "surface": "add", "note": "resilient"},
+    {
+      "id": "04-filled",
+      "surface": "add",
+      "note": "resilient",
+      "steps": [
+        {"do": "llm_reply", "match": "definition", "text": "able to recover quickly after something difficult"},
+        {"do": "llm_reply", "match": "example", "text": "Children are often more resilient than we think."},
+        {"do": "click", "selector": "#generate_smart_fields"},
+        {"do": "wait_filled", "field": "Example"}
+      ]
+    },
+    {
+      "id": "05-batch",
+      "surface": "browser",
+      "cards": ["resilient", "curious", "patient"],
+      "steps": [
+        {"do": "llm_reply", "text": "a short canned meaning"},
+        {"do": "select"},
+        {"do": "context_menu", "action": "✨ Omnia · Generate Smart Fields"}
+      ]
+    }
+  ]
+}
