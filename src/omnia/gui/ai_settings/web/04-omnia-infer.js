@@ -155,7 +155,6 @@
   function oinfAddHint() {
     const line = oinfLine(t("Add it in 🔑 Keys as an endpoint to use it",
       "Thêm nó làm endpoint trong 🔑 Key để dùng"));
-    line.classList.add("sn-oinf-add");
     line.appendChild(omniaInfoMarker(t("Add it in 🔑 Keys", "Thêm trong 🔑 Key"), t(
       "In 🔑 Keys, name an endpoint and press Add endpoint. Paste this Address as its Base URL and this API key as its API key, then Save.\n\nThen pick its models on that card, each on CPU or GPU, and choose it wherever you pick a model.",
       "Trong 🔑 Key, đặt tên cho một endpoint rồi bấm Thêm endpoint. Dán Địa chỉ này vào Base URL và API key này vào API key, rồi bấm Lưu.\n\nSau đó chọn model trên thẻ đó, mỗi model chạy CPU hay GPU, và chọn nó ở bất cứ đâu bạn chọn model.")));

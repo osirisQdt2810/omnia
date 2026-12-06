@@ -499,18 +499,18 @@ class TestWaking:
         assert world.ports.listening(port)
         assert running.status().state is S.RUNNING
 
-    def test_once_uninstalled_its_address_says_not_installed(self, world, running):
-        # Not a refused connection: the learner's endpoint is still the runtime's.
+    def test_once_uninstalled_its_port_is_forgotten(self, world, running):
+        # A server of the learner's own may take the port: it must never be answered
+        # "omnia-infer is not installed" (review of #265).
         address = running.status().address
 
         running.uninstall()
 
-        assert running.serves(address)
-        with pytest.raises(ProviderError) as caught:
-            running.wake()
-        assert str(caught.value) == str(NOT_INSTALLED_MESSAGE)
+        assert OmniaInferSettings(world.repo).read().port == 0
+        assert not running.serves(address)
+        assert wakers.endpoint_waker("", address) is None
 
-    def test_a_lost_key_reaches_the_learners_endpoint(self, world, running):
+    def test_a_lost_key_is_made_anew_and_shown_not_pushed(self, world, running):
         address = running.status().address
         mine = world.repo.add_custom_provider("llm", "mine")
         world.repo.set_provider_fields(
@@ -526,30 +526,49 @@ class TestWaking:
 
         status = running.restart()
 
+        # Nothing proves the endpoint is the runtime's any more (its key is not the runtime's):
+        # it is left as the learner made it, and the row shows the new key to copy.
         assert status.state is S.RUNNING and status.key
         assert world.http.accepted == {status.key}
-        assert world.repo.llm_settings().subsection(mine).api_key == status.key
+        assert world.repo.llm_settings().subsection(mine).api_key != status.key
 
 
 class TestPortsAndLeftovers:
     def test_a_port_another_program_took_moves_the_gateway(self, world, running):
         old = OmniaInferSettings(world.repo).read().port
+        key = running.status().key
         mine = world.repo.add_custom_provider("llm", "mine")
         world.repo.set_provider_fields(
-            "llm", mine, [("base_url", "text", f"http://localhost:{old}/v1")]
+            "llm",
+            mine,
+            [
+                ("base_url", "text", f"http://localhost:{old}/v1"),
+                ("api_key", "secret", key),
+            ],
         )
         running.stop()
+        # The learner then ran LM Studio on that port and added an endpoint for it.
         world.ports.foreign.add(old)
+        lm = world.repo.add_custom_provider("llm", "LM")
+        world.repo.set_provider_fields(
+            "llm",
+            lm,
+            [
+                ("base_url", "text", f"http://127.0.0.1:{old}/v1"),
+                ("api_key", "secret", "lm"),
+            ],
+        )
 
         status = running.restart()
 
         assert status.state is S.RUNNING
         assert status.port != old
         assert OmniaInferSettings(world.repo).read().port == status.port
-        # The endpoint the learner added at the old address follows it there.
-        base_url = world.repo.llm_settings().subsection(mine).base_url
-        assert base_url == f"http://127.0.0.1:{status.port}/v1"
-        assert status.address == base_url
+        # The endpoint that held the runtime's key follows it; LM Studio's stays put.
+        llm = world.repo.llm_settings()
+        assert llm.subsection(mine).base_url == f"http://127.0.0.1:{status.port}/v1"
+        assert status.address == llm.subsection(mine).base_url
+        assert llm.subsection(lm).base_url == f"http://127.0.0.1:{old}/v1"
 
     def test_a_leftover_engine_that_cannot_be_stopped_gets_a_new_port(
         self, world, running
@@ -775,38 +794,11 @@ class TestTheMoveFromOmniaLlm:
 
         assert legacy.migration.runs == []
 
-    def test_activate_removes_the_old_endpoint_when_nothing_names_it(
+    def test_activate_keeps_the_old_endpoint_and_copies_its_key(
         self, legacy, monkeypatch
     ):
-        legacy.migration.legacy = False
-        legacy.repo.set_provider_fields(  # no model chosen on it either
-            "llm", "custom:omnia-llm (local)", [("text_model", "text", "")]
-        )
-        monkeypatch.setattr(activation_module, "_runtime", legacy.runtime())
-        try:
-            service_module.activate(legacy.repo, lambda: [{}])
-        finally:
-            wakers.unregister_runtime_waker("omnia_infer")
-            wakers.unregister_runtime_waker("omnia_llm")
-
-        assert legacy.repo.llm_settings().custom == {}
-        assert RuntimeKey(legacy.repo).read() == "old-key-" + "y" * 30
-
-    def test_activate_keeps_the_old_endpoint_a_setting_names(self, legacy, monkeypatch):
-        legacy.migration.legacy = False
-        monkeypatch.setattr(activation_module, "_runtime", legacy.runtime())
-        pinned = {"omnia:smart_notes": {"provider": "custom:omnia-llm (local)"}}
-        try:
-            service_module.activate(legacy.repo, lambda: [pinned])
-        finally:
-            wakers.unregister_runtime_waker("omnia_infer")
-            wakers.unregister_runtime_waker("omnia_llm")
-
-        assert legacy.repo.llm_settings().custom_providers() == [
-            "custom:omnia-llm (local)"
-        ]
-
-    def test_activate_without_the_collection_removes_nothing(self, legacy, monkeypatch):
+        # ADR-068: it is no longer created or updated, never removed for the learner; its key
+        # becomes the runtime's, so deleting it in Keys loses nothing.
         legacy.migration.legacy = False
         monkeypatch.setattr(activation_module, "_runtime", legacy.runtime())
         try:
@@ -815,7 +807,11 @@ class TestTheMoveFromOmniaLlm:
             wakers.unregister_runtime_waker("omnia_infer")
             wakers.unregister_runtime_waker("omnia_llm")
 
-        assert len(legacy.repo.llm_settings().custom) == 1
+        assert legacy.repo.llm_settings().custom_providers() == [
+            "custom:omnia-llm (local)"
+        ]
+        legacy.repo.remove_custom_provider("llm", "custom:omnia-llm (local)")
+        assert RuntimeKey(legacy.repo).read() == "old-key-" + "y" * 30
 
 
 class TestAConfigThatCannotBeWritten:

@@ -3,8 +3,8 @@
 Installing omnia-infer adds no endpoint: the runtime's row shows the address it listens on and
 its key, and the learner adds an endpoint with them in 🔑 Keys, like any server of their own.
 What makes an endpoint the managed runtime's is therefore where it points: a loopback host
-(``127.0.0.1``, ``localhost``, ``::1``) and the port the runtime was given (remembered after an
-Uninstall, so a request there is told "not installed" rather than refused). That is how the
+(``127.0.0.1``, ``localhost``, ``::1``) and the port the runtime was given (forgotten by an
+Uninstall, so a server of the learner's own on it is never taken for the runtime). That is how the
 provider hub knows to wake the runtime before a call (ADR-049), and how the Assistant and the
 endpoint's card in Keys recognise this computer's omnia-infer.
 
@@ -12,10 +12,9 @@ An endpoint an older build registered (``runtime = "omnia_infer"``, or 0.3's ``"
 is served too, whatever its address says.
 
 When the runtime's address or key changes under the learner (its port was taken by another
-program, they pressed New key, or the stored key was lost and a new one made),
-:meth:`ServedEndpoints.follow` points the endpoints that reached the old one at the new one, so
-what the learner added keeps working. It never adds an endpoint and never touches one that
-pointed elsewhere.
+program, or they pressed New key), :meth:`ServedEndpoints.follow` points the endpoints that
+held the runtime's key at the new address and key, so what the learner added keeps working. It
+never adds an endpoint, and an address alone is never proof that an endpoint is the runtime's.
 
 Pure, apart from the repository it is handed.
 """
@@ -77,9 +76,8 @@ class ServedEndpoints:
 
     def serves(self, base_url: str) -> bool:
         """Whether ``base_url`` is the runtime's address: a loopback host on the port it was
-        given. Still true once it is uninstalled (the port is remembered), so a request there
-        is told "not installed — install it" by its waker instead of a refused connection.
-        """
+        given. Uninstall forgets the port, so afterwards a server of the learner's own on that
+        port is theirs again."""
         return self.points_at(base_url, OmniaInferSettings(self._repo).read().port)
 
     def is_served(self, provider: str) -> bool:
@@ -108,34 +106,27 @@ class ServedEndpoints:
     ) -> list[str]:
         """Point the endpoints that reached the runtime before at where it is now.
 
-        An endpoint that pointed at ``port_before`` gets the address on ``port_now``. One of
-        those, one already at ``port_now``, or one an older build registered for the runtime,
-        that held ``key_before`` gets ``key_now``. With no ``key_before`` (the key was lost and
-        a new one made), every endpoint at the runtime's address gets ``key_now``: whatever it
-        held, the server no longer takes it. Any other endpoint is left alone. Writes nothing
+        Only an endpoint that proves it was the runtime's is touched: it held ``key_before``,
+        the key the runtime took until now. Such an endpoint gets ``key_now``, and, when it
+        pointed at ``port_before``, the address on ``port_now``. An address alone proves
+        nothing (another program may hold that port, and the learner's endpoint for it must
+        stay as they made it), and with no ``key_before`` nothing is touched. Writes nothing
         when nothing changed.
 
         Returns:
             The provider ids that were updated.
         """
         moved = bool(port_before) and port_before != port_now
-        rekeyed = key_before != key_now
-        if not (moved or rekeyed):
+        if not key_before or not (moved or key_before != key_now):
             return []
         updated: list[str] = []
         for label, endpoint in self._repo.llm_settings().custom.items():
-            at_before = self.points_at(endpoint.base_url, port_before)
-            here = at_before or self.points_at(endpoint.base_url, port_now)
-            registered = endpoint.runtime in (NAME, LEGACY_NAME)
-            if not (here or registered):
+            if endpoint.api_key != key_before:
                 continue
             fields: list[tuple[str, str, str]] = []
-            if moved and at_before:
+            if moved and self.points_at(endpoint.base_url, port_before):
                 fields.append(("base_url", "text", self.address_at(port_now)))
-            if rekeyed and (
-                (key_before and endpoint.api_key == key_before)
-                or (not key_before and here and endpoint.api_key != key_now)
-            ):
+            if key_now != key_before:
                 fields.append(("api_key", "secret", key_now))
             if fields:
                 provider = custom_provider_name(label)

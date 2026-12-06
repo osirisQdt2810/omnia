@@ -14,8 +14,6 @@ endpoints at its address and starts the gateway if the learner left it running.
 * :mod:`.setup_state` — :class:`OmniaInferSetup`, the row's state machine;
 * :mod:`.runtime_key` — :class:`RuntimeKey`, the key it takes requests with;
 * :mod:`.served_endpoints` — :class:`ServedEndpoints`, the endpoints at its address;
-* :mod:`.endpoint_retirement` — :class:`RegisteredEndpointRetirement`, the endpoint older builds
-  registered, settled once;
 * :mod:`.service` — :class:`OmniaInferRuntime`, the facade every caller uses;
 * :mod:`.tools` — the omnia-infer command line, the install pipeline, ports, leftover engines.
 
@@ -23,8 +21,6 @@ Pure: no ``aqt``/``anki`` at import.
 
 Modules:
 
-- ``endpoint_retirement``: The endpoint an older build registered for omnia-infer: removed once
-  if nothing names it.
 - ``runtime_key``: The key omnia-infer takes requests with: made by Omnia, kept in the secrets
   store.
 - ``served_endpoints``: Which of the learner's endpoints this computer's omnia-infer serves.
@@ -40,9 +36,6 @@ Modules:
 
 from __future__ import annotations
 
-from omnia.core.runtime.omnia_infer.endpoint_retirement import (
-    RegisteredEndpointRetirement,
-)
 from omnia.core.runtime.omnia_infer.report import (
     ModeSupport,
     RecommendedModel,
@@ -85,7 +78,6 @@ __all__ = [
     "OmniaInferSettings",
     "OmniaInferSetup",
     "RecommendedModel",
-    "RegisteredEndpointRetirement",
     "RuntimeKey",
     "RuntimeStatus",
     "ServedEndpoints",

@@ -6,10 +6,7 @@ import threading
 from typing import TYPE_CHECKING
 
 from omnia.core.logging import get_logger
-from omnia.core.runtime.omnia_infer.endpoint_retirement import (
-    RegisteredEndpointRetirement,
-    StoredSettings,
-)
+from omnia.core.runtime.omnia_infer.runtime_key import RuntimeKey
 from omnia.core.runtime.omnia_infer.service import runtime as runtime_module
 from omnia.core.runtime.omnia_infer.service.runtime import OmniaInferRuntime
 from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, NAME
@@ -40,27 +37,25 @@ def default_runtime(repo: ConfigRepository) -> OmniaInferRuntime:
         return _runtime
 
 
-def activate(
-    repo: ConfigRepository, stored: StoredSettings | None = None
-) -> OmniaInferRuntime:
-    """At profile open: bind the runtime, make it the waker, settle an old endpoint, start it.
+def activate(repo: ConfigRepository) -> OmniaInferRuntime:
+    """At profile open: bind the runtime, make it the waker, keep its key, start it if meant to.
 
     The runtime wakes every endpoint at its address; it is also registered under both runtime
     names, so an endpoint an older build registered (``omnia_infer``, or 0.3's ``omnia_llm``)
-    wakes it too. That endpoint is settled once (:class:`RegisteredEndpointRetirement`):
-    removed when no setting names it, else kept. ``stored`` reads the settings kept outside the
-    repository's files (the collection's); without it nothing is removed. An omnia-llm install
-    the learner kept is moved over in the background (then started, if it was running);
-    otherwise the runtime resumes as left.
+    wakes it too. That endpoint is no longer created or updated (ADR-068): it stays an ordinary
+    endpoint the learner may delete in Keys, so its key is copied to the runtime's own secret
+    first, and deleting it never loses the key. An omnia-llm install the learner kept is moved
+    over in the background (then started, if it was running); otherwise the runtime resumes as
+    left.
     """
     runtime = default_runtime(repo)
     register_runtime_waker(NAME, runtime)
     register_runtime_waker(LEGACY_NAME, runtime)
     try:
-        RegisteredEndpointRetirement(repo, stored or (lambda: None)).run()
-    # Boundary: profile open must go on; an endpoint left in place is asked about next time.
+        RuntimeKey(repo).keep_registered()
+    # Boundary: profile open must go on; the key is copied at the next profile open.
     except Exception:
-        _logger.exception("omnia_infer: could not settle the endpoint it registered")
+        _logger.exception("omnia_infer: could not keep the registered endpoint's key")
     if runtime.needs_move():
         runtime_module.in_background(runtime.migrate, "omnia-infer move")
     else:

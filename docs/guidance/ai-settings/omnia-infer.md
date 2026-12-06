@@ -61,10 +61,10 @@ You install it, add it in **🔑 Keys** as an endpoint, pick its models, and use
 - **New key replaces the old one.** Your endpoints in **🔑 Keys** that used the old key get the new
   one; another program needs it pasted again.
 - **Uninstall removes it,** with its engines and models. Its key is kept for the next install, and
-  your endpoint stays in **🔑 Keys**, saying "not installed".
+  your endpoint stays in **🔑 Keys**. After installing again, check that its **Base URL** is still
+  the **Address** the row shows.
 - **Coming from an earlier version?** It added an endpoint called **omnia-infer (local)** by itself.
-  That endpoint is removed once if no model is chosen on it and nothing uses it. Otherwise it
-  stays: it is an ordinary endpoint now, which you can delete in **🔑 Keys**.
+  That endpoint stays as an ordinary endpoint: delete it in **🔑 Keys** if you do not use it.
 - **An omnia-llm install is moved over by itself,** with its models and key.
 - **An omnia-infer on another machine** is an endpoint you add: see
   [Self-hosted models](../local-server/README.md).

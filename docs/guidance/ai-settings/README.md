@@ -39,9 +39,9 @@ You add your first key, try it, and give one feature a model of its own.
    - **Builtin (on this computer)** lists the local engines, where there is one for that work.
    - An omnia-infer endpoint asks **CPU** or **GPU** first, then lists that mode's models.
    - Each model says **CPU** or **GPU**, and warns when it would be slow.
-   - The button then reads like `remote::omnia-infer (local) · qwen2.5-1.5b-instruct · GPU`.
+   - The button then reads like `remote::<your endpoint> · <model> · GPU`.
 
-   ![Phrase Check: the Model menu, Remote, then remote::omnia-infer (local), then GPU and its models](images/05-cascade.png)
+   ![Phrase Check: the Model menu, Remote, then an endpoint, then GPU and its models](images/05-cascade.png)
 
 6. **Install a local engine (optional).** On **Native runtimes**, switch one on: it downloads and
    installs, with its size beside it. Switch it off to remove it.
