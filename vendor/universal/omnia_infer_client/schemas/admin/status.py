@@ -1,0 +1,47 @@
+"""``GET /admin/status``, ``POST /admin/warm``/``/stop``."""
+
+from __future__ import annotations
+
+import dataclasses
+from typing import Any, Mapping, Optional
+
+
+@dataclasses.dataclass(frozen=True)
+class WorkerStatus:
+    model: str
+    kind: str
+    running: bool
+    device: Optional[str] = None
+    idle_seconds: float = 0.0
+    in_flight: int = 0
+
+
+@dataclasses.dataclass(frozen=True)
+class DeviceStatus:
+    id: str
+    backend: str
+    busy: bool = False
+    memory_total_mib: int = 0
+    memory_used_mib: int = 0
+
+
+@dataclasses.dataclass(frozen=True)
+class ServerStatus:
+    version: str
+    api: str = "0.6"
+    workers: tuple[WorkerStatus, ...] = ()
+    devices: tuple[DeviceStatus, ...] = ()
+    gpu: Mapping[str, Any] = dataclasses.field(default_factory=dict)
+    jobs_running: int = 0
+    model_filter: str = ""
+
+
+@dataclasses.dataclass(frozen=True)
+class WarmRequest:
+    kinds: Optional[tuple[str, ...]] = None
+    models: Optional[tuple[str, ...]] = None
+
+
+@dataclasses.dataclass(frozen=True)
+class StopRequest:
+    device: Optional[str] = None
