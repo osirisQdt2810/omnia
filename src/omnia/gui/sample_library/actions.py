@@ -102,7 +102,10 @@ class SampleActions:
         replace = self._choose_conflicts(self._library.conflicts(actions))
         if replace is None:
             return
-        text = "\n".join([*plan.describe(), *_tool_lines(actions, replace)])
+        notes = self._panes.update_notes(sample) if update else None
+        # What the update brings and keeps first, then exactly what it writes.
+        news = [*notes.lines(), ""] if notes else []
+        text = "\n".join([*news, *plan.describe(), *_tool_lines(actions, replace)])
         if not askUser(
             t("{plan}\n\nGo ahead?", "{plan}\n\nTiếp tục?", plan=text),
             parent=self._parent,

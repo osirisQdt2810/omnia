@@ -797,3 +797,38 @@ def _section(guide: str, heading: str) -> str:
         len(lines),
     )
     return "\n".join(lines[start:end])
+
+
+#: A version's notes are read before pressing Update: a few short bullets, never a list.
+_MAX_NOTES = 4
+
+
+class TestEveryVersionSaysWhatChanged:
+    """Every version bump comes with learner-facing notes in English and Vietnamese."""
+
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    def test_the_current_version_has_its_changes_entry(self, catalog, sample_id):
+        manifest = catalog.get(sample_id).manifest
+
+        assert manifest.changes.get(manifest.version) is not None, (
+            f"{sample_id} {manifest.version}: add a 'changes' entry for this version "
+            "(1-4 bullets, en + vi, what the learner will notice)"
+        )
+
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    def test_no_entry_is_newer_than_the_sample(self, catalog, sample_id):
+        manifest = catalog.get(sample_id).manifest
+
+        assert manifest.changes.newer_than(manifest.version) == ()
+
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    def test_each_entry_has_a_few_bullets_in_both_languages(self, sample_id):
+        # Read raw: the parsed notes fall back to English, which would hide a missing "vi".
+        manifest = SampleDocument.read(SHIPPED / sample_id / DOCUMENT_FILE).manifest
+
+        for entry in manifest["changes"]:
+            english, vietnamese = entry.get("en", []), entry.get("vi", [])
+            assert 1 <= len(english) <= _MAX_NOTES, entry["version"]
+            assert len(vietnamese) == len(english), entry["version"]
+            assert all(note.strip() for note in [*english, *vietnamese])
+            assert not set(english) & set(vietnamese), entry["version"]

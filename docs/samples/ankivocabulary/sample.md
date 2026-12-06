@@ -11,7 +11,64 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.1.2",
+  "version": "1.1.3",
+  "changes": [
+    {
+      "version": "1.1.3",
+      "en": [
+        "wordweb's back plays only the pattern (when Pattern is on) and the Vietnamese meaning (when VI is on); the word, synonym, antonym and family no longer play by themselves.",
+        "wordweb's ▶ buttons play the words the card actually shows.",
+        "Memory Stages no longer says it is waiting for a quiz after you flip a wordweb card."
+      ],
+      "vi": [
+        "Mặt sau wordweb chỉ phát mẫu câu (khi bật Pattern) và nghĩa tiếng Việt (khi bật VI); từ, từ đồng nghĩa, trái nghĩa và họ từ không còn tự phát.",
+        "Các nút ▶ của wordweb phát đúng những từ mà thẻ đang hiện.",
+        "Memory Stages không còn báo đang chờ quiz sau khi bạn lật thẻ wordweb."
+      ]
+    },
+    {
+      "version": "1.1.2",
+      "en": [
+        "word2mean waits half a second before the synonym/antonym audio, so the two recordings no longer run into each other."
+      ],
+      "vi": [
+        "word2mean dừng nửa giây trước âm thanh từ đồng nghĩa/trái nghĩa, nên hai đoạn ghi âm không còn dính vào nhau."
+      ]
+    },
+    {
+      "version": "1.1.1",
+      "en": [
+        "In the Smart Notes settings for this note type, a Prompt or provider cell that a tool does not use is greyed out."
+      ],
+      "vi": [
+        "Trong cài đặt Smart Notes của note type này, ô Prompt hay ô nhà cung cấp mà công cụ không dùng đến được làm mờ."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "en": [
+        "wordweb asks a changing mix of synonyms and antonyms, and some questions take more than one answer.",
+        "A new wordweb back, with the ≈/≠ line and a ≈≠ audio switch.",
+        "Synonym and antonym audio is made once per word and shared by every note that uses it.",
+        "The guide explains how your answers are graded; Semi-auto is now the advice for wordweb."
+      ],
+      "vi": [
+        "wordweb hỏi một tổ hợp từ đồng nghĩa và trái nghĩa thay đổi mỗi lần, và có câu nhận nhiều đáp án.",
+        "Mặt sau wordweb mới, với dòng ≈/≠ và nút bật/tắt âm thanh ≈≠.",
+        "Âm thanh từ đồng nghĩa và trái nghĩa được tạo một lần cho mỗi từ và dùng chung cho mọi note cần đến nó.",
+        "Hướng dẫn giải thích câu trả lời của bạn được chấm điểm thế nào; Semi-auto giờ là lời khuyên cho wordweb."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "en": [
+        "First version: three cards per word, word2mean, mean2word and wordweb."
+      ],
+      "vi": [
+        "Phiên bản đầu tiên: ba thẻ cho mỗi từ, word2mean, mean2word và wordweb."
+      ]
+    }
+  ],
   "hidden": false,
   "smart_notes": "smart_notes.json",
   "guide": "guide.md",
@@ -1461,6 +1518,11 @@ Audio
     panel.classList.add("fmt-" + format);
     focusNext();
     if (current && format === "produce") { var f = current.blank.querySelector("input"); if (f) f.focus(); }
+    /* Nothing to score on this showing (a hint round, or no options to choose from): say so,
+       and Grading Status tells you your button grades the card instead of waiting for a quiz. */
+    if (side !== "back" && total === 0 && m.card_id && typeof pycmd === "function") {
+        pycmd("omnia:word_mastery:score:0:0:0:" + m.card_id);
+    }
 
     document.addEventListener("keydown", function(ev){
         if (format !== "choice" || !current) return;
@@ -1790,25 +1852,14 @@ Audio
     paintPat();
 </script>
 <script>
-    /* Word web answer: the word, then the synonym, the antonym and the family forms, then the
-       Vietnamese meaning when VI is on. Every other field stays visible below. */
+    /* Word web answer: the usage pattern when Pattern is on, then the Vietnamese meaning when VI
+       is on; nothing else plays by itself. The word was heard on the front, and the synonym,
+       antonym and family forms play from their ▶ buttons, which name the words this card shows. */
     (function(){
-        function data(sel){ var b = document.querySelector(sel); return b ? trim(b.getAttribute("data-file")) : ""; }
-        function playFile(file, onEnded){
-            var p = document.getElementById("dynPlayer");
-            if (!p || !file) { if (onEnded) onEnded(); return; }
-            p.onended = onEnded || null;
-            var fake = document.createElement("button");
-            fake.setAttribute("data-file", file);
-            playNoTag(fake);
-        }
-        var queue = [data("#bWord"), data(".wwSyn .wwPlay"), data(".wwAnt .wwPlay"), data(".wwFam .wwPlay")]
-            .filter(function(f){ return !!f; });
-        (function next(){
-            var f = queue.shift();
-            if (!f) { omniaViAfter(); return; }
-            playFile(f, function(){ setTimeout(next, 350); });
-        })();
+        var pat = document.getElementById("bPat"), p = document.getElementById("dynPlayer");
+        if (!pat || !p || !patOn()) { omniaViAfter(); return; }
+        p.onended = function(){ p.onended = null; omniaViAfter(); };
+        playNoTag(pat);
     })();
 </script>
 

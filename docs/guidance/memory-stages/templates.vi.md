@@ -59,6 +59,7 @@ thẻ:
    | đúng hết | Good, hoặc Hard nếu quá **Trả lời chậm khi quá** (60 giây) |
    | đúng một phần | Hard |
    | không đúng câu nào | Again |
+   | không hỏi gì: `0:0` (lần này chỉ có gợi ý) | nút bạn bấm |
 
 ## Lưu ý
 
@@ -80,3 +81,4 @@ thẻ:
 | Template lúc nào cũng hiện giống nhau | Bật **Báo giai đoạn cho card template**, và thử trong màn hình ôn, không phải bản xem trước. |
 | Điểm bài kiểm tra của bạn không được dùng | Gửi kèm `card_id` của thẻ, từ màn hình ôn. Điểm bị quên ở thẻ tiếp theo. |
 | Grading Status không liệt kê Memory Stages cho bài kiểm tra của bạn | Nó được liệt kê khi template của bạn báo điểm. |
+| Grading Status báo đang chờ bài kiểm tra ở thẻ không hỏi gì | Gửi `0:0` khi lượt hiện này không hỏi gì để chấm. |
