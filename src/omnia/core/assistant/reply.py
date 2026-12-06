@@ -83,6 +83,8 @@ class AssistantReply:
         collection: The collection facts sent with the question, exactly as sent (``""``:
             none were). The ``[C]`` source and "What is sent" show it.
         collection_decks: The decks those facts describe (the source offers to browse them).
+        collection_sources: The learner's card templates and notes sent with the question,
+            exactly as sent (``""``: none were; ADR-069). "What is sent" shows them.
     """
 
     kind: ReplyKind
@@ -98,6 +100,7 @@ class AssistantReply:
     detail: str = ""
     collection: str = ""
     collection_decks: tuple[str, ...] = ()
+    collection_sources: str = ""
 
 
 @dataclass(frozen=True)
