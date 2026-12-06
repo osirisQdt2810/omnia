@@ -28,8 +28,9 @@ calling an LLM/TTS provider, reading namespaced config) live in `core/` and are 
   package at deploy) and added to `sys.path` at startup — Anki does not `pip install` for you.
   Vendored deps **must be pure-Python and cross-platform** (no compiled wheels), or the add-on
   breaks on Windows.
-- **Config** is Anki's per-add-on JSON (`mw.addonManager.getConfig/writeConfig`), accessed
-  only through the namespaced `ConfigStore` — never scattered raw calls.
+- **Config** is typed (Pydantic + TOML) and stored in the Anki collection or live `*.toml`
+  files (ADR-006; never `mw.addonManager.getConfig/writeConfig` from a feature), accessed
+  only through the namespaced `ConfigRepository` (`core/config/repository/`) — never scattered raw calls.
 
 ### Where commands run
 On the **host (macOS)**, in the repo's dev virtualenv. There is no container. Install dev
@@ -42,37 +43,55 @@ cross-platform sanity — it never runs the add-on itself.
 ## Architecture (modular monolith, plugin-oriented)
 
 ```
-src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki's addons21/ by scripts/install_addon.py
+src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki's addons21/ by scripts/packaging/install_addon.py
 ├── __init__.py             # Anki entry point: vendor sys.path, build PluginManager, run enabled plugins
 ├── manifest.json           # Anki add-on manifest
 ├── envs.py                 # environment/runtime helpers
 ├── core/                   # SHARED SEAMS — reused by every feature; never imports plugins
-│   ├── registry.py         # @register decorator + FEATURE_REGISTRY
-│   ├── plugin.py           # FeaturePlugin base class + PluginContext (handed to each plugin)
-│   ├── manager.py          # PluginManager: reads config, instantiates, enable/disable lifecycle
-│   ├── config_store.py     # namespaced read/write on top of addonManager config
-│   ├── logging/            # add-on logger + crash diagnostics + run-capture session
-│   ├── anki_compat.py      # Anki version shims + safe hook helpers
-│   ├── guides/             # guides read purely (GuideCatalog, GuideSections) — one ## splitter for reader + indexer
-│   ├── assistant/          # the Omnia Assistant's logic: knowledge, retrieval, guard, prompting, chooser, service (ADR-047)
-│   ├── speech_input/       # one spoken turn → text: VAD, listener, SpokenTurn (ADR-055)
-│   ├── runtime/omnia_infer/  # the managed local omnia-infer runtime (ADR-049, ADR-061)
+│   ├── __init__.py         # the root holds ONLY the plugin framework (pinned by tests/architecture/test_core_root.py)
+│   ├── registry.py         # COMPONENT_REGISTRY + @register: one id namespace, one activation order (ADR-063)
+│   ├── plugin.py           # Component, FeaturePlugin(Component) + PluginContext (handed to each component)
+│   ├── manager.py          # PluginManager: instantiates every component, enable/disable lifecycle
+│   ├── anki_compat/        # Anki version shims: host, tasks, cards, collection, media, reviewer, ui
+│   ├── i18n/               # interface language + the EN/VI Text pairs (text, labels, ui_language)
+│   ├── sections/           # Section + @register_section, SectionSetting, SectionFacility (ADR-063)
+│   ├── services/           # process-wide registry of capabilities one plugin publishes for another
+│   ├── config/             # typed config: models, schema, fields (form descriptors), repository/ (ConfigRepository), storage/
+│   ├── providers/          # LLM + TTS + STT provider abstraction
+│   │   ├── base.py            # ProviderBase: name / requires_api / from_config (kind-agnostic)
+│   │   ├── registry.py        # ProviderRegistry: ONE registration+build mechanism, per kind
+│   │   ├── llm/   (base, registry, + concrete providers)
+│   │   ├── tts/   (base, registry, local/ + remote/ concrete providers)
+│   │   ├── stt/, endpoints/, usage/
+│   │   ├── hub/               # ProviderHub: builds configured providers (ProviderConfigs, ProviderCache, AutoVoiceMap)
+│   │   ├── presets.py         # per-feature AI presets (AINeed, which model a feature uses per kind)
+│   │   └── views/             # provider data for the settings pages (accounts.py: KEY_CARD_SPECS, catalog, labels)
 │   ├── reviewer/
 │   │   ├── ease_pipeline.py   # ONE wrap of Reviewer._answerCard; ordered ease transformers
-│   │   └── web_injector.py    # inject JS/CSS into the reviewer webview; route pycmd messages
-│   └── providers/             # LLM + TTS provider abstraction (adapted from a prior project)
-│       ├── base.py            # ProviderBase: name / requires_api / from_config (kind-agnostic)
-│       ├── registry.py        # ProviderRegistry: ONE registration+build mechanism, per kind
-│       ├── llm/   (base, registry, + concrete providers)
-│       └── tts/   (base, registry, + concrete providers)
-├── plugins/                # ONE folder per feature plugin (thin; sit on top of core seams)
-│   ├── __init__.py         # imports each feature module so its @register runs at load time
-│   ├── auto_flip/
-│   ├── typed_accuracy/
-│   ├── display_interval/
-│   ├── overdue_guard/
-│   └── smart_notes/
+│   │   ├── web_injector.py    # inject JS/CSS into the reviewer webview; route pycmd messages
+│   │   └── bottom_bar/, placement/, voice_input/   # where reviewer widgets sit; spoken answers
+│   ├── runtime/            # code that cannot run in Anki's interpreter: native_runtime/ (sidecar venvs, ADR-005),
+│   │                       #   speech/, omnia_infer/ (the managed local omnia-infer runtime, ADR-049, ADR-061)
+│   ├── assistant/          # the Omnia Assistant's logic: knowledge, retrieval, guard, prompting, collection (ADR-047, ADR-058)
+│   ├── guides/             # guides read purely (GuideCatalog, GuideSections) — one ## splitter for reader + indexer
+│   ├── speech_input/       # one spoken turn → text: VAD, listener, SpokenTurn (ADR-055)
+│   ├── pronunciation/      # what a speech model heard, word by word, against what was meant (pure)
+│   ├── sync/               # pulling part of one machine's Omnia setup onto another (ADR-020)
+│   ├── network/            # http/ (client, retry, multipart, throttled), websocket, pinned downloads
+│   ├── logging/            # add-on logger + crash diagnostics + run-capture session
+│   └── audio/, concurrency/, lang/   # shared PCM/WAV, batch runners + progress, text transforms
+├── plugins/                # plugins/<section>/<plugin>/ — one package per settings section (ADR-062, ADR-063)
+│   ├── __init__.py         # imports every component so its @register runs at load time (order = registration order)
+│   ├── reviewing/          # audio_speed, auto_flip, voice_answer, word_mastery
+│   ├── grading/            # typed_accuracy, overdue_guard, settings/{display_interval, grading_status} (section settings)
+│   ├── editing/            # note_maintenance
+│   ├── intelligence/       # phrase_check (the AI section)
+│   ├── progress/           # cultivation
+│   ├── samples/            # sample_library (a section facility)
+│   ├── general/            # word_lookup (a section facility)
+│   └── smart_notes/        # AI section by its group; path kept for the user-tool import surface (ADR-039)
 └── gui/                    # settings window (panes for every plugin, sample and Omnia surface)
+    ├── settings/           # the window: form/ (config_panel), controllers/ (op handlers), page/ (incl. overview/)
     └── assistant/          # the Assistant pane (opened beside Sync)
 
 # Non-source data lives at the repo ROOT (not under src/omnia, which is source-only). The
@@ -82,22 +101,33 @@ models/                     # TTS voice models for DEV (piper .onnx via Git LFS 
                             #   The .onnx weights are NOT packaged (they were ~99% of a 59 MB
                             #   .ankiaddon); only the .onnx.json + README ship. At runtime a voice
                             #   resolves user_files/models/piper/ -> models/piper/ -> download on
-                            #   first use (core/providers/tts/voice_models.py).
+                            #   first use (core/providers/tts/local/voice_models.py).
 config/                     # tracked *.example.toml templates + secrets.README.md (live *.toml/.secrets are runtime, gitignored)
 docs/guidance/              # the in-app user guides (shipped as guidance/ beside the package)
 docs/samples/               # the Sample Library's samples (shipped as samples/ beside the package)
 
 tests/                      # pytest; conftest.py stubs aqt/anki so logic tests run headless
-scripts/                    # build_addon.py (-> dist/*.ankiaddon), install_addon.py (assemble into addons21/)
+scripts/                    # a package of tools by job, one class per tool, run as `python -m scripts.<group>.<tool>`:
+                            #   packaging/ (build_addon -> dist/*.ankiaddon, install_addon -> addons21/, vendor_deps)
+                            #   release/ (publish_ankiweb, coverage_badge), dev/ (sync_to_anki, run_tests.sh),
+                            #   evaluation/ (assistant_eval)
 requirements/               # requirements-dev.txt (host tooling), requirements-vendor.txt (deps to vendor)
 deploy/Dockerfile           # CI/test image only
 ```
 
 ### The four shared seams (this is the design — protect it)
-1. **Plugin system** (`core/registry.py`, `core/plugin.py`, `core/manager.py`): every
-   feature is a `FeaturePlugin` subclass registered with `@register("<id>")`. The
-   `PluginManager` reads the `enabled` map from config, and calls `on_enable`/`on_disable`.
-   Each plugin receives a `PluginContext` (config accessor, logger, the reviewer seams).
+1. **Plugin system** (`core/registry.py`, `core/plugin.py`, `core/manager.py`,
+   `core/sections/`; ADR-063): everything Omnia hosts is a `Component` (one id, one config
+   section, one `on_enable`/`on_disable` lifecycle, a `PluginContext` with config, logger,
+   the reviewer seams and providers). Three kinds: a `FeaturePlugin(Component)` is a feature
+   the learner switches on (a card, a pane, an entry in the `enabled` map); a
+   `SectionSetting` is always on and drawn as a tab of its section's settings window
+   (Display Interval, Grading Status); a `SectionFacility` is always on with no switch and
+   no tab (Sample Library, Word Lookup). A `Section`, declared with `@register_section` in
+   `plugins/<section>/__init__.py`, lists its settings and facilities by id. All kinds
+   register with `@register("<id>")` into ONE `COMPONENT_REGISTRY` (one id namespace, one
+   activation order). `PluginManager.plugins()` returns features only;
+   `components()` / `component(id)` return every kind.
 2. **Reviewer ease pipeline** (`core/reviewer/ease_pipeline.py`): `Reviewer._answerCard` is
    wrapped **exactly once**. Features that want to change the graded ease register an
    ordered *ease transformer* `(card, requested_ease) -> new_ease`. typed-accuracy and
@@ -119,18 +149,40 @@ which features use them. Pure logic modules (accuracy math, overdue rule, provid
 must not import `aqt`/`anki` at top level so they unit-test headless.
 
 ## Adding a new feature plugin
-1. Create `src/omnia/plugins/<name>/__init__.py` (and a `logic.py` for pure logic).
-2. Subclass `FeaturePlugin`, set `id`/`name`/`description`, implement `on_enable(ctx)` /
-   `on_disable(ctx)` and (optionally) `config_schema()` for the settings panel.
+1. Create `src/omnia/plugins/<section>/<name>/` under the settings section it belongs to
+   (`reviewing`, `grading`, `intelligence`, `editing`, `samples`, `progress`, `general`), and
+   set the class's `group` to that section's (a test keeps folder and `group` in step).
+   Layer it: `__init__.py` holds ONLY its component (pinned by
+   `tests/architecture/test_plugin_init.py`), `config.py` its settings model, `domain/` pure
+   logic (no `aqt`/`anki` at import), and `services/` / `integration/` / `ui/` as needed.
+   A plugin never imports another plugin or its own section package.
+2. Subclass `FeaturePlugin`, set `name`/`description`/`group`, implement `on_enable(ctx)` /
+   `on_disable(ctx)`, and set `config_model` (the default `config_schema()` derives the
+   settings form from it).
 3. Decorate the class with `@register("<name>")` from `core/registry.py`.
-4. Import the module in `src/omnia/plugins/__init__.py` so the decorator runs.
-5. Use the seams — ease pipeline / web injector / providers / config store — not raw Anki.
-6. Add `tests/plugins/<name>/test_<topic>.py` (pure logic; stub Anki) — one folder per
-   plugin; the file names drop the plugin prefix the folder already carries.
-7. Add a default config block under the plugin's namespace in `config.json`.
+4. Import it in `src/omnia/plugins/__init__.py` so the decorator runs. That block is the
+   registration order (alphabetical by id, pinned by `test_registration_order`), not sorted
+   by section; a new one goes in its alphabetical place.
+5. Use the seams — ease pipeline / web injector / providers / `ConfigRepository` — not raw Anki.
+6. Add tests under `tests/plugins/<section>/<name>/`, mirroring the source tree (pure logic;
+   stub Anki); the file names drop the plugin prefix the folder already carries.
+7. Mirror the settings model's defaults in a `[<name>]` block of `config/features.example.toml`.
+
+## Adding a section setting or facility
+A section's own setting (always on, a tab of the section's settings window) or a shared
+facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
+1. Subclass `SectionSetting` or `SectionFacility` (`core/sections/`) in
+   `plugins/<section>/<name>/__init__.py` (settings sit under `plugins/<section>/settings/`,
+   as Grading's do), and decorate it with `@register("<name>")`.
+2. List its id in the section's `Section` — `settings` (in tab order) or `facilities` — the
+   class declared with `@register_section` in `plugins/<section>/__init__.py`. A new section
+   is a new `plugins/<section>/` package with its own `Section`.
+3. Import it in `plugins/__init__.py` as for a feature. Other code reaches it with
+   `PluginManager.component(id)`, never `plugins()` (which lists features only).
 
 ## Adding a new provider (LLM or TTS)
-1. Subclass `LLMProvider` (or `TTSProvider`) in `core/providers/llm|tts/<name>.py`.
+1. Subclass `LLMProvider` in `core/providers/llm/<name>.py` (or `TTSProvider` in
+   `core/providers/tts/local/<name>.py` / `tts/remote/<name>.py`).
 2. Implement the abstract methods; keep network calls in pure modules (vendored HTTP lib
    or stdlib), no UI imports.
 3. Register it — **one recipe, both kinds** (they share `ProviderRegistry`; ADR-014):
@@ -146,7 +198,7 @@ must not import `aqt`/`anki` at top level so they unit-test headless.
      built with zero credentials (pinned by `test_provider_metadata`).
    - **LLM only:** add it to `LLM_PROVIDERS`/`_TEXT_MODELS` (`core/providers/llm/__init__.py`)
      if it should appear in the picker, and to `KEY_CARD_SPECS` in
-     `core/providers/accounts.py` or it gets no key-entry card in Settings.
+     `core/providers/views/accounts.py` or it gets no key-entry card in Settings.
 4. Add tests with the HTTP layer mocked — never hit a real API in unit tests.
 
 ## Branching & PRs (branch + PR for everything non-trivial — ALL repos)
@@ -208,8 +260,8 @@ pip install -r requirements/requirements-dev.txt
 # Run tests (Anki stubbed; logic only)
 pytest tests/ -vv
 
-# A single test file (plugin tests live in tests/plugins/<plugin>/)
-pytest tests/plugins/overdue_guard/test_overdue_guard.py -vv
+# A single test file (plugin tests live in tests/plugins/<section>/<plugin>/)
+pytest tests/plugins/grading/overdue_guard/test_overdue_guard.py -vv
 
 # Lint / format / types (pre-commit runs these on staged files)
 pre-commit run            # staged
@@ -217,13 +269,17 @@ pre-commit run --all-files
 mypy src/omnia            # manual (strict; not a commit gate yet)
 
 # Vendor third-party deps into the add-on (pure-Python only)
-python scripts/vendor_deps.py            # installs requirements-vendor.txt into vendor/ (repo root)
+python -m scripts.packaging.vendor_deps      # installs requirements-vendor.txt into vendor/universal (repo root)
 
 # Install into local Anki for manual testing (assemble src/omnia + vendor/models/config -> addons21/)
-python scripts/install_addon.py
+python -m scripts.packaging.install_addon     # --copy to copy instead of linking
+python -m scripts.dev.sync_to_anki            # fresh clone -> working add-on in your Anki (wraps the above)
 
 # Build the distributable add-on
-python scripts/build_addon.py            # -> dist/omnia.ankiaddon
+python -m scripts.packaging.build_addon       # -> dist/omnia.ankiaddon
+
+# The suite exactly as CI runs it (live-endpoint tests deselected)
+scripts/dev/run_tests.sh
 
 # Run the full check suite in the CI/test container
 docker build -f deploy/Dockerfile -t omnia-ci . && docker run --rm omnia-ci
