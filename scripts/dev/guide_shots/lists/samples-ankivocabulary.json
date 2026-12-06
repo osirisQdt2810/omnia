@@ -31,11 +31,25 @@
         "Relation (family)": "resilience",
         "Word (quiz)": "{\"syn\": {\"answer\": \"tough\", \"vi\": \"cứng cỏi\", \"options\": [\"tough\", \"fragile\", \"polite\", \"sudden\"]}, \"ant\": {\"answer\": \"fragile\", \"vi\": \"mong manh\", \"options\": [\"fragile\", \"tough\", \"honest\", \"narrow\"]}, \"family\": {\"sentence\": \"Her ___ after the accident surprised everyone.\", \"answer\": \"resilience\", \"pos\": \"noun\", \"options\": [\"resilience\", \"resident\", \"residence\", \"resistance\"]}, \"usage\": {\"answer\": \"resilient\", \"options\": [\"resilient\", \"resilience\", \"stubborn\", \"curious\"]}}"
       }
+    },
+    {
+      "key": "added",
+      "note_type": "AnkiVocabulary",
+      "fields": {
+        "Word": "resilient"
+      }
     }
   ],
   "enable": ["word_mastery", "typed_accuracy", "overdue_guard"],
   "shots": [
     {"id": "01-install", "surface": "settings", "pane": "sample:ankivocabulary"},
+    {
+      "id": "02-add-word",
+      "surface": "add",
+      "note": "added",
+      "enable": ["smart_notes"],
+      "langs": ["en"]
+    },
     {
       "id": "03-word2mean",
       "surface": "reviewer",

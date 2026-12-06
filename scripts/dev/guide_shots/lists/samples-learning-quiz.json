@@ -71,6 +71,10 @@
       }
     }
   ],
+  "deck": {
+    "name": "Python::01 Lists",
+    "description": "<b>Goals:</b> make, sort and copy a list; know when two names share one list.<br><b>Lesson:</b> the official tutorial, section 5.1, about 15 minutes. Read it before the cards."
+  },
   "enable": ["word_mastery", "overdue_guard"],
   "shots": [
     {
@@ -81,6 +85,13 @@
         {"do": "js", "code": "var b = document.querySelector('[data-op=mark]'); if (b) b.click();"},
         {"do": "wait", "ms": 800}
       ]
+    },
+    {
+      "id": "02-module",
+      "surface": "main",
+      "screen": "overview",
+      "cards": ["pick", "typed", "order", "self"],
+      "langs": ["en"]
     },
     {"id": "03-quiz-pick", "surface": "reviewer", "cards": ["pick"]},
     {

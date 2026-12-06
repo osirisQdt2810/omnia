@@ -22,11 +22,11 @@ Bạn học từ *resilient*:
    - **Grading Status:** bật **Hiện nhãn**. Nhãn cho biết ai chấm thẻ.
 
    ![Trang AnkiVocabulary trong Samples, có nút Cài](images/01-install.vi.png)
-2. **Thêm từ.** Trong cửa sổ Add của Anki, chọn **AnkiVocabulary** và chỉ điền **Word**.
-   **Smart Notes** điền mọi field còn lại. Hãy kiểm tra **Word (pattern)**: Example 1 được viết
-   từ nó.
+2. **Thêm từ.** Trong cửa sổ Add của Anki, chọn **AnkiVocabulary**, chỉ điền **Word** rồi bấm
+   **✨** (Ctrl+Shift+G). **Smart Notes** điền mọi field còn lại. Hãy kiểm tra **Word (pattern)**:
+   Example 1 được viết từ nó.
 
-   ![Cửa sổ Add của Anki: một note AnkiVocabulary chỉ điền Word](images/02-add-word.png)
+   ![Cửa sổ Add của Anki: một note AnkiVocabulary chỉ điền Word, và ✨](images/02-add-word.png)
 3. **Hiểu từ ở word2mean.** Từ được đọc to. Tự nói thầm nghĩa của nó, rồi để thẻ lật. Đọc khối
    viền vàng: Memory Stages chuyển nó từ định nghĩa sang Example 1, rồi Example 2, khi bạn học
    dần.

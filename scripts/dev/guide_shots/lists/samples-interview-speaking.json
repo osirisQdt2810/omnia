@@ -118,9 +118,9 @@
       "surface": "reviewer",
       "cards": ["order"],
       "steps": [
-        {"do": "click", "selector": ".opt", "index": 0},
+        {"do": "js", "code": "Array.from(document.querySelectorAll('.opt')).filter(function (b) { return b.textContent.indexOf('The situation') >= 0; })[0].click()"},
         {"do": "wait", "ms": 200},
-        {"do": "click", "selector": ".opt", "index": 1},
+        {"do": "js", "code": "Array.from(document.querySelectorAll('.opt')).filter(function (b) { return b.textContent.indexOf('The result') >= 0; })[0].click()"},
         {"do": "wait", "ms": 300}
       ]
     },
