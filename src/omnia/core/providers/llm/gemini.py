@@ -13,7 +13,7 @@ and overrides just those two hooks — same wire format, different host + bearer
 from __future__ import annotations
 
 import base64
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
@@ -21,6 +21,8 @@ from omnia.core.logging import get_logger
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.base import LLMProvider, PromptParts
+from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
+from omnia.core.providers.llm.gemini_tool_wire import GeminiToolWire
 from omnia.core.providers.llm.registry import register_llm
 
 _BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
@@ -86,6 +88,8 @@ class GeminiProvider(LLMProvider):
     # (K-note batching) treats as an ordinary chunk failure and retries per note — the JSON
     # mode is an optimisation nothing depends on, by construction.
     supports_json_output = True
+    # Function calling (ADR-070), on both hosts: Vertex inherits the wire format unchanged.
+    supports_tools = True
 
     def __init__(
         self,
@@ -333,6 +337,35 @@ class GeminiProvider(LLMProvider):
         usage = _usage_from_gemini(resp)
         self.last_usage = usage
         return self._parse_response(resp), usage
+
+    def chat_with_tools(
+        self,
+        messages: Sequence[ChatMessage],
+        tools: Sequence[ToolSpec],
+        *,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> ChatTurn:
+        """One ``generateContent`` call with function declarations (ADR-070).
+
+        Buffered: the answer arrives whole (the inherited ``stream_chat_with_tools`` yields
+        it as one piece), as Gemini's text answers already do.
+        """
+        system, contents = GeminiToolWire.contents(messages)
+        gen_config: dict[str, Any] = {
+            "temperature": self._temperature if temperature is None else temperature
+        }
+        if max_tokens is not None:
+            gen_config["maxOutputTokens"] = max_tokens
+        payload: dict[str, Any] = {"contents": contents, "generationConfig": gen_config}
+        if system:
+            payload["systemInstruction"] = {"parts": [{"text": system}]}
+        if tools:
+            payload["tools"] = GeminiToolWire.tools(tools)
+        resp = self._post(self._model, payload)
+        usage = _usage_from_gemini(resp)
+        self.last_usage = usage
+        return GeminiToolWire.turn(resp, usage)
 
     def generate_image(self, prompt: str, *, size: str = "1024x1024") -> bytes:
         data, _usage = self.generate_image_with_usage(prompt, size=size)
