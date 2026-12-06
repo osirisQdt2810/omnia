@@ -311,6 +311,7 @@ _CHECK = {
         "probe_help": "A synthetic voice reads it.",
         "expected": "Expected",
         "heard": "Heard",
+        "heard_as": "heard “{word}”",
     },
     "legend": [],
     "busy": "",
@@ -319,7 +320,7 @@ _CHECK = {
     "can_probe": True,
     "expected": {
         "text": "I thought so",
-        "score": "2 of 3 expected words heard as expected",
+        "score": "2 of 3 words heard right",
         "rows": [
             {"op": "match", "expected": "I", "heard": "I", "band": "sure", "tip": ""},
             {
@@ -363,7 +364,7 @@ class TestThePronunciationCheck:
             " probes: sent('stt_probe').length});",
         )
         assert drawn["hidden"] is False
-        assert drawn["score"] == "2 of 3 expected words heard as expected"
+        assert drawn["score"] == "2 of 3 words heard right"
         assert drawn["cells"] == 3
         # Hear the expected answer, the verdict's 🔊, then the cell's 🔊.
         assert drawn["said"] == ["I thought so", "thought", "thought"]
@@ -398,6 +399,43 @@ class TestThePronunciationCheck:
             "help_shown": False,
         }
         assert clean["probe"] == 0 and clean["help_shown"] is False
+
+    def test_a_cell_shows_its_word_and_only_what_went_differently(
+        self, run_in_page, script
+    ):
+        (cells,) = _run(
+            run_in_page,
+            script,
+            "window.__sttTake({ok: true, label: 'x'});"
+            f"window.__sttResult({json.dumps({**_RESULT, 'check': _CHECK})});"
+            "out.push(document.getElementById('sn-stt-check')"
+            " .querySelectorAll('.omnia-sw-cell').map(function (c) {"
+            "  return c.querySelectorAll('span').map(function (s) {"
+            "   return s.textContent; }); }));",
+        )
+        # A word heard right is just the word; one heard as another says what was heard.
+        assert cells == [["I"], ["thought", "heard “taught”"], ["so"]]
+
+    def test_the_legend_is_an_info_mark_in_the_results_corner(
+        self, run_in_page, script
+    ):
+        (legend,) = _run(
+            run_in_page,
+            script,
+            "window.__sttTake({ok: true, label: 'x'});"
+            f"window.__sttResult({json.dumps(_RESULT)});"
+            "const mark = document.getElementById('sn-stt-out')"
+            " .querySelector('.omnia-sw-legend');"
+            "out.push({host: mark.parentNode.className, tab: mark.tabIndex,"
+            " icon: mark.querySelector('.omnia-sw-legend-icon').textContent,"
+            " tip: mark.querySelector('.omnia-sw-legend-tip').textContent});",
+        )
+        assert legend == {
+            "host": "omnia-sw-host",
+            "tab": 0,
+            "icon": "i",
+            "tip": "How sure the model was:sure",
+        }
 
     def test_the_expected_text_goes_with_transcribe(self, run_in_page, script):
         (sent,) = _run(

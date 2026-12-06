@@ -310,9 +310,7 @@ class TestThePronunciationCheck:
         page.finish()
         hook, result = page.pushed[-1]
         assert hook == "__sttResult"
-        assert result["check"]["expected"]["score"] == (
-            "2 of 3 expected words heard as expected"
-        )
+        assert result["check"]["expected"]["score"] == ("2 of 3 words heard right")
         assert "_transcript" not in result
 
     def test_without_an_expected_text_there_is_no_check(self, tmp_path):
@@ -330,9 +328,7 @@ class TestThePronunciationCheck:
         page.controller.on_transcribe({"slot": "main", "model": "small.en"})
         page.finish()
         reply = page.controller.on_check({"expected": "I taught so"})
-        assert reply["check"]["expected"]["score"] == (
-            "3 of 3 expected words heard as expected"
-        )
+        assert reply["check"]["expected"]["score"] == ("✓ All 3 words heard right")
 
     def test_its_ops_are_routed(self, tmp_path):
         ops = _Page(tmp_path).controller.ops()

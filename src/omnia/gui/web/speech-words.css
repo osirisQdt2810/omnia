@@ -22,14 +22,76 @@
 .omnia-sw--doubtful::after { content: "?"; margin-left: 1px; font-size: 0.7em; vertical-align: super; }
 .omnia-sw--diff { box-shadow: 0 0 0 2px rgba(var(--accent-rgb, 48, 107, 236), 0.85); }
 .omnia-sw--diff::before { content: "≠"; margin-right: 2px; font-size: 0.75em; vertical-align: super; }
+/* The legend lives in a small ⓘ; hover or focus opens it. */
 .omnia-sw-legend {
-  display: flex;
-  flex-wrap: wrap;
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 0.4em;
+  cursor: help;
+  outline: none;
+}
+.omnia-sw-legend-icon {
+  display: inline-flex;
   align-items: center;
-  gap: 0 0.4em;
-  margin-top: 0.3em;
-  font-size: 0.85em;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 10px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  opacity: 0.6;
+}
+.omnia-sw-legend:hover .omnia-sw-legend-icon,
+.omnia-sw-legend:focus-visible .omnia-sw-legend-icon {
+  opacity: 1;
+}
+.omnia-sw-legend-tip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: -4px;
+  z-index: 20;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(127, 127, 127, 0.45);
+  background: var(--popover, var(--surface, #2b2b2b));
+  color: var(--fg, inherit);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.8;
+  white-space: normal;
+  cursor: auto;
+}
+.omnia-sw-legend:hover .omnia-sw-legend-tip,
+.omnia-sw-legend:focus-within .omnia-sw-legend-tip {
+  display: block;
+}
+.omnia-sw-legend-head {
+  display: block;
+  margin-bottom: 0.2em;
   opacity: 0.85;
+}
+.omnia-sw-legend-tip .omnia-sw-word {
+  margin-right: 0.4em;
+}
+/* In a transcript block it sits in the top-right corner. */
+.omnia-sw-host {
+  position: relative;
+  padding-right: 1.6em;
+}
+.omnia-sw-host > .omnia-sw-legend {
+  position: absolute;
+  top: 0.15em;
+  right: 0;
+  margin-left: 0;
 }
 .omnia-sw-align { display: flex; flex-wrap: wrap; gap: 6px; margin: 0.3em 0; }
 .omnia-sw-cell {
@@ -43,7 +105,10 @@
 .omnia-sw-exp { font-weight: 600; }
 .omnia-sw-heard { font-size: 0.9em; }
 .omnia-sw-op--sub { border-color: rgba(var(--danger-rgb, 220, 38, 38), 0.7); }
-.omnia-sw-op--sub .omnia-sw-heard::before { content: "≠ "; }
+.omnia-sw-op--match { border-color: rgba(34, 160, 90, 0.55); }
+.omnia-sw-op--sub .omnia-sw-exp,
+.omnia-sw-op--miss .omnia-sw-exp { color: rgb(var(--danger-rgb, 220, 38, 38)); }
+.omnia-sw-op--extra .omnia-sw-exp { font-weight: 400; font-style: italic; }
 .omnia-sw-op--miss { border-style: dashed; border-color: rgba(var(--danger-rgb, 220, 38, 38), 0.7); }
 .omnia-sw-op--extra { border-style: dotted; opacity: 0.75; }
 .omnia-sw-say {

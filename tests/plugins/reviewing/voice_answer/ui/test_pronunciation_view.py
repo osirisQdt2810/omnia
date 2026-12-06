@@ -21,7 +21,7 @@ _PAYLOAD = {
     "can_probe": True,
     "expected": {
         "text": "I thought so",
-        "score": "2 of 3 expected words heard as expected",
+        "score": "2 of 3 words heard right",
         "rows": [
             {
                 "op": "match",

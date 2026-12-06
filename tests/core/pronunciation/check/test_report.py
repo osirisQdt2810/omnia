@@ -76,7 +76,7 @@ class TestCheckReport:
     def test_the_payload_lines_up_scores_and_judges(self):
         payload = CheckReport().payload(self._state())
         assert payload["heard"]["title"] == "What small.en heard:"
-        assert payload["expected"]["score"] == "2 of 3 expected words heard as expected"
+        assert payload["expected"]["score"] == "2 of 3 words heard right"
         assert [(r["op"], r["expected"]) for r in payload["expected"]["rows"]][1] == (
             "sub",
             "thought",
