@@ -148,8 +148,13 @@ playground, Voice Answer's Pronunciation check) Omnia sends `response_format=ver
 ```
 
 `probability` is optional. A server that refuses `verbose_json` with a `400` is asked again with
-`json`, and its words are shown without timing. An unknown `model` may be answered with the
-server's first speech model.
+`json`, and its words are shown without timing.
+
+`model` is the model to answer with, never a hint. A server that does not serve it refuses the
+request instead of answering with another speech model; omnia-infer (from 0.5.1) answers `404`
+with `{"error": {"message": "…", "type": "model_not_served"}}`, its message naming the models it
+serves, and Omnia shows that message. A reply whose `model` names another model than the one
+sent is not shown: Omnia says the server isn't serving the model picked, and which one it serves.
 
 ### Lifecycle, at the server root (`BASE` without `/v1`)
 
