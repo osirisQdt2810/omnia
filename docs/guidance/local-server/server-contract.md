@@ -3,7 +3,7 @@
 What a model server has to do to work with Omnia. Stock OpenAI-compatible servers (vLLM,
 Ollama, LM Studio, llama.cpp's server) already do the required part. The model `kind` is
 Omnia's only addition. [omnia-infer](https://github.com/osirisQdt2810/omnia-infer) implements all
-of it; this page matches its 0.5.0 release.
+of it; this page matches its 0.5.1 release.
 
 A server may start with no model at all: omnia-infer installed from Omnia does. It then lists no
 model of that kind, answers a text or speech request with `501` (`not_configured`), and is given
@@ -151,7 +151,7 @@ playground, Voice Answer's Pronunciation check) Omnia sends `response_format=ver
 `json`, and its words are shown without timing.
 
 `model` is the model to answer with, never a hint. A server that does not serve it refuses the
-request instead of answering with another speech model; omnia-infer (from 0.5.1) answers `404`
+request instead of answering with another speech model; omnia-infer answers `404`
 with `{"error": {"message": "…", "type": "model_not_served"}}`, its message naming the models it
 serves, and Omnia shows that message. A reply whose `model` names another model than the one
 sent is not shown: Omnia says the server isn't serving the model picked, and which one it serves.

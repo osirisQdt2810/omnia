@@ -1,4 +1,4 @@
-"""omnia-infer's declaration: the v0.5.0 pin and the serve command the manager can fill."""
+"""omnia-infer's declaration: the v0.5.1 pin and the serve command the manager can fill."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from omnia.core.runtime.omnia_infer.spec import PACKAGE, SPEC, VERSION
 
 
 class TestThePin:
-    def test_it_is_omnia_infer_042_with_speech_recognition_and_a_digest(self):
-        assert VERSION == "0.5.0"
+    def test_it_is_omnia_infer_051_with_speech_recognition_and_a_digest(self):
+        assert VERSION == "0.5.1"
         assert PACKAGE.startswith("omnia-infer[stt] @ https://github.com/")
-        assert "/omnia-infer/archive/v0.5.0.zip#sha256=9ed476ef" in PACKAGE
+        assert "/omnia-infer/archive/v0.5.1.zip#sha256=bb2bb85b" in PACKAGE
 
 
 class TestTheServeCommand:
