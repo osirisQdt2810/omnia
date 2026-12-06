@@ -22,10 +22,11 @@ You learn the word *resilient*:
    - **Grading Status:** label shown (**Show the label**). It names who grades the card.
 
    ![The AnkiVocabulary pane in Samples, with Install](images/01-install.png)
-2. **Add the word.** In Anki's Add window, choose **AnkiVocabulary** and fill in only **Word**.
-   **Smart Notes** fills every other field. Check **Word (pattern)**: Example 1 is written from it.
+2. **Add the word.** In Anki's Add window, choose **AnkiVocabulary**, fill in only **Word** and
+   press **✨** (Ctrl+Shift+G). **Smart Notes** fills every other field. Check **Word (pattern)**:
+   Example 1 is written from it.
 
-   ![Anki's Add window: an AnkiVocabulary note with only Word filled in](images/02-add-word.png)
+   ![Anki's Add window: an AnkiVocabulary note with only Word filled in, and ✨](images/02-add-word.png)
 3. **Understand it on word2mean.** The word plays aloud. Say its meaning to yourself, then let
    the card flip. Read the block outlined in yellow: Memory Stages moves it from the definition to
    Example 1, then Example 2, as you learn the word.
