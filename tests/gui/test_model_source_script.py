@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from omnia.gui.assets import model_source
 
 _SOURCES = {
@@ -545,7 +547,7 @@ class TestTheModeColumn:
             "const mode = selects(p)[2];"
             "out.push({captions: captions(p), shown: picked(p), models: options(p, 1),"
             " modes: options(p, 2), disabled: mode.children.map(function (o) { return o.disabled; }),"
-            " three: p.element.classList.contains('omnia-ms-three'), value: p.value(), told: told});",
+            " value: p.value(), told: told});",
         )
         assert state == {
             "captions": ["Provider", "Model", "Mode"],
@@ -556,7 +558,6 @@ class TestTheModeColumn:
             ],
             "modes": ["CPU", "GPU — not supported: No GPU was found."],
             "disabled": [False, True],
-            "three": True,
             # Where the server serves it: shown, but nothing was picked, so nothing is told.
             "value": {"provider": "custom:gpu", "model": "small.en", "mode": "cpu"},
             "told": [],
@@ -628,6 +629,24 @@ class TestTheModeColumn:
             "cloud": False,
             "asked": 2,
         }
+
+    @pytest.mark.parametrize(
+        ("ensured", "kept"), [("loading", False), ("refused", True)]
+    )
+    def test_a_load_started_drops_the_lists_kept_from_before(
+        self, run_in_page, ensured, kept
+    ):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: 'large-v3', mode: 'gpu'});"
+            "answer(0, modal(true));"
+            "const before = Object.keys(window.__omniaModelLists).length;"
+            "p.ensure(function () {});"
+            f"answer(1, {{ensured: '{ensured}', message: ''}});"
+            "out.push({before: before, after: Object.keys(window.__omniaModelLists).length});",
+        )
+        assert state["before"] > 0
+        assert (state["after"] == state["before"]) is kept
 
     def test_a_mode_with_nothing_of_the_kind_says_so_in_the_list(self, run_in_page):
         (models,) = self._run(

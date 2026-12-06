@@ -1057,6 +1057,9 @@
    */
   function startSetup(provider, el, change) {
     setupFollowing[provider] = true;
+    // What the server serves is about to change: the pickers' lists kept from before would
+    // go on badging the old selection as served.
+    if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
     window.__snEndpointSetup(provider, {running: true, step_label: t("Asking the server…", "Đang hỏi server…"), percent: -1});
     const data = endpointAccess(el);
     data.provider = provider;

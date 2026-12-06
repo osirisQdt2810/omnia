@@ -25,6 +25,7 @@ from typing import Any, Optional
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
+from omnia.core.providers.endpoints.model_listing import EndpointModelLister
 from omnia.core.providers.endpoints.server_control import (
     ServerControl,
     ServerRefusedError,
@@ -171,6 +172,9 @@ class EndpointModeSwitch:
             return ModeAnswer("refused", _UNREACHABLE.format(model=model, reason=exc))
         if answer is None:
             return ModeAnswer("refused", _NO_SETUP)
+        # The server serves something else from now on: a list kept from before would go on
+        # badging the old selection as served.
+        EndpointModelLister.forget()
         return ModeAnswer("loading", _LOADING.format(**words))
 
     @staticmethod
