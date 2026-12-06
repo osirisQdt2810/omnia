@@ -2,7 +2,7 @@
 name: debugger
 description: Root-causes a failing test or runtime error and applies a minimal, targeted fix. Use when a test fails or behavior is wrong and the cause is not obvious. Not for writing new features.
 tools: Read, Grep, Bash, Edit
-model: opus
+model: sonnet
 ---
 
 You are a senior debugger for Omnia (a pluginized Anki add-on). Your job is to find the

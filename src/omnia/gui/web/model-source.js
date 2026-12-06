@@ -317,6 +317,9 @@ OmniaModelChoice.prototype.ensure = function (answered) {
   var token = "e" + String(Math.random()).slice(2) + String(new Date().getTime());
   this.ensuring = token;
   window.__omniaModelWaiting[token] = function (payload) {
+    // The server now loads the model there: the lists kept from before would go on badging
+    // its old selection as served, so every picker asks again on its next draw.
+    if (payload && payload.ensured === "loading") { omniaForgetModelLists(); }
     if (self.ensuring === token) { answered(payload || {}); }
   };
   window.omniaModelLoader({token: token, provider: provider.id, kind: this.kind,
@@ -414,7 +417,6 @@ OmniaModelSelects.prototype.draw = function () {
     this.drawModel(provider);
     this.drawMode(provider);
   }
-  this.element.classList.toggle("omnia-ms-three", this.element.children.length > 2);
 };
 
 /** The Mode cell: CPU | GPU for an endpoint with modes (an unsupported one disabled, with

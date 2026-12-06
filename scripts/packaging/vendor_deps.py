@@ -54,6 +54,7 @@ class DependencyVendor:
             str(self.req_file),
         )
         self._strip_native(self.universal_dir)
+        self._strip_scripts(self.universal_dir)
         leftover = [
             str(p)
             for pattern in ("*.so", "*.pyd")
@@ -86,6 +87,16 @@ class DependencyVendor:
                 binary.unlink()
         for cache in root.rglob("__pycache__"):
             shutil.rmtree(cache, ignore_errors=True)
+
+    @staticmethod
+    def _strip_scripts(root: Path) -> None:
+        """Remove ``bin/``: the console-script launchers pip writes beside the packages.
+
+        Nothing imports them, and each starts with the absolute path of the interpreter that
+        vendored it (a path under the vendoring developer's home folder), which the add-on
+        must not carry.
+        """
+        shutil.rmtree(root / "bin", ignore_errors=True)
 
 
 def main() -> None:

@@ -52,7 +52,7 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
    để xem note đó trong Anki.
 
 - **Model** chọn model văn bản trả lời, và bộ nhận dạng giọng nói mà micro dùng.
-- Nếu chưa chọn, nó dùng **omnia-infer (chạy trên máy)** khi đã cài có model văn bản và không bị dừng;
+- Nếu chưa chọn, nó dùng omnia-infer trên máy này (endpoint bạn đã thêm cho nó trong **🔑 Key**) khi nó có model văn bản và không bị dừng;
   nếu không thì dùng model văn bản Mặc định của Omnia.
 - Một câu hỏi tiếp ngắn ("còn ở chế độ Auto?") được đọc cùng câu trước. **Xóa cuộc trò chuyện** để bắt
   đầu lại.
@@ -86,7 +86,7 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| *Hãy thiết lập một model trong Cài đặt AI …* | Bấm **Mở Cài đặt AI**: cài omnia-infer (chạy trên máy) hoặc thêm key nhà cung cấp. Rồi bấm **Chọn model**. |
+| *Hãy thiết lập một model trong Cài đặt AI …* | Bấm **Mở Cài đặt AI**: cài omnia-infer (chạy trên máy) rồi thêm nó trong **🔑 Key**, hoặc thêm key nhà cung cấp. Rồi bấm **Chọn model**. |
 | *omnia-infer đang dừng — hãy bấm Khởi động lại …* | Bấm **Khởi động lại** trong *Cài đặt: AI* → **Runtime cục bộ**, hoặc chọn **Model** khác. |
 | *Không kết nối được tới model* | Không có mạng, key hết hạn, hoặc server bận. Thử lại sau. |
 | *Mình chỉ giúp được về Omnia và Anki* với một câu hỏi thật về Omnia | Gọi tên tính năng ("trong Auto Flip, …") hoặc hỏi đầy đủ hơn. |

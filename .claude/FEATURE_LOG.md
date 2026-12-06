@@ -28,6 +28,29 @@ Format for each entry:
 **Files:** `core/agent/`, `core/providers/llm/{chat.py,base.py,gemini.py,gemini_tool_wire.py,openai_compatible/}`, `core/providers/{endpoints/waking.py,usage/recording.py}`, `core/assistant/{service/,tools/,prompting/source_ledger.py,grounding.py,settings.py,reply.py}`, `core/assistant/guard/scope_guard.py`, `core/assistant/collection/{collection_view,anki_view,collection_context,name_resolver}.py`, `core/anki_compat/cards.py`, `core/lang/language_guess.py`, `gui/assistant/{session,page,answer_view}.py` + `web/`, `scripts/evaluation/agent/`, `docs/guidance/assistant/`.
 **How to verify:** `pytest tests/core/agent tests/core/assistant tests/gui/assistant tests/core/providers -q`; `python -m scripts.evaluation.assistant_eval --agent` (scripted: 10/10 answered, every truth stated); with an endpoint: `--agent --base-url … --model …`.
 **Notes / rollback:** `AssistantService.create(agent=False)` restores the one-call answer everywhere. Screenshots 01–05 of the Assistant guide still show the old header (no step line; the old switch label) until the next guide-shot run.
+## 2026-12-06 — omnia-infer adds no endpoint; its row shows the address and key (ADR-068, PR #265)
+
+**What:** Installing omnia-infer no longer registers "omnia-infer (local)" in 🔑 Keys. Once installed, its row on Native
+runtimes shows the address it serves on and its key (masked, Show, Copy) and "Add it in 🔑 Keys as an endpoint to use it";
+the learner adds the endpoint like any server. An endpoint is recognised as this computer's omnia-infer by its address
+(loopback host + the runtime's port; Uninstall forgets the port), so it is still woken before each call and the Assistant
+still finds it. The key lives in the secrets store (`runtime.omnia_infer.api_key`), stored as soon as install adopts it,
+and survives Uninstall; after every start (and on New key) endpoints holding that key are re-pointed at its
+address. The endpoint an older build registered is left as an ordinary endpoint (its key copied to the runtime first);
+the learner deletes it in Keys. The `endpoint_catalog` op (refresh after
+an install) is gone again.
+**Why:** a learner who had added their own endpoint for the server saw it twice in every picker.
+**Files:** `src/omnia/core/runtime/omnia_infer/{runtime_key,served_endpoints}.py`,
+`core/runtime/omnia_infer/service/{runtime,activation,messages,row_state}.py` (`endpoint_link.py` removed),
+`core/runtime/wakers.py` (`endpoint_waker`, `ServingWaker`), `core/providers/{hub/hub,endpoints/model_listing,views/accounts}.py`,
+`core/assistant/model_chooser.py`, `core/config/repository/config_repository.py` (`secret`, `store_secret`),
+`gui/ai_settings/{controllers/{omnia_infer,endpoint_setup}.py,web/{03-keys,04-omnia-infer}.js}`, guides
+`docs/guidance/{ai-settings,local-server,assistant}/**`, `scripts/dev/guide_shots/{driver/fakes/{runtimes,services}.py,lists/ai-settings.json}`.
+**How to verify:** `scripts/dev/run_tests.sh`; `pytest tests/core/runtime/omnia_infer -q`; in Anki, Native runtimes →
+omnia-infer → Install: 🔑 Keys is unchanged, the row shows Address/API key; add an endpoint with them and its card says
+"This is this computer's omnia-infer".
+**Notes / rollback:** additive storage only (one secrets file). Reverting brings back the registration: an older build
+relinks the endpoint carrying `runtime`, or creates a new one if the learner deleted it.
 
 ## 2026-12-06 — Assistant grounding: every named guide, code, templates and notes; no vanishing answers (ADR-069)
 

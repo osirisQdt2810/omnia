@@ -39,13 +39,14 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
    - **Builtin (trên máy này)** liệt kê engine chạy trên máy, nếu loại việc đó có engine như vậy.
    - Endpoint omnia-infer hỏi **CPU** hay **GPU** trước, rồi liệt kê model của chế độ đó.
    - Mỗi model ghi **CPU** hay **GPU**, và cảnh báo khi nó sẽ chạy chậm.
-   - Nút khi đó ghi dạng `remote::omnia-infer (local) · qwen2.5-1.5b-instruct · GPU`.
+   - Nút khi đó ghi dạng `remote::<endpoint của bạn> · <model> · GPU`.
 
-   ![Phrase Check: menu Model, Remote, rồi remote::omnia-infer (local), rồi GPU và các model của nó](images/05-cascade.vi.png)
+   ![Phrase Check: menu Model, Remote, rồi một endpoint, rồi GPU và các model của nó](images/05-cascade.vi.png)
 
 6. **Cài một engine chạy trên máy (không bắt buộc).** Ở **Runtime cục bộ**, bật một công tắc: engine
    được tải và cài, dung lượng ghi bên cạnh. Tắt công tắc để gỡ nó.
-   - **omnia-infer (chạy trên máy)** chạy model ngôn ngữ và nhận dạng giọng nói trên máy này: xem
+   - **omnia-infer (chạy trên máy)** chạy model ngôn ngữ và nhận dạng giọng nói trên máy này. Cài
+     xong nó hiện địa chỉ và key, bạn thêm chúng làm endpoint trong **🔑 Key**: xem
      [omnia-infer](omnia-infer.md).
    - **Nhận dạng giọng nói (faster-whisper, chạy trên máy)** khoảng 250 MB, cộng mỗi cỡ model ở lần dùng
      đầu (80 MB tới 3,1 GB).

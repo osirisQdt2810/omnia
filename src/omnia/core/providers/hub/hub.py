@@ -30,7 +30,7 @@ from omnia.core.providers.usage import (
     UsageRecorder,
     default_recorder,
 )
-from omnia.core.runtime.wakers import runtime_waker
+from omnia.core.runtime.wakers import RuntimeWaker, endpoint_waker
 
 if TYPE_CHECKING:
     from omnia.core.config.models import LLMSettings, TTSSettings
@@ -255,7 +255,7 @@ class ProviderHub:
             # learner's own serves: say where to choose one instead of sending it.
             raise ProviderError(_NO_ENDPOINT_SPEECH_MODEL)
         built = create_stt_provider(config, self._http)
-        waker = runtime_waker(str(config.get("runtime", "") or ""))
+        waker = self._waker(config)
         return built if waker is None else RuntimeWakingSTTProvider(built, waker)
 
     def embedder(self) -> Embedder:
@@ -330,16 +330,23 @@ class ProviderHub:
     def _woken(provider: LLMProvider, config: dict[str, Any]) -> LLMProvider:
         """``provider``, woken before each call when its endpoint is served by a local runtime.
 
-        An endpoint names its runtime in ``runtime`` (omnia-infer writes ``"omnia_infer"`` on the
-        endpoint it registers, ADR-049; one omnia-llm 0.3 registered says ``"omnia_llm"``, whose
-        waker is the same). The runtime's registered waker then decides, per call,
-        whether the server may be started — the hub only asks. With no waker registered for
-        that name, the endpoint is used as it is.
+        An endpoint is a runtime's when it points at the address the runtime serves on (the
+        learner added it from the runtime's row, ADR-068) or names it in ``runtime`` (an endpoint
+        an older build registered, ADR-049). The runtime's registered waker then decides, per
+        call, whether the server may be started — the hub only asks. With no waker for it, the
+        endpoint is used as it is.
         """
-        waker = runtime_waker(str(config.get("runtime", "") or ""))
+        waker = ProviderHub._waker(config)
         if waker is None:
             return provider
         return RuntimeWakingLLMProvider(provider, waker)
+
+    @staticmethod
+    def _waker(config: dict[str, Any]) -> Optional[RuntimeWaker]:
+        """The waker of the runtime serving a flattened endpoint config, or None."""
+        return endpoint_waker(
+            str(config.get("runtime", "") or ""), str(config.get("base_url", "") or "")
+        )
 
     def _record_llm(self, provider: LLMProvider, config: dict[str, Any]) -> LLMProvider:
         """Wrap ``provider`` so each generation records usage under the right model.
