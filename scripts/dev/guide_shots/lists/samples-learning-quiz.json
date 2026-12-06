@@ -1,0 +1,106 @@
+{
+  "guide": "samples/learning-quiz",
+  "samples": ["learning-quiz"],
+  "notes": [
+    {
+      "key": "pick",
+      "note_type": "Learning Quiz",
+      "fields": {
+        "ID": "PY-01-001",
+        "Track": "Python",
+        "Module": "01 Lists",
+        "Seq": "1/4",
+        "Format": "PM",
+        "Grading": "choice",
+        "Prompt": "What does this print?",
+        "Code": "nums = [3, 1, 2]<br>nums.sort()<br>print(nums[0])",
+        "Options": "1 || 2 || 3 || None",
+        "AnswerKey": "A",
+        "OptionWhy": "sort() orders the list in place, so the smallest value is first. || 2 sits in the middle once the list is sorted. || 3 was first only before the sort. || sort() returns None, but print shows nums[0], not that result.",
+        "Explanation": "list.sort() changes the list itself and returns None.",
+        "QuizCard": "x"
+      }
+    },
+    {
+      "key": "typed",
+      "note_type": "Learning Quiz",
+      "fields": {
+        "ID": "PY-01-002",
+        "Track": "Python",
+        "Module": "01 Lists",
+        "Seq": "2/4",
+        "Format": "PT",
+        "Grading": "typed",
+        "Prompt": "How many items does this list hold?",
+        "Code": "row = [0] * 4<br>row.append(1)",
+        "Answer": "5",
+        "Explanation": "[0] * 4 makes four zeros, and append adds one more item.",
+        "QuizCard": "x"
+      }
+    },
+    {
+      "key": "order",
+      "note_type": "Learning Quiz",
+      "fields": {
+        "ID": "PY-01-003",
+        "Track": "Python",
+        "Module": "01 Lists",
+        "Seq": "3/4",
+        "Format": "PO",
+        "Grading": "order",
+        "Prompt": "Put the steps of reading a file line by line in order.",
+        "Options": "Open the file with open() || Loop over the file object || Strip each line || Close the file",
+        "Explanation": "A with block closes the file for you once the loop ends.",
+        "QuizCard": "x"
+      }
+    },
+    {
+      "key": "self",
+      "note_type": "Learning Quiz",
+      "fields": {
+        "ID": "PY-01-004",
+        "Track": "Python",
+        "Module": "01 Lists",
+        "Seq": "4/4",
+        "Format": "EW",
+        "Grading": "self",
+        "Prompt": "Why does changing b also change a after b = a?",
+        "Answer": "Both names point to the same list object; assignment copies the reference, not the list.",
+        "KeyPoints": "Assignment copies the reference || Both names share one list || Use a.copy() or list(a) for a separate list",
+        "SelfCard": "x"
+      }
+    }
+  ],
+  "enable": ["word_mastery"],
+  "shots": [
+    {"id": "02-quiz-pick", "surface": "reviewer", "cards": ["pick"], "crop": "card"},
+    {
+      "id": "03-feedback",
+      "surface": "reviewer",
+      "cards": ["pick"],
+      "steps": [
+        {"do": "click", "selector": ".lq-opt", "index": 2},
+        {"do": "wait", "ms": 400}
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "04-typed",
+      "surface": "reviewer",
+      "cards": ["typed"],
+      "steps": [
+        {"do": "js", "code": "document.querySelector('.lq-input').value = '5'"},
+        {"do": "click", "selector": ".lq-primary"},
+        {"do": "wait", "ms": 400}
+      ],
+      "crop": "card"
+    },
+    {"id": "05-order", "surface": "reviewer", "cards": ["order"], "crop": "card"},
+    {
+      "id": "06-self",
+      "surface": "reviewer",
+      "cards": ["self"],
+      "steps": [{"do": "show_answer"}]
+    }
+  ]
+}

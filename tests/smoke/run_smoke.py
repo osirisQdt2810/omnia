@@ -45,7 +45,8 @@ the path. ``pywin32`` needs its three extra directories or ``aqt.mpv`` dies on `
     python tests\smoke\run_smoke.py
 
 Leave ``QT_QPA_PLATFORM`` unset there: the dialogs need the real platform plugin, and offscreen
-segfaults ``QWebEngineView`` (the same reason ``capture_screens.py`` does not use it).
+segfaults ``QWebEngineView``. (The guide screenshot harness, ``scripts/dev/guide_shots``, does run
+offscreen, on macOS and with Chromium's GPU off: ``--disable-gpu``.)
 """
 
 from __future__ import annotations
@@ -1347,8 +1348,7 @@ def main() -> int:
     return runner.report()
 
 
-# Guarded so the module can be IMPORTED for its stand-in and dialog-building helpers (the
-# screenshot capture reuses them) without running the whole smoke as a side effect. Running the
-# file directly is unchanged.
+# Guarded so the module can be IMPORTED for its stand-in and dialog-building helpers without
+# running the whole smoke as a side effect. Running the file directly is unchanged.
 if __name__ == "__main__":
     sys.exit(main())
