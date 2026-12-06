@@ -1,17 +1,19 @@
 """omnia-infer as Omnia's managed local model runtime (ADR-049).
 
-Installed from AI settings → Native runtimes on the learner's click, served at once, given a key
-Omnia generates and registered as an ordinary endpoint (``runtime = "omnia_infer"``), so every AI
-feature can use a local model with no new provider code. Importing this package registers the
-``omnia_infer`` native runtime; the add-on's profile-open hook calls :func:`activate`, which makes
-the runtime the endpoint's waker and starts the gateway if the learner left it running.
+Installed from AI settings → Native runtimes on the learner's click, served at once and given a key
+Omnia generates. It adds no endpoint (ADR-068): its row shows the address and the key, and the
+learner adds an ordinary endpoint with them in Keys, so every AI feature can use a local model
+with no new provider code. Importing this package registers the ``omnia_infer`` native runtime;
+the add-on's profile-open hook calls :func:`activate`, which makes the runtime the waker of the
+endpoints at its address and starts the gateway if the learner left it running.
 
 * :mod:`.spec` — the pinned release and the serve command;
 * :mod:`.settings` — :class:`OmniaInferSettings`, ``machine.toml [omnia_infer]``;
 * :mod:`.report` — :class:`ServerCapabilities` and :class:`SetupJobStatus`, what the server
   reports about itself and its setup jobs;
 * :mod:`.setup_state` — :class:`OmniaInferSetup`, the row's state machine;
-* :mod:`.endpoint_link` — :class:`OmniaInferEndpointLink`, the registered endpoint;
+* :mod:`.runtime_key` — :class:`RuntimeKey`, the key it takes requests with;
+* :mod:`.served_endpoints` — :class:`ServedEndpoints`, the endpoints at its address;
 * :mod:`.service` — :class:`OmniaInferRuntime`, the facade every caller uses;
 * :mod:`.tools` — the omnia-infer command line, the install pipeline, ports, leftover engines.
 
@@ -19,8 +21,9 @@ Pure: no ``aqt``/``anki`` at import.
 
 Modules:
 
-- ``endpoint_link``: The endpoint omnia-infer is reached through: registered once, kept up to
-  date, never duplicated.
+- ``runtime_key``: The key omnia-infer takes requests with: made by Omnia, kept in the secrets
+  store.
+- ``served_endpoints``: Which of the learner's endpoints this computer's omnia-infer serves.
 - ``service``: the runtime facade — :class:`OmniaInferRuntime` (status, install, Restart, Stop,
   New key, uninstall, wake), the process's one instance, the row's state and its probe.
 - ``settings``: omnia-infer's per-machine settings: ``machine.toml [omnia_infer]`` (port,
@@ -33,7 +36,6 @@ Modules:
 
 from __future__ import annotations
 
-from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
 from omnia.core.runtime.omnia_infer.report import (
     ModeSupport,
     RecommendedModel,
@@ -42,6 +44,8 @@ from omnia.core.runtime.omnia_infer.report import (
     SetupJobStatus,
     setup_error_text,
 )
+from omnia.core.runtime.omnia_infer.runtime_key import RuntimeKey
+from omnia.core.runtime.omnia_infer.served_endpoints import ServedEndpoints
 from omnia.core.runtime.omnia_infer.service import (
     NOT_INSTALLED_MESSAGE,
     STOPPED_MESSAGE,
@@ -70,12 +74,13 @@ __all__ = [
     "InvalidTransition",
     "ModeSupport",
     "OmniaInferChoice",
-    "OmniaInferEndpointLink",
     "OmniaInferRuntime",
     "OmniaInferSettings",
     "OmniaInferSetup",
     "RecommendedModel",
+    "RuntimeKey",
     "RuntimeStatus",
+    "ServedEndpoints",
     "ServedSelection",
     "ServerCapabilities",
     "SetupJobStatus",

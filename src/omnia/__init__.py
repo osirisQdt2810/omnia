@@ -212,9 +212,9 @@ def _restore_sharing(repository: Any) -> None:
 def _restore_omnia_infer(repository: Any) -> None:
     """Make the local omnia-infer runtime reachable, and start it if the learner left it on.
 
-    Its endpoint is woken before each request from now on (ADR-049). The start itself runs on a
-    thread of its own and only when the learner installed it and did not press Stop; a failure
-    is the row's to show, never a dialog in the middle of startup.
+    Endpoints at its address are woken before each request from now on (ADR-049, ADR-068). The
+    start itself runs on a thread of its own and only when the learner installed it and did not
+    press Stop; a failure is the row's to show, never a dialog in the middle of startup.
     """
     try:
         from omnia.core.runtime.omnia_infer import activate

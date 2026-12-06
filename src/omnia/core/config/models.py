@@ -160,10 +160,10 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
     #: Labels this endpoint had before a rename, each still a valid ``custom:<label>`` id: a
     #: preset or a Smart Notes field in the synced collection may pin it (ADR-010/ADR-022).
     former_labels: list[str] = Field(default_factory=list)
-    #: The local runtime that serves this endpoint (``"omnia_infer"`` on the one AI settings →
-    #: Native runtimes registers, ADR-049; ``"omnia_llm"`` on one omnia-llm 0.3 registered,
-    #: rewritten when it is next linked), or ``""`` for a server the user runs themselves.
-    #: Calls to a runtime-served endpoint first ask that runtime to be up.
+    #: The local runtime that serves this endpoint: ``"omnia_infer"`` (or 0.3's ``"omnia_llm"``)
+    #: on an endpoint an older build registered for it (ADR-049), ``""`` otherwise. No longer
+    #: written (ADR-068): an endpoint the learner adds at the runtime's address is recognised
+    #: by that address. Calls to a runtime-served endpoint first ask that runtime to be up.
     runtime: str = ""
 
     def is_set_up(self) -> bool:

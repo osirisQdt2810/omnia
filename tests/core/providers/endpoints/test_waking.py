@@ -124,12 +124,12 @@ def _registered():
     wakers.unregister_runtime_waker("omnia_infer")
 
 
-def _hub(runtime: str) -> ProviderHub:
+def _hub(runtime: str, base_url: str = "http://127.0.0.1:1/v1") -> ProviderHub:
     llm = LLMSettings(
         provider="custom:local",
         custom={
             "local": CustomEndpointLLMSettings(
-                base_url="http://127.0.0.1:1/v1",
+                base_url=base_url,
                 api_key="k",
                 text_model="m",
                 runtime=runtime,
@@ -154,6 +154,45 @@ class TestTheHubWrapsOnlyRuntimeEndpoints:
         provider = _hub("some_other_runtime").llm()
 
         assert not isinstance(provider._wrapped, RuntimeWakingLLMProvider)
+
+
+@pytest.fixture
+def _serving():
+    """A waker for ``omnia_infer`` that serves port 8771 on this computer (ADR-068)."""
+    calls: list[str] = []
+
+    class _Serving:
+        def wake(self) -> None:
+            calls.append("wake")
+
+        def serves(self, base_url: str) -> bool:
+            return base_url.startswith("http://127.0.0.1:8771")
+
+    wakers.register_runtime_waker("omnia_infer", _Serving())
+    yield calls
+    wakers.unregister_runtime_waker("omnia_infer")
+
+
+class TestTheHubWakesAnEndpointAtTheRuntimesAddress:
+    """No endpoint is registered for the runtime: the learner adds one at its address."""
+
+    def test_a_learners_endpoint_at_its_address_wakes_it_before_each_call(
+        self, _serving
+    ):
+        provider = _hub("", "http://127.0.0.1:8771/v1").llm()
+
+        assert isinstance(provider._wrapped, RuntimeWakingLLMProvider)
+
+    def test_an_endpoint_elsewhere_is_used_as_it_is(self, _serving):
+        provider = _hub("", "http://127.0.0.1:9999/v1").llm()
+
+        assert not isinstance(provider._wrapped, RuntimeWakingLLMProvider)
+
+    def test_a_waker_that_cannot_say_where_it_serves_wakes_only_its_name(
+        self, _registered
+    ):
+        assert wakers.endpoint_waker("", "http://127.0.0.1:8771/v1") is None
+        assert wakers.endpoint_waker("omnia_infer", "") is not None
 
 
 class TestTheWakerRegistry:

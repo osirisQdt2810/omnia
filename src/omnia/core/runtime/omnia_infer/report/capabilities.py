@@ -422,13 +422,18 @@ def _dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _version(text: str) -> tuple[int, ...]:
-    """``"0.5.1"`` as ``(0, 5, 1)``; what is not a number reads as 0 (``""``: ``(0,)``)."""
+def _version(text: str) -> tuple[int, int, int]:
+    """``"0.5.1"`` as ``(0, 5, 1)``; what is not a number reads as 0 (``""``: ``(0, 0, 0)``).
+
+    Always three parts, so ``"0.5"`` is ``"0.5.0"``: a shorter tuple sorts before a longer one
+    it starts, and ``(0, 5)`` would read as older than :data:`PER_MODEL_VERSION`.
+    """
     parts: list[int] = []
     for part in text.split(".")[:3]:
         digits = "".join(c for c in part if c.isdigit())
         parts.append(int(digits) if digits else 0)
-    return tuple(parts)
+    parts += [0] * (3 - len(parts))
+    return parts[0], parts[1], parts[2]
 
 
 def _int(value: Any) -> int:

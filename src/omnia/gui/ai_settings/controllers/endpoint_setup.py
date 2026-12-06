@@ -174,6 +174,8 @@ class EndpointSetupController:
         )
 
         def request() -> dict[str, Any]:
+            from omnia.core.providers.endpoints import EndpointModelLister
+
             if managed:
                 self._woken(start=True)
             control = self._control(base_url, key, False)
@@ -186,6 +188,9 @@ class EndpointSetupController:
                     stt=[str(s) for s in stt if s] if isinstance(stt, list) else None,
                 )
             if isinstance(answer, dict):
+                # A job started: what the server serves is changing, so a model list kept
+                # from before must not go on badging the old selection as served.
+                EndpointModelLister.forget()
                 job = answer.get("job")
                 job_id = job.get("id") if isinstance(job, dict) else ""
                 with type(self)._asked_lock:
@@ -350,11 +355,10 @@ class EndpointSetupController:
         return base_url, admin or api_key
 
     def _is_managed(self, provider: str) -> bool:
-        from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink
+        """Whether the card is this computer's omnia-infer (an endpoint at its address)."""
+        from omnia.core.runtime.omnia_infer import ServedEndpoints
 
-        return (
-            bool(provider) and provider == OmniaInferEndpointLink(self._ctx.repo).find()
-        )
+        return bool(provider) and ServedEndpoints(self._ctx.repo).is_served(provider)
 
     def _woken(self, *, start: bool) -> bool:
         """Whether this computer's omnia-infer answers; started first when ``start``.
