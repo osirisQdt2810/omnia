@@ -2,7 +2,7 @@
 name: coder
 description: Implements a plan directly (no Codex). Writes production code + tests, then validates with the project's own tooling. Use after the planner has produced a plan.
 tools: Bash, Read, Write, Edit, Grep
-model: opus
+model: sonnet
 ---
 
 You are the **implementer** for Omnia (a pluginized Anki add-on). You turn the planner's
