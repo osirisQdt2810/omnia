@@ -4347,3 +4347,29 @@ The in-app guides grew to 100–450 lines with many topic tabs; the maintainer r
 ### Alternatives considered
 - **Keep topic tabs and add a summary at the top**: rejected; length was the problem.
 - **Hand-taken screenshots**: rejected; not reproducible, and they risk showing private data.
+
+## ADR-067: Each model runs in a mode of its own — CPU | GPU per model row, Remote ▸ endpoint ▸ mode ▸ model (amends ADR-061, ADR-065)
+**Date:** 2026-12-06
+**Status:** Accepted
+
+### Context
+ADR-061 put one mode (CPU or GPU) on a whole omnia-infer server, chosen in a "Models & mode" section of its Keys card, and ADR-065 badged a whole endpoint with that mode in the cascading menu. A learner could not run speech recognition on the processor and a text model on the GPU of the same server; the GPU row showed for a server with nothing on the GPU; and a model-free install's card read "0 text · 0 image · 0 speech model(s)", as if the server could run nothing. omnia-infer 0.5 runs each model in its own mode (`selection.choices`, `selection.on_gpu`, `PUT /setup` per kind, `POST /stop {"device"}`, per-device idle timeouts).
+
+### Decision
+- On an omnia-infer endpoint card each model row (Text, Image, Speech) is the server's catalog for the row's mode beside a CPU | GPU control. A pick — a model, or the other mode — sends that kind's `{model, mode}` (`PUT /setup`; a 0.4 server gets its older form and moves as a whole). An unsupported mode is disabled with its reason; there is no fallback. "Models & mode" is removed.
+- A key that may only use the server sees the catalog with only what is served selectable, and is told to paste an admin key; an API key with the admin scope needs no second key. A model-free server says "No model chosen yet — pick one per row".
+- The GPU row is usable only while a model of the card computes on the GPU (`on_gpu`); on 0.5 its Stop and Auto-stop act on the GPU's models only.
+- Omnia's default cards are Provider | Model | Mode: CPU | GPU for an endpoint with modes, a builtin engine's device read-only, nothing for a cloud API. The feature panes' menu is Remote ▸ endpoint ▸ CPU | GPU ▸ model, with no mode on the endpoint itself; the button reads `remote::<endpoint> · <model> · GPU`.
+- A choice names its mode; requests to the endpoint stay OpenAI-compatible (the model id only), the mode being the server's selection. Once a page has SAVED a choice in a mode the server is not serving, Omnia asks the server to load it there when the card's key is an admin key, else says what it runs ("ask its admin or pick CPU"). A pick alone asks nothing (a form's Undo must not leave a download behind).
+- Storage is additive (ADR-010): `text_mode` / `image_mode` / `stt_mode` on the endpoint, `[stt].endpoint_mode`, an optional `mode` in `[ai_presets]` choices (written only when said), a `model_source` field's optional `mode_key` (Voice Answer's `recheck_mode`). `ServedSelection` is the one reading of a server's selection, 0.4 and 0.5 alike. The local runtime is pinned to omnia-infer 0.5.0.
+
+### Consequences
+- (+) Text on the GPU and speech on the CPU of one server; each list shows what runs in that mode; the GPU controls appear only when there is a GPU to free.
+- (+) A model-free or use-only server tells the learner what to do instead of looking empty.
+- (−) A choice whose mode the server refused keeps its mode stored; requests then run wherever the server serves the model (the refusal was said at pick time).
+- (−) With a 0.4 server a row's mode still moves every model, and a per-model choice in another mode is refused with where to switch.
+
+### Alternatives considered
+- **Keep one mode per server**: rejected by the maintainer; it forces unrelated models to move together.
+- **Mode as a request parameter**: rejected; requests stay OpenAI-compatible and the server owns where a model runs.
+- **Ask the server on every pick**: rejected; a pick in a Save/Undo form is not a commitment, and asking may start a download.
