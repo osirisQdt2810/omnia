@@ -9,14 +9,17 @@
 - ``gateway_probe``: :class:`GatewayProbe`, whether a port's gateway is omnia-infer and takes
   our key.
 - ``logs``: :class:`RuntimeLogs`, what Show log shows, the key masked.
+- ``messages``: what the runtime tells the learner — its refusals and failures, EN and VI.
 """
 
 from __future__ import annotations
 
-from omnia.core.runtime.omnia_infer.service.row_state import RuntimeStatus
-from omnia.core.runtime.omnia_infer.service.runtime import (
+from omnia.core.runtime.omnia_infer.service.messages import (
     NOT_INSTALLED_MESSAGE,
     STOPPED_MESSAGE,
+)
+from omnia.core.runtime.omnia_infer.service.row_state import RuntimeStatus
+from omnia.core.runtime.omnia_infer.service.runtime import (
     OmniaInferRuntime,
     in_background,
 )

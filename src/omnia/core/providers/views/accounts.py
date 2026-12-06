@@ -417,7 +417,7 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                 # nothing; a server of your own may, somewhere Omnia cannot read.
                 "note": (
                     _NONE
-                    if getattr(endpoint, "runtime", "")
+                    if _served_here(endpoint)
                     else Text(
                         "Your own endpoint — no balance to read.",
                         "Endpoint của riêng bạn — không có số dư để đọc.",
@@ -442,32 +442,29 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                 ],
                 # Marks it removable: a shipped provider cannot be deleted, one you added can.
                 "custom": True,
-                "twin": _twin(llm, label, endpoint),
+                # This computer's omnia-infer (an endpoint at its address, ADR-068): the card
+                # says so, and where the runtime itself is.
+                "local_runtime": _served_here(endpoint),
             }
         )
     return specs
 
 
-def _twin(llm: LLMSettings, label: str, endpoint: object) -> str:
-    """The runtime endpoint that is the same server as ``endpoint`` (added by hand), or ""."""
-    from omnia.core.providers.endpoints.server_control import ServerControl
+def _served_here(endpoint: object) -> bool:
+    """Whether a runtime Omnia manages on this computer serves ``endpoint`` (its address, or an
+    older build's ``runtime`` mark): the hub wakes it before each call."""
+    from omnia.core.runtime.wakers import endpoint_waker
 
-    url = str(getattr(endpoint, "base_url", "") or "")
-    if not url or str(getattr(endpoint, "runtime", "") or ""):
-        return ""
-    for other, settings in llm.custom.items():
-        if other == label or not settings.runtime:
-            continue
-        if ServerControl.same_server(url, settings.base_url):
-            return other
-    return ""
+    runtime = str(getattr(endpoint, "runtime", "") or "")
+    base_url = str(getattr(endpoint, "base_url", "") or "")
+    return endpoint_waker(runtime, base_url) is not None
 
 
 def _admin_field(endpoint: object) -> list[tuple[str, Text, str, Text]]:
     """The admin-key field of an endpoint's card: none for one a local runtime serves (its own
     key is already an admin one), else optional — it lets the card change an omnia-infer
     server's mode and models."""
-    if getattr(endpoint, "runtime", ""):
+    if _served_here(endpoint):
         return []
     return [
         (
@@ -534,7 +531,7 @@ def key_cards(llm: LLMSettings) -> list[Row]:
                 "note": tr(spec["note"]),
                 **card_state(llm, spec["id"]),
                 "custom": bool(spec.get("custom")),
-                "twin": spec.get("twin", ""),
+                "local_runtime": bool(spec.get("local_runtime")),
                 "fields": fields,
             }
         )

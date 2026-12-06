@@ -11,6 +11,8 @@ from __future__ import annotations
 import types
 from typing import Any
 
+import pytest
+
 from tests.gui.ai_settings.merged_controllers import keys_controllers
 
 
@@ -612,6 +614,37 @@ class TestTheSpeechRecognitionDefault:
         )
 
         assert res["defaults"]["stt"]["mode"] == ""
+
+    @pytest.mark.parametrize("kind", ["text", "image"])
+    def test_a_cloud_default_writes_no_mode_beside_its_model(self, config_dir, kind):
+        controller = self._controller(config_dir)
+
+        controller.on_set_default_model(
+            {
+                "kind": kind,
+                "provider": "gemini",
+                "model": "gemini-2.5-flash",
+                "mode": "",
+            }
+        )
+
+        stored = controller._ctx.repo._loader.read_file("providers.toml")["llm"]
+        assert stored["gemini"][f"{kind}_model"] == "gemini-2.5-flash"
+        assert f"{kind}_mode" not in stored["gemini"]
+
+    def test_an_endpoints_blank_mode_still_clears_the_one_stored(self, config_dir):
+        controller = self._controller(config_dir)
+        controller._ctx.repo.add_custom_provider("llm", "gpu")
+        controller.on_set_default_model(
+            {"kind": "text", "provider": "custom:gpu", "model": "q", "mode": "gpu"}
+        )
+
+        controller.on_set_default_model(
+            {"kind": "text", "provider": "custom:gpu", "model": "q", "mode": ""}
+        )
+
+        card = controller._ctx.repo.llm_settings().subsection("custom:gpu")
+        assert card.text_mode == ""
 
     def test_a_blank_model_only_switches_the_engine(self, config_dir):
         controller = self._controller(config_dir)

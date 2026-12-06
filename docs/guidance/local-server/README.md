@@ -20,8 +20,8 @@ You connect to a server someone gave you an address and a key for.
    - On an omnia-infer, each list is its whole catalog for one mode, with **CPU | GPU** beside it.
    - Leave a list on **(not set)** when the server has no model of that kind.
    - A server without keys takes anything as **API key**.
-   - If it is this computer's omnia-infer added again, the card says it is the same server as
-     **omnia-infer (local)**.
+   - If it is this computer's omnia-infer (its address from **Native runtimes**), the card says
+     **This is this computer's omnia-infer**.
 
    ![The endpoint's card: Base URL, API key and its model lists](images/02-card.png)
 

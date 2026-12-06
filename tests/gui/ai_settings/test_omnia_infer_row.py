@@ -44,6 +44,13 @@ _RUNNING = _status(
     address="http://127.0.0.1:8771/v1",
     key="k" * 43,
 )
+_STOPPED = _status(
+    SetupState.STOPPED,
+    {"restart", "show_log", "uninstall"},
+    desired="stopped",
+    address="http://127.0.0.1:8771/v1",
+    key="k" * 43,
+)
 
 
 class _Runtime:
@@ -141,10 +148,32 @@ class TestTheOps:
 
         assert copied == ["k" * 43, "http://127.0.0.1:8771/v1"]
 
-    def test_copy_while_not_running_copies_nothing(self, controller):
-        controller.runtime.current = _status(SetupState.STOPPED, {"restart"})
+    def test_copy_before_an_install_copies_nothing(self, controller):
+        controller.runtime.current = _status(
+            SetupState.NOT_INSTALLED, {"install"}, desired=""
+        )
 
         assert controller.on_copy({"what": "key"})["error"]
+
+    def test_copy_with_no_key_says_so(self, controller):
+        controller.runtime.current = _status(
+            SetupState.FAILED,
+            {"install"},
+            address="http://127.0.0.1:8771/v1",
+        )
+
+        assert controller.on_copy({"what": "key"})["ok"] is False
+
+    def test_copy_works_while_stopped(self, controller, monkeypatch):
+        # ADR-068: the learner copies them into Keys whether or not it runs now.
+        copied: list[str] = []
+        clipboard = types.SimpleNamespace(setText=copied.append)
+        fake = types.SimpleNamespace(clipboard=lambda: clipboard)
+        monkeypatch.setattr(sys.modules["aqt.qt"], "QApplication", fake, raising=False)
+        controller.runtime.current = _STOPPED
+
+        assert controller.on_copy({"what": "address"}) == {"ok": True}
+        assert copied == ["http://127.0.0.1:8771/v1"]
 
     def test_the_log_is_returned(self, controller):
         assert "ready" in controller.on_log({})["text"]
@@ -293,8 +322,18 @@ class TestTheRow:
         assert address == "http://127.0.0.1:8771/v1"
         assert sent == [{"what": "address"}]
 
-    def test_no_address_or_key_while_stopped(self, run_in_page, script):
-        status = _status(SetupState.STOPPED, {"restart", "show_log", "uninstall"})
+    def test_stopped_it_still_shows_its_address_and_key(self, run_in_page, script):
+        (count,) = _run(
+            run_in_page,
+            script,
+            _STOPPED,
+            "out.push(row().querySelectorAll('.sn-oinf-value').length);",
+        )
+
+        assert count == 2
+
+    def test_not_installed_it_shows_neither(self, run_in_page, script):
+        status = _status(SetupState.NOT_INSTALLED, {"install"}, desired="")
 
         (count,) = _run(
             run_in_page,
@@ -392,10 +431,20 @@ class TestWhatTheRowSays:
 
         assert "no model" in text and "Keys" in text
 
-    def test_a_running_row_points_to_keys_for_models_and_mode(
-        self, run_in_page, script
-    ):
-        (text,) = _run(run_in_page, script, _RUNNING, "out.push(row().textContent);")
+    def test_an_installed_row_says_to_add_it_in_keys(self, run_in_page, script):
+        text, info, sent = _run(
+            run_in_page,
+            script,
+            _RUNNING,
+            "out.push(row().querySelectorAll('.sn-oinf-line')"
+            ".map(function (l) { return l.textContent; })"
+            ".filter(function (x) { return x.indexOf('Add it in') === 0; })[0]);"
+            "out.push(row().querySelector('.omnia-im-pop').textContent);"
+            "out.push(calls.map(function (m) { return JSON.parse(m.slice(6)).op; }));",
+        )
 
-        assert "its endpoint card → the model rows" in text
+        assert text.startswith("Add it in 🔑 Keys as an endpoint to use it")
+        assert "Base URL" in info and "API key" in info
+        # Nothing is added for the learner: the row only reads (ADR-068).
+        assert not {"add_endpoint", "set_secrets"} & set(sent)
         assert "Mode CPU" not in text

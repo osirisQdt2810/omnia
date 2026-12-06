@@ -111,15 +111,6 @@ class ServerControl:
             url = url[: -len("/v1")].rstrip("/")
         return url
 
-    @classmethod
-    def same_server(cls, one: str, other: str) -> bool:
-        """Whether two Base URLs reach the same server (``localhost`` is ``127.0.0.1``)."""
-
-        def where(url: str) -> str:
-            return cls.root_url(url).lower().replace("://localhost", "://127.0.0.1")
-
-        return bool(where(one)) and where(one) == where(other)
-
     def settings(self) -> ServerSettings:
         """The idle timeout now in force, and the server's default."""
         url = f"{self._root}/settings"

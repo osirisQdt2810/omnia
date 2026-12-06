@@ -21,6 +21,30 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — omnia-infer adds no endpoint; its row shows the address and key (ADR-068, PR #265)
+
+**What:** Installing omnia-infer no longer registers "omnia-infer (local)" in 🔑 Keys. Once installed, its row on Native
+runtimes shows the address it serves on and its key (masked, Show, Copy) and "Add it in 🔑 Keys as an endpoint to use it";
+the learner adds the endpoint like any server. An endpoint is recognised as this computer's omnia-infer by its address
+(loopback host + the runtime's port; Uninstall forgets the port), so it is still woken before each call and the Assistant
+still finds it. The key lives in the secrets store (`runtime.omnia_infer.api_key`), stored as soon as install adopts it,
+and survives Uninstall; after every start (and on New key) endpoints holding that key are re-pointed at its
+address. The endpoint an older build registered is left as an ordinary endpoint (its key copied to the runtime first);
+the learner deletes it in Keys. The `endpoint_catalog` op (refresh after
+an install) is gone again.
+**Why:** a learner who had added their own endpoint for the server saw it twice in every picker.
+**Files:** `src/omnia/core/runtime/omnia_infer/{runtime_key,served_endpoints}.py`,
+`core/runtime/omnia_infer/service/{runtime,activation,messages,row_state}.py` (`endpoint_link.py` removed),
+`core/runtime/wakers.py` (`endpoint_waker`, `ServingWaker`), `core/providers/{hub/hub,endpoints/model_listing,views/accounts}.py`,
+`core/assistant/model_chooser.py`, `core/config/repository/config_repository.py` (`secret`, `store_secret`),
+`gui/ai_settings/{controllers/{omnia_infer,endpoint_setup}.py,web/{03-keys,04-omnia-infer}.js}`, guides
+`docs/guidance/{ai-settings,local-server,assistant}/**`, `scripts/dev/guide_shots/{driver/fakes/{runtimes,services}.py,lists/ai-settings.json}`.
+**How to verify:** `scripts/dev/run_tests.sh`; `pytest tests/core/runtime/omnia_infer -q`; in Anki, Native runtimes →
+omnia-infer → Install: 🔑 Keys is unchanged, the row shows Address/API key; add an endpoint with them and its card says
+"This is this computer's omnia-infer".
+**Notes / rollback:** additive storage only (one secrets file). Reverting brings back the registration: an older build
+relinks the endpoint carrying `runtime`, or creates a new one if the learner deleted it.
+
 ## 2026-12-06 — Assistant grounding: every named guide, code, templates and notes; no vanishing answers (ADR-069)
 
 **What:** The Assistant picks passages pool by pool (guides, Omnia's code and the companion repositories', the learner's card templates and notes), each named feature's guide and code first, within a budget sized to omnia-infer 0.5's 8,192-token request; passages come in the answer's language. The streamed text is a dimmed draft; when the audit removes it all, the pane says the answer couldn't be matched to its sources (`UNMATCHED`), not that the guides don't say. Citations name their kind (guide, `path:symbol`, `note type › card › side`, note → Open in Browse).

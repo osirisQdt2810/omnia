@@ -4,8 +4,9 @@ In order (ADR-047, decision 12):
 
 1. **The stored choice** for the ``assistant`` consumer (Model, in the Assistant's pane).
    A stored blank choice is "Omnia's default", chosen on purpose: it goes to step 3.
-2. **The managed omnia-infer endpoint**, when the runtime is installed, a text model is chosen
-   on its card in Keys, and the learner left it running (``desired = running``) — even if its
+2. **This computer's omnia-infer**: the first endpoint in Keys it serves (one at its address,
+   ADR-068) with a text model chosen on its card, when the runtime is installed and the learner
+   left it running (``desired = running``) — even if its
    process is not up yet: the hub's waker starts it on the first request. Stopped by the
    learner, it is ``stopped``: the pane says to press Restart, and nothing wakes it (ADR-049's
    lifecycle rule).
@@ -95,7 +96,7 @@ class AssistantModelChooser:
             # The choice synced from a computer that has this endpoint; this one does not.
             return ModelPick(provider, False, NEEDS_SETUP, label=self._label(provider))
         state: PickState = READY
-        if getattr(settings, "runtime", "") and self._desired() == STOPPED:
+        if self._served(provider) and self._desired() == STOPPED:
             state = STOPPED
         return ModelPick(
             "",
@@ -141,7 +142,7 @@ class AssistantModelChooser:
         if active is None or not self._can_answer(provider, active):
             return ModelPick("", False, NEEDS_SETUP)
         state: PickState = READY
-        if getattr(active, "runtime", "") and self._desired() == STOPPED:
+        if self._served(provider) and self._desired() == STOPPED:
             state = STOPPED
         return ModelPick(
             "",
@@ -153,9 +154,20 @@ class AssistantModelChooser:
 
     # --- helpers ------------------------------------------------------------------------
     def _endpoint_id(self) -> str:
-        from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink
+        """The first endpoint this computer's omnia-infer serves with a text model, or ""."""
+        from omnia.core.runtime.omnia_infer import ServedEndpoints
 
-        return OmniaInferEndpointLink(self._repo).find()
+        settings = self._repo.llm_settings()
+        for provider in ServedEndpoints(self._repo).providers():
+            if getattr(settings.subsection(provider), "text_model", ""):
+                return provider
+        return ""
+
+    def _served(self, provider: str) -> bool:
+        """Whether ``provider`` is an endpoint this computer's omnia-infer serves."""
+        from omnia.core.runtime.omnia_infer import ServedEndpoints
+
+        return ServedEndpoints(self._repo).is_served(provider)
 
     def _desired(self) -> str:
         from omnia.core.runtime.omnia_infer import OmniaInferSettings

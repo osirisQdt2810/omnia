@@ -4,22 +4,28 @@
 
 Runs language models and speech recognition on this computer, with no cloud account and no paid key.
 
-You install it, pick a text model, and use it as Omnia’s default.
+You install it, add it in **🔑 Keys** as an endpoint, pick its models, and use it like any other provider.
 
 1. **Install it.** *AI settings* → **Native runtimes** → **omnia-infer (local)** → **Install**.
    - About 200 MB. No model is downloaded yet.
-   - It installs, makes a key and starts in CPU mode; the row shows each step.
+   - It installs, makes a key and starts; the row shows each step.
    - **Cancel** stops the install and removes what it downloaded.
 
    ![Native runtimes: omnia-infer (local), not installed, with Install](images/o01-install.png)
 
-2. **See it running.** The row says **Running**, with its **Address** and **API key** (press **Show**,
-   then **Copy**). **🔑 Keys** now has an endpoint called **omnia-infer (local)**.
+2. **Copy its address and key.** The row says **Running**, with its **Address** and **API key**
+   (press **Show** to see the key). Each has **Copy**.
+   - The row says **Add it in 🔑 Keys as an endpoint to use it**: nothing is added for you.
 
-   ![omnia-infer (local), Running: its Address, its API key and its buttons](images/o02-running.png)
+   ![omnia-infer (local), Running: its Address, its API key, the line about 🔑 Keys and its buttons](images/o02-running.png)
 
-3. **Pick its models.** **🔑 Keys** → **omnia-infer (local)**. Each model row (**Text model**,
-   **Speech model**) is a list with **CPU | GPU** beside it.
+3. **Add it in 🔑 Keys.** Type a name under the cards, such as `omnia-infer (local)`, and press
+   **Add endpoint**. On its card, paste the **Address** as **Base URL** and the **API key** as
+   **API key**, then **Save**.
+   - The card then says **This is this computer's omnia-infer**.
+   - Adding endpoints is the same for any server: see [Self-hosted models](../local-server/README.md).
+4. **Pick its models.** On that card, each model row (**Text model**, **Speech model**) is a list
+   with **CPU | GPU** beside it.
    - Press **CPU** or **GPU** on the row first: the list shows that mode's models.
    - **Recommended** come first, then **Also runs here (slow, or may not fit)**.
    - Each shows its size and **downloaded** or **not downloaded yet**.
@@ -27,11 +33,11 @@ You install it, pick a text model, and use it as Omnia’s default.
      **Cancel**.
    - Before anything is chosen, the card says **No model chosen yet — pick one per row.**
 
-   ![The omnia-infer (local) card: each model row with CPU or GPU, what it serves, and a download in progress](images/o03-models.png)
+   ![Your omnia-infer card: this computer's omnia-infer, each model row with CPU or GPU, and a download in progress](images/o03-models.png)
 
-4. **Use it.** On **Text** (or **Speech recognition**), pick **omnia-infer (local)** as **Provider**,
-   then its model, and **Save**. Or pick it for one feature in that feature's **Model** row.
-5. **Try it.** Press **Run test**. The first answer takes a few seconds while the model loads.
+5. **Use it.** On **Text** (or **Speech recognition**), pick your endpoint as **Provider**, then its
+   model, and **Save**. Or pick it for one feature in that feature's **Model** row.
+6. **Try it.** Press **Run test**. The first answer takes a few seconds while the model loads.
 
 ### Run a model on the GPU
 
@@ -52,9 +58,13 @@ You install it, pick a text model, and use it as Omnia’s default.
   **Stop** keeps it stopped until you press **Restart**.
 - **Only this computer can reach it,** and every request needs its key.
 - **Other programs can use it** with the **Address** and **API key** shown.
-- **New key replaces the old one.** A program using the old key needs the new one.
-- **Uninstall removes it,** with its engines and models. The endpoint stays in **🔑 Keys** as
-  "not installed".
+- **New key replaces the old one.** Your endpoints in **🔑 Keys** that used the old key get the new
+  one; another program needs it pasted again.
+- **Uninstall removes it,** with its engines and models. Its key is kept for the next install, and
+  your endpoint stays in **🔑 Keys**. Install again later and the endpoint made with that key is
+  pointed at its new **Address** by itself.
+- **Coming from an earlier version?** It added an endpoint called **omnia-infer (local)** by itself.
+  That endpoint stays as an ordinary endpoint: delete it in **🔑 Keys** if you do not use it.
 - **An omnia-llm install is moved over by itself,** with its models and key.
 - **An omnia-infer on another machine** is an endpoint you add: see
   [Self-hosted models](../local-server/README.md).
@@ -65,16 +75,18 @@ You install it, pick a text model, and use it as Omnia’s default.
 |---|---|
 | The install stops with an error | The row names the step and the reason. Check that you are online with about 1 GB free, then **Install** again. |
 | The row says **Failed** | **Show log** says why. On Windows, an antivirus may block the engine: allow it, then **Restart**. |
-| A feature says no text (or speech) model is set up | Pick one: **🔑 Keys** → its card → that model's row. |
+| A feature says no text (or speech) model is set up | Add it in **🔑 Keys** if you have not, then pick one on its card's model row. |
 | The card says "omnia-infer is not running yet" | Press **Try again**. If you pressed **Stop**, press **Restart** first. |
 | "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Native runtimes**. |
 | A model download fails or stops | The line says why (a full disk says how much it needs). Nothing changed: pick it again, or a smaller one. |
 | GPU mode stopped working | Its card in **🔑 Keys** says so. Press **CPU** on the model's row. |
 | The **GPU** row is blurred | No model of the card runs on the GPU: there is nothing to stop. |
 | Another program stopped working after **New key** | Give it the new key. |
+| Two endpoints for it in the pickers | One is the endpoint an earlier version added. Delete the one you do not use in **🔑 Keys**. |
 
 ## Where
 
-- *AI settings* → **Native runtimes** → **omnia-infer (local)**: **Install**, **Restart**, **Stop**,
-  **New key**, **Show log**, **Uninstall**.
-- *AI settings* → **🔑 Keys** → **omnia-infer (local)** → its model rows, each with **CPU | GPU**.
+- *AI settings* → **Native runtimes** → **omnia-infer (local)**: **Install**, its **Address** and
+  **API key** with **Copy**, **Restart**, **Stop**, **New key**, **Show log**, **Uninstall**.
+- *AI settings* → **🔑 Keys** → the endpoint you added for it → its model rows, each with
+  **CPU | GPU**.

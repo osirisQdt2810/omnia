@@ -12,8 +12,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from typing import Any
+from urllib.parse import urlsplit
 
-#: What the omnia-infer row shows while it is "running": a placeholder address and key (the
+#: What the omnia-infer row shows once installed (ADR-068): a placeholder address and key (the
 #: row hides the key behind dots until Show is pressed), and a fixed platform line.
 _ADDRESS = "http://localhost:8765/v1"
 _KEY = "omnia-guide-shots-key"
@@ -76,23 +77,32 @@ class CannedRuntimes:
             OmniaInferSettings,
             OmniaInferSetup,
             RuntimeStatus,
+            ServedEndpoints,
             SetupState,
             default_runtime,
         )
 
         repo = self._manager.config
         setup = SetupState(state)
-        running = setup is SetupState.RUNNING
+        # Installed, whether or not it runs now: the row shows where to reach it.
+        installed = state in ("idle", "running", "stopped")
         status = RuntimeStatus(
             state=setup,
             allowed=OmniaInferSetup(setup).allowed(),
             desired=_DESIRED[state],
             port=OmniaInferSettings(repo).read().port,
-            address=_ADDRESS if running else "",
-            key=_KEY if running else "",
+            address=_ADDRESS if installed else "",
+            key=_KEY if installed else "",
             platform=_PLATFORM,
         )
-        self._patch(default_runtime(repo), "status", lambda: status)
+        runtime = default_runtime(repo)
+        self._patch(runtime, "status", lambda: status)
+        if installed:
+            # An endpoint at its address is this computer's omnia-infer (ADR-068).
+            port = urlsplit(_ADDRESS).port or 0
+            self._patch(
+                runtime, "serves", lambda url: ServedEndpoints.points_at(url, port)
+            )
 
     def _patch(self, instance: Any, name: str, answer: Any) -> None:
         """Answer ``name`` on ``instance`` alone (its class is untouched)."""

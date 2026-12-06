@@ -418,6 +418,7 @@ class TestTheReportOf05:
         ("version", "per_model"),
         [
             ("0.5.0", True),
+            ("0.5", True),
             ("0.5.2", True),
             ("1.0", True),
             ("0.4.2", False),
