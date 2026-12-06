@@ -2,9 +2,10 @@
 
 A dialog run with ``exec()`` waits for a click nobody makes, and so does a menu: the step that
 opens one would never return. While a shot's steps run (and its picture is taken), ``exec`` on
-``QDialog``, ``QMessageBox`` and ``QMenu`` SHOWS the window instead, returns as if it was
-cancelled, and the window is kept: the code after it reads "the user closed it", which is
-harmless for a picture. A window opened with a plain ``show()`` (the Browser, from the
+``QDialog`` (message boxes included) and ``QMenu`` SHOWS the window instead, returns as if it
+was cancelled, and the window is kept: the code after it reads "the user closed it", which is
+harmless for a picture. The static message boxes (``QMessageBox.question`` and its siblings,
+behind Anki's ``askUser``) build the same box, show and keep it, and answer "no button". A window opened with a plain ``show()`` (the Browser, from the
 Assistant) is found by comparing the top-level windows before and after the steps.
 
 The last window opened is what an ``opened`` crop frames, whole, at most 960 px wide; when the
@@ -35,6 +36,13 @@ from scripts.dev.guide_shots.driver.page import PageScript, pump
 _MAX_WIDTH, _MAX_HEIGHT = 960, 720
 #: Window types that are not "a window the step opened" (Anki's tooltips).
 _NOT_WINDOWS = (Qt.WindowType.ToolTip,)
+#: The static message boxes, and the icon each draws.
+_STATIC_BOXES = {
+    "question": QMessageBox.Icon.Question,
+    "information": QMessageBox.Icon.Information,
+    "warning": QMessageBox.Icon.Warning,
+    "critical": QMessageBox.Icon.Critical,
+}
 
 
 class WindowCatcher:
@@ -55,6 +63,8 @@ class WindowCatcher:
         self._patch(QDialog, "exec", self._shown)
         self._patch(QMessageBox, "exec", self._shown)
         self._patch(QMenu, "exec", self._popped)
+        for name, icon in _STATIC_BOXES.items():
+            self._patch_static(QMessageBox, name, icon)
         try:
             yield
         finally:
@@ -126,6 +136,40 @@ class WindowCatcher:
         menu.popup(where)
         pump(300)
         return None
+
+    def _boxed(
+        self,
+        icon: Any,
+        parent: Any,
+        title: str,
+        text: str,
+        buttons: Any = None,
+        default: Any = None,
+    ) -> Any:
+        """A static message box: the same box, shown and kept; "no button" was pressed."""
+        box = QMessageBox(parent)
+        box.setIcon(icon)
+        box.setWindowTitle(title)
+        box.setText(text)
+        if buttons is not None:
+            box.setStandardButtons(buttons)
+        if default is not None:
+            box.setDefaultButton(default)
+        self._shown(box)
+        return QMessageBox.StandardButton.NoButton
+
+    def _patch_static(self, owner: Any, name: str, icon: Any) -> None:
+        """Replace the static message box ``owner.name`` with :meth:`_boxed`."""
+        if name not in owner.__dict__:
+            return
+        self._saved.append((owner, name, owner.__dict__[name]))
+
+        def boxed(parent: Any, title: str, text: str, *rest: Any, **named: Any) -> Any:
+            buttons = rest[0] if rest else named.get("buttons")
+            default = rest[1] if len(rest) > 1 else named.get("defaultButton")
+            return self._boxed(icon, parent, title, text, buttons, default)
+
+        setattr(owner, name, staticmethod(boxed))
 
     def _patch(self, owner: Any, name: str, stand_in: Any) -> None:
         """Replace ``owner.name`` where ``owner`` defines it (a subclass inherits the stand-in)."""
