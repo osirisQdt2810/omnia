@@ -144,7 +144,8 @@ redrawn as you change its settings: Auto Flip's timeline and countdown ring, and
 grade path for an example card (pick its interval, how late it is and the button pressed). The
 Grading settings window has one on each tab: Grading Status' label on a card, and Display
 Interval's label on Anki's answer bar in its light and dark themes, with how well the colour reads.
-Each setting has one line of help; **Show more** after it gives the rest. A number shows its unit
+Each setting has one line of help; a setting with more to say has an **ⓘ** after its name, which
+shows the rest on hover, focus or click. A number shows its unit
 in its box (*3.0 s*, *7 days*, *70%*, *0.8×*), and one that can be switched off (*Never*) has a
 switch beside it. Closing the window, by its Close button, its title bar or Esc, saves a change
 still waiting first.

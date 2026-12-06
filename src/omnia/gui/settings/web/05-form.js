@@ -239,7 +239,12 @@
     // The hover wash, on its own clipped layer so the row itself can let a dropdown out.
     row.appendChild(el("span", "omnia-field-wash"));
     const head = el("div", "omnia-field-head");
-    head.appendChild(el("div", "omnia-field-label", field.label));
+    const label = el("div", "omnia-field-label");
+    label.appendChild(el("span", "omnia-field-name", field.label));
+    // A setting whose help says more than its row's line: the rest is behind an ⓘ after its
+    // name (gui/web/info-marker.js), so the row keeps one line of help.
+    if (field.info) { label.appendChild(omniaInfoMarker(field.label, field.info)); }
+    head.appendChild(label);
     const control = (CONTROLS[field.control] || textControl)(field, form);
     // Every control's root names its control, so one can be restyled without knowing how it
     // is built.
@@ -390,69 +395,21 @@
   }
 
   /**
-   * Render help text into `parent`: one line — its first sentence — then the rest behind a
-   * toggle (UI_DESIGN §4.3).
+   * Render a row's line of help into `parent`: the help's first sentence, which Python cut
+   * (config_panel.HelpText); the whole explanation, when it says more, is behind the ⓘ after
+   * the row's name (UI_DESIGN §4.3).
    *
    * A row's help says what the setting does, in a line; anything longer is for someone who
    * wants to know more, and printing all of it under every row turns a form into an essay —
    * which is what the first draft of this panel looked like.
    *
    * @param {!Element} parent The field row.
-   * @param {string} help The authored help text.
+   * @param {string} help The row's line.
    */
   function appendHelp(parent, help) {
-    const parts = splitHelp(help);
-    if (!parts.first) {
-      return;
+    if (String(help || "").trim()) {
+      parent.appendChild(helpBlock(String(help).trim()));
     }
-    const line = helpBlock(parts.first);
-    parent.appendChild(line);
-    const paragraphs = parts.rest.split(/\n\s*\n/).filter(function (p) { return p.trim(); });
-    if (!paragraphs.length) {
-      return;
-    }
-    const rest = el("div", "omnia-field-more");
-    rest.hidden = true;
-    paragraphs.forEach(function (text) { rest.appendChild(helpBlock(text.trim())); });
-    const label = t("Show more", "Xem thêm");
-    // At the end of the line it extends, so a row stays one line until it is asked for more.
-    const toggle = el("button", "omnia-field-why", label);
-    toggle.type = "button";
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.addEventListener("click", function () {
-      rest.hidden = !rest.hidden;
-      toggle.textContent = rest.hidden ? label : t("Show less", "Thu gọn");
-      toggle.setAttribute("aria-expanded", String(!rest.hidden));
-    });
-    line.appendChild(toggle);
-    parent.appendChild(rest);
-  }
-
-  /**
-   * Help text cut after its first sentence: `{first, rest}`.
-   *
-   * A sentence ends at `.`, `!` or `?` followed by a space and then a capital, a digit or an
-   * opening quote or bracket — so "e.g. a hidden player" and "0.6" do not end one. A first
-   * line with no such end is the first sentence whole; a help with no text has none.
-   * @param {string} help
-   * @return {{first: string, rest: string}}
-   */
-  function splitHelp(help) {
-    const text = String(help || "").trim();
-    const lineEnd = text.indexOf("\n");
-    const line = lineEnd < 0 ? text : text.slice(0, lineEnd);
-    let after = lineEnd < 0 ? "" : text.slice(lineEnd + 1);
-    const end = /[.!?](?=\s+(\S))/g;
-    let found = end.exec(line);
-    while (found) {
-      const next = found[1];
-      if (next !== next.toLowerCase() || /[0-9\u201c"(]/.test(next)) {
-        after = line.slice(found.index + 1).trim() + (after ? "\n" + after : "");
-        return {first: line.slice(0, found.index + 1), rest: after};
-      }
-      found = end.exec(line);
-    }
-    return {first: line, rest: after};
   }
 
   /**

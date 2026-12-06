@@ -9,6 +9,11 @@ the settings back.
 
 ![Auto Flip's guide read on its page: one tab per section, and the way back to its settings](images/guide-pane.png)
 
+On a feature's page, each setting has one line saying what it does. A setting whose name is
+followed by **ⓘ** has more to say: point at the ⓘ, move to it with Tab, or click it to read what
+the setting means, and press Esc (or click elsewhere) to close it. Smart Notes' options and the
+rows of a provider's card in the AI settings work the same way.
+
 Every guide can be read in English or Vietnamese. The **EN | VI** switch at the bottom of the
 sidebar in Omnia's settings changes Omnia's language everywhere, these guides included. A page
 with a **Save** button of its own (Note Maintenance, Memory Stages, Smart Notes, a default model in
