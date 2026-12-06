@@ -105,3 +105,20 @@ class TestThePayload:
             "models": {"text": [{"model": "q", "mode": "gpu"}], "image": [], "stt": []},
             "per_model": True,
         }
+
+
+class TestA05ServerWithNothingChosen:
+    def test_a_null_text_choice_is_nothing_served(self):
+        # 0.5.0 as shipped: a kind with no model is `null` (speech `[]`).
+        selection = ServedSelection.parse(
+            {
+                "mode": "cpu",
+                "text": "",
+                "stt": [],
+                "choices": {"text": None, "stt": []},
+                "on_gpu": [],
+            }
+        )
+
+        assert selection.served("text") == () and selection.served("stt") == ()
+        assert selection.per_model and selection.on_gpu == ()

@@ -3,7 +3,7 @@
 What a model server has to do to work with Omnia. Stock OpenAI-compatible servers (vLLM,
 Ollama, LM Studio, llama.cpp's server) already do the required part. The model `kind` is
 Omnia's only addition. [omnia-infer](https://github.com/osirisQdt2810/omnia-infer) implements all
-of it; this page matches its 0.4.2 release.
+of it; this page matches its 0.5.0 release.
 
 A server may start with no model at all: omnia-infer installed from Omnia does. It then lists no
 model of that kind, answers a text or speech request with `501` (`not_configured`), and is given
@@ -174,14 +174,16 @@ GPU row's buttons and says so, without treating it as an error.
 For a server whose models Omnia may choose (omnia-infer 0.4 and later). Omnia draws each model row
 of the card (a list beside **CPU | GPU**) from `GET /capabilities` and changes it through `/setup`.
 A server that answers `404` to `/capabilities` keeps the card as it is. Reading needs any token; a
-change needs an admin one. From 0.5 each model runs in a mode of its own: the `selection` also names
-each kind's `{"model", "mode"}` (speech a list of them), `PUT /setup` takes the same per kind, and
-`POST /stop` with `{"device": "gpu"}` stops only the models on the GPU.
+change needs an admin one. From 0.5 each model runs in a mode of its own: `selection.choices` names
+each kind's `{"model", "mode", "runs_on", "viable"}` (speech a list of them), `selection.on_gpu` the
+models that compute on a GPU, `PUT /setup` takes `{"model", "mode"}` per kind, `POST /stop` with
+`{"device": "gpu"}` stops only the models on the GPU, and `PUT /settings` with `"device": "gpu"`
+sets the GPU's own idle timeout (`GET /settings` adds `device_idle_timeout_minutes`). Omnia's GPU row
+is usable only while `on_gpu` names a model.
 
 | Request | Token | Answer |
 |---|---|---|
-| `GET /capabilities` | needed | `kinds` (`["text", "stt"]`); the machine's modes, `{"cpu"|"gpu": {"supported", "backend", "reason_code", "reason"}}`, where `reason_code` says why a mode cannot run (`no_gpu`, `driver_missing`, `driver_too_old`, `glibc_too_old`, `engine_unusable`, …) and is decided before anything is downloaded; `models[kind][mode]`, each `{"id", "size_mb", "needs_mib", "runs_on", "fits", "viable", "recommended", "default", "present"}`; `selection` (`{"mode", "text", "stt": [...]}`, and from 0.5 each kind's `{"model", "mode"}`, as
-`selection.<kind>` or under `selection.models`); `control`, for the token asking: `{"can_setup", "reason_code": "" | "not_admin" | "not_managed", "reason"}`; `mode_error` (`null`, or why the configured mode fell back to the CPU); `disk` (`{"free_mib"}`) |
+| `GET /capabilities` | needed | `kinds` (`["text", "stt"]`); the machine's modes, `{"cpu"|"gpu": {"supported", "backend", "reason_code", "reason"}}`, where `reason_code` says why a mode cannot run (`no_gpu`, `driver_missing`, `driver_too_old`, `glibc_too_old`, `engine_unusable`, …) and is decided before anything is downloaded; `models[kind][mode]`, each `{"id", "size_mb", "needs_mib", "runs_on", "fits", "viable", "recommended", "default", "present"}`; `selection` (`{"mode", "text", "stt": [...]}`, and from 0.5 `choices` and `on_gpu`); `control`, for the token asking: `{"can_setup", "reason_code": "" | "not_admin" | "not_managed", "reason"}`; `mode_error` (`null`, or why the configured mode fell back to the CPU); `disk` (`{"free_mib"}`) |
 | `GET /setup` | needed | `{"selection": {…}, "job": {"id", "state", "step", "name", "done", "total", "percent", "error", "error_code"}}`. `id` names the job, so Omnia knows the one it asked for when it ends. `state` is `idle`, `fetching`, `applying`, `loading`, `done`, `failed` or `cancelled`. While fetching, `step` is `engine`, `gpu_libs` (the CUDA libraries, on an NVIDIA GPU) or `model`; `percent` only grows, is `-1` while there is nothing to count, and stays at 99 until `done`. Omnia asks about once a second while a job runs |
 | `PUT /setup` | admin | Body `{"mode"?: "cpu" | "gpu", "text"?: "<id>" | "", "stt"?: ["<id>"], "load"?: true}`, or from 0.5 `{"text"?: {"model", "mode"}, "image"?: {"model", "mode"}, "stt"?: [{"model", "mode"}], "load"?: true}`; what is left out is kept. Answers `202` and the `GET /setup` body, then downloads what is missing and loads it. Refusals: `400` (`bad_request`, `unsupported_mode`, `engine_unusable`, `unknown_model`, `wrong_kind`, `engine_missing`, `unavailable`), `403` (`forbidden`), `409` (`busy`, `not_managed`), `507` (`disk_full`, its message saying how much is needed and free). A job that fails later says why in `job.error_code`: `fetch_failed`, `disk_full`, `apply_failed`, `drain_timeout`, `load_failed`, `engine_unusable`, `cancelled` or `failed` |
 | `DELETE /setup/job` | admin | Cancels the job's download; nothing changes. `409` (`no_job`, `too_late`) once there is none to cancel |
