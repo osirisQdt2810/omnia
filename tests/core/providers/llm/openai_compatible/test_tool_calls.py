@@ -16,6 +16,7 @@ from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolCall, ToolS
 from omnia.core.providers.llm.openai_compatible import (
     OpenAICompatibleProvider,
     OpenAIToolWire,
+    StreamedToolCalls,
 )
 from tests.conftest import FakeHttpClient
 
@@ -265,3 +266,26 @@ class TestAStreamedAnswer:
         items = list(_openai(http).stream_chat_with_tools(_MESSAGES, []))
 
         assert items == [StreamChunk(text="whole"), ChatTurn("whole", (), None)]
+
+
+class TestStreamedToolCalls:
+    def test_a_name_repeated_on_every_delta_is_never_doubled(self):
+        # A non-compliant server resends the whole name on each delta instead of only the
+        # first; "+=" would corrupt it into "search_notessearch_notes".
+        joined = StreamedToolCalls()
+        joined.add({"tool_calls": [{"index": 0, "function": {"name": "search_notes"}}]})
+        joined.add({"tool_calls": [{"index": 0, "function": {"name": "search_notes"}}]})
+
+        assert [c.name for c in joined.calls()] == ["search_notes"]
+
+    def test_a_string_index_still_keys_its_own_slot_across_chunks(self):
+        # ``index`` is documented as a number, but a server sending it as text must not fall
+        # back to its position in the chunk: two parallel calls, each the first (and only)
+        # piece of its own chunk, would otherwise both land in slot 0 and merge into one.
+        joined = StreamedToolCalls()
+        joined.add(
+            {"tool_calls": [{"index": "0", "function": {"name": "search_notes"}}]}
+        )
+        joined.add({"tool_calls": [{"index": "1", "function": {"name": "list_decks"}}]})
+
+        assert [c.name for c in joined.calls()] == ["search_notes", "list_decks"]

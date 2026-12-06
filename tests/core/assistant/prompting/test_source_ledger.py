@@ -65,6 +65,32 @@ class TestWhatACitationIsCheckedAgainst:
         assert ledger.support()[marker] == [read]
         assert ledger.allowed()[marker].text == read
 
+    def test_re_entering_a_note_at_a_wider_cut_widens_what_is_checked(self):
+        # search_notes enters a note at a short cut; get_note re-enters the SAME note (one
+        # marker) at a longer one. What the audit checks, and what a citation's chip opens,
+        # must widen to match what block() is about to show the model — otherwise a
+        # paragraph citing fields only get_note's wider cut carried comes back "unsupported"
+        # (BLOCKING 2, PR #269 review).
+        ledger = _ledger()
+        marker = ledger.enter(_NOTE, cut=50)
+
+        block = ledger.block(_NOTE, cut=400)
+
+        read = _NOTE.text[:400]
+        assert read in block
+        assert ledger.support()[marker] == [read]
+        assert ledger.allowed()[marker].text == read
+
+    def test_re_entering_a_note_at_a_narrower_cut_never_shrinks_what_is_checked(self):
+        ledger = _ledger()
+        wide = _NOTE.text[:400]
+        marker = ledger.enter(_NOTE, cut=400)
+
+        ledger.enter(_NOTE, cut=50)
+
+        assert ledger.support()[marker] == [wide]
+        assert ledger.allowed()[marker].text == wide
+
     def test_a_whole_text_under_its_own_marker(self):
         ledger = _ledger()
 

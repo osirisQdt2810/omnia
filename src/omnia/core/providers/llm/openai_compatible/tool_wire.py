@@ -133,17 +133,22 @@ class StreamedToolCalls:
         for position, piece in enumerate(pieces):
             if not isinstance(piece, dict):
                 continue
-            index = piece.get("index", position)
+            try:
+                index = int(piece.get("index", position))
+            except (TypeError, ValueError):
+                index = position
             slot = self._calls.setdefault(
-                int(index) if isinstance(index, int) else position,
-                {"id": "", "name": "", "arguments": ""},
+                index, {"id": "", "name": "", "arguments": ""}
             )
             if piece.get("id"):
                 slot["id"] = str(piece["id"])
             function = piece.get("function")
             if isinstance(function, dict):
-                if function.get("name"):
-                    slot["name"] += str(function["name"])
+                # The name arrives whole, in one piece: assign it once rather than append,
+                # so a server that (non-compliantly) repeats it on every delta of this call
+                # cannot turn it into "searchsearch".
+                if function.get("name") and not slot["name"]:
+                    slot["name"] = str(function["name"])
                 if function.get("arguments"):
                     slot["arguments"] += str(function["arguments"])
 
