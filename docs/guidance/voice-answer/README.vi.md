@@ -424,7 +424,7 @@ mờ đi cho tới khi bạn bật công tắc đó, và các cài đặt rảnh
 | **Câu trả lời dài nhất** | Chỉ ở chế độ Tự động: câu trả lời được dừng và chép lời sau khoảng này kể từ lúc bạn bắt đầu nói, dù bạn ngừng hay chưa (mặc định 60 giây, tối đa 90 giây). |
 | **Độ nhạy** | Chỉ ở chế độ Tự động: bạn phải nói to tới mức nào thì câu trả lời mới bắt đầu. *Thấp* cho phòng ồn, *Vừa* (mặc định), *Cao* cho giọng nhỏ trong phòng yên tĩnh. |
 | **Hiện đáp án sau khi chép lời** | Bật: thẻ được trả lời (hoặc mở mặt sau) ngay khi lời bạn đã vào. Tắt: lời bạn chờ tới khi bạn nhấn Enter hoặc Show Answer. |
-| **Hiện nút 🎤** / **Vị trí** | Nút micro, và chỗ của nó: **Thanh dưới cùng, sau nút Edit** (mặc định) hoặc một góc của vùng thẻ. Tắt: chỉ phím tắt ghi âm. |
+| **Hiện nút 🎤** / **Vị trí** | Nút micro, và chỗ của nó: **Thanh dưới cùng, sau nút Edit** (mặc định) hoặc một góc của vùng thẻ. Tắt: chỉ phím tắt ghi âm. Nút 🗣 đi theo nút 🎤: chỉ nằm ở thanh dưới cùng khi nút 🎤 ở đó; nếu không, hãy dùng nút trong thẻ hoặc **Ctrl+Shift+K**. |
 | **Field theo từng note type** | Field đáp án mẫu, field cụm từ khóa, ngôn ngữ và chế độ của từng note type trong danh sách (xem *Cho một note type field riêng* và *Trả lời rảnh tay*). Note type không có trong danh sách được tự nhận ra từ thẻ. |
 | **Ngôn ngữ mặc định** | Ngôn ngữ bạn dùng để trả lời, ở mọi note type không đặt ngôn ngữ riêng, chọn trong danh sách. **Tự nhận ra** để model tự đoán ngôn ngữ, chậm hơn và dễ đoán sai với câu trả lời ngắn. Engine và cỡ model của nó được chọn trong *AI → Cài đặt* (xem *Thiết lập, một lần*). |
 | **Khớp cụm từ** | Phải nói được bao nhiêu phần của một cụm từ khóa thì được ✓ (mặc định 60%). |

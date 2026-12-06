@@ -82,6 +82,8 @@
     const segs = [];
     const segLabels = [];
     const chips = [];
+    // A chip with the ⓘ saying what its band means (one holder, so both hide together).
+    const chipItems = [];
     const handles = [];
     const boxes = [];
 
@@ -92,7 +94,6 @@
       seg.setAttribute("data-band", String(j));
       if (band.tone) { seg.setAttribute("data-tone", band.tone); }
       seg.style.setProperty("--band-t", String(bands.length > 1 ? j / (bands.length - 1) : 1));
-      seg.title = band.help || "";
       seg.addEventListener("click", function () { toggle(j); });
       // A span, so the label can be hidden while it does not fit without the segment losing the
       // width the measurement reads.
@@ -105,13 +106,18 @@
       const chip = el("button", "omnia-bands-chip");
       chip.type = "button";
       if (band.tone) { chip.setAttribute("data-tone", band.tone); }
-      chip.title = band.help || "";
       chip.appendChild(el("span", "omnia-bands-chip-name"));
       chip.appendChild(el("span", "omnia-bands-chip-range"));
       // The same function as the segment: two ways to reach one toggle, never two toggles.
       chip.addEventListener("click", function () { toggle(j); });
       chips.push(chip);
-      chipRow.appendChild(chip);
+      // What a band means is behind an ⓘ beside its chip, which the keys reach, never in a
+      // title only a pointer can read; a chip is a button, so the ⓘ sits next to it.
+      const chipItem = el("span", "omnia-bands-chip-item");
+      chipItem.appendChild(chip);
+      if (band.help) { chipItem.appendChild(omniaInfoMarker(band.label, band.help)); }
+      chipItems.push(chipItem);
+      chipRow.appendChild(chipItem);
       if (j >= n) { return; }
       const c = cutoffs[j];
       const h = el("div", "omnia-bands-handle");
@@ -120,8 +126,6 @@
       h.setAttribute("aria-label", c.label);
       h.setAttribute("aria-valuemin", String(low));
       h.setAttribute("aria-valuemax", String(high));
-      // The lead's help is printed under the row already; the others have no row of their own.
-      if (j !== lead) { h.title = c.help || ""; }
       h.addEventListener("mousedown", function (ev) { startDrag(ev, j); });
       h.addEventListener("keydown", function (ev) { onKey(ev, j); });
       handles.push(h);
@@ -135,7 +139,9 @@
       box.max = String(high);
       box.step = String(step);
       box.setAttribute("aria-label", c.label);
-      if (j !== lead) { box.title = c.help || ""; }
+      // The lead's help is printed under the row already; the others have no row of their own,
+      // so theirs is behind an ⓘ after the cutoff's name.
+      if (j !== lead && c.help) { out.appendChild(omniaInfoMarker(c.label, c.help)); }
       if (canClose && j === top) {
         // Empty with "off" showing, rather than the stored 0: 0 is how "closed" is STORED, not
         // what it means — and clearing the box is how it is typed.
@@ -217,6 +223,7 @@
         const chip = chips[j];
         const range = startV === endV ? fmt(startV) : fmt(startV) + "\u2013" + fmt(endV);
         chip.hidden = seg.hidden;
+        chipItems[j].hidden = seg.hidden;
         chip.children[0].textContent = text;
         chip.children[1].textContent = range;
         chip.setAttribute("aria-pressed", String(on));

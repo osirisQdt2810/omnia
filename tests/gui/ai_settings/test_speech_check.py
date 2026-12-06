@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.stt.base import DetailedTranscript, TimedWord
-from omnia.gui.ai_settings.controllers.speech.speech_check import SpeechCheck
+from omnia.gui.ai_settings.controllers.speech.speech_check import (
+    MAX_EXPECTED,
+    SpeechCheck,
+)
 
 EXPECTED = "I thought so"
 
@@ -33,16 +36,23 @@ class _Stt:
 class _Tts:
     audio_ext = "mp3"
 
+    def __init__(self, spoken: list[str]) -> None:
+        self.spoken = spoken
+
     def synthesize(self, text, *, lang=None, voice=None, speed=1.0):
+        self.spoken.append(text)
         return b"SYNTH:" + text.encode()
 
 
 class _Hub:
+    def __init__(self) -> None:
+        self.spoken: list[str] = []  # every text synthesised, in order
+
     def resolve_auto_voice(self, lang, *, reason=""):
         raise ProviderError("no Auto-detect voice")
 
     def tts(self, *, provider=""):
-        return _Tts()
+        return _Tts(self.spoken)
 
 
 class _Page:
@@ -52,8 +62,9 @@ class _Page:
         self.jobs: list = []
         self.built: list[tuple[str, str]] = []
         self.stt = _Stt({b"SYNTH:" + EXPECTED.encode(): synthetic_heard}, "small.en")
+        self.hub = _Hub()
         self.check = SpeechCheck(
-            providers=_Hub,
+            providers=lambda: self.hub,
             build_stt=self._build,
             push=self.pushed.append,
             run_async=lambda op, ok, failed, label: self.jobs.append((op, ok, failed)),
@@ -126,6 +137,28 @@ class TestItsSteps:
         assert page.check.say("thought") == {"ok": True}
         page.finish()
         assert page.played == [(b"SYNTH:thought", "mp3")]
+
+    def test_a_clip_is_kept_for_its_check_only(self):
+        page = _Page()
+        page.transcribed()
+        page.check.say("thought")
+        page.check.say("thought")
+        page.finish()
+        page.check.reset()  # a new take: its own clips, as each reviewer check has
+        page.check.say("thought")
+        page.finish()
+        assert page.hub.spoken == ["thought", "thought"]
+        assert len(page.played) == 3
+
+    def test_hear_it_reads_as_much_as_the_expected_text_holds(self):
+        page = _Page()
+        page.transcribed()
+        long_text = "word " * (MAX_EXPECTED // 5 + 50)
+        page.check.say(long_text)
+        page.finish()
+        expected = page.check.expect(long_text)["expected"]["text"]
+        assert page.hub.spoken == [expected]
+        assert len(expected) == MAX_EXPECTED
 
     def test_a_clip_for_a_replaced_take_is_not_played(self):
         page = _Page()
