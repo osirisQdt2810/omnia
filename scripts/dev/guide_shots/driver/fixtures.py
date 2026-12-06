@@ -42,9 +42,16 @@ FORGED_DECAY = 0.5
 class SyntheticCollection:
     """Creates a list's note types, samples and media, and deals its deck per shot."""
 
-    def __init__(self, col: Any, samples_root: Path) -> None:
+    def __init__(self, col: Any, samples_root: Path, repo: Any = None) -> None:
+        """Args:
+        col: The scratch collection.
+        samples_root: The bundled samples' folder.
+        repo: Omnia's configuration repository, where a sample's install is finished (its
+            Memory Stages roles, Voice Answer fields and install record); None: not finished.
+        """
         self._col = col
         self._samples_root = samples_root
+        self._repo = repo
         self._installed: set[str] = set()
         #: Every deck dealt so far, removed before the next deal.
         self._dealt: set[str] = {DECK_ROOT}
@@ -99,7 +106,11 @@ class SyntheticCollection:
         return int(models.by_name(spec.name)["id"])
 
     def install_sample(self, sample_id: str) -> None:
-        """Install a sample's note type through the Sample Library's own installer, once.
+        """Install a sample as its Install button does, once: the note type, then the rest.
+
+        The collection half is the Sample Library's installer; the rest is the library's own
+        finish step (its tools, the Memory Stages roles and Voice Answer fields it hands over,
+        the install record), so the sample's cards show what an installed sample's do.
 
         Raises:
             KeyError: No sample has that id.
@@ -112,13 +123,30 @@ class SyntheticCollection:
             SampleInstaller,
         )
 
-        sample = SampleCatalog(self._samples_root).get(sample_id)
+        catalog = SampleCatalog(self._samples_root)
+        sample = catalog.get(sample_id)
         if sample is None:
             raise KeyError(f"no sample {sample_id!r}")
         installer = SampleInstaller(sample)
         if InstallMode.CREATE in installer.modes(self._col):
-            installer.apply(self._col, installer.plan(self._col, InstallMode.CREATE))
+            plan = installer.plan(self._col, InstallMode.CREATE)
+            installer.apply(self._col, plan)
+            if self._repo is not None:
+                self._finish(catalog, sample, plan)
         self._installed.add(sample_id)
+
+    def _finish(self, catalog: Any, sample: Any, plan: Any) -> None:
+        """The Sample Library's finish step, as after its Install button's collection op."""
+        from omnia import addon_user_files_dir
+        from omnia.plugins.samples.sample_library.services.library import (
+            SampleLibrary,
+        )
+        from omnia.plugins.samples.sample_library.services.tools import UserToolFolder
+
+        library = SampleLibrary.build(
+            self._repo, catalog, UserToolFolder(addon_user_files_dir() / "tools")
+        )
+        library.finish(sample, plan, library.tool_plan(sample))
 
     @staticmethod
     def deck_name(shots: ShotList) -> str:

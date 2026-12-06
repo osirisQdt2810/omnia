@@ -6,6 +6,7 @@ A run must never open the maintainer's own Anki base folder (a SIGTERM there onc
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -78,6 +79,18 @@ class TestPrepare:
         assert repr(str(tmp_path)) in stub
         assert (anki.base / MARKER).is_file()
 
+    def test_the_offscreen_screen_is_large_at_the_platforms_density(
+        self, anki, tmp_path
+    ):
+        anki.prepare()
+        screen = json.loads(
+            (tmp_path / "scratch" / "screen.json").read_text(encoding="utf-8")
+        )
+
+        (only,) = screen["screens"]
+        assert (only["width"], only["height"]) == (1920, 1200)
+        assert (only["logicalDpi"], only["dpr"]) == (96, 1)
+
     def test_the_driver_stub_is_valid_python(self, anki):
         anki.prepare()
         source = (
@@ -91,7 +104,7 @@ class TestTheChildEnvironment:
     def test_it_runs_offscreen_without_a_gpu_in_us_english(self, anki, tmp_path):
         env = anki.environment(tmp_path / "job.json")
 
-        assert env["QT_QPA_PLATFORM"] == "offscreen"
+        assert env["QT_QPA_PLATFORM"] == "offscreen:configfile=screen.json"
         assert "--disable-gpu" in env["QTWEBENGINE_CHROMIUM_FLAGS"]
         assert "--lang=en-US" in env["QTWEBENGINE_CHROMIUM_FLAGS"]
         assert env["LC_ALL"] == "en_US.UTF-8"

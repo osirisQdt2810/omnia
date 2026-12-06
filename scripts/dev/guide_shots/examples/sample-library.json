@@ -1,0 +1,32 @@
+{
+  "guide": "sample-library",
+  "note_types": [
+    {
+      "name": "AnkiVocabulary",
+      "fields": ["Word", "Meaning"],
+      "templates": [{"name": "Card 1", "front": "{{Word}}", "back": "{{FrontSide}}<hr id=answer>{{Meaning}}"}]
+    }
+  ],
+  "shots": [
+    {
+      "id": "03-clash",
+      "surface": "settings",
+      "pane": "sample:ankivocabulary",
+      "steps": [
+        {"do": "click", "selector": ".omnia-sample-actions button[data-op=install]"},
+        {"do": "wait", "ms": 1000}
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "04-summary",
+      "surface": "settings",
+      "pane": "sample:interview-speaking",
+      "steps": [
+        {"do": "click", "selector": ".omnia-sample-actions button[data-op=install]"},
+        {"do": "wait", "ms": 1000}
+      ],
+      "crop": "opened"
+    }
+  ]
+}
