@@ -166,9 +166,11 @@ never `black .` / `ruff check .` at the repo root.
 # PART 2 — Project-Specific Rules (Omnia / Anki add-on)
 
 ## The plugin model (use it; don't bypass it)
-- Every feature is a `FeaturePlugin` subclass in `src/omnia/plugins/<name>/`, registered
-  with `@register("<id>")` from `core/registry.py`, and imported in
-  `plugins/__init__.py` so the decorator runs at load time.
+- Every feature is a `FeaturePlugin` subclass in `src/omnia/plugins/<section>/<name>/`,
+  registered with `@register("<id>")` from `core/registry.py`, and imported in
+  `plugins/__init__.py` so the decorator runs at load time. A section's own setting is a
+  `SectionSetting` and an always-on shared service a `SectionFacility` (`core/sections/`):
+  components too, registered the same way, but never cards with a switch (ADR-063).
 - A plugin implements `on_enable(ctx)` / `on_disable(ctx)` and must **fully tear down** on
   disable — remove its hooks, ease transformers, injected assets, and pycmd handlers. A
   user toggling a feature off at runtime must leave no trace behind.
@@ -182,7 +184,7 @@ never `black .` / `ruff check .` at the repo root.
   `pycmd` handler keyed `omnia:<plugin>:<op>`; never call `web.eval` ad-hoc from a feature.
 - **LLM/TTS** goes through `core/providers`. Features depend on `LLMProvider` /
   `TTSProvider` interfaces, never on a concrete SDK.
-- **Config** goes through `ConfigStore` namespaced by plugin id. Never call
+- **Config** goes through `ConfigRepository` (`ctx.config`), namespaced by plugin id. Never call
   `mw.addonManager.getConfig/writeConfig` directly from feature code.
 
 ## Object-Oriented Design (SOLID) — maximize classes with a real responsibility
@@ -211,8 +213,16 @@ That is the shape to avoid. When you write or move code:
 - **A package holds at most ~7 modules of its own.** Past that, split it into subpackages named
   after a responsibility (a noun: `generation/`, `graph/`, `tools/`, `transport/`, `ui/`), not
   after a file-type grab bag (`utils/`, `helpers/`, `misc/`).
+- **`plugins/` mirrors the settings window's sections** (ADR-062, ADR-063): each direct child
+  is a section package (`reviewing`, `grading`, `intelligence`, `editing`, `samples`,
+  `progress`, `general`) whose `__init__.py` declares its `Section` with `@register_section`,
+  and every component sits at `plugins/<section>/<plugin>/` under the section its `group`
+  names (`tests/architecture/test_sections.py`). Grading's section settings sit under
+  `plugins/grading/settings/`. The one exception is `plugins/smart_notes`, kept on the
+  ADR-039 import surface. A plugin imports neither another plugin nor its own section package.
 - **A feature plugin is layered**, using only the layers it needs:
-  `plugins/<name>/__init__.py` (the `FeaturePlugin` subclass + `@register`, nothing else),
+  `plugins/<section>/<name>/__init__.py` (the component + `@register`, nothing else — pinned by
+  `test_plugin_init`; module-level constants that configure it may stay),
   `config.py` (its settings model), `domain/` (pure logic classes, no `aqt`/`anki` at import),
   `services/` (stateful orchestration that owns the domain objects), `integration/` (Anki hooks,
   reviewer/editor/browser glue), `ui/` or `gui/<name>/` (dialogs, web assets).
@@ -221,9 +231,36 @@ That is the shape to avoid. When you write or move code:
   uses them.
 - **Every package's `__init__.py` has a docstring** saying what the package is responsible for, and
   re-exports its public names; internals stay `_private`. Callers import from the package, not
-  from deep internal modules.
-- **Tests mirror the source tree** (`tests/plugins/<name>/domain/test_<module>.py`, …), not one flat
-  `tests/<area>/` folder.
+  from deep internal modules. **A package with 5 or more own modules names each of them** in that
+  docstring as an RST literal (`` ``stem`` ``, `` ``stem.py`` `` or `` ``stem.Class`` ``),
+  so a module cannot join a crowded package without a line saying what it is for
+  (`test_package_size.TestWidePackagesListTheirModules`).
+- **The `core` root holds only the plugin framework**: `__init__`, `manager`, `plugin`,
+  `registry`. Everything else in `core` lives in a subpackage named after its responsibility
+  (`anki_compat/`, `i18n/`, `sections/`, `services/`, `config/`, `providers/`…). The allowlist
+  is `CORE_ROOT_MODULES` in `tests/architecture/test_core_root.py`; adding to it needs an ADR.
+- **The package-size limit is enforced with no exceptions**: `OVER_LIMIT` in
+  `tests/architecture/test_package_size.py` is empty (package layout v2 emptied it) and must stay
+  so — split before you add the 8th module.
+- **A module stays under 600 lines** (`MAX_MODULE_LINES`, `tests/architecture/test_module_length.py`).
+  `LONG_MODULES` is a shrink-only ratchet: a listed module may not grow past its ceiling, and
+  its entry goes once it is back under the limit. The remaining entries are exemptions, each
+  with its reason written beside it in the test (the two venv-side servers, which run as a lone
+  `python -I` script; `plugins/smart_notes/config.py`, on the ADR-039 surface). A new entry
+  needs a reason that holds as well as those; "it is long" is not one. Help-content modules
+  (words, not logic) are `CONTENT_MODULES`.
+- **Splitting a module into a package keeps its import path**: `foo.py` becomes `foo/` with
+  submodules, and `foo/__init__.py` re-exports the module's public names, so every importer of
+  `foo` is unchanged. Private (`_name`) names are NOT re-exported: code and tests that need
+  one import or patch it in the submodule that defines it (and a test patches a public name
+  where it is looked up, which is the defining submodule unless the package calls through its
+  own attribute, as `anki_compat` does). This is not a compatibility shim: the module path and
+  the package path are the same path, and no old path survives a move — a module that moves
+  elsewhere is `git mv`ed and its importers rewritten (`test_import_paths` catches a missed one).
+- **Tests mirror the source tree** (`tests/plugins/<section>/<name>/domain/test_<module>.py`, …),
+  not one flat `tests/<area>/` folder: every folder under `tests/core`, `tests/plugins` and
+  `tests/gui` is a package at the same path under `src/omnia`, and `tests/scripts/` mirrors
+  `scripts/` (`test_test_tree`).
 - **Restructure before you add.** If a change would put an 8th module in a package, or give a
   class a second responsibility, do the split first as its own `refactor:` commit (or PR), then
   the feature.
