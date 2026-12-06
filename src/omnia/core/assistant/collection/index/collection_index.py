@@ -169,6 +169,12 @@ class CollectionIndex:
                     kinds.append(row.name)
         return {name: tuple(kinds) for name, kinds in names.items()}
 
+    def templates_of(self, note_types: Sequence[str]) -> list[Passage]:
+        """Every template passage of ``note_types``, in the index's order."""
+        wanted = set(note_types)
+        with self._lock:
+            return [p for p in self._templates if p.ref.key in wanted]
+
     def template_pool(self, k: int, named: Sequence[str] = ()) -> Pool:
         """The templates as a pool: the ``named`` note types' first."""
         return Pool(self._template_index, k, tuple(named))

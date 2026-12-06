@@ -203,3 +203,25 @@ class TestSourcesThatAreNotGuides:
 
     def test_a_guide_section_opens_the_guide_not_a_page(self):
         assert AnswerView().citation(Citation("S1", _REF, "en"))["page"] is None
+
+
+class TestADeckSource:
+    """A deck's numbers the agent read (ADR-070): its chip opens them and offers Browse."""
+
+    def test_its_page_shows_what_was_read_and_offers_the_deck(self):
+        name = "Spanish Verbs"
+        ref = SourceRef("deck", name, name, 0, name, name)
+        citation = Citation("S6", ref, "", text='Deck "Spanish Verbs"\nToday: 15 new')
+
+        drawn = AnswerView().citation(citation)
+
+        assert drawn["label"] == "Deck: Spanish Verbs"
+        assert drawn["page"]["decks"] == ["Spanish Verbs"]
+        assert "Today: 15 new" in drawn["page"]["tabs"][0]["html"]
+
+    def test_the_deck_list_is_named_your_decks(self):
+        from omnia.core.assistant.tools.collection import DECKS_REF
+
+        drawn = AnswerView().citation(Citation("S5", DECKS_REF, "", text="x"))
+
+        assert drawn["label"] == "Your decks" and drawn["page"]["decks"] == []

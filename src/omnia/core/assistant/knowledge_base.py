@@ -68,11 +68,34 @@ class QueryStats:
 
 @dataclass(frozen=True)
 class _Built:
+    """One corpus's index, its passages by id and by section, and how many pages it read."""
+
     fingerprint: str
     retriever: LexicalRetriever
     passages: dict[str, Passage]
     sections: dict[tuple[str, str, int], list[Passage]]
     pages: int
+
+    @classmethod
+    def of(
+        cls,
+        fingerprint: str,
+        passages: list[Passage],
+        tokenizer: Tokenizer,
+        pairs: bool = True,
+    ) -> _Built:
+        """``passages`` indexed."""
+        sections: dict[tuple[str, str, int], list[Passage]] = {}
+        for passage in passages:
+            key = (passage.ref.kind, passage.ref.path, passage.ref.section)
+            sections.setdefault(key, []).append(passage)
+        return cls(
+            fingerprint=fingerprint,
+            retriever=LexicalRetriever(passages, tokenizer, pairs=pairs),
+            passages={passage.id: passage for passage in passages},
+            sections=sections,
+            pages=len({p.ref.path for p in passages}),
+        )
 
 
 class _Corpus:
@@ -95,11 +118,11 @@ class _Corpus:
 
     def ensure_built(self) -> bool:
         with self._lock:
-            fingerprint = "|".join(_fingerprint(source) for source in self._sources)
+            fingerprint = "|".join(self._fingerprint(s) for s in self._sources)
             if self._built is not None and self._built.fingerprint == fingerprint:
                 return False
-            passages = [p for source in self._sources for p in _passages(source)]
-            self._built = _built(fingerprint, passages, self._tokenizer, self._pairs)
+            passages = [p for source in self._sources for p in self._passages(source)]
+            self._built = _Built.of(fingerprint, passages, self._tokenizer, self._pairs)
             logger.info(
                 "assistant: indexed %d %s passages from %d pages",
                 len(passages),
@@ -113,6 +136,24 @@ class _Corpus:
         if self._built is None:
             self.ensure_built()
         return self._built if self._built is not None else _EMPTY
+
+    @staticmethod
+    def _fingerprint(source: KnowledgeSource) -> str:
+        try:
+            return source.fingerprint()
+        # Boundary: an unreadable source has no fingerprint; it is read again next time.
+        except Exception:
+            logger.exception("assistant: a knowledge source cannot be read")
+            return "unreadable"
+
+    @staticmethod
+    def _passages(source: KnowledgeSource) -> list[Passage]:
+        try:
+            return source.passages()
+        # Boundary: one broken source must not cost the Assistant every other one.
+        except Exception:
+            logger.exception("assistant: a knowledge source cannot be read")
+            return []
 
 
 class KnowledgeBase:
@@ -201,45 +242,5 @@ class KnowledgeBase:
         return list(corpus.state().sections.get(key, []))
 
 
-def _fingerprint(source: KnowledgeSource) -> str:
-    try:
-        return source.fingerprint()
-    # Boundary: an unreadable source has no fingerprint; it is read again next time.
-    except Exception:
-        logger.exception("assistant: a knowledge source cannot be read")
-        return "unreadable"
-
-
-def _passages(source: KnowledgeSource) -> list[Passage]:
-    try:
-        return source.passages()
-    # Boundary: one broken source must not cost the Assistant every other one.
-    except Exception:
-        logger.exception("assistant: a knowledge source cannot be read")
-        return []
-
-
-def _built(
-    fingerprint: str, passages: list[Passage], tokenizer: Tokenizer, pairs: bool = True
-) -> _Built:
-    return _Built(
-        fingerprint=fingerprint,
-        retriever=LexicalRetriever(passages, tokenizer, pairs=pairs),
-        passages={passage.id: passage for passage in passages},
-        sections=_by_section(passages),
-        pages=len({p.ref.path for p in passages}),
-    )
-
-
-def _by_section(
-    passages: Sequence[Passage],
-) -> dict[tuple[str, str, int], list[Passage]]:
-    sections: dict[tuple[str, str, int], list[Passage]] = {}
-    for passage in passages:
-        key = (passage.ref.kind, passage.ref.path, passage.ref.section)
-        sections.setdefault(key, []).append(passage)
-    return sections
-
-
 #: What a corpus answers before anything could be indexed.
-_EMPTY = _built("", [], Tokenizer())
+_EMPTY = _Built.of("", [], Tokenizer())

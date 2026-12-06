@@ -30,6 +30,8 @@ class CollectionPassages:
 
     Args:
         detector: Spots text that reads as an instruction to a model.
+        field_chars: The most of each field a note's passage keeps (:attr:`FIELD_CHARS` by
+            default).
     """
 
     FIELD_CHARS: ClassVar[int] = 300
@@ -38,8 +40,14 @@ class CollectionPassages:
     #: A side's title, by its part.
     SIDES: ClassVar[tuple[str, str]] = ("Front", "Back")
 
-    def __init__(self, detector: Optional[InjectionDetector] = None) -> None:
+    def __init__(
+        self,
+        detector: Optional[InjectionDetector] = None,
+        *,
+        field_chars: Optional[int] = None,
+    ) -> None:
         self._detector = detector or InjectionDetector()
+        self._field_chars = field_chars or self.FIELD_CHARS
 
     def templates(self, note_types: Sequence[NoteTypeTemplates]) -> list[Passage]:
         """Every side of every card template, and each note type's styling."""
@@ -65,7 +73,7 @@ class CollectionPassages:
         """One note as a passage (None when none of its fields holds a word)."""
         lines = []
         for name, value in row.fields.items():
-            words = field_text(value)[: self.FIELD_CHARS]
+            words = field_text(value)[: self._field_chars]
             if not words:
                 continue
             if self._detector.detect(words):

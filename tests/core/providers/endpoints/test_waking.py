@@ -15,6 +15,7 @@ from omnia.core.providers.endpoints.waking import RuntimeWakingLLMProvider
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.hub import ProviderHub
 from omnia.core.providers.llm.base import LLMProvider, PromptParts
+from omnia.core.providers.llm.chat import ChatMessage
 from omnia.core.providers.usage import NullUsageRecorder
 from omnia.core.runtime import wakers
 from tests.core.providers.usage.test_recording import _TracingLLM
@@ -42,6 +43,10 @@ _CALLS = {
     "generate_image": lambda p: p.generate_image("hi"),
     "generate_image_with_usage": lambda p: p.generate_image_with_usage("hi"),
     "stream_text": lambda p: list(p.stream_text(PromptParts("a", "b"))),
+    "chat_with_tools": lambda p: p.chat_with_tools([ChatMessage.user("a")], []),
+    "stream_chat_with_tools": lambda p: list(
+        p.stream_chat_with_tools([ChatMessage.user("a")], [])
+    ),
 }
 
 
@@ -97,6 +102,12 @@ class TestRuntimeWakingLLMProvider:
         wrapped = RuntimeWakingLLMProvider(inner, _Waker(inner))
 
         assert (wrapped.name, wrapped.requires_api) == (inner.name, inner.requires_api)
+
+    def test_supports_tools_is_the_wrapped_providers(self):
+        inner = _TracingLLM()
+        inner.supports_tools = True  # type: ignore[misc]
+
+        assert RuntimeWakingLLMProvider(inner, _Waker(inner)).supports_tools is True
 
 
 @pytest.fixture

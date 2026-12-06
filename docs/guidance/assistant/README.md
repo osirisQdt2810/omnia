@@ -2,19 +2,23 @@
 
 ## How to use
 
-Answers your questions about Omnia, Anki and your decks, and says where each part comes from.
+Answers your questions about Omnia, Anki, your decks and your words, and says where each part comes
+from. It looks things up itself before it answers:
 
-It reads:
-
-- **Omnia's guides**, always. Each feature you name gets its own guide's sections.
-- **Omnia's code**, and that of omnia-infer and the clippers, when it says exactly how something
-  works (the order graders decide in). The answer says it in plain words; ask for code to see it.
-- **Your collection**, while **Use my collection** is on: the decks, note types and card you ask about,
-  and the card templates (front, back, styling) of a note type or card you name.
-- **Your notes**, only with **Include card contents** on, when you ask about a card's content.
+- **Omnia's guides**: what each feature does and how features work together.
+- **Omnia's code**, and that of omnia-infer and the clippers, when only the code says exactly how
+  something works (the order graders decide in). The answer says it in plain words; ask for code to
+  see it.
+- **Your decks**, while **Use my collection** is on: today's counts, cards by state, retention, the
+  options preset, and the card templates (front, back, styling) of a note type or card you name.
+- **Your notes and cards**, while **Let the Assistant read my cards** is also on (it is on by
+  default): it searches your notes and reads a note's fields and each card's schedule (due, interval,
+  stability, recall, lapses).
 - **General Anki knowledge**, marked as such, with links to Anki's manual.
 
-There is nothing to download: it finds what to read by its words. It needs a text model.
+While it looks things up, a dimmed line says what it is doing (*Searching your notes for resilient…*).
+It only reads: it never changes a deck, a card, a note or a setting. It answers in the language you
+ask in. There is nothing to download. It needs a text model.
 
 You ask how two features work together, then about one of your decks.
 
@@ -43,10 +47,9 @@ You ask how two features work together, then about one of your decks.
 
    ![A question about a deck: the answer cites C, Your collection](images/05-collection.png)
 
-6. **See what is sent.** Press **What is sent**: the setup sent with every question, and what was read
-   for the last one. **Include card contents** (off by default) also sends a card's fields as text.
-
-   ![What is sent: the setup and the collection facts sent with a question](images/06-what-is-sent.png)
+6. **Ask about one of your words.** "How is my word *resilient* doing?" It finds the note, reads its
+   cards' schedules, and answers with a **Note** source. Press it to see what was read, then **Open in
+   Browse** to see the note in Anki.
 
 - **Model** chooses the text model that answers and the speech recognition the microphone uses.
 - Never chosen, it uses this computer's omnia-infer (the endpoint you added for it in **🔑 Keys**) when it has a text model and is not stopped;
@@ -69,8 +72,12 @@ You ask how two features work together, then about one of your decks.
 - **A draft that does not match its sources is not shown.** *The answer couldn't be matched to its
   sources* says so, and offers sections to read.
 - **Off-topic questions are refused** before any model is asked, so they cost nothing.
-- **Card contents go only with Include card contents on.** Then the notes that match your question are
-  sent to the model you chose. Pictures and sounds read as *(picture)* and *(sound)*.
+- **It reads your cards only with Let the Assistant read my cards on.** Then the notes it looks up are
+  sent to the model you chose. Pictures and sounds read as *(picture)* and *(sound)*. Turn it off and
+  it no longer searches or reads your notes; your decks and templates still need **Use my
+  collection**.
+- **A model that cannot look things up** (some local servers) answers in one go from the guides and
+  the parts of your collection a question names, as before.
 - **Never sent:** media files, review history beyond counts, keys, endpoint addresses.
 - **A deck name that reads like an instruction** is not sent: it shows as
   *[withheld: reads like an instruction]*.
@@ -87,7 +94,8 @@ You ask how two features work together, then about one of your decks.
 | *Omnia's guides don't say* | Open the sections offered under it, or ask about the feature's settings. |
 | *The answer couldn't be matched to its sources* | Ask again, naming each feature. Or open the sections offered under it. |
 | It does not know your deck | Turn **Use my collection** on and name the deck as the deck list writes it. |
-| It says nothing about what a card says | Turn **Include card contents** on, and ask while the card is in the reviewer. |
+| It says nothing about what a card says | Turn **Let the Assistant read my cards** on, and name the word or the card. |
+| *I can only help with Omnia and Anki* after "hi" or "thanks" | That reply is for questions about other topics. A greeting gets a short hello; ask your question next. |
 | The first answer from omnia-infer is slow | It loads its model on the first question. Later answers come faster. |
 | The microphone cannot open | Let Anki use the microphone in the system's privacy settings. |
 | A spoken question comes out wrong | Speak closer to the microphone, and fix the words before sending. |
@@ -96,4 +104,4 @@ You ask how two features work together, then about one of your decks.
 
 - *Tools → Omnia* → the speech-bubble button beside Sync.
 - Its model: **Model**, at the top of the Assistant.
-- Your data: **Use my collection**, **Include card contents**, **What is sent**.
+- Your data: **Use my collection**, **Let the Assistant read my cards**.

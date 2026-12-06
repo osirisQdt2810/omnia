@@ -1,4 +1,4 @@
-"""The learner's setup as the model may see it: a strict allowlist, shown verbatim in "What is sent".
+"""The learner's setup as the model may see it: a strict allowlist.
 
 "Why does my card get Hard?" is answered better when the model knows Overdue Guard is on with
 a 2-day cap. So, unless the learner turns "Use my collection" off, the switched-on features are
@@ -13,8 +13,7 @@ sent with their settings — but only settings that cannot be personal:
   decks and note types are the collection facts' to send (``core/assistant/collection``), under
   their own rules, never this text's.
 
-The text this writes IS what the prompt carries; the pane's "What is sent" shows it verbatim
-(a test holds the two equal), so the learner can check the rule rather than trust it.
+The text this writes IS what the prompt carries (a test holds the two equal).
 
 Pure, apart from the repository and the registry it is handed.
 """

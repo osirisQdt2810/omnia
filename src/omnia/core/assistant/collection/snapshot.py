@@ -2,9 +2,9 @@
 
 A :class:`CollectionSnapshot` holds the facts the builder chose (the decks and note types the
 question names, the selected deck, the card under review, the features acting on them) and
-writes them as the English lines the prompt carries in its ``<collection>`` block. The pane's
-"What is sent" and the ``[C]`` source show :meth:`CollectionSnapshot.text` itself, so the learner
-reads exactly what the model read.
+writes them as the English lines the prompt carries in its ``<collection>`` block. The ``[C]``
+source shows :meth:`CollectionSnapshot.text` itself, so the learner reads exactly what the model
+read.
 
 Every name, field and card text in it is the LEARNER'S data, and data from the collection may
 have been written by anyone (a shared deck): each is written as a JSON string (quoted, escaped),
@@ -278,7 +278,7 @@ class CollectionSnapshot:
     truncated: bool = False
 
     def text(self) -> str:
-        """The block's text (what the model reads, and "What is sent" shows).
+        """The block's text (what the model reads, and the ``[C]`` source shows).
 
         The facts alone. The block once opened with a line saying what it is ("The learner's
         own Anki collection, read just now…"); a small model copied it as the answer's one

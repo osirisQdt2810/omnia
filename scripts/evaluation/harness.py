@@ -41,8 +41,11 @@ class AssistantHarness:
     """Builds the Assistant over the shipped guides, optionally against a model endpoint."""
 
     @staticmethod
-    def service(hub: Any = None, pick: Optional[ModelPick] = None) -> AssistantService:
-        """The Assistant as the add-on wires it, over the shipped guides and sample guides."""
+    def service(
+        hub: Any = None, pick: Optional[ModelPick] = None, *, code: bool = False
+    ) -> AssistantService:
+        """The Assistant as the add-on wires it, over the shipped guides and sample guides
+        (and Omnia's own code with ``code``: the agent's ``search_code`` reads it)."""
         from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
         from omnia.plugins.samples.sample_library.services import SampleGuideShelf
 
@@ -57,6 +60,7 @@ class AssistantHarness:
             lookup=lambda name: shelf if name == SampleGuideShelf.CAPABILITY else None,
             chooser=_Chooser(),  # type: ignore[arg-type]
             hub=lambda: hub,
+            code=AssistantService.shipped_code()[:1] if code else (),
         )
         service.knowledge.ensure_built()
         return service

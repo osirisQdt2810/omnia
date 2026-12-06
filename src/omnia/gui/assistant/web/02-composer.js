@@ -10,8 +10,6 @@
   const mic = byId("as-mic");
   const share = byId("as-share");
   const cards = byId("as-cards");
-  const sentButton = byId("as-sent");
-  const sentBox = byId("as-sent-box");
 
   /** @param {boolean} busy An answer is on its way. */
   function composerBusy(busy) {
@@ -146,35 +144,9 @@
   share.addEventListener("change", function () {
     send("share-setup", {on: !!share.checked});
     cards.disabled = !share.checked;
-    if (!sentBox.hidden) {
-      showSent();
-    }
   });
 
   cards.addEventListener("change", function () {
     send("include-cards", {on: !!cards.checked});
   });
 
-  /**
-   * Fill "What is sent": the setup a question carries now, and the collection facts the last
-   * question was actually sent with.
-   */
-  function showSent() {
-    send("sent-preview", {}, function (res) {
-      const off = t("Nothing about your setup or your collection is sent while Use my collection is off.",
-                    "Khi tắt Dùng bộ sưu tập của tôi, không gửi gì về thiết lập hay bộ sưu tập của bạn.");
-      byId("as-sent-text").textContent = share.checked ? (res && res.text) || "" : off;
-      byId("as-sent-collection").textContent = share.checked
-        ? (res && (res.collection || res.collection_note)) || ""
-        : "";
-    });
-  }
-
-  sentButton.addEventListener("click", function () {
-    const open = sentBox.hidden;
-    sentBox.hidden = !open;
-    sentButton.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) {
-      showSent();
-    }
-  });

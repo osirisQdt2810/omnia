@@ -9,6 +9,7 @@ from omnia.core.config.models import (
 )
 from omnia.core.providers import ProviderHub
 from omnia.core.providers.llm.base import LLMProvider, PromptParts, StreamChunk
+from omnia.core.providers.llm.chat import ChatMessage, ChatTurn
 from omnia.core.providers.usage import (
     NullUsageRecorder,
     RecordingLLMProvider,
@@ -66,6 +67,17 @@ class _TracingLLM(FakeLLMProvider):
     def stream_text(self, parts, *, system=None, temperature=None, max_tokens=None):
         self.entered.append("stream_text")
         yield StreamChunk(text=self._text, usage={"in": 1, "out": 1, "total": 2})
+
+    def chat_with_tools(self, messages, tools, *, temperature=None, max_tokens=None):
+        self.entered.append("chat_with_tools")
+        return ChatTurn(self._text, (), {"in": 1, "out": 1, "total": 2})
+
+    def stream_chat_with_tools(
+        self, messages, tools, *, temperature=None, max_tokens=None
+    ):
+        self.entered.append("stream_chat_with_tools")
+        yield StreamChunk(text=self._text)
+        yield ChatTurn(self._text, (), {"in": 1, "out": 1, "total": 2})
 
     def generate_image(self, prompt, *, size="1024x1024"):
         self.entered.append("generate_image")
@@ -400,6 +412,10 @@ class TestRecordingProviderForwardsEveryPublicMethod:
         "generate_image_with_usage": lambda p: p.generate_image_with_usage("hi"),
         # A generator: nothing reaches the provider until it is consumed.
         "stream_text": lambda p: list(p.stream_text(PromptParts("hi ", "there"))),
+        "chat_with_tools": lambda p: p.chat_with_tools([ChatMessage.user("hi")], []),
+        "stream_chat_with_tools": lambda p: list(
+            p.stream_chat_with_tools([ChatMessage.user("hi")], [])
+        ),
     }
 
     # Which method of the WRAPPED provider each call must land in. The plain ``generate_*``
@@ -414,6 +430,8 @@ class TestRecordingProviderForwardsEveryPublicMethod:
         "generate_image": "generate_image_with_usage",
         "generate_image_with_usage": "generate_image_with_usage",
         "stream_text": "stream_text",
+        "chat_with_tools": "chat_with_tools",
+        "stream_chat_with_tools": "stream_chat_with_tools",
     }
 
     @staticmethod

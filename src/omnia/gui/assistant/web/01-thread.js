@@ -6,7 +6,9 @@
  * against its sources before it is shown, replaced by the audited answer when it ends (Python
  * drew it, every word escaped: gui/assistant/answer_view.py). The draft is never drawn as the
  * answer: the audit may remove all of it, and an answer that appears and then vanishes reads as
- * a bug (ADR-069). Words this script writes itself go through `t()` (web/i18n.js).
+ * a bug (ADR-069). While the agent looks things up (ADR-070), a dimmed step line says what it
+ * is doing ("Searching your notes…") in the draft's place. Words this script writes itself go
+ * through `t()` (web/i18n.js).
  */
 
 (function () {
@@ -203,6 +205,9 @@
     const turn = newTurn(question);
     const answer = el("div", "as-a as-pending");
     answer.setAttribute("data-kind", "pending");
+    const step = el("p", "as-step");
+    step.hidden = true;
+    answer.appendChild(step);
     const label = el("p", "as-draft-label",
                      t("Draft — it is checked against its sources before it is shown.",
                        "Bản nháp — được đối chiếu với nguồn trước khi hiển thị."));
@@ -211,8 +216,8 @@
     const body = el("div", "as-a-body as-streaming as-draft");
     answer.appendChild(body);
     turn.appendChild(answer);
-    pending = {request: request, answer: answer, body: body, label: label, text: "",
-               citations: []};
+    pending = {request: request, answer: answer, body: body, label: label, step: step,
+               text: "", citations: []};
     composerBusy(true);
     setStatus(t("Reading the guides…", "Đang đọc hướng dẫn…"));
     scrollDown();
@@ -260,6 +265,26 @@
       : t("Waiting for {provider}…", "Đang chờ {provider}…", {provider: payload.provider}));
   }
 
+  /**
+   * The agent runs a tool: its step line replaces the draft (text written before a tool was the
+   * model thinking aloud, not the answer).
+   * @param {!Object} payload {request, label, tool, citations}
+   */
+  function onStep(payload) {
+    if (!isPending(payload)) {
+      return;
+    }
+    pending.text = "";
+    pending.body.textContent = "";
+    pending.label.hidden = true;
+    pending.step.textContent = payload.label || "";
+    pending.step.hidden = !payload.label;
+    pending.citations = payload.citations || pending.citations;
+    pending.answer._citations = pending.citations;
+    setStatus(t("Looking things up… Esc stops.", "Đang tra cứu… Esc để dừng."));
+    scrollDown();
+  }
+
   /** @param {!Object} payload {request, text} */
   function onChunk(payload) {
     if (!isPending(payload)) {
@@ -268,6 +293,7 @@
     pending.text += payload.text;
     pending.body.textContent = pending.text;
     pending.label.hidden = false;
+    pending.step.hidden = true;
     streamedChips();
     setStatus(t("Writing a draft… Esc stops.", "Đang viết bản nháp… Esc để dừng."));
     scrollDown();

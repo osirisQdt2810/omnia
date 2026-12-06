@@ -224,7 +224,13 @@ class CannedSpeechToText(CannedProvider):
 
 
 class CannedText(CannedProvider):
-    """A text model that writes the script's replies, streaming them word by word."""
+    """A text model that writes the script's replies, streaming them word by word.
+
+    It calls no tools (ADR-070): a canned reply cites the sources the one-call answer is shown,
+    so the Assistant must answer the one-call way, whatever provider class it stands in for.
+    """
+
+    supports_tools = False
 
     def generate_text(
         self,
