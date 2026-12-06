@@ -50,6 +50,9 @@ locally 0%, every collection question calls the model; out of scope refused loca
 thresholds and the lexicon are unchanged: a learner's deck and note type names, when shared,
 only add to ``anki_hits``.
 
+Grown to 160 items for ADR-069 (2026-12-06): a learner's two questions naming several graders,
+in EN and VI, each with the guides its answer must be shown. Every gate holds as before.
+
 The gates are held by ``tests/core/assistant/guard/test_guard_eval.py``.
 
 Pure: no ``aqt``/``anki``.

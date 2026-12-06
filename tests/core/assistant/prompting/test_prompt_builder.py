@@ -111,7 +111,7 @@ class TestBudget:
         )
 
         assert 1 <= len(prompt.sources) <= budget.passages
-        assert ContextBudget.tokens(prompt.text(), "en") <= budget.input_tokens
+        assert ContextBudget.tokens(prompt.text()) <= budget.input_tokens
 
     def test_markers_follow_the_hits(self):
         prompt = _build(hits=[_hit("a", 0), _hit("b", 1)])

@@ -87,6 +87,7 @@ class GuideSource:
                             ref=ref,
                             language=language,
                             text=chunk,
+                            part=part,
                         )
                     )
         return found

@@ -31,19 +31,16 @@ class Bm25Index:
     B: ClassVar[float] = 0.75
 
     def __init__(self, docs: Sequence[Sequence[str]]) -> None:
-        self._tfs = [Counter(doc) for doc in docs]
         self._lengths = [len(doc) for doc in docs]
         self._n = len(docs)
         self._avg = (sum(self._lengths) / self._n) if self._n else 0.0
-        df: Counter[str] = Counter()
-        for tf in self._tfs:
-            df.update(tf.keys())
-        self._df = df
-        # Which documents hold a term, so a query reads only those (not every document).
-        self._postings: dict[str, list[int]] = {}
-        for index, tf in enumerate(self._tfs):
-            for term in tf:
-                self._postings.setdefault(term, []).append(index)
+        # Which documents hold a term, and how often: ``term -> [(document, tf), ...]``. The
+        # one structure a query reads, and the only one kept: a Counter per document as well
+        # cost Omnia's own code (some 6,000 passages, ADR-069) about 60 MB more for nothing.
+        self._postings: dict[str, list[tuple[int, int]]] = {}
+        for index, doc in enumerate(docs):
+            for term, tf in Counter(doc).items():
+                self._postings.setdefault(term, []).append((index, tf))
 
     @property
     def size(self) -> int:
@@ -57,11 +54,11 @@ class Bm25Index:
 
     def has(self, term: str) -> bool:
         """Whether any document holds ``term``."""
-        return term in self._df
+        return term in self._postings
 
     def idf(self, term: str) -> float:
         """How rare ``term`` is; a term no document holds weighs :attr:`max_idf`."""
-        return self._idf_of(self._df.get(term, 0))
+        return self._idf_of(len(self._postings.get(term, ())))
 
     def scores(self, query: Sequence[str]) -> list[tuple[int, float]]:
         """``(document index, score)`` for every document that holds a query term, best first.
@@ -74,8 +71,7 @@ class Bm25Index:
             if not postings:
                 continue
             idf = self.idf(term)
-            for index in postings:
-                tf = self._tfs[index][term]
+            for index, tf in postings:
                 norm = self.K1 * (
                     1 - self.B + self.B * self._lengths[index] / self._avg
                 )

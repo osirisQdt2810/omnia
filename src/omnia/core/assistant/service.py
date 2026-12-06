@@ -58,6 +58,8 @@ from omnia.core.assistant.knowledge import (
     LiveFacts,
     SampleGuideSource,
     SourceRef,
+    TopicResolver,
+    Topics,
 )
 from omnia.core.assistant.knowledge_base import KnowledgeBase
 from omnia.core.assistant.model_chooser import (
@@ -132,6 +134,7 @@ class AssistantService:
         redactor: Takes private-looking text out of a question.
         manual: Anki's manual pages.
         canary: The session's secret (a random one by default).
+        topics: Finds the features and samples a question names (none by default).
     """
 
     #: Characters held back at the start of a stream (a sentinel is at most 12).
@@ -153,6 +156,7 @@ class AssistantService:
         redactor: Optional[QuestionRedactor] = None,
         manual: Optional[AnkiManualLinks] = None,
         canary: str = "",
+        topics: Optional[TopicResolver] = None,
     ) -> None:
         self._knowledge = knowledge
         self._guard = guard
@@ -165,6 +169,7 @@ class AssistantService:
         self._redactor = redactor or QuestionRedactor()
         self._manual = manual or AnkiManualLinks(knowledge.tokenizer)
         self._canary = canary or f"omnia-{secrets.token_hex(6)}"
+        self._topics = topics
 
     @classmethod
     def create(
@@ -208,6 +213,9 @@ class AssistantService:
             chooser,
             hub,
             manual=manual,
+            topics=TopicResolver.create(
+                tokenizer, features=registry, samples=samples.named()
+            ),
         )
 
     @property
@@ -345,7 +353,10 @@ class AssistantService:
         stop: Callable[[], bool],
     ) -> Iterator[AnswerEvent]:
         budget = ContextBudget()
-        hits = self._knowledge.search(verdict.query, k=budget.passages)
+        named = self._topics.named(verdict.query) if self._topics else Topics()
+        hits = self._knowledge.pick(
+            verdict.query, k=budget.passages, named=named.guides, language=language
+        )
         snapshot = self._snapshot(collection, text, budget)
         sent = snapshot.text() if snapshot is not None else ""
         only = self._relevant(hits, verdict.query) | self._acting(snapshot)
@@ -379,11 +390,12 @@ class AssistantService:
             support["C"] = [sent]
         decks = snapshot.deck_names() if snapshot is not None else ()
         logger.info(
-            "assistant: asking %s (local=%s) with %s, about %d tokens",
+            "assistant: asking %s (local=%s) with %s (named %s), about %d tokens",
             pick.label or "the default provider",
             pick.local,
             [slot.passage.id for slot in prompt.sources],
-            ContextBudget.tokens(prompt.text(), language),
+            list(named.guides),
+            ContextBudget.tokens(prompt.text()),
         )
         suggestions = tuple(slot.passage.ref for slot in prompt.sources)
         stream = self._call(prompt, pick, budget, stop)
