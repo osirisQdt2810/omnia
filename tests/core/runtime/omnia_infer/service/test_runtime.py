@@ -499,12 +499,36 @@ class TestWaking:
         assert world.ports.listening(port)
         assert running.status().state is S.RUNNING
 
-    def test_once_uninstalled_its_address_wakes_nothing(self, world, running):
+    def test_once_uninstalled_its_address_says_not_installed(self, world, running):
+        # Not a refused connection: the learner's endpoint is still the runtime's.
         address = running.status().address
 
         running.uninstall()
 
-        assert not running.serves(address)
+        assert running.serves(address)
+        with pytest.raises(ProviderError) as caught:
+            running.wake()
+        assert str(caught.value) == str(NOT_INSTALLED_MESSAGE)
+
+    def test_a_lost_key_reaches_the_learners_endpoint(self, world, running):
+        address = running.status().address
+        mine = world.repo.add_custom_provider("llm", "mine")
+        world.repo.set_provider_fields(
+            "llm",
+            mine,
+            [
+                ("base_url", "text", address),
+                ("api_key", "secret", running.status().key),
+            ],
+        )
+        (world.tmp / "config" / ".secrets" / "runtime.omnia_infer.api_key").unlink()
+        running.stop()
+
+        status = running.restart()
+
+        assert status.state is S.RUNNING and status.key
+        assert world.http.accepted == {status.key}
+        assert world.repo.llm_settings().subsection(mine).api_key == status.key
 
 
 class TestPortsAndLeftovers:
@@ -755,6 +779,9 @@ class TestTheMoveFromOmniaLlm:
         self, legacy, monkeypatch
     ):
         legacy.migration.legacy = False
+        legacy.repo.set_provider_fields(  # no model chosen on it either
+            "llm", "custom:omnia-llm (local)", [("text_model", "text", "")]
+        )
         monkeypatch.setattr(activation_module, "_runtime", legacy.runtime())
         try:
             service_module.activate(legacy.repo, lambda: [{}])

@@ -3,17 +3,19 @@
 Installing omnia-infer adds no endpoint: the runtime's row shows the address it listens on and
 its key, and the learner adds an endpoint with them in 🔑 Keys, like any server of their own.
 What makes an endpoint the managed runtime's is therefore where it points: a loopback host
-(``127.0.0.1``, ``localhost``, ``::1``) and the runtime's own port, while it is installed. That is
-how the provider hub knows to wake the runtime before a call (ADR-049), and how the Assistant
-and the endpoint's card in Keys recognise this computer's omnia-infer.
+(``127.0.0.1``, ``localhost``, ``::1``) and the port the runtime was given (remembered after an
+Uninstall, so a request there is told "not installed" rather than refused). That is how the
+provider hub knows to wake the runtime before a call (ADR-049), and how the Assistant and the
+endpoint's card in Keys recognise this computer's omnia-infer.
 
 An endpoint an older build registered (``runtime = "omnia_infer"``, or 0.3's ``"omnia_llm"``)
 is served too, whatever its address says.
 
 When the runtime's address or key changes under the learner (its port was taken by another
-program, or they pressed New key), :meth:`ServedEndpoints.follow` points the endpoints that
-reached the old one at the new one, so what the learner added keeps working. It never adds an
-endpoint and never touches one that pointed elsewhere.
+program, they pressed New key, or the stored key was lost and a new one made),
+:meth:`ServedEndpoints.follow` points the endpoints that reached the old one at the new one, so
+what the learner added keeps working. It never adds an endpoint and never touches one that
+pointed elsewhere.
 
 Pure, apart from the repository it is handed.
 """
@@ -69,12 +71,16 @@ class ServedEndpoints:
 
     def address(self) -> str:
         """Where the installed runtime serves, or ``""`` while it is not installed."""
-        port = self._port()
-        return self.address_at(port) if port else ""
+        choice = OmniaInferSettings(self._repo).read()
+        installed = choice.desired in (RUNNING, STOPPED)
+        return self.address_at(choice.port) if installed and choice.port else ""
 
     def serves(self, base_url: str) -> bool:
-        """Whether a request to ``base_url`` reaches the installed runtime."""
-        return self.points_at(base_url, self._port())
+        """Whether ``base_url`` is the runtime's address: a loopback host on the port it was
+        given. Still true once it is uninstalled (the port is remembered), so a request there
+        is told "not installed — install it" by its waker instead of a refused connection.
+        """
+        return self.points_at(base_url, OmniaInferSettings(self._repo).read().port)
 
     def is_served(self, provider: str) -> bool:
         """Whether endpoint ``provider`` is the runtime's: registered for it, or at its address."""
@@ -102,26 +108,34 @@ class ServedEndpoints:
     ) -> list[str]:
         """Point the endpoints that reached the runtime before at where it is now.
 
-        An endpoint that pointed at ``port_before`` gets the address on ``port_now``; one of
-        those (or one already at ``port_now``) that held ``key_before`` gets ``key_now``. Any
-        other endpoint is left alone. Writes nothing when nothing changed.
+        An endpoint that pointed at ``port_before`` gets the address on ``port_now``. One of
+        those, one already at ``port_now``, or one an older build registered for the runtime,
+        that held ``key_before`` gets ``key_now``. With no ``key_before`` (the key was lost and
+        a new one made), every endpoint at the runtime's address gets ``key_now``: whatever it
+        held, the server no longer takes it. Any other endpoint is left alone. Writes nothing
+        when nothing changed.
 
         Returns:
             The provider ids that were updated.
         """
         moved = bool(port_before) and port_before != port_now
-        rekeyed = bool(key_before) and key_before != key_now
+        rekeyed = key_before != key_now
         if not (moved or rekeyed):
             return []
         updated: list[str] = []
         for label, endpoint in self._repo.llm_settings().custom.items():
             at_before = self.points_at(endpoint.base_url, port_before)
-            if not (at_before or self.points_at(endpoint.base_url, port_now)):
+            here = at_before or self.points_at(endpoint.base_url, port_now)
+            registered = endpoint.runtime in (NAME, LEGACY_NAME)
+            if not (here or registered):
                 continue
             fields: list[tuple[str, str, str]] = []
             if moved and at_before:
                 fields.append(("base_url", "text", self.address_at(port_now)))
-            if rekeyed and endpoint.api_key == key_before:
+            if rekeyed and (
+                (key_before and endpoint.api_key == key_before)
+                or (not key_before and here and endpoint.api_key != key_now)
+            ):
                 fields.append(("api_key", "secret", key_now))
             if fields:
                 provider = custom_provider_name(label)
@@ -134,8 +148,3 @@ class ServedEndpoints:
         if runtime in (NAME, LEGACY_NAME):
             return True
         return self.serves(str(getattr(endpoint, "base_url", "") or ""))
-
-    def _port(self) -> int:
-        """The runtime's port while it is installed (``desired`` set), else 0."""
-        choice = OmniaInferSettings(self._repo).read()
-        return choice.port if choice.desired in (RUNNING, STOPPED) else 0

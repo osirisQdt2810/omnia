@@ -56,6 +56,44 @@ class TestNamedNowhere:
         assert repo.llm_settings().custom_providers() == [_OLD]
 
 
+class TestAModelChosenOnIt:
+    """In use with no setting naming it: the Assistant, left on Omnia's default, answers
+    through the runtime's endpoint and the model chosen on its card (review of #265)."""
+
+    @pytest.mark.parametrize("field", ["text_model", "image_model", "stt_model"])
+    def test_a_model_chosen_on_it_keeps_it(self, repo, field):
+        repo.set_provider_fields(
+            "llm", _OLD, [(field, "text", "qwen2.5-1.5b-instruct")]
+        )
+
+        assert _retire(repo) == "kept"
+        assert _OLD in repo.llm_settings().custom_providers()
+
+    def test_the_assistant_still_answers_through_it_afterwards(self, repo):
+        from types import SimpleNamespace
+
+        from omnia.core.assistant import READY, AssistantModelChooser
+        from omnia.core.runtime.omnia_infer import SetupState
+
+        repo.set_provider_fields(
+            "llm", _OLD, [("text_model", "text", "qwen2.5-1.5b-instruct")]
+        )
+        runtime = SimpleNamespace(
+            status=lambda: SimpleNamespace(state=SetupState.RUNNING, desired="running")
+        )
+        before = AssistantModelChooser(repo, runtime).pick()
+
+        _retire(repo)
+
+        after = AssistantModelChooser(repo, runtime).pick()
+        assert before == after
+        assert (after.provider, after.state, after.model) == (
+            _OLD,
+            READY,
+            "qwen2.5-1.5b-instruct",
+        )
+
+
 class TestNamedSomewhere:
     def test_omnias_default_naming_it_keeps_it(self, repo):
         repo.set_active_llm(_OLD)
