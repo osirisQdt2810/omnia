@@ -7,13 +7,14 @@ Pure module — no Anki imports. Concrete providers live alongside and are built
 from __future__ import annotations
 
 from abc import abstractmethod
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from typing import Any, ClassVar, Optional
+from typing import Any, ClassVar, Optional, Union
 
 from omnia.core.i18n import Text
 from omnia.core.providers.base import ProviderBase
 from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,10 @@ class StreamChunk:
     usage: Optional[dict[str, int]] = None
 
 
+#: What :meth:`LLMProvider.stream_chat_with_tools` yields: text pieces, then one :class:`ChatTurn`.
+ChatStreamItem = Union[StreamChunk, ChatTurn]
+
+
 class LLMProvider(ProviderBase):
     """Generates text (and optionally images) from a prompt.
 
@@ -84,6 +89,14 @@ class LLMProvider(ProviderBase):
     # Stashing a call's result on the provider and reading it back afterwards is exactly the
     # shape that produces "wrong output, no error" once two notes overlap.
     last_usage: Optional[dict[str, int]] = None
+
+    # Whether this provider can be asked to call tools (ADR-070): ``chat_with_tools`` and
+    # ``stream_chat_with_tools`` work. False means the caller answers the way it did before
+    # tools existed (the Assistant's one-call workflow). Declared per class, like the flags
+    # above; whether a given ENDPOINT honours tools (a llama.cpp server started without
+    # ``--jinja`` refuses them) is only known by asking, so a caller still falls back on a
+    # refusal.
+    supports_tools: ClassVar[bool] = False
 
     @abstractmethod
     def generate_text(
@@ -235,6 +248,63 @@ class LLMProvider(ProviderBase):
             parts, system=system, temperature=temperature, max_tokens=max_tokens
         )
         yield StreamChunk(text=text, usage=usage)
+
+    def chat_with_tools(
+        self,
+        messages: Sequence[ChatMessage],
+        tools: Sequence[ToolSpec],
+        *,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> ChatTurn:
+        """One chat call that may ask for tools (ADR-070): the model's text, or its tool calls.
+
+        A NEW method (ADR-016): a provider opts in by overriding it and setting
+        :attr:`supports_tools`. This default refuses, so a caller that did not check the flag
+        gets a clear error rather than a call that silently ignores the tools.
+
+        Args:
+            messages: The conversation so far: the rules, the question, earlier tool calls and
+                their results.
+            tools: The tools the model may call now (none: it must answer).
+            temperature: Sampling temperature; ``None`` uses the provider's configured default.
+            max_tokens: Optional output token cap.
+
+        Raises:
+            ProviderError: The provider cannot call tools, or the call failed.
+        """
+        raise ProviderError(
+            Text(
+                "{name} cannot call tools",
+                "{name} không gọi được công cụ",
+            ).format(name=self.name or type(self).__name__)
+        )
+
+    def stream_chat_with_tools(
+        self,
+        messages: Sequence[ChatMessage],
+        tools: Sequence[ToolSpec],
+        *,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> Iterator[ChatStreamItem]:
+        """:meth:`chat_with_tools`, its text streamed as the model writes it.
+
+        Yields :class:`StreamChunk` pieces of text, then exactly ONE :class:`ChatTurn` (the
+        whole text, the tool calls, the usage) last. This default makes one buffered
+        :meth:`chat_with_tools` call and yields its text as one piece; a provider whose API
+        streams overrides it. Closing the iterator early ends the call, as with
+        :meth:`stream_text`.
+
+        Raises:
+            ProviderError: As :meth:`chat_with_tools`, before or mid-stream.
+        """
+        turn = self.chat_with_tools(
+            messages, tools, temperature=temperature, max_tokens=max_tokens
+        )
+        if turn.text:
+            yield StreamChunk(text=turn.text)
+        yield turn
 
     def generate_image(self, prompt: str, *, size: str = "1024x1024") -> bytes:
         """Return PNG/JPEG bytes for ``prompt``. Optional; not all providers support it.
