@@ -23,10 +23,19 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
    ![Một câu hỏi gõ trong ô của Trợ lý](images/02-question.vi.png)
 
 3. **Đọc câu trả lời.** Mỗi phần có một nguồn đánh số. **Esc** (hoặc **Dừng**) dừng câu trả lời.
+
+   ![Câu trả lời: mỗi phần có nguồn đánh số, các nguồn liệt kê bên dưới](images/03-answer.vi.png)
+
 4. **Mở một nguồn.** Bấm số của nó: mục hướng dẫn đó mở bên cạnh câu trả lời. **Mở trong trang của nó**
    đưa bạn tới chính tính năng đó.
+
+   ![Nguồn mở bên cạnh câu trả lời: Memory Stages, Lưu ý](images/04-source.vi.png)
+
 5. **Hỏi về deck của bạn.** Gọi tên deck đúng như danh sách deck ghi. Phần đọc từ bộ sưu tập có nguồn
    **C**; bấm vào để xem chính xác những gì đã đọc.
+
+   ![Câu hỏi về một deck: câu trả lời dẫn nguồn C, Bộ sưu tập của bạn](images/05-collection.vi.png)
+
 6. **Xem những gì được gửi.** Bấm **Những gì được gửi**: phần thiết lập gửi kèm mọi câu hỏi, và những
    gì đã đọc cho câu gần nhất. **Kèm nội dung thẻ** (mặc định tắt) gửi thêm các field của thẻ dạng chữ.
 

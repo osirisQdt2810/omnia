@@ -29,12 +29,20 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 4. **Lưu.** *Có thay đổi chưa lưu* hiện cạnh **Lưu** cho tới khi bạn lưu (`Ctrl+S`, `⌘S` trên macOS).
 5. **Thêm một note.** Trong cửa sổ Add của Anki, gõ `resilient` vào **Word** rồi bấm **✨** (hoặc
    `Ctrl+Shift+G`).
+
+   ![Cửa sổ Add: đã gõ resilient vào Word, nút ✨ ở cuối thanh công cụ](images/03-add-button.vi.png)
+
 6. **Đọc note.** Vài giây sau đã có định nghĩa, câu ví dụ, audio của nó và một bức ảnh.
+
+   ![Cửa sổ Add sau khi bấm ✨: đã điền Definition, Example, Example audio và Picture](images/04-filled.vi.png)
 
 ### Điền nhiều note
 
 1. **Chọn các note** trong Browser, nhấp phải → **✨ Omnia · Tạo field thông minh**.
 2. **Đọc bản tóm tắt.** Nó đếm số field đã tạo, bỏ qua, bị chặn và bị lỗi.
+
+   ![Browser: ba note đang chọn và bản tóm tắt đã xử lý 3 note](images/05-batch.vi.png)
+
 3. **Tìm phần còn sót.** Tìm `tag:omnia::gen::failed` hoặc `tag:omnia::gen::blocked` trong Browser.
 
 ## Lưu ý

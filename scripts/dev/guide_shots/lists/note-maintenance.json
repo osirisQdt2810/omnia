@@ -2,7 +2,7 @@
   "guide": "note-maintenance",
   "note_types": [
     {
-      "name": "Vocabulary (demo)",
+      "name": "Vocabulary (synonyms demo)",
       "fields": [
         "Word",
         "Meaning",
@@ -21,11 +21,31 @@
   "notes": [
     {
       "key": "humble",
-      "note_type": "Vocabulary (demo)",
+      "note_type": "Vocabulary (synonyms demo)",
       "fields": {
         "Word": "humble",
         "Meaning": "not proud",
         "Synonyms": "modest, meek (ˈmɒdɪst, miːk)",
+        "SynonymsNoIPA": ""
+      }
+    },
+    {
+      "key": "brave",
+      "note_type": "Vocabulary (synonyms demo)",
+      "fields": {
+        "Word": "brave",
+        "Meaning": "not afraid",
+        "Synonyms": "bold, daring (bəʊld, ˈdeərɪŋ)",
+        "SynonymsNoIPA": ""
+      }
+    },
+    {
+      "key": "quiet",
+      "note_type": "Vocabulary (synonyms demo)",
+      "fields": {
+        "Word": "quiet",
+        "Meaning": "making little noise",
+        "Synonyms": "calm, still (kɑːm, stɪl)",
         "SynonymsNoIPA": ""
       }
     }
@@ -36,7 +56,7 @@
   "config": {
     "note_maintenance": {
       "note_types": {
-        "Vocabulary (demo)": {
+        "Vocabulary (synonyms demo)": {
           "enable": true,
           "tasks": {
             "reformat_synonyms": {
@@ -106,6 +126,46 @@
         "in": "frame",
         "pad": 8
       }
+    },
+    {
+      "id": "03-menu",
+      "surface": "browser",
+      "cards": [
+        "humble",
+        "brave",
+        "quiet"
+      ],
+      "steps": [
+        {
+          "do": "select"
+        },
+        {
+          "do": "context_menu"
+        }
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "04-preview",
+      "surface": "browser",
+      "cards": [
+        "humble",
+        "brave",
+        "quiet"
+      ],
+      "steps": [
+        {
+          "do": "select"
+        },
+        {
+          "do": "context_menu",
+          "action": [
+            "🧹 Omnia · Maintain Notes…",
+            "🧹 Omnia · Dọn dẹp note…"
+          ]
+        }
+      ],
+      "crop": "opened"
     }
   ]
 }

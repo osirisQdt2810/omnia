@@ -29,7 +29,7 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 4. **Chạy thử.** Gõ một prompt ở **Khu chạy thử** rồi bấm **Chạy thử**. Bảng phía trên đếm mức dùng
    của từng model: **Lượt gọi**, **Vào**, **Ra** và **Gần nhất**.
 
-   ![Tab Văn bản: Khu chạy thử](images/04-test.vi.png)
+   ![Tab Văn bản: Khu chạy thử, một prompt và câu trả lời của model](images/04-test.vi.png)
 
 5. **Cho một tính năng model riêng.** Trong trang của tính năng đó, bấm nút ở dòng **Model**. Trỏ vào
    **Remote (một endpoint)**, rồi một nhà cung cấp, rồi một model. Lựa chọn được lưu ngay.
@@ -52,13 +52,14 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 1. **Chọn engine.** Ở **Nhận dạng giọng nói**, chọn **Nhà cung cấp** và **Model** như bước 3.
 2. **Gõ câu bạn định nói** vào **Câu bạn định nói (không bắt buộc)**, ở **Khu chạy thử**.
 
-   ![Nhận dạng giọng nói: Khu chạy thử với câu định nói](images/07-playground.vi.png)
-
 3. **Ghi âm.** Bấm **🎤 Ghi âm**, nói, rồi **■ Dừng**. Hoặc bấm **📂 Chọn tệp…**.
 4. **Bấm Chép lời.** Mỗi từ được tô theo mức model chắc chắn; trỏ vào một từ để xem phần trăm.
 5. **Đọc phần Kiểm tra phát âm** dưới kết quả.
    - **≠**: nghe thành từ khác. **—**: không nghe thấy. **+**: một từ thừa.
    - **Do tôi hay do model?** cho một giọng đọc tổng hợp đọc câu của bạn cho chính model đó nghe.
+
+   ![Nhận dạng giọng nói: kết quả ở khu chạy thử, mỗi từ được tô màu, và phần Kiểm tra phát âm bên dưới](images/07-playground.vi.png)
+
 6. **So sánh (không bắt buộc).** Chọn model khác ở **So sánh với** rồi bấm **So sánh**.
 
 ## Lưu ý

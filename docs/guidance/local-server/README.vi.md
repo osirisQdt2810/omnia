@@ -36,6 +36,8 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
    - Không có admin key thì dòng này chỉ để xem: "Key này không đổi được server".
    - Dòng **GPU** giải phóng GPU (**■ Dừng GPU ngay**) hoặc đặt **Tự dừng sau** N phút.
 
+   ![Model & chế độ trên thẻ endpoint: CPU hay GPU, các model, và một lượt tải đang chạy](images/05-models-mode.vi.png)
+
 ## Lưu ý
 
 - **Key chính là quyền truy cập.** Giữ nó cho riêng bạn; mỗi người nên có key riêng.

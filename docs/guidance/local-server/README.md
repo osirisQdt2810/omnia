@@ -35,6 +35,8 @@ You connect to a server someone gave you an address and a key for.
    - Without an admin key the line is read-only: "This key cannot change the server".
    - The **GPU** row frees the GPU (**■ Stop GPU now**) or sets **Auto-stop after** N minutes.
 
+   ![Models & mode on the endpoint's card: CPU or GPU, its models, and a download in progress](images/05-models-mode.png)
+
 ## Watch out
 
 - **The key is the access.** Keep it to yourself; each person should get their own.

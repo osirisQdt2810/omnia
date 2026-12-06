@@ -21,6 +21,25 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — Learner-first guides, pictured by the harness (ADR-066)
+
+**What:** Every in-app guide (20 feature and Omnia guides, their sub-pages, the index and the three sample study guides; EN + VI)
+follows ADR-066's template: How to use (what it does, one worked flow, one picture per step, settings named inline), Watch out,
+When something looks wrong, Where. The pictures come from the scratch-Anki harness, now able to shoot Anki's main window, Add
+window and Browser, dialogs and message boxes, the Assistant answering, the Pronunciation check's later states, the Sync pane,
+runtimes and omnia-infer from canned state, and FSRS-forged memories. The guide reader draws a picture's `.dark` sibling in the
+dark theme; guides ship light pictures only (the 15 MB budget). Note Maintenance's field-map help no longer shows raw markup.
+**Why:** guides were long topic dumps a learner could not act on; pictures went stale with every UI change.
+**Files:** `docs/guidance/**`, `docs/samples/*/guide*.md` and their `images/`; `scripts/dev/guide_shots/**` (surfaces, fakes,
+`examples/`, `lists/`); `src/omnia/core/guides/catalog.py` + `src/omnia/gui/guides/tabs.py` (dark siblings);
+`src/omnia/plugins/editing/note_maintenance/tasks/builtin/{strip_ipa,extract_audio_file_name}.py`; `.claude/WORKFLOW.md`.
+**How to verify:** `pytest tests/ -q`; `python -m scripts.dev.guide_shots --check`; `python -m scripts.dev.guide_shots`
+(needs Anki's interpreter); open any guide in Tools → Omnia.
+**Notes / rollback:** re-shoot after a UI change (`--guides <slug> --publish`); a shot that needs the real network, a second
+computer's package (Sync's copy step) or a real download is out of reach by design: nothing in a shot leaves the machine.
+
+---
+
 ## 2026-12-06 — Guide screenshot harness (PR #256, ADR-066)
 
 **What:** `python -m scripts.dev.guide_shots` renders settings panes, guides, sample panes and the real reviewer (Voice Answer,

@@ -12,8 +12,10 @@ You want to practise job-interview answers with the Interview Speaking sample.
    ![The Samples pane: every sample with its status and its button](images/01-samples.png)
 2. **Open Interview Speaking and press Install.** Read the summary of what will change, then
    confirm.
+   ![The summary before installing: what will be created, then Go ahead?](images/02-summary.png)
    - Already have a note type with that name? Choose **Update templates & CSS (keep fields; add
      missing fields)**, or **Install as a copy**, which adds *(Omnia sample)* to its name.
+     ![This collection already has a note type called AnkiVocabulary: update it, install a copy, or cancel](images/02-clash.png)
    - If the sample brought new tools, restart Anki so Smart Notes picks them up.
    ![Interview Speaking's pane: status Installed, its buttons and its note type features](images/02-pane.png)
 3. **Press Guide.** The study guide opens in the pane, one tab per section.
