@@ -10,9 +10,12 @@ tab. A page with no ``##`` at all is one tab, named after its title. The page is
 a cited section are the same thing.
 
 The page's images are drawn from the guide's own files (``data:`` URIs), under the catalog's
-rule (``GuideCatalog.image``): nothing outside the guides is read.
+rule (``GuideCatalog.image``): nothing outside the guides is read. In Anki's dark theme a
+picture with a dark sibling (``05-result.dark.png`` beside ``05-result.png``) is drawn as that
+sibling (``GuideCatalog.dark_variant``), so a guide's pictures match the window around them.
 
-Pure: no ``aqt``/``anki``.
+Pure: no ``aqt``/``anki`` at import; Anki's theme is asked when the page is drawn, unless the
+caller says it.
 """
 
 from __future__ import annotations
@@ -35,11 +38,20 @@ class GuideTabs:
     Args:
         catalog: Where the page's images are read from, under its rule.
         document: The page.
+        dark: Draw each picture's dark sibling where there is one; None: when Anki's theme
+            is dark.
     """
 
-    def __init__(self, catalog: GuideCatalog, document: GuideDocument) -> None:
+    def __init__(
+        self,
+        catalog: GuideCatalog,
+        document: GuideDocument,
+        *,
+        dark: Optional[bool] = None,
+    ) -> None:
         self._catalog = catalog
         self._document = document
+        self._dark = dark
 
     @staticmethod
     def script() -> str:
@@ -65,7 +77,8 @@ class GuideTabs:
         """
         shown = language if language in self._document.texts else "en"
         title, sections = GuideSections.split(self._document.text_in(shown))
-        markdown = GuideMarkdown(image=self._image)
+        dark = _night_mode() if self._dark is None else self._dark
+        markdown = GuideMarkdown(image=lambda source: self._image(source, dark))
         return {
             "path": self._document.path,
             "title": title,
@@ -79,9 +92,12 @@ class GuideTabs:
             ],
         }
 
-    def _image(self, source: str) -> Optional[str]:
-        """A ``data:`` URI of the image ``source`` names, or None when it may not be shown."""
-        file = self._catalog.image(self._document, source)
+    def _image(self, source: str, dark: bool) -> Optional[str]:
+        """A ``data:`` URI of the image ``source`` names (its dark sibling when ``dark`` and
+        there is one), or None when it may not be shown."""
+        file = (
+            self._catalog.dark_variant(self._document, source) if dark else None
+        ) or self._catalog.image(self._document, source)
         if file is None:
             return None
         try:
@@ -91,3 +107,14 @@ class GuideTabs:
             return None
         encoded = base64.b64encode(data).decode("ascii")
         return f"data:{IMAGE_TYPES[file.suffix.lower()]};base64,{encoded}"
+
+
+def _night_mode() -> bool:
+    """Whether Anki draws its dark theme now (False where there is no Anki to ask)."""
+    try:
+        from aqt.theme import theme_manager
+
+        return bool(theme_manager.night_mode)
+    # Boundary: headless (tests, tools) there is no theme; the light pictures are drawn.
+    except Exception:
+        return False

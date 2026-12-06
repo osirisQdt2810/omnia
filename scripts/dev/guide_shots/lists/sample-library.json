@@ -1,0 +1,106 @@
+{
+  "guide": "sample-library",
+  "note_types": [
+    {
+      "name": "AnkiVocabulary",
+      "fields": [
+        "Word",
+        "Meaning"
+      ],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "{{Word}}",
+          "back": "{{FrontSide}}<hr id=answer>{{Meaning}}"
+        }
+      ]
+    }
+  ],
+  "samples": [
+    "interview-speaking"
+  ],
+  "shots": [
+    {
+      "id": "01-samples",
+      "surface": "settings",
+      "pane": "samples:library"
+    },
+    {
+      "id": "02-summary",
+      "surface": "settings",
+      "pane": "sample:learning-quiz",
+      "steps": [
+        {
+          "do": "click",
+          "selector": ".omnia-sample-actions button[data-op=install]"
+        },
+        {
+          "do": "wait",
+          "ms": 1000
+        }
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "02-clash",
+      "surface": "settings",
+      "pane": "sample:ankivocabulary",
+      "steps": [
+        {
+          "do": "click",
+          "selector": ".omnia-sample-actions button[data-op=install]"
+        },
+        {
+          "do": "wait",
+          "ms": 1000
+        }
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "02-pane",
+      "surface": "settings",
+      "pane": "sample:interview-speaking"
+    },
+    {
+      "id": "03-guide",
+      "surface": "guide",
+      "pane": "sample:interview-speaking",
+      "crop": {
+        "region": "pane",
+        "height": 560
+      }
+    },
+    {
+      "id": "04-note-type-features",
+      "surface": "settings",
+      "pane": "sample:interview-speaking",
+      "steps": [
+        {
+          "do": "js",
+          "code": "var s=document.querySelector('.omnia-pane[data-pane=\"sample:interview-speaking\"]:not([hidden]) .omnia-sample-features, .omnia-pane[data-pane=\"sample:interview-speaking\"]:not([hidden]) .omnia-sample-details'); if(s){s.scrollIntoView({block:'start'});}"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "05-features",
+      "surface": "settings",
+      "pane": "samples:features"
+    }
+  ],
+  "config": {
+    "sample_library": {
+      "installed": {
+        "interview-speaking": {
+          "version": "1.4.0",
+          "note_type": "Interview Speaking",
+          "tools": {}
+        }
+      }
+    }
+  }
+}

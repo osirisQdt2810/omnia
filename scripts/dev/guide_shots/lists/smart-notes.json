@@ -1,0 +1,230 @@
+{
+  "guide": "smart-notes",
+  "note_types": [
+    {
+      "name": "Vocabulary (demo)",
+      "fields": [
+        "Word",
+        "Definition",
+        "Example",
+        "Example audio",
+        "Picture"
+      ],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "{{Word}}",
+          "back": "{{FrontSide}}<hr id=answer>{{Definition}}<br>{{Example}}<br>{{Example audio}}<br>{{Picture}}"
+        }
+      ]
+    }
+  ],
+  "enable": [
+    "smart_notes"
+  ],
+  "notes": [
+    {
+      "key": "resilient",
+      "note_type": "Vocabulary (demo)",
+      "fields": {
+        "Word": "resilient"
+      }
+    },
+    {
+      "key": "curious",
+      "note_type": "Vocabulary (demo)",
+      "fields": {
+        "Word": "curious"
+      }
+    },
+    {
+      "key": "patient",
+      "note_type": "Vocabulary (demo)",
+      "fields": {
+        "Word": "patient"
+      }
+    }
+  ],
+  "collection_config": {
+    "omnia:smart_notes": {
+      "note_types": [
+        {
+          "note_type": "Vocabulary (demo)",
+          "base_field": "Word",
+          "fields": [
+            {
+              "field": "Definition",
+              "enabled": true,
+              "type": "text",
+              "prompt": "Write a one-sentence definition of {{Word}}.",
+              "prompt_locked": false,
+              "provider": "",
+              "model": "",
+              "voice": "",
+              "language": "",
+              "speed": 0,
+              "overwrite": false,
+              "depends_on": []
+            },
+            {
+              "field": "Example",
+              "enabled": true,
+              "type": "text",
+              "prompt": "One natural example sentence using {{Word}}.",
+              "prompt_locked": false,
+              "provider": "",
+              "model": "",
+              "voice": "",
+              "language": "",
+              "speed": 0,
+              "overwrite": false,
+              "depends_on": []
+            },
+            {
+              "field": "Example audio",
+              "enabled": true,
+              "type": "tts",
+              "prompt": "{{Example}}",
+              "prompt_locked": false,
+              "provider": "edge_tts",
+              "model": "",
+              "voice": "",
+              "language": "",
+              "speed": 0,
+              "overwrite": false,
+              "depends_on": []
+            },
+            {
+              "field": "Picture",
+              "enabled": true,
+              "type": "image",
+              "prompt": "A simple flat illustration of {{Word}}.",
+              "prompt_locked": false,
+              "provider": "",
+              "model": "",
+              "voice": "",
+              "language": "",
+              "speed": 0,
+              "overwrite": false,
+              "depends_on": []
+            }
+          ],
+          "decks": []
+        }
+      ]
+    }
+  },
+  "config": {
+    "tts": {
+      "auto_voices": {
+        "en": "edge_tts:en-US-AriaNeural"
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "01-sentence",
+      "surface": "settings",
+      "pane": "smart_notes",
+      "steps": [
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){omniaSend('smart_notes', 'save', {\"note_type\": \"Vocabulary (demo)\", \"base_field\": \"Word\", \"rows\": [{\"field\": \"Definition\", \"enabled\": true, \"type\": \"text\", \"prompt\": \"Write a one-sentence definition of {{Word}}.\", \"prompt_locked\": false, \"provider\": \"\", \"model\": \"\", \"voice\": \"\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": []}, {\"field\": \"Example\", \"enabled\": true, \"type\": \"text\", \"prompt\": \"One natural example sentence using {{Word}}.\", \"prompt_locked\": false, \"provider\": \"\", \"model\": \"\", \"voice\": \"\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": []}, {\"field\": \"Example audio\", \"enabled\": true, \"type\": \"tts\", \"prompt\": \"{{Example}}\", \"prompt_locked\": false, \"provider\": \"edge_tts\", \"model\": \"\", \"voice\": \"\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": []}, {\"field\": \"Picture\", \"enabled\": true, \"type\": \"image\", \"prompt\": \"A simple flat illustration of {{Word}}.\", \"prompt_locked\": false, \"provider\": \"\", \"model\": \"\", \"voice\": \"\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": []}], \"decks\": [], \"options\": {}}, function(){var s=document.getElementById('sn-note-type'); s.value='Vocabulary (demo)'; s.dispatchEvent(new Event('change'));}); return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 1500
+        }
+      ],
+      "crop": {
+        "selector": "#sn-scope",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "02-fields",
+      "surface": "settings",
+      "pane": "smart_notes",
+      "steps": [
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){omniaSend('smart_notes', 'save', {\"note_type\": \"Vocabulary (demo)\", \"base_field\": \"Word\", \"rows\": [{\"field\": \"Definition\", \"enabled\": true, \"type\": \"text\", \"prompt\": \"Write a one-sentence definition of {{Word}}.\", \"prompt_locked\": false, \"provider\": \"\", \"model\": \"\", \"voice\": \"\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": []}, {\"field\": \"Example\", \"enabled\": true, \"type\": \"text\", \"prompt\": \"One natural example sentence using {{Word}}.\", \"prompt_locked\": false, \"provider\": \"\", \"model\": \"\", \"voice\": \"\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": []}, {\"field\": \"Example audio\", \"enabled\": true, \"type\": \"tts\", \"prompt\": \"{{Example}}\", \"prompt_locked\": false, \"provider\": \"edge_tts\", \"model\": \"\", \"voice\": \"\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": []}, {\"field\": \"Picture\", \"enabled\": true, \"type\": \"image\", \"prompt\": \"A simple flat illustration of {{Word}}.\", \"prompt_locked\": false, \"provider\": \"\", \"model\": \"\", \"voice\": \"\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": []}], \"decks\": [], \"options\": {}}, function(){var s=document.getElementById('sn-note-type'); s.value='Vocabulary (demo)'; s.dispatchEvent(new Event('change'));}); return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 1500
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var t=document.getElementById('sn-fields-view').getBoundingClientRect().top + window.scrollY; window.scrollTo(0, Math.max(0, t - 8)); return window.scrollY;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".omnia-pane:not([hidden]) .omnia-embed-frame"
+      }
+    },
+    {
+      "id": "03-add-button",
+      "surface": "add",
+      "note": "resilient"
+    },
+    {
+      "id": "04-filled",
+      "surface": "add",
+      "note": "resilient",
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "definition",
+          "text": "Able to recover quickly after something difficult."
+        },
+        {
+          "do": "llm_reply",
+          "match": "example sentence",
+          "text": "Children are often more resilient than adults expect."
+        },
+        {
+          "do": "click",
+          "selector": "#generate_smart_fields"
+        },
+        {
+          "do": "wait_filled",
+          "field": "Picture"
+        }
+      ]
+    },
+    {
+      "id": "05-batch",
+      "surface": "browser",
+      "cards": [
+        "resilient",
+        "curious",
+        "patient"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "text": "A short definition."
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "context_menu",
+          "action": [
+            "✨ Omnia · Generate Smart Fields",
+            "✨ Omnia · Tạo field thông minh"
+          ]
+        }
+      ]
+    }
+  ]
+}

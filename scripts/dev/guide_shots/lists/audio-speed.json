@@ -1,0 +1,49 @@
+{
+  "guide": "audio-speed",
+  "media": ["omnia-demo-tone.wav"],
+  "notes": [
+    {
+      "key": "sentence",
+      "note_type": "Basic",
+      "fields": {
+        "Front": "persevere [sound:omnia-demo-tone.wav]",
+        "Back": "She persevered with her studies despite the noise. [sound:omnia-demo-tone.wav]"
+      }
+    }
+  ],
+  "enable": ["audio_speed"],
+  "config": {"audio_speed": {"rate": 1.0, "answer_rate": 1.0}},
+  "shots": [
+    {
+      "id": "02-tooltip-back",
+      "surface": "reviewer",
+      "cards": ["sentence"],
+      "langs": ["en"],
+      "steps": [
+        {"do": "show_answer"},
+        {"do": "wait", "ms": 3500},
+        {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "wait", "ms": 300},
+        {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "wait", "ms": 300}
+      ]
+    },
+    {
+      "id": "03-tooltip-both",
+      "surface": "reviewer",
+      "cards": ["sentence"],
+      "langs": ["en"],
+      "steps": [
+        {"do": "show_answer"},
+        {"do": "wait", "ms": 3500},
+        {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "wait", "ms": 300},
+        {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "wait", "ms": 300},
+        {"do": "menu", "action": "Omnia · Audio: speed up"},
+        {"do": "wait", "ms": 300}
+      ]
+    },
+    {"id": "01-pane", "surface": "settings", "pane": "audio_speed"}
+  ]
+}

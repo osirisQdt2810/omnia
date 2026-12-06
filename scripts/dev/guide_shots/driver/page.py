@@ -14,7 +14,7 @@ import json
 import time
 from typing import Any
 
-from aqt.qt import QEventLoop, QTimer
+from aqt.qt import QApplication, QEventLoop, QRect, Qt, QTimer
 
 #: The open settings pane's frame, as an expression of the settings page.
 OPEN_FRAME = "document.querySelector('.omnia-pane:not([hidden]) .omnia-embed-frame')"
@@ -25,6 +25,21 @@ def pump(ms: int) -> None:
     loop = QEventLoop()
     QTimer.singleShot(max(0, ms), loop.quit)
     loop.exec()
+
+
+def hide_tooltips() -> None:
+    """Hide every tooltip window on screen.
+
+    Anki's ``closeTooltip`` only schedules the old label's deletion, which the nested event
+    loops of :func:`pump` never run: without this the old tooltip stays painted beside a new
+    one (and the camera composes both).
+    """
+    from aqt.utils import closeTooltip
+
+    closeTooltip()
+    for widget in QApplication.topLevelWidgets():
+        if widget.isVisible() and widget.windowType() == Qt.WindowType.ToolTip:
+            widget.hide()
 
 
 class PageScript:
@@ -121,3 +136,22 @@ class PageScript:
             return None
         x, y, width, height = (float(part) for part in value)
         return x, y, width, height
+
+    def rect_in(self, widget: Any, selector: str, pad: int = 0) -> QRect:
+        """The first match's box in ``widget``'s own pixels (an ancestor of the view), padded.
+
+        Raises:
+            LookupError: Nothing matches.
+        """
+        box = self.box(selector)
+        if box is None:
+            raise LookupError(f"nothing matches {selector!r}")
+        zoom = self.view.zoomFactor()
+        x, y, width, height = (value * zoom for value in box)
+        origin = self.view.mapTo(widget, self.view.rect().topLeft())
+        return QRect(
+            round(origin.x() + x) - pad,
+            round(origin.y() + y) - pad,
+            round(width) + 2 * pad,
+            round(height) + 2 * pad,
+        )

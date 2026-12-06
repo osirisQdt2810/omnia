@@ -1,0 +1,143 @@
+{
+  "guide": "samples/interview-speaking",
+  "samples": ["interview-speaking"],
+  "notes": [
+    {
+      "key": "new",
+      "note_type": "Interview Speaking",
+      "fields": {
+        "ID": "PS-WHY-01",
+        "Format": "speak",
+        "Section": "Phone screen",
+        "Topic": "Why this role",
+        "Stage": "2",
+        "Prompt": "Why do you want to leave your current job?",
+        "Cue": "team is good · want ownership",
+        "Answer": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
+        "Back": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
+        "KeyPhrases": "own a product || end to end",
+        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine.",
+        "AskCard": "x"
+      }
+    },
+    {
+      "key": "known",
+      "note_type": "Interview Speaking",
+      "fields": {
+        "ID": "PS-WHY-01",
+        "Format": "speak",
+        "Section": "Phone screen",
+        "Topic": "Why this role",
+        "Stage": "2",
+        "Prompt": "Why do you want to leave your current job?",
+        "Cue": "team is good · want ownership",
+        "Answer": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
+        "Back": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
+        "KeyPhrases": "own a product || end to end",
+        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine.",
+        "AskCard": "x"
+      },
+      "overdue": [
+        10,
+        2
+      ]
+    },
+    {
+      "key": "order",
+      "note_type": "Interview Speaking",
+      "fields": {
+        "ID": "PD-PROUD-OR",
+        "Format": "order",
+        "Section": "Project deep-dive",
+        "Topic": "A project you are proud of",
+        "Stage": "1",
+        "Prompt": "Tell me about a project you are proud of.",
+        "Options": "The situation: our checkout page was slow || My task: cut its load time in half || What I did: cached the product data || The result: pages loaded 60% faster",
+        "StoryID": "proud",
+        "OrderCard": "x"
+      }
+    }
+  ],
+  "enable": ["word_mastery", "overdue_guard"],
+  "config": {
+    "word_mastery": {
+      "note_types": {
+        "Interview Speaking": {
+          "enabled": true,
+          "core_templates": [
+            "Order",
+            "Shadow",
+            "Run"
+          ],
+          "truth_templates": [
+            "Ask"
+          ],
+          "answer_field": "Answer",
+          "cue_field": "Cue",
+          "cue_phrases_field": "KeyPhrases",
+          "choices_field": "Options",
+          "group_field": "Section",
+          "distinct_field": "Topic",
+          "answer_mode": "say",
+          "overlay": true,
+          "overlay_templates": {
+            "Ask": true,
+            "Order": false,
+            "Shadow": false,
+            "Run": false
+          }
+        }
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "01-install",
+      "surface": "settings",
+      "pane": "sample:interview-speaking",
+      "steps": [
+        {"do": "js", "code": "var b = document.querySelector('[data-op=mark]'); if (b) b.click();"},
+        {"do": "wait", "ms": 800}
+      ]
+    },
+    {"id": "02-ask-choice", "surface": "reviewer", "cards": ["new"]},
+    {"id": "03-ask-cued", "surface": "reviewer", "cards": ["known"]},
+    {
+      "id": "04-marked",
+      "surface": "reviewer",
+      "cards": ["known"],
+      "steps": [
+        {"do": "click", "selector": ".omw-ov__button"},
+        {"do": "wait", "ms": 300},
+        {"do": "click", "selector": ".omw-ov__phrase", "index": 0},
+        {"do": "wait", "ms": 300}
+      ]
+    },
+    {
+      "id": "05-order",
+      "surface": "reviewer",
+      "cards": ["order"],
+      "steps": [
+        {"do": "js", "code": "Array.from(document.querySelectorAll('.opt')).filter(function (b) { return b.textContent.indexOf('The situation') >= 0; })[0].click()"},
+        {"do": "wait", "ms": 200},
+        {"do": "js", "code": "Array.from(document.querySelectorAll('.opt')).filter(function (b) { return b.textContent.indexOf('The result') >= 0; })[0].click()"},
+        {"do": "wait", "ms": 300}
+      ]
+    },
+    {
+      "id": "06-label",
+      "surface": "reviewer",
+      "cards": ["known"],
+      "steps": [
+        {"do": "click", "selector": ".omw-ov__button"},
+        {"do": "wait", "ms": 300},
+        {"do": "click", "selector": ".omw-ov__phrase", "index": 0},
+        {"do": "wait", "ms": 300},
+        {"do": "click", "selector": ".omw-ov__done"},
+        {"do": "wait", "ms": 2500},
+        {"do": "click", "in": "bar", "selector": "[data-plugin=grading_status]"},
+        {"do": "wait", "ms": 600}
+      ]
+    }
+  ]
+}

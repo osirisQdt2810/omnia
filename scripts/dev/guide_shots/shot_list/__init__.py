@@ -10,7 +10,11 @@ Pure (stdlib only), so the CI suite checks every list without an Anki.
 
 from __future__ import annotations
 
-from scripts.dev.guide_shots.shot_list.loader import LISTS_DIR, ShotListLoader
+from scripts.dev.guide_shots.shot_list.loader import (
+    EXAMPLES_DIR,
+    LISTS_DIR,
+    ShotListLoader,
+)
 from scripts.dev.guide_shots.shot_list.naming import ShotFile
 from scripts.dev.guide_shots.shot_list.parser import ShotListError, ShotListParser
 from scripts.dev.guide_shots.shot_list.schema import (
@@ -18,10 +22,18 @@ from scripts.dev.guide_shots.shot_list.schema import (
     DIALOGS,
     FRAME,
     LANGS,
+    OMNIA_INFER_STATES,
     OVERVIEW,
     PAGE,
+    SCREENS,
+    SERVER_JOBS,
+    TAILSCALE_STATES,
     THEMES,
+    TOOLBAR,
     Crop,
+    DeckSpec,
+    Fakes,
+    MemorySpec,
     NoteSpec,
     NoteTypeSpec,
     Region,
@@ -35,13 +47,22 @@ from scripts.dev.guide_shots.shot_list.schema import (
 __all__ = [
     "BAR",
     "DIALOGS",
+    "EXAMPLES_DIR",
     "FRAME",
     "LANGS",
     "LISTS_DIR",
+    "OMNIA_INFER_STATES",
     "OVERVIEW",
     "PAGE",
+    "SCREENS",
+    "SERVER_JOBS",
+    "TAILSCALE_STATES",
     "THEMES",
+    "TOOLBAR",
     "Crop",
+    "DeckSpec",
+    "Fakes",
+    "MemorySpec",
     "NoteSpec",
     "NoteTypeSpec",
     "Region",

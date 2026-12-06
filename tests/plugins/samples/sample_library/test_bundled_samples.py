@@ -22,7 +22,8 @@ from omnia.plugins.samples.sample_library.domain.document import (
 from tests.conftest import REPO_ROOT
 
 SHIPPED = REPO_ROOT / "docs" / "samples"
-#: Every Omnia feature that can set or show a card's grade: each guide's Grading section names all.
+#: Every Omnia feature that can set or show a card's grade: each guide sets them all up in its
+#: first step.
 _GRADERS = (
     "Typing Accuracy",
     "Memory Stages",
@@ -33,32 +34,28 @@ _GRADERS = (
 )
 #: The samples that ship a study guide.
 _GUIDED = ["ankivocabulary", "interview-speaking", "learning-quiz"]
-#: A sample guide's top-level sections, in order: one tab each. The first four are for the
-#: learner (what it is for, how it works, how to study, how to set up grading); everything else
-#: is a sub-section of the last one, Reference.
+#: A sample guide's top-level sections, in order: one tab each (ADR-066). How to use is the
+#: worked study flow, setup included; Where is last.
 _SECTIONS = {
     "en": (
-        "## What it's for",
-        "## How it works",
-        "## How to study",
-        "## Grading",
-        "## Reference",
+        "## How to use",
+        "## Watch out",
+        "## When something looks wrong",
+        "## Where",
     ),
     "vi": (
-        "## Mẫu này để làm gì",
-        "## Cách mẫu hoạt động",
-        "## Cách học",
-        "## Chấm điểm",
-        "## Tra cứu",
+        "## Cách dùng",
+        "## Lưu ý",
+        "## Khi có gì đó không đúng",
+        "## Ở đâu",
     ),
 }
-#: Reference sub-sections every sample guide has: terms, troubleshooting, installing/updating.
-_REFERENCE = {
-    "en": ("### Terms", "### When something looks wrong", "### Install and update"),
-    "vi": ("### Thuật ngữ", "### Khi có gì đó trông không đúng", "### Cài và cập nhật"),
-}
-#: A learner tab is read without scrolling much: at most this many non-blank source lines.
+#: A tab is read without scrolling much: at most this many non-blank source lines (How to use,
+#: with its screenshots, gets more).
+_FLOW_LINES = 45
 _TAB_LINES = 30
+_STEP = re.compile(r"^\d+\. \*\*", re.M)
+_IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
 
 
 @pytest.fixture(scope="module")
@@ -101,7 +98,6 @@ class TestTheShippedLibrary:
             text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
             for gone in ("coming soon", "sắp có", "guide only", "nothing to install"):
                 assert gone not in text.lower(), (name, gone)
-        assert "### Install and update" in speaking.guide
 
     def test_every_interview_top_row_ends_with_conversation_views_slot(self, catalog):
         # ADR-038: the 💬 button sits at the right end of the chips row, on both sides.
@@ -213,34 +209,43 @@ class TestTheShippedLibrary:
             text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
             steps = {
                 match[1]: int(match[0])
-                for match in re.findall(r"^\| (\d) \| \*\*([^*]+)\*\* \|", text, re.M)
+                for match in re.findall(
+                    r"^\s*\| (\d) \| \*\*([^*]+)\*\* \|", text, re.M
+                )
             }
             assert set(priorities) <= set(steps), (name, steps)
             by_step = sorted(priorities, key=steps.__getitem__)
             assert by_step == sorted(priorities, key=priorities.__getitem__), name
 
     def test_the_guide_covers_every_card_and_points_to_speaking(self, catalog):
-        guide = catalog.get("ankivocabulary").guide
+        flow = _section(catalog.get("ankivocabulary").guide, "## How to use")
 
         for card in ("word2mean", "mean2word", "wordweb"):
-            assert f"**{card}**" in _section(guide, "## How it works")
-        assert "**Interview Speaking**" in _section(guide, "## What it's for")
+            assert f"**{card}**" in flow
+        assert "**Interview Speaking**" in flow
 
-    def test_the_guide_explains_how_memory_is_measured(self, catalog):
-        reference = _section(catalog.get("ankivocabulary").guide, "## Reference")
+    def test_the_memory_numbers_it_quotes_are_memory_stages_defaults(self, catalog):
+        # A weak word gets choices, wordweb opens at a stability and a recall, a few a day.
+        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 
-        assert "### How Omnia measures memory" in reference
-        for fact in ("S = 30 days", "about 0.99", "about 0.74", "decay of about 0.15"):
-            assert fact in reference
+        defaults = WordMasterySettings()
+        flow = " ".join(
+            _section(catalog.get("ankivocabulary").guide, "## How to use").split()
+        )
+
+        assert f"a recall below {defaults.cued_from:g}" in flow
+        assert f"a stability of {defaults.unlock_stability_days:g} days" in flow
+        assert f"recall of {defaults.unlock_retrievability:g}" in flow
+        assert f"at most {defaults.daily_unlock_cap} words a day" in flow
 
     def test_the_guide_explains_how_answers_are_graded(self, catalog):
         guide = catalog.get("ankivocabulary").guide
-        reference = _section(guide, "## Reference")
+        watch_out = _section(guide, "## Watch out")
 
-        assert "### How your answers are graded" in reference
         # the numbers it quotes are the plugins' defaults: keep them in step
         for fact in ("over 60 seconds", "at least **2 days**", "**0.8**", "**7 days**"):
-            assert fact in reference
+            assert fact in watch_out
+        assert "70% or more is Good" in _section(guide, "## How to use")
         for plugin in (
             "Typing Accuracy",
             "Memory Stages",
@@ -278,31 +283,77 @@ class TestTheShippedLibrary:
 
     @pytest.mark.parametrize("sample_id", _GUIDED)
     @pytest.mark.parametrize("language", ["en", "vi"])
-    def test_the_learner_tabs_are_short_and_the_rest_is_reference(
-        self, catalog, sample_id, language
-    ):
+    def test_every_tab_is_short_and_in_its_shape(self, catalog, sample_id, language):
         guide = catalog.get(sample_id).guide_in(language)
-        *learner, reference = _SECTIONS[language]
+        flow, watch_out, trouble, where = (
+            _section(guide, heading) for heading in _SECTIONS[language]
+        )
 
-        for heading in learner:
-            body = _section(guide, heading)
-            assert "\n### " not in body, heading  # sub-sections belong to Reference
-            lines = [line for line in body.splitlines()[1:] if line.strip()]
-            assert len(lines) <= _TAB_LINES, (heading, len(lines))
-        for heading in _REFERENCE[language]:
-            assert heading in _section(guide, reference), heading
+        # How to use: numbered steps, one screenshot each, at most one second flow
+        steps = _STEP.findall(flow)
+        assert 3 <= len(steps) <= 7, len(steps)
+        assert len(_IMAGE.findall(flow)) == len(steps)
+        assert flow.count("\n### ") <= 1
+        assert _body_lines(flow) <= _FLOW_LINES, _body_lines(flow)
+        # Watch out: short bullets, no boxes
+        assert len(re.findall(r"^- ", watch_out, re.M)) <= 10
+        assert "\n>" not in watch_out
+        # troubleshooting: one short table
+        rows = [line for line in trouble.splitlines() if line.startswith("|")]
+        assert 3 <= len(rows) <= 12, len(rows)  # header + rule + up to 10
+        assert len(re.findall(r"^- ", where, re.M)) <= 5
+        for tab in (watch_out, trouble, where):
+            assert "\n### " not in tab
+            assert _body_lines(tab) <= _TAB_LINES, _body_lines(tab)
+
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    def test_both_languages_show_the_same_screenshots(self, catalog, sample_id):
+        sample = catalog.get(sample_id)
+        english = _IMAGE.findall(sample.guide_in("en"))
+        vietnamese = _IMAGE.findall(sample.guide_in("vi"))
+
+        assert [src.replace(".vi.", ".") for src in vietnamese] == english
+        for src in [*english, *vietnamese]:
+            assert (sample.directory / src).is_file(), src
+
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    def test_every_picture_shipped_is_shown(self, catalog, sample_id):
+        # A dark picture is shown through its light partner.
+        sample = catalog.get(sample_id)
+        shown = {
+            src.split("/")[-1]
+            for language in ("en", "vi")
+            for src in _IMAGE.findall(sample.guide_in(language))
+        }
+        folder = sample.directory / "images"
+        shipped = {p.name.replace(".dark.", ".") for p in folder.glob("*.png")}
+
+        assert shipped <= shown, sorted(shipped - shown)
 
     @pytest.mark.parametrize("sample_id", _GUIDED)
     @pytest.mark.parametrize("language", ["en", "vi"])
-    def test_every_guide_sets_up_every_grader_in_its_grading_section(
+    def test_every_guide_starts_by_installing_its_sample(
         self, catalog, sample_id, language
     ):
-        grading = _section(
-            catalog.get(sample_id).guide_in(language), _SECTIONS[language][3]
+        sample = catalog.get(sample_id)
+        flow = _section(sample.guide_in(language), _SECTIONS[language][0])
+        first = flow.split("\n2. ", 1)[0]
+
+        assert "**Samples**" in first and f"**{sample.title}**" in first
+        assert ("**Install**" if language == "en" else "**Cài**") in first
+
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_every_guide_sets_up_every_grader_in_its_first_step(
+        self, catalog, sample_id, language
+    ):
+        flow = _section(
+            catalog.get(sample_id).guide_in(language), _SECTIONS[language][0]
         )
+        first = flow.split("\n2. ", 1)[0]
 
         for grader in _GRADERS:
-            assert f"**{grader}" in grading, grader
+            assert f"**{grader}" in first, grader
 
     def test_the_vietnamese_guide_keeps_the_card_names_and_the_numbers(self, catalog):
         guide = catalog.get("ankivocabulary").guide_in("vi")
@@ -718,7 +769,13 @@ def _render(template: str, fields: dict[str, str]) -> str:
 
 
 def _count_lines(text: str, prefix: str) -> int:
-    return sum(1 for line in text.splitlines() if line.startswith(prefix))
+    # a table inside a step is indented under it, and counts as much as one outside
+    return sum(1 for line in text.splitlines() if line.lstrip().startswith(prefix))
+
+
+def _body_lines(section: str) -> int:
+    """A tab's non-blank source lines, its heading left out."""
+    return sum(1 for line in section.splitlines()[1:] if line.strip())
 
 
 def _heading_levels(text: str) -> list[str]:

@@ -18,8 +18,8 @@ from omnia.plugins.samples.sample_library.domain.catalog.validation import (
 class RecommendedSetting:
     """One line of a sample's recommended setup (never applied).
 
-    Kept as the manifest's record of it; what the learner reads is the guide's Grading section,
-    the one place the setup is written for them.
+    Kept as the manifest's record of it; what the learner reads is the guide's first
+    How-to-use step, the one place the setup is written for them.
     """
 
     card: str

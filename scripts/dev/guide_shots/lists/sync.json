@@ -1,0 +1,346 @@
+{
+  "guide": "sync",
+  "shots": [
+    {
+      "id": "01-share",
+      "surface": "settings",
+      "pane": "omnia:sync",
+      "fakes": {
+        "sharing": true
+      }
+    },
+    {
+      "id": "02-connect",
+      "surface": "settings",
+      "pane": "omnia:sync",
+      "steps": [
+        {
+          "do": "sync_connect",
+          "inventory": {
+            "machine": "Desktop",
+            "decks": [
+              {
+                "id": 1,
+                "name": "English",
+                "cards": 0,
+                "note_types": []
+              },
+              {
+                "id": 2,
+                "name": "English::Phrasal Verbs",
+                "cards": 120,
+                "note_types": [
+                  "Phrasal Verbs"
+                ]
+              },
+              {
+                "id": 3,
+                "name": "English::Speaking",
+                "cards": 40,
+                "note_types": [
+                  "Speaking"
+                ]
+              },
+              {
+                "id": 4,
+                "name": "Python",
+                "cards": 0,
+                "note_types": []
+              },
+              {
+                "id": 5,
+                "name": "Python::01 Lists",
+                "cards": 24,
+                "note_types": [
+                  "Quiz"
+                ]
+              }
+            ],
+            "note_types": [
+              {
+                "name": "Phrasal Verbs",
+                "fields": [
+                  "Meaning",
+                  "Phrasal"
+                ],
+                "notes": 60
+              },
+              {
+                "name": "Speaking",
+                "fields": [
+                  "Front",
+                  "Back"
+                ],
+                "notes": 40
+              },
+              {
+                "name": "Quiz",
+                "fields": [
+                  "Prompt",
+                  "Answer"
+                ],
+                "notes": 24
+              }
+            ],
+            "config": {
+              "features": [
+                "auto_flip",
+                "voice_answer",
+                "smart_notes"
+              ],
+              "rule_note_types": [
+                "Phrasal Verbs"
+              ],
+              "tools": []
+            }
+          },
+          "check": false
+        }
+      ]
+    },
+    {
+      "id": "03-picker",
+      "surface": "settings",
+      "pane": "omnia:sync",
+      "steps": [
+        {
+          "do": "sync_connect",
+          "inventory": {
+            "machine": "Desktop",
+            "decks": [
+              {
+                "id": 1,
+                "name": "English",
+                "cards": 0,
+                "note_types": []
+              },
+              {
+                "id": 2,
+                "name": "English::Phrasal Verbs",
+                "cards": 120,
+                "note_types": [
+                  "Phrasal Verbs"
+                ]
+              },
+              {
+                "id": 3,
+                "name": "English::Speaking",
+                "cards": 40,
+                "note_types": [
+                  "Speaking"
+                ]
+              },
+              {
+                "id": 4,
+                "name": "Python",
+                "cards": 0,
+                "note_types": []
+              },
+              {
+                "id": 5,
+                "name": "Python::01 Lists",
+                "cards": 24,
+                "note_types": [
+                  "Quiz"
+                ]
+              }
+            ],
+            "note_types": [
+              {
+                "name": "Phrasal Verbs",
+                "fields": [
+                  "Meaning",
+                  "Phrasal"
+                ],
+                "notes": 60
+              },
+              {
+                "name": "Speaking",
+                "fields": [
+                  "Front",
+                  "Back"
+                ],
+                "notes": 40
+              },
+              {
+                "name": "Quiz",
+                "fields": [
+                  "Prompt",
+                  "Answer"
+                ],
+                "notes": 24
+              }
+            ],
+            "config": {
+              "features": [
+                "auto_flip",
+                "voice_answer",
+                "smart_notes"
+              ],
+              "rule_note_types": [
+                "Phrasal Verbs"
+              ],
+              "tools": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "04-check",
+      "surface": "settings",
+      "pane": "omnia:sync",
+      "steps": [
+        {
+          "do": "sync_connect",
+          "inventory": {
+            "machine": "Desktop",
+            "decks": [
+              {
+                "id": 1,
+                "name": "English",
+                "cards": 0,
+                "note_types": []
+              },
+              {
+                "id": 2,
+                "name": "English::Phrasal Verbs",
+                "cards": 120,
+                "note_types": [
+                  "Phrasal Verbs"
+                ]
+              },
+              {
+                "id": 3,
+                "name": "English::Speaking",
+                "cards": 40,
+                "note_types": [
+                  "Speaking"
+                ]
+              },
+              {
+                "id": 4,
+                "name": "Python",
+                "cards": 0,
+                "note_types": []
+              },
+              {
+                "id": 5,
+                "name": "Python::01 Lists",
+                "cards": 24,
+                "note_types": [
+                  "Quiz"
+                ]
+              }
+            ],
+            "note_types": [
+              {
+                "name": "Phrasal Verbs",
+                "fields": [
+                  "Meaning",
+                  "Phrasal"
+                ],
+                "notes": 60
+              },
+              {
+                "name": "Speaking",
+                "fields": [
+                  "Front",
+                  "Back"
+                ],
+                "notes": 40
+              },
+              {
+                "name": "Quiz",
+                "fields": [
+                  "Prompt",
+                  "Answer"
+                ],
+                "notes": 24
+              }
+            ],
+            "config": {
+              "features": [
+                "auto_flip",
+                "voice_answer",
+                "smart_notes"
+              ],
+              "rule_note_types": [
+                "Phrasal Verbs"
+              ],
+              "tools": []
+            }
+          }
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": ".offer-row[data-deck=\"English\"] button.offer-name"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": ".offer-chip[data-kind=\"feature\"]"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#offer-go"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!document.getElementById('offer-sheet').hidden"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ]
+    },
+    {
+      "id": "06-tailscale-install",
+      "surface": "settings",
+      "pane": "omnia:sync",
+      "fakes": {
+        "sharing": true
+      },
+      "crop": {
+        "selector": "#sync-mesh",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "07-tailscale-sign-in",
+      "surface": "settings",
+      "pane": "omnia:sync",
+      "fakes": {
+        "sharing": true,
+        "tailscale": "not_connected"
+      },
+      "crop": {
+        "selector": "#sync-mesh",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "08-tailscale-connected",
+      "surface": "settings",
+      "pane": "omnia:sync",
+      "fakes": {
+        "sharing": true,
+        "tailscale": "connected"
+      }
+    }
+  ]
+}

@@ -297,3 +297,37 @@ class TestAPagesImages:
     )
     def test_anything_else_is_refused(self, catalog, page, source):
         assert catalog.image(page, source) is None
+
+
+class TestAPicturesDarkSibling:
+    """In the dark theme a picture is drawn as its ``.dark`` sibling, under the same rule."""
+
+    @pytest.fixture
+    def page(self, root: Path, catalog: GuideCatalog) -> GuideDocument:
+        images = root / "smart-notes" / "images"
+        images.mkdir()
+        for name in ("01-pane.png", "01-pane.dark.png", "01-pane.vi.png", "02-row.png"):
+            (images / name).write_bytes(b"\x89PNG")
+        (images / "01-pane.vi.dark.png").write_bytes(b"\x89PNG")
+        return catalog.for_plugin("smart-notes")
+
+    @pytest.mark.parametrize(
+        ("source", "sibling"),
+        [
+            ("images/01-pane.png", "01-pane.dark.png"),
+            ("images/01-pane.vi.png", "01-pane.vi.dark.png"),
+        ],
+    )
+    def test_the_sibling_beside_a_picture_is_found(
+        self, catalog, page, source, sibling
+    ):
+        found = catalog.dark_variant(page, source)
+
+        assert found is not None and found.name == sibling
+
+    @pytest.mark.parametrize(
+        "source",
+        ["images/02-row.png", "images/01-pane.dark.png", "../../secret.md", "README"],
+    )
+    def test_a_picture_without_one_has_none(self, catalog, page, source):
+        assert catalog.dark_variant(page, source) is None

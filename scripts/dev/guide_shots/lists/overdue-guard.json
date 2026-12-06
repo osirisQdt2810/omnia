@@ -1,0 +1,28 @@
+{
+  "guide": "overdue-guard",
+  "notes": [
+    {
+      "key": "late",
+      "note_type": "Basic",
+      "fields": {"Front": "reluctant", "Back": "unwilling and hesitant"},
+      "overdue": [4, 4]
+    }
+  ],
+  "enable": ["overdue_guard"],
+  "config": {"display_interval": {"show_interval": true}},
+  "shots": [
+    {"id": "01-grade-path", "surface": "settings", "pane": "overdue_guard"},
+    {"id": "02-question", "surface": "reviewer", "cards": ["late"], "crop": "bar"},
+    {
+      "id": "03-answer",
+      "surface": "reviewer",
+      "cards": ["late"],
+      "steps": [
+        {"do": "show_answer"},
+        {"do": "wait", "ms": 600},
+        {"do": "click", "in": "bar", "selector": "button[data-plugin=grading_status]"},
+        {"do": "wait", "ms": 600}
+      ]
+    }
+  ]
+}

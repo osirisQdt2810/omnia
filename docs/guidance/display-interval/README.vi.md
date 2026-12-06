@@ -1,82 +1,56 @@
 # Display Interval
 
-Display Interval đặt một nhãn nhỏ **interval: X** ở mặt đáp án: bao lâu nữa bạn sẽ gặp lại thẻ nếu
-trả lời **Good**.
-
-![Tab Display Interval của phần cài đặt Chấm điểm, ngay trong cài đặt của Omnia](images/settings-tab.png)
-
-## Tác dụng
-
-- **Hiện interval tiếp theo.** Ở mặt đáp án, góc dưới bên phải thanh Again / Hard / Good / Easy,
-  nhãn cho biết khi nào thẻ quay lại nếu bạn trả lời Good.
-- **Tính cả phần chấm điểm của Omnia.** Khi Overdue Guard, Typing Accuracy hay Voice Answer sắp đổi
-  điểm, nhãn hiện interval mà thẻ thật sự nhận. Thời gian Anki tự hiện phía trên các nút trả lời
-  không biết tới những tính năng đó; nhãn này thì có.
-- **Có thể đưa con số cho template** (tùy chọn), dành cho những template được viết để dùng nó.
-
-## Ở đâu
-
-- *Tools → Omnia* → nút ⚙ bên trái mục **Chấm điểm** ở thanh bên (**Cài đặt: Chấm điểm**) →
-  tab **Display Interval**. Đây là một cài đặt, không phải tính năng có công tắc riêng: bật
-  **Hiện interval** ở đó.
-- Nếu trước đây bạn đã bật Display Interval trong một phiên bản Omnia cũ, nhãn vẫn đang bật.
-- Trong màn hình ôn, ở mặt đáp án, góc dưới bên phải thanh Again / Hard / Good / Easy. Nhãn được ẩn
-  khi câu hỏi đang hiện.
-
 ## Cách dùng
 
-1. Bật **Hiện interval** (xem *Ở đâu*). Thay đổi có hiệu lực ngay. Đầu tab hiện nhãn trên thanh
-   trả lời của Anki, ở giao diện sáng và giao diện tối của Anki, bằng màu bạn chọn, kèm mức dễ đọc
-   trên từng giao diện (*dễ đọc*, hoặc *khó đọc*).
-2. Ôn như bình thường và mở đáp án.
-3. Đọc nhãn ở góc dưới bên phải các nút trả lời, ví dụ *interval: 4d*.
+Display Interval hiện interval thật của lần ôn tới ở mặt đáp án: khi nào thẻ quay lại.
 
-Đơn vị được viết tắt:
+Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 
-| Nhãn | Nghĩa là |
-|---|---|
-| `<5m` | dưới mười phút |
-| `25m` | phút |
-| `3h` | giờ |
-| `4d` | ngày |
-| `2mo` | tháng |
-| `1.3y` | năm |
+1. **Bật nó.** *Tools → Omnia* → nút ⚙ bên trái mục **Chấm điểm** (**Cài đặt: Chấm điểm**) → tab
+   **Display Interval** → **Hiện interval**.
+   - Bản xem trước hiện nhãn trên thanh trả lời sáng và tối của Anki, và cho biết nhãn có dễ đọc
+     không. Chọn **Màu chữ** khác nếu nó ghi *khó đọc*.
 
-### Ví dụ
+   ![Tab Display Interval: bản xem trước trên thanh sáng và tối của Anki, rồi Hiện interval và Màu chữ](images/01-tab.vi.png)
+2. **Hiện đáp án.** Ở góc dưới bên phải của thanh, nhãn ghi *interval: 11d*: thẻ quay lại sau 11
+   ngày nếu bạn nhấn Good.
 
-Nhãn ghi gì trong ba tình huống:
+   | Nhãn | Nghĩa là |
+   |---|---|
+   | `<5m` / `25m` | phút |
+   | `3h` | giờ |
+   | `11d` | ngày |
+   | `2mo` | tháng |
+   | `1.3y` | năm |
 
-- **Đúng hạn:** một thẻ có interval 3 ngày đến lượt ôn đúng ngày đến hạn. Anki hiện khoảng *8d*
-  phía trên nút Good, và nhãn ghi *interval: 8d*: không có gì đổi điểm.
-- **Trễ 4 ngày, khi Overdue Guard đang bật:** Overdue Guard sẽ hạ Good xuống Hard, nên nhãn ghi
-  interval ngắn hơn mà Hard mang lại, ví dụ *interval: 5d*, trong khi thời gian của Anki phía trên
-  nút Good vẫn hiện một con số dài. Nhãn mới là đúng: đó là interval thẻ sẽ nhận dù bạn nhấn Hard,
-  Good hay Easy.
-- **Thẻ gõ, khi Typing Accuracy đang bật:** nhãn được vẽ lại một chút sau khi đáp án hiện ra, lúc
-  câu bạn gõ đã được chấm.
+   ![Thanh trả lời: "interval: 11d" ở góc dưới bên phải](images/02-label.png)
+3. **Gặp một thẻ quá hạn.** Khi Overdue Guard đang bật, một thẻ trễ sẽ bị chấm Hard. Nhãn ghi
+   *interval: 6d*, trong khi thời gian Anki ghi trên nút Good vẫn là *17d*. Nhãn mới đúng: thẻ nhận
+   6 ngày dù bạn nhấn nút nào.
+
+   ![Thanh trả lời của một thẻ quá hạn: nút Good ghi 17d, nhãn ghi "interval: 6d"](images/03-overdue.vi.png)
 
 ## Lưu ý
 
-> **⚠ Nhãn chỉ hiện điểm, không bao giờ đổi điểm**
->
-> - Nhãn hiện interval của điểm mà các tính năng chấm điểm của Omnia sẽ ghi nhận. Ai quyết định điểm
->   đó, và theo thứ tự nào, được giải thích trong [hướng dẫn Grading Status](../grading-status/README.md).
-> - **Đưa vào card template** chỉ có tác dụng khi một tính năng đổi điểm (Overdue Guard, Typing
->   Accuracy) đang bật.
-
-## Cài đặt
-
-| Cài đặt | Tác dụng |
-|---|---|
-| **Hiện interval** | Hiện nhãn. Tắt sẵn, trừ khi trước đây bạn đã bật Display Interval trong một phiên bản Omnia cũ. Hai cài đặt bên dưới mờ đi khi nó đang tắt; giá trị của chúng vẫn được giữ. |
-| **Màu chữ** | Màu của nhãn (mặc định là đỏ trầm). Bản xem trước ở đầu tab cho biết màu đó dễ đọc tới đâu trên thanh trả lời sáng và tối của Anki. |
-| **Đưa vào card template** | Đưa luôn interval dự kiến cho card template, dành cho những template được viết để dùng nó (ví dụ phát phần định nghĩa khi thẻ còn mới với bạn, phát câu ví dụ khi bạn đã thuộc chắc). Chỉ có tác dụng khi một tính năng đổi điểm (Overdue Guard, Typing Accuracy) đang bật. Template không dùng tới thì không bị ảnh hưởng. |
+- **Nó hiện điểm; nó không bao giờ đổi điểm.** Ai quyết định điểm: xem
+  [Grading Status](../grading-status/README.md).
+- **Đưa vào card template** đưa interval cho template, nhưng chỉ khi một tính năng đổi điểm
+  (Overdue Guard, Typing Accuracy) đang bật.
+- **Câu trả lời gõ hoặc nói:** nhãn được vẽ lại một lát sau khi đáp án hiện ra, khi câu trả lời đã
+  được chấm.
+- **Bị ẩn** ở mặt câu hỏi, và khi bật **Hide bottom bar during review** của Anki cho tới khi bạn đưa
+  chuột xuống.
 
 ## Khi có gì đó không đúng
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Không thấy nhãn | Nhãn chỉ hiện ở mặt đáp án. Kiểm tra **Hiện interval** đang bật (⚙ Cài đặt: Chấm điểm → Display Interval), rồi mở thẻ tiếp theo. |
-| Nhãn khác với thời gian phía trên nút Good | Bình thường khi một tính năng của Omnia sắp đổi điểm. Khi **Grading Status** đang bật, nhãn của nó cho biết tính năng nào và vì sao. |
-| Nhãn đổi một chút sau khi đáp án hiện ra | Typing Accuracy hoặc Voice Answer vừa chấm xong câu trả lời, và nhãn giờ hiện interval của điểm đó. |
-| Khó đọc trên giao diện của bạn | Chọn **Màu chữ** khác: bản xem trước ở đầu tab ghi *dễ đọc* cho giao diện nào màu đó đọc tốt. |
+| Không thấy nhãn | Nhãn chỉ hiện ở mặt đáp án. Kiểm tra **Hiện interval** (⚙ Cài đặt: Chấm điểm → Display Interval), rồi mở thẻ tiếp theo. |
+| Nhãn khác thời gian trên nút Good | Bình thường khi một tính năng của Omnia sẽ đổi điểm. Nhãn sau nút **Edit** cho biết tính năng nào. |
+| Nhãn đổi một lát sau khi đáp án hiện ra | Typing Accuracy hoặc Voice Answer đã chấm xong, và nhãn giờ hiện interval của điểm đó. |
+| Khó đọc trên giao diện của bạn | Chọn **Màu chữ** khác: bản xem trước ghi *dễ đọc* cho giao diện nào đọc rõ. |
+
+## Ở đâu
+
+- *Tools → Omnia* → nút ⚙ bên trái mục **Chấm điểm** → tab **Display Interval**.
+- Trong màn hình ôn: góc dưới bên phải của thanh trả lời.
