@@ -20,6 +20,8 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    ![The bottom bar: "⚖ Auto-flip Good · Typing · Overdue"](images/02-question.png)
 3. **Read the answer side.** You type the word with one letter missing. The label now gives the
    coming grade: *→ Good by Typing Accuracy*.
+   - In a narrow window the bar cuts it short. **Position** can put it in a corner instead, as in
+     the picture.
 
    | The label reads | Meaning |
    |---|---|
@@ -28,7 +30,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    | *→ Good by Auto Flip* | Auto Flip will press Good when its timer runs out. |
    | *→ your press stands* | Nothing will change the button you press. |
 
-   ![The bottom bar on the answer side: "→ Good by Typing Accuracy"](images/03-answer.png)
+   ![The answer side: "→ Good by Typing Accuracy" in the top right corner](images/03-answer.png)
 4. **Open the panel.** Hover the label, or click it to keep the panel open. Each feature shows its
    state and a one-line reason. Overdue Guard *steps aside*: a measured grade decides this card.
    - Click again, press `Esc` or click the card to close it.

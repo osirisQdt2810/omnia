@@ -21,7 +21,9 @@
       "langs": ["en"],
       "steps": [
         {"do": "show_answer"},
+        {"do": "wait", "ms": 3500},
         {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "wait", "ms": 300},
         {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
         {"do": "wait", "ms": 300}
       ]
@@ -33,8 +35,11 @@
       "langs": ["en"],
       "steps": [
         {"do": "show_answer"},
+        {"do": "wait", "ms": 3500},
         {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "wait", "ms": 300},
         {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "wait", "ms": 300},
         {"do": "menu", "action": "Omnia · Audio: speed up"},
         {"do": "wait", "ms": 300}
       ]

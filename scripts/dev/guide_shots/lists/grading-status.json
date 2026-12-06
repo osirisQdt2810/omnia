@@ -42,7 +42,8 @@
         {"do": "wait", "ms": 600},
         {"do": "freeze_countdown", "seconds": 25.0}
       ],
-      "crop": "bar"
+      "crop": "card",
+      "config": {"grading_status": {"position": "top_right"}}
     },
     {
       "id": "04-panel",
@@ -54,9 +55,12 @@
         {"do": "js", "code": "pycmd('ans')"},
         {"do": "wait", "ms": 600},
         {"do": "freeze_countdown", "seconds": 25.0},
-        {"do": "click", "in": "bar", "selector": "button[data-plugin=grading_status]"},
-        {"do": "wait", "ms": 600}
-      ]
+        {"do": "wait", "ms": 600},
+        {"do": "click", "selector": "#omnia-grading-status"},
+        {"do": "wait", "ms": 400}
+      ],
+      "config": {"grading_status": {"position": "top_right"}},
+      "crop": "card"
     }
   ]
 }
