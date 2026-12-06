@@ -25,6 +25,22 @@ Open it from **Tools → Omnia**.
 | **Cultivation** | Your English level as CEFR (A1–C2) from what your Anki cards show you can recall, named as a cultivation realm, rising with practice and falling with neglect. Read-only on your collection. |
 | **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. Always there: Samples in the settings' sidebar lists every sample, and a sample's own features (Conversation View) are turned on per note type in its pane, or added to any installed sample's note type from Features. |
 
+## New in 0.2.0
+
+- **A new settings window.** A sidebar lists every feature; each opens as its own pane with a
+  live preview, its guide in tabs (English | Tiếng Việt), and changes that apply as you make them,
+  with Undo. Every setting that is not obvious has an ⓘ that explains it.
+- **Omnia Assistant.** Ask a question in plain words and get an answer grounded in Omnia's guides,
+  your card templates and, if you allow it, your notes, with each source cited.
+- **Voice Answer on any card.** Answer any card by voice, hands-free with
+  Auto mode, and see a word-by-word **Pronunciation check** of what the speech model heard.
+- **Local models with omnia-infer.** Install Omnia's local model server from Native runtimes,
+  then add it in Keys with the address and key it shows, like any other endpoint. Each model runs
+  in a CPU or GPU mode, and each feature picks its own model in its own pane.
+- **Samples** show a short note of what changed before you update one.
+- **Sync** can set up Tailscale from its pane, so two computers on different networks can reach
+  each other.
+
 ## Sync — two computers, a few decks, no export files
 
 **New in 0.1.0.** If you study on a laptop and a desktop, you already know the problem: AnkiWeb
