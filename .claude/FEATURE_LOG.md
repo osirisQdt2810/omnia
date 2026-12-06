@@ -21,6 +21,43 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — Package layout v2: sections, components, SRP splits, scripts by job (PRs #250 + #251, ADR-062, ADR-063)
+
+**What:** A behaviour-preserving restructure in two PRs. The `core` root is now the plugin framework only (`manager`,
+`plugin`, `registry`); loose core modules became packages that keep their import path through `__init__` re-exports
+(`anki_compat/`, `i18n/`, `services/`, `core/network/http/`, `core/providers/hub/`, `core/runtime/omnia_infer/service/`, …;
+`ai_presets` → `core/providers/presets`, form descriptors → `core/config/fields`). The plugin system gains `Component`,
+`SectionSetting`, `SectionFacility` and `Section` + `@register_section` (`core/sections/`); Display Interval and Grading Status
+are Grading's section settings, Sample Library and Word Lookup are facilities; one `COMPONENT_REGISTRY`;
+`PluginManager.plugins()` = features only, `components()` / `component(id)` = every kind. `plugins/` follows the settings
+sections (`plugins/<section>/<plugin>/`, Smart Notes kept at `plugins/smart_notes`). God classes split into collaborators
+(`ProviderHub` → `ProviderConfigs`/`ProviderCache`/`AutoVoiceMap`; `OmniaInferRuntime` → `SetupTracker`/`GatewayProbe`/
+`RuntimeLogs`; `ConfigRepository`, `SettingsDialog`, `VoiceController`, the Auto Flip / Word Mastery / Smart Notes plugin
+classes, …). `scripts/` is a package by job (`packaging/`, `release/`, `dev/`, `evaluation/`), one class per tool, run as
+`python -m scripts.<group>.<tool>`. New architecture tests: core-root allowlist, sections, plugin `__init__` holds only its
+component, tightened layering, wide-package docstrings, test tree mirrors source, `OVER_LIMIT` empty, 600-line ratchet
+(33 long modules → 3 recorded exemptions).
+**Why:** The tree had grown flat and uneven, so it no longer explained the code; four "plugins" were really section settings
+or shared facilities; the package rules held only where someone remembered them. Last structural step before the AnkiWeb
+release. Shared seams touched: the plugin system, `core/network/http`, `core/providers/hub`, `core/runtime` (`native_runtime`,
+`omnia_infer/service`).
+**Files:** `src/omnia/core/{registry,plugin,manager}.py`, `src/omnia/core/sections/**`, `src/omnia/core/{anki_compat,i18n,
+services}/**`, `src/omnia/core/network/http/**`, `src/omnia/core/providers/{hub,presets.py,usage}`, `src/omnia/core/config/
+{fields.py,repository/**}`, `src/omnia/core/runtime/{native_runtime,omnia_infer/service}/**`, `src/omnia/plugins/**` (every
+plugin moved), `src/omnia/gui/settings/{form,controllers,page/overview}/**`, `scripts/**`, `tests/architecture/**`, tests
+moved to mirror the source, CI/publish workflows, `.claude/WORKFLOW.md`, `docs/reference.md`. 791 + 138 files changed.
+**How to verify:** `pytest tests/ -q -m "not llm and not integration and not live_endpoint"` (10173 passed, 53 skipped);
+`pytest tests/architecture -q`; `pre-commit run --all-files`; `python -m scripts.packaging.build_addon` (non-source members
+byte-identical to the pre-refactor build); `tests/smoke/run_smoke.py` and `tests/smoke/capture_screens.py` match the old `main`.
+**Notes / rollback:** No persisted name changed (component ids, config sections, `enabled` keys, `pycmd` ops, sample ids,
+the ADR-039 surface), so an older Omnia syncing with this one sees nothing different. Internal import paths moved with no
+shims: rebase any open branch onto the new paths. Code that looks up a setting or facility must use
+`PluginManager.component(id)`, since `plugins()` no longer returns them. `plugins/__init__.py`'s import block is the
+registration order (alphabetical by id) and is fenced off from isort. Rollback = revert the two merge commits (no data
+migration to undo).
+
+---
+
 ## 2026-12-05 — omnia-infer 0.4 in Omnia (PR #247, ADR-061)
 
 **What:** omnia-llm renamed omnia-infer (pin v0.4.1, submodule 30ebe94) with an ADR-010 migration (config fallback, endpoint
