@@ -72,7 +72,8 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 │   │   └── bottom_bar/, placement/, voice_input/   # where reviewer widgets sit; spoken answers
 │   ├── runtime/            # code that cannot run in Anki's interpreter: native_runtime/ (sidecar venvs, ADR-005),
 │   │                       #   speech/, omnia_infer/ (the managed local omnia-infer runtime, ADR-049, ADR-061)
-│   ├── assistant/          # the Omnia Assistant's logic: knowledge, retrieval, guard, prompting, collection (ADR-047, ADR-058)
+│   ├── agent/              # a generic tool-calling agent: Tool, ToolRegistry (read-only policy), AgentPolicy, AgentTrace, AgentLoop (ADR-070)
+│   ├── assistant/          # the Omnia Assistant: knowledge, retrieval, guard, prompting, collection, tools/, service/ (ADR-047, ADR-058, ADR-070)
 │   ├── guides/             # guides read purely (GuideCatalog, GuideSections) — one ## splitter for reader + indexer
 │   ├── speech_input/       # one spoken turn → text: VAD, listener, SpokenTurn (ADR-055)
 │   ├── pronunciation/      # what a speech model heard, word by word, against what was meant (pure)
