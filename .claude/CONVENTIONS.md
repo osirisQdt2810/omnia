@@ -282,7 +282,7 @@ That is the shape to avoid. When you write or move code:
   glue is a thin shell around tested logic.
 
 ## Vendoring & cross-platform (macOS + Windows)
-- Vendored deps go in `src/omnia/vendor/` and must be **pure-Python, no compiled wheels**.
+- Vendored deps go in the repo-root `vendor/universal/` (assembled next to the package at deploy) and must be **pure-Python, no compiled wheels**.
   If a dep needs a C extension, find a pure-Python alternative or call the REST API with
   stdlib/`requests`. Flag any binary dep in review.
 - Use `pathlib`, not string path math. No `os.system`, no POSIX-only assumptions, no
