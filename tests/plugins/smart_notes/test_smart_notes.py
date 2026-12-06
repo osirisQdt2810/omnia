@@ -1771,7 +1771,7 @@ class TestEditorGeneratePath:
         note = _FakeNote({"Word": "cat", "Def": ""})
         editor = _FakeEditor(note)
         # Drives the synchronous QueryOp stub: op() must return a list, not the (list, list, list) tuple.
-        plugin._generate_into_note(editor, note, config)
+        plugin._editor.generate_into_note(editor, note, config)
 
         assert unstamp(note["Def"]) == "a feline"
         assert editor.reloaded is True
@@ -1804,7 +1804,7 @@ class TestEditorGenerateRecordsTheStatus:
             ),
         )
         run_config = single_field_config(config, one_field) if one_field else config
-        plugin._generate_into_note(_FakeEditor(note), note, run_config)
+        plugin._editor.generate_into_note(_FakeEditor(note), note, run_config)
         return updated
 
     def _config(self):

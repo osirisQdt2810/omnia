@@ -293,7 +293,10 @@ class TestEveryPathThatWritesGeneratedTextMarksIt:
             "the batch runner",
             "src/omnia/plugins/smart_notes/integration/generation/batch/write_back.py",
         ),
-        ("the editor Generate button", "src/omnia/plugins/smart_notes/__init__.py"),
+        (
+            "the editor Generate button",
+            "src/omnia/plugins/smart_notes/integration/editing/editor_generation.py",
+        ),
         (
             "review-time pre-generation",
             "src/omnia/plugins/smart_notes/integration/generation/review.py",

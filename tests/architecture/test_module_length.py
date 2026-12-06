@@ -21,22 +21,14 @@ MAX_MODULE_LINES = 600
 
 #: ``{path under src/omnia: ceiling}`` of the modules over the limit. Only ever shrinks.
 LONG_MODULES = {
-    "gui/settings/dialog.py": 750,
+    # Venv-side servers, run as ``python -I <script>`` inside a managed venv (ADR-005): a
+    # single file by design — ``-I`` keeps the folder off ``sys.path``, so a split could not
+    # import its own parts, and a test pins that the folder holds nothing but the script.
     "core/runtime/speech/server/speech_server.py": 874,
-    "plugins/smart_notes/engine/execution/batching.py": 810,
-    "core/runtime/omnia_infer/service.py": 798,
-    "plugins/smart_notes/engine/tools/builtin/cloze.py": 782,
-    "gui/smart_notes/dialogs/controllers/user_tools.py": 746,
-    "gui/smart_notes/dialogs/controllers/config.py": 722,
-    "plugins/samples/sample_library/domain/catalog.py": 713,
-    "plugins/smart_notes/config.py": 699,
-    "plugins/reviewing/word_mastery/__init__.py": 637,
-    "core/providers/hub.py": 660,
-    "core/network/http.py": 637,
-    "gui/settings/form/config_panel.py": 631,
-    "plugins/reviewing/voice_answer/services/controller.py": 626,
     "core/providers/tts/local/kokoro_server.py": 617,
-    "plugins/reviewing/word_mastery/domain/overlay/quiz.py": 610,
+    # On the user-tool import surface (ADR-039): "a module on the list stays a module", and its
+    # public names are a breaking-change contract for tools saved on learners' machines.
+    "plugins/smart_notes/config.py": 699,
 }
 
 #: Modules that hold words rather than logic, exempt from the limit.

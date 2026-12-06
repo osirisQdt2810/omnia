@@ -13,68 +13,40 @@ written back to notes + media on the main thread. The pure logic lives in the ``
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat, services
-from omnia.core.concurrency.pool import pooled_dispatch
-from omnia.core.concurrency.progress import JobTracker, progress_service
-from omnia.core.i18n import Text, message_of, t
+from omnia.core.concurrency.progress import progress_service
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.providers.presets import AINeed
 from omnia.core.registry import register
 from omnia.plugins.smart_notes.config import SmartNotesSettings
-from omnia.plugins.smart_notes.engine import (
-    GenerationResult,
-    GenerationService,
-)
+from omnia.plugins.smart_notes.engine import GenerationService
 from omnia.plugins.smart_notes.engine.tools import UserToolLoader, UserToolStore
-from omnia.plugins.smart_notes.gen_status import (
-    GenerationStatus,
-    StatusRecorder,
-    judges_whole_note,
-)
 from omnia.plugins.smart_notes.integration import (
-    BatchGenerator,
-    BatchSummary,
     IntegrationGateway,
     ReviewEditRefresher,
     ReviewTimeEvaluator,
     SmartNotesStore,
-    add_generate_button,
-    materialize,
-    note_materializer,
-    set_button_enabled,
 )
-from omnia.plugins.smart_notes.integration.editing.browser_menu import (
-    branded_gen_action,
-    release_browser_editor,
-    sidebar_note_ids,
+from omnia.plugins.smart_notes.integration.editing.browser_batch import (
+    BATCH_PROGRESS,
+    BrowserBatch,
+)
+from omnia.plugins.smart_notes.integration.editing.editor_generation import (
+    EditorGeneration,
 )
 from omnia.plugins.smart_notes.integration.generation.batch import flush_pending_writes
-from omnia.plugins.smart_notes.integration.generation.progress import surface_for
 from omnia.plugins.smart_notes.integration.generation.regen import (
     REGENERATION_SERVICE,
     RegenerationService,
 )
-from omnia.plugins.smart_notes.integration.notes import (
-    GeneratedNoteWriter,
-    NoteLocks,
-    note_type_name,
-)
+from omnia.plugins.smart_notes.integration.notes import NoteLocks
 
 logger = get_logger("smart_notes")
 
-
-#: How far a background batch has got, for anyone drawing it.
-#:
-#: Module-level rather than per-instance, and that is the point rather than convenience.
-#: ``PluginManager.reload`` rebuilds the plugin object — saving a setting is enough to do it —
-#: and a tracker owned by the instance would be replaced mid-batch by an empty one, so a running
-#: generation would appear to have stopped. A batch outlives the object that started it, so what
-#: reports on it has to as well.
-_BATCH_PROGRESS = JobTracker(Text("Generating", "Đang tạo"))
 
 _BROWSER_HOOK = "browser_will_show_context_menu"
 _SIDEBAR_HOOK = "browser_sidebar_will_show_context_menu"
@@ -178,6 +150,12 @@ class SmartNotesPlugin(FeaturePlugin):
         self._user_tools: Optional[UserToolLoader] = None
         self._regen: Optional[RegenerationService] = None
         self._refresher: Optional[ReviewEditRefresher] = None
+        # The Browser's batch and the editor's in-place generation, reading this enable's
+        # service and the settings as they are when they run.
+        self._browser = BrowserBatch(lambda: self._service, lambda: self._settings())
+        self._editor = EditorGeneration(
+            lambda: self._service, lambda: self._settings(), lambda: self._ctx
+        )
 
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx
@@ -201,11 +179,13 @@ class SmartNotesPlugin(FeaturePlugin):
         # polls it, and one that has to cope with the name appearing and disappearing under it
         # would need to re-look-up on every tick. An idle tracker answers "nothing running",
         # which is the same thing said without the race.
-        services.provide(progress_service(self.id), _BATCH_PROGRESS)
-        anki_compat.subscribe_hook(_BROWSER_HOOK, self._on_browser_menu)
-        anki_compat.subscribe_hook(_SIDEBAR_HOOK, self._on_sidebar_menu)
-        anki_compat.subscribe_hook(_EDITOR_HOOK, self._on_editor_buttons)
-        anki_compat.subscribe_hook(_EDITOR_MENU_HOOK, self._on_editor_context_menu)
+        services.provide(progress_service(self.id), BATCH_PROGRESS)
+        anki_compat.subscribe_hook(_BROWSER_HOOK, self._browser.on_browser_menu)
+        anki_compat.subscribe_hook(_SIDEBAR_HOOK, self._browser.on_sidebar_menu)
+        anki_compat.subscribe_hook(_EDITOR_HOOK, self._editor.on_editor_buttons)
+        anki_compat.subscribe_hook(
+            _EDITOR_MENU_HOOK, self._editor.on_editor_context_menu
+        )
         anki_compat.subscribe_hook(_REVIEW_HOOK, self._on_review_question)
         anki_compat.subscribe_hook(_ANSWER_HOOK, self._refresher.on_card_answered)
         anki_compat.subscribe_hook(_REVIEW_END_HOOK, self._refresher.on_review_end)
@@ -222,10 +202,12 @@ class SmartNotesPlugin(FeaturePlugin):
         flush_pending_writes()
         services.revoke(REGENERATION_SERVICE)
         services.revoke(progress_service(self.id))
-        anki_compat.unsubscribe_hook(_BROWSER_HOOK, self._on_browser_menu)
-        anki_compat.unsubscribe_hook(_SIDEBAR_HOOK, self._on_sidebar_menu)
-        anki_compat.unsubscribe_hook(_EDITOR_HOOK, self._on_editor_buttons)
-        anki_compat.unsubscribe_hook(_EDITOR_MENU_HOOK, self._on_editor_context_menu)
+        anki_compat.unsubscribe_hook(_BROWSER_HOOK, self._browser.on_browser_menu)
+        anki_compat.unsubscribe_hook(_SIDEBAR_HOOK, self._browser.on_sidebar_menu)
+        anki_compat.unsubscribe_hook(_EDITOR_HOOK, self._editor.on_editor_buttons)
+        anki_compat.unsubscribe_hook(
+            _EDITOR_MENU_HOOK, self._editor.on_editor_context_menu
+        )
         anki_compat.unsubscribe_hook(_REVIEW_HOOK, self._on_review_question)
         if self._refresher is not None:
             anki_compat.unsubscribe_hook(_ANSWER_HOOK, self._refresher.on_card_answered)
@@ -290,229 +272,6 @@ class SmartNotesPlugin(FeaturePlugin):
 
         return SmartNotesDialog(repo, parent)
 
-    # --- Browser selection batch -----------------------------------------------------
-    def _on_browser_menu(self, browser: Any, menu: Any) -> None:
-        action = branded_gen_action(menu)
-        action.triggered.connect(lambda: self._generate_for_browser(browser))
-        menu.addSeparator()
-        menu.addAction(action)
-
-    def _generate_for_browser(self, browser: Any) -> None:
-        from aqt.utils import tooltip
-
-        if not self._settings().note_types:
-            tooltip(
-                t(
-                    "Omnia: configure smart_notes for a note type first (Tools → Omnia).",
-                    "Omnia: hãy thiết lập smart_notes cho một note type trước (Tools → Omnia).",
-                )
-            )
-            return
-        release_browser_editor(
-            browser, lambda: self._run_batch(list(browser.selectedNotes()))
-        )
-
-    # --- deck / note-type sidebar batch ----------------------------------------------
-    def _on_sidebar_menu(
-        self, _tree_view: Any, menu: Any, sidebar_item: Any, *_a: Any
-    ) -> None:
-        # Anki fires this hook as (tree_view, menu, sidebar_item, index); accept the trailing
-        # args defensively so a signature tweak across versions can't break the menu.
-        note_ids = sidebar_note_ids(sidebar_item)
-        if note_ids is None:
-            return  # not a deck/note-type node
-        action = branded_gen_action(menu)
-        browser = getattr(_tree_view, "browser", None)
-        action.triggered.connect(
-            lambda: release_browser_editor(browser, lambda: self._run_batch(note_ids))
-        )
-        menu.addSeparator()
-        menu.addAction(action)
-
-    def _run_batch(self, note_ids: list[int]) -> None:
-        from aqt.utils import tooltip
-
-        service = self._service
-        settings = self._settings()
-        if service is None or not settings.note_types or not note_ids:
-            tooltip(
-                t(
-                    "Omnia: no smart_notes config for the selection.",
-                    "Omnia: không có thiết lập smart_notes cho phần đã chọn.",
-                )
-            )
-            return
-        if _BATCH_PROGRESS.active:
-            # One at a time. Two batches would share one tracker, so the bar would report
-            # whichever started last while both spent the provider budget.
-            tooltip(
-                t(
-                    "Omnia: a batch is already running.",
-                    "Omnia: đang có một lượt chạy hàng loạt.",
-                )
-            )
-            return
-        BatchGenerator(service, settings).run(
-            [int(nid) for nid in note_ids],
-            self._on_batch_done,
-            surface=surface_for(
-                background=settings.batch_in_background, tracker=_BATCH_PROGRESS
-            ),
-        )
-
-    @staticmethod
-    def _on_batch_done(summary: BatchSummary) -> None:
-        from aqt.utils import tooltip
-
-        tooltip(f"Omnia: {summary.message()}")
-
-    # --- editor button ---------------------------------------------------------------
-    def _on_editor_buttons(self, buttons: list[Any], editor: Any) -> None:
-        add_generate_button(buttons, editor, self._generate_for_editor)
-
-    def _generate_for_editor(self, editor: Any) -> None:
-        from aqt.utils import tooltip
-
-        note = getattr(editor, "note", None)
-        config = self._config_for_note(note)
-        if note is None or config is None or not config.generatable_fields():
-            tooltip(
-                t(
-                    "Omnia: open a note with smart_notes configured (Tools → Omnia).",
-                    "Omnia: hãy mở một note đã thiết lập smart_notes (Tools → Omnia).",
-                )
-            )
-            return
-        set_button_enabled(editor, False)
-        self._generate_into_note(editor, note, config)
-
-    def _generate_into_note(self, editor: Any, note: Any, config: Any) -> None:
-        """Generate ``config``'s fields for ``note`` off-thread, then write + reload the editor."""
-        service = self._service
-        assert service is not None
-        settings = self._settings()
-        fields = {name: note[name] for name in note.keys()}  # noqa: SIM118
-        nid = int(getattr(note, "id", 0))
-        # A single-field request ("Generate this field") judges only that field, so it may add
-        # status tags but never clear them while another field is still empty and failed.
-        full = self._config_for_note(note) or config
-        complete = judges_whole_note(
-            full, [row.field for row in config.generatable_fields()], fields
-        )
-        writer = GeneratedNoteWriter(StatusRecorder.for_settings(settings))
-
-        # Shared by the generation chain and the write below, so a field's media is written
-        # once and the name the chain handed downstream is the name the note ends up with.
-        materialize_once = note_materializer(nid)
-
-        def op() -> tuple[list[tuple[Any, GenerationResult]], GenerationStatus]:
-            # Blocked fields stay empty (their hard prerequisites are missing); they and the
-            # failed ones are recorded on the note as its generation status.
-            # One note, but its independent fields still overlap — a 17-field note type is 5
-            # dependency levels, not 17 round trips. The pool is created and torn down inside
-            # op() so nothing outlives the QueryOp.
-            with pooled_dispatch(settings.workers()) as dispatch:
-                results, blocked, failed = service.generate_note(
-                    config,
-                    fields,
-                    allow_empty_fields=settings.allow_empty_fields,
-                    materialize=materialize_once,
-                    note_id=nid,
-                    dispatch=dispatch,
-                )
-            return results, GenerationStatus.of(blocked, failed, complete=complete)
-
-        anki_compat.run_in_background(
-            op,
-            on_success=lambda outcome: self._apply_to_editor(
-                editor, note, outcome[0], materialize_once, writer, outcome[1]
-            ),
-            on_failure=lambda exc: self._on_editor_error(editor, exc),
-            label=t("Omnia: generating…", "Omnia: đang tạo…"),
-        )
-
-    def _apply_to_editor(
-        self,
-        editor: Any,
-        note: Any,
-        results: list[tuple[Any, GenerationResult]],
-        materialize_once: Callable[[Any, GenerationResult], str],
-        writer: GeneratedNoteWriter,
-        status: GenerationStatus,
-    ) -> None:
-        """Write generated content + generation status into the editor's note, refresh it."""
-        from aqt.utils import showWarning, tooltip
-
-        set_button_enabled(editor, True)
-        nid = int(getattr(note, "id", 0))
-        applied = writer.apply(note, nid, results, materialize_once, status)
-        written = len(applied.written)
-        if written or applied.marked:
-            # A brand-new note in the Add window has id==0 (not yet in the collection), and
-            # col.update_note would raise NotFoundError on it. Persist only a saved note; the
-            # editor reload renders the freshly generated fields (and tags) on the in-memory
-            # note either way, and the Add window saves them with the note.
-            if nid:
-                anki_compat.update_note(note)
-            self._reload_editor(editor)
-        if written:
-            tooltip(
-                t(
-                    "Omnia: generated {count} field(s).",
-                    "Omnia: đã tạo {count} field.",
-                    count=written,
-                )
-            )
-        elif results:
-            showWarning(
-                t(
-                    "Omnia: generation succeeded but no fields could be written — see logs.",
-                    "Omnia: đã tạo xong nhưng không ghi được field nào — xem log.",
-                )
-            )
-
-    def _on_editor_error(self, editor: Any, exc: Exception) -> None:
-        from aqt.utils import showWarning
-
-        set_button_enabled(editor, True)
-        showWarning(
-            t(
-                "Omnia smart_notes generation failed:\n{error}",
-                "Omnia: smart_notes tạo không thành công:\n{error}",
-                error=exc,
-            )
-        )
-
-    # --- editor field right-click menu -----------------------------------------------
-    def _on_editor_context_menu(self, editor_webview: Any, menu: Any) -> None:
-        from omnia.plugins.smart_notes.integration.editing.field_menu import (
-            build_field_menu,
-        )
-
-        editor = getattr(editor_webview, "editor", editor_webview)
-        build_field_menu(self._ctx, editor, menu, self._generate_field)
-
-    def _generate_field(self, editor: Any, field: str) -> None:
-        """Generate just ``field`` for the editor's note, on demand (even if disabled)."""
-        from aqt.utils import tooltip
-
-        from omnia.plugins.smart_notes.integration.editing.field_menu import (
-            single_field_config,
-        )
-
-        note = getattr(editor, "note", None)
-        config = self._config_for_note(note)
-        one = single_field_config(config, field) if config else None
-        if one is None:
-            tooltip(
-                t(
-                    "Omnia: no smart_notes config targets this field.",
-                    "Omnia: không có thiết lập smart_notes nào cho field này.",
-                )
-            )
-            return
-        self._generate_into_note(editor, note, one)
-
     # --- review-time pre-generation --------------------------------------------------
     def _on_review_question(self, card: Any) -> None:
         # Read ONCE for both features: each read parses the whole synced settings blob, and
@@ -529,19 +288,3 @@ class SmartNotesPlugin(FeaturePlugin):
     def _settings(self) -> Any:
         # Per-note-type rules live in the collection (synced); read fresh on each access.
         return self._store.load() if self._store else None
-
-    def _config_for_note(self, note: Any) -> Any:
-        """Return the note's note-type smart-notes config, or None."""
-        settings = self._settings()
-        if note is None or settings is None:
-            return None
-        return settings.note_type_config(note_type_name(note))
-
-    @staticmethod
-    def _reload_editor(editor: Any) -> None:
-        """Refresh the editor view across Anki versions (``loadNote`` / ``loadNoteKeepingFocus``)."""
-        for attr in ("loadNoteKeepingFocus", "loadNote"):
-            reload_view = getattr(editor, attr, None)
-            if callable(reload_view):
-                reload_view()
-                return

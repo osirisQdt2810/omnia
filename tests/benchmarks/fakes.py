@@ -169,7 +169,7 @@ class SleepingHttpClient(UrllibHttpClient):
 
 
 class _Headers:
-    """Just enough of an HTTP headers object for ``_parse_retry_after`` to read nothing."""
+    """Just enough of an HTTP headers object for ``parse_retry_after`` to read nothing."""
 
     def get(self, _name):
         return None

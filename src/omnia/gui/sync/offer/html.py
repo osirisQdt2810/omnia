@@ -26,7 +26,7 @@ from typing import Any
 
 from omnia.core.i18n import t
 from omnia.core.sync.pull.tree import DeckRow, DeckTree
-from omnia.gui.assets import read_asset, with_i18n, with_tokens
+from omnia.gui.assets import read_asset, with_i18n, with_sender, with_tokens
 
 
 def machine_name(inventory: Any) -> str:
@@ -45,7 +45,7 @@ def build_offer_html(inventory: Any, *, dark: bool) -> str:
         ),
         decks=_tree_html(tree),
         extras=_extras_html(inventory),
-        js=with_i18n(read_asset(__file__, "web", "offer.js")),
+        js=with_i18n(with_sender(read_asset(__file__, "web", "offer.js"))),
     )
 
 

@@ -18,6 +18,7 @@ from omnia.core.config.fields import ConfigField  # noqa: E402
 from omnia.core.plugin import FeaturePlugin  # noqa: E402
 from omnia.gui.embedded import EmbeddedFrames  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
+from omnia.gui.settings.controllers.pane_ops import LastPane  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
 from tests.conftest import FakeHost  # noqa: E402
 
@@ -138,10 +139,10 @@ class TestOpeningAPane:
 
 class TestTheLastPane:
     def test_it_is_kept_in_the_profile_and_read_back(self, profile):
-        settings_dialog._remember_pane("voice_answer")
+        LastPane.remember("voice_answer")
 
         assert profile == {"omnia.settings.pane": "voice_answer"}
-        assert settings_dialog._remembered_pane() == "voice_answer"
+        assert LastPane.remembered() == "voice_answer"
 
     def test_without_a_profile_nothing_is_kept_and_the_overview_opens(
         self, monkeypatch
@@ -150,8 +151,8 @@ class TestTheLastPane:
 
         monkeypatch.setattr(aqt, "mw", None)
 
-        settings_dialog._remember_pane("voice_answer")
-        assert settings_dialog._remembered_pane() == ""
+        LastPane.remember("voice_answer")
+        assert LastPane.remembered() == ""
 
 
 class TestTheWindow:

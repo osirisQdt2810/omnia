@@ -1,8 +1,9 @@
 (function () {
   "use strict";
 
+  /** Post an op to Python through the shared sender (`omniaSend`, gui/web/bridge.js). */
   function send(op, data, cb) {
-    pycmd("omnia:" + JSON.stringify({plugin: "sync_offer", op: op, data: data}), cb);
+    omniaSend("sync_offer", op, data, cb);
   }
 
   // Back to the pairing page (the Sync pane's other page); a pull carries on without it.
