@@ -1,0 +1,65 @@
+{
+  "guide": "auto-flip",
+  "media": ["omnia-demo-tone.wav"],
+  "notes": [
+    {
+      "key": "greeting",
+      "note_type": "Basic",
+      "fields": {
+        "Front": "What does she say? [sound:omnia-demo-tone.wav]",
+        "Back": "Good morning! How did you sleep?"
+      }
+    }
+  ],
+  "enable": ["auto_flip"],
+  "config": {
+    "auto_flip": {"delay_question_seconds": 8.0, "delay_answer_seconds": 8.0}
+  },
+  "shots": [
+    {"id": "01-pane", "surface": "settings", "pane": "auto_flip"},
+    {
+      "id": "02-question-ring",
+      "surface": "reviewer",
+      "cards": ["greeting"],
+      "steps": [
+        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "wait", "ms": 500},
+        {"do": "freeze_countdown", "seconds": 5.0}
+      ]
+    },
+    {
+      "id": "03-answer-ring",
+      "surface": "reviewer",
+      "cards": ["greeting"],
+      "steps": [
+        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "show_answer"},
+        {"do": "wait", "ms": 500},
+        {"do": "freeze_countdown", "seconds": 5.0}
+      ]
+    },
+    {
+      "id": "04-label",
+      "surface": "reviewer",
+      "cards": ["greeting"],
+      "steps": [
+        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "wait", "ms": 500},
+        {"do": "freeze_countdown", "seconds": 5.0}
+      ],
+      "crop": "bar"
+    },
+    {
+      "id": "05-cancelled",
+      "surface": "reviewer",
+      "cards": ["greeting"],
+      "steps": [
+        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "wait", "ms": 500},
+        {"do": "enter"},
+        {"do": "freeze_countdown", "seconds": 5.0}
+      ]
+    },
+    {"id": "06-deck-dialog", "surface": "dialog", "dialog": "auto_flip_deck"}
+  ]
+}

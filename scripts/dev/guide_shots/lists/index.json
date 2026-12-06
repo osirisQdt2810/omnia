@@ -1,0 +1,8 @@
+{
+  "guide": "index",
+  "enable": ["auto_flip", "voice_answer"],
+  "shots": [
+    {"id": "settings-home", "surface": "settings", "pane": "overview", "crop": "window"},
+    {"id": "guide-pane", "surface": "guide", "pane": "auto_flip", "tab": 1}
+  ]
+}
