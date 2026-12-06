@@ -87,6 +87,9 @@ jobs:
           # pulling 60 MB to throw it away would cost every run.
           fetch-depth: 2
           lfs: false
+          # The companion repositories (public): the build packs their source into the
+          # Assistant's knowledge bundle (scripts/packaging/knowledge_bundle.py, ADR-069).
+          submodules: true
 
       - name: Decide whether there is anything to publish
         id: scope

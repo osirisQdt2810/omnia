@@ -6,11 +6,15 @@ Trả lời câu hỏi của bạn về Omnia, Anki và các deck của bạn, v
 
 Trợ lý đọc:
 
-- **Hướng dẫn của Omnia**, luôn luôn. Mỗi phần của câu trả lời ghi nguồn là mục hướng dẫn nó dựa vào.
-- **Bộ sưu tập của bạn**, khi bật **Dùng bộ sưu tập của tôi**: deck, note type và thẻ bạn hỏi tới.
+- **Hướng dẫn của Omnia**, luôn luôn. Mỗi tính năng bạn nhắc tên đều có các mục hướng dẫn của riêng nó.
+- **Code của Omnia**, và của omnia-infer cùng các clipper, khi code nói chính xác một việc chạy thế nào
+  (thứ tự các tính năng chấm điểm). Câu trả lời nói lại bằng lời thường; hãy hỏi xin code nếu muốn xem.
+- **Bộ sưu tập của bạn**, khi bật **Dùng bộ sưu tập của tôi**: deck, note type và thẻ bạn hỏi tới, và
+  card template (mặt trước, mặt sau, styling) của note type hay thẻ bạn nhắc tên.
+- **Các note của bạn**, chỉ khi bật **Kèm nội dung thẻ**, khi bạn hỏi về nội dung một thẻ.
 - **Kiến thức chung về Anki**, có ghi rõ, kèm liên kết tới hướng dẫn của Anki.
 
-Không cần tải gì: nó tìm mục hướng dẫn theo từ ngữ. Nó cần một model văn bản.
+Không cần tải gì: nó tìm thứ cần đọc theo từ ngữ. Nó cần một model văn bản.
 
 Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một deck của bạn.
 
@@ -22,12 +26,14 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 
    ![Một câu hỏi gõ trong ô của Trợ lý](images/02-question.vi.png)
 
-3. **Đọc câu trả lời.** Mỗi phần có một nguồn đánh số. **Esc** (hoặc **Dừng**) dừng câu trả lời.
+3. **Đọc câu trả lời.** Trong lúc model viết, một bản nháp mờ hiện ra. Bản nháp được đối chiếu với nguồn,
+   rồi câu trả lời thay chỗ nó. Mỗi phần có một nguồn đánh số. **Esc** (hoặc **Dừng**) dừng câu trả lời.
 
    ![Câu trả lời: mỗi phần có nguồn đánh số, các nguồn liệt kê bên dưới](images/03-answer.vi.png)
 
 4. **Mở một nguồn.** Bấm số của nó: mục hướng dẫn đó mở bên cạnh câu trả lời. **Mở trong trang của nó**
-   đưa bạn tới chính tính năng đó.
+   đưa bạn tới chính tính năng đó. Một đoạn code cho thấy file và dòng của nó; một template hay một note
+   cho thấy đúng những gì đã đọc, và một note có nút **Mở trong Browse**.
 
    ![Nguồn mở bên cạnh câu trả lời: Memory Stages, Lưu ý](images/04-source.vi.png)
 
@@ -59,9 +65,11 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 
 - **Nó không bao giờ thay đổi gì:** không deck, thẻ, note hay cài đặt nào. Nó chỉ cho bạn chỗ để đổi.
 - **Phần không có nguồn bị bỏ đi.** *Những phần không có nguồn đã được bỏ đi* báo điều đó.
+- **Bản nháp không khớp với nguồn thì không được hiển thị.** *Câu trả lời không khớp được với nguồn của nó*
+  báo điều đó, kèm các mục nên đọc.
 - **Câu hỏi ngoài chủ đề bị từ chối** trước khi hỏi model, nên không tốn gì.
-- **Nội dung thẻ chỉ được gửi khi bật Kèm nội dung thẻ.** Ảnh và âm thanh được ghi là *(picture)* và
-  *(sound)*.
+- **Nội dung thẻ chỉ được gửi khi bật Kèm nội dung thẻ.** Khi đó các note khớp với câu hỏi được gửi tới
+  model bạn đã chọn. Ảnh và âm thanh được ghi là *(picture)* và *(sound)*.
 - **Không bao giờ gửi:** file media, lịch sử ôn ngoài các con số tổng, key, địa chỉ endpoint.
 - **Tên deck đọc như một mệnh lệnh** thì không được gửi: nó hiện là
   *[withheld: reads like an instruction]*.
@@ -76,6 +84,7 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 | *Không kết nối được tới model* | Không có mạng, key hết hạn, hoặc server bận. Thử lại sau. |
 | *Mình chỉ giúp được về Omnia và Anki* với một câu hỏi thật về Omnia | Gọi tên tính năng ("trong Auto Flip, …") hoặc hỏi đầy đủ hơn. |
 | *Hướng dẫn của Omnia không nói về điều này* | Mở các mục được gợi ý bên dưới, hoặc hỏi về cài đặt của tính năng. |
+| *Câu trả lời không khớp được với nguồn của nó* | Hỏi lại, gọi tên từng tính năng. Hoặc mở các mục được gợi ý bên dưới. |
 | Nó không biết deck của bạn | Bật **Dùng bộ sưu tập của tôi** và gọi tên deck đúng như danh sách deck ghi. |
 | Nó không nói gì về nội dung một thẻ | Bật **Kèm nội dung thẻ**, và hỏi khi thẻ đang hiện trong màn hình ôn. |
 | Câu trả lời đầu từ omnia-infer bị chậm | Nó nạp model ở câu hỏi đầu tiên. Các câu sau nhanh hơn. |

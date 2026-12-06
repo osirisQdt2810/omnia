@@ -62,7 +62,7 @@ You add your first key, try it, and give one feature a model of its own.
 4. **Press Transcribe.** Each word is tinted by how sure the model was; hover a word for its percentage.
 5. **Read the Pronunciation check** under the result.
    - **≠**: heard as another word. **—**: not heard. **+**: an extra word.
-   - **Is it me or the model?** has a synthetic voice read your text to the same model.
+   - **Is it me or the model?** (shown only when a word was missed) has a synthetic voice read your text to the same model.
 
    ![Speech recognition: the playground's result, each word tinted, and the Pronunciation check under it](images/07-playground.png)
 

@@ -232,6 +232,7 @@
    */
   function sttBlock(title, words, res, legend) {
     const block = document.createElement("div");
+    block.className = legend ? "omnia-sw-host" : "";
     if (title) {
       const head = document.createElement("div");
       head.className = "sn-stt-col-title";
