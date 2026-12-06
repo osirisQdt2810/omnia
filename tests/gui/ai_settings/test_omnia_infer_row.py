@@ -44,6 +44,13 @@ _RUNNING = _status(
     address="http://127.0.0.1:8771/v1",
     key="k" * 43,
 )
+_STOPPED = _status(
+    SetupState.STOPPED,
+    {"restart", "show_log", "uninstall"},
+    desired="stopped",
+    address="http://127.0.0.1:8771/v1",
+    key="k" * 43,
+)
 
 
 class _Runtime:
@@ -141,10 +148,23 @@ class TestTheOps:
 
         assert copied == ["k" * 43, "http://127.0.0.1:8771/v1"]
 
-    def test_copy_while_not_running_copies_nothing(self, controller):
-        controller.runtime.current = _status(SetupState.STOPPED, {"restart"})
+    def test_copy_before_an_install_copies_nothing(self, controller):
+        controller.runtime.current = _status(
+            SetupState.NOT_INSTALLED, {"install"}, desired=""
+        )
 
         assert controller.on_copy({"what": "key"})["error"]
+
+    def test_copy_works_while_stopped(self, controller, monkeypatch):
+        # ADR-068: the learner copies them into Keys whether or not it runs now.
+        copied: list[str] = []
+        clipboard = types.SimpleNamespace(setText=copied.append)
+        fake = types.SimpleNamespace(clipboard=lambda: clipboard)
+        monkeypatch.setattr(sys.modules["aqt.qt"], "QApplication", fake, raising=False)
+        controller.runtime.current = _STOPPED
+
+        assert controller.on_copy({"what": "address"}) == {"ok": True}
+        assert copied == ["http://127.0.0.1:8771/v1"]
 
     def test_the_log_is_returned(self, controller):
         assert "ready" in controller.on_log({})["text"]
@@ -293,8 +313,18 @@ class TestTheRow:
         assert address == "http://127.0.0.1:8771/v1"
         assert sent == [{"what": "address"}]
 
-    def test_no_address_or_key_while_stopped(self, run_in_page, script):
-        status = _status(SetupState.STOPPED, {"restart", "show_log", "uninstall"})
+    def test_stopped_it_still_shows_its_address_and_key(self, run_in_page, script):
+        (count,) = _run(
+            run_in_page,
+            script,
+            _STOPPED,
+            "out.push(row().querySelectorAll('.sn-oinf-value').length);",
+        )
+
+        assert count == 2
+
+    def test_not_installed_it_shows_neither(self, run_in_page, script):
+        status = _status(SetupState.NOT_INSTALLED, {"install"}, desired="")
 
         (count,) = _run(
             run_in_page,
@@ -392,59 +422,18 @@ class TestWhatTheRowSays:
 
         assert "no model" in text and "Keys" in text
 
-    def test_a_running_row_points_to_keys_for_models_and_mode(
-        self, run_in_page, script
-    ):
-        (text,) = _run(run_in_page, script, _RUNNING, "out.push(row().textContent);")
+    def test_an_installed_row_says_to_add_it_in_keys(self, run_in_page, script):
+        text, info, sent = _run(
+            run_in_page,
+            script,
+            _RUNNING,
+            "out.push(row().querySelector('.sn-oinf-add').textContent);"
+            "out.push(row().querySelector('.omnia-im-pop').textContent);"
+            "out.push(calls.map(function (m) { return JSON.parse(m.slice(6)).op; }));",
+        )
 
-        assert "its endpoint card → the model rows" in text
+        assert text.startswith("Add it in 🔑 Keys as an endpoint to use it")
+        assert "Base URL" in info and "API key" in info
+        # Nothing is added for the learner: the row only reads (ADR-068).
+        assert not {"add_endpoint", "set_secrets"} & set(sent)
         assert "Mode CPU" not in text
-
-
-class TestTheEndpointsFollowAnInstall:
-    """Install adds the endpoint "omnia-infer (local)" (Uninstall removes it) on a thread of
-    its own: once the row settles the page reads the endpoints again, and Keys asks for its
-    cards anew, so the card and the default pickers show it without reopening the window.
-    """
-
-    _OPS = (
-        "out.push(calls.map(function (m) { return JSON.parse(m.slice(6)).op; })"
-        ".filter(function (op) { return op === 'endpoint_catalog' || op === 'account_keys'; }));"
-    )
-
-    def test_a_row_drawn_settled_reads_nothing_more(self, run_in_page, script):
-        (ops,) = _run(run_in_page, script, _RUNNING, self._OPS)
-
-        assert ops == []
-
-    def test_an_install_that_ends_reads_the_endpoints_again(self, run_in_page, script):
-        installing = _status(SetupState.INSTALLING, {"cancel"}).payload()
-        (ops,) = _run(
-            run_in_page,
-            script,
-            installing,
-            f"replies.omnia_infer_status = {json.dumps(_RUNNING.payload())};"
-            "timers.shift()();",  # the row's next poll: the install has ended
-            self._OPS,
-        )
-
-        assert ops == ["endpoint_catalog"]
-
-    def test_keys_asks_for_its_cards_again_after_an_install(self, run_in_page, script):
-        installing = _status(SetupState.INSTALLING, {"cancel"}).payload()
-        before, after = _run(
-            run_in_page,
-            script,
-            installing,
-            "function tab(name) { fire(document.querySelectorAll('.sn-subtab')"
-            ".filter(function (b) { return b.dataset.subtab === name; })[0], 'click'); }"
-            "function keysAsked() { return calls.filter(function (m) {"
-            " return JSON.parse(m.slice(6)).op === 'account_keys'; }).length; }"
-            # Keys opened while it installs: its cards hold no omnia-infer yet.
-            "tab('keys'); tab('runtimes'); out.push(keysAsked());"
-            f"replies.omnia_infer_status = {json.dumps(_RUNNING.payload())};"
-            "timers.shift()();"
-            "tab('keys'); out.push(keysAsked());",
-        )
-
-        assert after == before + 1

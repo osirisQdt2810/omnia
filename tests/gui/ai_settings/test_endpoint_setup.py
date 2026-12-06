@@ -15,7 +15,7 @@ import pytest
 
 from omnia.core.providers.endpoints.server_control import ServerRefusedError
 from omnia.core.providers.errors import ProviderError
-from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink, ServerCapabilities
+from omnia.core.runtime.omnia_infer import ServerCapabilities
 from omnia.gui.ai_settings.html import build_ai_settings_html
 from tests.core.runtime.omnia_infer.report.test_capabilities import _REPORT, _REPORT_04
 from tests.gui.ai_settings.test_default_save_bar import _PAGE
@@ -101,8 +101,18 @@ def setup(config_dir, monkeypatch):
     monkeypatch.setattr(anki_compat, "run_in_background", run_now)
     monkeypatch.setattr(anki_compat, "call_on_main_and_wait", lambda work: work())
     repo = ConfigRepository(ConfigLoader(config_dir))
-    managed = OmniaInferEndpointLink(repo).link(
-        base_url="http://127.0.0.1:8771/v1", token="t" * 43
+    # This computer's omnia-infer, installed on 8771, and the endpoint the learner added with
+    # the address and key its row showed (ADR-068).
+    repo.update_section("omnia_infer", {"port": 8771, "desired": "running"})
+    managed = repo.add_custom_provider("llm", "omnia-infer (local)")
+    repo.set_provider_fields(
+        "llm",
+        managed,
+        [
+            ("base_url", "text", "http://127.0.0.1:8771/v1"),
+            ("api_key", "secret", "t" * 43),
+            ("text_model", "text", ""),
+        ],
     )
     repo.add_custom_provider("llm", "gpu")
     repo.set_provider_fields(
@@ -129,6 +139,12 @@ def setup(config_dir, monkeypatch):
         repo=repo,
         managed=managed,
     )
+
+
+def _models(setup) -> tuple[str, str]:
+    """The ``(text_model, stt_model)`` the managed card holds now."""
+    endpoint = setup.repo.llm_settings().subsection(setup.managed)
+    return endpoint.text_model, endpoint.stt_model
 
 
 def _pushed(evals: list[str], hook: str) -> dict:
@@ -430,7 +446,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == (
+        assert _models(setup) == (
             "qwen3-1.7b-q4_k_m",
             "whisper-small.en",
         )
@@ -456,7 +472,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == ("q", "whisper-small.en")
+        assert _models(setup) == ("q", "whisper-small.en")
 
     def test_a_malformed_model_id_is_never_written(self, setup):
         _picked(setup, setup.managed, text="q")
@@ -464,7 +480,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == ("", "")
+        assert _models(setup) == ("", "")
 
     def test_a_mode_pick_writes_no_model(self, setup):
         setup.repo.set_provider_fields(
@@ -477,7 +493,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == ("typed", "")
+        assert _models(setup) == ("typed", "")
 
     def test_an_earlier_jobs_end_read_late_keeps_the_pick_pending(self, setup):
         # The poll the card's draw sent answers after the pick: the earlier job j1 is done.
@@ -488,7 +504,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == ("q", "")
+        assert _models(setup) == ("q", "")
 
     def test_a_jobless_reading_keeps_the_pick_pending(self, setup):
         # The gateway restarted mid-change: GET /setup has no job (idle) for a moment.
@@ -499,7 +515,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == ("q", "")
+        assert _models(setup) == ("q", "")
 
     def test_a_pick_that_failed_is_forgotten(self, setup):
         # A server that sends no job id: the failed pick must not claim a later job.
@@ -513,7 +529,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == ("typed", "")
+        assert _models(setup) == ("typed", "")
 
     def test_a_server_without_job_ids_still_finishes_the_pick(self, setup):
         _picked(setup, setup.managed, job_id="")
@@ -524,7 +540,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == ("q", "")
+        assert _models(setup) == ("q", "")
 
     def test_a_job_this_session_did_not_ask_for_leaves_the_card_alone(self, setup):
         # Opening Keys reads the server's last job: a model typed by hand stays.
@@ -536,7 +552,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == ("typed", "")
+        assert _models(setup) == ("typed", "")
         assert "remembered" not in _pushed(setup.evals, "__snEndpointSetup")
 
     def test_reading_it_again_writes_nothing_more(self, setup, config_dir):
@@ -561,7 +577,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == ("q", "kept-stt")
+        assert _models(setup) == ("q", "kept-stt")
         assert _pushed(setup.evals, "__snEndpointSetup")["remembered"] == {
             "text_model": "q",
             "text_mode": "",
@@ -576,7 +592,7 @@ class TestFollowingTheJob:
 
         setup.controller.on_endpoint_setup_status({"provider": setup.managed})
 
-        assert OmniaInferEndpointLink(setup.repo).models() == ("kept", "")
+        assert _models(setup) == ("kept", "")
 
     def test_a_failed_job_says_why_and_changes_no_model(self, setup):
         setup.server.job = _job(
@@ -587,7 +603,7 @@ class TestFollowingTheJob:
 
         got = _pushed(setup.evals, "__snEndpointSetup")
         assert "sha256 mismatch" in got["error"]
-        assert OmniaInferEndpointLink(setup.repo).models() == ("", "")
+        assert _models(setup) == ("", "")
 
     def test_cancel_deletes_the_job(self, setup):
         setup.server.job = _job("cancelled", error_code="cancelled")
@@ -618,7 +634,7 @@ def script() -> str:
 _PROVIDER = "custom:omnia-infer (local)"
 
 
-def _card(admin: bool = False, twin: str = "", **models: str) -> dict:
+def _card(admin: bool = False, local: bool = False, **models: str) -> dict:
     """An endpoint card as Python sends it (``key_cards``): its address, key, model rows."""
 
     def row(key: str, label: str) -> dict:
@@ -650,7 +666,7 @@ def _card(admin: bool = False, twin: str = "", **models: str) -> dict:
         "id": _PROVIDER,
         "label": "omnia-infer (local)",
         "custom": True,
-        "twin": twin,
+        "local_runtime": local,
         "fields": fields,
     }
 
@@ -963,18 +979,25 @@ class TestTheRowsShowTheCatalog:
 
         assert "↻" not in text
 
-    def test_the_same_server_as_the_local_runtime_says_so(self, run_in_page, script):
+    def test_this_computers_runtime_says_so(self, run_in_page, script):
         (text,) = _draw(
             run_in_page,
             script,
-            _card(twin="omnia-infer (local)"),
-            "out.push(card().querySelector('.sn-key-twin').textContent);",
+            _card(local=True),
+            "out.push(card().querySelector('.sn-key-local').textContent);",
         )
 
-        assert text == (
-            "This is the same server as “omnia-infer (local)”: its models are the same on "
-            "both cards."
+        assert text == "This is this computer's omnia-infer (Native runtimes)."
+
+    def test_another_server_says_nothing_of_the_sort(self, run_in_page, script):
+        (found,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            "out.push(!!card().querySelector('.sn-key-local'));",
         )
+
+        assert found is False
 
 
 class TestAPick:

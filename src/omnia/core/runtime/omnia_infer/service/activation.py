@@ -6,7 +6,10 @@ import threading
 from typing import TYPE_CHECKING
 
 from omnia.core.logging import get_logger
-from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
+from omnia.core.runtime.omnia_infer.endpoint_retirement import (
+    RegisteredEndpointRetirement,
+    StoredSettings,
+)
 from omnia.core.runtime.omnia_infer.service import runtime as runtime_module
 from omnia.core.runtime.omnia_infer.service.runtime import OmniaInferRuntime
 from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, NAME
@@ -37,23 +40,27 @@ def default_runtime(repo: ConfigRepository) -> OmniaInferRuntime:
         return _runtime
 
 
-def activate(repo: ConfigRepository) -> OmniaInferRuntime:
-    """At profile open: bind the runtime, make it the endpoint's waker, start it if meant to.
+def activate(
+    repo: ConfigRepository, stored: StoredSettings | None = None
+) -> OmniaInferRuntime:
+    """At profile open: bind the runtime, make it the waker, settle an old endpoint, start it.
 
-    The waker answers for both runtime names, so an endpoint omnia-llm 0.3 registered wakes the
-    gateway before it is relinked. An omnia-llm install the learner kept is moved over in the
-    background (then started, if it was running); otherwise the runtime resumes as left.
+    The runtime wakes every endpoint at its address; it is also registered under both runtime
+    names, so an endpoint an older build registered (``omnia_infer``, or 0.3's ``omnia_llm``)
+    wakes it too. That endpoint is settled once (:class:`RegisteredEndpointRetirement`):
+    removed when no setting names it, else kept. ``stored`` reads the settings kept outside the
+    repository's files (the collection's); without it nothing is removed. An omnia-llm install
+    the learner kept is moved over in the background (then started, if it was running);
+    otherwise the runtime resumes as left.
     """
     runtime = default_runtime(repo)
     register_runtime_waker(NAME, runtime)
     register_runtime_waker(LEGACY_NAME, runtime)
     try:
-        OmniaInferEndpointLink(repo).migrate()
-    # Boundary: profile open must go on; the endpoint is relinked at the next start anyway.
+        RegisteredEndpointRetirement(repo, stored or (lambda: None)).run()
+    # Boundary: profile open must go on; an endpoint left in place is asked about next time.
     except Exception:
-        _logger.exception(
-            "omnia_infer: could not bring omnia-llm's endpoint up to date"
-        )
+        _logger.exception("omnia_infer: could not settle the endpoint it registered")
     if runtime.needs_move():
         runtime_module.in_background(runtime.migrate, "omnia-infer move")
     else:

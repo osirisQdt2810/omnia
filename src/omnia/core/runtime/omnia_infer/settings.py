@@ -11,7 +11,9 @@ or restarted it — means a request, or a profile opening, may start it when no 
 Restart. ``""`` means the install never finished (or the runtime was uninstalled): the row
 offers Install. Quitting Anki writes nothing, so the server comes back with Anki.
 
-The token is NOT here: it lives only in the secrets store, as the registered endpoint's key.
+The key is NOT here: it lives only in the secrets store (:class:`~.runtime_key.RuntimeKey`).
+``registered_endpoint`` records, once, what became of the endpoint an older build registered
+(ADR-068): ``"removed"`` or ``"kept"``.
 
 Renamed from ``[omnia_llm]`` in 0.4 (ADR-010): while ``[omnia_infer]`` is absent the old section
 is read in its place, and the first write copies it across before changing anything, so the
@@ -44,6 +46,8 @@ LEGACY_SECTION = LEGACY_NAME
 
 RUNNING = "running"
 STOPPED = "stopped"
+#: The key recording what became of an older build's registered endpoint (persisted, ADR-010).
+REGISTERED_ENDPOINT = "registered_endpoint"
 _DESIRED = ("", RUNNING, STOPPED)
 _MODES = ("cpu", "gpu")
 
@@ -86,6 +90,14 @@ class OmniaInferSettings:
         """Store the gateway's port (one merged write); the other values are kept."""
         if port is not None:
             self._write({"port": _port(port)})
+
+    def registered_endpoint(self) -> str:
+        """What became of the endpoint an older build registered (``""``: not decided yet)."""
+        return str(self._section().get(REGISTERED_ENDPOINT, "") or "")
+
+    def remember_registered_endpoint(self, outcome: str) -> None:
+        """Record ``outcome`` (``"removed"`` / ``"kept"``) so it is decided only once."""
+        self._write({REGISTERED_ENDPOINT: outcome})
 
     def _write(self, values: dict[str, Any]) -> None:
         """Merge ``values`` into ``[omnia_infer]``, created from ``[omnia_llm]`` the first time."""

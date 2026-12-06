@@ -19,7 +19,7 @@ from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime import wakers
 from omnia.core.runtime.omnia_infer import service as service_module
-from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
+from omnia.core.runtime.omnia_infer.runtime_key import RuntimeKey
 from omnia.core.runtime.omnia_infer.service import (
     NOT_INSTALLED_MESSAGE,
     STOPPED_MESSAGE,
@@ -250,7 +250,7 @@ class TestInstall:
         assert status.state is S.NOT_INSTALLED
         assert status.allowed == {"install"}
 
-    def test_an_install_serves_at_once_and_registers_the_endpoint(self, world):
+    def test_an_install_serves_at_once_and_shows_its_address_and_key(self, world):
         status = world.runtime().install()
 
         assert status.state is S.RUNNING
@@ -258,14 +258,18 @@ class TestInstall:
         port = OmniaInferSettings(world.repo).read().port
         assert world.manager.process_calls() == [("ensure_running", {}, port)]
         assert status.address == f"http://127.0.0.1:{port}/v1"
-        link = OmniaInferEndpointLink(world.repo)
-        assert link.find() == "custom:omnia-infer (local)"
-        assert link.token() == status.key == world.installer.adopted[-1]
+        assert RuntimeKey(world.repo).read() == status.key
+        assert status.key == world.installer.adopted[-1]
 
-    def test_the_endpoint_starts_with_no_model_chosen(self, world):
+    def test_an_install_leaves_the_endpoints_in_keys_as_they_were(self, world):
+        # ADR-068: the learner adds the endpoint; Install adds none and changes none.
+        world.repo.add_custom_provider("llm", "mine")
+        before = world.repo.raw_section("llm")
+
         world.runtime().install()
 
-        assert OmniaInferEndpointLink(world.repo).models() == ("", "")
+        assert world.repo.raw_section("llm") == before
+        assert world.repo.llm_settings().custom_providers() == ["custom:mine"]
 
     def test_the_key_is_only_in_the_secrets_store(self, world):
         status = world.runtime().install()
@@ -273,7 +277,7 @@ class TestInstall:
         assert status.key
         assert status.key not in world.files()
 
-    def test_a_failed_install_leaves_no_endpoint(self, world):
+    def test_a_failed_install_keeps_no_key(self, world):
         world.installer.fail = ProviderError(Text("pip failed", "pip lỗi"))
 
         status = world.runtime().install()
@@ -281,7 +285,7 @@ class TestInstall:
         assert status.state is S.FAILED
         assert status.failure.phase == "install"
         assert str(status.failure.reason) == "pip failed"
-        assert OmniaInferEndpointLink(world.repo).find() == ""
+        assert RuntimeKey(world.repo).read() == ""
         assert world.desired() == ""
         assert status.allowed == {"install", "show_log", "uninstall"}
 
@@ -312,13 +316,19 @@ class TestOpeningTheRowChangesNothing:
 
         assert world.manager.process_calls() == before
 
-    def test_address_and_key_are_shown_only_while_running(self, running):
+    def test_address_and_key_are_shown_once_installed_even_stopped(self, running):
         assert running.endpoint() is not None
+        shown = running.status()
 
         status = running.stop()
 
+        assert (status.address, status.key) == (shown.address, shown.key)
+        assert running.endpoint() is None  # what a card needs to talk to it: running
+
+    def test_nothing_is_shown_before_an_install(self, world):
+        status = world.runtime().status()
+
         assert (status.address, status.key) == ("", "")
-        assert running.endpoint() is None
 
 
 class TestRestartAndStop:
@@ -342,14 +352,14 @@ class TestRestartAndStop:
         assert str(caught.value) == str(STOPPED_MESSAGE)
         assert len(world.manager.calls) == calls
 
-    def test_restart_after_stop_serves_and_re_registers(self, world, running):
+    def test_restart_after_stop_serves_with_the_same_key(self, world, running):
         running.stop()
 
         status = running.restart()
 
         assert status.state is S.RUNNING
         assert world.desired() == "running"
-        assert status.key == OmniaInferEndpointLink(world.repo).token()
+        assert status.key == RuntimeKey(world.repo).read()
 
     def test_restart_while_running_stops_then_starts(self, world, running):
         world.manager.calls.clear()
@@ -467,10 +477,43 @@ class TestWaking:
             wakers.unregister_runtime_waker("omnia_infer")
             wakers.unregister_runtime_waker("omnia_llm")
 
+    def test_a_learners_endpoint_at_its_address_wakes_it(
+        self, world, running, monkeypatch
+    ):
+        # ADR-068: no `runtime` mark on the endpoint; its address is what makes it this runtime.
+        address = running.status().address
+        port = OmniaInferSettings(world.repo).read().port
+        world.ports.up.clear()  # Anki just opened: no gateway yet
+        monkeypatch.setattr(activation_module, "_runtime", running)
+        monkeypatch.setattr(runtime_module, "in_background", lambda action, name: None)
+        try:
+            service_module.activate(world.repo)
+            waker = wakers.endpoint_waker("", address.replace("127.0.0.1", "localhost"))
+            elsewhere = wakers.endpoint_waker("", f"http://127.0.0.1:{port + 1}/v1")
+            assert waker is running and elsewhere is None
+            waker.wake()
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+            wakers.unregister_runtime_waker("omnia_llm")
+
+        assert world.ports.listening(port)
+        assert running.status().state is S.RUNNING
+
+    def test_once_uninstalled_its_address_wakes_nothing(self, world, running):
+        address = running.status().address
+
+        running.uninstall()
+
+        assert not running.serves(address)
+
 
 class TestPortsAndLeftovers:
     def test_a_port_another_program_took_moves_the_gateway(self, world, running):
         old = OmniaInferSettings(world.repo).read().port
+        mine = world.repo.add_custom_provider("llm", "mine")
+        world.repo.set_provider_fields(
+            "llm", mine, [("base_url", "text", f"http://localhost:{old}/v1")]
+        )
         running.stop()
         world.ports.foreign.add(old)
 
@@ -479,12 +522,10 @@ class TestPortsAndLeftovers:
         assert status.state is S.RUNNING
         assert status.port != old
         assert OmniaInferSettings(world.repo).read().port == status.port
-        base_url = (
-            world.repo.llm_settings()
-            .subsection(OmniaInferEndpointLink(world.repo).find())
-            .base_url
-        )
+        # The endpoint the learner added at the old address follows it there.
+        base_url = world.repo.llm_settings().subsection(mine).base_url
         assert base_url == f"http://127.0.0.1:{status.port}/v1"
+        assert status.address == base_url
 
     def test_a_leftover_engine_that_cannot_be_stopped_gets_a_new_port(
         self, world, running
@@ -549,9 +590,12 @@ class TestTheMoveFromOmniaLlm:
             }
         ]
         assert status.state is S.RUNNING
-        link = OmniaInferEndpointLink(legacy.repo)
-        assert link.find() == "custom:omnia-infer (local)"
-        assert link.token() == "old-key-" + "y" * 30
+        assert RuntimeKey(legacy.repo).read() == "old-key-" + "y" * 30
+        assert status.key == "old-key-" + "y" * 30
+        # Its endpoint is the learner's now: neither renamed nor duplicated (ADR-068).
+        assert legacy.repo.llm_settings().custom_providers() == [
+            "custom:omnia-llm (local)"
+        ]
         assert legacy.repo.raw_section("omnia_infer")["desired"] == "running"
 
     def test_a_failed_move_is_failed_install_and_install_again_retries(self, legacy):
@@ -707,9 +751,35 @@ class TestTheMoveFromOmniaLlm:
 
         assert legacy.migration.runs == []
 
-    def test_activate_relinks_the_old_endpoint_even_with_nothing_to_move(
+    def test_activate_removes_the_old_endpoint_when_nothing_names_it(
         self, legacy, monkeypatch
     ):
+        legacy.migration.legacy = False
+        monkeypatch.setattr(activation_module, "_runtime", legacy.runtime())
+        try:
+            service_module.activate(legacy.repo, lambda: [{}])
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+            wakers.unregister_runtime_waker("omnia_llm")
+
+        assert legacy.repo.llm_settings().custom == {}
+        assert RuntimeKey(legacy.repo).read() == "old-key-" + "y" * 30
+
+    def test_activate_keeps_the_old_endpoint_a_setting_names(self, legacy, monkeypatch):
+        legacy.migration.legacy = False
+        monkeypatch.setattr(activation_module, "_runtime", legacy.runtime())
+        pinned = {"omnia:smart_notes": {"provider": "custom:omnia-llm (local)"}}
+        try:
+            service_module.activate(legacy.repo, lambda: [pinned])
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+            wakers.unregister_runtime_waker("omnia_llm")
+
+        assert legacy.repo.llm_settings().custom_providers() == [
+            "custom:omnia-llm (local)"
+        ]
+
+    def test_activate_without_the_collection_removes_nothing(self, legacy, monkeypatch):
         legacy.migration.legacy = False
         monkeypatch.setattr(activation_module, "_runtime", legacy.runtime())
         try:
@@ -718,9 +788,7 @@ class TestTheMoveFromOmniaLlm:
             wakers.unregister_runtime_waker("omnia_infer")
             wakers.unregister_runtime_waker("omnia_llm")
 
-        settings = legacy.repo.llm_settings()
-        assert list(settings.custom) == ["omnia-infer (local)"]
-        assert settings.subsection("custom:omnia-llm (local)").runtime == "omnia_infer"
+        assert len(legacy.repo.llm_settings().custom) == 1
 
 
 class TestAConfigThatCannotBeWritten:
@@ -756,14 +824,26 @@ class _Unwritable(OmniaInferSettings):
 
 
 class TestKeys:
-    def test_new_key_revokes_adopts_and_updates_the_endpoint(self, world, running):
+    def test_new_key_revokes_adopts_and_reaches_the_learners_endpoint(
+        self, world, running
+    ):
         old = running.status().key
+        mine = world.repo.add_custom_provider("llm", "mine")
+        world.repo.set_provider_fields(
+            "llm",
+            mine,
+            [
+                ("base_url", "text", running.status().address),
+                ("api_key", "secret", old),
+            ],
+        )
 
         status = running.new_key()
 
         assert status.key != old
         assert world.http.accepted == {status.key}
-        assert OmniaInferEndpointLink(world.repo).token() == status.key
+        assert RuntimeKey(world.repo).read() == status.key
+        assert world.repo.llm_settings().subsection(mine).api_key == status.key
 
     def test_new_key_needs_a_running_server(self, world, running):
         running.stop()
@@ -784,15 +864,16 @@ class TestKeys:
 
 
 class TestReviewNotes:
-    def test_a_reinstall_registers_the_key_it_just_adopted(self, world, running):
+    def test_a_reinstall_adopts_the_key_it_kept(self, world, running):
+        # The learner's endpoint, made with that key, keeps working (ADR-068).
         old = running.status().key
-        running.uninstall()  # the endpoint, and its old key, stay
+        running.uninstall()  # the key stays
 
         status = running.install()
 
-        assert status.key != old
-        assert status.key == world.installer.adopted[-1]
-        assert OmniaInferEndpointLink(world.repo).token() == status.key
+        assert status.key == old
+        assert world.installer.adopted[-1] == old
+        assert RuntimeKey(world.repo).read() == old
 
     def test_a_stopped_state_says_press_restart_even_if_desired_disagrees(
         self, world, running
@@ -820,13 +901,18 @@ class TestReviewNotes:
 
 
 class TestUninstall:
-    def test_uninstall_stops_removes_and_keeps_the_endpoint(self, world, running):
+    def test_uninstall_stops_removes_and_keeps_the_learners_endpoint(
+        self, world, running
+    ):
+        mine = world.repo.add_custom_provider("llm", "mine")
+
         status = running.uninstall()
 
         assert status.state is S.NOT_INSTALLED
         assert ("uninstall",) in world.manager.calls
         assert world.desired() == ""
-        assert OmniaInferEndpointLink(world.repo).find() == "custom:omnia-infer (local)"
+        assert world.repo.llm_settings().custom_providers() == [mine]
+        assert (status.address, status.key) == ("", "")
 
     def test_it_waits_for_the_engine_between_the_stop_and_the_delete(
         self, world, running

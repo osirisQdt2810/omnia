@@ -22,22 +22,13 @@
    * @param {?Object} res The reply from add_endpoint / remove_endpoint.
    */
   function applyEndpointChange(res) {
-    applyEndpointSet(res);
-    renderKeys(res);
-  }
-
-  /**
-   * Apply what an endpoint added or removed changes outside the Keys cards: the provider list
-   * the default picker is built from, and the central defaults. The model pickers ask the
-   * endpoints anew.
-   * @param {?Object} res A reply carrying the endpoint catalog and the defaults.
-   */
-  function applyEndpointSet(res) {
+    // An endpoint added or removed: the model pickers ask the endpoints anew.
     if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
     applyEndpointCatalog(res);
     if (res && res.defaults) {
       acctDefaults = res.defaults;
     }
+    renderKeys(res);
   }
 
   /**
@@ -212,15 +203,14 @@
     actions.appendChild(save);
     head.appendChild(actions);
     el.appendChild(head);
-    if (card.twin) {
-      // The same server as this computer's omnia-infer, added again by hand.
-      const twin = document.createElement("div");
-      twin.className = "sn-key-twin";
-      twin.textContent = t(
-        "This is the same server as “{name}”: its models are the same on both cards.",
-        "Đây là cùng một server với “{name}”: model của nó giống nhau trên cả hai thẻ.",
-        {name: card.twin});
-      el.appendChild(twin);
+    if (card.local_runtime) {
+      // An endpoint at the address of this computer's omnia-infer (ADR-068).
+      const local = document.createElement("div");
+      local.className = "sn-key-local";
+      local.textContent = t(
+        "This is this computer's omnia-infer (Native runtimes).",
+        "Đây là omnia-infer trên máy tính này (Runtime cục bộ).");
+      el.appendChild(local);
     }
 
     (card.fields || []).forEach(function (f) {

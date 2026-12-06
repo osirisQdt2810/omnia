@@ -101,38 +101,6 @@ class TestAddingAnEndpointFromThePage:
         assert result["error"]
 
 
-class TestAnEndpointAddedElsewhere:
-    """omnia-infer's Install adds its endpoint on a thread of its own, not through the page:
-    the page reads the endpoints again once the omnia-infer row settles."""
-
-    def _controller(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
-
-        ctx = _fake_ctx()
-        ctx.repo = ConfigRepository(ConfigLoader(config_dir))
-        return keys_controllers(ctx), ctx.repo
-
-    def test_the_catalog_offers_an_endpoint_the_page_did_not_add(self, config_dir):
-        controller, repo = self._controller(config_dir)
-        repo.add_custom_provider("llm", "omnia-infer (local)")
-
-        result = controller.on_endpoint_catalog({})
-
-        assert "custom:omnia-infer (local)" in [c["id"] for c in result["providers"]]
-        assert "custom:omnia-infer (local)" in result["llm_providers"]
-        assert "defaults" in result
-
-    def test_the_catalog_drops_an_endpoint_removed_elsewhere(self, config_dir):
-        controller, repo = self._controller(config_dir)
-        repo.add_custom_provider("llm", "omnia-infer (local)")
-        repo.remove_custom_provider("llm", "custom:omnia-infer (local)")
-
-        result = controller.on_endpoint_catalog({})
-
-        assert "custom:omnia-infer (local)" not in result["llm_providers"]
-
-
 class TestTheKeysPageOffersTheAddRow:
     """The JS half: rendering the cards must also render the way to make one."""
 

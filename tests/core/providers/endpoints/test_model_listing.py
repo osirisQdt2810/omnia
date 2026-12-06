@@ -474,11 +474,50 @@ class TestWhatIsKept:
 
 class TestThisComputersRuntime:
     def test_a_failure_says_retry_starts_it(self):
+        from omnia.core.runtime import wakers
+
+        class _Waker:
+            def wake(self) -> None: ...
+
+        wakers.register_runtime_waker("omnia_infer", _Waker())
+        try:
+            http = _Http({"/capabilities": ProviderError("connection refused")})
+            found = _lister(http, runtime="omnia_infer").fetch("custom:gpu", "stt")
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+
+        assert "press Retry to start it" in str(found.hint)
+
+    def test_an_endpoint_at_its_address_is_it_too(self):
+        # ADR-068: the learner's endpoint carries no `runtime` mark; its address says.
+        from omnia.core.runtime import wakers
+
+        woken: list[str] = []
+
+        class _Serving:
+            def wake(self) -> None:
+                woken.append("wake")
+
+            def serves(self, base_url: str) -> bool:
+                return base_url == "http://127.0.0.1:8771/v1"
+
+        wakers.register_runtime_waker("omnia_infer", _Serving())
+        try:
+            http = _Http({"/capabilities": _CAPABILITIES})
+            found = _lister(http, base_url="http://127.0.0.1:8771/v1").fetch(
+                "custom:gpu", "stt", refresh=True
+            )
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+
+        assert woken == ["wake"] and found.models
+
+    def test_with_no_waker_a_failure_promises_no_start(self):
         http = _Http({"/capabilities": ProviderError("connection refused")})
 
         found = _lister(http, runtime="omnia_infer").fetch("custom:gpu", "stt")
 
-        assert "press Retry to start it" in str(found.hint)
+        assert "Retry" not in str(found.hint)
 
     def test_retry_wakes_it_first(self):
         from omnia.core.runtime import wakers

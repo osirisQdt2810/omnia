@@ -355,11 +355,10 @@ class EndpointSetupController:
         return base_url, admin or api_key
 
     def _is_managed(self, provider: str) -> bool:
-        from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink
+        """Whether the card is this computer's omnia-infer (an endpoint at its address)."""
+        from omnia.core.runtime.omnia_infer import ServedEndpoints
 
-        return (
-            bool(provider) and provider == OmniaInferEndpointLink(self._ctx.repo).find()
-        )
+        return bool(provider) and ServedEndpoints(self._ctx.repo).is_served(provider)
 
     def _woken(self, *, start: bool) -> bool:
         """Whether this computer's omnia-infer answers; started first when ``start``.

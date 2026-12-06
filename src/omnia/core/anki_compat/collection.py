@@ -511,3 +511,20 @@ def random_note_of_type(
             query = f'{query} (deck:"{safe_deck}" or deck:"{safe_deck}::*")'
     note_ids = col.find_notes(query)
     return col.get_note(random.choice(list(note_ids))) if note_ids else None
+
+
+def config_entries(prefix: str, col: Optional[Any] = None) -> Optional[dict[str, Any]]:
+    """The collection's config entries whose key starts with ``prefix`` (``"omnia:"``).
+
+    None when no collection is open: a caller that must see every stored value (before
+    removing something a value may name) can then tell "nothing there" from "cannot read".
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    if col is None:
+        return None
+    return {
+        key: value
+        for key, value in col.all_config().items()
+        if str(key).startswith(prefix)
+    }

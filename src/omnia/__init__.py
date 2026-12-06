@@ -212,14 +212,21 @@ def _restore_sharing(repository: Any) -> None:
 def _restore_omnia_infer(repository: Any) -> None:
     """Make the local omnia-infer runtime reachable, and start it if the learner left it on.
 
-    Its endpoint is woken before each request from now on (ADR-049). The start itself runs on a
-    thread of its own and only when the learner installed it and did not press Stop; a failure
-    is the row's to show, never a dialog in the middle of startup.
+    Endpoints at its address are woken before each request from now on (ADR-049, ADR-068). The
+    start itself runs on a thread of its own and only when the learner installed it and did not
+    press Stop; a failure is the row's to show, never a dialog in the middle of startup.
     """
     try:
+        from omnia.core import anki_compat
         from omnia.core.runtime.omnia_infer import activate
 
-        activate(repository)
+        # The collection's Omnia settings (Smart Notes' fields, presets…), read for whether
+        # any of them still names the endpoint an older build registered (ADR-068).
+        def stored() -> list[Any] | None:
+            entries = anki_compat.config_entries("omnia:")
+            return None if entries is None else [entries]
+
+        activate(repository, stored)
     except Exception:
         get_logger().exception("omnia: could not restore the omnia-infer runtime")
 
