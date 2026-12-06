@@ -116,8 +116,34 @@ def update_progress(label: str) -> None:
 
 
 def run_after(ms: int, callback: Callable[[], None]) -> Any:
-    """Schedule ``callback`` on the Qt main thread after ``ms`` ms (one-shot). Returns the timer."""
-    return anki_compat.main_window().progress.timer(ms, callback, False)
+    """Schedule ``callback`` on the Qt main thread after ``ms`` ms (one-shot). Returns the timer.
+
+    Parented to the main window: Anki warns that a ``progress.timer`` without a parent is
+    deprecated, and Auto Flip arms one per card side. A parented timer lives as long as its
+    parent, so it deletes itself once it has fired; one stopped before that should be let go
+    with :func:`drop_timer`.
+    """
+    window = anki_compat.main_window()
+    timer: Any = None
+
+    def fire() -> None:
+        try:
+            callback()
+        finally:
+            drop_timer(timer)
+
+    timer = window.progress.timer(ms, fire, False, parent=window)
+    return timer
+
+
+def drop_timer(timer: Any) -> None:
+    """Stop a :func:`run_after` timer and let Qt delete it (``None`` is fine)."""
+    if timer is None:
+        return
+    # A timer Qt already deleted raises RuntimeError: it is gone either way.
+    with contextlib.suppress(RuntimeError):
+        timer.stop()
+        timer.deleteLater()
 
 
 def query_collection_and_wait(op: Callable[[Any], T], timeout: float = 15.0) -> T:

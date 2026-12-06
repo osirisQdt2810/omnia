@@ -336,6 +336,19 @@ def _english_interface():
     i18n.set_language(i18n.DEFAULT_LANGUAGE)
 
 
+@pytest.fixture(autouse=True)
+def _portable_shortcuts(monkeypatch):
+    """Write shortcuts as Windows and Linux do (``Ctrl+Z``) on every CI leg, macOS included.
+
+    ``ShortcutLabel`` follows the computer it runs on, so a test asserting the words a label
+    says would pass on two legs and fail on the third. A test about the macOS glyphs names the
+    platform itself (``ShortcutLabel("darwin")``) or patches this back.
+    """
+    from omnia.core.i18n import shortcuts
+
+    monkeypatch.setattr(shortcuts, "this_platform", lambda: "linux")
+
+
 @pytest.fixture
 def gui_hooks():
     """The fake ``aqt.gui_hooks`` namespace (reset between tests)."""

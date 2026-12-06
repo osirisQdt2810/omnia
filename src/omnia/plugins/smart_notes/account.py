@@ -19,6 +19,7 @@ from omnia.core.providers.views.accounts import (
     canonical_llm_provider,
     central_models,
     llm_default_model,
+    usage_label,
 )
 from omnia.plugins.smart_notes.engine.voice.voice_pick import RandomVoice
 
@@ -69,11 +70,18 @@ def models_in_use(
         for kind, rows in out.items()
     }
 
-    def add(kind: str, provider: str, model: str) -> None:
+    def add(kind: str, provider: str, model: str, configured: str) -> None:
         key = (provider, model)
         if key not in seen[kind]:
             seen[kind].add(key)
-            out[kind].append({"provider": provider, "model": model})
+            out[kind].append(
+                {
+                    "provider": provider,
+                    "model": model,
+                    # Named as configured: an endpoint by its label, not its class's name.
+                    "label": usage_label(kind, configured),
+                }
+            )
 
     for note_type in settings.note_types:
         for field in note_type.fields:
@@ -83,9 +91,9 @@ def models_in_use(
             if kind == "sound":
                 provider = field.provider or tts.provider
                 for voice in _sound_voices(field):
-                    add("sound", provider, voice)
+                    add("sound", provider, voice, provider)
             else:
                 provider = field.provider or llm.provider
                 model = field.model or llm_default_model(llm, kind) or "(default)"
-                add(kind, canonical_llm_provider(provider), model)
+                add(kind, canonical_llm_provider(provider), model, provider)
     return out

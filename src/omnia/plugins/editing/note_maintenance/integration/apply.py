@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import t
+from omnia.core.i18n import shortcut_label, t
 from omnia.core.logging import get_logger
 from omnia.plugins.editing.note_maintenance.domain.runner import ChangePlan
 
@@ -58,9 +58,10 @@ class ApplyOutcome:
         parts = [
             (
                 t(
-                    "Omnia: {count} note(s) updated — Ctrl+Z undoes the batch.",
-                    "Omnia: đã cập nhật {count} note — Ctrl+Z để hoàn tác cả đợt.",
+                    "Omnia: {count} note(s) updated — {undo} undoes the batch.",
+                    "Omnia: đã cập nhật {count} note — {undo} để hoàn tác cả đợt.",
                     count=count,
+                    undo=shortcut_label("Ctrl+Z"),
                 )
                 if count
                 else t(

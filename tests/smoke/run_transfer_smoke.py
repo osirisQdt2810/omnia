@@ -122,7 +122,9 @@ class AnkiStandIn(QMainWindow):
         self.col = col
         self.pm = SimpleNamespace(name="SmokeProfile", base=str(Path(col.path).parent))
         self.progress = SimpleNamespace(
-            timer=lambda ms, cb, repeat: SimpleNamespace(stop=lambda: None),
+            timer=lambda ms, cb, repeat, parent=None: SimpleNamespace(
+                stop=lambda: None, deleteLater=lambda: None
+            ),
             start=lambda **k: None,
             update=lambda **k: None,
             finish=lambda: None,

@@ -8,7 +8,8 @@ the *host* (a Vertex project endpoint) and the *auth* (an OAuth2 bearer token fr
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from collections.abc import Mapping
+from typing import Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
@@ -27,6 +28,9 @@ class GeminiVertexProvider(GeminiProvider):
     """Gemini served through Vertex AI (GCP project + a token-source auth strategy)."""
 
     name = "gemini_vertex"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "gemini_vertex": "Gemini (Vertex)",  # i18n: keep (a name)
+    }
 
     def __init__(
         self,

@@ -26,7 +26,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
 )
 
 from omnia.core.anki_compat import shortcut_already_taken
-from omnia.core.i18n import t
+from omnia.core.i18n import ShortcutLabel, t
 from omnia.gui.widgets import hint_label, localize_buttons
 
 #: The keys the dialog answers instead of recording, alone and unmodified.
@@ -73,12 +73,12 @@ def recorded_value(portable: str) -> Optional[str]:
 
 
 def describe_shortcut(value: str) -> str:
-    """``value`` (portable text) as this platform writes it; ``""`` for none."""
-    if not value:
-        return ""
-    formats = QKeySequence.SequenceFormat
-    sequence = QKeySequence.fromString(value, formats.PortableText)
-    return sequence.toString(formats.NativeText) or value
+    """``value`` (portable text) as this platform writes it; ``""`` for none.
+
+    The one rule every label that names a key follows (:class:`~omnia.core.i18n.ShortcutLabel`),
+    so the settings page and the reviewer's own words never write one key two ways.
+    """
+    return ShortcutLabel().native(value) if value else ""
 
 
 class ShortcutCaptureDialog(QDialog):

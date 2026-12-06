@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from omnia.core.i18n import t
+from omnia.core.i18n import shortcut_label, t
 from omnia.core.logging import get_logger
 from omnia.core.speech_input.endpointing import Endpointing
 from omnia.core.speech_input.turn_detector import (
@@ -148,7 +148,7 @@ class HandsFreeController(VoiceController):
                 "Listens once the card's audio has finished. {shortcut}: listen now. Esc: "
                 "cancel.",
                 "Sẽ nghe khi audio của thẻ phát xong. {shortcut}: nghe ngay. Esc: hủy.",
-                shortcut=self._settings.shortcut,
+                shortcut=shortcut_label(self._settings.shortcut),
             ),
         )
         if self._gate.quiet:
@@ -229,7 +229,7 @@ class HandsFreeController(VoiceController):
                     "Không nghe được câu trả lời của bạn: {error}. Nhấn {shortcut} để thử "
                     "lại.",
                     error=exc,
-                    shortcut=self._settings.shortcut,
+                    shortcut=shortcut_label(self._settings.shortcut),
                 )
             )
             return
@@ -246,7 +246,7 @@ class HandsFreeController(VoiceController):
                 "Say your answer; it ends when you pause. {shortcut}: stop now. Esc: cancel.",
                 "Hãy nói câu trả lời; nó kết thúc khi bạn ngừng nói. {shortcut}: dừng ngay. "
                 "Esc: hủy.",
-                shortcut=self._settings.shortcut,
+                shortcut=shortcut_label(self._settings.shortcut),
             ),
         )
         timing = self._endpointing
@@ -273,7 +273,7 @@ class HandsFreeController(VoiceController):
                     "Dừng sau khi bạn ngừng nói {seconds} giây. {shortcut}: dừng ngay. "
                     "Esc: hủy.",
                     seconds=f"{self._settings.end_silence_seconds:g}",
-                    shortcut=self._settings.shortcut,
+                    shortcut=shortcut_label(self._settings.shortcut),
                 ),
             )
         elif event.kind == TURN_ENDED and self._phase in (LISTENING, RECORDING):

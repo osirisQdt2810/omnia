@@ -627,9 +627,11 @@ class TestWordTimestamps:
             },
         )
         assert options["word_timestamps"] is True
+        # Each word as decoded: its leading space says where a word starts, so the add-on can
+        # put "end-to-end" back together from " end", "-to", "-end".
         assert reply["words"] == [
-            {"word": "I", "start": 0.1, "end": 0.2, "probability": 0.981},
-            {"word": "taught", "start": 0.2, "end": 0.61, "probability": 0.412},
+            {"word": " I", "start": 0.1, "end": 0.2, "probability": 0.981},
+            {"word": " taught", "start": 0.2, "end": 0.61, "probability": 0.412},
         ]
         assert reply["segments"][0]["text"] == "I taught"
         assert reply["duration"] == 1.23

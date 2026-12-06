@@ -35,7 +35,9 @@ class _Library:
 
     def install_tools(self, _sample, _actions, *, replace):
         self.calls.append("tools")
-        return types.SimpleNamespace(lines=lambda: ["Tools installed."])
+        return types.SimpleNamespace(
+            lines=lambda: ["Tools installed."], loads_tools=True
+        )
 
 
 @pytest.fixture
@@ -49,12 +51,15 @@ def said(monkeypatch) -> list[tuple[str, str]]:
     return said
 
 
-def _actions(library: _Library, done: list, restarted: list) -> SampleActions:
+def _actions(
+    library: _Library, done: list, restarted: list, tools: list | None = None
+) -> SampleActions:
     return SampleActions(
         types.SimpleNamespace(library=library),
         None,
         on_done=done.append,
         on_features_changed=lambda: restarted.append(True),
+        on_tools_written=lambda: (tools if tools is not None else []).append(True),
     )
 
 
@@ -76,12 +81,14 @@ class TestTheButtons:
         assert said[0][0] == "warning" and "disk full" in said[0][1]
 
     def test_install_tools_copies_them_and_says_what_it_did(self, said):
-        library, done, restarted = _Library(), [], []
+        library, done, restarted, tools = _Library(), [], [], []
 
-        _actions(library, done, restarted).run("tools", _SAMPLE)
+        _actions(library, done, restarted, tools).run("tools", _SAMPLE)
 
         assert library.calls == ["tools"]
         assert said == [("info", "Tools installed.")] and done == ["vocab"]
+        # Smart Notes is started again so it loads them: no restart of Anki is asked for.
+        assert tools == [True]
 
     def test_an_unknown_button_does_nothing(self, said):
         library, done, restarted = _Library(), [], []

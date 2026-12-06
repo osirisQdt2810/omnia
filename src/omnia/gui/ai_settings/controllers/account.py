@@ -21,7 +21,11 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core import anki_compat
 from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
-from omnia.core.providers.views.accounts import credit_note
+from omnia.core.providers.views.accounts import (
+    card_state,
+    credit_note,
+    not_set_up_note,
+)
 from omnia.gui.ai_settings.context import AiSettingsContext, save_failed_message
 from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 
@@ -106,12 +110,17 @@ class AccountController:
         Best-effort: a non-OpenRouter provider or any error yields ``{error}`` (the page just
         hides the line). The fetch is network I/O, so it must not block the Qt main thread.
         """
+        llm = self._ctx.repo.llm_settings()
+        provider_name = llm.provider
+        if not llm.is_set_up(provider_name):
+            # Nothing to ask yet: a fresh profile's default is not a failure (it used to say
+            # "Credit fetch failed: … requires a GCP 'project'" before anything was set).
+            self._push_credit(credit={"note": not_set_up_note()})
+            return
         hub = self._ctx.build_hub()
         if hub is None:
             self._push_credit(error=_config_error())
             return
-
-        provider_name = self._ctx.repo.llm_settings().provider
 
         def fetch() -> dict[str, Any]:
             provider = hub.llm()
@@ -221,7 +230,28 @@ class AccountController:
         except Exception:  # boundary: surface a bad write instead of crashing
             logger.exception("ai_settings: failed to save secrets for %s", provider)
             return {"error": save_failed_message()}
-        return {"ok": True}
+        return {"ok": True, **self._after_save(provider)}
+
+    def _after_save(self, provider: str) -> dict[str, Any]:
+        """What a card's save changed elsewhere: its chip, and what every tab offers.
+
+        A key set on the default makes it "active"; an endpoint's models are what the Text,
+        Image and Speech recognition pickers list for it. Sent back with the save, so no tab
+        shows a list the config has moved past until the window is reopened.
+        """
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+
+        try:
+            llm = self._ctx.repo.llm_settings()
+            return {
+                "card": card_state(llm, provider),
+                **CatalogInputs.read(self._ctx).endpoint_catalog(),
+            }
+        except (
+            Exception
+        ):  # boundary: what was saved stays saved; the tabs catch up on reopen
+            logger.exception("ai_settings: could not re-read the settings after a save")
+            return {}
 
     def on_browse_file(self, data: dict[str, Any]) -> dict[str, Any]:
         """Pick a credential file (Vertex JSON), copy it into secrets/, store the ref.

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.i18n import t
+from omnia.core.i18n import shortcut_label, t
 from omnia.core.reviewer.voice_input import NUMBER, ORDER
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.integration.reviewer import ReviewerBridge
@@ -49,7 +49,7 @@ class TakeFeedback:
             t(
                 "Answer by voice ({shortcut})",
                 "Trả lời bằng giọng nói ({shortcut})",
-                shortcut=self._settings.shortcut,
+                shortcut=shortcut_label(self._settings.shortcut),
             ),
         )
 
@@ -71,7 +71,7 @@ class TakeFeedback:
                 "Nothing was heard, so the answer is empty. Press {shortcut} to answer again.",
                 "Không nghe thấy gì, nên câu trả lời là trống. Nhấn {shortcut} để trả lời "
                 "lại.",
-                shortcut=self._settings.shortcut,
+                shortcut=shortcut_label(self._settings.shortcut),
             ),
         )
 

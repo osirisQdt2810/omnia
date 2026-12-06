@@ -50,6 +50,21 @@
     }
   );
 
+  // The number this computer offers on (sync-port): Python checks it, keeps it, redraws.
+  const portBox = document.getElementById("sync-port");
+  const portUse = document.getElementById("sync-port-use");
+  function usePort() {
+    if (portUse.disabled) { return; }
+    portUse.disabled = true;
+    send("port", {port: portBox.value});
+  }
+  if (portBox && portUse) {
+    portUse.addEventListener("click", usePort);
+    portBox.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { usePort(); }
+    });
+  }
+
   const regen = document.getElementById("sync-regen");
   if (regen) {
     regen.addEventListener("click", function () {

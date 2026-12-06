@@ -47,7 +47,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
 )
 from aqt.theme import theme_manager
 
-from omnia.core.i18n import t
+from omnia.core.i18n import shortcut_label, t
 from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.editing.note_maintenance.domain.preview import (
     NotePreview,
@@ -189,7 +189,14 @@ class _PreviewTree(QTreeWidget):
         super().__init__(parent)
         self._model = model
         self._on_changed = on_changed
-        self._relayout_pending = False
+        # One single-shot timer OWNED by the tree: it dies with the tree, so a drag still
+        # settling when the dialog closes never calls into a deleted C++ object. (The
+        # ``singleShot(msec, context, slot)`` overload that would do the same is not in every
+        # PyQt6 — 6.9.1 raises ``TypeError`` on it, from inside the resize signal.)
+        self._relayout_timer = QTimer(self)
+        self._relayout_timer.setSingleShot(True)
+        self._relayout_timer.setInterval(_RELAYOUT_DELAY_MS)
+        self._relayout_timer.timeout.connect(self._relayout)
 
         self.setColumnCount(2)
         self.setHeaderLabels(
@@ -295,20 +302,14 @@ class _PreviewTree(QTreeWidget):
 
         Debounced: a drag emits ``sectionResized`` for every pixel, and each relayout re-asks
         the delegate for the size of every row — the one cost a 5 000-note plan cannot pay per
-        pixel. One pass once the drag settles gives the same result.
+        pixel. Every resize restarts the timer, so one pass runs once the drag settles.
         """
-        if column != _DIFF_COLUMN or self._relayout_pending:
+        if column != _DIFF_COLUMN:
             return
-        self._relayout_pending = True
-        # The context overload (msec, context, slot): the timer holds a BOUND METHOD of this
-        # tree, and the dialog can be closed while the drag is still settling. Tying it to the
-        # tree makes Qt drop the pending call when the tree goes, instead of calling into a
-        # deleted C++ object.
-        QTimer.singleShot(_RELAYOUT_DELAY_MS, self, self._relayout)
+        self._relayout_timer.start()
 
     def _relayout(self) -> None:
         """Lay the rows out once, for the width the drag ended at."""
-        self._relayout_pending = False
         self.doItemsLayout()
 
 
@@ -333,10 +334,11 @@ class MaintenancePreviewDialog(QDialog):
                 self,
                 t(
                     "Nothing has been written yet. Untick anything you want to keep as it "
-                    "is, then Apply — the whole batch lands as ONE undo step (Ctrl+Z puts it "
+                    "is, then Apply — the whole batch lands as ONE undo step ({undo} puts it "
                     "back).",
                     "Chưa có gì được ghi. Bỏ chọn những gì bạn muốn giữ nguyên, rồi bấm Áp "
-                    "dụng — cả đợt thành MỘT bước hoàn tác (Ctrl+Z để đưa lại như cũ).",
+                    "dụng — cả đợt thành MỘT bước hoàn tác ({undo} để đưa lại như cũ).",
+                    undo=shortcut_label("Ctrl+Z"),
                 ),
             )
         )

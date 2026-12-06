@@ -8,12 +8,20 @@ from omnia.core.config.models import (
     TTSSettings,
 )
 from omnia.core.providers.views.accounts import merge_usage
-from omnia.plugins.smart_notes.account import models_in_use
+from omnia.plugins.smart_notes.account import models_in_use as _models_in_use
 from omnia.plugins.smart_notes.config import (
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
 )
+
+
+def models_in_use(*args):
+    """The (provider, model) pairs in use, per kind: the join key, without the shown label."""
+    return {
+        kind: [{"provider": row["provider"], "model": row["model"]} for row in rows]
+        for kind, rows in _models_in_use(*args).items()
+    }
 
 
 def _settings(fields=None) -> SmartNotesSettings:
@@ -94,6 +102,23 @@ class TestModelsInUse:
         fields = [SmartNotesFieldConfig(field="Audio", type="tts", voice="random:vi")]
         sound = models_in_use(_settings(fields), _llm(), TTSSettings())["sound"]
         assert sound == [{"provider": "google_translate", "model": "(default)"}]
+
+    def test_each_row_is_named_as_it_was_configured(self):
+        """An endpoint's calls are recorded as ``openai_compatible``; the table names it by
+        its label, as every picker does."""
+        llm = LLMSettings.parse_obj(
+            {"provider": "custom:gpu", "custom": {"gpu": {"base_url": "http://h/v1"}}}
+        )
+        fields = [
+            SmartNotesFieldConfig(field="Meaning", type="text", provider="gemini")
+        ]
+
+        rows = _models_in_use(_settings(fields), llm, TTSSettings())["text"]
+
+        assert [(r["provider"], r["label"]) for r in rows] == [
+            ("openai_compatible", "remote::gpu"),
+            ("gemini", "remote::Gemini (AI Studio)"),
+        ]
 
     def test_distinct_pairs_are_deduped(self):
         fields = [

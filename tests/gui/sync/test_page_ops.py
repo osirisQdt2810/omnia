@@ -103,7 +103,7 @@ class TestRegeneratingTheAccessCode:
 
         state = dialog.shown[-1]
         assert "8767" in state.local_status
-        assert "already in use" in state.local_status
+        assert "is in use" in state.local_status
         # And NOT in the other machine's slot, which is where it used to land.
         assert state.status == "Connected to the-mac."
 
@@ -142,8 +142,62 @@ class TestTheSharingSwitch:
 
         assert answer == {"ok": False}
         assert dialog._settings.identity().sharing is False
-        assert "already in use" in dialog.shown[-1].local_status
+        assert "is in use" in dialog.shown[-1].local_status
+        # Says where to pick another: this computer's Port, on the same card.
+        assert "Port 8767" in dialog.shown[-1].local_status
         assert dialog.shown[-1].status == "Connected to the-mac."
+
+
+class TestThePort:
+    """It lived only in ``machine.toml``: a taken port left no way out but editing a file."""
+
+    def test_a_new_port_is_kept_and_a_live_socket_reopens_on_it(
+        self, dialog, monkeypatch
+    ):
+        opened: list[int] = []
+        monkeypatch.setattr(
+            session,
+            "start",
+            lambda identity, inventory, repo=None: opened.append(identity.port) or True,
+        )
+
+        answer = dialog._on_port({"port": "9123"})
+
+        assert answer == {"ok": True}
+        assert dialog._repo.sections["sync"]["port"] == 9123
+        assert opened == [9123]
+        state = dialog.shown[-1]
+        assert state.sharing is True and state.port == 9123
+        assert "ID changed" in state.local_status
+        assert state.status == "Connected to the-mac."
+
+    def test_while_sharing_is_off_it_is_only_kept(self, dialog, monkeypatch):
+        dialog._settings.set_sharing(False)
+        monkeypatch.setattr(
+            session,
+            "start",
+            lambda *_a, **_k: pytest.fail("nothing to reopen while off"),
+        )
+
+        assert dialog._on_port({"port": 9200}) == {"ok": True}
+        assert dialog.shown[-1].port == 9200
+
+    def test_a_port_taken_too_turns_sharing_off_and_says_so(self, dialog, monkeypatch):
+        monkeypatch.setattr(
+            session, "start", lambda identity, inventory, repo=None: False
+        )
+
+        assert dialog._on_port({"port": "9300"}) == {"ok": False}
+        assert dialog._settings.identity().sharing is False
+        assert "port 9300 is in use" in dialog.shown[-1].local_status
+
+    @pytest.mark.parametrize("typed", ["", "abc", "80", "70000"])
+    def test_a_port_no_program_may_use_is_refused_and_nothing_is_kept(
+        self, dialog, typed
+    ):
+        assert dialog._on_port({"port": typed}) == {"ok": False}
+        assert dialog._repo.sections["sync"]["port"] == 8767
+        assert "1024 to 65535" in dialog.shown[-1].local_status
 
 
 class TestTheOtherMachinesHalfIsLeftAlone:

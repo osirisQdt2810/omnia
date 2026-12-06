@@ -56,6 +56,7 @@ Trong Desktop Clipper, bạn còn có thể bấm:
 | *Phrase Check is switched off in Omnia* | Bật Phrase Check: Tools → Omnia → **Phrase Check** |
 | Note mới chỉ có từ và câu chứa nó | Chọn ô của clipper trong **Tích hợp**; kiểm tra Smart Notes đang bật và đã thiết lập cho note type đó |
 | Các nút tạo lại trong bảng tra cứu bị mờ | Bật **Tạo lại từ clipper** trong tùy chọn của Smart Notes |
+| *Không khởi động được Word Lookup: cổng 8766 đang bị dùng…* | Một chương trình khác đang giữ cổng đó. Mở **Tra cứu…** trên dòng của một clipper trong **Tích hợp**, chọn **Cổng dịch vụ** khác rồi bấm **Lưu** |
 
 ## Ở đâu
 

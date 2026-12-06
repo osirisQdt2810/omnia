@@ -80,3 +80,31 @@ def test_the_date_reads_left_at_its_own_width(table):
 
 def test_every_column_is_in_its_place(table):
     assert list(table.headers) == ["Provider", "Model", "Calls", "In", "Out", "Last"]
+
+
+class TestTheProviderColumn:
+    def test_a_row_is_named_by_its_label_not_the_class_it_was_recorded_under(self):
+        """An endpoint's calls are recorded as ``openai_compatible``; the table read so."""
+        account = (_WEB / "02-account.js").read_text(encoding="utf-8")
+        shipped = "\n".join(
+            page_function(account, name)
+            for name in ("renderUsageTable", "amount", "fmtTime")
+        )
+        rows = [
+            {"provider": "openai_compatible", "label": "remote::gpu", "model": "m"},
+            {"provider": "gemini", "model": "g"},
+        ]
+        script = f"""
+function t(en) {{ return en; }}
+function esc(value) {{ return String(value == null ? "" : value); }}
+const acctUsageEl = {{innerHTML: ""}};
+const acctSubtab = "text";
+const acctModels = {{text: {json.dumps(rows)}}};
+{shipped}
+renderUsageTable();
+process.stdout.write(acctUsageEl.innerHTML);
+"""
+        html = run_node(script)
+
+        assert "<td>remote::gpu</td>" in html and "openai_compatible" not in html
+        assert "<td>gemini</td>" in html  # a row with no label keeps its id

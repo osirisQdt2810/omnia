@@ -54,8 +54,9 @@ class InstallReport:
     voice_written: bool = False
 
     @property
-    def needs_restart(self) -> bool:
-        """Smart Notes loads user tools when it starts; a newly written one needs a restart."""
+    def loads_tools(self) -> bool:
+        """New tools were written: Smart Notes loads them when it starts (the settings window
+        starts it again when it runs, or it loads them once it is turned on)."""
         return bool(self.tools.written)
 
     def lines(self) -> list[str]:
@@ -109,11 +110,11 @@ class InstallReport:
                     "Voice Answer đã biết field nào chứa câu trả lời của note type này.",
                 )
             )
-        if self.needs_restart:
+        if self.loads_tools:
             lines.append(
                 i18n.t(
-                    "Restart Anki so Smart Notes loads the new tools.",
-                    "Hãy khởi động lại Anki để Smart Notes nạp các công cụ mới.",
+                    "Smart Notes uses the new tools as soon as it is on.",
+                    "Smart Notes dùng các công cụ mới ngay khi được bật.",
                 )
             )
         return lines

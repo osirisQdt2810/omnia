@@ -186,10 +186,14 @@ class TestItsButtons:
         self, dialog, monkeypatch
     ):
         ran: list = []
+        restarts: list = []
 
         class _Actions:
-            def __init__(self, panes, parent, *, on_done, on_features_changed):
+            def __init__(
+                self, panes, parent, *, on_done, on_features_changed, on_tools_written
+            ):
                 self.on_done = on_done
+                restarts.append(on_tools_written)
 
             def run(self, op, sample):
                 ran.append((op, sample.id))
@@ -206,6 +210,17 @@ class TestItsButtons:
             "window.omniaSettings.showSample("
         )
         assert '"id": "learning-quiz"' in dialog.pushed[0]
+
+    def test_tools_a_sample_wrote_restart_a_running_smart_notes(
+        self, dialog, monkeypatch
+    ):
+        """It used to say "Restart Anki so Smart Notes loads the new tools"."""
+        reloaded: list = []
+        dialog._manager.reload = reloaded.append
+
+        dialog._samples_ops.restart_smart_notes()
+
+        assert reloaded == ["smart_notes"]
 
     def test_an_unknown_sample_runs_nothing(self, dialog, monkeypatch):
         monkeypatch.setattr(sample_actions, "SampleActions", None)

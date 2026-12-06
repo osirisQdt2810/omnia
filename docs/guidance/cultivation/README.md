@@ -44,6 +44,8 @@ The levels, by words you can recall now:
   The page warns when cards have no FSRS memory state.
 - **Nothing before the start day counts** until you review it again.
 - **It only reads.** Cultivation never changes a card, a note or a deck.
+- **Off, you can still set it up.** Its page opens on **How it counts**: set **Counting since**
+  first if you like. Your level shows once it is on.
 
 ## When something looks wrong
 

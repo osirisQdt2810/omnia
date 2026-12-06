@@ -9,7 +9,9 @@
 * :mod:`.model_sources` — :class:`ModelSources`, what the two-source model picker offers
   (Builtin providers and their models, Remote endpoints);
 * :mod:`.model_list_request` — :class:`ModelListRequest`, the page op that asks an endpoint for
-  its models and answers the picker by push.
+  its models and answers the picker by push;
+* :mod:`.provider_offer` — :class:`ProviderOffer`, which shipped providers a picker offers (the
+  ones that can be set up from here).
 
 Modules:
 
@@ -22,6 +24,8 @@ Modules:
   endpoints (pure).
 - ``provider_labels``: How every picker names a provider: ``builtin::piper``, ``remote::gemini``
   (pure).
+- ``provider_offer``: Which shipped providers a picker offers: the ones that can be used from
+  here (pure).
 """
 
 from __future__ import annotations
@@ -53,6 +57,7 @@ from omnia.core.providers.views.catalog import (
 from omnia.core.providers.views.model_list_request import ModelListRequest
 from omnia.core.providers.views.model_sources import ModelSources
 from omnia.core.providers.views.provider_labels import ProviderLabels
+from omnia.core.providers.views.provider_offer import ProviderOffer
 
 __all__ = [
     "KEY_CARD_SPECS",
@@ -62,6 +67,7 @@ __all__ = [
     "ModelListRequest",
     "ModelSources",
     "ProviderLabels",
+    "ProviderOffer",
     "Row",
     "canonical_llm_provider",
     "catalog_payload",

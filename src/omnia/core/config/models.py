@@ -49,6 +49,14 @@ class LLMModelSettings(PersistedModel):
     embedding_model: str = ""
     temperature: float = 0.7
 
+    def is_set_up(self) -> bool:
+        """Whether the credentials a call needs are filled in (each provider says which).
+
+        What lets a fresh profile open its AI settings without an error: a provider nobody has
+        set up yet is shown as "not set up", never asked for its balance or marked in use.
+        """
+        return True
+
 
 class GeminiVertexLLMSettings(LLMModelSettings):
     """``gemini_vertex``: Google Cloud auth (project + one credential strategy) + model ids.
@@ -78,12 +86,20 @@ class GeminiVertexLLMSettings(LLMModelSettings):
         """Return just the Google service-account auth fields (for the google_cloud TTS bridge)."""
         return self.dict(include=set(self._AUTH_FIELDS))
 
+    def is_set_up(self) -> bool:
+        """A service-account JSON or an access token is set (the project can come from the JSON)."""
+        return bool(self.credentials_path.strip() or self.access_token.strip())
+
 
 class GeminiLLMSettings(LLMModelSettings):
     """``gemini`` (AI Studio): a ``GOOGLE_API_KEY`` + model ids."""
 
     api_key: str = ""
     text_model: str = "gemini-3.6-flash"
+
+    def is_set_up(self) -> bool:
+        """An API key is set."""
+        return bool(self.api_key.strip())
 
 
 class OpenAICompatibleLLMSettings(LLMModelSettings):
@@ -104,6 +120,10 @@ class OpenAICompatibleLLMSettings(LLMModelSettings):
     # envelope fails the call rather than ignoring it. Only K-note batching asks for JSON, and
     # it parses defensively either way — this makes the shape more likely, never required.
     json_output: bool = False
+
+    def is_set_up(self) -> bool:
+        """An API key is set."""
+        return bool(self.api_key.strip())
 
 
 class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
@@ -141,6 +161,10 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
     #: Calls to a runtime-served endpoint first ask that runtime to be up.
     runtime: str = ""
 
+    def is_set_up(self) -> bool:
+        """A Base URL is set: a server of the user's own may not check any key."""
+        return bool(self.base_url.strip())
+
 
 class LegacyEndpointLLMSettings(OpenAICompatibleLLMSettings):
     """``[llm.openai_compatible]``, the retired single self-hosted slot (ADR-022).
@@ -155,6 +179,10 @@ class LegacyEndpointLLMSettings(OpenAICompatibleLLMSettings):
     """
 
     moved_to: str = ""
+
+    def is_set_up(self) -> bool:
+        """A Base URL is set, as for a named endpoint."""
+        return bool(self.base_url.strip())
 
 
 #: The retired single slot's provider id. Still REGISTERED — every named endpoint is built
@@ -305,6 +333,11 @@ class LLMSettings(PersistedModel):
         """Return the settings subsection for the selected ``provider`` (None if unknown)."""
         return self.subsection(self.provider)
 
+    def is_set_up(self, provider: str) -> bool:
+        """Whether ``provider`` (shipped or an endpoint) has the credentials a call needs."""
+        sub = self.subsection(provider)
+        return bool(sub is not None and getattr(sub, "is_set_up", lambda: True)())
+
 
 # --- TTS provider settings ------------------------------------------------------------
 # Same per-provider shape as [llm]: ``provider`` selects the active [tts.<provider>]
@@ -325,6 +358,10 @@ class OpenAICompatibleTTSSettings(PersistedModel):
     base_url: str = ""
     model: str = "gpt-4o-mini-tts"
     voice: str = "alloy"
+
+    def is_set_up(self) -> bool:
+        """An API key is set: no 🔑 Keys card sets one, so only a hand-edited file does."""
+        return bool(self.api_key.strip())
 
 
 class GoogleCloudTTSSettings(PersistedModel):
@@ -431,6 +468,10 @@ class OpenAICompatibleSTTSettings(PersistedModel):
     api_key: str = ""
     base_url: str = ""
     model: str = "whisper-1"
+
+    def is_set_up(self) -> bool:
+        """An API key is set: no 🔑 Keys card sets one, so only a hand-edited file does."""
+        return bool(self.api_key.strip())
 
 
 class FasterWhisperSTTSettings(PersistedModel):

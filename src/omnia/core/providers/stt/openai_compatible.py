@@ -13,7 +13,8 @@ is then made plainly (words, no timing).
 from __future__ import annotations
 
 import math
-from typing import Any, Optional
+from collections.abc import Mapping
+from typing import Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
 from omnia.core.network.http import (
@@ -74,6 +75,10 @@ class OpenAICompatibleSTT(STTProvider):
     """Transcribes through any ``/audio/transcriptions`` compatible API."""
 
     name = "openai_compatible"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "openai": "OpenAI",  # i18n: keep (a name)
+        "openai_compatible": "OpenAI-compatible",  # i18n: keep (a name)
+    }
 
     def __init__(
         self,
@@ -202,15 +207,19 @@ class OpenAICompatibleSTT(STTProvider):
         rows = response.get("words")
         if not isinstance(rows, list):
             return DetailedTranscript.from_transcript(transcript, model)
-        words = tuple(
-            TimedWord(
-                str(row["word"]).strip(),
-                _seconds(row.get("start")),
-                _seconds(row.get("end")),
-                _probability(row.get("probability")),
-            )
+        listed = [
+            row
             for row in rows
             if isinstance(row, dict) and str(row.get("word") or "").strip()
+        ]
+        words = tuple(
+            TimedWord(
+                "".join(str(row["word"]) for row in group).strip(),
+                _seconds(group[0].get("start")),
+                _seconds(group[-1].get("end")),
+                _least(_probability(row.get("probability")) for row in group),
+            )
+            for group in _whole_words(listed)
         )
         confidence = transcript.confidence
         if confidence is None:
@@ -223,6 +232,32 @@ class OpenAICompatibleSTT(STTProvider):
             model=str(response.get("model") or model),
             duration=_seconds(response.get("duration")),
         )
+
+
+def _whole_words(rows: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """The listed pieces grouped into the words they spell.
+
+    Whisper's word timestamps are tokens that start with a space when they start a word:
+    "end-to-end" arrives as ``" end"``, ``"-to"``, ``"-end"``, which read "end -to -end" once
+    each piece was shown as a word. A piece with no space before it continues the word before
+    it. A server that marks no word with a space (OpenAI's own) lists whole words: each is
+    one, as before.
+    """
+    spaced = any(str(row["word"])[:1].isspace() for row in rows[1:])
+    groups: list[list[dict[str, Any]]] = []
+    for row in rows:
+        joins = spaced and groups and not str(row["word"])[:1].isspace()
+        if joins:
+            groups[-1].append(row)
+        else:
+            groups.append([row])
+    return groups
+
+
+def _least(values: Any) -> Optional[float]:
+    """The lowest of ``values`` that are known: a word is as sure as its least sure piece."""
+    known = [value for value in values if value is not None]
+    return min(known) if known else None
 
 
 def _number(value: Any) -> Optional[float]:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
@@ -25,6 +26,11 @@ class OpenAICompatibleTTS(TTSProvider):
     """Talks to any ``/audio/speech`` compatible API (OpenAI, etc.)."""
 
     name = "openai_compatible"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "openai": "OpenAI",  # i18n: keep (a name)
+        "openrouter": "OpenRouter",  # i18n: keep (a name)
+        "openai_compatible": "OpenAI-compatible",  # i18n: keep (a name)
+    }
     audio_ext = "mp3"
     # The OpenAI TTS voices (English-labelled today). Tagged ``provider="openai"`` so the
     # Auto-detect mapping reads ``openai:alloy`` (the picker offers them under the openai name).

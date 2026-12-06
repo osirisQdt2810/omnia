@@ -72,9 +72,10 @@ class TestWhatThisMachineSays:
 
     def test_the_page_never_mentions_the_transport(self):
         # The user's model is two machines and an ID. Naming a VPN, a port or an IP here would
-        # make the panel a thing to configure rather than a thing to use. The one exception is
-        # the Tailscale row (gui/sync/tailscale), passed in separately: it names the tool by
-        # design, as one button per missing step, and never an address or a port.
+        # make the panel a thing to configure rather than a thing to use. The exceptions: the
+        # Tailscale row (gui/sync/tailscale), passed in separately, names the tool by design,
+        # as one button per missing step; and this computer's port, a closed line at the foot
+        # of its card for when another program holds it (`TestThePortLine`).
         page = _page(
             PanelState(
                 sharing=True, machine_id="168 191 591 45", access_code="123 456 789"
@@ -84,6 +85,23 @@ class TestWhatThisMachineSays:
         lowered = page.lower()
         for word in ("tailscale", "vpn", "ip address", "port ", "http"):
             assert word not in lowered
+
+
+class TestThePortLine:
+    """A taken port left no way out but editing ``machine.toml``; now it is one closed line."""
+
+    def test_it_is_closed_at_the_foot_of_this_computers_card(self):
+        page = _page(PanelState(sharing=False, port=8767))
+        this_card = page.split('<section class="sync-card"><h2>The other computer')[0]
+
+        assert '<details class="sync-more" id="sync-port-row">' in this_card
+        assert "<summary>Port 8767</summary>" in this_card
+        assert 'id="sync-port" type="number" min="1024" max="65535" value="8767"' in (
+            this_card
+        )
+
+    def test_without_a_port_to_show_there_is_none(self):
+        assert 'id="sync-port"' not in _page(PanelState(sharing=False))
 
 
 class TestWhichCardASentenceLandsIn:

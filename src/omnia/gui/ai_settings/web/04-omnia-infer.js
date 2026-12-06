@@ -484,6 +484,12 @@
     const editable = !!(control && control.can_setup);
     const selection = res.selection || {};
     const current = selection.mode || res.current_mode || "cpu";
+    // The card's GPU row (Stop GPU now, auto-stop) is about a GPU: a server in CPU mode has
+    // none to free, so the row goes while it runs on the CPU.
+    const gpuRow = el.querySelector(".sn-key-server");
+    if (gpuRow) {
+      gpuRow.hidden = current !== "gpu";
+    }
 
     controls.appendChild(modeSwitch(provider, el, res, current, editable));
     (res.kinds && res.kinds.length ? res.kinds : ["text"]).forEach(function (kind) {

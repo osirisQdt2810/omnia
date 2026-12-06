@@ -171,6 +171,15 @@ class TestApplyOutcomeMessage:
 
         assert message == "Omnia: 3 note(s) updated — Ctrl+Z undoes the batch."
 
+    def test_on_a_mac_the_undo_is_the_command_key(self, monkeypatch):
+        from omnia.core.i18n import shortcuts
+
+        monkeypatch.setattr(shortcuts, "this_platform", lambda: "darwin")
+
+        message = ApplyOutcome(written_note_count=3).message
+
+        assert message == "Omnia: 3 note(s) updated — ⌘Z undoes the batch."
+
     def test_a_write_of_nothing_promises_no_undo(self):
         # Nothing written means no undo entry was opened, so Ctrl+Z would put back whatever
         # the user did BEFORE this run.

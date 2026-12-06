@@ -46,6 +46,8 @@ class PanelState:
         peer_code: The last code typed for it. Remembered too — it is the pair that opens a
             machine, and remembering half of it means retyping the other half every time.
         status: A sentence about the other machine — the result of the last check, or "".
+        port: The port this computer offers on (``machine.toml``, this computer's only),
+            changed under its half when another program holds it.
         connected: Whether ``status`` is a success rather than a failure. What the other
             machine HOLDS is not in here: it opens in its own window
             (:mod:`omnia.gui.sync.offer.html`), because pairing is done once per pair of
@@ -61,6 +63,7 @@ class PanelState:
     peer_code: str = ""
     status: str = ""
     connected: bool = False
+    port: int = 0
 
 
 def build_sync_html(state: PanelState, *, dark: bool, tailscale_row: str = "") -> str:
@@ -144,8 +147,37 @@ def _this_machine_html(state: PanelState, tailscale_row: str = "") -> str:
         f'<div class="sync-head"><h2>{html.escape(t("This computer", "Máy tính này"))}</h2>'
         '<label class="sync-switch"><input type="checkbox" id="sync-sharing"'
         f'{checked}><span class="sync-slider"></span></label></div>'
-        f"{body}{note}{tailscale_row}"
+        f"{body}{note}{_port_html(state.port)}{tailscale_row}"
         "</section>"
+    )
+
+
+def _port_html(port: int) -> str:
+    """The port this computer offers on, changed here when another program holds it.
+
+    This computer's own setting (``machine.toml``): the other computer reads it inside the ID.
+    Hidden until asked for, behind a small toggle: almost nobody needs it, and a number box on
+    the card would read as one more thing to fill in.
+    """
+    if not port:
+        return ""
+    label = t("Port", "Cổng")
+    hint = t(
+        "Change it only if another program already uses this port. The ID changes with it.",
+        "Chỉ đổi khi một chương trình khác đang dùng cổng này. ID sẽ đổi theo.",
+    )
+    return (
+        '<details class="sync-more" id="sync-port-row">'
+        f"<summary>{html.escape(t('Port {port}', 'Cổng {port}', port=port))}</summary>"
+        '<div class="sync-row">'
+        f'<label class="sync-label" for="sync-port">{html.escape(label)}</label>'
+        f'<input class="sync-input sync-input-short" id="sync-port" type="number" '
+        f'min="1024" max="65535" value="{int(port)}" inputmode="numeric">'
+        f'<button class="sync-btn sync-btn-quiet" id="sync-port-use">'
+        f"{html.escape(t('Use this port', 'Dùng cổng này'))}</button>"
+        "</div>"
+        f'<p class="sync-hint">{html.escape(hint)}</p>'
+        "</details>"
     )
 
 

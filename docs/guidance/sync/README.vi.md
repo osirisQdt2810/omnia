@@ -93,8 +93,10 @@ Chỉ riêng việc hai máy có internet là chưa đủ.
 | *Không tìm được bộ cài Tailscale…* dưới dòng Tailscale | Kiểm tra internet, thử lại, hoặc cài Tailscale từ trang web của nó |
 | Dòng Tailscale vẫn báo chưa kết nối sau khi đăng nhập | Bấm **Kiểm tra lại**. Kiểm tra Tailscale đã bật trong menu của chính nó |
 | Deck lớn mất vài phút mới hiện phần trăm | Bình thường: máy kia đóng gói mọi thứ, cả media, trước |
+| *Không bật chia sẻ được — cổng 8767 đang bị dùng…* | Đóng bản Anki còn lại. Hoặc mở **Cổng 8767** ở cuối phần **Máy tính này**, gõ cổng khác (1024–65535) rồi bấm **Dùng cổng này**. Sau đó đưa ID mới cho máy tính kia |
 
 ## Ở đâu
 
 - Tools → Omnia → nút **Đồng bộ** (↻) cạnh chữ **Omnia** ở đầu thanh bên.
 - Dòng Tailscale: cuối phần **Máy tính này**, trong Đồng bộ.
+- **Cổng**: dòng thu gọn ngay dưới nó. Chỉ đổi khi một chương trình khác đang giữ cổng.

@@ -77,3 +77,8 @@
   display: flex; flex-direction: column; gap: 8px;
 }
 .sync-mesh .sync-hint { margin: 0; line-height: 1.5; }
+
+/* The port: one quiet line, opened only by someone who needs another one. */
+.sync-more { margin-top: var(--s3); font-size: var(--t-help); color: var(--fg-muted); }
+.sync-more > summary { cursor: pointer; }
+.sync-more .sync-row { margin-top: var(--s2); }

@@ -142,6 +142,18 @@ class TestTheNoteTypesAndTheSettings:
         assert 'data-kind="feature" data-name="smart_notes"' in page
         assert 'data-kind="feature" data-name="audio_speed"' in page
 
+    def test_a_chip_says_its_features_name_and_picks_its_section(self):
+        """The chips read ``audio_speed`` and ``smart_notes``: ids, not what a learner knows."""
+        import omnia.plugins  # noqa: F401  (registers the features, as Anki's start does)
+
+        page = _page(config=ConfigSummary(features=("audio_speed", "from_a_newer")))
+
+        assert (
+            'data-name="audio_speed"><span class="offer-chip-name">Audio Speed</span>'
+        ) in page
+        # A section this build does not know keeps its id.
+        assert '<span class="offer-chip-name">from_a_newer</span>' in page
+
     def test_it_says_that_keys_do_not_travel(self):
         # The one thing a reader will want to know before ticking any of them.
         assert "API keys never travel" in _page()

@@ -67,6 +67,7 @@ no web page can reach it however it is coaxed.
 - ``request_handler``: :class:`LookupRequestHandler`, the routes, guards and replies.
 - ``payloads``: :class:`LookupPayloads`, the JSON a clipper is answered with.
 - ``errors``: why a request could not be served, one error per HTTP answer.
+- ``port_control``: :class:`PortControl`, the port as the Lookup dialog changes it, live.
 """
 
 from omnia.plugins.general.word_lookup.services.errors import (
@@ -77,6 +78,12 @@ from omnia.plugins.general.word_lookup.services.errors import (
 )
 from omnia.plugins.general.word_lookup.services.lookup_server import LookupService
 from omnia.plugins.general.word_lookup.services.payloads import LookupPayloads
+from omnia.plugins.general.word_lookup.services.port_control import (
+    CAPABILITY as PORT_CAPABILITY,
+)
+from omnia.plugins.general.word_lookup.services.port_control import (
+    PortControl,
+)
 from omnia.plugins.general.word_lookup.services.request_handler import (
     MAX_PHRASE_CHARS,
     LookupRequestHandler,
@@ -85,11 +92,13 @@ from omnia.plugins.general.word_lookup.services.request_handler import (
 
 __all__ = [
     "MAX_PHRASE_CHARS",
+    "PORT_CAPABILITY",
     "CheckFailedError",
     "LookupPayloads",
     "LookupRequestHandler",
     "LookupService",
     "PhraseCheckUnavailableError",
+    "PortControl",
     "RegenerationDisabledError",
     "RegenerationUnavailableError",
     "is_page_origin",

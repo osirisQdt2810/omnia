@@ -5,9 +5,9 @@ from __future__ import annotations
 import base64
 import itertools
 import json
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
@@ -208,6 +208,11 @@ class OpenAICompatibleProvider(LLMProvider):
     """Talks to any ``/chat/completions`` + ``/images/generations`` compatible API."""
 
     name = "openai_compatible"
+    display_names: ClassVar[Mapping[str, str]] = {
+        "openai": "OpenAI",  # i18n: keep (a name)
+        "openrouter": "OpenRouter",  # i18n: keep (a name)
+        "openai_compatible": "OpenAI-compatible",  # i18n: keep (a name)
+    }
     # OpenAI-hosted models cache a repeated prompt prefix automatically above a token threshold,
     # with nothing extra on the wire — so the inherited concatenating ``generate_cached_text``
     # already benefits and only ``cached_tokens`` needs reporting. Anthropic-family models via
