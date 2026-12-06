@@ -915,14 +915,22 @@ class TestANewEndpointClaimsNoModel:
 
     def test_a_runtime_served_endpoint_needs_no_admin_key_box(self, repo):
         from omnia.core.providers.views.accounts import key_cards
+        from omnia.core.runtime import wakers
+
+        class _Waker:  # omnia-infer runs on this computer (ADR-068: the registry says so)
+            def wake(self) -> None: ...
 
         repo.add_custom_provider("llm", "local")
         repo.set_provider_fields(
             "llm", "custom:local", [("runtime", "text", "omnia_infer")]
         )
-        card = next(
-            c for c in key_cards(repo.llm_settings()) if c["id"] == "custom:local"
-        )
+        wakers.register_runtime_waker("omnia_infer", _Waker())
+        try:
+            card = next(
+                c for c in key_cards(repo.llm_settings()) if c["id"] == "custom:local"
+            )
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
 
         assert "admin_token" not in {field["key"] for field in card["fields"]}
 

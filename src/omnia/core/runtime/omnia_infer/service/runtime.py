@@ -36,8 +36,8 @@ start instead of racing it. Whether a port's gateway is ours is the
 **The key.** Generated here (``secrets.token_urlsafe``), handed to omnia-infer on stdin only, and
 stored only in the secrets store (:class:`~.runtime_key.RuntimeKey`), where an Uninstall leaves
 it for the next install. It is never logged, never on a command line, and masked in the log the
-row shows. When the key or the port changes, the endpoints that reached the runtime before are
-pointed at it again (:meth:`ServedEndpoints.follow`).
+row shows. After every start, and on New key, the endpoints holding its key are pointed at where
+it serves (:meth:`ServedEndpoints.follow`).
 
 Pure, apart from the repository, manager and HTTP client it is handed: no ``aqt``/``anki``.
 """
@@ -160,9 +160,6 @@ class OmniaInferRuntime:
             self._http, lambda token: self._installer.replace_token(token)
         )
         self._cancel = threading.Event()
-        # A key adopted by omnia-infer but not yet in the secrets store: the start that would have
-        # kept it failed. Kept for this session only, so a retry does not rotate the key.
-        self._pending_token = ""
 
     # --- collaborators --------------------------------------------------------------
     def bind(self, repo: ConfigRepository) -> None:
@@ -223,7 +220,7 @@ class OmniaInferRuntime:
             notice=notice,
             progress=progress,
             address=address,
-            key=(self._key().read() or self._pending_token) if address else "",
+            key=self._key().read() if address else "",
             platform=f"{platform.system()} {platform.machine()}".strip(),
         )
 
@@ -237,7 +234,7 @@ class OmniaInferRuntime:
     def log_text(self, max_lines: int = 120) -> str:
         """The last lines of the gateway's log and of the two models logged last, the key
         masked in all of them."""
-        keys = [self._key().read(), self._pending_token]
+        keys = [self._key().read()]
         return RuntimeLogs(self._manager).text(max_lines, secrets=keys)
 
     # --- the learner's actions ----------------------------------------------------------
@@ -254,6 +251,8 @@ class OmniaInferRuntime:
         with self._op_lock:
             try:
                 report, token, notice = self._install_or_move()
+                # Kept the moment it is adopted: the row shows it even if the first start fails.
+                self._key().keep(token)
                 # Inside the boundary: a config that cannot be written (a full disk, a locked
                 # machine.toml) fails the install instead of leaving the row installing.
                 settings = self._settings()
@@ -274,7 +273,6 @@ class OmniaInferRuntime:
                 self._fail("install_failed", step, exc)
                 return self.status()
             self._set_progress(None)
-            self._pending_token = token
             if not serve:
                 self._apply("installed_stopped", reason=notice)
                 return self.status()
@@ -375,8 +373,7 @@ class OmniaInferRuntime:
             before = self._key().read()
             token = self._new_token()
             self._installer.replace_token(token)
-            port = self._settings().read().port
-            self._register(port, token, port_before=port, key_before=before)
+            self._register(self._settings().read().port, token, key_before=before)
         return self.status()
 
     def uninstall(self) -> RuntimeStatus:
@@ -410,7 +407,6 @@ class OmniaInferRuntime:
                 self._fail("uninstall_refused", "", exc)
                 return self.status()
             unwritten = self._write_desired("", forget_port=True)
-            self._pending_token = ""
             notice = unwritten
             if left:
                 notice = FolderRemover.notice(left, self._manager.venv_dir(SPEC))
@@ -502,21 +498,19 @@ class OmniaInferRuntime:
     def _serve(self) -> None:
         settings = self._settings()
         choice = settings.read()
-        before = (choice.port, self._key().read())
         port = choice.port or self._ports.pick()
         if port != choice.port:
             settings.remember(port=port)
-        # The key adopted last wins: it is the one the home knows (a move from omnia-llm, a
-        # key the store lost).
-        token = self._pending_token or before[1]
+        token = self._key().read()
         if not token:
+            # The store lost it: a new one, kept as soon as it is adopted.
             token = self._new_token()
             self._installer.replace_token(token)
-            self._pending_token = token
+            self._key().keep(token)
         if self._listening(port):
             # Another Anki's gateway, or one this Anki lost track of: same home, same key.
             if self._probe.answers(port, token):
-                self._register(port, token, port_before=before[0], key_before=before[1])
+                self._register(port, token)
                 return
             # Something else holds the port: this machine's gateway moves to a free one.
             port = self._ports.pick()
@@ -528,22 +522,14 @@ class OmniaInferRuntime:
         self._manager.ensure_running(SPEC, port=port)
         if not self._probe.answers(port, token):
             raise ProviderError(NOT_ANSWERING)
-        self._register(port, token, port_before=before[0], key_before=before[1])
+        self._register(port, token)
 
-    def _register(
-        self, port: int, token: str, *, port_before: int, key_before: str
-    ) -> None:
-        """Keep ``token`` as the key, and point the endpoints that reached the runtime on
-        ``port_before`` with ``key_before`` at where it serves now. No endpoint is added: the
-        learner adds one in Keys (ADR-068)."""
+    def _register(self, port: int, token: str, *, key_before: str = "") -> None:
+        """Keep ``token``, and align the endpoints that hold the runtime's key with where it
+        serves now (:meth:`ServedEndpoints.follow`; idempotent, after every start). No endpoint
+        is added: the learner adds one in Keys (ADR-068)."""
         self._key().keep(token)
-        self._pending_token = ""
-        self._served().follow(
-            port_before=port_before,
-            port_now=port,
-            key_before=key_before,
-            key_now=token,
-        )
+        self._served().follow(port=port, key=token, key_before=key_before)
 
     def _installed(self) -> bool:
         """Installed, and no move from omnia-llm left to finish (its home is not ready)."""

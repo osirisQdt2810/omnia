@@ -533,6 +533,30 @@ class TestWaking:
         assert world.repo.llm_settings().subsection(mine).api_key != status.key
 
 
+class TestTheKeyTheRowShows:
+    """Review of #265: a key the row shows is the stored one, whatever happens next."""
+
+    def test_a_failed_first_start_keeps_the_key_it_shows(self, world):
+        world.manager.fail_start = True
+
+        status = world.runtime().install()
+
+        assert status.state is S.FAILED
+        assert status.address and status.key
+        assert RuntimeKey(world.repo).read() == status.key
+
+    def test_the_next_session_serves_that_same_key(self, world):
+        world.manager.fail_start = True
+        shown = world.runtime().install().key
+        world.manager.fail_start = False
+
+        status = world.runtime().restart()  # a new Anki session: a new runtime object
+
+        assert status.state is S.RUNNING
+        assert status.key == shown
+        assert world.http.accepted == {shown}
+
+
 class TestPortsAndLeftovers:
     def test_a_port_another_program_took_moves_the_gateway(self, world, running):
         old = OmniaInferSettings(world.repo).read().port
@@ -569,6 +593,28 @@ class TestPortsAndLeftovers:
         assert llm.subsection(mine).base_url == f"http://127.0.0.1:{status.port}/v1"
         assert status.address == llm.subsection(mine).base_url
         assert llm.subsection(lm).base_url == f"http://127.0.0.1:{old}/v1"
+
+    def test_a_reinstall_on_another_port_carries_the_learners_endpoint(self, world):
+        # Review of #265: 8771 was taken at the first install, free at the reinstall.
+        world.ports.foreign.add(8771)
+        runtime = world.runtime()
+        first = runtime.install()
+        assert first.address == "http://127.0.0.1:8772/v1"
+        mine = world.repo.add_custom_provider("llm", "mine")
+        world.repo.set_provider_fields(
+            "llm",
+            mine,
+            [("base_url", "text", first.address), ("api_key", "secret", first.key)],
+        )
+        runtime.uninstall()
+        world.ports.foreign.clear()
+
+        again = runtime.install()
+
+        assert again.address == "http://127.0.0.1:8771/v1"
+        endpoint = world.repo.llm_settings().subsection(mine)
+        assert (endpoint.base_url, endpoint.api_key) == (again.address, first.key)
+        assert runtime.serves(endpoint.base_url)
 
     def test_a_leftover_engine_that_cannot_be_stopped_gets_a_new_port(
         self, world, running

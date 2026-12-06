@@ -27,9 +27,10 @@ Format for each entry:
 runtimes shows the address it serves on and its key (masked, Show, Copy) and "Add it in 🔑 Keys as an endpoint to use it";
 the learner adds the endpoint like any server. An endpoint is recognised as this computer's omnia-infer by its address
 (loopback host + the runtime's port; Uninstall forgets the port), so it is still woken before each call and the Assistant
-still finds it. The key lives in the secrets store (`runtime.omnia_infer.api_key`) and survives Uninstall; a port move or
-New key updates only endpoints holding the runtime's key. The endpoint an older build registered is left as an ordinary
-endpoint (its key copied to the runtime first); the learner deletes it in Keys. The `endpoint_catalog` op (refresh after
+still finds it. The key lives in the secrets store (`runtime.omnia_infer.api_key`), stored as soon as install adopts it,
+and survives Uninstall; after every start (and on New key) endpoints holding that key are re-pointed at its
+address. The endpoint an older build registered is left as an ordinary endpoint (its key copied to the runtime first);
+the learner deletes it in Keys. The `endpoint_catalog` op (refresh after
 an install) is gone again.
 **Why:** a learner who had added their own endpoint for the server saw it twice in every picker.
 **Files:** `src/omnia/core/runtime/omnia_infer/{runtime_key,served_endpoints}.py`,

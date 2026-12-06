@@ -98,16 +98,14 @@ class TestTheEndpoints:
 
 
 class TestFollowing:
-    """The runtime moved port or changed key: what reached it before reaches it again."""
+    """After every start and on New key, endpoints holding the runtime's key are aligned."""
 
     def test_a_new_key_reaches_the_endpoints_that_held_the_old_one(self, repo):
-        mine = _endpoint(repo, "mine", "http://127.0.0.1:8771/v1", "old")
+        mine = _endpoint(repo, "mine", "http://127.0.0.1:8771/v1", " old ")
         other_key = _endpoint(repo, "typed", "http://127.0.0.1:8771/v1", "typed")
         elsewhere = _endpoint(repo, "remote", "http://10.0.0.2:8771/v1", "theirs")
 
-        updated = ServedEndpoints(repo).follow(
-            port_before=_PORT, port_now=_PORT, key_before="old", key_now="new"
-        )
+        updated = ServedEndpoints(repo).follow(port=_PORT, key="new", key_before="old")
 
         llm = repo.llm_settings()
         assert updated == [mine]
@@ -115,78 +113,60 @@ class TestFollowing:
         assert llm.subsection(other_key).api_key == "typed"
         assert llm.subsection(elsewhere).api_key == "theirs"
 
-    def test_a_new_port_moves_the_endpoints_that_pointed_at_the_old_one(self, repo):
-        mine = _endpoint(repo, "mine", "http://localhost:8771/v1", "k")
-        other = _endpoint(repo, "other", "http://127.0.0.1:9000/v1", "k")
+    def test_an_endpoint_with_its_key_on_another_port_is_moved(self, repo):
+        mine = _endpoint(repo, "mine", "http://localhost:8772/v1", "k")
+        other = _endpoint(repo, "other", "http://127.0.0.1:9000/v1", "theirs")
 
-        ServedEndpoints(repo).follow(
-            port_before=_PORT, port_now=8772, key_before="k", key_now="k"
-        )
+        ServedEndpoints(repo).follow(port=_PORT, key="k")
 
         llm = repo.llm_settings()
-        assert llm.subsection(mine).base_url == "http://127.0.0.1:8772/v1"
+        assert llm.subsection(mine).base_url == "http://127.0.0.1:8771/v1"
         assert llm.subsection(mine).api_key == "k"
         assert llm.subsection(other).base_url == "http://127.0.0.1:9000/v1"
 
     def test_an_address_alone_proves_nothing(self, repo):
-        # Review of #265: another program held the old port, and the learner's endpoint
-        # for it (its own key) must stay as they made it.
-        lm = _endpoint(repo, "LM", "http://127.0.0.1:8771/v1", "lm-studio")
+        # Review of #265: another program took the runtime's old port, and the learner's
+        # endpoint for it (its own key) stays as they made it.
+        lm = _endpoint(repo, "LM", "http://127.0.0.1:8772/v1", "lm-studio")
 
-        updated = ServedEndpoints(repo).follow(
-            port_before=_PORT, port_now=8772, key_before="ours", key_now="ours"
+        assert ServedEndpoints(repo).follow(port=_PORT, key="ours") == []
+        assert repo.llm_settings().subsection(lm).base_url == "http://127.0.0.1:8772/v1"
+
+    def test_a_remote_endpoint_with_its_key_keeps_its_address(self, repo):
+        remote = _endpoint(repo, "tunnel", "https://box.example/v1", "k")
+
+        assert ServedEndpoints(repo).follow(port=_PORT, key="k") == []
+        assert (
+            repo.llm_settings().subsection(remote).base_url == "https://box.example/v1"
         )
-
-        assert updated == []
-        assert repo.llm_settings().subsection(lm).base_url == "http://127.0.0.1:8771/v1"
-
-    def test_with_no_key_before_nothing_is_touched(self, repo):
-        mine = _endpoint(repo, "mine", "http://127.0.0.1:8771/v1", "old")
-
-        updated = ServedEndpoints(repo).follow(
-            port_before=_PORT, port_now=_PORT, key_before="", key_now="new"
-        )
-
-        assert updated == []
-        assert repo.llm_settings().subsection(mine).api_key == "old"
 
     def test_a_registered_endpoint_pointed_elsewhere_still_gets_a_new_key(self, repo):
         old = _endpoint(
             repo, "kept", "http://10.0.0.9/v1", "old", runtime="omnia_infer"
         )
 
-        ServedEndpoints(repo).follow(
-            port_before=_PORT, port_now=_PORT, key_before="old", key_now="new"
-        )
+        ServedEndpoints(repo).follow(port=_PORT, key="new", key_before="old")
 
         llm = repo.llm_settings()
         assert llm.subsection(old).api_key == "new"
         assert llm.subsection(old).base_url == "http://10.0.0.9/v1"
 
-    def test_nothing_changed_writes_nothing(self, repo, tmp_path):
+    def test_aligned_already_writes_nothing(self, repo, tmp_path):
         _endpoint(repo, "mine", "http://127.0.0.1:8771/v1", "k")
         stamp = (tmp_path / "providers.toml").stat().st_mtime_ns
 
-        updated = ServedEndpoints(repo).follow(
-            port_before=_PORT, port_now=_PORT, key_before="k", key_now="k"
-        )
-
-        assert updated == []
+        assert ServedEndpoints(repo).follow(port=_PORT, key="k") == []
         assert (tmp_path / "providers.toml").stat().st_mtime_ns == stamp
 
-    def test_a_first_install_has_nothing_to_follow(self, repo):
-        _endpoint(repo, "remote", "http://10.0.0.2:8771/v1", "k")
+    def test_with_no_key_nothing_is_touched(self, repo):
+        mine = _endpoint(repo, "mine", "http://127.0.0.1:8772/v1", "")
 
+        assert ServedEndpoints(repo).follow(port=_PORT, key="") == []
         assert (
-            ServedEndpoints(repo).follow(
-                port_before=0, port_now=_PORT, key_before="", key_now="new"
-            )
-            == []
+            repo.llm_settings().subsection(mine).base_url == "http://127.0.0.1:8772/v1"
         )
 
     def test_no_endpoint_is_ever_added(self, repo):
-        ServedEndpoints(repo).follow(
-            port_before=_PORT, port_now=8772, key_before="a", key_now="b"
-        )
+        ServedEndpoints(repo).follow(port=8772, key="b", key_before="a")
 
         assert repo.llm_settings().custom == {}

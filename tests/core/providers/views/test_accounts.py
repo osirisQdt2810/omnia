@@ -250,13 +250,22 @@ class TestKeyCards:
     def test_a_runtime_endpoint_says_nothing_about_a_balance(self):
         from omnia.core.config.models import CustomEndpointLLMSettings
 
+        class _Waker:
+            def wake(self) -> None: ...
+
         llm = LLMSettings(
             custom={
                 "local": CustomEndpointLLMSettings(base_url="http://h", runtime="x"),
                 "box": CustomEndpointLLMSettings(base_url="http://h"),
             }
         )
-        by_id = {c["id"]: c for c in key_cards(llm)}
+        wakers.register_runtime_waker(
+            "x", _Waker()
+        )  # runtime "x" runs on this computer
+        try:
+            by_id = {c["id"]: c for c in key_cards(llm)}
+        finally:
+            wakers.unregister_runtime_waker("x")
 
         assert by_id["custom:local"]["note"] == ""
         assert "no balance" in by_id["custom:box"]["note"]
@@ -547,11 +556,12 @@ class TestEndpointModes:
         fields = {f["key"] for f in cards["custom:mine"]["fields"]}
         assert "admin_token" not in fields  # the runtime's own key is an admin key
 
-    def test_with_no_runtime_registered_only_the_registered_endpoint_is_local(self):
+    def test_with_no_runtime_registered_no_card_claims_to_be_it(self):
+        # Not even one carrying an older build's mark: nothing on this machine serves it.
         cards = {c["id"]: c for c in key_cards(self._llm())}
 
         assert cards["custom:mine"]["local_runtime"] is False
-        assert cards["custom:omnia-infer (local)"]["local_runtime"] is True
+        assert cards["custom:omnia-infer (local)"]["local_runtime"] is False
 
     def test_the_defaults_carry_an_endpoints_mode(self):
         llm = self._llm()
