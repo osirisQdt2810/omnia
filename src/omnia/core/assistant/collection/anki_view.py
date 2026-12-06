@@ -15,9 +15,11 @@ from typing import Any, Optional
 from omnia.core import anki_compat
 from omnia.core.assistant.collection.collection_view import (
     CardRow,
+    CardSchedule,
     CollectionNames,
     DeckOptions,
     DeckRow,
+    NoteDetail,
     NoteRow,
     NoteTypeRow,
     NoteTypeTemplates,
@@ -148,3 +150,40 @@ class AnkiCollectionView:
         return [
             NoteRow(**row) for row in anki_compat.note_field_rows(note_ids, self._col)
         ]
+
+    def find_notes(self, query: str, limit: int) -> tuple[tuple[int, ...], int]:
+        """The first ``limit`` notes ``query`` finds, and how many in all."""
+        try:
+            found = anki_compat.find_note_ids(query, self._col)
+        except Exception as exc:
+            # Anki's SearchError (its message says what it could not read) goes back to the
+            # model as ValueError; anything else is a real failure and propagates.
+            if type(exc).__name__ != "SearchError":
+                raise
+            raise ValueError(str(exc)) from exc
+        return tuple(found[: max(0, limit)]), len(found)
+
+    def note_details(self, note_ids: Sequence[int]) -> Sequence[NoteDetail]:
+        """Those notes, with their tags and their cards' schedules."""
+        details = []
+        for note_id in note_ids:
+            note = anki_compat.get_note_or_none(note_id, self._col)
+            if note is None:
+                continue
+            details.append(
+                NoteDetail(
+                    id=int(note_id),
+                    note_type=anki_compat.note_note_type_name(note),
+                    fields={str(k): str(v) for k, v in note.items()},
+                    tags=tuple(str(tag) for tag in getattr(note, "tags", ()) or ()),
+                    cards=tuple(
+                        CardSchedule(**{k: v for k, v in row.items() if k != "id"})
+                        for row in anki_compat.note_card_schedules(note_id, self._col)
+                    ),
+                )
+            )
+        return details
+
+    def review_retention(self, deck_ids: Sequence[int], days: int) -> tuple[int, int]:
+        """``(passed, answered)`` review answers over the last ``days``."""
+        return anki_compat.review_pass_counts(deck_ids, days, self._col)

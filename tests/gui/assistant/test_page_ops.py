@@ -52,9 +52,6 @@ class _Session:
     def clear(self):
         self.cleared += 1
 
-    def sent_preview(self):
-        return {"text": "PREVIEW", "collection": "FACTS", "collection_note": ""}
-
     def browse(self, deck):
         self.browsed.append(deck)
         return True
@@ -162,16 +159,14 @@ class TestOps:
         rig.ops["share-setup"]({"on": False})
 
         assert rig.session.shared == [False]
-        assert rig.ops["sent-preview"]({}) == {
-            "text": "PREVIEW",
-            "collection": "FACTS",
-            "collection_note": "",
-        }
 
-    def test_the_card_contents_switch_is_stored(self, rig):
-        rig.ops["include-cards"]({"on": True})
+    def test_there_is_no_what_is_sent_op(self, rig):
+        assert "sent-preview" not in rig.ops
 
-        assert rig.session.cards == [True]
+    def test_the_read_my_cards_switch_is_stored(self, rig):
+        rig.ops["include-cards"]({"on": False})
+
+        assert rig.session.cards == [False]
 
     def test_browse_asks_the_session_which_checks_the_deck(self, rig):
         rig.ops["browse-deck"]({"deck": "Spanish Verbs"})

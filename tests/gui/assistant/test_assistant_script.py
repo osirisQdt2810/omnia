@@ -27,13 +27,8 @@ const main = make(root, "section", {});
 make(main, "h1", {id: "as-title"});
 const share = make(main, "input", {id: "as-share"});
 const cards = make(main, "input", {id: "as-cards"});
-const sent = make(main, "button", {id: "as-sent"});
 const guideButton = make(main, "button", {id: "as-guide"});
 const clear = make(main, "button", {id: "as-clear"});
-const sentBox = make(main, "div", {id: "as-sent-box"});
-sentBox.hidden = true;
-const sentText = make(sentBox, "pre", {id: "as-sent-text"});
-const sentCollection = make(sentBox, "pre", {id: "as-sent-collection"});
 const modelsButton = make(main, "button", {id: "as-models", "aria-expanded": "false"});
 const modelBox = make(main, "div", {id: "as-model-box"});
 modelBox.hidden = true;
@@ -61,8 +56,6 @@ const replies = {
   "ask": {request: 1},
   "source": SOURCE,
   "open-guide": SOURCE,
-  "sent-preview": {text: "Features switched on: auto_flip (Auto Flip).",
-    collection: "", collection_note: "Nothing yet."},
 };
 pycmd = function (msg, cb) {
   const env = JSON.parse(msg.slice("omnia:".length));
@@ -88,7 +81,7 @@ def _state(**overrides) -> dict:
         "thread": [],
         "pending": None,
         "share": True,
-        "cards": False,
+        "cards": True,
         "suggestions": ["What does Auto Flip do?", "How do I copy my decks?"],
         "footer": "",
     }
@@ -290,6 +283,77 @@ class TestTheStream:
         assert body == "mine"
 
 
+class TestTheAgentsSteps:
+    """While the agent looks things up (ADR-070), a dimmed step line holds the draft's place."""
+
+    def test_a_step_replaces_the_draft_with_its_line(self, run_in_page):
+        body, step, hidden, status = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.chunk({request: 1, text: 'Let me look that up'});"
+            "window.omniaAssistant.step({request: 1, label: 'Searching your notes for "
+            "resilient…', tool: 'search_notes', citations: [CITATION]});"
+            "out.push(lastAnswer().querySelector('.as-a-body').textContent);"
+            "out.push(lastAnswer().querySelector('.as-step').textContent);"
+            "out.push(lastAnswer().querySelector('.as-step').hidden);"
+            "out.push(statusLine.textContent);",
+        )
+
+        assert body == ""
+        assert step == "Searching your notes for resilient…" and hidden is False
+        assert status == "Looking things up… Esc stops."
+
+    def test_the_answer_s_draft_hides_the_step_line(self, run_in_page):
+        (hidden,) = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.step({request: 1, label: 'Listing your decks…'});"
+            "window.omniaAssistant.chunk({request: 1, text: 'You have 3 decks. [S2]'});"
+            "out.push(lastAnswer().querySelector('.as-step').hidden);",
+        )
+
+        assert hidden is True
+
+    def test_the_audited_answer_replaces_the_step_line(self, run_in_page):
+        (left,) = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.step({request: 1, label: 'Listing your decks…'});"
+            "window.omniaAssistant.final({request: 1, reply: ANSWER});"
+            "out.push(lastAnswer().querySelectorAll('.as-step').length);",
+        )
+
+        assert left == 0
+
+    def test_a_step_of_another_request_is_ignored(self, run_in_page):
+        (hidden,) = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.chunk({request: 1, text: 'mine'});"
+            "window.omniaAssistant.step({request: 7, label: 'Listing your decks…'});"
+            "out.push(lastAnswer().querySelector('.as-step').hidden);",
+        )
+
+        assert hidden is True
+
+    def test_a_page_drawn_mid_step_shows_the_step(self, run_in_page):
+        pending = {
+            "request": 4,
+            "question": "How is resilient doing?",
+            "streamed": "",
+            "citations": [],
+            "step": "Reading note 601…",
+        }
+
+        (step,) = _run(
+            run_in_page,
+            "out.push(lastAnswer().querySelector('.as-step').textContent);",
+            state=_state(pending=pending),
+        )
+
+        assert step == "Reading note 601…"
+
+
 class TestSources:
     def test_a_chip_opens_its_section_in_the_reader_on_its_tab(self, run_in_page):
         sent, hidden, shown = _run(
@@ -456,71 +520,45 @@ class TestTheOtherControls:
 
         assert sent[-1] == "clear" and left == 0 and intro_hidden is False
 
-    def test_the_share_switch_and_what_is_sent(self, run_in_page):
-        sent, text, expanded = _run(
-            run_in_page,
-            "share.checked = false; fire(share, 'change');"
-            "share.checked = true; fire(sent, 'click');"
-            "out.push(calls.map(function (c) { return [c.op, c.data]; }));"
-            "out.push(sentText.textContent); out.push(sent.getAttribute('aria-expanded'));",
-        )
-
-        assert sent == [["share-setup", {"on": False}], ["sent-preview", {}]]
-        assert text == "Features switched on: auto_flip (Auto Flip)."
-        assert expanded == "true"
-
-    def test_include_card_contents_is_its_own_switch_under_use_my_collection(
+    def test_the_share_switch_sends_its_choice_and_greys_read_my_cards(
         self, run_in_page
     ):
-        first, sent, off = _run(
+        sent, greyed = _run(
             run_in_page,
-            "out.push(cards.checked);"
-            "cards.checked = true; fire(cards, 'change');"
+            "share.checked = false; fire(share, 'change');"
             "out.push(calls.map(function (c) { return [c.op, c.data]; }));"
-            "share.checked = false; fire(share, 'change'); out.push(cards.disabled);",
+            "out.push(cards.disabled);",
         )
 
-        assert first is False
-        assert sent == [["include-cards", {"on": True}]]
-        assert off is True
+        assert sent == [["share-setup", {"on": False}]]
+        assert greyed is True
 
-    def test_card_contents_start_as_stored_and_greyed_while_not_shared(
+    def test_read_my_cards_is_its_own_switch_on_by_default(self, run_in_page):
+        first, sent = _run(
+            run_in_page,
+            "out.push(cards.checked);"
+            "cards.checked = false; fire(cards, 'change');"
+            "out.push(calls.map(function (c) { return [c.op, c.data]; }));",
+        )
+
+        assert first is True
+        assert sent == [["include-cards", {"on": False}]]
+
+    def test_read_my_cards_starts_as_stored_and_greyed_while_not_shared(
         self, run_in_page
     ):
         checked, disabled = _run(
             run_in_page,
             "out.push(cards.checked); out.push(cards.disabled);",
-            state=_state(share=False, cards=True),
+            state=_state(share=False, cards=False),
         )
 
-        assert checked is True and disabled is True
+        assert checked is False and disabled is True
 
-    def test_what_is_sent_shows_the_last_collection_facts(self, run_in_page):
-        prelude = (
-            "replies['sent-preview'] = {text: 'SETUP', collection: 'Deck \"Spanish\": "
-            "61 review.', collection_note: ''};"
-        )
+    def test_the_page_has_no_what_is_sent(self):
+        page = AssistantHtml.document(_state(), dark=False)
 
-        collection, note = _run(
-            run_in_page,
-            "fire(sent, 'click'); out.push(sentCollection.textContent);"
-            "replies['sent-preview'] = {text: 'SETUP', collection: '',"
-            " collection_note: 'Nothing yet.'};"
-            "fire(sent, 'click'); fire(sent, 'click'); out.push(sentCollection.textContent);",
-            prelude=prelude,
-        )
-
-        assert collection == 'Deck "Spanish": 61 review.'
-        assert note == "Nothing yet."
-
-    def test_nothing_from_the_collection_while_it_is_not_shared(self, run_in_page):
-        text, collection = _run(
-            run_in_page,
-            "share.checked = false; fire(sent, 'click');"
-            "out.push(sentText.textContent); out.push(sentCollection.textContent);",
-        )
-
-        assert "Use my collection is off" in text and collection == ""
+        assert "as-sent" not in page and "What is sent" not in page
 
     def test_model_opens_its_model_section_and_a_choice_is_saved(self, run_in_page):
         models = {

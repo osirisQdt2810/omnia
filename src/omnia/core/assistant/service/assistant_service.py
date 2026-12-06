@@ -2,32 +2,27 @@
 
 :meth:`AssistantService.answer_stream` runs on the answer's own worker thread (``gui/assistant``'s
 ``AnswerWorker``; a ``QueryOp`` would pause the Browser's table for as long, ADR-045) and yields
-:class:`~.reply.Begin` once a model is called, :class:`~.reply.Chunk` pieces as it writes, and
-always one :class:`~.reply.Final`, last. It never raises a ``ProviderError``: a failure is a
-``Final`` that says so.
+:class:`~..reply.Begin` once a model is called, :class:`~..reply.Step` while the agent's tools
+run, :class:`~..reply.Chunk` pieces as the model writes, and always one :class:`~..reply.Final`,
+last. It never raises a ``ProviderError``: a failure is a ``Final`` that says so.
 
-The flow (ADR-047):
+The flow (ADR-047, ADR-070):
 
 1. Something private-looking is taken out of the question (:class:`QuestionRedactor`).
-2. The scope guard decides locally: empty, too long, an injection, out of scope — each a
-   ``Final`` with no model call and no cost. When the learner shares their collection, the
-   names of their decks and note types count as Anki's words (read on this computer only).
-3. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-infer stopped by
-   the learner, is a ``Final`` too, with the sections retrieval found.
-4. One budget for every model (ADR-058); the passages are retrieved, the collection facts the
-   question needs are read (:class:`~.collection.CollectionContext`, when shared), and the prompt
-   built (facts, sources, collection, setup, history, question).
-5. The answer streams. The first :data:`HOLD_CHARS` characters are held back, so a refusal
-   sentinel never flashes on screen, and a reasoning model's scratchpad is never shown. The
-   learner's Stop is a flag the stream checks between pieces: the generator is closed HERE, on
-   the thread that iterates it (closing it from the UI thread raises ``ValueError`` while it
-   runs). No other provider call is made while the stream is open: the stream holds the HTTP
-   layer's permit, and a second call would wait for it for ever on a capacity of one.
-6. When the stream ends the answer is parsed and audited (:class:`AnswerAuditor`); the ``Final``
-   replaces what was streamed. Usage is recorded once, by the hub's recording wrapper.
+2. The scope guard decides locally: empty, too long, an injection, small talk, out of scope —
+   each a ``Final`` with no model call and no cost. When the learner shares their collection,
+   the names of their decks and note types count as Anki's words (read on this computer only).
+3. The answer's language is the QUESTION's (:class:`~omnia.core.lang.LanguageGuess`): a
+   Vietnamese question gets a Vietnamese answer whatever the interface language; a question
+   with no letters keeps the interface's.
+4. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-infer stopped
+   by the learner, is a ``Final`` too, with the sections retrieval found.
+5. A provider that can call tools answers as an agent (:class:`~.agent_turn.AgentTurn`); any
+   other, or one that refused tools this session, in one call
+   (:class:`~.workflow_turn.WorkflowTurn`). Both audit the answer before it is the answer.
 
-Logs record verdicts, scores, passage ids, lengths and token counts — never a question, an
-answer, the setup text, the collection facts or a key.
+Logs record verdicts, scores, passage ids, tool names, lengths and token counts — never a
+question, an answer, a tool's argument, the setup text, the collection facts or a key.
 
 Pure: no ``aqt``/``anki``.
 """
@@ -36,12 +31,11 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import replace
 from pathlib import Path
-from typing import Any, ClassVar, Optional
+from typing import Any, Optional
 
 from omnia.core.assistant.collection import CollectionContext
-from omnia.core.assistant.grounding import COLLECTION_REF, FACTS_REF, Grounding
+from omnia.core.assistant.grounding import Grounding
 from omnia.core.assistant.guard import (
     AnswerAuditor,
     InjectionDetector,
@@ -70,29 +64,25 @@ from omnia.core.assistant.model_chooser import (
     ModelPick,
 )
 from omnia.core.assistant.prompting import (
-    ContextBudget,
     PromptBuilder,
     ReplyParser,
     SetupSnapshot,
     Turn,
 )
-from omnia.core.assistant.reply import (
-    AnswerEvent,
-    AssistantReply,
-    Begin,
-    Chunk,
-    Final,
-    ReplyKind,
-)
+from omnia.core.assistant.reply import AnswerEvent, AssistantReply, Final, ReplyKind
 from omnia.core.assistant.retrieval import Tokenizer
+from omnia.core.assistant.service.agent_turn import AgentTurn
+from omnia.core.assistant.service.answer_turn import SUGGESTIONS, TurnRequest
+from omnia.core.assistant.service.small_talk import SmallTalk
+from omnia.core.assistant.service.workflow_turn import WorkflowTurn
+from omnia.core.assistant.tools import AssistantToolbox
 from omnia.core.guides import GuideCatalog
 from omnia.core.i18n import message_of
+from omnia.core.lang import LanguageGuess
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 
 logger = get_logger("assistant")
-
-__all__ = ["COLLECTION_REF", "FACTS_REF", "AssistantService"]
 
 _VERDICT_REPLY = {
     Verdict.EMPTY: ReplyKind.EMPTY,
@@ -119,12 +109,11 @@ class AssistantService:
         manual: Anki's manual pages.
         canary: The session's secret (a random one by default).
         topics: Finds the features and samples a question names (none by default).
+        agent: Whether a provider that can call tools answers as an agent (ADR-070).
     """
 
-    #: Characters held back at the start of a stream (a sentinel is at most 12).
-    HOLD_CHARS: ClassVar[int] = 16
     #: Sections offered when there is no answer.
-    SUGGESTIONS: ClassVar[int] = 3
+    SUGGESTIONS = SUGGESTIONS
 
     def __init__(
         self,
@@ -141,12 +130,10 @@ class AssistantService:
         manual: Optional[AnkiManualLinks] = None,
         canary: str = "",
         topics: Optional[TopicResolver] = None,
+        agent: bool = True,
     ) -> None:
         self._knowledge = knowledge
         self._guard = guard
-        self._prompts = prompts
-        self._parser = parser
-        self._auditor = auditor
         self._facts = facts
         self._chooser = chooser
         self._hub = hub
@@ -154,6 +141,24 @@ class AssistantService:
         self._manual = manual or AnkiManualLinks(knowledge.tokenizer)
         self._canary = canary or f"omnia-{secrets.token_hex(6)}"
         self._grounding = Grounding(knowledge, facts, prompts, topics=topics)
+        shared: dict[str, Any] = {
+            "knowledge": knowledge,
+            "grounding": self._grounding,
+            "parser": parser,
+            "auditor": auditor,
+            "manual": self._manual,
+            "canary": self._canary,
+        }
+        self._workflow = WorkflowTurn(**shared)
+        self._agent: Optional[AgentTurn] = (
+            AgentTurn(
+                toolbox=AssistantToolbox(knowledge, topics),
+                workflow=self._workflow,
+                **shared,
+            )
+            if agent
+            else None
+        )
 
     @classmethod
     def create(
@@ -165,6 +170,7 @@ class AssistantService:
         hub: Callable[[], Any],
         guides: Optional[Path] = None,
         code: Sequence[KnowledgeSource] = (),
+        agent: bool = True,
     ) -> AssistantService:
         """The service as the add-on wires it: the shipped guides, the sample guides, the lot.
 
@@ -175,6 +181,7 @@ class AssistantService:
             hub: The Assistant's provider view, per question.
             guides: The guidance root (``GuideCatalog.default_root()`` by default).
             code: Source code to answer from (:meth:`shipped_code`; none by default).
+            agent: Answer as an agent where the provider can call tools.
         """
         tokenizer = Tokenizer()
         samples = SampleGuideSource(lookup)
@@ -203,6 +210,7 @@ class AssistantService:
             topics=TopicResolver.create(
                 tokenizer, features=registry, samples=samples.named()
             ),
+            agent=agent,
         )
 
     @staticmethod
@@ -227,7 +235,7 @@ class AssistantService:
 
     @property
     def facts(self) -> FactSheet:
-        """The facts sheet (the pane's "What is sent" shows its live part)."""
+        """The facts sheet."""
         return self._facts
 
     def allows_link(self, url: str) -> bool:
@@ -255,7 +263,8 @@ class AssistantService:
             setup: The learner's setup, or None when they do not share it.
             live_facts: The live facts, or None when the setup is not shared.
             collection: The learner's collection, or None when they do not share it.
-            language: The UI language the answer is asked in.
+            language: The interface language: the answer's when the question has no letters
+                to tell its own by.
             previous: The last in-scope question, for a short follow-up.
             stop: True once the learner pressed Stop (checked between pieces).
         """
@@ -301,6 +310,10 @@ class AssistantService:
             verdict.anki_hits,
             len(text),
         )
+        answer_language = LanguageGuess.of(text, fallback=language)
+        if verdict.verdict is Verdict.SMALL_TALK:
+            yield Final(SmallTalk.reply(self._guard.normalise(text), answer_language))
+            return
         if not verdict.calls_model:
             yield Final(
                 AssistantReply(_VERDICT_REPLY[verdict.verdict], redacted=redacted)
@@ -322,8 +335,8 @@ class AssistantService:
                 )
             )
             return
-        yield from self._answer(
-            text,
+        request = TurnRequest(
+            text=text,
             verdict=verdict,
             pick=pick,
             redacted=redacted,
@@ -331,170 +344,40 @@ class AssistantService:
             setup=setup,
             live_facts=live_facts,
             collection=collection,
-            language=language,
+            language=answer_language,
             stop=stop,
         )
-
-    def _answer(
-        self,
-        text: str,
-        *,
-        verdict: ScopeVerdict,
-        pick: ModelPick,
-        redacted: bool,
-        history: Sequence[Turn],
-        setup: Optional[SetupSnapshot],
-        live_facts: Optional[LiveFacts],
-        collection: Optional[CollectionContext],
-        language: str,
-        stop: Callable[[], bool],
-    ) -> Iterator[AnswerEvent]:
-        budget = ContextBudget()
-        grounded = self._grounding.ground(
-            text,
-            verdict=verdict,
-            history=history,
-            setup=setup,
-            live_facts=live_facts,
-            collection=collection,
-            language=language,
-            canary=self._canary,
-            budget=budget,
-        )
-        prompt, allowed, sent = grounded.prompt, grounded.allowed, grounded.collection
-        decks = grounded.decks
-        logger.info(
-            "assistant: asking %s (local=%s) with %s (named %s), about %d tokens",
-            pick.label or "the default provider",
-            pick.local,
-            [slot.passage.id for slot in prompt.sources],
-            [*grounded.named.guides, *grounded.named.code],
-            ContextBudget.tokens(prompt.text()),
-        )
-        suggestions = grounded.suggestions
-        stream = self._call(prompt, pick, budget, stop)
-        yield Begin(tuple(allowed.values()), pick.label, pick.model, pick.local)
-        raw = ""
-        usage: Optional[dict[str, int]] = None
         try:
-            for event in stream:
-                if isinstance(event, Chunk):
-                    yield event
-                elif isinstance(event, _Done):
-                    raw, usage = event.raw, event.usage
+            llm = self._llm(pick)
         except ProviderError as exc:
-            logger.warning("assistant: the model failed: %s", exc)
+            logger.warning("assistant: the model could not be built: %s", exc)
             yield Final(
                 AssistantReply(
                     ReplyKind.OFFLINE,
-                    suggestions=suggestions[: self.SUGGESTIONS],
+                    suggestions=self._suggestions(verdict),
                     provider=pick.label,
                     model=pick.model,
                     redacted=redacted,
                     detail=message_of(exc),
-                    collection=sent,
-                    collection_decks=decks,
-                    collection_sources=grounded.collection_sources,
                 )
             )
             return
-        except _StoppedError:
-            yield Final(
-                AssistantReply(
-                    ReplyKind.CANCELLED,
-                    provider=pick.label,
-                    model=pick.model,
-                    collection=sent,
-                    collection_decks=decks,
-                    collection_sources=grounded.collection_sources,
-                )
-            )
-            return
-        reply = self._auditor.audit(
-            self._parser.parse(raw),
-            verdict=verdict,
-            allowed=allowed,
-            support=grounded.support,
-            canary=self._canary,
-            suggestions=suggestions[: self.SUGGESTIONS],
-            links=self._manual.matches(self._knowledge.tokenizer.words(text)),
-        )
-        logger.info(
-            "assistant: reply %s, %d chars, %d citations, trimmed=%s, usage=%s",
-            reply.kind.value,
-            len(reply.markdown),
-            len(reply.citations),
-            reply.trimmed,
-            usage,
-        )
-        yield Final(
-            replace(
-                reply,
-                provider=pick.label,
-                model=pick.model,
-                usage=usage,
-                redacted=redacted,
-                collection=sent,
-                collection_decks=decks,
-                collection_sources=grounded.collection_sources,
-            )
-        )
-
-    def _call(
-        self,
-        prompt: Any,
-        pick: ModelPick,
-        budget: ContextBudget,
-        stop: Callable[[], bool],
-    ) -> Iterator[Chunk | _Done]:
-        """The stream, with its first characters held back; ends with one ``_Done``.
-
-        Raises:
-            ProviderError: The provider could not be built, or failed before or mid-stream.
-            _StoppedError: The learner pressed Stop (the stream is closed first).
-        """
-        llm = (
-            self._hub().llm(provider=pick.provider)
-            if pick.provider
-            else self._hub().llm()
-        )
-        stream = llm.stream_text(
-            prompt.parts,
-            system=prompt.system,
-            temperature=budget.temperature,
-            max_tokens=budget.max_tokens,
-        )
-        raw = ""
-        usage: Optional[dict[str, int]] = None
-        shown = 0
-        try:
-            for piece in stream:
-                if stop():
-                    raise _StoppedError()
-                raw += piece.text
-                usage = piece.usage or usage
-                visible = self._parser.visible(raw)
-                if len(visible) < self.HOLD_CHARS and not self._done_holding(visible):
-                    continue
-                if self._parser.sentinel_of(visible) or self._parser.may_be_sentinel(
-                    visible[: self.HOLD_CHARS]
-                ):
-                    continue
-                if len(visible) > shown:
-                    yield Chunk(visible[shown:])
-                    shown = len(visible)
-        finally:
-            close = getattr(stream, "close", None)
-            if callable(close):
-                close()
-        yield _Done(raw, usage)
-
-    @staticmethod
-    def _done_holding(visible: str) -> bool:
-        """A short answer that is plainly not a sentinel need not wait for 16 characters."""
-        return "\n\n" in visible
+        agent = self._agent
+        if (
+            agent is not None
+            and getattr(llm, "supports_tools", False) is True
+            and agent.accepts(pick)
+        ):
+            yield from agent.run(request, llm)
+        else:
+            yield from self._workflow.run(request, llm)
 
     # --- helpers ------------------------------------------------------------------------
+    def _llm(self, pick: ModelPick) -> Any:
+        """The provider that answers (pinned when the pick names one)."""
+        hub = self._hub()
+        return hub.llm(provider=pick.provider) if pick.provider else hub.llm()
+
     def _pick(self) -> ModelPick:
         try:
             return self._chooser.pick()
@@ -506,15 +389,3 @@ class AssistantService:
     def _suggestions(self, verdict: ScopeVerdict) -> tuple[SourceRef, ...]:
         hits = self._knowledge.search(verdict.query, k=self.SUGGESTIONS)
         return tuple(hit.passage.ref for hit in hits)
-
-
-class _StoppedError(Exception):
-    """The learner pressed Stop while the answer streamed."""
-
-
-class _Done:
-    """The end of a stream: everything the model wrote, and its usage."""
-
-    def __init__(self, raw: str, usage: Optional[dict[str, int]]) -> None:
-        self.raw = raw
-        self.usage = usage

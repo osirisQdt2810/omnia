@@ -38,21 +38,10 @@ html, body { height: 100%; }
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
 
-.as-sent-box {
-  margin: 0 0 var(--s3); padding: var(--s3); border-radius: var(--r-group);
-  background: var(--surface); border: 1px solid var(--group-line);
-}
-.as-sent-box[hidden] { display: none; }
 /* The Assistant's Model section (web/feature-models.css), opened by Model in the header. */
 .as-model-box { margin: 0 0 var(--s3); }
 .as-model-box[hidden] { display: none; }
 .as-model-box .omnia-fm { margin-top: 0; }
-.as-sent-help { margin: 0 0 var(--s2); font-size: var(--t-help); color: var(--fg-muted); }
-.as-sent-text {
-  margin: 0; max-height: 180px; overflow: auto; white-space: pre-wrap;
-  font: 11.5px/1.5 var(--mono);
-}
-.as-sent-sub { margin: var(--s3) 0 var(--s2); font-size: var(--t-help); font-weight: 650; }
 .as-share input:disabled + span { color: var(--fg-muted); }
 
 .as-thread {
@@ -93,6 +82,10 @@ html, body { height: 100%; }
 /* The model's draft: never drawn as the answer, which replaces it once audited (ADR-069). */
 .as-draft { color: var(--fg-muted); font-style: italic; }
 .as-draft-label { margin: 0 0 4px; font-size: var(--t-cap); color: var(--fg-muted); }
+/* What the agent is doing while it looks things up (ADR-070): one dimmed line, replaced by the
+   draft, then by the answer. */
+.as-step { margin: 0 0 4px; font-size: var(--t-help); color: var(--fg-muted); font-style: italic; }
+.as-step[hidden] { display: none; }
 .as-a-msg { margin: 0; }
 .as-a-body + .as-a-msg:not(:empty) { margin-top: var(--s2); }
 .as-general {

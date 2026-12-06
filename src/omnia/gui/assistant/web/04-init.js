@@ -13,6 +13,10 @@
   if (STATE.pending) {
     startPending(STATE.pending.question, STATE.pending.request);
     pending.citations = STATE.pending.citations || [];
+    if (STATE.pending.step) {
+      onStep({request: STATE.pending.request, label: STATE.pending.step,
+              citations: pending.citations});
+    }
     if (STATE.pending.streamed) {
       onChunk({request: STATE.pending.request, text: STATE.pending.streamed});
     }
@@ -22,6 +26,7 @@
 
   window.omniaAssistant = {
     begin: onBegin,
+    step: onStep,
     chunk: onChunk,
     final: onFinal,
     mic: onMic,

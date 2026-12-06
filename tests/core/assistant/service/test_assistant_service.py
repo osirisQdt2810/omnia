@@ -475,3 +475,27 @@ class TestTheLearnersQuestion:
 
         assert reply.kind is ReplyKind.UNMATCHED and reply.markdown == ""
         assert reply.suggestions
+
+
+class TestTheAnswersLanguage:
+    """The answer is asked in the question's language, whatever the interface's (ADR-070)."""
+
+    def test_a_vietnamese_question_asks_a_vietnamese_answer_on_an_english_ui(
+        self, tmp_path
+    ):
+        provider = _Stream([_GOOD])
+        service, _hub = _service(tmp_path, provider)
+
+        _events(service, "Tạm dừng Auto Flip thế nào?", language="en")
+
+        assert provider.calls[0]["parts"].suffix.endswith("Answer in Vietnamese.")
+
+    def test_an_english_question_asks_an_english_answer_on_a_vietnamese_ui(
+        self, tmp_path
+    ):
+        provider = _Stream([_GOOD])
+        service, _hub = _service(tmp_path, provider)
+
+        _events(service, "How do I pause Auto Flip?", language="vi")
+
+        assert provider.calls[0]["parts"].suffix.endswith("Answer in English.")

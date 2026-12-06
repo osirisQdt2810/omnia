@@ -1,0 +1,224 @@
+"""The agent's answer: a small pack, then the model decides which read-only tools to call.
+
+ADR-070. Inside the same guarded workflow as before — the scope and injection guard has already
+let the question through, and the audit still runs last — the middle is a ReAct loop
+(:class:`~omnia.core.agent.AgentLoop`):
+
+1. **A small pack** (:meth:`~..prompting.ContextBudget.agent`): the rules (with what each tool
+   is for), the facts, the guides the question names (4 passages), the setup when shared, the
+   thread, the question — and, last, to call the tools the question needs. No collection facts:
+   shown them, a small model answered a question about one word from its deck's counts.
+2. **The loop**: the model calls the tools the question needs (:class:`~..tools.AssistantToolbox`
+   — read-only; which ones depends on what the learner lets it read), at most
+   :attr:`~omnia.core.agent.AgentPolicy.max_rounds` model calls, the last with no tool. Each tool
+   runs on this worker thread; a collection read hops to Anki's collection thread and back. Each
+   result is screened (:class:`~..tools.ObservationScreen`) and enters the question's
+   :class:`~..prompting.SourceLedger`: the model cites it ``[S7]`` like the pack's sources.
+3. **The answer streams** as a dimmed draft; a step line replaces the draft while a tool runs
+   (:class:`~..reply.Step`).
+4. **The audit** checks every paragraph against what it cites — the pack's sources and every
+   tool result alike — and nothing uncited survives.
+
+**Fallback.** A provider that says it can call tools may still refuse them (a llama.cpp server
+started without ``--jinja`` answers the first call with an error): when the first call fails
+before any text or tool, the question is answered the one-call way instead, and a clear refusal
+(400, 422, 501) is remembered for the session, so the next question goes there at once.
+
+Logs: the trace's summary (tools, argument NAMES, sizes, times), never an argument's value, a
+result or the answer.
+
+Pure: no ``aqt``/``anki``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from typing import Any, ClassVar, Optional
+
+from omnia.core.agent import (
+    AgentLoop,
+    AgentOutcome,
+    AgentPolicy,
+    AgentStoppedError,
+    TextDelta,
+    ToolStarted,
+)
+from omnia.core.assistant.model_chooser import ModelPick
+from omnia.core.assistant.prompting import ContextBudget
+from omnia.core.assistant.reply import AnswerEvent, Begin, Chunk, Step
+from omnia.core.assistant.service.answer_turn import AnswerTurn, TurnRequest
+from omnia.core.assistant.service.draft_stream import DraftStream
+from omnia.core.assistant.service.workflow_turn import WorkflowTurn
+from omnia.core.assistant.tools import AssistantToolbox, ObservationScreen
+from omnia.core.i18n import Text
+from omnia.core.logging import get_logger
+from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.llm.chat import ChatMessage
+
+logger = get_logger("assistant")
+
+#: The step line of a tool that says nothing itself.
+_LOOKING = Text("Looking it up…", "Đang tra cứu…")
+
+
+class AgentTurn(AnswerTurn):
+    """Answers with tools (see the module docstring).
+
+    Args:
+        toolbox: Builds a question's tools.
+        workflow: Answers instead when the provider refuses tools.
+        policy: The loop's limits (the defaults when None).
+        screen: Screens each tool result (instruction-like lines withheld by default).
+        **shared: What every way of answering takes (:class:`AnswerTurn`).
+    """
+
+    #: Statuses that say "this endpoint does not take tools": remembered for the session.
+    REFUSALS: ClassVar[frozenset[int]] = frozenset({400, 422, 501})
+    #: Statuses worth one try the one-call way, without remembering (a busy or odd server).
+    RETRY_PLAIN: ClassVar[frozenset[int]] = frozenset({404, 500})
+
+    def __init__(
+        self,
+        *,
+        toolbox: AssistantToolbox,
+        workflow: WorkflowTurn,
+        policy: Optional[AgentPolicy] = None,
+        screen: Optional[Callable[[str], str]] = None,
+        **shared: Any,
+    ) -> None:
+        super().__init__(**shared)
+        self._toolbox = toolbox
+        self._workflow = workflow
+        self._policy = policy or AgentPolicy()
+        self._screen = screen or ObservationScreen()
+        self._refusing: set[str] = set()
+
+    def accepts(self, pick: ModelPick) -> bool:
+        """Whether ``pick``'s provider has not refused tools this session."""
+        return self._key(pick) not in self._refusing
+
+    def run(self, request: TurnRequest, llm: Any) -> Iterator[AnswerEvent]:
+        """Pack, loop, audit (see the module docstring)."""
+        reach = AssistantToolbox.reach(request.collection)
+        grounded = self._grounding.ground(
+            request.text,
+            verdict=request.verdict,
+            history=request.history,
+            setup=request.setup,
+            live_facts=request.live_facts,
+            collection=request.collection,
+            language=request.language,
+            canary=self._canary,
+            budget=ContextBudget.agent(),
+            tools=reach,
+        )
+        ledger = grounded.ledger
+        registry = self._toolbox.registry(
+            ledger, collection=request.collection, language=request.language
+        )
+        prompt = grounded.prompt
+        loop = AgentLoop(
+            llm,
+            registry,
+            self._policy,
+            estimate=ContextBudget.tokens,
+            screen=self._screen,
+        )
+        logger.info(
+            "assistant: asking %s (local=%s) as an agent with %s and tools %s, about %d "
+            "tokens",
+            request.pick.label or "the default provider",
+            request.pick.local,
+            [slot.passage.id for slot in prompt.sources],
+            list(registry.names),
+            ContextBudget.tokens(prompt.text()),
+        )
+        yield Begin(
+            tuple(ledger.allowed().values()),
+            request.pick.label,
+            request.pick.model,
+            request.pick.local,
+        )
+        messages = [
+            ChatMessage.system(prompt.system),
+            ChatMessage.user(prompt.parts.joined()),
+        ]
+        draft = DraftStream(self._parser)
+        outcome: Optional[AgentOutcome] = None
+        steps = 0
+        try:
+            for event in loop.run(messages, stop=request.stop):
+                if isinstance(event, TextDelta):
+                    shown = draft.feed(event.text)
+                    if shown:
+                        yield Chunk(shown)
+                elif isinstance(event, ToolStarted):
+                    steps += 1
+                    draft.reset()
+                    yield Step(
+                        self._label(event.label),
+                        tool=event.call.name,
+                        citations=tuple(ledger.allowed().values()),
+                    )
+                elif isinstance(event, AgentOutcome):
+                    outcome = event
+        except ProviderError as exc:
+            if steps == 0 and not draft.raw and self._falls_back(request.pick, exc):
+                yield from self._workflow.run(request, llm)
+                return
+            logger.warning("assistant: the model failed: %s", exc)
+            yield self._offline(request, grounded, exc)
+            return
+        except AgentStoppedError:
+            yield self._cancelled(request, grounded)
+            return
+        text = outcome.text if outcome is not None else ""
+        reply = self._audited(text, request, ledger, grounded)
+        trace = outcome.trace if outcome is not None else None
+        logger.info(
+            "assistant: agent reply %s, %d chars, %d citations, trimmed=%s; %s",
+            reply.kind.value,
+            len(reply.markdown),
+            len(reply.citations),
+            reply.trimmed,
+            trace.summary() if trace is not None else "no trace",
+        )
+        decks = tuple(c.ref.key for c in ledger.cited("deck") if c.ref.key)
+        yield self._final(
+            reply,
+            request,
+            grounded,
+            usage=trace.usage if trace is not None else None,
+            decks=decks,
+            steps=len(trace.steps) if trace is not None else 0,
+        )
+
+    # --- helpers ------------------------------------------------------------------------
+    def _falls_back(self, pick: ModelPick, error: ProviderError) -> bool:
+        """Whether a first call that failed means "no tools here" (and to answer plainly)."""
+        status = error.status_code
+        if status in self.REFUSALS:
+            self._refusing.add(self._key(pick))
+            logger.info(
+                "assistant: %s refused tools (HTTP %s); answering in one call from now on",
+                pick.label or "the default provider",
+                status,
+            )
+            return True
+        if status in self.RETRY_PLAIN:
+            logger.info(
+                "assistant: %s failed with tools (HTTP %s); answering in one call",
+                pick.label or "the default provider",
+                status,
+            )
+            return True
+        return False
+
+    @staticmethod
+    def _key(pick: ModelPick) -> str:
+        return f"{pick.provider or pick.label}|{pick.model}"
+
+    @staticmethod
+    def _label(label: Any) -> Text:
+        """The step line: the tool's own pair (every Assistant tool has one)."""
+        return label if isinstance(label, Text) else _LOOKING

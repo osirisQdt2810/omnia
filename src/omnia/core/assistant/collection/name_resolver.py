@@ -18,9 +18,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from difflib import SequenceMatcher
-from typing import ClassVar
+from typing import ClassVar, Optional
 
-from omnia.core.assistant.retrieval.tokenizer import Tokenizer
+from omnia.core.assistant.retrieval.tokenizer import Tokenizer, fold
 
 
 class NameResolver:
@@ -70,6 +70,24 @@ class NameResolver:
             if score:
                 scored.append((-score, len(name), name))
         return [name for *_rank, name in sorted(scored)[:limit]]
+
+    def best(self, written: str, names: Iterable[str]) -> Optional[str]:
+        """The one name ``written`` stands for: a name as a tool's argument carries it.
+
+        The name itself (case and accents aside), else a deck's last part ("Unit 1" for
+        ``English::Unit 1``), else the closest name as :meth:`find` reads it (a one-word name
+        included: the argument IS a name). None when nothing is close.
+        """
+        options = list(dict.fromkeys(names))
+        wanted = fold(written).casefold().strip()
+        if not wanted:
+            return None
+        for parts in (lambda n: n, lambda n: n.rpartition("::")[2]):
+            for name in options:
+                if fold(parts(name)).casefold().strip() == wanted:
+                    return name
+        found = self.find(f"{written} deck", options, limit=1)
+        return found[0] if found else None
 
     def mentions(self, question: str, names: Iterable[str]) -> int:
         """How many of ``names`` the question uses (the scope guard counts them as Anki's)."""

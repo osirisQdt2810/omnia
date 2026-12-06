@@ -8,6 +8,7 @@ from typing import Optional, Union
 
 from omnia.core.assistant.knowledge.manual_links import ManualLink
 from omnia.core.assistant.knowledge.passage import SourceRef
+from omnia.core.i18n import Text
 
 
 class ReplyKind(Enum):
@@ -30,16 +31,21 @@ class ReplyKind(Enum):
     CANCELLED = "cancelled"
     #: Something unexpected went wrong in Omnia itself (logged, never shown in detail).
     FAILED = "failed"
+    #: A greeting, a thanks or an "ok": a short friendly reply in the question's language that
+    #: says what the Assistant can help with (ADR-070), no model called.
+    SMALL_TALK = "small_talk"
 
     @property
     def refused(self) -> bool:
-        """A refusal: it never seeds a follow-up (the conversation keeps no content of it)."""
+        """It never seeds a follow-up (the conversation keeps no content of it): a refusal,
+        or small talk, which has nothing a follow-up could lean on."""
         return self in (
             ReplyKind.OUT_OF_SCOPE,
             ReplyKind.INJECTION,
             ReplyKind.TOO_LONG,
             ReplyKind.EMPTY,
             ReplyKind.WITHDRAWN,
+            ReplyKind.SMALL_TALK,
         )
 
 
@@ -48,13 +54,15 @@ class Citation:
     """A source the model was shown, under the marker it may cite it by.
 
     Attributes:
-        marker: ``S1``… for a guide section, ``F`` for the facts sheet, ``C`` for the
-            learner's collection.
+        marker: ``S1``… for a source (a guide section, code, a template, a note, a deck's
+            numbers — from the prompt or an agent's tool, ADR-070), ``F`` for the facts sheet,
+            ``C`` for the learner's collection.
         ref: The section.
         language: The language of the passage the model read (the reader falls back to it when
             the guide's translation has other sections).
         text: What the model read, for a source that is not a guide page (code, a card
-            template, a note): its chip opens exactly this (``""`` for a guide).
+            template, a note, a deck's numbers): its chip opens exactly this (``""`` for a
+            guide).
     """
 
     marker: str
@@ -81,10 +89,10 @@ class AssistantReply:
         redacted: Something that looked private was removed from the question first.
         detail: Why it failed, for :attr:`ReplyKind.OFFLINE` (in the current language).
         collection: The collection facts sent with the question, exactly as sent (``""``:
-            none were). The ``[C]`` source and "What is sent" show it.
-        collection_decks: The decks those facts describe (the source offers to browse them).
-        collection_sources: The learner's card templates and notes sent with the question,
-            exactly as sent (``""``: none were; ADR-069). "What is sent" shows them.
+            none were). The ``[C]`` source shows it.
+        collection_decks: The decks those facts and the agent's deck sources describe (the
+            sources offer to browse them).
+        steps: How many tools the agent called for it (0: answered in one call).
     """
 
     kind: ReplyKind
@@ -100,7 +108,7 @@ class AssistantReply:
     detail: str = ""
     collection: str = ""
     collection_decks: tuple[str, ...] = ()
-    collection_sources: str = ""
+    steps: int = 0
 
 
 @dataclass(frozen=True)
@@ -112,6 +120,22 @@ class Begin:
     model: str = ""
     #: The model runs on this computer (the pane says it may take a moment to start).
     local: bool = False
+
+
+@dataclass(frozen=True)
+class Step:
+    """The agent is working: a tool runs (ADR-070). The page shows :attr:`label` dimmed, in the
+    place of any draft, until the answer comes.
+
+    Attributes:
+        label: What it is doing, an EN/VI pair ("Searching your notes for resilient…").
+        tool: The tool's name.
+        citations: The sources the steps so far have read (the draft's chips may cite them).
+    """
+
+    label: Text
+    tool: str = ""
+    citations: tuple[Citation, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -131,5 +155,6 @@ class Final:
 
 
 #: What ``AssistantService.answer_stream`` yields: one :class:`Begin` when a model is called,
-#: :class:`Chunk` pieces while it writes, and always one :class:`Final`, last.
-AnswerEvent = Union[Begin, Chunk, Final]
+#: :class:`Step` while the agent's tools run, :class:`Chunk` pieces while it writes, and always
+#: one :class:`Final`, last.
+AnswerEvent = Union[Begin, Step, Chunk, Final]

@@ -9,12 +9,11 @@ the page's ops and pushes the session's events into it.
 The ops: ``ask``, ``stop``, ``clear``, ``source`` (a cited section, for the reader),
 ``source-link`` (a link in the reader), ``open-in-pane``, ``open-guide`` (the Assistant's own
 guide), ``open-ai-settings``, ``share-setup`` ("Use my collection"), ``include-cards``
-("Include card contents"), ``sent-preview``, ``browse-deck`` (a deck an answer's collection facts
-describe, in Anki's Browse window), ``browse-note`` (a note an answer cites, in Browse),
-``manual-link`` (a link in an answer: only Anki's manual
-opens), ``mic`` and ``mic-cancel`` (a spoken question), ``models`` and ``save-ai-choice`` (its
-Model section: which text model answers and which speech recognition the microphone uses,
-ADR-048). Only loaded inside Anki; Qt is touched only through the host and lazily.
+("Let the Assistant read my cards"), ``browse-deck`` (a deck an answer's collection facts or
+deck sources describe, in Anki's Browse window), ``browse-note`` (a note an answer cites, in
+Browse), ``manual-link`` (a link in an answer: only Anki's manual opens), ``mic`` and
+``mic-cancel`` (a spoken question), ``models`` and ``save-ai-choice`` (its Model section: which
+text model answers and which speech recognition the microphone uses, ADR-048). Only loaded inside Anki; Qt is touched only through the host and lazily.
 """
 
 from __future__ import annotations
@@ -98,7 +97,6 @@ class AssistantPage(EmbeddedPage):
             "open-ai-settings": self._on_open_ai_settings,
             "share-setup": self._on_share_setup,
             "include-cards": self._on_include_cards,
-            "sent-preview": lambda _data: self._session.sent_preview(),
             "browse-deck": self._on_browse_deck,
             "browse-note": self._on_browse_note,
             "manual-link": self._on_manual_link,

@@ -29,6 +29,12 @@ Vietnamese rate made a 2,650-token prompt read as 4,000. A line carrying Vietnam
 counted as Vietnamese, any other as English. An estimate that is a little high is the safe side
 of a budget.
 
+**The agent's pack** (:meth:`ContextBudget.agent`, ADR-070) is smaller: 4 guide passages, no
+code, template or note passage and no collection facts (its tools read the decks), about 3,200
+tokens. The agent reads the rest with its tools, and
+their results share the request: 6,000 tokens in all (``AgentPolicy.input_tokens``) leave room
+for three rounds of results within omnia-infer's 8,192.
+
 :meth:`ContextBudget.is_local` still says whether an endpoint runs on this computer: the pane
 uses it to say a local model may take a moment to start, and nothing else.
 
@@ -65,6 +71,26 @@ class ContextBudget:
     temperature: float = 0.2
     #: The context a request gets on Omnia's own runtime (omnia-infer 0.5), prompt and answer.
     context_tokens: int = 8192
+    #: Code passages for a question naming no feature, and the most for one naming several.
+    code_passages: int = 2
+    max_code_passages: int = 5
+    #: The learner's card templates and notes are picked as passages (the agent reads them
+    #: with its tools instead).
+    card_sources: bool = True
+
+    @classmethod
+    def agent(cls) -> ContextBudget:
+        """The agent's pack: a few guide passages; its tools read the rest (ADR-070)."""
+        return cls(
+            passages=4,
+            sources=6,
+            input_tokens=3200,
+            code_passages=0,
+            max_code_passages=0,
+            card_sources=False,
+            history_chars=600,
+            collection_chars=0,
+        )
 
     @staticmethod
     def is_local(config: Mapping[str, Any]) -> bool:

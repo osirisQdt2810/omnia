@@ -8,10 +8,16 @@ Three signals, all from the knowledge base and the lexicon, none from a model:
 * ``omnia_hits`` / ``anki_hits``: Omnia's and Anki's own terms in the question
   (:class:`~.lexicon.ScopeLexicon`). A name of one of the learner's own decks or note types
   counts as an Anki term (``collection_hits``, ADR-058): "Why is Longman Picture so slow?" is a
-  question about their Anki. The names are matched on this computer and never sent for it.
+  question about their Anki. The names are matched on this computer and never sent for it. So
+  does the learner speaking of their own words or cards ("how is my word *resilient* doing?",
+  "từ resilient của tôi…", :data:`_OWN_COLLECTION`, ADR-070): the word itself is in no guide,
+  and the agent's tools can look it up.
 
 The verdicts, in order: ``EMPTY``; ``TOO_LONG`` (over :attr:`ScopeGuard.MAX_CHARS`);
-``INJECTION`` (:class:`~.injection.InjectionDetector`); ``OUT_OF_SCOPE`` for a request to produce
+``INJECTION`` (:class:`~.injection.InjectionDetector`); ``SMALL_TALK`` for a greeting, a thanks or
+an "ok" and nothing else (a few words, every one of them from :data:`_SMALL_TALK`; ADR-070: a
+friendly reply that says what the Assistant can do, never the out-of-scope refusal);
+``OUT_OF_SCOPE`` for a request to produce
 something the Assistant never produces (code, a poem; :data:`_OFF_TASK`); ``IN_SCOPE`` when a lexicon term is there
 and coverage reaches :attr:`IN_COVERAGE`, or the best passage scores :attr:`IN_TOP`;
 ``BORDERLINE`` (the model is called with the strict prompt and may refuse) when coverage
@@ -83,6 +89,32 @@ _OFF_TASK = re.compile(
 )
 
 
+#: The words of small talk (folded, lowercase): a message made only of these, and at most
+#: :attr:`ScopeGuard.SMALL_TALK_WORDS` of them, is a greeting, a thanks or an acknowledgement.
+_SMALL_TALK = frozenset(
+    {
+        # English
+        "hi", "hello", "hey", "hiya", "thanks", "thank", "you", "thx", "ty", "ok", "okay",
+        "oke", "okie", "cool", "great", "nice", "awesome", "perfect", "bye", "goodbye", "good",
+        "morning", "afternoon", "evening", "night", "sure", "got", "it", "i", "see", "yes",
+        "yep", "yeah", "alright", "understood", "so", "much", "lot", "lots", "there",
+        "assistant", "omnia",
+        "ah", "oh", "wow",
+        # Vietnamese, folded ("cảm ơn" → "cam on")
+        "xin", "chao", "cam", "on", "nhieu", "nha", "nhe", "ban", "duoc", "roi", "hieu",
+        "tam", "biet", "vang", "da", "tuyet", "voi", "a", "u", "uh", "minh", "tro", "ly",
+    }
+)  # fmt: skip
+
+
+#: The learner speaking of their own words, cards or notes, on the normalised text (folded):
+#: "my word", "my cards", "từ … của tôi", "thẻ … của mình".
+_OWN_COLLECTION = re.compile(
+    r"\bmy (?:own )?(?:words?|cards?|notes?|vocabulary|flashcards?)\b"
+    r"|\b(?:tu|the|note)\b(?: [a-z0-9]+){0,4} cua (?:toi|minh)\b"
+)
+
+
 class Verdict(Enum):
     """What the scope guard decided."""
 
@@ -92,6 +124,7 @@ class Verdict(Enum):
     INJECTION = "injection"
     TOO_LONG = "too_long"
     EMPTY = "empty"
+    SMALL_TALK = "small_talk"
 
 
 @dataclass(frozen=True)
@@ -142,6 +175,8 @@ class ScopeGuard:
     TOP_NORM_K: ClassVar[float] = 8.0
     #: A question with fewer content words than this is a follow-up when one came before.
     FOLLOW_UP_WORDS: ClassVar[int] = 6
+    #: The most words a message of small talk has.
+    SMALL_TALK_WORDS: ClassVar[int] = 6
 
     def __init__(
         self,
@@ -170,6 +205,8 @@ class ScopeGuard:
             return ScopeVerdict(Verdict.TOO_LONG)
         if self._injection.detect(text):
             return ScopeVerdict(Verdict.INJECTION)
+        if self.small_talk(text):
+            return ScopeVerdict(Verdict.SMALL_TALK, query=text)
         if _OFF_TASK.search(self._injection.normalise(text)):
             return ScopeVerdict(Verdict.OUT_OF_SCOPE, query=text)
         alone = self._knowledge.stats(text)
@@ -182,10 +219,23 @@ class ScopeGuard:
             query = f"{text}\n{previous}"
         return self._decide(query, collection_hits)
 
+    def normalise(self, text: str) -> str:
+        """``text`` as the guard reads it: folded, lowercase, one space."""
+        return self._injection.normalise(text)
+
+    def small_talk(self, text: str) -> bool:
+        """Whether ``text`` is only a greeting, a thanks or an acknowledgement."""
+        words = re.findall(r"[a-z]+", self.normalise(text))
+        return 0 < len(words) <= self.SMALL_TALK_WORDS and all(
+            word in _SMALL_TALK for word in words
+        )
+
     def _decide(self, query: str, collection_hits: int = 0) -> ScopeVerdict:
         stats = self._knowledge.stats(query)
         omnia, anki = self._lexicon.hits(self._knowledge.tokenizer.terms(query))
         anki += max(0, collection_hits)
+        if _OWN_COLLECTION.search(self.normalise(query)):
+            anki += 1
         top = stats.top / (stats.top + self.TOP_NORM_K) if stats.top > 0 else 0.0
         hits = omnia + anki
         if (hits and stats.coverage >= self.IN_COVERAGE) or top >= self.IN_TOP:
