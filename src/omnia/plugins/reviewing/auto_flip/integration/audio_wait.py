@@ -75,8 +75,9 @@ class AudioWait:
         if card is None:
             return
         side = anki_compat.reviewer_side()
-        if side in self._arm and side == self._timer.pending_side:
-            self._arm[side](card)
+        arm = self._arm.get(side) if side else None
+        if arm is not None and side == self._timer.pending_side:
+            arm(card)
 
     def _new_side(self, card: Any, sounds: Any, side: str) -> None:
         # A new side is presented: the previous side's Enter cancel is over, and its HTML5

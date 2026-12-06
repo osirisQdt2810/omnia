@@ -15,6 +15,7 @@ from typing import Any
 from omnia.core.i18n import Text, text_of, tr
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
+from omnia.core.runtime.omnia_infer.settings import STOPPED
 from omnia.core.runtime.omnia_infer.setup_state import (
     NO_TEXT,
     Failure,
@@ -96,8 +97,6 @@ def resolved_state(
     desired: str, installed: Callable[[], bool], listening: bool
 ) -> SetupState:
     """The state a fresh Anki finds the runtime in (``installed`` asked only when it matters)."""
-    from omnia.core.runtime.omnia_infer.settings import STOPPED
-
     if not desired or not installed():
         return SetupState.NOT_INSTALLED
     if desired == STOPPED:
