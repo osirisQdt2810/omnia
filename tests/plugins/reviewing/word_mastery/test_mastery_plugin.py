@@ -630,6 +630,51 @@ class TestQuizDescriber:
         )
         assert heard == [True]
 
+    def test_the_answer_side_shows_the_grade_the_question_side_measured(
+        self, plugin, col, monkeypatch
+    ):
+        self._reporting(monkeypatch, True)
+        card = self._score(plugin, col)
+
+        col.window.reviewer.state = "answer"
+
+        [status] = plugin._ctx.ease.describe_all(card)
+        assert status.state == "measured: Again"
+        assert plugin._ctx.ease.decide(card, 3, apply=False).final == 1
+
+    def test_the_answer_side_does_not_wait_for_a_quiz_that_sent_nothing(
+        self, plugin, col, monkeypatch
+    ):
+        # A hint round, or a quiz left unfinished: flipped with no report, none is coming.
+        self._reporting(monkeypatch, True)
+        card = col.add(1, 1, "Typed", ctype=2)
+        col.window.reviewer.card = card
+
+        col.window.reviewer.state = "answer"
+
+        [status] = plugin._ctx.ease.describe_all(card)
+        assert (status.state, status.applies) == ("no quiz score", False)
+        assert plugin._ctx.ease.compute_ease(card, 3) == 3
+
+    def test_nothing_asked_is_described_and_leaves_the_press_alone(
+        self, plugin, col, monkeypatch
+    ):
+        self._reporting(monkeypatch, True)
+        heard: list = []
+        plugin._ctx.ease.add_status_listener("probe", lambda: heard.append(True))
+        card = col.add(1, 1, "Typed", ctype=2)
+        col.window.reviewer.card = card
+
+        reply = plugin._ctx.web._router.dispatch(
+            f"omnia:word_mastery:score:0:0:0:{card.id}", col.window.reviewer
+        )
+
+        assert reply == (True, {"ok": True, "ease": None})
+        [status] = plugin._ctx.ease.describe_all(card)
+        assert (status.state, status.applies) == ("nothing to score", False)
+        assert heard == [True]
+        assert plugin._ctx.ease.compute_ease(card, 4) == 4
+
     def test_leaving_the_reviewer_drops_a_staged_score(
         self, plugin, col, monkeypatch, gui_hooks
     ):
