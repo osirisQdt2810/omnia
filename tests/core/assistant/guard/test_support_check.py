@@ -51,18 +51,22 @@ class TestSupported:
         assert _check().share("Pause Auto Flip [S1][F]", [_SOURCE_EN]) == 1.0
 
 
+#: An English-only page (a page with no translation, such as the server contract): the words a
+#: Vietnamese answer shares with it are the ones written the same in both languages.
+_ENGLISH_ONLY = (
+    "# Kokoro voices\n\n## How to use\n\nNatural English voices for Smart Notes audio, made on "
+    "your computer.\n\n1. **Install the runtime.** AI settings → Native runtimes → switch on "
+    "**Kokoro (English neural, local)**. About 1.5 GB.\n2. **Pick it for a sound field.** Set "
+    "the sound row's Provider to kokoro and choose a Voice, such as af_heart.\n"
+)
+
+
 class TestAPageWithNoTranslation:
     def test_a_faithful_vietnamese_answer_on_an_english_only_page_passes(self):
-        from tests.conftest import REPO_ROOT
-
-        kokoro = (REPO_ROOT / "docs/guidance/kokoro/README.md").read_text(
-            encoding="utf-8"
-        )
-
         assert _check().supported(
             "Kokoro là giọng đọc tiếng Anh tự nhiên chạy ngay trên máy tính của bạn, "
             "dùng cho âm thanh của Smart Notes; cài nó trong Runtime cục bộ. [S1]",
-            [kokoro],
+            [_ENGLISH_ONLY],
         )
 
     def test_a_vietnamese_invention_on_an_english_only_page_still_fails(self):
