@@ -1,0 +1,65 @@
+# Pronunciation check
+
+## How to use
+
+The Pronunciation check shows whether a misheard word was you or the speech model.
+
+You answered a speaking card by voice, and a word you said is marked wrong:
+
+1. **Open the panel.** On the back, press **🗣 Pronunciation check** under what you said. The 🗣 in
+   the bottom bar, or `Ctrl+Shift+K` (**Pronunciation check shortcut**), does the same.
+   - **▶ Replay what I said** plays your own recording.
+   - A dotted underline marks a word the model was unsure of; a wavy one and **?** mean it nearly
+     guessed. Hover a word for its percentage.
+   - Under the expected answer: **≠** a word heard as another, **—** a word not heard, **+** an
+     extra word.
+
+   ![The Pronunciation check panel: Replay what I said, what the model heard, the expected answer over what was heard](images/p01-panel.png)
+2. **Ask "Is it me or the model?"** A synthetic voice reads the expected answer, and the same model
+   transcribes it. **What it means** then gives one line per wrong word:
+
+   | On the synthetic voice, the model… | Verdict |
+   |---|---|
+   | also hears the word wrong | The word is hard for this model. Try a bigger one. |
+   | hears the word right | The model can hear it, but not the way you said it: practise it. |
+
+   ![What it means: one verdict line per misheard word](images/p02-verdict.png)
+3. **Re-check with a bigger model.** Pick one in **Re-check with** and press **Re-check**: your same
+   recording is heard again. If the bigger model hears you right, the first one was the weak link.
+   - A builtin size downloads once: `medium.en` about 1.5 GB, `large-v3` about 3.1 GB. The list
+     says how much.
+
+   ![Re-check with: Provider builtin::faster_whisper, Model medium, and the Re-check button](images/p03-recheck.png)
+
+### In the playground
+
+1. **Try it without a card.** *AI settings* → **Speech recognition** → **Test playground**. Type
+   what you mean to say in **Expected text (optional)**, then record or choose a file.
+
+   ![AI settings, Speech recognition: the Test playground with Expected text (optional)](images/p04-playground.png)
+
+## Watch out
+
+- **It never changes the grade.** Your answer is always transcribed without the expected answer, so
+  a mispronounced word is not hidden.
+- **Your recording is temporary.** It is kept on this computer until the next card, the end of the
+  review, or Anki closing. It is never saved in your collection or synced.
+- **A cloud engine** receives the recording again, and the synthetic voice too. Its words show no
+  confidence.
+- **Auto Flip** waits while the panel is open: the card is not graded by its timer.
+
+## When something looks wrong
+
+| You see | What to do |
+|---|---|
+| No **Pronunciation check** button | It shows only on the back of a card you answered by voice, until the next card. Use the 🗣 in the bottom bar or `Ctrl+Shift+K`. |
+| The 🗣 in the bottom bar is dimmed | Nothing to check yet: answer the card by voice, then show the answer. |
+| *"No recording of this card is kept"* | The recording was let go when the card changed. Answer the card by voice again. |
+| **🔊** or *Is it me or the model?* shows a voice error | Set a default voice in *AI settings* → **Sound**, and press **Run test** there. |
+| **Re-check** takes long the first time | That model size is downloading; a progress window says so. |
+
+## Where
+
+- On the back of a card you answered by voice: **🗣 Pronunciation check**, the 🗣 in the bottom bar,
+  or `Ctrl+Shift+K`.
+- *Tools → Omnia* → **Voice Answer** → **Re-check with**: the model the panel offers first.

@@ -1,0 +1,45 @@
+{
+  "guide": "display-interval",
+  "notes": [
+    {
+      "key": "ontime",
+      "note_type": "Basic",
+      "fields": {"Front": "meticulous", "Back": "showing great attention to detail"},
+      "overdue": [3, 1]
+    },
+    {
+      "key": "late",
+      "note_type": "Basic",
+      "fields": {"Front": "reluctant", "Back": "unwilling and hesitant"},
+      "overdue": [4, 4]
+    }
+  ],
+  "config": {"display_interval": {"show_interval": true}},
+  "shots": [
+    {
+      "id": "01-tab",
+      "surface": "settings",
+      "pane": "settings:Grading",
+      "steps": [
+        {"do": "click", "selector": ".omnia-tab[data-tab=display_interval]"},
+        {"do": "wait", "ms": 400}
+      ]
+    },
+    {
+      "id": "02-label",
+      "surface": "reviewer",
+      "cards": ["ontime"],
+      "langs": ["en"],
+      "steps": [{"do": "show_answer"}],
+      "crop": "bar"
+    },
+    {
+      "id": "03-overdue",
+      "surface": "reviewer",
+      "cards": ["late"],
+      "enable": ["overdue_guard"],
+      "steps": [{"do": "show_answer"}],
+      "crop": "bar"
+    }
+  ]
+}
