@@ -7,6 +7,8 @@ so over the bridge::
     pycmd("omnia:word_mastery:score:<correct>:<total>:<elapsed_ms>[:<card_id>]")
 
 where ``card_id`` is ``window.omniaMastery.card_id``; a report naming another card is refused.
+``0`` of ``0`` says the template asked nothing to score on this showing (a hint round): the
+button decides, and the grading-status label stops waiting for a quiz.
 
 and the grade is read off that report instead of the button press, including the Good that Auto
 Flip presses on a timer. That is the difference between FSRS learning how often a card was shown
@@ -38,7 +40,7 @@ class TemplateScore:
 
     Attributes:
         correct: Items answered right (``0 <= correct <= total``).
-        total: Items asked (``>= 1``).
+        total: Items asked (``>= 0``; ``0``: nothing was asked to score this time).
         elapsed_ms: How long the learner took, in milliseconds (``>= 0``).
         card_id: The card the template was showing, when it said; None when it did not.
     """
@@ -54,9 +56,10 @@ class TemplateScore:
 
         Accepts the compact message's positional ``args`` (``["3", "4", "5200", "1234"]``) and
         the JSON form's named keys (``{"correct": 3, "total": 4, "elapsed_ms": 5200,
-        "card_id": 1234}``); ``elapsed_ms`` and ``card_id`` are optional. Anything else — a
-        non-number, a negative, more right than asked, nothing asked — is refused: the report
-        comes from template code a user wrote, and a wrong grade teaches FSRS something false.
+        "card_id": 1234}``); ``elapsed_ms`` and ``card_id`` are optional. ``0`` of ``0`` is
+        "nothing asked" (see :attr:`asked`). Anything else — a non-number, a negative, more
+        right than asked — is refused: the report comes from template code a user wrote, and a
+        wrong grade teaches FSRS something false.
         """
         args = data.get("args")
         if isinstance(args, Sequence) and not isinstance(args, str):
@@ -77,9 +80,14 @@ class TemplateScore:
             card_id = None if values[3] in (None, "") else int(str(values[3]).strip())
         except (TypeError, ValueError):
             return None
-        if total < 1 or not 0 <= correct <= total or elapsed < 0:
+        if not 0 <= correct <= total or elapsed < 0:
             return None
         return cls(correct, total, elapsed, card_id)
+
+    @property
+    def asked(self) -> bool:
+        """Whether the template asked anything; ``0`` of ``0`` grades nothing."""
+        return self.total > 0
 
     @staticmethod
     def reported_by(template_source: str) -> bool:
@@ -96,7 +104,8 @@ class ScoreGrader:
 
     * everything right → Good — or Hard when it took longer than ``slow_ms``;
     * some right → Hard;
-    * nothing right → Again.
+    * nothing right → Again;
+    * nothing asked → no grade: the button decides.
 
     Never Easy: a template's check is a recognition test at best, and Easy would claim more
     than it measured.
@@ -104,8 +113,10 @@ class ScoreGrader:
 
     slow_ms: int = DEFAULT_SLOW_MS
 
-    def ease_for(self, score: TemplateScore) -> int:
-        """The ease for ``score``."""
+    def ease_for(self, score: TemplateScore) -> Optional[int]:
+        """The ease for ``score``; None when it asked nothing."""
+        if not score.asked:
+            return None
         if score.correct == 0:
             return EASE_AGAIN
         if score.correct < score.total:
@@ -121,6 +132,7 @@ class ScoreGrader:
         score: Optional[TemplateScore],
         *,
         reports_scores: bool,
+        answer_side: bool = False,
     ) -> Optional[GraderStatus]:
         """What the template's quiz will do (or did) to the card on screen; None: nothing.
 
@@ -128,10 +140,26 @@ class ScoreGrader:
             score: The report staged for this card, or None before one arrives.
             reports_scores: Whether the card's template sends reports at all; a card whose
                 template does not is not this grader's business, so it is not listed.
+            answer_side: The card is turned over. A quiz is answered on the question side, so
+                with no report by now none is coming: the button decides, nothing is awaited.
         """
         if score is None:
             if not reports_scores:
                 return None
+            if answer_side:
+                return GraderStatus(
+                    plugin_id,
+                    name,
+                    t("Quiz", "Đố"),
+                    t("no quiz score", "không có điểm bài kiểm tra"),
+                    t(
+                        "The quiz sent no score before the card was turned over (a hint "
+                        "round, or a quiz left unfinished); the button you press decides.",
+                        "Bài kiểm tra không gửi điểm trước khi thẻ được lật (lượt gợi ý, "
+                        "hoặc bài làm dở); nút bạn bấm quyết định mức chấm.",
+                    ),
+                    applies=False,
+                )
             return GraderStatus(
                 plugin_id,
                 name,
@@ -144,6 +172,20 @@ class ScoreGrader:
                 ),
             )
         ease = self.ease_for(score)
+        if ease is None:
+            return GraderStatus(
+                plugin_id,
+                name,
+                t("Quiz", "Đố"),
+                t("nothing to score", "không có gì để chấm"),
+                t(
+                    "The template asked nothing to score this time (a hint round); the "
+                    "button you press decides.",
+                    "Lần này template không hỏi gì để chấm (lượt gợi ý); nút bạn bấm "
+                    "quyết định mức chấm.",
+                ),
+                applies=False,
+            )
         facts = {
             "correct": score.correct,
             "total": score.total,
