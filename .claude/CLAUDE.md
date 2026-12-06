@@ -325,7 +325,7 @@ for tiny edits, typo fixes, and pure docs.
 ## Sub-agent Workflow
 
 > **STATUS: ENABLED.** Use the specialist subagents for non-trivial feature/refactor work.
-> `planner` and `debugger` run on **Claude Opus 5.5**; `coder` and `reviewer` run on **Claude Sonnet 5** (cheaper; CI's Opus review still gates merges). No Codex, no Fable. Small tasks (<~20 lines) or obvious
+> `planner` and `reviewer` run on **Claude Opus 5.5**; `coder` and `debugger` run on **Claude Sonnet 5** (cheaper; design and review stay on Opus, and CI's Opus review still gates merges). No Codex, no Fable. Small tasks (<~20 lines) or obvious
 > fixes: do them directly in the main session.
 
 | Phase  | Agent                | Tools                   | Purpose |
