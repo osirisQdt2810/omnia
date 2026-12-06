@@ -1,6 +1,6 @@
 /* The Model section of a page that draws itself (web/feature-models.js), on Omnia's tokens: a
    heading, one line of what it is, then one framed row per kind of AI work, its words on the left
-   and its compact picker on the same line at the right — under them only where the row is too
+   and its model menu's button on the same line at the right — under them only where the row is too
    narrow for both. */
 .omnia-fm { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s6); }
 .omnia-fm[hidden] { display: none; }

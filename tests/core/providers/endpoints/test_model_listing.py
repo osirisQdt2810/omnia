@@ -288,6 +288,59 @@ class TestFailures:
         assert payload["error"] == "" and payload["hint"] == ""
         json.dumps(payload)
 
+    def test_a_catalogs_facts_and_mode_come_apart_for_the_menu(self):
+        # The cascading menu draws where a model runs as a badge and a warning in its own
+        # colour; the one-line label keeps them for a select.
+        report = {
+            **_CAPABILITIES,
+            "selection": {"mode": "cpu", "text": "qwen3", "stt": []},
+            "models": {
+                "text": {
+                    "cpu": [
+                        _entry("qwen3", recommended=True),
+                        _entry("gemma", viable=False),
+                    ],
+                    "gpu": [],
+                }
+            },
+        }
+
+        payload = (
+            _lister(_Http({"/capabilities": report}))
+            .fetch("custom:gpu", "text")
+            .payload()
+        )
+
+        assert payload["mode"] == "cpu"
+        assert payload["models"] == [
+            {
+                "value": "qwen3",
+                "label": "qwen3 · CPU · served · recommended",
+                "name": "qwen3",
+                "runs_on": "CPU",
+                "note": "served · recommended",
+                "warn": "",
+            },
+            {
+                "value": "gemma",
+                "label": "gemma · CPU · not recommended on CPU (slow)",
+                "name": "gemma",
+                "runs_on": "CPU",
+                "note": "",
+                "warn": "not recommended on CPU (slow)",
+            },
+        ]
+
+    def test_a_plain_listing_says_no_mode_and_no_facts(self):
+        listing = {"data": [{"id": "qwen"}]}
+
+        payload = (
+            _lister(_Http({"/models": listing})).fetch("custom:gpu", "text").payload()
+        )
+
+        assert payload["mode"] == ""
+        assert payload["models"] == [{"value": "qwen", "label": "qwen", "name": "qwen"}]
+
 
 class TestTheCache:
     def test_a_second_ask_is_answered_from_memory_until_a_refresh(self):

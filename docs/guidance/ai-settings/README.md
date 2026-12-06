@@ -36,28 +36,28 @@ It has six tabs along the top: **Text**, **Image**, **Sound**, **Speech recognit
    - **Gemini · Vertex AI** takes a service-account JSON file (pick it with **Browse…**) and a
      location.
    - **Your own server, or any other OpenAI-compatible service**: type a name under the cards and
-     press **Add endpoint**, then fill in its **Base URL** and **API key** and press
-     **↻ Load models**. See [Self-hosted models](../local-server/README.md).
+     press **Add endpoint**, then fill in its **Base URL** and **API key**: its **Text model**,
+     **Image model** and **Speech model** lists fill in with what it serves. See
+     [Self-hosted models](../local-server/README.md).
 
    Press **Save** on the card. Keys are kept on this computer only; they are never synced.
 2. Open **Text** and set **Omnia’s default**: the provider and model every AI feature uses
-   unless you choose another in its own page. Pick it in three steps: **Source** is
-   **Builtin (on this computer)** for an engine Omnia runs itself, or **Remote (an endpoint)** for
-   a cloud service or one of your own endpoints; then the engine or endpoint, shown as `builtin::…`
-   or `remote::…` (your own endpoints, such as an omnia-infer, come last under Remote); then its
-   model (on **Sound**, its voice), picked from a list: a builtin engine lists its sizes with where
-   they run (`small.en · CPU`), a cloud service the models Omnia knows, and one of your endpoints
-   the models it serves, asked of the endpoint itself (**Loading models…** while it answers; an
-   omnia-infer marks each `· CPU` or `· GPU` and which it serves; **↻** asks again). If the
-   endpoint cannot be reached or has no model of that kind, the line says why, with **Retry**. A
-   model you saved before that the list no longer has stays on offer as "(saved)". A model belongs
+   unless you choose another in its own page. Pick it in two lists: **Provider**, where the
+   engines Omnia runs itself come first as `builtin::…`, then cloud services and your own
+   endpoints as `remote::…` (your endpoints, such as an omnia-infer, come last); then **Model** (on
+   **Sound**, **Voice**): a builtin engine lists its sizes with where they run (`small.en · CPU`),
+   a cloud service the models Omnia knows, and one of your endpoints the models it serves, asked
+   of the endpoint itself when you pick it (**Loading models…** while it answers; an omnia-infer
+   marks each `· CPU` or `· GPU` and which it serves). If the endpoint cannot be reached or has no
+   model of that kind, the list says why, with a **Retry** entry. A model you saved before that the
+   list no longer has stays on offer as "(saved)". A model belongs
    to its provider, so the two
    are saved together: pick both, then press **Save** in the bar that appears under them
    (`Ctrl+S`, `⌘S` on macOS), or **Revert** to keep what was saved. Do the same on **Image** if you generate
    pictures, on **Speech recognition** if you answer cards by voice, and on **Sound** for spoken
-   audio. On **Sound**, **↻ Refresh voices** fetches the full voice list, and
-   **Choose voices…** sets which voice speaks each language when a sound field is left on
-   *Auto-detect*.
+   audio. **Sound** fetches the full voice list the first time you open it (**Loading voices…** in
+   the voice list meanwhile, a **Retry** entry if it cannot), and **Choose voices…** sets which
+   voice speaks each language when a sound field is left on *Auto-detect*.
 3. Check it: type something under **Test playground** and press **Run test**. Text appears in the
    box, an image opens with **🔍 Preview image**, and audio plays (with **🔊 Play again**).
 
@@ -118,13 +118,18 @@ The choice is made in the feature's own page, not in AI settings:
    that uses it, with a line saying what the feature does with it. A model only used while a
    switch is on (Voice Answer's **Text model**, for **Ask the AI for feedback**) appears under
    that switch when you turn it on, and is hidden again when you turn it off.
-2. Open its list. The first entry, **Omnia’s default — …**, follows the tab of that kind here and
-   says what it is now. Under **Builtin (on this computer)** are each engine's models
-   (`builtin::faster_whisper · small.en · CPU`); then each cloud service (`remote::…`) and each of
-   your own endpoints has its own group of models. An endpoint's group is asked of the endpoint:
-   it says **Loading models…** while it answers, says why with **↻ Retry** when it cannot, and
-   **↻ Ask the endpoint again** refreshes it. Where there is no builtin engine for that kind of
-   work (text, for now), only the remote groups are offered.
+2. Press the button on the row: it shows the model in use (`builtin::faster_whisper · small.en`,
+   `remote::<endpoint> · <model>`, or **Omnia’s default — …**) and opens a menu. The first entry,
+   **Omnia’s default — …**, follows the tab of that kind here and says what it is now. Point at
+   **Builtin (on this computer)** for each engine and its models, or at **Remote (an endpoint)**
+   for each cloud service (`remote::…`) and each of your own endpoints (with the mode its server
+   runs in, once known), then at the model. Each model shows where it runs (**CPU** or **GPU**),
+   and a warning such as "not recommended on CPU (slow)" when its server says so. An endpoint's
+   models are asked of the endpoint when you open it: **Loading models…** while it answers, and
+   why it could not, with a **Retry** entry, when it cannot. The keyboard works too: the arrow
+   keys move and open, **Enter** picks, **Esc** closes, and typing a letter jumps to the entry
+   starting with it. Where there is no builtin engine for that kind of work (text, for now), only
+   **Remote** is offered.
 3. A choice is saved as soon as you make it: **Saved** appears at the bottom of the window.
 
 **Example.** Phrase Check is frequent and short, so you give it a cheap model: in Phrase Check's
@@ -149,7 +154,7 @@ your computer.
 |---|---|
 | **Text**, **Image**, **Sound** | The default provider and model for that kind, a usage table (calls, characters or tokens in and out, last use) for every model in use, the OpenRouter balance when that is your provider, and the test playground |
 | **Speech recognition** | This computer's default speech engine and model: the local engine with a model size, a cloud service set up in the `[stt]` section of `providers.toml`, or one of your own endpoints from **🔑 Keys** that serves speech recognition (its speech models are listed, asked of the endpoint); and a test playground that shows what a model hears, word by word |
-| **🔑 Keys** | One card per provider, with its fields, a link to its console, and for OpenRouter a live credit bar. An endpoint you added also has a **Speech model** box, **↻ Load models** and, when its server supports it, a **GPU** row to stop its models or set how long they stay loaded, and **Models & mode** to choose its models (omnia-infer) |
+| **🔑 Keys** | One card per provider, with its fields, a link to its console, and for OpenRouter a live credit bar. An endpoint you added also has **Text model**, **Image model** and **Speech model** lists of what it serves and, when its server supports it, a **GPU** row to stop its models or set how long they stay loaded, and **Models & mode** to choose its models (omnia-infer) |
 | **Native runtimes** | Optional engines that run on this computer: **omnia-infer (local)**, a language model, at the top; offline voices such as Piper and VietTTS; and the audio codec that lets cloze audio cut MP3 voices. Switch one on to install it; switch it off to remove it (omnia-infer has buttons instead, see below) |
 
 The usage table lists the defaults, every model a Smart Notes field is set to use, and anything
@@ -221,8 +226,12 @@ An endpoint card for omnia-infer (this computer's, or one on a server) has a **M
 
 Pick a model, or the other mode, and confirm. The server downloads what is missing and loads it;
 the line shows the step, the percent and the file, with **Cancel** while it downloads (nothing is
-changed then). When it is done, the card's **Text model** or **Speech model** box shows the model
-picked, and every feature using this endpoint uses it. **↻** asks the server again.
+changed then). When it is done, the card's **Text model** or **Speech model** list shows the model
+picked, and every feature using this endpoint uses it.
+
+Switching the mode keeps the models the server serves, so a model its catalog marks not worth
+running in the new mode (such as a large text model when you go back to **CPU**) is swapped for
+that mode's default: the question before the switch names each one and what replaces it.
 
 - A speech model picked here appears under the endpoint in every speech-recognition choice:
   **Speech recognition**'s default, its test playground, and Voice Answer's re-check
@@ -254,7 +263,7 @@ named it: the endpoint is now called **omnia-infer (local)**, and a choice that 
 | A feature says a provider has no key, or answers "HTTP 401" | The card on **🔑 Keys**: the key, then **Save** |
 | "This provider has no Base URL set" | The endpoint's card on **🔑 Keys**: fill in **Base URL**, then **Save** |
 | An endpoint you just added is missing from Smart Notes' pickers | Close Settings: Smart Notes refreshes its pickers when the window closes |
-| Voices fetched with **↻ Refresh voices** are missing from Smart Notes' pickers | The window was closed before the refresh finished. Close and reopen Smart Notes; the voices are kept, so they appear then |
+| Voices fetched on **Sound** are missing from Smart Notes' pickers | The window was closed before the voice list finished loading. Close and reopen Smart Notes; the voices are kept, so they appear then |
 | "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** |
 | "omnia-infer is stopped — press Restart …" | You pressed **Stop**. Press **Restart** on its row under **Native runtimes** |
 | "omnia-infer is not installed — install it …" | It was uninstalled. **Install** it again, or pick another provider |
@@ -262,14 +271,14 @@ named it: the endpoint is now called **omnia-infer (local)**, and a choice that 
 | The omnia-infer row says **Failed** | **Show log** says why. On Windows, an antivirus may have blocked the engine: allow it, then press **Restart**. If GPU mode stopped working, its card in **🔑 Keys** says so: pick **CPU** there |
 | The omnia-infer install stops with an error | The row names the step and omnia-infer's own reason. Make sure the computer is online and has about 1 GB free, then press **Install** again |
 | A feature using omnia-infer says no text (or speech) model is set up | No model is chosen yet: **🔑 Keys** → its card → **Models & mode** |
-| **Models & mode** says "omnia-infer is not running yet" | It starts with its first request; press **↻** to start it now. If you pressed **Stop**, press **Restart** first |
+| **Models & mode** says "omnia-infer is not running yet" | It starts with its first request; press **Try again** to start it now. If you pressed **Stop**, press **Restart** first |
 | **Models & mode** is greyed out with "paste an admin key" | That key may use the server but not change it. Paste an admin key into **Admin key (optional)** and **Save** |
 | A model download fails or stops | The line says why (a full disk says how much it needs). Nothing was changed: pick the model again, or a smaller one |
 | Another program stopped working after **New key** | Give it the new key |
 | An install ends with an error | Make sure the computer is online, then switch it on again. If the error asks for a Python version, install that one from python.org first |
 | The usage table shows only the defaults | Nothing else has been used yet. Rows appear after the first call |
 | In the speech playground, every word is plain | The engine reports no confidence per word (a cloud service, or an endpoint that does not send word data). The builtin engine does |
-| A remote endpoint in the speech playground answers with an error | The endpoint may not serve speech recognition, or not that model any more: press **↻** beside the model to list what it serves now |
+| A remote endpoint in the speech playground answers with an error | The endpoint may not serve speech recognition, or not that model any more: pick the endpoint again in **Provider** to list what it serves now |
 | The model list of an endpoint says it cannot reach it, or lists nothing | Check its **Base URL** and **API key** on **🔑 Keys**, then press **Retry**. An omnia-infer with no model of that kind: pick one on its card (**Models & mode**) |
 | The speech playground says "Could not open the microphone" | Allow Anki to use the microphone in the system's privacy settings, or choose a file instead |
 | A feature fails on one computer only, naming a provider or asking for a key | The model chosen in its page came with the sync, but that computer has no key for the provider. Add the key on that computer's **🔑 Keys**, or set that model row back to **Omnia’s default** |

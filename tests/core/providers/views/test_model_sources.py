@@ -75,6 +75,21 @@ class TestModelSources:
         assert labels["small.en"] == "small.en · CPU"
         assert labels["medium.en"] == "medium.en · CPU · downloads ~1528 MB"
 
+    def test_a_builtin_model_carries_its_facts_apart_for_the_menu(self):
+        sources = ModelSources(
+            STT_REGISTRY, size_mb=lambda m: 1528, cached=lambda m: m == "small.en"
+        )
+        models = {m["value"]: m for m in sources.payload()["builtin"][0]["models"]}
+
+        assert models["medium.en"] == {
+            "value": "medium.en",
+            "label": "medium.en · CPU · downloads ~1528 MB",
+            "name": "medium.en",
+            "runs_on": "CPU",
+            "note": "downloads ~1528 MB",
+        }
+        assert models["small.en"]["note"] == ""
+
     def test_without_a_cache_reader_sizes_are_plain(self):
         sources = ModelSources(STT_REGISTRY, size_mb=lambda m: 1528)
         assert sources.model_label("medium.en") == "medium.en"

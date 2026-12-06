@@ -317,10 +317,10 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                 "fields": [
                     ("base_url", "Base URL", "text", "http://127.0.0.1:8721/v1"),
                     ("api_key", "API key", "secret", ""),
-                    # Typed, not picked: the ids on a server of your own are whatever its
-                    # operator named them, and a picker offering only the configured id could
-                    # never set the first one. "model" is a text box the page can fill with
-                    # what the endpoint lists (↻ Load models).
+                    # The ids on a server of your own are whatever its operator named them:
+                    # "model" is a list the page fills with what the endpoint serves (asked
+                    # when the card is drawn), the stored id kept on offer when it is not
+                    # listed. Never a box to type into (ADR-061).
                     ("text_model", Text("Text model", "Model văn bản"), "model", ""),
                     ("image_model", Text("Image model", "Model ảnh"), "model", ""),
                     (

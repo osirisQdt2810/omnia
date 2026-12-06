@@ -67,7 +67,7 @@ _PAYLOAD = {
             ],
             "remote": [{"id": "custom:infer", "label": "remote::infer", "models": []}],
         },
-        "labels": {"source": "Source", "builtin": "Builtin", "remote": "Remote"},
+        "labels": {"provider": "Provider", "builtin": "Builtin", "remote": "Remote"},
         "selected": {"provider": "faster_whisper", "model": "medium.en"},
         "words": None,
     },
@@ -163,7 +163,9 @@ class TestThePanel:
             run_in_page,
             "fire(panel.querySelector('.omnia-sw-say'), 'click');"
             "const pick = panel.querySelector('.omnia-ms').querySelectorAll('select');"
-            "pick[2].value = 'small.en'; fire(pick[2], 'change');"
+            "pick[1].value = pick[1].children.filter(function (o) {"
+            " return o.textContent === 'small.en'; })[0].value;"
+            "fire(pick[1], 'change');"
             "const buttons = panel.querySelectorAll('.omnia-pron-btn');"
             "buttons.forEach(function (b) { fire(b, 'click'); });",
             _envelopes(),
@@ -189,7 +191,6 @@ class TestThePanel:
             " return o.selected; }).map(function (o) { return o.textContent; }));",
         )
         assert selected == [
-            "Builtin",
             "builtin::faster_whisper",
             "medium.en · downloads ~1528 MB",
         ]

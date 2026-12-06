@@ -143,9 +143,9 @@
   }
 
   /**
-   * A model choice, in the shared two-source control (gui/web/model-source.js), compact so it
-   * sits on the row's line: one select of Omnia's default (where the field offers it), the
-   * builtin engines' models and the remote providers. The field stores the model; the provider
+   * A model choice, in the shared two-source control (gui/web/model-source.js) as its cascading
+   * menu, one button on the row's line: Omnia's default (where the field offers it), Builtin ▸
+   * engine ▸ model, Remote ▸ provider ▸ model. The field stores the model; the provider
    * is the other half of the same choice, stored under `providerKey` and read through `extra`,
    * so the two are always saved together.
    * @param {!Object} field The field payload (`sources`, `labels`, `provider`, `providerKey`).
@@ -166,8 +166,8 @@
   }
 
   /**
-   * A feature's own model for one kind of AI work (`FeatureModels.place`), in the same compact
-   * control. Not one of the form's settings: it has no reader, and each choice is stored at
+   * A feature's own model for one kind of AI work (`FeatureModels.place`), in the same
+   * cascading menu. Not one of the form's settings: it has no reader, and each choice is stored at
    * once in the feature's AI choices (`save-ai-choice`, `[ai_presets]`), apart from the form
    * and its Undo. A refused choice is said, and the control goes back to what is stored.
    * @param {!Object} field The row payload (`owner`, `kind`, `value`, `sources`, `labels`).
