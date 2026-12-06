@@ -20,8 +20,8 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
    - Với omnia-infer, mỗi danh sách là toàn bộ catalog của một chế độ, có **CPU | GPU** bên cạnh.
    - Để danh sách ở **(chưa đặt)** khi server không có model loại đó.
    - Server không dùng key thì gõ gì vào **API key** cũng được.
-   - Nếu đó là omnia-infer của máy này được thêm lần nữa, thẻ ghi đây là cùng một server với
-     **omnia-infer (local)**.
+   - Nếu đó là omnia-infer của máy này (địa chỉ lấy từ **Runtime cục bộ**), thẻ ghi
+     **Đây là omnia-infer trên máy tính này**.
 
    ![Thẻ của endpoint: Base URL, API key và các danh sách model](images/02-card.vi.png)
 

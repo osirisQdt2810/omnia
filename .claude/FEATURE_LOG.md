@@ -21,6 +21,29 @@ Format for each entry:
 
 ---
 
+## 2026-12-06 — omnia-infer adds no endpoint; its row shows the address and key (ADR-068, PR #265)
+
+**What:** Installing omnia-infer no longer registers "omnia-infer (local)" in 🔑 Keys. Once installed, its row on Native
+runtimes shows the address it serves on and its key (masked, Show, Copy) and "Add it in 🔑 Keys as an endpoint to use it";
+the learner adds the endpoint like any server. An endpoint is recognised as this computer's omnia-infer by its address
+(loopback host + the runtime's port), so it is still woken before each call and the Assistant still finds it. The key
+lives in the secrets store (`runtime.omnia_infer.api_key`) and survives Uninstall; a port move or New key points the
+endpoints that reached the old address/key at the new one. The endpoint an older build registered is removed once if no
+stored setting names it, kept otherwise. The `endpoint_catalog` op (refresh after an install) is gone again.
+**Why:** a learner who had added their own endpoint for the server saw it twice in every picker.
+**Files:** `src/omnia/core/runtime/omnia_infer/{runtime_key,served_endpoints,endpoint_retirement,settings}.py`,
+`core/runtime/omnia_infer/service/{runtime,activation,messages,row_state}.py` (`endpoint_link.py` removed),
+`core/runtime/wakers.py` (`endpoint_waker`, `ServingWaker`), `core/providers/{hub/hub,endpoints/model_listing,views/accounts}.py`,
+`core/assistant/model_chooser.py`, `core/config/repository/config_repository.py` (`raw_config`, `secret`, `store_secret`),
+`core/anki_compat/collection.py` (`config_entries`), `src/omnia/__init__.py`,
+`gui/ai_settings/{controllers/{omnia_infer,endpoint_setup}.py,web/{03-keys,04-omnia-infer}.js}`, guides
+`docs/guidance/{ai-settings,local-server,assistant}/**`, `scripts/dev/guide_shots/{driver/fakes/{runtimes,services}.py,lists/ai-settings.json}`.
+**How to verify:** `scripts/dev/run_tests.sh`; `pytest tests/core/runtime/omnia_infer -q`; in Anki, Native runtimes →
+omnia-infer → Install: 🔑 Keys is unchanged, the row shows Address/API key; add an endpoint with them and its card says
+"This is this computer's omnia-infer".
+**Notes / rollback:** additive storage only (`registered_endpoint` in `machine.toml`, one secrets file). Reverting brings
+back the registration: an older build relinks the endpoint carrying `runtime` (kept) or creates a new one (removed).
+
 ## 2026-12-06 — Sample updates say what changed (PR #263)
 
 **What:** A sample manifest carries an optional `changes` list (per version, EN+VI bullets). When a sample shows "Update available", its pane lists what is new since the installed version (newest 3, older ones counted), one line on what an update keeps, and a full-sync warning only when the update adds a field or card type; the Update confirmation repeats it; the Samples list row shows "New in <version>: …".
