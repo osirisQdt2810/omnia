@@ -270,6 +270,4 @@ the design achieves abstraction, reuse, high cohesion, and low coupling — not 
 the code runs.
 
 ## Slash Commands
-- `/resume` — read JOURNAL.md and brief on where work left off
-- `/daily-wrap` — update JOURNAL.md with today's session summary
 - `/adr` — create a new Architecture Decision Record in DECISIONS.md

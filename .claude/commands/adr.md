@@ -22,7 +22,7 @@ Process:
 
 4. Show me the draft and confirm before appending to `.claude/DECISIONS.md`.
 
-5. After appending, suggest whether this decision should also be mentioned in today's JOURNAL.md entry (recommend `/daily-wrap`).
+5. After appending, suggest whether this decision should also be mentioned in today's JOURNAL.md entry .
 
 Rules:
 
