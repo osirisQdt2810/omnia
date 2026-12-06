@@ -46,9 +46,13 @@ class DefaultsController:
         kind = str(data.get("kind", "text"))
         provider = str(data.get("provider", "")).strip()
         model = str(data.get("model", ""))
-        # Where an endpoint runs the model (ADR-067); none for any other provider.
-        mode = str(data.get("mode") or "")
-        mode = mode if mode in MODEL_MODES and custom_provider_label(provider) else ""
+        # Where an endpoint runs the model (ADR-067); none for any other provider. An
+        # endpoint's blank mode is written (it clears one stored before); for a cloud API or a
+        # builtin engine nothing is, so its section gets no empty ``text_mode``.
+        mode: Optional[str] = str(data.get("mode") or "")
+        mode = mode if mode in MODEL_MODES else ""
+        if not custom_provider_label(provider):
+            mode = None
         if not provider:
             return {"defaults": self.payload(self._ctx.repo)}
         try:
