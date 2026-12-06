@@ -1,14 +1,17 @@
 """Who starts a local runtime when a request needs it: one waker per runtime name.
 
-An endpoint the learner's own machine serves through a managed runtime (omnia-infer, ADR-049)
-names that runtime in its settings (``[llm.custom.<label>].runtime``). The provider hub wraps
+An endpoint served by a runtime Omnia manages on this computer (omnia-infer, ADR-049) is found
+in one of two ways: it points at the address the runtime serves on (the learner added it in
+Keys with the address the runtime's row shows, ADR-068), or, on an endpoint an older build
+registered, it names the runtime (``[llm.custom.<label>].runtime``). The provider hub wraps
 providers built for such an endpoint so that every call first asks the runtime's waker to make
 sure the server is up (:class:`~omnia.core.providers.endpoints.waking.RuntimeWakingLLMProvider`).
 
 The waker, not the hub, owns the rule of WHEN that is allowed: omnia-infer starts only when the
 learner left it running, and refuses with a "press Restart" error when they stopped it. The hub
 knows nothing of that rule, and this registry is how the two meet without the provider layer
-importing a runtime.
+importing a runtime: :func:`endpoint_waker` asks each registered waker that can say which
+addresses it serves (:class:`ServingWaker`).
 
 A runtime registers its waker once it can act — omnia-infer does it when a profile opens and its
 settings are reachable — so an endpoint whose runtime registered none (a test, a build without
@@ -35,6 +38,15 @@ class RuntimeWaker(Protocol):
             ProviderError: The runtime may not be started now (the learner stopped it, or it is
                 not installed), or it did not start; the message says what to do.
         """
+        ...
+
+
+@runtime_checkable
+class ServingWaker(RuntimeWaker, Protocol):
+    """A waker that can also say whether an endpoint's address is its runtime's."""
+
+    def serves(self, base_url: str) -> bool:
+        """Whether a request to ``base_url`` reaches this runtime (cheap: no network)."""
         ...
 
 
@@ -66,3 +78,20 @@ def runtime_waker(name: str) -> RuntimeWaker | None:
         return None
     with _lock:
         return RUNTIME_WAKERS.get(name)
+
+
+def endpoint_waker(runtime: str, base_url: str) -> RuntimeWaker | None:
+    """The waker to ask before a request to an endpoint, or None to use it as it is.
+
+    The runtime the endpoint names (an older build's registered endpoint) wins; otherwise the
+    first registered waker that serves ``base_url``.
+    """
+    named = runtime_waker(runtime)
+    if named is not None or not base_url:
+        return named
+    with _lock:
+        wakers = list(RUNTIME_WAKERS.values())
+    for waker in wakers:
+        if isinstance(waker, ServingWaker) and waker.serves(base_url):
+            return waker
+    return None

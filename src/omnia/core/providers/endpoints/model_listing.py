@@ -28,13 +28,16 @@ import re
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Optional
+from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.providers.endpoints.server_control import ServerControl
 from omnia.core.providers.errors import ProviderError
+
+if TYPE_CHECKING:
+    from omnia.core.runtime.wakers import RuntimeWaker
 
 _logger = get_logger("providers")
 
@@ -223,15 +226,15 @@ class EndpointModelLister:
             if not refresh and key in cache.lists:
                 return cache.lists[key]
             generation = cache.generation
-        runtime = str(getattr(settings, "runtime", "") or "")
-        if refresh and runtime:
+        waker = self._waker(settings, base_url)
+        if refresh and waker is not None:
             # Retry on this computer's runtime starts it (when the learner left it
             # running); merely drawing a picker never does.
-            woken = self._wake(runtime)
+            woken = self._wake(waker)
             if woken is not None:
                 return woken
         # This computer's runtime, merely drawn: if it does not answer, Retry starts it.
-        hint = _START_IT if runtime and not refresh else _NONE
+        hint = _START_IT if waker is not None and not refresh else _NONE
         found = self._ask(base_url, control, use_key, kind, hint)
         if not found.error:  # a failure is asked again next time, never kept
             with cache.lock:
@@ -242,13 +245,15 @@ class EndpointModelLister:
         return found
 
     @staticmethod
-    def _wake(runtime: str) -> Optional[ModelList]:
-        """Start the runtime behind an endpoint; its refusal as a list, else None."""
-        from omnia.core.runtime.wakers import runtime_waker
+    def _waker(settings: object, base_url: str) -> Optional[RuntimeWaker]:
+        """The waker of the runtime on this computer that serves the endpoint, or None."""
+        from omnia.core.runtime.wakers import endpoint_waker
 
-        waker = runtime_waker(runtime)
-        if waker is None:
-            return None
+        return endpoint_waker(str(getattr(settings, "runtime", "") or ""), base_url)
+
+    @staticmethod
+    def _wake(waker: RuntimeWaker) -> Optional[ModelList]:
+        """Start the runtime behind an endpoint; its refusal as a list, else None."""
         try:
             waker.wake()
         except ProviderError as exc:

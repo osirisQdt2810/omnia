@@ -2,9 +2,10 @@
 
 The row (ADR-049): Install with progress and Cancel, Restart and Stop, the address and the key
 with Copy, New key, Show log, Uninstall — each button exactly what the runtime's state machine
-allows. Install fetches no model: the mode and the models are chosen on the endpoint's card in
-🔑 Keys (:class:`~omnia.gui.ai_settings.controllers.endpoint_setup.EndpointSetupController`),
-through the running server, the same way as for a remote omnia-infer.
+allows. Install fetches no model and adds no endpoint (ADR-068): the learner adds one in 🔑 Keys
+with the address and the key, and chooses its models on that card
+(:class:`~omnia.gui.ai_settings.controllers.endpoint_setup.EndpointSetupController`), through the
+running server, the same way as for a remote omnia-infer.
 
 Everything that decides lives in :class:`~omnia.core.runtime.omnia_infer.OmniaInferRuntime`; this
 controller is the page's door to it:
@@ -104,18 +105,19 @@ class OmniaInferController:
         return runtime.status().payload()
 
     def on_copy(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Put the address or the key on the clipboard — only while the server runs."""
+        """Put the address or the key on the clipboard — whenever the row shows them (once
+        installed), so they can be pasted into an endpoint in Keys (ADR-068)."""
         from aqt.qt import QApplication
 
-        endpoint = self._runtime().endpoint()
-        if endpoint is None:
+        status = self._runtime().status()
+        if not status.address:
             return {
                 "error": t(
-                    "omnia-infer is not running.", "omnia-infer không đang chạy."
+                    "omnia-infer is not installed.", "omnia-infer chưa được cài."
                 )
             }
-        address, key = endpoint
-        QApplication.clipboard().setText(key if data.get("what") == "key" else address)
+        what = status.key if data.get("what") == "key" else status.address
+        QApplication.clipboard().setText(what)
         return {"ok": True}
 
     def on_log(self, _data: dict[str, Any]) -> dict[str, Any]:

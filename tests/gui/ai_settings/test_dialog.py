@@ -49,7 +49,7 @@ class TestTheShell:
             "set_native_runtime",
         } <= set(seen["handlers"])
         assert "set_preset" not in seen["handlers"]
-        assert len(seen["handlers"]) == 36
+        assert len(seen["handlers"]) == 35
 
     def test_it_bakes_the_speech_engines_into_the_catalog(
         self, monkeypatch, config_dir

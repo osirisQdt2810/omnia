@@ -196,6 +196,27 @@ class ConfigRepository:
         value = self._merged.get(section)
         return deepcopy(value) if isinstance(value, dict) else {}
 
+    def raw_config(self) -> dict[str, Any]:
+        """Every section as stored, unvalidated (a deep copy): :meth:`raw_section` for all.
+
+        For a reader that must see whatever this build cannot parse too, such as a check
+        that no stored setting still names an endpoint before it is removed.
+        """
+        return deepcopy(self._merged)
+
+    # --- secrets that belong to no provider section -----------------------------------
+    def secret(self, name: str) -> str:
+        """The value stored under ``name`` in the secrets store, or ``""`` when none is.
+
+        For a credential Omnia makes for itself (a local runtime's key), which no provider
+        table references: it lives in ``.secrets/`` like every key, never in a TOML.
+        """
+        return str(self._secrets.resolve(SecretsStore.value_ref(name)) or "")
+
+    def store_secret(self, name: str, value: str) -> None:
+        """Keep ``value`` under ``name`` in the secrets store (see :meth:`secret`)."""
+        self._secrets.store_value(name, value)
+
     # --- per-feature AI presets (ADR-034), kept by AIPresetStore ----------------------
     def stored_ai_preset(self, plugin_id: str) -> AIPreset:
         """The model choices stored for ``plugin_id`` in its pane, and only those.

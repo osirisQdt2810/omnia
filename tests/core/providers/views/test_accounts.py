@@ -29,6 +29,7 @@ from omnia.core.providers.views.accounts import (
     merge_usage,
     stt_options,
 )
+from omnia.core.runtime import wakers
 from tests.conftest import REPO_ROOT, FakeHttpClient
 
 
@@ -492,8 +493,8 @@ class TestKeyCardSpecsArePublic:
 
 
 class TestEndpointModes:
-    """An endpoint's model rows carry where it runs each model, and a card that is the same
-    server as this computer's omnia-infer says so (ADR-067)."""
+    """An endpoint's model rows carry where it runs each model (ADR-067), and a card at the
+    address of this computer's omnia-infer says it is that runtime (ADR-068)."""
 
     def _llm(self) -> LLMSettings:
         return LLMSettings.parse_obj(
@@ -526,12 +527,31 @@ class TestEndpointModes:
         assert fields["stt_model"]["mode"] == "cpu"
         assert fields["image_model"]["mode"] == ""
 
-    def test_the_same_server_as_the_local_runtime_is_named(self):
+    def test_a_card_at_the_local_runtimes_address_says_it_is_that_runtime(self):
+        class _Serving:
+            def wake(self) -> None: ...
+
+            def serves(self, base_url: str) -> bool:
+                return "localhost:8771" in base_url
+
+        wakers.register_runtime_waker("omnia_infer", _Serving())
+        try:
+            cards = {c["id"]: c for c in key_cards(self._llm())}
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+
+        assert cards["custom:mine"]["local_runtime"] is True
+        assert cards["custom:far"]["local_runtime"] is False
+        # An endpoint an older build registered is that runtime too, wherever it points.
+        assert cards["custom:omnia-infer (local)"]["local_runtime"] is True
+        fields = {f["key"] for f in cards["custom:mine"]["fields"]}
+        assert "admin_token" not in fields  # the runtime's own key is an admin key
+
+    def test_with_no_runtime_registered_only_the_registered_endpoint_is_local(self):
         cards = {c["id"]: c for c in key_cards(self._llm())}
 
-        assert cards["custom:mine"]["twin"] == "omnia-infer (local)"
-        assert cards["custom:far"]["twin"] == ""
-        assert cards["custom:omnia-infer (local)"]["twin"] == ""
+        assert cards["custom:mine"]["local_runtime"] is False
+        assert cards["custom:omnia-infer (local)"]["local_runtime"] is True
 
     def test_the_defaults_carry_an_endpoints_mode(self):
         llm = self._llm()

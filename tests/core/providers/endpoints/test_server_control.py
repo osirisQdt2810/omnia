@@ -322,18 +322,6 @@ class TestPerModelModes:
 
         assert [call[2] for call in http.calls] == [{"device": "gpu"}, {}]
 
-    @pytest.mark.parametrize(
-        ("one", "other", "same"),
-        [
-            ("http://127.0.0.1:8771/v1", "http://localhost:8771/v1/", True),
-            ("http://LOCALHOST:8771", "http://127.0.0.1:8771/v1", True),
-            ("http://127.0.0.1:8771/v1", "http://127.0.0.1:8772/v1", False),
-            ("", "", False),
-        ],
-    )
-    def test_two_addresses_reach_the_same_server(self, one, other, same):
-        assert ServerControl.same_server(one, other) is same
-
 
 class TestTheGpusOwnTimeout:
     """0.5 keeps an idle timeout per device: the GPU row reads and sets the GPU's."""

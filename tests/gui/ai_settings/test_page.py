@@ -248,7 +248,6 @@ class TestAiSettingsOps:
         "endpoint_stop_gpu",
         "add_endpoint",
         "remove_endpoint",
-        "endpoint_catalog",
         "set_default_model",
         "set_auto_voice",
         "refresh_voices",
@@ -292,12 +291,12 @@ class TestAiSettingsOps:
             keys.extend(controller.ops())
         return keys
 
-    def test_the_seven_controllers_cover_exactly_the_36_ops(self):
+    def test_the_seven_controllers_cover_exactly_the_35_ops(self):
         keys = self._ops()
 
         assert len(keys) == len(set(keys)), "an op is registered by two controllers"
         assert set(keys) == self._EXPECTED_OPS
-        assert len(keys) == 36
+        assert len(keys) == 35
 
     def test_every_op_the_page_sends_has_a_handler(self):
         # WebDialog drops an unrouted op without a word, so a control whose op nothing

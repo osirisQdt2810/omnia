@@ -4,10 +4,12 @@ One :class:`OmniaInferRuntime` per Anki process (:func:`default_runtime`), share
 settings row, the endpoint's card in Keys, the provider hub's waker and the profile-open hook, so
 an install in flight, the row's state and a request's start are one story, not four.
 
-**Install fetches no model (ADR-049, amended).** It builds the venv, writes a home in CPU mode
-with no model, adopts the key, serves and registers the endpoint. The learner then picks the
-mode and the models on that endpoint's card in Keys, where the running server fetches and loads
-them itself (its setup API): the same path as for a remote omnia-infer.
+**Install fetches no model and adds no endpoint (ADR-061, ADR-068).** It builds the venv, writes a
+home in CPU mode with no model, adopts the key and serves. The row then shows the address it
+serves on and its key; the learner adds an endpoint with them in Keys and picks the models on
+that card, where the running server fetches and loads them itself (its setup API): the same
+path as for a remote omnia-infer. An endpoint at the runtime's address is woken before each call
+(:meth:`serves`, :class:`~.served_endpoints.ServedEndpoints`).
 
 **omnia-llm 0.3 (ADR-010).** An install left by omnia-llm is moved over by Install, or by itself
 at profile open when the learner had it running or stopped (:meth:`migrate`): its downloads,
@@ -34,8 +36,10 @@ start instead of racing it. Whether a port's gateway is ours is the
 :class:`~.gateway_probe.GatewayProbe`'s question.
 
 **The key.** Generated here (``secrets.token_urlsafe``), handed to omnia-infer on stdin only, and
-stored only in the secrets store, as the registered endpoint's key. It is never logged, never
-on a command line, and masked in the log the row shows.
+stored only in the secrets store (:class:`~.runtime_key.RuntimeKey`), where an Uninstall leaves
+it for the next install. It is never logged, never on a command line, and masked in the log the
+row shows. When the key or the port changes, the endpoints that reached the runtime before are
+pointed at it again (:meth:`ServedEndpoints.follow`).
 
 Pure, apart from the repository, manager and HTTP client it is handed: no ``aqt``/``anki``.
 """
@@ -59,9 +63,18 @@ from omnia.core.runtime.native_runtime import (
     SubprocessRunner,
     default_manager,
 )
-from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
+from omnia.core.runtime.omnia_infer.runtime_key import RuntimeKey
+from omnia.core.runtime.omnia_infer.served_endpoints import ServedEndpoints
 from omnia.core.runtime.omnia_infer.service.gateway_probe import GatewayProbe
 from omnia.core.runtime.omnia_infer.service.logs import RuntimeLogs
+from omnia.core.runtime.omnia_infer.service.messages import (
+    MOVE_UNFINISHED,
+    NOT_ANSWERING,
+    NOT_INSTALLED_MESSAGE,
+    OLD_STILL_RUNNING,
+    STOPPED_MESSAGE,
+    UNSAVED,
+)
 from omnia.core.runtime.omnia_infer.service.row_state import (
     BUSY,
     RuntimeStatus,
@@ -96,44 +109,16 @@ if TYPE_CHECKING:
 
 _logger = get_logger("omnia_infer")
 
-#: What a request to a runtime the learner stopped is told (ADR-049).
-STOPPED_MESSAGE = Text(
-    "omnia-infer is stopped — press Restart in AI settings → Native runtimes.",
-    "omnia-infer đang dừng — hãy bấm Khởi động lại trong Cài đặt AI → Runtime cục bộ.",
-)
-#: What a request to the endpoint of a runtime that is not (or no longer) installed is told.
-NOT_INSTALLED_MESSAGE = Text(
-    "omnia-infer is not installed — install it in AI settings → Native runtimes.",
-    "omnia-infer chưa được cài — hãy cài trong Cài đặt AI → Runtime cục bộ.",
-)
-_UNSAVED = Text(
-    "Done, but the setting could not be saved ({error}): it may come back when Anki opens.",
-    "Đã xong, nhưng không lưu được thiết lập ({error}): nó có thể quay lại khi Anki mở.",
-)
-_OLD_STILL_RUNNING = Text(
-    "omnia-llm is still running on this computer (another Anki, or one left after a crash): "
-    "close it, then press Install again.",
-    "omnia-llm vẫn đang chạy trên máy tính này (một Anki khác, hoặc còn sót sau khi bị sập): "
-    "hãy đóng nó, rồi bấm Cài lại.",
-)
-_MOVE_UNFINISHED = Text(
-    "Not uninstalled: an unfinished move from omnia-llm keeps your downloaded models in "
-    "omnia-infer's folder, and they could not be put back (a file is still in use). Close what "
-    "uses them and try again, or press Install to finish the move.",
-    "Chưa gỡ cài đặt: việc chuyển từ omnia-llm còn dang dở nên các model bạn đã tải vẫn nằm "
-    "trong thư mục của omnia-infer, và chưa trả về được (một tệp vẫn đang được dùng). Hãy đóng "
-    "chương trình đang dùng chúng rồi thử lại, hoặc bấm Cài đặt để chuyển nốt.",
-)
 #: How long an uninstall waits for the engine to let its port go before deleting its files.
 _ENGINE_EXIT_SECONDS = 10.0
-_NOT_ANSWERING = Text(
-    "omnia-infer started but does not answer with its key. Show log says why.",
-    "omnia-infer đã khởi động nhưng không trả lời với key của nó. Xem log để biết lý do.",
+#: The states in which the row shows no address: nothing is installed, or it is coming or going.
+_UNADDRESSED = frozenset(
+    {SetupState.NOT_INSTALLED, SetupState.INSTALLING, SetupState.UNINSTALLING}
 )
 
 
 class OmniaInferRuntime:
-    """omnia-infer as Omnia's managed local runtime (ADR-049); also its :class:`RuntimeWaker`."""
+    """omnia-infer as Omnia's managed local runtime (ADR-049); also its :class:`ServingWaker`."""
 
     def __init__(
         self,
@@ -178,7 +163,7 @@ class OmniaInferRuntime:
         )
         self._cancel = threading.Event()
         # A key adopted by omnia-infer but not yet in the secrets store: the start that would have
-        # registered it failed. Kept for this session only, so a retry does not rotate the key.
+        # kept it failed. Kept for this session only, so a retry does not rotate the key.
         self._pending_token = ""
 
     # --- collaborators --------------------------------------------------------------
@@ -213,8 +198,11 @@ class OmniaInferRuntime:
     def _settings(self) -> OmniaInferSettings:
         return OmniaInferSettings(self._repo)
 
-    def _link(self) -> OmniaInferEndpointLink:
-        return OmniaInferEndpointLink(self._repo)
+    def _key(self) -> RuntimeKey:
+        return RuntimeKey(self._repo)
+
+    def _served(self) -> ServedEndpoints:
+        return ServedEndpoints(self._repo)
 
     # --- reading ----------------------------------------------------------------------
     def status(self) -> RuntimeStatus:
@@ -226,7 +214,8 @@ class OmniaInferRuntime:
             state = setup.state()
             failure, notice, allowed = setup.failure, setup.notice, setup.allowed()
             progress = self._state.progress if state in BUSY else None
-        running = state is SetupState.RUNNING
+        # Installed: the address it serves on and its key, to add it in Keys (ADR-068).
+        address = "" if state in _UNADDRESSED else self._served().address()
         return RuntimeStatus(
             state=state,
             allowed=allowed,
@@ -235,8 +224,8 @@ class OmniaInferRuntime:
             failure=failure,
             notice=notice,
             progress=progress,
-            address=self._probe.address(choice.port) if running else "",
-            key=self._link().token() if running else "",
+            address=address,
+            key=self._key().read() if address else "",
             platform=f"{platform.system()} {platform.machine()}".strip(),
         )
 
@@ -250,12 +239,12 @@ class OmniaInferRuntime:
     def log_text(self, max_lines: int = 120) -> str:
         """The last lines of the gateway's log and of the two models logged last, the key
         masked in all of them."""
-        keys = [self._link().token(), self._pending_token]
+        keys = [self._key().read(), self._pending_token]
         return RuntimeLogs(self._manager).text(max_lines, secrets=keys)
 
     # --- the learner's actions ----------------------------------------------------------
     def install(self, *, serve: bool = True) -> RuntimeStatus:
-        """Install, set up CPU mode with no model, serve, register the endpoint (off-thread).
+        """Install, set up CPU mode with no model and serve (off-thread); no endpoint is added.
 
         An install omnia-llm 0.3 left on this computer is moved over instead, its downloads,
         key and mode kept. ``serve=False`` (a move at profile open while the learner had it
@@ -301,7 +290,9 @@ class OmniaInferRuntime:
         port = choice.port or self._ports.pick()
         migration = self._migration
         if not migration.needed():
-            token = self._new_token()
+            # The key kept from an earlier install: an endpoint the learner added with it, and
+            # any program given it, keep working after a reinstall.
+            token = self._key().read() or self._new_token()
             report = self._installer.install(
                 token=token,
                 port=port,
@@ -312,9 +303,9 @@ class OmniaInferRuntime:
         if self._listening(choice.port):
             # omnia-llm still serves from those files (another Anki, or one a crash left):
             # moving them now would pull them out from under it.
-            raise ProviderError(_OLD_STILL_RUNNING)
-        # The key the endpoint already holds: other programs given it keep working.
-        token = self._link().token() or self._new_token()
+            raise ProviderError(OLD_STILL_RUNNING)
+        # The key the old install was given: other programs given it keep working.
+        token = self._key().read() or self._new_token()
         report, left = migration.run(
             token=token,
             port=port,
@@ -370,9 +361,10 @@ class OmniaInferRuntime:
         return self.status()
 
     def new_key(self) -> RuntimeStatus:
-        """Replace the key: revoke the old one, adopt a new one, update the endpoint.
+        """Replace the key: revoke the old one, adopt a new one, keep it.
 
-        Other programs using the old key get 401 from now on.
+        The endpoints in Keys that reached the runtime with the old key are given the new one
+        (:meth:`ServedEndpoints.follow`); other programs using the old key get 401 from now on.
 
         Raises:
             InvalidTransition: The gateway is not running.
@@ -382,16 +374,16 @@ class OmniaInferRuntime:
             if "new_key" not in self._state.ensure().allowed():
                 raise InvalidTransition("a new key needs a running omnia-infer")
         with self._op_lock:
+            before = self._key().read()
             token = self._new_token()
             self._installer.replace_token(token)
-            choice = self._settings().read()
-            self._link().link(base_url=self._probe.address(choice.port), token=token)
-            self._pending_token = ""
+            port = self._settings().read().port
+            self._register(port, token, port_before=port, key_before=before)
         return self.status()
 
     def uninstall(self) -> RuntimeStatus:
-        """Stop the gateway and remove the venv and home; the endpoint stays, answering
-        "not installed".
+        """Stop the gateway and remove the venv and home; the key stays for the next install, and
+        an endpoint the learner added stays in Keys, answering "not installed".
 
         An unfinished move from omnia-llm puts its folders back into the old venv first; when
         one cannot go back, nothing is deleted (FAILED, with the reason).
@@ -411,7 +403,7 @@ class OmniaInferRuntime:
                 if not self._migration.put_back_unfinished():
                     # The learner's models live only in the new home: never deleted with it.
                     self._apply(
-                        "uninstall_refused", step="moving", reason=_MOVE_UNFINISHED
+                        "uninstall_refused", step="moving", reason=MOVE_UNFINISHED
                     )
                     return self.status()
                 left = self._manager.uninstall(SPEC)
@@ -460,7 +452,12 @@ class OmniaInferRuntime:
             if not self._start_locked():
                 with self._state.lock:
                     failure = self._state.ensure().failure
-                raise ProviderError(failure.reason if failure else _NOT_ANSWERING)
+                raise ProviderError(failure.reason if failure else NOT_ANSWERING)
+
+    def serves(self, base_url: str) -> bool:
+        """Whether an endpoint at ``base_url`` is this runtime (the hub's question, ADR-068):
+        a loopback host on its port, while it is installed. Reads settings only."""
+        return self._served().serves(base_url)
 
     def needs_move(self) -> bool:
         """Whether an omnia-llm 0.3 install the learner kept waits to be moved over."""
@@ -492,7 +489,7 @@ class OmniaInferRuntime:
             raise ProviderError(STOPPED_MESSAGE)
 
     def _start_locked(self) -> bool:
-        """Serve, check, register (the state is STARTING; the op lock is held)."""
+        """Serve, check, keep the key (the state is STARTING; the op lock is held)."""
         self._set_progress(InstallProgress("starting"))
         try:
             self._serve()
@@ -508,12 +505,13 @@ class OmniaInferRuntime:
     def _serve(self) -> None:
         settings = self._settings()
         choice = settings.read()
+        before = (choice.port, self._key().read())
         port = choice.port or self._ports.pick()
         if port != choice.port:
             settings.remember(port=port)
-        # The key adopted last wins: after a reinstall the endpoint still holds the old key
-        # (Uninstall keeps it), while the new home only knows the one just adopted.
-        token = self._pending_token or self._link().token()
+        # The key adopted last wins: it is the one the home knows (a move from omnia-llm, a
+        # key the store lost).
+        token = self._pending_token or before[1]
         if not token:
             token = self._new_token()
             self._installer.replace_token(token)
@@ -521,7 +519,7 @@ class OmniaInferRuntime:
         if self._listening(port):
             # Another Anki's gateway, or one this Anki lost track of: same home, same key.
             if self._probe.answers(port, token):
-                self._register(port, token)
+                self._register(port, token, port_before=before[0], key_before=before[1])
                 return
             # Something else holds the port: this machine's gateway moves to a free one.
             port = self._ports.pick()
@@ -532,13 +530,23 @@ class OmniaInferRuntime:
             self._installer.reinit(port=port)
         self._manager.ensure_running(SPEC, port=port)
         if not self._probe.answers(port, token):
-            raise ProviderError(_NOT_ANSWERING)
-        self._register(port, token)
+            raise ProviderError(NOT_ANSWERING)
+        self._register(port, token, port_before=before[0], key_before=before[1])
 
-    def _register(self, port: int, token: str) -> None:
-        # The models stay as they are: they are the learner's choice, made in Keys.
-        self._link().link(base_url=self._probe.address(port), token=token)
+    def _register(
+        self, port: int, token: str, *, port_before: int, key_before: str
+    ) -> None:
+        """Keep ``token`` as the key, and point the endpoints that reached the runtime on
+        ``port_before`` with ``key_before`` at where it serves now. No endpoint is added: the
+        learner adds one in Keys (ADR-068)."""
+        self._key().keep(token)
         self._pending_token = ""
+        self._served().follow(
+            port_before=port_before,
+            port_now=port,
+            key_before=key_before,
+            key_now=token,
+        )
 
     def _installed(self) -> bool:
         """Installed, and no move from omnia-llm left to finish (its home is not ready)."""
@@ -554,7 +562,7 @@ class OmniaInferRuntime:
             _logger.warning(
                 "omnia_infer: could not remember desired=%r: %s", desired, exc
             )
-            return _UNSAVED.format(error=exc)
+            return UNSAVED.format(error=exc)
         return NO_TEXT
 
     def _listening(self, port: int) -> bool:
