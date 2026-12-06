@@ -15,6 +15,9 @@ from scripts.dev.guide_shots.shot_list.schema import ShotList
 
 #: Where the shot lists live: ``scripts/dev/guide_shots/lists``.
 LISTS_DIR = Path(__file__).resolve().parent.parent / "lists"
+#: Working lists that show every surface and step in use (``--lists`` runs them); a guide's
+#: own list borrows from them.
+EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 
 
 class ShotListLoader:

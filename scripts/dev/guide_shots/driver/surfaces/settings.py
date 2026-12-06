@@ -4,6 +4,12 @@ The window is built as Tools → Omnia builds it, at its own opening size, and d
 page's own entry points: ``window.omniaSettings.openPane`` (what a sidebar entry does) and
 ``showGuide`` (what a pane's Guide button does). A page drawn in a pane's frame (AI settings,
 Sync, Smart Notes, the Assistant…) is waited for until its document has loaded.
+
+Two named steps drive a framed page through a whole flow: ``ask`` puts a question to the
+Assistant (typed into its box and sent; the canned model answers with the step's reply, as the
+provider and model the step names), and ``sync_connect`` types the other computer's canned ID and
+access code into the Sync pane and presses Check (the canned client answers with the step's
+inventory, and the picker takes the pane).
 """
 
 from __future__ import annotations
@@ -14,6 +20,7 @@ from typing import Any, Optional
 from aqt.qt import QRect
 
 from scripts.dev.guide_shots.driver.camera import Framing
+from scripts.dev.guide_shots.driver.fakes import CannedServices, CannedSync
 from scripts.dev.guide_shots.driver.page import OPEN_FRAME, PageScript, pump
 from scripts.dev.guide_shots.driver.surfaces.steps import StepRunner
 from scripts.dev.guide_shots.shot_list import (
@@ -22,20 +29,39 @@ from scripts.dev.guide_shots.shot_list import (
     Crop,
     Region,
     Shot,
+    Step,
     Surface,
 )
 
 #: The settings window's opening size (``SettingsDialog.SIZE``), pinned for every picture.
 WINDOW_SIZE = (920, 680)
 _OPEN_PANE = "document.querySelector('.omnia-pane[data-pane={id}]:not([hidden])')"
+#: Who answers the Assistant when an ``ask`` step names nobody: a provider and model its Model
+#: section offers (the answer itself is the step's canned reply).
+_ASK_AS = ("openrouter", "openai/gpt-4o-mini")
+#: Fills a text box of the framed page as typing would.
+_FILL = (
+    "(function(id, text){{var b=document.getElementById(id);if(!b)return false;"
+    "b.value=text;b.dispatchEvent(new Event('input',{{bubbles:true}}));return true;}})"
+    "({id}, {text})"
+)
+#: The Assistant's answer has arrived: a turn is drawn and Send is back.
+_ANSWERED = (
+    "document.querySelector('.as-turn') && !document.querySelector('.as-pending') && "
+    "document.getElementById('as-send').getAttribute('data-stop') !== 'true'"
+)
 
 
 class SettingsSurface:
     """Opens the settings window on a shot's pane (or guide) and frames it."""
 
-    def __init__(self, mw: Any, manager: Any) -> None:
+    def __init__(
+        self, mw: Any, manager: Any, canned: CannedServices, sync: CannedSync
+    ) -> None:
         self._mw = mw
         self._manager = manager
+        self._canned = canned
+        self._sync = sync
         self._dialog: Any = None
         self._page: Optional[PageScript] = None
 
@@ -73,7 +99,10 @@ class SettingsSurface:
     def steps(self) -> StepRunner:
         """The runner for the shot's steps on this window's page and its frame."""
         assert self._page is not None
-        return StepRunner({"page": self._page, FRAME: self._page.in_frame()})
+        return StepRunner(
+            {"page": self._page, FRAME: self._page.in_frame()},
+            {"ask": self._ask, "sync_connect": self._sync_connect},
+        )
 
     def framing(self, crop: Crop) -> Framing:
         """The window, its open pane, or one element, with the page and its frame."""
@@ -97,6 +126,53 @@ class SettingsSurface:
             self._dialog.close_now()
             pump(200)
         self._dialog = self._page = None
+
+    # --- steps ------------------------------------------------------------------------
+    def _ask(self, step: Step) -> None:
+        """Ask the Assistant ``question``; it answers ``reply`` (held mid-way: ``pause_after``).
+
+        With ``send`` false the question is only typed into the box.
+        """
+        assert self._page is not None
+        frame = self._page.in_frame()
+        question = str(step.arg("question"))
+        frame.run(_FILL.format(id=json.dumps("as-input"), text=json.dumps(question)))
+        if not step.arg("send", True):
+            pump(300)
+            return
+        pause = int(step.arg("pause_after", 0))
+        self._canned.answer_as(
+            str(step.arg("provider", _ASK_AS[0])),
+            str(step.arg("model", _ASK_AS[1])),
+            str(step.arg("reply")),
+            pause_after=pause,
+        )
+        frame.click("#as-send")
+        if pause:
+            # The service holds back a stream's first characters, so wait for a few of them.
+            frame.wait_for(
+                "(function(){var b=document.querySelector('.as-pending .as-streaming');"
+                f"return b && b.textContent.length >= {min(pause, 8)};}})()",
+                timeout_ms=30000,
+            )
+        else:
+            frame.wait_for(_ANSWERED, timeout_ms=30000)
+        pump(800)
+
+    def _sync_connect(self, step: Step) -> None:
+        """Type the other computer's ID and code into the Sync pane; Check, unless ``check``
+        is false. The picker that opens lists ``inventory`` (a canned laptop's by default).
+        """
+        assert self._page is not None
+        frame = self._page.in_frame()
+        self._sync.offer(step.arg("inventory"))
+        peer_id, code = self._sync.peer()
+        for box, text in (("sync-peer", peer_id), ("sync-peer-code", code)):
+            frame.run(_FILL.format(id=json.dumps(box), text=json.dumps(text)))
+        if step.arg("check", True):
+            frame.click("#sync-check")
+            frame.wait_for("document.querySelector('.offer-page')", timeout_ms=15000)
+        pump(600)
 
     def _css_rect(self, box: Any, web: Any, pad: int) -> QRect:
         """A box in the webview's CSS pixels, as a rectangle of the dialog's own pixels."""

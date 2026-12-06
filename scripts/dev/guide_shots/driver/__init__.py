@@ -9,8 +9,12 @@ suite only read :mod:`scripts.dev.guide_shots.shot_list`).
 - ``fixtures``: :class:`SyntheticCollection`, the synthetic note types, notes and decks.
 - ``camera``: :class:`Camera`, freeze, mask, privacy check, grab, crop, encode, budget.
 - ``page``: :class:`PageScript`, a webview's JavaScript answered synchronously.
-- ``surfaces``: the settings window, the reviewer and the dialogs, each driven and framed.
-- ``fakes``: the canned microphone and AI providers.
+- ``windows``: :class:`WindowCatcher`, the dialogs, menus and windows a shot's steps open.
+- ``surfaces``: the settings window, the reviewer, the dialogs, the main window, the Add window
+  and the Browser, each driven and framed.
+- ``fakes``: the canned microphone, AI providers, runtimes and the Sync pane's world.
+
+Seven modules: at the package limit.
 """
 
 from __future__ import annotations
