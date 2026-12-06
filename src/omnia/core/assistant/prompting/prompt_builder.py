@@ -148,7 +148,7 @@ class PromptBuilder:
         tail = self._tail(question, collection, setup, history, language, budget)
         while True:
             suffix = self._sources(slots, budget) + tail
-            total = ContextBudget.tokens(system + prefix + suffix, language)
+            total = ContextBudget.tokens(system + prefix + suffix)
             if total <= budget.input_tokens or len(slots) <= 1:
                 break
             slots.pop()

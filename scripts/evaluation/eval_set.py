@@ -21,9 +21,14 @@ class EvalItem:
     question: str
     local: str
     final: str
+    #: The guide keys an answer to it must be shown (retrieval's gate); empty for most.
+    guides: tuple[str, ...] = ()
 
     @classmethod
     def load_all(cls, path: Path = EVAL_SET) -> list[EvalItem]:
         """The evaluation set's items."""
         data = json.loads(path.read_text(encoding="utf-8"))
-        return [cls(**item) for item in data["items"]]
+        return [
+            cls(**{**item, "guides": tuple(item.get("guides", ()))})
+            for item in data["items"]
+        ]

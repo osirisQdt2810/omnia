@@ -53,9 +53,17 @@ class Passage:
         ref: The section it is part of.
         language: The language it is written in (``en`` / ``vi``).
         text: Its Markdown.
+        part: Which piece of its section it is (0 for the first). A guide's translation is
+            cut at the same paragraphs, so the same part in the other language says the same.
     """
 
     id: str
     ref: SourceRef
     language: str
     text: str
+    part: int = 0
+
+    @property
+    def chunk(self) -> tuple[str, str, int, int]:
+        """The piece of a page it is, whatever its language (two translations share it)."""
+        return (self.ref.kind, self.ref.path, self.ref.section, self.part)

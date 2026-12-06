@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Optional
 
 from omnia.core.assistant.knowledge.passage import Passage
 from omnia.core.assistant.retrieval.bm25 import Bm25Index
@@ -37,11 +38,30 @@ class LexicalRetriever(Retriever):
                 for passage in self._passages
             ]
         )
+        self._variants: dict[tuple[str, str, int, int], dict[str, Passage]] = {}
+        for passage in self._passages:
+            self._variants.setdefault(passage.chunk, {})[passage.language] = passage
 
     @property
     def index(self) -> Bm25Index:
         """The BM25 index (the scope guard reads its idf)."""
         return self._index
+
+    @property
+    def size(self) -> int:
+        """How many passages are indexed."""
+        return len(self._passages)
+
+    def scored(self, query: str) -> list[Hit]:
+        """Every passage that shares a term with ``query``, best first (no section merged)."""
+        return [
+            Hit(self._passages[index], score)
+            for index, score in self._index.scores(self._tokenizer.terms(query))
+        ]
+
+    def variant(self, passage: Passage, language: str) -> Optional[Passage]:
+        """The same piece of the same page in ``language``, or None when it has none."""
+        return self._variants.get(passage.chunk, {}).get(language)
 
     def search(self, query: str, *, k: int) -> list[Hit]:
         """At most ``k`` passages for ``query``, best first, one per guide section."""
@@ -49,8 +69,8 @@ class LexicalRetriever(Retriever):
             return []
         hits: list[Hit] = []
         seen: set[tuple[str, str, int]] = set()
-        for index, score in self._index.scores(self._tokenizer.terms(query)):
-            passage = self._passages[index]
+        for hit in self.scored(query):
+            passage, score = hit.passage, hit.score
             section = (passage.ref.kind, passage.ref.path, passage.ref.section)
             if section in seen:
                 continue

@@ -12,12 +12,18 @@ class TestTheBudget:
         budget = ContextBudget()
 
         assert (budget.passages, budget.passage_chars, budget.history_turns) == (
-            4,
-            1000,
+            7,
+            1500,
             2,
         )
-        assert (budget.input_tokens, budget.max_tokens) == (3600, 500)
+        assert (budget.input_tokens, budget.max_tokens) == (6000, 500)
         assert budget.collection_chars == 2000 and budget.temperature == 0.2
+
+    def test_prompt_and_answer_fit_omnia_infer_s_context_with_room_to_spare(self):
+        budget = ContextBudget()
+
+        assert budget.context_tokens == 8192
+        assert budget.input_tokens + budget.max_tokens <= 0.85 * budget.context_tokens
 
     def test_it_says_nothing_about_where_the_model_runs(self):
         fields = set(ContextBudget.__dataclass_fields__)
@@ -45,6 +51,22 @@ class TestLocal:
 
 class TestTokens:
     def test_vietnamese_counts_more_tokens_per_character(self):
-        text = "x" * 350
+        english = "Auto Flip shows the answer after a delay. " * 10
+        vietnamese = "Auto Flip hiện đáp án sau một khoảng chờ. " * 10
 
-        assert ContextBudget.tokens(text, "vi") > ContextBudget.tokens(text, "en")
+        assert len(english) == len(vietnamese)
+        assert ContextBudget.tokens(vietnamese) > ContextBudget.tokens(english)
+
+    def test_each_line_is_counted_in_its_own_language(self):
+        # A prompt to a Vietnamese learner is mostly English: the rules, the facts, English
+        # guides. Counting every line at the Vietnamese rate read 2,650 tokens as 4,000 and
+        # cost the answer three of its four passages.
+        english = "Overdue Guard lowers a late card's grade.\n" * 40
+        question = "Bật Typing Accuracy thì chuyện gì xảy ra?\n"
+
+        mixed = ContextBudget.tokens(english + question)
+
+        assert mixed < 1.1 * ContextBudget.tokens(english) + ContextBudget.tokens(
+            question
+        )
+        assert mixed < len(english + question) / 3.0
