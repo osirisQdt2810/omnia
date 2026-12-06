@@ -1,6 +1,7 @@
 """``get_note``: one of the learner's notes in full — its fields, its tags, each card's schedule.
 
-By the id ``search_notes`` gave (``note:123`` in its source title). The fields are cut longer
+By the id ``search_notes`` gave (the ``Note 123`` line :class:`~.note_text.NoteText` writes at
+the top of each note's passage). The fields are cut longer
 than a search shows them; each card's line gives its state, when it is due, its interval, FSRS
 stability and recall, ease, reviews and lapses (ADR-070). Only offered while the learner lets the
 Assistant read their cards.

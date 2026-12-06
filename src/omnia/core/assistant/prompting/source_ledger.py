@@ -13,7 +13,10 @@ gets the lot: :meth:`SourceLedger.allowed` (each marker's citation) and
   chip opens, exactly what the model read of it (cut to the size it was shown at).
 
 A passage entered twice keeps its first marker: a tool that finds a guide section the prompt
-already carries cites it as the prompt did.
+already carries cites it as the prompt did. When the second entry reads more of a source the
+prompt doesn't carry whole (``get_note`` after ``search_notes`` already entered the same note),
+what the audit checks widens to match (:meth:`SourceLedger._widen`): never less than what
+:meth:`SourceLedger.block` is about to show the model under that marker.
 
 Pure: stdlib only.
 """
@@ -21,6 +24,7 @@ Pure: stdlib only.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import Optional
 
 from omnia.core.assistant.knowledge.passage import Passage, SourceRef
@@ -78,6 +82,7 @@ class SourceLedger:
         """
         known = self._markers.get(passage.id)
         if known:
+            self._widen(known, passage, cut)
             return known
         if not marker:
             marker = f"S{self._next}"
@@ -95,6 +100,20 @@ class SourceLedger:
             section = [p.text for p in self._section(passage.ref)]
             self._support[marker] = section or [passage.text]
         return marker
+
+    def _widen(self, marker: str, passage: Passage, cut: int) -> None:
+        """Re-entering ``passage`` under ``marker``: when a tool reads it again at a wider
+        cut (``get_note`` after ``search_notes`` already entered the same note), widen what
+        the audit checks a citation of ``marker`` against to match what :meth:`block` is
+        about to show the model — never leave the model shown more than the audit allows.
+        """
+        if passage.ref.kind not in OWN_TEXT:
+            return
+        read = passage.text[: cut or self._cut]
+        if len(read) <= len(self._allowed[marker].text):
+            return
+        self._allowed[marker] = replace(self._allowed[marker], text=read)
+        self._support[marker] = [read]
 
     def enter_text(self, marker: str, ref: SourceRef, text: str) -> None:
         """Make a whole text citable under its own marker (``F`` the facts, ``C`` the

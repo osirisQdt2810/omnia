@@ -1,7 +1,9 @@
-"""A note as the agent's tools show it: its fields as words, its tags, each card's schedule.
+"""A note as the agent's tools show it: its id, its fields as words, its tags, each card's
+schedule.
 
 One passage per note (kind ``note``, cited like the notes of ADR-069's index, so its chip opens
-what was read and offers Browse). The fields are read as plain words — markup, sounds and pictures
+what was read and offers Browse). Its text opens with ``Note <id>``, so the model can read the
+id back to call ``get_note``. The fields are read as plain words — markup, sounds and pictures
 out — through :class:`~...collection.index.CollectionPassages`, which also withholds a field that
 reads as an instruction. Each card then gets one line of its schedule (ADR-070)::
 
@@ -51,7 +53,10 @@ class NoteText:
         base = writer.note(NoteRow(note.id, note.note_type, 0, fields))
         if base is None:
             return None
-        lines = [base.text]
+        # The id in plain text, so the model can read it back to get_note (its source title
+        # alone is not enough: the block's title is also its chip's label, read far less
+        # reliably than the body).
+        lines = [f"Note {note.id}", base.text]
         if note.tags:
             tags = ", ".join(quoted(tag, 40) for tag in note.tags[: self.MAX_TAGS])
             lines.append(f"Tags: {tags}")

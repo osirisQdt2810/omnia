@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
+
+from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.chat import ChatMessage, ToolCall, ToolSpec
 from omnia.core.providers.llm.gemini import GeminiProvider
 from omnia.core.providers.llm.gemini_tool_wire import GeminiToolWire
@@ -129,3 +132,21 @@ class TestTheAnswer:
 
     def test_gemini_supports_tools(self):
         assert GeminiProvider.supports_tools is True
+
+    def test_a_candidate_with_no_parts_raises_instead_of_a_blank_answer(self):
+        # A reasoning model spent the whole budget on thoughts: the candidate has a
+        # finishReason but no content/parts at all. This must never become a silent
+        # ChatTurn("", ()) — the audit would then wave through an empty answer with
+        # nothing in the log (BLOCKING 3, PR #269 review).
+        resp = {
+            "candidates": [{"finishReason": "MAX_TOKENS", "content": {"role": "model"}}]
+        }
+
+        with pytest.raises(ProviderError, match="MAX_TOKENS"):
+            GeminiToolWire.turn(resp, None)
+
+    def test_a_candidate_with_no_content_at_all_also_raises(self):
+        resp = {"candidates": [{"finishReason": "SAFETY"}]}
+
+        with pytest.raises(ProviderError, match="SAFETY"):
+            GeminiToolWire.turn(resp, None)

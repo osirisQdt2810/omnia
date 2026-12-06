@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolCall, ToolSpec
 
@@ -107,7 +108,12 @@ class GeminiToolWire:
         """The turn a ``generateContent`` answer holds: its text parts, its function calls.
 
         Raises:
-            ProviderError: The answer has no candidate.
+            ProviderError: The answer has no candidate, or its candidate holds no parts at
+                all — a reasoning model (2.5/3.x) can spend the whole token budget on internal
+                thoughts and return neither text nor a call. Silently turning that into an
+                empty ``ChatTurn`` would reach the learner as a blank reply with nothing in
+                the log; ``gemini.py``'s ``_parse_response`` raises the same way on the
+                text-only path.
         """
         try:
             candidate = resp["candidates"][0]
@@ -117,9 +123,21 @@ class GeminiToolWire:
             ) from exc
         content = candidate.get("content") if isinstance(candidate, dict) else None
         parts = content.get("parts") if isinstance(content, dict) else None
+        if not parts:
+            reason = (
+                candidate.get("finishReason", "") if isinstance(candidate, dict) else ""
+            )
+            raise ProviderError(
+                Text(
+                    "Gemini returned no text (finishReason={reason}); raise max_tokens if it "
+                    "was truncated before producing output",
+                    "Gemini không trả về chữ nào (finishReason={reason}); hãy tăng max_tokens "
+                    "nếu nó bị cắt trước khi kịp trả lời",
+                ).format(reason=repr(reason))
+            )
         texts: list[str] = []
         calls: list[ToolCall] = []
-        for index, part in enumerate(parts or []):
+        for index, part in enumerate(parts):
             if not isinstance(part, dict) or part.get("thought"):
                 continue
             call = part.get("functionCall")

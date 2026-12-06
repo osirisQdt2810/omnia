@@ -29,9 +29,13 @@ from omnia.core.assistant.tools.collection.note_text import NoteText
 from omnia.core.i18n import Text
 
 #: A term in single or typographic quotes, as a model quotes the learner's word ('resilient'):
-#: Anki would search for the quotes too, so it is written in Anki's double quotes.
+#: Anki would search for the quotes too, so it is written in Anki's double quotes. Anchored to
+#: word boundaries so an apostrophe inside a word (don't, it's) is never mistaken for one:
+#: unanchored, "don't worry it's fine" became "don"t worry it"s fine" (unbalanced quotes, a
+#: search Anki refuses).
 _QUOTED = re.compile(
-    r"[\'\u2018\u2019\u201c\u201d]([^\'\u2018\u2019\u201c\u201d]+)[\'\u2018\u2019\u201c\u201d]"
+    r"(?<!\w)[\'\u2018\u2019\u201c\u201d]([^\'\u2018\u2019\u201c\u201d]+)"
+    r"[\'\u2018\u2019\u201c\u201d](?!\w)"
 )
 
 
