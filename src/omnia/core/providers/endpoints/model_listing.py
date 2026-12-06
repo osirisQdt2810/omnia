@@ -4,10 +4,11 @@ The shared model picker never makes the learner type a model name: choosing **Re
 endpoint** lists the models that endpoint has for the picker's kind (``text``, ``image``,
 ``stt``, ``tts``). :class:`EndpointModelLister` asks, in this order:
 
-1. **omnia-infer's catalog** (``GET {root}/capabilities``, ``models[kind][mode]``, mode being
-   the one the server runs in): every pinned model of the kind, each labelled with where it runs
-   (``· CPU`` / ``· GPU``) and whether the server serves it, has it downloaded, or recommends
-   it. Served models come first.
+1. **omnia-infer's catalog** (``GET {root}/capabilities``, ``models[kind][mode]``): every pinned
+   model of the kind in EACH mode (ADR-067: a model runs in the mode chosen for it), each
+   labelled with where it runs (``· CPU`` / ``· GPU``) and whether the server serves it in that
+   mode, has it downloaded, or recommends it; served first, then recommended. The modes come
+   too, an unsupported one with its reason.
 2. Otherwise **the OpenAI listing** (``GET {base}/models``): the entries of the kind. A server
    that says no ``kind`` (vLLM, Ollama, LM Studio) lists everything as text, so the kind is
    then guessed from the id (``whisper`` is speech recognition, ``sdxl`` an image model, …).
@@ -72,8 +73,8 @@ _EMPTY = Text(
     "Endpoint này không có model {kind} nào.",
 )
 _PICK_IN_KEYS = Text(
-    "Pick one for it in AI settings → 🔑 Keys → its card → Models & mode.",
-    "Hãy chọn một model cho nó trong Cài đặt AI → 🔑 Key → thẻ của nó → Model & chế độ.",
+    "Pick one for it in AI settings → 🔑 Keys → its card, on the model's row.",
+    "Hãy chọn một model cho nó trong Cài đặt AI → 🔑 Key → thẻ của nó, ở dòng của model.",
 )
 _START_IT = Text(
     "If it runs on this computer, press Retry to start it.",
@@ -81,6 +82,7 @@ _START_IT = Text(
 )
 _SERVED = Text("served", "đang phục vụ")
 _DOWNLOADED = Text("downloaded", "đã tải")
+_NOT_DOWNLOADED = Text("not downloaded yet", "chưa tải")
 _RECOMMENDED = Text("recommended", "khuyên dùng")
 _SLOW_ON_CPU = Text(
     "not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"
@@ -102,13 +104,39 @@ class ModelFacts:
     notes: tuple[Text, ...] = ()
     #: Why it is not worth running here ("not recommended on CPU (slow)"); empty when it is.
     warn: Text = _NONE
+    #: The mode it is listed for (``cpu``/``gpu``) in a catalog with modes; ``""`` otherwise.
+    mode: str = ""
+    #: Whether the server serves it in that mode now.
+    served: bool = False
 
-    def payload(self) -> dict[str, str]:
+    def payload(self) -> dict[str, Any]:
         """The facts as the menu reads them, in Omnia's current language."""
-        return {
+        facts: dict[str, Any] = {
             "runs_on": self.runs_on,
             "note": " · ".join(tr(note) for note in self.notes),
             "warn": tr(self.warn),
+        }
+        if self.mode:
+            facts["mode"] = self.mode
+            facts["served"] = self.served
+        return facts
+
+
+@dataclass(frozen=True)
+class ModeOption:
+    """One mode an omnia-infer endpoint offers: whether it can run there, and why not."""
+
+    id: str
+    supported: bool
+    reason: Text = _NONE
+
+    def payload(self) -> dict[str, Any]:
+        """The mode as the pickers read it."""
+        return {
+            "id": self.id,
+            "label": self.id.upper(),
+            "supported": self.supported,
+            "reason": tr(self.reason),
         }
 
 
@@ -120,26 +148,34 @@ class ModelList:
     models: tuple[tuple[str, str], ...] = ()
     error: Text = _NONE
     hint: Text = _NONE
-    #: The mode the server runs in (``cpu``/``gpu``), when its catalog says; ``""`` otherwise.
+    #: The 0.4 server-wide mode (``cpu``/``gpu``), when its catalog says; ``""`` otherwise.
     mode: str = ""
-    #: A catalog's facts per model value; a plain listing has none.
-    facts: Mapping[str, ModelFacts] = field(default_factory=dict)
+    #: A catalog's facts, one per entry of ``models`` (a model listed in both modes is two
+    #: entries); a plain listing has none.
+    facts: tuple[ModelFacts, ...] = ()
+    #: The modes a catalog offers (CPU, GPU); none for a plain listing, which has no modes.
+    modes: tuple[ModeOption, ...] = ()
+    #: Whether the key asking may change what the server serves (an admin key).
+    can_setup: bool = False
 
     def payload(self) -> dict[str, Any]:
         """The list as the picker reads it, its words in Omnia's current language."""
-        models: list[dict[str, str]] = []
-        for value, label in self.models:
-            entry = {"value": value, "label": label, "name": value}
-            facts = self.facts.get(value)
-            if facts is not None:
-                entry.update(facts.payload())
+        models: list[dict[str, Any]] = []
+        for index, (value, label) in enumerate(self.models):
+            entry: dict[str, Any] = {"value": value, "label": label, "name": value}
+            if index < len(self.facts):
+                entry.update(self.facts[index].payload())
             models.append(entry)
-        return {
+        payload: dict[str, Any] = {
             "models": models,
             "error": tr(self.error),
             "hint": tr(self.hint),
             "mode": self.mode,
         }
+        if self.modes:
+            payload["modes"] = [mode.payload() for mode in self.modes]
+            payload["can_setup"] = self.can_setup
+        return payload
 
 
 @dataclass
@@ -270,45 +306,49 @@ class EndpointModelLister:
 
     @staticmethod
     def _from_catalog(report: Mapping[str, Any], kind: str) -> ModelList:
-        """omnia-infer's models of ``kind`` in the mode it serves, served ones first."""
-        selection = _dict(report.get("selection"))
-        mode = str(selection.get("mode") or report.get("current_mode") or "cpu")
-        listed = _dict(_dict(report.get("models")).get(kind)).get(mode)
-        entries: list[Any] = listed if isinstance(listed, list) else []
-        chosen = selection.get("stt")
-        stt: list[Any] = chosen if isinstance(chosen, list) else []
-        served = {str(selection.get("text") or "")} | {str(s) for s in stt}
-        rows: list[tuple[bool, str, ModelFacts]] = []
-        for entry in entries:
-            if not isinstance(entry, dict) or not entry.get("id"):
-                continue
-            model_id = str(entry["id"])
-            runs_on = str(entry.get("runs_on") or mode).upper()
-            notes: list[Text] = []
-            if model_id in served:
-                notes.append(_SERVED)
-            elif entry.get("present"):
-                notes.append(_DOWNLOADED)
-            warn = _NONE
-            if entry.get("recommended"):
-                notes.append(_RECOMMENDED)
-            elif entry.get("viable") is False:
-                warn = _SLOW_ON_CPU if runs_on == "CPU" else _SLOW
-            facts = ModelFacts(runs_on=runs_on, notes=tuple(notes), warn=warn)
-            rows.append((model_id in served, model_id, facts))
-        rows.sort(
-            key=lambda row: not row[0]
-        )  # stable: served first, then the server's order
+        """omnia-infer's models of ``kind`` in each mode: served, then recommended, first."""
+        from omnia.core.runtime.omnia_infer.report import MODES, ServerCapabilities
+
+        caps = ServerCapabilities.parse(report)
+        legacy = caps.selection.mode or caps.current_mode or "cpu"
+        rows: list[tuple[tuple[bool, bool], str, ModelFacts]] = []
+        for mode in MODES:
+            for model in caps.recommended(mode, kind):
+                served = caps.served_mode(kind, model.id) == mode
+                runs_on = (model.runs_on or mode).upper()
+                notes: list[Text] = []
+                if served:
+                    notes.append(_SERVED)
+                else:
+                    notes.append(_DOWNLOADED if model.present else _NOT_DOWNLOADED)
+                warn = _NONE
+                if model.recommended:
+                    notes.append(_RECOMMENDED)
+                elif not model.viable:
+                    warn = _SLOW_ON_CPU if runs_on == "CPU" else _SLOW
+                facts = ModelFacts(runs_on, tuple(notes), warn, mode, served)
+                rows.append(((not served, not model.recommended), model.id, facts))
+        # Stable: within each mode, served first, then recommended, then the server's order.
+        rows.sort(key=lambda row: (MODES.index(row[2].mode), row[0]))
+        modes = tuple(
+            ModeOption(mode, caps.mode(mode).supported, caps.mode(mode).reason)
+            for mode in MODES
+        )
         if not rows:
-            control = _dict(report.get("control"))
-            hint = _PICK_IN_KEYS if control.get("can_setup") else _NONE
+            hint = _PICK_IN_KEYS if caps.can_setup else _NONE
             return ModelList(
-                error=_EMPTY.format(kind=_kind_words(kind)), hint=hint, mode=mode
+                error=_EMPTY.format(kind=_kind_words(kind)),
+                hint=hint,
+                mode=legacy,
+                modes=modes,
+                can_setup=caps.can_setup,
             )
         return ModelList(
             models=tuple((value, _label(value, facts)) for _, value, facts in rows),
-            mode=mode,
-            facts={value: facts for _, value, facts in rows},
+            mode=legacy,
+            facts=tuple(facts for _, _, facts in rows),
+            modes=modes,
+            can_setup=caps.can_setup,
         )
 
     @staticmethod

@@ -70,7 +70,13 @@ def schema_from_model(model_cls: type[BaseModel]) -> list[ConfigField]:
             fields.append(config_field)
     # A model choice's provider is the other half of ONE control: drawn as a row of its own, it
     # could be set to a provider the model beside it does not belong to.
-    halves = {field.provider_key for field in fields if field.kind == "model_source"}
+    halves = {
+        key
+        for field in fields
+        if field.kind == "model_source"
+        for key in (field.provider_key, field.mode_key)
+        if key
+    }
     return [field for field in fields if field.key not in halves]
 
 
@@ -97,6 +103,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     off_label = field_info.extra.get("off_label")
     model_kind = field_info.extra.get("model_kind")
     provider_key = field_info.extra.get("provider_key")
+    mode_key = field_info.extra.get("mode_key")
     return ConfigField(
         key=name,
         # A Field(title=…) overrides the humanised field name (e.g. "ratio" → "Overdue Ratio").
@@ -134,6 +141,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         # ConfigField refuses, so a wrong declaration fails loudly here.
         model_kind=model_kind if isinstance(model_kind, str) else "",
         provider_key=provider_key if isinstance(provider_key, str) else "",
+        mode_key=mode_key if isinstance(mode_key, str) else "",
         offers_default=field_info.extra.get("offers_default") is True,
     )
 

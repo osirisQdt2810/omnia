@@ -135,6 +135,7 @@ class SmartNotesContext(AiSettingsContext):
                 in_use[kind] = {
                     "provider": choice.provider,
                     "model": choice.model,
+                    "mode": choice.mode,
                     "own": True,
                 }
             else:

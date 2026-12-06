@@ -1,8 +1,9 @@
-"""An endpoint card's Models & mode: the controller over a fake server, and the row the page draws.
+"""An endpoint card's model rows (each a model list beside CPU | GPU, ADR-067): the controller over
+a fake server, and the rows the page draws.
 
 The controller half replaces :class:`ServerControl` with a recording fake and runs background
 work at once; the repository is real, so a finished job's models land in ``providers.toml``. The
-page half runs the shipped receivers in node over the fake DOM.
+page half draws the shipped Keys tab in node over the fake DOM and feeds it the server's answers.
 """
 
 from __future__ import annotations
@@ -276,6 +277,98 @@ class TestChangingIt:
         assert setup.runtime.wakes == 1
 
 
+class TestEachKindInItsOwnMode:
+    """omnia-infer 0.5: a row's pick sends its kind's model with its mode (ADR-067)."""
+
+    def test_a_selection_is_sent_as_it_is(self, setup):
+        calls: list[dict] = []
+        setup.server.select_models = lambda selection: (
+            calls.append(selection) or setup.server.job
+        )
+
+        setup.controller.on_endpoint_setup(
+            {
+                "provider": "custom:gpu",
+                "selection": {"text": {"model": "q", "mode": "gpu"}},
+            }
+        )
+
+        assert calls == [{"text": {"model": "q", "mode": "gpu"}}]
+        assert _pushed(setup.evals, "__snEndpointSetup")["running"] is True
+
+    @pytest.mark.parametrize(
+        "selection",
+        [
+            {},
+            {"text": {"model": "q", "mode": "tpu"}},
+            {"video": {"model": "q", "mode": "gpu"}},
+            {"stt": {"model": "w", "mode": "cpu"}},
+            "text",
+        ],
+    )
+    def test_a_selection_that_is_not_one_is_refused_before_anything_is_sent(
+        self, setup, selection
+    ):
+        setup.controller.on_endpoint_setup(
+            {"provider": "custom:gpu", "selection": selection}
+        )
+
+        assert setup.server.calls == []
+        assert _pushed(setup.evals, "__snEndpointSetup")["error_code"] == "bad_request"
+
+    def test_a_finished_job_puts_each_model_and_its_mode_on_the_card(self, setup):
+        setup.server.select_models = lambda selection: _job("fetching", id="j1")
+        setup.controller.on_endpoint_setup(
+            {
+                "provider": setup.managed,
+                "selection": {"stt": [{"model": "whisper-small.en", "mode": "gpu"}]},
+            }
+        )
+        setup.server.job = _job(
+            "done",
+            selection={
+                "choices": {
+                    "text": {"model": "q", "mode": "gpu"},
+                    "stt": [{"model": "whisper-small.en", "mode": "gpu"}],
+                }
+            },
+        )
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        card = setup.repo.llm_settings().subsection(setup.managed)
+        assert (card.stt_model, card.stt_mode) == ("whisper-small.en", "gpu")
+        assert card.text_mode == ""  # the pick named speech only
+        assert _pushed(setup.evals, "__snEndpointSetup")["remembered"] == {
+            "stt_model": "whisper-small.en",
+            "stt_mode": "gpu",
+        }
+
+    def test_the_report_says_what_runs_where(self, setup):
+        setup.server.report = {
+            **_REPORT_04,
+            "version": "0.5.0",
+            "selection": {
+                "choices": {"text": {"model": "qwen3-1.7b-q4_k_m", "mode": "gpu"}}
+            },
+        }
+
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        got = _pushed(setup.evals, "__snEndpointCapabilities")
+        assert got["per_model"] is True and got["gpu_in_use"] is True
+        assert got["selection"]["models"]["text"] == [
+            {"model": "qwen3-1.7b-q4_k_m", "mode": "gpu"}
+        ]
+
+    def test_an_api_key_that_is_an_admin_key_may_change_the_server(self, setup):
+        # No admin key pasted: the API key is asked with, and the server says it may.
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        assert ("make", "https://gpu.example/v1", "use", False) in setup.server.calls
+        assert _pushed(setup.evals, "__snEndpointCapabilities")["control"]["can_setup"]
+
+
 def _picked(setup, provider: str, job_id: str = "j1", **change) -> None:
     """A pick on the card (a text model unless ``change`` says) started job ``job_id``."""
     setup.server.job = _job("fetching", id=job_id)
@@ -308,7 +401,9 @@ class TestFollowingTheJob:
         assert got["state"] == "done"
         assert got["remembered"] == {
             "text_model": "qwen3-1.7b-q4_k_m",
+            "text_mode": "cpu",
             "stt_model": "whisper-small.en",
+            "stt_mode": "cpu",
         }
 
     def test_a_text_pick_never_clears_the_speech_model(self, setup):
@@ -431,7 +526,8 @@ class TestFollowingTheJob:
 
         assert OmniaInferEndpointLink(setup.repo).models() == ("q", "kept-stt")
         assert _pushed(setup.evals, "__snEndpointSetup")["remembered"] == {
-            "text_model": "q"
+            "text_model": "q",
+            "text_mode": "",
         }
 
     def test_a_done_job_without_a_selection_leaves_the_card_alone(self, setup):
@@ -482,53 +578,92 @@ def script() -> str:
     return "\n".join(chunk.split("</script>", 1)[0] for chunk in scripts)
 
 
-_CARD = """
-const _plain = document.createElement;
-document.createElement = function (tag) {
-  const node = _plain(tag);
-  node.dataset = {};
-  return node;
-};
+_PROVIDER = "custom:omnia-infer (local)"
+
+
+def _card(admin: bool = False, twin: str = "", **models: str) -> dict:
+    """An endpoint card as Python sends it (``key_cards``): its address, key, model rows."""
+
+    def row(key: str, label: str) -> dict:
+        return {
+            "key": f"{key}_model",
+            "label": label,
+            "type": "model",
+            "value": models.get(key, ""),
+            "mode": models.get(f"{key}_mode", ""),
+        }
+
+    fields = [
+        {
+            "key": "base_url",
+            "label": "Base URL",
+            "type": "text",
+            "value": "http://h/v1",
+        },
+        {"key": "api_key", "label": "API key", "type": "secret", "value": "k"},
+        row("text", "Text model"),
+        row("image", "Image model"),
+        row("stt", "Speech model"),
+    ]
+    if admin:
+        fields.append(
+            {"key": "admin_token", "label": "Admin key", "type": "secret", "value": ""}
+        )
+    return {
+        "id": _PROVIDER,
+        "label": "omnia-infer (local)",
+        "custom": True,
+        "twin": twin,
+        "fields": fields,
+    }
+
+
+#: Helpers over the drawn card: its rows, their CPU | GPU, what it sent.
+_ROWS = """
 window.confirm = function () { return true; };
 const timers = [];
 setTimeout = function (fn) { timers.push(fn); return timers.length; };
-const card = make(document.body, "div", {class: "sn-key-card"});
-card.dataset = {provider: "custom:omnia-infer (local)"};
-const textBox = make(card, "input", {class: "sn-key-input"});
-textBox.dataset = {key: "text_model"};
-textBox.setAttribute("data-key", "text_model");
-const sttBox = make(card, "input", {class: "sn-key-input"});
-sttBox.dataset = {key: "stt_model"};
-sttBox.setAttribute("data-key", "stt_model");
-const modeRowEl = make(card, "div", {class: "sn-key-field sn-key-mode"});
-make(modeRowEl, "div", {class: "sn-key-controls sn-key-mode-controls"});
-function radios() {
-  return card.querySelectorAll(".sn-seg-btn").map(function (b) {
-    return {value: b.dataset.mode, checked: b.className.indexOf("sn-seg-on") >= 0,
-      disabled: b.disabled};
+function row(kind) {
+  return card().querySelectorAll(".sn-key-model").filter(function (s) {
+    return s.dataset.kind === kind; })[0];
+}
+function rowOf(kind) {
+  return {value: row(kind).value, disabled: row(kind).disabled,
+    options: row(kind).querySelectorAll("option").map(function (o) { return o.value; }),
+    off: row(kind).querySelectorAll("option").filter(function (o) { return o.disabled; })
+      .map(function (o) { return o.value; })};
+}
+function modes(kind) {
+  const seg = row(kind)._seg;
+  if (seg.hidden) { return null; }
+  return seg.querySelectorAll(".sn-seg-btn").map(function (b) {
+    return {mode: b.dataset.mode, on: b.className.indexOf("sn-seg-on") >= 0, disabled: b.disabled};
   });
 }
-function picks() {
-  return card.querySelectorAll(".sn-key-mode-pick").map(function (p) {
-    return {kind: p.dataset.kind, value: p.value, disabled: p.disabled,
-      options: p.querySelectorAll("option").map(function (o) { return o.value; })};
-  });
+function press(kind, mode) {
+  fire(row(kind)._seg.querySelectorAll(".sn-seg-btn").filter(function (b) {
+    return b.dataset.mode === mode; })[0], "click");
 }
-function sent(op) {
-  return calls.map(function (m) { return JSON.parse(m.slice(6)); })
-    .filter(function (e) { return e.op === op; }).map(function (e) { return e.data; });
-}
+function choose(kind, value) { row(kind).value = value; fire(row(kind), "change"); }
+function asked(op) { return sent(op).map(function (e) { return e.data; }); }
+function caps(payload) { window.__snEndpointCapabilities(PROVIDER, payload); }
+function job(payload) { window.__snEndpointSetup(PROVIDER, payload); }
+function said() { return card().querySelector(".sn-key-serving").textContent; }
+function gpuRow() { return card().querySelector(".sn-key-server"); }
 """
 
 
-def _receive(run_in_page, script: str, payload: dict, *checks: str) -> list:
+def _draw(run_in_page, script, card: dict, *steps: str) -> list:
+    from tests.gui.ai_settings.test_endpoint_models import _KEYS
+
     return run_in_page(
         _PAGE,
         script,
-        _CARD,
-        "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
-        f"{json.dumps(payload)});",
-        *checks,
+        _KEYS,
+        _ROWS,
+        f"const PROVIDER = {json.dumps(_PROVIDER)};",
+        f"drawKeys({json.dumps(card)});",
+        *steps,
     )
 
 
@@ -536,133 +671,159 @@ def _payload(report: dict = _REPORT_04, **extra) -> dict:
     return {**ServerCapabilities.parse(report).payload(), "managed": True, **extra}
 
 
-class TestTheRowDrawsIt:
-    def test_mode_and_a_picker_per_kind(self, run_in_page, script):
-        shown, listed = _receive(
-            run_in_page, script, _payload(), "out.push(radios()); out.push(picks());"
+def _caps(report: dict = _REPORT_04, **extra) -> str:
+    return f"caps({json.dumps(_payload(report, **extra))});"
+
+
+#: omnia-infer 0.5: each model in its own mode — text on the GPU, nothing for speech yet.
+_REPORT_05 = {
+    **_REPORT_04,
+    "version": "0.5.0",
+    "os": "linux",
+    "modes": {
+        "cpu": {"supported": True, "backend": "cpu"},
+        "gpu": {"supported": True, "backend": "cuda"},
+    },
+    "models": {
+        "text": {
+            "cpu": _REPORT_04["models"]["text"]["cpu"],
+            "gpu": [
+                {**_REPORT_04["models"]["text"]["gpu"][0], "present": True},
+                {
+                    **_REPORT_04["models"]["text"]["cpu"][1],
+                    "runs_on": "gpu",
+                    "viable": True,
+                    "recommended": True,
+                },
+            ],
+        },
+        "stt": {
+            "cpu": _REPORT_04["models"]["stt"]["cpu"],
+            "gpu": [{**_REPORT_04["models"]["stt"]["gpu"][0], "runs_on": "gpu"}],
+        },
+    },
+    "selection": {
+        "mode": "gpu",
+        "text": "qwen3-1.7b-q4_k_m",
+        "stt": [],
+        "choices": {"text": {"model": "qwen3-1.7b-q4_k_m", "mode": "gpu"}, "stt": []},
+    },
+}
+#: A model-free install (0.4.2): nothing chosen yet.
+_EMPTY = {**_REPORT_04, "selection": {"mode": "cpu", "text": "", "stt": []}}
+#: The same server asked with a key that may only use it.
+_USE_ONLY = {
+    **_REPORT_04,
+    "control": {"can_setup": False, "reason_code": "not_admin", "reason": "x"},
+}
+
+
+class TestTheRowsShowTheCatalog:
+    def test_each_row_lists_its_modes_models_beside_cpu_and_gpu(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "out.push({text: rowOf('text'), textModes: modes('text'), stt: rowOf('stt'),"
+            " image: modes('image'), modeBlock: card().querySelectorAll('.sn-key-mode').length});",
         )
 
-        # The mode it runs in is highlighted (nothing to press); the other one switches.
-        assert shown == [
-            {"value": "cpu", "checked": True, "disabled": True},
-            {"value": "gpu", "checked": False, "disabled": False},
+        assert state["text"]["options"] == [
+            "",
+            "qwen3-1.7b-q4_k_m",
+            "gemma-4-26b-a4b-it",
         ]
-        assert listed[0] == {
-            "kind": "text",
-            "value": "qwen3-1.7b-q4_k_m",
-            "disabled": False,
-            "options": ["", "qwen3-1.7b-q4_k_m", "gemma-4-26b-a4b-it"],
-        }
-        assert listed[1]["kind"] == "stt" and listed[1]["value"] == ""
+        assert state["text"]["value"] == "qwen3-1.7b-q4_k_m"
+        assert state["textModes"] == [
+            {"mode": "cpu", "on": True, "disabled": True},
+            {"mode": "gpu", "on": False, "disabled": False},
+        ]
+        assert state["stt"]["value"] == ""  # (none): nothing served yet
+        assert state["image"] is None  # no image engine: its plain list, no mode
+        assert state["modeBlock"] == 0  # no separate Models & mode section
 
-    def test_the_gpu_row_goes_while_the_server_runs_on_the_cpu(
+    def test_a_model_says_where_it_runs_its_size_and_whether_it_is_downloaded(
         self, run_in_page, script
     ):
-        """It offered "■ Stop GPU now" for a server in CPU mode, which has no GPU to free."""
-        cpu, gpu = _receive(
-            run_in_page,
-            script,
-            _payload(),
-            "const gpuRow = make(card, 'div', {class: 'sn-key-field sn-key-server'});"
-            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
-            f"{json.dumps(_payload())}); out.push(gpuRow.hidden);"
-            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
-            f"{json.dumps(_payload(selection={'mode': 'gpu', 'text': '', 'stt': []}))});"
-            "out.push(gpuRow.hidden);",
+        (text,) = _draw(
+            run_in_page, script, _card(), _caps(), "out.push(card().textContent);"
         )
 
-        assert (cpu, gpu) == (True, False)
-
-    def test_a_large_model_is_marked_not_recommended_on_the_cpu(
-        self, run_in_page, script
-    ):
-        text, groups = _receive(
-            run_in_page,
-            script,
-            _payload(),
-            "out.push(card.textContent);"
-            "out.push(card.querySelectorAll('optgroup').map(function (g) {"
-            " return g.label; }));",
-        )
-
-        assert (
-            "gemma-4-26b-a4b-it — CPU · 16900 MB · not recommended on CPU (slow)"
-            in text
-        )
         assert "qwen3-1.7b-q4_k_m — CPU · 1107 MB · the default · downloaded" in text
-        assert groups[:2] == ["Recommended", "Also runs here (slow, or may not fit)"]
+        assert (
+            "gemma-4-26b-a4b-it — CPU · 16900 MB · not downloaded yet · "
+            "not recommended on CPU (slow)" in text
+        )
 
-    def test_a_key_that_may_not_change_it_shows_it_read_only_with_the_reason(
+    def test_a_model_free_server_says_to_pick_one_per_row_never_zero_models(
         self, run_in_page, script
     ):
-        report = {
-            **_REPORT_04,
-            "control": {"can_setup": False, "reason_code": "not_admin", "reason": "x"},
-        }
-
-        shown, listed, text = _receive(
+        # The local install starts with no model: its card read "0 text · 0 image · 0
+        # speech model(s)", as if the server could run nothing.
+        state = _draw(
             run_in_page,
             script,
-            _payload(report),
-            "out.push(radios()); out.push(picks()); out.push(card.textContent);",
+            _card(),
+            _caps(_EMPTY),
+            "out.push(card().querySelector('.sn-key-models-count').textContent);"
+            "window.__snEndpointModels(PROVIDER, {text: [], image: [], stt: []});"
+            "out.push(card().querySelector('.sn-key-models-count').textContent);"
+            "out.push(rowOf('text').options);",
         )
 
-        assert all(radio["disabled"] for radio in shown)
-        assert all(pick["disabled"] for pick in listed)
-        assert "paste an admin key" in text and "(it runs in CPU)" in text
+        assert state[0] == "No model chosen yet — pick one per row."
+        assert (
+            state[1] == state[0]
+        )  # the plain listing arriving later says nothing over it
+        assert state[2] == ["", "qwen3-1.7b-q4_k_m", "gemma-4-26b-a4b-it"]
 
-    def test_a_03_server_is_shown_only_with_the_mode_it_runs_in(
+    def test_what_is_served_is_said_with_its_mode(self, run_in_page, script):
+        (line,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(_REPORT_05),
+            "out.push(card().querySelector('.sn-key-models-count').textContent);",
+        )
+
+        assert line == "Serving: qwen3-1.7b-q4_k_m (GPU)."
+
+    def test_a_use_only_key_shows_the_catalog_to_read_and_says_paste_an_admin_key(
         self, run_in_page, script
     ):
-        shown, text = _receive(
+        (state,) = _draw(
             run_in_page,
             script,
-            _payload(_REPORT),
-            "out.push(radios()); out.push(card.textContent);",
+            _card(admin=True),
+            _caps(_USE_ONLY),
+            "out.push({text: rowOf('text'), modes: modes('text'), said: said()});",
         )
 
-        assert all(radio["disabled"] for radio in shown)
-        assert [radio["value"] for radio in shown if radio["checked"]] == ["cpu"]
-        assert "cannot be changed from Omnia (it runs in CPU)" in text
+        # It may still pick what the server serves (for its own requests), nothing else.
+        assert state["text"]["off"] == ["gemma-4-26b-a4b-it"]
+        assert state["text"]["value"] == "qwen3-1.7b-q4_k_m"
+        assert all(mode["disabled"] for mode in state["modes"])
+        assert "paste an admin key to choose its models" in state["said"]
 
-    def test_a_hand_config_server_says_its_mode_is_fixed(self, run_in_page, script):
-        report = {
-            **_REPORT_04,
-            "current_mode": "gpu",
-            "selection": {"mode": "gpu", "text": "gemma", "stt": []},
-            "control": {
-                "can_setup": False,
-                "reason_code": "not_managed",
-                "reason": "x",
-            },
-        }
+    def test_a_use_only_key_on_a_model_free_server_says_so(self, run_in_page, script):
+        report = {**_EMPTY, "control": _USE_ONLY["control"]}
 
-        shown, text = _receive(
+        (line,) = _draw(
             run_in_page,
             script,
-            _payload(report),
-            "out.push(radios()); out.push(card.textContent);",
+            _card(admin=True),
+            _caps(report),
+            "out.push(card().querySelector('.sn-key-models-count').textContent);",
         )
 
-        assert [radio["value"] for radio in shown if radio["checked"]] == ["gpu"]
-        assert all(radio["disabled"] for radio in shown)
-        assert "its mode is fixed at GPU" in text and "managed home" in text
+        assert line == "No model chosen yet — paste an admin key to choose models."
 
-    def test_every_model_says_where_it_runs(self, run_in_page, script):
-        report = {
-            **_REPORT_04,
-            "selection": {"mode": "gpu", "text": "", "stt": []},
-        }
-
-        (text,) = _receive(
-            run_in_page, script, _payload(report), "out.push(card.textContent);"
-        )
-
-        # In GPU mode on a Mac the text model runs on the GPU, speech on the CPU.
-        assert "qwen3-1.7b-q4_k_m — GPU" in text
-        assert "whisper-small.en — CPU" in text
-
-    def test_an_unsupported_gpu_is_disabled_with_its_reason(self, run_in_page, script):
+    def test_a_mode_the_server_cannot_run_is_disabled_with_its_reason(
+        self, run_in_page, script
+    ):
         report = {
             **_REPORT_04,
             "modes": {
@@ -670,60 +831,275 @@ class TestTheRowDrawsIt:
                 "gpu": {
                     "supported": False,
                     "reason_code": "no_gpu",
-                    "reason": "no GPU was found",
+                    "reason": "no GPU",
                 },
             },
         }
 
-        shown, text = _receive(
+        (state,) = _draw(
             run_in_page,
             script,
-            _payload(report),
-            "out.push(radios()); out.push(card.textContent);",
+            _card(),
+            _caps(report),
+            "const gpu = row('text')._seg.querySelectorAll('.sn-seg-btn')[1];"
+            "out.push({modes: modes('text'), title: gpu.title, said: said()});",
         )
 
-        assert shown[1] == {"value": "gpu", "checked": False, "disabled": True}
-        assert "GPU: not supported — No GPU was found." in text
-        # Said and disabled, nothing more: no button offers to try it anyway.
-        assert "anyway" not in text.lower()
+        assert state["modes"][1] == {"mode": "gpu", "on": False, "disabled": True}
+        assert state["title"] == "GPU: not supported — No GPU was found."
+        assert "GPU: not supported — No GPU was found." in state["said"]
+        assert "anyway" not in state["said"].lower()  # no fallback offered
 
-    def test_picking_a_speech_model_asks_the_server(self, run_in_page, script):
-        (asked,) = _receive(
+    def test_a_hand_config_server_is_read_only_with_why(self, run_in_page, script):
+        report = {
+            **_REPORT_04,
+            "control": {
+                "can_setup": False,
+                "reason_code": "not_managed",
+                "reason": "x",
+            },
+        }
+
+        (state,) = _draw(
             run_in_page,
             script,
-            _payload(),
-            "const sttPick = card.querySelectorAll('.sn-key-mode-pick')[1];"
-            "sttPick.value = 'whisper-small.en'; fire(sttPick, 'change');"
-            "out.push(sent('endpoint_setup'));",
+            _card(),
+            _caps(report),
+            "out.push({modes: modes('text'), said: said()});",
         )
 
-        assert len(asked) == 1
-        assert asked[0]["stt"] == ["whisper-small.en"]
-        assert asked[0]["provider"] == "custom:omnia-infer (local)"
+        assert all(mode["disabled"] for mode in state["modes"])
+        assert (
+            "hand-written config" in state["said"] and "managed home" in state["said"]
+        )
+
+    def test_a_03_server_is_shown_only(self, run_in_page, script):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(_REPORT),
+            "out.push({modes: modes('text'), said: said()});",
+        )
+
+        assert all(mode["disabled"] for mode in state["modes"])
+        assert "cannot be changed from Omnia" in state["said"]
+
+    def test_a_server_without_capabilities_keeps_plain_lists_and_no_mode(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="my-model"),
+            _caps(),
+            "caps({unsupported: true});"
+            "out.push({modes: modes('text'), options: rowOf('text').options,"
+            " block: card().querySelector('.sn-key-serving').hidden});",
+        )
+
+        assert state == {
+            "modes": None,
+            "options": ["", "my-model", ":loading"],
+            "block": True,
+        }
 
     def test_a_server_that_is_not_running_offers_try_again(self, run_in_page, script):
-        text, asked = _receive(
+        text, again = _draw(
             run_in_page,
             script,
-            {"managed": True, "not_running": True},
-            "out.push(card.textContent);"
-            "fire(card.querySelector('.sn-key-mode-retry'), 'click');"
-            "out.push(sent('endpoint_capabilities'));",
+            _card(),
+            "caps({managed: true, not_running: true});"
+            "out.push(said());"
+            "calls.length = 0;"
+            "fire(card().querySelector('.sn-key-mode-retry'), 'click');"
+            "out.push(asked('endpoint_capabilities').map(function (d) { return d.auto; }));",
         )
 
         assert "not running yet" in text and "Try again" in text
-        assert "↻" not in text
-        assert [a["auto"] for a in asked] == [False]
+        assert again == [False]
 
-    def test_a_drawn_row_has_no_reload_button(self, run_in_page, script):
-        (text,) = _receive(
-            run_in_page, script, _payload(), "out.push(card.textContent);"
+    def test_no_reload_button_is_drawn(self, run_in_page, script):
+        (text,) = _draw(
+            run_in_page, script, _card(), _caps(), "out.push(card().textContent);"
         )
 
         assert "↻" not in text
 
+    def test_the_same_server_as_the_local_runtime_says_so(self, run_in_page, script):
+        (text,) = _draw(
+            run_in_page,
+            script,
+            _card(twin="omnia-infer (local)"),
+            "out.push(card().querySelector('.sn-key-twin').textContent);",
+        )
 
-#: A server in CPU mode serving a model its catalog marks not viable on the GPU.
+        assert text == (
+            "This is the same server as “omnia-infer (local)”: its models are the same on "
+            "both cards."
+        )
+
+
+class TestAPick:
+    def test_a_model_is_asked_for_in_its_rows_mode(self, run_in_page, script):
+        questions, setups = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(_REPORT_05),
+            "const questions = [];"
+            "window.confirm = function (q) { questions.push(q); return true; };"
+            "choose('text', 'gemma-4-26b-a4b-it');"
+            "out.push(questions); out.push(asked('endpoint_setup'));",
+        )
+
+        (setup,) = setups
+        assert setup["selection"] == {
+            "text": {"model": "gemma-4-26b-a4b-it", "mode": "gpu"}
+        }
+        assert "mode" not in setup and "text" not in setup
+        assert questions == [
+            "Download gemma-4-26b-a4b-it (~16900 MB) and run it on GPU?"
+        ]
+
+    def test_a_speech_pick_asks_for_a_list_of_one(self, run_in_page, script):
+        (setups,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(_REPORT_05),
+            "choose('stt', 'whisper-small.en');" "out.push(asked('endpoint_setup'));",
+        )
+
+        assert setups[0]["selection"] == {
+            "stt": [{"model": "whisper-small.en", "mode": "cpu"}]
+        }
+        assert setups[0]["provider"] == _PROVIDER
+
+    def test_an_older_server_is_asked_the_older_way(self, run_in_page, script):
+        (setups,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "choose('stt', 'whisper-small.en');" "out.push(asked('endpoint_setup'));",
+        )
+
+        assert setups[0]["stt"] == ["whisper-small.en"]
+        assert "selection" not in setups[0]
+
+    def test_saying_no_puts_the_row_back(self, run_in_page, script):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "window.confirm = function () { return false; };"
+            "choose('text', 'gemma-4-26b-a4b-it');"
+            "out.push({value: row('text').value, sent: asked('endpoint_setup').length});",
+        )
+
+        assert state == {"value": "qwen3-1.7b-q4_k_m", "sent": 0}
+
+    def test_a_use_only_key_picking_what_is_served_asks_the_server_nothing(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(admin=True),
+            _caps(_USE_ONLY),
+            "choose('text', 'qwen3-1.7b-q4_k_m');"
+            "out.push({sent: asked('endpoint_setup').length,"
+            " saved: field('text_model').value});",
+        )
+
+        assert state == {"sent": 0, "saved": "qwen3-1.7b-q4_k_m"}
+
+
+class TestTheRowsMode:
+    def test_the_other_mode_moves_the_rows_model_there(self, run_in_page, script):
+        questions, setups = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(_REPORT_05),
+            "const questions = [];"
+            "window.confirm = function (q) { questions.push(q); return true; };"
+            "press('text', 'cpu');"
+            "out.push(questions); out.push(asked('endpoint_setup'));",
+        )
+
+        assert questions == [
+            "Run qwen3-1.7b-q4_k_m on CPU? What that needs is downloaded first."
+        ]
+        assert setups[0]["selection"] == {
+            "text": {"model": "qwen3-1.7b-q4_k_m", "mode": "cpu"}
+        }
+
+    def test_a_model_the_other_mode_does_not_list_is_swapped_for_its_default(
+        self, run_in_page, script
+    ):
+        report = {
+            **_REPORT_05,
+            "selection": {
+                "choices": {"text": {"model": "gemma-4-26b-a4b-it", "mode": "cpu"}}
+            },
+            "models": {
+                **_REPORT_05["models"],
+                "text": {
+                    "cpu": _REPORT_04["models"]["text"]["cpu"],
+                    "gpu": [_REPORT_05["models"]["text"]["gpu"][0]],
+                },
+            },
+        }
+
+        questions, setups = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(report),
+            "const questions = [];"
+            "window.confirm = function (q) { questions.push(q); return true; };"
+            "press('text', 'gpu');"
+            "out.push(questions); out.push(asked('endpoint_setup'));",
+        )
+
+        assert "use qwen3-1.7b-q4_k_m, that mode's default, instead?" in questions[0]
+        assert setups[0]["selection"] == {
+            "text": {"model": "qwen3-1.7b-q4_k_m", "mode": "gpu"}
+        }
+
+    def test_with_nothing_chosen_it_only_shows_that_modes_list(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(_REPORT_05),
+            "press('stt', 'gpu');"
+            "out.push({modes: modes('stt'), options: rowOf('stt').options,"
+            " sent: asked('endpoint_setup').length});",
+        )
+
+        assert state["sent"] == 0
+        assert state["modes"][1] == {"mode": "gpu", "on": True, "disabled": True}
+        assert state["options"] == ["", "whisper-small.en"]
+
+    def test_a_row_starts_on_the_mode_the_card_keeps(self, run_in_page, script):
+        (on,) = _draw(
+            run_in_page,
+            script,
+            _card(stt="", stt_mode="gpu"),
+            _caps(_REPORT_05),
+            "out.push(modes('stt').filter(function (m) { return m.on; })[0].mode);",
+        )
+
+        assert on == "gpu"
+
+
+#: A server in CPU mode serving a model its catalog marks not viable on the GPU (0.4).
 _SWAP_REPORT = {
     **_REPORT_04,
     "models": {
@@ -752,18 +1128,20 @@ _SWAP_REPORT = {
 }
 
 
-class TestSwitchingTheMode:
-    """The server keeps its selection across a switch: what will not run there is swapped."""
+class TestAnOlderServerSwitchesWhole:
+    """Before 0.5 one mode runs every model: a row's mode moves the whole server, and what will
+    not run there is swapped."""
 
     def _switch(self, run_in_page, script, report: dict, confirm: bool = True) -> list:
-        return _receive(
+        return _draw(
             run_in_page,
             script,
-            _payload(report),
-            "const asked = [];"
-            f"window.confirm = function (q) {{ asked.push(q); return {json.dumps(confirm)}; }};"
-            "fire(card.querySelectorAll('.sn-seg-btn')[1], 'click');"
-            "out.push({asked: asked, sent: sent('endpoint_setup')});",
+            _card(),
+            _caps(report),
+            "const questions = [];"
+            f"window.confirm = function (q) {{ questions.push(q); return {json.dumps(confirm)}; }};"
+            "press('text', 'gpu');"
+            "out.push({asked: questions, sent: asked('endpoint_setup')});",
         )
 
     def test_a_model_not_viable_in_the_new_mode_is_swapped_for_its_default(
@@ -772,7 +1150,9 @@ class TestSwitchingTheMode:
         (state,) = self._switch(run_in_page, script, _SWAP_REPORT)
 
         assert len(state["asked"]) == 1
-        assert "Switch the server to GPU?" in state["asked"][0]
+        assert "This server runs every model in one mode: switch it to GPU?" in (
+            state["asked"][0]
+        )
         assert (
             "qwen3-1.7b-q4_k_m is not recommended in GPU mode: it is replaced by "
             "qwen3-4b-gpu, that mode's default." in state["asked"][0]
@@ -794,22 +1174,119 @@ class TestSwitchingTheMode:
 
         assert state["sent"] == []
 
-    def test_an_older_server_hides_the_row(self, run_in_page, script):
-        (hidden,) = _receive(
-            run_in_page,
-            script,
-            {"unsupported": True},
-            "out.push(modeRowEl.hidden);",
+
+class TestTheGpuRow:
+    """Blurred and not clickable while no model of the card runs on the GPU (ADR-067)."""
+
+    def _state(self) -> str:
+        return (
+            "out.push({off: gpuRow().classList.contains('sn-key-server-off'),"
+            " stop: card().querySelector('.sn-key-stop-gpu').disabled,"
+            " apply: card().querySelector('.sn-key-idle-apply').disabled,"
+            " title: gpuRow().title});"
         )
 
-        assert hidden is True
+    def test_it_is_off_while_every_model_runs_on_the_cpu(self, run_in_page, script):
+        (state,) = _draw(run_in_page, script, _card(), _caps(), self._state())
+
+        assert state == {
+            "off": True,
+            "stop": True,
+            "apply": True,
+            "title": "No model on this card runs on the GPU.",
+        }
+
+    def test_it_is_on_while_a_model_runs_on_the_gpu(self, run_in_page, script):
+        (state,) = _draw(run_in_page, script, _card(), _caps(_REPORT_05), self._state())
+
+        assert state == {"off": False, "stop": False, "apply": False, "title": ""}
+
+    def test_an_answer_from_the_server_keeps_it_off(self, run_in_page, script):
+        (stop,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "window.__snEndpointServer(PROVIDER, {idle_timeout_minutes: 5,"
+            " default_idle_timeout_minutes: 30});"
+            "out.push(card().querySelector('.sn-key-stop-gpu').disabled);",
+        )
+
+        assert stop is True
+
+    def test_stop_frees_only_the_gpu_on_a_server_with_modes_per_model(
+        self, run_in_page, script
+    ):
+        (stops,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(_REPORT_05),
+            "fire(card().querySelector('.sn-key-stop-gpu'), 'click');"
+            + _caps(
+                {
+                    **_REPORT_04,
+                    "selection": {
+                        "mode": "gpu",
+                        "text": "qwen3-1.7b-q4_k_m",
+                        "stt": [],
+                    },
+                }
+            )
+            + "fire(card().querySelector('.sn-key-stop-gpu'), 'click');"
+            "out.push(asked('endpoint_stop_gpu').map(function (d) {"
+            " return d.device || ''; }));",
+        )
+
+        assert stops == ["gpu", ""]  # an older server stops everything, as before
+
+    def test_auto_stop_is_the_gpus_on_a_server_with_modes_per_model(
+        self, run_in_page, script
+    ):
+        (applied,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(_REPORT_05),
+            "card().querySelector('.sn-key-idle').value = '10';"
+            "fire(card().querySelector('.sn-key-idle-apply'), 'click');"
+            "out.push(asked('endpoint_server_settings').filter(function (d) {"
+            " return d.minutes; }));",
+        )
+
+        assert [(d["minutes"], d["device"]) for d in applied] == [("10", "gpu")]
+
+    def test_a_server_without_a_catalog_leaves_it_on(self, run_in_page, script):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "caps({unsupported: true});",
+            self._state(),
+        )
+
+        assert state["off"] is False and state["stop"] is False
 
 
 class TestTheJobLine:
+    _RUNNING = {"state": "loading", "running": True, "step_label": "Loading"}
+    _DONE = {
+        "state": "done",
+        "running": False,
+        "selection": {"mode": "cpu", "text": "q", "stt": ["whisper-small.en"]},
+        "remembered": {
+            "text_model": "q",
+            "text_mode": "gpu",
+            "stt_model": "whisper-small.en",
+            "stt_mode": "cpu",
+        },
+    }
+
     def test_a_download_shows_its_progress_and_cancel_and_polls(
         self, run_in_page, script
     ):
-        job = {
+        running = {
             "state": "fetching",
             "running": True,
             "step_label": "Downloading the model",
@@ -820,65 +1297,59 @@ class TestTheJobLine:
             "cancellable": True,
         }
 
-        text, polls, cancels = _receive(
+        text, polls, cancels, locked = _draw(
             run_in_page,
             script,
-            _payload(),
+            _card(),
+            _caps(),
             "timers.splice(0).forEach(function (fn) { fn(); });"
-            f"window.__snEndpointSetup('custom:omnia-infer (local)', {json.dumps(job)});"
-            "out.push(card.querySelector('.sn-key-setup').textContent);"
+            f"job({json.dumps(running)});"
+            "out.push(card().querySelector('.sn-key-setup').textContent);"
             "out.push(timers.length);"
-            "fire(card.querySelector('.sn-key-setup-cancel'), 'click');"
-            "out.push(sent('endpoint_setup_cancel').length);",
+            "fire(card().querySelector('.sn-key-setup-cancel'), 'click');"
+            "out.push(asked('endpoint_setup_cancel').length);"
+            "out.push([rowOf('text').disabled, modes('text').every(function (m) {"
+            " return m.disabled; })]);",
         )
 
         assert "Downloading the model — 42%" in text
         assert "model.bin — 150 of 300 MB" in text
         assert polls == 1 and cancels == 1
+        assert locked == [True, True]  # one change at a time
 
-    _RUNNING = {"state": "loading", "running": True, "step_label": "Loading"}
-    _DONE = {
-        "state": "done",
-        "running": False,
-        "selection": {"mode": "cpu", "text": "q", "stt": ["whisper-small.en"]},
-        "remembered": {"text_model": "q", "stt_model": "whisper-small.en"},
-    }
-
-    def test_a_finished_job_fills_the_cards_model_boxes(self, run_in_page, script):
-        boxes = _receive(
+    def test_a_finished_job_puts_the_models_and_modes_on_the_card(
+        self, run_in_page, script
+    ):
+        state = _draw(
             run_in_page,
             script,
-            _payload(),
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._RUNNING)});"
-            f"window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._DONE)});"
-            "out.push(textBox.value); out.push(sttBox.value);"
-            "out.push(sent('endpoint_capabilities').length);",
+            _card(),
+            _caps(),
+            f"job({json.dumps(self._RUNNING)});"
+            f"job({json.dumps(self._DONE)});"
+            "out.push([row('text')._current, row('text')._savedMode,"
+            " row('stt')._current, row('stt')._savedMode]);"
+            "out.push(asked('endpoint_capabilities').length);",
         )
 
-        assert boxes == ["q", "whisper-small.en", 1]  # and the report is asked again
+        assert state[0] == ["q", "gpu", "whisper-small.en", "cpu"]
+        assert state[1] == 2  # drawn, then asked again for the rows
 
     def test_the_result_survives_the_poll_the_redraw_schedules(
         self, run_in_page, script
     ):
-        # The job ends; the row is drawn again (saying it), and its first poll reads the
-        # same finished job: the result line must still be there afterwards.
-        texts = _receive(
+        texts = _draw(
             run_in_page,
             script,
-            _payload(),
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._RUNNING)});"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._DONE)});"
-            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
-            f"{json.dumps(_payload())});"
-            "const said = () => card.querySelector('.sn-key-setup').textContent;"
-            "out.push(said());"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._DONE)});"
-            "out.push(said());",
+            _card(),
+            _caps(),
+            f"job({json.dumps(self._RUNNING)});"
+            f"job({json.dumps(self._DONE)});"
+            + _caps()
+            + "const line = () => card().querySelector('.sn-key-setup').textContent;"
+            "out.push(line());"
+            f"job({json.dumps(self._DONE)});"
+            "out.push(line());",
         )
 
         assert texts == ["Done: the server serves what you picked."] * 2
@@ -890,19 +1361,14 @@ class TestTheJobLine:
             "error": "A download failed; nothing was changed: sha256 mismatch",
         }
 
-        (text,) = _receive(
+        (text,) = _draw(
             run_in_page,
             script,
-            _payload(),
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._RUNNING)});"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(failed)});"
-            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
-            f"{json.dumps(_payload())});"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(failed)});"
-            "out.push(card.querySelector('.sn-key-setup').textContent);",
+            _card(),
+            _caps(),
+            f"job({json.dumps(self._RUNNING)});"
+            f"job({json.dumps(failed)});" + _caps() + f"job({json.dumps(failed)});"
+            "out.push(card().querySelector('.sn-key-setup').textContent);",
         )
 
         assert "sha256 mismatch" in text
@@ -910,163 +1376,131 @@ class TestTheJobLine:
     def test_a_job_that_ended_before_the_card_opened_changes_nothing(
         self, run_in_page, script
     ):
-        # Opening the card asks for the job; an old "done" (Python wrote nothing) must not
-        # redraw the row again and again, nor touch a box.
         old = {key: value for key, value in self._DONE.items() if key != "remembered"}
-        boxes = _receive(
+        state = _draw(
             run_in_page,
             script,
-            _payload(),
-            "textBox.value = 'typed'; sttBox.value = 'mine';"
-            f"window.__snEndpointSetup('custom:omnia-infer (local)', {json.dumps(old)});"
-            "out.push(textBox.value); out.push(sttBox.value);"
-            "out.push(sent('endpoint_capabilities').length);",
+            _card(),
+            _caps(),
+            "calls.length = 0;"
+            f"job({json.dumps(old)});"
+            "out.push(row('text').value);"
+            "out.push(asked('endpoint_capabilities').length);",
         )
 
-        assert boxes == ["typed", "mine", 0]
-
-    def test_a_job_naming_one_kind_fills_only_its_box(self, run_in_page, script):
-        done = {**self._DONE, "remembered": {"text_model": "q"}}
-        boxes = _receive(
-            run_in_page,
-            script,
-            _payload(),
-            "sttBox.value = 'mine';"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._RUNNING)});"
-            f"window.__snEndpointSetup('custom:omnia-infer (local)', {json.dumps(done)});"
-            "out.push(textBox.value); out.push(sttBox.value);",
-        )
-
-        assert boxes == ["q", "mine"]
+        assert state == ["qwen3-1.7b-q4_k_m", 0]
 
     def test_a_poll_that_misses_keeps_following_the_job(self, run_in_page, script):
         missed = {"error": "Could not reach the server: timed out"}
 
-        state = _receive(
+        state = _draw(
             run_in_page,
             script,
-            _payload(),
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._RUNNING)});"
-            "timers.length = 0;"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(missed)});"
+            _card(),
+            _caps(),
+            f"job({json.dumps(self._RUNNING)});"
+            "timers.length = 0; calls.length = 0;"
+            f"job({json.dumps(missed)});"
             "out.push(timers.length);"
-            "out.push(card.querySelector('.sn-key-setup').textContent);"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._DONE)});"
-            "out.push(sent('endpoint_capabilities').length);",
+            "out.push(card().querySelector('.sn-key-setup').textContent);"
+            f"job({json.dumps(self._DONE)});"
+            "out.push(asked('endpoint_capabilities').length);",
         )
 
         # The miss is said beside the bar; the job is still followed, so its end is said
-        # (the report is asked again to draw the row under it).
+        # (the report is asked again to draw the rows under it).
         assert "timed out" in state[1]
         assert state[2] == 1
 
     def test_a_refusal_about_the_running_job_keeps_following_it(
         self, run_in_page, script
     ):
-        # A second pick while a download runs: the server says busy, the job goes on.
         busy = {
             "error": "The server is already changing its setup",
             "error_code": "busy",
         }
 
-        state = _receive(
+        state = _draw(
             run_in_page,
             script,
-            _payload(),
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._RUNNING)});"
+            _card(),
+            _caps(),
+            f"job({json.dumps(self._RUNNING)});"
             "timers.splice(0).forEach(function (fn) { fn(); });"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(busy)});"
+            f"job({json.dumps(busy)});"
             "out.push(timers.length);"
-            "out.push(card.querySelectorAll('.sn-key-mode-pick').filter("
-            "function (p) { return !p.disabled; }).length);"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._DONE)});"
-            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
-            f"{json.dumps(_payload())});"
-            "out.push(card.querySelector('.sn-key-setup').textContent);",
+            "out.push(rowOf('text').disabled);"
+            f"job({json.dumps(self._DONE)});"
+            + _caps()
+            + "out.push(card().querySelector('.sn-key-setup').textContent);",
         )
 
         assert state[0] == 1  # asked again
-        assert state[1] == 0  # one change at a time: the pickers wait
-        # Its end is said as the earlier change it is, never as the learner's pick.
+        assert state[1] is True  # one change at a time: the rows wait
         assert "yours was not made" in state[2]
         assert "what you picked" not in state[2]
 
-    def test_a_refused_pick_gives_the_pickers_back_and_says_why(
-        self, run_in_page, script
-    ):
-        # The pick locks the row while it is asked; the server refuses (disk full): nothing
-        # runs, so the row is drawn again, usable, the refusal said under it.
+    def test_a_refused_pick_gives_the_rows_back_and_says_why(self, run_in_page, script):
         refusal = {
             "error": "Not enough free disk space: need 2.1 GB, have 0.9 GB",
             "error_code": "disk_full",
         }
-        state = _receive(
+
+        state = _draw(
             run_in_page,
             script,
-            _payload(),
-            "const usable = () => card.querySelectorAll('.sn-key-mode-pick').filter("
-            "function (p) { return !p.disabled; }).length;"
-            "const sttPick = card.querySelectorAll('.sn-key-mode-pick')[1];"
-            "sttPick.value = 'whisper-small.en'; fire(sttPick, 'change');"
-            "out.push(usable());"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(refusal)});"
-            "out.push(sent('endpoint_capabilities').length);"
-            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
-            f"{json.dumps(_payload())});"
-            "out.push(usable() > 0);"
-            "out.push(card.querySelector('.sn-key-setup').textContent);",
+            _card(),
+            _caps(),
+            "calls.length = 0;"
+            "choose('stt', 'whisper-small.en');"
+            "out.push(rowOf('stt').disabled);"
+            f"job({json.dumps(refusal)});"
+            "out.push(asked('endpoint_capabilities').length);"
+            + _caps()
+            + "out.push(rowOf('stt').disabled);"
+            "out.push(card().querySelector('.sn-key-setup').textContent);",
         )
 
-        assert state[0] == 0  # locked while asked
+        assert state[0] is True  # locked while asked
         assert state[1] == 1  # drawn again from a fresh report
-        assert state[2] is True
+        assert state[2] is False
         assert "need 2.1 GB" in state[3]
 
-    def test_a_change_the_server_no_longer_reports_frees_the_row(
+    def test_a_change_the_server_no_longer_reports_frees_the_rows(
         self, run_in_page, script
     ):
         idle = {"state": "idle", "running": False, "selection": {}}
-        state = _receive(
+
+        state = _draw(
             run_in_page,
             script,
-            _payload(),
-            "const sttPick = card.querySelectorAll('.sn-key-mode-pick')[1];"
-            "sttPick.value = 'whisper-small.en'; fire(sttPick, 'change');"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._RUNNING)});"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(idle)});"
-            "out.push(sent('endpoint_capabilities').length);"
-            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
-            f"{json.dumps(_payload())});"
-            "out.push(card.querySelectorAll('.sn-key-mode-pick').filter("
-            "function (p) { return !p.disabled; }).length > 0);"
-            "out.push(card.querySelector('.sn-key-setup').textContent);",
+            _card(),
+            _caps(),
+            "calls.length = 0;"
+            "choose('stt', 'whisper-small.en');"
+            f"job({json.dumps(self._RUNNING)});"
+            f"job({json.dumps(idle)});"
+            "out.push(asked('endpoint_capabilities').length);"
+            + _caps()
+            + "out.push(rowOf('stt').disabled);"
+            "out.push(card().querySelector('.sn-key-setup').textContent);",
         )
 
         assert state[0] == 1
-        assert state[1] is True
+        assert state[1] is False
         assert "no longer reports your change" in state[2]
 
     def test_a_running_job_is_polled_by_its_timer(self, run_in_page, script):
-        (count,) = _receive(
+        (count,) = _draw(
             run_in_page,
             script,
-            _payload(),
+            _card(),
+            _caps(),
             "timers.splice(0).forEach(function (fn) { fn(); });"
             "calls.length = 0;"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._RUNNING)});"
+            f"job({json.dumps(self._RUNNING)});"
             "timers.splice(0).forEach(function (fn) { fn(); });"
-            "out.push(sent('endpoint_setup_status').length);",
+            "out.push(asked('endpoint_setup_status').length);",
         )
 
         assert count == 1
@@ -1074,43 +1508,36 @@ class TestTheJobLine:
     def test_keys_drawn_again_mid_job_keeps_polling_the_new_card(
         self, run_in_page, script
     ):
-        # An endpoint added while a download runs: Keys rebuilds every card.
-        (state,) = _receive(
+        (polled,) = _draw(
             run_in_page,
             script,
-            _payload(),
+            _card(),
+            _caps(),
             "timers.splice(0).forEach(function (fn) { fn(); });"
+            f"job({json.dumps(self._RUNNING)});"
+            "tab('text'); tab('keys');"  # Keys drawn again (an endpoint added, say)
             "calls.length = 0;"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(self._RUNNING)});"
-            "card.dataset = {provider: 'detached'};"
-            "const fresh = make(document.body, 'div', {class: 'sn-key-card'});"
-            "fresh.dataset = {provider: 'custom:omnia-infer (local)'};"
             "timers.splice(0).forEach(function (fn) { fn(); });"
-            "out.push({polled: sent('endpoint_setup_status').map(function (d) {"
-            " return d.provider; })});",
+            "out.push(asked('endpoint_setup_status').map(function (d) {"
+            " return d.provider; }));",
         )
 
-        assert state == {"polled": ["custom:omnia-infer (local)"]}
+        assert polled == [_PROVIDER]
 
     def test_a_refusal_is_said_even_when_the_server_is_down_after_it(
         self, run_in_page, script
     ):
         refusal = {"error": "No space left on device", "error_code": "disk_full"}
-        state = _receive(
+
+        state = _draw(
             run_in_page,
             script,
-            _payload(),
-            "const sttPick = card.querySelectorAll('.sn-key-mode-pick')[1];"
-            "sttPick.value = 'whisper-small.en'; fire(sttPick, 'change');"
-            "window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(refusal)});"
-            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
-            "{managed: true, not_running: true});"
-            "out.push(card.querySelector('.sn-key-mode-controls').textContent);"
-            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
-            f"{json.dumps(_payload())});"
-            "out.push(card.querySelector('.sn-key-mode-controls').textContent);",
+            _card(),
+            _caps(),
+            "choose('stt', 'whisper-small.en');"
+            f"job({json.dumps(refusal)});"
+            "caps({managed: true, not_running: true});"
+            "out.push(said());" + _caps() + "out.push(said());",
         )
 
         assert "No space left on device" in state[0]
@@ -1119,13 +1546,13 @@ class TestTheJobLine:
     def test_a_refusal_is_said(self, run_in_page, script):
         refusal = {"error": "This key cannot change the server", "error_code": "x"}
 
-        (text,) = _receive(
+        (text,) = _draw(
             run_in_page,
             script,
-            _payload(),
-            f"window.__snEndpointSetup('custom:omnia-infer (local)', "
-            f"{json.dumps(refusal)});"
-            "out.push(card.querySelector('.sn-key-setup').textContent);",
+            _card(),
+            _caps(),
+            f"job({json.dumps(refusal)});"
+            "out.push(card().querySelector('.sn-key-setup').textContent);",
         )
 
         assert text == "This key cannot change the server"

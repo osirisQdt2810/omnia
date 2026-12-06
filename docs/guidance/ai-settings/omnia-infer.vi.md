@@ -18,27 +18,33 @@ Bạn cài nó, chọn một model văn bản, rồi dùng nó làm Mặc địn
 
    ![omnia-infer (chạy trên máy) đang chạy: Địa chỉ, API key và các nút của nó](images/o02-running.vi.png)
 
-3. **Chọn model.** **🔑 Key** → **omnia-infer (local)** → **Model & chế độ**.
-   - **Model văn bản** và **Model giọng nói** liệt kê **Khuyên dùng** trước, rồi
-     **Cũng chạy được (chậm, hoặc có thể không đủ bộ nhớ)**.
-   - Mỗi model ghi dung lượng, **CPU** hay **GPU**, và đã tải hay chưa.
-   - Chọn một model rồi xác nhận: dòng tiến độ ghi bước, phần trăm và tệp, kèm **Hủy**.
+3. **Chọn model.** **🔑 Key** → **omnia-infer (local)**. Mỗi dòng model (**Model văn bản**,
+   **Model giọng nói**) là một danh sách, có **CPU | GPU** bên cạnh.
+   - Bấm **CPU** hay **GPU** trên dòng trước: danh sách hiện model của chế độ đó.
+   - **Khuyên dùng** đứng trước, rồi **Cũng chạy được (chậm, hoặc có thể không đủ bộ nhớ)**.
+   - Mỗi model ghi dung lượng và **đã tải** hay **chưa tải**.
+   - Chọn một model rồi xác nhận: dòng dưới các dòng model ghi bước, phần trăm và tệp, kèm **Hủy**.
+   - Khi chưa chọn gì, thẻ ghi **Chưa chọn model nào — hãy chọn ở từng dòng.**
 
-   ![Model & chế độ trên thẻ omnia-infer (local): CPU hay GPU, các model, và một lượt tải đang chạy](images/o03-models.vi.png)
+   ![Thẻ omnia-infer (local): mỗi dòng model có CPU hay GPU, model đang phục vụ, và một lượt tải đang chạy](images/o03-models.vi.png)
 
 4. **Dùng nó.** Ở **Văn bản** (hoặc **Nhận dạng giọng nói**), chọn **omnia-infer (local)** làm
    **Nhà cung cấp**, rồi model của nó, và **Lưu**. Hoặc chọn nó cho một tính năng ở dòng **Model** của
    tính năng đó.
 5. **Chạy thử.** Bấm **Chạy thử**. Câu trả lời đầu mất vài giây trong lúc model được nạp.
 
-### Chuyển sang GPU
+### Chạy một model trên GPU
 
-1. **Bấm GPU** cạnh **Chế độ** trên cùng thẻ đó.
+1. **Bấm GPU** trên dòng của model đó.
    - Nút bị mờ, kèm "GPU: không hỗ trợ —" và lý do, khi máy này không dùng được GPU.
    - Chế độ không hỗ trợ thì không cài gì cho nó, và không thử cách nào khác.
-2. **Xác nhận.** Câu hỏi nêu model nào sẽ bị thay bằng model mặc định của chế độ GPU.
+2. **Xác nhận.** Chính model đó chuyển sang GPU; nếu danh sách GPU không có nó, câu hỏi nêu model mặc
+   định của chế độ đó để thay.
 3. **Chờ tải xong.** Với GPU NVIDIA, lần thiết lập GPU đầu tiên tải thêm khoảng 1,3 GB thư viện CUDA,
    một lần. Trên Mac, nhận dạng giọng nói vẫn chạy trên CPU.
+4. **Các dòng khác giữ chế độ của chúng.** Văn bản trên GPU và giọng nói trên CPU chạy song song.
+   - Dòng **GPU** (**■ Dừng GPU ngay**, **Tự dừng sau**) chỉ dùng được khi có model của thẻ chạy trên
+     GPU; nếu không, nó bị làm mờ. **■ Dừng GPU ngay** chỉ dừng các model trên GPU.
 
 ## Lưu ý
 
@@ -58,15 +64,16 @@ Bạn cài nó, chọn một model văn bản, rồi dùng nó làm Mặc địn
 |---|---|
 | Việc cài dừng giữa chừng với một lỗi | Dòng của nó nêu bước và lý do. Kiểm tra có mạng và còn khoảng 1 GB trống, rồi **Cài** lại. |
 | Dòng ghi **Lỗi** | **Xem log** cho biết lý do. Trên Windows, phần mềm diệt virus có thể chặn engine: cho phép nó, rồi **Khởi động lại**. |
-| Tính năng báo chưa thiết lập model văn bản (hay giọng nói) | Chọn một model: **🔑 Key** → thẻ của nó → **Model & chế độ**. |
-| **Model & chế độ** báo omnia-infer chưa chạy | Bấm **Thử lại**. Nếu bạn đã bấm **Dừng**, bấm **Khởi động lại** trước. |
+| Tính năng báo chưa thiết lập model văn bản (hay giọng nói) | Chọn một model: **🔑 Key** → thẻ của nó → dòng của model đó. |
+| Thẻ báo omnia-infer chưa chạy | Bấm **Thử lại**. Nếu bạn đã bấm **Dừng**, bấm **Khởi động lại** trước. |
 | "omnia-infer đang dừng — hãy bấm Khởi động lại" | Bấm **Khởi động lại** trên dòng của nó ở **Runtime cục bộ**. |
 | Tải model lỗi hoặc dừng | Dòng tiến độ nêu lý do (ổ đầy thì ghi cần bao nhiêu). Chưa có gì thay đổi: chọn lại, hoặc chọn model nhỏ hơn. |
-| Chế độ GPU không còn chạy | Thẻ của nó ở **🔑 Key** báo điều đó. Chọn **CPU** ở đó. |
+| Chế độ GPU không còn chạy | Thẻ của nó ở **🔑 Key** báo điều đó. Bấm **CPU** trên dòng của model. |
+| Dòng **GPU** bị làm mờ | Không model nào của thẻ chạy trên GPU: không có gì để dừng. |
 | Một chương trình khác hỏng sau khi bấm **Key mới** | Đưa cho nó key mới. |
 
 ## Ở đâu
 
 - *Cài đặt: AI* → **Runtime cục bộ** → **omnia-infer (chạy trên máy)**: **Cài**, **Khởi động lại**,
   **Dừng**, **Key mới**, **Xem log**, **Gỡ cài đặt**.
-- *Cài đặt: AI* → **🔑 Key** → **omnia-infer (local)** → **Model & chế độ**.
+- *Cài đặt: AI* → **🔑 Key** → **omnia-infer (local)** → các dòng model, mỗi dòng có **CPU | GPU**.

@@ -37,6 +37,7 @@ from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
 from omnia.core.runtime.omnia_infer.report import (
     ModeSupport,
     RecommendedModel,
+    ServedSelection,
     ServerCapabilities,
     SetupJobStatus,
     setup_error_text,
@@ -75,6 +76,7 @@ __all__ = [
     "OmniaInferSetup",
     "RecommendedModel",
     "RuntimeStatus",
+    "ServedSelection",
     "ServerCapabilities",
     "SetupJobStatus",
     "SetupState",

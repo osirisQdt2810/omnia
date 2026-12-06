@@ -105,17 +105,20 @@ class TestOmniaInfer:
         found = _lister(_Http({"/capabilities": report})).fetch("custom:gpu", "text")
 
         assert found.models == (
-            ("gemma", "gemma · CPU · not recommended on CPU (slow)"),
+            (
+                "gemma",
+                "gemma · CPU · not downloaded yet · not recommended on CPU (slow)",
+            ),
         )
 
     def test_nothing_of_the_kind_says_so_and_where_to_pick_one(self):
-        report = {**_CAPABILITIES, "selection": {"mode": "cpu", "text": "", "stt": []}}
+        report = {**_CAPABILITIES, "models": {"stt": {"cpu": [], "gpu": []}}}
 
         found = _lister(_Http({"/capabilities": report})).fetch("custom:gpu", "stt")
 
         assert found.models == ()
         assert "lists no speech-recognition model" in str(found.error)
-        assert "Models & mode" in str(found.hint)
+        assert "on the model's row" in str(found.hint)
 
     def test_without_an_admin_key_there_is_no_hint_to_pick_one(self):
         report = {
@@ -161,13 +164,13 @@ class TestOmniaInfer:
         assert http.asked[-1][1] == {"Authorization": "Bearer use"}
 
     def test_a_running_runtime_with_nothing_picked_says_where_to_pick(self):
-        report = {**_CAPABILITIES, "selection": {"mode": "cpu", "text": "", "stt": []}}
+        report = {**_CAPABILITIES, "models": {"stt": {"cpu": [], "gpu": []}}}
 
         found = _lister(_Http({"/capabilities": report}), runtime="omnia_infer").fetch(
             "custom:gpu", "stt"
         )
 
-        assert "Models & mode" in str(found.hint)
+        assert "on the model's row" in str(found.hint)
 
 
 class TestAnOpenAiListing:
@@ -320,15 +323,24 @@ class TestFailures:
                 "runs_on": "CPU",
                 "note": "served · recommended",
                 "warn": "",
+                "mode": "cpu",
+                "served": True,
             },
             {
                 "value": "gemma",
-                "label": "gemma · CPU · not recommended on CPU (slow)",
+                "label": "gemma · CPU · not downloaded yet · not recommended on CPU (slow)",
                 "name": "gemma",
                 "runs_on": "CPU",
-                "note": "",
+                "note": "not downloaded yet",
                 "warn": "not recommended on CPU (slow)",
+                "mode": "cpu",
+                "served": False,
             },
+        ]
+        assert payload["can_setup"] is True
+        assert [(m["id"], m["supported"]) for m in payload["modes"]] == [
+            ("cpu", False),  # this report says nothing of its modes
+            ("gpu", False),
         ]
 
     def test_a_plain_listing_says_no_mode_and_no_facts(self):
@@ -340,6 +352,68 @@ class TestFailures:
 
         assert payload["mode"] == ""
         assert payload["models"] == [{"value": "qwen", "label": "qwen", "name": "qwen"}]
+        assert "modes" not in payload  # a plain listing has no modes
+
+
+#: omnia-infer 0.5: text on the GPU, speech on the CPU, the GPU unsupported for speech here.
+_PER_MODEL = {
+    "version": "0.5.0",
+    "modes": {
+        "cpu": {"supported": True},
+        "gpu": {"supported": False, "reason_code": "no_gpu", "reason": "no GPU"},
+    },
+    "selection": {
+        "choices": {
+            "text": {"model": "qwen3", "mode": "gpu"},
+            "stt": [{"model": "whisper-small.en", "mode": "cpu"}],
+        }
+    },
+    "models": {
+        "text": {
+            "cpu": [_entry("qwen3", present=True), _entry("gemma", recommended=True)],
+            "gpu": [_entry("qwen3", runs_on="gpu", present=True)],
+        },
+        "stt": {"cpu": [_entry("whisper-small.en", present=True)], "gpu": []},
+    },
+    "control": {"can_setup": False},
+}
+
+
+class TestEachModeItsOwnList:
+    """An omnia-infer answers every mode's models, each saying its mode (ADR-067)."""
+
+    def test_every_mode_is_listed_cpu_first_served_then_recommended(self):
+        payload = (
+            _lister(_Http({"/capabilities": _PER_MODEL}))
+            .fetch("custom:gpu", "text")
+            .payload()
+        )
+
+        assert [(m["mode"], m["value"], m["served"]) for m in payload["models"]] == [
+            ("cpu", "gemma", False),  # recommended first: nothing is served on the CPU
+            ("cpu", "qwen3", False),
+            ("gpu", "qwen3", True),
+        ]
+        assert payload["models"][1]["note"] == "downloaded"
+        assert payload["models"][0]["note"] == "not downloaded yet · recommended"
+
+    def test_a_mode_it_cannot_run_comes_with_its_reason(self):
+        payload = (
+            _lister(_Http({"/capabilities": _PER_MODEL}))
+            .fetch("custom:gpu", "stt")
+            .payload()
+        )
+
+        assert payload["modes"] == [
+            {"id": "cpu", "label": "CPU", "supported": True, "reason": ""},
+            {
+                "id": "gpu",
+                "label": "GPU",
+                "supported": False,
+                "reason": "No GPU was found.",
+            },
+        ]
+        assert payload["can_setup"] is False
 
 
 class TestTheCache:

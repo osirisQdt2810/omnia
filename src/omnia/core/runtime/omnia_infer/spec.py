@@ -23,13 +23,15 @@ from omnia.core.runtime.native_runtime import (
 #: The omnia-infer release this build drives (renamed from omnia-llm in 0.4.0; 0.4.1 checks a
 #: Linux C library before any download and says ``glibc_too_old`` / ``engine_unusable`` instead
 #: of falling back to another backend; 0.4.2 reports a setup job's percent without going
-#: backwards). Its CLI contract:
+#: backwards; 0.5.0 runs each model in a mode of its own — ``selection.choices``,
+#: ``selection.on_gpu``, ``PUT /setup`` per kind, ``POST /stop {"device"}`` — ADR-067). Its CLI
+#: contract:
 #: ``init --home H [--mode] [--text] [--stt]...`` (a home with no model is valid; a 0.3 home is
 #: upgraded in place), ``token adopt <name> --stdin [--admin]``, ``serve --home H
 #: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
-VERSION = "0.4.2"
+VERSION = "0.5.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "68ce14801d85ee8ec071316e0d48984f9712d9c863881f7c4d818858f23a54b3"
+_SHA256 = "9ed476efdaafe53b6f352ecb178d1adf05daeb1b2db24ac621a2dbc9ca101344"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 PACKAGE = f"omnia-infer[stt] @ {_ARCHIVE}#sha256={_SHA256}"
 

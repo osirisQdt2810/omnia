@@ -37,12 +37,13 @@ _NONE = Text("", "")  # i18n: keep (empty)
 Row = dict[str, Any]
 
 
-def llm_default_model(llm: LLMSettings, kind: str) -> str:
-    """The active LLM subsection's model id for ``kind`` (text/image), or "" when none."""
+def llm_default_model(llm: LLMSettings, kind: str, suffix: str = "model") -> str:
+    """The active LLM subsection's model id for ``kind`` (text/image), or "" when none;
+    ``suffix="mode"``: where an endpoint runs it (``text_mode``, ADR-067)."""
     active = llm.active()
     if active is None:
         return ""
-    field = "text_model" if kind == "text" else "image_model"
+    field = f"{'text' if kind == 'text' else 'image'}_{suffix}"
     return str(getattr(active, field, "") or "")
 
 
@@ -189,14 +190,23 @@ def default_models(
     + its model.
 
     Returns:
-        ``{"text": {provider, model}, "image": {...}, "sound": {...}, "stt": {...}}`` where the
-        sound ``model`` is the configured voice ("" = the provider's default).
+        ``{"text": {provider, model, mode}, "image": {...}, "sound": {...}, "stt": {...}}``
+        where the sound ``model`` is the configured voice ("" = the provider's default) and
+        ``mode`` where an endpoint runs the model ("" = not said).
     """
+    from omnia.core.config.models import custom_provider_label
+
+    mode = stt.endpoint_mode if custom_provider_label(stt.provider) else ""
     return {
-        "text": {"provider": llm.provider, "model": llm_default_model(llm, "text")},
-        "image": {"provider": llm.provider, "model": llm_default_model(llm, "image")},
+        **{
+            kind: {
+                "provider": llm.provider,
+                **{key: llm_default_model(llm, kind, key) for key in ("model", "mode")},
+            }
+            for kind in ("text", "image")
+        },
         "sound": {"provider": tts.provider, "model": _tts_default_voice(tts.active())},
-        "stt": {"provider": stt.provider, "model": stt.default_model()},
+        "stt": {"provider": stt.provider, "model": stt.default_model(), "mode": mode},
     }
 
 
@@ -354,16 +364,16 @@ FIELD_INFO: dict[str, Text] = {
         "Địa chỉ API tương thích OpenAI của server, thường kết thúc bằng /v1.",
     ),
     "admin_token": Text(
-        "A key that may also change the server (an omnia-infer admin key): its mode and models, "
-        "under Models & mode. Leave it empty if you only use the server.",
-        "Một key được phép thay đổi cả server (admin key của omnia-infer): chế độ và model của "
-        "nó, ở mục Model & chế độ. Để trống nếu bạn chỉ dùng server.",
+        "A key that may also change the server (an omnia-infer admin key): its models and their "
+        "modes. Leave it empty if you only use the server, or the API key is an admin key.",
+        "Một key được phép thay đổi cả server (admin key của omnia-infer): model và chế độ của "
+        "chúng. Để trống nếu bạn chỉ dùng server, hoặc API key đã là admin key.",
     ),
     "text_model": Text(
         "The model a feature writes text with through this endpoint, from the list the server "
-        "serves.",
+        "serves; on an omnia-infer, CPU | GPU beside it.",
         "Model mà một tính năng dùng để viết văn bản qua endpoint này, chọn trong danh sách "
-        "server phục vụ.",
+        "server phục vụ; với omnia-infer, có CPU | GPU bên cạnh.",
     ),
     "image_model": Text(
         "The model a feature makes pictures with through this endpoint. Leave it unset if the "
@@ -373,9 +383,9 @@ FIELD_INFO: dict[str, Text] = {
     ),
     "stt_model": Text(
         "The speech-recognition model used through this endpoint (Voice Answer, the speech "
-        "playground). On an omnia-infer it is picked under Models & mode.",
+        "playground). On an omnia-infer, CPU | GPU beside it says where the server runs it.",
         "Model nhận dạng giọng nói dùng qua endpoint này (Voice Answer, khu chạy thử giọng "
-        "nói). Với omnia-infer, nó được chọn ở mục Model & chế độ.",
+        "nói). Với omnia-infer, CPU | GPU bên cạnh cho biết server chạy nó ở đâu.",
     ),
 }
 
@@ -432,9 +442,25 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                 ],
                 # Marks it removable: a shipped provider cannot be deleted, one you added can.
                 "custom": True,
+                "twin": _twin(llm, label, endpoint),
             }
         )
     return specs
+
+
+def _twin(llm: LLMSettings, label: str, endpoint: object) -> str:
+    """The runtime endpoint that is the same server as ``endpoint`` (added by hand), or ""."""
+    from omnia.core.providers.endpoints.server_control import ServerControl
+
+    url = str(getattr(endpoint, "base_url", "") or "")
+    if not url or str(getattr(endpoint, "runtime", "") or ""):
+        return ""
+    for other, settings in llm.custom.items():
+        if other == label or not settings.runtime:
+            continue
+        if ServerControl.same_server(url, settings.base_url):
+            return other
+    return ""
 
 
 def _admin_field(endpoint: object) -> list[tuple[str, Text, str, Text]]:
@@ -494,6 +520,8 @@ def key_cards(llm: LLMSettings) -> list[Row]:
                 "value": str(getattr(sub, key, "") or ""),
                 "placeholder": tr(placeholder),
                 "info": tr(FIELD_INFO[key]) if key in FIELD_INFO else "",
+                # A model row's mode on an omnia-infer (``text_mode``…, ADR-067); "" elsewhere.
+                "mode": str(getattr(sub, key.removesuffix("model") + "mode", "") or ""),
             }
             for key, label, ftype, placeholder in spec["fields"]
         ]
@@ -506,6 +534,7 @@ def key_cards(llm: LLMSettings) -> list[Row]:
                 "note": tr(spec["note"]),
                 **card_state(llm, spec["id"]),
                 "custom": bool(spec.get("custom")),
+                "twin": spec.get("twin", ""),
                 "fields": fields,
             }
         )

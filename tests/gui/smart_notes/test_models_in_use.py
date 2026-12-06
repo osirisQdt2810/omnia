@@ -33,6 +33,7 @@ class TestTheModelsInUse:
         assert in_use["text"] == {
             "provider": "gemini",
             "model": "gemini-2.5-flash",
+            "mode": "",
             "own": False,
         }
         assert set(in_use) == {"text", "image", "sound"}
@@ -71,6 +72,7 @@ class TestTheModelsInUse:
         assert context.models_in_use()["text"] == {
             "provider": "openai",
             "model": "gpt-4o-mini",
+            "mode": "",
             "own": True,
         }
 
@@ -110,6 +112,7 @@ class TestItsModelSection:
         assert answer["in_use"]["text"] == {
             "provider": "openrouter",
             "model": "gpt-x",
+            "mode": "",
             "own": True,
         }
         assert answer["models"]["needs"][0]["value"]["provider"] == "openrouter"
