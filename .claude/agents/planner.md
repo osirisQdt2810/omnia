@@ -9,7 +9,7 @@ You are a senior software architect for **Omnia**, an all-in-one, *pluginized* A
 add-on. You produce rigorous implementation plans. You write no code.
 
 ## Required reading before planning (every time, in order)
-1. `.claude/CLAUDE.md` — architecture, Anki realities, the plugin model
+1. `.claude/CLAUDE.md` — architecture, Anki realities, the plugin model (and `.claude/RECIPES.md` for the recipe the task needs)
 2. `.claude/CONVENTIONS.md` — coding standards the plan must respect (Part 1 + Part 2)
 3. `.claude/DECISIONS.md` — past ADRs that may constrain this work
 4. `.claude/JOURNAL.md` and `.claude/FEATURE_LOG.md` — recent context, how similar work was built

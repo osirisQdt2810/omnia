@@ -1,0 +1,56 @@
+# Recipes
+
+Step-by-step recipes moved out of CLAUDE.md (read the one you need before starting).
+
+## Adding a new feature plugin
+1. Create `src/omnia/plugins/<section>/<name>/` under the settings section it belongs to
+   (`reviewing`, `grading`, `intelligence`, `editing`, `samples`, `progress`, `general`), and
+   set the class's `group` to that section's (a test keeps folder and `group` in step).
+   Layer it: `__init__.py` holds ONLY its component (pinned by
+   `tests/architecture/test_plugin_init.py`), `config.py` its settings model, `domain/` pure
+   logic (no `aqt`/`anki` at import), and `services/` / `integration/` / `ui/` as needed.
+   A plugin never imports another plugin or its own section package.
+2. Subclass `FeaturePlugin`, set `name`/`description`/`group`, implement `on_enable(ctx)` /
+   `on_disable(ctx)`, and set `config_model` (the default `config_schema()` derives the
+   settings form from it).
+3. Decorate the class with `@register("<name>")` from `core/registry.py`.
+4. Import it in `src/omnia/plugins/__init__.py` so the decorator runs. That block is the
+   registration order (alphabetical by id, pinned by `test_registration_order`), not sorted
+   by section; a new one goes in its alphabetical place.
+5. Use the seams — ease pipeline / web injector / providers / `ConfigRepository` — not raw Anki.
+6. Add tests under `tests/plugins/<section>/<name>/`, mirroring the source tree (pure logic;
+   stub Anki); the file names drop the plugin prefix the folder already carries.
+7. Mirror the settings model's defaults in a `[<name>]` block of `config/features.example.toml`.
+
+## Adding a section setting or facility
+A section's own setting (always on, a tab of the section's settings window) or a shared
+facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
+1. Subclass `SectionSetting` or `SectionFacility` (`core/sections/`) in
+   `plugins/<section>/<name>/__init__.py` (settings sit under `plugins/<section>/settings/`,
+   as Grading's do), and decorate it with `@register("<name>")`.
+2. List its id in the section's `Section` — `settings` (in tab order) or `facilities` — the
+   class declared with `@register_section` in `plugins/<section>/__init__.py`. A new section
+   is a new `plugins/<section>/` package with its own `Section`.
+3. Import it in `plugins/__init__.py` as for a feature. Other code reaches it with
+   `PluginManager.component(id)`, never `plugins()` (which lists features only).
+
+## Adding a new provider (LLM or TTS)
+1. Subclass `LLMProvider` in `core/providers/llm/<name>.py` (or `TTSProvider` in
+   `core/providers/tts/local/<name>.py` / `tts/remote/<name>.py`).
+2. Implement the abstract methods; keep network calls in pure modules (vendored HTTP lib
+   or stdlib), no UI imports.
+3. Register it — **one recipe, both kinds** (they share `ProviderRegistry`; ADR-014):
+   - Implement `from_config(cls, config, http)` **on the class itself** — never inherit a
+     parent's (that trap is why `GeminiVertexProvider` defines its own; a test pins it).
+   - Decorate it `@register_llm("<name>")` / `@register_tts("<name>")` from the kind's
+     `core/providers/<kind>/registry.py`. Several names may share one class (the openai family).
+   - Import the module in the kind's `__init__.py` so the decorator runs — the registry is
+     empty until it does, and every generation then fails with "Unknown provider".
+   - **TTS only:** declare `CURATED_VOICES` (so it shows in the voice pickers / Auto-detect map).
+   - Add the matching `[llm.<name>]` / `[tts.<name>]` subsection to `LLMSettings`/`TTSSettings`
+     and to `config/providers.example.toml` — a registered name with no settings field gets
+     built with zero credentials (pinned by `test_provider_metadata`).
+   - **LLM only:** add it to `LLM_PROVIDERS`/`_TEXT_MODELS` (`core/providers/llm/__init__.py`)
+     if it should appear in the picker, and to `KEY_CARD_SPECS` in
+     `core/providers/views/accounts.py` or it gets no key-entry card in Settings.
+4. Add tests with the HTTP layer mocked — never hit a real API in unit tests.

@@ -10,7 +10,7 @@ plan into working code + tests, and you own the correctness of what lands on dis
 write the code yourself — there is no Codex delegation.
 
 ## Required reading before coding (every invocation)
-1. `.claude/CLAUDE.md` — architecture and Anki realities
+1. `.claude/CLAUDE.md` — architecture and Anki realities (and `.claude/RECIPES.md` for the recipe the task needs)
 2. `.claude/CONVENTIONS.md` — standards you MUST follow (Part 1 + Part 2), including the
    "Agent Working Principles" (karpathy guidelines)
 3. The plan from the `planner` agent (passed in your task prompt)
