@@ -251,6 +251,25 @@ class TestWhatIsSent:
 
         assert preview["collection"] == facts and preview["collection_note"] == ""
 
+    def test_the_templates_and_notes_sent_are_shown_after_the_facts(self, rig):
+        rig.service.events = [
+            Final(
+                AssistantReply(
+                    ReplyKind.ANSWER,
+                    markdown="x [S1]",
+                    provider="openai",
+                    collection_sources="Basic › Card 1 › Front:\n{{Front}}",
+                )
+            )
+        ]
+        rig.session.ask("What does the front of my Basic card show?")
+        rig.drain()
+
+        preview = rig.session.sent_preview()
+
+        assert preview["collection"] == "Basic › Card 1 › Front:\n{{Front}}"
+        assert preview["collection_note"] == ""
+
     def test_a_question_sent_without_facts_says_so(self, rig):
         rig.service.events = [
             Final(AssistantReply(ReplyKind.ANSWER, markdown="x", provider="openai"))
@@ -342,6 +361,32 @@ class TestTheCollection:
         assert rig.session.browse("Somebody else's deck") is False
         assert rig.session.browse('Spanish "Verbs"') is True
         assert opened == ['deck:"Spanish \\"Verbs\\""']
+
+    def test_browse_note_opens_only_a_note_an_answer_cited(self, rig, monkeypatch):
+        from omnia.core import anki_compat
+        from omnia.core.assistant import Citation
+        from omnia.core.assistant.knowledge import SourceRef
+
+        opened = []
+        monkeypatch.setattr(anki_compat, "open_browser", opened.append)
+        note = SourceRef("note", "Basic", "601", 0, "ephemeral", "Basic")
+        rig.service.events = [
+            Final(
+                AssistantReply(
+                    ReplyKind.ANSWER,
+                    markdown="x [S1]",
+                    provider="openai",
+                    citations=(Citation("S1", note, "", text="Word: ephemeral"),),
+                )
+            )
+        ]
+        rig.session.ask("Show me an example note")
+        rig.drain()
+
+        assert rig.session.browse_note("602") is False
+        assert rig.session.browse_note("601 or deck:*") is False
+        assert rig.session.browse_note("601") is True
+        assert opened == ["nid:601"]
 
     def test_the_page_state_carries_the_card_contents_switch(self, rig):
         assert rig.session.state()["cards"] is False

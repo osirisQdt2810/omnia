@@ -80,13 +80,14 @@ class GuideSource:
                     title=section.title or title,
                     doc_title=title or section.title,
                 )
-                for part, chunk in enumerate(cls._chunks(section.markdown)):
+                for part, chunk in enumerate(cls.paragraphs(section.markdown)):
                     found.append(
                         Passage(
                             id=f"{kind}:{document.path}#{index}.{part}@{language}",
                             ref=ref,
                             language=language,
                             text=chunk,
+                            part=part,
                         )
                     )
         return found
@@ -106,8 +107,12 @@ class GuideSource:
         return pages
 
     @classmethod
-    def _chunks(cls, markdown: str) -> list[str]:
-        """``markdown`` in pieces of at most :attr:`MAX_CHARS`, cut between paragraphs."""
+    def paragraphs(cls, markdown: str) -> list[str]:
+        """``markdown`` in pieces of at most :attr:`MAX_CHARS`, cut between paragraphs.
+
+        A paragraph longer than that is a piece of its own (never cut inside). The code
+        chunker cuts a repository's Markdown with it too.
+        """
         if len(markdown) <= cls.MAX_CHARS:
             return [markdown] if markdown.strip() else []
         chunks: list[str] = []

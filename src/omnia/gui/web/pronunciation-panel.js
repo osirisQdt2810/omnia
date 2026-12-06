@@ -84,7 +84,7 @@ function omniaPronunciationPanel(payload, act) {
     add(panel, "div", "omnia-pron-label", payload.heard.title);
     var line = add(panel, "div", "omnia-pron-words", "");
     line.appendChild(omniaSpeechWords(payload.heard.words, labels));
-    panel.appendChild(omniaSpeechLegend(payload.legend, labels));
+    line.appendChild(omniaSpeechLegend(payload.legend, labels));
     add(panel, "div", "omnia-pron-note", payload.heard.meta);
   }
 
@@ -107,8 +107,6 @@ function omniaPronunciationPanel(payload, act) {
         button(item, "🔊", labels.say, function () { say(verdict.word); });
       }
     });
-  } else if (aligned) {
-    add(panel, "div", "omnia-pron-note", labels.all_heard);
   }
 
   var recheck = payload.recheck;
@@ -131,10 +129,11 @@ function omniaPronunciationPanel(payload, act) {
     add(panel, "div", "omnia-pron-note", recheck.meta);
   }
 
-  if (payload.can_probe && aligned && act.probe) {
+  // Only a miss raises "is it me or the model?"; its help is the button's tooltip.
+  var missed = !!(payload.verdicts && payload.verdicts.length);
+  if (payload.can_probe && aligned && missed && act.probe) {
     var probeRow = add(panel, "div", "omnia-pron-row", "");
     button(probeRow, labels.probe, labels.probe_help, act.probe, busy);
-    add(probeRow, "span", "omnia-pron-note", labels.probe_help);
     if (payload.probe) {
       add(panel, "div", "omnia-pron-label", labels.probe_heard);
       panel.appendChild(omniaSpeechWords(payload.probe.words, labels));

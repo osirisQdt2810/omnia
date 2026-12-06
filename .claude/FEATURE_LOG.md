@@ -44,6 +44,14 @@ omnia-infer → Install: 🔑 Keys is unchanged, the row shows Address/API key; 
 **Notes / rollback:** additive storage only (`registered_endpoint` in `machine.toml`, one secrets file). Reverting brings
 back the registration: an older build relinks the endpoint carrying `runtime` (kept) or creates a new one (removed).
 
+## 2026-12-06 — Assistant grounding: every named guide, code, templates and notes; no vanishing answers (ADR-069)
+
+**What:** The Assistant picks passages pool by pool (guides, Omnia's code and the companion repositories', the learner's card templates and notes), each named feature's guide and code first, within a budget sized to omnia-infer 0.5's 8,192-token request; passages come in the answer's language. The streamed text is a dimmed draft; when the audit removes it all, the pane says the answer couldn't be matched to its sources (`UNMATCHED`), not that the guides don't say. Citations name their kind (guide, `path:symbol`, `note type › card › side`, note → Open in Browse).
+**Why:** A learner's question naming three features reached the model with one passage (VI-rate token estimate, one passage per section), the draft streamed then vanished, and a second answer was only an echo of the collection block's first line.
+**Files:** `core/assistant/grounding.py`, `core/assistant/knowledge/{topics.py,code/}`, `core/assistant/retrieval/picker.py`, `core/assistant/knowledge_base.py`, `core/assistant/collection/index/`, `core/assistant/guard/answer_audit.py`, `core/assistant/prompting/{budget,prompt_builder}.py`, `core/anki_compat/collection.py`, `gui/assistant/{answer_view,session,page}.py` + `web/`, `scripts/packaging/knowledge_bundle.py`, `.github/workflows/{release,ankiweb}.yml`, `docs/guidance/assistant/`.
+**How to verify:** `pytest tests/core/assistant tests/gui/assistant tests/scripts/packaging -q`; `python -m scripts.packaging.knowledge_bundle` writes `build/knowledge/subrepos.json.gz` (~320 KB) with the submodules checked out.
+**Notes / rollback:** Code index ≈2 s / ≈40 MB per open window; the Assistant's own modules are excluded from it. Notes are read only with "Include card contents". Reverting the PR restores guide-only retrieval; the bundle file is then ignored.
+
 ## 2026-12-06 — Sample updates say what changed (PR #263)
 
 **What:** A sample manifest carries an optional `changes` list (per version, EN+VI bullets). When a sample shows "Update available", its pane lists what is new since the installed version (newest 3, older ones counted), one line on what an update keeps, and a full-sync warning only when the update adds a field or card type; the Update confirmation repeats it; the Samples list row shows "New in <version>: …".

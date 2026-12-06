@@ -26,19 +26,15 @@ PANEL_LABELS = {
         "Chỉ để chẩn đoán: không bao giờ đổi điểm của thẻ.",
     ),
     "replay": Text("▶ Replay what I said", "▶ Nghe lại câu tôi nói"),
-    "hear_expected": Text("🔊 Hear the expected answer", "🔊 Nghe đáp án"),
+    "hear_expected": Text("🔊 Hear the answer", "🔊 Nghe đáp án"),
     "say": Text("Hear it", "Nghe từ này"),
     "expected_title": Text(
-        "The expected answer, over what was heard:",
-        "Đáp án, bên trên những gì nghe được:",
+        "Each word of the answer (red: the model heard something else):",
+        "Từng từ của đáp án (tô đỏ: model nghe thành từ khác):",
     ),
     "no_expected": Text(
         "This card has no expected answer to compare with.",
         "Thẻ này không có đáp án để so sánh.",
-    ),
-    "all_heard": Text(
-        "Every expected word was heard as expected.",
-        "Mọi từ của đáp án đều được nghe đúng.",
     ),
     "verdicts_title": Text("What it means:", "Ý nghĩa:"),
     "recheck": Text("Re-check with", "Kiểm tra lại bằng"),
@@ -201,11 +197,20 @@ class CheckReport:
         expected = payload["expected"]
         if take.alignment is not None and expected is not None:
             expected["rows"] = words.alignment(take.alignment)
-            expected["score"] = t(
-                "{matched} of {total} expected words heard as expected",
-                "{matched} trên {total} từ của đáp án được nghe đúng",
-                matched=take.alignment.matched,
-                total=take.alignment.expected_count,
+            matched, total = take.alignment.matched, take.alignment.expected_count
+            expected["score"] = (
+                t(
+                    "✓ All {total} words heard right",
+                    "✓ Nghe đúng cả {total} từ",
+                    total=total,
+                )
+                if matched == total
+                else t(
+                    "{matched} of {total} words heard right",
+                    "Nghe đúng {matched}/{total} từ",
+                    matched=matched,
+                    total=total,
+                )
             )
             payload["verdicts"] = self._verdicts(state, take.alignment)
         if state.probe is not None:

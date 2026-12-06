@@ -4374,8 +4374,6 @@ ADR-061 put one mode (CPU or GPU) on a whole omnia-infer server, chosen in a "Mo
 - **Mode as a request parameter**: rejected; requests stay OpenAI-compatible and the server owns where a model runs.
 - **Ask the server on every pick**: rejected; a pick in a Save/Undo form is not a commitment, and asking may start a download.
 
----
-
 ## ADR-068: The local runtime is a server that shows its address; it adds no endpoint (amends ADR-049, ADR-061)
 **Date:** 2026-12-06
 **Status:** Accepted
@@ -4444,3 +4442,31 @@ address and a key, and the learner adds the endpoint themselves.
   learner doing it in Keys.
 - **Always remove the old endpoint**: rejected; it may be what a feature or a synced field is pinned to.
 - **Never remove it**: rejected; the learner who reported the duplicate would keep it with nothing using it.
+
+## ADR-069: The Assistant answers from every named guide, Omnia's code and the learner's templates and notes, and never shows an unchecked draft (amends ADR-047, ADR-056, ADR-058)
+**Date:** 2026-12-06
+**Status:** Accepted
+
+### Context
+A learner asked, in Vietnamese, what happens on Interview Speaking with Typing Accuracy and Overdue Guard on but Memory Stages off. Only one passage reached the model: retrieval picked one passage per section (a long sample guide outranked the three feature guides it mentions), and the prompt budget (3,600 tokens) was estimated entirely at the Vietnamese rate, so the setup and collection facts pushed three of four passages out (log: about 4,000 estimated, 2,650 real). The model's draft streamed, the audit removed all of it, and the pane said "the guides don't say": an answer appeared, vanished, and was blamed on the guides. A second question (the grading order of three graders) kept one passage too, and the only paragraph that survived was the model echoing the collection block's first line, "The learner's own collection. [C]". The maintainer then asked that the Assistant's knowledge be complete: Omnia's own code, its companion repositories, and the learner's card templates and notes.
+
+### Decision
+- **What a question names comes first.** `TopicResolver` finds the features (name or id) and samples (title) a question names, with their guide and their code package. `PassagePicker` picks per pool: each named topic's best piece first, then the guides those pieces link to (Grading Status for the order), then a named topic's strong pieces, then the rest; pieces, not sections (a translation never twice); in the answer's language where the page has it.
+- **Pools, each with its own index and quota:** guides (7), code (2, or named features + 2 up to 5; searched with a small glossary of the code's words for the learner's, accented words left out), card templates (2, when a note type or template is named or a side is asked about), notes (2, only with "Include card contents", and only for a question about a card's content or naming a note type). Every pool's reserved passages precede any pool's fill, so trimming loses a fill first.
+- **Budget sized to omnia-infer 0.5's 8,192-token request:** 6,000 input tokens, 500 out, ≤ 16 sources of ≤ 1,500 characters; each line estimated at its own language's rate.
+- **Code is knowledge, indexed apart:** Omnia's `.py/.js/.css` (not tests, not the Assistant's own modules, which talk about every feature) cut by function, class (with its attributes) and method, cited `path:symbol`; omnia-infer and the clippers from `knowledge/subrepos.json.gz`, packed at build time from the `3rdparty/` submodules (about 320 KB). The scope guard keeps measuring against the guides alone. Code is indexed without word pairs.
+- **The learner's templates and notes:** `CollectionIndex` holds every note type's template sides and styling and, with card contents allowed, the 3,000 notes changed last, refreshed before each question on the collection thread, reading only notes whose modification time changed. A template or field that reads as an instruction is withheld.
+- **Citations say what they are:** a guide section, `path:symbol`, `note type › card › side`, or a note (opens in Browse, only one an answer cited). A non-guide source opens exactly what the model read. The prompt gives each source its `kind`; code is explained in plain words unless the learner asks for code. Every kind is audited: a paragraph is checked against what it cites, nothing uncited survives.
+- **No unchecked draft is shown as the answer:** the stream is a dimmed draft under "checked against its sources before it is shown"; when the audit removes everything the reply is `UNMATCHED` ("couldn't be matched to its sources"), distinct from `UNKNOWN` (the model said NO_ANSWER). A paragraph whose words only name its sources is no claim. The audit logs what it dropped, by rule, as counts and support shares. The collection block no longer opens with a sentence a model can copy.
+
+### Consequences
+- (+) The two learner questions now reach the model with every named feature's guide, Grading Status and the sample's answering pieces, in Vietnamese for a Vietnamese answer, and with the graders' code and the ease pipeline (pinned by `tests/core/assistant/test_grounding.py` and the eval set).
+- (+) An answer that vanishes says why; the log says which rule removed what.
+- (−) Prompts are longer (up to about 6,000 tokens): slower on a CPU model.
+- (−) The code index costs about two seconds to build when the pane first opens, and some 40 MB while the window is open.
+- (−) The release workflows check out the submodules; a build without them ships no bundle.
+
+### Alternatives considered
+- **One BM25 index across all kinds:** rejected; code's vocabulary would change the guides' idf and the scope guard's calibrated thresholds (ADR-018), and scores of different kinds do not compare. Pools with quotas give each kind its share instead.
+- **Embeddings:** rejected for now; a model download and a native dependency, against ADR-047's offline, pure-Python retrieval.
+- **Hiding the stream until the audit ends:** rejected; a CPU model writes for 10-20 s, and a dimmed draft shows progress without passing for the answer.

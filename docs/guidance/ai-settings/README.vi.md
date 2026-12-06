@@ -62,7 +62,7 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 4. **Bấm Chép lời.** Mỗi từ được tô theo mức model chắc chắn; trỏ vào một từ để xem phần trăm.
 5. **Đọc phần Kiểm tra phát âm** dưới kết quả.
    - **≠**: nghe thành từ khác. **—**: không nghe thấy. **+**: một từ thừa.
-   - **Do tôi hay do model?** cho một giọng đọc tổng hợp đọc câu của bạn cho chính model đó nghe.
+   - **Do tôi hay do model?** (chỉ hiện khi có từ bị nghe sai) cho một giọng đọc tổng hợp đọc câu của bạn cho chính model đó nghe.
 
    ![Nhận dạng giọng nói: kết quả ở khu chạy thử, mỗi từ được tô màu, và phần Kiểm tra phát âm bên dưới](images/07-playground.vi.png)
 
