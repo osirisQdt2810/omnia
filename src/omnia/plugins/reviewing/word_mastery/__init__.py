@@ -56,6 +56,7 @@ from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
+from omnia.core.reviewer.side import ANSWER
 from omnia.plugins.reviewing.word_mastery.config import NoteTypeMap, WordMasterySettings
 from omnia.plugins.reviewing.word_mastery.domain.formats import (
     FormatPolicy,
@@ -428,6 +429,7 @@ class WordMasteryPlugin(FeaturePlugin):
         # Drawn before this grade existed: the interval label and the grading-status pill
         # listen on the pipeline's status bus and redraw.
         self._announce()
+        # None for "nothing asked": the button decides.
         return {"ok": True, "ease": self._grader.ease_for(score)}
 
     def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
@@ -437,12 +439,15 @@ class WordMasteryPlugin(FeaturePlugin):
         """
         cid = int(card.id)
         score = self._scores.pop(cid, None) if apply else self._scores.get(cid)
-        if score is None:
-            return None
-        return MeasuredEase(self._grader.ease_for(score))
+        ease = None if score is None else self._grader.ease_for(score)
+        return None if ease is None else MeasuredEase(ease)
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
-        """Describer: the staged quiz grade, or that one is awaited on a reporting template."""
+        """Describer: the staged quiz grade, or whether one is still awaited.
+
+        Awaited only on the question side of a reporting template: once the card is turned
+        over, a quiz that sent nothing never will, and the button decides.
+        """
         front, back = anki_compat.card_template_sources(card)
         return self._grader.status(
             self.id,
@@ -450,6 +455,7 @@ class WordMasteryPlugin(FeaturePlugin):
             self._scores.get(int(card.id)),
             reports_scores=TemplateScore.reported_by(front + back)
             or self._overlay_scores(card),
+            answer_side=anki_compat.reviewer_side() == ANSWER,
         )
 
     # --- answer overlay -----------------------------------------------------------------
