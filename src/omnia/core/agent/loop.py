@@ -15,6 +15,10 @@ the model:
 4. Repeat until the model answers without a tool. The last round the policy allows, a
    conversation estimated over its size, or a run past its time gets no tools, so the model must
    answer from what it has.
+5. A request the server refuses as longer than its context (a small local server may hold 4,096
+   tokens a request, whatever the policy assumed) is asked ONCE more, with every observation cut
+   to :attr:`~.policy.AgentPolicy.shrunk_chars` and no tools: the model answers from the start
+   of what it read rather than not at all.
 
 The model is anything with ``stream_chat_with_tools`` (``LLMProvider``): its text streams out as
 :class:`~.events.TextDelta` pieces. ``stop()`` is checked between pieces and between tools; once
@@ -26,7 +30,7 @@ Pure: no ``aqt``/``anki``; the model and the tools are injected.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Generator, Iterator, Sequence
 from typing import Any, Optional, Protocol
 
 from omnia.core.agent.events import (
@@ -42,12 +46,21 @@ from omnia.core.agent.registry import ToolRegistry
 from omnia.core.agent.tool import Tool, ToolResult
 from omnia.core.agent.trace import AgentTrace, TraceStep
 from omnia.core.logging import get_logger
+from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolCall, ToolSpec
 
 logger = get_logger("agent")
 
 #: Said at the end of an observation that had to be cut.
 CUT_NOTE = "\n[cut: more was found than fits here]"
+#: What a server says when a request is longer than its context (llama.cpp, vLLM, OpenAI).
+_OVERFLOW = (
+    "exceed_context",
+    "context size",
+    "context length",
+    "maximum context",
+    "too long",
+)
 
 
 class ChatModel(Protocol):
@@ -124,7 +137,15 @@ class AgentLoop:
             if closing:
                 trace.stop_reason = closing
             specs = () if closing or not offered else self._registry.specs(offered)
-            turn = yield from self._ask(round_, transcript, specs, stop, trace)
+            try:
+                turn = yield from self._ask(round_, transcript, specs, stop, trace)
+            except ProviderError as exc:
+                if not self.overflowed(exc) or not self._shrink(transcript):
+                    raise
+                logger.info("agent: the request was over the server's context; shrunk")
+                trace.stop_reason = "context"
+                specs = ()
+                turn = yield from self._ask(round_, transcript, specs, stop, trace)
             calls = turn.tool_calls if specs else ()
             if not calls:
                 yield RoundEnded(round_, 0)
@@ -135,6 +156,27 @@ class AgentLoop:
             yield RoundEnded(round_, len(calls))
         # The last round offers no tool, so it always ends above; this is for max_rounds < 1.
         yield AgentOutcome("", trace, tuple(transcript))
+
+    @staticmethod
+    def overflowed(error: ProviderError) -> bool:
+        """Whether ``error`` is a server refusing a request longer than its context."""
+        said = str(error).lower()
+        return error.status_code in (400, 413) and any(
+            word in said for word in _OVERFLOW
+        )
+
+    def _shrink(self, transcript: list[ChatMessage]) -> bool:
+        """Cut every observation to the policy's shrunk size; False when there was none."""
+        limit = self._policy.shrunk_chars
+        shrunk = False
+        for index, message in enumerate(transcript):
+            if message.role == "tool" and len(message.content) > limit:
+                content = message.content[: limit - len(CUT_NOTE)] + CUT_NOTE
+                transcript[index] = ChatMessage(
+                    "tool", content, (), message.tool_call_id, message.name
+                )
+                shrunk = True
+        return shrunk
 
     # --- one model call -------------------------------------------------------------------
     def _closing(
@@ -157,7 +199,7 @@ class AgentLoop:
         specs: Sequence[ToolSpec],
         stop: Callable[[], bool],
         trace: AgentTrace,
-    ) -> Iterator[AgentEvent]:
+    ) -> Generator[AgentEvent, None, ChatTurn]:
         """One model call; its text yielded as it comes. Returns its turn."""
         began = self._clock()
         turn: Optional[ChatTurn] = None

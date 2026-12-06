@@ -33,6 +33,8 @@ class AgentPolicy:
     max_calls: int = 4
     observation_chars: int = 4600
     round_chars: int = 4800
+    #: What each observation is cut to when the server refuses a request as too long.
+    shrunk_chars: int = 900
     input_tokens: int = 6000
     timeout_s: float = 120.0
     temperature: float = 0.2

@@ -17,7 +17,9 @@ let the question through, and the audit still runs last — the middle is a ReAc
 3. **The answer streams** as a dimmed draft; a step line replaces the draft while a tool runs
    (:class:`~..reply.Step`).
 4. **The audit** checks every paragraph against what it cites — the pack's sources and every
-   tool result alike — and nothing uncited survives.
+   tool result alike — and nothing uncited survives. An answer with no marker at all (qwen3-4b
+   sometimes forgets them after reading tool results) is sent back ONCE, with no tool, to be
+   rewritten with its sources' markers; the rewrite is audited the same way.
 
 **Fallback.** A provider that says it can call tools may still refuse them (a llama.cpp server
 started without ``--jinja`` answers the first call with an error): when the first call fails
@@ -32,7 +34,7 @@ Pure: no ``aqt``/``anki``.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from typing import Any, ClassVar, Optional
 
 from omnia.core.agent import (
@@ -53,12 +55,22 @@ from omnia.core.assistant.tools import AssistantToolbox, ObservationScreen
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.llm.chat import ChatMessage
+from omnia.core.providers.llm.chat import ChatMessage, ChatTurn
 
 logger = get_logger("assistant")
 
 #: The step line of a tool that says nothing itself.
 _LOOKING = Text("Looking it up…", "Đang tra cứu…")
+#: The step line while an answer is rewritten with its sources' markers.
+_CITING = Text(
+    "Matching the answer to its sources…", "Đang đối chiếu câu trả lời với nguồn…"
+)
+#: Asked of a model whose answer cited nothing (English: prompts are never translated).
+_RECITE = (
+    "Your answer cites no source. Write it again, in the same language, keeping only what "
+    "the sources say, and end every paragraph with the markers of the sources it uses: "
+    "[S1], [S2]... as given in the sources and tool results."
+)
 
 
 class AgentTurn(AnswerTurn):
@@ -173,6 +185,17 @@ class AgentTurn(AnswerTurn):
             yield self._cancelled(request, grounded)
             return
         text = outcome.text if outcome is not None else ""
+        if outcome is not None and self._uncited(text):
+            try:
+                draft.reset()
+                yield Step(_CITING, tool="", citations=tuple(ledger.allowed().values()))
+                text = yield from self._recite(llm, outcome, text, draft, request)
+            except (ProviderError, AgentStoppedError) as exc:
+                # The first answer stands (the audit says what it lacks); a Stop ends here.
+                logger.info("assistant: the rewrite with markers failed: %s", exc)
+                if isinstance(exc, AgentStoppedError):
+                    yield self._cancelled(request, grounded)
+                    return
         reply = self._audited(text, request, ledger, grounded)
         trace = outcome.trace if outcome is not None else None
         logger.info(
@@ -193,9 +216,64 @@ class AgentTurn(AnswerTurn):
             steps=len(trace.steps) if trace is not None else 0,
         )
 
+    # --- an answer with no marker -------------------------------------------------------
+    def _uncited(self, text: str) -> bool:
+        """Whether ``text`` is an answer (not a sentinel) that cites nothing at all."""
+        reply = self._parser.parse(text)
+        return (
+            bool(reply.paragraphs)
+            and not reply.sentinel
+            and not any(
+                paragraph.markers or paragraph.general for paragraph in reply.paragraphs
+            )
+        )
+
+    def _recite(
+        self,
+        llm: Any,
+        outcome: AgentOutcome,
+        text: str,
+        draft: DraftStream,
+        request: TurnRequest,
+    ) -> Generator[AnswerEvent, None, str]:
+        """Ask once more, with no tool, for the answer with its sources' markers."""
+        messages = [
+            *outcome.messages,
+            ChatMessage.assistant(text),
+            ChatMessage.user(_RECITE),
+        ]
+        stream = llm.stream_chat_with_tools(
+            messages,
+            [],
+            temperature=self._policy.temperature,
+            max_tokens=self._policy.max_tokens,
+        )
+        rewritten = ""
+        try:
+            for item in stream:
+                if request.stop():
+                    raise AgentStoppedError()
+                if isinstance(item, ChatTurn):
+                    rewritten = item.text or rewritten
+                elif getattr(item, "text", ""):
+                    shown = draft.feed(item.text)
+                    if shown:
+                        yield Chunk(shown)
+        finally:
+            close = getattr(stream, "close", None)
+            if callable(close):
+                close()
+        return rewritten or text
+
     # --- helpers ------------------------------------------------------------------------
     def _falls_back(self, pick: ModelPick, error: ProviderError) -> bool:
-        """Whether a first call that failed means "no tools here" (and to answer plainly)."""
+        """Whether a first call that failed means "no tools here" (and to answer plainly).
+
+        A request over the server's context is not a refusal of tools: it is not remembered,
+        and the one-call answer is not tried (its prompt is longer still).
+        """
+        if AgentLoop.overflowed(error):
+            return False
         status = error.status_code
         if status in self.REFUSALS:
             self._refusing.add(self._key(pick))

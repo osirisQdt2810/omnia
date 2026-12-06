@@ -1,8 +1,8 @@
 """A read-only tool of the Assistant's agent: what it reads becomes cited sources (ADR-070).
 
 Every Assistant tool reads (a guide, the code, the learner's decks, templates or notes) and
-answers with ``<source>`` blocks entered in the question's :class:`~..prompting.SourceLedger`:
-the model cites them ``[S7]`` like the prompt's own sources, and the audit checks each paragraph
+answers with ``<source>`` blocks entered in the question's :class:`~..prompting.SourceLedger`,
+and a last line naming their markers: the model cites them ``[S7]`` like the prompt's own sources, and the audit checks each paragraph
 against what it cites. A tool never writes: :attr:`Tool.read_only` is True for all of them, and
 the agent's registry refuses any other.
 
@@ -62,8 +62,11 @@ class AssistantTool(Tool):
             cut: How much of each the model is shown (the ledger's default when 0).
         """
         blocks = [self._ledger.block(passage, cut=cut) for passage in passages]
-        content = "\n".join(([head] if head else []) + blocks)
         markers = tuple(
             self._ledger.marker_of(passage.id) or "" for passage in passages
         )
+        # Said under the sources, where a small model reads it last: without it qwen3-4b
+        # answered from tool results with no marker, and the audit kept nothing.
+        cite = "Cite what you use from these as " + ", ".join(f"[{m}]" for m in markers)
+        content = "\n".join(([head] if head else []) + blocks + [cite + "."])
         return ToolResult(content=content, sources=markers)
