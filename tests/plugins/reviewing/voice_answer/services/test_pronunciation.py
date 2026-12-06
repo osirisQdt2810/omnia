@@ -103,6 +103,7 @@ class _Env:
         self.played: list[str] = []
         self.clips: list[tuple[bytes, str]] = []
         self.take = TakeFile("omnia-take-test-", tmp_path)
+        self.available: list[bool] = []
         self.check = PronunciationCheck(
             settings or VoiceAnswerSettings(),
             bridge=self.bridge,
@@ -112,13 +113,16 @@ class _Env:
             play_audio=lambda data, ext: self.clips.append((data, ext)),
             cached=lambda name: name == "small.en",
             take=self.take,
+            on_available=self.available.append,
         )
 
     def payload(self) -> dict:
         """The last panel drawn, read back from its RENDER snippet."""
         for js in reversed(self.bridge.evals):
             if "omnia-pron-panel" in js and "})(" in js and '"labels"' in js:
-                return json.loads(js.rsplit("})(", 1)[1].rsplit(");", 1)[0])
+                # Drawn after Anki's render: the snippet sits inside VoiceView.after_render.
+                body = js.removesuffix("\n});")
+                return json.loads(body.rsplit("})(", 1)[1].rsplit(");", 1)[0])
         raise AssertionError("no panel was drawn")
 
 
@@ -386,3 +390,88 @@ class TestNeverAGrade:
         for stt in [env.hub.grading, *env.hub.bigger.values()]:
             for _audio, _mime, language in stt.calls:
                 assert language == "en"
+
+
+class TestFromAnywhere:
+    """The 🗣 in the bar and the shortcut: available only on the answer of a card with a take."""
+
+    def test_a_take_on_the_answer_side_makes_it_available(self, env):
+        assert env.available[-1] is True
+
+    def test_the_answer_of_another_card_is_not_available(self, env):
+        assert env.check.answer_js(FakeCard(8)) == ""
+        assert env.available[-1] is False
+
+    def test_toggle_opens_and_brings_the_panel_into_view_then_closes(self, env):
+        env.check.toggle()
+        assert any('"reveal": true' in js for js in env.bridge.evals)
+        env.check.toggle()
+        assert "omnia-pron-panel" in env.bridge.evals[-1]  # the CLOSE snippet
+        assert env.check._check.open is False
+
+    def test_on_the_question_side_it_asks_for_the_answer_first(self, tmp_path):
+        environment = _Env(tmp_path, side="question")
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.toggle()
+        assert "Show the answer first" in environment.bridge.tooltips[-1]
+
+
+class TestAutoFlip:
+    """While the panel is open, Auto Flip's answer timer waits (ADR-019 capability)."""
+
+    def test_opening_holds_and_closing_releases(self, env):
+        env.check.open()
+        env.check.close()
+        assert env.bridge.answer_holds == [("hold", 7), ("release", 7)]
+
+    def test_a_panel_drawn_open_again_holds_again(self, env):
+        env.check.open()
+        env.check.answer_js(FakeCard(7))
+        assert env.bridge.answer_holds == [("hold", 7), ("hold", 7)]
+
+    def test_the_next_question_releases_an_open_panel(self, env):
+        env.check.open()
+        env.check.on_question(FakeCard(8))
+        assert env.bridge.answer_holds[-1] == ("release", 7)
+
+    def test_closing_a_panel_never_opened_releases_nothing(self, env):
+        env.check.close()
+        assert env.bridge.answer_holds == []
+
+
+class TestUndo:
+    """The take outlives its card by one question, for an Undo."""
+
+    def test_the_next_question_puts_the_take_aside(self, env):
+        env.check.on_question(FakeCard(8))
+        assert env.take.holds(7)
+        assert env.check.answer_js(FakeCard(7)) == ""  # not this card's check any more
+        assert env.available[-1] is False
+
+    def test_undo_takes_the_check_back_for_its_card(self, env):
+        env.check.open()
+        env.check.on_question(FakeCard(8))
+        env.check.undone()
+        env.check.on_question(FakeCard(7))
+        js = env.check.answer_js(FakeCard(7))
+        # The button comes back; the panel, closed (no panel drawing in the snippet).
+        assert "omnia-pron-open" in js and "omniaPronunciationPanel(payload" not in js
+        assert env.check._check.open is False
+
+    def test_a_question_without_undo_lets_the_take_go(self, env):
+        env.check.on_question(FakeCard(8))
+        env.check.on_question(FakeCard(9))
+        assert not env.take.holds(7) and env.take.path == ""
+
+    def test_undo_to_another_card_lets_the_take_go(self, env):
+        env.check.on_question(FakeCard(8))
+        env.check.undone()
+        env.check.on_question(FakeCard(9))
+        assert env.take.path == ""
+
+    def test_a_later_take_replaces_the_one_put_aside(self, env):
+        env.check.on_question(FakeCard(8))
+        env.check.keep(8, b"RIFF-later", "en")
+        env.check.undone()
+        env.check.on_question(FakeCard(7))
+        assert env.check.answer_js(FakeCard(7)) == ""

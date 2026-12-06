@@ -1271,6 +1271,74 @@ class TestQuestionHold:
         plugin.on_disable(ctx)
 
 
+class TestAnswerHold:
+    """``hold_answer``: an answer the learner is reading is not graded by the timer."""
+
+    def _on_answer(self, gui_hooks, monkeypatch, card):
+        import aqt
+
+        plugin, ctx, schedule, calls, runtime = TestQuestionHold()._enabled(
+            monkeypatch, card
+        )
+        aqt.mw.reviewer.state = "answer"
+        gui_hooks.reviewer_did_show_answer.fire(card)
+        return plugin, ctx, schedule, calls, runtime
+
+    def test_an_armed_answer_is_stopped_and_released_with_its_whole_delay(
+        self, gui_hooks, monkeypatch
+    ):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, schedule, calls, runtime = self._on_answer(
+            gui_hooks, monkeypatch, card
+        )
+        armed = schedule[-1][2]
+
+        runtime.hold_answer(7)
+        assert armed.stopped and plugin._timer.timer is None
+
+        runtime.release_answer(7)
+        _ms, grade, rearmed = schedule[-1]
+        assert rearmed is not armed and not rearmed.stopped
+        grade()
+        assert ("answer", 3) in calls
+        plugin.on_disable(ctx)
+
+    def test_a_held_answer_is_not_armed_when_shown(self, gui_hooks, monkeypatch):
+        import aqt
+
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, schedule, _calls, runtime = TestQuestionHold()._enabled(
+            monkeypatch, card
+        )
+        runtime.hold_answer(7)
+        before = len(schedule)
+        aqt.mw.reviewer.state = "answer"
+        gui_hooks.reviewer_did_show_answer.fire(card)
+        assert len(schedule) == before and plugin._timer.timer is None
+        plugin.on_disable(ctx)
+
+    def test_another_cards_release_changes_nothing(self, gui_hooks, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, schedule, _calls, runtime = self._on_answer(
+            gui_hooks, monkeypatch, card
+        )
+        runtime.hold_answer(7)
+        before = len(schedule)
+        runtime.release_answer(8)
+        assert len(schedule) == before and plugin._timer.timer is None
+        plugin.on_disable(ctx)
+
+    def test_answering_the_card_ends_the_hold(self, gui_hooks, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, _schedule, _calls, runtime = self._on_answer(
+            gui_hooks, monkeypatch, card
+        )
+        runtime.hold_answer(7)
+        plugin._on_will_answer(3)
+        assert plugin._held_answer is None
+        plugin.on_disable(ctx)
+
+
 class TestFlipState:
     """What Auto Flip says about a card, for the grading-status label."""
 

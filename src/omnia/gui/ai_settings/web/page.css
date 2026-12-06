@@ -91,6 +91,9 @@ select:disabled { opacity: 0.7; }
 .sn-stt-engine { margin-top: 8px; }
 .sn-stt-uses { color: var(--fg-muted); font-size: var(--t-help); }
 .sn-stt-compare { margin-top: 12px; }
+.sn-stt-expected-label { display: block; margin-top: 8px; font-weight: 600; }
+.sn-stt-expected { min-height: 3em; }
+.sn-stt-check:not([hidden]) { display: block; margin-top: 10px; }
 
 /* Default-model picker: the central provider+model used for detect-language,
    Auto-prompt, Improve, and any field left on "(inherit)". */

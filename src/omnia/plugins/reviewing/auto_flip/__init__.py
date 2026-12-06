@@ -157,8 +157,10 @@ class AutoFlipPlugin(FeaturePlugin):
             context=lambda: self._ctx,
         )
         # A card whose question must not be flipped by timer (``hold_question``), until it is
-        # answered.
+        # answered; and one whose answer must not be graded by timer (``hold_answer``), until
+        # it is released or answered.
         self._held_question: Optional[int] = None
+        self._held_answer: Optional[int] = None
 
     def status_summary(
         self,
@@ -227,7 +229,11 @@ class AutoFlipPlugin(FeaturePlugin):
         services.provide(
             RUNTIME_SERVICE,
             AutoFlipRuntime(
-                self._grades, self._hold_question, self._flips_card_question
+                self._grades,
+                self._hold_question,
+                self._flips_card_question,
+                self._hold_answer,
+                self._release_answer,
             ),
         )
         ctx.ease.add_describer(self.id, self._status, priority=_DESCRIBER_PRIORITY)
@@ -240,7 +246,7 @@ class AutoFlipPlugin(FeaturePlugin):
         if web is not None:
             web.remove(self.id)  # drop the media watcher asset + pycmd handlers
         self._audio.media_busy = False
-        self._held_question = None
+        self._held_question = self._held_answer = None
         self._controls.remove()
         for hook_name, callback in self._subs:
             anki_compat.unsubscribe_hook(hook_name, callback)
@@ -279,6 +285,42 @@ class AutoFlipPlugin(FeaturePlugin):
             and getattr(card, "id", None) == self._held_question
         )
 
+    def _hold_answer(self, card_id: int) -> None:
+        """``hold_answer``: ``card_id``'s answer waits for the learner, not the timer.
+
+        As :meth:`_hold_question`, for the answer side: an armed countdown stops through the
+        timer's hold (which keeps the side), and ``_arm_answer`` sees the hold.
+        """
+        self._held_answer = int(card_id)
+        if self._answer_held(anki_compat.current_card()) and (
+            anki_compat.reviewer_side() == "answer"
+        ):
+            self._timer.hold()
+
+    def _release_answer(self, card_id: int) -> None:
+        """``release_answer``: the answer is timed again, its whole delay from now.
+
+        Through the same arming as a shown answer: still-playing audio arms it once it ends.
+        """
+        if self._held_answer != int(card_id):
+            return
+        self._held_answer = None
+        card = anki_compat.current_card()
+        if getattr(card, "id", None) != int(card_id):
+            return
+        if anki_compat.reviewer_side() != "answer" or self._timer.enter_cancelled:
+            return
+        if self._wait_for_audio and self._audio.playing():
+            self._timer.pending_side = "answer"
+            return
+        self._arm_answer(card)
+
+    def _answer_held(self, card: Any) -> bool:
+        return (
+            self._held_answer is not None
+            and getattr(card, "id", None) == self._held_answer
+        )
+
     # --- arming helpers -------------------------------------------------------------
     def _arm_question(self, card: Any) -> None:
         if not self._active or not self._flips_question():
@@ -311,6 +353,11 @@ class AutoFlipPlugin(FeaturePlugin):
             self._timer.cancel()
             return
         if self._audio.media_busy:
+            self._timer.pending_side = "answer"
+            return
+        if self._answer_held(card):
+            # Something on the answer is being read (hold_answer): no timer grades it.
+            self._timer.hold()
             self._timer.pending_side = "answer"
             return
         extra_ms = self._mpv_extra_ms(card, "answer")
@@ -363,10 +410,10 @@ class AutoFlipPlugin(FeaturePlugin):
         return int(parse_mpv_range_extra_seconds(text) * 1000)
 
     def _on_will_answer(self, ease: Any, *_args: Any) -> Any:
-        # A manual (or our own) answer fired — drop any pending timer and any question hold.
+        # A manual (or our own) answer fired — drop any pending timer and any hold.
         # Filter hook: pass the ease through unchanged.
         self._timer.cancel()
-        self._held_question = None
+        self._held_question = self._held_answer = None
         return ease
 
     def _on_state_change(self, new_state: Any, old_state: Any) -> None:

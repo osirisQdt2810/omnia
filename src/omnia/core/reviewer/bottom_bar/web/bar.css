@@ -70,6 +70,11 @@
 #omnia-bar .omnia-bar__btn--error {
   border-color: var(--flag-2, #fb923c);
 }
+/* Not available on this card (a click does nothing); hovering it still says why. */
+#omnia-bar .omnia-bar__btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
 @keyframes omnia-bar-pulse {
   50% {
     opacity: 0.3;

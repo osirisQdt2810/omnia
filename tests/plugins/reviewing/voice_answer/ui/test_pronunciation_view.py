@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 
+from omnia.core.pronunciation.check import PANEL_LABELS, CheckReport
 from omnia.plugins.reviewing.voice_answer.ui.pronunciation_view import (
     CSS,
     LABELS,
@@ -12,7 +13,7 @@ from omnia.plugins.reviewing.voice_answer.ui.pronunciation_view import (
 )
 
 _PAYLOAD = {
-    "labels": {"legend": "How sure:", "expected": "Expected", "heard": "Heard"},
+    "labels": CheckReport.labels(),
     "legend": [{"band": "sure", "label": "sure"}],
     "busy": "",
     "status": "",
@@ -214,7 +215,7 @@ class TestThePanel:
             " return n.textContent; }));",
             payload=bare,
         )
-        assert LABELS["no_expected"] in notes
+        assert PANEL_LABELS["no_expected"] in notes
 
     def test_close_leaves_the_button_and_remove_takes_both(self, run_in_page):
         (state,) = self._draw(
@@ -226,3 +227,110 @@ class TestThePanel:
             "out.push(after.concat([!!document.getElementById('omnia-pron')]));",
         )
         assert state == [False, True, False]
+
+
+def _order(host: str = "qa") -> str:
+    return (
+        f"out.push(document.getElementById('{host}').children.map(function (n) {{"
+        " return n.id || n.textContent; }));"
+    )
+
+
+class TestWhereTheBoxGoes:
+    """Never at the end of a long back: under what was heard, the comparison, or the back's start."""
+
+    def test_right_under_the_you_said_panel(self, run_in_page):
+        (order,) = run_in_page(
+            "var qa = make(document.body, 'div', {id: 'qa'});",
+            "make(qa, 'div', {id: 'omnia-voice-panel'}); make(qa, 'div', {}, 'more');",
+            PronunciationView.button_js(),
+            _order(),
+        )
+        assert order == ["omnia-voice-panel", "omnia-pron", "more"]
+
+    def test_under_the_heard_line_of_a_card_its_page_answered(self, run_in_page):
+        (order,) = run_in_page(
+            "var qa = make(document.body, 'div', {id: 'qa'});",
+            "make(qa, 'hr', {id: 'answer'}); make(qa, 'div', {id: 'omnia-voice-heard'});",
+            "make(qa, 'div', {}, 'options');",
+            PronunciationView.button_js(),
+            _order(),
+        )
+        assert order == ["answer", "omnia-voice-heard", "omnia-pron", "options"]
+
+    def test_under_the_typing_comparison(self, run_in_page):
+        (order,) = run_in_page(
+            "var qa = make(document.body, 'div', {id: 'qa'});",
+            "make(qa, 'hr', {id: 'answer'}); make(qa, 'code', {id: 'typeans'});",
+            "make(qa, 'div', {}, 'notes');",
+            PronunciationView.button_js(),
+            _order(),
+        )
+        assert order == ["answer", "typeans", "omnia-pron", "notes"]
+
+    def test_where_the_back_starts_on_any_other_card(self, run_in_page):
+        (order,) = run_in_page(
+            "var qa = make(document.body, 'div', {id: 'qa'});",
+            "make(qa, 'div', {}, 'front'); make(qa, 'hr', {id: 'answer'});",
+            "make(qa, 'div', {}, 'a long back');",
+            PronunciationView.button_js(),
+            _order(),
+        )
+        assert order == ["front", "answer", "omnia-pron", "a long back"]
+
+    def test_at_the_top_of_a_card_with_no_place_of_its_own(self, run_in_page):
+        (order,) = run_in_page(
+            "var qa = make(document.body, 'div', {id: 'qa'});",
+            "make(qa, 'div', {}, 'card');",
+            PronunciationView.button_js(),
+            PronunciationView.render_js(_PAYLOAD),
+            _order(),
+        )
+        assert order[0] == "omnia-pron" and order[1] == "card"
+
+
+class TestDrawnAfterAnkisRender:
+    """The finding this PR fixes: a back with an image swaps ``#qa`` after the show-answer hook."""
+
+    _QUEUE = (
+        "var queued = []; var broken = false;"
+        "function _queueAction(a) { queued.push(a); }"
+        "function flush() { var p = queued; queued = []; p.forEach(function (a) {"
+        " if (!broken) { try { a(); } catch (e) { broken = true; } } }); }"
+    )
+
+    def test_the_button_is_drawn_into_the_card_anki_swapped_in(self, run_in_page):
+        (state,) = run_in_page(
+            self._QUEUE,
+            "var old = make(document.body, 'div', {id: 'qa'});",
+            PronunciationView.button_js(),
+            # Anki's queued render: the old #qa content goes, the back (with its image) comes.
+            "_queueAction(function () {});",
+            "var early = !!document.getElementById('omnia-pron-open');",
+            "flush();",
+            "out.push({early: early, drawn: !!document.getElementById('omnia-pron-open'),"
+            " broken: broken});",
+        )
+        assert state == {"early": False, "drawn": True, "broken": False}
+
+    def test_a_throwing_panel_never_stops_the_next_card(self, run_in_page):
+        (state,) = run_in_page(
+            self._QUEUE,
+            "make(document.body, 'div', {id: 'qa'});",
+            # A payload the drawing cannot read: the snippet throws inside Anki's queue.
+            PronunciationView.render_js({"labels": None, "expected": {"rows": 7}}),
+            "var next = false; _queueAction(function () { next = true; });",
+            "flush();",
+            "out.push({broken: broken, next: next});",
+        )
+        assert state == {"broken": False, "next": True}
+
+    def test_opened_from_the_bar_it_is_brought_into_view(self, run_in_page):
+        (scrolled,) = run_in_page(
+            "make(document.body, 'div', {id: 'qa'});",
+            "var seen = []; Node.prototype.scrollIntoView = function (o) { seen.push(o); };",
+            PronunciationView.render_js({**_PAYLOAD, "reveal": True}),
+            PronunciationView.render_js({**_PAYLOAD, "reveal": False}),
+            "out.push(seen);",
+        )
+        assert scrolled == [{"block": "nearest"}]

@@ -6,6 +6,10 @@
    * "Compare with", the playground's only picker (the shared two-source control,
    * omniaModelSource, gui/web/model-source.js), runs another model, from either source, on the
    * same take and puts the two side by side, the words they heard differently marked.
+   * With an Expected text typed in, each result also carries the Pronunciation check against it,
+   * drawn by the reviewer's panel (omniaPronunciationPanel, gui/web/pronunciation-panel.js):
+   * the alignment and its score, 🔊 per word, "Is it me or the model?", and "Compare with"'s
+   * model counted as the re-check.
    */
 
   const sttTestEl = document.getElementById("sn-stt-test");
@@ -25,6 +29,10 @@
   const sttCompareBtn = document.getElementById("sn-stt-compare");
   const sttCompareMsg = document.getElementById("sn-stt-compare-msg");
   const sttColumnsEl = document.getElementById("sn-stt-columns");
+  const sttExpectedEl = document.getElementById("sn-stt-expected");
+  const sttCheckEl = document.getElementById("sn-stt-check");
+  // The Expected text is checked again a moment after the learner stops typing.
+  let sttExpectTimer = null;
   // The playground's state: recording now, a take to transcribe, the main result shown, and
   // which transcription is on its way (a new take drops both: Python discards their results).
   const sttState = {recording: false, hasTake: false, main: null, running: false,
@@ -85,6 +93,27 @@
     });
   }
 
+  /** What the learner meant to say (the Expected text box). */
+  function sttExpected() {
+    return sttExpectedEl.value || "";
+  }
+
+  /**
+   * Draw the Pronunciation check, or take it away.
+   * @param {?Object} check `CheckReport.payload` (null: nothing to check yet).
+   */
+  function sttDrawCheck(check) {
+    sttCheckEl.innerHTML = "";
+    sttCheckEl.hidden = !check;
+    if (!check) {
+      return;
+    }
+    sttCheckEl.appendChild(omniaPronunciationPanel(check, {
+      say: function (text) { send("stt_say", {text: text}, null); },
+      probe: function () { send("stt_probe", {}, null); },
+    }));
+  }
+
   /** A new take: forget the results of the previous one. */
   function sttNewTake(res) {
     if (!res || !res.ok) {
@@ -103,6 +132,7 @@
     sttOutEl.innerHTML = "";
     sttColumnsEl.hidden = true;
     sttColumnsEl.innerHTML = "";
+    sttDrawCheck(null);
     sttRefresh();
   }
 
@@ -151,7 +181,8 @@
     sttState.running = true;
     sttRefresh();
     sttSay(sttMsgEl, t("Transcribing…", "Đang chép lời…"), false, true);
-    send("stt_transcribe", {slot: "main", provider: choice.provider, model: choice.model},
+    send("stt_transcribe", {slot: "main", provider: choice.provider, model: choice.model,
+      expected: sttExpected()},
       function (res) {
         if (res && res.error) {
           sttState.running = false;
@@ -169,7 +200,8 @@
     sttRefresh();
     sttSay(sttCompareMsg, t("Transcribing…", "Đang chép lời…"), false, true);
     const choice = sttComparePicker ? sttComparePicker.value() : {provider: "", model: ""};
-    send("stt_transcribe", {slot: "compare", provider: choice.provider, model: choice.model},
+    send("stt_transcribe", {slot: "compare", provider: choice.provider, model: choice.model,
+      expected: sttExpected()},
       function (res) {
         if (res && res.error) {
           sttState.comparing = false;
@@ -231,6 +263,7 @@
       sttColumnsEl.appendChild(left);
       sttColumnsEl.appendChild(right);
       sttColumnsEl.hidden = false;
+      sttDrawCheck(res.check || null);
       return;
     }
     sttState.running = false;
@@ -245,9 +278,31 @@
     sttOutEl.innerHTML = "";
     sttOutEl.appendChild(sttBlock("", res.words, res, true));
     sttColumnsEl.hidden = true;
+    sttDrawCheck(res.check || null);
     sttFillCompare();
     sttRefresh();
   };
+
+  /**
+   * Receive the Pronunciation check again (pushed by Python: a probe or a 🔊 finished, or failed).
+   * @param {?Object} check `CheckReport.payload`, or null.
+   */
+  window.__sttCheck = sttDrawCheck;
+
+  sttExpectedEl.addEventListener("input", function () {
+    clearTimeout(sttExpectTimer);
+    sttExpectTimer = setTimeout(function () {
+      // Nothing transcribed yet: the text goes with the next Transcribe.
+      if (!sttState.main) {
+        return;
+      }
+      send("stt_check", {expected: sttExpected()}, function (res) {
+        if (res && res.ok) {
+          sttDrawCheck(res.check || null);
+        }
+      });
+    }, 400);
+  });
 
   // Nothing recorded yet: only Record and Choose a file do anything.
   sttRefresh();

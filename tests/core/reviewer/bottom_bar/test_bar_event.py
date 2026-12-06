@@ -12,6 +12,12 @@ class TestParse:
             BarEvent("hover", "grading_status", 0.084)
         )
 
+    def test_a_plugins_further_button_is_named_after_its_plugin(self):
+        assert BarEvent.parse("hover", {"args": ["voice_answer.pron", "0.2"]}) == (
+            BarEvent("hover", "voice_answer.pron", 0.2)
+        )
+        assert BarEvent.parse("hover", {"args": ["a.b.c", "0.2"]}) is None
+
     def test_a_place_is_clamped_to_the_bar_and_a_bad_one_is_its_start(self):
         assert BarEvent.parse("pin", {"args": ["p", "-0.2"]}).at == 0.0
         assert BarEvent.parse("pin", {"args": ["p", "1.7"]}).at == 1.0
