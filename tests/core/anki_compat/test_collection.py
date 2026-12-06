@@ -183,6 +183,7 @@ class TestTheAssistantsIndexReads:
         [row] = note_type_templates(col=col)
 
         assert row["name"] == "Phrasal Verbs" and row["css"] == ".card { color: teal; }"
+        assert row["fields"] == ["Phrasal", "Meaning", "Family"]
         assert row["templates"][0] == {
             "name": "Typed",
             "ord": 0,

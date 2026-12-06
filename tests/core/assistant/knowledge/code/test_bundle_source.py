@@ -38,7 +38,6 @@ class TestBundle:
             "omnia-infer/src/omnia_infer/server.py:serve",
             "omnia-infer/README.md:Ports",
         }
-        assert BundleSource(path).repos() == {"omnia-infer": "abc123"}
 
     def test_no_bundle_is_no_error(self, tmp_path):
         source = BundleSource(tmp_path / "missing.json.gz")

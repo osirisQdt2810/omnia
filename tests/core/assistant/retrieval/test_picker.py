@@ -178,3 +178,14 @@ class TestPools:
         )
 
         assert hits[0].passage.ref.key == "typed-accuracy"
+
+
+class TestAPoolsOwnQuery:
+    def test_an_empty_query_of_its_own_finds_nothing_not_the_question(self, tmp_path):
+        retriever = _retriever(tmp_path, {"typed-accuracy/README.md": _TYPING})
+
+        hits = PassagePicker().pick(
+            "Typing Accuracy", [Pool(retriever, 2, query="")], language="en"
+        )
+
+        assert hits == []

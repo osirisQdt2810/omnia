@@ -30,7 +30,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, Optional
 
 from omnia.core.assistant.retrieval.lexical import LexicalRetriever
 from omnia.core.assistant.retrieval.retriever import Hit
@@ -54,7 +54,7 @@ class Pool:
     k: int
     named: tuple[str, ...] = ()
     links: bool = False
-    query: str = ""
+    query: Optional[str] = None
 
 
 class PassagePicker:
@@ -69,7 +69,7 @@ class PassagePicker:
         reserved: list[Hit] = []
         filled: list[Hit] = []
         for pool in pools:
-            first, rest = self._pool(pool.query or query, pool)
+            first, rest = self._pool(query if pool.query is None else pool.query, pool)
             reserved += [self._in(language, hit, pool) for hit in first]
             filled += [self._in(language, hit, pool) for hit in rest]
         return reserved + filled

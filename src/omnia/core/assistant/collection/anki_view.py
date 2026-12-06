@@ -134,6 +134,7 @@ class AnkiCollectionView:
                     for t in row["templates"]
                 ),
                 css=row["css"],
+                fields=tuple(row.get("fields", ())),
             )
             for row in anki_compat.note_type_templates(self._col)
         ]

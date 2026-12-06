@@ -149,15 +149,7 @@ class PromptBuilder:
             canary: The session's secret, which must never come back.
             collection: The learner's collection facts (``""`` when not shared).
         """
-        kinds = {hit.passage.ref.kind for hit in hits[: budget.sources]}
-        use = _USE_COLLECTION if collection else _USE
-        system = _RULES.format(
-            use=use + (_KINDS if kinds - {"guide", "sample"} else ""),
-            general=_GENERAL_ON if general_anki else _GENERAL_OFF,
-            tags=_TAGS_COLLECTION if collection else _TAGS,
-            names=_NAMES if collection else "",
-            canary=canary,
-        )
+        system = self._system(hits[: budget.sources], collection, general_anki, canary)
         prefix = f"<facts>\n{_data(facts)}\n</facts>\n"
         slots = [
             SourceSlot(f"S{index}", hit.passage)
@@ -170,10 +162,28 @@ class PromptBuilder:
             if total <= budget.input_tokens or len(slots) <= 1:
                 break
             slots.pop()
+        # The rule about kinds of source only while one is still there (it only shortens).
+        system = self._system(
+            [Hit(slot.passage, 0.0) for slot in slots], collection, general_anki, canary
+        )
         return AssistantPrompt(
             system=system,
             parts=PromptParts(prefix=prefix, suffix=suffix),
             sources=tuple(slots),
+        )
+
+    @staticmethod
+    def _system(
+        hits: Sequence[Hit], collection: str, general_anki: bool, canary: str
+    ) -> str:
+        kinds = {hit.passage.ref.kind for hit in hits}
+        use = _USE_COLLECTION if collection else _USE
+        return _RULES.format(
+            use=use + (_KINDS if kinds - {"guide", "sample"} else ""),
+            general=_GENERAL_ON if general_anki else _GENERAL_OFF,
+            tags=_TAGS_COLLECTION if collection else _TAGS,
+            names=_NAMES if collection else "",
+            canary=canary,
         )
 
     @staticmethod

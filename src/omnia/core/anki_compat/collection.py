@@ -423,14 +423,16 @@ def note_type_rows(col: Optional[Any] = None) -> list[dict[str, Any]]:
 
 
 def note_type_templates(col: Optional[Any] = None) -> list[dict[str, Any]]:
-    """Every note type's card templates and styling: ``{name, css, templates: [{name, ord,
-    front, back}]}`` (read-only; the Assistant's template index)."""
+    """Every note type's card templates, styling and field names: ``{name, css, fields,
+    templates: [{name, ord, front, back}]}`` (read-only; the Assistant's template index).
+    """
     if col is None:
         col = anki_compat.main_window().col
     return [
         {
             "name": str(model["name"]),
             "css": str(model.get("css", "") or ""),
+            "fields": [str(f["name"]) for f in model["flds"]],
             "templates": [
                 {
                     "name": str(t["name"]),

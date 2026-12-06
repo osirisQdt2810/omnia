@@ -17,6 +17,10 @@ what a learner needs to know about it.
 The index is static per build: its fingerprint is the files' sizes and modification times,
 read without opening them.
 
+A piece that reads as an instruction to a model (the speech servers' prompts, a test string
+quoting an attack) is left out, as a template or a note that does is withheld: whatever it
+says, the model never reads it as a source.
+
 Pure: no ``aqt``/``anki``.
 """
 
@@ -27,11 +31,14 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, Optional
 
+from omnia.core.assistant.guard.injection import InjectionDetector
 from omnia.core.assistant.knowledge.code.chunker import CodeChunker
 from omnia.core.assistant.knowledge.passage import Passage, SourceRef
 from omnia.core.logging import get_logger
 
 logger = get_logger("assistant")
+
+_DETECTOR = InjectionDetector()
 
 
 class CodeSource:
@@ -135,7 +142,11 @@ class CodeSource:
         folder = PurePosixPath(path).parent.as_posix()
         found: list[Passage] = []
         parts: dict[int, int] = {}
+        left_out = 0
         for piece in chunker.pieces(path, text):
+            if _DETECTOR.detect(piece.text):
+                left_out += 1
+                continue
             # Pieces that start on one line (a long Markdown section's paragraphs) are parts.
             part = parts[piece.line] = parts.get(piece.line, -1) + 1
             found.append(
@@ -153,5 +164,11 @@ class CodeSource:
                     text=piece.text,
                     part=part,
                 )
+            )
+        if left_out:
+            logger.info(
+                "assistant: left out %d piece(s) of %s that read as instructions",
+                left_out,
+                path,
             )
         return found

@@ -35,10 +35,16 @@ from omnia.core.assistant.guard import (
     Refusals,
 )
 from omnia.core.assistant.knowledge import SourceRef
-from omnia.core.i18n import t, tr
+from omnia.core.i18n import Text, t, tr
 from omnia.gui.guides.markdown import GuideMarkdown
 
 _MARKER = re.compile(r"\[(S\d+|F|C)\]")
+#: A template passage's side, as the model reads it (English) and as the chip shows it.
+_SIDES = {
+    "Front": Text("Front side", "Mặt trước"),
+    "Back": Text("Back side", "Mặt sau"),
+    "Styling": Text("Styling", "Styling"),
+}
 _GENERAL = re.compile(r"<p>\[ANKI\]\s*(.*?)</p>", re.S)
 
 
@@ -265,6 +271,11 @@ class AnswerView:
             return t("Omnia features", "Tính năng của Omnia")
         if ref.kind == "collection":
             return t("Your collection", "Bộ sưu tập của bạn")
+        if ref.kind == "template":
+            card, _sep, side = ref.title.rpartition(" › ")
+            shown = tr(_SIDES[side]) if side in _SIDES else side
+            parts = [ref.doc_title, card, shown] if card else [ref.doc_title, shown]
+            return " › ".join(parts)
         if ref.kind == "note":
             return t(
                 "Note: {words} ({note_type})",
