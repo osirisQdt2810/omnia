@@ -14,7 +14,7 @@ import json
 import time
 from typing import Any
 
-from aqt.qt import QEventLoop, QRect, QTimer
+from aqt.qt import QApplication, QEventLoop, QRect, Qt, QTimer
 
 #: The open settings pane's frame, as an expression of the settings page.
 OPEN_FRAME = "document.querySelector('.omnia-pane:not([hidden]) .omnia-embed-frame')"
@@ -25,6 +25,21 @@ def pump(ms: int) -> None:
     loop = QEventLoop()
     QTimer.singleShot(max(0, ms), loop.quit)
     loop.exec()
+
+
+def hide_tooltips() -> None:
+    """Hide every tooltip window on screen.
+
+    Anki's ``closeTooltip`` only schedules the old label's deletion, which the nested event
+    loops of :func:`pump` never run: without this the old tooltip stays painted beside a new
+    one (and the camera composes both).
+    """
+    from aqt.utils import closeTooltip
+
+    closeTooltip()
+    for widget in QApplication.topLevelWidgets():
+        if widget.isVisible() and widget.windowType() == Qt.WindowType.ToolTip:
+            widget.hide()
 
 
 class PageScript:
