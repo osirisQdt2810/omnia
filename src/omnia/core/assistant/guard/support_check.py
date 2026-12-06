@@ -7,7 +7,7 @@ the passages it cites. At least :attr:`SupportCheck.MIN_SHARE` of them (30%), or
 It compares against every language of a cited section (the caller passes them all), because a
 Vietnamese answer citing an English passage shares little with it but its protected terms,
 while the section's Vietnamese translation shares the rest. Some pages have no translation
-(the Kokoro and local-server guides): a Vietnamese paragraph citing only English text is then
+(the server contract, for one): a Vietnamese paragraph citing only English text is then
 measured on what the two languages share, the words written the same in both — feature, model
 and button names, numbers, shortcuts — and not on every word, which would drop a faithful
 answer for being in Vietnamese.

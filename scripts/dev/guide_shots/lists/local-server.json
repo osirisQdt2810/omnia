@@ -1,0 +1,84 @@
+{
+  "guide": "local-server",
+  "shots": [
+    {
+      "id": "01-add",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "[data-subtab=keys]"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var i=document.querySelector('.sn-key-add-name'); i.value='my-server'; i.scrollIntoView({block: 'center'}); return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 200
+        }
+      ],
+      "crop": {
+        "selector": ".sn-key-add",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "02-card",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "[data-subtab=keys]"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var i=document.querySelector('.sn-key-add-name'); i.value='my-server'; i.dispatchEvent(new Event('input', {bubbles: true})); return true;})()"
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": ".sn-key-add-btn"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"]')"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"]'); var ins=c.querySelectorAll('input'); ins[0].value='http://server.example:8000/v1'; ins[1].value='sk-demo-0000'; c.scrollIntoView({block: 'center'}); return ins.length;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".sn-key-card[data-provider=\"custom:my-server\"]",
+        "in": "frame",
+        "pad": 12
+      }
+    }
+  ]
+}

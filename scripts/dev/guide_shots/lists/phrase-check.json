@@ -1,0 +1,7 @@
+{
+  "guide": "phrase-check",
+  "enable": ["phrase_check"],
+  "shots": [
+    {"id": "01-pane", "surface": "settings", "pane": "phrase_check"}
+  ]
+}
