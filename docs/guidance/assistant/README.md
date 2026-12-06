@@ -23,10 +23,19 @@ You ask how two features work together, then about one of your decks.
    ![A question typed in the Assistant's box](images/02-question.png)
 
 3. **Read the answer.** Each part carries a numbered source. **Esc** (or **Stop**) stops the answer.
+
+   ![The answer: each part with its numbered source, the sources listed under it](images/03-answer.png)
+
 4. **Open a source.** Press its number: that guide section opens beside the answer.
    **Open in its pane** goes to the feature itself.
+
+   ![The source open beside the answer: Memory Stages, Watch out](images/04-source.png)
+
 5. **Ask about your deck.** Name it as the deck list writes it. A part read from your collection
    carries a **C** source; press it to see exactly what was read.
+
+   ![A question about a deck: the answer cites C, Your collection](images/05-collection.png)
+
 6. **See what is sent.** Press **What is sent**: the setup sent with every question, and what was read
    for the last one. **Include card contents** (off by default) also sends a card's fields as text.
 

@@ -1,18 +1,134 @@
 {
   "guide": "assistant",
+  "note_types": [
+    {
+      "name": "Quiz (demo)",
+      "fields": [
+        "Prompt",
+        "Answer"
+      ],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "{{Prompt}}",
+          "back": "{{FrontSide}}<hr id=answer>{{Answer}}"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "key": "q1",
+      "note_type": "Quiz (demo)",
+      "fields": {
+        "Prompt": "What does list.sort() return?",
+        "Answer": "None"
+      }
+    },
+    {
+      "key": "q2",
+      "note_type": "Quiz (demo)",
+      "fields": {
+        "Prompt": "How do you copy a list?",
+        "Answer": "a.copy()"
+      }
+    }
+  ],
+  "deck": {
+    "name": "Python::01 Lists"
+  },
   "shots": [
-    {"id": "01-open", "surface": "settings", "pane": "omnia:assistant", "crop": "window"},
+    {
+      "id": "01-open",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "crop": "window"
+    },
     {
       "id": "02-question",
       "surface": "settings",
       "pane": "omnia:assistant",
       "steps": [
         {
-          "do": "js",
-          "in": "frame",
-          "code": "(function(){var box=document.getElementById('as-input'); box.value='What happens if I use Memory Stages together with Auto Flip?'; box.dispatchEvent(new Event('input', {bubbles: true})); return true;})()"
+          "do": "ask",
+          "send": false,
+          "question": {
+            "en": "What happens if I use Memory Stages together with Auto Flip?",
+            "vi": "Dùng Memory Stages cùng Auto Flip thì chuyện gì xảy ra?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "03-answer",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "steps": [
+        {
+          "do": "ask",
+          "question": {
+            "en": "What happens if I use Memory Stages together with Auto Flip?",
+            "vi": "Dùng Memory Stages cùng Auto Flip thì chuyện gì xảy ra?"
+          },
+          "reply": {
+            "en": "A choice or typing box holds the question until you answer, so Auto Flip does not turn it over [S1]. A hint does not wait: Auto Flip's timer turns it over, and nothing is measured [S1]. Auto Flip's Good is a press, not a measurement: Memory Stages replaces it [S3].",
+            "vi": "Lựa chọn hoặc ô gõ giữ câu hỏi lại cho tới khi bạn trả lời [S1]. Gợi ý thì không chờ: đồng hồ của Auto Flip lật nó đi, và không có gì được đo [S1]. Câu nói cued bạn tự đánh dấu cần chế độ Bán tự động của Auto Flip [S1]."
+          }
+        }
+      ]
+    },
+    {
+      "id": "04-source",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "steps": [
+        {
+          "do": "ask",
+          "question": {
+            "en": "What happens if I use Memory Stages together with Auto Flip?",
+            "vi": "Dùng Memory Stages cùng Auto Flip thì chuyện gì xảy ra?"
+          },
+          "reply": {
+            "en": "A choice or typing box holds the question until you answer, so Auto Flip does not turn it over [S1]. A hint does not wait: Auto Flip's timer turns it over, and nothing is measured [S1]. Auto Flip's Good is a press, not a measurement: Memory Stages replaces it [S3].",
+            "vi": "Lựa chọn hoặc ô gõ giữ câu hỏi lại cho tới khi bạn trả lời [S1]. Gợi ý thì không chờ: đồng hồ của Auto Flip lật nó đi, và không có gì được đo [S1]. Câu nói cued bạn tự đánh dấu cần chế độ Bán tự động của Auto Flip [S1]."
+          }
         },
-        {"do": "wait", "ms": 300}
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": ".as-chip"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!document.getElementById('as-reader').hidden"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        }
+      ]
+    },
+    {
+      "id": "05-collection",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "cards": [
+        "q1",
+        "q2"
+      ],
+      "steps": [
+        {
+          "do": "ask",
+          "question": {
+            "en": "How many cards are in my Python::01 Lists deck?",
+            "vi": "Deck Python::01 Lists của tôi có bao nhiêu thẻ?"
+          },
+          "reply": {
+            "en": "Your deck Python::01 Lists has 2 cards, both new [C].",
+            "vi": "Deck Python::01 Lists của bạn có 2 thẻ, cả hai đều mới [C]."
+          }
+        }
       ]
     },
     {
@@ -20,8 +136,15 @@
       "surface": "settings",
       "pane": "omnia:assistant",
       "steps": [
-        {"do": "click", "in": "frame", "selector": "#as-sent"},
-        {"do": "wait", "ms": 400}
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#as-sent"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
       ]
     }
   ]

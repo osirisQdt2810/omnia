@@ -9,13 +9,25 @@ Bạn đồng bộ bộ thẻ từ máy bàn sang laptop. Hai máy dùng chung W
 
 1. **Chia sẻ từ máy bàn.** Mở **Đồng bộ** và bật chia sẻ. Phần **Máy tính này** hiện **ID**
    và **Mã truy cập**.
+
+   ![Máy tính này đang chia sẻ: ID và Mã truy cập của nó](images/01-share.vi.png)
+
 2. **Kết nối từ laptop.** Mở **Đồng bộ** ở đó. Trong **Máy tính kia**, gõ ID và mã, rồi bấm
    **Kiểm tra**.
+
+   ![Máy tính kia: đã gõ ID và mã truy cập, cạnh nút Kiểm tra](images/02-connect.vi.png)
+
 3. **Chọn thứ cần chép.** Khung Đồng bộ giờ liệt kê những gì máy bàn có. Bấm vào một deck để lấy nó
    cùng các deck con. Note type mà deck cần sẽ sáng lên; bấm vào để bỏ lại. Trong **Cài đặt**,
    bấm vào các tính năng Omnia mà bạn muốn lấy cài đặt.
+
+   ![Bộ chọn: các deck của Desktop, note type chúng cần và phần cài đặt](images/03-picker.vi.png)
+
 4. **Bấm Chép về máy này.** Một bước kiểm tra cuối cho biết mỗi thứ sẽ vào đâu. Chọn cách xử lý
    note có ở cả hai máy, rồi bấm **Sao chép**.
+
+   ![Trước khi chép: mỗi thứ sẽ vào đâu, và cách xử lý note có ở cả hai máy](images/04-check.vi.png)
+
 5. **Cứ học tiếp.** Nút **Đồng bộ** đầy dần trong lúc chép. Sau đó một câu đếm số deck, note,
    media và cài đặt đã về.
 
@@ -25,14 +37,23 @@ Bạn đồng bộ bộ thẻ từ máy bàn sang laptop. Hai máy dùng chung W
 Chỉ riêng việc hai máy có internet là chưa đủ.
 
 1. **Đọc dòng Tailscale.** Nó nằm cuối phần **Máy tính này** và cho biết máy đang ở bước nào.
+
+   ![Dòng Tailscale: Cài Tailscale và Kiểm tra lại](images/06-tailscale-install.vi.png)
+
 2. **Bấm Cài Tailscale.** Omnia tải bộ cài chính thức của Tailscale rồi mở nó.
    Windows hỏi bộ cài có được thay đổi máy không: chọn **Yes**. macOS hỏi bạn duyệt bộ cài,
    system extension và cấu hình VPN của nó.
    Trên Linux nút này là **Mở trang cài đặt**.
 3. **Đăng nhập cùng một tài khoản trên cả hai máy.** Bấm **Mở Tailscale** nếu dòng này báo đã
    cài nhưng chưa kết nối.
+
+   ![Dòng Tailscale: đã cài nhưng chưa kết nối, có nút Mở Tailscale](images/07-tailscale-sign-in.vi.png)
+
 4. **Bấm Kiểm tra lại.** Khi Sync đang mở, dòng này không tự cập nhật.
    Nó chuyển sang màu xanh khi máy này đã kết nối.
+
+   ![Máy tính này đã kết nối qua Tailscale: dòng màu xanh và ID dùng được từ mạng bất kỳ](images/08-tailscale-connected.vi.png)
+
 5. **Làm tương tự trên máy kia.** Sau đó chia sẻ và kết nối như trên.
    Dùng ID mà máy chia sẻ hiện sau khi Tailscale kết nối: ID đổi một lần.
 

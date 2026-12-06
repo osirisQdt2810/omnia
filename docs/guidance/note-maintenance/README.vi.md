@@ -17,8 +17,10 @@ kèm IPA của chính nó, và một bản không có IPA trong **SynonymsNoIPA*
    ![Đã chọn Bỏ IPA: đọc Synonyms, ghi vào SynonymsNoIPA](images/02-tasks.vi.png)
 3. **Chọn note trong Browse.** Chuột phải → **🧹 Omnia · Dọn dẹp note…**.
    Chọn lẫn nhiều note type cũng được.
+   ![Browse: menu chuột phải, có 🧹 Omnia · Dọn dẹp note… ở cuối](images/03-menu.vi.png)
 4. **Xem trước.** Mỗi note sẽ thay đổi được liệt kê, với từng field trước (−) và sau (+).
    Bỏ chọn những gì bạn muốn giữ nguyên.
+   ![Bản xem trước: Synonyms của từng note trước (−) và sau (+), mỗi thay đổi đều được chọn](images/04-preview.vi.png)
 5. **Bấm Áp dụng.** Một thông báo đếm số note đã cập nhật. **Ctrl+Z** đưa cả đợt về như cũ.
 
 Hai tác vụ làm gì với một note:

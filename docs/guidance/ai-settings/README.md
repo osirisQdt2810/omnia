@@ -29,7 +29,7 @@ You add your first key, try it, and give one feature a model of its own.
 4. **Try it.** Type a prompt under **Test playground** and press **Run test**. The table above counts
    each model's use: **Calls**, **In**, **Out** and **Last**.
 
-   ![Text tab: the Test playground](images/04-test.png)
+   ![Text tab: the Test playground, a prompt and the model's answer](images/04-test.png)
 
 5. **Give one feature its own model.** In that feature's pane, press the button of its **Model** row.
    Point at **Remote (an endpoint)**, then a provider, then a model. It is saved at once.
@@ -52,13 +52,14 @@ You add your first key, try it, and give one feature a model of its own.
 1. **Pick the engine.** On **Speech recognition**, choose its **Provider** and **Model** as in step 3.
 2. **Type what you will say** in **Expected text (optional)**, under **Test playground**.
 
-   ![Speech recognition: the Test playground with an expected text](images/07-playground.png)
-
 3. **Record.** Press **🎤 Record**, speak, then **■ Stop**. Or press **📂 Choose a file…**.
 4. **Press Transcribe.** Each word is tinted by how sure the model was; hover a word for its percentage.
 5. **Read the Pronunciation check** under the result.
    - **≠**: heard as another word. **—**: not heard. **+**: an extra word.
    - **Is it me or the model?** has a synthetic voice read your text to the same model.
+
+   ![Speech recognition: the playground's result, each word tinted, and the Pronunciation check under it](images/07-playground.png)
+
 6. **Compare (optional).** Pick another model under **Compare with** and press **Compare**.
 
 ## Watch out

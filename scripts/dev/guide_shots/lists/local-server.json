@@ -79,6 +79,53 @@
         "in": "frame",
         "pad": 12
       }
+    },
+    {
+      "id": "05-models-mode",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "fakes": {
+        "server_job": "fetching"
+      },
+      "config": {
+        "llm": {
+          "custom": {
+            "my-server": {
+              "base_url": "http://server.example:8000/v1",
+              "api_key": "sk-demo-0000",
+              "admin_token": "admin-demo-0000",
+              "text_model": "qwen2.5-1.5b-instruct",
+              "stt_model": "whisper-small"
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "[data-subtab=keys]"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-mode');return c && !c.hidden;})()"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-mode').scrollIntoView({block: 'center'})"
+        },
+        {
+          "do": "wait",
+          "ms": 2500
+        }
+      ],
+      "crop": {
+        "selector": ".sn-key-card[data-provider=\"custom:my-server\"] .sn-key-mode",
+        "in": "frame",
+        "pad": 12
+      }
     }
   ]
 }

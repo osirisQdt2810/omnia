@@ -29,12 +29,20 @@ You set up a vocabulary note type, then add *resilient*.
 4. **Save.** *Unsaved changes* shows beside **Save** until you do (`Ctrl+S`, `⌘S` on macOS).
 5. **Add a note.** In Anki's Add window, type `resilient` in **Word** and press **✨** (or
    `Ctrl+Shift+G`).
+
+   ![The Add window: resilient typed in Word, the ✨ button at the end of the toolbar](images/03-add-button.png)
+
 6. **Read the note.** A few seconds later the definition, the example, its audio and a picture are in.
+
+   ![The Add window after ✨: Definition, Example, Example audio and Picture filled in](images/04-filled.png)
 
 ### Fill many notes
 
 1. **Select notes** in the Browser, right-click → **✨ Omnia · Generate Smart Fields**.
 2. **Read the summary.** It counts the fields generated, skipped, blocked and failed.
+
+   ![The Browser: three notes selected and the summary, Processed 3 note(s)](images/05-batch.png)
+
 3. **Find what is left.** Search `tag:omnia::gen::failed` or `tag:omnia::gen::blocked` in the Browser.
 
 ## Watch out

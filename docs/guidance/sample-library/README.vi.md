@@ -11,8 +11,10 @@ Bạn muốn luyện trả lời phỏng vấn xin việc với mẫu Interview 
    trạng thái của nó, và nút mà trạng thái đó cần.
    ![Khung Mẫu: mỗi mẫu với trạng thái và nút của nó](images/01-samples.vi.png)
 2. **Mở Interview Speaking và bấm Cài.** Đọc phần tóm tắt những gì sẽ thay đổi, rồi xác nhận.
+   ![Phần tóm tắt trước khi cài: những gì sẽ được tạo, rồi hỏi có tiếp tục không](images/02-summary.vi.png)
    - Đã có một note type cùng tên? Chọn **Cập nhật template & CSS (giữ field; thêm field còn
      thiếu)**, hoặc **Cài thành bản sao**, bản sao có thêm *(Omnia sample)* sau tên.
+     ![Bộ sưu tập đã có note type AnkiVocabulary: cập nhật nó, cài bản sao, hoặc hủy](images/02-clash.vi.png)
    - Nếu mẫu mang theo công cụ mới, khởi động lại Anki để Smart Notes nhận chúng.
    ![Khung của Interview Speaking: trạng thái Đã cài, các nút và tính năng của note type](images/02-pane.vi.png)
 3. **Bấm Hướng dẫn.** Hướng dẫn học mở ngay trong khung, mỗi phần một tab.

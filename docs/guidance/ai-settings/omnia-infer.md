@@ -15,11 +15,17 @@ You install it, pick a text model, and use it as Omnia’s default.
 
 2. **See it running.** The row says **Running**, with its **Address** and **API key** (press **Show**,
    then **Copy**). **🔑 Keys** now has an endpoint called **omnia-infer (local)**.
+
+   ![omnia-infer (local), Running: its Address, its API key and its buttons](images/o02-running.png)
+
 3. **Pick its models.** **🔑 Keys** → **omnia-infer (local)** → **Models & mode**.
    - **Text model** and **Speech model** list **Recommended** first, then
      **Also runs here (slow, or may not fit)**.
    - Each shows its size, **CPU** or **GPU**, and whether it is downloaded.
    - Pick one and confirm: the line shows the step, the percent and the file, with **Cancel**.
+
+   ![Models & mode on the omnia-infer (local) card: CPU or GPU, the models, and a download in progress](images/o03-models.png)
+
 4. **Use it.** On **Text** (or **Speech recognition**), pick **omnia-infer (local)** as **Provider**,
    then its model, and **Save**. Or pick it for one feature in that feature's **Model** row.
 5. **Try it.** Press **Run test**. The first answer takes a few seconds while the model loads.

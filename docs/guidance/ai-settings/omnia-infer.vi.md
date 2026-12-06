@@ -15,11 +15,17 @@ Bạn cài nó, chọn một model văn bản, rồi dùng nó làm Mặc địn
 
 2. **Xem nó chạy.** Dòng ghi **Đang chạy**, kèm **Địa chỉ** và **API key** (bấm **Hiện**, rồi
    **Sao chép**). **🔑 Key** giờ có một endpoint tên **omnia-infer (local)**.
+
+   ![omnia-infer (chạy trên máy) đang chạy: Địa chỉ, API key và các nút của nó](images/o02-running.vi.png)
+
 3. **Chọn model.** **🔑 Key** → **omnia-infer (local)** → **Model & chế độ**.
    - **Model văn bản** và **Model giọng nói** liệt kê **Khuyên dùng** trước, rồi
      **Cũng chạy được (chậm, hoặc có thể không đủ bộ nhớ)**.
    - Mỗi model ghi dung lượng, **CPU** hay **GPU**, và đã tải hay chưa.
    - Chọn một model rồi xác nhận: dòng tiến độ ghi bước, phần trăm và tệp, kèm **Hủy**.
+
+   ![Model & chế độ trên thẻ omnia-infer (local): CPU hay GPU, các model, và một lượt tải đang chạy](images/o03-models.vi.png)
+
 4. **Dùng nó.** Ở **Văn bản** (hoặc **Nhận dạng giọng nói**), chọn **omnia-infer (local)** làm
    **Nhà cung cấp**, rồi model của nó, và **Lưu**. Hoặc chọn nó cho một tính năng ở dòng **Model** của
    tính năng đó.
