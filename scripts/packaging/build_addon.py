@@ -12,7 +12,10 @@ data at the repo root (``vendor/``, ``models/``, ``config/``) and under ``docs/`
 * ``docs/samples/**`` under ``samples/`` (the Sample Library's note types, Smart Notes setups,
   user tools and study guides), and
 * ``docs/guidance/**`` under ``guidance/`` (the user guides a settings card's Details button
-  opens; ``core/guides/catalog.py``).
+  opens; ``core/guides/catalog.py``), and
+* ``knowledge/subrepos.json.gz``: the companion repositories' source and documents, packed from
+  the ``3rdparty/`` submodules for the Assistant (``scripts/packaging/knowledge_bundle.py``,
+  ADR-069; about 320 KB). Left out, with a warning, when no submodule is checked out.
 
 It EXCLUDES everything that must not ship: tests/requirements/deploy/scripts, ``docs/`` except
 ``docs/guidance`` and ``docs/samples``, the live
@@ -42,6 +45,7 @@ from typing import Optional
 
 from scripts import REPO_ROOT
 from scripts.console import Utf8Console
+from scripts.packaging.knowledge_bundle import KnowledgeBundle
 
 
 class AddonBuilder:
@@ -81,6 +85,7 @@ class AddonBuilder:
         self.config_dir = repo_root / "config"
         self.samples_dir = repo_root / "docs" / "samples"
         self.guidance_dir = repo_root / "docs" / "guidance"
+        self.knowledge = KnowledgeBundle(repo_root)
         self.dist_dir = dist_dir if dist_dir is not None else repo_root / "dist"
         self.output = self.dist_dir / "omnia.ankiaddon"
 
@@ -156,6 +161,11 @@ class AddonBuilder:
                 count += self._add_tree(zf, self.samples_dir, "samples")
             if self.guidance_dir.is_dir():
                 count += self._add_tree(zf, self.guidance_dir, "guidance")
+            bundle = self.knowledge.data()
+            if bundle is not None:
+                zf.writestr(f"knowledge/{KnowledgeBundle.FILE}", bundle)
+                count += 1
+                print(f"Knowledge bundle: {len(bundle) / 1024:.0f} KB")
 
         print(f"Built {self.output} ({count} files, version {version})")
         return self.output
