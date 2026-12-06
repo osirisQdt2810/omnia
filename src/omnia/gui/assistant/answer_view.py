@@ -9,6 +9,11 @@ opens, in the reader, the collection facts that answer was sent with (and offers
 decks they describe). A ``[ANKI]`` paragraph gets its label, "General Anki knowledge — not from
 Omnia's guides".
 
+A source that is not a guide page (ADR-069) says what it is on its chip — a code location
+(``core/reviewer/ease_pipeline.py:trace_ease``), a card template (``Basic › Card 1 › Front``) or
+a note — and opens, in the reader, exactly what the model read (:meth:`AnswerView.source_page`);
+a note's page offers to open it in Anki's Browse window.
+
 Everything this returns is in Omnia's current language; it is computed again whenever the page
 is drawn, so the thread follows a language switch.
 
@@ -133,10 +138,60 @@ class AnswerView:
             "marker": citation.marker,
             "number": self._number(citation.marker),
             "label": self._label(citation.ref),
+            "kind": citation.ref.kind,
             "facts": citation.ref.kind == "facts",
             "collection": citation.ref.kind == "collection",
             "ref": self.ref(citation.ref),
             "language": citation.language,
+            "page": self.source_page(citation),
+        }
+
+    def source_page(self, citation: Citation) -> Optional[dict[str, Any]]:
+        """What the model read from a source that is not a guide page, as the reader's page.
+
+        The text is shown exactly as read (escaped, in a ``<pre>``). None for a guide section
+        (the reader opens the guide itself) and for a source with no text.
+        """
+        ref = citation.ref
+        if not citation.text or ref.kind not in ("code", "template", "note"):
+            return None
+        if ref.kind == "code":
+            lead = t(
+                "This piece of Omnia's code was read for the answer: {path}, from line "
+                "{line}.",
+                "Đoạn code này của Omnia đã được đọc cho câu trả lời: {path}, từ dòng "
+                "{line}.",
+                path=ref.path,
+                line=ref.section,
+            )
+        elif ref.kind == "template":
+            lead = t(
+                "Your card template, exactly as it was read. Nothing was changed.",
+                "Card template của bạn, đúng như đã được đọc. Không có gì bị thay đổi.",
+            )
+        else:
+            lead = t(
+                "Your note, as it was read (its fields as plain words). Nothing was changed.",
+                "Note của bạn, như đã được đọc (các field ở dạng chữ). Không có gì bị thay "
+                "đổi.",
+            )
+        body = html.escape(citation.text)
+        return {
+            "title": self._label(ref),
+            "kind": ref.kind,
+            "key": ref.key,
+            "path": ref.path,
+            "pane": False,
+            "fallback": False,
+            "initialTab": 0,
+            "tabs": [
+                {
+                    "title": t("What was read", "Những gì đã đọc"),
+                    "html": f'<p>{html.escape(lead)}</p><pre class="as-source-text">'
+                    f"{body}</pre>",
+                }
+            ],
+            "notes": [ref.path] if ref.kind == "note" else [],
         }
 
     def source(self, ref: SourceRef) -> dict[str, Any]:
@@ -210,4 +265,11 @@ class AnswerView:
             return t("Omnia features", "Tính năng của Omnia")
         if ref.kind == "collection":
             return t("Your collection", "Bộ sưu tập của bạn")
+        if ref.kind == "note":
+            return t(
+                "Note: {words} ({note_type})",
+                "Note: {words} ({note_type})",
+                words=ref.title,
+                note_type=ref.doc_title,
+            )
         return ref.label

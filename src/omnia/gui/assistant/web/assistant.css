@@ -108,7 +108,7 @@ html, body { height: 100%; }
 }
 .as-cite-facts { cursor: default; color: var(--fg-muted); background: var(--surface-2); }
 .as-cite-collection { color: var(--fg); background: var(--surface-2); }
-.as-collection-text { white-space: pre-wrap; font: 11.5px/1.5 var(--mono); }
+.as-collection-text, .as-source-text { white-space: pre-wrap; font: 11.5px/1.5 var(--mono); }
 .as-reader-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 0; }
 .as-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s2) 0 0; padding: 0; list-style: none; }
 .as-chip {

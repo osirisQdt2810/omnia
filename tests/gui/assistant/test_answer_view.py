@@ -150,3 +150,47 @@ class TestTheCollectionSource:
             i18n.set_language("en")
 
         assert page["title"] == "Bộ sưu tập của bạn"
+
+
+class TestSourcesThatAreNotGuides:
+    """ADR-069: code, a card template or a note says what it is and opens what was read."""
+
+    _CODE = SourceRef(
+        "code",
+        "core/reviewer",
+        "core/reviewer/ease_pipeline.py",
+        169,
+        "trace_ease",
+        "core/reviewer/ease_pipeline.py",
+    )
+    _TEMPLATE = SourceRef("template", "Basic", "Basic", 0, "Card 1 › Front", "Basic")
+    _NOTE = SourceRef("note", "Basic", "601", 0, "ephemeral", "Basic")
+
+    def _chip(self, ref: SourceRef, text: str = "<b>source</b>") -> dict:
+        return AnswerView().citation(Citation("S2", ref, "", text=text))
+
+    def test_code_is_named_by_its_path_and_symbol(self):
+        chip = self._chip(self._CODE)
+
+        assert chip["label"] == "core/reviewer/ease_pipeline.py:trace_ease"
+        assert chip["kind"] == "code" and chip["page"]["notes"] == []
+        assert "from line 169" in chip["page"]["tabs"][0]["html"]
+
+    def test_a_template_is_named_note_type_card_side(self):
+        assert self._chip(self._TEMPLATE)["label"] == "Basic › Card 1 › Front"
+
+    def test_a_note_is_named_by_its_words_and_offers_browse(self):
+        chip = self._chip(self._NOTE)
+
+        assert chip["label"] == "Note: ephemeral (Basic)"
+        assert chip["page"]["notes"] == ["601"]
+
+    def test_what_was_read_is_shown_escaped(self):
+        html = self._chip(self._TEMPLATE, "<script>x</script>")["page"]["tabs"][0][
+            "html"
+        ]
+
+        assert "<script>" not in html and "&lt;script&gt;" in html
+
+    def test_a_guide_section_opens_the_guide_not_a_page(self):
+        assert AnswerView().citation(Citation("S1", _REF, "en"))["page"] is None

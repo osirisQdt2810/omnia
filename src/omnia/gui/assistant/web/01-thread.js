@@ -104,6 +104,9 @@
       button.disabled = true;
     } else if (source.collection) {
       button.addEventListener("click", function () { openCollection(answer._collection); });
+    } else if (source.page) {
+      // Code, a card template or a note: the reader shows exactly what the model read.
+      button.addEventListener("click", function () { openReader(source.page); });
     } else {
       button.addEventListener("click", function () { openSource(source); });
     }
