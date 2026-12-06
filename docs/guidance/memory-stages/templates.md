@@ -56,6 +56,7 @@ You write a card template that shows options, a first letter or nothing, by the 
    | all correct | Good, or Hard after **Slow answer after** (60 s) |
    | some correct | Hard |
    | none correct | Again |
+   | nothing asked: `0:0` (a hint only this time) | your button |
 
 ## Watch out
 
@@ -77,3 +78,4 @@ You write a card template that shows options, a first letter or nothing, by the 
 | The template shows the same thing every time | Turn on **Tell card templates the stage**, and test in the reviewer, not the previewer. |
 | Your quiz's score is not used | Send the card's `card_id` with it, from the reviewer. A report is forgotten at the next card. |
 | Grading Status does not list Memory Stages for your quiz | It is listed once your template reports a score. |
+| Grading Status says it is waiting for a quiz on a card that asks none | Send `0:0` when this showing asks nothing to score. |
