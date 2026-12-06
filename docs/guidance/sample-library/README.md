@@ -46,6 +46,8 @@ What a sample's status asks of you:
 
 ## Watch out
 
+- **Before you update, the pane says what changed** since your version, under **What's new**,
+  and what the update keeps. The Samples list shows the newest change too.
 - **Update replaces the note type's styling (CSS)** with the sample's. Your own styling is not kept.
 - **Nothing is deleted.** Fields, card types and notes stay. Missing fields are added.
 - **Your choices are kept:** the provider, model and voice of each Smart Notes field, your

@@ -360,6 +360,32 @@ class TestTheSamplesCategorysPanes:
         # Drawn hidden, so a later status can show it.
         assert 'data-sample-id="quiz" data-op="" hidden></button>' in quiz
 
+    def test_a_row_with_an_update_says_its_newest_change(self):
+        categories = category_models(
+            [],
+            order=("Samples & study",),
+            samples=[
+                sample("vocab", news="New in 1.1.2: a <short> pause."),
+                sample("quiz"),
+            ],
+        )
+        pane = _pane(Panes(categories).html(), "samples:library")
+        vocab = pane[
+            pane.index('data-sample="vocab"') : pane.index('data-sample="quiz"')
+        ]
+        quiz = pane[pane.index('data-sample="quiz"') :]
+
+        assert (
+            '<span class="omnia-frow-line omnia-frow-news" '
+            'title="New in 1.1.2: a &lt;short&gt; pause.">'
+            "New in 1.1.2: a &lt;short&gt; pause.</span>"
+        ) in vocab
+        # Drawn hidden, so a later status can show it.
+        assert (
+            '<span class="omnia-frow-line omnia-frow-news" title="" hidden></span>'
+            in quiz
+        )
+
     def test_the_features_pane_is_a_tab_per_sample_feature(self):
         pane = _pane(self._html(shown="samples:features"), "samples:features")
 

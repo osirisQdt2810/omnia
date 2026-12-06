@@ -28,6 +28,7 @@ from omnia.core.logging import get_logger
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.feature_settings import FeatureSettings
 from omnia.gui.sample_library.features_pane import FeaturesPane
+from omnia.gui.sample_library.update_notes import UpdateNotes
 from omnia.gui.settings.form.config_panel import ShortcutDescriber
 from omnia.gui.settings.page.entries import (
     SAMPLE_PANE_PREFIX,
@@ -90,12 +91,16 @@ class CollectionReader:
             logger.exception("sample_library: could not read the note types")
             return []
 
-    @staticmethod
-    def same_name(sample: Sample, names: list[str]) -> Optional[NoteTypeNames]:
+    @classmethod
+    def same_name(cls, sample: Sample, names: list[str]) -> Optional[NoteTypeNames]:
         """The fields and card types of the note type called like ``sample``, if any."""
         if sample.note_type is None or sample.note_type.name not in names:
             return None
-        name = sample.note_type.name
+        return cls.names_of(sample.note_type.name)
+
+    @staticmethod
+    def names_of(name: str) -> Optional[NoteTypeNames]:
+        """The fields and card types of the note type ``name`` (None when unreadable)."""
         try:
             return NoteTypeNames(
                 fields=tuple(anki_compat.note_type_field_names(name)),
@@ -151,7 +156,8 @@ class SamplePanes:
 
         A sample still being prepared (``hidden`` in its manifest) has its pane too; the page
         lists it only in search (:attr:`SampleModel.hidden`). Each carries the button its
-        status points at, for its row of the Samples pane.
+        status points at, for its row of the Samples pane, and — with an update available — its
+        newest change.
         """
         names = self._reader.note_types()
         return [
@@ -164,6 +170,7 @@ class SamplePanes:
                 has_guide=bool(sample.guides),
                 hidden=sample.manifest.hidden,
                 action=self._primary(sample, status),
+                news=self._news(sample, status),
             )
             for sample in self.library.samples(include_hidden=True)
             for status in (self.status(sample, names),)
@@ -178,6 +185,40 @@ class SamplePanes:
                 if action["primary"] and action["enabled"]
             ),
             None,
+        )
+
+    def _news(self, sample: Sample, status: SampleStatus) -> str:
+        """The newest change, as one line, while an update is available; else ``""``."""
+        if status is not SampleStatus.OUTDATED:
+            return ""
+        notes = self.update_notes(sample, with_structure=False)
+        return notes.headline if notes else ""
+
+    def update_notes(
+        self, sample: Sample, *, with_structure: bool = True
+    ) -> Optional[UpdateNotes]:
+        """What updating ``sample`` brings since the installed version; None if not installed.
+
+        Args:
+            sample: The sample.
+            with_structure: Whether to read the installed note type, to tell whether the
+                update adds a field or card type (the overview's one line does not need it).
+        """
+        installed = self.library.installed_version(sample)
+        if installed is None:
+            return None
+        names = (
+            self._reader.names_of(self.update_target(sample))
+            if with_structure
+            else None
+        )
+        return UpdateNotes(
+            changes=sample.manifest.changes.newer_than(installed),
+            adds_structure=(
+                names is not None
+                and sample.note_type is not None
+                and not names.carries(sample.note_type)
+            ),
         )
 
     def sample(self, sample_id: str) -> Optional[Sample]:
@@ -217,14 +258,17 @@ class SamplePanes:
 
         Returns:
             ``{"id", "title", "version", "status": {"label", "explanation", "tone"},
-            "actions": [{"op", "label", "tip", "enabled", "primary"}], "features": [...],
-            "featuresNote"}``: each feature's form (:meth:`FeatureSettings.payload`, with
-            ``guide`` when its guide ships), and the line said in their place when there are
-            none or they cannot be read.
+            "actions": [{"op", "label", "tip", "enabled", "primary"}], "whatsNew", "news",
+            "features": [...], "featuresNote"}``: with an update available, ``whatsNew`` is
+            what it brings (:meth:`UpdateNotes.payload`, else None) and ``news`` its newest
+            change in one line for the sample's rows; each feature's form
+            (:meth:`FeatureSettings.payload`, with ``guide`` when its guide ships), and the line
+            said in their place when there are none or they cannot be read.
         """
         names = self._reader.note_types()
         status = self.status(sample, names)
         features, note = self._features(sample, names, choices, describe_shortcut)
+        notes = self.update_notes(sample) if status is SampleStatus.OUTDATED else None
         return {
             "id": sample.id,
             "title": sample.title,
@@ -239,6 +283,8 @@ class SamplePanes:
                 "tone": TONES[status],
             },
             "actions": self._actions(sample, status),
+            "whatsNew": notes.payload() if notes else None,
+            "news": notes.headline if notes else "",
             "features": features,
             "featuresNote": note,
         }
