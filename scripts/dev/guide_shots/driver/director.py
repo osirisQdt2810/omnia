@@ -88,13 +88,40 @@ class ShotDirector:
         self._canned.replace_microphone()
         self._sync.install()
         for shots in lists:
-            self._data.prepare(shots)
+            try:
+                self._data.prepare(shots)
+            # A list that cannot be prepared fails its own pictures; the run goes on.
+            except Exception as exc:
+                report.results.extend(self._unprepared(shots, exc))
+                continue
             self._features.capture()
             for shot in shots.shots:
-                for lang in (lang for lang in shot.langs if lang in self._job.langs):
-                    for theme in (t for t in shot.themes if t in self._job.themes):
-                        report.results.append(self.take(shots, shot, lang, theme))
-            self._features.restore()
+                for lang, theme in self._variants(shot):
+                    report.results.append(self.take(shots, shot, lang, theme))
+            self._features.reset()
+
+    def _variants(self, shot: Shot) -> list[tuple[str, str]]:
+        """The shot's languages and themes the job takes, in order."""
+        return [
+            (lang, theme)
+            for lang in shot.langs
+            if lang in self._job.langs
+            for theme in shot.themes
+            if theme in self._job.themes
+        ]
+
+    def _unprepared(self, shots: ShotList, exc: Exception) -> list[ShotResult]:
+        """A failed result for every picture of a list that could not be prepared."""
+        reason = f"the list could not be prepared: {exc!r}"
+        return [
+            ShotResult(
+                guide=shots.guide,
+                path=ShotFile.path(shots.guide, shot.id, lang, theme).as_posix(),
+                error=reason,
+            )
+            for shot in shots.shots
+            for lang, theme in self._variants(shot)
+        ]
 
     def take(self, shots: ShotList, shot: Shot, lang: str, theme: str) -> ShotResult:
         """One variant of one shot; a failure comes back as a result with its reason."""
@@ -121,12 +148,12 @@ class ShotDirector:
             )
             with self._windows.catching():
                 for step in shot.steps:
-                    runner.run(step)
+                    runner.run(step.in_language(lang))
                 framing = (
                     self._windows.framing()
                     if shot.crop.region is Region.OPENED
                     else surface.framing(shot.crop)
-                )
+                ).clipped(shot.crop.height)
                 return self._camera.capture(
                     framing, guide=shots.guide, path=path, mask=shot.mask
                 )

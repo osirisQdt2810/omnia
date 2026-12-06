@@ -1,6 +1,6 @@
 """The host command (:class:`GuideShotsCli`): check the lists, run a scratch Anki, report, publish.
 
-    python -m scripts.dev.guide_shots                         # every list, EN+VI, light+dark
+    python -m scripts.dev.guide_shots                         # every list, EN+VI, light
     python -m scripts.dev.guide_shots --guides voice-answer   # one guide's list
     python -m scripts.dev.guide_shots --langs en --themes light --keep
     python -m scripts.dev.guide_shots --check                 # parse the lists only
@@ -144,7 +144,10 @@ class GuideShotsCli:
             "--guides", nargs="*", help="guides to shoot (default: all)"
         )
         parser.add_argument("--langs", nargs="+", choices=LANGS, default=list(LANGS))
-        parser.add_argument("--themes", nargs="+", choices=THEMES, default=list(THEMES))
+        # Light by default: the guides publish light pictures only (dark ones, for every guide,
+        # would not fit the 15 MB budget); the in-app guide draws a ``.dark`` sibling where one
+        # is published.
+        parser.add_argument("--themes", nargs="+", choices=THEMES, default=[THEMES[0]])
         parser.add_argument("--out", default=str(DEFAULT_OUT), help="output folder")
         parser.add_argument("--publish", action="store_true", help="copy into docs/")
         parser.add_argument("--check", action="store_true", help="only parse the lists")

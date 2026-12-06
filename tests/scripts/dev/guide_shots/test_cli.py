@@ -105,3 +105,14 @@ class TestPublish:
         images = tmp_path / "docs" / "guidance" / "g" / "images"
         assert (images / "01-a.png").read_bytes() == b"01-a.png"
         assert not (images / "02-b.png").exists()
+
+
+class TestTheDefaults:
+    def test_pictures_are_taken_light_unless_dark_is_asked_for(self):
+        parser = GuideShotsCli._parser()
+
+        assert parser.parse_args([]).themes == ["light"]
+        assert parser.parse_args(["--themes", "light", "dark"]).themes == [
+            "light",
+            "dark",
+        ]

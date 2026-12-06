@@ -225,8 +225,10 @@ class ShotListParser:
             raise ShotListError(
                 f"{where}.in: {page!r} is not a page of a {surface.value}"
             )
-        self._step_values(action, args, where)
-        return Step(action, args)
+        step = Step(action, args)
+        for lang in LANGS:  # an {"en", "vi"} argument is checked in each language
+            self._step_values(action, step.in_language(lang).args, where)
+        return step
 
     def _step_values(self, action: str, args: Mapping[str, Any], where: str) -> None:
         """The arguments whose shape a typo gets wrong: speech, a reply, note keys."""
@@ -251,6 +253,9 @@ class ShotListParser:
             self._mapping(args["inventory"], f"{where}.inventory")
         elif action == "select":
             self._texts(args.get("cards", []), f"{where}.cards")
+        elif action == "context_menu" and not isinstance(args.get("action", ""), str):
+            if not self._texts(args["action"], f"{where}.action"):
+                raise ShotListError(f"{where}.action: a name, or a list of names")
 
     def _words(self, data: Any, where: str) -> None:
         for i, pair in enumerate(self._list(data, where)):
@@ -270,8 +275,9 @@ class ShotListParser:
         if isinstance(data, str):
             data = {"region": data}
         item = self._mapping(data, where)
-        self._keys(item, {"region", "selector", "in", "pad"}, where)
-        region = self._choice(item.get("region", Region.SELECTOR.value), Region, where)
+        self._keys(item, {"region", "selector", "in", "pad", "height"}, where)
+        default = Region.SELECTOR if "selector" in item else regions[0]
+        region = self._choice(item.get("region", default.value), Region, where)
         if region not in regions:
             raise ShotListError(
                 f"{where}: a {surface.value} shot has no {region.value}"
@@ -287,7 +293,10 @@ class ShotListParser:
         pad = item.get("pad", 0)
         if not isinstance(pad, int) or isinstance(pad, bool) or not 0 <= pad <= 64:
             raise ShotListError(f"{where}.pad: 0 to 64 pixels")
-        return Crop(region, selector, within, pad)
+        height = item.get("height", 0)
+        if not isinstance(height, int) or isinstance(height, bool) or height < 0:
+            raise ShotListError(f"{where}.height: a number of pixels")
+        return Crop(region, selector, within, pad, height)
 
     def _variants(
         self, data: Any, known: tuple[str, ...], where: str

@@ -116,6 +116,30 @@ class TestEachShotStartsFromTheList:
         assert manager.active == {"voice_answer"}
         assert manager.reloaded == ["voice_answer"]
 
+    def test_a_component_the_restore_changed_restarts_with_its_settings(self):
+        manager = _Manager(_Loader(_FILES))
+        manager.active.add("grading_status")  # always on, as a section setting is
+        state = FeatureState(manager)
+        state.capture()
+        state.apply([], {"grading_status": {"position": "top_right"}})
+        manager.reloaded.clear()
+
+        state.apply([], {})
+
+        assert "grading_status" in manager.reloaded
+
+    def test_the_end_of_a_list_restarts_what_its_last_shot_changed(self):
+        manager = _Manager(_Loader(_FILES))
+        manager.active.add("grading_status")
+        state = FeatureState(manager)
+        state.capture()
+        state.apply([], {"grading_status": {"position": "top_right"}})
+        manager.reloaded.clear()
+
+        state.reset()
+
+        assert manager.reloaded == ["grading_status"]
+
     def test_a_feature_that_does_not_start_fails_the_shot(self):
         state = FeatureState(_Manager(_Loader(_FILES), refuses={"voice_answer"}))
         state.capture()

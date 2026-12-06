@@ -193,6 +193,20 @@ class Step:
         """The argument ``name``, or ``default`` when the list leaves it out."""
         return self.args.get(name, default)
 
+    def in_language(self, lang: str) -> Step:
+        """This step with each ``{"en": …, "vi": …}`` argument read in ``lang`` (in English
+        when the pair has no ``lang``): a question, a reply or a transcript per picture.
+        """
+
+        def read(value: Any) -> Any:
+            if isinstance(value, Mapping) and value and set(value) <= set(LANGS):
+                return value.get(lang, value.get(LANGS[0]))
+            return value
+
+        return Step(
+            self.action, {name: read(value) for name, value in self.args.items()}
+        )
+
 
 @dataclass(frozen=True)
 class Crop:
@@ -203,12 +217,15 @@ class Crop:
         selector: For :attr:`Region.SELECTOR`, the CSS selector of the element to keep.
         within: For :attr:`Region.SELECTOR`, the page the selector is looked up in.
         pad: Pixels kept around the selected element (or the region), on every side.
+        height: Keep at most this many pixels, from the top (0: all of it): a long pane's
+            first screenful.
     """
 
     region: Region
     selector: str = ""
     within: str = PAGE
     pad: int = 0
+    height: int = 0
 
 
 @dataclass(frozen=True)

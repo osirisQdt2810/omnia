@@ -60,7 +60,7 @@ One JSON shot list per guide (`scripts/dev/guide_shots/lists/<guide>.json`, a sa
 
 ```bash
 python -m scripts.dev.guide_shots --check                    # parse every list (no Anki)
-python -m scripts.dev.guide_shots                            # every list, EN+VI, light+dark
+python -m scripts.dev.guide_shots                            # every list, EN+VI, light
 python -m scripts.dev.guide_shots --guides voice-answer      # one guide (or several)
 python -m scripts.dev.guide_shots --langs en --themes light  # a quick pass while editing a list
 python -m scripts.dev.guide_shots --guides auto-flip --publish   # copy passing pictures into docs/
@@ -78,6 +78,9 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
 - **Names**: `NN-<step>[.vi][.dark].png` (`p…`/`o…` for the pronunciation / omnia-infer
   sub-pages; plain names such as `settings-home` for the index). A shot showing no Omnia text
   lists `"langs": ["en"]`.
+- **Light only**: the guides publish light pictures (dark ones for every guide would not fit
+  the budget), so `--themes` defaults to `light`. The in-app guide draws a picture's `.dark`
+  sibling in Anki's dark theme when one is published (`GuideCatalog.dark_variant`).
 - **Budget**: 100 KB and 960 px wide per picture, 15 MB in total, enforced by
   `tests/scripts/dev/guide_shots/image/test_budget.py` on every harness-named picture in
   `docs/`. Over it: crop (`"crop": "card"`, `"bar"`, or `{"selector": "...", "pad": 16}`).
@@ -117,7 +120,9 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
   and VI), `record`, `speak`, `pronunciation`, `recheck`, `probe`, `say`,
   `freeze_countdown`; in settings `ask` (the Assistant: `question`, `reply` with `[S1]`/`[F]`/`[C]`
   markers, `send`, `pause_after`, `provider`, `model`) and `sync_connect` (`inventory`, `check`);
-  in the Browser `select` and `context_menu` (`action`); in Add `wait_filled`. A dialog, message
+  in the Browser `select` and `context_menu` (`action`: a name, or its EN and VI names as a
+  list); in Add `wait_filled`. Any step argument may be an `{"en": …, "vi": …}` pair, read in each
+  picture's language (a question and its answer, a typed prompt). A dialog, message
   box (Anki's `askUser`/`showInfo` included) or menu a step opens is shown instead of run
   modally; `"crop": "opened"` frames the last one (or a window such as the Browser opened from
   the Assistant). A sample a list installs is finished as its Install button finishes it (tools,
@@ -125,7 +130,9 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
   the offscreen screen is 1920×1200, so no dialog is squeezed. Notes may carry `memory` (FSRS `stability`,
   `recall`, `difficulty`: a review due today at that recall; FSRS is on for that list) or be
   `suspended`; a list may name its `deck` (`name`, `description`) and `collection_config` keys
-  (Smart Notes' rules live in `omnia:smart_notes`). `ShotListParser`
+  (Smart Notes' rules live in `omnia:smart_notes`; a row with `"tools": []` generates nothing, so
+  leave `tools` out). A list's own note types last for its shots (a same-named one with other
+  fields in the same run is refused); a crop may keep only its first `height` pixels. `ShotListParser`
   (`scripts/dev/guide_shots/shot_list/parser.py`) is the full schema.
 - **Examples**: `scripts/dev/guide_shots/examples/` holds working lists for every surface, step
   and fake (Add window ✨, Browser batch and menus, the Assistant flow, Sync, forged memory, the

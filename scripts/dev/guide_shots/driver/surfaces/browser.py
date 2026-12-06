@@ -3,7 +3,8 @@
 Opened as Browse opens it, searching the deck the shot's notes were dealt into. ``select`` picks
 rows (all of them, or the notes named), and ``context_menu`` opens the rows' right-click menu
 the way a right-click does, at the first selected row: Omnia's entries are added to it by their
-own hooks. With ``action`` the entry of that name is chosen from it, and the step waits until
+own hooks. With ``action`` (a name, or a list of names: the entry's words in each language) the
+entry is chosen from it, and the step waits until
 what it opens (a dialog, or a tooltip with a summary) is on screen; without, the menu stays open
 for the picture. The table's private parts Anki has no API for are reached here only.
 """
@@ -113,25 +114,27 @@ class BrowserSurface:
         wanted = step.arg("action")
         if not wanted:
             return
+        names = {wanted} if isinstance(wanted, str) else {str(name) for name in wanted}
         menu = self._windows.opened()
-        action = self._find(menu, str(wanted))
+        action = self._find(menu, names)
         before = self._windows.count()
         menu.close()
         action.trigger()
         self._wait_opened(before)
 
-    def _find(self, menu: Any, text: str) -> Any:
-        """The entry of ``menu`` (or of one of its submenus) whose text is ``text``."""
+    def _find(self, menu: Any, names: set[str]) -> Any:
+        """The entry of ``menu`` (or of one of its submenus) whose text is one of ``names``
+        (an entry's English and Vietnamese words, so one list serves both pictures)."""
         for action in menu.actions():
-            if action.text().replace("&", "") == text:
+            if action.text().replace("&", "") in names:
                 return action
             sub = action.menu()
             if isinstance(sub, QMenu):
                 try:
-                    return self._find(sub, text)
+                    return self._find(sub, names)
                 except LookupError:
                     pass
-        raise LookupError(f"no menu entry {text!r}")
+        raise LookupError(f"no menu entry {sorted(names)!r}")
 
     def _wait_opened(self, before: int) -> None:
         """Wait until the chosen entry opened a window or put a tooltip up."""
