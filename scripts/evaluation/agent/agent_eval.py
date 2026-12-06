@@ -9,8 +9,9 @@ Each item with a ``plan`` and ``truths`` is asked of the whole Assistant as the 
   what is measured, with no model's variance;
 * **live** (``--base-url``): the endpoint's model decides which tools to call.
 
-The table: the reply, its citations, the tools called, how many truths the answer states, the
-time, the tokens. Nothing here touches Anki or a profile; no key is printed.
+The table: the reply, its citations, the tools called, how many truths the answer states word
+for word (a live model paraphrases: read its answers, printed after the table), the time, the
+tokens (every model call added up). Nothing here touches Anki or a profile; no key is printed.
 """
 
 from __future__ import annotations
@@ -107,7 +108,7 @@ class AgentEval:
         for event in service.answer_stream(
             item.question, language=item.lang, collection=context
         ):
-            if isinstance(event, Step):
+            if isinstance(event, Step) and event.tool:
                 tools.append(event.tool)
             elif isinstance(event, Final):
                 final = event.reply
@@ -163,7 +164,7 @@ class AgentEval:
         """The rows as Markdown, with the totals."""
         lines = [
             f"**{label}** — {len(rows)} agent items\n",
-            "| Item | Lang | Reply | Tools | Cites | Truths | Time | Tokens in/out |",
+            "| Item | Lang | Reply | Tools | Cites | Truths (verbatim) | Time | Tokens in/out |",
             "|---|---|---|---|---|---|---|---|",
         ]
         for row in rows:

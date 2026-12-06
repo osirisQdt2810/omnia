@@ -82,9 +82,10 @@ class NameResolver:
         wanted = fold(written).casefold().strip()
         if not wanted:
             return None
-        for parts in (lambda n: n, lambda n: n.rpartition("::")[2]):
+        for leaf in (False, True):
             for name in options:
-                if fold(parts(name)).casefold().strip() == wanted:
+                part = name.rpartition("::")[2] if leaf else name
+                if fold(part).casefold().strip() == wanted:
                     return name
         found = self.find(f"{written} deck", options, limit=1)
         return found[0] if found else None

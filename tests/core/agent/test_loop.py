@@ -313,3 +313,32 @@ class TestTrace:
         ends = [e.tool_calls for e in _run(model) if isinstance(e, RoundEnded)]
 
         assert ends == [2, 0]
+
+
+class TestARequestOverTheServersContext:
+    def test_it_is_asked_once_more_with_shrunk_observations_and_no_tools(self):
+        overflow = ProviderError(
+            'HTTP 400: {"error": {"type": "exceed_context_size_error"}}',
+            status_code=400,
+        )
+        model = ScriptedModel(
+            ChatTurn("", (call("echo", {"word": "a"}),)), overflow, ChatTurn("short")
+        )
+
+        events = _run(
+            model,
+            _registry(EchoTool(content="z" * 3000)),
+            AgentPolicy(shrunk_chars=300, observation_chars=4000),
+        )
+
+        retried = model.asked[2]
+        assert retried["tools"] == []
+        assert len(retried["messages"][-1].content) == 300
+        outcome = _outcome(events)
+        assert outcome.text == "short" and outcome.trace.stop_reason == "context"
+
+    def test_another_400_is_raised(self):
+        model = ScriptedModel(ProviderError("bad key", status_code=400))
+
+        with pytest.raises(ProviderError):
+            _run(model)

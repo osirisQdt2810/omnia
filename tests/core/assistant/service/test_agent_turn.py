@@ -328,3 +328,29 @@ class TestSmallTalk:
         assert final.reply.kind is ReplyKind.SMALL_TALK
         assert final.reply.markdown.startswith(starts)
         assert provider.chats == [] and provider.streams == []
+
+
+class TestAnAnswerWithNoMarker:
+    def test_it_is_asked_once_more_with_its_sources_markers(self, tmp_path):
+        provider = _Agent(
+            ChatTurn(
+                "", (ToolCall.parse("c1", "search_guides", {"query": "Auto Flip"}),)
+            ),
+            ChatTurn(_GOOD),
+            ChatTurn(_GOOD + " [S1]"),
+        )
+
+        events = _events(_service(tmp_path, provider), "How do I pause Auto Flip?")
+
+        steps = [str(e.label) for e in events if isinstance(e, Step)]
+        assert steps[-1] == "Matching the answer to its sources…"
+        assert provider.chats[-1]["tools"] == []
+        assert "cites no source" in provider.chats[-1]["messages"][-1].content
+        assert events[-1].reply.kind is ReplyKind.ANSWER
+
+    def test_a_cited_answer_is_not_asked_again(self, tmp_path):
+        provider = _Agent(ChatTurn(_GOOD + " [S1]"))
+
+        _events(_service(tmp_path, provider), "How do I pause Auto Flip?")
+
+        assert len(provider.chats) == 1

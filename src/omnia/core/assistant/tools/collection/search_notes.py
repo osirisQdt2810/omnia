@@ -118,4 +118,4 @@ class SearchNotesTool(AssistantTool):
         return ToolResult(result.content, result.sources, truncated=total > len(ids))
 
     def _find(self, query: str, limit: int) -> tuple[tuple[int, ...], int]:
-        return self._collection.read(lambda view: view.find_notes(query, limit))  # type: ignore[no-any-return]
+        return self._collection.read(lambda view: view.find_notes(query, limit))

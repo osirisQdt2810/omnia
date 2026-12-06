@@ -36,6 +36,8 @@ class ScriptedModel:
             {"messages": list(messages), "tools": [t.name for t in tools]}
         )
         turn = self.turns.pop(0) if self.turns else ChatTurn("(no more script)")
+        if isinstance(turn, Exception):
+            raise turn
         try:
             if turn.text:
                 size = max(1, len(turn.text) // self._pieces)
