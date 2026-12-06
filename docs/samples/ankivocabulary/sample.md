@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.1.1",
+  "version": "1.1.2",
   "hidden": false,
   "smart_notes": "smart_notes.json",
   "guide": "guide.md",
@@ -563,7 +563,10 @@ Audio
             else if (s !== "meaning" && data("bEg1")) { second = data("bEg1"); mark(document.querySelector(".leftEg .example1"), "focus · usage"); }
             else { second = data("bDef"); mark(document.querySelector(".centerCol .definition"), "focus · meaning"); }
             var first = (patOn() && data("bPat")) || data("bWord");
-            var tail = function(){
+            // A beat between the definition / example and the synonym-antonym audio, so they don't run together.
+            var WEB_GAP_MS = 500;
+            var tail = function(){ setTimeout(webTail, WEB_GAP_MS); };
+            var webTail = function(){
                 var q = (typeof webOn === "function" && webOn()) ? webFiles() : [];
                 (function next(){ var f = q.shift(); if (!f) { omniaViAfter(); return; } playFile(f, function(){ setTimeout(next, 300); }); })();
             };
