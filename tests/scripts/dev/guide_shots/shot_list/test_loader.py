@@ -12,8 +12,10 @@ import json
 import pytest
 
 import omnia.plugins  # noqa: F401  (registers every component)
+from omnia.core.config.models import PROVIDER_SECTIONS
 from omnia.core.registry import get_registered
 from scripts.dev.guide_shots.shot_list import (
+    EXAMPLES_DIR,
     ShotFile,
     ShotListError,
     ShotListLoader,
@@ -21,6 +23,7 @@ from scripts.dev.guide_shots.shot_list import (
 from tests.conftest import REPO_ROOT
 
 _SHIPPED = ShotListLoader()
+_EXAMPLES = ShotListLoader(EXAMPLES_DIR)
 
 
 def _write(folder, name, data):
@@ -54,7 +57,8 @@ class TestTheShippedLists:
         for shot in shots.shots:
             named |= {*shot.enable, *shot.config}
 
-        assert named <= set(get_registered()), sorted(named - set(get_registered()))
+        known = set(get_registered()) | set(PROVIDER_SECTIONS)
+        assert named <= known, sorted(named - known)
 
     def test_no_two_pictures_share_a_path(self):
         paths = [
@@ -69,6 +73,33 @@ class TestTheShippedLists:
 
     def test_load_many_with_nothing_named_loads_every_list(self):
         assert [s.guide for s in _SHIPPED.load_many([])] == _SHIPPED.guides()
+
+
+class TestTheExamples:
+    """The working lists that show each surface and step: they must keep parsing as the
+    schema moves, or a writer copies a shot that no longer runs."""
+
+    def test_they_show_the_anki_windows_and_the_canned_flows(self):
+        shots = [shot for lst in _EXAMPLES.load_many([]) for shot in lst.shots]
+        surfaces = {shot.surface.value for shot in shots}
+        actions = {step.action for shot in shots for step in shot.steps}
+
+        assert {"main", "add", "browser", "settings", "reviewer"} <= surfaces
+        assert {"ask", "sync_connect", "context_menu", "probe", "recheck"} <= actions
+
+    @pytest.mark.parametrize("guide", _EXAMPLES.guides())
+    def test_each_names_a_guide_that_exists(self, guide):
+        assert (REPO_ROOT / ShotFile.images_dir(guide).parent).is_dir()
+
+    @pytest.mark.parametrize("guide", _EXAMPLES.guides())
+    def test_each_switches_on_only_registered_components(self, guide):
+        shots = _EXAMPLES.load(guide)
+        named = {*shots.enable, *shots.config}
+        for shot in shots.shots:
+            named |= {*shot.enable, *shot.config}
+
+        known = set(get_registered()) | set(PROVIDER_SECTIONS)
+        assert named <= known, sorted(named - known)
 
 
 class TestTheLoader:

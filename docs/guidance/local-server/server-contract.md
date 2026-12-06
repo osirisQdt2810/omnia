@@ -3,7 +3,11 @@
 What a model server has to do to work with Omnia. Stock OpenAI-compatible servers (vLLM,
 Ollama, LM Studio, llama.cpp's server) already do the required part. The model `kind` is
 Omnia's only addition. [omnia-infer](https://github.com/osirisQdt2810/omnia-infer) implements all
-of it.
+of it; this page matches its 0.4.2 release.
+
+A server may start with no model at all: omnia-infer installed from Omnia does. It then lists no
+model of that kind, answers a text or speech request with `501` (`not_configured`), and is given
+its models through the setup API below.
 
 `BASE` below is what the user types as **Base URL**, for example
 `https://models.example.com/v1`.
@@ -23,7 +27,8 @@ accepts any value, and its users type anything as the API key.
 A server may give some tokens an **admin** scope: only those may change the server (its mode and
 models, `PUT /setup` below). A valid token without it is refused with `403` and
 `{"error": {"message": "…", "type": "forbidden"}}`; Omnia then shows the card's **Models & mode**
-read-only and asks for an admin key.
+read-only and asks for an admin key. A `403` is not a wrong token: it must not count towards any
+lockout of the address.
 
 ## Required
 
@@ -126,7 +131,8 @@ A server without this endpoint should list no image models.
 ### `POST BASE/audio/transcriptions`: speech recognition
 
 The OpenAI upload (`multipart/form-data`): `file` (the recording, WAV in practice), `model`,
-`response_format`, and optionally `language`. For a plain transcript Omnia sends
+`response_format`, and optionally `language`. A server with no speech model set up answers `501`
+with `{"error": {"message": "…", "type": "not_configured"}}`; a body it will not take, `413`. For a plain transcript Omnia sends
 `response_format=json` and reads:
 
 ```json
@@ -165,15 +171,16 @@ GPU row's buttons and says so, without treating it as an error.
 
 ### Models and mode, at the server root
 
-For a server whose models Omnia may choose (omnia-infer 0.4). Omnia draws the card's **Models &
-mode** from `GET /capabilities` and changes it through `/setup`. A server that answers `404` to
-`/capabilities` keeps the card as it is.
+For a server whose models Omnia may choose (omnia-infer 0.4 and later). Omnia draws the card's
+**Models & mode** from `GET /capabilities` and changes it through `/setup`. A server that answers
+`404` to `/capabilities` keeps the card as it is. Reading needs any token; a change needs an admin
+one.
 
 | Request | Token | Answer |
 |---|---|---|
-| `GET /capabilities` | needed | The machine's modes, `{"cpu"|"gpu": {"supported", "backend", "reason_code", "reason"}}`; `models[kind][mode]`, each `{"id", "size_mb", "needs_mib", "runs_on", "fits", "viable", "recommended", "default", "present"}`; `selection` (`{"mode", "text", "stt": [...]}`); `control`, for the token asking: `{"can_setup", "reason_code": "" | "not_admin" | "not_managed", "reason"}`; `mode_error` (`null`, or why the configured mode fell back to the CPU); `disk` (`{"free_mib"}`) |
-| `GET /setup` | needed | `{"selection": {…}, "job": {"id", "state", "step", "name", "done", "total", "percent", "error", "error_code"}}`. `id` names the job, so Omnia knows the one it asked for when it ends. `state` is `idle`, `fetching`, `applying`, `loading`, `done`, `failed` or `cancelled`. Omnia asks about once a second while a job runs |
-| `PUT /setup` | admin | Body `{"mode"?: "cpu" | "gpu", "text"?: "<id>" | "", "stt"?: ["<id>"], "load"?: true}`; what is left out is kept. Answers `202` and the `GET /setup` body, then downloads what is missing and loads it. Refusals: `400` (`unsupported_mode`, `unknown_model`, `wrong_kind`, `engine_missing`), `403` (`forbidden`), `409` (`busy`, `not_managed`), `507` (`disk_full`, its message saying how much is needed and free) |
+| `GET /capabilities` | needed | `kinds` (`["text", "stt"]`); the machine's modes, `{"cpu"|"gpu": {"supported", "backend", "reason_code", "reason"}}`, where `reason_code` says why a mode cannot run (`no_gpu`, `driver_missing`, `driver_too_old`, `glibc_too_old`, `engine_unusable`, …) and is decided before anything is downloaded; `models[kind][mode]`, each `{"id", "size_mb", "needs_mib", "runs_on", "fits", "viable", "recommended", "default", "present"}`; `selection` (`{"mode", "text", "stt": [...]}`); `control`, for the token asking: `{"can_setup", "reason_code": "" | "not_admin" | "not_managed", "reason"}`; `mode_error` (`null`, or why the configured mode fell back to the CPU); `disk` (`{"free_mib"}`) |
+| `GET /setup` | needed | `{"selection": {…}, "job": {"id", "state", "step", "name", "done", "total", "percent", "error", "error_code"}}`. `id` names the job, so Omnia knows the one it asked for when it ends. `state` is `idle`, `fetching`, `applying`, `loading`, `done`, `failed` or `cancelled`. While fetching, `step` is `engine`, `gpu_libs` (the CUDA libraries, on an NVIDIA GPU) or `model`; `percent` only grows, is `-1` while there is nothing to count, and stays at 99 until `done`. Omnia asks about once a second while a job runs |
+| `PUT /setup` | admin | Body `{"mode"?: "cpu" | "gpu", "text"?: "<id>" | "", "stt"?: ["<id>"], "load"?: true}`; what is left out is kept. Answers `202` and the `GET /setup` body, then downloads what is missing and loads it. Refusals: `400` (`bad_request`, `unsupported_mode`, `engine_unusable`, `unknown_model`, `wrong_kind`, `engine_missing`, `unavailable`), `403` (`forbidden`), `409` (`busy`, `not_managed`), `507` (`disk_full`, its message saying how much is needed and free). A job that fails later says why in `job.error_code`: `fetch_failed`, `disk_full`, `apply_failed`, `drain_timeout`, `load_failed`, `engine_unusable`, `cancelled` or `failed` |
 | `DELETE /setup/job` | admin | Cancels the job's download; nothing changes. `409` (`no_job`, `too_late`) once there is none to cancel |
 
 Omnia shows every refusal and every failed job by its code, with the server's message kept
@@ -197,7 +204,7 @@ Put a server that is not on `localhost` behind HTTPS, and give every user a toke
 
 ## Checking your server
 
-Add an endpoint for it in Omnia ([how](README.md#connect-omnia-to-a-server)), then:
+Add an endpoint for it in Omnia ([how](README.md)), then:
 
 - The card's model lists offer your models, each in the right list: text models under **Text model**,
   image models under **Image model**, speech models under **Speech model**.

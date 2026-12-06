@@ -1,10 +1,11 @@
 """The host command (:class:`GuideShotsCli`): check the lists, run a scratch Anki, report, publish.
 
-    python -m scripts.dev.guide_shots                         # every list, EN+VI, light+dark
+    python -m scripts.dev.guide_shots                         # every list, EN+VI, light
     python -m scripts.dev.guide_shots --guides voice-answer   # one guide's list
     python -m scripts.dev.guide_shots --langs en --themes light --keep
     python -m scripts.dev.guide_shots --check                 # parse the lists only
     python -m scripts.dev.guide_shots --publish               # copy into docs/ when all pass
+    python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --guides sync
 
 Runs on any Python (the dev venv); it starts Anki's OWN interpreter for the shooting, found at
 the launcher build's usual place or in ``OMNIA_ANKI_PYTHON`` (``--anki-python`` wins).
@@ -51,6 +52,8 @@ class GuideShotsCli:
         """Run the command; return its exit code (1 when any picture failed)."""
         Utf8Console.enable()
         args = self._parser().parse_args(argv)
+        if args.lists:
+            self._loader = ShotListLoader(Path(args.lists))
         try:
             lists = self._loader.load_many(args.guides or [])
         except ShotListError as exc:
@@ -81,6 +84,7 @@ class GuideShotsCli:
             themes=tuple(args.themes),
             out=str(out),
             report=str(scratch / "report.json"),
+            lists=str(Path(args.lists).resolve()) if args.lists else "",
         )
         try:
             anki.prepare()
@@ -140,10 +144,16 @@ class GuideShotsCli:
             "--guides", nargs="*", help="guides to shoot (default: all)"
         )
         parser.add_argument("--langs", nargs="+", choices=LANGS, default=list(LANGS))
-        parser.add_argument("--themes", nargs="+", choices=THEMES, default=list(THEMES))
+        # Light by default: the guides publish light pictures only (dark ones, for every guide,
+        # would not fit the 15 MB budget); the in-app guide draws a ``.dark`` sibling where one
+        # is published.
+        parser.add_argument("--themes", nargs="+", choices=THEMES, default=[THEMES[0]])
         parser.add_argument("--out", default=str(DEFAULT_OUT), help="output folder")
         parser.add_argument("--publish", action="store_true", help="copy into docs/")
         parser.add_argument("--check", action="store_true", help="only parse the lists")
+        parser.add_argument(
+            "--lists", help="read the shot lists from this folder (default: lists/)"
+        )
         parser.add_argument("--anki-python", help="Anki's own interpreter")
         parser.add_argument("--timeout", type=float, default=1800, help="seconds")
         parser.add_argument("--keep", action="store_true", help="keep the scratch Anki")

@@ -218,12 +218,11 @@ class TestTheGuides:
 
     # The sections every sample guide opens with, in order, are pinned for all three samples in
     # test_bundled_samples.py.
-    def test_the_grading_section_names_every_grader_and_matches_the_manifest(
-        self, sample
-    ):
+    def test_the_setup_step_names_every_grader_and_matches_the_manifest(self, sample):
         guide = (SAMPLE_DIR / "guide.md").read_text(encoding="utf-8")
-        tips = guide.split("\n## Grading\n", 1)[1].split("\n## ", 1)[0]
-        rows = dict(re.findall(r"^\| \*\*([^*]+)\*\* \| ([^|]+) \|", tips, re.M))
+        flow = guide.split("\n## How to use\n", 1)[1].split("\n## ", 1)[0]
+        setup = flow.split("\n2. ", 1)[0]
+        rows = dict(re.findall(r"^\s*- \*\*([^*]+):\*\* (.+)$", setup, re.M))
 
         assert set(rows) == {
             "Memory Stages",
@@ -238,14 +237,8 @@ class TestTheGuides:
                 setting = row.setting.split(" (")[0].lower()
                 assert rows[row.feature].lower().startswith(setting), row.feature
 
-    def test_every_format_the_cards_name_is_explained(self, guides):
-        core = _SCRIPT.findall(templates()["Quiz"][0])[0]
-        formats = dict(re.findall(r'\b([A-Z]{2}): "([^"]+)"', core))
-
-        assert len(formats) == 13
-        for code, name in formats.items():
-            assert f"| {code} | {name} |" in guides["en"], code
-            assert f"| {code} | {name} (" in guides["vi"], code
+    # The 13-format reference table left the guide with its Reference tab (ADR-066): each card
+    # names its format on a chip, and its "What to do" box (quoted below) gives the steps.
 
     @pytest.mark.parametrize(
         "words",

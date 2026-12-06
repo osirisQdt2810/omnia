@@ -7,7 +7,9 @@ here, in one place, so an Anki version that renames one breaks one file.
 
 Voice Answer's take is real too, up to the microphone: the record shortcut starts the take, the
 canned recorder hands over silence, the canned speech-to-text "hears" the shot's transcript,
-and the feature checks it, flips the card and grades as it would for a voice.
+and the feature checks it, flips the card and grades as it would for a voice. The Pronunciation
+check's buttons are pressed through the ops they send (``pron_recheck``, ``pron_probe``,
+``pron_say``), and a step waits until the panel's slow step has finished.
 """
 
 from __future__ import annotations
@@ -19,8 +21,8 @@ from typing import Any
 from aqt.qt import QKeySequence, QRect, QShortcut
 
 from scripts.dev.guide_shots.driver.camera import Framing
-from scripts.dev.guide_shots.driver.fakes import CannedScript, CannedServices
-from scripts.dev.guide_shots.driver.page import PageScript, pump
+from scripts.dev.guide_shots.driver.fakes import CannedServices
+from scripts.dev.guide_shots.driver.page import PageScript, hide_tooltips, pump
 from scripts.dev.guide_shots.driver.surfaces.steps import StepRunner
 from scripts.dev.guide_shots.shot_list import BAR, PAGE, Crop, Region, Step
 
@@ -78,6 +80,9 @@ class ReviewerSurface:
                 "record": lambda _step: self._record(),
                 "speak": self._speak,
                 "pronunciation": lambda _step: self._pronunciation(),
+                "recheck": self._recheck,
+                "probe": lambda _step: self._check_op("pron_probe", {}, reveal=True),
+                "say": self._say,
                 "freeze_countdown": self._freeze_countdown,
             },
         )
@@ -145,9 +150,20 @@ class ReviewerSurface:
         pump(800)
 
     def _menu(self, step: Step) -> None:
+        """Trigger a Tools-menu entry, named by its text, its English label or its shortcut.
+
+        The English label and the shortcut name it in every language, so one list serves the
+        EN and the VI pictures.
+        """
+        from omnia.core.anki_compat import ui as anki_ui
+
         wanted = str(step.arg("action"))
         for action in self._mw.form.menuTools.actions():
-            if action.text() == wanted:
+            names = {action.text(), action.shortcut().toString()}
+            # Omnia keeps each entry's label pair to relabel it; its str is the English.
+            names.add(str(anki_ui._tools_labels.get(action, "")))
+            if wanted in names:
+                hide_tooltips()  # the action's own tooltip replaces any older one
                 action.trigger()
                 pump(600)
                 return
@@ -160,9 +176,12 @@ class ReviewerSurface:
         pump(400)
 
     def _speak(self, step: Step) -> None:
-        """Say the shot's transcript: start a take if none runs, then stop it and wait."""
-        words = [(str(word), float(p)) for word, p in step.arg("words", [])]
-        self._canned.script(CannedScript(str(step.arg("transcript")), words))
+        """Say the shot's transcript: start a take if none runs, then stop it and wait.
+
+        ``recheck`` and ``voice`` say what a stronger model hears in the same take, and what
+        the model hears when the synthetic voice reads the expected answer.
+        """
+        self._canned.hear_step(step)
         controller = self._voice_controller()
         if controller.phase != "recording":
             self._record()
@@ -179,6 +198,37 @@ class ReviewerSurface:
             "document.getElementById('omnia-pron-panel').scrollIntoView({block: 'start'})"
         )
         pump(300)
+
+    def _recheck(self, step: Step) -> None:
+        """Re-check the take; with no ``provider``/``model``, the one chosen in the settings."""
+        self._check_op(
+            "pron_recheck",
+            {"provider": step.arg("provider", ""), "model": step.arg("model", "")},
+            reveal=True,
+        )
+
+    def _say(self, step: Step) -> None:
+        """🔊: ``text`` (by default the whole expected answer) in the configured voice."""
+        text = step.arg("text") or self._check_state().expected
+        self._check_op("pron_say", {"text": str(text)})
+
+    def _check_op(self, op: str, data: dict[str, Any], *, reveal: bool = False) -> None:
+        """Send one of the Pronunciation check's ops as its button does; wait for its result.
+
+        Args:
+            reveal: Bring the panel's end into view, where the result is added.
+        """
+        message = json.dumps({"plugin": "voice_answer", "op": op, "data": data})
+        self._card.run(f"pycmd({json.dumps('omnia:' + message)}); true")
+        pump(300)
+        self._until(lambda: not self._check_state().busy, timeout_s=20)
+        pump(1200)
+        if reveal:
+            self._card.run(
+                "document.getElementById('omnia-pron-panel')"
+                ".scrollIntoView({block: 'end'})"
+            )
+            pump(300)
 
     def _freeze_countdown(self, step: Step) -> None:
         """Stop Auto Flip's ring at ``seconds`` left of this side's delay.
@@ -209,6 +259,16 @@ class ReviewerSurface:
                 shortcut.activated.emit()
                 return
         raise LookupError(f"no shortcut is bound to {keys!r}")
+
+    def _check_state(self) -> Any:
+        """The Pronunciation check of the take on screen (its ``busy``, its ``expected``)."""
+        check = getattr(self._manager.component("voice_answer"), "_check", None)
+        state = getattr(check, "_check", None)
+        if state is None:
+            raise LookupError(
+                "no take of this card is kept for the Pronunciation check"
+            )
+        return state
 
     def _voice_controller(self) -> Any:
         plugin = self._manager.component("voice_answer")

@@ -41,9 +41,9 @@ class StripIpaConfig(TaskConfigBase):
         default_factory=lambda: {"Synonyms": "SynonymsNoIPA"},
         title=Text("Fields to strip", "Field cần bỏ IPA"),
         description=Text(
-            "``{source field: target field}``. The stripped list is written to the target "
+            "Pairs of a source field and a target field. The stripped list is written to the target "
             "field; an EMPTY target strips the source field in place.",
-            "``{field nguồn: field đích}``. Danh sách đã bỏ IPA được ghi vào field đích; để "
+            "Từng cặp field nguồn và field đích. Danh sách đã bỏ IPA được ghi vào field đích; để "
             "TRỐNG field đích thì bỏ ngay trong field nguồn.",
         ),
         renders_as=OptionKind.FIELD_MAP,

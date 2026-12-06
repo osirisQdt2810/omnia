@@ -1,0 +1,38 @@
+{
+  "guide": "clippers",
+  "enable": [
+    "smart_notes"
+  ],
+  "shots": [
+    {
+      "id": "01-integrations",
+      "surface": "settings",
+      "pane": "smart_notes",
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#sn-options"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": ".sn-tab[data-tab=integrations]"
+        },
+        {
+          "do": "wait",
+          "ms": 1500
+        }
+      ],
+      "crop": {
+        "selector": "#sn-options-modal .sn-options-card",
+        "in": "frame",
+        "pad": 8
+      }
+    }
+  ]
+}

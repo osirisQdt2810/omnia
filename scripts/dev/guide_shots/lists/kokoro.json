@@ -1,0 +1,84 @@
+{
+  "guide": "kokoro",
+  "note_types": [
+    {
+      "name": "Listening (demo)",
+      "fields": [
+        "Word",
+        "Definition",
+        "Example",
+        "Example audio"
+      ],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "{{Word}}",
+          "back": "{{FrontSide}}<hr id=answer>{{Definition}}<br>{{Example}}<br>{{Example audio}}"
+        }
+      ]
+    }
+  ],
+  "enable": [
+    "smart_notes"
+  ],
+  "shots": [
+    {
+      "id": "01-runtime",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "[data-subtab=runtimes]"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.sn-native-row[data-name=kokoro]').scrollIntoView({block: 'center'})"
+        },
+        {
+          "do": "wait",
+          "ms": 200
+        }
+      ],
+      "crop": {
+        "selector": ".sn-native-row[data-name=kokoro]",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "02-row",
+      "surface": "settings",
+      "pane": "smart_notes",
+      "steps": [
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){omniaSend('smart_notes', 'save', {\"note_type\": \"Listening (demo)\", \"base_field\": \"Word\", \"rows\": [{\"field\": \"Definition\", \"enabled\": true, \"type\": \"text\", \"prompt\": \"Write a one-sentence definition of {{Word}}.\", \"prompt_locked\": false, \"provider\": \"\", \"model\": \"\", \"voice\": \"\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": [], \"tools\": []}, {\"field\": \"Example\", \"enabled\": true, \"type\": \"text\", \"prompt\": \"One natural example sentence using {{Word}}.\", \"prompt_locked\": false, \"provider\": \"\", \"model\": \"\", \"voice\": \"\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": [], \"tools\": []}, {\"field\": \"Example audio\", \"enabled\": true, \"type\": \"tts\", \"prompt\": \"{{Example}}\", \"prompt_locked\": false, \"provider\": \"kokoro\", \"model\": \"\", \"voice\": \"af_heart\", \"language\": \"\", \"speed\": 0, \"overwrite\": false, \"depends_on\": [], \"tools\": []}], \"decks\": [], \"options\": {}}, function(){var s=document.getElementById('sn-note-type'); s.value='Listening (demo)'; s.dispatchEvent(new Event('change'));}); return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 1500
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var t=document.getElementById('sn-fields-view').getBoundingClientRect().top + window.scrollY; window.scrollTo(380, Math.max(0, t - 8)); return window.scrollY;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".omnia-pane:not([hidden]) .omnia-embed-frame"
+      }
+    }
+  ]
+}

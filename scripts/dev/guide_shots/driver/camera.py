@@ -84,6 +84,14 @@ class Framing:
     pages: Sequence[PageScript] = ()
     widgets: Sequence[Any] = field(default_factory=list)
 
+    def clipped(self, height: int) -> Framing:
+        """This framing with at most ``height`` pixels kept, from its top (0: unchanged)."""
+        if not height:
+            return self
+        rect = QRect(self.rect) if self.rect is not None else self.widget.rect()
+        rect.setHeight(min(rect.height(), height))
+        return Framing(self.widget, rect, self.pages, self.widgets)
+
 
 class Camera:
     """Freezes, masks, checks, grabs, crops, encodes and budgets one picture at a time."""

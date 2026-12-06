@@ -1,0 +1,40 @@
+{
+  "guide": "typed-accuracy",
+  "notes": [
+    {
+      "key": "fascinate",
+      "note_type": "Basic (type in the answer)",
+      "fields": {"Front": "to make someone extremely interested", "Back": "fascinate"}
+    }
+  ],
+  "enable": ["typed_accuracy"],
+  "shots": [
+    {"id": "01-bands", "surface": "settings", "pane": "typed_accuracy"},
+    {
+      "id": "02-typing",
+      "surface": "reviewer",
+      "cards": ["fascinate"],
+      "langs": ["en"],
+      "steps": [{"do": "type", "text": "fasinate"}],
+      "crop": "card"
+    },
+    {
+      "id": "03-graded",
+      "surface": "reviewer",
+      "cards": ["fascinate"],
+      "steps": [
+        {"do": "type", "text": "fasinate"},
+        {"do": "enter"},
+        {"do": "wait", "ms": 600},
+        {"do": "click", "in": "bar", "selector": "button[data-plugin=grading_status]"},
+        {"do": "wait", "ms": 600}
+      ]
+    },
+    {
+      "id": "04-easy-band",
+      "surface": "settings",
+      "pane": "typed_accuracy",
+      "config": {"typed_accuracy": {"high_threshold": 0.95}}
+    }
+  ]
+}

@@ -371,7 +371,7 @@ class SamplePanes:
     def guide(self, sample: Sample, language: str) -> dict[str, Any]:
         """The sample's study guide as tabs, one per section, in ``language`` (else English).
 
-        Nothing is added to it: what the guide's Grading section says is the one place the
+        Nothing is added to it: the guide's first How-to-use step is the one place the
         recommended setup is written.
 
         Returns:

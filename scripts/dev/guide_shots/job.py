@@ -29,6 +29,7 @@ class RunJob:
         themes: The themes taken.
         out: The folder the pictures are written under, at their repo-relative paths.
         report: Where the driver writes its :class:`RunReport`.
+        lists: The folder the shot lists are read from (``""``: the shipped ``lists/``).
     """
 
     guides: tuple[str, ...]
@@ -36,6 +37,7 @@ class RunJob:
     themes: tuple[str, ...]
     out: str
     report: str
+    lists: str = ""
 
     def write(self, path: Path) -> None:
         """Save the job as JSON at ``path``."""
@@ -51,6 +53,7 @@ class RunJob:
             themes=tuple(data["themes"]),
             out=str(data["out"]),
             report=str(data["report"]),
+            lists=str(data.get("lists", "")),
         )
 
 

@@ -101,11 +101,10 @@ class TestItsGuides:
 
         assert guide["name"] == "Learning Quiz"
         assert [tab["title"] for tab in guide["tabs"]] == [
-            "What it's for",
-            "How it works",
-            "How to study",
-            "Grading",
-            "Reference",
+            "How to use",
+            "Watch out",
+            "When something looks wrong",
+            "Where",
         ]
 
     def test_a_features_details_is_that_features_guide(self, dialog):

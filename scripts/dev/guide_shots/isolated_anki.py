@@ -7,8 +7,10 @@ the working tree) with a ``user_files`` of its own; beside it sits a three-line 
 that hands over to :mod:`scripts.dev.guide_shots.driver` once the profile opens.
 
 Anki runs on the ``offscreen`` Qt platform (no window appears, nothing takes the focus) with
-Chromium's GPU off, which offscreen needs for its webviews. Only the process this class started
-is ever stopped: never a ``pkill`` by name, which would also match the maintainer's Anki.
+Chromium's GPU off, which offscreen needs for its webviews. Its virtual screen is 1920×1200
+(:data:`SCREEN`) rather than the platform's 800×800: Qt keeps a message box inside the screen,
+and on the small one a long button label was cut. Only the process this class started is ever
+stopped: never a ``pkill`` by name, which would also match the maintainer's Anki.
 """
 
 from __future__ import annotations
@@ -40,6 +42,26 @@ if os.environ.get({env!r}):
 
     GuideShotsDriver.install(os.environ[{env!r}])
 '''
+
+
+#: The offscreen platform's one screen: wide enough for any dialog, at the platform's own
+#: density (96 dpi, a pixel ratio of 1), so a picture's pixels do not change with it.
+SCREEN = {
+    "screens": [
+        {
+            "name": "guide-shots",
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1200,
+            "logicalDpi": 96,
+            "logicalBaseDpi": 96,
+            "dpr": 1,
+        }
+    ]
+}
+#: Where :data:`SCREEN` is written, in the scratch folder (Anki's working directory there).
+SCREEN_FILE = "screen.json"
 
 
 class IsolatedAnki:
@@ -95,6 +117,7 @@ class IsolatedAnki:
         (driver / "manifest.json").write_text(
             json.dumps({"name": "Omnia guide shots (scratch driver)"}), encoding="utf-8"
         )
+        (self._scratch / SCREEN_FILE).write_text(json.dumps(SCREEN), encoding="utf-8")
 
     def run(self, job: RunJob, *, timeout_s: float) -> int:
         """Run Anki on the scratch base until the driver quits it; return its exit code.
@@ -110,6 +133,9 @@ class IsolatedAnki:
             process = subprocess.Popen(
                 [str(self._python), str(launcher), str(self.base), self.PROFILE],
                 env=self.environment(job_path),
+                # The screen file is named relative to it: Qt splits the platform's options
+                # on ":", which a Windows drive letter would break.
+                cwd=str(self._scratch),
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
@@ -129,7 +155,7 @@ class IsolatedAnki:
         # Anki honours ANKI_BASE; ``-b`` wins over it, and dropping it leaves no doubt.
         env.pop("ANKI_BASE", None)
         env[JOB_ENV] = str(job_path)
-        env["QT_QPA_PLATFORM"] = "offscreen"
+        env["QT_QPA_PLATFORM"] = f"offscreen:configfile={SCREEN_FILE}"
         # The same numbers and dates on every machine (see AnkiLauncher.run).
         env["LANG"] = env["LC_ALL"] = "en_US.UTF-8"
         flags = ["--disable-gpu", "--lang=en-US"]

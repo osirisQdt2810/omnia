@@ -1,0 +1,361 @@
+{
+  "guide": "ai-settings",
+  "enable": [
+    "phrase_check"
+  ],
+  "shots": [
+    {
+      "id": "01-open",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "crop": "window"
+    },
+    {
+      "id": "02-keys",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "[data-subtab=keys]"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.sn-key-card[data-provider=openrouter]').scrollIntoView({block: 'center'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".sn-key-card[data-provider=openrouter]",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "03-default",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": "#sn-acct-default",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "04-test",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {
+          "do": "llm_reply",
+          "text": {
+            "en": "Children are often more resilient than adults expect.",
+            "vi": "Trẻ em thường kiên cường hơn người lớn nghĩ."
+          }
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": {
+            "en": "(function(){var e=document.getElementById('sn-acct-input');e.value=\"Write one example sentence with the word resilient.\";e.dispatchEvent(new Event('input',{bubbles:true}));return true;})()",
+            "vi": "(function(){var e=document.getElementById('sn-acct-input');e.value=\"Viết một câu ví dụ có từ resilient.\";e.dispatchEvent(new Event('input',{bubbles:true}));return true;})()"
+          }
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#sn-acct-run"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.getElementById('sn-acct-out').textContent.trim().length > 0"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.getElementById('sn-acct-test').scrollIntoView()"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": "#sn-acct-test",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "05-cascade",
+      "surface": "settings",
+      "pane": "phrase_check",
+      "steps": [
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-mm-button').scrollIntoView({block: 'start'})"
+        },
+        {
+          "do": "click",
+          "selector": ".omnia-mm-button"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "(function(){var it=[].slice.call(document.querySelectorAll('.omnia-mm-item')).filter(function(n){return /^Remote/.test(n.textContent.trim());})[0]; it.dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "(function(){var it=[].slice.call(document.querySelectorAll('.omnia-mm-sub .omnia-mm-item')).filter(function(n){return n.querySelector('.omnia-mm-name').textContent === 'remote::openrouter';})[0]; it.dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ]
+    },
+    {
+      "id": "06-native",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "[data-subtab=runtimes]"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        }
+      ]
+    },
+    {
+      "id": "07-playground",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "[data-subtab=stt]"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var e=document.getElementById('sn-stt-expected');e.value=\"I usually take the bus to work.\";e.dispatchEvent(new Event('input',{bubbles:true}));return true;})()"
+        },
+        {
+          "do": "heard",
+          "transcript": "I usually take the bus to work.",
+          "words": [
+            [
+              "I",
+              0.98
+            ],
+            [
+              "usually",
+              0.93
+            ],
+            [
+              "take",
+              0.95
+            ],
+            [
+              "the",
+              0.97
+            ],
+            [
+              "bus",
+              0.58
+            ],
+            [
+              "to",
+              0.97
+            ],
+            [
+              "work.",
+              0.94
+            ]
+          ]
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#sn-stt-record"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#sn-stt-record"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!document.getElementById('sn-stt-run').disabled"
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#sn-stt-run"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.getElementById('sn-stt-out').textContent.trim().length > 0"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.getElementById('sn-stt-test').scrollIntoView()"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        }
+      ],
+      "crop": {
+        "selector": "#sn-stt-test",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "o01-install",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "[data-subtab=runtimes]"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        }
+      ],
+      "crop": {
+        "selector": "#sn-omnia-infer",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "o02-running",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "fakes": {
+        "omnia_infer": "running"
+      },
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "runtime": "omnia_infer",
+              "text_model": "qwen2.5-1.5b-instruct",
+              "stt_model": "whisper-small"
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "[data-subtab=runtimes]"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        }
+      ],
+      "crop": {
+        "selector": "#sn-omnia-infer",
+        "in": "frame",
+        "pad": 12
+      }
+    },
+    {
+      "id": "o03-models",
+      "surface": "settings",
+      "pane": "settings:AI",
+      "fakes": {
+        "omnia_infer": "running",
+        "server_job": "fetching"
+      },
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "runtime": "omnia_infer",
+              "text_model": "qwen2.5-1.5b-instruct",
+              "stt_model": "whisper-small"
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "[data-subtab=keys]"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:omnia-infer (local)\"] .sn-key-mode');return c && !c.hidden;})()"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.sn-key-card[data-provider=\"custom:omnia-infer (local)\"] .sn-key-mode').scrollIntoView({block: 'center'})"
+        },
+        {
+          "do": "wait",
+          "ms": 2500
+        }
+      ],
+      "crop": {
+        "selector": ".sn-key-card[data-provider=\"custom:omnia-infer (local)\"] .sn-key-mode",
+        "in": "frame",
+        "pad": 12
+      }
+    }
+  ]
+}

@@ -221,6 +221,18 @@ class GuideCatalog:
             return None
         return file
 
+    def dark_variant(self, current: GuideDocument, source: str) -> Optional[Path]:
+        """The dark-theme picture beside the one ``source`` names, or None when there is none.
+
+        ``images/05-result.png`` → ``images/05-result.dark.png``, and a Vietnamese picture's
+        ``05-result.vi.png`` → ``05-result.vi.dark.png``: the harness's naming. Under the same
+        rule as :meth:`image` (inside the root, an image, a file that exists).
+        """
+        base, dot, suffix = source.strip().rpartition(".")
+        if not dot or base.endswith(".dark"):
+            return None
+        return self.image(current, f"{base}.dark.{suffix}")
+
     def _index_path(self, slug: str) -> Optional[Path]:
         if not _SLUG_RE.match(slug or ""):
             return None

@@ -1076,7 +1076,7 @@ def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
     """A guide is answered to its pane as tabs; no window keeps a language switch of its own.
 
     Decision items 12, 14 and 15, on real Qt: the settings window answers Auto Flip's guide as
-    one tab per section, and a sample's study guide likewise — its five sections, nothing added
+    one tab per section, and a sample's study guide likewise — its four sections, nothing added
     after them — and the windows that had an EN | VI (Memory Stages, a guide window) are built
     without one.
     """
@@ -1094,7 +1094,13 @@ def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
         assert "data:image/png;base64," in guide["tabs"][0]["html"], "no picture"
         study = window._on_guide({"id": "sample:ankivocabulary"})
         sections = [tab["title"] for tab in study["tabs"]]
-        assert len(sections) == 5 and sections[3] == "Grading", sections
+        assert sections == [
+            "How to use",
+            "Watch out",
+            "When something looks wrong",
+            "Where",
+        ], sections
+        assert "data:image/png;base64," in study["tabs"][0]["html"], "no picture"
         assert not any("Recommended setup" in tab["html"] for tab in study["tabs"])
     finally:
         window.close()
