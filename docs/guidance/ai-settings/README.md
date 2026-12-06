@@ -95,6 +95,7 @@ You add your first key, try it, and give one feature a model of its own.
 | Under a **Model** row: "This server runs … on CPU; ask its admin or pick CPU" | Your key may only use that server. Pick **CPU**, or paste an admin key on its card in **🔑 Keys**. |
 | **GPU** is greyed out in a model list | That server cannot use a GPU; hover it for the reason. Pick **CPU**. |
 | In the speech playground, every word is plain | That engine reports no confidence per word. The builtin engine does. |
+| "This server isn't serving … (it serves …)" | The server runs another speech model than the one you picked. Pick the model it serves, or press **Save** to ask the server to load yours (its card in **🔑 Keys** needs an admin key). |
 
 ## Where
 

@@ -8,6 +8,10 @@ Words with their timing come the protocol's own way: ``response_format=verbose_j
 ``timestamp_granularities[]=word``. A server may add each word's ``probability`` (Omnia's local
 one does); OpenAI's does not, and a model that only answers ``json`` refuses the request, which
 is then made plainly (words, no timing).
+
+A reply that names another model than the one asked for is refused, never shown: a server that
+answers an unserved model with the one it serves (omnia-infer before 0.5.1) would otherwise
+hand back another model's transcript for the learner's pick.
 """
 
 from __future__ import annotations
@@ -53,6 +57,13 @@ _WORD_TIMESTAMPS = {
 }
 #: An upload of two minutes of audio on a slow link, plus the server's own transcription time.
 UPLOAD_TIMEOUT_SECONDS = 180
+#: A reply from another model than the one asked for (the server swapped it in).
+_ANOTHER_MODEL = Text(
+    "This server isn't serving {model} (it serves {served}). Save {model} as your choice in "
+    "AI settings to ask the server to load it, or pick a model it serves.",
+    "Server này không chạy {model} (nó đang chạy {served}). Hãy lưu {model} làm lựa chọn "
+    "trong cài đặt AI để yêu cầu server tải nó, hoặc chọn một model server đang chạy.",
+)
 
 
 def upload_http_client() -> HttpClient:
@@ -162,7 +173,7 @@ class OpenAICompatibleSTT(STTProvider):
         form.update(self._extra_fields())
         form.update(fields or {})
         try:
-            return self._http.post_multipart(
+            response = self._http.post_multipart(
                 f"{require_base_url(self._base_url)}/audio/transcriptions",
                 form,
                 {"file": MultipartFile(audio_filename(mime), audio, mime)},
@@ -170,6 +181,13 @@ class OpenAICompatibleSTT(STTProvider):
             )
         except ProviderError as exc:
             raise readable(exc) from exc
+        answered = response.get("model")
+        if isinstance(answered, str) and answered and answered != self._model:
+            # Never another model's words under the learner's pick (no silent fallback).
+            raise ProviderError(
+                _ANOTHER_MODEL.format(model=self._model, served=answered)
+            )
+        return response
 
     def _extra_fields(self) -> dict[str, str]:
         """Form fields a subclass adds to the standard request (none for a remote API)."""
