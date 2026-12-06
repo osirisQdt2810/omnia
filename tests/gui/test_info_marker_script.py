@@ -125,6 +125,43 @@ class TestTheMarker:
         )
         assert state == {"pinned": True, "inside": True, "outside": False}
 
+    def test_pinned_after_hover_a_click_elsewhere_still_closes_it(self, run_in_page):
+        # The path a pointer takes: it hovers (opening it), then clicks to keep it.
+        (state,) = _run(
+            run_in_page,
+            "const m = row('Ratio', 'Measured against the interval.');"
+            "fire(m.marker, 'mouseenter'); fire(m.button, 'click');"
+            "fire(m.marker, 'mouseleave'); const kept = shown(m);"
+            "fire(document.body, 'mousedown');"
+            "out.push({kept: kept, closed: !shown(m),"
+            " lowered: !m.row.classList.contains('omnia-raised')});",
+        )
+        assert state == {"kept": True, "closed": True, "lowered": True}
+
+    def test_pinned_after_focus_it_survives_the_blur_until_a_click_elsewhere(
+        self, run_in_page
+    ):
+        # A real click focuses the button before it clicks it.
+        (state,) = _run(
+            run_in_page,
+            "const m = row('Ratio', 'Measured against the interval.');"
+            "fire(m.button, 'focus'); fire(m.button, 'click'); fire(m.button, 'blur');"
+            "const kept = shown(m);"
+            "fire(document.body, 'mousedown');"
+            "out.push({kept: kept, closed: !shown(m)});",
+        )
+        assert state == {"kept": True, "closed": True}
+
+    def test_esc_anywhere_closes_a_pinned_one_that_lost_the_focus(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const m = row('Ratio', 'Measured against the interval.');"
+            "fire(m.button, 'focus'); fire(m.button, 'click'); fire(m.button, 'blur');"
+            "fire(document.body, 'keydown', {key: 'Escape'});"
+            "out.push({closed: !shown(m), page: pageSaw});",
+        )
+        assert state == {"closed": True, "page": 0}
+
     def test_only_one_is_open_at_a_time(self, run_in_page):
         (state,) = _run(
             run_in_page,
