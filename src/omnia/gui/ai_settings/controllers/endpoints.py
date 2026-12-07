@@ -236,8 +236,13 @@ class EndpointController:
                 )
                 return
 
-        # The GPU's own timeout (ADR-067): what the card's GPU row is about.
-        device = "gpu" if data.get("device") == "gpu" else ""
+        # The GPU's own timeout (ADR-067): what the card's GPU row is about. Default to
+        # "gpu" rather than requiring the caller to say so: the automatic read ({auto: true})
+        # and the refresh send no "device" at all, so reading the global minutes back there
+        # (while Apply, which does send it, writes the per-device one) made the value the
+        # learner just set look like it reverted the moment the window reopened. "all" is
+        # the one explicit way to mean the whole server, not any particular device.
+        device = "" if data.get("device") == "all" else "gpu"
 
         def apply(admin: InferAdmin, config: dict[str, str]) -> dict[str, Any]:
             if minutes is None:

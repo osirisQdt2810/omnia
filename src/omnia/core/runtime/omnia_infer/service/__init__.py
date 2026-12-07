@@ -20,7 +20,10 @@ from omnia.core.runtime.omnia_infer.service.messages import (
     NOT_INSTALLED_MESSAGE,
     STOPPED_MESSAGE,
 )
-from omnia.core.runtime.omnia_infer.service.row_state import RuntimeStatus
+from omnia.core.runtime.omnia_infer.service.row_state import (
+    UPDATE_NEEDED,
+    RuntimeStatus,
+)
 from omnia.core.runtime.omnia_infer.service.runtime import OmniaInferRuntime
 
 from omnia.core.runtime.omnia_infer.service.activation import (  # isort: skip
@@ -31,6 +34,7 @@ from omnia.core.runtime.omnia_infer.service.activation import (  # isort: skip
 __all__ = [
     "NOT_INSTALLED_MESSAGE",
     "STOPPED_MESSAGE",
+    "UPDATE_NEEDED",
     "OmniaInferRuntime",
     "RuntimeStatus",
     "activate",

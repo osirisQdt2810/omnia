@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -12,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from scripts import REPO_ROOT
-from scripts.packaging.contract_vendor import ContractVendor
+from scripts.packaging.contract_vendor import MANIFEST_NAME, ContractVendor
 
 _VENDORED = REPO_ROOT / "vendor" / "universal"
 
@@ -52,6 +53,28 @@ class TestExtract:
         ]
         assert not list((tmp_path / "universal").glob("*.dist-info"))
 
+    def test_a_sibling_manifest_records_the_pin_and_every_files_hash(
+        self, tmp_path: Path, monkeypatch
+    ):
+        archive = _archive(tmp_path / "a.zip")
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        monkeypatch.setattr(ContractVendor, "SHA256", digest)
+        target = ContractVendor(tmp_path / "universal").extract(archive)
+
+        manifest = json.loads(
+            (tmp_path / "universal" / MANIFEST_NAME).read_text(encoding="utf-8")
+        )
+
+        assert manifest["version"] == ContractVendor.VERSION
+        assert manifest["sha256"] == digest
+        assert set(manifest["files"]) == {
+            "__init__.py",
+            "client/__init__.py",
+            "client/schemas/values.py",
+        }
+        for rel, expected in manifest["files"].items():
+            assert hashlib.sha256((target / rel).read_bytes()).hexdigest() == expected
+
     def test_an_archive_that_is_not_the_pin_is_refused(self, tmp_path: Path):
         archive = _archive(tmp_path / "a.zip")
 
@@ -59,6 +82,7 @@ class TestExtract:
             ContractVendor(tmp_path / "universal").extract(archive)
 
         assert not (tmp_path / "universal" / "omnia_infer").exists()
+        assert not (tmp_path / "universal" / MANIFEST_NAME).exists()
 
 
 class TestThePin:
@@ -84,6 +108,21 @@ class TestTheCommittedCopy:
     def test_nothing_reads_it_as_an_installed_distribution(self):
         assert not list(_VENDORED.glob("omnia_infer*.dist-info"))
         assert not list(_VENDORED.glob("omnia_infer_client*"))
+
+    def test_the_tree_matches_its_manifest_and_the_current_pin(self):
+        # Catches a stale committed tree: bumping VERSION/SHA256 without re-running
+        # vendor() (which would otherwise keep old client code while CI stays green) leaves
+        # the manifest's own pin behind the class's, failing the first assertion below.
+        manifest = json.loads((_VENDORED / MANIFEST_NAME).read_text(encoding="utf-8"))
+        assert (manifest["version"], manifest["sha256"]) == (
+            ContractVendor.VERSION,
+            ContractVendor.SHA256,
+        )
+        package = _VENDORED / "omnia_infer"
+        on_disk = {p.relative_to(package).as_posix() for p in package.rglob("*.py")}
+        assert set(manifest["files"]) == on_disk
+        for rel, expected in manifest["files"].items():
+            assert hashlib.sha256((package / rel).read_bytes()).hexdigest() == expected
 
     def test_it_imports_only_stdlib(self):
         """Pure-Python-only is a house rule the module docstring remembers (ADR, §vendoring)

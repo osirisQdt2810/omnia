@@ -125,6 +125,8 @@ class _Installer:
         self.manager = manager
         self.http = http
         self.fail: Exception | None = None
+        #: A failure in reinit() alone, AFTER setup() has already rewritten the marker.
+        self.fail_reinit: Exception | None = None
         self.adopted: list[str] = []
         self.reinits = 0
 
@@ -136,6 +138,8 @@ class _Installer:
         return InitReport(port)
 
     def reinit(self, *, port):
+        if self.fail_reinit is not None:
+            raise self.fail_reinit
         self.reinits += 1
         return InitReport(port)
 
@@ -1079,6 +1083,21 @@ class TestAnOlderInstall:
         assert status.state is S.FAILED
         assert status.allowed == {"update", "show_log", "uninstall"}
         assert world.manager.installed and ("uninstall",) not in world.manager.calls
+
+    def test_a_reinit_failure_after_a_successful_setup_still_offers_update(
+        self, world, running
+    ):
+        # setup() succeeds and rewrites the marker (is_current() reads True again), but
+        # reinit() then fails: `stale` alone would read False and drop "update" from the
+        # FAILED(update) row, leaving only Uninstall — which deletes the learner's models.
+        world.manager.current = False
+        world.installer.fail_reinit = ProviderError(Text("port in use", "x"))
+
+        status = running.update()
+
+        assert status.state is S.FAILED
+        assert "update" in status.allowed
+        assert ("uninstall",) not in world.manager.calls
 
     def test_a_request_is_told_to_update_and_starts_nothing(self, world):
         runtime = world.runtime()

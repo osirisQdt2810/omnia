@@ -105,18 +105,6 @@ class TestWithALocalEndpoint:
 
         assert choice == AIChoice(endpoint, "kokoro-82m", "")
 
-    def test_a_remote_kokoro_server_is_not_omnia_infers(self, config_repo):
-        _add_local_endpoint(config_repo)
-        config_repo.update_section(
-            "tts", {"kokoro": {"base_url": "http://other-kokoro:9/v1"}}
-        )
-
-        choice = LegacyChoiceTranslator(config_repo).tts(
-            AIChoice("kokoro", "nu-nhe-nhang")
-        )
-
-        assert choice == AIChoice("openai_compatible", "nu-nhe-nhang", "")
-
     def test_viettts_becomes_viet_tts(self, config_repo):
         endpoint = _add_local_endpoint(config_repo)
         choice = LegacyChoiceTranslator(config_repo).tts(AIChoice("viettts", ""))
@@ -127,3 +115,55 @@ class TestWithALocalEndpoint:
         choice = AIChoice("gemini", "gemini-2.5-flash")
         assert LegacyChoiceTranslator(config_repo).stt(choice) is choice
         assert LegacyChoiceTranslator(config_repo).tts(choice) is choice
+
+
+class TestRemoteTtsConfig:
+    """``remote_tts_config``: the one case §5.4 leaves OUTSIDE omnia-infer — a Kokoro or
+    viet-tts server pointed at the learner's own address, not the managed runtime's."""
+
+    def test_a_remote_kokoro_server_is_not_omnia_infers(self, config_repo):
+        config_repo.update_section(
+            "tts", {"kokoro": {"base_url": "http://other-kokoro:9/v1", "voice": "af"}}
+        )
+
+        config = LegacyChoiceTranslator(config_repo).remote_tts_config("kokoro")
+
+        assert config == {
+            "provider": "openai_compatible",
+            "base_url": "http://other-kokoro:9/v1",
+            "model": "kokoro",
+            "voice": "af",
+        }
+
+    def test_a_local_kokoro_has_no_remote_config(self, config_repo):
+        config_repo.update_section("tts", {"kokoro": {"device": "cuda"}})
+
+        assert LegacyChoiceTranslator(config_repo).remote_tts_config("kokoro") is None
+
+    def test_a_remote_viettts_server_is_not_omnia_infers(self, config_repo):
+        config_repo.update_section(
+            "tts", {"viettts": {"base_url": "http://vietts.example/v1"}}
+        )
+
+        config = LegacyChoiceTranslator(config_repo).remote_tts_config(
+            "viettts", "nu-nhe-nhang"
+        )
+
+        assert config == {
+            "provider": "openai_compatible",
+            "base_url": "http://vietts.example/v1",
+            "model": "tts-1",
+            "voice": "nu-nhe-nhang",
+        }
+
+    def test_viettts_at_its_old_local_default_has_no_remote_config(self, config_repo):
+        # Every untouched/synced section already carries this value (unlike kokoro's empty
+        # default): it is never, by itself, a signal of a learner's own remote server.
+        config_repo.update_section(
+            "tts", {"viettts": {"base_url": "http://localhost:8298/v1"}}
+        )
+
+        assert LegacyChoiceTranslator(config_repo).remote_tts_config("viettts") is None
+
+    def test_an_unrelated_provider_has_no_remote_config(self, config_repo):
+        assert LegacyChoiceTranslator(config_repo).remote_tts_config("piper") is None

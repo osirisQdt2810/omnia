@@ -112,6 +112,40 @@ class TestEndpointVoices:
             ("custom:my-mac", "af_heart", "en")
         ]
 
+    def test_an_empty_answer_is_never_pinned(self, fake_transport):
+        from omnia.core.providers.infer.client_factory import InferClientFactory
+        from omnia.core.providers.infer.voices import InferVoiceCatalog
+
+        transport = fake_transport(
+            [
+                (404, {"error": {"message": "down", "type": "not_found"}}),
+                (
+                    200,
+                    {
+                        "model": "kokoro-82m",
+                        "voices": [
+                            {"id": "af_heart", "language": "en", "name": "Heart"}
+                        ],
+                    },
+                ),
+            ]
+        )
+        catalog = InferVoiceCatalog(InferClientFactory(transport=transport, wake=False))
+        config = {"base_url": "http://h/v1", "model": "kokoro-82m"}
+
+        first = catalog.endpoint_voices("custom:my-mac", config)
+        second = catalog.endpoint_voices("custom:my-mac", config)
+
+        assert first == []
+        assert [(v.provider, v.voice) for v in second] == [
+            ("custom:my-mac", "af_heart")
+        ]
+        assert len(transport.calls) == 2
+
+        catalog.voices(config, "kokoro-82m")  # cached by the 2nd call: no 3rd request
+
+        assert len(transport.calls) == 2
+
     def test_a_card_with_no_sound_model_has_none(self, fake_transport):
         from omnia.core.providers.infer.client_factory import InferClientFactory
         from omnia.core.providers.infer.voices import InferVoiceCatalog

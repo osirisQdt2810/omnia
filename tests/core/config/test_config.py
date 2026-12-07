@@ -360,6 +360,20 @@ class TestProviderConfigWrites:
         assert repo.config.tts.provider == "edge_tts"
         assert repo.config.tts.edge_tts.voice == "vi-VN-HoaiMyNeural"
 
+    def test_set_active_tts_clears_the_endpoint_voice_when_switching_away(
+        self, config_dir
+    ):
+        tmp_cfg = config_dir
+        repo = ConfigRepository(ConfigLoader(tmp_cfg))
+        repo.add_custom_provider("llm", "my-mac")
+        repo.set_active_tts("custom:my-mac", voice="af_heart")
+        assert repo.config.tts.endpoint_voice == "af_heart"
+
+        repo.set_active_tts("edge_tts", voice="vi-VN-HoaiMyNeural")
+
+        # A later custom default must never speak with a voice saved for another endpoint.
+        assert repo.config.tts.endpoint_voice == ""
+
     def test_set_auto_voice_writes_language_mapping(self, config_dir):
         tmp_cfg = config_dir
         repo = ConfigRepository(ConfigLoader(tmp_cfg))

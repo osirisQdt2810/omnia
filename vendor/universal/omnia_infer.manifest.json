@@ -1,0 +1,32 @@
+{
+  "files": {
+    "__init__.py": "e36f8e714ce083e47e0704883d2d78336c2bef7182138386050a934b273f5b8f",
+    "client/__init__.py": "a30f4a5a2b86969c35794fdd9e7e1936950b3cad5fff24dcc6a9becbca9e2d85",
+    "client/admin.py": "96949bce1f7afdae357b7d1dfe90dc61368b92fb2f2d64744b4b8e658ead740d",
+    "client/api_paths.py": "759c0986567f9507448451cdc71526f4f43071b03e1ba0b2218c7aa64459b690",
+    "client/codec.py": "5413f0c4a8e7839c67ec81bf860f8896ecfca3c284796a2c115519e155952373",
+    "client/errors.py": "785943772dac8f6d5b7287ee2ddab86c56509275f2e00a009659de75e66bcb8e",
+    "client/inference.py": "374ff9196f2533aa0c5cc195ae6ded6a13088344ffaabc5cd8ac8b5a83391122",
+    "client/schemas/__init__.py": "ca8c16053e9025c5be67b42279cc92be100db3ad2ac53227b139d886866d1777",
+    "client/schemas/admin/__init__.py": "ab02ea1cc48a6fe88cb312111a750302d80f1319bf80aa2991778470192ea56c",
+    "client/schemas/admin/engines.py": "302c0e417a8d2c308c7142856c32e980a4d78b2f5163d6c2ab51690e73816715",
+    "client/schemas/admin/jobs.py": "5b7c31a7c895eabd8b29595c06565124afd2f7bd22a47827ce43aff25a7da7b9",
+    "client/schemas/admin/library.py": "604801ad5a89a8bc317e0bc4d4ab34c3a051fcc4c8b6f36bc06c8354e1804167",
+    "client/schemas/admin/machine.py": "d250e8c7b8336087dfe3f3c429b9e45751a345e58ea8673b68c77b6a0b9c77fd",
+    "client/schemas/admin/selection.py": "36b94b58d110bce70266e94b680eb140f4e852b9f052e64291efd5086a16f98c",
+    "client/schemas/admin/settings.py": "96535abc8d55c134de5384208ea6b34502bc9ce49ace73469c593c0bfaa10915",
+    "client/schemas/admin/status.py": "b8c5ef35c5f03b0a6d1182e70b34809ecc0f99c7edc035ae38e9b75edc0c44ff",
+    "client/schemas/openai/__init__.py": "ab5163e59fc2802ecf3df48460c81f541d9c1b066091e798dfd219c15647dd29",
+    "client/schemas/openai/chat.py": "7ae7b3f155515d1cd61049bee3e697ff04c12b83dc514e93b39a22e7fceeeffb",
+    "client/schemas/openai/completions.py": "e92a4a58c8d01971701a5523079a755975ade6b078234c3be3dce5df791b12ec",
+    "client/schemas/openai/embeddings.py": "0bd77814c9ba3a3e84f82e671ead040290ca20c6fac039ba891c801bef721bed",
+    "client/schemas/openai/images.py": "97aa1e58eb1a85832d5f84baacdde2ac658f6e828caff60e22cfc13efd8bc349",
+    "client/schemas/openai/models.py": "e8f9edf70c8e9bb7ecaf203820a28ee9b64b28ee25e602e410da556e4801644e",
+    "client/schemas/openai/speech.py": "8a4ae4c7c29e7ba9c9d8dfec96458799fc93311290b66fa95693dbf2ced6ed84",
+    "client/schemas/openai/transcription.py": "d19318ab9247cf590581d7dc7d19c450fa3edb3953f9db1bfeea08e8fd8fecc1",
+    "client/schemas/values.py": "8d9ce3d29fb91b8a1b2eb8107d4d99fa3fe8851973f86a17585e6b55bb087cba",
+    "client/transport.py": "dee57eb70a013ed2845b5d36ebc8339f9bab9313415711c56010e8d6fe333bd5"
+  },
+  "sha256": "a90e2793e0323f2e4fd138bd77222371ffde93fc7b9b1a16ccf9a05f982aa195",
+  "version": "0.7.1"
+}

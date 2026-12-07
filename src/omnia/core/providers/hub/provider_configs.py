@@ -17,12 +17,6 @@ if TYPE_CHECKING:
         TTSSettings,
     )
 
-#: ``[tts.viettts].base_url``'s pre-0.6 default (the deleted ``VietTTSSettings.base_url``,
-#: §5.1): every section saved while that model still existed carries this value whether the
-#: learner ever touched it or not, so — unlike kokoro, whose default is empty — it alone is
-#: never a signal of a learner's own remote server (§5.4).
-_VIETTTS_LOCAL_DEFAULT = "http://localhost:8298/v1"
-
 #: What a use of the retired ``openai_compatible`` slot is told when the slot had no address,
 #: so there was nothing to move into a named endpoint (ADR-022).
 _RETIRED_SLOT = Text(
@@ -193,13 +187,14 @@ class ProviderConfigs:
         name = provider or settings.provider
         if self.is_legacy_tts(name):
             return self._legacy_tts_config(name, voice)
+        config: dict[str, Any]
         if custom_provider_label(name):
             config = self.endpoint_tts_config(name)
             if name == settings.provider and settings.endpoint_voice:
                 # Omnia's default is this endpoint: its voice, when a call names none.
                 config["voice"] = settings.endpoint_voice
             return config
-        config: dict[str, Any] = {"provider": name}
+        config = {"provider": name}
         sub = getattr(settings, name, None)
         if isinstance(sub, BaseModel):
             config.update(sub.dict())
@@ -219,38 +214,23 @@ class ProviderConfigs:
         ``default``, whatever the caller passes.
 
         A remote Kokoro or viet-tts server (``[tts.kokoro].base_url`` / ``[tts.viettts].
-        base_url`` set to the learner's own address) is the case the translation leaves
-        OUTSIDE omnia-infer: it was never the managed runtime's, so it stays an ordinary
-        ``openai_compatible`` endpoint, read straight from its old fields. ``viettts``'s old
-        default (``http://localhost:8298/v1``, :data:`_VIETTTS_LOCAL_DEFAULT`) does not count
-        as "the learner's own": unlike kokoro's empty default, every untouched/synced section
-        already carries it, so treating it as remote would misroute every learner who never
-        pointed viet-tts anywhere else.
+        base_url`` set to the learner's own address) is the one case the translation leaves
+        OUTSIDE omnia-infer; :class:`~omnia.core.providers.infer.legacy_choices.
+        LegacyChoiceTranslator` owns deciding that (:meth:`~.LegacyChoiceTranslator.
+        remote_tts_config`), so this reads straight through it rather than re-reading the
+        raw section itself.
         """
         from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
         from omnia.core.providers.presets import AIChoice
 
+        translator = LegacyChoiceTranslator(self._repo)
+        remote = translator.remote_tts_config(name, voice)
+        if remote is not None:
+            return remote
         raw = self._raw_tts(name)
         saved_voice = str(raw.get("voice", "") or "")
-        base_url = str(raw.get("base_url", "") or "")
-        if name == "kokoro" and base_url:
-            return {
-                "provider": "openai_compatible",
-                "base_url": base_url,
-                "model": "kokoro",
-                "voice": voice or saved_voice,
-            }
-        if name == "viettts" and base_url and base_url != _VIETTTS_LOCAL_DEFAULT:
-            return {
-                "provider": "openai_compatible",
-                "base_url": base_url,
-                "model": str(raw.get("model", "") or "tts-1"),
-                "voice": voice or saved_voice,
-            }
         # A piper voice is what decides its model; the other engines' model is fixed.
-        translated = LegacyChoiceTranslator(self._repo).tts(
-            AIChoice(name, voice if name == "piper" else "")
-        )
+        translated = translator.tts(AIChoice(name, voice if name == "piper" else ""))
         if translated.provider == name:
             # Nothing to translate it to (a hand-edited piper .onnx path): left for the
             # registry to report, so the learner picks a voice once (§5.4).
@@ -270,13 +250,25 @@ class ProviderConfigs:
         sub = section.get(provider, {}) if isinstance(section, dict) else {}
         return sub if isinstance(sub, dict) else {}
 
-    def endpoint_tts_config(self, provider: str) -> dict[str, Any]:
-        """An endpoint of the user's own as an ``infer`` TTS config (ADR-071).
+    def _endpoint_config(
+        self,
+        provider: str,
+        *,
+        protocol: str,
+        model_key: str,
+        mode_key: str = "",
+        no_model_marker: bool = False,
+    ) -> dict[str, Any]:
+        """One endpoint of the user's own, flattened for ``protocol`` (ADR-071).
 
-        Its model is the endpoint's own ``tts_model`` (chosen on its card in Keys — picking it
-        there is what made the server fetch and load it); its ``mode`` the card's ``tts_mode``.
-        An endpoint that no longer exists is left as its own name, read the same way
-        :meth:`llm_config` leaves a removed endpoint's id for the registry to report unknown.
+        ``model_key``/``mode_key`` name this kind's own fields on the card (its Sentence
+        vectors or Speech recognition row in 🔑 Keys, say); empty ``mode_key`` omits the
+        ``mode`` entry entirely (speech-to-text has none). With no model picked,
+        ``no_model_marker`` adds ``endpoint_without_model`` rather than leaving ``model``
+        unset (speech-to-text's own rule: the protocol's default, ``whisper-1``, is never a
+        model a server of the learner's own actually serves). An endpoint that no longer
+        exists is left as its own name, for the registry to report unknown (the same rule
+        :meth:`llm_config` keeps for a removed endpoint).
         """
         settings = self.llm_settings
         sub = settings.subsection(provider) if settings is not None else None
@@ -284,16 +276,29 @@ class ProviderConfigs:
             return {"provider": provider}
         data = sub.dict()
         config: dict[str, Any] = {
-            "provider": "infer",
+            "provider": protocol,
             "base_url": str(data.get("base_url") or ""),
             # A server of the user's own may check no key; the protocol still sends one.
             "api_key": str(data.get("api_key") or "none"),
             "runtime": str(data.get("runtime") or ""),
-            "mode": str(data.get("tts_mode") or ""),
         }
-        if data.get("tts_model"):
-            config["model"] = str(data["tts_model"])
+        if mode_key:
+            config["mode"] = str(data.get(mode_key) or "")
+        if data.get(model_key):
+            config["model"] = str(data[model_key])
+        elif no_model_marker:
+            config["endpoint_without_model"] = True
         return config
+
+    def endpoint_tts_config(self, provider: str) -> dict[str, Any]:
+        """An endpoint of the user's own as an ``infer`` TTS config (ADR-071).
+
+        Its model is the endpoint's own ``tts_model`` (chosen on its card in Keys — picking it
+        there is what made the server fetch and load it); its ``mode`` the card's ``tts_mode``.
+        """
+        return self._endpoint_config(
+            provider, protocol="infer", model_key="tts_model", mode_key="tts_mode"
+        )
 
     def embeddings_config(self) -> dict[str, Any]:
         """``[embeddings]`` as an ``infer`` config, or ``{}`` with no endpoint to ask.
@@ -324,24 +329,14 @@ class ProviderConfigs:
         """An endpoint of the user's own as an ``infer`` sentence-vectors config (ADR-071).
 
         Its model is the card's ``embedding_model`` (its Sentence vectors row in 🔑 Keys), its
-        mode the card's ``embedding_mode``. An endpoint that no longer exists is left as its own
-        name, as :meth:`endpoint_tts_config` leaves one.
+        mode the card's ``embedding_mode``.
         """
-        settings = self.llm_settings
-        sub = settings.subsection(provider) if settings is not None else None
-        if not isinstance(sub, BaseModel):
-            return {"provider": provider}
-        data = sub.dict()
-        config: dict[str, Any] = {
-            "provider": "infer",
-            "base_url": str(data.get("base_url") or ""),
-            "api_key": str(data.get("api_key") or "none"),
-            "runtime": str(data.get("runtime") or ""),
-            "mode": str(data.get("embedding_mode") or ""),
-        }
-        if data.get("embedding_model"):
-            config["model"] = str(data["embedding_model"])
-        return config
+        return self._endpoint_config(
+            provider,
+            protocol="infer",
+            model_key="embedding_model",
+            mode_key="embedding_mode",
+        )
 
     def stt_config(self, provider: str = "") -> dict[str, Any]:
         """Flatten the active (or named ``provider``) ``[stt.<provider>]`` subsection.
@@ -376,27 +371,14 @@ class ProviderConfigs:
         """An endpoint of the user's own as an OpenAI-compatible speech-to-text config.
 
         Its model is the endpoint's ``stt_model`` (a pin's model wins, in :meth:`stt`); its
-        ``runtime`` makes :meth:`stt` wake the local server first. An endpoint that no longer
-        exists is left as its own name, which the registry reports as unknown (the same rule
-        :meth:`llm_config` keeps for a removed endpoint).
+        ``runtime`` makes :meth:`stt` wake the local server first.
         """
-        settings = self.llm_settings
-        sub = settings.subsection(provider) if settings is not None else None
-        if not isinstance(sub, BaseModel):
-            return {"provider": provider}
-        data = sub.dict()
-        config: dict[str, Any] = {
-            "provider": "openai_compatible",
-            "base_url": str(data.get("base_url") or ""),
-            # A server of the user's own may check no key; the protocol still sends one.
-            "api_key": str(data.get("api_key") or "none"),
-            "runtime": str(data.get("runtime") or ""),
-        }
-        if data.get("stt_model"):
-            config["model"] = str(data["stt_model"])
-        else:
-            config["endpoint_without_model"] = True
-        return config
+        return self._endpoint_config(
+            provider,
+            protocol="openai_compatible",
+            model_key="stt_model",
+            no_model_marker=True,
+        )
 
     def active_llm_name(self) -> str:
         """The configured active LLM provider name (empty when there are no settings)."""

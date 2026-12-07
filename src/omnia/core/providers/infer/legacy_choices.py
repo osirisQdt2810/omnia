@@ -26,6 +26,11 @@ _NO_LOCAL_ENDPOINT = Text(
     "“{engine}” giờ chạy trong omnia-infer: hãy cài nó (Cài đặt AI → Runtime cục bộ), thêm "
     "endpoint của nó trong 🔑 Key, rồi chọn {model} ở đó.",
 )
+#: ``[tts.viettts].base_url``'s pre-0.6 default (the deleted ``VietTTSSettings.base_url``):
+#: every section saved while that model still existed carries this value whether the learner
+#: ever touched it or not, so — unlike kokoro, whose default is empty — it alone is never a
+#: signal of a learner's own remote server (§5.4).
+_VIETTTS_LOCAL_DEFAULT = "http://localhost:8298/v1"
 
 
 class LegacyChoiceTranslator:
@@ -58,7 +63,12 @@ class LegacyChoiceTranslator:
         return self._resolved(f"whisper-{size}", mode, engine="faster-whisper")
 
     def tts(self, choice: AIChoice) -> AIChoice:
-        """``piper``/``kokoro``/``viettts`` → the local endpoint's 0.6 model id (§5.4)."""
+        """``piper``/``kokoro``/``viettts`` → the local endpoint's 0.6 model id (§5.4).
+
+        A remote Kokoro or viet-tts server of the learner's own is a different case
+        (:meth:`remote_tts_config`), checked by the caller first: by the time ``kokoro`` or
+        ``viettts`` reaches here, it is never that.
+        """
         if choice.provider == "piper":
             return self._piper(choice)
         if choice.provider == "kokoro":
@@ -66,6 +76,34 @@ class LegacyChoiceTranslator:
         if choice.provider == "viettts":
             return self._resolved("viet-tts", "cpu", engine="viet-tts")
         return choice
+
+    def remote_tts_config(self, name: str, voice: str = "") -> dict[str, Any] | None:
+        """``kokoro``/``viettts`` pointed at the learner's OWN server, flattened as an
+        ``openai_compatible`` config — the one case the §5.4 translation leaves OUTSIDE
+        omnia-infer, since it was never the managed runtime's. ``None`` for every other
+        choice, or one of these two with nothing of the learner's own set (the caller then
+        resolves through :meth:`tts` instead).
+
+        ``viettts``'s old default (``http://localhost:8298/v1``,
+        :data:`_VIETTTS_LOCAL_DEFAULT`) does not count as "the learner's own": unlike
+        kokoro's empty default, every untouched/synced section already carries it, so
+        treating it as remote would misroute every learner who never pointed viet-tts
+        anywhere else.
+        """
+        if name not in ("kokoro", "viettts"):
+            return None
+        raw = self._raw("tts", name)
+        base_url = str(raw.get("base_url", "") or "")
+        if not base_url or (name == "viettts" and base_url == _VIETTTS_LOCAL_DEFAULT):
+            return None
+        saved_voice = str(raw.get("voice", "") or "")
+        model = "kokoro" if name == "kokoro" else str(raw.get("model", "") or "tts-1")
+        return {
+            "provider": "openai_compatible",
+            "base_url": base_url,
+            "model": model,
+            "voice": voice or saved_voice,
+        }
 
     # --- TTS engines ----------------------------------------------------------------------
     def _piper(self, choice: AIChoice) -> AIChoice:
@@ -81,10 +119,6 @@ class LegacyChoiceTranslator:
 
     def _kokoro(self, choice: AIChoice) -> AIChoice:
         raw = self._raw("tts", "kokoro")
-        if str(raw.get("base_url", "") or ""):
-            # A remote Kokoro server of the learner's own: an ordinary OpenAI-compatible
-            # endpoint, never omnia-infer's (§5.4).
-            return AIChoice("openai_compatible", choice.model, choice.mode)
         device = str(raw.get("device", "") or "auto")
         # "auto" reads as "" (not said): the server's own choice — its GPU when it supports
         # one, else CPU — which is exactly what an empty mode already means for an endpoint

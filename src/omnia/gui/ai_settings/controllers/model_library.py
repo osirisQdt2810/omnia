@@ -13,15 +13,18 @@ saved at install (ADR-068); the words are
   ``cancel_model_job`` (``job_id``) start or stop a job, then read the page again;
 * the page asks again every second while a job runs, and not at all otherwise.
 
-Drawing the page never starts the runtime (the lifecycle rule of ADR-049): a stopped one shows
-its last list read-only, with Start (the runtime row's own Restart). Every call runs off the Qt
-thread (``uses_collection=False``); each answer is pushed to ``window.__snModelLibrary``. Only
-loaded inside Anki.
+Drawing the page never starts the runtime (the lifecycle rule of ADR-049): a stopped, idle or
+stale (``update_needed``) one shows its last list read-only, with Start (the runtime row's own
+Restart) — the only thing that wakes it is an explicit click there, or the profile-open hook's
+own :meth:`~omnia.core.runtime.omnia_infer.service.OmniaInferRuntime.resume`. Every call runs
+off the Qt thread (``uses_collection=False``); each answer is pushed to
+``window.__snModelLibrary``. Only loaded inside Anki.
 """
 
 from __future__ import annotations
 
 import json
+import threading
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -50,12 +53,16 @@ _MODES = ("cpu", "gpu")
 _PARTS = ("all", "env", "weights")
 
 #: The runtime's states, as the model list reads them (``running`` is read from the server).
-#: ``idle`` is a runtime the learner left running that has not started yet: the list starts it
-#: (it needs the server) and reads as probing meanwhile; ``failed`` says why, with Show log.
+#: ``idle`` is a runtime the learner left running that has not woken yet (the profile-open
+#: hook wakes it on its own thread; the list only waits and reads again) and reads as probing
+#: meanwhile; ``failed`` says why, with Show log.
 _PAGE_OF_STATE = {
     "not_installed": "not_installed",
     "installing": "installing",
     "uninstalling": "installing",
+    # An update reuses "installing"'s page (busy, no Start offered, polls again): the row
+    # above already shows its own progress; the list has nothing new to say until it ends.
+    "updating": "installing",
     "idle": "probing",
     "starting": "probing",
     "restarting": "probing",
@@ -64,6 +71,12 @@ _PAGE_OF_STATE = {
     "stopped": "stopped",
     "failed": "probe_failed",
 }
+
+#: Transient ``/admin/machine`` misses tolerated, in a row, before the page gives up and shows
+#: why — the same budget the endpoint card's own setup poll uses (``SETUP_MISSES_MAX``,
+#: ``04-omnia-infer.js``): one blip (a timeout, a 502) must not flip a running page to
+#: ``probe_failed`` when the very next poll would have answered fine.
+_MACHINE_MISS_BUDGET = 5
 
 
 class ModelLibraryController:
@@ -85,8 +98,15 @@ class ModelLibraryController:
         self._ctx = ctx
         self._runtime_factory = runtime
         self._admin_factory = admin
+        # Guards every field below: a poll and an action each run on their own background
+        # thread (`anki_compat.run_in_background`), so `_last` and `_last_running_ids` must
+        # never be read or written out of step with each other, nor `_cancelling` torn by an
+        # action's write landing between a poll's read and its own write.
+        self._lock = threading.Lock()
         # The machine, read once per page: ``/admin/machine`` probes the GPU (nvidia-smi).
         self._machine: Optional[MachineReport] = None
+        # Consecutive misses reading it (reset once it answers): see _MACHINE_MISS_BUDGET.
+        self._machine_misses = 0
         # The last listing and selection, re-drawn with fresh jobs while a job runs.
         self._last: Optional[tuple[LibraryListing, Selection]] = None
         # The running/queued job ids as of that listing: a poll refetches once this set
@@ -150,7 +170,8 @@ class ModelLibraryController:
             # (e.g. 409 engine_busy) must leave the Cancel button in place, not stick the row
             # on "Cancelling…" with no way to ask again.
             admin.cancel_job(config, job_id)
-            self._cancelling.add(job_id)
+            with self._lock:
+                self._cancelling.add(job_id)
 
         self._act(data, cancel)
 
@@ -158,26 +179,32 @@ class ModelLibraryController:
     def _read(self, data: dict[str, Any], notice: Text | None = None) -> dict[str, Any]:
         """The page as it is now, ``notice`` said above it (a refusal, a failure)."""
         from omnia.core.runtime.omnia_infer import (
+            UPDATE_NEEDED,
             LibraryFilter,
             ModelLibraryView,
-            SetupState,
         )
 
         filters = LibraryFilter.read(data)
         runtime = self._runtime()
         status = runtime.status()
-        page = _PAGE_OF_STATE.get(status.state.value, "stopped")
-        if status.state is SetupState.IDLE:
-            self._start(runtime)
+        if status.update_needed:
+            # Checked before the state → page mapping: an install older than this Omnia's
+            # pin never wakes from a request (``wake()`` refuses before the state machine
+            # moves), so IDLE would otherwise stay "probing" forever — re-asking every
+            # second with nothing to show for it. Read like a stopped one (no polling, no
+            # wake) and say why; the runtime row's own Update is what fixes it.
+            page, reason = "stopped", UPDATE_NEEDED
+        else:
+            page = _PAGE_OF_STATE.get(status.state.value, "stopped")
+            reason = Text("", "")  # i18n: keep (empty)
+            if status.failure is not None:
+                reason = status.failure.reason
         endpoint = runtime.endpoint() if page == "running" else None
         if endpoint is not None:
             view = self._from_server(endpoint, filters, poll=bool(data.get("poll")))
         else:
             if page == "running":
                 page = "stopped"
-            reason = Text("", "")  # i18n: keep (empty)
-            if status.failure is not None:
-                reason = status.failure.reason
             view = ModelLibraryView(
                 page, filter=filters, platform=status.platform, reason=reason
             )
@@ -189,61 +216,67 @@ class ModelLibraryController:
     def _from_server(
         self, endpoint: tuple[str, str], filters: LibraryFilter, *, poll: bool = False
     ) -> ModelLibraryView:
-        """Read the running server: a machine it cannot read is ``probe_failed``, its list
-        still shown with CPU chips only. A ``poll`` while a job runs reads the jobs alone.
+        """Read the running server: a machine that misses too many times in a row
+        (:data:`_MACHINE_MISS_BUDGET`) is ``probe_failed``, its list still shown with CPU
+        chips only then — one blip alone is tolerated quietly. A ``poll`` while a job runs
+        reads the jobs alone.
         """
         from omnia.core.runtime.omnia_infer import ModelLibraryView
 
         admin, config = self._admin(), self._config(endpoint)
         jobs = tuple(admin.jobs(config))
         running_ids = frozenset(j.id for j in jobs if j.state in ("queued", "running"))
-        self._cancelling &= running_ids
-        cancelling = frozenset(self._cancelling)
-        if poll and self._last is not None and running_ids == self._last_running_ids:
-            listing, selection = self._last
-        else:
-            listing, selection = admin.models(config), admin.selection(config)
-            self._last = (listing, selection)
-        self._last_running_ids = running_ids
-        if self._machine is None:
-            try:
-                self._machine = admin.machine(config)
-            except ProviderError as exc:
-                logger.info(
-                    "ai_settings: omnia-infer could not read this computer: %s", exc
-                )
-                return ModelLibraryView(
-                    "probe_failed",
-                    listing=listing,
-                    jobs=jobs,
-                    selection=selection,
-                    reason=self._pair(exc),
-                    filter=filters,
-                    cancelling=cancelling,
-                )
-        return ModelLibraryView(
-            "running",
-            machine=self._machine,
-            listing=listing,
-            jobs=jobs,
-            selection=selection,
-            filter=filters,
-            cancelling=cancelling,
-        )
-
-    @staticmethod
-    def _start(runtime: OmniaInferRuntime) -> None:
-        """Start a runtime the learner left running (idle): the list needs its server. On a
-        thread of its own; the page, probing meanwhile, reads it again in a second."""
-        from omnia.core.runtime.omnia_infer import in_background
-
-        def wake() -> None:
-            try:
-                runtime.wake()
-            except ProviderError as exc:  # the row shows why
-                logger.info("ai_settings: omnia-infer did not start: %s", exc)
-
-        in_background(wake, "omnia-infer start (model list)")
+        with self._lock:
+            self._cancelling &= running_ids
+            cancelling = frozenset(self._cancelling)
+            if (
+                poll
+                and self._last is not None
+                and running_ids == self._last_running_ids
+            ):
+                listing, selection = self._last
+            else:
+                listing, selection = admin.models(config), admin.selection(config)
+                self._last = (listing, selection)
+            self._last_running_ids = running_ids
+            if self._machine is None:
+                try:
+                    machine = admin.machine(config)
+                except ProviderError as exc:
+                    self._machine_misses += 1
+                    if self._machine_misses >= _MACHINE_MISS_BUDGET:
+                        logger.info(
+                            "ai_settings: omnia-infer could not read this computer: %s",
+                            exc,
+                        )
+                        return ModelLibraryView(
+                            "probe_failed",
+                            listing=listing,
+                            jobs=jobs,
+                            selection=selection,
+                            reason=self._pair(exc),
+                            filter=filters,
+                            cancelling=cancelling,
+                        )
+                    logger.info(
+                        "ai_settings: omnia-infer did not answer /admin/machine "
+                        "(miss %d/%d): %s",
+                        self._machine_misses,
+                        _MACHINE_MISS_BUDGET,
+                        exc,
+                    )
+                else:
+                    self._machine = machine
+                    self._machine_misses = 0
+            return ModelLibraryView(
+                "running",
+                machine=self._machine,
+                listing=listing,
+                jobs=jobs,
+                selection=selection,
+                filter=filters,
+                cancelling=cancelling,
+            )
 
     # --- helpers ----------------------------------------------------------------------------
     def _act(

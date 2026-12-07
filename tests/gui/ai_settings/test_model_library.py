@@ -48,6 +48,7 @@ class _Runtime:
         self.state = state
         self.wakes = 0
         self.failure = None
+        self.update_needed = False
 
     def status(self) -> RuntimeStatus:
         return RuntimeStatus(
@@ -57,6 +58,7 @@ class _Runtime:
             port=8771,
             platform="macOS arm64",
             failure=self.failure,
+            update_needed=self.update_needed,
         )
 
     def endpoint(self):
@@ -134,6 +136,7 @@ class TestReadingThePage:
         [
             (SetupState.NOT_INSTALLED, "not_installed"),
             (SetupState.INSTALLING, "installing"),
+            (SetupState.UPDATING, "installing"),
             (SetupState.STARTING, "probing"),
             (SetupState.RESTARTING, "probing"),
             (SetupState.STOPPING, "stopped"),
@@ -149,18 +152,31 @@ class TestReadingThePage:
         assert _pushed(library.evals)["page"] == page
         assert library.server.calls == [] and library.runtime.wakes == 0
 
-    def test_an_idle_runtime_reads_as_probing_and_is_started(
-        self, library, monkeypatch
-    ):
-        import omnia.core.runtime.omnia_infer as omnia_infer
-
-        monkeypatch.setattr(omnia_infer, "in_background", lambda fn, name: fn())
+    def test_an_idle_runtime_reads_as_probing_without_waking_it(self, library):
+        # Drawing the page never starts the runtime (ADR-049): the profile-open hook's own
+        # resume() is the only thing that wakes an IDLE one left `desired = running`.
         library.runtime.state = SetupState.IDLE
 
         library.controller.on_library({})
 
         assert _pushed(library.evals)["page"] == "probing"
-        assert library.runtime.wakes == 1
+        assert library.runtime.wakes == 0
+
+    def test_a_stale_install_never_spins_or_wakes_it(self, library):
+        # A marker from before omnia-infer 0.7: wake() refuses before the state machine moves
+        # (UPDATE_NEEDED), so an unconditional IDLE -> "probing" would re-ask every second
+        # forever, each pass spawning another wake thread. update_needed is checked first.
+        library.runtime.state = SetupState.IDLE
+        library.runtime.update_needed = True
+
+        library.controller.on_library({})
+        library.controller.on_library({})  # a second open/poll: still no wake, ever
+
+        payload = _pushed(library.evals)
+        assert payload["page"] == "stopped"
+        assert "press Update" in payload["reason"]
+        assert payload["busy"] is False
+        assert library.runtime.wakes == 0
 
     def test_a_failed_runtime_says_its_own_reason(self, library):
         from omnia.core.runtime.omnia_infer import Failure
@@ -251,12 +267,28 @@ class TestReadingThePage:
     def test_a_machine_it_cannot_read_is_probe_failed_with_cpu_chips(self, library):
         library.server.routes["GET /admin/machine"] = (502, refusal("engine_error"))
 
-        library.controller.on_library({})
+        for _ in range(5):  # _MACHINE_MISS_BUDGET: a single miss is tolerated quietly
+            library.controller.on_library({})
 
         payload = _pushed(library.evals)
         assert payload["page"] == "probe_failed"
         assert payload["gpu_note"] == "The GPU could not be read."
         assert payload["groups"]
+
+    def test_one_transient_machine_miss_is_tolerated(self, library):
+        # A single blip (a timeout, a 502) must not flip a running page to probe_failed when
+        # the next poll would have answered fine — same tolerance as the endpoint card's own
+        # setup poll (SETUP_MISSES_MAX).
+        library.server.routes["GET /admin/machine"] = (502, refusal("engine_error"))
+
+        library.controller.on_library({})
+
+        assert _pushed(library.evals)["page"] == "running"
+
+        library.server.routes["GET /admin/machine"] = (200, samples.MACHINE)
+        library.controller.on_library({})
+
+        assert _pushed(library.evals)["page"] == "running"
 
     def test_a_server_that_cannot_be_read_says_why(self, library):
         library.server.routes["GET /admin/models"] = (401, refusal("unauthorized"))

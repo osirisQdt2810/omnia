@@ -45,9 +45,12 @@ from omnia.core.runtime.native_runtime import (
 #: ``init --home H [--llamacpp-binary]`` (a home with no model; an older home is upgraded),
 #: ``token adopt <name> --stdin [--admin]``, ``serve --home H
 #: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
-VERSION = "0.7.0"
+#: **0.7.1** fixes an unknown ``model`` on any ``/v1/*`` route answering a bare 500: it is
+#: now the same ``404 model_not_served`` every other refusal of that model already uses.
+#: No contract change; the vendored client is unchanged between 0.7.0 and 0.7.1.
+VERSION = "0.7.1"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "fab3611bdc87a89eb776863f382ca37a758a822bc9be99afeea56a16ba86e3f9"
+_SHA256 = "a90e2793e0323f2e4fd138bd77222371ffde93fc7b9b1a16ccf9a05f982aa195"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

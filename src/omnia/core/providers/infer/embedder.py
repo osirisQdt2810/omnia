@@ -32,6 +32,12 @@ _NOT_SERVED = Text(
     "This endpoint does not serve {model}: pick it on the endpoint in AI settings → 🔑 Keys.",
     "Endpoint này không chạy {model}: hãy chọn model đó cho endpoint trong Cài đặt AI → 🔑 Key.",
 )
+#: Said when the endpoint's answer has fewer vectors than texts sent: a missing one must never
+#: silently become a zero vector (indistinguishable downstream from a genuine embedding).
+_INCOMPLETE = Text(
+    "The endpoint answered with fewer sentence vectors than texts sent.",
+    "Endpoint trả về số vector câu ít hơn số văn bản đã gửi.",
+)
 
 
 class InferEmbedder:
@@ -75,7 +81,9 @@ class InferEmbedder:
             # Omnia's words for the code, never the server's sentence (D6).
             raise ProviderError(refusal_text(exc.code), status_code=exc.status) from exc
         by_index = {item.index: list(item.embedding) for item in result.data}
-        return [by_index.get(i, []) for i in range(len(texts))]
+        if any(i not in by_index for i in range(len(texts))):
+            raise ProviderError(_INCOMPLETE)
+        return [by_index[i] for i in range(len(texts))]
 
     def pending_download(self) -> str:
         """What picking this model on the endpoint would still fetch (weights only, D4).
