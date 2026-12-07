@@ -32,13 +32,15 @@ from omnia.core.runtime.native_runtime import (
 #: in two (D4): Native runtimes **prepares** an engine's environment, and picking a model on its
 #: endpoint in Keys fetches its weights. The 0.5 extras are gone — an engine's own requirements
 #: install into its own env, never the gateway's — so ``PACKAGE`` below carries no ``[stt]``
-#: (or any other extra) anymore. Its CLI contract:
+#: (or any other extra) anymore. **0.6.1** fixes two proxy bugs found against a real server
+#: (forwarded headers, case-insensitive multipart) and reports a model's real mode in
+#: ``/v1/models``; no contract change. Its CLI contract:
 #: ``init --home H [--mode] [--text] [--stt]...`` (a home with no model is valid; a 0.3/0.5 home
 #: is upgraded in place), ``token adopt <name> --stdin [--admin]``, ``serve --home H
 #: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "1ee73385dfcff52922703efeac71fbe825aad0b8911d43859cce30b6eb3cd9b8"
+_SHA256 = "985f38d23ac89fb12cc9b047350ee3b0a7fca189a47ab005f6a82baf3223ffd1"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: No extra (0.6.0 drops them all, §2.1): an engine's requirements install into its own
 #: environment, built by omnia-infer itself (D3), never the gateway's.
