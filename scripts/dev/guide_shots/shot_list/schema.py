@@ -234,7 +234,7 @@ class Fakes:
 
     Attributes:
         runtimes: Native runtimes the AI settings show as installed (their registry names,
-            ``faster_whisper``, ``kokoro``…); nothing is installed.
+            ``audio``…); nothing is installed.
         omnia_infer: The omnia-infer row's state (:data:`OMNIA_INFER_STATES`).
         tailscale: Tailscale on this computer, as the Sync pane's row finds it
             (:data:`TAILSCALE_STATES`; ``not_installed`` by default).

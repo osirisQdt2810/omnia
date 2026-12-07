@@ -26,12 +26,13 @@ You answered a speaking card by voice, and a word you said is marked wrong:
    | hears the word right | The model can hear it, but not the way you said it: practise it. |
 
    ![What it means: one verdict line per misheard word](images/p02-verdict.png)
-3. **Re-check with a bigger model.** Pick one in **Re-check with** and press **Re-check**: your same
-   recording is heard again. If the bigger model hears you right, the first one was the weak link.
-   - A builtin size downloads once: `medium.en` about 1.5 GB, `large-v3` about 3.1 GB. The list
-     says how much.
+3. **Re-check with another engine.** Pick a provider and model in **Re-check with** and press
+   **Re-check**: your same recording is heard again. If the other one hears you right, the first
+   was the weak link.
+   - **Re-check with** starts on Voice Answer's own speech-to-text choice until you pick another;
+     an engine you have not set up yet errors until you add its key or endpoint.
 
-   ![Re-check with: Provider builtin::faster_whisper, Model medium, and the Re-check button](images/p03-recheck.png)
+   ![Re-check with: a Provider, a Model, and the Re-check button](images/p03-recheck.png)
 
 ### In the playground
 
@@ -46,8 +47,8 @@ You answered a speaking card by voice, and a word you said is marked wrong:
   a mispronounced word is not hidden.
 - **Your recording is temporary.** It is kept on this computer until the next card, the end of the
   review, or Anki closing. It is never saved in your collection or synced.
-- **A cloud engine** receives the recording again, and the synthetic voice too. Its words show no
-  confidence.
+- **Every speech engine is reached over the network.** It receives the recording again, and the
+  synthetic voice too; some report no confidence per word.
 - **Auto Flip** waits while the panel is open: the card is not graded by its timer.
 
 ## When something looks wrong

@@ -25,8 +25,9 @@ You connect to a server someone gave you an address and a key for.
 
    ![The endpoint's card: Base URL, API key and its model lists](images/02-card.png)
 
-3. **Use it.** On **Text**, pick **Provider** `remote::<your endpoint>`, then its **Model**, and **Save**.
-   Or give it to one feature only: its **Model** row → **Remote (an endpoint)** → your endpoint.
+3. **Use it.** On **Text**, pick your endpoint as **Provider** (by its own name — your own endpoints
+   come first in the list), then its **Model**, and **Save**. Or give it to one feature only: its
+   **Model** row → your endpoint.
 4. **Try it.** Press **Run test**. The first answer can take a minute or two while the model starts.
 
 ### Change an omnia-infer server's models

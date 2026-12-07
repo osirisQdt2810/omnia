@@ -25,9 +25,9 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 
    ![Thẻ của endpoint: Base URL, API key và các danh sách model](images/02-card.vi.png)
 
-3. **Dùng nó.** Ở **Văn bản**, chọn **Nhà cung cấp** `remote::<endpoint của bạn>`, rồi **Model**, và
-   **Lưu**. Hoặc chỉ cho một tính năng dùng: dòng **Model** của nó → **Remote (một endpoint)** → endpoint
-   của bạn.
+3. **Dùng nó.** Ở **Văn bản**, chọn endpoint của bạn làm **Nhà cung cấp** (bằng tên riêng của nó —
+   endpoint của bạn đứng đầu danh sách), rồi **Model**, và **Lưu**. Hoặc chỉ cho một tính năng dùng:
+   dòng **Model** của nó → endpoint của bạn.
 4. **Chạy thử.** Bấm **Chạy thử**. Câu trả lời đầu có thể mất một hai phút trong lúc model khởi động.
 
 ### Đổi model của một server omnia-infer

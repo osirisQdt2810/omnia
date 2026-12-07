@@ -2,21 +2,16 @@
 
 ## Cách dùng
 
-Voice Answer cho bạn nói câu trả lời thay vì gõ. Mặc định, giọng nói được nhận dạng ngay trên máy
-tính của bạn.
+Voice Answer cho bạn nói câu trả lời thay vì gõ. Nhận dạng giọng nói luôn qua mạng — một key trên
+mạng hoặc một endpoint của riêng bạn — và chưa có lựa chọn nào cho tới khi bạn chọn.
 
 Bạn học một thẻ luyện nói:
 
-1. **Cài engine nhận dạng giọng nói, mỗi máy một lần.** *Tools → Omnia* → nút ⚙ bên trái mục
-   **AI** (**Cài đặt: AI**) → **Runtime cục bộ** → bật **Nhận dạng giọng nói (faster-whisper, chạy
-   trên máy)**.
-   - Nó tải về khoảng 250 MB. Nếu máy chưa có Python 3.10 trở lên, Omnia tải thêm Python riêng
-     (25–70 MB).
-
-   ![Cài đặt AI, Runtime cục bộ: dòng Nhận dạng giọng nói (faster-whisper, chạy trên máy)](images/01-runtime.vi.png)
-2. **Bật Voice Answer.** **Model nhận dạng giọng nói** để ở **Mặc định của Omnia**: kích cỡ riêng
-   của từng máy, mặc định là `small.en`.
-   - Dịch vụ đám mây hoặc omnia-infer cũng được chọn ở đây: xem [Cài đặt AI](../ai-settings/README.md).
+1. **Thiết lập nhận dạng giọng nói, một lần.** *Tools → Omnia* → nút ⚙ bên trái mục **AI** (**Cài
+   đặt: AI**) → **Nhận dạng giọng nói** → chọn một **Nhà cung cấp** (OpenAI, Groq, hoặc omnia-infer
+   của riêng bạn) và nhập key của nó ở **🔑 Key**: xem [Cài đặt AI](../ai-settings/README.md).
+2. **Bật Voice Answer.** **Model nhận dạng giọng nói** để ở **Mặc định của Omnia**, trừ khi bạn cho
+   nó model riêng ở **Model**.
 
    ![Trang của Voice Answer: Phím ghi âm, Model nhận dạng giọng nói và Chế độ](images/02-pane.vi.png)
 3. **Gặp thẻ.** Thẻ hỏi *Describe your morning routine.* Field **KeyPhrases** của nó liệt kê các ý

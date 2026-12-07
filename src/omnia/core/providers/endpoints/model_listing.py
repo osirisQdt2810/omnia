@@ -86,6 +86,9 @@ _START_IT = Text(
 _SERVED = Text("served", "đang phục vụ")
 _DOWNLOADED = Text("downloaded", "đã tải")
 _NOT_DOWNLOADED = Text("not downloaded yet", "chưa tải")
+#: Weights missing, with the server's own size (§5.5: "Ready" / "downloads N MB"); the plain
+#: :data:`_NOT_DOWNLOADED` stands in when the server gives no size.
+_DOWNLOADS_SIZE = Text("downloads {size} MB", "tải {size} MB")
 _RECOMMENDED = Text("recommended", "khuyên dùng")
 _SLOW_ON_CPU = Text(
     "not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"
@@ -324,8 +327,12 @@ class EndpointModelLister:
                 notes: list[Text] = []
                 if served:
                     notes.append(_SERVED)
+                elif model.present:
+                    notes.append(_DOWNLOADED)
+                elif model.size_mb > 0:
+                    notes.append(_DOWNLOADS_SIZE.format(size=model.size_mb))
                 else:
-                    notes.append(_DOWNLOADED if model.present else _NOT_DOWNLOADED)
+                    notes.append(_NOT_DOWNLOADED)
                 warn = _NONE
                 if model.recommended:
                     notes.append(_RECOMMENDED)

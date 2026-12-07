@@ -18,7 +18,7 @@
       "id": "06-native",
       "surface": "settings",
       "pane": "settings:AI",
-      "fakes": {"runtimes": ["speech", "kokoro"], "omnia_infer": "running"},
+      "fakes": {"runtimes": ["audio"], "omnia_infer": "running"},
       "steps": [
         {"do": "click", "in": "frame", "selector": "[data-subtab=runtimes]"},
         {"do": "wait", "ms": 600}

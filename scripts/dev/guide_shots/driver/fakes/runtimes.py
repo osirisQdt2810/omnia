@@ -42,7 +42,7 @@ class CannedRuntimes:
         """Show ``installed`` as installed, and the omnia-infer row as ``omnia_infer``.
 
         Args:
-            installed: Native runtime names (``faster_whisper``, ``kokoro``…).
+            installed: Native runtime names (``audio``…).
             omnia_infer: One of the schema's ``OMNIA_INFER_STATES``; ``""`` leaves it real.
 
         Raises:
