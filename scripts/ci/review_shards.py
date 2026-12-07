@@ -8,32 +8,76 @@ Usage::
 
     python -m scripts.ci.review_shards changed-files.txt shard-dir/ [comments.json]
 
-Reads one path per line, writes ``shard-dir/<shard>.txt`` (one path per line) for every
-non-empty shard, and prints on stdout the JSON the workflow reads::
+Reads one path per line, writes ``shard-dir/<shard>.txt`` for every non-empty shard, and prints
+on stdout the JSON the workflow reads::
 
     {"shards": [every shard], "review": [the shards Claude reviews], "modes": {shard: mode}}
 
 Given the PR's comments (``gh api --paginate`` output), each shard's line in the PR's marker
 comment (:class:`MarkerBoard`) decides whether it is ``carried``, ``delta`` or ``full``
 (:class:`ReviewPlan`, which reads the git history of the current directory); a delta shard
-also gets ``<shard>.delta.txt`` and ``<shard>.previous.md``. Without comments every shard is ``full``. The shards are always
-computed from the WHOLE PR file list, so the set stays stable from push to push. Shard sizes
-and modes go to stderr.
+also gets ``<shard>.delta.txt`` and ``<shard>.previous.md``. Without comments every shard is
+``full``. The shards are always computed from the WHOLE PR file list, so the set stays stable
+from push to push. Shard sizes and modes go to stderr.
+
+Mechanical files (:class:`~scripts.ci.pr_changes.PullRequestChanges`: pure renames, import and
+module-path-only edits, verified by tests) stay in their shard's file but under a separate
+section the reviewer does not read; only the REVIEW files count towards a shard's mode, its
+delta and its size. A shard file with no mechanical file is the plain list it always was.
+
+A shard with more than :attr:`ReviewShards.CHUNK` review files is split into ``<shard>-1``,
+``<shard>-2``, ... of at most that many each, so one 75-minute Claude job can read every one.
+Chunks are cut from the review files in sorted path order (directory locality), and each
+chunk's marker is its own. Trade-off: the cut is positional, so a review file added to or
+dropped from the PR shifts the boundaries of the chunks AFTER it: an unchanged file can move
+into the next chunk, which treats it as already reviewed (it was, by the chunk it came from).
+The chunks before it keep their names and files. Cutting by a hash would keep files put but
+lose the locality a reviewer needs.
 
 Stdlib only: CI runs it straight after checkout, before anything is installed.
 """
 
 from __future__ import annotations
 
+import bisect
 import json
 import sys
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.ci.marker_board import MarkerBoard
+from scripts.ci.pr_changes import PullRequestChanges
 from scripts.ci.review_marker import ReviewMarker
 from scripts.ci.review_plan import GitHistory, ReviewPlan
 from scripts.console import Utf8Console
+
+
+@dataclass(frozen=True)
+class ShardFiles:
+    """One shard's files: those its reviewer reads, and the mechanical ones it only lists."""
+
+    review: tuple[str, ...]
+    mechanical: tuple[str, ...] = ()
+
+    REVIEW_HEADING = "# REVIEW: review every file listed below, one by one."
+    MECHANICAL_HEADING = (
+        "# MECHANICAL (verified by tests): pure renames, or changes only to imports and to module"
+        " paths in comments and docstrings. test_import_paths, test_docstring_refs,"
+        " test_path_references and the full suite check them. Listed for completeness; do NOT"
+        " review them."
+    )
+
+    def render(self) -> str:
+        """Return the shard file: the plain review list, or both sections when any is mechanical."""
+        review = "".join(f"{path}\n" for path in self.review)
+        if not self.mechanical:
+            return review
+        mechanical = "".join(f"{path}\n" for path in self.mechanical)
+        review = review or "# (none: every file of this shard is mechanical)\n"
+        return (
+            f"{self.REVIEW_HEADING}\n{review}\n{self.MECHANICAL_HEADING}\n{mechanical}"
+        )
 
 
 class ReviewShards:
@@ -41,6 +85,9 @@ class ReviewShards:
 
     #: More changed files than this and the review is sharded by area.
     THRESHOLD = 60
+
+    #: More review files than this and a shard is split into chunks of at most this many.
+    CHUNK = 60
 
     #: The one shard a small PR gets.
     SINGLE = "all"
@@ -129,13 +176,39 @@ class ReviewShards:
             shards[cls.area_of(path)].append(path)
         return {name: members for name, members in shards.items() if members}
 
-    @staticmethod
-    def write(shards: dict[str, list[str]], directory: Path) -> None:
-        """Write each shard's files to ``directory/<shard>.txt``, one path per line."""
-        directory.mkdir(parents=True, exist_ok=True)
+    @classmethod
+    def chunked(
+        cls, shards: Mapping[str, list[str]], mechanical: set[str]
+    ) -> dict[str, ShardFiles]:
+        """Return ``{shard or chunk: files}``: each shard's files split by kind, big ones chunked.
+
+        A shard with at most :attr:`CHUNK` review files keeps its name. A bigger one becomes
+        ``<shard>-1``, ``<shard>-2``, ...: its review files in sorted path order, :attr:`CHUNK`
+        per chunk, and each mechanical file in the chunk whose path range holds it.
+        """
+        result: dict[str, ShardFiles] = {}
         for name, members in shards.items():
-            text = "".join(f"{path}\n" for path in members)
-            (directory / f"{name}.txt").write_text(text, encoding="utf-8")
+            review = sorted(path for path in members if path not in mechanical)
+            listed = sorted(path for path in members if path in mechanical)
+            if len(review) <= cls.CHUNK:
+                result[name] = ShardFiles(tuple(review), tuple(listed))
+                continue
+            cuts = review[:: cls.CHUNK]
+            buckets: list[list[str]] = [[] for _ in cuts]
+            for path in listed:
+                buckets[max(bisect.bisect_right(cuts, path) - 1, 0)].append(path)
+            for index, start in enumerate(range(0, len(review), cls.CHUNK)):
+                result[f"{name}-{index + 1}"] = ShardFiles(
+                    tuple(review[start : start + cls.CHUNK]), tuple(buckets[index])
+                )
+        return result
+
+    @staticmethod
+    def write(shards: Mapping[str, ShardFiles], directory: Path) -> None:
+        """Write each shard's file to ``directory/<shard>.txt`` (:meth:`ShardFiles.render`)."""
+        directory.mkdir(parents=True, exist_ok=True)
+        for name, files in shards.items():
+            (directory / f"{name}.txt").write_text(files.render(), encoding="utf-8")
 
 
 def main(argv: list[str]) -> int:
@@ -145,7 +218,8 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     paths = Path(argv[1]).read_text(encoding="utf-8").splitlines()
-    shards = ReviewShards.partition(paths)
+    mechanical = PullRequestChanges(Path.cwd()).mechanical()
+    shards = ReviewShards.chunked(ReviewShards.partition(paths), mechanical)
     directory = Path(argv[2])
     ReviewShards.write(shards, directory)
     markers: dict[str, ReviewMarker] = {}
@@ -153,11 +227,15 @@ def main(argv: list[str]) -> int:
         markers = MarkerBoard.from_text(
             Path(argv[3]).read_text(encoding="utf-8")
         ).markers()
-    reviews = ReviewPlan(GitHistory(Path.cwd())).plan(shards, markers)
+    reviews = ReviewPlan(GitHistory(Path.cwd())).plan(
+        {name: list(files.review) for name, files in shards.items()}, markers
+    )
     for name, review in reviews.items():
         review.write(directory)
+        files = shards[name]
         print(
-            f"{name}: {len(shards[name])} files, {review.mode} ({len(review.files)} to review)",
+            f"{name}: {len(files.review)} review + {len(files.mechanical)} mechanical files,"
+            f" {review.mode} ({len(review.files)} to review)",
             file=sys.stderr,
         )
     plan = {
