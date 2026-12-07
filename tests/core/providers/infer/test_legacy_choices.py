@@ -38,9 +38,6 @@ class TestNoLocalEndpoint:
         with pytest.raises(ProviderError):
             translator.tts(AIChoice("viettts", ""))
 
-    def test_embedder_config_is_empty(self, config_repo):
-        assert LegacyChoiceTranslator(config_repo).embedder_config() == {}
-
 
 class TestWithALocalEndpoint:
     def test_faster_whisper_becomes_the_endpoints_whisper_model(self, config_repo):
@@ -130,11 +127,3 @@ class TestWithALocalEndpoint:
         choice = AIChoice("gemini", "gemini-2.5-flash")
         assert LegacyChoiceTranslator(config_repo).stt(choice) is choice
         assert LegacyChoiceTranslator(config_repo).tts(choice) is choice
-
-    def test_embedder_config_points_at_the_local_endpoint(self, config_repo):
-        _add_local_endpoint(config_repo)
-        config = LegacyChoiceTranslator(config_repo).embedder_config()
-        assert config["provider"] == "infer"
-        assert config["base_url"] == "http://127.0.0.1:8771/v1"
-        assert config["model"] == "all-minilm-l6-v2"
-        assert config["mode"] == "cpu"

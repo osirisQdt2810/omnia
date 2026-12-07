@@ -294,15 +294,6 @@ class ConfigRepository:
         """
         self._providers.set_active_stt(provider, model=model, mode=mode)
 
-    def set_active_embeddings(
-        self, provider: str, *, model: Optional[str] = None, mode: Optional[str] = None
-    ) -> None:
-        """Set the sentence-vectors endpoint (and optionally its model/mode), ADR-071.
-
-        See :meth:`ProviderSettingsWriter.set_active_embeddings`.
-        """
-        self._providers.set_active_embeddings(provider, model=model, mode=mode)
-
     def set_auto_voice(self, lang: str, value: str) -> None:
         """Set (or clear) the global Auto-detect voice for ``lang`` in ``[tts.auto_voices]``.
 

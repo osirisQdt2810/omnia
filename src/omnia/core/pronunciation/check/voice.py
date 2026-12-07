@@ -43,7 +43,7 @@ class CheckVoice:
         # No Auto-detect voice for the language: the default voice speaks it.
         with contextlib.suppress(ProviderError):
             provider, voice = hub.resolve_auto_voice(language)
-        tts = hub.tts(provider=provider)
+        tts = hub.tts(provider=provider, voice=voice)
         clip = (
             tts.synthesize(text, lang=language or None, voice=voice or None),
             tts.audio_ext,

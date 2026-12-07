@@ -165,7 +165,7 @@ class _Hub:
         self._tts = tts
         self.llm_calls = 0
 
-    def tts(self, *, provider: str = ""):
+    def tts(self, *, provider: str = "", voice: str = ""):
         return self._tts
 
     def tts_speed(self):

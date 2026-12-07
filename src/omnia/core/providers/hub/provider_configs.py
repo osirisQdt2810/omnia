@@ -163,7 +163,11 @@ class ProviderConfigs:
     #: 0.5 local engines, deleted in 0.6 (§5.1): a choice naming one is translated (§5.4).
     _LEGACY_TTS_ENGINES = ("piper", "kokoro", "viettts")
 
-    def tts_config(self, provider: str = "") -> dict[str, Any]:
+    def is_legacy_tts(self, name: str) -> bool:
+        """Whether ``name`` is a deleted 0.5 engine this config can translate (§5.4)."""
+        return name in self._LEGACY_TTS_ENGINES and self._repo is not None
+
+    def tts_config(self, provider: str = "", *, voice: str = "") -> dict[str, Any]:
         """Flatten the active (or named ``provider``) ``[tts.<provider>]`` subsection.
 
         ``provider`` selects a non-active subsection (e.g. an Auto-detect voice's provider, or a
@@ -172,7 +176,8 @@ class ProviderConfigs:
         InferTTSProvider` from its card's ``tts_model``/``tts_mode`` (:meth:`endpoint_tts_config`,
         ADR-071); a deleted 0.5 local engine (``piper``/``kokoro``/``viettts``) is translated
         first (:meth:`_legacy_tts_config`, §5.4). Keeps the google_cloud vertex-auth bridge for
-        whichever provider is google_cloud.
+        whichever provider is google_cloud. ``voice`` is the caller's voice, which only a
+        deleted engine's translation reads (a piper voice is a model of its own).
         """
         from omnia.core.config.models import custom_provider_label
 
@@ -180,8 +185,8 @@ class ProviderConfigs:
         if settings is None:
             return {"provider": provider} if provider else {}
         name = provider or settings.provider
-        if name in self._LEGACY_TTS_ENGINES and self._repo is not None:
-            return self._legacy_tts_config(name)
+        if self.is_legacy_tts(name):
+            return self._legacy_tts_config(name, voice)
         if custom_provider_label(name):
             return self.endpoint_tts_config(name)
         config: dict[str, Any] = {"provider": name}
@@ -193,8 +198,15 @@ class ProviderConfigs:
             config = {**self.vertex_auth(), **config}
         return config
 
-    def _legacy_tts_config(self, name: str) -> dict[str, Any]:
+    def _legacy_tts_config(self, name: str, voice: str = "") -> dict[str, Any]:
         """``piper``/``kokoro``/``viettts`` → the local endpoint's 0.6 model (D2, §5.4).
+
+        The translated model and mode WIN over whatever the endpoint's card holds for its own
+        Sound model: the choice names the engine, and the card's model is another one (Vietnamese
+        text must never reach an English voice model). The voice is carried through:
+        ``voice`` (the caller's) else the old ``[tts.<engine>].voice``; a piper voice is a model
+        of its own in omnia-infer (``piper-<voice>``), so it speaks with that model's one voice,
+        ``default``, whatever the caller passes.
 
         A remote Kokoro server (``[tts.kokoro].base_url`` set) is the one case the translation
         leaves OUTSIDE omnia-infer: it was never the managed runtime's, so it stays an ordinary
@@ -203,22 +215,30 @@ class ProviderConfigs:
         from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
         from omnia.core.providers.presets import AIChoice
 
-        translator = LegacyChoiceTranslator(self._repo)
-        if name == "kokoro":
-            raw = self._raw_tts("kokoro")
-            if str(raw.get("base_url", "") or ""):
-                return {
-                    "provider": "openai_compatible",
-                    "base_url": str(raw["base_url"]),
-                    "model": "kokoro",
-                    "voice": str(raw.get("voice", "") or ""),
-                }
-        translated = translator.tts(AIChoice(name, ""))
+        raw = self._raw_tts(name)
+        saved_voice = str(raw.get("voice", "") or "")
+        if name == "kokoro" and str(raw.get("base_url", "") or ""):
+            return {
+                "provider": "openai_compatible",
+                "base_url": str(raw["base_url"]),
+                "model": "kokoro",
+                "voice": voice or saved_voice,
+            }
+        # A piper voice is what decides its model; the other engines' model is fixed.
+        translated = LegacyChoiceTranslator(self._repo).tts(
+            AIChoice(name, voice if name == "piper" else "")
+        )
+        if translated.provider == name:
+            # Nothing to translate it to (a hand-edited piper .onnx path): left for the
+            # registry to report, so the learner picks a voice once (§5.4).
+            return {"provider": name}
         config = self.endpoint_tts_config(translated.provider)
-        if not config.get("model"):
-            config["model"] = translated.model
-        if not config.get("mode"):
-            config["mode"] = translated.mode
+        config["model"] = translated.model
+        config["mode"] = translated.mode
+        if name == "piper":
+            config["fixed_voice"] = "default"
+        else:
+            config["voice"] = voice or saved_voice
         return config
 
     def _raw_tts(self, provider: str) -> dict[str, Any]:
@@ -253,24 +273,51 @@ class ProviderConfigs:
         return config
 
     def embeddings_config(self) -> dict[str, Any]:
-        """Flatten ``[embeddings]`` into an ``infer`` config, or ``{}`` with nothing chosen yet.
+        """``[embeddings]`` as an ``infer`` config, or ``{}`` with no endpoint to ask.
 
         There is no shipped embeddings provider (D2): the only ``provider`` ``[embeddings]`` can
-        name is one of the user's own endpoints. The empty-dict case (no provider configured, or
-        no repo to read one from) is resolved by
-        :class:`~omnia.core.providers.infer.legacy_choices.LegacyChoiceTranslator`, which falls
-        back to this computer's omnia-infer endpoint when the learner has added one.
+        name is one of the user's own endpoints; with none named, THIS computer's omnia-infer
+        endpoint when the learner has added one. Its model and mode are ``[embeddings]``'s own,
+        else the endpoint card's Sentence vectors row (:meth:`endpoint_embedding_config`); no
+        model is ever assumed, so an endpoint with nothing picked says so on first use.
         """
         settings = self.embeddings_settings()
-        if settings is None or not settings.provider:
+        provider = settings.provider if settings is not None else ""
+        if not provider and self._repo is not None:
+            from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
+
+            provider = LegacyChoiceTranslator(self._repo).local_endpoint()
+        if not provider:
             return {}
-        config = self.endpoint_tts_config(settings.provider)
-        config["provider"] = "infer"
-        config["mode"] = settings.mode
-        if settings.model:
-            config["model"] = settings.model
-        else:
-            config.pop("model", None)
+        config = self.endpoint_embedding_config(provider)
+        if settings is not None and settings.provider:
+            if settings.model:
+                config["model"] = settings.model
+            if settings.mode:
+                config["mode"] = settings.mode
+        return config
+
+    def endpoint_embedding_config(self, provider: str) -> dict[str, Any]:
+        """An endpoint of the user's own as an ``infer`` sentence-vectors config (ADR-071).
+
+        Its model is the card's ``embedding_model`` (its Sentence vectors row in 🔑 Keys), its
+        mode the card's ``embedding_mode``. An endpoint that no longer exists is left as its own
+        name, as :meth:`endpoint_tts_config` leaves one.
+        """
+        settings = self.llm_settings
+        sub = settings.subsection(provider) if settings is not None else None
+        if not isinstance(sub, BaseModel):
+            return {"provider": provider}
+        data = sub.dict()
+        config: dict[str, Any] = {
+            "provider": "infer",
+            "base_url": str(data.get("base_url") or ""),
+            "api_key": str(data.get("api_key") or "none"),
+            "runtime": str(data.get("runtime") or ""),
+            "mode": str(data.get("embedding_mode") or ""),
+        }
+        if data.get("embedding_model"):
+            config["model"] = str(data["embedding_model"])
         return config
 
     def stt_config(self, provider: str = "") -> dict[str, Any]:

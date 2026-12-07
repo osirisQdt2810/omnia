@@ -142,24 +142,6 @@ class ProviderSettingsWriter:
         self._loader.write_file("providers.toml", data)
         self._reload()
 
-    def set_active_embeddings(
-        self, provider: str, *, model: Optional[str] = None, mode: Optional[str] = None
-    ) -> None:
-        """Set the sentence-vectors endpoint (and optionally its model/mode), ADR-071.
-
-        There is no shipped embeddings provider (D2): ``provider`` is always one of the user's
-        own endpoints, or ``""`` to clear the choice. Unlike :meth:`set_active_stt`, no
-        per-endpoint subsection is touched — ``[embeddings]`` is flat, since an endpoint's own
-        model lives beside the choice rather than under its table.
-        """
-        data = self._loader.read_file("providers.toml")
-        embeddings = data.setdefault("embeddings", {})
-        embeddings["provider"] = provider
-        embeddings["model"] = model or ""
-        embeddings["mode"] = mode or ""
-        self._loader.write_file("providers.toml", data)
-        self._reload()
-
     def set_auto_voice(self, lang: str, value: str) -> None:
         """Set (or clear) the global Auto-detect voice for ``lang`` in ``[tts.auto_voices]``.
 

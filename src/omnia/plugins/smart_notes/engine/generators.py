@@ -140,7 +140,12 @@ class ResolvedVoice:
         speed = rule.speed or providers.tts_speed()
         if rule.voice:
             # A pinned voice fixes the language; synthesize on the rule's provider directly.
-            return cls(providers.tts(provider=rule.provider), None, rule.voice, speed)
+            return cls(
+                providers.tts(provider=rule.provider, voice=rule.voice),
+                None,
+                rule.voice,
+                speed,
+            )
         # Auto-detect: find the language, then the global map's (provider, voice) for it.
         # An explicit Language IS the answer, so detecting one would be a paid LLM round trip
         # per note per tts field whose result the next line throws away. Only ask when the rule
@@ -156,7 +161,12 @@ class ResolvedVoice:
         picked_provider, voice = providers.resolve_auto_voice(lang or "", reason=reason)
         # An empty voice (a language-only provider, e.g. google_translate) → None so the
         # provider uses the language directly rather than an empty voice id.
-        return cls(providers.tts(provider=picked_provider), lang, voice or None, speed)
+        return cls(
+            providers.tts(provider=picked_provider, voice=voice),
+            lang,
+            voice or None,
+            speed,
+        )
 
     @property
     def audio_ext(self) -> str:
