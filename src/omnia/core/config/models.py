@@ -39,7 +39,8 @@ from omnia.core.providers.tts.speed import NORMAL as TTS_NORMAL_SPEED
 class LLMModelSettings(PersistedModel):
     """Model ids + sampling shared by every LLM provider subsection.
 
-    ``embedding_model`` is reserved for a future embedding feature (no consumer yet).
+    ``embedding_model`` is an endpoint's sentence-vectors model, picked on its card in 🔑 Keys
+    and read by :meth:`~omnia.core.providers.hub.ProviderHub.embedder` (ADR-071).
     ``temperature`` is the per-provider default sampling temperature used for text generation
     (overridable per process via ``OMNIA_LLM_TEMPERATURE``; see :mod:`omnia.envs`).
     """
@@ -161,9 +162,13 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
     #: ``[embeddings]`` (``""``: not said). Additive (ADR-010, ADR-071).
     embedding_mode: str = ""
     #: A key that may also CHANGE the server (omnia-infer's admin scope: its models and their
-    #: modes, ``PUT /admin/selection``), kept in the secrets store; ``""`` leaves the card read-only. Unused for
-    #: the managed endpoint, whose own key is already an admin one.
+    #: modes, ``PUT /admin/selection``), kept in the secrets store; ``""`` leaves the card
+    #: read-only. Unused for the managed endpoint, whose own key is already an admin one.
     admin_token: str = ""
+    #: The pick this card sent and has not settled yet: ``"<job id>|<kinds, comma-joined>"``,
+    #: ``""`` when none. Kept on the card (per machine, ADR-010 additive) so a pick still
+    #: downloading when Anki closes is written onto the card when the card next reads its job.
+    pending_pick: str = ""
     #: Labels this endpoint had before a rename, each still a valid ``custom:<label>`` id: a
     #: preset or a Smart Notes field in the synced collection may pin it (ADR-010/ADR-022).
     former_labels: list[str] = Field(default_factory=list)
@@ -512,8 +517,8 @@ class EmbeddingSettings(PersistedModel):
     ``provider`` is one of the user's own endpoints (``custom:<label>``), or ``""`` when none is
     chosen yet — a fresh install, or one with no omnia-infer endpoint added. With no provider
     chosen, :meth:`~omnia.core.providers.hub.ProviderHub.embedder` falls back to THIS computer's
-    omnia-infer endpoint (when the learner has added one) and its ``all-minilm-l6-v2`` model,
-    through :class:`~omnia.core.providers.infer.legacy_choices.LegacyChoiceTranslator`.
+    omnia-infer endpoint (when the learner has added one) and the Sentence vectors model picked
+    on its card; an empty ``model`` (or ``mode``) is the endpoint card's own.
     """
 
     provider: str = ""

@@ -8,8 +8,9 @@ ProviderError` on an HTTP error, carrying the upstream status as ``status_code``
 its own :class:`~omnia_infer_client.transport.JsonExchange` can decode omnia-infer's structured
 error envelope (``ErrorCode``, the ``model``/``mode``/``filter`` extras) into an
 :class:`~omnia_infer_client.errors.InferError`. This adapter bridges the two: it calls the typed
-method for the request's HTTP verb and, on a :class:`ProviderError` that carries a status, turns
-the error text back into a response the client can decode the same way.
+method for the request's HTTP verb and, on a :class:`ProviderError` that carries a status, hands
+the client the response's own raw body (:attr:`ProviderError.body`, kept whole by the HTTP
+client) to decode the same way — never the error's text, which keeps only the body's start.
 
 # ponytail: only JSON request bodies are supported (every call Omnia makes through this adapter
 # is JSON: admin calls, ``/v1/audio/speech``, ``/v1/embeddings``). A multipart POST (the client's
@@ -19,11 +20,6 @@ the error text back into a response the client can decode the same way.
 # ponytail: a successful response always reports status 200 (``HttpClient``'s typed methods do
 # not expose the exact 2xx code, e.g. a job's 202 Accepted) and ``{}`` headers — harmless, since
 # every caller here only tests ``status < 400`` and reads the JSON body, never a response header.
-# ponytail: the error body recovered from ``ProviderError`` is the ~500 characters
-# ``UrllibHttpClient`` keeps of an HTTP error's text (see :mod:`omnia.core.network.http.
-# urllib_client`), which is ample for omnia-infer's small ``{"error": {...}}`` envelope but would
-# truncate an unusually long one (a job's full log tail inside ``extra``, say); decoding then
-# falls back to a generic ``engine_error``, same as an unparsable body.
 """
 
 from __future__ import annotations
@@ -33,7 +29,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Optional
 
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
-from omnia.core.providers.errors import ProviderError, server_message
+from omnia.core.providers.errors import ProviderError
 
 if TYPE_CHECKING:
     from omnia_infer_client.transport import StreamResponse, TransportResponse
@@ -122,23 +118,21 @@ class OmniaHttpTransport:
     def _error_response(exc: ProviderError) -> TransportResponse:
         """``exc`` as a ``TransportResponse`` the client's ``JsonExchange`` can decode.
 
-        A status-less failure (a network error, never reaching the server) is re-raised as-is:
-        there is no HTTP response to adapt, and Omnia's own call sites already turn a
-        ``ProviderError`` into a readable message.
+        The body is the response's own (``exc.body``); a status with no body kept (an HTTP
+        client that does not keep one) reads as a generic ``engine_error``. A status-less
+        failure (a network error, never reaching the server) is re-raised as-is: there is no
+        HTTP response to adapt.
         """
         from omnia_infer_client.transport import TransportResponse
 
         if exc.status_code is None:
             raise exc
-        text = str(exc.args[0]) if exc.args else ""
-        start = text.find("{")
-        body = text[start:].encode("utf-8") if start >= 0 else b""
-        if not body:
-            message = server_message(text) or text
+        body = exc.body
+        if body is None:
             body = json.dumps(
                 {
                     "error": {
-                        "message": message,
+                        "message": "",
                         "type": "engine_error",
                         "code": "engine_error",
                     }

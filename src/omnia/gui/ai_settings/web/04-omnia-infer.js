@@ -340,7 +340,7 @@
   // An omnia-infer 0.6 server says what it offers to pick (GET /admin/models?prepared=true with
   // its machine and its selection): per kind (text, image, speech, sound, sentence vectors) and
   // per mode, every model whose runtime the server has prepared, each "Ready" (its weights are
-  // there) or "downloads N MB" (what its pick fetches). Each model row of the card is a list of
+  // there) or "Downloads N" (what its pick fetches). Each model row of the card is a list of
   // that kind's models beside CPU | GPU (ADR-067). A pick is only the card's until Save: Save
   // sends every changed row in ONE PUT /admin/selection (an admin key, which may be the API key
   // itself), and the block under the rows shows the job — the weights downloading, then the
@@ -619,7 +619,7 @@
 
   /**
    * One row: its mode's prepared models in the list (Recommended first, then what also runs
-   * there), each Ready or "downloads N MB", and CPU | GPU beside it. `value` is selected.
+   * there), each Ready or "Downloads N", and CPU | GPU beside it. `value` is selected.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The catalog payload.
@@ -724,14 +724,11 @@
       if (!pick.model) {
         text = t("Not saved yet: stop serving this kind. Press Save to apply.",
           "Chưa lưu: ngừng phục vụ loại này. Bấm Lưu để áp dụng.");
-      } else if (entry && !entry.ready && entry.size_mb) {
-        text = t("Not saved yet: {model} on {mode} — Save downloads {size} MB, then loads it.",
-          "Chưa lưu: {model} trên {mode} — khi Lưu sẽ tải {size} MB rồi nạp nó.",
-          {model: pick.model, mode: pick.mode.toUpperCase(), size: entry.size_mb});
       } else {
-        text = t("Not saved yet: {model} on {mode} — Save loads it.",
-          "Chưa lưu: {model} trên {mode} — khi Lưu sẽ nạp nó.",
-          {model: pick.model, mode: pick.mode.toUpperCase()});
+        // The weights' mark is Python's (one wording for the card, the pickers and the list).
+        text = t("Not saved yet: {model} on {mode} ({mark}). Press Save to load it.",
+          "Chưa lưu: {model} trên {mode} ({mark}). Bấm Lưu để nạp nó.",
+          {model: pick.model, mode: pick.mode.toUpperCase(), mark: entry ? entry.mark : ""});
       }
       box.appendChild(modeNote(text));
     });
@@ -930,21 +927,14 @@
   }
 
   /**
-   * "Qwen3 1.7B — CPU · Ready · served" / "… — GPU · downloads 1100 MB".
-   * @param {!Object} m A model entry.
+   * "Qwen3 1.7B — CPU · Ready · served" / "… — GPU · Downloads 1.1 GB".
+   * @param {!Object} m A model entry (its `mark`: Python's Ready / Downloads N wording).
    * @param {string} mode The mode it is listed for.
    * @param {boolean} served Whether the server serves it in that mode now.
    * @return {string}
    */
   function modelLabel(m, mode, served) {
-    const facts = [mode.toUpperCase()];
-    if (m.ready) {
-      facts.push(t("Ready", "Sẵn sàng"));
-    } else if (m.downloading) {
-      facts.push(t("downloading", "đang tải"));
-    } else {
-      facts.push(t("downloads {size} MB", "tải {size} MB", {size: m.size_mb}));
-    }
+    const facts = [mode.toUpperCase(), m.mark];
     if (served) {
       facts.push(t("served", "đang phục vụ"));
     }

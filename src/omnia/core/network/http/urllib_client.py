@@ -238,10 +238,12 @@ class UrllibHttpClient(HttpClient):
                 return open_(req)
             except urllib.error.HTTPError as exc:
                 if last or exc.code not in retriable:
-                    body = exc.read().decode("utf-8", "replace")[:500]
+                    raw = exc.read()
+                    body = raw.decode("utf-8", "replace")[:500]
                     raise ProviderError(  # i18n: keep (the service's own reply, for the log)
                         f"HTTP {exc.code} from {req.full_url}: {body}",
                         status_code=exc.code,
+                        body=raw,
                     ) from exc
                 # Honor a server-supplied Retry-After (429/503) over the computed backoff.
                 retry_after = parse_retry_after(exc.headers)

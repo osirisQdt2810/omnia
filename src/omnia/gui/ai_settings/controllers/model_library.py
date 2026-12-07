@@ -32,6 +32,11 @@ from omnia.core.providers.errors import ProviderError
 from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
+    from omnia_infer_client.schemas.admin.jobs import Job
+    from omnia_infer_client.schemas.admin.library import LibraryListing
+    from omnia_infer_client.schemas.admin.machine import MachineReport
+    from omnia_infer_client.schemas.admin.selection import Selection
+
     from omnia.core.providers.infer import InferAdmin
     from omnia.core.runtime.omnia_infer import (
         LibraryFilter,
@@ -45,13 +50,19 @@ _MODES = ("cpu", "gpu")
 _PARTS = ("all", "env", "weights")
 
 #: The runtime's states, as the model list reads them (``running`` is read from the server).
+#: ``idle`` is a runtime the learner left running that has not started yet: the list starts it
+#: (it needs the server) and reads as probing meanwhile; ``failed`` says why, with Show log.
 _PAGE_OF_STATE = {
     "not_installed": "not_installed",
     "installing": "installing",
     "uninstalling": "installing",
+    "idle": "probing",
     "starting": "probing",
     "restarting": "probing",
     "running": "running",
+    "stopping": "stopped",
+    "stopped": "stopped",
+    "failed": "probe_failed",
 }
 
 
@@ -74,6 +85,10 @@ class ModelLibraryController:
         self._ctx = ctx
         self._runtime_factory = runtime
         self._admin_factory = admin
+        # The machine, read once per page: ``/admin/machine`` probes the GPU (nvidia-smi).
+        self._machine: Optional[MachineReport] = None
+        # The last listing and selection, re-drawn with fresh jobs while a job runs.
+        self._last: Optional[tuple[LibraryListing, Selection]] = None
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
@@ -86,7 +101,11 @@ class ModelLibraryController:
 
     # --- ops --------------------------------------------------------------------------------
     def on_library(self, data: dict[str, Any]) -> None:
-        """Read the page (off-thread) and push it."""
+        """Read the page (off-thread) and push it.
+
+        ``poll`` (the page's once-a-second ask while a job runs) reads ``/admin/jobs`` only,
+        re-drawing the last listing with them, until no job runs any more.
+        """
         self._in_background(lambda: self._read(data))
 
     def on_prepare(self, data: dict[str, Any]) -> None:
@@ -124,57 +143,87 @@ class ModelLibraryController:
     # --- reading ----------------------------------------------------------------------------
     def _read(self, data: dict[str, Any], notice: Text | None = None) -> dict[str, Any]:
         """The page as it is now, ``notice`` said above it (a refusal, a failure)."""
-        from omnia.core.runtime.omnia_infer import LibraryFilter, ModelLibraryView
+        from omnia.core.runtime.omnia_infer import (
+            LibraryFilter,
+            ModelLibraryView,
+            SetupState,
+        )
 
         filters = LibraryFilter.read(data)
         runtime = self._runtime()
         status = runtime.status()
         page = _PAGE_OF_STATE.get(status.state.value, "stopped")
+        if status.state is SetupState.IDLE:
+            self._start(runtime)
         endpoint = runtime.endpoint() if page == "running" else None
-        if endpoint is None:
+        if endpoint is not None:
+            view = self._from_server(endpoint, filters, poll=bool(data.get("poll")))
+        else:
             if page == "running":
                 page = "stopped"
-            view = ModelLibraryView(page, filter=filters, platform=status.platform)
-        else:
-            view = self._from_server(endpoint, filters)
+            reason = Text("", "")  # i18n: keep (empty)
+            if status.failure is not None:
+                reason = status.failure.reason
+            view = ModelLibraryView(
+                page, filter=filters, platform=status.platform, reason=reason
+            )
         payload = view.payload()
         if notice is not None:
             payload["notice"] = tr(notice)
         return payload
 
     def _from_server(
-        self, endpoint: tuple[str, str], filters: LibraryFilter
+        self, endpoint: tuple[str, str], filters: LibraryFilter, *, poll: bool = False
     ) -> ModelLibraryView:
         """Read the running server: a machine it cannot read is ``probe_failed``, its list
-        still shown with CPU chips only."""
+        still shown with CPU chips only. A ``poll`` while a job runs reads the jobs alone.
+        """
         from omnia.core.runtime.omnia_infer import ModelLibraryView
 
         admin, config = self._admin(), self._config(endpoint)
-        listing = admin.models(config)
         jobs = tuple(admin.jobs(config))
-        selection = admin.selection(config)
-        try:
-            machine = admin.machine(config)
-        except ProviderError as exc:
-            logger.info(
-                "ai_settings: omnia-infer could not read this computer: %s", exc
-            )
-            return ModelLibraryView(
-                "probe_failed",
-                listing=listing,
-                jobs=jobs,
-                selection=selection,
-                reason=self._pair(exc),
-                filter=filters,
-            )
+        if poll and self._last is not None and _running(jobs):
+            listing, selection = self._last
+        else:
+            listing, selection = admin.models(config), admin.selection(config)
+            self._last = (listing, selection)
+        if self._machine is None:
+            try:
+                self._machine = admin.machine(config)
+            except ProviderError as exc:
+                logger.info(
+                    "ai_settings: omnia-infer could not read this computer: %s", exc
+                )
+                return ModelLibraryView(
+                    "probe_failed",
+                    listing=listing,
+                    jobs=jobs,
+                    selection=selection,
+                    reason=self._pair(exc),
+                    filter=filters,
+                )
         return ModelLibraryView(
             "running",
-            machine=machine,
+            machine=self._machine,
             listing=listing,
             jobs=jobs,
             selection=selection,
             filter=filters,
         )
+
+    @staticmethod
+    def _start(runtime: OmniaInferRuntime) -> None:
+        """Start a runtime the learner left running (idle): the list needs its server. On a
+        thread of its own; the page, probing meanwhile, reads it again in a second."""
+        from omnia.core.runtime.omnia_infer import in_background
+
+        def wake() -> None:
+            try:
+                runtime.wake()
+            except ProviderError as exc:  # the row shows why
+                logger.info("ai_settings: omnia-infer did not start: %s", exc)
+
+        in_background(wake, "omnia-infer start (model list)")
 
     # --- helpers ----------------------------------------------------------------------------
     def _act(
@@ -259,11 +308,14 @@ class ModelLibraryController:
         """The admin calls, never waking the runtime: the page reads only a running one."""
         if self._admin_factory is not None:
             return self._admin_factory()
-        from omnia.core.network.http import RetryPolicy, UrllibHttpClient
-        from omnia.core.providers.infer import InferAdmin, InferClientFactory
+        from omnia.core.providers.infer import InferAdmin
 
-        http = UrllibHttpClient(timeout=15, retry=RetryPolicy(max_attempts=1))
-        return InferAdmin(self._ctx.repo, factory=InferClientFactory(http, wake=False))
+        return InferAdmin.for_endpoint(self._ctx.repo, timeout=15)
 
     def _push(self, payload: dict[str, Any]) -> None:
         self._ctx.eval_js(f"window.__snModelLibrary({json.dumps(payload)});")
+
+
+def _running(jobs: tuple[Job, ...]) -> bool:
+    """Whether a job still works on the server."""
+    return any(job.state in ("queued", "running") for job in jobs)

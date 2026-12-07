@@ -33,7 +33,7 @@ class _Server:
         path = urlsplit(url).path
         if path not in self.answers:
             raise ProviderError(
-                f'HTTP 404 from {url}: {{"detail": "Not Found"}}', status_code=404
+                f"HTTP 404 from {url}", status_code=404, body=b'{"detail": "Not Found"}'
             )
         return json.dumps(self.answers[path]).encode()
 
@@ -100,10 +100,8 @@ def _use_only(answers: dict) -> _Server:
         def get_bytes(self, url, *, params=None, headers=None):
             if "diagnostics=true" in url:
                 self.asked.append(("GET", url, None, headers or {}))
-                raise ProviderError(
-                    'HTTP 403 from x: {"error": {"message": "admin", "code": "forbidden"}}',
-                    status_code=403,
-                )
+                body = b'{"error": {"message": "admin", "code": "forbidden"}}'
+                raise ProviderError("HTTP 403 from x", status_code=403, body=body)
             return super().get_bytes(url, params=params, headers=headers)
 
     return _UseOnly(answers)
@@ -188,6 +186,31 @@ class TestAnAdminKey:
         ]
         assert put["text"] is None  # every other kind is left as it is
 
+    def test_a_model_not_prepared_here_says_prepare_it_in_native_runtimes(self):
+        # This computer's own runtime (its endpoint carries the runtime mark).
+        server = _Server(_report(_SERVED_ON_CPU))
+
+        answer = _switch(server, runtime="omnia_infer").ensure(
+            "custom:gpu", "stt", "w2", "gpu"
+        )
+
+        assert answer.state == "refused"
+        assert "prepare it in AI settings → Native runtimes" in tr(answer.message)
+
+    def test_a_server_refusing_it_as_not_prepared_here_says_the_same(self):
+        refused = ProviderError(
+            "HTTP 409 from x",
+            status_code=409,
+            body=b'{"error": {"message": "x", "code": "model_not_prepared", "model": "q"}}',
+        )
+        server = _Server(_report(_SERVED_ON_CPU), refusal=refused)
+
+        answer = _switch(server, runtime="omnia_infer").ensure(
+            "custom:gpu", "text", "q", "gpu"
+        )
+
+        assert "prepare it in AI settings → Native runtimes" in tr(answer.message)
+
     def test_it_asks_with_the_admin_key_when_the_card_has_one(self):
         server = _Server(_report(_SERVED_ON_CPU))
 
@@ -199,9 +222,9 @@ class TestAnAdminKey:
 
     def test_a_refusal_is_said_in_omnias_words(self):
         refused = ProviderError(
-            'HTTP 409 from x: {"error": {"message": "x", "code": "model_not_prepared",'
-            ' "model": "q"}}',
+            "HTTP 409 from x",
             status_code=409,
+            body=b'{"error": {"message": "x", "code": "model_not_prepared", "model": "q"}}',
         )
         server = _Server(_report(_SERVED_ON_CPU), refusal=refused)
 

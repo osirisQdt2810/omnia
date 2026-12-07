@@ -1,4 +1,5 @@
-"""``InferAdmin``: typed ``/admin`` calls for one omnia-infer 0.6 endpoint.
+"""``InferAdmin``: typed ``/admin`` calls for one omnia-infer 0.6 endpoint, built one way
+(:meth:`InferAdmin.for_endpoint`).
 
 The admin surface every GUI piece needs: the model library (Native runtimes, §5.5), prepare
 (local only, D7), a pick (weights + load, D4), the card's catalog, idle timeouts and Stop GPU.
@@ -19,6 +20,11 @@ from typing import TYPE_CHECKING, Any, Optional, TypeVar
 
 from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.infer.admin.errors import (
+    InferRefusedError,
+    NotInferServerError,
+    ServerTooOldError,
+)
 from omnia.core.providers.infer.client_factory import InferClientFactory
 
 if TYPE_CHECKING:
@@ -68,23 +74,6 @@ _NOT_PREPARED_THERE = Text(
 )
 
 
-class InferRefusedError(ProviderError):
-    """The server refused (``{"error": {"code"}}``): ``code`` is its stable ``ErrorCode``, and
-    the message Omnia's own words for it."""
-
-    def __init__(self, message: Text, *, status_code: int, code: str) -> None:
-        super().__init__(message, status_code=status_code)
-        self.code = code
-
-
-class ServerTooOldError(ProviderError):
-    """The endpoint is an omnia-infer older than 0.6: Omnia does not speak its API."""
-
-
-class NotInferServerError(ProviderError):
-    """The endpoint answers no ``/admin`` and is not an omnia-infer (a stock server)."""
-
-
 class InferAdmin:
     """One endpoint's ``/admin`` surface, with the local-only guard on ``prepare`` (D7).
 
@@ -106,6 +95,31 @@ class InferAdmin:
     ) -> None:
         self._repo = repo
         self._factory = factory or InferClientFactory(http)
+
+    @classmethod
+    def for_endpoint(
+        cls,
+        repo: Any = None,
+        *,
+        wake: bool = False,
+        timeout: int = 30,
+        http: Optional[HttpClient] = None,
+    ) -> InferAdmin:
+        """The admin calls a page or a picker makes, built ONE way.
+
+        Args:
+            repo: Recognises this computer's own runtime (:meth:`is_local`); ``None`` falls
+                back to the runtime's registered waker, which knows its address too.
+            wake: Start this computer's runtime before a call; drawing a page never does.
+            timeout: Seconds to wait for an answer (one attempt: a page says why and offers
+                Try again rather than waiting twice).
+            http: The HTTP client to use instead (a caller that already holds one, a test).
+        """
+        if http is None:
+            from omnia.core.network.http import RetryPolicy, UrllibHttpClient
+
+            http = UrllibHttpClient(timeout=timeout, retry=RetryPolicy(max_attempts=1))
+        return cls(repo, factory=InferClientFactory(http, wake=wake))
 
     # --- read-only -------------------------------------------------------------------------
     def machine(self, config: Mapping[str, Any]) -> MachineReport:
@@ -231,16 +245,22 @@ class InferAdmin:
 
     # --- internals -------------------------------------------------------------------------
     def is_local(self, config: Mapping[str, Any]) -> bool:
-        """Whether ``config`` is THIS computer's own omnia-infer (D7; :class:`ServedEndpoints`)."""
-        if self._repo is None:
-            return False
+        """Whether ``config`` is THIS computer's own omnia-infer (D7).
+
+        Its ``runtime`` mark, else its address: :class:`ServedEndpoints` with a repository,
+        else the runtime's registered waker (which serves at that address).
+        """
         from omnia.core.runtime.omnia_infer.served_endpoints import ServedEndpoints
         from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, NAME
+        from omnia.core.runtime.wakers import endpoint_waker
 
         runtime = str(config.get("runtime", "") or "")
         if runtime in (NAME, LEGACY_NAME):
             return True
-        return ServedEndpoints(self._repo).serves(str(config.get("base_url", "") or ""))
+        base_url = str(config.get("base_url", "") or "")
+        if self._repo is not None:
+            return ServedEndpoints(self._repo).serves(base_url)
+        return bool(base_url) and endpoint_waker("", base_url) is not None
 
     def _call(
         self, action: Callable[[AdminClient], _T], config: Mapping[str, Any]
@@ -274,5 +294,5 @@ class InferAdmin:
             words = _NOT_PREPARED_HERE if self.is_local(config) else _NOT_PREPARED_THERE
             message = words.format(model=str(exc.extra.get("model") or ""))
         else:
-            message = refusal_text(exc.code, exc.message)
+            message = refusal_text(exc.code)
         return InferRefusedError(message, status_code=exc.status, code=exc.code)

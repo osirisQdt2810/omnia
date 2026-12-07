@@ -58,8 +58,9 @@ class TestSynthesize:
             "error": {"message": "disk full", "type": "disk_full", "code": "disk_full"}
         }
         transport = fake_transport([(507, body)])
-        with pytest.raises(ProviderError, match="disk full"):
+        with pytest.raises(ProviderError, match="Not enough free disk space") as raised:
             _provider(transport).synthesize("hi")
+        assert raised.value.args[0].vi.startswith("Không đủ dung lượng")
 
 
 class TestVoices:

@@ -20,7 +20,11 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import Text, join, tr
 from omnia.core.runtime.omnia_infer.report.job import JobStatus
-from omnia.core.runtime.omnia_infer.report.reasons import reason_text
+from omnia.core.runtime.omnia_infer.report.reasons import (
+    reason_text,
+    size_text,
+    weights_text,
+)
 
 if TYPE_CHECKING:
     from omnia_infer_client.schemas.admin.jobs import Job
@@ -34,13 +38,6 @@ _PREPARED = frozenset({"prepared", "update_available"})
 _SHOWN = frozenset({"available", "blocked"})
 
 _GPU_UNREAD = Text("The GPU could not be read.", "Không đọc được GPU.")
-
-
-def size_text(mib: int) -> str:
-    """``480 MB`` / ``2.5 GB``: a size as a row shows it (the units read the same in Vietnamese)."""
-    if mib >= 1000:
-        return f"{mib / 1000:.1f} GB"  # i18n: keep (a size and its unit)
-    return f"{max(mib, 0)} MB"  # i18n: keep (a size and its unit)
 
 
 @dataclass(frozen=True)
@@ -192,9 +189,8 @@ class LibraryRow:
                 "Đang tải trọng số (đã chọn trong 🔑 Key)",
             )
         return Text(
-            "Weights download when you pick it in 🔑 Keys ({size})",
-            "Trọng số được tải khi bạn chọn nó trong 🔑 Key ({size})",
-        ).format(size=size_text(self._weights_mib()))
+            "{mark} when you pick it in 🔑 Keys", "{mark} khi bạn chọn nó trong 🔑 Key"
+        ).format(mark=weights_text("absent", self._weights_mib()))
 
     # --- actions ----------------------------------------------------------------------------
     def prepare_options(self) -> list[dict[str, Any]]:

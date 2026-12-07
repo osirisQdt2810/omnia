@@ -4,7 +4,8 @@
   kind and mode, and whether the asking key may pick (the Keys card and the model pickers);
 * ``selection`` — :class:`ServedSelection`, what the server serves now, each model with its mode;
 * ``job`` — :class:`JobStatus`, a pick, prepare or remove job as a page follows it;
-* ``reasons`` — :func:`reason_text` and :func:`refusal_text`, Omnia's words for every code;
+* ``reasons`` — :func:`reason_text`, :func:`refusal_text` and :func:`weights_text`, Omnia's
+  words for every code;
 * ``library`` — :class:`ModelLibraryView`, the Native runtimes model list of this computer;
 * ``library_row`` — :class:`LibraryRow`, one model of that list.
 
@@ -28,8 +29,13 @@ from omnia.core.runtime.omnia_infer.report.library import (
     LibraryFilter,
     ModelLibraryView,
 )
-from omnia.core.runtime.omnia_infer.report.library_row import LibraryRow, size_text
-from omnia.core.runtime.omnia_infer.report.reasons import reason_text, refusal_text
+from omnia.core.runtime.omnia_infer.report.library_row import LibraryRow
+from omnia.core.runtime.omnia_infer.report.reasons import (
+    reason_text,
+    refusal_text,
+    size_text,
+    weights_text,
+)
 from omnia.core.runtime.omnia_infer.report.selection import (
     SELECTED_KINDS,
     ServedModel,
@@ -54,4 +60,5 @@ __all__ = [
     "reason_text",
     "refusal_text",
     "size_text",
+    "weights_text",
 ]

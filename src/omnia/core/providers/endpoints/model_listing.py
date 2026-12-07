@@ -88,11 +88,6 @@ _START_IT = Text(
     "Nếu nó chạy trên máy tính này, hãy bấm Thử lại để khởi động nó.",
 )
 _SERVED = Text("served", "đang phục vụ")
-#: Its weights are on the server: a pick only loads it (§5.5).
-_READY = Text("Ready", "Sẵn sàng")
-#: Weights missing: what its pick downloads, the server's own size (§5.5).
-_DOWNLOADS_SIZE = Text("downloads {size} MB", "tải {size} MB")
-_DOWNLOADING = Text("downloading", "đang tải")
 _RECOMMENDED = Text("recommended", "khuyên dùng")
 _SLOW_ON_CPU = Text(
     "not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"
@@ -312,14 +307,10 @@ class EndpointModelLister:
         base_url: str, control: str, token: str, http: HttpClient
     ) -> Optional[ServerCapabilities]:
         """omnia-infer's catalog (None: not one), asked with the admin key when there is one."""
-        from omnia.core.providers.infer import (
-            InferAdmin,
-            InferClientFactory,
-            NotInferServerError,
-        )
+        from omnia.core.providers.infer import InferAdmin, NotInferServerError
 
         # Drawing a picker never starts a runtime: :meth:`fetch` wakes it when it may.
-        admin = InferAdmin(factory=InferClientFactory(http, wake=False))
+        admin = InferAdmin.for_endpoint(http=http)
         try:
             try:
                 return admin.catalog({"base_url": base_url, "api_key": control})
@@ -344,13 +335,9 @@ class EndpointModelLister:
                 served = caps.served_mode(kind, model.id) == mode
                 if not served and not caps.can_setup:
                     continue
+                # Ready / Downloads N (§5.5): the same mark the card and the model list show.
                 notes: list[Text] = [_SERVED] if served else []
-                if model.ready:
-                    notes.append(_READY)
-                elif model.downloading:
-                    notes.append(_DOWNLOADING)
-                else:
-                    notes.append(_DOWNLOADS_SIZE.format(size=model.weights_mib))
+                notes.append(model.mark())
                 warn = _NONE
                 if model.recommended:
                     notes.append(_RECOMMENDED)

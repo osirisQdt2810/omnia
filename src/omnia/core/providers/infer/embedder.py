@@ -39,9 +39,8 @@ class InferEmbedder:
 
     Args:
         config: The flattened ``[embeddings]`` config (:meth:`~omnia.core.providers.hub.
-            provider_configs.ProviderConfigs.embeddings_config`, or :class:`~omnia.core.
-            providers.infer.legacy_choices.LegacyChoiceTranslator`'s fallback): ``base_url``,
-            ``api_key``, ``runtime``, ``model``, ``mode``.
+            provider_configs.ProviderConfigs.embeddings_config`): ``base_url``, ``api_key``,
+            ``runtime``, ``model``, ``mode``.
         factory: Builds the endpoint's clients (DIP; tests inject a fake one).
         http: An HTTP client for the default factory (ignored when ``factory`` is given).
     """
@@ -68,7 +67,10 @@ class InferEmbedder:
         except InferError as exc:
             if exc.code in (ErrorCode.MODEL_NOT_SERVED, ErrorCode.UNKNOWN_MODEL):
                 raise ProviderError(_NOT_SERVED.format(model=model)) from exc
-            raise ProviderError(exc.message, status_code=exc.status) from exc
+            from omnia.core.runtime.omnia_infer.report import refusal_text
+
+            # Omnia's words for the code, never the server's sentence (D6).
+            raise ProviderError(refusal_text(exc.code), status_code=exc.status) from exc
         by_index = {item.index: list(item.embedding) for item in result.data}
         return [by_index.get(i, []) for i in range(len(texts))]
 

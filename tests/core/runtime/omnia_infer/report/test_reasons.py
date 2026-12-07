@@ -28,15 +28,33 @@ class TestRefusals:
     def test_a_known_code_has_its_own_words(self):
         assert str(refusal_text("busy")).startswith("The server is already busy")
 
-    def test_only_a_full_disk_keeps_the_servers_sentence(self):
-        assert "need 2 GB" in str(refusal_text("disk_full", "need 2 GB"))
-        assert "llama" not in str(refusal_text("fetch_failed", "llama-server 502"))
+    def test_a_full_disk_is_said_in_omnias_words(self):
+        assert str(refusal_text("disk_full")).startswith("Not enough free disk space")
 
     def test_an_unknown_code_points_at_the_log(self):
-        assert "log" in str(refusal_text("engine_error", "vllm died"))
+        assert "log" in str(refusal_text("engine_error"))
 
 
 @pytest.mark.parametrize("words", [*_REASONS.values(), *_REFUSALS.values()])
 def test_no_word_names_an_engine(words):
     for half in (str(words), words.vi):
         assert not any(engine in half.lower() for engine in _ENGINES)
+
+
+class TestTheWeightsMark:
+    """One wording for the card, every picker and the model list (§5.5)."""
+
+    @pytest.mark.parametrize(
+        ("state", "en", "vi"),
+        [
+            ("present", "Ready", "Sẵn sàng"),
+            ("downloading", "Downloading", "Đang tải"),
+            ("absent", "Downloads 1.1 GB", "Tải 1.1 GB"),
+        ],
+    )
+    def test_each_state(self, state, en, vi):
+        from omnia.core.runtime.omnia_infer.report import weights_text
+
+        mark = weights_text(state, 1100)
+
+        assert (str(mark), mark.vi) == (en, vi)

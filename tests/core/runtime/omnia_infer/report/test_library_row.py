@@ -51,7 +51,7 @@ class TestTheRuntimesState:
             ("all-minilm-l6-v2", "preparing", "Preparing the runtime · 42%"),
             ("qwen3-4b", "prepared", "Ready · GPU (runtime 45 MB)"),
             ("kokoro-82m", "update_available", "Update available: a newer runtime"),
-            ("piper-vi", "failed", "Not enough free disk space: needs 210 MB, 80 MB"),
+            ("piper-vi", "failed", "Not enough free disk space for it."),
         ],
     )
     def test_each_state_in_english(self, model_id, state, status):
@@ -115,8 +115,8 @@ class TestTheWeightsState:
             ("present", "Weights downloaded", "Đã tải trọng số"),
             (
                 "absent",
-                "Weights download when you pick it in 🔑 Keys (1.0 GB)",
-                "Trọng số được tải khi bạn chọn nó trong 🔑 Key (1.0 GB)",
+                "Downloads 1.0 GB when you pick it in 🔑 Keys",
+                "Tải 1.0 GB khi bạn chọn nó trong 🔑 Key",
             ),
             (
                 "downloading",

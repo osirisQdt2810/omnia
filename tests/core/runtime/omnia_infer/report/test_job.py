@@ -59,14 +59,15 @@ class TestAFailure:
         assert str(status.error).startswith("A download failed")
         assert status.payload()["error_code"] == "fetch_failed"
 
-    def test_a_full_disk_keeps_the_servers_sizes(self):
+    def test_a_full_disk_never_shows_the_servers_sentence(self):
         status = JobStatus.read(
             _job(
                 state="failed", error_code="disk_full", message="needs 2 GB, 1 GB free"
             )
         )
 
-        assert "needs 2 GB, 1 GB free" in str(status.error)
+        assert "needs 2 GB" not in str(status.error)
+        assert str(status.error).startswith("Not enough free disk space")
 
     def test_an_unknown_code_never_shows_the_servers_sentence(self):
         status = JobStatus.read(

@@ -47,6 +47,7 @@ class _Runtime:
     def __init__(self, state: SetupState = SetupState.RUNNING) -> None:
         self.state = state
         self.wakes = 0
+        self.failure = None
 
     def status(self) -> RuntimeStatus:
         return RuntimeStatus(
@@ -55,6 +56,7 @@ class _Runtime:
             desired="running",
             port=8771,
             platform="macOS arm64",
+            failure=self.failure,
         )
 
     def endpoint(self):
@@ -62,7 +64,7 @@ class _Runtime:
             return ("http://127.0.0.1:8771/v1", _KEY)
         return None
 
-    def wake(self) -> None:  # pragma: no cover - drawing must never call it
+    def wake(self) -> None:
         self.wakes += 1
 
 
@@ -133,9 +135,9 @@ class TestReadingThePage:
             (SetupState.INSTALLING, "installing"),
             (SetupState.STARTING, "probing"),
             (SetupState.RESTARTING, "probing"),
-            (SetupState.IDLE, "stopped"),
+            (SetupState.STOPPING, "stopped"),
             (SetupState.STOPPED, "stopped"),
-            (SetupState.FAILED, "stopped"),
+            (SetupState.FAILED, "probe_failed"),
         ],
     )
     def test_a_runtime_that_is_not_running_is_never_asked(self, library, state, page):
@@ -145,6 +147,51 @@ class TestReadingThePage:
 
         assert _pushed(library.evals)["page"] == page
         assert library.server.calls == [] and library.runtime.wakes == 0
+
+    def test_an_idle_runtime_reads_as_probing_and_is_started(
+        self, library, monkeypatch
+    ):
+        import omnia.core.runtime.omnia_infer as omnia_infer
+
+        monkeypatch.setattr(omnia_infer, "in_background", lambda fn, name: fn())
+        library.runtime.state = SetupState.IDLE
+
+        library.controller.on_library({})
+
+        assert _pushed(library.evals)["page"] == "probing"
+        assert library.runtime.wakes == 1
+
+    def test_a_failed_runtime_says_its_own_reason(self, library):
+        from omnia.core.runtime.omnia_infer import Failure
+
+        library.runtime.state = SetupState.FAILED
+        library.runtime.failure = Failure("start", "starting", Text("port in use", "x"))
+
+        library.controller.on_library({})
+
+        assert _pushed(library.evals)["reason"] == "port in use"
+
+    def test_a_poll_during_a_job_reads_the_jobs_only(self, library):
+        library.controller.on_library({})
+        first = len(library.server.calls)
+
+        library.controller.on_library({"poll": True})
+
+        polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
+        assert polled == {"/admin/jobs"}
+        assert _pushed(library.evals)["groups"]
+
+    def test_once_the_job_ends_the_list_is_read_again_but_not_the_machine(
+        self, library
+    ):
+        library.controller.on_library({})
+        library.server.routes["GET /admin/jobs"] = (200, [])
+        first = len(library.server.calls)
+
+        library.controller.on_library({"poll": True})
+
+        polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
+        assert polled == {"/admin/jobs", "/admin/models", "/admin/selection"}
 
     def test_not_installed_carries_the_install_card(self, library):
         library.runtime.state = SetupState.NOT_INSTALLED
@@ -254,9 +301,8 @@ class TestActions:
         library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["gpu"]})
 
         payload = _pushed(library.evals)
-        assert payload["notice"] == (
-            "Not enough free disk space: needs 870 MB, 100 MB free"
-        )
+        assert payload["notice"].startswith("Not enough free disk space")
+        assert "870 MB, 100 MB" not in payload["notice"]  # never the server's sentence
         assert payload["groups"]
 
     def test_remove_sends_the_part_and_the_mode(self, library):

@@ -4,11 +4,14 @@ Two families of stable codes come back from omnia-infer 0.6:
 
 * a **reason** (``reason_code``): why a mode cannot run on the machine (``/admin/machine``) or
   why a model is greyed in a mode (``/admin/models``): :func:`reason_text`;
-* a **refusal or failure** (``ErrorCode``): why a request was refused, or why a job failed:
-  :func:`refusal_text`.
+* a **refusal or failure** (``ErrorCode``): why a request was refused, a job failed, or a
+  ``/v1`` call (speech, vectors) was answered with an error: :func:`refusal_text`;
+* a model's **weights** state (``absent`` | ``downloading`` | ``present``): "Ready" or what its
+  pick downloads, the ONE mark the card, every picker and the model list show
+  (:func:`weights_text`, sizes by :func:`size_text`).
 
 Omnia shows its own sentence for each code, never the server's: the server's English may name
-the engine behind a model, which the learner never sees (D6). A code this build does not know
+the engine behind a model, which the learner never sees (D6), and it is English only. A code this build does not know
 (a newer server) reads as a plain "not available" or "failed", never as a guess.
 """
 
@@ -68,8 +71,7 @@ _NOT_AVAILABLE = Text(
     "Not available on this computer.", "Không dùng được trên máy tính này."
 )
 
-#: The words for each refusal or job failure. ``{message}`` is the server's own sentence,
-#: kept only where it says what the code cannot (the sizes of a full disk).
+#: The words for each refusal or job failure: Omnia's own, never the server's sentence (D6).
 _REFUSALS: dict[str, Text] = {
     "unauthorized": Text(
         "The server did not accept this key.", "Server không nhận key này."
@@ -111,8 +113,8 @@ _REFUSALS: dict[str, Text] = {
         "Server đang bận với một thay đổi khác; hãy đợi xong rồi thử lại.",
     ),
     "disk_full": Text(
-        "Not enough free disk space: {message}",
-        "Không đủ dung lượng trống: {message}",
+        "Not enough free disk space for it. Free some space, then try again.",
+        "Không đủ dung lượng trống cho nó. Hãy giải phóng bớt dung lượng rồi thử lại.",
     ),
     "fetch_failed": Text(
         "A download failed; nothing was changed. Try again.",
@@ -150,9 +152,28 @@ def reason_text(code: str, *, needs_mib: int = 0) -> Text:
     return known.format(needs=needs_mib) if "{needs}" in known else known
 
 
-def refusal_text(code: str, message: str = "") -> Text:
+def refusal_text(code: str) -> Text:
     """Why a request was refused or a job failed, for ``code`` (an unknown one: "failed")."""
-    known = _REFUSALS.get(code)
-    if known is None:
-        return _FAILED
-    return known.format(message=message) if "{message}" in known else known
+    return _REFUSALS.get(code, _FAILED)
+
+
+_READY = Text("Ready", "Sẵn sàng")
+_DOWNLOADING = Text("Downloading", "Đang tải")
+_DOWNLOADS = Text("Downloads {size}", "Tải {size}")
+
+
+def size_text(mib: int) -> str:
+    """``480 MB`` / ``2.5 GB``: a size as a page shows it (the units read the same in VI)."""
+    if mib >= 1000:
+        return f"{mib / 1000:.1f} GB"  # i18n: keep (a size and its unit)
+    return f"{max(mib, 0)} MB"  # i18n: keep (a size and its unit)
+
+
+def weights_text(state: str, mib: int) -> Text:
+    """ "Ready" (the weights are there), "Downloading", or "Downloads 1.1 GB" (what a pick
+    fetches) for a model's ``weights`` state."""
+    if state == "present":
+        return _READY
+    if state == "downloading":
+        return _DOWNLOADING
+    return _DOWNLOADS.format(size=size_text(mib))
