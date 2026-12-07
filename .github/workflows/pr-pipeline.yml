@@ -3,13 +3,14 @@
 # Merge gate — a PR auto-merges ONLY when ALL of these hold:
 #   1. tests + lint are green on the PR's head commit,
 #   1b. the PR description carries every section of the PR template,
-#   2. the Claude review job produced an explicit APPROVE verdict for this run
-#      (missing/garbled verdict counts as BLOCKING — the gate fails closed),
+#   2. the Claude review job produced an explicit APPROVE verdict for this run, which
+#      it does only when EVERY review shard approved (a missing/garbled/failed shard
+#      verdict counts as BLOCKING — the gate fails closed),
 #   3. the PR carries the `automerge` label at merge time (the human/author
 #      intent switch: omit it and the pipeline is review-only, merge manually),
 #   4. the head commit at merge time is exactly the one this run reviewed
 #      (--match-head-commit blocks TOCTOU pushes mid-run).
-# Fork PRs cannot read the review secret, so the review job fails closed and
+# Fork PRs cannot read the review secret, so the review shards fail closed and
 # `needs` blocks the merge job; fork runs also get a read-only GITHUB_TOKEN.
 #
 # One-time repo setup (see the PR that introduced this file):
@@ -18,7 +19,7 @@
 #   - create the `automerge` label.
 #
 # Known limitation (by design): a PR that MODIFIES any .github/workflows file
-# cannot pass the review job — the Claude GitHub App refuses to mint a token
+# cannot pass the review shards — the Claude GitHub App refuses to mint a token
 # when the workflow content differs from the default branch (anti-tampering).
 # Such PRs always need a manual merge.
 
@@ -162,11 +163,58 @@ jobs:
         # adding a CODECOV_TOKEN secret and passing `token:`; do not restore it tokenless.
         run: python -m scripts.release.coverage_badge coverage.xml /tmp/coverage-badge.json
 
-  review:
-    name: Claude review
+  # The Claude review runs in three jobs. ONE reviewer over a very large diff finds a few
+  # blockers and stops: a 297-file PR took seven 20-40 minute rounds, each surfacing 1-3
+  # different blockers. So a large PR is split by area into shards reviewed in parallel, each
+  # told to go through every file of its shard and report every blocker in one comment.
+  #   review-scope  lists the changed files and splits them (scripts/ci/review_shards.py:
+  #                 <= 60 files is ONE shard, "all"; more is split by area),
+  #   review-shard  one Claude review per shard, each writing its verdict to an artifact,
+  #   review        ("Claude review", the check name the merge gate has always read)
+  #                 combines them: APPROVE only when EVERY shard said APPROVE.
+  review-scope:
+    name: Review scope
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 5
     if: github.event.pull_request.draft == false
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      shards: ${{ steps.split.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Split the changed files into review shards
+        id: split
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # The files API, paginated: `gh pr view --json files` stops at 100 files.
+          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' \
+            > "$RUNNER_TEMP/changed-files.txt"
+          echo "$(grep -c . "$RUNNER_TEMP/changed-files.txt" || true) changed files"
+          shards=$(python3 -m scripts.ci.review_shards "$RUNNER_TEMP/changed-files.txt" review-shards)
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-shard-files
+          path: review-shards/
+          overwrite: true
+
+  review-shard:
+    name: Claude review (${{ matrix.shard }})
+    needs: review-scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: github.event.pull_request.draft == false
+    strategy:
+      # Every shard runs to the end: one shard's failure must not hide another's blockers.
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.review-scope.outputs.shards) }}
     permissions:
       contents: read
       pull-requests: write
@@ -178,8 +226,6 @@ jobs:
       # billed to the Claude subscription) or ANTHROPIC_API_KEY (console.anthropic.com,
       # pay-as-you-go — independent of any claude.ai workspace/plan).
       HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
-    outputs:
-      verdict: ${{ steps.verdict.outputs.value }}
     steps:
       - name: Fail closed when the review credential is missing
         if: env.HAS_TOKEN != 'true'
@@ -189,7 +235,20 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Review the PR
+      - name: Fetch the shard's file list
+        uses: actions/download-artifact@v4
+        with:
+          name: review-shard-files
+          # Inside the checkout so the reviewer's Read tool can open it; not part of the PR.
+          path: .review-shard
+      - name: Note the shard size and the review start
+        id: shard
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          echo "count=$(grep -c . ".review-shard/$SHARD.txt" || true)" >> "$GITHUB_OUTPUT"
+          echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - name: Review the shard
         uses: anthropics/claude-code-action@c3d45e8e941e1b2ad7b278c57482d9c5bf1f35b3 # v1.0.99
         env:
           # Explicit gh auth: comments post as github-actions[bot], whose events
@@ -213,6 +272,13 @@ jobs:
           prompt: |
             Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
 
+            This run reviews ONE shard of the PR: `${{ matrix.shard }}`
+            (${{ steps.shard.outputs.count }} changed files; the shard `all` is the whole PR).
+            Its files are listed one per line in `.review-shard/${{ matrix.shard }}.txt`
+            (a CI helper file, not part of the PR) — read that list first. You may read ANY
+            file in the checkout and any part of the diff for context, but judge ONLY the
+            files in your shard: the other shards are reviewed in parallel by other runs.
+
             House rules to enforce (this is an Anki add-on with a pluginized architecture):
             - plugins/* may import core/*; core/* must NEVER import plugins/*; plugins must
               NEVER import each other. Shared logic goes into core/.
@@ -222,14 +288,27 @@ jobs:
             - The Qt main thread must never block on network/LLM/TTS work.
             - New behavior needs tests; changed behavior needs updated tests.
 
-            Inspect the change with `gh pr diff` and `gh pr view`, and read the surrounding
-            code in the checkout for context. Judge correctness (state a concrete failing
-            scenario for every defect you claim), architectural fit, test coverage, and the
-            house rules above.
+            How to review:
+            1. Read the earlier review comments on this PR
+               (`gh pr view ${{ github.event.pull_request.number }} --comments`). Do not
+               re-raise anything that has since been fixed. For every blocker raised earlier
+               against a file in your shard, verify in the current code that it is actually
+               fixed; one that is not is still a blocker — raise it again and say so.
+            2. Review EVERY file in your shard systematically, one by one. Per file, read its
+               change (`git diff ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }} -- <path>`,
+               or `gh pr diff ${{ github.event.pull_request.number }}`) and the surrounding
+               code in the checkout. Do not stop after the first findings: report ALL
+               blocking issues you can substantiate, in this one comment — the author fixes
+               them in one round only if they are all here.
+            3. Judge correctness (state a concrete failing scenario for every defect you
+               claim), architectural fit, test coverage, and the house rules above.
 
-            Post your findings as a single `gh pr comment`: for a clean PR, a short summary of
-            what you checked; for a defective PR, each blocking issue with file:line, the
-            concrete failure scenario, and a suggested fix.
+            Post your findings as a single `gh pr comment` whose FIRST line is exactly
+              ## Claude review: ${{ matrix.shard }}
+            For a clean shard, a short summary of what you checked; for a defective one, each
+            blocking issue with file:line, the concrete failure scenario, and a suggested fix.
+            Then a "Files reviewed" section listing every file of your shard, then the
+            VERDICT line.
 
             MANDATORY: the comment's LAST line must be exactly one of
               VERDICT: APPROVE
@@ -242,24 +321,92 @@ jobs:
           # gate needs — the reviewer is the only thing standing between a bad diff
           # and an automatic merge. Effort is medium, not the default high: the maintainer
           # chose it to cut tokens per review; the model (and so the gate) stays Opus.
-          claude_args: '--model claude-opus-5 --effort medium --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(echo:*)"'
-      - name: Publish verdict
-        id: verdict
+          claude_args: '--model claude-opus-5 --effort medium --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(echo:*)"'
+      - name: Publish the shard verdict
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
+          SHARD: ${{ matrix.shard }}
+          SINCE: ${{ steps.shard.outputs.since }}
         run: |
           v=$(cat "$RUNNER_TEMP/verdict" 2>/dev/null || true)
           if [ -z "$v" ]; then
-            echo "No verdict file — falling back to the VERDICT marker in claude[bot]'s comments."
-            v=$(gh api "repos/$REPO/issues/$PR/comments" \
-                  --jq '[.[] | select(.user.login == "claude[bot]" or .user.login == "claude") | .body] | join("\n")' \
+            # Only this shard's comment from THIS run: matched by its title line and posted
+            # after the review started, so another shard's or an earlier run's verdict is
+            # never read as this one's.
+            echo "No verdict file — falling back to the VERDICT marker in this shard's comment."
+            v=$(TITLE="## Claude review: $SHARD" gh api --paginate "repos/$REPO/issues/$PR/comments" \
+                  --jq '.[] | select(.user.login == "claude[bot]" or .user.login == "claude" or .user.login == "github-actions[bot]")
+                            | select(.created_at >= env.SINCE)
+                            | select((.body | split("\n")[0] | rtrimstr("\r") | rtrimstr(" ")) == env.TITLE)
+                            | .body' \
                 | grep -oE 'VERDICT: (APPROVE|BLOCKING)' | tail -1 | awk '{print $2}' || true)
           fi
+          v=$(printf '%s' "$v" | tr -d '[:space:]')
           if [ "$v" != "APPROVE" ]; then v=BLOCKING; fi
+          mkdir -p "$RUNNER_TEMP/shard-verdict"
+          echo "$v" > "$RUNNER_TEMP/shard-verdict/$SHARD"
+          echo "Shard $SHARD verdict: $v"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-verdict-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard-verdict/${{ matrix.shard }}
+          overwrite: true
+
+  review:
+    name: Claude review
+    needs: [review-scope, review-shard]
+    # Runs even when a shard failed, so the failure becomes an explicit BLOCKING here rather
+    # than a skipped job. Draft PRs are not reviewed at all, as before.
+    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      verdict: ${{ steps.verdict.outputs.value }}
+    steps:
+      - name: Fetch the shard verdicts
+        # A missing artifact is handled below (as BLOCKING), not as a download error.
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: review-verdict-*
+          path: verdicts
+          merge-multiple: true
+      - name: Combine the shard verdicts
+        id: verdict
+        env:
+          SHARDS: ${{ needs.review-scope.outputs.shards }}
+          SCOPE_RESULT: ${{ needs.review-scope.result }}
+          SHARD_RESULT: ${{ needs.review-shard.result }}
+        run: |
+          # Fails closed: APPROVE only when the scope and every shard job succeeded AND every
+          # listed shard left an APPROVE. Missing, failed or garbled counts as BLOCKING.
+          v=APPROVE
+          problems=()
+          [ "$SCOPE_RESULT" = success ] || problems+=("review scope: $SCOPE_RESULT")
+          [ "$SHARD_RESULT" = success ] || problems+=("review shards: $SHARD_RESULT")
+          names=$(jq -r '.[]' <<< "${SHARDS:-[]}" 2>/dev/null || true)
+          [ -n "$names" ] || problems+=("no review shards were listed")
+          while IFS= read -r name; do
+            [ -z "$name" ] && continue
+            got=$(tr -d '[:space:]' < "verdicts/$name" 2>/dev/null || true)
+            echo "Shard $name: ${got:-missing}"
+            case "$got" in
+              APPROVE) ;;
+              BLOCKING) v=BLOCKING ;;
+              *) problems+=("shard $name: verdict ${got:-missing}") ;;
+            esac
+          done <<< "$names"
+          if [ ${#problems[@]} -gt 0 ]; then v=BLOCKING; fi
           echo "value=$v" >> "$GITHUB_OUTPUT"
           echo "Review verdict: $v"
+          if [ ${#problems[@]} -gt 0 ]; then
+            printf '::error::%s\n' "${problems[@]}"
+            exit 1
+          fi
 
   merge:
     name: Auto-merge
