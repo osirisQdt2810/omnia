@@ -138,7 +138,7 @@ def main() -> int:
     folder = (
         r"C:\Users\PC\AppData\Roaming\Anki2\addons21\omnia\user_files\clippers\web_clipper"
         if platform.startswith("win")
-        else "/Users/phucnp/Library/Application Support/Anki2/clippers/web_clipper"
+        else str(Path.home() / "Library/Application Support/Anki2/clippers/web_clipper")
     )
     page = tmp / "omnia-finish-install.html"
     page.write_text(install_page.render_install_page(folder, "moreh.com.vn"), "utf-8")
