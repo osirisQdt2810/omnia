@@ -43,8 +43,14 @@ from omnia.core.system import anki_compat
 from omnia.gui.assets import read_asset
 from omnia.gui.typed_accuracy.stats_injector import StatsInjector
 from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
-from omnia.plugins.grading.typed_accuracy.logic import GradingBands, result_code
-from omnia.plugins.grading.typed_accuracy.store import SessionTracker, TypedAnswerLog
+from omnia.plugins.grading.typed_accuracy.scoring.comparison import (
+    GradingBands,
+    result_code,
+)
+from omnia.plugins.grading.typed_accuracy.stats.store import (
+    SessionTracker,
+    TypedAnswerLog,
+)
 
 logger = get_logger()
 

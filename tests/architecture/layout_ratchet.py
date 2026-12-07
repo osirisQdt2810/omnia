@@ -73,26 +73,10 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.gui.settings.controls:last:choice",
         }
     ),
-    "R11": frozenset(
-        {
-            "omnia.plugins.grading.overdue_guard:logic",
-            "omnia.plugins.grading.overdue_guard:preview",
-            "omnia.plugins.grading.settings.display_interval:logic",
-            "omnia.plugins.grading.settings.grading_status:logic",
-            "omnia.plugins.grading.typed_accuracy:logic",
-            "omnia.plugins.grading.typed_accuracy:store",
-        }
-    ),
     "R12": frozenset(
         {
-            "omnia.plugins.editing.note_maintenance.domain",
-            "omnia.plugins.editing.note_maintenance.integration",
             "omnia.plugins.general.word_lookup.domain",
             "omnia.plugins.general.word_lookup.integration",
-            "omnia.plugins.grading.overdue_guard.logic",
-            "omnia.plugins.grading.settings.display_interval.logic",
-            "omnia.plugins.grading.settings.grading_status.logic",
-            "omnia.plugins.grading.typed_accuracy.logic",
             "omnia.plugins.intelligence.phrase_check.domain",
             "omnia.plugins.intelligence.phrase_check.integration",
             "omnia.plugins.progress.cultivation.domain",

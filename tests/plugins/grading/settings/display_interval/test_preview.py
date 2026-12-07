@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
-from omnia.plugins.grading.settings.display_interval.logic import interval_label
+from omnia.plugins.grading.settings.display_interval.formatting.interval_text import (
+    interval_label,
+)
 
 
 class TestThePreview:

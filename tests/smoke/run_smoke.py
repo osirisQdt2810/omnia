@@ -582,7 +582,7 @@ def _check_note_maintenance_plans_a_change(smoke: OmniaSmoke) -> None:
     The plan is a proposal — nothing is written — so the note keeps the text the later
     word_lookup step searches for.
     """
-    from omnia.plugins.editing.note_maintenance.integration.note_reader import (
+    from omnia.plugins.editing.note_maintenance.collection.reader import (
         note_views,
     )
 

@@ -13,7 +13,9 @@ import types
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.system import anki_compat
 from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
-from omnia.plugins.grading.settings.display_interval.logic import format_interval
+from omnia.plugins.grading.settings.display_interval.formatting.interval_text import (
+    format_interval,
+)
 from tests.conftest import FakeCard
 
 
