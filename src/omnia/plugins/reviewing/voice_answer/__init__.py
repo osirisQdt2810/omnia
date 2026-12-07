@@ -59,14 +59,12 @@ from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.providers.presets import AIChoice, AINeed
-from omnia.core.providers.stt import LOCAL_STT_PROVIDER
 from omnia.core.registry import register
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BarButton
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.core.runtime.speech.sidecar import SpeechSidecar
 from omnia.core.speech_input import TurnListener
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.answer_source import (
@@ -253,7 +251,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         provider = str(section.get("speech_provider") or "").strip()
         resolved = provider or str(active.get("stt", ""))
         size = str(section.get("local_model") or "").strip()
-        model = size if resolved == LOCAL_STT_PROVIDER else ""
+        # "faster_whisper" (deleted, §5.1): the local engine's stored name, kept here as a
+        # literal since nothing imports the constant anymore (ADR-010: still a valid pin).
+        model = size if resolved == "faster_whisper" else ""
         if not provider and not model:
             return {}
         return {"stt": AIChoice(resolved, model)}
@@ -271,16 +271,16 @@ class VoiceAnswerPlugin(FeaturePlugin):
     ) -> dict[str, Any]:
         """The stored values, with the re-check choice made explicit (``RecheckChoice``).
 
-        A section from before the two-source control stores "the next size up" or a bare size;
-        the form shows the builtin model that means on this computer, saved when the learner
-        saves the form.
+        A section written before the two-source control (or by an older build) names no
+        provider; the form shows Voice Answer's own speech-to-text choice instead, saved when
+        the learner saves the form.
         """
         provider = str(values.get("recheck_provider", "") or "")
         model = str(values.get("recheck_model", "") or "")
         choice = (
             RecheckChoice.stored(provider, model, providers)
             if providers is not None
-            else RecheckChoice.of(provider, model, "")
+            else RecheckChoice.of(provider, model)
         )
         return {**values, **choice.to_values()}
 
@@ -325,7 +325,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
             expected=self._expected_answer,
             play_file=anki_compat.replay_audio_file,
             play_audio=anki_compat.play_audio,
-            cached=SpeechSidecar().is_cached,
             on_available=check_button.show,
         )
         self._controller = HandsFreeController(

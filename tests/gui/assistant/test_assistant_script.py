@@ -567,8 +567,6 @@ class TestTheOtherControls:
             "saved": "Saved",
             "labels": {
                 "inherit": "Omnia’s default",
-                "builtin": "Builtin",
-                "remote": "Remote",
                 "model": "Model",
                 "model_default": "(default)",
             },
@@ -579,9 +577,8 @@ class TestTheOtherControls:
                     "purpose": "",
                     "value": {"provider": "", "model": ""},
                     "sources": {
-                        "builtin": [],
-                        "remote": [
-                            {"id": "gemini", "label": "remote::gemini", "models": []}
+                        "providers": [
+                            {"id": "gemini", "label": "gemini", "hint": "", "models": []}
                         ],
                         "inherit": {"label": "Omnia’s default"},
                     },
@@ -595,7 +592,8 @@ class TestTheOtherControls:
             "out.push([ops(), modelBox.hidden, modelBox.querySelectorAll('.omnia-fm').length]);"
             "calls.length = 0;"
             + MENU_STEPS
-            + "menuPick(modelBox, ['Remote', 'remote::gemini', '(default)']);"
+            # A provider with no model of its own (gemini names none here) is one pick.
+            + "menuPick(modelBox, ['gemini']);"
             "out.push(calls.map(function (c) { return [c.op, c.data]; }));",
         )
 

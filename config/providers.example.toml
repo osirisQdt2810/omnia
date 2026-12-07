@@ -88,17 +88,23 @@ json_output = false
 # text_model = ""                         # picked on its card from what the server serves
 # image_model = ""                        # only if it serves /images/generations
 # stt_model = ""                          # its speech-recognition model, if it serves one
+# tts_model = ""                          # its sound (TTS) model, if it serves one
 # text_mode = ""                          # omnia-infer: where it runs text_model, "cpu" | "gpu"
 # image_mode = ""                         #   ... image_model
 # stt_mode = ""                           #   ... stt_model (each set by the card's CPU | GPU)
+# tts_mode = ""                           #   ... tts_model
+# embedding_mode = ""                     # ... the sentence-vectors model chosen in [embeddings]
 #
 # The single [llm.openai_compatible] slot this file used to carry is retired: one with an
 # address in it becomes the endpoint "Self-hosted" the first time this version starts.
 
 # TTS uses the SAME per-provider shape as [llm]: [tts].provider selects which subsection is
-# active, so you only fill in the fields for the provider you use.
+# active, so you only fill in the fields for the provider you use. A local voice (piper, kokoro,
+# viet-tts) now runs in omnia-infer: install it (AI settings -> Native runtimes), add its
+# endpoint under [llm.custom.<label>], and choose it here as "custom:<label>" with its sound
+# model chosen on that endpoint's card in Keys (tts_model/tts_mode).
 [tts]
-# provider: google_translate | openai | openrouter | openai_compatible | google_cloud | edge_tts | piper | viettts | kokoro
+# provider: google_translate | openai | openrouter | openai_compatible | google_cloud | edge_tts | custom:<label>
 provider = "google_translate"
 
 # How fast every generated voice speaks, as a multiplier of its natural pace (0.5–2.0).
@@ -150,51 +156,16 @@ speaking_rate = 1.0
 lang = "en"
 voice = ""             # e.g. "vi-VN-HoaiMyNeural"
 
-# Local, self-hosted open-source Vietnamese TTS (dangvansam/viet-tts). Run it yourself:
-#   pip install viet-tts && viettts server --host 127.0.0.1 --port 8298
-# Then point base_url at the running server. Offline + private once started; no cloud key.
-[tts.viettts]
-base_url = "http://localhost:8298/v1"
-model = "tts-1"
-voice = ""             # e.g. "nu-nhe-nhang"; empty -> provider default
-autostart = true       # auto-start the local viet-tts server on first use (needs viet-tts installed)
-
-# Offline neural TTS. Enable its runtime in Tools -> Omnia -> AI -> Settings -> Native runtimes;
-# the voice model itself is not packaged and downloads itself into user_files on first use.
-[tts.piper]
-model = ""             # voice name (e.g. "vi_VN-vais1000-medium") or a path to a .onnx; empty -> default
-
-# Kokoro-82M (Apache-2.0) English neural voices, offline. Enable its runtime in Smart Notes ->
-# Options -> Advanced (native runtimes; ~1.5 GB with PyTorch on macOS/Windows, several GB on Linux,
-# whose PyTorch bundles CUDA); the ~330 MB model downloads itself
-# into user_files on first use. Voices: af_*/am_* American, bf_*/bm_* British.
-# To use a Kokoro server running elsewhere instead, set base_url (an OpenAI-compatible
-# /v1/audio/speech endpoint such as Kokoro-FastAPI) and nothing is installed or started locally.
-[tts.kokoro]
-voice = "af_heart"
-device = "auto"        # auto (CUDA if present, else CPU; Windows PyTorch is CPU-only) | cpu | cuda | mps
-base_url = ""          # e.g. "http://<server>:8880/v1"; empty -> the managed local runtime
-
-# Speech-to-text (Voice Answer): the same per-provider shape as [llm]/[tts]. Voice Answer picks
-# the provider and the local model size in its own settings; these subsections hold each
-# provider's address, key and defaults.
+# Speech-to-text (Voice Answer): the same per-provider shape as [llm]/[tts]. There is no
+# implicit default (unset on a fresh install): install omnia-infer for an offline engine, or
+# pick a cloud provider. Voice Answer picks the provider and model in its own settings.
 [stt]
-# provider: faster_whisper | openai | openai_compatible | custom:<label> (an endpoint of yours,
-# set up under [llm.custom.<label>]; its speech model is endpoint_model, "" = its own default)
-provider = "faster_whisper"
+# provider: "" (unset) | openai | groq | openai_compatible | custom:<label> (an endpoint of
+# yours, set up under [llm.custom.<label>]; its speech model is endpoint_model, "" = its own
+# default)
+provider = ""
 endpoint_model = ""
 endpoint_mode = ""                   # omnia-infer endpoint: where it runs endpoint_model, "cpu" | "gpu"
-
-# Local and offline: Whisper on this computer. Enable its runtime in Smart Notes -> Options ->
-# Advanced (native runtimes). The model you pick downloads itself into the runtime's own folder
-# the first time you use it (tiny ~80 MB, base ~150 MB, small ~490 MB, medium ~1.5 GB, large-v3
-# ~3.1 GB), checked against a pinned checksum; after that nothing leaves this machine. Unticking
-# the runtime removes the models too. ".en" models are English-only and better at English.
-# Voice Answer uses this model unless its own "Local model" setting names one.
-[stt.faster_whisper]
-model = "small.en"     # tiny | tiny.en | base | base.en | small | small.en | medium | medium.en | large-v3
-device = "cpu"         # cpu (Apple Silicon too) | cuda (an NVIDIA GPU with CUDA installed)
-compute_type = "int8"  # int8 is the fastest on a CPU; float16 on a GPU
 
 # OpenAI's /audio/transcriptions. Never inline the key: api_key = "secret:stt.openai.api_key"
 # with the value in .secrets/stt.openai.api_key.
@@ -203,11 +174,23 @@ api_key = ""
 base_url = "https://api.openai.com/v1"
 model = "whisper-1"
 
-# Any other OpenAI-compatible transcription server: Groq (base_url
-# "https://api.groq.com/openai/v1", model "whisper-large-v3-turbo"), or a faster-whisper / vLLM
+# Groq's own Whisper endpoint (whisper-large-v3-turbo, whisper-large-v3).
+[stt.groq]
+api_key = ""
+model = "whisper-large-v3-turbo"
+
+# Any other OpenAI-compatible transcription server: a self-hosted omnia-infer, or a vLLM
 # server of your own ("https://<your-server>/v1"). api_key is required; any text works for a
 # server that does not check one.
 [stt.openai_compatible]
 api_key = ""
 base_url = ""
 model = "whisper-1"
+
+# Sentence vectors (Voice Answer's meaning check, the Assistant): there is no shipped provider —
+# the only valid "provider" is one of your own endpoints (an omnia-infer, local or remote).
+# With none chosen, this computer's own omnia-infer endpoint is used when you have added one.
+[embeddings]
+provider = ""           # "" | custom:<label>
+model = ""              # "" -> that endpoint's own default (all-minilm-l6-v2 on omnia-infer)
+mode = ""               # omnia-infer endpoint: "cpu" | "gpu"; "" -> the server's own choice

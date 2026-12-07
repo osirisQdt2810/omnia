@@ -2,9 +2,9 @@
 
 Goal: no provider config has a syntax/wiring gap, and each produces output. HTTP providers
 are driven through a single routing :class:`FakeHttpClient` (real provider code + factories
-run; only the socket is faked). Non-HTTP providers (edge_tts websocket, piper native runner)
-have their transport injected as a fake. Real-credential checks live in the ``integration``
-tests and skip unless creds are present.
+run; only the socket is faked). Non-HTTP providers (edge_tts websocket) have their transport
+injected as a fake. Real-credential checks live in the ``integration`` tests and skip unless
+creds are present.
 """
 
 from __future__ import annotations
@@ -21,7 +21,6 @@ from omnia.core.providers import (
     create_tts_provider,
 )
 from omnia.core.providers.llm.registry import LLM_REGISTRY
-from omnia.core.providers.tts.local.piper import PiperTTS
 from omnia.core.providers.tts.registry import TTS_REGISTRY
 from omnia.core.providers.tts.remote.edge_tts import EdgeTTS
 from tests.conftest import FakeHttpClient
@@ -93,10 +92,6 @@ _TTS_BUILD_CONFIGS = {
     },
     "google_cloud": {"provider": "google_cloud", "access_token": "t"},
     "edge_tts": {"provider": "edge_tts"},
-    "viettts": {"provider": "viettts", "autostart": False},
-    "piper": {"provider": "piper", "model": "voice.onnx"},
-    # A base_url so the sweep posts to "a server elsewhere" instead of starting the runtime.
-    "kokoro": {"provider": "kokoro", "base_url": "http://127.0.0.1:9/v1"},
     # An omnia-infer-compatible endpoint (ADR-071): the same /v1/audio/speech shape, reached
     # through the vendored client rather than the HTTP client directly.
     "infer": {
@@ -106,17 +101,13 @@ _TTS_BUILD_CONFIGS = {
         "model": "kokoro-82m",
     },
 }
-# The subset whose transport is HTTP (driven through the routing fake). viettts POSTs the same
-# OpenAI-compatible /audio/speech as the openai family, so it sweeps through the routing fake
-# too — with autostart off so the sweep makes no subprocess/network call.
+# The subset whose transport is HTTP (driven through the routing fake).
 _TTS_HTTP = (
     "google_translate",
     "openai",
     "openrouter",
     "openai_compatible",
     "google_cloud",
-    "viettts",
-    "kokoro",
     "infer",
 )
 
@@ -150,37 +141,6 @@ class TestTTSSweep:
 
         audio = EdgeTTS(synthesizer=_FakeSynth()).synthesize("hi", lang="vi")
         assert audio == b"EDGE-MP3"
-
-    def test_piper_synthesizes_with_injected_runner(self):
-        from omnia.core.providers.tts.local.piper import PiperRunner
-
-        class _FakeRunner(PiperRunner):
-            # Subclasses the seam so it inherits the no-op ``ensure_ready`` the provider now
-            # calls before resolving a voice; a duck-typed stand-in would miss that contract.
-            def run(self, text, model_path, **kw):
-                # A bare ".onnx" name is looked up in the voice dirs, never downloaded.
-                assert model_path.endswith("voice.onnx")
-                return b"RIFFwav"
-
-        audio = PiperTTS(model="voice.onnx", runner=_FakeRunner()).synthesize("hi")
-        assert audio == b"RIFFwav"
-
-    def test_piper_default_runner_requires_installed_native_runtime(self, tmp_path):
-        # The default runner (SidecarPiperRunner) runs piper in the add-on-managed venv
-        # (ADR-005). With no runtime installed and no auto-install, it raises the clear
-        # "enable it in Advanced" ProviderError from the manager rather than shelling out.
-        from omnia.core.providers.errors import ProviderError
-        from omnia.core.providers.tts.local.piper import SidecarPiperRunner
-        from omnia.core.runtime.native_runtime import NativeRuntimeManager
-
-        # Point the provider at an absolute .onnx this test owns, so the guard being exercised
-        # is the manager's — not voice resolution, and never a 60 MB fetch. (This used to lean
-        # on the repo's LFS voice, which on CI is a pointer file and would now be re-fetched.)
-        model = tmp_path / "voice.onnx"
-        model.write_bytes(b"onnx")
-        runner = SidecarPiperRunner(manager=NativeRuntimeManager(tmp_path))
-        with pytest.raises(ProviderError, match="isn't installed"):
-            PiperTTS(model=str(model), runner=runner).synthesize("hi")
 
 
 # --------------------------------------------------------------------------------------

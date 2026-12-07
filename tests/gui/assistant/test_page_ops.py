@@ -201,14 +201,14 @@ class TestItsModelSection:
 
     def test_a_choice_is_stored_under_its_consumer_id(self, rig):
         answer = rig.ops["save-ai-choice"](
-            {"kind": "stt", "provider": "faster_whisper", "model": "tiny.en"}
+            {"kind": "stt", "provider": "openai", "model": "whisper-1"}
         )
 
         assert "error" not in answer
         assert rig.repo.raw_section("ai_presets") == {
-            "assistant": {"stt": {"provider": "faster_whisper", "model": "tiny.en"}}
+            "assistant": {"stt": {"provider": "openai", "model": "whisper-1"}}
         }
-        assert answer["models"]["needs"][1]["value"]["model"] == "tiny.en"
+        assert answer["models"]["needs"][1]["value"]["model"] == "whisper-1"
 
     def test_omnias_default_is_stored_as_the_blank_pair(self, rig):
         rig.ops["save-ai-choice"]({"kind": "text", "provider": "gemini", "model": "x"})

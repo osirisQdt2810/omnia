@@ -20,22 +20,27 @@ from omnia.core.providers.endpoints.openai_family import (
     with_api_path,
 )
 from omnia.core.providers.llm.registry import create_llm_provider
+from omnia.core.providers.stt.registry import create_stt_provider
 from omnia.core.providers.tts.registry import create_tts_provider
 
-#: The vendor endpoints as they stand. A hand-written literal on purpose: a test that derives
-#: this from the module under test would pass even if every URL changed at once.
+#: The vendor endpoints LLM and TTS both serve (one class, three names, on each side). A
+#: hand-written literal on purpose: a test that derives this from the module under test would
+#: pass even if every URL changed at once.
 #:
 #: ``openai_compatible`` is NOT here, and its absence is the point — see
-#: :class:`TestAServerYouRunYourselfHasNoDefault`.
+#: :class:`TestAServerYouRunYourselfHasNoDefault``. ``groq`` is STT-only (D5): it is not an
+#: LLM or TTS name, so it is checked separately in :class:`TestTheSttOnlyEndpoint`.
 EXPECTED = {
     "openai": "https://api.openai.com/v1",
     "openrouter": "https://openrouter.ai/api/v1",
 }
+#: The full table (LLM/TTS's ``EXPECTED`` plus ``groq``, STT-only).
+EXPECTED_ALL = {**EXPECTED, "groq": "https://api.groq.com/openai/v1"}
 
 
 class TestTheTable:
     def test_the_endpoints_are_what_we_think_they_are(self):
-        assert OPENAI_FAMILY_BASE_URLS == EXPECTED
+        assert OPENAI_FAMILY_BASE_URLS == EXPECTED_ALL
 
     def test_an_explicit_base_url_always_wins(self):
         out = openai_family_base_url(
@@ -89,6 +94,15 @@ class TestBothKindsResolveThroughIt:
         provider = make({"provider": "openai_compatible", "api_key": "k"})
 
         assert provider._base_url == ""
+
+
+class TestTheSttOnlyEndpoint:
+    """``groq`` (D5) is a name on the STT side only — no LLM or TTS card exists for it."""
+
+    def test_groq_resolves_through_the_shared_table(self):
+        provider = create_stt_provider({"provider": "groq", "api_key": "k"})
+
+        assert provider._base_url == EXPECTED_ALL["groq"]
 
 
 class TestAServerYouRunYourselfHasNoDefault:

@@ -1,9 +1,9 @@
-"""The Text, Image, Sound and Speech recognition defaults, drawn by the shared two-source control.
+"""The Text, Image, Sound and Speech recognition defaults, drawn by the shared model picker.
 
-Exactly two selects: Provider (the builtin engines, then the remote providers, each wearing its
-``builtin::`` / ``remote::`` tag) and Model; no Source select and no reload button. What is saved
-is still the plain provider id and model the hub reads (ADR-010). The shipped page script runs
-whole on the shared fake DOM, with the elements the save-bar test lays out.
+Exactly two selects: Provider (the learner's own endpoints, then the cloud providers, each
+wearing its own name and quiet hint, ADR-073) and Model; no Source select and no reload button.
+What is saved is still the plain provider id and model the hub reads (ADR-010). The shipped
+page script runs whole on the shared fake DOM, with the elements the save-bar test lays out.
 """
 
 from __future__ import annotations
@@ -15,19 +15,15 @@ from omnia.gui.ai_settings.html import build_ai_settings_html
 from tests.gui.ai_settings.test_default_save_bar import _PAGE
 
 
-def _tag(name: str, builtin: bool) -> dict:
-    label = name.split(":", 1)[-1]
-    return {
-        "label": f"{'builtin' if builtin else 'remote'}::{label}",
-        "builtin": builtin,
-    }
+def _tag(label: str, hint: str = "", endpoint: bool = False) -> dict:
+    return {"label": label, "hint": hint, "endpoint": endpoint}
 
 
 _DEFAULTS = {
     "text": {"provider": "gemini", "model": "my-tuned-model"},
     "image": {"provider": "gemini", "model": ""},
-    "sound": {"provider": "kokoro", "model": "af_heart"},
-    "stt": {"provider": "faster_whisper", "model": "small"},
+    "sound": {"provider": "edge_tts", "model": "en-US-AriaNeural"},
+    "stt": {"provider": "openai", "model": "whisper-1"},
 }
 
 
@@ -36,41 +32,38 @@ def script() -> str:
     catalog = {
         "llm_providers": ["gemini", "openai", "custom:infer"],
         "image_providers": ["gemini"],
-        "tts_providers": ["edge_tts", "google_translate", "viettts", "piper", "kokoro"],
+        "tts_providers": ["edge_tts", "google_translate", "custom:infer"],
         "text_models": {"gemini": ["gemini-2.5-flash"], "openai": ["gpt-4o-mini"]},
         "image_models": {},
         "voices": {
-            "kokoro": [{"voice": "af_heart", "label": "Heart (en-US)"}],
             "edge_tts": [{"voice": "en-US-AriaNeural", "label": "Aria (en-US)"}],
         },
         "stt": {
-            "providers": ["faster_whisper", "openai", "custom:infer"],
-            "local": "faster_whisper",
-            "local_models": ["small", "medium"],
+            "providers": ["groq", "openai", "custom:infer"],
+            "offered": {"groq": ["whisper-large-v3-turbo"], "openai": ["whisper-1"]},
         },
+        # No "stt_endpoint_models" entry for "custom:infer" here: these tests pick it fresh,
+        # with nothing of its own known yet (the card's own model merging in beside the
+        # endpoint's answer is covered in test_refresh_after_save.py / test_account_controller.py).
         "provider_labels": {
             "llm": {
-                "gemini": _tag("gemini", False),
-                "openai": _tag("openai", False),
-                "custom:infer": _tag("custom:infer", False),
+                "gemini": _tag("Gemini (AI Studio)"),
+                "openai": _tag("OpenAI"),
+                "custom:infer": _tag("infer", "omnia-infer · this computer", True),
             },
             "tts": {
-                "edge_tts": _tag("edge_tts", False),
-                "google_translate": _tag("google_translate", False),
-                "viettts": _tag("viettts", True),
-                "piper": _tag("piper", True),
-                "kokoro": _tag("kokoro", True),
+                "edge_tts": _tag("Edge TTS"),
+                "google_translate": _tag("Google Translate"),
+                "custom:infer": _tag("infer", "omnia-infer · this computer", True),
             },
             "stt": {
-                "faster_whisper": _tag("faster_whisper", True),
-                "openai": _tag("openai", False),
-                "custom:infer": _tag("custom:infer", False),
+                "groq": _tag("Groq"),
+                "openai": _tag("OpenAI"),
+                "custom:infer": _tag("infer", "omnia-infer · this computer", True),
             },
         },
         "model_source_labels": {
             "provider": "Provider",
-            "builtin": "Builtin",
-            "remote": "Remote",
             "model": "Model",
             "model_default": "(default)",
             "kept": "{model} (saved)",
@@ -108,7 +101,7 @@ def _run(run_in_page, script: str, *checks: str) -> list:
     return run_in_page(_PAGE, script, _READ, *checks)
 
 
-class TestTheProvidersWearTheirSource:
+class TestTheProvidersWearTheirHint:
     def test_each_tab_has_exactly_two_selects_and_no_reload_button(
         self, run_in_page, script
     ):
@@ -120,7 +113,7 @@ class TestTheProvidersWearTheirSource:
             " box().querySelectorAll('.omnia-ms-caption').map(function (c) {"
             "   return c.textContent; }),"
             " box().querySelectorAll('button').filter(function (b) {"
-            "   return b.textContent.indexOf('\u21bb') >= 0; }).length]; }));",
+            "   return b.textContent.indexOf('↻') >= 0; }).length]; }));",
         )
         assert counts == [
             [2, ["Provider", "Model"], 0],
@@ -129,27 +122,25 @@ class TestTheProvidersWearTheirSource:
             [2, ["Provider", "Model"], 0],
         ]
 
-    def test_sound_starts_on_its_saved_builtin_voice(self, run_in_page, script):
+    def test_sound_starts_on_its_saved_voice(self, run_in_page, script):
         (shown,) = _run(run_in_page, script, "tab('sound'); out.push(picked());")
-        assert shown == ["builtin::kokoro", "Heart (en-US)"]
+        assert shown == ["Edge TTS", "Aria (en-US)"]
 
-    def test_one_provider_list_builtin_engines_first_then_remote_ones(
+    def test_this_computers_endpoint_comes_before_the_cloud_providers(
         self, run_in_page, script
     ):
         (offered_,) = _run(run_in_page, script, "tab('sound'); out.push(offered(0));")
         assert offered_ == [
-            "builtin::kokoro",
-            "builtin::piper",
-            "builtin::viettts",
-            "remote::edge_tts",
-            "remote::google_translate",
+            "infer · omnia-infer · this computer",
+            "Edge TTS",
+            "Google Translate",
         ]
 
-    def test_a_users_endpoint_follows_the_shipped_remote_providers(
+    def test_an_endpoint_comes_before_the_cloud_providers_on_text_too(
         self, run_in_page, script
     ):
         (offered_,) = _run(run_in_page, script, "out.push(offered(0));")
-        assert offered_ == ["remote::gemini", "remote::openai", "remote::infer"]
+        assert offered_ == ["infer · omnia-infer · this computer", "Gemini (AI Studio)", "OpenAI"]
 
     def test_a_voice_less_engine_says_so_instead_of_an_empty_list(
         self, run_in_page, script
@@ -169,20 +160,20 @@ class TestTheProvidersWearTheirSource:
             "note": "— this provider has no selectable voice —",
         }
 
-    def test_speech_recognition_offers_the_local_sizes_under_builtin(
+    def test_speech_recognition_starts_on_its_saved_cloud_choice(
         self, run_in_page, script
     ):
         (shown,) = _run(run_in_page, script, "tab('stt'); out.push(picked());")
-        assert shown == ["builtin::faster_whisper", "small"]
+        assert shown == ["OpenAI", "whisper-1"]
 
 
 class TestSpeechRecognitionOffersTheUsersEndpoints:
-    def test_an_endpoint_is_listed_last(self, run_in_page, script):
+    def test_an_endpoint_is_listed_first(self, run_in_page, script):
         (offered_,) = _run(run_in_page, script, "tab('stt'); out.push(offered(0));")
         assert offered_ == [
-            "builtin::faster_whisper",
-            "remote::openai",
-            "remote::infer",
+            "infer · omnia-infer · this computer",
+            "Groq",
+            "OpenAI",
         ]
 
     def test_it_is_asked_for_its_models_and_saved_by_its_plain_id(
@@ -260,7 +251,7 @@ class TestAnEndpointsModeOnTheDefaultCard:
 class TestWhatIsSavedIsUnchanged:
     def test_a_saved_model_the_list_does_not_offer_is_kept(self, run_in_page, script):
         (shown,) = _run(run_in_page, script, "out.push(picked());")
-        assert shown == ["remote::gemini", "my-tuned-model (saved)"]
+        assert shown == ["Gemini (AI Studio)", "my-tuned-model (saved)"]
 
     def test_looking_at_every_tab_drafts_nothing(self, run_in_page, script):
         (state,) = _run(
@@ -271,7 +262,7 @@ class TestWhatIsSavedIsUnchanged:
         )
         assert state == {"unsaved": False, "bar": False}
 
-    def test_an_endpoint_is_saved_by_its_id_never_its_tag(self, run_in_page, script):
+    def test_an_endpoint_is_saved_by_its_id_never_its_label(self, run_in_page, script):
         (envelopes,) = _run(
             run_in_page,
             script,
@@ -282,49 +273,42 @@ class TestWhatIsSavedIsUnchanged:
         )
         assert envelopes == [{"kind": "text", "provider": "custom:infer", "model": ""}]
 
-    def test_a_builtin_voice_is_saved_as_the_voice_id(self, run_in_page, script):
+    def test_a_voiceless_provider_is_saved_with_a_blank_model(self, run_in_page, script):
         (envelopes,) = _run(
             run_in_page,
             script,
             "tab('sound');"
-            "selects()[0].value = 'edge_tts'; fire(selects()[0], 'change');"
-            "selects()[1].value = 'en-US-AriaNeural'; fire(selects()[1], 'change');"
+            "selects()[0].value = 'google_translate'; fire(selects()[0], 'change');"
             "reply = {defaults: {}};"
             "fire(bar().querySelector('.sn-savebar-save'), 'click');"
             "out.push(sent('set_default_model').map(function (e) { return e.data; }));",
         )
         assert envelopes == [
-            {"kind": "sound", "provider": "edge_tts", "model": "en-US-AriaNeural"}
+            {"kind": "sound", "provider": "google_translate", "model": ""}
         ]
 
 
 class TestTheCatalogTagsEveryProvider:
-    def test_engines_omnia_runs_are_builtin_and_the_rest_remote(self):
+    def test_an_omnia_infer_endpoint_is_tagged_this_computer(self):
         tags = CatalogInputs(["custom:infer"], {}, {}).catalog()["provider_labels"]
-        assert tags["tts"]["kokoro"] == {"label": "builtin::Kokoro", "builtin": True}
-        assert tags["tts"]["edge_tts"] == {
-            "label": "remote::Edge TTS",
-            "builtin": False,
-        }
-        assert tags["stt"]["faster_whisper"]["builtin"] is True
-        assert tags["llm"]["custom:infer"] == {
-            "label": "remote::infer",
-            "builtin": False,
-        }
-        assert tags["stt"]["custom:infer"] == {
-            "label": "remote::infer",
-            "builtin": False,
+        # TTS endpoints are not folded into the shipped TTS registry's own tag payload (the
+        # account picker reads `tts_providers`, a fixed registry list); llm/stt append them.
+        assert tags["llm"]["custom:infer"]["endpoint"] is True
+        assert tags["stt"]["custom:infer"]["endpoint"] is True
+        assert tags["llm"]["gemini"] == {
+            "label": "Gemini (AI Studio)",
+            "hint": "",
+            "endpoint": False,
         }
 
-    def test_speech_recognition_lists_the_users_endpoints_after_the_engines(self):
+    def test_speech_recognition_lists_the_users_endpoints(self):
         stt = CatalogInputs(["custom:infer"], {}, {}).catalog()["stt"]
-        assert stt["providers"][-1] == "custom:infer"
-        assert "faster_whisper" in stt["providers"]
+        assert "custom:infer" in stt["providers"]
 
     def test_the_control_gets_its_words_in_the_interface_language(self):
         labels = CatalogInputs([], {}, {}).catalog()["model_source_labels"]
         assert labels["kept"] == "{model} (saved)"
-        assert labels["builtin"].startswith("Builtin")
+        assert labels["provider"] == "Provider"
 
 
 class TestTheSoundTabsVoiceList:
@@ -342,7 +326,7 @@ class TestTheSoundTabsVoiceList:
         )
         assert state == {
             "asked": 1,
-            "loading": ["Heart (en-US)", "Loading voices…"],
+            "loading": ["Aria (en-US)", "Loading voices…"],
         }
 
     def test_a_failure_is_said_in_the_list_and_retry_asks_again(
@@ -356,19 +340,19 @@ class TestTheSoundTabsVoiceList:
             "const failed = offered(1);"
             "selects()[1].value = ':retry'; fire(selects()[1], 'change');"
             "const again = offered(1);"
-            "window.__snVoicesRefreshed({voices: {kokoro: [{voice: 'af_heart',"
-            " label: 'Heart (en-US)'}, {voice: 'af_bella', label: 'Bella (en-US)'}]}});"
+            "window.__snVoicesRefreshed({voices: {edge_tts: [{voice: 'en-US-AriaNeural',"
+            " label: 'Aria (en-US)'}, {voice: 'en-US-JennyNeural', label: 'Jenny (en-US)'}]}});"
             "out.push({failed: failed, again: again, asked: sent('refresh_voices').length,"
             " done: offered(1), unsaved: window.omniaUnsaved()});",
         )
         assert state == {
             "failed": [
-                "Heart (en-US)",
+                "Aria (en-US)",
                 "Could not load the full voice list",
                 "Retry",
             ],
-            "again": ["Heart (en-US)", "Loading voices…"],
+            "again": ["Aria (en-US)", "Loading voices…"],
             "asked": 2,
-            "done": ["Heart (en-US)", "Bella (en-US)"],
+            "done": ["Aria (en-US)", "Jenny (en-US)"],
             "unsaved": False,
         }

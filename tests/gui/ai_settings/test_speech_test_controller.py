@@ -225,7 +225,8 @@ class TestTranscription:
             ("taught", "doubtful"),
             ("so", "sure"),
         ]
-        assert result["stronger"] == "medium.en"
+        # No more "next size up" (the local engine's size ladder moved into omnia-infer, §5.1).
+        assert result["stronger"] == ""
         assert "model small.en" in result["meta"]
         assert "_transcript" not in result
 
@@ -235,7 +236,7 @@ class TestTranscription:
         reply = page.controller.on_transcribe({"slot": "main", "model": "medium.en"})
         assert reply["downloading"] is True
 
-    def test_compare_runs_a_local_size_and_marks_the_differences(self, tmp_path):
+    def test_compare_runs_another_engine_and_marks_the_differences(self, tmp_path):
         page = self._recorded(
             tmp_path,
             **{
@@ -243,13 +244,17 @@ class TestTranscription:
                 "medium.en": _Stt(_heard("medium.en", "I", "thought", "so")),
             },
         )
-        page.controller.on_transcribe({"slot": "main", "model": "small.en"})
+        page.controller.on_transcribe(
+            {"slot": "main", "provider": "openai", "model": "small.en"}
+        )
         page.finish()
 
-        page.controller.on_transcribe({"slot": "compare", "model": "medium.en"})
+        page.controller.on_transcribe(
+            {"slot": "compare", "provider": "groq", "model": "medium.en"}
+        )
         page.finish()
 
-        assert page.built[-1] == ("faster_whisper", "medium.en")
+        assert page.built[-1] == ("groq", "medium.en")
         _hook, result = page.pushed[-1]
         assert result["slot"] == "compare"
         assert [w["diff"] for w in result["main_words"]] == [False, True, False]

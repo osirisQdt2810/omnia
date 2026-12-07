@@ -1,11 +1,12 @@
 """The cascading model menu (gui/web/model-menu.js), run in node on the fake DOM.
 
-One button saying the choice; a menu of Omnia's default / Builtin ▸ engine ▸ model / Remote ▸
-endpoint ▸ (CPU | GPU ▸) model, each model with its CPU/GPU badge and its catalog's warning; an
-endpoint's models asked for only when its level opens, "Loading models…" while they come, why
-they did not with a Retry entry inside the level; an endpoint with modes (ADR-067) a level per
-mode, an unsupported one disabled with its reason, and a pick in a mode asking the endpoint to
-serve it there only once the page saved it; keys and roles of a WAI-ARIA menu button; the value
+One button saying the choice; a menu of Omnia's default / provider (+ its hint) ▸ (CPU | GPU ▸)
+model (ADR-073: no more Builtin/Remote level — a provider is a direct entry of the top level,
+named by itself), each model with its CPU/GPU badge and its catalog's warning; an endpoint's
+models asked for only when its level opens, "Loading models…" while they come, why they did not
+with a Retry entry inside the level; an endpoint with modes (ADR-067) a level per mode, an
+unsupported one disabled with its reason, and a pick in a mode asking the endpoint to serve it
+there only once the page saved it; keys and roles of a WAI-ARIA menu button; the value
 round-tripped as the plain
 ``{provider, model}`` pair (``mode`` beside it only when said), told only when a pick changes it.
 """
@@ -18,11 +19,12 @@ from omnia.gui.assets import model_source
 
 _SOURCES = {
     "kind": "stt",
-    "inherit": {"label": "Omnia’s default — builtin::faster_whisper · small.en"},
-    "builtin": [
+    "inherit": {"label": "Omnia’s default — faster_whisper · small.en"},
+    "providers": [
         {
             "id": "faster_whisper",
-            "label": "builtin::faster_whisper",
+            "label": "faster_whisper",
+            "hint": "",
             "models": [
                 {
                     "value": "small.en",
@@ -39,21 +41,18 @@ _SOURCES = {
                     "note": "downloads ~1528 MB",
                 },
             ],
-        }
-    ],
-    "remote": [
+        },
         {
             "id": "openai",
-            "label": "remote::openai",
+            "label": "openai",
+            "hint": "",
             "models": [{"value": "whisper-1", "label": "whisper-1"}],
         },
-        {"id": "custom:gpu", "label": "remote::gpu", "live": True, "models": []},
+        {"id": "custom:gpu", "label": "gpu", "hint": "", "live": True, "models": []},
     ],
 }
 _LABELS = {
     "provider": "Provider",
-    "builtin": "Builtin (on this computer)",
-    "remote": "Remote (an endpoint)",
     "inherit": "Omnia’s default",
     "model": "Model",
     "model_default": "(default)",
@@ -132,11 +131,11 @@ class TestTheButton:
             " shown(menu({provider: 'custom:gpu', model: ''}))]);",
         )
         assert said == [
-            "builtin::faster_whisper · small.en",
-            "remote::openai · whisper-1",
-            "Omnia’s default — builtin::faster_whisper · small.en",
-            "remote::gpu · qwen3",
-            "remote::gpu · pick a model",
+            "faster_whisper · small.en",
+            "openai · whisper-1",
+            "Omnia’s default — faster_whisper · small.en",
+            "gpu · qwen3",
+            "gpu · pick a model",
         ]
 
     def test_it_is_a_menu_button_and_nothing_is_asked_until_opened(self, run_in_page):
@@ -173,12 +172,13 @@ class TestOpeningAndClosing:
             "expanded": "true",
             "role": "menu",
             "top": [
-                "Omnia’s default — builtin::faster_whisper · small.en",
-                "Builtin (on this computer)",
-                "Remote (an endpoint)",
+                "Omnia’s default — faster_whisper · small.en",
+                "faster_whisper",
+                "openai",
+                "gpu",
             ],
-            "roles": ["menuitemradio", "menuitem", "menuitem"],
-            "focused": "Builtin (on this computer)",
+            "roles": ["menuitemradio", "menuitem", "menuitem", "menuitem"],
+            "focused": "faster_whisper",
             "raised": True,
         }
 
@@ -210,25 +210,21 @@ class TestOpeningAndClosing:
 
 
 class TestNestedLevels:
-    def test_builtin_opens_its_engines_and_an_engine_its_models_with_badges(
-        self, run_in_page
-    ):
+    def test_a_provider_opens_its_models_with_badges(self, run_in_page):
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: '', model: ''});"
-            "walk(p, ['Builtin (on this computer)', 'builtin::faster_whisper']);"
+            "walk(p, ['faster_whisper']);"
             "const models = last(p);"
             "out.push({levels: levels(p).length,"
-            " engines: names(levels(p)[1]),"
-            " expanded: entry(p, 'builtin::faster_whisper').getAttribute('aria-expanded'),"
+            " expanded: entry(p, 'faster_whisper').getAttribute('aria-expanded'),"
             " models: names(models),"
             " badges: models.querySelectorAll('.omnia-mm-badge').map(function (b) { return b.textContent; }),"
             " notes: models.querySelectorAll('.omnia-mm-note').map(function (n) { return n.textContent; }),"
             " focused: focused()});",
         )
         assert state == {
-            "levels": 3,
-            "engines": ["builtin::faster_whisper"],
+            "levels": 2,
             "expanded": "true",
             "models": ["small.en", "medium.en"],
             "badges": ["CPU", "CPU"],
@@ -240,15 +236,15 @@ class TestNestedLevels:
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: '', model: ''});"
-            "walk(p, ['Builtin (on this computer)', 'builtin::faster_whisper', 'medium.en']);"
+            "walk(p, ['faster_whisper', 'medium.en']);"
             "out.push({told: told, value: p.value(), source: p.source(), shown: shown(p),"
             " menus: levels(p).length, focus: document.activeElement === button(p)});",
         )
         assert state == {
             "told": [{"provider": "faster_whisper", "model": "medium.en"}],
             "value": {"provider": "faster_whisper", "model": "medium.en"},
-            "source": "builtin",
-            "shown": "builtin::faster_whisper · medium.en",
+            "source": "chosen",
+            "shown": "faster_whisper · medium.en",
             "menus": 0,
             "focus": True,
         }
@@ -259,78 +255,83 @@ class TestNestedLevels:
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(p, ['Omnia’s default — builtin::faster_whisper · small.en']);"
+            "walk(p, ['Omnia’s default — faster_whisper · small.en']);"
             "out.push({told: told, source: p.source(), shown: shown(p)});",
         )
         assert state == {
             "told": [{"provider": "", "model": ""}],
             "source": "inherit",
-            "shown": "Omnia’s default — builtin::faster_whisper · small.en",
+            "shown": "Omnia’s default — faster_whisper · small.en",
         }
 
     def test_the_choice_is_checked_on_its_path(self, run_in_page):
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(p, ['Remote (an endpoint)', 'remote::openai']);"
-            "out.push({remote: entry(p, 'Remote (an endpoint)').classList.contains('omnia-mm-on'),"
-            " builtin: entry(p, 'Builtin (on this computer)').classList.contains('omnia-mm-on'),"
+            "walk(p, ['openai']);"
+            "out.push({openai: entry(p, 'openai').classList.contains('omnia-mm-on'),"
+            " faster_whisper: entry(p, 'faster_whisper').classList.contains('omnia-mm-on'),"
             " checked: entry(p, 'whisper-1').getAttribute('aria-checked')});",
         )
-        assert state == {"remote": True, "builtin": False, "checked": "true"}
+        assert state == {"openai": True, "faster_whisper": False, "checked": "true"}
 
     def test_hovering_a_level_opens_it_and_closes_its_sibling(self, run_in_page):
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
             "open(p);"
-            "fire(entry(p, 'Builtin (on this computer)'), 'mouseover');"
+            "fire(entry(p, 'faster_whisper'), 'mouseover');"
             "const first = levels(p).length;"
-            "fire(entry(p, 'Remote (an endpoint)'), 'mouseover');"
+            "fire(entry(p, 'openai'), 'mouseover');"
             "out.push({first: first, after: levels(p).length,"
-            " builtin: entry(p, 'Builtin (on this computer)').getAttribute('aria-expanded'),"
-            " remote: names(last(p))});",
+            " faster_whisper: entry(p, 'faster_whisper').getAttribute('aria-expanded'),"
+            " openai: names(last(p))});",
         )
         assert state == {
             "first": 2,
             "after": 2,
-            "builtin": "false",
-            "remote": ["remote::openai", "remote::gpu"],
+            "faster_whisper": "false",
+            "openai": ["whisper-1"],
         }
 
-    def test_no_builtin_engine_means_no_builtin_entry(self, run_in_page):
+    def test_no_provider_of_a_kind_means_no_entry_for_it(self, run_in_page):
         (top,) = _run(
             run_in_page,
             "const p = menu({provider: 'openai', model: 'whisper-1'},"
-            " Object.assign({}, SOURCES, {builtin: []}));"
+            " Object.assign({}, SOURCES, {providers: SOURCES.providers.filter("
+            " function (p) { return p.id !== 'faster_whisper'; })}));"
             "open(p); out.push(names(levels(p)[0]));",
         )
         assert top == [
-            "Omnia’s default — builtin::faster_whisper · small.en",
-            "Remote (an endpoint)",
+            "Omnia’s default — faster_whisper · small.en",
+            "openai",
+            "gpu",
         ]
 
-    def test_no_endpoint_is_said_not_offered(self, run_in_page):
+    def test_no_endpoint_is_said_when_nothing_is_offered(self, run_in_page):
         (state,) = _run(
             run_in_page,
-            "const p = menu({provider: 'faster_whisper', model: 'small.en'},"
-            " Object.assign({}, SOURCES, {remote: []}));"
-            "walk(p, ['Remote (an endpoint)']);"
-            "out.push({names: names(last(p)),"
-            " disabled: last(p).children[0].getAttribute('aria-disabled')});",
+            "const p = menu({provider: '', model: ''},"
+            " Object.assign({}, SOURCES, {providers: []}));"
+            "open(p);"
+            "out.push({names: names(levels(p)[0]),"
+            " disabled: levels(p)[0].children[1].getAttribute('aria-disabled')});",
         )
-        assert state == {"names": ["No endpoint yet"], "disabled": "true"}
+        assert state == {
+            "names": ["Omnia’s default — faster_whisper · small.en", "No endpoint yet"],
+            "disabled": "true",
+        }
 
     def test_a_stored_model_the_engine_does_not_list_is_kept(self, run_in_page):
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'faster_whisper', model: 'huge-v9'});"
-            "walk(p, ['Builtin (on this computer)', 'builtin::faster_whisper']);"
+            "walk(p, ['faster_whisper']);"
             "out.push({shown: shown(p), models: names(last(p)),"
             " checked: entry(p, 'huge-v9 (saved)').getAttribute('aria-checked')});",
         )
         assert state == {
-            "shown": "builtin::faster_whisper · huge-v9",
+            "shown": "faster_whisper · huge-v9",
             "models": ["small.en", "medium.en", "huge-v9 (saved)"],
             "checked": "true",
         }
@@ -341,9 +342,9 @@ class TestAnEndpointsModels:
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(p, ['Remote (an endpoint)']);"
+            "open(p);"
             "const before = asked.length;"
-            "fire(entry(p, 'remote::gpu'), 'click');"
+            "fire(entry(p, 'gpu'), 'click');"
             "out.push({before: before, asked: asked.map(function (r) {"
             " return [r.provider, r.kind, r.refresh]; }), level: names(last(p)),"
             " busy: last(p).children[0].getAttribute('aria-disabled'), told: told});",
@@ -362,7 +363,7 @@ class TestAnEndpointsModels:
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "answer(0, {mode: 'cpu', error: '', hint: '', models: ["
             " {value: 'qwen3-4b', label: 'x', name: 'qwen3-4b', runs_on: 'CPU',"
             "  note: 'served · recommended', warn: ''},"
@@ -372,7 +373,7 @@ class TestAnEndpointsModels:
             "out.push({models: names(level),"
             " badges: level.querySelectorAll('.omnia-mm-badge').map(function (b) { return b.textContent; }),"
             " warn: level.querySelectorAll('.omnia-mm-warn').map(function (w) { return w.textContent; }),"
-            " endpointBadge: !!entry(p, 'remote::gpu').querySelector('.omnia-mm-line .omnia-mm-badge'),"
+            " endpointBadge: !!entry(p, 'gpu').querySelector('.omnia-mm-line .omnia-mm-badge'),"
             " focused: focused(), told: told});",
         )
         # No mode on the endpoint's own entry: an endpoint may run models in both (ADR-067).
@@ -389,7 +390,7 @@ class TestAnEndpointsModels:
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'custom:gpu', model: 'whisper-old'});"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "answer(0, {models: [], error: 'unreachable', hint: 'Press Retry to start it.'});"
             "const failed = names(last(p));"
             "const hint = last(p).querySelector('.omnia-mm-note').textContent;"
@@ -408,21 +409,21 @@ class TestAnEndpointsModels:
             "focused": "whisper-old (saved)",
             "asked": [False, True],
             "value": {"provider": "custom:gpu", "model": "whisper-old"},
-            "open": 3,
+            "open": 2,
         }
 
     def test_picking_one_of_its_models_is_told(self, run_in_page):
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'faster_whisper', model: 'small.en'});"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "answer(0, {models: [{value: 'a', label: 'a', name: 'a'}], error: '', hint: ''});"
             "fire(entry(p, 'a'), 'click');"
             "out.push({told: told, shown: shown(p)});",
         )
         assert state == {
             "told": [{"provider": "custom:gpu", "model": "a"}],
-            "shown": "remote::gpu · a",
+            "shown": "gpu · a",
         }
 
     def test_no_mode_is_shown_on_the_endpoint_once_any_picker_has_heard_it(
@@ -431,11 +432,11 @@ class TestAnEndpointsModels:
         (badge,) = _run(
             run_in_page,
             "const first = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(first, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(first, ['gpu']);"
             "answer(0, {mode: 'gpu', models: [{value: 'a', label: 'a'}], error: '', hint: ''});"
             "const second = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(second, ['Remote (an endpoint)']);"
-            "out.push(entry(second, 'remote::gpu').querySelectorAll('.omnia-mm-badge').length);",
+            "open(second);"
+            "out.push(entry(second, 'gpu').querySelectorAll('.omnia-mm-badge').length);",
         )
         assert badge == 0
 
@@ -460,14 +461,14 @@ function modal(gpu) {
 
 
 class TestAnEndpointWithModes:
-    """Remote ▸ endpoint ▸ CPU | GPU ▸ model: each mode its own list (ADR-067)."""
+    """A provider with modes: CPU | GPU, each its own list (ADR-067)."""
 
     def test_its_level_is_cpu_and_gpu_each_with_its_own_models(self, run_in_page):
         (state,) = _run(
             run_in_page,
             _MODAL,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "answer(0, modal(true));"
             "const modes = names(last(p));"
             "fire(entry(p, 'GPU'), 'click');"
@@ -489,7 +490,7 @@ class TestAnEndpointWithModes:
             run_in_page,
             _MODAL,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "answer(0, modal(false));"
             "const gpu = entry(p, 'GPU');"
             "fire(gpu, 'click');"
@@ -509,7 +510,7 @@ class TestAnEndpointWithModes:
             run_in_page,
             _MODAL,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "answer(0, modal(true));"
             "fire(entry(p, 'GPU'), 'click');"
             "fire(last(p).children[0], 'click');"
@@ -520,7 +521,7 @@ class TestAnEndpointWithModes:
         )
         assert state == {
             "told": [{"provider": "custom:gpu", "model": "qwen3-4b", "mode": "gpu"}],
-            "shown": "remote::gpu · qwen3-4b · GPU",
+            "shown": "gpu · qwen3-4b · GPU",
             "value": {"provider": "custom:gpu", "model": "qwen3-4b", "mode": "gpu"},
             "before": 1,  # the pick alone asked the server nothing
             "ensure": {"model": "qwen3-4b", "mode": "gpu"},
@@ -533,7 +534,7 @@ class TestAnEndpointWithModes:
             run_in_page,
             _MODAL,
             "function pickGpu(p) {"
-            " walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            " walk(p, ['gpu']);"
             " if (asked.length === 1) { answer(0, modal(true)); }"
             " fire(entry(p, 'GPU'), 'click'); fire(last(p).children[0], 'click');"
             " p.ensure(); }"
@@ -573,7 +574,7 @@ class TestAnEndpointWithModes:
             _MODAL,
             "const p = menu({provider: 'custom:gpu', model: 'qwen3-14b', mode: 'gpu'});"
             "const before = shown(p);"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "answer(0, modal(true));"
             "const gpu = entry(p, 'GPU');"
             "const on = gpu.classList.contains('omnia-mm-on');"
@@ -584,7 +585,7 @@ class TestAnEndpointWithModes:
             "out.push({before: before, on: on, checked: checked, asked: asked.length});",
         )
         assert state == {
-            "before": "remote::gpu · qwen3-14b · GPU",
+            "before": "gpu · qwen3-14b · GPU",
             "on": True,
             "checked": ["qwen3-14b"],
             "asked": 1,  # opening asks for the list, never for a mode
@@ -596,12 +597,12 @@ class TestAnEndpointWithModes:
             _MODAL,
             "const p = menu({provider: 'custom:gpu', model: 'qwen3-4b'});"
             "const before = shown(p);"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "answer(0, modal(true));"
             "out.push({before: before, value: p.value(), told: told, asked: asked.length});",
         )
         assert state == {
-            "before": "remote::gpu · qwen3-4b",
+            "before": "gpu · qwen3-4b",
             "value": {"provider": "custom:gpu", "model": "qwen3-4b"},
             "told": [],
             "asked": 1,
@@ -611,7 +612,7 @@ class TestAnEndpointWithModes:
         (asked,) = _run(
             run_in_page,
             "const p = menu({provider: 'faster_whisper', model: 'small.en'});"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "answer(0, {models: [{value: 'a', label: 'a', name: 'a'}], error: '', hint: ''});"
             "fire(entry(p, 'a'), 'click');"
             "out.push(asked.map(function (r) { return !!r.ensure; }));",
@@ -628,10 +629,8 @@ class TestKeys:
             "const seen = [focused()];"
             "key('ArrowDown'); seen.push(focused());"
             "key('ArrowRight'); seen.push(focused());"
-            "key('ArrowRight'); seen.push(focused());"
             "key('ArrowDown'); seen.push(focused());"
             "key('ArrowLeft'); seen.push(focused());"
-            "key('Escape'); seen.push(focused());"
             "const levelsLeft = levels(p).length;"
             "key('Home'); seen.push(focused());"
             "key('ArrowUp'); seen.push(focused());"
@@ -641,15 +640,13 @@ class TestKeys:
         )
         assert state == {
             "seen": [
-                "Omnia’s default — builtin::faster_whisper · small.en",
-                "Builtin (on this computer)",
-                "builtin::faster_whisper",
+                "Omnia’s default — faster_whisper · small.en",
+                "faster_whisper",
                 "small.en",
                 "medium.en",
-                "builtin::faster_whisper",
-                "Builtin (on this computer)",
-                "Omnia’s default — builtin::faster_whisper · small.en",
-                "Remote (an endpoint)",
+                "faster_whisper",
+                "Omnia’s default — faster_whisper · small.en",
+                "gpu",
             ],
             "levelsLeft": 1,
             "menus": 0,
@@ -661,7 +658,7 @@ class TestKeys:
             run_in_page,
             "const p = menu({provider: '', model: ''});"
             "button(p).focus(); key('ArrowDown'); key('ArrowDown');"
-            "key(' '); key('Enter'); key('ArrowDown'); key('Enter');"
+            "key(' '); key('ArrowDown'); key('Enter');"
             "out.push({told: told, menus: levels(p).length});",
         )
         assert state == {
@@ -676,18 +673,22 @@ class TestKeys:
             "button(p).focus(); key('ArrowUp');"
             "out.push(focused());",
         )
-        assert state == "Remote (an endpoint)"
+        assert state == "gpu"
 
     def test_a_typed_letter_jumps_to_the_entry_starting_with_it(self, run_in_page):
+        # A fresh menu for the second press: one `this.typed` buffer per button, so pressing
+        # a different letter right after the first would otherwise read as one two-letter word.
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: '', model: ''});"
             "button(p).focus(); key('ArrowDown');"
-            "key('r'); const seen = [focused()];"
-            "key('ArrowRight'); key('r'); seen.push(focused());"
+            "key('f'); const seen = [focused()];"
+            "const q = menu({provider: '', model: ''});"
+            "button(q).focus(); key('ArrowDown'); key('ArrowDown'); key('ArrowRight');"
+            "key('m'); seen.push(focused());"
             "out.push(seen);",
         )
-        assert state == ["Remote (an endpoint)", "remote::gpu"]
+        assert state == ["faster_whisper", "medium.en"]
 
     def test_tab_closes_the_menu_and_esc_is_not_left_for_the_page(self, run_in_page):
         (state,) = _run(
@@ -713,7 +714,7 @@ class TestEnsuringOnlyWhatWasSaved:
             run_in_page,
             _MODAL,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "answer(0, modal(true));"
             "fire(entry(p, 'GPU'), 'click'); fire(last(p).children[0], 'click');"
             "out.push(asked.filter(function (r) { return !!r.ensure; }).length);",
@@ -741,7 +742,7 @@ class TestEnsuringOnlyWhatWasSaved:
             run_in_page,
             _MODAL,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
-            "walk(p, ['Remote (an endpoint)', 'remote::gpu']);"
+            "walk(p, ['gpu']);"
             "const answer_ = modal(true);"
             "answer_.models = answer_.models.filter(function (m) { return m.mode === 'cpu'; });"
             "answer(0, answer_);"

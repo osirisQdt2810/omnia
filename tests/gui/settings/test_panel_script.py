@@ -936,15 +936,19 @@ class TestChangesApplyAsTheyAreMade:
 
 
 class _Hub:
-    """Voice Answer's provider view: this computer runs small.en."""
+    """Voice Answer's provider view: Omnia's own speech-to-text choice is ``openai``/``whisper-1``."""
 
-    def stt(self, *, provider="", model=""):
-        return type("_Stt", (), {"model": "small.en"})()
+    def preset_choice(self, kind):
+        from omnia.core.providers.presets import AIChoice
+
+        return AIChoice("openai", "whisper-1")
 
 
 @pytest.fixture
 def old_voice_payload() -> dict:
-    """Voice Answer's panel over a section from before the two-source control."""
+    """Voice Answer's panel over a section from before the shared model picker: it names no
+    re-check provider yet, so the form shows Voice Answer's own speech-to-text choice instead
+    (``domain.recheck_choice.RecheckChoice``)."""
     plugin = VoiceAnswerPlugin()
     values = plugin.form_values({"recheck_model": ""}, _Hub())
     return panel_payload(
@@ -969,7 +973,7 @@ function recheckPick(path) { menuPick(recheck(), path); }
 
 
 class TestTheReCheckModel:
-    def test_an_old_next_size_up_is_shown_as_the_builtin_model_it_means(
+    def test_a_section_naming_no_provider_shows_voice_answers_own_speech_choice(
         self, run_in_page, old_voice_payload
     ):
         (shown,) = run_in_page(
@@ -983,9 +987,9 @@ class TestTheReCheckModel:
             " selects: recheck().querySelectorAll('select').length});",
         )
 
-        # One button, on the row's line: the builtin engine and its model.
+        # One button, on the row's line: Voice Answer's own speech-to-text choice.
         assert shown == {
-            "shown": ["builtin::faster-whisper · medium.en"],
+            "shown": ["OpenAI · whisper-1"],
             "buttons": 1,
             "selects": 0,
         }
@@ -1010,7 +1014,7 @@ class TestTheReCheckModel:
             "omnia-field-help",
         ]
 
-    def test_a_remote_endpoint_is_saved_as_its_provider_and_model(
+    def test_a_cloud_provider_is_saved_as_its_provider_and_model(
         self, run_in_page, old_voice_payload
     ):
         (sent,) = run_in_page(
@@ -1020,7 +1024,7 @@ class TestTheReCheckModel:
             _RECHECK,
             _open(old_voice_payload),
             # The provider's models are entries of its level: nothing is typed.
-            "recheckPick(['Remote (an endpoint)', 'remote::OpenAI', 'gpt-4o-transcribe']);"
+            "recheckPick(['OpenAI', 'gpt-4o-transcribe']);"
             "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
@@ -1039,8 +1043,15 @@ class TestTheReCheckModel:
         # kept until Save (Undo must not leave the server changed).
         payload = json.loads(json.dumps(old_voice_payload))
         field = next(f for f in payload["fields"] if f["key"] == "recheck_model")
-        field["sources"]["remote"].append(
-            {"id": "custom:gpu", "label": "remote::gpu", "live": True, "models": []}
+        field["sources"]["providers"].append(
+            {
+                "id": "custom:gpu",
+                "label": "gpu",
+                "hint": "omnia-infer",
+                "modes": True,
+                "live": True,
+                "models": [],
+            }
         )
         modal = {
             "error": "",
@@ -1068,7 +1079,7 @@ class TestTheReCheckModel:
             "function asks() { return calls.map(function (m) {"
             " return JSON.parse(m.slice('omnia:'.length)); }).filter(function (e) {"
             " return e.op === 'endpoint-models'; }).map(function (e) { return e.data; }); }"
-            "recheckPick(['Remote (an endpoint)', 'remote::gpu']);"
+            "recheckPick(['gpu']);"
             f"omniaModelSourceLoaded(asks()[0].token, {json.dumps(modal)});"
             "fire(menuEntry(recheck(), 'GPU'), 'click');"
             "fire(menuEntry(recheck(), 'w'), 'click');"
@@ -1116,8 +1127,8 @@ class TestTheReCheckModel:
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
 
         assert (values["recheck_provider"], values["recheck_model"]) == (
-            "faster_whisper",
-            "medium.en",
+            "openai",
+            "whisper-1",
         )
 
 
@@ -1129,6 +1140,9 @@ def _placed(config_dir, plugin, payload: dict) -> dict:
     from omnia.gui.settings.controls.feature_models import FeatureModels
 
     repo = ConfigRepository(ConfigLoader(config_dir))
+    # Every speech-to-text engine needs a key now (D5): one is set up so the Model row's
+    # picker has a provider to offer and pick.
+    repo.update_section("stt", {"openai": {"api_key": "sk-test"}})
     section = FeatureModels.of(plugin.id)
     assert section is not None
     return {**payload, "fields": section.place(payload["fields"], repo)}
@@ -1228,8 +1242,7 @@ class TestTheModelRows:
             _READ,
             _MODELS,
             _open(modelled_payload),
-            "pick('stt', ['Builtin (on this computer)', 'builtin::faster-whisper',"
-            " 'medium.en']);"
+            "pick('stt', ['OpenAI', 'whisper-1']);"
             "saveNow(); tick();"
             "out.push({ai: aiSaves(), form: saves().length,"
             " toast: document.getElementById('omnia-toast').textContent});",
@@ -1239,8 +1252,8 @@ class TestTheModelRows:
             {
                 "id": "voice_answer",
                 "kind": "stt",
-                "provider": "faster_whisper",
-                "model": "medium.en",
+                "provider": "openai",
+                "model": "whisper-1",
             }
         ]
         assert sent["form"] == 0
@@ -1299,8 +1312,7 @@ class TestTheModelRows:
             "pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb("
             + json.dumps(answer)
             + "); } };"
-            "pick('stt', ['Builtin (on this computer)', 'builtin::faster-whisper',"
-            " 'medium.en']);"
+            "pick('stt', ['OpenAI', 'whisper-1']);"
             "out.push({on: menuShown(modelRow('stt'))[0],"
             " toast: document.getElementById('omnia-toast').textContent});",
         )

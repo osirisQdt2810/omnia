@@ -1,7 +1,8 @@
 """Sentence vectors: the one interface a feature needs to compare texts by meaning.
 
-Not a provider KIND (no registry, no settings): there is one implementation today, the local
-``speech`` runtime's (:class:`omnia.core.runtime.speech.sidecar.LocalEmbedder`), handed out by
+Not a provider KIND (no registry, no settings): there is one implementation today, an
+omnia-infer-compatible endpoint's ``/v1/embeddings``
+(:class:`~omnia.core.providers.infer.embedder.InferEmbedder`, ADR-071), handed out by
 :meth:`omnia.core.providers.ProviderHub.embedder`. A feature depends on this Protocol, so a
 test passes a fake and a second implementation would change no feature code. Pure module.
 """

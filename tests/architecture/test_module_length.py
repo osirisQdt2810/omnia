@@ -20,12 +20,11 @@ from tests.conftest import REPO_ROOT
 MAX_MODULE_LINES = 600
 
 #: ``{path under src/omnia: ceiling}`` of the modules over the limit. Only ever shrinks.
+#:
+#: The venv-side servers that used to be exempted here (``core/runtime/speech/server/
+#: speech_server.py``, ``core/providers/tts/local/kokoro_server.py``) are gone: every model
+#: that used to run inside Omnia moved into omnia-infer (ADR-071, §5.1).
 LONG_MODULES = {
-    # Venv-side servers, run as ``python -I <script>`` inside a managed venv (ADR-005): a
-    # single file by design — ``-I`` keeps the folder off ``sys.path``, so a split could not
-    # import its own parts, and a test pins that the folder holds nothing but the script.
-    "core/runtime/speech/server/speech_server.py": 874,
-    "core/providers/tts/local/kokoro_server.py": 617,
     # On the user-tool import surface (ADR-039): "a module on the list stays a module", and its
     # public names are a breaking-change contract for tools saved on learners' machines.
     "plugins/smart_notes/config.py": 699,

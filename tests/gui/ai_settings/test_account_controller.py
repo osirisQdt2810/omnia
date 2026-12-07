@@ -392,9 +392,8 @@ class TestSavingACardForAnEndpointThatIsGone:
 
         assert "custom:gpu-box" in res["stt"]["providers"]
         assert res["stt_endpoint_models"]["custom:gpu-box"] == ["whisper-x"]
-        assert res["provider_labels"]["stt"]["custom:gpu-box"]["label"] == (
-            "remote::gpu-box"
-        )
+        # By its own name (ADR-073), never a source prefix.
+        assert res["provider_labels"]["stt"]["custom:gpu-box"]["label"] == "gpu-box"
         assert res["card"] == {"active": False, "unset": False}
 
 
@@ -551,11 +550,9 @@ class TestTheSpeechRecognitionDefault:
     def test_it_is_one_of_the_defaults(self, config_dir):
         res = self._controller(config_dir).on_account_data({})
 
-        assert res["defaults"]["stt"] == {
-            "provider": "faster_whisper",
-            "model": "small.en",
-            "mode": "",
-        }
+        # Speech recognition starts with no default (D5): every engine is reached over the
+        # network, and a fresh profile has set none of them up.
+        assert res["defaults"]["stt"] == {"provider": "", "model": "", "mode": ""}
 
     def test_picking_one_writes_the_engine_and_its_model(self, config_dir):
         controller = self._controller(config_dir)
@@ -649,16 +646,16 @@ class TestTheSpeechRecognitionDefault:
     def test_a_blank_model_only_switches_the_engine(self, config_dir):
         controller = self._controller(config_dir)
         controller.on_set_default_model(
-            {"kind": "stt", "provider": "faster_whisper", "model": "tiny.en"}
+            {"kind": "stt", "provider": "groq", "model": "whisper-large-v3"}
         )
         controller.on_set_default_model({"kind": "stt", "provider": "openai"})
 
         res = controller.on_set_default_model(
-            {"kind": "stt", "provider": "faster_whisper", "model": ""}
+            {"kind": "stt", "provider": "groq", "model": ""}
         )
 
         assert res["defaults"]["stt"] == {
-            "provider": "faster_whisper",
-            "model": "tiny.en",
+            "provider": "groq",
+            "model": "whisper-large-v3",
             "mode": "",
         }

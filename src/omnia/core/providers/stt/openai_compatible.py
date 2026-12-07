@@ -48,8 +48,13 @@ _DEFAULT_MODEL = "whisper-1"
 #: ``openai_compatible`` the class speaks to a server whose models are its operator's, and its
 #: configured model must never be swapped for one of these.
 OPENAI_STT_MODELS = ("whisper-1", "gpt-4o-mini-transcribe", "gpt-4o-transcribe")
+#: Groq's own speech-recognition models (D5): added because it is one more name on this class.
+GROQ_STT_MODELS = ("whisper-large-v3-turbo", "whisper-large-v3")
 #: The models each cloud speech service offers, by registry name.
-CLOUD_STT_MODELS: dict[str, tuple[str, ...]] = {"openai": OPENAI_STT_MODELS}
+CLOUD_STT_MODELS: dict[str, tuple[str, ...]] = {
+    "openai": OPENAI_STT_MODELS,
+    "groq": GROQ_STT_MODELS,
+}
 #: The protocol's request for words with their timing (OpenAI's ``verbose_json``).
 _WORD_TIMESTAMPS = {
     "response_format": "verbose_json",
@@ -81,7 +86,7 @@ def upload_http_client() -> HttpClient:
     )
 
 
-@register_stt("openai", "openai_compatible")
+@register_stt("openai", "openai_compatible", "groq")
 class OpenAICompatibleSTT(STTProvider):
     """Transcribes through any ``/audio/transcriptions`` compatible API."""
 
@@ -89,6 +94,7 @@ class OpenAICompatibleSTT(STTProvider):
     display_names: ClassVar[Mapping[str, str]] = {
         "openai": "OpenAI",  # i18n: keep (a name)
         "openai_compatible": "OpenAI-compatible",  # i18n: keep (a name)
+        "groq": "Groq",  # i18n: keep (a name)
     }
 
     def __init__(
