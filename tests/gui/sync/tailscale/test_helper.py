@@ -12,8 +12,6 @@ from typing import Any, Optional
 
 import pytest
 
-from omnia.core import anki_compat
-from omnia.core.network.pinned_download import DownloadFailedError, RemoteAsset
 from omnia.core.sync.tailscale import (
     CONNECTED,
     NOT_CONNECTED,
@@ -21,6 +19,8 @@ from omnia.core.sync.tailscale import (
     InstallerError,
     TailscaleStatus,
 )
+from omnia.core.system import anki_compat
+from omnia.core.system.network.pinned_download import DownloadFailedError, RemoteAsset
 from omnia.gui.sync.tailscale import TailscaleHelper
 
 

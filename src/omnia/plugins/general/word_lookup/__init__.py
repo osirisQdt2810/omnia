@@ -29,7 +29,6 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.components.sections import SectionFacility
 
@@ -39,6 +38,7 @@ from omnia.core.components.services import provide, revoke
 from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import PluginContext
 from omnia.core.registry import register
+from omnia.core.system import anki_compat
 from omnia.plugins.general.word_lookup.config import WordLookupSettings
 from omnia.plugins.general.word_lookup.integration import (
     CollectionReader,

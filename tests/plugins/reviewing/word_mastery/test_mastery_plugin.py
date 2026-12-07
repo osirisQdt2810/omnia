@@ -7,11 +7,11 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.components import services
 from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery import WordMasteryPlugin
 from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 from omnia.plugins.reviewing.word_mastery.integration.sweeper import MARK_KEY, STAGE_KEY

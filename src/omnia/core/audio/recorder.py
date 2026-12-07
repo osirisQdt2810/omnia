@@ -17,7 +17,7 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 
 
 class MicRecorder:

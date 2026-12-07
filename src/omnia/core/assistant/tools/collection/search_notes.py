@@ -21,13 +21,13 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any, ClassVar
 
-from omnia.core import anki_compat
 from omnia.core.agent import ToolResult
 from omnia.core.assistant.collection.collection_context import CollectionContext
 from omnia.core.assistant.prompting.source_ledger import SourceLedger
 from omnia.core.assistant.tools.assistant_tool import AssistantTool
 from omnia.core.assistant.tools.collection.note_text import NoteText
 from omnia.core.language.i18n import Text
+from omnia.core.system import anki_compat
 
 #: A term in single or typographic quotes, as a model quotes the learner's word ('resilient'):
 #: Anki would search for the quotes too, so it is written in Anki's double quotes. Anchored to

@@ -29,7 +29,6 @@ from omnia.core.providers.infer.admin.server_health import ServerHealth
 from omnia.core.providers.infer.client_factory import InferClientFactory
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
     from omnia.core.providers.infer.contract import (
         AdminClient,
         InferError,
@@ -42,6 +41,7 @@ if TYPE_CHECKING:
         ServerSettings,
     )
     from omnia.core.runtime.omnia_infer.report import ServerCapabilities
+    from omnia.core.system.network.transport import HttpClient
 
 _T = TypeVar("_T")
 
@@ -119,7 +119,10 @@ class InferAdmin:
             http: The HTTP client to use instead (a caller that already holds one, a test).
         """
         if http is None:
-            from omnia.core.network.http import RetryPolicy, UrllibHttpClient
+            from omnia.core.system.network.transport import (
+                RetryPolicy,
+                UrllibHttpClient,
+            )
 
             http = UrllibHttpClient(timeout=timeout, retry=RetryPolicy(max_attempts=1))
         return cls(repo, factory=InferClientFactory(http, wake=wake))

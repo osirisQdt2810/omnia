@@ -6,9 +6,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text
+from omnia.core.system import anki_compat
 from omnia.plugins.smart_notes.integration.generation.batch.live_note import NoteOutcome
 from omnia.plugins.smart_notes.integration.generation.batch.summary import (
     BatchSummary,

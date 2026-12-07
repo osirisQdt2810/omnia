@@ -490,7 +490,7 @@ class TestThePlaygroundAlwaysAnswers:
 class TestTheCreditFetch:
     def test_it_stays_off_the_collection_thread(self, monkeypatch):
         """Network only: every review and sync queues on the one collection thread."""
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         calls: list[dict] = []
         monkeypatch.setattr(
@@ -515,8 +515,8 @@ class TestTheCreditFetch:
         'project'"."""
         import json
 
-        from omnia.core import anki_compat
         from omnia.core.components.config.models import LLMSettings
+        from omnia.core.system import anki_compat
 
         calls: list[dict] = []
         monkeypatch.setattr(

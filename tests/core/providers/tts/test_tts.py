@@ -184,7 +184,7 @@ class TestEdgeCuratedVoices:
     @pytest.mark.integration
     @pytest.mark.live_endpoint
     def test_every_id_is_in_the_live_manifest(self):
-        from omnia.core.network.http import DEFAULT_HTTP_CLIENT
+        from omnia.core.system.network.transport import DEFAULT_HTTP_CLIENT
 
         try:
             live = {v.voice for v in EdgeTTS._fetch_voices(DEFAULT_HTTP_CLIENT)}

@@ -15,7 +15,7 @@ note-level state and policy live in
 the rules, make the work units, hand them to a dispatch".
 
 That last split is the whole point of the two seams here. The engine says WHICH fields may run
-together; the injected :class:`~omnia.core.concurrency.dispatch.Dispatch` says how
+together; the injected :class:`~omnia.core.system.concurrency.dispatch.Dispatch` says how
 they are actually run — and defaults to sequential, so the engine stays deterministic and no
 existing caller changes behaviour. A batch runner that wants many notes in flight builds the
 :class:`NoteRun` objects itself (:meth:`make_run`) and pools their levels together
@@ -31,7 +31,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH, Dispatch
+from omnia.core.system.concurrency.dispatch import SEQUENTIAL_DISPATCH, Dispatch
 from omnia.plugins.smart_notes.engine.execution.batching import (
     SOLO_PLANNER,
     FieldBatchRunner,

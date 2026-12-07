@@ -1034,7 +1034,7 @@ class TestOverdueGuardLeavesATypedGradeAlone:
     """Both plugins on one pipeline, as in Anki: the typed grade measured the recall."""
 
     def _both(self, fake_mw, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
         from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
         from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings

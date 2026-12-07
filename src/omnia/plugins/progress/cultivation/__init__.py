@@ -28,11 +28,11 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, message_of
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
+from omnia.core.system import anki_compat
 from omnia.plugins.progress.cultivation.config import CultivationSettings
 from omnia.plugins.progress.cultivation.services.cultivation_service import (
     CultivationService,

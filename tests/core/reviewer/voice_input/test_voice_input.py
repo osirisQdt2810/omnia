@@ -8,7 +8,6 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.reviewer.voice_input.expectation import (
     CHOICE,
     ORDER,
@@ -17,6 +16,7 @@ from omnia.core.reviewer.voice_input.expectation import (
 )
 from omnia.core.reviewer.voice_input.voice_input import EVENT, NAMESPACE, VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
+from omnia.core.system import anki_compat
 
 OPTIONS = ["Paris", "Rome", "Madrid"]
 

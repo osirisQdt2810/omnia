@@ -176,8 +176,8 @@ def _bootstrap() -> None:
     # Before any window renders: the one interface language, from the synced [ui] language (or
     # the first guess UiLanguage derives). Never fatal — a failure leaves Omnia in English.
     try:
-        from omnia.core import anki_compat
         from omnia.core.language import i18n
+        from omnia.core.system import anki_compat
 
         i18n.set_language(
             i18n.UiLanguage(repository, fallback=anki_compat.anki_ui_language).get()

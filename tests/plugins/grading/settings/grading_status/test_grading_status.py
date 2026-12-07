@@ -13,7 +13,6 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.reviewer.bottom_bar import BottomBar, ButtonLook
 from omnia.core.reviewer.ease_pipeline import (
     EaseDecision,
@@ -22,6 +21,7 @@ from omnia.core.reviewer.ease_pipeline import (
     GraderStatus,
 )
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
+from omnia.core.system import anki_compat
 from omnia.plugins.grading.settings.grading_status import (
     _CLEAR_JS,
     _REMOVE_JS,

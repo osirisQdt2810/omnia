@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 
 
 class QuestionAudioGate:

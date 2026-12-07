@@ -14,7 +14,7 @@ from omnia.core.providers.registry import ProviderRegistry
 from omnia.core.providers.stt.base import STTProvider
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
+    from omnia.core.system.network.transport import HttpClient
 
 # name -> provider class; the openai family shares one class across several names. No default
 # (D5): speech recognition starts unset, and a config that names no provider is said to be one

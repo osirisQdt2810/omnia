@@ -1,4 +1,4 @@
-"""The reviewer operations Voice Answer needs, over :mod:`omnia.core.anki_compat` (glue).
+"""The reviewer operations Voice Answer needs, over :mod:`omnia.core.system.anki_compat` (glue).
 
 The controller talks to this object rather than to Anki, so its whole record → transcribe →
 deliver flow runs headless in tests against a fake with the same methods.
@@ -9,10 +9,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
 from omnia.core.language.notes.card_template import type_answer_fields
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.domain.answer import field_text
 from omnia.plugins.reviewing.voice_answer.domain.answer_source import CardView
 

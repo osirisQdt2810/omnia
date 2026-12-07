@@ -12,10 +12,10 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.components.sections import SectionFacility
 from omnia.core.registry import get_registered
 from omnia.core.reviewer.web_injector import WebInjector
+from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample_library import SampleLibraryFacility
 from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 

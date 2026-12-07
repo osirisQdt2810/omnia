@@ -5,7 +5,7 @@ service — not an offline model): the client streams text to Microsoft over a W
 MP3 back. The maintained ``edge-tts`` PyPI package speaks this protocol on top of ``aiohttp``,
 which ships **compiled** extensions and so cannot be vendored into a cross-platform, pure-Python
 Anki add-on. :class:`EdgeProtocolSynthesizer` therefore speaks the protocol directly over the
-stdlib :class:`~omnia.core.network.websocket.WebSocketClient` (the ``Sec-MS-GEC`` DRM token,
+stdlib :class:`~omnia.core.system.network.websocket.WebSocketClient` (the ``Sec-MS-GEC`` DRM token,
 the ``speech.config``/``ssml`` messages, and the binary audio framing all mirror ``edge-tts`` so
 it stays compatible). Result: Edge voices work in shipped Anki with nothing to install.
 
@@ -27,9 +27,15 @@ from typing import TYPE_CHECKING, Any, ClassVar, Optional
 from xml.sax.saxutils import escape
 
 from omnia.core.language.i18n import Text
-from omnia.core.network.http import RetryPolicy
-from omnia.core.network.limiter import PROVIDER_LIMITER
-from omnia.core.network.websocket import (
+from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.tts import speed as tts_speed
+from omnia.core.providers.tts.base import TTSProvider, TTSVoice
+from omnia.core.providers.tts.registry import register_tts
+from omnia.core.providers.tts.remote.edge_drm import SecMsGecToken
+from omnia.core.providers.tts.speed import NORMAL
+from omnia.core.system.network.limiter import PROVIDER_LIMITER
+from omnia.core.system.network.transport import RetryPolicy
+from omnia.core.system.network.websocket import (
     OPCODE_BINARY,
     OPCODE_CLOSE,
     OPCODE_TEXT,
@@ -37,15 +43,9 @@ from omnia.core.network.websocket import (
     WebSocketClosedError,
     WebSocketError,
 )
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.tts import speed as tts_speed
-from omnia.core.providers.tts.base import TTSProvider, TTSVoice
-from omnia.core.providers.tts.registry import register_tts
-from omnia.core.providers.tts.remote.edge_drm import SecMsGecToken
-from omnia.core.providers.tts.speed import NORMAL
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
+    from omnia.core.system.network.transport import HttpClient
 
 _DEFAULT_VOICES = {"en": "en-US-AriaNeural", "vi": "vi-VN-HoaiMyNeural"}
 
@@ -297,7 +297,7 @@ class EdgeProtocolSynthesizer(EdgeSynthesizer):
     def _synthesize_chunk(self, text: str, voice: str, rate: str = "+0%") -> bytes:
         """One Edge session: open the socket, send the two messages, collect the MP3 frames.
 
-        Holds a :data:`~omnia.core.network.limiter.PROVIDER_LIMITER` permit for the whole
+        Holds a :data:`~omnia.core.system.network.limiter.PROVIDER_LIMITER` permit for the whole
         session. Every OTHER provider spends its permit inside ``ThrottledHttpClient``, which
         this transport never touches — it speaks a raw WebSocket, because the maintained
         ``edge-tts`` package needs compiled ``aiohttp`` and cannot be vendored. Taking the permit
@@ -562,6 +562,6 @@ class EdgeTTS(TTSProvider):
 
 def _default_http() -> HttpClient:
     """Return the process-wide default HTTP client (imported lazily — pure module top)."""
-    from omnia.core.network.http import DEFAULT_HTTP_CLIENT
+    from omnia.core.system.network.transport import DEFAULT_HTTP_CLIENT
 
     return DEFAULT_HTTP_CLIENT

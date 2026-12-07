@@ -39,7 +39,7 @@ from aqt.qt import QApplication, QLabel, QMainWindow  # noqa: E402
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-from omnia.core import anki_compat  # noqa: E402
+from omnia.core.system import anki_compat  # noqa: E402
 
 failures = []
 

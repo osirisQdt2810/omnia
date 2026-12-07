@@ -76,7 +76,7 @@ from fakes import (  # noqa: E402
     LatencyTTSProvider,
 )
 
-from omnia.core.network.limiter import PROVIDER_LIMITER  # noqa: E402
+from omnia.core.system.network.limiter import PROVIDER_LIMITER  # noqa: E402
 from omnia.plugins.smart_notes.config import (  # noqa: E402
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,

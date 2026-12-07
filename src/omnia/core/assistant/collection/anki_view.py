@@ -12,7 +12,6 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.assistant.collection.collection_view import (
     CardRow,
     CardSchedule,
@@ -26,6 +25,7 @@ from omnia.core.assistant.collection.collection_view import (
     TemplateRow,
     TemplateText,
 )
+from omnia.core.system import anki_compat
 
 #: A card's ``type``, as a word.
 _CARD_STATES = {0: "new", 1: "learning", 2: "review", 3: "relearning"}

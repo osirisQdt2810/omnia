@@ -34,7 +34,6 @@ from collections.abc import Mapping
 from typing import Any, Optional, cast
 
 import omnia.gui.grading_status as _gs_gui
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.components.sections import SectionSetting
 from omnia.core.language.i18n import Text, tr
@@ -55,6 +54,7 @@ from omnia.core.reviewer.ease_pipeline import (
 )
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.web_injector import WebAsset
+from omnia.core.system import anki_compat
 from omnia.gui.assets import ScriptSections, read_asset
 from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
 from omnia.plugins.grading.settings.grading_status.logic import (

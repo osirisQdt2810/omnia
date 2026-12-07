@@ -18,8 +18,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from omnia.core import anki_compat
 from omnia.core.audio.pcm_format import FLOAT32, INT16, INT32, UINT8, PcmFormat
+from omnia.core.system import anki_compat
 
 #: What is asked of the device first: all a level reading needs, and the least to measure.
 PREFERRED_RATE = 16000

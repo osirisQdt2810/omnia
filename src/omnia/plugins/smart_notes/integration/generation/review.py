@@ -16,9 +16,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.concurrency.pool import pooled_dispatch
+from omnia.core.system import anki_compat
+from omnia.core.system.concurrency.pool import pooled_dispatch
 from omnia.plugins.smart_notes.engine import (
     GenerationResult,
     GenerationService,

@@ -1,7 +1,7 @@
 """Reading the selected notes out of the collection, as the snapshots the tasks work on.
 
 Runs off the main thread inside the scan's background op. Collection access goes through
-:mod:`omnia.core.anki_compat` (whose Anki imports are lazy), so this module imports headless and
+:mod:`omnia.core.system.anki_compat` (whose Anki imports are lazy), so this module imports headless and
 tests point ``anki_compat`` at a fake collection.
 """
 
@@ -10,8 +10,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
+from omnia.core.system import anki_compat
 from omnia.plugins.editing.note_maintenance.tasks.base import NoteView
 
 logger = get_logger("note_maintenance")

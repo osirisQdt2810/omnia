@@ -32,7 +32,7 @@ class FieldWork:
 class WaveTask(ABC):
     """One dispatchable unit of a wave, and the wave slots whose outcomes it answers for.
 
-    A task is what reaches the :class:`~omnia.core.concurrency.dispatch.Dispatch`. It
+    A task is what reaches the :class:`~omnia.core.system.concurrency.dispatch.Dispatch`. It
     answers for one slot (the ordinary case) or for several (a chunk), which is the whole reason
     the wave is addressed by slot rather than by position in the dispatch list.
     """

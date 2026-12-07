@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.auto_flip.integration.flip_timer import FlipTimer
 
 #: Arms one side for a card: ``{"question": arm_question, "answer": arm_answer}``.

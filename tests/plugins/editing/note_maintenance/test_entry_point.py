@@ -14,7 +14,7 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.plugins.editing.note_maintenance import NoteMaintenancePlugin
 from omnia.plugins.editing.note_maintenance.config import NoteMaintenanceSettings
 from omnia.plugins.editing.note_maintenance.integration.note_reader import note_views

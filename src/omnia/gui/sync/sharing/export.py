@@ -223,7 +223,7 @@ def _config_sections(request: PackageRequest, repo: Any) -> dict[str, Any]:
 
 
 def _collection() -> Any:
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     return anki_compat.main_window().col
 

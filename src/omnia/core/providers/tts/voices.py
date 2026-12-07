@@ -15,7 +15,7 @@ from omnia.core.providers.tts.base import TTSVoice
 from omnia.core.providers.tts.registry import TTS_REGISTRY
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
+    from omnia.core.system.network.transport import HttpClient
 
 # TTS providers offered for sound generation (free/offline first; cloud after). A local voice
 # (piper, kokoro, viettts, §5.1) now runs in omnia-infer, reached like any other endpoint

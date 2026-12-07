@@ -11,14 +11,14 @@ import ssl
 
 import pytest
 
-from omnia.core.network.http import RetryPolicy
-from omnia.core.network.websocket import (
+from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.tts.remote.edge_tts import EdgeProtocolSynthesizer
+from omnia.core.system.network.transport import RetryPolicy
+from omnia.core.system.network.websocket import (
     WebSocketClient,
     WebSocketClosedError,
     WebSocketError,
 )
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.tts.remote.edge_tts import EdgeProtocolSynthesizer
 
 
 class _ScriptedSynthesizer(EdgeProtocolSynthesizer):

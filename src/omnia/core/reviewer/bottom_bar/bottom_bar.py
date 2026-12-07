@@ -33,7 +33,6 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.language.i18n import Text
 from omnia.core.reviewer.bottom_bar.bar_button import (
     BarButton,
@@ -52,6 +51,7 @@ from omnia.core.reviewer.bottom_bar.bar_page import BarPage
 from omnia.core.reviewer.bottom_bar.popover import Popover
 from omnia.core.reviewer.placement.placements import Placements
 from omnia.core.reviewer.web_injector import PycmdHandler, WebInjector
+from omnia.core.system import anki_compat
 
 #: A widget's ``position`` value for the bottom bar.
 BOTTOM_BAR = "bottom_bar"

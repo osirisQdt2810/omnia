@@ -10,7 +10,7 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.gui.word_mastery.inspector import NoteTypeInspector
 from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import OverlaySpec
 from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles

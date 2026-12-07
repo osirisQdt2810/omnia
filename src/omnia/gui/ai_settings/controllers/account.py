@@ -18,7 +18,6 @@ import json
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, t
 from omnia.core.providers.views.accounts import (
@@ -26,6 +25,7 @@ from omnia.core.providers.views.accounts import (
     credit_note,
     not_set_up_note,
 )
+from omnia.core.system import anki_compat
 from omnia.gui.ai_settings.context import AiSettingsContext, save_failed_message
 from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 

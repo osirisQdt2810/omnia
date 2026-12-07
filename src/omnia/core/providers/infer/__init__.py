@@ -2,7 +2,7 @@
 the add-on (§5.1-§5.2, ADR-071). Every model-running algorithm now lives in omnia-infer, local or
 remote; Omnia only calls providers over HTTP, through the vendored ``omnia_infer.client``.
 
-- ``transport``: :class:`OmniaHttpTransport`, adapting :class:`~omnia.core.network.http.
+- ``transport``: :class:`OmniaHttpTransport`, adapting :class:`~omnia.core.system.network.transport.
   HttpClient` to the client's ``Transport`` protocol.
 - ``client_factory``: :class:`InferClientFactory`, one endpoint's config → a built
   ``InferClient``/``AdminClient``, woken first (ADR-068).

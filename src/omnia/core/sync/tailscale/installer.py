@@ -3,8 +3,8 @@
 Tailscale publishes every release at ``pkgs.tailscale.com``, and the stable channel answers
 ``?mode=json`` with the current file names per platform. Beside every file sits a ``.sha256``
 holding its digest, and the server answers a ``HEAD`` with the file's exact size. Those three
-answers become one :class:`~omnia.core.network.pinned_download.RemoteAsset`, and the bytes go
-through :class:`~omnia.core.network.pinned_download.PinnedDownloader` — temp file, size bound,
+answers become one :class:`~omnia.core.system.network.pinned_download.RemoteAsset`, and the bytes go
+through :class:`~omnia.core.system.network.pinned_download.PinnedDownloader` — temp file, size bound,
 digest check, atomic rename — so a truncated or altered installer is deleted, never opened.
 
 Which file:
@@ -30,7 +30,7 @@ same origin as the file, rather than a digest kept in this checkout: an installe
 would go stale with every Tailscale release, and the point of the check is that what is opened
 is exactly the file the publisher lists — complete, unaltered by the connection or a proxy.
 
-Pure: no ``aqt``. The network is injected (an :class:`~omnia.core.network.http.HttpClient` for
+Pure: no ``aqt``. The network is injected (an :class:`~omnia.core.system.network.transport.HttpClient` for
 the two small GETs, a callable for the size, and the downloader), so every path unit-tests with
 no network.
 """
@@ -51,12 +51,12 @@ from omnia.core.language.i18n import Text, text_of
 from omnia.core.sync.tailscale.detector import MACOS, WINDOWS, platform_family
 
 if TYPE_CHECKING:  # typing only — the network modules load the provider package
-    from omnia.core.network.http import HttpClient
-    from omnia.core.network.pinned_download import (
+    from omnia.core.system.network.pinned_download import (
         DownloadFeedback,
         PinnedDownloader,
         RemoteAsset,
     )
+    from omnia.core.system.network.transport import HttpClient
 
 #: The stable channel. ``?mode=json`` lists the current file per platform and its version.
 STABLE_CHANNEL = "https://pkgs.tailscale.com/stable/"
@@ -140,8 +140,8 @@ class TailscaleInstaller:
             InstallerError: On Linux, when the index cannot be read or does not name a file for
                 this platform, or when the digest or size the server publishes is not usable.
         """
-        from omnia.core.network.pinned_download import RemoteAsset
         from omnia.core.providers.errors import ProviderError
+        from omnia.core.system.network.pinned_download import RemoteAsset
 
         if not self.downloadable:
             raise InstallerError(
@@ -245,14 +245,14 @@ class TailscaleInstaller:
 
     def _client(self) -> HttpClient:
         if self._http is None:
-            from omnia.core.network.http import UrllibHttpClient
+            from omnia.core.system.network.transport import UrllibHttpClient
 
             self._http = UrllibHttpClient()
         return self._http
 
     def _fetcher(self) -> PinnedDownloader:
         if self._downloader is None:
-            from omnia.core.network.pinned_download import PinnedDownloader
+            from omnia.core.system.network.pinned_download import PinnedDownloader
 
             self._downloader = PinnedDownloader()
         return self._downloader

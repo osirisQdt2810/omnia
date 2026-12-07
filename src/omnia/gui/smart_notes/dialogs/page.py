@@ -18,9 +18,9 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia import active_voice_cache
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.runtime.native_runtime import default_manager
+from omnia.core.system import anki_compat
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 from omnia.gui.smart_notes.dialogs.controllers import (

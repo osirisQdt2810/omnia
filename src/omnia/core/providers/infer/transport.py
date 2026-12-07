@@ -1,7 +1,7 @@
-"""``OmniaHttpTransport``: adapts :class:`~omnia.core.network.http.HttpClient` to the vendored
+"""``OmniaHttpTransport``: adapts :class:`~omnia.core.system.network.transport.HttpClient` to the vendored
 ``omnia_infer.client``'s :class:`~omnia_infer.client.transport.Transport` protocol.
 
-Omnia's :class:`~omnia.core.network.http.HttpClient` is a set of typed, use-case methods
+Omnia's :class:`~omnia.core.system.network.transport.HttpClient` is a set of typed, use-case methods
 (``get_json``, ``post_json_for_bytes``, …) that raise :class:`~omnia.core.providers.errors.
 ProviderError` on an HTTP error, carrying the upstream status as ``status_code``. The client's
 ``Transport`` wants the opposite shape: a raw ``(status, headers, body)`` even for a 4xx/5xx, so
@@ -28,8 +28,8 @@ import json
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Optional
 
-from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.errors import ProviderError
+from omnia.core.system.network.transport import DEFAULT_HTTP_CLIENT, HttpClient
 
 if TYPE_CHECKING:
     from omnia.core.providers.infer.contract import StreamResponse, TransportResponse

@@ -101,12 +101,12 @@ from scripts.console import Utf8Console  # noqa: E402
 # run down after all the measuring is done.
 Utf8Console.enable()
 
-from omnia.core.network.http import UrllibHttpClient  # noqa: E402
-from omnia.core.network.limiter import PROVIDER_LIMITER  # noqa: E402
 from omnia.core.providers.usage import (  # noqa: E402
     RecordingLLMProvider,
     RecordingTTSProvider,
 )
+from omnia.core.system.network.limiter import PROVIDER_LIMITER  # noqa: E402
+from omnia.core.system.network.transport import UrllibHttpClient  # noqa: E402
 from omnia.plugins.smart_notes.integration.generation import (  # noqa: E402
     batch as batch_module,
 )

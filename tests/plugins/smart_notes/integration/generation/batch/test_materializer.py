@@ -34,7 +34,7 @@ class TestNoteMaterializer:
         return SimpleNamespace(target_field=field)
 
     def test_the_same_field_is_written_once_and_answers_the_same(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
         from omnia.plugins.smart_notes.integration.generation.batch import (
             note_materializer,
@@ -58,7 +58,7 @@ class TestNoteMaterializer:
 
     def test_a_second_field_is_its_own_file(self, monkeypatch):
         # Memoising per NOTE rather than per field would collapse two fields into one clip.
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
         from omnia.plugins.smart_notes.integration.generation.batch import (
             note_materializer,
@@ -112,7 +112,7 @@ class TestNoteMaterializer:
         and the filename a tool already extracted pointing at a file the note does not
         reference. Counting the media writes across generation AND the write is what sees it.
         """
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
         from omnia.plugins.smart_notes.integration.generation import (
             batch as batch_module,

@@ -16,24 +16,19 @@ RATCHET: dict[str, frozenset[str]] = {
     "R1": frozenset(
         {
             "extra:agent",
-            "extra:anki_compat",
             "extra:assistant",
             "extra:audio",
-            "extra:concurrency",
-            "extra:network",
             "extra:pronunciation",
             "extra:providers",
             "extra:runtime",
             "extra:speech_input",
             "missing:intelligence",
-            "missing:system",
         }
     ),
     "R2": frozenset(
         {
             "omnia.core.intelligence.speech:missing",
             "omnia.core.intelligence:missing",
-            "omnia.core.system:missing",
             "omnia.gui.editing:missing",
             "omnia.gui.general:missing",
             "omnia.gui.grading.settings:missing",
@@ -75,7 +70,6 @@ RATCHET: dict[str, frozenset[str]] = {
         {
             "omnia.core.agent.trace",
             "omnia.core.assistant.knowledge.code",
-            "omnia.core.network.http",
             "omnia.gui.ai_settings.html",
             "omnia.gui.assistant.html",
             "omnia.gui.cultivation.html",

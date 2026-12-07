@@ -16,8 +16,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.core.providers import ProviderError
+from omnia.core.system.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.plugins.smart_notes.config import (
     FieldDep,
     SmartNotesFieldConfig,

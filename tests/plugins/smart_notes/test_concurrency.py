@@ -17,15 +17,15 @@ import time
 
 import pytest
 
-from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH
-from omnia.core.concurrency.pool import (
+from omnia.core.providers import ProviderError
+from omnia.core.system.concurrency.dispatch import SEQUENTIAL_DISPATCH
+from omnia.core.system.concurrency.pool import (
     PooledDispatch,
     pooled_dispatch,
     request_capacity,
 )
-from omnia.core.network.http import HttpClient, ThrottledHttpClient
-from omnia.core.network.limiter import PROVIDER_LIMITER
-from omnia.core.providers import ProviderError
+from omnia.core.system.network.limiter import PROVIDER_LIMITER
+from omnia.core.system.network.transport import HttpClient, ThrottledHttpClient
 from omnia.plugins.smart_notes.config import (
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
@@ -124,7 +124,7 @@ def _peak_concurrent_requests(*, workers: int, expect: int) -> int:
 
     Deliberately the production objects: ``pooled_dispatch`` sets the capacity,
     ``ThrottledHttpClient`` spends the permit. A hand-rolled rig would prove the limiter class
-    works (``tests/core/network/test_limiter.py`` already does) without proving that anything
+    works (``tests/core/system/network/test_limiter.py`` already does) without proving that anything
     in the generation path is wired to it, which was exactly the gap.
 
     ``expect`` is how many requests SHOULD manage to overlap — the bound under test, or the
@@ -362,7 +362,7 @@ class TestPoolLifetime:
         in the session — including after a run at the ceiling, which would leave the limiter
         wide open for every later interactive call.
         """
-        from omnia.core.network.limiter import PROVIDER_LIMITER
+        from omnia.core.system.network.limiter import PROVIDER_LIMITER
 
         resting = PROVIDER_LIMITER.capacity
         with pooled_dispatch(4):
@@ -372,7 +372,7 @@ class TestPoolLifetime:
     def test_a_sequential_run_still_narrows_the_provider_bound(self):
         """One unit at a time is also one REQUEST at a time — including for a call arriving
         from elsewhere mid-run, which the old ``+1`` would have waved through."""
-        from omnia.core.network.limiter import PROVIDER_LIMITER
+        from omnia.core.system.network.limiter import PROVIDER_LIMITER
 
         resting = PROVIDER_LIMITER.capacity
         with pooled_dispatch(1):
@@ -401,7 +401,7 @@ class TestPoolLifetime:
 
         monkeypatch.delenv("OMNIA_MAX_CONCURRENT_REQUESTS")
         monkeypatch.setattr(
-            "omnia.core.concurrency.pool.request_capacity",
+            "omnia.core.system.concurrency.pool.request_capacity",
             lambda workers: 999,
         )
         unthrottled = _peak_concurrent_requests(workers=8, expect=8)

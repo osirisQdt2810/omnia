@@ -15,7 +15,7 @@ keeps a media write off the pool. Results are written back to notes on the main 
 before. A cancel is honoured between COHORTS, so a note is never left half-walked.
 
 The pure planning/selection logic lives in ``engine``; this module is the Anki glue tying
-that to the threading + progress seams in ``core/anki_compat``; the write-back is
+that to the threading + progress seams in ``core/system/anki_compat``; the write-back is
 :class:`~.write_back.BatchWriteBack`'s.
 """
 
@@ -25,10 +25,10 @@ import time
 from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH
-from omnia.core.concurrency.pool import pooled_dispatch
+from omnia.core.system import anki_compat
+from omnia.core.system.concurrency.dispatch import SEQUENTIAL_DISPATCH
+from omnia.core.system.concurrency.pool import pooled_dispatch
 from omnia.plugins.smart_notes.engine import (
     GenerationService,
     applies_to_deck,
@@ -63,7 +63,7 @@ from omnia.plugins.smart_notes.integration.notes import GeneratedNoteWriter
 from omnia.plugins.smart_notes.provenance import ALWAYS
 
 if TYPE_CHECKING:
-    from omnia.core.concurrency.dispatch import Dispatch
+    from omnia.core.system.concurrency.dispatch import Dispatch
     from omnia.plugins.smart_notes.config import (
         SmartNotesSettings,
     )

@@ -1,7 +1,7 @@
 """Memory Stages' Anki glue: the relation sweep, the answer overlay, the template bridge.
 
 Everything here runs against a live collection or reviewer, through
-:mod:`omnia.core.anki_compat`:
+:mod:`omnia.core.system.anki_compat`:
 
 * ``sweeper`` — reads cards into the domain's value objects, sweeps, and applies the plan in
   one undoable step;

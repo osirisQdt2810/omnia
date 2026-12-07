@@ -27,12 +27,12 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.audio.recorder import MicRecorder
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, message_of, t, tr
 from omnia.core.pronunciation import SpeechPayload, TakeFile
 from omnia.core.providers.stt.base import AUDIO_EXTENSIONS, DetailedTranscript
+from omnia.core.system import anki_compat
 from omnia.gui.ai_settings.controllers.speech.speech_check import SpeechCheck
 
 if TYPE_CHECKING:

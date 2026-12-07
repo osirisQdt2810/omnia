@@ -8,7 +8,6 @@ from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, ClassVar, Optional
 
 from omnia.core.language.i18n import Text
-from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.endpoints.openai_family import (
     openai_family_base_url,
     require_base_url,
@@ -27,6 +26,7 @@ from omnia.core.providers.llm.openai_compatible.stream_decoder import (
 )
 from omnia.core.providers.llm.openai_compatible.tool_wire import OpenAIToolWire
 from omnia.core.providers.llm.registry import register_llm
+from omnia.core.system.network.transport import DEFAULT_HTTP_CLIENT, HttpClient
 
 
 @register_llm("openai", "openrouter", "openai_compatible")

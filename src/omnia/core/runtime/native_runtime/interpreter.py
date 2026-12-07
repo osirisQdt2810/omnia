@@ -8,11 +8,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 from omnia.core.language.i18n import Text, tr
-from omnia.core.network.pinned_download import DownloadFeedback
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime.process import ProcessRunner
 from omnia.core.runtime.native_runtime.spec import NativeRuntimeSpec
 from omnia.core.runtime.native_runtime.standalone_python import StandalonePython
+from omnia.core.system.network.pinned_download import DownloadFeedback
 
 # Windows seam: which names and folders are probed. Tests monkeypatch it to exercise both.
 _IS_WINDOWS = os.name == "nt"

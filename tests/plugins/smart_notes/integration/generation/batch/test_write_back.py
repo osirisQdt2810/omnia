@@ -465,7 +465,7 @@ class TestStopEscapesTheWaitForTheReviewer:
         return SmartNotesSettings(**base)
 
     def _waiting(self, monkeypatch, count=4):
-        from omnia.core.concurrency.progress import JobTracker
+        from omnia.core.system.concurrency.progress import JobTracker
         from omnia.plugins.smart_notes.integration.generation.progress import (
             BackgroundBar,
         )
@@ -819,7 +819,7 @@ class TestRegeneratingAFieldDoesNotLeaveTheOldFile:
         reference and an entry in the superseded list, and trashing it silences exactly the
         notes the re-run had just regenerated — silently, recoverable only via Check Media.
         """
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from omnia.plugins.smart_notes.config import SmartNotesFieldRule
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
         from omnia.plugins.smart_notes.integration.generation import (

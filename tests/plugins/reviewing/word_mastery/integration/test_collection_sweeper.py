@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.domain.memory import (
     CardState,
     MasteryPolicy,

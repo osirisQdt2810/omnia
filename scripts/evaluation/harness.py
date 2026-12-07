@@ -68,8 +68,8 @@ class AssistantHarness:
     @staticmethod
     def endpoint(args: argparse.Namespace) -> tuple[RecordingProvider, str, bool]:
         """The recording provider for ``--base-url``, its label, and whether it is local."""
-        from omnia.core.network.http import RetryPolicy, UrllibHttpClient
         from omnia.core.providers.llm import create_llm_provider
+        from omnia.core.system.network.transport import RetryPolicy, UrllibHttpClient
 
         key = os.environ.get(args.api_key_env, "") if args.api_key_env else ""
         config = {

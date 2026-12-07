@@ -7,7 +7,6 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.providers.presets import AIChoice
 from omnia.core.registry import COMPONENT_REGISTRY
@@ -15,6 +14,7 @@ from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.shortcut import (

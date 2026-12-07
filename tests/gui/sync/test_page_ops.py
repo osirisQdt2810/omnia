@@ -266,7 +266,7 @@ class TestCheckingTheOtherMachine:
         # A number that cannot be an ID must never get that far.
         called: list[str] = []
         monkeypatch.setattr(
-            "omnia.core.anki_compat.run_in_background",
+            "omnia.core.system.anki_compat.run_in_background",
             lambda *a, **k: called.append("dialled"),
         )
 
@@ -278,7 +278,7 @@ class TestCheckingTheOtherMachine:
     def test_a_bad_access_code_is_answered_the_same_way(self, dialog, monkeypatch):
         called: list[str] = []
         monkeypatch.setattr(
-            "omnia.core.anki_compat.run_in_background",
+            "omnia.core.system.anki_compat.run_in_background",
             lambda *a, **k: called.append("dialled"),
         )
 
@@ -289,7 +289,7 @@ class TestCheckingTheOtherMachine:
 
     def test_both_numbers_are_remembered_for_next_time(self, dialog, monkeypatch):
         monkeypatch.setattr(
-            "omnia.core.anki_compat.run_in_background", lambda *a, **k: None
+            "omnia.core.system.anki_compat.run_in_background", lambda *a, **k: None
         )
 
         dialog._on_connect({"id": "168 604 419 56", "code": "123 456 789"})
@@ -595,7 +595,7 @@ class TestAReopenedPaneKeepsWhatWasTyped:
     ):
         # The pressed button is disabled and reads "Checking…" until the row comes back; an
         # unchanged answer must still bring it back, or the button is dead for good.
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         def run_inline(op, *, on_success, on_failure=None, **_kw):
             on_success(op())

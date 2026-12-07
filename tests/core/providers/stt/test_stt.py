@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.network.http import MultipartFile, UrllibHttpClient, encode_multipart
 from omnia.core.providers import ProviderHub
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.stt import (
@@ -19,6 +18,11 @@ from omnia.core.providers.stt import (
     available_stt_providers_requiring_api,
 )
 from omnia.core.providers.stt.openai_compatible import OpenAICompatibleSTT
+from omnia.core.system.network.transport import (
+    MultipartFile,
+    UrllibHttpClient,
+    encode_multipart,
+)
 from tests.conftest import FakeHttpClient
 
 # Typed out by hand: a registered name is a persisted config value ([stt.<name>]), so a rename

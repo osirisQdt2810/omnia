@@ -41,8 +41,6 @@ from typing import TYPE_CHECKING, Any
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text
-from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
-from omnia.core.network.pinned_download import DownloadCancelledError
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.folder_remover import FolderRemover
 from omnia.core.runtime.native_runtime import (
@@ -94,6 +92,12 @@ from omnia.core.runtime.omnia_infer.tools import (
     LoopbackPorts,
     OmniaInferCli,
     OmniaInferInstaller,
+)
+from omnia.core.system.network.pinned_download import DownloadCancelledError
+from omnia.core.system.network.transport import (
+    HttpClient,
+    RetryPolicy,
+    UrllibHttpClient,
 )
 
 if TYPE_CHECKING:

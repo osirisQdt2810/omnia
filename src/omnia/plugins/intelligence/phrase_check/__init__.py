@@ -287,7 +287,7 @@ class PhraseCheckPlugin(FeaturePlugin):
                 )
             target = col
             if target is None:
-                from omnia.core import anki_compat
+                from omnia.core.system import anki_compat
 
                 target = anki_compat.main_window().col
             return library.save_correction(

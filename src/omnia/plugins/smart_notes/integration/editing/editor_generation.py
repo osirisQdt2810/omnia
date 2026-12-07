@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.core import anki_compat
-from omnia.core.concurrency.pool import pooled_dispatch
 from omnia.core.language.i18n import t
 from omnia.core.plugin import PluginContext
+from omnia.core.system import anki_compat
+from omnia.core.system.concurrency.pool import pooled_dispatch
 from omnia.plugins.smart_notes.engine import GenerationResult, GenerationService
 from omnia.plugins.smart_notes.gen_status import (
     GenerationStatus,

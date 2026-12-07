@@ -18,7 +18,7 @@ from omnia.core.providers.llm.base import LLMProvider
 from omnia.core.providers.registry import ProviderRegistry
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
+    from omnia.core.system.network.transport import HttpClient
 
 # name -> provider class. One class may be bound under several names (the openai family shares
 # OpenAICompatibleProvider), so this is NOT a 1:1 map. Reads like a read-only dict.

@@ -34,7 +34,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 
 # An ease transformer: ``(card, ease) -> int | None`` (return None to pass the current ease
 # through unchanged). A transformer may optionally declare an ``apply`` keyword to distinguish

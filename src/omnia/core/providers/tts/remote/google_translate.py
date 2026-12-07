@@ -10,11 +10,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
-from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.tts import speed as tts_speed
 from omnia.core.providers.tts.base import TTSProvider
 from omnia.core.providers.tts.registry import register_tts
 from omnia.core.providers.tts.speed import NORMAL
+from omnia.core.system.network.transport import DEFAULT_HTTP_CLIENT, HttpClient
 
 _ENDPOINT = "https://translate.google.com/translate_tts"
 _MAX_CHARS = 200

@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.assistant.collection import AnkiCollectionView, DeckRow, TemplateRow
+from omnia.core.system import anki_compat
 
 
 def _node(deck_id, name, new=0, learn=0, review=0, total=0, children=(), dyn=False):

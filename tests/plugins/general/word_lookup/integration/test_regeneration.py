@@ -24,7 +24,7 @@ from typing import Any, Optional
 import pytest
 
 import omnia.core.components
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.plugins.general.word_lookup import WordLookupFacility
 from omnia.plugins.general.word_lookup.config import WEB_CLIPPER, WordLookupSettings
 from omnia.plugins.general.word_lookup.integration import (

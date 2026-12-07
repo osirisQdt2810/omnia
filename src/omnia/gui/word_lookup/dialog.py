@@ -34,10 +34,10 @@ from aqt.qt import (  # type: ignore[attr-defined]
     QWidget,
 )
 
-from omnia.core import anki_compat
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import t
+from omnia.core.system import anki_compat
 from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.widgets import hint_with_details, localize_buttons, rich_tooltip
 from omnia.plugins.general.word_lookup.config import (

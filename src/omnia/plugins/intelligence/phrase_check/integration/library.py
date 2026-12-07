@@ -14,9 +14,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text
+from omnia.core.system import anki_compat
 from omnia.plugins.intelligence.phrase_check.domain import card
 
 logger = get_logger("phrase_check")
@@ -257,7 +257,7 @@ def find_existing(col: Any, model: Any, fields: dict[str, str]) -> Optional[int]
 def _search_value(text: str) -> str:
     """``text`` as a value inside a quoted Anki field search.
 
-    Beyond :func:`~omnia.core.anki_compat.escape_search_term`'s backslash and quote, ``*`` and
+    Beyond :func:`~omnia.core.system.anki_compat.escape_search_term`'s backslash and quote, ``*`` and
     ``_`` are wildcards inside quotes too, so a phrase containing either would otherwise match
     more than itself. Over-matching is harmless here — every hit is confirmed — but it makes the
     search do work for nothing on a collection of any size.

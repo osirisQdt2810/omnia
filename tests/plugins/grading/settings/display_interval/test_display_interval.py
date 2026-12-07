@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import types
 
-from omnia.core import anki_compat
 from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.system import anki_compat
 from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
 from omnia.plugins.grading.settings.display_interval.logic import format_interval
 from tests.conftest import FakeCard

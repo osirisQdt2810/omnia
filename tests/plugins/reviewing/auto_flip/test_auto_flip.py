@@ -206,7 +206,7 @@ def _fake_mw(monkeypatch, schedule, calls, *, card=None):
 
 def _record_reviewer_eval(monkeypatch):
     """Capture JS pushed via ``anki_compat.reviewer_eval`` into a list."""
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     evals: list[str] = []
     monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)

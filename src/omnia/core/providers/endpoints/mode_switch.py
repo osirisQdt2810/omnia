@@ -25,9 +25,13 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, tr
-from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.providers.endpoints.model_listing import EndpointModelLister
 from omnia.core.providers.errors import ProviderError
+from omnia.core.system.network.transport import (
+    HttpClient,
+    RetryPolicy,
+    UrllibHttpClient,
+)
 
 if TYPE_CHECKING:
     from omnia.core.providers.infer import InferAdmin

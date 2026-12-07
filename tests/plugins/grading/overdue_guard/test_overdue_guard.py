@@ -40,7 +40,7 @@ class TestOverdueRule:
 
 class TestOverdueGuardPlugin:
     def test_plugin_transformer_uses_anki_timing(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from tests.conftest import FakeCard
 
         # 100-day interval, last reviewed 200 days ago -> very overdue.
@@ -58,7 +58,7 @@ class TestOverdueGuardPlugin:
     def test_plugin_does_not_flag_on_time_review(self, monkeypatch):
         # Regression: late_days is days PAST DUE, not elapsed-since-last-review. A card reviewed
         # exactly when due (elapsed == interval) is 0 days late and must NOT be forced.
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from tests.conftest import FakeCard
 
         now_ms = 100 * 86_400_000  # reviewed 100 days ago, interval is 100 -> due today
@@ -139,7 +139,7 @@ class TestOverdueDescriber:
         return plugin, ctx, ease
 
     def test_describes_an_overdue_card(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from tests.conftest import FakeCard
 
         monkeypatch.setattr(anki_compat, "card_last_review_ms", lambda card: 0)
@@ -155,7 +155,7 @@ class TestOverdueDescriber:
         assert (status.plugin_id, status.state) == ("overdue_guard", "overdue → Hard")
 
     def test_a_card_never_reviewed_is_not_overdue(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from tests.conftest import FakeCard
 
         monkeypatch.setattr(anki_compat, "card_last_review_ms", lambda card: None)
@@ -166,7 +166,7 @@ class TestOverdueDescriber:
         assert status.reason == "Never reviewed yet."
 
     def test_the_scheduler_is_not_asked_for_a_card_on_time(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from tests.conftest import FakeCard
 
         asked: list = []
@@ -181,7 +181,7 @@ class TestOverdueDescriber:
         assert asked == []
 
     def test_grading_a_card_on_time_does_not_ask_the_scheduler(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from tests.conftest import FakeCard
 
         asked: list = []

@@ -66,7 +66,7 @@ class JobProgress:
 
         Generic on purpose: this asks each card's plugin for ``<id>.progress`` and renders what
         answers, so a plugin gains a progress bar by publishing a
-        :class:`~omnia.core.concurrency.progress.JobTracker` and this file learns nothing about
+        :class:`~omnia.core.system.concurrency.progress.JobTracker` and this file learns nothing about
         it. A plugin that publishes none is simply not drawn — ``lookup`` answering ``None`` is
         the whole answer.
 
@@ -75,7 +75,7 @@ class JobProgress:
         into a deleted webview.
         """
         from omnia.core.components import services
-        from omnia.core.concurrency.progress import progress_service
+        from omnia.core.system.concurrency.progress import progress_service
 
         for plugin in self._window._manager.components():
             tracker = services.lookup(progress_service(plugin.id))
@@ -123,7 +123,7 @@ class JobProgress:
         "Stopping…" rather than straight to gone.
         """
         from omnia.core.components import services
-        from omnia.core.concurrency.progress import progress_service
+        from omnia.core.system.concurrency.progress import progress_service
 
         tracker = services.lookup(progress_service(str(data.get("id", ""))))
         cancel = getattr(tracker, "cancel", None)

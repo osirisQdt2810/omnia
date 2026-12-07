@@ -34,8 +34,8 @@ from omnia.core.runtime.wakers import RuntimeWaker, endpoint_waker
 
 if TYPE_CHECKING:
     from omnia.core.components.config.models import LLMSettings, TTSSettings
-    from omnia.core.network.http import HttpClient
     from omnia.core.providers.embedding import Embedder
+    from omnia.core.system.network.transport import HttpClient
 
 #: What a transcription through one of the user's endpoints is told when neither the endpoint
 #: nor the choice names a speech model (omnia-infer installs with none).

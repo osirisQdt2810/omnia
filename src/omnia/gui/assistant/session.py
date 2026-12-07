@@ -129,7 +129,7 @@ class AssistantSession:
         read_collection: Optional[Callable[[Callable[[Any], Any]], Any]] = None,
     ) -> None:
         if post is None:
-            from omnia.core import anki_compat
+            from omnia.core.system import anki_compat
 
             post = anki_compat.run_on_main
         self._manager = manager
@@ -362,7 +362,7 @@ class AssistantSession:
         if deck not in named:
             logger.warning("assistant: refused to browse a deck no answer named")
             return False
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         anki_compat.open_browser(f'deck:"{anki_compat.escape_search_term(deck)}"')
         return True
@@ -382,7 +382,7 @@ class AssistantSession:
         if note_id not in cited or not note_id.isdigit():
             logger.warning("assistant: refused to browse a note no answer cited")
             return False
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         anki_compat.open_browser(f"nid:{int(note_id)}")
         return True
@@ -466,8 +466,8 @@ class AssistantSession:
 
 def _read_collection(fn: Callable[[Any], Any]) -> Any:
     """Run ``fn(view)`` on Anki's collection thread and wait for it (from the answer's worker)."""
-    from omnia.core import anki_compat
     from omnia.core.assistant.collection import AnkiCollectionView
+    from omnia.core.system import anki_compat
 
     return anki_compat.query_collection_and_wait(
         lambda col: fn(AnkiCollectionView(col))

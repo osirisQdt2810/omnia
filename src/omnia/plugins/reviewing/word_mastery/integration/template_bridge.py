@@ -16,7 +16,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.domain.memory import (
     MasteryReport,
     MasteryStage,

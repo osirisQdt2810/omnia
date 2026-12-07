@@ -4,7 +4,7 @@ One batch runner, three places its progress can go, and the choice is the whole 
 
 * :class:`ModalDialog` — Anki's own progress window. It is ``ApplicationModal``, so while it is
   up the reviewer accepts no input. Right for an operation the user must wait for.
-* :class:`BackgroundBar` — a :class:`~omnia.core.concurrency.progress.JobTracker` published under
+* :class:`BackgroundBar` — a :class:`~omnia.core.system.concurrency.progress.JobTracker` published under
   the plugin's progress service, drawn by whoever is looking (today, the Smart Notes card in the
   settings page). Nothing is modal, so the user carries on studying while their cards generate.
 * :class:`Silent` — nothing at all.
@@ -23,10 +23,10 @@ from __future__ import annotations
 
 from typing import Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.concurrency.progress import JobTracker
 from omnia.core.language.i18n import t, tr
+from omnia.core.system import anki_compat
+from omnia.core.system.concurrency.progress import JobTracker
 
 logger = get_logger("smart_notes")
 

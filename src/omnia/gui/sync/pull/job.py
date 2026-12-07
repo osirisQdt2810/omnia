@@ -30,7 +30,6 @@ import time
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, message_of, tr
 from omnia.core.sync.protocol.package import PackageOffer, PackageRequest
@@ -43,6 +42,7 @@ from omnia.core.sync.pull.progress import (
     Progress,
     ProgressTracker,
 )
+from omnia.core.system import anki_compat
 
 logger = get_logger("sync")
 

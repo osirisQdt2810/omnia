@@ -241,7 +241,7 @@ class TestValidatePromptBoundary:
     """
 
     def _validate(self, monkeypatch, *, prompt, intended, known):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         monkeypatch.setattr(
             anki_compat, "note_type_field_names", lambda nt: list(known)
@@ -306,7 +306,7 @@ class TestRewriteEdgesThreadRouting:
     is a native Qt segfault)."""
 
     def test_push_is_in_the_success_callback_not_the_worker(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from tests.conftest import FakeLLMProvider
 
         monkeypatch.setattr(
@@ -360,7 +360,7 @@ class TestRewriteEdgesThreadRouting:
 
 class TestImprovePinnedThreadRouting:
     def test_push_is_in_the_success_callback_not_the_worker(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from tests.conftest import FakeLLMProvider
 
         monkeypatch.setattr(
@@ -612,7 +612,7 @@ class TestClassifyDepsThreadRouting:
     every other test and crash users — this catches it."""
 
     def test_push_is_in_the_success_callback_not_the_worker(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from tests.conftest import FakeLLMProvider
 
         captured: dict = {}
@@ -839,7 +839,7 @@ class TestPreviewRunsTheRowsToolChain:
 
     def _preview(self, monkeypatch, row: dict) -> tuple[list[str], list[str]]:
         """Run ``on_preview`` inline and return (pushed js, LLM prompts)."""
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         llm = self._CountingLLM()
         monkeypatch.setattr(
@@ -966,9 +966,9 @@ class TestAPinOnTheRetiredSlotIsShownAsItsEndpoint:
     """
 
     def _controller(self, config_dir, monkeypatch, blob, *, moved=True):
-        from omnia.core import anki_compat
         from omnia.core.components.config.repository import ConfigRepository
         from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.system import anki_compat
         from omnia.plugins.smart_notes.integration.store import SmartNotesStore
 
         (config_dir / "providers.toml").write_text(

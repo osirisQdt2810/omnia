@@ -8,7 +8,7 @@ plumbing rather than about generation.
 
 from __future__ import annotations
 
-from omnia.core.concurrency.progress import JobTracker
+from omnia.core.system.concurrency.progress import JobTracker
 from omnia.plugins.smart_notes.integration.generation.progress import (
     BackgroundBar,
     ModalDialog,
@@ -68,7 +68,7 @@ class TestTheBackgroundBar:
     def test_it_never_touches_the_qt_main_thread(self, monkeypatch):
         # The reason it can publish on every commit where the dialog has to coalesce — and the
         # reason a long batch costs the main thread nothing at all.
-        import omnia.core.anki_compat as anki_compat
+        import omnia.core.system.anki_compat as anki_compat
 
         def boom(_work):
             raise AssertionError("the background bar marshalled to the main thread")
@@ -140,7 +140,7 @@ class TestThePluginPublishesItsProgress:
 
     def test_enable_publishes_and_disable_withdraws(self):
         from omnia.core.components import services
-        from omnia.core.concurrency.progress import progress_service
+        from omnia.core.system.concurrency.progress import progress_service
 
         name = progress_service("smart_notes")
         plugin, ctx = self._plugin_and_ctx()
@@ -163,7 +163,7 @@ class TestThePluginPublishesItsProgress:
         generation would appear to have stopped.
         """
         from omnia.core.components import services
-        from omnia.core.concurrency.progress import progress_service
+        from omnia.core.system.concurrency.progress import progress_service
 
         name = progress_service("smart_notes")
         plugin, ctx = self._plugin_and_ctx()

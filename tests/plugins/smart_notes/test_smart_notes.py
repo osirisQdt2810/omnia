@@ -1741,7 +1741,7 @@ class TestEditorGeneratePath:
     def test_generate_into_note_unpacks_tuple_and_writes_field(self, monkeypatch):
         import types
 
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from omnia.plugins.smart_notes import SmartNotesPlugin
 
         config = _config(
@@ -1784,7 +1784,7 @@ class TestEditorGenerateRecordsTheStatus:
     def _run(self, monkeypatch, note, config, llm, one_field=None):
         import types
 
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from omnia.plugins.smart_notes import SmartNotesPlugin
         from omnia.plugins.smart_notes.integration.editing.field_menu import (
             single_field_config,

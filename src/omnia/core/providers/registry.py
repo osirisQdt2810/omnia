@@ -19,7 +19,7 @@ from omnia.core.providers.base import ProviderBase
 from omnia.core.providers.errors import ProviderError
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
+    from omnia.core.system.network.transport import HttpClient
 
 # The provider kind this registry holds. PEP 695 syntax (``class ProviderRegistry[P]``) is a
 # SyntaxError on Python 3.10 — Anki's supported minimum — so use an explicit TypeVar.

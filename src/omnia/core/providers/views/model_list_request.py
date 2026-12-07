@@ -65,7 +65,7 @@ class ModelListRequest:
 
     def __call__(self, data: Any) -> dict[str, Any]:
         """Start listing; the answer arrives later in ``omniaModelSourceLoaded``."""
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         data = data if isinstance(data, dict) else {}
         token = str(data.get("token", ""))
@@ -99,7 +99,7 @@ class ModelListRequest:
         self, token: str, provider: str, kind: str, ensure: dict[str, Any]
     ) -> None:
         """Have ``provider`` serve ``ensure``'s model in its mode (off the Qt thread)."""
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         model = str(ensure.get("model", ""))
         mode = str(ensure.get("mode", ""))

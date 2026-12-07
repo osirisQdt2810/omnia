@@ -132,7 +132,7 @@ def backup_first(reason: str = "before an Omnia sync") -> bool:
     against a copy that has already taken minutes — and it is the right trade: a backup taken
     after the import has started is not a backup.
     """
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     try:
         col = anki_compat.main_window().col
@@ -177,7 +177,7 @@ def apply_package(path: str, policy: str = "") -> ApplyResult:
     """
     from anki.collection import ImportAnkiPackageOptions, ImportAnkiPackageRequest
 
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     col = anki_compat.main_window().col
     changes = col.import_anki_package(
@@ -257,7 +257,7 @@ def apply_note_types(definitions: Any) -> tuple[str, ...]:
     Returns:
         The names actually created, in order.
     """
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     col = anki_compat.main_window().col
     created: list[str] = []

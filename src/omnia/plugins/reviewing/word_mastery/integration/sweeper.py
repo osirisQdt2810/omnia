@@ -1,7 +1,7 @@
 """Anki glue for word mastery: read cards into the pure value objects, sweep, apply.
 
 Everything here runs against a live collection, but imports Anki only through
-:mod:`omnia.core.anki_compat`, so the module itself imports headless and the tests drive it with
+:mod:`omnia.core.system.anki_compat`, so the module itself imports headless and the tests drive it with
 fake cards and a fake collection.
 
 * :class:`CardReader` — one Anki card → :class:`~.memory.CardMemory` / :class:`~.sweep.SweepCard`.
@@ -24,8 +24,8 @@ import time
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.domain.memory import (
     CardMemory,
     CardState,
@@ -379,7 +379,7 @@ class SweepRunner:
             note_ids: The notes to sweep; None for a full sweep.
             stages: Stages to record, by card id.
             initiator: Passed to the ``CollectionOp`` (see
-                :func:`~omnia.core.anki_compat.run_collection_op`).
+                :func:`~omnia.core.system.anki_compat.run_collection_op`).
             join_step: The undo step of the answer that caused this request (see
                 :meth:`CollectionSweeper.run`).
         """
