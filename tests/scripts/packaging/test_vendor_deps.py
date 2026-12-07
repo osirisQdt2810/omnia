@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from scripts import REPO_ROOT
 from scripts.packaging.vendor_deps import DependencyVendor
 
@@ -32,3 +34,61 @@ class TestConsoleScriptsAreNotVendored:
 
     def test_the_committed_vendor_tree_carries_none(self):
         assert not (REPO_ROOT / "vendor" / "universal" / "bin").exists()
+
+
+@pytest.fixture
+def staged_vendor(tmp_path: Path, monkeypatch):
+    """A :class:`DependencyVendor` over a throwaway repo root, its ``_pip`` a no-op."""
+    (tmp_path / "requirements").mkdir()
+    (tmp_path / "requirements" / "requirements-vendor.txt").write_text("somepkg==1\n")
+    universal_dir = tmp_path / "vendor" / "universal"
+    universal_dir.mkdir(parents=True)
+    (universal_dir / "omnia_infer").mkdir()
+    (universal_dir / "omnia_infer" / "__init__.py").write_text("# the old contract\n")
+
+    monkeypatch.setattr(DependencyVendor, "_pip", lambda *args: None)
+    return DependencyVendor(tmp_path)
+
+
+class TestStagingSwap:
+    def test_a_failed_fetch_leaves_the_old_tree_untouched(
+        self, staged_vendor, monkeypatch
+    ):
+        # The network fetch (ContractVendor.vendor) fails the way an offline run does: the
+        # rmtree-before-fetch bug would wipe vendor/universal with nothing to show for it.
+        from scripts.packaging.contract_vendor import ContractVendor
+
+        def _offline(self):
+            raise OSError("offline")
+
+        monkeypatch.setattr(ContractVendor, "vendor", _offline)
+
+        with pytest.raises(OSError, match="offline"):
+            staged_vendor.vendor()
+
+        marker = staged_vendor.universal_dir / "omnia_infer" / "__init__.py"
+        assert marker.read_text() == "# the old contract\n"
+        assert not staged_vendor.universal_dir.parent.joinpath(
+            "universal.staging"
+        ).exists()
+
+    def test_a_successful_fetch_swaps_the_staged_tree_in(
+        self, staged_vendor, monkeypatch
+    ):
+        from scripts.packaging.contract_vendor import ContractVendor
+
+        def _fetch(self) -> Path:
+            target = self.universal_dir / "omnia_infer"
+            target.mkdir(parents=True)
+            (target / "__init__.py").write_text("# the new contract\n")
+            return target
+
+        monkeypatch.setattr(ContractVendor, "vendor", _fetch)
+
+        staged_vendor.vendor()
+
+        marker = staged_vendor.universal_dir / "omnia_infer" / "__init__.py"
+        assert marker.read_text() == "# the new contract\n"
+        assert not staged_vendor.universal_dir.parent.joinpath(
+            "universal.staging"
+        ).exists()

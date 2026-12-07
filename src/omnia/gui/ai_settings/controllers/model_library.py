@@ -34,7 +34,6 @@ from omnia.gui.ai_settings.context import AiSettingsContext
 if TYPE_CHECKING:
     from omnia.core.providers.infer import InferAdmin
     from omnia.core.providers.infer.contract import (
-        Job,
         LibraryListing,
         MachineReport,
         Selection,
@@ -90,6 +89,10 @@ class ModelLibraryController:
         self._machine: Optional[MachineReport] = None
         # The last listing and selection, re-drawn with fresh jobs while a job runs.
         self._last: Optional[tuple[LibraryListing, Selection]] = None
+        # The running/queued job ids as of that listing: a poll refetches once this set
+        # changes, not only once it empties (a second queued job would else hide a first
+        # job's completion until it, too, is done).
+        self._last_running_ids: frozenset[str] = frozenset()
         # The jobs asked to cancel and still running: "Cancelling…", with no second Cancel.
         self._cancelling: set[str] = set()
 
@@ -141,8 +144,15 @@ class ModelLibraryController:
         if not job_id:
             self._push(self._refused())
             return
-        self._cancelling.add(job_id)
-        self._act(data, lambda admin, config: admin.cancel_job(config, job_id))
+
+        def cancel(admin: InferAdmin, config: dict[str, str]) -> None:
+            # Only marked "Cancelling…" once the server has accepted the cancel: a refusal
+            # (e.g. 409 engine_busy) must leave the Cancel button in place, not stick the row
+            # on "Cancelling…" with no way to ask again.
+            admin.cancel_job(config, job_id)
+            self._cancelling.add(job_id)
+
+        self._act(data, cancel)
 
     # --- reading ----------------------------------------------------------------------------
     def _read(self, data: dict[str, Any], notice: Text | None = None) -> dict[str, Any]:
@@ -186,13 +196,15 @@ class ModelLibraryController:
 
         admin, config = self._admin(), self._config(endpoint)
         jobs = tuple(admin.jobs(config))
-        self._cancelling &= {j.id for j in jobs if j.state in ("queued", "running")}
+        running_ids = frozenset(j.id for j in jobs if j.state in ("queued", "running"))
+        self._cancelling &= running_ids
         cancelling = frozenset(self._cancelling)
-        if poll and self._last is not None and _running(jobs):
+        if poll and self._last is not None and running_ids == self._last_running_ids:
             listing, selection = self._last
         else:
             listing, selection = admin.models(config), admin.selection(config)
             self._last = (listing, selection)
+        self._last_running_ids = running_ids
         if self._machine is None:
             try:
                 self._machine = admin.machine(config)
@@ -313,17 +325,14 @@ class ModelLibraryController:
         return default_runtime(self._ctx.repo)
 
     def _admin(self) -> InferAdmin:
-        """The admin calls, never waking the runtime: the page reads only a running one."""
+        """The admin calls, built with ``wake=False``: its client's own wake step is a no-op,
+        so drawing or acting on the page never starts a runtime — every caller already gated
+        on a running one via ``endpoint() is not None``."""
         if self._admin_factory is not None:
             return self._admin_factory()
         from omnia.core.providers.infer import InferAdmin
 
-        return InferAdmin.for_endpoint(self._ctx.repo, timeout=15)
+        return InferAdmin.for_endpoint(self._ctx.repo, wake=False, timeout=15)
 
     def _push(self, payload: dict[str, Any]) -> None:
         self._ctx.eval_js(f"window.__snModelLibrary({json.dumps(payload)});")
-
-
-def _running(jobs: tuple[Job, ...]) -> bool:
-    """Whether a job still works on the server."""
-    return any(job.state in ("queued", "running") for job in jobs)

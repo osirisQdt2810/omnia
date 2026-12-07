@@ -194,6 +194,26 @@ class TestReadingThePage:
         polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
         assert polled == {"/health", "/admin/jobs", "/admin/models", "/admin/selection"}
 
+    def test_a_second_queued_job_finishing_also_refetches_the_list(self, library):
+        # Prepare A running, Prepare B queued: A completes but B still runs — the set of
+        # running ids changed (not emptied), and the listing must still be refetched so A's
+        # row stops reading "Not prepared".
+        library.server.routes["GET /admin/jobs"] = (
+            200,
+            [job("j-a", "prepare", "running"), job("j-b", "prepare", "queued")],
+        )
+        library.controller.on_library({})
+        library.server.routes["GET /admin/jobs"] = (
+            200,
+            [job("j-b", "prepare", "queued")],
+        )
+        first = len(library.server.calls)
+
+        library.controller.on_library({"poll": True})
+
+        polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
+        assert polled == {"/health", "/admin/jobs", "/admin/models", "/admin/selection"}
+
     def test_not_installed_carries_the_install_card(self, library):
         library.runtime.state = SetupState.NOT_INSTALLED
 
@@ -348,6 +368,19 @@ class TestActions:
             for g in _pushed(library.evals)["groups"]
             for r in g["rows"]
         )
+
+    def test_a_refused_cancel_restores_the_cancel_button(self, library):
+        library.server.routes["DELETE /admin/jobs/j-mini"] = (
+            409,
+            refusal("engine_busy"),
+        )
+
+        library.controller.on_cancel({"job_id": "j-mini"})
+
+        rows = [r for g in _pushed(library.evals)["groups"] for r in g["rows"]]
+        (row,) = [r for r in rows if r["job"] and r["job"]["job_id"] == "j-mini"]
+        assert row["state"] != "cancelling"
+        assert row["job"]["cancellable"] is True
 
 
 # --- the page ---------------------------------------------------------------------------

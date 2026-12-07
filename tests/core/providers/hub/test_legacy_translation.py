@@ -71,6 +71,22 @@ class TestSpeechRecognition:
         with pytest.raises(ProviderError, match="omnia-infer"):
             _hub(config_repo).stt()
 
+    def test_a_stale_endpoint_model_is_never_fed_into_the_size(self, repo):
+        # The learner once pinned a custom endpoint's model (`[stt].endpoint_model`), then
+        # switched back to faster_whisper; the writer never clears endpoint_model (ADR-010).
+        # An unpinned call must resolve from `[stt.faster_whisper].model`, not double-prefix
+        # the stale endpoint id into `whisper-whisper-small.en`.
+        repo.update_section(
+            "stt",
+            {
+                "provider": "faster_whisper",
+                "endpoint_model": "whisper-small.en",
+                "faster_whisper": {"model": "small.en"},
+            },
+        )
+
+        assert _hub(repo).stt()._model == "whisper-small.en"
+
 
 class TestVoices:
     def test_a_piper_voice_is_a_model_that_speaks_its_one_voice(self, repo):
@@ -140,6 +156,34 @@ class TestVoices:
             "viet-tts",
             "cpu",
             "nu-nhe-nhang",
+        )
+
+    def test_viettts_at_its_old_local_default_still_runs_through_omnia_infer(
+        self, repo
+    ):
+        # The pre-0.6 default (every untouched/synced section carries it) is never a signal
+        # of a learner's own remote server — unlike kokoro, whose default is empty.
+        repo.update_section(
+            "tts", {"viettts": {"base_url": "http://localhost:8298/v1"}}
+        )
+
+        config = _tts_config(_hub(repo), "viettts", "nu-nhe-nhang")
+
+        assert config["model"] == "viet-tts"
+
+    def test_a_remote_viettts_server_stays_an_openai_compatible_endpoint(self, repo):
+        repo.update_section(
+            "tts",
+            {"viettts": {"base_url": "http://vietts.example/v1", "voice": "nu"}},
+        )
+        repo.update_section("tts", {"openai_compatible": {"api_key": "k"}})
+
+        config = _hub(repo)._configs.tts_config("viettts")
+
+        assert (config["provider"], config["base_url"], config["voice"]) == (
+            "openai_compatible",
+            "http://vietts.example/v1",
+            "nu",
         )
 
     def test_an_auto_detect_piper_entry_speaks_through_its_model(self, repo):
