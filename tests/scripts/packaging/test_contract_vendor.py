@@ -53,6 +53,23 @@ class TestExtract:
         ]
         assert not list((tmp_path / "universal").glob("*.dist-info"))
 
+    def test_a_member_climbing_out_of_the_package_is_never_written(
+        self, tmp_path: Path, monkeypatch
+    ):
+        archive = tmp_path / "a.zip"
+        with zipfile.ZipFile(archive, "w") as zipped:
+            zipped.writestr("omnia-infer-0.7.0/src/omnia_infer/__init__.py", "")
+            zipped.writestr(
+                "omnia-infer-0.7.0/src/omnia_infer/client/../../../escaped.py", ""
+            )
+        monkeypatch.setattr(
+            ContractVendor, "SHA256", hashlib.sha256(archive.read_bytes()).hexdigest()
+        )
+
+        ContractVendor(tmp_path / "vendor" / "universal").extract(archive)
+
+        assert [p.name for p in tmp_path.rglob("escaped.py")] == []
+
     def test_a_sibling_manifest_records_the_pin_and_every_files_hash(
         self, tmp_path: Path, monkeypatch
     ):
@@ -74,6 +91,8 @@ class TestExtract:
         }
         for rel, expected in manifest["files"].items():
             assert hashlib.sha256((target / rel).read_bytes()).hexdigest() == expected
+        # Written with LF on every OS: a Windows re-vendor is no whole-file diff.
+        assert b"\r\n" not in (tmp_path / "universal" / MANIFEST_NAME).read_bytes()
 
     def test_an_archive_that_is_not_the_pin_is_refused(self, tmp_path: Path):
         archive = _archive(tmp_path / "a.zip")

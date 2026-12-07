@@ -4,4 +4,6 @@ docs/samples/** -text
 
 # vendor/universal/omnia_infer/ is a byte-exact copy of the pinned omnia-infer tag, checked against
 # vendor/universal/omnia_infer.manifest.json by sha256: never convert its line ends on checkout.
+# The manifest too: contract_vendor writes it with LF on every OS.
 vendor/universal/omnia_infer/** -text
+vendor/universal/omnia_infer.manifest.json -text

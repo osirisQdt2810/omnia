@@ -58,8 +58,8 @@ config/providers.toml
 api-key*.txt
 deploy/private/
 
-# NOTE: vendor/ and models/ are intentionally NOT ignored — vendored pure-Python deps and the
-# bundled voice models are committed so the shipped add-on works without a build step.
+# NOTE: vendor/ is intentionally NOT ignored — the vendored pure-Python deps are committed so
+# the shipped add-on works without a build step.
 references/
 # Chrome extension build artifact
 3rdparty/*.zip
