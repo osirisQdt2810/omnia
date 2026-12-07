@@ -1,4 +1,4 @@
-"""A fake ``omnia_infer_client.transport.Transport``: canned responses, no socket."""
+"""A fake ``omnia_infer.client.transport.Transport``: canned responses, no socket."""
 
 from __future__ import annotations
 

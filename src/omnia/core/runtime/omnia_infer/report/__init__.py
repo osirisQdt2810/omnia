@@ -9,7 +9,7 @@
 * ``library`` — :class:`ModelLibraryView`, the Native runtimes model list of this computer;
 * ``library_row`` — :class:`LibraryRow`, one model of that list.
 
-Every reading takes the vendored ``omnia_infer_client``'s typed answers; no engine name is read
+Every reading takes the vendored ``omnia_infer.client``'s typed answers; no engine name is read
 or shown (D6). Pure: no ``aqt``/``anki``.
 """
 

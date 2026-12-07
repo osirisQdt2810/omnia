@@ -39,16 +39,19 @@ from omnia.core.runtime.native_runtime import (
 #: **0.6.3** records a lock's own package index (so an engine's install carries its PyTorch index
 #: instead of assuming the default one) and drops machine-specific paths from a lock's header;
 #: no contract change. **0.6.4** launches a vLLM-served model through its environment's own
-#: Python rather than the console script; no contract change. Its CLI contract:
-#: ``init --home H`` (a home with no model; a 0.3/0.5 home is upgraded in place),
+#: Python rather than the console script; no contract change. **0.7.0** ships the client inside
+#: the package (``omnia_infer.client``; Omnia vendors only it), answers ``/health`` with
+#: ``{"status", "version"}``, and drops 0.5's aliases. Its CLI contract (0.7's ``cli.py``):
+#: ``init --home H [--llamacpp-binary]`` (a home with no model; an older home is upgraded),
 #: ``token adopt <name> --stdin [--admin]``, ``serve --home H
 #: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
-VERSION = "0.6.4"
+VERSION = "0.7.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "33e78692570a26b31584df0a67dbf39597ed28d119d0100d0fc8bb90c09f2c34"
+_SHA256 = "fab3611bdc87a89eb776863f382ca37a758a822bc9be99afeea56a16ba86e3f9"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
-#: No extra (0.6.0 drops them all, §2.1): an engine's requirements install into its own
-#: environment, built by omnia-infer itself (D3), never the gateway's.
+#: One package, no extra and no separate client distribution (0.7 carries its client inside):
+#: an engine's requirements install into its own environment, built by omnia-infer itself
+#: (D3), never the gateway's.
 PACKAGE = f"omnia-infer @ {_ARCHIVE}#sha256={_SHA256}"
 
 #: The name of the one token Omnia adopts into omnia-infer's store (a persisted name, ADR-010).
