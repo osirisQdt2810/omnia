@@ -36,13 +36,15 @@ from omnia.core.runtime.native_runtime import (
 #: (forwarded headers, case-insensitive multipart) and reports a model's real mode in
 #: ``/v1/models``; no contract change. **0.6.2** fixes unpacking the standalone CPython build on
 #: interpreters affected by gh-107845 (notably 3.10.12 and 3.11.4); no contract change either.
-#: Its CLI contract:
+#: **0.6.3** records a lock's own package index (so an engine's install carries its PyTorch index
+#: instead of assuming the default one) and drops machine-specific paths from a lock's header;
+#: no contract change. Its CLI contract:
 #: ``init --home H [--mode] [--text] [--stt]...`` (a home with no model is valid; a 0.3/0.5 home
 #: is upgraded in place), ``token adopt <name> --stdin [--admin]``, ``serve --home H
 #: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
-VERSION = "0.6.2"
+VERSION = "0.6.3"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "83ea3cbce7165d2a5c8ab589231d8799c05d4bc40f1c2110ce8684270ce7f92c"
+_SHA256 = "cf140ba1560c282aac4d83799e8a475cfa9dfe4136ca487eeb9a6c2785f578a4"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: No extra (0.6.0 drops them all, §2.1): an engine's requirements install into its own
 #: environment, built by omnia-infer itself (D3), never the gateway's.
