@@ -39,6 +39,7 @@ from omnia.core.providers.tts.local import kokoro
 from omnia.core.providers.tts.remote import openai_compatible
 from omnia.core.providers.tts.local import piper
 from omnia.core.providers.tts.local import viettts
+from omnia.core.providers.infer import tts as infer_tts
 
 # isort: on
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice

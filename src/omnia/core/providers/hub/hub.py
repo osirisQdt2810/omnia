@@ -245,7 +245,7 @@ class ProviderHub:
         Raises:
             ProviderError: If the provider name is unknown or its config cannot build it.
         """
-        choice = self._request("stt", provider, model)
+        choice = self._translate_legacy_stt(self._request("stt", provider, model))
         config = self._configs.stt_config(choice.provider)
         unset = config.pop("endpoint_without_model", False)
         if choice.model:
@@ -258,14 +258,36 @@ class ProviderHub:
         waker = self._waker(config)
         return built if waker is None else RuntimeWakingSTTProvider(built, waker)
 
-    def embedder(self) -> Embedder:
-        """Sentence vectors from the local ``speech`` runtime (built per call; it is cheap).
+    def _translate_legacy_stt(self, choice: AIChoice) -> AIChoice:
+        """``faster_whisper`` (deleted, §5.1) → the local endpoint's ``whisper-<size>`` (§5.4).
 
-        Raises nothing here: an uninstalled runtime is reported by the first ``embed``.
+        Any other choice is returned unchanged. A snapshot hub (no ``config`` repo injected)
+        cannot resolve the local endpoint, so it leaves the choice for the registry to report
+        as an unknown provider, same as before this translation existed.
         """
-        from omnia.core.runtime.speech.sidecar import LocalEmbedder
+        repo = self._configs.repo
+        if repo is None or choice.provider != "faster_whisper":
+            return choice
+        from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
 
-        return LocalEmbedder()
+        return LegacyChoiceTranslator(repo).stt(choice)
+
+    def embedder(self) -> Embedder:
+        """Sentence vectors over the configured endpoint's ``/v1/embeddings`` (ADR-071).
+
+        ``[embeddings]`` names the endpoint and model; with none chosen yet, falls back to THIS
+        computer's own omnia-infer endpoint and its ``all-minilm-l6-v2`` (D2, D5-like rule:
+        :class:`~omnia.core.providers.infer.legacy_choices.LegacyChoiceTranslator`). Raises
+        nothing here: a model or endpoint that cannot answer is reported by the first ``embed``.
+        """
+        from omnia.core.providers.infer.embedder import InferEmbedder
+
+        config = self._configs.embeddings_config()
+        if not config.get("provider") and self._configs.repo is not None:
+            from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
+
+            config = LegacyChoiceTranslator(self._configs.repo).embedder_config()
+        return InferEmbedder(config, http=self._http)
 
     def endpoints(self) -> list[str]:
         """The provider ids of the user's own endpoints (``custom:<label>``), in their order.

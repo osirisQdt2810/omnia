@@ -20,6 +20,7 @@ from pydantic import BaseModel
 
 from omnia.core.config.models import (
     PROVIDER_SECTIONS,
+    EmbeddingSettings,
     LLMSettings,
     OmniaConfig,
     STTSettings,
@@ -243,6 +244,10 @@ class ConfigRepository:
         """Return the speech-to-text provider settings."""
         return self._config.stt
 
+    def embeddings_settings(self) -> EmbeddingSettings:
+        """Return the sentence-vectors provider settings (ADR-071)."""
+        return self._config.embeddings
+
     # --- writes (used by the settings GUI) ------------------------------------------
     def update_section(self, section: str, values: dict[str, Any]) -> None:
         """Merge ``values`` into ``section`` in its owning live file and reload.
@@ -288,6 +293,15 @@ class ConfigRepository:
         See :meth:`ProviderSettingsWriter.set_active_stt`.
         """
         self._providers.set_active_stt(provider, model=model, mode=mode)
+
+    def set_active_embeddings(
+        self, provider: str, *, model: Optional[str] = None, mode: Optional[str] = None
+    ) -> None:
+        """Set the sentence-vectors endpoint (and optionally its model/mode), ADR-071.
+
+        See :meth:`ProviderSettingsWriter.set_active_embeddings`.
+        """
+        self._providers.set_active_embeddings(provider, model=model, mode=mode)
 
     def set_auto_voice(self, lang: str, value: str) -> None:
         """Set (or clear) the global Auto-detect voice for ``lang`` in ``[tts.auto_voices]``.

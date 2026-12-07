@@ -1,0 +1,99 @@
+"""``InferEmbedder``: sentence vectors over an omnia-infer-compatible endpoint's ``/v1/embeddings``.
+
+Replaces the 0.5 local ``speech`` sidecar's embedder (§5.1: ``all-minilm-l6-v2`` now runs in
+omnia-infer). Implements the :class:`~omnia.core.providers.embedding.Embedder` Protocol, built by
+:meth:`~omnia.core.providers.hub.ProviderHub.embedder` from ``[embeddings]`` (ADR-071).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, Optional
+
+from omnia.core.i18n import Text
+from omnia.core.logging import get_logger
+from omnia.core.network.http import HttpClient
+from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.infer.client_factory import InferClientFactory
+
+logger = get_logger(__name__)
+
+#: Said when the config names no sentence-vectors model (nothing chosen, D2: no implicit local
+#: provider — there is no default to fall back to beyond this computer's own omnia-infer).
+_NO_MODEL = Text(
+    "No sentence-vectors model is chosen: pick one for the endpoint in AI settings → 🔑 Keys, "
+    "or install omnia-infer on this computer under AI settings → Native runtimes.",
+    "Chưa chọn model vector câu: hãy chọn cho endpoint trong Cài đặt AI → 🔑 Key, hoặc cài "
+    "omnia-infer trên máy này trong Cài đặt AI → Runtime cục bộ.",
+)
+#: Said when the endpoint answers that it does not serve the configured model (it was removed,
+#: or never picked there — D7: Omnia only picks among what the endpoint already offers).
+_NOT_SERVED = Text(
+    "This endpoint does not serve {model}: pick it on the endpoint in AI settings → 🔑 Keys.",
+    "Endpoint này không chạy {model}: hãy chọn model đó cho endpoint trong Cài đặt AI → 🔑 Key.",
+)
+
+
+class InferEmbedder:
+    """Turns texts into vectors through one endpoint's ``/v1/embeddings``.
+
+    Args:
+        config: The flattened ``[embeddings]`` config (:meth:`~omnia.core.providers.hub.
+            provider_configs.ProviderConfigs.embeddings_config`, or :class:`~omnia.core.
+            providers.infer.legacy_choices.LegacyChoiceTranslator`'s fallback): ``base_url``,
+            ``api_key``, ``runtime``, ``model``, ``mode``.
+        factory: Builds the endpoint's clients (DIP; tests inject a fake one).
+        http: An HTTP client for the default factory (ignored when ``factory`` is given).
+    """
+
+    def __init__(
+        self,
+        config: Mapping[str, Any],
+        factory: Optional[InferClientFactory] = None,
+        http: Optional[HttpClient] = None,
+    ) -> None:
+        self._config = dict(config)
+        self._factory = factory or InferClientFactory(http)
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        from omnia_infer_client.errors import ErrorCode, InferError
+        from omnia_infer_client.schemas.openai.embeddings import EmbeddingRequest
+
+        model = str(self._config.get("model", "") or "")
+        if not model:
+            raise ProviderError(_NO_MODEL)
+        client = self._factory.client(self._config)
+        try:
+            result = client.embed(EmbeddingRequest(model=model, input=list(texts)))
+        except InferError as exc:
+            if exc.code in (ErrorCode.MODEL_NOT_SERVED, ErrorCode.UNKNOWN_MODEL):
+                raise ProviderError(_NOT_SERVED.format(model=model)) from exc
+            raise ProviderError(exc.message, status_code=exc.status) from exc
+        by_index = {item.index: list(item.embedding) for item in result.data}
+        return [by_index.get(i, []) for i in range(len(texts))]
+
+    def pending_download(self) -> str:
+        """What picking this model on the endpoint would still fetch (weights only, D4).
+
+        Best-effort: an endpoint that cannot be asked (not reachable, an older server) says
+        nothing rather than failing the caller that is only deciding whether to warn first.
+        """
+        model = str(self._config.get("model", "") or "")
+        if not model:
+            return ""
+        try:
+            listing = self._factory.admin(self._config).models(
+                kind="embeddings", mode=str(self._config.get("mode", "") or "")
+            )
+        except Exception:  # boundary: a status line must not fail the caller
+            logger.exception(
+                "infer: could not read the embeddings model's weights state"
+            )
+            return ""
+        entry = next((m for m in listing.models if m.id == model), None)
+        if entry is None:
+            return ""
+        state = next(iter(entry.modes.values()), None)
+        if state is None or state.weights == "present":
+            return ""
+        return f"~{state.weights_mib} MB" if state.weights_mib else ""

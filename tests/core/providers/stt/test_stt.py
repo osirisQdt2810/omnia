@@ -459,7 +459,7 @@ class TestProviderSections:
         from omnia.gui.sync.pull import apply
         from omnia.gui.sync.sharing import collect, export
 
-        assert {"llm", "tts", "stt"} == PROVIDER_SECTIONS
+        assert {"llm", "tts", "stt", "embeddings"} == PROVIDER_SECTIONS
         for never in (collect._NEVER_OFFERED, export._NEVER_SENT, apply._NEVER_APPLIED):
             assert never >= PROVIDER_SECTIONS
 

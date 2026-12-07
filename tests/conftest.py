@@ -443,6 +443,18 @@ class FakeHttpClient:
             body = self._data
         return iter(body.splitlines())
 
+    def put_json(self, url, payload, *, headers=None):
+        self.calls.append(("put_json", url, payload, headers))
+        if self._responder:
+            return self._responder("put_json", url, payload, headers)
+        return self._json
+
+    def delete_json(self, url, *, headers=None):
+        self.calls.append(("delete_json", url, None, headers))
+        if self._responder:
+            return self._responder("delete_json", url, None, headers)
+        return self._json
+
 
 class FakeHost(types.SimpleNamespace):
     """A stand-in for ``PluginManager`` in settings-window tests: hosts a list of components.

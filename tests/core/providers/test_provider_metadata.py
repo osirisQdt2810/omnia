@@ -40,6 +40,7 @@ _TTS_NAMES = [
     "edge_tts",
     "google_cloud",
     "google_translate",
+    "infer",
     "kokoro",
     "openai",
     "openai_compatible",
@@ -129,6 +130,12 @@ class TestPublicNameLists:
         # would hand the provider ``{"provider": name}`` with zero credentials and the user
         # would get a confusing auth error instead of a config error. An unused settings field
         # is merely dead config.
+        #
+        # "infer" (ADR-071) is the one deliberate exception: it has no ``[tts].provider =
+        # "infer"`` top-level subsection, because it is never chosen there — it is reached only
+        # through an endpoint of the user's own (``custom:<label>``), whose OWN card
+        # (``CustomEndpointLLMSettings.tts_model``/``tts_mode``) carries its config
+        # (:meth:`~omnia.core.providers.hub.provider_configs.ProviderConfigs.endpoint_tts_config`).
         assert set(available_llm_providers()) <= set(LLMSettings.__fields__)
-        assert set(available_tts_providers()) <= set(TTSSettings.__fields__)
+        assert set(available_tts_providers()) - {"infer"} <= set(TTSSettings.__fields__)
         assert set(available_stt_providers()) <= set(STTSettings.__fields__)

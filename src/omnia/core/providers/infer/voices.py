@@ -1,0 +1,67 @@
+"""``InferVoiceCatalog``: one endpoint's TTS voices, for pickers and the Auto-detect map.
+
+A model's voices are asked for once per (endpoint, model) and kept — a picker's submenu opening
+twice in one session, or the Auto-detect map and a feature's own voice picker both reading the
+same endpoint's model, costs one request. :meth:`forget` clears it (a saved key, a new model
+picked on the card): the next ask ``refresh``es.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Optional
+
+from omnia.core.providers.infer.client_factory import InferClientFactory
+from omnia.core.providers.infer.tts import InferTTSProvider
+
+if TYPE_CHECKING:
+    from omnia.core.providers.tts.base import TTSVoice
+
+
+class InferVoiceCatalog:
+    """Voices of an endpoint's TTS models, cached per ``(base_url, model)``.
+
+    Args:
+        factory: Builds the endpoint's clients (DIP; tests inject a fake one).
+    """
+
+    def __init__(self, factory: Optional[InferClientFactory] = None) -> None:
+        self._factory = factory or InferClientFactory()
+        self._cache: dict[tuple[str, str], list[TTSVoice]] = {}
+
+    def voices(
+        self, config: Mapping[str, Any], model: str, *, refresh: bool = False
+    ) -> list[TTSVoice]:
+        """``model``'s voices on the endpoint ``config`` names, fetched once and kept.
+
+        Returns:
+            The endpoint's own list, or OpenAI's curated seed for a non-omnia-infer endpoint
+            that has not answered yet (:meth:`InferTTSProvider.voices`'s empty-list fallback,
+            widened here so a picker still has something to offer).
+        """
+        from omnia.core.providers.tts.remote.openai_compatible import (
+            OpenAICompatibleTTS,
+        )
+
+        key = (str(config.get("base_url", "") or ""), model)
+        if refresh:
+            self._cache.pop(key, None)
+        if key not in self._cache:
+            provider = InferTTSProvider({**config, "model": model}, self._factory)
+            found = provider.voices()
+            self._cache[key] = found or list(OpenAICompatibleTTS.CURATED_VOICES)
+        return self._cache[key]
+
+    def forget(self, config: Optional[Mapping[str, Any]] = None) -> None:
+        """Drop the cache: every endpoint's (``config`` omitted), or just one's.
+
+        Called after a card's key or model changes, so the next ask ``refresh``es rather than
+        serving a now-stale list — the same rule the reviewing pane's ``omniaForgetModelLists``
+        follows on the JS side.
+        """
+        if config is None:
+            self._cache.clear()
+            return
+        base_url = str(config.get("base_url", "") or "")
+        for key in [k for k in self._cache if k[0] == base_url]:
+            del self._cache[key]

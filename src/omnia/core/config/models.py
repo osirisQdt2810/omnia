@@ -148,11 +148,18 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
     #: The speech-recognition model the endpoint serves at ``/audio/transcriptions``
     #: (omnia-infer's ``whisper-small.en``), ``""`` when none is chosen. Additive (ADR-010).
     stt_model: str = ""
+    #: The TTS model the endpoint serves at ``/audio/speech`` (omnia-infer's ``kokoro-82m``,
+    #: ``piper-<voice>``, ``viet-tts``), ``""`` when none is chosen. Additive (ADR-010, ADR-071).
+    tts_model: str = ""
     #: Where omnia-infer runs each of the card's models (``cpu`` / ``gpu``; ``""``: not said, a
     #: server without per-model modes or not an omnia-infer). Additive (ADR-010, ADR-067).
     text_mode: str = ""
     image_mode: str = ""
     stt_mode: str = ""
+    tts_mode: str = ""
+    #: Where omnia-infer runs the sentence-vectors model chosen for this endpoint in
+    #: ``[embeddings]`` (``""``: not said). Additive (ADR-010, ADR-071).
+    embedding_mode: str = ""
     #: A key that may also CHANGE the server (omnia-infer's admin scope: its mode and models,
     #: ``PUT /setup``), kept in the secrets store; ``""`` leaves the card read-only. Unused for
     #: the managed endpoint, whose own key is already an admin one.
@@ -531,11 +538,32 @@ class STTSettings(PersistedModel):
         return str(getattr(self.active(), "model", "") or "")
 
 
+class EmbeddingSettings(PersistedModel):
+    """Sentence vectors (ADR-071): which endpoint serves ``/v1/embeddings``, and its model.
+
+    There is no shipped embeddings provider (D2, "no implicit local provider"): the only valid
+    ``provider`` is one of the user's own endpoints (``custom:<label>``), or ``""`` when none is
+    chosen yet — a fresh install, or one with no omnia-infer endpoint added. With no provider
+    chosen, :meth:`~omnia.core.providers.hub.ProviderHub.embedder` falls back to THIS computer's
+    omnia-infer endpoint (when the learner has added one) and its ``all-minilm-l6-v2`` model,
+    through :class:`~omnia.core.providers.infer.legacy_choices.LegacyChoiceTranslator`.
+    """
+
+    provider: str = ""
+    model: str = ""
+    #: Where that endpoint runs ``model`` (``cpu`` / ``gpu``; ``""``: the server's own choice).
+    mode: str = ""
+
+    def is_set_up(self) -> bool:
+        """A provider (an endpoint) is chosen."""
+        return bool(self.provider.strip())
+
+
 #: The top-level sections that hold provider settings. They can hold credentials, so they live
 #: in ``providers.toml`` (never the synced collection) and never travel with Sync. ONE constant,
 #: read by every place that has to tell them apart: a list kept in four modules once went stale
 #: in two of them when ``stt`` arrived.
-PROVIDER_SECTIONS: frozenset[str] = frozenset({"llm", "tts", "stt"})
+PROVIDER_SECTIONS: frozenset[str] = frozenset({"llm", "tts", "stt", "embeddings"})
 
 
 # --- top-level --------------------------------------------------------------------------
@@ -563,3 +591,5 @@ class OmniaConfig(PersistedModel):
     llm: LLMSettings = Field(default_factory=LLMSettings)
     tts: TTSSettings = Field(default_factory=TTSSettings)
     stt: STTSettings = Field(default_factory=STTSettings)
+    #: Sentence vectors (ADR-071); additive (ADR-010), so an older Omnia syncing sees nothing new.
+    embeddings: EmbeddingSettings = Field(default_factory=EmbeddingSettings)
