@@ -4561,7 +4561,7 @@ Every `core/providers/infer/` class needs to build requests and parse responses 
 ### Consequences
 - (+) The request/response shapes are the SAME code on both ends of the wire; a 0.6.x contract change that the client package picks up reaches Omnia by re-vendoring, not by hand-editing dataclasses to match a changelog.
 - (+) No new runtime dependency conflict: nothing beyond the stdlib ships inside the client.
-- (−) A contract change that is NOT yet in a tagged omnia-infer release cannot be vendored early; Omnia's pin always trails the server by at least one release (by design — ADR-068/ADR-074's "0.5 fallback for one release" relies on this lag being short and visible, not on Omnia tracking `main`).
+- (−) A contract change that is NOT yet in a tagged omnia-infer release cannot be vendored early; Omnia's pin always trails the server by at least one release (by design: Omnia vendors tagged releases only, never `main`).
 
 ### Alternatives considered
 - **Hand-written request/response dataclasses in Omnia**: rejected; exactly the duplication this ADR avoids, and the first thing to drift.
@@ -4605,19 +4605,19 @@ omnia-infer 0.6 splits "can this engine run at all" (its environment: the engine
 
 ### Decision
 - **Native runtimes → prepare.** Installing an engine's environment (and, for a GPU mode, its GPU runtime) happens on the **Native runtimes** page, on THIS computer, by the learner's own action (`InferAdmin.prepare()`, local-only — D7, enforced by `ServedEndpoints`). It never downloads a model's weights.
-- **🔑 Keys and every model picker → pick.** Choosing a model on an endpoint's card or in any feature's model row downloads ONLY that model's weights if missing, then loads it (`InferAdmin.pick()` → `PUT /admin/selection`, falling back to 0.5's `PUT /setup` for one release when the endpoint has not been upgraded yet — `exc.status == 404` on the typed call). A pick never prepares an environment.
+- **🔑 Keys and every model picker → pick.** Choosing a model on an endpoint's card or in any feature's model row downloads ONLY that model's weights if missing, then loads it (`InferAdmin.pick()` → one `PUT /admin/selection` on Save). There is no 0.5 fallback: Omnia is experimental with no users, so a server older than 0.6 gets one plain "needs omnia-infer 0.6 or newer" message. A pick never prepares an environment.
 - **Inference never downloads.** A request for a model that is not ready answers `model_not_served` (ADR-061/-067's existing contract), never an implicit background fetch mid-request.
 - **ADR-067's rule stands**: only a SAVED choice asks the server to serve something; an Undo in the form never leaves a download running on either side of this split.
 - **D7, carried forward in ADR-076**: a pick (weights) is the one Omnia action that may touch a REMOTE server too (its operator chose to let keys pick what is already prepared there); prepare (environment) never is.
 
 ### Consequences
 - (+) A learner changing a model choice in a settings form gets exactly what the form promises: a model switch, at most a weights download — never an unexpected multi-hundred-megabyte environment install.
-- (+) The existing `EndpointModelLister`/`ModelList`/`ModelFacts` pipeline (`core/providers/endpoints/model_listing.py`) already reads omnia-infer's "served / downloaded / recommended" facts through the server's own 0.5-compatibility `/capabilities` report (kept "for one release" on every 0.6 server, built from the same services `/admin` uses) and needed only one surgical addition in this PR: a missing model's own reported size now reads **"downloads N MB"** rather than the bare "not downloaded yet", matching this design's wording, wherever the server knows the size.
-- (−) **Not yet done in this PR** (see the PR body): the full **Native runtimes → Models** page (`ModelLibraryController`, `04-model-library.js`, `ModelLibraryView` — the Prepare/Remove/Cancel UI, per-mode environment state, filters and search over `GET /admin/models`) is deferred to a follow-up PR. The data layer this page needs (`InferAdmin.machine/models/model/prepare/remove_model/jobs/job/cancel_job`) already exists from step 2 of this migration; today a learner can still pick and run a model end to end (the 0.5-compatible `/setup` path, kept live on every 0.6 server), but cannot yet PREPARE an environment from inside Omnia's own UI — only by installing omnia-infer and letting a pick trigger the 0.5-style combined fetch-and-load, which still works but does not yet show the split this ADR describes.
+- (+) **Native runtimes → Models** (`ModelLibraryController`, `04-model-library.js`, `ModelLibraryView`) lists `GET /admin/models` by kind with a CPU/GPU chip per mode this machine allows, greyed reasons, Prepare with size, progress, cancel and retry, and Remove; pickers list only prepared models, marked Ready or "downloads N MB".
+- (−) Only 0.6+ servers work; every 0.5 route caller (`ServerControl`, the `/setup` and `/capabilities` readers) is deleted.
 
 ### Alternatives considered
 - **Keep prepare and pick as one action, always on the card**: rejected; it is exactly the "settings-form save starts a hidden multi-hundred-MB install" problem this ADR exists to end.
-- **Ship the Model Library page in this PR regardless of size**: rejected (a scope decision, not a design one); the architecture migration (vendoring, the provider family, legacy-choice translation, deleting the old local engines) is the foundational, riskier half of this switch-over and stands on its own fully tested; bolting on a large, mostly-additive new settings page in the same PR would make an already large diff harder to review and risk shipping it half-tested. Recorded here, not silently dropped.
+- **Keep a 0.5 `PUT /setup` fallback for one release**: rejected; no installed base needs it.
 
 ---
 
