@@ -1,31 +1,32 @@
 """The omnia-infer runtime facade: its status, every action of its row (Update too), wake.
 
-One :class:`OmniaInferRuntime` per Anki process (:func:`default_runtime`), shared by the AI settings row, the endpoint's card in Keys, the provider hub's waker and the profile-open hook, so an install in flight, the row's state and a request's start are one story, not four.
+One :class:`OmniaInferRuntime` per Anki process (:func:`default_runtime`), shared by the AI
+settings row, the Keys card, the hub's waker and the profile-open hook: one story, not four.
 
-**Install fetches no model and adds no endpoint (ADR-061, ADR-068).** It builds the venv, writes a home with no model, adopts the key and serves. The row shows its address and key; the learner prepares models on Native runtimes, adds an endpoint with them in Keys and picks its models there (the server's ``/admin`` API), as for a remote omnia-infer. An endpoint at that address is woken before each call (:meth:`serves`).
-
-**omnia-llm 0.3 (ADR-010).** An install left by omnia-llm is moved over by Install, or by itself at profile open when the learner had it running or stopped (:meth:`migrate`): its downloads, key and port are kept (:class:`~.tools.LegacyOmniaLlmMigration`).
+**Install fetches no model and adds no endpoint (ADR-061, ADR-068):** it builds the venv and a
+model-free home, adopts the key and serves; models are prepared on Native runtimes and picked
+for an endpoint added in Keys (``/admin``), as for a remote omnia-infer, and an endpoint at its
+address is woken before each call (:meth:`serves`). Install, or the profile opening, moves
+omnia-llm 0.3 over with its downloads, key and port (:meth:`migrate`, ADR-010).
 
 **The lifecycle rule (ADR-049) is enforced here, nowhere else:**
 
-* Only the learner's Stop writes ``desired = stopped``; only Install and Restart write
-  ``running``. A request to a stopped runtime fails with "press Restart" and starts nothing.
-* :meth:`status` — all that opening AI settings or the row calls — never starts, stops or
-  restarts anything: it reads the state, the settings and whether the port answers.
-* With ``desired = running`` and no gateway (Anki just opened, or it crashed), the first request
-  (:meth:`wake`, on the request's worker thread) or the profile opening (:meth:`resume`, on a
-  thread of its own) starts it.
-* Quitting Anki ends the gateway through ``--exit-with-stdin`` (and the manager's
-  ``shutdown_all``), and writes nothing: it comes back with Anki.
+* Only Stop writes ``desired = stopped``; only Install and Restart write ``running``. A
+  request to a stopped runtime fails with "press Restart" and starts nothing.
+* :meth:`status` (all opening AI settings or the row calls) never starts, stops or restarts.
+* With ``desired = running`` and no gateway (Anki just opened, or it crashed), a request
+  (:meth:`wake`) or the profile opening (:meth:`resume`) starts it; quitting Anki ends it
+  (``--exit-with-stdin``, ``shutdown_all``) and writes nothing.
 
-**Threads.** Every operation but :meth:`status`, :meth:`cancel` and :meth:`endpoint` blocks (an
-install downloads a Python and a package): callers run them off the Qt thread
-(:func:`in_background`). Two locks: the :class:`~.row_state.SetupTracker`'s guards the state
-machine for an instant, so :meth:`status` never waits; ``_op_lock`` serialises everything that
-touches the process or the home, so a request's start waits for an install's instead of racing
-it. Whether a port's gateway is ours is the :class:`~.gateway_probe.GatewayProbe`'s question.
+**Threads.** Every operation but :meth:`status`, :meth:`cancel` and :meth:`endpoint` blocks:
+callers run them off the Qt thread (:func:`in_background`). The tracker's lock is held for an
+instant; ``_op_lock`` serialises all that touches the process or the home (a start waits for an
+install). :class:`~.gateway_probe.GatewayProbe` says whose a port is.
 
-**The key.** Generated here (``secrets.token_urlsafe``), handed to omnia-infer on stdin only, and stored only in the secrets store (:class:`~.runtime_key.RuntimeKey`), where an Uninstall leaves it for the next install. It is never logged, never on a command line, and masked in the log the row shows. After every start, and on New key, the endpoints holding its key are pointed at where it serves (:meth:`ServedEndpoints.follow`).
+**The key** (``secrets.token_urlsafe``) reaches omnia-infer on stdin only and is kept only in
+the secrets store (:class:`~.runtime_key.RuntimeKey`; an Uninstall leaves it), never logged or
+on a command line, masked in the row's log. After every start and New key, the endpoints holding
+it follow where it serves (:meth:`ServedEndpoints.follow`).
 
 Pure, apart from the repository, manager and HTTP client it is handed: no ``aqt``/``anki``.
 """
@@ -145,7 +146,7 @@ class OmniaInferRuntime:
         self._leftover_override = leftover
         self._migration_override = migration
         self._new_token = new_token or (lambda: secrets.token_urlsafe(32))
-        # The state machine and its lock (held only for an instant, so status() never waits), and the lock that serialises everything touching the process or the home.
+        # The state machine (its lock held only for an instant) and the op lock (see above).
         self._state = SetupTracker(self._fresh_state)
         self._op_lock = threading.Lock()
         self._probe = GatewayProbe(
@@ -333,19 +334,18 @@ class OmniaInferRuntime:
         """Install this Omnia's omnia-infer over an older one, its home (models) kept."""
         self._apply("update")
         with self._op_lock:
-            self._manager.stop(SPEC)
-            if self._listening(self._settings().read().port):
-                # Not ours: a no-op stop() for a gateway this manager never tracked (another Anki, or one a crash left) — rewriting its files under it is unsafe.
-                self._fail("update_failed", "setup", ProviderError(OLD_STILL_RUNNING))
-                return self.status()
-            if not self._leftover.released(within=_ENGINE_EXIT_SECONDS):
-                _logger.warning("omnia_infer: still held; updating anyway")
             try:
+                self._manager.stop(SPEC)
+                if self._listening(self._settings().read().port):
+                    # stop() spares a gateway it never started (another Anki's): leave its files.
+                    raise ProviderError(OLD_STILL_RUNNING)
+                if not self._leftover.released(within=_ENGINE_EXIT_SECONDS):
+                    _logger.warning("omnia_infer: still held; updating anyway")
                 self._installer.setup(self._set_progress, lambda: False)
                 self._installer.reinit(port=self._settings().read().port)
             # Boundary: this runs on a thread of its own; any failure becomes the row's.
             except Exception as exc:
-                self._fail("update_failed", self._step(), exc)
+                self._fail("update_failed", self._step() or "setup", exc)
                 return self.status()
             finally:
                 self._set_progress(None)
@@ -357,6 +357,8 @@ class OmniaInferRuntime:
 
     def restart(self) -> RuntimeStatus:
         """Start the gateway again (or for the first time since a Stop); ``desired = running``."""
+        if not self._installed():  # said before stale, as in _require_wakeable
+            raise ProviderError(NOT_INSTALLED_MESSAGE)
         if not self._manager.is_current(SPEC):
             raise ProviderError(UPDATE_NEEDED)
         target = self._apply("restart")
