@@ -57,7 +57,7 @@ from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
 from omnia.gui.assets import ScriptSections, read_asset
 from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
-from omnia.plugins.grading.settings.grading_status.logic import (
+from omnia.plugins.grading.settings.grading_status.pill.label import (
     ANSWER,
     QUESTION,
     GradingReport,

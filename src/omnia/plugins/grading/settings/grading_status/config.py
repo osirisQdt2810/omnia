@@ -11,7 +11,7 @@ from pydantic import Field
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.language.i18n import Text
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS
-from omnia.plugins.grading.settings.grading_status.logic import (
+from omnia.plugins.grading.settings.grading_status.pill.label import (
     DEFAULT_POSITION,
     POSITIONS,
 )

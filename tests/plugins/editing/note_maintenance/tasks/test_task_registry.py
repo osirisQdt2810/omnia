@@ -24,7 +24,7 @@ from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.editing.note_maintenance import NoteMaintenancePlugin
 from omnia.plugins.editing.note_maintenance.config import NoteMaintenanceSettings
-from omnia.plugins.editing.note_maintenance.domain.runner import MaintenanceRunner
+from omnia.plugins.editing.note_maintenance.planning.runner import MaintenanceRunner
 from omnia.plugins.editing.note_maintenance.tasks import registry as task_registry
 from omnia.plugins.editing.note_maintenance.tasks.base import (
     MaintenanceTask,

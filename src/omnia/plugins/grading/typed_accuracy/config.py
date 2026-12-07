@@ -14,7 +14,7 @@ from pydantic import Field, root_validator
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.components.config.fields import Band, Bands
 from omnia.core.language.i18n import Text
-from omnia.plugins.grading.typed_accuracy.logic import BAND_OFF
+from omnia.plugins.grading.typed_accuracy.scoring.comparison import BAND_OFF
 
 # Omitted from the serialized form while never set — see TypedAccuracySettings.dict. Listed
 # once so the prune cannot drift from the set it covers.
@@ -45,7 +45,7 @@ class TypedAccuracySettings(PersistedModel):
 
     Three cutoffs on the accuracy ratio make four bands — Again, Hard, Good, Easy, low to high
     — and each band can be switched to ``"no"`` (stage nothing; your own press stands). See
-    :class:`omnia.plugins.grading.typed_accuracy.logic.GradingBands` for how the cutoffs are read.
+    :class:`omnia.plugins.grading.typed_accuracy.scoring.comparison.GradingBands` for how the cutoffs are read.
 
     The grade toggles once took a free choice of grade (a fail could be Again, a pass Easy). Those
     values are TRANSLATED on load into the band layout that grades the same, never rejected:

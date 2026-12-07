@@ -61,7 +61,7 @@ from omnia.gui.assets import ScriptSections
 from omnia.plugins.grading.settings.display_interval.config import (
     DisplayIntervalSettings,
 )
-from omnia.plugins.grading.settings.display_interval.logic import (
+from omnia.plugins.grading.settings.display_interval.formatting.interval_text import (
     format_interval,
     interval_label,
 )

@@ -28,7 +28,7 @@ from omnia.plugins.grading.settings.grading_status import (
     GradingStatusSetting,
 )
 from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
-from omnia.plugins.grading.settings.grading_status.logic import (
+from omnia.plugins.grading.settings.grading_status.pill.label import (
     ANSWER,
     DEFAULT_POSITION,
     POSITIONS,

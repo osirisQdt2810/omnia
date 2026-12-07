@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
-from omnia.plugins.grading.overdue_guard.logic import OverdueRule
+from omnia.plugins.grading.overdue_guard.detection.rule import OverdueRule
 
 
 class TestOverdueRule:

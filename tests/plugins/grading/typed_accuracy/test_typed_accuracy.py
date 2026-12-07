@@ -21,7 +21,7 @@ from omnia.plugins.grading.typed_accuracy.config import (
     TypedAccuracySettings,
     translate_legacy_grades,
 )
-from omnia.plugins.grading.typed_accuracy.logic import (
+from omnia.plugins.grading.typed_accuracy.scoring.comparison import (
     EASE_AGAIN,
     EASE_EASY,
     EASE_GOOD,
@@ -30,7 +30,7 @@ from omnia.plugins.grading.typed_accuracy.logic import (
     accuracy_ratio,
     result_code,
 )
-from omnia.plugins.grading.typed_accuracy.store import (
+from omnia.plugins.grading.typed_accuracy.stats.store import (
     RESULT_BAD,
     RESULT_EMPTY,
     RESULT_GOOD,

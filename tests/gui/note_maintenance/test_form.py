@@ -15,7 +15,7 @@ import types
 from typing import Any, Optional
 
 from omnia.gui.note_maintenance.form import ORDER_STEP, NoteMaintenanceForm
-from omnia.plugins.editing.note_maintenance.domain.runner import in_run_order
+from omnia.plugins.editing.note_maintenance.planning.runner import in_run_order
 from omnia.plugins.editing.note_maintenance.tasks.registry import build_tasks
 
 _PLUGIN_ID = "note_maintenance"
