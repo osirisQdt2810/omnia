@@ -1,6 +1,6 @@
 """The words for every code an omnia-infer server answers with, in both languages (pure).
 
-Two families of stable codes come back from omnia-infer 0.6:
+Two families of stable codes come back from omnia-infer 0.7:
 
 * a **reason** (``reason_code``): why a mode cannot run on the machine (``/admin/machine``) or
   why a model is greyed in a mode (``/admin/models``): :func:`reason_text`;
@@ -134,6 +134,36 @@ _REFUSALS: dict[str, Text] = {
     ),
     "cancelled": Text(
         "Cancelled; nothing was changed.", "Đã hủy; chưa có gì thay đổi."
+    ),
+    "engine_busy": Text(
+        "The model's device is busy right now; try again in a moment.",
+        "Thiết bị của model đang bận; hãy thử lại sau giây lát.",
+    ),
+    "not_configured": Text(
+        "This server has no model of this kind chosen yet: pick one on its card in AI "
+        "settings → 🔑 Keys, then Save.",
+        "Server này chưa chọn model loại này: hãy chọn một model trên thẻ của nó ở Cài đặt "
+        "AI → 🔑 Key, rồi Lưu.",
+    ),
+    "model_not_prepared": Text(
+        "This model is not prepared on the server yet.",
+        "Model này chưa được chuẩn bị trên server.",
+    ),
+    "too_large": Text(
+        "This is too large for the server: send less at once.",
+        "Nội dung quá lớn với server: hãy gửi ít hơn mỗi lần.",
+    ),
+    "exceed_context_size_error": Text(
+        "The text is too long for this model: send less at once, or pick a model that "
+        "takes more.",
+        "Văn bản quá dài với model này: hãy gửi ít hơn mỗi lần, hoặc chọn model nhận được "
+        "nhiều hơn.",
+    ),
+    "engine_error": Text(
+        "The model stopped with an error on the server. Try again; if it fails again, Show "
+        "log on Native runtimes (this computer) or the server's own log says why.",
+        "Model gặp lỗi trên server. Hãy thử lại; nếu vẫn lỗi, Xem log ở Runtime cục bộ (máy "
+        "tính này) hoặc log của server cho biết lý do.",
     ),
 }
 _FAILED = Text(

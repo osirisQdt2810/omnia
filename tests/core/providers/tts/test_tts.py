@@ -410,3 +410,14 @@ class TestOpenRouterRealTTS(_RealTTSProviderSuite):
 @pytest.mark.tts
 class TestOpenAICompatibleRealTTS(_RealTTSProviderSuite):
     PROVIDER = "openai_compatible"
+
+
+class TestVoiceLabel:
+    def test_every_part_is_joined(self):
+        voice = TTSVoice("edge", "v", "Vietnamese", "HoaiMy", "Female")
+
+        assert voice.label == "Vietnamese · HoaiMy · Female"
+
+    def test_an_empty_part_leaves_no_stray_separator(self):
+        assert TTSVoice("infer", "af_heart", "", "af_heart", "").label == "af_heart"
+        assert TTSVoice("infer", "v", "English", "v", "").label == "English · v"

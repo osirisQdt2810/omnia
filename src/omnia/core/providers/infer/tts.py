@@ -36,7 +36,11 @@ class InferTTSProvider(TTSProvider):
     """Synthesises through an endpoint's ``/v1/audio/speech``; voices from ``/v1/audio/voices``."""
 
     name = "infer"
-    audio_ext = "mp3"
+    #: The one format every omnia-infer voice answers in: its engines encode ``wav`` (and raw
+    #: ``pcm``) with the stdlib, and ``mp3``/``opus``/``flac``/``aac`` only when the model's
+    #: runtime installed ``av``, which Kokoro's does not (a 500 for ``mp3``). Stored as ``.wav``,
+    #: like the 0.5 local voices it replaces; cloze audio splices it without the codec runtime.
+    audio_ext = "wav"
     #: Never shown bare (a stored choice always names an endpoint, ``custom:<label>``): kept
     #: so the registry's own name resolves to something readable, same as every other provider.
     display_names: ClassVar[Mapping[str, str]] = {
@@ -87,7 +91,8 @@ class InferTTSProvider(TTSProvider):
         )
         client = self._factory.client(self._config)
         try:
-            return client.speak(request)
+            audio: bytes = client.speak(request)
+            return audio
         except InferError as exc:
             from omnia.core.runtime.omnia_infer.report import refusal_text
 
@@ -110,15 +115,41 @@ class InferTTSProvider(TTSProvider):
             listed = self._factory.client(self._config).voices(model)
         except (InferError, ProviderError):
             return []
-        return [
-            TTSVoice(
-                "infer",
-                voice.id,
-                voice.language,
-                voice.name or voice.id,
-                voice.gender,
-                listed.model,
-                voice.language,
+        fallback = (
+            self._model_language(listed.model)
+            if any(not voice.language for voice in listed.voices)
+            else ""
+        )
+        voices = []
+        for voice in listed.voices:
+            language = voice.language or fallback
+            voices.append(
+                TTSVoice(
+                    "infer",
+                    voice.id,
+                    language,
+                    voice.name or voice.id,
+                    voice.gender,
+                    listed.model,
+                    self.iso_code(language),
+                )
             )
-            for voice in listed.voices
-        ]
+        return voices
+
+    def _model_language(self, model: str) -> str:
+        """The model's own language (``/admin/models/{id}``, readable with any key): what a
+        voice that names none speaks (Kokoro's English voices); "" when it cannot be read.
+        """
+        from omnia.core.providers.infer.contract import InferError
+
+        try:
+            language: str = self._factory.admin(self._config).model(model).language
+        except (InferError, ProviderError):
+            return ""
+        return language
+
+    @staticmethod
+    def iso_code(language: str) -> str:
+        """``language`` as the ISO 639-1 code the Auto-detect map groups by: ``vi_VN`` and
+        ``en-US`` read ``vi`` and ``en``; "" stays ""."""
+        return language.strip().replace("_", "-").split("-")[0].lower()
