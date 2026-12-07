@@ -173,9 +173,10 @@ jobs:
   #   review-shard  one Claude review per shard, each writing its verdict to an artifact,
   #   review        ("Claude review", the check name the merge gate has always read)
   #                 combines them: APPROVE only when EVERY shard said APPROVE.
-  # The review is INCREMENTAL. Each shard comment ends with a hidden marker naming the head
-  # commit it reviewed and its verdict (appended by review-shard, not by the reviewer). On the
-  # next push review-scope reads each shard's newest marker (scripts/ci/review_plan.py):
+  # The review is INCREMENTAL. ONE marker comment per PR, posted and edited in place by the
+  # "Claude review" job as github-actions[bot] (never by the reviewer), holds a line per shard:
+  # the head commit its last review read and the verdict. On the next push review-scope reads
+  # it (scripts/ci/review_plan.py) and gives each shard a mode:
   #   carried  the marker APPROVED and none of the shard's files changed since: no Claude run,
   #            APPROVE carried from that commit (straight from review-scope's outputs),
   #   delta    files changed since, or the marker was BLOCKING (a blocked shard always reruns):
@@ -385,7 +386,6 @@ jobs:
           REPO: ${{ github.repository }}
           SHARD: ${{ matrix.shard }}
           SINCE: ${{ steps.shard.outputs.since }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           v=$(cat "$RUNNER_TEMP/verdict" 2>/dev/null || true)
           if [ -z "$v" ]; then
@@ -406,30 +406,19 @@ jobs:
           echo "$v" > "$RUNNER_TEMP/shard-verdict/$SHARD"
           echo "Shard $SHARD verdict: $v"
 
-          # End this run's shard comment with the hidden marker the next run's review-scope
-          # reads (scripts/ci/review_marker.py): the head commit reviewed and the verdict. Here,
-          # not in the prompt, so it never depends on the reviewer remembering. Only a bot's
-          # comment from THIS run under this shard's heading is edited. Best effort: a comment
-          # left unmarked only means the next run reviews this shard in full.
+          # This run's review comment, so the marker can point a later delta review at its
+          # findings. The "Claude review" job records the marker (scripts/ci/marker_board.py).
           id=$(TITLE="## Claude review: $SHARD" gh api --paginate "repos/$REPO/issues/$PR/comments" \
                  --jq '.[] | select(.user.login == "claude[bot]" or .user.login == "github-actions[bot]")
                            | select(.created_at >= env.SINCE)
                            | select((.body | split("\n")[0] | rtrimstr("\r") | rtrimstr(" ")) == env.TITLE)
                            | .id' | tail -1 || true)
-          marker=$(printf '<!-- omnia-review shard=%s sha=%s verdict=%s -->' "$SHARD" "$HEAD_SHA" "$v")
-          if [ -z "$id" ]; then
-            echo "::warning::No shard comment from this run to mark; the next run reviews $SHARD in full."
-          elif body=$(gh api "repos/$REPO/issues/comments/$id" --jq .body) \
-               && gh api -X PATCH "repos/$REPO/issues/comments/$id" \
-                    -f body="$(printf '%s\n\n%s' "$body" "$marker")" > /dev/null; then
-            echo "Marked comment $id: $marker"
-          else
-            echo "::warning::Could not mark comment $id; the next run reviews $SHARD in full."
-          fi
+          if [ -n "$id" ]; then echo "$id" > "$RUNNER_TEMP/shard-verdict/$SHARD.comment"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: review-verdict-${{ matrix.shard }}
-          path: ${{ runner.temp }}/shard-verdict/${{ matrix.shard }}
+          # <shard> (the verdict) and <shard>.comment (its review comment's id).
+          path: ${{ runner.temp }}/shard-verdict/
           overwrite: true
 
   review:
@@ -442,9 +431,17 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: read
+      contents: read
+      # To post and edit the PR's one marker comment (as github-actions[bot]).
+      issues: write
+      pull-requests: write
     outputs:
       verdict: ${{ steps.verdict.outputs.value }}
     steps:
+      # Before the verdicts are fetched: a checkout cleans the workspace.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - name: Fetch the shard verdicts
         # A missing artifact is handled below (as BLOCKING), not as a download error.
         continue-on-error: true
@@ -453,6 +450,30 @@ jobs:
           pattern: review-verdict-*
           path: verdicts
           merge-multiple: true
+      - name: Record the review markers
+        # ONE comment per PR, edited in place, with a line per shard: the head commit this run
+        # reviewed and its verdict. Written here, after every shard finished, so the parallel
+        # shard jobs never race to edit it; carried shards keep their line. Best effort: without
+        # it the next push reviews every shard in full.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$REPO/issues/$PR/comments" > "$RUNNER_TEMP/comments.json"
+          update=$(python3 -m scripts.ci.marker_board "$RUNNER_TEMP/comments.json" "$HEAD_SHA" verdicts)
+          if [ -z "$update" ]; then echo "No shard was reviewed in this run."; exit 0; fi
+          jq -r .body <<< "$update" > "$RUNNER_TEMP/markers.md"
+          id=$(jq -r '.id // empty' <<< "$update")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/markers.md" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/markers.md" > /dev/null
+          fi
+          cat "$RUNNER_TEMP/markers.md"
       - name: Combine the shard verdicts
         id: verdict
         env:

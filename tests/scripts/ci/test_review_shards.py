@@ -13,6 +13,7 @@ from collections import Counter
 import pytest
 
 from scripts.ci import review_shards
+from scripts.ci.marker_board import MarkerBoard
 from scripts.ci.review_marker import ReviewMarker
 from scripts.ci.review_shards import ReviewShards, main
 
@@ -149,9 +150,9 @@ class TestTheCommandLine:
         changed.write_text("src/omnia/gui/window.py\n", encoding="utf-8")
         marker = ReviewMarker("all", "a" * 40, "APPROVE")
         comments = tmp_path / "comments.json"
-        body = f"## Claude review: all\nok\nVERDICT: APPROVE\n{marker.render()}"
+        body = MarkerBoard([]).updated({"all": marker})
         comments.write_text(
-            json.dumps([{"user": {"login": "claude[bot]"}, "body": body}]),
+            json.dumps([{"user": {"login": "github-actions[bot]"}, "body": body}]),
             encoding="utf-8",
         )
 

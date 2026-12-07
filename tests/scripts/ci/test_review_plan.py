@@ -38,7 +38,7 @@ def _plan(history: _FakeHistory, verdict: str | None) -> ShardReview:
     marker = (
         None
         if verdict is None
-        else ReviewMarker("gui", OLD, verdict, "previous findings")
+        else ReviewMarker("gui", OLD, verdict, 11, "previous findings")
     )
     return ReviewPlan(history).review_of("gui", FILES, marker)
 
@@ -110,6 +110,11 @@ class TestTheDeltaInputs:
         assert (tmp_path / "gui.previous.md").read_text(
             encoding="utf-8"
         ) == "previous findings"
+
+    def test_a_missing_previous_comment_is_said_so(self, tmp_path):
+        marker = ReviewMarker("gui", OLD, "BLOCKING")
+        ReviewPlan(_FakeHistory({OLD})).review_of("gui", FILES, marker).write(tmp_path)
+        assert "not found" in (tmp_path / "gui.previous.md").read_text(encoding="utf-8")
 
     @pytest.mark.parametrize("verdict", [None, "APPROVE"])
     def test_other_modes_write_nothing(self, tmp_path, verdict):

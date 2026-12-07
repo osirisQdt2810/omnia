@@ -1,8 +1,8 @@
 """Which review shards Claude reviews again, and how much of each.
 
 Every push used to re-review every shard from scratch, even one that had approved and whose
-files had not changed since. Each shard's newest marker (:class:`ReviewMarker`) now decides
-its mode:
+files had not changed since. Each shard's marker (:class:`ReviewMarker`, its line in the
+PR's marker comment) now decides its mode:
 
 - ``carried``: the marker approved and none of the shard's files changed since its commit.
   No Claude run; the verdict is APPROVE, carried from that commit.
@@ -95,9 +95,8 @@ class ShardReview:
         directory.mkdir(parents=True, exist_ok=True)
         text = "".join(f"{path}\n" for path in self.files)
         (directory / f"{self.shard}.delta.txt").write_text(text, encoding="utf-8")
-        (directory / f"{self.shard}.previous.md").write_text(
-            self.marker.body, encoding="utf-8"
-        )
+        previous = self.marker.body or "(The previous review comment was not found.)\n"
+        (directory / f"{self.shard}.previous.md").write_text(previous, encoding="utf-8")
 
 
 class ReviewPlan:
