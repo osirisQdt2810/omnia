@@ -1,12 +1,13 @@
 """An endpoint asked to serve a chosen model in the mode the choice names (ADR-067).
 
-A fake HTTP client stands for the server: ``/capabilities`` answers a report, ``PUT /setup``
-records what was asked. No network.
+A fake HTTP client stands for an omnia-infer 0.6: its machine, prepared models and selection
+answer from a table, and ``PUT /admin/selection`` records what was asked. No network.
 """
 
 from __future__ import annotations
 
 import json
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -14,27 +15,33 @@ from omnia.core.config.models import LLMSettings
 from omnia.core.i18n import tr
 from omnia.core.providers.endpoints.mode_switch import EndpointModeSwitch
 from omnia.core.providers.errors import ProviderError
+from tests.core.runtime.omnia_infer.report import samples
 
 
 class _Server:
-    """Answers ``GET /capabilities`` with ``report``; records each ``PUT /setup``."""
+    """Answers the catalog's GETs from ``answers``; records each ``PUT /admin/selection``."""
 
-    def __init__(self, report: object, refusal: Exception | None = None) -> None:
-        self.report = report
+    def __init__(self, answers: object, refusal: Exception | None = None) -> None:
+        self.answers = answers
         self.refusal = refusal
         self.asked: list[tuple[str, str, object, dict]] = []
 
-    def get_json(self, url, *, params=None, headers=None):
+    def get_bytes(self, url, *, params=None, headers=None):
         self.asked.append(("GET", url, None, headers or {}))
-        if isinstance(self.report, Exception):
-            raise self.report
-        return self.report
+        if isinstance(self.answers, Exception):
+            raise self.answers
+        path = urlsplit(url).path
+        if path not in self.answers:
+            raise ProviderError(
+                f'HTTP 404 from {url}: {{"detail": "Not Found"}}', status_code=404
+            )
+        return json.dumps(self.answers[path]).encode()
 
     def put_json(self, url, payload, *, headers=None):
         self.asked.append(("PUT", url, payload, headers or {}))
         if self.refusal is not None:
             raise self.refusal
-        return {"job": {"id": "j1", "state": "fetching"}}
+        return {"id": "j1", "kind": "selection", "target": "", "state": "running"}
 
     def puts(self) -> list[object]:
         return [payload for method, _, payload, _ in self.asked if method == "PUT"]
@@ -55,29 +62,51 @@ def _switch(server: _Server, **endpoint) -> EndpointModeSwitch:
     return EndpointModeSwitch(llm, http=lambda: server)  # type: ignore[arg-type,return-value]
 
 
-def _report(selection: dict, *, version: str = "0.5.0", **extra) -> dict:
+_BOTH = {
+    "cpu": samples.mode(env="prepared", weights="present"),
+    "gpu": samples.mode(env="prepared"),
+}
+
+
+def _report(selection: dict, *, machine: dict | None = None, **routes) -> dict:
+    """The answers of an omnia-infer 0.6 serving ``selection``."""
     return {
-        "version": version,
-        "modes": {
-            "cpu": {"supported": True},
-            "gpu": {"supported": True},
+        "/admin/machine": machine or samples.MACHINE,
+        "/admin/models": {
+            "models": [
+                samples.model("q", "text", "Q", 100, _BOTH),
+                samples.model("w", "stt", "W", 100, _BOTH),
+                samples.model(
+                    "w2", "stt", "W2", 100, {"cpu": samples.mode(env="prepared")}
+                ),
+            ],
+            "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 0},
         },
-        "models": {
-            "text": {"cpu": [{"id": "q"}], "gpu": [{"id": "q", "runs_on": "gpu"}]},
-            "stt": {"cpu": [{"id": "w"}, {"id": "w2"}], "gpu": [{"id": "w"}]},
-        },
-        "selection": selection,
-        "control": {"can_setup": True},
-        **extra,
+        "/admin/selection": selection,
+        **routes,
     }
 
 
 _SERVED_ON_CPU = {
-    "choices": {
-        "text": {"model": "q", "mode": "cpu"},
-        "stt": [{"model": "w2", "mode": "cpu"}],
-    }
+    "text": {"model": "q", "mode": "cpu"},
+    "stt": [{"model": "w2", "mode": "cpu"}],
 }
+
+
+def _use_only(answers: dict) -> _Server:
+    """A server that refuses this key the admin-only probe (a use-only key)."""
+
+    class _UseOnly(_Server):
+        def get_bytes(self, url, *, params=None, headers=None):
+            if "diagnostics=true" in url:
+                self.asked.append(("GET", url, None, headers or {}))
+                raise ProviderError(
+                    'HTTP 403 from x: {"error": {"message": "admin", "code": "forbidden"}}',
+                    status_code=403,
+                )
+            return super().get_bytes(url, params=params, headers=headers)
+
+    return _UseOnly(answers)
 
 
 class TestServedThereAlready:
@@ -96,10 +125,11 @@ class TestServedThereAlready:
         assert _switch(server).ensure("custom:gpu", "text", "q", mode).state == "ok"
         assert server.asked == []
 
-    def test_a_server_without_modes_has_nothing_to_do(self):
-        server = _Server(ProviderError("HTTP 404 from x: {}", status_code=404))
+    def test_a_server_that_is_not_an_omnia_infer_has_nothing_to_do(self):
+        server = _Server({})  # no /admin, and no omnia-infer /health either
 
         assert _switch(server).ensure("custom:gpu", "text", "q", "gpu").state == "ok"
+        assert server.puts() == []
 
 
 class TestAnAdminKey:
@@ -110,7 +140,9 @@ class TestAnAdminKey:
 
         assert answer.state == "loading"
         assert "loading q on GPU" in tr(answer.message)
-        assert server.puts() == [{"text": {"model": "q", "mode": "gpu"}, "load": True}]
+        (put,) = server.puts()
+        assert put["text"]["model"] == "q" and put["text"]["mode"] == "gpu"
+        assert put["load"] is True
 
     def test_a_load_drops_the_model_lists_kept_from_before(self, monkeypatch):
         from omnia.core.providers.endpoints import EndpointModelLister
@@ -149,12 +181,12 @@ class TestAnAdminKey:
 
         _switch(server).ensure("custom:gpu", "stt", "w", "gpu")
 
-        assert server.puts() == [
-            {
-                "stt": [{"model": "w", "mode": "gpu"}, {"model": "w2", "mode": "cpu"}],
-                "load": True,
-            }
+        (put,) = server.puts()
+        assert [(c["model"], c["mode"]) for c in put["stt"]] == [
+            ("w", "gpu"),
+            ("w2", "cpu"),
         ]
+        assert put["text"] is None  # every other kind is left as it is
 
     def test_it_asks_with_the_admin_key_when_the_card_has_one(self):
         server = _Server(_report(_SERVED_ON_CPU))
@@ -165,25 +197,34 @@ class TestAnAdminKey:
             "Bearer adm"
         }
 
-    def test_a_refusal_says_the_servers_reason(self):
-        from omnia.core.providers.endpoints.server_control import ServerRefusedError
-
-        refused = ServerRefusedError(
-            "not enough disk: need 2 GB", status_code=507, code="disk_full"
+    def test_a_refusal_is_said_in_omnias_words(self):
+        refused = ProviderError(
+            'HTTP 409 from x: {"error": {"message": "x", "code": "model_not_prepared",'
+            ' "model": "q"}}',
+            status_code=409,
         )
         server = _Server(_report(_SERVED_ON_CPU), refusal=refused)
 
         answer = _switch(server).ensure("custom:gpu", "text", "q", "gpu")
 
-        # The refusal comes from ServerControl's own parsing of the error body.
         assert answer.state == "refused"
-        assert "need 2 GB" in tr(answer.message)
+        assert tr(answer.message) == (
+            "q is not prepared on this server: its operator prepares models on the server."
+        )
+
+    def test_a_model_not_prepared_in_that_mode_is_not_asked_for(self):
+        server = _Server(_report(_SERVED_ON_CPU))
+
+        answer = _switch(server).ensure("custom:gpu", "stt", "w2", "gpu")
+
+        assert answer.state == "refused"
+        assert "has not prepared w2 for GPU" in tr(answer.message)
+        assert server.puts() == []
 
 
 class TestAKeyThatMayOnlyUseTheServer:
     def test_it_says_where_the_server_runs_it_never_falls_back(self):
-        report = _report(_SERVED_ON_CPU, control={"can_setup": False})
-        server = _Server(report)
+        server = _use_only(_report(_SERVED_ON_CPU))
 
         answer = _switch(server).ensure("custom:gpu", "text", "q", "gpu")
 
@@ -194,9 +235,9 @@ class TestAKeyThatMayOnlyUseTheServer:
         assert server.puts() == []
 
     def test_a_model_it_does_not_serve_at_all_says_so(self):
-        report = _report(_SERVED_ON_CPU, control={"can_setup": False})
+        server = _use_only(_report(_SERVED_ON_CPU))
 
-        answer = _switch(_Server(report)).ensure("custom:gpu", "stt", "w", "cpu")
+        answer = _switch(server).ensure("custom:gpu", "stt", "w", "cpu")
 
         assert answer.state == "refused"
         assert "does not serve w yet" in tr(answer.message)
@@ -204,14 +245,14 @@ class TestAKeyThatMayOnlyUseTheServer:
 
 class TestWhatTheServerCannotDo:
     def test_an_unsupported_mode_says_why(self):
-        report = _report(
-            _SERVED_ON_CPU,
-            modes={
+        machine = {
+            **samples.MACHINE,
+            "mode_support": {
                 "cpu": {"supported": True},
                 "gpu": {"supported": False, "reason_code": "no_gpu", "reason": "x"},
             },
-        )
-        server = _Server(report)
+        }
+        server = _Server(_report(_SERVED_ON_CPU, machine=machine))
 
         answer = _switch(server).ensure("custom:gpu", "text", "q", "gpu")
 
@@ -219,24 +260,16 @@ class TestWhatTheServerCannotDo:
         assert tr(answer.message) == "This server cannot run GPU: No GPU was found."
         assert server.puts() == []
 
-    def test_an_older_server_in_another_mode_is_switched_in_keys_not_here(self):
-        report = _report({"mode": "cpu", "text": "q", "stt": []}, version="0.4.2")
-        server = _Server(report)
+    def test_an_omnia_infer_older_than_0_6_says_so(self):
+        server = _Server({"/health": {"ok": True, "version": "0.5.1"}})
 
         answer = _switch(server).ensure("custom:gpu", "text", "q", "gpu")
 
         assert answer.state == "refused"
-        assert "one mode (CPU now" in tr(answer.message)
+        assert tr(answer.message) == (
+            "This server runs omnia-infer 0.5.1; Omnia needs 0.6 or newer."
+        )
         assert server.puts() == []
-
-    def test_an_older_server_in_that_mode_loads_the_model(self):
-        report = _report({"mode": "gpu", "text": "", "stt": []}, version="0.4.2")
-        server = _Server(report)
-
-        answer = _switch(server).ensure("custom:gpu", "text", "q", "gpu")
-
-        assert answer.state == "loading"
-        assert server.puts() == [{"load": True, "text": "q"}]
 
     def test_an_unreachable_server_says_so(self):
         server = _Server(ProviderError("connection refused"))

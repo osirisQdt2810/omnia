@@ -5,9 +5,9 @@ settings row, the endpoint's card in Keys, the provider hub's waker and the prof
 an install in flight, the row's state and a request's start are one story, not four.
 
 **Install fetches no model and adds no endpoint (ADR-061, ADR-068).** It builds the venv, writes a
-home in CPU mode with no model, adopts the key and serves. The row shows its address and key; the
-learner adds an endpoint with them in Keys and picks its models there (the server's setup API),
-as for a remote omnia-infer. An endpoint at that address is woken before each call (:meth:`serves`).
+home with no model, adopts the key and serves. The row shows its address and key; the learner
+prepares models on Native runtimes, adds an endpoint with them in Keys and picks its models
+there (the server's ``/admin`` API), as for a remote omnia-infer. An endpoint at that address is woken before each call (:meth:`serves`).
 
 **omnia-llm 0.3 (ADR-010).** An install left by omnia-llm is moved over by Install, or by itself
 at profile open when the learner had it running or stopped (:meth:`migrate`): its downloads,
@@ -239,7 +239,7 @@ class OmniaInferRuntime:
 
     # --- the learner's actions ----------------------------------------------------------
     def install(self, *, serve: bool = True) -> RuntimeStatus:
-        """Install, set up CPU mode with no model and serve (off-thread); no endpoint is added.
+        """Install, set up a home with no model and serve (off-thread); no endpoint is added.
 
         An install omnia-llm 0.3 left on this computer is moved over instead, its downloads,
         key and mode kept. ``serve=False`` (a move at profile open while the learner had it
@@ -305,8 +305,6 @@ class OmniaInferRuntime:
         report, left = migration.run(
             token=token,
             port=port,
-            mode=choice.mode,
-            model=choice.model,
             feedback=self._set_progress,
             cancelled=self._cancel.is_set,
         )

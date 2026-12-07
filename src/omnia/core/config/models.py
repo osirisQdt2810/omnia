@@ -160,8 +160,8 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
     #: Where omnia-infer runs the sentence-vectors model chosen for this endpoint in
     #: ``[embeddings]`` (``""``: not said). Additive (ADR-010, ADR-071).
     embedding_mode: str = ""
-    #: A key that may also CHANGE the server (omnia-infer's admin scope: its mode and models,
-    #: ``PUT /setup``), kept in the secrets store; ``""`` leaves the card read-only. Unused for
+    #: A key that may also CHANGE the server (omnia-infer's admin scope: its models and their
+    #: modes, ``PUT /admin/selection``), kept in the secrets store; ``""`` leaves the card read-only. Unused for
     #: the managed endpoint, whose own key is already an admin one.
     admin_token: str = ""
     #: Labels this endpoint had before a rename, each still a valid ``custom:<label>`` id: a

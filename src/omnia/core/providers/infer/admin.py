@@ -1,9 +1,15 @@
-"""``InferAdmin``: typed ``/admin`` calls for one endpoint, with a 0.5-server fallback.
+"""``InferAdmin``: typed ``/admin`` calls for one omnia-infer 0.6 endpoint.
 
 The admin surface every GUI piece needs: the model library (Native runtimes, §5.5), prepare
-(local only, D7), and a pick (weights + load, D4) that falls back to 0.5's ``PUT /setup`` for one
-release when the endpoint has not been upgraded yet. ``config`` is the same flattened endpoint
-dict every ``core/providers/infer`` class takes (``base_url``, ``api_key``, ``runtime``).
+(local only, D7), a pick (weights + load, D4), the card's catalog, idle timeouts and Stop GPU.
+``config`` is the same flattened endpoint dict every ``core/providers/infer`` class takes
+(``base_url``, ``api_key``, ``runtime``).
+
+Omnia speaks omnia-infer 0.6 only (its ``/v1`` and ``/admin``). A server without ``/admin`` is
+read once, from ``/health``, when a call finds the route missing: an older omnia-infer is said
+plainly (:class:`ServerTooOldError`), and a server that is not an omnia-infer at all (vLLM,
+Ollama) is :class:`NotInferServerError`, which its callers treat as a plain OpenAI-compatible
+endpoint. Nothing falls back to 0.5's routes.
 """
 
 from __future__ import annotations
@@ -16,14 +22,15 @@ from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.infer.client_factory import InferClientFactory
 
 if TYPE_CHECKING:
-    from omnia_infer_client import AdminClient
-    from omnia_infer_client.schemas.admin.engines import EngineInfo
+    from omnia_infer_client import AdminClient, InferError
     from omnia_infer_client.schemas.admin.jobs import Job
     from omnia_infer_client.schemas.admin.library import LibraryListing, LibraryModel
     from omnia_infer_client.schemas.admin.machine import MachineReport
     from omnia_infer_client.schemas.admin.selection import Selection, SelectionUpdate
+    from omnia_infer_client.schemas.admin.settings import ServerSettings
 
     from omnia.core.network.http import HttpClient
+    from omnia.core.runtime.omnia_infer.report import ServerCapabilities
 
 _T = TypeVar("_T")
 
@@ -35,6 +42,47 @@ _REMOTE_PREPARE_REFUSED = Text(
     "Omnia chỉ chuẩn bị model trên omnia-infer của chính máy này. Với server từ xa, người "
     "quản trị server đó sẽ chuẩn bị model ở phía họ.",
 )
+_TOO_OLD = Text(
+    "This server runs omnia-infer {version}; Omnia needs 0.6 or newer.",
+    "Server này chạy omnia-infer {version}; Omnia cần bản 0.6 trở lên.",
+)
+_TOO_OLD_UNKNOWN = Text(
+    "This server runs an omnia-infer older than 0.6; Omnia needs 0.6 or newer.",
+    "Server này chạy omnia-infer cũ hơn 0.6; Omnia cần bản 0.6 trở lên.",
+)
+_NOT_INFER = Text(
+    "This server is not an omnia-infer: it has no model setup to read.",
+    "Server này không phải omnia-infer: không có thiết lập model để đọc.",
+)
+#: ``409 model_not_prepared`` on a pick: where its runtime is prepared (D7).
+_NOT_PREPARED_HERE = Text(
+    "{model} is not prepared on this computer yet: prepare it in AI settings → Native "
+    "runtimes, then pick it again.",
+    "{model} chưa được chuẩn bị trên máy tính này: hãy chuẩn bị nó trong Cài đặt AI → "
+    "Runtime cục bộ, rồi chọn lại.",
+)
+_NOT_PREPARED_THERE = Text(
+    "{model} is not prepared on this server: its operator prepares models on the server.",
+    "{model} chưa được chuẩn bị trên server này: người quản trị server sẽ chuẩn bị model ở "
+    "phía server.",
+)
+
+
+class InferRefusedError(ProviderError):
+    """The server refused (``{"error": {"code"}}``): ``code`` is its stable ``ErrorCode``, and
+    the message Omnia's own words for it."""
+
+    def __init__(self, message: Text, *, status_code: int, code: str) -> None:
+        super().__init__(message, status_code=status_code)
+        self.code = code
+
+
+class ServerTooOldError(ProviderError):
+    """The endpoint is an omnia-infer older than 0.6: Omnia does not speak its API."""
+
+
+class NotInferServerError(ProviderError):
+    """The endpoint answers no ``/admin`` and is not an omnia-infer (a stock server)."""
 
 
 class InferAdmin:
@@ -46,7 +94,7 @@ class InferAdmin:
             served_endpoints.ServedEndpoints`); ``None`` (a snapshot hub, a test) means no
             endpoint is ever recognised as local, so :meth:`prepare` always refuses. Typed
             ``Any`` to avoid a hard import cycle with ``omnia.core.config``.
-        http: The HTTP client calls go through, for both the typed client and the 0.5 fallback.
+        http: The HTTP client calls go through.
         factory: Builds the endpoint's typed clients (DIP; tests inject a fake one).
     """
 
@@ -57,7 +105,6 @@ class InferAdmin:
         factory: Optional[InferClientFactory] = None,
     ) -> None:
         self._repo = repo
-        self._http = http
         self._factory = factory or InferClientFactory(http)
 
     # --- read-only -------------------------------------------------------------------------
@@ -71,26 +118,19 @@ class InferAdmin:
         kind: str = "",
         mode: str = "",
         prepared: Optional[bool] = None,
-        all: bool = False,
         diagnostics: bool = False,
     ) -> LibraryListing:
+        """The model library. ``diagnostics`` is asked only as a probe of the key's scope
+        (:meth:`catalog`): what it adds names an engine, which is never read (D6)."""
         return self._call(
             lambda client: client.models(
-                kind=kind,
-                mode=mode,
-                prepared=prepared,
-                all=all,
-                diagnostics=diagnostics,
+                kind=kind, mode=mode, prepared=prepared, diagnostics=diagnostics
             ),
             config,
         )
 
     def model(self, config: Mapping[str, Any], model_id: str) -> LibraryModel:
         return self._call(lambda client: client.model(model_id), config)
-
-    def engines(self, config: Mapping[str, Any]) -> list[EngineInfo]:
-        """Read-only diagnostics (D6): never shown to the learner."""
-        return self._call(lambda client: client.engines(), config)
 
     def selection(self, config: Mapping[str, Any]) -> Selection:
         return self._call(lambda client: client.selection(), config)
@@ -101,8 +141,30 @@ class InferAdmin:
     def job(self, config: Mapping[str, Any], job_id: str) -> Job:
         return self._call(lambda client: client.job(job_id), config)
 
-    def cancel_job(self, config: Mapping[str, Any], job_id: str) -> Job:
-        return self._call(lambda client: client.cancel_job(job_id), config)
+    def settings(self, config: Mapping[str, Any]) -> ServerSettings:
+        return self._call(lambda client: client.settings(), config)
+
+    def catalog(self, config: Mapping[str, Any]) -> ServerCapabilities:
+        """What the endpoint offers to pick (its prepared models), and whether this key may.
+
+        The key's scope is read with a request only an admin key may make (the library's
+        diagnostics, which nothing reads): refused ``forbidden``, the key may only use the
+        server, and the same listing is asked again without it.
+        """
+        from omnia.core.runtime.omnia_infer.report import ServerCapabilities
+
+        machine = self.machine(config)
+        try:
+            listing = self.models(config, prepared=True, diagnostics=True)
+            can_setup = True
+        except InferRefusedError as exc:
+            if exc.code != "forbidden":
+                raise
+            listing = self.models(config, prepared=True)
+            can_setup = False
+        return ServerCapabilities.read(
+            machine, listing, self.selection(config), can_setup=can_setup
+        )
 
     # --- writes --------------------------------------------------------------------------
     def prepare(
@@ -111,9 +173,9 @@ class InferAdmin:
         """Install ``model_id``'s environment in ``modes`` (D4): local endpoints only (D7).
 
         Raises:
-            ProviderError: ``config`` is not this computer's own omnia-infer.
+            ProviderError: ``config`` is not this computer's own omnia-infer; nothing is sent.
         """
-        if not self._is_local(config):
+        if not self.is_local(config):
             raise ProviderError(_REMOTE_PREPARE_REFUSED)
         return self._call(lambda client: client.prepare_model(model_id, modes), config)
 
@@ -129,44 +191,46 @@ class InferAdmin:
             lambda client: client.remove_model(model_id, mode=mode, part=part), config
         )
 
-    def pick(self, config: Mapping[str, Any], update: SelectionUpdate) -> Optional[Job]:
+    def pick(self, config: Mapping[str, Any], update: SelectionUpdate) -> Job:
         """Fetch ``update``'s missing weights and load it (D4): a pick never prepares (D7).
 
-        Falls back to 0.5's ``PUT /setup`` (:class:`~omnia.core.providers.endpoints.
-        server_control.ServerControl`) when the endpoint has no typed ``/admin/selection``
-        (an older omnia-infer, still served for one release). Returns ``None`` in that case —
-        there is no typed :class:`Job` to report, and the caller follows 0.5's own
-        ``GET /setup`` polling instead, exactly as it already does for a 0.5 server today.
+        Raises:
+            InferRefusedError: Refused before anything changed — ``model_not_prepared`` says
+                where its runtime is prepared (Native runtimes here, the operator elsewhere).
         """
-        from omnia_infer_client.errors import InferError
+        return self._call(lambda client: client.update_selection(update), config)
 
-        try:
-            return self._factory.admin(config).update_selection(update)
-        except InferError as exc:
-            if exc.status != 404:
-                raise ProviderError(exc.message, status_code=exc.status) from exc
-        self._legacy_pick(config, update)
-        return None
+    def cancel_job(self, config: Mapping[str, Any], job_id: str) -> Job:
+        return self._call(lambda client: client.cancel_job(job_id), config)
+
+    def set_idle_timeout(
+        self, config: Mapping[str, Any], minutes: int, device: str = ""
+    ) -> ServerSettings:
+        """Keep an idle model loaded for ``minutes`` — on ``device`` only (``gpu``), or on
+        every device; every other setting is kept as the server has it."""
+        from dataclasses import replace
+
+        from omnia_infer_client.schemas.admin.settings import IdlePolicy
+
+        current = self.settings(config)
+        idle = current.idle
+        if device:
+            idle = IdlePolicy(idle.minutes, {**idle.by_device, device: float(minutes)})
+        else:
+            idle = IdlePolicy(float(minutes), dict(idle.by_device))
+        updated = replace(current, idle=idle)
+        return self._call(lambda client: client.update_settings(updated), config)
+
+    def stop(self, config: Mapping[str, Any], device: str = "") -> dict[str, Any]:
+        """Stop the models running now — on ``device`` only (``gpu``), or every one."""
+        from omnia_infer_client.schemas.admin.status import StopRequest
+
+        return self._call(
+            lambda client: client.stop(StopRequest(device=device or None)), config
+        )
 
     # --- internals -------------------------------------------------------------------------
-    def _legacy_pick(self, config: Mapping[str, Any], update: SelectionUpdate) -> None:
-        """0.5's ``PUT /setup``, for a server without ``/admin/selection`` (one release, §2.8).
-
-        Only ``text``/``stt``/``image`` have a 0.5 shape — ``tts``/``embeddings`` endpoint
-        choices are new in 0.6 and a 0.5 server has nothing to receive them on, so they are
-        silently left out rather than sent somewhere that cannot use them.
-        """
-        from omnia.core.providers.endpoints.server_control import ServerControl
-
-        self._factory.wake(config)
-        control = ServerControl(
-            str(config.get("base_url", "") or ""),
-            str(config.get("api_key", "") or ""),
-            self._http_or_default(),
-        )
-        control.select_models(_legacy_selection(update), load=update.load)
-
-    def _is_local(self, config: Mapping[str, Any]) -> bool:
+    def is_local(self, config: Mapping[str, Any]) -> bool:
         """Whether ``config`` is THIS computer's own omnia-infer (D7; :class:`ServedEndpoints`)."""
         if self._repo is None:
             return False
@@ -178,31 +242,37 @@ class InferAdmin:
             return True
         return ServedEndpoints(self._repo).serves(str(config.get("base_url", "") or ""))
 
-    def _http_or_default(self) -> HttpClient:
-        from omnia.core.network.http import DEFAULT_HTTP_CLIENT
-
-        return self._http or DEFAULT_HTTP_CLIENT
-
     def _call(
         self, action: Callable[[AdminClient], _T], config: Mapping[str, Any]
     ) -> _T:
-        from omnia_infer_client.errors import InferError
+        from omnia_infer_client.errors import ErrorCode, InferError
 
         try:
             return action(self._factory.admin(config))
         except InferError as exc:
-            raise ProviderError(exc.message, status_code=exc.status) from exc
+            if exc.status == 404 and exc.code != ErrorCode.NOT_FOUND:
+                # Not omnia-infer 0.6's own 404 (an unknown model or job): the route itself
+                # is missing.
+                raise self._route_missing(config) from exc
+            raise self._refused(exc, config) from exc
 
+    def _route_missing(self, config: Mapping[str, Any]) -> ProviderError:
+        """Why the server has no ``/admin``: an older omnia-infer, or not one at all."""
+        health = self._factory.health(config)
+        if not isinstance(health, dict) or "ok" not in health:
+            return NotInferServerError(_NOT_INFER, status_code=404)
+        version = str(health.get("version") or "")
+        if version:
+            return ServerTooOldError(_TOO_OLD.format(version=version), status_code=404)
+        return ServerTooOldError(_TOO_OLD_UNKNOWN, status_code=404)
 
-def _legacy_selection(update: SelectionUpdate) -> dict[str, Any]:
-    """``SelectionUpdate`` as 0.5's ``PUT /setup`` body (``ServerControl.select_models``)."""
-    body: dict[str, Any] = {}
-    if update.text is not None:
-        body["text"] = {"model": update.text.model, "mode": update.text.mode}
-    if update.stt is not None:
-        body["stt"] = [
-            {"model": choice.model, "mode": choice.mode} for choice in update.stt
-        ]
-    if update.image is not None:
-        body["image"] = {"model": update.image.model, "mode": update.image.mode}
-    return body
+    def _refused(self, exc: InferError, config: Mapping[str, Any]) -> InferRefusedError:
+        """``exc`` in Omnia's words for its code (see :func:`refusal_text`)."""
+        from omnia.core.runtime.omnia_infer.report import refusal_text
+
+        if exc.code == "model_not_prepared":
+            words = _NOT_PREPARED_HERE if self.is_local(config) else _NOT_PREPARED_THERE
+            message = words.format(model=str(exc.extra.get("model") or ""))
+        else:
+            message = refusal_text(exc.code, exc.message)
+        return InferRefusedError(message, status_code=exc.status, code=exc.code)

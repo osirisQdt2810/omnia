@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from omnia.core.providers.errors import ProviderError
@@ -42,88 +40,19 @@ class TestCommands:
         assert argv[:3] == [str(manager.venv_python(SPEC)), "-m", "omnia_infer"]
         assert argv[-2:] == ["--home", str(manager.home_dir(SPEC))]
 
-    def test_capabilities_reads_the_indented_report(self, setup):
+    def test_init_takes_no_mode_model_or_port(self, setup):
+        # omnia-infer 0.6: ``init --home H`` only; the port is ``serve``'s, kept by Omnia.
         cli, runner, _ = setup
-        report = {"version": "0.3.0", "modes": {"cpu": {"supported": True}}}
-        runner.streaming_output = json.dumps(report, indent=2).encode()
+        runner.streaming_output = b"home ready at /h\n"
 
-        caps = cli.capabilities()
+        report = cli.init(port=8771)
 
-        assert caps.version == "0.3.0" and caps.mode("cpu").supported
-        assert _tail(runner.streaming_calls[0])[:2] == ["capabilities", "--json"]
-
-    def test_capabilities_skips_an_event_printed_before_the_report(self, setup):
-        cli, runner, _ = setup
-        report = {"version": "0.4.1", "modes": {"cpu": {"supported": True}}}
-        runner.streaming_output = (
-            b'{"event": "warning", "code": "glibc_too_old", "message": "x"}\n'
-            + json.dumps(report, indent=2).encode()
-        )
-
-        caps = cli.capabilities()
-
-        assert caps.version == "0.4.1" and caps.mode("cpu").supported
-
-    def test_capabilities_without_a_report_is_an_error(self, setup):
-        cli, runner, _ = setup
-        runner.streaming_output = b"nothing useful\n"
-
-        with pytest.raises(ProviderError, match="no capability report"):
-            cli.capabilities()
-
-    def test_init_passes_mode_text_port_and_reads_the_ready_line(self, setup):
-        cli, runner, _ = setup
-        runner.streaming_output = (
-            json.dumps(
-                {
-                    "event": "ready",
-                    "mode": "cpu",
-                    "backend": "metal",
-                    "text": "m",
-                    "stt": ["whisper-small.en"],
-                    "port": 8771,
-                }
-            )
-            + "\n"
-        ).encode()
-
-        report = cli.init(mode="cpu", text="m", port=8771)
-
-        assert _tail(runner.streaming_calls[0])[:7] == [
+        assert _tail(runner.streaming_calls[0]) == [
             "init",
-            "--mode",
-            "cpu",
-            "--text",
-            "m",
-            "--port",
-            "8771",
+            "--home",
+            runner.streaming_calls[0][-1],
         ]
-        assert (report.backend, report.port, report.text, report.stt) == (
-            "metal",
-            8771,
-            "m",
-            ("whisper-small.en",),
-        )
-
-    def test_init_with_only_a_port_keeps_the_rest_of_the_home(self, setup):
-        cli, runner, _ = setup
-
-        cli.init(port=9000)
-
-        assert _tail(runner.streaming_calls[0])[:3] == ["init", "--port", "9000"]
-
-    def test_init_with_no_model_says_so_explicitly(self, setup):
-        cli, runner, _ = setup
-
-        cli.init(mode="cpu", text="", port=9000)
-
-        assert _tail(runner.streaming_calls[0])[:5] == [
-            "init",
-            "--mode",
-            "cpu",
-            "--text",
-            "",
-        ]
+        assert report.port == 8771
 
     def test_the_token_goes_on_stdin_only(self, setup):
         cli, runner, _ = setup
@@ -185,7 +114,7 @@ class TestFailures:
         )
 
         with pytest.raises(ProviderError, match=r"gpu mode cannot run here"):
-            cli.init(mode="gpu", text="m", port=1)
+            cli.init(port=1)
 
     def test_a_cancel_is_its_own_error(self, setup):
         cli, runner, _ = setup

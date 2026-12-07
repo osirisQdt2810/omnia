@@ -28,8 +28,8 @@ opened). A request or the profile opening wakes it into ``STARTING``.
     IDLE | FAILED(start|run) --found_running--> RUNNING   (another Anki started it)
     IDLE | FAILED(start|run) --stop--> STOPPED
 
-The mode and the models are not this row's: they are chosen on the endpoint's card in Keys,
-through the running server's setup API, which applies them without a restart.
+The models are not this row's: they are prepared on the model list below it and chosen on the
+endpoint's card in Keys, through the running server's ``/admin`` API, without a restart.
 
 Opening AI settings applies nothing: the row only reads the state.
 """
