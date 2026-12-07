@@ -41,7 +41,7 @@ class DefaultsController:
         beside it, ADR-067), ignored for any other provider.
         """
         from omnia.core.components.config.models import custom_provider_label
-        from omnia.core.providers.presets import MODEL_MODES
+        from omnia.core.intelligence.providers.presets import MODEL_MODES
 
         kind = str(data.get("kind", "text"))
         provider = str(data.get("provider", "")).strip()
@@ -81,7 +81,7 @@ class DefaultsController:
     @staticmethod
     def payload(repo: ConfigRepository) -> dict[str, Any]:
         """The central default (provider, model) per kind for the Account default picker."""
-        from omnia.core.providers.views.accounts import default_models
+        from omnia.core.intelligence.providers.hub.views.accounts import default_models
 
         return default_models(
             repo.llm_settings(), repo.tts_settings(), repo.stt_settings()
@@ -116,7 +116,7 @@ class DefaultsController:
         Asked by the page when the Sound tab is first shown (no button asks for it), so it runs
         without a progress window: the voice list itself says it is loading.
 
-        Calls the generic :func:`omnia.core.providers.tts.refresh_voices` — each provider decides
+        Calls the generic :func:`omnia.core.intelligence.providers.tts.refresh_voices` — each provider decides
         whether it can fetch a live list (only edge_tts does this pass; google_cloud needs auth);
         no concrete provider is named here. Enriches ONLY the dropdown options (the fetched voices
         merged over the curated seed); it never touches the saved ``[tts.auto_voices]`` map.
@@ -129,8 +129,10 @@ class DefaultsController:
         """
 
         def fetch() -> dict[str, Any]:
-            from omnia.core.providers import tts
-            from omnia.core.providers.views.catalog import catalog_payload
+            from omnia.core.intelligence.providers import tts
+            from omnia.core.intelligence.providers.hub.views.catalog import (
+                catalog_payload,
+            )
 
             voices = {**tts.refresh_voices(), **self._endpoint_voices()}
             payload = catalog_payload(
@@ -170,8 +172,13 @@ class DefaultsController:
 
         Never starts this computer's runtime: a stopped one simply lists none until it runs.
         """
-        from omnia.core.providers.hub.provider_configs import ProviderConfigs
-        from omnia.core.providers.infer import InferClientFactory, InferVoiceCatalog
+        from omnia.core.intelligence.providers.hub.provider_configs import (
+            ProviderConfigs,
+        )
+        from omnia.core.intelligence.providers.infer import (
+            InferClientFactory,
+            InferVoiceCatalog,
+        )
 
         repo = self._ctx.repo
         configs = ProviderConfigs(repo)

@@ -17,6 +17,7 @@ from __future__ import annotations
 LEGACY_PATHS: dict[str, str] = {
     "omnia.core.config": "omnia.core.components.config",
     "omnia.core.lang": "omnia.core.language.notes",
+    "omnia.core.audio": "omnia.core.intelligence.speech.audio",
     "omnia.core.audio.sidecar": "omnia.core.system.native_runtimes.audio_codec",
     "omnia.core.audio.sidecar_cli": "omnia.core.system.native_runtimes.audio_codec.cli",
 }

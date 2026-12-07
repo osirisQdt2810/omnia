@@ -25,7 +25,7 @@ class SampleGuideShelf:
             (the library starts with every profile, the Assistant opens rarely).
     """
 
-    #: The capability's name (``core/assistant/knowledge/sample_source.py`` reads it).
+    #: The capability's name (``core/intelligence/assistant/knowledge/sources/samples.py`` reads it).
     CAPABILITY: ClassVar[str] = "sample_library.guides"
 
     def __init__(self, catalog: Callable[[], SampleCatalog]) -> None:

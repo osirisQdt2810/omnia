@@ -15,7 +15,7 @@ from omnia.core.components.config.models import (
     OpenAICompatibleLLMSettings,
     TTSSettings,
 )
-from omnia.core.providers import ProviderError, ProviderHub
+from omnia.core.intelligence.providers import ProviderError, ProviderHub
 from omnia.plugins.smart_notes.authoring import (
     AutoSmartDep,
     AutoSmartField,
@@ -1890,8 +1890,8 @@ class TestSmartNotesSettingsDefaults:
 # ---------------------------------------------------------------------------
 # GenerationService contract — the SAME functional assertions, fake + real backends.
 #
-# The provider sweep (``tests/core/providers/llm/test_llm.py`` /
-# ``tests/core/providers/tts/test_tts.py``) proves each provider works in isolation; these
+# The provider sweep (``tests/core/intelligence/providers/llm/test_llm.py`` /
+# ``tests/core/intelligence/providers/tts/test_tts.py``) proves each provider works in isolation; these
 # prove the *feature that uses them* works against its providers. The context is a
 # ProviderHub-shaped ``hub`` (exposing ``.llm()`` / ``.tts()``) supplied by a fixture each
 # concrete subclass overrides. Because LLM-gen and TTS-gen parametrize over different provider

@@ -257,7 +257,7 @@ class TestSetNativeRuntimeRouting:
     def test_install_failure_pushes_friendly_error(self):
         class _Boom(_FakeManager):
             def ensure_installed(self, spec, on_progress=None):
-                from omnia.core.providers.errors import ProviderError
+                from omnia.core.intelligence.providers.errors import ProviderError
 
                 raise ProviderError("no host Python found")
 

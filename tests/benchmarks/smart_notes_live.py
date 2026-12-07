@@ -101,7 +101,7 @@ from scripts.console import Utf8Console  # noqa: E402
 # run down after all the measuring is done.
 Utf8Console.enable()
 
-from omnia.core.providers.usage import (  # noqa: E402
+from omnia.core.intelligence.providers.hub.usage import (  # noqa: E402
     RecordingLLMProvider,
     RecordingTTSProvider,
 )
@@ -1075,7 +1075,7 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv[1:])
 
     from omnia.core.components.config import ConfigLoader, ConfigRepository
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
     from omnia.plugins.smart_notes.config import SmartNotesSettings
     from omnia.plugins.smart_notes.engine import GenerationService
     from omnia.plugins.smart_notes.engine.tools import UserToolLoader, UserToolStore

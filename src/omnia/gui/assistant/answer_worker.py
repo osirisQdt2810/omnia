@@ -25,8 +25,8 @@ import time
 from collections.abc import Callable, Iterator
 from typing import Any, ClassVar, Optional
 
-from omnia.core.assistant import AssistantReply, Chunk, Final, ReplyKind
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.assistant import AssistantReply, Chunk, Final, ReplyKind
 
 logger = get_logger("assistant")
 

@@ -132,11 +132,11 @@ deploy/Dockerfile           # CI/test image only
    reviewer webview on show-question / show-answer, and one `pycmd` router that dispatches
    `omnia:<plugin>:<op>` messages to the owning plugin. auto-flip, typed-accuracy, and
    display-interval all use this.
-4. **Provider layer** (`core/providers/`): `LLMProvider` and `TTSProvider` base classes, so
+4. **Provider layer** (`core/intelligence/providers/`): `LLMProvider` and `TTSProvider` base classes, so
    smart-notes (and future AI features) work against an interface. Adding a provider = one
    subclass + one registration, no feature code changes. Both kinds self-register onto ONE
-   generic `ProviderRegistry` (`core/providers/registry.py`), bound per kind in
-   `core/providers/llm/registry.py` (`@register_llm`) and `core/providers/tts/registry.py`
+   generic `ProviderRegistry` (`core/intelligence/providers/registry.py`), bound per kind in
+   `core/intelligence/providers/llm/registry.py` (`@register_llm`) and `core/intelligence/providers/tts/registry.py`
    (`@register_tts`) — see ADR-014.
 
 ### Coupling rule (enforced in review)

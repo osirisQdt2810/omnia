@@ -23,8 +23,8 @@ import re
 from typing import TYPE_CHECKING
 
 from omnia import envs
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
-from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.tools import GENERATION_KINDS
 from omnia.plugins.smart_notes.engine.tools.base import INPUT_KINDS
 from omnia.plugins.smart_notes.engine.tools.user.guard import ImportGuard
@@ -32,7 +32,7 @@ from omnia.plugins.smart_notes.engine.tools.user.naming import user_tool_name
 from omnia.plugins.smart_notes.engine.tools.user.trial.tester import SAMPLE_FIELD
 
 if TYPE_CHECKING:
-    from omnia.core.providers.llm.base import LLMProvider
+    from omnia.core.intelligence.providers.llm.base import LLMProvider
 
 # A ```python fenced block, if the model wrapped its answer in one.
 _FENCE_RE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.DOTALL)

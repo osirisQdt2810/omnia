@@ -14,7 +14,7 @@ from typing import Any, Optional
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.sync.tailscale import (
     INDEX_URL,
     STABLE_CHANNEL,

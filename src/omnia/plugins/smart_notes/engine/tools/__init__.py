@@ -4,7 +4,7 @@ Re-exports the tool seam (contract, registry, pipeline) and the user-tool machin
 (:mod:`.user`) so callers import from ``smart_notes.engine.tools`` rather than its submodules,
 and imports every builtin tool module (:mod:`.builtin`) so its ``@register_tool`` runs at
 package import — the registry is empty until they do (the same trick as
-``core/providers/tts/__init__.py`` and ``plugins/__init__.py``).
+``core/intelligence/providers/tts/__init__.py`` and ``plugins/__init__.py``).
 
 A user-tool surface (ADR-039): tools import this package, :mod:`.base`, :mod:`.registry` and
 :mod:`.pipeline` by path, so those stay where they are and keep what they export, the builtin

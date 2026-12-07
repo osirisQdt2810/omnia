@@ -6,8 +6,8 @@ read back from the pushes.
 
 from __future__ import annotations
 
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.stt.base import DetailedTranscript, TimedWord
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.stt.base import DetailedTranscript, TimedWord
 from omnia.gui.ai_settings.controllers.speech.speech_check import (
     MAX_EXPECTED,
     SpeechCheck,

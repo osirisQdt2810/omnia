@@ -15,7 +15,7 @@ from unittest import mock
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.system.network.pinned_download import (
     DownloadCancelledError,
     DownloadFailedError,

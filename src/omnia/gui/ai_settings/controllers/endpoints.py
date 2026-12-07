@@ -7,15 +7,15 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.endpoints import EndpointModelLister
 from omnia.core.language.i18n import message_of, t
-from omnia.core.providers.endpoints import EndpointModelLister
 from omnia.core.system import anki_compat
 from omnia.gui.ai_settings.context import AiSettingsContext, save_failed_message
 from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 
 if TYPE_CHECKING:
-    from omnia.core.providers.infer import InferAdmin
-    from omnia.core.providers.infer.contract import ServerSettings
+    from omnia.core.intelligence.providers.infer import InferAdmin
+    from omnia.core.intelligence.providers.infer.contract import ServerSettings
     from omnia.core.system.network.transport import HttpClient
 
 logger = get_logger("ai_settings")
@@ -92,7 +92,7 @@ class EndpointController:
         * the central defaults, since removing the active endpoint resets the domain's provider
           and the panel would otherwise go on showing the one that is gone.
         """
-        from omnia.core.providers.views.accounts import key_cards
+        from omnia.core.intelligence.providers.hub.views.accounts import key_cards
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         return {
@@ -118,11 +118,11 @@ class EndpointController:
         auto = bool(data.get("auto"))
 
         def fetch() -> tuple[list[Any], str]:
-            from omnia.core.providers.endpoints.openai_family import with_api_path
-            from omnia.core.providers.errors import ProviderError
-            from omnia.core.providers.llm.openai_compatible import (
+            from omnia.core.intelligence.providers.errors import ProviderError
+            from omnia.core.intelligence.providers.llm.openai_compatible import (
                 OpenAICompatibleProvider,
             )
+            from omnia.core.intelligence.providers.openai_family import with_api_path
 
             http = self._endpoint_http(auto)
 
@@ -327,7 +327,7 @@ class EndpointController:
         config = {"base_url": base_url, "api_key": api_key}
 
         def work() -> dict[str, Any]:
-            from omnia.core.providers.infer import InferAdmin
+            from omnia.core.intelligence.providers.infer import InferAdmin
 
             # Never wakes this computer's runtime: reading a card must not start it.
             admin = InferAdmin.for_endpoint(
@@ -336,7 +336,7 @@ class EndpointController:
             return action(admin, config)
 
         def on_failure(exc: Exception) -> None:
-            from omnia.core.providers.infer import (
+            from omnia.core.intelligence.providers.infer import (
                 NotInferServerError,
                 ServerTooOldError,
             )

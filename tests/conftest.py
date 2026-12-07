@@ -28,7 +28,7 @@ if str(SRC_ROOT) not in sys.path:
 # deployed add-on does at startup — means a test that imports a runtime dep (pydantic, tomli_w,
 # rsa, pyasn1) uses the VENDORED copy, so the suite can't falsely pass on a pip package that
 # wouldn't exist in Anki. Only the test RUNNER (pytest) need be installed in the host
-# interpreter. See also the hermetic guard in tests/core/providers/test_anki_runtime.py,
+# interpreter. See also the hermetic guard in tests/core/intelligence/providers/test_anki_runtime.py,
 # which proves this with site-packages stripped.
 _VENDOR = REPO_ROOT / "vendor" / "universal"
 if _VENDOR.is_dir() and str(_VENDOR) not in sys.path:
@@ -559,7 +559,9 @@ def run_in_page():
 # REAL configured provider (marked `llm`, auto-skipped without credentials). No flags — both
 # subclasses are always collected, so the suite covers every case it can in the current env.
 # Imported here (not at top) so the Anki stubs are installed first; base.py is a pure module.
-from omnia.core.providers.llm.base import LLMProvider as _LLMProvider  # noqa: E402
+from omnia.core.intelligence.providers.llm.base import (  # noqa: E402
+    LLMProvider as _LLMProvider,
+)
 
 
 class FakeLLMProvider(_LLMProvider):
@@ -587,7 +589,9 @@ class FakeLLMProvider(_LLMProvider):
 
 
 # Imported here (after the stubs) for the same reason as _LLMProvider; base.py is pure.
-from omnia.core.providers.tts.base import TTSProvider as _TTSProvider  # noqa: E402
+from omnia.core.intelligence.providers.tts.base import (  # noqa: E402
+    TTSProvider as _TTSProvider,
+)
 
 
 class FakeTTSProvider(_TTSProvider):
@@ -668,7 +672,7 @@ def real_llm_provider_or_skip():
     The tracked ``providers.example.toml`` still supplies non-secret defaults (provider, model
     ids); only the live credential file decides whether this runs or skips.
     """
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
 
     repo, user_file = _real_repo_and_override()
     llm = repo.llm_settings()
@@ -702,7 +706,7 @@ def real_llm_provider_for_or_skip(provider: str, *, http=None):
     skip individually). Pass ``http`` to inject a (fake) HTTP client for an OFFLINE wiring
     test that still uses the real configured model/credentials but makes no network call.
     """
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
 
     repo, user_file = _real_repo_and_override()
     llm = repo.llm_settings()
@@ -767,7 +771,7 @@ def _tts_unavailable_reason(provider: str, repo, user_file) -> Optional[str]:
 
 def llm_provider_params():
     """Parametrize cases, one per LLM provider (every LLM provider needs an API today)."""
-    from omnia.core.providers import available_llm_providers
+    from omnia.core.intelligence.providers import available_llm_providers
 
     return [pytest.param(name) for name in available_llm_providers()]
 
@@ -780,7 +784,7 @@ def tts_provider_params():
     403s from them (Edge TTS refuses every datacenter connection), and that marker is how CI
     leaves such tests out. Offline ones (piper) stay unmarked and always run.
     """
-    from omnia.core.providers import (
+    from omnia.core.intelligence.providers import (
         available_tts_providers,
         available_tts_providers_requiring_api,
     )
@@ -828,7 +832,7 @@ def real_tts_provider_for_or_skip(provider: str, *, http=None):
     Pass ``http`` to inject a (fake) client for an OFFLINE wiring test that uses the real
     configured values/credentials but makes no network call.
     """
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
 
     repo, user_file = _real_repo_and_override()
     reason = _tts_unavailable_reason(provider, repo, user_file)
@@ -888,7 +892,7 @@ def call_or_xfail(fn, *args, **kwargs):
     expected case — record it as ``xfail`` (the test still exists and ran) rather than failing
     the suite. Genuine errors (bad payload, auth bug, malformed response) still raise → fail.
     """
-    from omnia.core.providers import ProviderError
+    from omnia.core.intelligence.providers import ProviderError
 
     try:
         return fn(*args, **kwargs)

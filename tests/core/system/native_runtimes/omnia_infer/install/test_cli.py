@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.omnia_infer.install.cli import (
     InstallCancelledError,
     OmniaInferCli,

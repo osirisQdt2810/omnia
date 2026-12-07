@@ -15,7 +15,7 @@ import json
 
 import pytest
 
-from omnia.core.providers.presets import AIChoice
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.plugins.intelligence.phrase_check.domain.correction import SPOKEN, WRITTEN
 from omnia.plugins.intelligence.phrase_check.services.cache import (
     CacheKey,
@@ -407,7 +407,7 @@ class TestWhenTheProviderFails:
     def test_the_providers_own_reason_survives(self):
         # It carries the status and the provider's explanation, which is the difference between
         # "check your key" and "you are out of credit" — and both are the user's to fix.
-        from omnia.core.providers import ProviderError
+        from omnia.core.intelligence.providers import ProviderError
 
         hub = _Hub(_Provider(fail=ProviderError("HTTP 401: invalid api key")))
 
@@ -417,7 +417,7 @@ class TestWhenTheProviderFails:
     def test_a_failure_without_words_points_at_the_ai_settings(self):
         # Provider choice and keys are Omnia's Settings window now, not a feature's tab;
         # a message with nothing of its own to say sends the user there.
-        from omnia.core.providers import ProviderError
+        from omnia.core.intelligence.providers import ProviderError
 
         hub = _Hub(_Provider(fail=ProviderError("")))
 

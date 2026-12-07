@@ -6,7 +6,7 @@ is open; the session is what survives the redraw: the thread, the answer still s
 "Use my collection" choice and the service with its index and its canary.
 
 With "Use my collection" on, each question gets its own
-:class:`~omnia.core.assistant.collection.CollectionContext`: the answer's worker reads the
+:class:`~omnia.core.intelligence.assistant.collection.CollectionContext`: the answer's worker reads the
 collection through it — the facts, and every read the agent's tools make (ADR-070) — on Anki's
 collection thread (``anki_compat.query_collection_and_wait``), never on the Qt main thread. The
 facts sent come back on the reply, so the ``[C]`` source shows what the question was actually
@@ -26,7 +26,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from omnia.core.assistant import (
+from omnia.core.components import services
+from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.assistant import (
     AssistantModelChooser,
     AssistantReply,
     AssistantService,
@@ -38,13 +40,17 @@ from omnia.core.assistant import (
     ReplyKind,
     Step,
 )
-from omnia.core.assistant.collection import CollectionContext, CollectionIndex
-from omnia.core.assistant.guard import QuestionRedactor
-from omnia.core.assistant.knowledge import LiveFacts
-from omnia.core.assistant.prompting import Conversation, SetupSnapshot
-from omnia.core.assistant.retrieval import Tokenizer
-from omnia.core.components import services
-from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.assistant.answering.prompting import (
+    Conversation,
+    SetupSnapshot,
+)
+from omnia.core.intelligence.assistant.collection import (
+    CollectionContext,
+    CollectionIndex,
+)
+from omnia.core.intelligence.assistant.guard import QuestionRedactor
+from omnia.core.intelligence.assistant.knowledge import LiveFacts
+from omnia.core.intelligence.assistant.knowledge.retrieval import Tokenizer
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, t, tr
 from omnia.core.registry import get_registered, registered_features
@@ -466,7 +472,7 @@ class AssistantSession:
 
 def _read_collection(fn: Callable[[Any], Any]) -> Any:
     """Run ``fn(view)`` on Anki's collection thread and wait for it (from the answer's worker)."""
-    from omnia.core.assistant.collection import AnkiCollectionView
+    from omnia.core.intelligence.assistant.collection import AnkiCollectionView
     from omnia.core.system import anki_compat
 
     return anki_compat.query_collection_and_wait(

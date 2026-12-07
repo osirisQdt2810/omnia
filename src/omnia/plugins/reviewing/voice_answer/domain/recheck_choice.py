@@ -4,7 +4,7 @@ The choice is made in the shared two-source control and stored as ``recheck_prov
 ``recheck_model``. A section written before that control existed (or one an older build wrote)
 names no provider; it is translated on read (ADR-024), never rewritten until the learner saves
 the form: Voice Answer's own speech-to-text choice stands in, read without building a provider
-(:meth:`~omnia.core.providers.hub.ProviderHub.preset_choice`).
+(:meth:`~omnia.core.intelligence.providers.hub.ProviderHub.preset_choice`).
 """
 
 from __future__ import annotations

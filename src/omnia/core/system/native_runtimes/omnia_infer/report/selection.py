@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:
-    from omnia.core.providers.infer.contract import Selection
+    from omnia.core.intelligence.providers.infer.contract import Selection
 
 #: The kinds a server selects models for, in the Keys card's order.
 SELECTED_KINDS = ("text", "image", "stt", "tts", "embeddings")

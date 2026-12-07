@@ -7,7 +7,7 @@
  * playground's "Compare with", a settings form's model row, the Pronunciation check's re-check).
  * ES5 and self-contained: the reviewer evaluates it inside a snippet of its own, together with
  * `model-menu.js`, which must follow it. What it offers comes from Python
- * (`core/providers/views/model_sources.py`): each provider already named and ordered
+ * (`core/intelligence/providers/hub/views/model_sources.py`): each provider already named and ordered
  * (`providers`), with its label, its quiet kind hint (`"omnia-infer · this computer"`, never
  * stored) and whether it opens a CPU | GPU level. The value it gives back is the plain
  * `{provider, model}` pair the provider hub is asked with; the hint is display only. Omnia's

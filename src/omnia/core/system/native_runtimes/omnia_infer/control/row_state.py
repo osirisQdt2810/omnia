@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text, text_of, tr
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.omnia_infer.install import (
     STEP_LABELS,
     InstallProgress,

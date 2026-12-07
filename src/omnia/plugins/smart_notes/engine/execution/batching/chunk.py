@@ -11,9 +11,9 @@ from dataclasses import field as dataclass_field
 from typing import TYPE_CHECKING, Any, Optional, Union
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.llm.base import PromptParts
 from omnia.core.language.i18n import Text, text_of
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.llm.base import PromptParts
 from omnia.plugins.smart_notes.config import DEFAULT_TOOL_NAME
 from omnia.plugins.smart_notes.engine.execution.batching.budget import FieldBudget
 from omnia.plugins.smart_notes.engine.execution.batching.planning import (
@@ -35,7 +35,7 @@ from omnia.plugins.smart_notes.engine.markdown import convert_markdown_to_html
 from omnia.plugins.smart_notes.engine.tools.pipeline import PipelineResult, ToolAttempt
 
 if TYPE_CHECKING:
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
 
 
 logger = get_logger("smart_notes")

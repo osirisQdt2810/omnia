@@ -17,9 +17,9 @@ from typing import Any, Optional
 
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.presets import AINeed
 from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
-from omnia.core.providers.presets import AINeed
 from omnia.core.registry import register
 from omnia.core.system import anki_compat
 from omnia.core.system.concurrency.progress import progress_service

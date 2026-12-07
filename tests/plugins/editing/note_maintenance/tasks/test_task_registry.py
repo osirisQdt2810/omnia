@@ -16,8 +16,8 @@ try:  # stdlib on Python 3.11+; the vendored tomli covers 3.10 (same fallback as
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
     import tomli as tomllib  # type: ignore[no-redef]
 
+from omnia.core.intelligence.providers import ProviderHub
 from omnia.core.plugin import AddonPaths, PluginContext
-from omnia.core.providers import ProviderHub
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.voice_input import VoiceInput

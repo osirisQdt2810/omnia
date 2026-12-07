@@ -1556,7 +1556,7 @@ class TestRandomVoicesReachTheCatalog:
 
     def test_a_refreshed_voice_is_never_a_random_candidate(self):
         # Generation picks among the curated seed only, so the picker must list just those.
-        from omnia.core.providers.tts import TTSVoice
+        from omnia.core.intelligence.providers.tts import TTSVoice
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
         from omnia.gui.smart_notes.payload import PagePayload
 

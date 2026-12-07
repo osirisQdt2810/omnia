@@ -79,7 +79,7 @@ class ImportGuard:
             "uuid",
             # The media folder's location and the audio runtime, so a tool does not have to
             # guess either.
-            "omnia.core.audio",
+            "omnia.core.intelligence.speech.audio",
             "omnia.core.system.native_runtimes.audio_codec",
             "pydantic",
             "omnia.core.components.config.base",

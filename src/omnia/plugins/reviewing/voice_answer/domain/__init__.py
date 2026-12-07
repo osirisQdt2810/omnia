@@ -13,7 +13,7 @@ No ``aqt``/``anki`` import, so every rule here tests headless:
 * :mod:`.spoken_typing` — a spoken answer as it is typed into a card's box (a number written the
   way the card writes it).
 
-When a hands-free answer starts and ends is the speech input seam's (``core/speech_input``),
+When a hands-free answer starts and ends is the speech input seam's (``core/intelligence/speech/listening``),
 which the Assistant's microphone shares.
 
 Modules:

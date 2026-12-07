@@ -1,7 +1,7 @@
 """Maintenance-task self-registration registry (plugin-local).
 
 Mirrors the add-on's other registries (:mod:`omnia.core.registry`,
-:mod:`omnia.core.providers.tts.registry`): a task registers itself with the
+:mod:`omnia.core.intelligence.providers.tts.registry`): a task registers itself with the
 :func:`register_task` decorator at import time, and :func:`build_tasks` turns the plugin's raw
 config namespace into configured task instances.
 

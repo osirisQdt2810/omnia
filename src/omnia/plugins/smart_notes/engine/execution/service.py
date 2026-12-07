@@ -21,7 +21,7 @@ existing caller changes behaviour. A batch runner that wants many notes in fligh
 :class:`NoteRun` objects itself (:meth:`make_run`) and pools their levels together
 (:meth:`works_for`), reusing this exact per-note semantics instead of mirroring it.
 
-The injected :class:`~omnia.core.providers.ProviderHub` keeps it testable with a fake hub (DIP).
+The injected :class:`~omnia.core.intelligence.providers.ProviderHub` keeps it testable with a fake hub (DIP).
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ from omnia.plugins.smart_notes.engine.tools import (
 from omnia.plugins.smart_notes.provenance import ALWAYS
 
 if TYPE_CHECKING:
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
     from omnia.plugins.smart_notes.config import (
         SmartNotesFieldRule,
         SmartNotesNoteTypeConfig,
@@ -116,7 +116,7 @@ class GenerationService:
 
         Raises:
             ToolChainError: When every tool in the chain declined, came up empty, or broke. It
-                is a :class:`~omnia.core.providers.errors.ProviderError`, and its message is
+                is a :class:`~omnia.core.intelligence.providers.errors.ProviderError`, and its message is
                 the chain's attempt summary — for the legacy single-``ai`` chain, the
                 provider's own error message.
         """

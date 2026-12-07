@@ -12,7 +12,7 @@ remote one alike:
   mode, and whether this key may pick (``control``); ``{unsupported}`` for a server that is not
   an omnia-infer (the card keeps its plain model lists); an omnia-infer older than 0.7 is said;
 * ``endpoint_models`` lists an endpoint's models of a kind for the page's model pickers
-  (:class:`~omnia.core.providers.views.ModelListRequest`, pushed to ``omniaModelSourceLoaded``);
+  (:class:`~omnia.core.intelligence.providers.hub.views.ModelListRequest`, pushed to ``omniaModelSourceLoaded``);
 * ``endpoint_pick`` is the card's Save of its picks: ONE ``PUT /admin/selection`` with every row
   that changed (a pick that was not saved sends nothing); ``endpoint_job`` follows the job it
   starts (the card asks about once a second) and ``endpoint_job_cancel`` cancels it; each pushes
@@ -41,13 +41,13 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import message_of, t
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system import anki_compat
 from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
-    from omnia.core.providers.infer import InferAdmin
+    from omnia.core.intelligence.providers.infer import InferAdmin
     from omnia.core.system.native_runtimes.omnia_infer import (
         OmniaInferRuntime,
         ServedSelection,
@@ -104,7 +104,7 @@ class EndpointSetupController:
 
     def on_endpoint_models(self, data: dict[str, Any]) -> dict[str, Any]:
         """List an endpoint's models of a kind for the page's model pickers (pushed back)."""
-        from omnia.core.providers.views import ModelListRequest
+        from omnia.core.intelligence.providers.hub.views import ModelListRequest
 
         return ModelListRequest(self._ctx.repo.llm_settings, self._ctx.eval_js)(data)
 
@@ -115,7 +115,7 @@ class EndpointSetupController:
         ``auto`` (the card just drew) gives up fast and never starts the managed server; its
         Try again (offered beside a failure) starts it when the learner left it running.
         """
-        from omnia.core.providers.infer import NotInferServerError
+        from omnia.core.intelligence.providers.infer import NotInferServerError
 
         provider = str(data.get("provider", ""))
         config = self._config(provider, data)
@@ -177,8 +177,8 @@ class EndpointSetupController:
         managed = self._is_managed(provider)
 
         def request() -> dict[str, Any]:
-            from omnia.core.providers.endpoints import EndpointModelLister
-            from omnia.core.providers.infer import SelectionPlan
+            from omnia.core.intelligence.providers.endpoints import EndpointModelLister
+            from omnia.core.intelligence.providers.infer import SelectionPlan
             from omnia.core.system.native_runtimes.omnia_infer import (
                 JobStatus,
                 ServedSelection,
@@ -209,7 +209,7 @@ class EndpointSetupController:
         """A page's ``selection`` as ``(kind, model, mode, shown)`` picks; ``[]`` when it is
         not one (empty, an unknown kind or mode, a model that is not a string, or "none" for a
         kind served as one model). ``shown``: the model a cleared row showed."""
-        from omnia.core.providers.infer.admin import LIST_KINDS
+        from omnia.core.intelligence.providers.infer.admin import LIST_KINDS
 
         if not isinstance(raw, dict) or not raw:
             return []
@@ -236,7 +236,7 @@ class EndpointSetupController:
         job_id = str(data.get("job_id") or "")
 
         def read() -> dict[str, Any]:
-            from omnia.core.providers.infer import InferRefusedError
+            from omnia.core.intelligence.providers.infer import InferRefusedError
             from omnia.core.system.native_runtimes.omnia_infer import JobStatus
 
             admin = self._admin(True)
@@ -320,7 +320,7 @@ class EndpointSetupController:
         self, provider: str, config: dict[str, str], status: Any
     ) -> dict[str, Any]:
         """The job as the card draws it; this session's finished pick written onto the card."""
-        from omnia.core.providers.endpoints import EndpointModelLister
+        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
 
         payload: dict[str, Any] = status.payload()
         if status.running or status.state not in ("done", "failed", "cancelled"):
@@ -409,13 +409,16 @@ class EndpointSetupController:
         """The admin calls, never waking a runtime (:meth:`_woken` does, when it may)."""
         if self._admin_factory is not None:
             return self._admin_factory(auto)
-        from omnia.core.providers.infer import InferAdmin
+        from omnia.core.intelligence.providers.infer import InferAdmin
 
         return InferAdmin.for_endpoint(self._ctx.repo, timeout=8 if auto else 30)
 
     def _error(self, exc: Exception) -> dict[str, Any]:
         """A failure as the card shows it: a refusal in Omnia's words, else the reason."""
-        from omnia.core.providers.infer import InferRefusedError, ServerTooOldError
+        from omnia.core.intelligence.providers.infer import (
+            InferRefusedError,
+            ServerTooOldError,
+        )
 
         if isinstance(exc, InferRefusedError):
             logger.info("ai_settings: the server refused [%s]: %s", exc.code, exc)

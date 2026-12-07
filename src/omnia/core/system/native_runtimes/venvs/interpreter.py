@@ -7,8 +7,8 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text, tr
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.venvs.process import ProcessRunner
 from omnia.core.system.native_runtimes.venvs.spec import VenvSpec
 from omnia.core.system.native_runtimes.venvs.standalone_python import StandalonePython

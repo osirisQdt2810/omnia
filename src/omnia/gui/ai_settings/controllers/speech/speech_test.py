@@ -11,7 +11,7 @@ marks the words the two heard differently.
 With an **Expected text** typed in, the take is also checked against it
 (:class:`~.speech_check.SpeechCheck`): the reviewer's Pronunciation check, on this page.
 
-The take lives in the temp folder (:class:`~omnia.core.pronunciation.TakeFile`) until the next
+The take lives in the temp folder (:class:`~omnia.core.intelligence.speech.pronunciation.TakeFile`) until the next
 take or until the page is let go; nothing is written to the collection. Transcriptions run off
 the Qt thread; their results come back through ``window.__sttResult``, recordings through
 ``window.__sttTake``. Only loaded inside Anki; every Anki-touching collaborator is injectable.
@@ -27,17 +27,20 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.audio.recorder import MicRecorder
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.stt.base import (
+    AUDIO_EXTENSIONS,
+    DetailedTranscript,
+)
+from omnia.core.intelligence.speech.audio.recorder import MicRecorder
+from omnia.core.intelligence.speech.pronunciation import SpeechPayload, TakeFile
 from omnia.core.language.i18n import Text, message_of, t, tr
-from omnia.core.pronunciation import SpeechPayload, TakeFile
-from omnia.core.providers.stt.base import AUDIO_EXTENSIONS, DetailedTranscript
 from omnia.core.system import anki_compat
 from omnia.gui.ai_settings.controllers.speech.speech_check import SpeechCheck
 
 if TYPE_CHECKING:
-    from omnia.core.providers import ProviderHub
-    from omnia.core.providers.stt.base import STTProvider
+    from omnia.core.intelligence.providers import ProviderHub
+    from omnia.core.intelligence.providers.stt.base import STTProvider
     from omnia.gui.ai_settings.context import AiSettingsContext
 
 logger = get_logger("ai_settings")
@@ -334,7 +337,7 @@ class SpeechTestController:
 
     def _hub(self) -> ProviderHub:
         """This machine's providers (the speech engines, and the voice that reads a text)."""
-        from omnia.core.providers import ProviderHub
+        from omnia.core.intelligence.providers import ProviderHub
 
         return ProviderHub(config=self._ctx.repo)
 

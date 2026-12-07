@@ -18,7 +18,7 @@ from omnia.core.language.i18n import Text, tr
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import refusal_text
 
 if TYPE_CHECKING:
-    from omnia.core.providers.infer.contract import Job
+    from omnia.core.intelligence.providers.infer.contract import Job
 
 #: No error: the empty pair.
 _EMPTY = Text("", "")  # i18n: keep (empty)

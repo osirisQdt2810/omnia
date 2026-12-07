@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.core.assistant import AssistantReply, Citation, ReplyKind
-from omnia.core.assistant.knowledge import ManualLink, SourceRef
+from omnia.core.intelligence.assistant import AssistantReply, Citation, ReplyKind
+from omnia.core.intelligence.assistant.knowledge import ManualLink, SourceRef
 from omnia.core.language import i18n
 from omnia.gui.assistant import AnswerView
 
@@ -220,7 +220,7 @@ class TestADeckSource:
         assert "Today: 15 new" in drawn["page"]["tabs"][0]["html"]
 
     def test_the_deck_list_is_named_your_decks(self):
-        from omnia.core.assistant.tools.collection import DECKS_REF
+        from omnia.core.intelligence.assistant.tools.collection import DECKS_REF
 
         drawn = AnswerView().citation(Citation("S5", DECKS_REF, "", text="x"))
 

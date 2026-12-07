@@ -35,22 +35,22 @@ facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
    `PluginManager.component(id)`, never `plugins()` (which lists features only).
 
 ## Adding a new provider (LLM or TTS)
-1. Subclass `LLMProvider` in `core/providers/llm/<name>.py` (or `TTSProvider` in
-   `core/providers/tts/local/<name>.py` / `tts/remote/<name>.py`).
+1. Subclass `LLMProvider` in `core/intelligence/providers/llm/<name>.py` (or `TTSProvider` in
+   `core/intelligence/providers/tts/local/<name>.py` / `tts/remote/<name>.py`).
 2. Implement the abstract methods; keep network calls in pure modules (vendored HTTP lib
    or stdlib), no UI imports.
 3. Register it — **one recipe, both kinds** (they share `ProviderRegistry`; ADR-014):
    - Implement `from_config(cls, config, http)` **on the class itself** — never inherit a
      parent's (that trap is why `GeminiVertexProvider` defines its own; a test pins it).
    - Decorate it `@register_llm("<name>")` / `@register_tts("<name>")` from the kind's
-     `core/providers/<kind>/registry.py`. Several names may share one class (the openai family).
+     `core/intelligence/providers/<kind>/registry.py`. Several names may share one class (the openai family).
    - Import the module in the kind's `__init__.py` so the decorator runs — the registry is
      empty until it does, and every generation then fails with "Unknown provider".
    - **TTS only:** declare `CURATED_VOICES` (so it shows in the voice pickers / Auto-detect map).
    - Add the matching `[llm.<name>]` / `[tts.<name>]` subsection to `LLMSettings`/`TTSSettings`
      and to `config/providers.example.toml` — a registered name with no settings field gets
      built with zero credentials (pinned by `test_provider_metadata`).
-   - **LLM only:** add it to `LLM_PROVIDERS`/`_TEXT_MODELS` (`core/providers/llm/__init__.py`)
+   - **LLM only:** add it to `LLM_PROVIDERS`/`_TEXT_MODELS` (`core/intelligence/providers/llm/__init__.py`)
      if it should appear in the picker, and to `KEY_CARD_SPECS` in
-     `core/providers/views/accounts.py` or it gets no key-entry card in Settings.
+     `core/intelligence/providers/hub/views/accounts.py` or it gets no key-entry card in Settings.
 4. Add tests with the HTTP layer mocked — never hit a real API in unit tests.

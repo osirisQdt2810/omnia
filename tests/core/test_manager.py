@@ -7,9 +7,9 @@ import pytest
 from omnia.core import registry
 from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.core.components.sections import SectionFacility, SectionSetting
+from omnia.core.intelligence.providers.presets import AIChoice, AINeed
 from omnia.core.manager import PluginManager, grouped_plugins
 from omnia.core.plugin import AddonPaths, FeaturePlugin
-from omnia.core.providers.presets import AIChoice, AINeed
 
 
 @pytest.fixture(autouse=True)

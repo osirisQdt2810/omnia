@@ -33,7 +33,11 @@ from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
 )
 
 if TYPE_CHECKING:
-    from omnia.core.providers.infer.contract import Job, LibraryModel, ModelModeState
+    from omnia.core.intelligence.providers.infer.contract import (
+        Job,
+        LibraryModel,
+        ModelModeState,
+    )
 
 #: The two modes, in the order their chips show.
 MODES = ("cpu", "gpu")

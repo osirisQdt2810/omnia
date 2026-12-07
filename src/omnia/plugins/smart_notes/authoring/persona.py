@@ -11,8 +11,8 @@ from __future__ import annotations
 import json
 import re
 
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
-from omnia.core.providers.errors import ProviderError
 
 # The shared system prompt. It does not answer the user — it teaches the model to WRITE a
 # generation prompt for one Anki field, to the standard the user asked for: expert framing,

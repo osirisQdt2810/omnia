@@ -95,7 +95,7 @@ class TestCollect:
 
 class TestWrite:
     def test_the_bundle_is_the_format_the_add_on_reads(self, tmp_path):
-        from omnia.core.assistant.knowledge.code import BundleSource
+        from omnia.core.intelligence.assistant.knowledge.sources import BundleSource
 
         _repo(tmp_path, "omnia-infer", {"src/server.py": "def serve(port): ...\n"})
 

@@ -2,7 +2,7 @@
 
 Each generation kind (text / image / tts) is one :class:`Generator` strategy, so the engine
 dispatches on a rule's ``kind`` polymorphically instead of branching. Every generator is
-constructed with the injected :class:`~omnia.core.providers.ProviderHub` (DIP), so the whole
+constructed with the injected :class:`~omnia.core.intelligence.providers.ProviderHub` (DIP), so the whole
 engine unit-tests against a fake hub. Pure logic — no Anki imports at module top level.
 """
 
@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional
 
-from omnia.core.providers.tts.speed import NORMAL
+from omnia.core.intelligence.providers.tts.speed import NORMAL
 from omnia.plugins.smart_notes.engine.markdown import convert_markdown_to_html
 from omnia.plugins.smart_notes.engine.rules import (
     prompt_for,
@@ -22,8 +22,8 @@ from omnia.plugins.smart_notes.engine.rules import (
 from omnia.plugins.smart_notes.engine.voice.language import LanguageDetector
 
 if TYPE_CHECKING:
-    from omnia.core.providers import ProviderHub
-    from omnia.core.providers.tts import TTSProvider
+    from omnia.core.intelligence.providers import ProviderHub
+    from omnia.core.intelligence.providers.tts import TTSProvider
     from omnia.plugins.smart_notes.config import SmartNotesFieldRule
 
 

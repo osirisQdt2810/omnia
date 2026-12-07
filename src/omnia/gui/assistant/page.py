@@ -2,7 +2,7 @@
 
 The Assistant is not a plugin (ADR-047): no card, no switch, no sidebar item. Its pane
 (``omnia:assistant``) opens from a button on the sidebar's Omnia row, beside Sync, and draws this
-page in its frame (``gui/embedded``). Everything that decides anything is in ``core/assistant``;
+page in its frame (``gui/embedded``). Everything that decides anything is in ``core/intelligence/assistant``;
 the conversation is :class:`~.session.AssistantSession`'s, which outlives this page; this answers
 the page's ops and pushes the session's events into it.
 
@@ -22,9 +22,9 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from omnia.core.assistant import CONSUMER
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.assistant import CONSUMER
 from omnia.core.language import i18n
 from omnia.core.language.guides import GuideCatalog
 from omnia.core.registry import get_registered
@@ -164,7 +164,7 @@ class AssistantPage(EmbeddedPage):
 
     def _on_endpoint_models(self, data: dict[str, Any]) -> dict[str, Any]:
         """List an endpoint's models for its Model section's pickers (pushed back)."""
-        from omnia.core.providers.views import ModelListRequest
+        from omnia.core.intelligence.providers.hub.views import ModelListRequest
 
         return ModelListRequest(self._repo.llm_settings, self._host.eval_js)(data)
 

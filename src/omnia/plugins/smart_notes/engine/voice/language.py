@@ -27,8 +27,8 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import text_of
 
 if TYPE_CHECKING:
-    from omnia.core.providers import ProviderHub
-    from omnia.core.providers.llm.base import LLMProvider
+    from omnia.core.intelligence.providers import ProviderHub
+    from omnia.core.intelligence.providers.llm.base import LLMProvider
 
 logger = get_logger("smart_notes")
 

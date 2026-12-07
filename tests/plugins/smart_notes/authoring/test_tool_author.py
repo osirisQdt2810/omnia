@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.plugins.smart_notes.authoring import tool_author as tool_author_module
 from omnia.plugins.smart_notes.authoring.tool_author import (
     CANNOT_MARKER,

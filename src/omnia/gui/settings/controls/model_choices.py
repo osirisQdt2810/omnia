@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.providers.views import ModelSources, ProviderOffer
+from omnia.core.intelligence.providers.hub.views import ModelSources, ProviderOffer
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.components.config import ConfigRepository
@@ -57,8 +57,8 @@ class ModelChoices:
         Never raises: a form that cannot list them still opens, its model fields offering the
         shipped providers, and Save still works.
         """
-        from omnia.core.providers.views import endpoint_kinds_reader
-        from omnia.core.providers.views.accounts import default_models
+        from omnia.core.intelligence.providers.hub.views import endpoint_kinds_reader
+        from omnia.core.intelligence.providers.hub.views.accounts import default_models
 
         try:
             llm = repo.llm_settings()
@@ -119,12 +119,12 @@ def _curated(kind: str) -> Any:
     image models, a cloud speech service's models; None: the class's own.
     """
     if kind == "stt":
-        from omnia.core.providers.stt import CLOUD_STT_MODELS
+        from omnia.core.intelligence.providers.stt import CLOUD_STT_MODELS
 
         return lambda provider: CLOUD_STT_MODELS.get(provider, ())
     if kind not in ("text", "image"):
         return None
-    from omnia.core.providers.views.catalog import models_for
+    from omnia.core.intelligence.providers.hub.views.catalog import models_for
 
     return lambda provider: models_for(provider, kind)
 
@@ -133,17 +133,20 @@ def _registry(kind: str) -> Mapping[str, Any]:
     """The providers of ``kind``: speech-to-text, text-to-speech, the language models that
     make images for ``image``, else every language model."""
     if kind == "stt":
-        from omnia.core.providers.stt import STT_REGISTRY
+        from omnia.core.intelligence.providers.stt import STT_REGISTRY
 
         return STT_REGISTRY
     if kind == "tts":
-        from omnia.core.providers.tts.registry import TTS_REGISTRY
+        from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
 
         return TTS_REGISTRY
-    from omnia.core.providers.llm.registry import LLM_REGISTRY
+    from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY
 
     if kind == "image":
-        from omnia.core.providers.views.catalog import KIND_IMAGE, providers_for
+        from omnia.core.intelligence.providers.hub.views.catalog import (
+            KIND_IMAGE,
+            providers_for,
+        )
 
         return {
             name: LLM_REGISTRY[name]

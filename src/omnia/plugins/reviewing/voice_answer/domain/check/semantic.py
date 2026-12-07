@@ -8,7 +8,7 @@ for "pay off". Two numbers come out of one embedding call:
 * for each key phrase Tier 1 missed, its best similarity to any stretch of the transcript —
   at or above ``threshold`` the phrase is counted as covered "by meaning".
 
-The embedder is injected (:class:`omnia.core.providers.embedding.Embedder`, handed out by
+The embedder is injected (:class:`omnia.core.intelligence.providers.embedding.Embedder`, handed out by
 the provider hub), so this module never imports the runtime and tests pass a fake. The model
 (all-MiniLM-L6-v2) is English, so the check runs for English answers only.
 """
@@ -19,7 +19,7 @@ import math
 import re
 from collections.abc import Sequence
 
-from omnia.core.providers.embedding import Embedder
+from omnia.core.intelligence.providers.embedding import Embedder
 from omnia.plugins.reviewing.voice_answer.domain.answer import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.domain.check.coverage import CoverageReport
 

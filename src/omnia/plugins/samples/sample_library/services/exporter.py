@@ -178,8 +178,8 @@ def public_provider_names() -> frozenset[str]:
     real registered name, but what it points at is one person's server.
     """
     from omnia.core.components.config.models import LEGACY_ENDPOINT_PROVIDER
-    from omnia.core.providers.llm.registry import available_llm_providers
-    from omnia.core.providers.tts.registry import available_tts_providers
+    from omnia.core.intelligence.providers.llm.registry import available_llm_providers
+    from omnia.core.intelligence.providers.tts.registry import available_tts_providers
 
     names = {*available_llm_providers(), *available_tts_providers()}
     return frozenset(names - {LEGACY_ENDPOINT_PROVIDER})

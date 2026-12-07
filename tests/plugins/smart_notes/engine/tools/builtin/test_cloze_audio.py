@@ -24,9 +24,9 @@ import wave
 
 import pytest
 
-from omnia.core.audio.wav import SAMPLE_WIDTH, WavClip
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.tts.registry import tts_providers_with_ext
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.tts.registry import tts_providers_with_ext
+from omnia.core.intelligence.speech.audio.wav import SAMPLE_WIDTH, WavClip
 from omnia.plugins.smart_notes.config import (
     CompiledToolSpec,
     SmartNotesFieldConfig,

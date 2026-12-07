@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.infer.admin.server_health import ServerHealth
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.infer.admin.server_health import ServerHealth
 from omnia.core.system.native_runtimes.omnia_infer.spec import SPEC
 from omnia.core.system.network.transport import HttpClient
 

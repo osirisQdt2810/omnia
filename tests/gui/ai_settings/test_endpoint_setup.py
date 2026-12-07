@@ -14,10 +14,10 @@ import types
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.omnia_infer import ServerCapabilities
 from omnia.gui.ai_settings.html import build_ai_settings_html
-from tests.core.providers.infer.fake_server import (
+from tests.core.intelligence.providers.infer.fake_server import (
     NOT_A_ROUTE,
     FakeInferServer,
     job,
@@ -100,7 +100,7 @@ class _Runtime:
 def setup(config_dir, monkeypatch):
     from omnia.core.components.config.repository import ConfigRepository
     from omnia.core.components.config.storage.loader import ConfigLoader
-    from omnia.core.providers.infer import InferAdmin, InferClientFactory
+    from omnia.core.intelligence.providers.infer import InferAdmin, InferClientFactory
     from omnia.core.system import anki_compat
     from omnia.gui.ai_settings.controllers.endpoint_setup import (
         EndpointSetupController,
@@ -427,7 +427,7 @@ class TestASavedPick:
     def test_a_started_pick_drops_the_model_lists_kept_from_before(
         self, setup, monkeypatch
     ):
-        from omnia.core.providers.endpoints import EndpointModelLister
+        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
 
         forgotten: list[bool] = []
         monkeypatch.setattr(

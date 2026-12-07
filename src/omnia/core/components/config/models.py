@@ -28,7 +28,7 @@ from typing import Any, ClassVar, Optional
 from pydantic import BaseModel, Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.providers.tts.speed import NORMAL as TTS_NORMAL_SPEED
+from omnia.core.intelligence.providers.tts.speed import NORMAL as TTS_NORMAL_SPEED
 
 
 # --- LLM provider settings ------------------------------------------------------------
@@ -40,7 +40,7 @@ class LLMModelSettings(PersistedModel):
     """Model ids + sampling shared by every LLM provider subsection.
 
     ``embedding_model`` is an endpoint's sentence-vectors model, picked on its card in 🔑 Keys
-    and read by :meth:`~omnia.core.providers.hub.ProviderHub.embedder` (ADR-071).
+    and read by :meth:`~omnia.core.intelligence.providers.hub.ProviderHub.embedder` (ADR-071).
     ``temperature`` is the per-provider default sampling temperature used for text generation
     (overridable per process via ``OMNIA_LLM_TEMPERATURE``; see :mod:`omnia.envs`).
     """
@@ -362,7 +362,7 @@ class LLMSettings(PersistedModel):
 # lang/tld; openai a key/voice), so each has its own subsection — except the openai family,
 # which reuses one model exactly as the LLM side does. The local engines (piper, kokoro,
 # viettts) moved into omnia-infer (§5.1): a choice naming one of their ids is translated on
-# read (:class:`~omnia.core.providers.infer.legacy_choices.LegacyChoiceTranslator`), and their
+# read (:class:`~omnia.core.intelligence.providers.infer.legacy_choices.LegacyChoiceTranslator`), and their
 # OLD raw settings (``[tts.piper]``…) are read untyped there rather than through a subsection
 # here — the typed models are gone, but a stored section still parses (ADR-010).
 class GoogleTranslateTTSSettings(PersistedModel):
@@ -521,7 +521,7 @@ class EmbeddingSettings(PersistedModel):
     There is no shipped embeddings provider (D2, "no implicit local provider"): the only valid
     ``provider`` is one of the user's own endpoints (``custom:<label>``), or ``""`` when none is
     chosen yet — a fresh install, or one with no omnia-infer endpoint added. With no provider
-    chosen, :meth:`~omnia.core.providers.hub.ProviderHub.embedder` falls back to THIS computer's
+    chosen, :meth:`~omnia.core.intelligence.providers.hub.ProviderHub.embedder` falls back to THIS computer's
     omnia-infer endpoint (when the learner has added one) and the Sentence vectors model picked
     on its card; an empty ``model`` (or ``mode``) is the endpoint card's own.
     """

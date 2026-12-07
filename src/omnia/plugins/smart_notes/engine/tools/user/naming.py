@@ -27,7 +27,7 @@ class UserToolError(ToolError):
     """A user tool could not be read, checked, compiled, or registered.
 
     A :class:`~omnia.plugins.smart_notes.engine.tools.base.ToolError` (hence a
-    :class:`~omnia.core.providers.errors.ProviderError`), so the dialog prints its message
+    :class:`~omnia.core.intelligence.providers.errors.ProviderError`), so the dialog prints its message
     verbatim the way it already prints a provider failure — these messages are written FOR the
     user ("this tool imports 'os', which user tools may not use").
     """

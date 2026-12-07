@@ -7,7 +7,7 @@ from omnia.core.components.config.models import (
     OpenAICompatibleLLMSettings,
     TTSSettings,
 )
-from omnia.core.providers.views.accounts import merge_usage
+from omnia.core.intelligence.providers.hub.views.accounts import merge_usage
 from omnia.plugins.smart_notes.account import models_in_use as _models_in_use
 from omnia.plugins.smart_notes.config import (
     SmartNotesFieldConfig,

@@ -9,7 +9,7 @@ corrupted transfer can never be mistaken for a complete file.
 Every failure — a dead network, a chunked body that stops mid-stream, a full disk, a wrong
 digest — leaves nothing behind and surfaces as ONE :class:`DownloadFailedError` carrying a legible
 reason; the user clicking Cancel surfaces as :class:`DownloadCancelledError`. Both are
-:class:`~omnia.core.providers.errors.ProviderError` subclasses, so a caller that has nothing to
+:class:`~omnia.core.intelligence.providers.errors.ProviderError` subclasses, so a caller that has nothing to
 add lets them through, and a caller that knows what the file IS (a piper voice, a Python
 interpreter) catches them and names it.
 
@@ -33,8 +33,8 @@ from pathlib import Path
 from typing import Optional, Protocol, runtime_checkable
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text, text_of
-from omnia.core.providers.errors import ProviderError
 
 _logger = get_logger("pinned_download")
 

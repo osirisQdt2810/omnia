@@ -27,15 +27,15 @@ import html
 import re
 from typing import Any, Optional
 
-from omnia.core.assistant import AssistantReply, Citation, ReplyKind
-from omnia.core.assistant.guard import (
+from omnia.core.intelligence.assistant import AssistantReply, Citation, ReplyKind
+from omnia.core.intelligence.assistant.guard import (
     GENERAL_LABEL,
     MANUAL_LABEL,
     REDACTED,
     TRIMMED,
     Refusals,
 )
-from omnia.core.assistant.knowledge import SourceRef
+from omnia.core.intelligence.assistant.knowledge import SourceRef
 from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.guides.markdown import GuideMarkdown
 

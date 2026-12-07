@@ -3,7 +3,7 @@
 This computer's omnia-infer lists every model the machine can run (``GET /admin/models``),
 grouped by kind, and prepares each one's runtime on the learner's click (D4: the environment
 only, never the weights — those download when the model is picked in 🔑 Keys). This controller
-is the page's door to it, through :class:`~omnia.core.providers.infer.InferAdmin` with the key
+is the page's door to it, through :class:`~omnia.core.intelligence.providers.infer.InferAdmin` with the key
 saved at install (ADR-068); the words are
 :class:`~omnia.core.system.native_runtimes.omnia_infer.report.ModelLibraryView`'s:
 
@@ -29,14 +29,14 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text, t, text_of, tr
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system import anki_compat
 from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
-    from omnia.core.providers.infer import InferAdmin
-    from omnia.core.providers.infer.contract import (
+    from omnia.core.intelligence.providers.infer import InferAdmin
+    from omnia.core.intelligence.providers.infer.contract import (
         Job,
         LibraryListing,
         MachineReport,
@@ -504,7 +504,7 @@ class ModelLibraryController:
         on a running one via ``endpoint() is not None``."""
         if self._admin_factory is not None:
             return self._admin_factory()
-        from omnia.core.providers.infer import InferAdmin
+        from omnia.core.intelligence.providers.infer import InferAdmin
 
         return InferAdmin.for_endpoint(self._ctx.repo, wake=False, timeout=15)
 

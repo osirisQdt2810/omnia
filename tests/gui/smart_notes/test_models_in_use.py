@@ -9,7 +9,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 install_gui_stubs()
 
 import omnia.plugins  # noqa: E402,F401  (registers Smart Notes, whose AI needs are read)
-from omnia.core.providers.presets import AIChoice  # noqa: E402
+from omnia.core.intelligence.providers.presets import AIChoice  # noqa: E402
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext  # noqa: E402
 
 

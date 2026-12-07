@@ -13,21 +13,8 @@ from collections.abc import Iterable
 
 #: ``{rule id: offenders still allowed}``.
 RATCHET: dict[str, frozenset[str]] = {
-    "R1": frozenset(
-        {
-            "extra:agent",
-            "extra:assistant",
-            "extra:audio",
-            "extra:pronunciation",
-            "extra:providers",
-            "extra:speech_input",
-            "missing:intelligence",
-        }
-    ),
     "R2": frozenset(
         {
-            "omnia.core.intelligence.speech:missing",
-            "omnia.core.intelligence:missing",
             "omnia.gui.editing:missing",
             "omnia.gui.general:missing",
             "omnia.gui.grading.settings:missing",
@@ -42,9 +29,6 @@ RATCHET: dict[str, frozenset[str]] = {
     ),
     "R4": frozenset(
         {
-            "omnia.core",
-            "omnia.core.assistant",
-            "omnia.core.providers",
             "omnia.gui",
             "omnia.plugins",
         }
@@ -67,8 +51,6 @@ RATCHET: dict[str, frozenset[str]] = {
     ),
     "R7": frozenset(
         {
-            "omnia.core.agent.trace",
-            "omnia.core.assistant.knowledge.code",
             "omnia.gui.ai_settings.html",
             "omnia.gui.assistant.html",
             "omnia.gui.cultivation.html",
@@ -82,14 +64,6 @@ RATCHET: dict[str, frozenset[str]] = {
     ),
     "R8": frozenset(
         {
-            "omnia.core.assistant.collection.index.collection_index",
-            "omnia.core.assistant.guard.scope_guard",
-            "omnia.core.assistant.service.assistant_service",
-            "omnia.core.assistant.tools.assistant_tool",
-            "omnia.core.providers.hub.hub",
-            "omnia.core.providers.infer.admin.infer_admin",
-            "omnia.core.providers.llm.openai_compatible.provider",
-            "omnia.core.providers.tts.remote.edge_tts",
             "omnia.core.reviewer.bottom_bar.bottom_bar",
             "omnia.core.reviewer.placement.placements",
             "omnia.core.reviewer.voice_input.voice_input",
@@ -114,8 +88,6 @@ RATCHET: dict[str, frozenset[str]] = {
     ),
     "R9": frozenset(
         {
-            "omnia.core.assistant.service:last:turn",
-            "omnia.core.providers.llm:first:gemini",
             "omnia.core.reviewer.bottom_bar:first:bar",
             "omnia.core.reviewer.voice_input:first:spoken",
             "omnia.gui.settings.controllers:last:ops",

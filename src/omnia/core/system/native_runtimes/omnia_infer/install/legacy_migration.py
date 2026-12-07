@@ -28,8 +28,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.folder_remover import FolderRemover
 from omnia.core.system.native_runtimes.omnia_infer.install.cli import (
     InitReport,

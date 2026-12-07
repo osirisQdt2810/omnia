@@ -8,7 +8,7 @@ import urllib.request
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.system.network.transport import RetryPolicy, UrllibHttpClient
 
 

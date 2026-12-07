@@ -4,8 +4,8 @@ A user tool imports a few Omnia modules by path (ADR-039). When those paths move
 on a learner's computer, a tool shipped in a sample and a tool carried in a transfer bundle all
 still spell the old ones. :class:`ImportRewriter` rewrites them, and only them: the source span
 of each ``import`` and ``from … import`` statement that names a moved module, and each dotted
-chain in the body that spells one (``omnia.core.audio.wav.WavClip`` after
-``import omnia.core.audio.wav``). A name that was renamed is imported under its old name
+chain in the body that spells one (``omnia.core.intelligence.speech.audio.wav.WavClip`` after
+``import omnia.core.intelligence.speech.audio.wav``). A name that was renamed is imported under its old name
 (``import … as``), so the rest of the tool stays byte for byte what it was.
 
 Pure: no ``aqt``/``anki``. Reads the source with :mod:`ast` and executes nothing.
@@ -62,7 +62,7 @@ class ImportRewriter:
 
     Args:
         paths: ``{legacy module path: new module path}``. A path below a key moves with it
-            (``omnia.core.audio.wav`` follows ``omnia.core.audio``); the longest key wins.
+            (``omnia.core.intelligence.speech.audio.wav`` follows ``omnia.core.intelligence.speech.audio``); the longest key wins.
         renamed: ``{(legacy module, old name): (new module, new name)}`` for a name that
             changed as it moved, looked up before ``paths``.
     """

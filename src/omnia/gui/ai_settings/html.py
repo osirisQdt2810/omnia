@@ -20,8 +20,8 @@ import json
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.intelligence.providers.hub.views.catalog import catalog_payload
 from omnia.core.language.i18n import Text, t, tr
-from omnia.core.providers.views.catalog import catalog_payload
 from omnia.gui.assets import (
     info_marker,
     model_source,
@@ -107,7 +107,7 @@ def build_ai_settings_html(
         dark: Render the dark palette (Anki night mode) when True, else the light palette.
         catalog: The provider/model/voice catalog (``window.__SN_CATALOG``) the pickers read.
             Defaults to the plain
-            :func:`~omnia.core.providers.views.catalog.catalog_payload`; the dialog passes the
+            :func:`~omnia.core.intelligence.providers.hub.views.catalog.catalog_payload`; the dialog passes the
             user's own endpoints and configured models in.
         tab: The subtab to open on (see :data:`TABS`). A link that names a subtab this build
             does not have opens Text rather than an empty window.
@@ -283,7 +283,7 @@ def _native_error(exc: Exception, failed: tuple[Text, Text]) -> str:
         failed: The operation's ``(with the error, generic)`` messages, :data:`_INSTALL` or
             :data:`_UNINSTALL`.
     """
-    from omnia.core.providers.errors import ProviderError
+    from omnia.core.intelligence.providers.errors import ProviderError
 
     with_error, generic = failed
     if isinstance(exc, ProviderError):

@@ -23,7 +23,7 @@
   const sttCompareRow = document.getElementById("sn-stt-compare-row");
   const sttCompareEngineEl = document.getElementById("sn-stt-compare-engine");
   /**
-   * What "Compare with" offers, and its words (baked by Python: core/providers/views), read
+   * What "Compare with" offers, and its words (baked by Python: core/intelligence/providers/hub/views), read
    * when a picker is built: an endpoint added in 🔑 Keys replaces them (applyEndpointCatalog).
    * @return {{sources: !Object, labels: !Object}}
    */

@@ -50,7 +50,7 @@ Three consequences, each visible in this package:
    holes are measured against the headword instead, which is why a masked source needs
    ``word_field`` even though its own text holds no answer to find.
 
-Splicing is 16-bit PCM surgery (:mod:`omnia.core.audio.wav`), which covers the WAV providers
+Splicing is 16-bit PCM surgery (:mod:`omnia.core.intelligence.speech.audio.wav`), which covers the WAV providers
 (piper, viet-tts) with nothing to install. Cloud voices return MP3, which the stdlib cannot
 open, so those go through the ``audio`` native runtime
 (:class:`~omnia.core.system.native_runtimes.audio_codec.transcoder.AudioCodecRuntime`) — and while that runtime is not installed the

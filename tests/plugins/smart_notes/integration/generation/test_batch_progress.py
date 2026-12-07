@@ -114,8 +114,8 @@ class TestThePluginPublishesItsProgress:
         import tempfile
         from pathlib import Path
 
+        from omnia.core.intelligence.providers import ProviderHub
         from omnia.core.plugin import AddonPaths, PluginContext
-        from omnia.core.providers import ProviderHub
         from omnia.core.reviewer.bottom_bar import BottomBar
         from omnia.core.reviewer.ease_pipeline import EasePipeline
         from omnia.core.reviewer.voice_input import VoiceInput

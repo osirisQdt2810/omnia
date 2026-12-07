@@ -208,9 +208,9 @@ def _registry_terms() -> list[str]:
     ):  # pragma: no cover - the completeness test reports a broken registry
         pass
     try:
-        from omnia.core.providers.llm import _TEXT_MODELS, LLM_PROVIDERS
-        from omnia.core.providers.stt import available_stt_providers
-        from omnia.core.providers.tts import TTS_PROVIDERS
+        from omnia.core.intelligence.providers.llm import _TEXT_MODELS, LLM_PROVIDERS
+        from omnia.core.intelligence.providers.stt import available_stt_providers
+        from omnia.core.intelligence.providers.tts import TTS_PROVIDERS
 
         terms += [*LLM_PROVIDERS, *TTS_PROVIDERS, *available_stt_providers()]
         for models in _TEXT_MODELS.values():

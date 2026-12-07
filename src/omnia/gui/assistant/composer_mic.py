@@ -5,7 +5,7 @@ ends by itself after a pause (hands-free, ADR-045's endpointing) or at a second 
 live input cannot open, the second press is what ends it. The transcript is put in the box, not
 sent: the learner reads it, fixes a misheard word and presses Enter.
 
-The turn is the speech input seam's (:class:`~omnia.core.speech_input.SpokenTurn`), so it works
+The turn is the speech input seam's (:class:`~omnia.core.intelligence.speech.listening.SpokenTurn`), so it works
 whether or not Voice Answer is switched on. The speech provider is the Assistant's own choice
 for speech (its Model section), else Omnia's default speech provider. The language is left to the provider
 to detect: a learner asks in English or Vietnamese, often both in one sentence.
@@ -19,9 +19,13 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.speech.listening import SpokenTurn, TurnUpdate
+from omnia.core.intelligence.speech.listening.spoken_turn import (
+    LISTENING,
+    RECORDING,
+    TRANSCRIBING,
+)
 from omnia.core.language.i18n import t
-from omnia.core.speech_input import SpokenTurn, TurnUpdate
-from omnia.core.speech_input.spoken_turn import LISTENING, RECORDING, TRANSCRIBING
 
 logger = get_logger("assistant")
 

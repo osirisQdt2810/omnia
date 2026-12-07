@@ -34,7 +34,11 @@ from omnia.core.components.config.repository.provider_writer import (
 from omnia.core.components.config.repository.secret_resolver import SecretResolver
 from omnia.core.components.config.storage.loader import BaseConfigLoader
 from omnia.core.components.config.storage.secrets_store import SecretsStore
-from omnia.core.providers.presets import AI_PRESETS_SECTION, AIChoice, AIPreset
+from omnia.core.intelligence.providers.presets import (
+    AI_PRESETS_SECTION,
+    AIChoice,
+    AIPreset,
+)
 from omnia.core.registry import get_registered
 
 

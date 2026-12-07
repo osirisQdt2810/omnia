@@ -5,7 +5,7 @@ in one of two ways: it points at the address the runtime serves on (the learner 
 Keys with the address the runtime's row shows, ADR-068), or, on an endpoint an older build
 registered, it names the runtime (``[llm.custom.<label>].runtime``). The provider hub wraps
 providers built for such an endpoint so that every call first asks the runtime's waker to make
-sure the server is up (:class:`~omnia.core.providers.endpoints.waking.RuntimeWakingLLMProvider`).
+sure the server is up (:class:`~omnia.core.intelligence.providers.endpoints.waking.RuntimeWakingLLMProvider`).
 
 The waker, not the hub, owns the rule of WHEN that is allowed: omnia-infer starts only when the
 learner left it running, and refuses with a "press Restart" error when they stopped it. The hub

@@ -1,6 +1,6 @@
 """A small synthetic collection in memory, for the agent's evaluation (no Anki, no profile).
 
-:class:`MemoryCollection` is a ``CollectionView`` (``core/assistant/collection``) over plain rows:
+:class:`MemoryCollection` is a ``CollectionView`` (``core/intelligence/assistant/collection``) over plain rows:
 decks "English" (with "English::Vocabulary") and "Spanish Verbs"; a "Vocabulary Plus" note type
 whose ``mean2word`` card asks to type the word (``{{type:Word}}``); a few notes, among them
 *resilient*, whose two cards have a schedule (one overdue). Its search reads the Anki syntax the
@@ -18,7 +18,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from omnia.core.assistant.collection import (
+from omnia.core.intelligence.assistant.collection import (
     CardRow,
     CardSchedule,
     CollectionNames,

@@ -13,7 +13,7 @@ from typing import ClassVar
 import pytest
 from pydantic import BaseModel
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.plugins.smart_notes.config import (
     CompiledToolSpec,
     FieldDep,

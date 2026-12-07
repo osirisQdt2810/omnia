@@ -148,7 +148,7 @@ def model_source() -> tuple[str, str]:
 
     A builtin engine's model or a remote endpoint's, as two selects (Provider, Model) or as the
     cascading menu of a feature's row; what it offers is
-    :class:`~omnia.core.providers.views.ModelSources`' payload. Sheet and script, each both
+    :class:`~omnia.core.intelligence.providers.hub.views.ModelSources`' payload. Sheet and script, each both
     files in order: the menu draws the choice the picker's script defines.
     """
     return (
@@ -165,7 +165,7 @@ def pronunciation_panel() -> tuple[str, str]:
     """The Pronunciation check's panel (``web/pronunciation-panel.*``): sheet, script.
 
     Voice Answer's check in the reviewer and the Speech recognition playground draw the same
-    panel from :class:`~omnia.core.pronunciation.check.CheckReport`'s payload. Its script needs
+    panel from :class:`~omnia.core.intelligence.speech.pronunciation.check.CheckReport`'s payload. Its script needs
     :func:`speech_words`' and, for a re-check picker, :func:`model_source`'s before it.
     """
     return (

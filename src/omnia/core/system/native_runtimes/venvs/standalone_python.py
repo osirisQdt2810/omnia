@@ -40,8 +40,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text, text_of
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system.network.pinned_download import (
     DownloadFailedError,
     DownloadFeedback,

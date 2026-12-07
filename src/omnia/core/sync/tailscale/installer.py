@@ -140,7 +140,7 @@ class TailscaleInstaller:
             InstallerError: On Linux, when the index cannot be read or does not name a file for
                 this platform, or when the digest or size the server publishes is not usable.
         """
-        from omnia.core.providers.errors import ProviderError
+        from omnia.core.intelligence.providers.errors import ProviderError
         from omnia.core.system.network.pinned_download import RemoteAsset
 
         if not self.downloadable:

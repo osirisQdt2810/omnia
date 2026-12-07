@@ -31,6 +31,7 @@ from omnia.core.components.config.fields import Band, Bands, ConfigField
 from omnia.core.components.config.models import (
     LLMSettings,
     OmniaConfig,
+    STTSettings,
     TTSSettings,
 )
 from omnia.core.components.config.repository import ConfigRepository
@@ -54,6 +55,7 @@ __all__ = [
     "ConfigRepository",
     "LLMSettings",
     "OmniaConfig",
+    "STTSettings",
     "SecretsStore",
     "TTSSettings",
     "TomlConfigLoader",

@@ -18,7 +18,7 @@ import time
 import urllib.error
 from typing import Any, Optional
 
-from omnia.core.providers.llm.base import PromptParts
+from omnia.core.intelligence.providers.llm.base import PromptParts
 from omnia.core.system.network.limiter import PROVIDER_LIMITER
 from omnia.core.system.network.transport import (
     HttpClient,

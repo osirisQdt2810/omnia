@@ -6,7 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnia.core.assistant import (
+from omnia.core.components.config.repository import ConfigRepository
+from omnia.core.components.config.storage.loader import TomlConfigLoader
+from omnia.core.intelligence.assistant import (
     AssistantReply,
     Begin,
     Chunk,
@@ -15,9 +17,7 @@ from omnia.core.assistant import (
     ReplyKind,
     Step,
 )
-from omnia.core.assistant.knowledge import SourceRef
-from omnia.core.components.config.repository import ConfigRepository
-from omnia.core.components.config.storage.loader import TomlConfigLoader
+from omnia.core.intelligence.assistant.knowledge import SourceRef
 from omnia.core.language.i18n import Text
 from omnia.gui.assistant import AnswerWorker, AssistantSession
 
@@ -258,7 +258,7 @@ class TestTheCollection:
         assert rig.service.asked[0]["setup"] is None
 
     def test_the_context_reads_through_the_injected_reader(self, rig, tmp_path):
-        from tests.core.assistant.collection.stub_view import StubView
+        from tests.core.intelligence.assistant.collection.stub_view import StubView
 
         view = StubView()
         repo = rig.repo
@@ -300,8 +300,8 @@ class TestTheCollection:
         assert opened == ['deck:"Spanish \\"Verbs\\""']
 
     def test_browse_note_opens_only_a_note_an_answer_cited(self, rig, monkeypatch):
-        from omnia.core.assistant import Citation
-        from omnia.core.assistant.knowledge import SourceRef
+        from omnia.core.intelligence.assistant import Citation
+        from omnia.core.intelligence.assistant.knowledge import SourceRef
         from omnia.core.system import anki_compat
 
         opened = []

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 
-from omnia.core.pronunciation.check import PANEL_LABELS, CheckReport
+from omnia.core.intelligence.speech.pronunciation.check import PANEL_LABELS, CheckReport
 from omnia.plugins.reviewing.voice_answer.ui.pronunciation_view import (
     CSS,
     LABELS,

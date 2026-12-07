@@ -39,8 +39,8 @@ from dataclasses import field as dataclass_field
 from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Optional
 
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text, join, text_of
-from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.tools.base import (
     Empty,
     NotApplicable,
@@ -167,7 +167,7 @@ class ToolChainError(ProviderError):
     """Raised when a field's whole tool chain ran without producing anything.
 
     Carries the attempt trace so a caller can explain WHY (``"cloze: word not found; ai: HTTP
-    401"``). It subclasses :class:`~omnia.core.providers.errors.ProviderError`, so every
+    401"``). It subclasses :class:`~omnia.core.intelligence.providers.errors.ProviderError`, so every
     caller that already handles a provider failure handles an exhausted chain too.
     """
 

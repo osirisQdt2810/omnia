@@ -1,6 +1,6 @@
 """The ``audio`` native runtime: a codec for the formats the stdlib cannot open (ADR-005).
 
-:mod:`omnia.core.audio.wav` can cut and splice 16-bit PCM and nothing else, which covers the
+:mod:`omnia.core.intelligence.speech.audio.wav` can cut and splice 16-bit PCM and nothing else, which covers the
 WAV providers (piper, viet-tts) and no one else. Every cloud voice — edge_tts, google_translate,
 google_cloud, the OpenAI family — returns **MP3**, and there is no pure-Python MP3 decoder worth
 shipping, so audio surgery on those voices needs a real codec.
@@ -14,9 +14,9 @@ Two rules this seam keeps:
 
 * **It never auto-installs.** Like piper and viet-tts, the runtime is an explicit toggle in
   AI settings → Native runtimes; a caller that needs it and does not have it gets an
-  actionable :class:`~omnia.core.providers.errors.ProviderError` naming that screen.
+  actionable :class:`~omnia.core.intelligence.providers.errors.ProviderError` naming that screen.
 * **It only crosses the codec boundary.** Decode in, encode out — the splice stays in
-  :mod:`omnia.core.audio.wav`, where the test suite can check it byte for byte.
+  :mod:`omnia.core.intelligence.speech.audio.wav`, where the test suite can check it byte for byte.
 
 Pure and headless: no ``aqt``/``anki`` import, and the manager is injectable so tests script
 the subprocess instead of running one.
@@ -27,8 +27,8 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.managed import VenvRuntime
 from omnia.core.system.native_runtimes.registry import register_native_runtime
 from omnia.core.system.native_runtimes.venvs import VenvSpec
@@ -73,7 +73,7 @@ class AudioCodecRuntime(VenvRuntime):
             data: The provider's audio bytes (MP3, OGG, …).
 
         Returns:
-            A complete ``.wav`` file :class:`~omnia.core.audio.wav.WavClip` can parse.
+            A complete ``.wav`` file :class:`~omnia.core.intelligence.speech.audio.wav.WavClip` can parse.
 
         Raises:
             ProviderError: If the runtime is not installed (with the "enable it in Advanced"
