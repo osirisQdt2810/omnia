@@ -54,6 +54,9 @@ def model(
     }
 
 
+#: omnia-infer 0.7's open ``GET /health``.
+HEALTH: dict[str, Any] = {"status": "ok", "version": "0.7.0"}
+
 MACHINE: dict[str, Any] = {
     "os": "macos",
     "arch": "arm64",

@@ -1,4 +1,4 @@
-"""Tests for ``CannedServer``: an omnia-infer 0.6 server's answers, and nothing else gets out.
+"""Tests for ``CannedServer``: an omnia-infer 0.7 server's answers, and nothing else gets out.
 
 The model-row pictures read the server through Omnia's own readers, so the canned answers must
 be ones the vendored client decodes; and a request to anywhere else must fail, or a picture
@@ -83,4 +83,7 @@ class TestTheCannedServer:
     def test_an_answer_is_json_bytes(self):
         request = urllib.request.Request("http://server.example:8000/health")
 
-        assert json.loads(CannedServer().respond(request)) == {"ok": True}
+        assert json.loads(CannedServer().respond(request)) == {
+            "status": "ok",
+            "version": "0.7.0",
+        }

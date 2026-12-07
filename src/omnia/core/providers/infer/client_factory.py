@@ -1,7 +1,7 @@
 """``InferClientFactory``: one endpoint's flattened config → a built ``InferClient``/``AdminClient``.
 
 The one place that turns a provider config dict (``base_url``, ``api_key``, ``runtime``) into a
-vendored ``omnia_infer_client`` client, wired to Omnia's own HTTP transport
+vendored ``omnia_infer.client`` client, wired to Omnia's own HTTP transport
 (:class:`~omnia.core.providers.infer.transport.OmniaHttpTransport`) and woken before every call
 through the waker registry (ADR-068) when its endpoint is a local runtime's. Every public client
 class forwards each call to a freshly resolved client rather than holding one across calls, so a
@@ -90,19 +90,19 @@ class InferClientFactory:
     def health(self, config: Mapping[str, Any]) -> Any:
         """``GET /health`` (open, no key): its JSON, or None when it answers none.
 
-        Every omnia-infer answers it; a server that is not one (vLLM, Ollama) answers something
-        else or nothing. Asked only after an ``/admin`` route turned out to be missing, to tell
-        an older omnia-infer from a server that is not one at all.
+        Every omnia-infer answers it with its version; a server that is not one (vLLM, Ollama)
+        answers something else or nothing. Read before the first ``/admin`` call (see
+        :class:`~omnia.core.providers.infer.admin.server_health.ServerHealth`).
+
+        Raises:
+            ProviderError: The server could not be reached at all (no HTTP answer).
         """
         import json
 
         base_url, _ = self._address(config)
-        try:
-            response = self._transport_for().request(
-                "GET", f"{base_url}/health", headers={}, body=None, timeout=8.0
-            )
-        except ProviderError:
-            return None
+        response = self._transport_for().request(
+            "GET", f"{base_url}/health", headers={}, body=None, timeout=8.0
+        )
         if response.status >= 400:
             return None
         try:

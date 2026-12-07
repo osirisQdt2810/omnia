@@ -3,7 +3,7 @@
 What a model server has to do to work with Omnia. Stock OpenAI-compatible servers (vLLM,
 Ollama, LM Studio, llama.cpp's server) already do the required part. The model `kind` is
 Omnia's only addition. [omnia-infer](https://github.com/osirisQdt2810/omnia-infer) implements all
-of it; this page matches its 0.6.4 release, whose whole API is described by its own OpenAPI
+of it; this page matches its 0.7.0 release, whose whole API is described by its own OpenAPI
 document (`GET /openapi.json` on a running server, `docs/openapi.json` in its repository).
 
 A server may start with no model at all: omnia-infer installed from Omnia does. It then lists no
@@ -159,12 +159,13 @@ sent is not shown: Omnia says the server isn't serving the model picked, and whi
 
 ### Models, modes and the GPU, at the server root (`BASE` without `/v1`)
 
-For a server whose models Omnia may choose: omnia-infer 0.6 and later. Omnia draws each model row
+For a server whose models Omnia may choose: omnia-infer 0.7 and later. Omnia draws each model row
 of an endpoint's card (a list beside **CPU | GPU**) from these routes and changes it through
-`PUT /admin/selection`. Reading needs any token; a change needs an admin one. A server that answers
-`404` to them is a plain OpenAI-compatible server: its card keeps its plain lists, with no mode. An
-omnia-infer older than 0.6 (it answers `/health` with `{"ok": true}` but has no `/admin`) is said
-to be too old; Omnia does not use its older routes.
+`PUT /admin/selection`. Reading needs any token; a change needs an admin one. Omnia reads
+`GET /health` first: a server that does not answer it as an omnia-infer is a plain
+OpenAI-compatible server, and its card keeps its plain lists, with no mode. An omnia-infer older
+than 0.7 (its `/health` names an older version, or none) is said to be too old, and none of its
+`/admin` routes is asked.
 
 A model is **prepared** on a server before it can be picked there: its runtime (the environment
 it needs) is installed for a mode. Preparing is the operator's: on a learner's own computer,
@@ -174,7 +175,7 @@ the model's missing weights, then loads it.
 
 | Request | Token | Answer |
 |---|---|---|
-| `GET /health` | not needed | `200 {"ok": true}`, and nothing else |
+| `GET /health` | not needed | `200 {"status": "ok", "version": "0.7.0"}`: the server's own version |
 | `GET /admin/machine` | needed | The machine: `os`, `arch`, `cpu`, `ram_mib`, `gpus`, and `mode_support`, `{"cpu"|"gpu": {"supported", "reason_code", "reason"}}`. Omnia shows its own words for each `reason_code` (`no_gpu`, `driver_missing`, `driver_too_old`, `glibc_too_old`, …), never the server's sentence |
 | `GET /admin/models?prepared=true` | needed | `{"models": [...], "disk": {...}}`: each model's `id`, `kind`, `name`, `size_mib` and `modes`, per mode `{"availability", "env", "weights", "weights_mib", …}`. Omnia lists a model in a mode only when it is `available` there and its `env` is `prepared`, marked **Ready** when `weights` is `present`, else **Downloads N** (its size). With `diagnostics=true` (an admin token only) it also names the engine; Omnia asks for it only to learn whether its token may change the server, and never reads or shows the engine |
 | `GET /admin/selection` | needed | What is served per kind, each `{"model", "mode"}` (`stt` and `tts` lists of them) |

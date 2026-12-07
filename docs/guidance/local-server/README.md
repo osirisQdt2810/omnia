@@ -60,7 +60,7 @@ You connect to a server someone gave you an address and a key for.
 - **The old Self-hosted card is now an endpoint** called **Self-hosted**, with the same address, key
   and models.
 - **A server set up from a hand-written config shows its models read-only.** They change in that file.
-- **Omnia needs omnia-infer 0.6 or newer.** An older server says so on its card and is not used.
+- **Omnia needs omnia-infer 0.7 or newer.** An older server says so on its card and is not used.
 
 ## When something looks wrong
 
@@ -75,7 +75,7 @@ You connect to a server someone gave you an address and a key for.
 | *no text model is set up on this server yet* (501) | On an omnia-infer, pick one on the card's **Text model** row (admin key) and **Save**, or ask whoever runs it. |
 | "… is not prepared on this server: its operator prepares models on the server" | Ask whoever runs the server to prepare that model, or pick one its list offers. |
 | "Nothing prepared on this server yet" | Its operator has prepared no model yet. Ask them to. |
-| "This server runs omnia-infer …; Omnia needs 0.6 or newer" | Ask whoever runs it to update omnia-infer. |
+| "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer" | Ask whoever runs it to update omnia-infer. |
 | The card says "paste an admin key to choose its models" | Your key may use the server but not change it. See *Change an omnia-infer server's models*. |
 | Every row reads **(none)** and the card says **No model chosen yet** | The server serves no model yet. Pick one per row (admin key), then **Save**. |
 

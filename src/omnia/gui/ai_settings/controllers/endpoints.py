@@ -311,7 +311,7 @@ class EndpointController:
         """Run ``action(InferAdmin, config)`` off the collection thread and push its payload.
 
         A server that is not an omnia-infer is ``{unsupported: true}``, not a failure; an
-        omnia-infer older than 0.6 says so. Never logs the address or key: both belong to the
+        omnia-infer older than 0.7 says so. Never logs the address or key: both belong to the
         user's own server.
         """
         base_url, api_key, missing = self._endpoint_address(provider, data)

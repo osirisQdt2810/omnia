@@ -1,10 +1,10 @@
-"""A fake omnia-infer 0.6 behind the client's ``Transport``: answers by route, records calls.
+"""A fake omnia-infer 0.7 behind the client's ``Transport``: answers by route, records calls.
 
 ``FakeInferServer`` is a ``Transport`` (``request``/``stream``) that answers each
 ``"METHOD /path"`` (the query string is kept in the call, never matched) from a table: a
 ``(status, payload)`` pair, or a list of them answered in turn (the last one repeats). An
-unrouted request is a 404 as FastAPI answers it (``{"detail": "Not Found"}``), which is what an
-older server says for a route it does not have. Shared by the provider, card and model list
+unrouted request is a 404 as FastAPI answers it (``{"detail": "Not Found"}``), except
+``GET /health``, which says omnia-infer 0.7.0 unless a test routes it. Shared by the provider, card and model list
 tests: "HTTP mocked through ``Transport``".
 """
 
@@ -16,6 +16,8 @@ from urllib.parse import urlsplit
 
 #: FastAPI's own answer for a route the server does not have.
 NOT_A_ROUTE = (404, {"detail": "Not Found"})
+#: omnia-infer 0.7's ``/health``.
+HEALTHY = (200, {"status": "ok", "version": "0.7.0"})
 
 
 def job(
@@ -52,7 +54,8 @@ class FakeInferServer:
         raise NotImplementedError("not used by these tests")
 
     def _answer(self, route: str) -> tuple[int, Any]:
-        answer = self.routes.get(route, NOT_A_ROUTE)
+        default = HEALTHY if route == "GET /health" else NOT_A_ROUTE
+        answer = self.routes.get(route, default)
         if isinstance(answer, list):
             return answer.pop(0) if len(answer) > 1 else answer[0]
         return answer

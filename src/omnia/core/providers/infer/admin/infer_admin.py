@@ -1,4 +1,4 @@
-"""``InferAdmin``: typed ``/admin`` calls for one omnia-infer 0.6 endpoint, built one way
+"""``InferAdmin``: typed ``/admin`` calls for one omnia-infer 0.7 endpoint, built one way
 (:meth:`InferAdmin.for_endpoint`).
 
 The admin surface every GUI piece needs: the model library (Native runtimes, §5.5), prepare
@@ -6,11 +6,11 @@ The admin surface every GUI piece needs: the model library (Native runtimes, §5
 ``config`` is the same flattened endpoint dict every ``core/providers/infer`` class takes
 (``base_url``, ``api_key``, ``runtime``).
 
-Omnia speaks omnia-infer 0.6 only (its ``/v1`` and ``/admin``). A server without ``/admin`` is
-read once, from ``/health``, when a call finds the route missing: an older omnia-infer is said
-plainly (:class:`ServerTooOldError`), and a server that is not an omnia-infer at all (vLLM,
-Ollama) is :class:`NotInferServerError`, which its callers treat as a plain OpenAI-compatible
-endpoint. Nothing falls back to 0.5's routes.
+Omnia speaks omnia-infer 0.7 or newer only (its ``/v1`` and ``/admin``). Before its first
+``/admin`` call to an endpoint, an ``InferAdmin`` reads the server's version from its open
+``/health`` (:class:`ServerHealth`): an older omnia-infer is said plainly
+(:class:`ServerTooOldError`), and a server that is not an omnia-infer at all (vLLM, Ollama) is
+:class:`NotInferServerError`, which its callers treat as a plain OpenAI-compatible endpoint.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from omnia.core.providers.infer.admin.errors import (
     NotInferServerError,
     ServerTooOldError,
 )
+from omnia.core.providers.infer.admin.server_health import ServerHealth
 from omnia.core.providers.infer.client_factory import InferClientFactory
 
 if TYPE_CHECKING:
@@ -53,12 +54,8 @@ _REMOTE_PREPARE_REFUSED = Text(
     "quản trị server đó sẽ chuẩn bị model ở phía họ.",
 )
 _TOO_OLD = Text(
-    "This server runs omnia-infer {version}; Omnia needs 0.6 or newer.",
-    "Server này chạy omnia-infer {version}; Omnia cần bản 0.6 trở lên.",
-)
-_TOO_OLD_UNKNOWN = Text(
-    "This server runs an omnia-infer older than 0.6; Omnia needs 0.6 or newer.",
-    "Server này chạy omnia-infer cũ hơn 0.6; Omnia cần bản 0.6 trở lên.",
+    "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer.",
+    "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.7 trở lên.",
 )
 _NOT_INFER = Text(
     "This server is not an omnia-infer: it has no model setup to read.",
@@ -99,6 +96,8 @@ class InferAdmin:
     ) -> None:
         self._repo = repo
         self._factory = factory or InferClientFactory(http)
+        #: Endpoints whose ``/health`` already said a supported omnia-infer.
+        self._supported: set[str] = set()
 
     @classmethod
     def for_endpoint(
@@ -269,26 +268,27 @@ class InferAdmin:
     def _call(
         self, action: Callable[[AdminClient], _T], config: Mapping[str, Any]
     ) -> _T:
-        from omnia.core.providers.infer.contract import ErrorCode, InferError
+        from omnia.core.providers.infer.contract import InferError
 
+        client = self._factory.admin(config)  # wakes a local runtime first
+        self._require_supported(config)
         try:
-            return action(self._factory.admin(config))
+            return action(client)
         except InferError as exc:
-            if exc.status == 404 and exc.code != ErrorCode.NOT_FOUND:
-                # Not omnia-infer 0.6's own 404 (an unknown model or job): the route itself
-                # is missing.
-                raise self._route_missing(config) from exc
             raise self._refused(exc, config) from exc
 
-    def _route_missing(self, config: Mapping[str, Any]) -> ProviderError:
-        """Why the server has no ``/admin``: an older omnia-infer, or not one at all."""
-        health = self._factory.health(config)
-        if not isinstance(health, dict) or "ok" not in health:
-            return NotInferServerError(_NOT_INFER, status_code=404)
-        version = str(health.get("version") or "")
-        if version:
-            return ServerTooOldError(_TOO_OLD.format(version=version), status_code=404)
-        return ServerTooOldError(_TOO_OLD_UNKNOWN, status_code=404)
+    def _require_supported(self, config: Mapping[str, Any]) -> None:
+        """Read the server's ``/health`` once: refuse an older omnia-infer, or a server that
+        is not one at all, before any ``/admin`` call reaches it."""
+        base_url = str(config.get("base_url", "") or "")
+        if base_url in self._supported:
+            return
+        health = ServerHealth.read(self._factory.health(config))
+        if not health.is_infer:
+            raise NotInferServerError(_NOT_INFER, status_code=404)
+        if not health.supported:
+            raise ServerTooOldError(_TOO_OLD)
+        self._supported.add(base_url)
 
     def _refused(self, exc: InferError, config: Mapping[str, Any]) -> InferRefusedError:
         """``exc`` in Omnia's words for its code (see :func:`refusal_text`)."""

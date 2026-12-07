@@ -104,7 +104,7 @@ khác.
 | **GPU** bị mờ trong danh sách model | Server đó không dùng được GPU; trỏ vào để xem lý do. Chọn **CPU**. |
 | Trong khu chạy thử giọng nói, mọi từ đều không tô | Engine đó không báo độ tin cậy cho từng từ; endpoint omnia-infer thì có. |
 | "Server này không chạy … (nó đang chạy …)" | Server chạy một model giọng nói khác với model bạn chọn. Chọn model server đang chạy, hoặc bấm **Lưu** để yêu cầu server tải model của bạn (thẻ của nó ở **🔑 Key** cần admin key). |
-| "Server này chạy omnia-infer 0.5…; Omnia cần bản 0.6 trở lên" | Server đó quá cũ với bản Omnia này: hãy nhờ người quản trị nó cập nhật. |
+| "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.7 trở lên" | Server đó quá cũ với bản Omnia này: hãy nhờ người quản trị nó cập nhật. |
 
 ## Ở đâu
 

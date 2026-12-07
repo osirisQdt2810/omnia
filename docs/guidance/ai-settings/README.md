@@ -102,7 +102,7 @@ Speech recognition starts with no provider chosen: pick one the first time, same
 | **GPU** is greyed out in a model list | That server cannot use a GPU; hover it for the reason. Pick **CPU**. |
 | In the speech playground, every word is plain | That engine reports no confidence per word; an omnia-infer endpoint does. |
 | "This server isn't serving … (it serves …)" | The server runs another speech model than the one you picked. Pick the model it serves, or press **Save** to ask the server to load yours (its card in **🔑 Keys** needs an admin key). |
-| "This server runs omnia-infer 0.5…; Omnia needs 0.6 or newer" | That server is too old for this Omnia: ask whoever runs it to update it. |
+| "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer" | That server is too old for this Omnia: ask whoever runs it to update it. |
 
 ## Where
 

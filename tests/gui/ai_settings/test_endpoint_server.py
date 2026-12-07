@@ -1,7 +1,7 @@
 """GPU controls on an endpoint card: stop the server's models now, and set the idle timeout.
 
 The controller half (two ops, run off the collection thread, pushing to
-``window.__snEndpointServer``) over a fake omnia-infer 0.6 behind the client's ``Transport``
+``window.__snEndpointServer``) over a fake omnia-infer 0.7 behind the client's ``Transport``
 (``/admin/settings``, ``/admin/stop``), and the page half (the shipped receiver, run in node over
 a DOM just big enough).
 """
@@ -17,7 +17,11 @@ import types
 import pytest
 
 from tests.conftest import SRC_ROOT
-from tests.core.providers.infer.fake_server import FakeInferServer, refusal
+from tests.core.providers.infer.fake_server import (
+    NOT_A_ROUTE,
+    FakeInferServer,
+    refusal,
+)
 from tests.gui.aqt_stubs import install_gui_stubs
 
 # The Account controller's module imports Qt widgets; there is no display here.
@@ -188,7 +192,9 @@ class TestTheControllerOps:
     def test_a_server_that_is_not_an_omnia_infer_is_unsupported_not_an_error(
         self, config_dir, monkeypatch
     ):
-        controller, evals = self._controller(config_dir, monkeypatch, routes={})
+        controller, evals = self._controller(
+            config_dir, monkeypatch, routes={"GET /health": NOT_A_ROUTE}
+        )
 
         controller.on_endpoint_stop_gpu(
             {"provider": "p", "base_url": "https://h/v1", "api_key": "k"}
@@ -196,7 +202,7 @@ class TestTheControllerOps:
 
         assert self._pushed(evals)[1] == {"unsupported": True}
 
-    def test_an_omnia_infer_older_than_0_6_is_said(self, config_dir, monkeypatch):
+    def test_an_omnia_infer_older_than_0_7_is_said(self, config_dir, monkeypatch):
         controller, evals = self._controller(
             config_dir, monkeypatch, routes={"GET /health": (200, {"ok": True})}
         )
@@ -206,7 +212,7 @@ class TestTheControllerOps:
         )
 
         assert self._pushed(evals)[1] == {
-            "error": "This server runs an omnia-infer older than 0.6; Omnia needs 0.6 "
+            "error": "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 "
             "or newer."
         }
 
@@ -257,7 +263,7 @@ class TestTheControllerOps:
             }
         )
 
-        assert self.server.calls[0][1] == "/admin/stop"
+        assert self.server.calls[-1][1] == "/admin/stop"
 
     def test_the_saved_address_and_key_are_the_fallback(self, config_dir, monkeypatch):
         controller, _evals = self._controller(config_dir, monkeypatch)

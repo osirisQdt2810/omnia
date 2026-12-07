@@ -10,7 +10,7 @@ endpoint** lists the models that endpoint has for the picker's kind (``text``, `
    (``· CPU`` / ``· GPU``), whether it is served there, and "Ready" (its weights are there) or
    "downloads N MB" (what its pick fetches); served first, then recommended. The modes come too,
    an unsupported one with its reason. A key that may only use the server lists only what is
-   served: nothing else could be picked with it. An omnia-infer older than 0.6 is said plainly.
+   served: nothing else could be picked with it. An omnia-infer older than 0.7 is said plainly.
 2. Otherwise **the OpenAI listing** (``GET {base}/models``): the entries of the kind. A server
    that says no ``kind`` (vLLM, Ollama, LM Studio) lists everything as text, so the kind is
    then guessed from the id (``whisper`` is speech recognition, ``sdxl`` an image model, …).
@@ -277,7 +277,7 @@ class EndpointModelLister:
         omnia-infer's catalog is only a probe: a server that is not one (or refuses it, a
         stock one behind a proxy answering 403 or 405) is listed from ``/v1/models``. Only a
         server that cannot be reached at all is not asked twice, and an omnia-infer older than
-        0.6 is said, not listed.
+        0.7 is said, not listed.
         """
         from omnia.core.providers.infer import ServerTooOldError
 

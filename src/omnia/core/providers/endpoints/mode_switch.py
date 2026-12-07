@@ -11,7 +11,7 @@ or model instead, and never prepares a runtime (D7): a model the server has not 
 refused with where it is prepared.
 
 A server that is not an omnia-infer (a stock OpenAI-compatible one) has no modes: nothing to
-do. An omnia-infer older than 0.6 is said plainly.
+do. An omnia-infer older than 0.7 is said plainly.
 
 Pure, apart from the HTTP client it builds or is handed: no ``aqt``/``anki``. Blocking — call it
 off the Qt main thread.

@@ -1,4 +1,4 @@
-"""``InferAdmin``: typed ``/admin`` calls of omnia-infer 0.6, the local-only ``prepare`` guard
+"""``InferAdmin``: typed ``/admin`` calls of omnia-infer 0.7, the local-only ``prepare`` guard
 (D7), the card's catalog and the key's scope, and an older server said plainly (no 0.5 route is
 ever called)."""
 
@@ -15,6 +15,7 @@ from omnia.core.providers.infer.admin import (
 )
 from omnia.core.providers.infer.client_factory import InferClientFactory
 from tests.core.providers.infer.fake_server import (
+    NOT_A_ROUTE,
     FakeInferServer,
     job,
     refusal,
@@ -51,7 +52,7 @@ class TestReadOnly:
 
         _admin(server).models(_LOCAL, kind="stt", mode="gpu", prepared=True)
 
-        _method, path, _body = server.calls[0]
+        _method, path, _body = server.calls[-1]
         assert "kind=stt" in path and "mode=gpu" in path and "prepared=true" in path
 
 
@@ -112,47 +113,26 @@ class TestCatalog:
 
 
 class TestAnOlderServer:
-    """Omnia speaks 0.6 only: a server without ``/admin`` is said, never fallen back on."""
+    """Omnia speaks 0.7 or newer: the version is read from ``/health`` before any ``/admin``."""
 
-    def test_its_version_from_health_is_named(self):
-        server = FakeInferServer(
-            {"GET /health": (200, {"ok": True, "version": "0.5.1"})}
-        )
+    _TOO_OLD = (
+        "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer."
+    )
 
-        with pytest.raises(ServerTooOldError) as raised:
-            _admin(server).machine(_REMOTE)
-
-        assert str(raised.value) == (
-            "This server runs omnia-infer 0.5.1; Omnia needs 0.6 or newer."
-        )
-
-    def test_without_a_version_it_says_older_than_0_6(self):
-        server = FakeInferServer({"GET /health": (200, {"ok": True})})
+    @pytest.mark.parametrize(
+        "health", [{"ok": True, "version": "0.6.4"}, {"ok": True}, {"status": "ok"}]
+    )
+    def test_it_is_said_plainly_and_its_admin_is_never_asked(self, health):
+        server = FakeInferServer({"GET /health": (200, health)})
 
         with pytest.raises(ServerTooOldError) as raised:
             _admin(server).machine(_REMOTE)
 
-        assert str(raised.value) == (
-            "This server runs an omnia-infer older than 0.6; Omnia needs 0.6 or newer."
+        assert str(raised.value) == self._TOO_OLD
+        assert raised.value.args[0].vi == (
+            "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.7 trở lên."
         )
-        assert raised.value.args[0].vi.startswith(
-            "Server này chạy omnia-infer cũ hơn 0.6"
-        )
-
-    def test_no_05_route_is_ever_called(self):
-        server = FakeInferServer({"GET /health": (200, {"ok": True})})
-        from omnia.core.providers.infer.contract import (
-            ModelChoice,
-            SelectionUpdate,
-        )
-
-        with pytest.raises(ServerTooOldError):
-            _admin(server).pick(
-                _REMOTE, SelectionUpdate(text=ModelChoice(model="q", mode="gpu"))
-            )
-
-        paths = {c[1].split("?")[0] for c in server.calls}
-        assert paths == {"/admin/selection", "/health"}
+        assert [c[1] for c in server.calls] == ["/health"]
 
     def test_a_server_that_is_not_an_omnia_infer_is_not_one(self):
         server = FakeInferServer({"GET /health": (200, b"")})
@@ -160,7 +140,33 @@ class TestAnOlderServer:
         with pytest.raises(NotInferServerError):
             _admin(server).machine(_REMOTE)
 
-    def test_a_06_not_found_is_a_refusal_not_an_old_server(self):
+    def test_a_server_without_health_is_not_one(self):
+        server = FakeInferServer({"GET /health": NOT_A_ROUTE})
+
+        with pytest.raises(NotInferServerError):
+            _admin(server).machine(_REMOTE)
+
+    def test_an_unreachable_server_is_unreachable_not_another_server(self):
+        class _Down(FakeInferServer):
+            def request(self, method, url, *, headers, body, timeout):
+                raise ProviderError("Network error: refused")
+
+        with pytest.raises(ProviderError) as raised:
+            _admin(_Down()).machine(_REMOTE)
+
+        assert not isinstance(raised.value, (NotInferServerError, ServerTooOldError))
+
+    def test_health_is_read_once_per_endpoint(self):
+        server = FakeInferServer({"GET /admin/machine": (200, samples.MACHINE)})
+        admin = _admin(server)
+
+        admin.machine(_REMOTE)
+        admin.machine(_REMOTE)
+
+        assert server.asked("GET", "/health") == 1
+        assert server.asked("GET", "/admin/machine") == 2
+
+    def test_a_not_found_is_a_refusal_not_an_old_server(self):
         server = FakeInferServer(
             {"GET /admin/jobs/nope": (404, refusal("not_found", "no job 'nope'"))}
         )
@@ -169,7 +175,6 @@ class TestAnOlderServer:
             _admin(server).job(_REMOTE, "nope")
 
         assert raised.value.code == "not_found"
-        assert server.asked("GET", "/health") == 0
 
 
 class TestPrepareIsLocalOnly:
@@ -353,7 +358,7 @@ class TestOtherWrites:
         result = _admin(server).remove_model(_LOCAL, "kokoro-82m", mode="cpu")
 
         assert result.id == "j2"
-        assert "part=all" in server.calls[0][1] and "mode=cpu" in server.calls[0][1]
+        assert "part=all" in server.calls[-1][1] and "mode=cpu" in server.calls[-1][1]
 
     def test_cancel_job(self):
         server = FakeInferServer(

@@ -2,11 +2,11 @@
 
 Every HTTP request Omnia makes goes through one transport seam, ``UrllibHttpClient._open`` (and
 its streaming twin), the seam its own tests and benchmark substitute. For the length of a shot
-the harness substitutes it too: a request to an omnia-infer endpoint (its 0.6 ``/admin`` and
+the harness substitutes it too: a request to an omnia-infer endpoint (its 0.7 ``/admin`` and
 ``/v1`` routes, ``/health``) is answered by a canned server, and any other request fails as if
 offline. No picture can then depend on, or reveal, a real server.
 
-The canned server is an omnia-infer 0.6 that runs each model in its own mode (ADR-067): two text
+The canned server is an omnia-infer 0.7 that runs each model in its own mode (ADR-067): two text
 models and two speech models prepared, one of each with its weights downloaded, the text model
 served on the GPU and the speech model on the CPU. Its pick job is the shot's ``server_job``
 fake: ``idle`` (no job), ``fetching`` (weights part-way) or ``done``; a model picked and saved on
@@ -148,7 +148,7 @@ class CannedServer:
         """What the canned server answers ``method path``; None for anything it is not."""
         job = JOBS[self._job]
         if path.endswith("/health"):
-            return {"ok": True}
+            return {"status": "ok", "version": "0.7.0"}
         if path.endswith("/admin/machine"):
             return deepcopy(MACHINE)
         if path.endswith("/admin/models") and method == "GET":
