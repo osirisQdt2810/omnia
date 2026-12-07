@@ -64,9 +64,9 @@ class TestOmniaSend:
         gui = Path(omnia.gui.__file__).parent
         for page in (
             "shell/settings/web/01-page.js",
-            "ai_settings/web/01-bridge.js",
-            "cultivation/web/cultivation.js",
-            "smart_notes/web/01-bridge.js",
+            "intelligence/settings/web/01-bridge.js",
+            "progress/cultivation/web/page.js",
+            "intelligence/smart_notes/web/01-bridge.js",
         ):
             source = (gui / page).read_text(encoding="utf-8")
 

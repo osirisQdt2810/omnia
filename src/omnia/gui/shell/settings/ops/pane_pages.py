@@ -53,13 +53,13 @@ class PanePages:
         }
 
     def smart_notes(self, host: FrameHost) -> EmbeddedPage:
-        from omnia.gui.smart_notes.dialogs.page import SmartNotesPage
+        from omnia.gui.intelligence.smart_notes.page import SmartNotesPage
 
         return SmartNotesPage(self._window._manager.config, host)
 
     def memory_stages(self, host: FrameHost) -> EmbeddedPage:
         """Memory Stages' settings: set up whether it is on or off, re-applied once saved."""
-        from omnia.gui.word_mastery.page import MemoryStagesPage
+        from omnia.gui.reviewing.word_mastery.page import MemoryStagesPage
 
         return MemoryStagesPage(
             self._window._manager.config,
@@ -69,7 +69,7 @@ class PanePages:
 
     def note_maintenance(self, host: FrameHost) -> EmbeddedPage:
         """Note Maintenance's settings: set up whether it is on or off, re-applied once saved."""
-        from omnia.gui.note_maintenance.page import NoteMaintenancePage
+        from omnia.gui.editing.note_maintenance.page import NoteMaintenancePage
 
         return NoteMaintenancePage(
             self._window._manager.config,
@@ -95,7 +95,7 @@ class PanePages:
         plugin = self._window._plugin("cultivation")
         if plugin is None:
             return Declined(follows_feature=True)
-        from omnia.gui.cultivation.page import CultivationPage
+        from omnia.gui.progress.cultivation.page import CultivationPage
 
         return CultivationPage(
             plugin,
@@ -105,7 +105,7 @@ class PanePages:
         )
 
     def ai_settings(self, host: FrameHost) -> EmbeddedPage:
-        from omnia.gui.ai_settings.page import AiSettingsPage
+        from omnia.gui.intelligence.settings.page import AiSettingsPage
 
         return AiSettingsPage(self._window._manager.config, host)
 

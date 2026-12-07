@@ -7,7 +7,7 @@ type's answers (with their group and distinct values) once per review session fo
 distractors. Grading stays with the
 plugin: a typed check hands back the :class:`~.grading.TemplateScore` for the plugin to stage.
 
-It also owns the panel's web assets (``gui/word_mastery/web/overlay.{css,js}``), so nothing
+It also owns the panel's web assets (``gui/reviewing/word_mastery/web/overlay.{css,js}``), so nothing
 else in the plugin has to read them.
 """
 
@@ -17,7 +17,7 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-import omnia.gui.word_mastery as _wm_gui
+import omnia.gui.reviewing.word_mastery as _wm_gui
 from omnia.core.components.logs import get_logger
 from omnia.core.language.notes.card_template import type_answer_fields
 from omnia.core.language.notes.text import strip_markup

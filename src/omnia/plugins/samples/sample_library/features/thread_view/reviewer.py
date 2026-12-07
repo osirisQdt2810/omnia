@@ -1,6 +1,6 @@
 """Conversation View in the reviewer: the button per card and the ``load`` handler.
 
-Drawn through the web injector: the CSS and the script library (``gui/thread_view/web``, after
+Drawn through the web injector: the CSS and the script library (``gui/samples/thread_view/web``, after
 the card-slot library of ``core/reviewer/placement/card_slot``) as static assets on both sides, the button
 as per-card JS — only a check of the card's note type and of its note's tags.
 The conversation is read on click, through the pycmd router
@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from typing import Any, Optional, cast
 
-import omnia.gui.thread_view as _tv_gui
+import omnia.gui.samples.thread_view as _tv_gui
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, tr
 from omnia.core.reviewer.placement.card_slot import SLOT_JS

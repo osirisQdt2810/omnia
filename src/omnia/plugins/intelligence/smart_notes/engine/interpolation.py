@@ -86,7 +86,7 @@ def validate_brace_syntax(prompt: str) -> list[str]:
 
     A stray ``}}`` is NOT an error: a prompt may show the model literal JSON, whose nested
     objects end in ``}}`` (``...]}}``), and rendering leaves those braces alone. The editor's
-    page script (``promptRefIssues`` in ``gui/smart_notes/web/04-modal.js``) applies the same
+    page script (``promptRefIssues`` in ``gui/intelligence/smart_notes/web/04-modal.js``) applies the same
     rule, so the two never disagree about whether a prompt can be saved.
 
     Args:

@@ -269,7 +269,7 @@ class WordMasteryPlugin(FeaturePlugin):
 
     def custom_config_dialog(self, repo: Any, parent: Any) -> Optional[Any]:
         """Note types and their template roles need a map editor the flat form cannot draw."""
-        from omnia.gui.word_mastery.dialog import WordMasteryDialog
+        from omnia.gui.reviewing.word_mastery.dialog import WordMasteryDialog
 
         return WordMasteryDialog(repo, parent)
 

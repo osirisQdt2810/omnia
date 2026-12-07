@@ -139,9 +139,15 @@ def test_the_prose_figures_match_the_table(table):
 
 def test_the_tooltip_quotes_both_runs_not_a_fractional_mean(hundred_notes):
     """The pane is user-facing, so it names the two runs rather than their .5 mean."""
-    page = (SRC_ROOT / "omnia" / "gui" / "smart_notes" / "web" / "page.html").read_text(
-        encoding="utf-8"
-    )
+    page = (
+        SRC_ROOT
+        / "omnia"
+        / "gui"
+        / "intelligence"
+        / "smart_notes"
+        / "web"
+        / "page.html"
+    ).read_text(encoding="utf-8")
     runs = sorted(_logical_calls(r["counts"]) for r in hundred_notes["8x10"])
     solo = {_logical_calls(r["counts"]) for r in hundred_notes["8x1"]}
     assert (

@@ -1,4 +1,4 @@
-"""The Pronunciation check's reviewer scripts, built from ``gui/voice_answer/web`` (pure).
+"""The Pronunciation check's reviewer scripts, built from ``gui/reviewing/voice_answer/web`` (pure).
 
 :class:`PronunciationView` builds them: the button that opens the check on the answer side, the
 panel (redrawn whole from a payload each time something arrives), and the snippets that close or
@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-import omnia.gui.voice_answer as _gui
+import omnia.gui.reviewing.voice_answer as _gui
 from omnia.core.language.i18n import Text, tr
 from omnia.gui.shell.kit.assets import (
     ScriptSections,

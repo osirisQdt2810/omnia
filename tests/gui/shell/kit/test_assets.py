@@ -75,11 +75,11 @@ class TestTheTokens:
 
 #: Omnia's web windows besides the settings page: each is drawn on the same tokens.
 _WINDOW_SHEETS = [
-    ("smart_notes", "web/page.css"),
-    ("ai_settings", "web/page.css"),
+    ("intelligence/smart_notes", "web/page.css"),
+    ("intelligence/settings", "web/page.css"),
     ("shell/sync", "web/page.css"),
     ("shell/sync/offer", "web/page.css"),
-    ("cultivation", "web/cultivation.css"),
+    ("progress/cultivation", "web/page.css"),
 ]
 
 
@@ -128,11 +128,11 @@ class TestEveryWindowIsDrawnOnTheTokens:
     def test_each_builder_puts_the_tokens_first(self):
         from tests.gui.aqt_stubs import install_gui_stubs
 
-        install_gui_stubs()  # gui/shell/sync and gui/cultivation import their Qt windows
-        from omnia.gui.ai_settings.html import build_ai_settings_html
-        from omnia.gui.cultivation.html import build_cultivation_html
+        install_gui_stubs()  # gui/shell/sync and gui/progress/cultivation import their Qt windows
+        from omnia.gui.intelligence.settings.document import build_ai_settings_html
+        from omnia.gui.intelligence.smart_notes.document import build_smart_notes_html
+        from omnia.gui.progress.cultivation.page import build_cultivation_html
         from omnia.gui.shell.sync.document import PanelState, build_sync_html
-        from omnia.gui.smart_notes.html import build_smart_notes_html
 
         for page in (
             build_smart_notes_html(dark=False),

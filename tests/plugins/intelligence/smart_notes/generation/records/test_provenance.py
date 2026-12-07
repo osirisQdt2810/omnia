@@ -314,7 +314,7 @@ class TestEveryPathThatWritesGeneratedTextMarksIt:
         # dialog rather than just the one that exists today.
         (
             "the editor custom-prompt action",
-            "src/omnia/gui/smart_notes/dialogs/prompt.py",
+            "src/omnia/gui/intelligence/smart_notes/prompt.py",
         ),
     )
 

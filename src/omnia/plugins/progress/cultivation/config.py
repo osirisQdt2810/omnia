@@ -6,7 +6,7 @@ No number is invented in code: every constant is either backed by a reference or
 Layout:
 
 * Flat scalars — the start day and the suspended cards, each drawn as a control on the *How it
-  counts* tab of Cultivation's page (:mod:`omnia.gui.cultivation`), with the words declared here.
+  counts* tab of Cultivation's page (:mod:`omnia.gui.progress.cultivation`), with the words declared here.
 * ``anki`` — a nested tuning table, edited in ``features.toml``; it has no control on purpose.
 
 There is no deck, field or card-type setting on purpose: every deck counts, and the plugin works

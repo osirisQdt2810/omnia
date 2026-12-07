@@ -72,7 +72,7 @@ class FlipControls:
         The dialog module is imported here: it subclasses ``QDialog`` (needs ``aqt.qt``), so a
         module-level import would break the headless import of this feature.
         """
-        from omnia.gui.auto_flip.deck_options import add_deck_menu_action
+        from omnia.gui.reviewing.auto_flip.deck_options import add_deck_menu_action
 
         ctx = self._context()
         if ctx is not None:

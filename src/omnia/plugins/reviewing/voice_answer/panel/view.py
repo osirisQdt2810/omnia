@@ -1,4 +1,4 @@
-"""Voice Answer's card webview scripts, built from ``gui/voice_answer/web`` (pure).
+"""Voice Answer's card webview scripts, built from ``gui/reviewing/voice_answer/web`` (pure).
 
 :class:`VoiceView` builds them. Every value reaches a script as JSON (``json.dumps``), never by
 string concatenation, and the scripts write it with ``textContent``: a transcript is whatever
@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-import omnia.gui.voice_answer as _gui
+import omnia.gui.reviewing.voice_answer as _gui
 from omnia.core.language.i18n import Text, tr
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.gui.shell.kit.assets import ScriptSections, read_asset

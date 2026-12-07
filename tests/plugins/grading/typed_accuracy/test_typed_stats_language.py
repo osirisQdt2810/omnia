@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
-import omnia.gui.typed_accuracy as _ta_gui
+import omnia.gui.grading.typed_accuracy as _ta_gui
 from omnia.core.language import i18n
-from omnia.gui.typed_accuracy.stats_injector import StatsInjector
+from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
 
 _WEB_DIR = Path(_ta_gui.__file__).resolve().parent / "web"
 
@@ -70,7 +70,7 @@ class TestThePanelScript:
 
 class TestTheTemplate:
     def test_every_label_carries_its_vietnamese(self):
-        html = (_WEB_DIR / "typed_accuracy.html").read_text(encoding="utf-8")
+        html = (_WEB_DIR / "stats.html").read_text(encoding="utf-8")
         for vi in ("Độ chính xác khi gõ", "Gồm cả deck con", "Sai", "Thiếu", "Tổng"):
             assert f'data-vi="{vi}"' in html
         assert 'data-vi-title="Bấm để chuyển giữa số thẻ và số lượt"' in html

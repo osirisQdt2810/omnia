@@ -135,7 +135,9 @@ class NoteMaintenancePlugin(FeaturePlugin):
     # --- bespoke settings dialog -----------------------------------------------------
     def custom_config_dialog(self, repo: Any, parent: Any) -> Optional[Any]:
         """The per-task panel (the flat form cannot express a task's field-mapping options)."""
-        from omnia.gui.note_maintenance.panel import NoteMaintenanceSettingsDialog
+        from omnia.gui.editing.note_maintenance.dialog import (
+            NoteMaintenanceSettingsDialog,
+        )
 
         return NoteMaintenanceSettingsDialog(repo, parent)
 
@@ -214,7 +216,9 @@ class NoteMaintenancePlugin(FeaturePlugin):
                 )
             )
             return
-        from omnia.gui.note_maintenance.preview_dialog import MaintenancePreviewDialog
+        from omnia.gui.editing.note_maintenance.preview_dialog import (
+            MaintenancePreviewDialog,
+        )
 
         MaintenancePreviewDialog(plan, parent).exec()
 

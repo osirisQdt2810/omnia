@@ -11,7 +11,7 @@ A sample feature (ADR-040), not a plugin: the Interview Speaking sample declares
 for that sample's note type unless the learner turns it off, and the learner can turn it on for
 any other note type in the Sample Library, with the fields that note type reads.
 
-This module is the feature and nothing else; ``gui/thread_view/web`` holds its script and
+This module is the feature and nothing else; ``gui/samples/thread_view/web`` holds its script and
 stylesheet.
 
 Modules:

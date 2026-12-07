@@ -3,7 +3,7 @@
 A maintenance run is destructive, so the plan is a PROPOSAL: the user sees every pending change
 as a diff and unticks the ones they would rather keep. That decision is state, and it belongs
 with the plan rather than with the Qt widgets that display it — so the dialog
-(:mod:`omnia.gui.note_maintenance.preview_dialog`) is thin glue that renders :attr:`NotePreview.rows`
+(:mod:`omnia.gui.editing.note_maintenance.preview_dialog`) is thin glue that renders :attr:`NotePreview.rows`
 and flips inclusion flags, while this module owns which changes survive and rebuilds the
 (smaller) plan the apply step writes.
 

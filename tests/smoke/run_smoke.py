@@ -638,7 +638,9 @@ def _check_note_maintenance_preview_lays_out(plan: Any) -> None:
     """
     from aqt.qt import QEventLoop, QTimer
 
-    from omnia.gui.note_maintenance.preview_dialog import MaintenancePreviewDialog
+    from omnia.gui.editing.note_maintenance.preview_dialog import (
+        MaintenancePreviewDialog,
+    )
 
     raised: list[BaseException] = []
     hook = sys.excepthook
@@ -799,7 +801,7 @@ def _check_smart_notes_surfaces(smoke: OmniaSmoke) -> None:
     Only the synchronous, network-free ops go through the same ``_on_cmd`` envelope the webview
     uses, and the saved rules are read back through the store that owns them.
     """
-    from omnia.gui.smart_notes.dialogs import SmartNotesDialog
+    from omnia.gui.intelligence.smart_notes.dialog import SmartNotesDialog
     from omnia.plugins.intelligence.smart_notes.generation.records import (
         SmartNotesStore,
     )
@@ -968,9 +970,9 @@ def _check_shortcut_capture(_smoke: OmniaSmoke) -> None:
 def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
     """The two dialogs reached from Anki's own menus rather than from Configure."""
     from omnia.core.intelligence.providers import ProviderHub
-    from omnia.gui.auto_flip.deck_options import AutoFlipDeckDialog
+    from omnia.gui.intelligence.smart_notes.prompt import CustomPromptDialog
+    from omnia.gui.reviewing.auto_flip.deck_options import AutoFlipDeckDialog
     from omnia.gui.shell.settings.dialog import SettingsDialog
-    from omnia.gui.smart_notes.dialogs import CustomPromptDialog
 
     AutoFlipDeckDialog(
         smoke.anki.deck_id, smoke.repo.feature_settings("auto_flip"), None
@@ -1077,7 +1079,7 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
 
         # Cultivation's pane draws its page while it is off too (its settings can be set up
         # then), and its page builds on real Qt from the registered plugin.
-        from omnia.gui.cultivation.page import CultivationPage
+        from omnia.gui.progress.cultivation.page import CultivationPage
         from omnia.gui.shell.kit.embedded import FrameHost
 
         if not smoke.manager.is_active("cultivation"):
@@ -1171,7 +1173,7 @@ def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
     until Basic is switched on for it, through the library's own settings model.
     """
     from omnia.core.system import anki_compat
-    from omnia.gui.sample_library.feature_settings import FeatureSettings
+    from omnia.gui.samples.sample_library.feature_settings import FeatureSettings
     from omnia.plugins.samples.sample_library.catalog import SampleCatalog
     from omnia.plugins.samples.sample_library.features import (
         ConversationViewFeature,

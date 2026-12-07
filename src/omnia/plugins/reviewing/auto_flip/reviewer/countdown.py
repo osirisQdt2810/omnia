@@ -1,6 +1,6 @@
 """Thin loader/formatter for the auto-flip reviewer countdown overlay JS.
 
-The countdown JS body lives in ``gui/auto_flip/web/countdown.js`` (three ``// ===NAME===``
+The countdown JS body lives in ``gui/reviewing/auto_flip/web/countdown.js`` (three ``// ===NAME===``
 sections); these functions load it once, slice out the section they need, and substitute the
 ``__TOKEN__`` placeholders with JSON-encoded values. They return self-contained, CSP-safe
 JavaScript (no external libraries) that the glue pushes into the reviewer webview via
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 
-import omnia.gui.auto_flip as _autoflip_gui
+import omnia.gui.reviewing.auto_flip as _autoflip_gui
 from omnia.gui.shell.kit.assets import ScriptSections
 
 _DEFAULT_ELEMENT_ID = "omnia-autoflip-timer"

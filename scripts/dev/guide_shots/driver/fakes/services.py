@@ -79,7 +79,7 @@ class CannedServices:
     # --- the microphone ------------------------------------------------------------------
     def replace_microphone(self) -> None:
         """Make every take record silence: Voice Answer's, and the speech playground's."""
-        from omnia.gui.ai_settings.controllers.speech import speech_test
+        from omnia.gui.intelligence.settings.controllers.speech import speech_test
         from omnia.plugins.reviewing import voice_answer
 
         voice_answer.MicRecorder = CannedRecorder  # type: ignore[misc,assignment]

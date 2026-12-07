@@ -75,7 +75,7 @@ class FieldDep(PersistedModel):
     the weaker "soft" behaviour — it orders generation but can never block it. Keeping the raw
     string means an older device hands the edge back to the newer one unchanged. The GUI
     payload path normalises the kind before it ever builds one of these
-    (``gui/smart_notes/html.py``), so a typo cannot arrive from the dialog.
+    (``gui/intelligence/smart_notes/document.py``), so a typo cannot arrive from the dialog.
     """
 
     field: str
