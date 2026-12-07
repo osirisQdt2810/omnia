@@ -4666,6 +4666,54 @@ Through 0.5, `STTSettings.provider` defaulted to `"faster_whisper"`, Omnia's own
 - **Let Omnia show the engine as a secondary detail ("llama.cpp", "vLLM")**: rejected; D6 is explicit that engine choice is omnia-infer's own internal concern, and surfacing it invites a learner to form opinions about something they cannot change from Omnia anyway.
 - **Let a picker widen a server's offer with a typed model id the operator did not list**: rejected; `OMNIA_INFER_MODELS` exists so an operator can bound what a shared server is asked to run (cost, memory); Omnia honouring only the reported list is what makes that bound meaningful.
 
+## ADR-077: The package layout — six core groups, plugins named by what they do, gui by section (supersedes the layout parts of ADR-062/ADR-063's folder notes)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+`src/omnia` had grown by dropping one more module into the nearest folder: `core/` held 19 sibling
+packages, every plugin repeated the same `domain/ services/ integration/ ui/` template whatever it
+did, Smart Notes sat outside its section for the ADR-039 import surface, `gui/` was organised by
+window rather than by feature, and 7 module names shadowed the standard library. The maintainer
+asked for fewer, broader folders with more depth where it helps, names that say what code does
+once, and one refactor PR.
+
+### Decision
+- **core** keeps exactly `__init__`, `plugin`, `manager`, `registry` at its root plus six groups:
+  `components/` (sections, services, config, logs), `language/` (i18n, notes, guides), `system/`
+  (anki_compat, concurrency, network, native_runtimes), `intelligence/` (providers, assistant with
+  its agent, speech with audio), `reviewer/`, `sync/`. Group `__init__` files are docstring-only.
+- **plugins/<section>/<plugin>/** holds exactly `__init__.py` + `config.py`; everything else lives in
+  subpackages named for that plugin's work (no shared template; `domain`, `integration`, `ui`,
+  `utils`, `helpers`, `misc`, `common` are banned). Pure code is marked with a `Pure:` docstring
+  line. Smart Notes moves to `plugins/intelligence/smart_notes/` (the import surface moves with it,
+  ADR-078).
+- **gui/** mirrors the plugin sections (`gui/<section>/<feature>/`, web assets beside their Python),
+  plus `gui/shell/` (the settings window, the shared `kit/`, guides, the Assistant, Sync); the AI
+  settings are `gui/intelligence/settings/`.
+- **Names and shape**, all enforced by `tests/architecture/`: no name ends with a word its package
+  path already says; at most 2 siblings share a first or last word; no stdlib shadowing; a module
+  under ~40 lines imported by one sibling only is merged into it; ≤7 modules and ≤6 subpackages
+  per package (pinned roots excepted); ≤5 package levels; ≤600 lines per module; tests mirror src.
+- Persisted config keys, component ids, pycmd routes and sample ids never change with a move.
+
+### Consequences
+- (+) core goes from 19 root folders to 6 groups; plugin roots from 7 with extra modules to 0;
+  stdlib-shadowing names from 7 to 0; maximum depth from 6 to 5.
+- (+) The rules are tests, so the layout cannot drift back one module at a time.
+- (−) Every import path changed once; saved user tools are carried by ADR-078's one-time rewrite.
+- (−) A large one-time diff; history is kept with `git mv`.
+
+### Alternatives considered
+- **Generic groups** (`domain/`, `runtime/`, `ai/`, `content/`, `host/`): rejected by the maintainer
+  as names that say nothing.
+- **Keeping 14 flat core subpackages** (an earlier draft): rejected as the same flat shape one
+  level down.
+- **An alias finder keeping the old import paths**: rejected (no back-compat while the project is
+  experimental; ADR-078 rewrites saved tools instead).
+
+---
+
 ## ADR-078: The user-tool import surface moves once, and a one-time rewrite carries saved tools along (amends ADR-039)
 **Date:** 2026-12-07
 **Status:** Accepted
