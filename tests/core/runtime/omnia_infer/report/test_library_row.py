@@ -275,6 +275,57 @@ class TestWhichJobCounts:
         assert "Try again" in str(row.status())
 
 
+class TestAModeFailureWhileAnotherIsAlreadyPrepared:
+    """CPU prepared, GPU not: a failure or a cancel on the still-missing GPU must not be
+    swallowed just because the row, as a whole, has something ready (§1 of the review).
+    """
+
+    def _row(self, gpu_mode: dict, jobs: list[dict] | None = None) -> LibraryRow:
+        model = _model({"cpu": samples.mode(env="prepared"), "gpu": gpu_mode}).model
+        return LibraryRow(model, jobs=samples.jobs(jobs or []))
+
+    def _job(self, job_id, state, kind="prepare", **extra):
+        return {"id": job_id, "kind": kind, "target": "m", "state": state, **extra}
+
+    def test_a_failed_gpu_prepare_is_said_with_retry_for_gpu(self):
+        row = self._row(
+            samples.mode(), jobs=[self._job("a", "failed", error_code="disk_full")]
+        )
+
+        assert row.state() == "prepared"  # the row stays Ready, not "failed" whole-row
+        status = str(row.status())
+        assert "GPU failed" in status and "Not enough free disk space" in status
+        assert row.payload()["retry"] == {"modes": ["gpu"], "label": "Retry", "mib": 0}
+        assert row.payload()["prepare"] == []  # Retry replaces it, not a second Prepare
+
+    def test_the_servers_own_gpu_failed_env_is_said_with_no_jobs(self):
+        row = self._row(samples.mode(env="failed"))
+
+        assert row.state() == "prepared"
+        status = str(row.status())
+        assert "GPU failed" in status and "Try again" in status
+        assert row.payload()["retry"]["modes"] == ["gpu"]
+
+    def test_a_cancelled_gpu_prepare_is_said_but_does_not_block_a_new_one(self):
+        row = self._row(samples.mode(), jobs=[self._job("a", "cancelled")])
+
+        assert row.state() == "prepared"
+        assert "GPU cancelled" in str(row.status())
+        # Cancelling is said until the next action; it never gates Prepare behind Retry.
+        assert row.payload()["retry"] is None
+        assert [o["modes"] for o in row.payload()["prepare"]] == [["gpu"]]
+
+    def test_a_retry_that_succeeded_supersedes_the_gpu_failure(self):
+        jobs = [
+            self._job("b", "done"),
+            self._job("a", "failed", error_code="disk_full"),
+        ]
+        row = self._row(samples.mode(env="prepared"), jobs=jobs)
+
+        assert "failed" not in str(row.status())
+        assert row.payload()["retry"] is None
+
+
 class TestCancel:
     def _row(self, jobs, cancelling=frozenset()):
         model = _model({"cpu": samples.mode()}).model
