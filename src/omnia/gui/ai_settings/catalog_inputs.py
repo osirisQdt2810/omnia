@@ -182,7 +182,9 @@ class CatalogInputs:
             "tts": ProviderLabels(TTS_REGISTRY, self.endpoint_kinds).tags(
                 catalog["tts_providers"]
             ),
-            "stt": ProviderLabels(STT_REGISTRY, self.endpoint_kinds).tags(stt_providers),
+            "stt": ProviderLabels(STT_REGISTRY, self.endpoint_kinds).tags(
+                stt_providers
+            ),
         }
 
     #: What adding or removing an endpoint, or saving a card, can change: the language models'

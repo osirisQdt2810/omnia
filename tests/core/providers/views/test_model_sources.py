@@ -15,7 +15,7 @@ class _Kind:
     this_computer: bool = False
 
 
-def _endpoint_kinds(kinds: dict) -> "object":
+def _endpoint_kinds(kinds: dict) -> object:
     return lambda name: kinds.get(name, _Kind())
 
 
@@ -48,7 +48,9 @@ class TestModelSources:
         }
 
     def test_an_omnia_infer_endpoint_carries_the_modes_flag_and_hint(self):
-        kinds = _endpoint_kinds({"custom:gpu": _Kind(omnia_infer=True, this_computer=True)})
+        kinds = _endpoint_kinds(
+            {"custom:gpu": _Kind(omnia_infer=True, this_computer=True)}
+        )
         providers = ModelSources(
             STT_REGISTRY, ["custom:gpu"], endpoint_kinds=kinds
         ).payload()["providers"]
@@ -157,7 +159,9 @@ class TestOmniasDefault:
         }
 
     def test_an_endpoint_is_said_by_its_label(self):
-        sources = ModelSources(STT_REGISTRY, ["custom:gpu"], inherited=("custom:gpu", ""))
+        sources = ModelSources(
+            STT_REGISTRY, ["custom:gpu"], inherited=("custom:gpu", "")
+        )
 
         assert sources.inherit_label("custom:gpu", "") == "Omnia’s default — gpu"
 

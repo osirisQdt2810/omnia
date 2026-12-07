@@ -289,6 +289,7 @@ class TestNativeRuntimeSpec:
         with pytest.raises(ValueError, match="max_python must be"):
             _server_spec(min_python=(3, 10), max_python=bad)
 
+
 class TestHostPython:
     @pytest.fixture(autouse=True)
     def _no_fs_globs(self, monkeypatch: pytest.MonkeyPatch) -> None:

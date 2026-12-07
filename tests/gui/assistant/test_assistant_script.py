@@ -578,7 +578,12 @@ class TestTheOtherControls:
                     "value": {"provider": "", "model": ""},
                     "sources": {
                         "providers": [
-                            {"id": "gemini", "label": "gemini", "hint": "", "models": []}
+                            {
+                                "id": "gemini",
+                                "label": "gemini",
+                                "hint": "",
+                                "models": [],
+                            }
                         ],
                         "inherit": {"label": "Omnia’s default"},
                     },
@@ -590,8 +595,7 @@ class TestTheOtherControls:
             f"replies.models = {json.dumps(models)};"
             "fire(modelsButton, 'click');"
             "out.push([ops(), modelBox.hidden, modelBox.querySelectorAll('.omnia-fm').length]);"
-            "calls.length = 0;"
-            + MENU_STEPS
+            "calls.length = 0;" + MENU_STEPS
             # A provider with no model of its own (gemini names none here) is one pick.
             + "menuPick(modelBox, ['gemini']);"
             "out.push(calls.map(function (c) { return [c.op, c.data]; }));",

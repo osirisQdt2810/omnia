@@ -41,7 +41,8 @@ class RecheckChoice:
     @classmethod
     def stored(cls, provider: str, model: str, hub: Any) -> RecheckChoice:
         """:meth:`of`, falling back to Voice Answer's own speech-to-text choice when the
-        section names no provider (an older build's, or one written before the picker)."""
+        section names no provider (an older build's, or one written before the picker).
+        """
         choice = cls.of(provider, model)
         return choice if choice.provider else cls(*cls._default_choice(hub))
 
@@ -59,7 +60,9 @@ class RecheckChoice:
             return choice.provider, choice.model
         # Boundary: the preset layer raises whatever a broken configuration makes it.
         except Exception as exc:
-            logger.warning("voice_answer: no default speech choice for the re-check: %s", exc)
+            logger.warning(
+                "voice_answer: no default speech choice for the re-check: %s", exc
+            )
             return "", ""
 
     def to_values(self) -> dict[str, str]:

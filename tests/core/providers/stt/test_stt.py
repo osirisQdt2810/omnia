@@ -116,7 +116,8 @@ class TestOpenAICompatibleSTT:
     def test_groq_posts_to_its_own_base_url(self):
         http = FakeHttpClient(json={"text": "x"})
         provider = OpenAICompatibleSTT.from_config(
-            {"provider": "groq", "api_key": "k", "model": "whisper-large-v3-turbo"}, http
+            {"provider": "groq", "api_key": "k", "model": "whisper-large-v3-turbo"},
+            http,
         )
         provider.transcribe(b"a")
         assert http.calls[0][1] == "https://api.groq.com/openai/v1/audio/transcriptions"
