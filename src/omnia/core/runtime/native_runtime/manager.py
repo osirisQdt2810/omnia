@@ -21,6 +21,7 @@ from omnia.core.logging import get_logger
 from omnia.core.network.pinned_download import DownloadFeedback, PinnedDownloader
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.folder_remover import FolderRemover
+from omnia.core.runtime.native_runtime.install_marker import InstallMarker
 from omnia.core.runtime.native_runtime.interpreter import (
     BootstrapFeedback,
     BootstrapInterpreter,
@@ -42,14 +43,9 @@ _logger = get_logger("native_runtime")
 # and Windows (``Scripts/python.exe``) layouts on a single host.
 _IS_WINDOWS = os.name == "nt"
 
-# Marker file written into a venv once its pip install has fully succeeded; its presence (plus
-# the venv python) is what :meth:`NativeRuntimeManager.is_installed` checks, so a half-finished
-# install (process killed mid-pip) is correctly treated as not-installed and redone.
-_INSTALL_MARKER = ".omnia-installed"
-
 # An argv token that is a placeholder and nothing else (``"{mode}"``). Only whole tokens are
 # checked for being left unfilled: a placeholder embedded in a longer token is always one of the
-# built-ins (``"{bin}/piper"``), and a literal brace inside a path is the user's business.
+# built-ins (``"{bin}/<tool>"``), and a literal brace inside a path is the user's business.
 _PLACEHOLDER = re.compile(r"\{[a-z_]+\}")
 
 
@@ -150,8 +146,8 @@ class NativeRuntimeManager:
     def venv_exe(self, spec: NativeRuntimeSpec, name: str) -> Path:
         """Resolve a console script ``name`` installed in ``spec``'s venv, cross-platform.
 
-        Console scripts are the reliable cross-platform entry point for these packages
-        (``viettts``, ``piper``); on Windows they are ``Scripts/<name>.exe``, else ``bin/<name>``.
+        Console scripts are the reliable cross-platform entry point for a runtime's own
+        tools; on Windows they are ``Scripts/<name>.exe``, else ``bin/<name>``.
         """
         exe = f"{name}.exe" if _IS_WINDOWS else name
         return self.venv_bin_dir(spec) / exe
@@ -178,8 +174,8 @@ class NativeRuntimeManager:
             "{home}": str(self.home_dir(spec)),
         }
 
-    def _marker_path(self, spec: NativeRuntimeSpec) -> Path:
-        return self.venv_dir(spec) / _INSTALL_MARKER
+    def _marker(self, spec: NativeRuntimeSpec) -> InstallMarker:
+        return InstallMarker(self.venv_dir(spec))
 
     def _install_lock(self, spec: NativeRuntimeSpec) -> threading.Lock:
         """Return the (lazily-created) install lock for ``spec.name`` — one lock per runtime."""
@@ -193,7 +189,11 @@ class NativeRuntimeManager:
     # -- install --------------------------------------------------------------------------
     def is_installed(self, spec: NativeRuntimeSpec) -> bool:
         """Return whether ``spec``'s venv exists AND its install marker is present."""
-        return self.venv_python(spec).exists() and self._marker_path(spec).exists()
+        return self.venv_python(spec).exists() and self._marker(spec).present()
+
+    def is_current(self, spec: NativeRuntimeSpec) -> bool:
+        """Installed with exactly ``spec``'s packages: else an update is due."""
+        return self.is_installed(spec) and self._marker(spec).matches(spec.pip_packages)
 
     def ensure_installed(
         self,
@@ -204,9 +204,10 @@ class NativeRuntimeManager:
     ) -> None:
         """Idempotently create the venv and pip-install ``spec``'s packages.
 
-        No-op if already installed. Otherwise: find the interpreter to build from (the host's,
-        else the pinned standalone one — :meth:`bootstrap_python`), create the venv,
-        ``pip install`` the declared packages, and write the install marker on success.
+        No-op if installed with ``spec``'s packages; with others (an older pin), they are
+        installed over in the same venv, its ``home`` kept. Otherwise: find the interpreter to
+        build from (:meth:`bootstrap_python`), create the venv, ``pip install`` the declared
+        packages, and write the install marker on success.
         ``on_progress`` (if given) receives short human-readable status strings, in Omnia's
         current language (the log keeps them as they were said).
 
@@ -231,42 +232,44 @@ class NativeRuntimeManager:
         # Serialise per runtime (held across the install) so a concurrent ensure_installed sees
         # the finished install on entry, and an uninstall can't delete the venv mid-pip.
         with self._install_lock(spec):
-            if self.is_installed(spec):
+            if self.is_current(spec):
                 return
-
-            host_python = self.bootstrap_python(
-                spec, BootstrapFeedback(on_progress, cancelled)
-            )
-
-            venv_dir = self.venv_dir(spec)
-            _progress(
-                Text(
-                    "creating runtime environment at {path}",
-                    "đang tạo môi trường runtime tại {path}",
-                ).format(path=venv_dir)
-            )
-            # ``--clear`` rebuilds from scratch: a prior failed install may have left a venv built
-            # by a different (e.g. too-old) interpreter, and ``venv`` without it would REUSE that
-            # stale interpreter's symlinks (only rewriting pyvenv.cfg) — so pip would still run
-            # the old Python and re-hit the version gate. Clearing pins the env to host_python.
-            code = self._runner.run(
-                [host_python, "-m", "venv", "--clear", str(venv_dir)]
-            )
-            if code != 0:
-                raise ProviderError(
-                    Text(
-                        "{name}: failed to create its runtime environment "
-                        "(`python -m venv` exited {code}).",
-                        "{name}: không tạo được môi trường runtime "
-                        "(`python -m venv` thoát với mã {code}).",
-                    ).format(name=spec.name, code=code)
+            updating = self.is_installed(spec)
+            venv_python = str(self.venv_python(spec))
+            if not updating:
+                host_python = self.bootstrap_python(
+                    spec, BootstrapFeedback(on_progress, cancelled)
                 )
 
-            venv_python = str(self.venv_python(spec))
-            # Best-effort pip upgrade: a fresh venv's pip can be old (e.g. 21.x), which struggles
-            # with VCS installs + heavy resolutions; ignore failure (existing pip may suffice).
-            _progress(Text("updating pip", "đang cập nhật pip"))
-            self._runner.run([venv_python, "-m", "pip", "install", "--upgrade", "pip"])
+                venv_dir = self.venv_dir(spec)
+                _progress(
+                    Text(
+                        "creating runtime environment at {path}",
+                        "đang tạo môi trường runtime tại {path}",
+                    ).format(path=venv_dir)
+                )
+                # ``--clear`` rebuilds from scratch: a prior failed install may have left a venv
+                # built by another (too-old) interpreter, whose symlinks ``venv`` would REUSE
+                # (only rewriting pyvenv.cfg), so pip would re-hit the version gate.
+                code = self._runner.run(
+                    [host_python, "-m", "venv", "--clear", str(venv_dir)]
+                )
+                if code != 0:
+                    raise ProviderError(
+                        Text(
+                            "{name}: failed to create its runtime environment "
+                            "(`python -m venv` exited {code}).",
+                            "{name}: không tạo được môi trường runtime "
+                            "(`python -m venv` thoát với mã {code}).",
+                        ).format(name=spec.name, code=code)
+                    )
+
+                # Best-effort: a fresh venv's pip can be old (21.x); a failure is ignored.
+                _progress(Text("updating pip", "đang cập nhật pip"))
+                self._runner.run(
+                    [venv_python, "-m", "pip", "install", "--upgrade", "pip"]
+                )
+            upgrade = ["--upgrade"] if updating else []
             _progress(
                 Text(
                     "installing {packages} (this may take a while)",
@@ -274,7 +277,7 @@ class NativeRuntimeManager:
                 ).format(packages=", ".join(spec.pip_packages))
             )
             code, output = self._runner.run_capture(
-                [venv_python, "-m", "pip", "install", *spec.pip_packages],
+                [venv_python, "-m", "pip", "install", *upgrade, *spec.pip_packages],
                 merge_stderr=True,
             )
             if code != 0:
@@ -291,9 +294,7 @@ class NativeRuntimeManager:
                     )
                 )
 
-            marker = self._marker_path(spec)
-            marker.parent.mkdir(parents=True, exist_ok=True)
-            marker.write_text("ok", encoding="utf-8")
+            self._marker(spec).write(spec.pip_packages)
             _progress(Text("runtime ready", "runtime đã sẵn sàng"))
 
     def uninstall(self, spec: NativeRuntimeSpec) -> list[Path]:
@@ -320,9 +321,9 @@ class NativeRuntimeManager:
         The run paths never auto-install: installing is an explicit user toggle (Phase C wires
         it). This keeps the slow, network-heavy first-run install out of the synthesis path.
 
-        Public because a provider needs this check BEFORE it resolves anything expensive —
-        piper's voice weights are a 60 MB download, and paying for them to then be told the
-        runtime is off is the exact inversion of the sentence above (ADR-015). The run paths
+        Public because a caller needs this check BEFORE it resolves anything expensive —
+        downloading what a runtime will use, only to be told the runtime is off, is the exact
+        inversion of the sentence above (ADR-015). The run paths
         below still call it themselves; this is a cheap early gate, not a replacement.
 
         Raises:
@@ -456,7 +457,7 @@ class NativeRuntimeManager:
         """Run ``spec``'s one-shot CLI in its venv, returning ``(exit_code, stdout_bytes)``.
 
         Same argv contract as :meth:`run_in_venv`; ``input`` (if given) goes to stdin. Used by
-        CLIs (e.g. piper) that emit their output bytes on stdout.
+        CLIs (e.g. the audio codec) that emit their output bytes on stdout.
 
         Raises:
             ProviderError: If ``spec.mode`` is not ``"cli"``, or the runtime is not installed.
@@ -578,13 +579,12 @@ def default_manager() -> NativeRuntimeManager:
     top) so this module stays ``aqt``-free and headless-importable.
 
     Built under a lock, and the lock is load-bearing rather than tidy. Two generation workers
-    first-touching this at the same moment (a level with two piper/viettts fields) would
-    otherwise each construct a manager, and each manager owns its OWN :class:`RuntimeServers`
+    first-touching this at the same moment (a level with two fields needing the audio codec)
+    would otherwise each construct a manager, and each manager owns its OWN :class:`RuntimeServers`
     and the lock inside it — the very lock that exists so two callers cannot double-spawn a
     fixed-port sidecar. Split across two managers, ``ensure_running`` on one cannot see the
-    other's server: both spawn, the loser fails to bind :8298, and its process is tracked by a
-    manager the global no longer points at. Same shape, same reason, as
-    ``voice_models.default_voice_store``.
+    other's server: both spawn, the loser fails to bind its port, and its process is tracked by a
+    manager the global no longer points at.
     """
     global _default_manager
     with _default_manager_guard:

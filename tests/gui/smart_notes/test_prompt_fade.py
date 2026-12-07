@@ -317,3 +317,35 @@ def test_an_emptied_chain_is_lit_without_a_round_trip(run_in_page, sample_tools)
 
     assert shown is False
     assert asked == []
+
+
+@pytest.mark.parametrize(
+    ("chain", "kind", "kept"),
+    [
+        # Text → sound: cloze is text-only; nothing left, so the AI tool alone.
+        ([{"tool": "cloze", "params": {}}], "tts", ["ai"]),
+        # An emptied chain never stays empty.
+        ([], "tts", ["ai"]),
+        # A tool that serves the new kind is kept, in its place.
+        ([{"tool": "ai", "params": {}}], "tts", ["ai"]),
+    ],
+)
+def test_a_kind_change_keeps_the_tools_that_serve_the_new_kind(
+    run_in_page, sample_tools, chain, kind, kept
+):
+    tools = read_asset(html_module.__file__, "web", "09-tools.js")
+
+    catalog = [
+        {"name": name, "kinds": sorted(get_tool(name).kinds)}
+        for name in ("ai", "cloze", "cloze_audio")
+    ]
+
+    (result,) = run_in_page(
+        _setup(catalog, {}),
+        _function(tools, "toolSpec"),
+        _function(tools, "toolsForKind"),
+        f"out.push(toolsForKind({json.dumps(chain)}, {json.dumps(kind)})"
+        ".map(function (e) { return e.tool; }));",
+    )
+
+    assert result == kept

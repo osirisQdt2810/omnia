@@ -94,11 +94,6 @@ class TestVoices:
         # google_translate is language-only — it enumerates no named voices.
         assert voices_for("google_translate") == []
 
-    def test_piper_offers_a_vietnamese_voice(self):
-        # piper curates a vi voice. Its weights are NOT packaged: the store resolves it from
-        # user_files/models/piper -> models/piper -> a one-time download on first use.
-        assert any(v.lang_code == "vi" for v in voices_for("piper"))
-
 
 class TestCatalogPayload:
     def test_payload_shape(self):
@@ -131,7 +126,7 @@ class TestCatalogPayload:
 
 class TestTTSVoiceLangCode:
     def test_every_seed_voice_has_a_lang_code(self):
-        for provider in ("edge_tts", "google_cloud", "viettts", "openai"):
+        for provider in ("edge_tts", "google_cloud", "openai"):
             for voice in voices_for(provider):
                 assert voice.lang_code, f"{provider}:{voice.voice} has no lang_code"
 
@@ -148,12 +143,12 @@ class TestVoiceOptionsForLanguage:
             assert ":" in opt["value"]
             assert opt["label"]
         providers = {opt["value"].split(":", 1)[0] for opt in options}
-        # Cross-provider: edge_tts + viettts both serve Vietnamese, plus the free fallback.
-        assert {"edge_tts", "viettts", "google_translate"}.issubset(providers)
+        # Cross-provider: edge_tts has a seed voice, plus the free fallback.
+        assert {"edge_tts", "google_translate"}.issubset(providers)
 
     def test_language_only_provider_present_for_language_without_named_voice(self):
-        # "th" (Thai) has an edge_tts seed voice but no viettts/openai voice — google_translate
-        # must still be offered as the free, voiceless fallback.
+        # "th" (Thai) has an edge_tts seed voice but no openai voice — google_translate must
+        # still be offered as the free, voiceless fallback.
         options = voice_options_for_language("th")
         values = {opt["value"] for opt in options}
         assert "google_translate:" in values

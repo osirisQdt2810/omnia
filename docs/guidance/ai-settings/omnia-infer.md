@@ -2,91 +2,123 @@
 
 ## How to use
 
-Runs language models and speech recognition on this computer, with no cloud account and no paid key.
+Runs AI models on this computer — text, speech recognition, voices, sentence vectors — with no
+cloud account and no paid key.
 
-You install it, add it in **🔑 Keys** as an endpoint, pick its models, and use it like any other provider.
+You install it, prepare the models you will use, add it in **🔑 Keys** as an endpoint, pick its
+models there, and use it like any other provider.
 
-1. **Install it.** *AI settings* → **Native runtimes** → **omnia-infer (local)** → **Install**.
+1. **Install it.** *AI settings* → **Native runtimes**. Before it is installed, the page is one
+   card, **Run AI models on this computer**: press **Install omnia-infer**.
    - About 200 MB. No model is downloaded yet.
-   - It installs, makes a key and starts; the row shows each step.
-   - **Cancel** stops the install and removes what it downloaded.
+   - The row that appears shows each step; **Cancel** stops the install and removes what it
+     downloaded.
 
-   ![Native runtimes: omnia-infer (local), not installed, with Install](images/o01-install.png)
+   ![Native runtimes: the Run AI models on this computer card, with Install omnia-infer](images/o01-install.png)
 
-2. **Copy its address and key.** The row says **Running**, with its **Address** and **API key**
-   (press **Show** to see the key). Each has **Copy**.
+2. **Read the model list.** Once it runs, **Models** lists every model this computer can run,
+   grouped as **Text**, **Image**, **Speech recognition**, **Voices** and **Sentence vectors**.
+   - The first lines say what this computer is (its cores, memory and GPU) and the disk used by
+     runtimes and model weights.
+   - Each model shows its size, its licence and language, and a chip per mode: **CPU ✓**, **GPU ✓**.
+   - A greyed chip is a mode this computer cannot run the model in: point at its ⓘ for why (too
+     slow, not enough memory…). A model greyed in every mode cannot run here at all.
+   - Use the kind buttons and **Prepared only** to narrow the list.
+3. **Prepare a model.** Press **Prepare for GPU · 870 MB** (or CPU) on its row. The button says what
+   it downloads now: the runtime the model needs, not the model itself.
+   - **▾** beside it offers the other mode, or both.
+   - The row shows **Preparing the runtime · 42%** with **Cancel**. When it is done it reads
+     **Ready · GPU (runtime 45 MB)**.
+   - If it fails, the row says why, with **Retry** and **Show log**.
+
+   ![Models: a prepared model, one preparing with Cancel, and Prepare on a third](images/o03-models.png)
+
+4. **Copy its address and key.** The omnia-infer row above the list says **Running**, with its
+   **Address** and **API key** (press **Show** to see the key). Each has **Copy**.
    - The row says **Add it in 🔑 Keys as an endpoint to use it**: nothing is added for you.
 
    ![omnia-infer (local), Running: its Address, its API key, the line about 🔑 Keys and its buttons](images/o02-running.png)
 
-3. **Add it in 🔑 Keys.** Type a name under the cards, such as `omnia-infer (local)`, and press
+5. **Add it in 🔑 Keys.** Type a name under the cards, such as `omnia-infer (local)`, and press
    **Add endpoint**. On its card, paste the **Address** as **Base URL** and the **API key** as
    **API key**, then **Save**.
    - The card then says **This is this computer's omnia-infer**.
    - Adding endpoints is the same for any server: see [Self-hosted models](../local-server/README.md).
-4. **Pick its models.** On that card, each model row (**Text model**, **Speech model**) is a list
-   with **CPU | GPU** beside it.
-   - Press **CPU** or **GPU** on the row first: the list shows that mode's models.
-   - **Recommended** come first, then **Also runs here (slow, or may not fit)**.
-   - Each shows its size and **downloaded** or **not downloaded yet**.
-   - Pick one and confirm: the line under the rows shows the step, the percent and the file, with
-     **Cancel**.
-   - Before anything is chosen, the card says **No model chosen yet — pick one per row.**
-
-   ![Your omnia-infer card: this computer's omnia-infer, each model row with CPU or GPU, and a download in progress](images/o03-models.png)
-
-5. **Use it.** On **Text** (or **Speech recognition**), pick your endpoint as **Provider**, then its
-   model, and **Save**. Or pick it for one feature in that feature's **Model** row.
-6. **Try it.** Press **Run test**. The first answer takes a few seconds while the model loads.
+6. **Pick its models, then Save.** On that card, each model row (**Text model**, **Image model**,
+   **Speech model**, **Sound model**, **Sentence vectors model**) is a list with **CPU | GPU**
+   beside it.
+   - A list holds only the models you prepared for that mode. Each says **Ready** (its weights are
+     here) or **Downloads 1.1 GB** (what picking it downloads).
+   - Picking does nothing yet: the card says **Not saved yet** and what **Save** will download.
+   - Press **Save**. The weights download with their percent and **Cancel**, then the model loads.
+   - The list under **Models** shows **Downloading weights 37% (picked in 🔑 Keys)** meanwhile.
+7. **Use it.** On **Text** (or **Speech recognition**, **Sound**), pick your endpoint as
+   **Provider**, then its model, and **Save**. Or pick it for one feature in that feature's
+   **Model** row.
+8. **Try it.** Press **Run test**. The first answer takes a few seconds while the model loads.
 
 ### Run a model on the GPU
 
-1. **Press GPU** on that model's row.
-   - Greyed out with "GPU: not supported —" and the reason when this computer cannot use it.
-   - Nothing is installed for an unsupported mode, and no other way is tried.
-2. **Confirm.** The same model moves to the GPU; when the GPU list does not have it, the question
-   names that mode's default instead.
-3. **Wait for the download.** On an NVIDIA GPU, the first GPU setup also downloads about 1.3 GB of
-   CUDA runtimes, once. On a Mac, speech recognition stays on the CPU.
-4. **The other rows keep their mode.** Text on the GPU and speech on the CPU run side by side.
+1. **Prepare it for GPU** on **Native runtimes** (its **▾** offers GPU when CPU is the main one).
+   A greyed **GPU** chip says why this computer cannot. On an NVIDIA GPU the first GPU runtime also
+   downloads the GPU libraries, once.
+2. **Press GPU** on the model's row of the card in **🔑 Keys**, pick it, and **Save**.
+   - The other rows keep their mode: text on the GPU and speech on the CPU run side by side.
    - The **GPU** row (**■ Stop GPU now**, **Auto-stop after**) works only while a model of the card
      runs on the GPU; otherwise it is blurred. **■ Stop GPU now** stops only the GPU's models.
 
+### Free disk space
+
+On a model's row, **⋯** offers:
+- **Remove the weights (keeps it prepared)**: they download again the next time you pick it.
+- **Remove the GPU runtime** (or CPU), when it is prepared for both.
+- **Remove everything (runtime and weights)**.
+
+A model in use asks first: what uses it stops working until you pick it again.
+
 ## Watch out
 
+- **Prepare here, pick in 🔑 Keys.** Preparing installs what a model needs to run; its weights
+  download only when you pick it on the card and **Save**. A model you did not prepare is not on
+  the card's lists.
 - **It starts with Anki.** It starts in the background when Anki opens and stops when Anki closes.
-  **Stop** keeps it stopped until you press **Restart**.
+  **Stop** keeps it stopped until you press **Restart** (or **Start omnia-infer** on the list).
 - **Only this computer can reach it,** and every request needs its key.
 - **Other programs can use it** with the **Address** and **API key** shown.
 - **New key replaces the old one.** Your endpoints in **🔑 Keys** that used the old key get the new
   one; another program needs it pasted again.
-- **Uninstall removes it,** with its engines and models. Its key is kept for the next install, and
+- **Uninstall removes it,** with its runtimes and models. Its key is kept for the next install, and
   your endpoint stays in **🔑 Keys**. Install again later and the endpoint made with that key is
   pointed at its new **Address** by itself.
-- **Coming from an earlier version?** It added an endpoint called **omnia-infer (local)** by itself.
-  That endpoint stays as an ordinary endpoint: delete it in **🔑 Keys** if you do not use it.
-- **An omnia-llm install is moved over by itself,** with its models and key.
-- **An omnia-infer on another machine** is an endpoint you add: see
-  [Self-hosted models](../local-server/README.md).
+- **Coming from an earlier version?** Pick each model again on its card: its weights are kept, so
+  nothing downloads twice.
+- **An omnia-infer on another machine** is an endpoint you add: its operator prepares its models
+  there. See [Self-hosted models](../local-server/README.md).
 
 ## When something looks wrong
 
 | You see | What to do |
 |---|---|
 | The install stops with an error | The row names the step and the reason. Check that you are online with about 1 GB free, then **Install** again. |
-| The row says **Failed** | **Show log** says why. On Windows, an antivirus may block the engine: allow it, then **Restart**. |
-| A feature says no text (or speech) model is set up | Add it in **🔑 Keys** if you have not, then pick one on its card's model row. |
+| The row says **Failed** | **Show log** says why. On Windows, an antivirus may block it: allow it, then **Restart**. |
+| **Models** says "Start omnia-infer to prepare or remove models" | Press **Start omnia-infer**. The list shown meanwhile is the last one, greyed. |
+| **Models** says "omnia-infer could not read this computer" | Press **Try again**; **Show log** says why. Only CPU chips show until it can. |
+| A Prepare fails | The row says why (a full disk says how much it needs). Free some space, then **Retry**. |
+| A model's row says **Cancelling…** | Cancel was pressed: it can take half a minute. The row then says **Cancelled** until you prepare it again. |
+| The row says "This omnia-infer is older than this Omnia needs: press Update" | Press **Update**. Your prepared models and downloads are kept. |
+| A card list is empty, or a model is missing from it | It is not prepared for that mode: prepare it under **Models**, then come back. |
+| "… is not prepared on this computer yet" after **Save** | Prepare it under **Models** in that mode, then pick it again. |
+| A feature says no text (or speech) model is set up | Add it in **🔑 Keys** if you have not, then pick one on its card's model row and **Save**. |
 | The card says "omnia-infer is not running yet" | Press **Try again**. If you pressed **Stop**, press **Restart** first. |
-| "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Native runtimes**. |
-| A model download fails or stops | The line says why (a full disk says how much it needs). Nothing changed: pick it again, or a smaller one. |
-| GPU mode stopped working | Its card in **🔑 Keys** says so. Press **CPU** on the model's row. |
+| A weights download fails or stops | The line under the rows says why. Nothing changed: pick it again and **Save**. |
 | The **GPU** row is blurred | No model of the card runs on the GPU: there is nothing to stop. |
 | Another program stopped working after **New key** | Give it the new key. |
-| Two endpoints for it in the pickers | One is the endpoint an earlier version added. Delete the one you do not use in **🔑 Keys**. |
 
 ## Where
 
 - *AI settings* → **Native runtimes** → **omnia-infer (local)**: **Install**, its **Address** and
   **API key** with **Copy**, **Restart**, **Stop**, **New key**, **Show log**, **Uninstall**.
+- *AI settings* → **Native runtimes** → **Models**: **Prepare**, **Cancel**, **Retry**, **Update**,
+  **⋯** (Remove), the kind buttons and **Prepared only**.
 - *AI settings* → **🔑 Keys** → the endpoint you added for it → its model rows, each with
-  **CPU | GPU**.
+  **CPU | GPU**, then **Save**.

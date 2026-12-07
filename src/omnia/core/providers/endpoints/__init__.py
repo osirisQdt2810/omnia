@@ -3,9 +3,7 @@
 * :mod:`.openai_family` — the OpenAI-compatible family's base URLs, one table for LLM, TTS and
   STT;
 * :mod:`.model_listing` — :class:`EndpointModelLister`, what an endpoint serves for a kind, asked
-  of the endpoint itself (omnia-infer's catalog, else its model list);
-* :mod:`.server_control` — remote control of a self-hosted endpoint (free its GPU, keep-alive,
-  its mode and models through the setup API);
+  of the endpoint itself (omnia-infer's prepared models, else its model list);
 * :mod:`.mode_switch` — :class:`EndpointModeSwitch`, an endpoint asked to serve a chosen model in
   the mode the choice names (or why it cannot);
 * :mod:`.token_source` — Vertex AI access-token strategies (static, service account);
@@ -20,8 +18,6 @@ Modules:
   cannot.
 - ``openai_family``: Base URLs for the OpenAI-compatible family — one table, shared by every
   provider kind.
-- ``server_control``: Remote control of a self-hosted endpoint: free its GPU now, set how long a
-  model stays, and choose its mode and models.
 - ``token_source``: Vertex AI access-token acquisition — a Strategy pattern.
 - ``waking``: A provider for an endpoint a local runtime serves: it wakes the runtime before
   each call.
@@ -44,12 +40,6 @@ from omnia.core.providers.endpoints.openai_family import (
     require_base_url,
     with_api_path,
 )
-from omnia.core.providers.endpoints.server_control import (
-    RemoteControlUnsupportedError,
-    ServerControl,
-    ServerRefusedError,
-    ServerSettings,
-)
 from omnia.core.providers.endpoints.token_source import (
     ServiceAccountSigner,
     ServiceAccountTokenSource,
@@ -69,12 +59,8 @@ __all__ = [
     "ModeOption",
     "ModelFacts",
     "ModelList",
-    "RemoteControlUnsupportedError",
     "RuntimeWakingLLMProvider",
     "RuntimeWakingSTTProvider",
-    "ServerControl",
-    "ServerRefusedError",
-    "ServerSettings",
     "ServiceAccountSigner",
     "ServiceAccountTokenSource",
     "StaticTokenSource",

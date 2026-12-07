@@ -56,6 +56,25 @@
   }
 
   /**
+   * A chain carried over to a new generation kind: the tools that serve it, in order; with
+   * none left, the AI tool alone (when it serves the kind) — never an empty chain.
+   * @param {!Array<!Object>} chain The row's chain ({tool, params}).
+   * @param {string} kind The row's new kind.
+   * @return {!Array<!Object>}
+   */
+  function toolsForKind(chain, kind) {
+    const serves = function (name) {
+      const spec = toolSpec(name);
+      return !!spec && (spec.kinds || []).indexOf(kind) >= 0;
+    };
+    const kept = (chain || []).filter(function (entry) { return serves(entry.tool); });
+    if (!kept.length && serves("ai")) {
+      kept.push({tool: "ai", params: {}});
+    }
+    return kept;
+  }
+
+  /**
    * Read a row's tool chain (JSON on its data-tools attribute).
    * @param {!HTMLElement} tr The row.
    * @return {!Array<!Object>} The chain entries ({tool, params}); [] if unset/invalid.

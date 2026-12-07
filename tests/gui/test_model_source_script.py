@@ -1,11 +1,11 @@
 """The shared model picker's two selects (gui/web/model-source.js), run in node on the fake DOM.
 
-Provider (Omnia's default where offered, the builtin engines, then the remote providers, each
-wearing its tag) and Model; a stored model the provider does not list kept on offer; a
-voice-less engine's note instead of a list; never a box to type a model into and never a reload
-button: an endpoint (``live``) is asked for its models through the page's loader when it is
-chosen, and the Model list says while it loads, or why it failed, with a Retry entry inside it;
-whoever drew it told of each change, with the plain ``{provider, model}`` pair.
+One ordered list of providers (Omnia's default where offered, then every provider by its own
+name, ADR-073) and Model; a stored model the provider does not list kept on offer; a voice-less
+engine's note instead of a list; never a box to type a model into and never a reload button: an
+endpoint (``live``) is asked for its models through the page's loader when it is chosen, and the
+Model list says while it loads, or why it failed, with a Retry entry inside it; whoever drew it
+told of each change, with the plain ``{provider, model}`` pair.
 """
 
 from __future__ import annotations
@@ -17,21 +17,21 @@ import pytest
 from omnia.gui.assets import model_source
 
 _SOURCES = {
-    "builtin": [
+    "providers": [
         {
             "id": "faster_whisper",
-            "label": "builtin::faster_whisper",
+            "label": "faster_whisper",
+            "hint": "",
             "models": [
                 {"value": "small", "label": "small"},
                 {"value": "medium", "label": "medium"},
             ],
-        }
-    ],
-    "remote": [
-        {"id": "openai", "label": "remote::openai", "models": []},
+        },
+        {"id": "openai", "label": "openai", "hint": "", "models": []},
         {
             "id": "google_translate",
-            "label": "remote::google_translate",
+            "label": "google_translate",
+            "hint": "",
             "models": [],
             "note": "no voice to pick",
         },
@@ -39,8 +39,6 @@ _SOURCES = {
 }
 _LABELS = {
     "provider": "Provider",
-    "builtin": "Builtin",
-    "remote": "Remote",
     "inherit": "Omnia’s default",
     "model": "Model",
     "model_default": "(default)",
@@ -88,7 +86,7 @@ def _run(run_in_page, *steps: str) -> list:
 
 
 class TestTheTwoSelects:
-    def test_it_starts_on_the_stored_builtin_model(self, run_in_page):
+    def test_it_starts_on_the_stored_model(self, run_in_page):
         (shown,) = _run(
             run_in_page,
             "const p = draw(SOURCES, {provider: 'faster_whisper', model: 'medium'});"
@@ -97,36 +95,32 @@ class TestTheTwoSelects:
             "   .map(function (c) { return c.textContent; })});",
         )
         assert shown == {
-            "shown": ["builtin::faster_whisper", "medium"],
+            "shown": ["faster_whisper", "medium"],
             "selects": 2,
             "captions": ["Provider", "Model"],
         }
 
-    def test_the_provider_list_is_builtin_then_remote_in_one_select(self, run_in_page):
+    def test_the_provider_list_is_one_ordered_select(self, run_in_page):
         (listed,) = _run(
             run_in_page,
             "const p = draw(SOURCES, {provider: 'faster_whisper', model: 'small'});"
             "out.push(options(p, 0));",
         )
-        assert listed == [
-            "builtin::faster_whisper",
-            "remote::openai",
-            "remote::google_translate",
-        ]
+        assert listed == ["faster_whisper", "openai", "google_translate"]
 
-    def test_a_remote_provider_without_a_list_offers_its_default_never_a_box(
+    def test_a_provider_without_a_list_offers_its_default_never_a_box(
         self, run_in_page
     ):
         (value,) = _run(
             run_in_page,
             "const p = draw(SOURCES, {provider: 'faster_whisper', model: 'small'});"
-            "pick(p, 0, 'remote::openai');"
+            "pick(p, 0, 'openai');"
             "out.push({value: p.value(), shown: picked(p), told: told,"
             " inputs: p.element.querySelectorAll('input').length});",
         )
         assert value == {
             "value": {"provider": "openai", "model": ""},
-            "shown": ["remote::openai", "(default)"],
+            "shown": ["openai", "(default)"],
             "told": [{"provider": "openai", "model": ""}],
             "inputs": 0,
         }
@@ -135,7 +129,7 @@ class TestTheTwoSelects:
         (state,) = _run(
             run_in_page,
             "const p = draw(SOURCES, {provider: 'openai', model: ''});"
-            "pick(p, 0, 'builtin::faster_whisper');"
+            "pick(p, 0, 'faster_whisper');"
             "pick(p, 1, 'medium');"
             "out.push({told: told, source: p.source()});",
         )
@@ -144,7 +138,7 @@ class TestTheTwoSelects:
                 {"provider": "faster_whisper", "model": "small"},
                 {"provider": "faster_whisper", "model": "medium"},
             ],
-            "source": "builtin",
+            "source": "chosen",
         }
 
     def test_a_stored_model_the_provider_does_not_list_is_kept(self, run_in_page):
@@ -154,7 +148,7 @@ class TestTheTwoSelects:
             "out.push({shown: picked(p), value: p.value()});",
         )
         assert shown == {
-            "shown": ["builtin::faster_whisper", "huge-v9 (saved)"],
+            "shown": ["faster_whisper", "huge-v9 (saved)"],
             "value": {"provider": "faster_whisper", "model": "huge-v9"},
         }
 
@@ -167,7 +161,7 @@ class TestTheTwoSelects:
             "out.push({shown: picked(p), value: p.value(), told: told});",
         )
         assert state == {
-            "shown": ["remote::openai", "Systran/faster-whisper-small (saved)"],
+            "shown": ["openai", "Systran/faster-whisper-small (saved)"],
             "value": {"provider": "openai", "model": "Systran/faster-whisper-small"},
             "told": [],
         }
@@ -182,9 +176,23 @@ class TestTheTwoSelects:
         )
         assert state == {"note": "no voice to pick", "selects": 1, "inputs": 0}
 
+    def test_a_providers_hint_is_shown_beside_its_label(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const S = JSON.parse(JSON.stringify(SOURCES));"
+            "S.providers[1].hint = 'this computer';"
+            "const p = draw(S, {provider: 'openai', model: ''});"
+            "out.push(options(p, 0));",
+        )
+        assert state == [
+            "faster_whisper",
+            "openai · this computer",
+            "google_translate",
+        ]
+
 
 class TestOmniasDefault:
-    _WITH = "const WITH = Object.assign({}, SOURCES, {inherit: {label: 'Omnia’s default — builtin::kokoro · af_heart'}});"
+    _WITH = "const WITH = Object.assign({}, SOURCES, {inherit: {label: 'Omnia’s default — openai · nova'}});"
 
     def test_it_is_the_first_provider_and_hides_the_model(self, run_in_page):
         (state,) = _run(
@@ -194,9 +202,9 @@ class TestOmniasDefault:
             "out.push({shown: picked(p), value: p.value(), first: options(p, 0)[0]});",
         )
         assert state == {
-            "shown": ["Omnia’s default — builtin::kokoro · af_heart"],
+            "shown": ["Omnia’s default — openai · nova"],
             "value": {"provider": "", "model": ""},
-            "first": "Omnia’s default — builtin::kokoro · af_heart",
+            "first": "Omnia’s default — openai · nova",
         }
 
     def test_choosing_it_gives_back_the_blank_pair(self, run_in_page):
@@ -204,21 +212,21 @@ class TestOmniasDefault:
             run_in_page,
             self._WITH,
             "const p = draw(WITH, {provider: 'faster_whisper', model: 'small'});"
-            "pick(p, 0, 'Omnia’s default — builtin::kokoro · af_heart'); out.push(told);",
+            "pick(p, 0, 'Omnia’s default — openai · nova'); out.push(told);",
         )
         assert told == [{"provider": "", "model": ""}]
 
-    def test_it_says_which_source_is_on_screen(self, run_in_page):
-        # A blank pair is Omnia's default only on "inherit"; under Remote with no endpoint it
-        # is no choice at all, and whoever saves needs to tell the two apart.
+    def test_it_says_inherit_or_chosen(self, run_in_page):
+        # A blank pair is Omnia's default only on "inherit"; choosing any provider (whether it
+        # has a model to show or not) is "chosen", and whoever saves needs to tell the two apart.
         (sources,) = _run(
             run_in_page,
             self._WITH,
             "const p = draw(WITH, {provider: '', model: ''}); const seen = [p.source()];"
-            "pick(p, 0, 'builtin::faster_whisper'); seen.push(p.source());"
-            "pick(p, 0, 'remote::openai'); seen.push(p.source()); out.push(seen);",
+            "pick(p, 0, 'faster_whisper'); seen.push(p.source());"
+            "pick(p, 0, 'openai'); seen.push(p.source()); out.push(seen);",
         )
-        assert sources == ["inherit", "builtin", "remote"]
+        assert sources == ["inherit", "chosen", "chosen"]
 
     def test_without_it_a_blank_pair_starts_on_an_explicit_model(self, run_in_page):
         (state,) = _run(
@@ -228,7 +236,7 @@ class TestOmniasDefault:
         )
         assert state == {
             "value": {"provider": "faster_whisper", "model": "small"},
-            "shown": ["builtin::faster_whisper", "small"],
+            "shown": ["faster_whisper", "small"],
         }
 
 
@@ -246,28 +254,30 @@ class TestAProviderNoLongerOffered:
         }
 
 
-#: A kind with no builtin engine (text, today): only remote providers.
-_REMOTE_ONLY = "const REMOTE_ONLY = {builtin: [], remote: [SOURCES.remote[0]]};"
+#: A kind with only one cloud provider (no endpoint of the learner's, no other provider).
+_ONLY_OPENAI = (
+    "const ONLY_OPENAI = {providers: SOURCES.providers.filter("
+    "function (p) { return p.id === 'openai'; })};"
+)
 
 
-class TestAKindWithNoBuiltinEngine:
-    def test_no_builtin_provider_is_offered(self, run_in_page):
+class TestAKindWithOnlyACloudProvider:
+    def test_only_that_provider_is_offered(self, run_in_page):
         (state,) = _run(
             run_in_page,
-            _REMOTE_ONLY,
-            "const p = draw(REMOTE_ONLY, {provider: '', model: ''});"
+            _ONLY_OPENAI,
+            "const p = draw(ONLY_OPENAI, {provider: '', model: ''});"
             "out.push({providers: options(p, 0), shown: picked(p)});",
         )
         assert state == {
-            "providers": ["remote::openai"],
-            "shown": ["remote::openai", "(default)"],
+            "providers": ["openai"],
+            "shown": ["openai", "(default)"],
         }
 
-    def test_no_endpoint_is_said_in_the_list_not_offered(self, run_in_page):
+    def test_no_endpoint_is_said_when_nothing_is_offered(self, run_in_page):
         (state,) = _run(
             run_in_page,
-            "const p = draw({builtin: SOURCES.builtin, remote: []},"
-            " {provider: 'faster_whisper', model: 'small'});"
+            "const p = draw({providers: []}, {provider: '', model: ''});"
             "const none = selects(p)[0].children"
             "  .filter(function (o) { return o.textContent === 'No endpoint yet'; });"
             "out.push({count: none.length, disabled: none[0].disabled});",
@@ -277,14 +287,9 @@ class TestAKindWithNoBuiltinEngine:
 
 _LIVE = {
     "kind": "stt",
-    "builtin": _SOURCES["builtin"],
-    "remote": [
-        {
-            "id": "custom:gpu",
-            "label": "remote::gpu",
-            "live": True,
-            "models": [],
-        }
+    "providers": [
+        _SOURCES["providers"][0],
+        {"id": "custom:gpu", "label": "gpu", "hint": "", "live": True, "models": []},
     ],
 }
 
@@ -313,7 +318,7 @@ class TestAnEndpointsOwnModels:
         )
         assert state == {
             "asked": [["custom:gpu", "stt", False]],
-            "shown": ["remote::gpu", "Loading models…"],
+            "shown": ["gpu", "Loading models…"],
             "inputs": 0,
         }
 
@@ -328,10 +333,10 @@ class TestAnEndpointsOwnModels:
             " again: picked(again), buttons: p.element.querySelectorAll('button').length});",
         )
         assert state == {
-            "shown": ["remote::gpu", "whisper-small.en · CPU · served"],
+            "shown": ["gpu", "whisper-small.en · CPU · served"],
             "value": {"provider": "custom:gpu", "model": "whisper-small.en"},
             "asked": 1,
-            "again": ["remote::gpu", "whisper-small.en · CPU · served"],
+            "again": ["gpu", "whisper-small.en · CPU · served"],
             "buttons": 0,  # no reload button: the list loads when the provider is chosen
         }
 
@@ -358,8 +363,8 @@ class TestAnEndpointsOwnModels:
         )
         assert state == {
             "asked": 1,
-            "one": ["remote::gpu", "a"],
-            "two": ["remote::gpu", "a"],
+            "one": ["gpu", "a"],
+            "two": ["gpu", "a"],
         }
 
     def test_an_answer_overtaken_by_a_newer_request_is_dropped(self, run_in_page):
@@ -372,7 +377,7 @@ class TestAnEndpointsOwnModels:
             "answer(0, {models: [], error: '401 bad key', hint: ''});"
             "out.push({p: picked(p), q: options(q, 1)});",
         )
-        assert state == {"p": ["remote::gpu", "good"], "q": ["good"]}
+        assert state == {"p": ["gpu", "good"], "q": ["good"]}
 
     def test_an_answer_to_a_forgotten_list_makes_the_picker_ask_anew(self, run_in_page):
         (state,) = self._run(
@@ -405,7 +410,7 @@ class TestAnEndpointsOwnModels:
                 "Retry",
             ],
             "reason": True,
-            "shown": ["remote::gpu", "Loading models…"],
+            "shown": ["gpu", "Loading models…"],
             "asked": [False, True],
             "buttons": 0,
             "told": [],
@@ -420,7 +425,7 @@ class TestAnEndpointsOwnModels:
             "out.push({shown: picked(p), options: options(p, 1), value: p.value()});",
         )
         assert state == {
-            "shown": ["remote::gpu", "whisper-old (saved)"],
+            "shown": ["gpu", "whisper-old (saved)"],
             "options": ["whisper-new", "whisper-old (saved)"],
             "value": {"provider": "custom:gpu", "model": "whisper-old"},
         }
@@ -435,7 +440,7 @@ class TestAnEndpointsOwnModels:
             "out.push({shown: picked(p), options: options(p, 1)});",
         )
         assert state == {
-            "shown": ["remote::gpu", "whisper-old (saved)"],
+            "shown": ["gpu", "whisper-old (saved)"],
             "options": ["whisper-old (saved)", "unreachable", "Retry"],
         }
 
@@ -450,7 +455,7 @@ class TestAnEndpointsOwnModels:
             " inputs: p.element.querySelectorAll('input').length});",
         )
         assert state == {
-            "shown": ["remote::gpu", "Listed in AI settings"],
+            "shown": ["gpu", "Listed in AI settings"],
             "inputs": 0,
         }
 
@@ -468,7 +473,7 @@ class TestAnEndpointsOwnModels:
         (state,) = self._run(
             run_in_page,
             "const p = draw(LIVE, {provider: 'faster_whisper', model: 'small'});"
-            "pick(p, 0, 'remote::gpu');"
+            "pick(p, 0, 'gpu');"
             "answer(0, {models: [{value: 'a', label: 'a'}], error: '', hint: ''});"
             "out.push(told);",
         )
@@ -487,13 +492,13 @@ class TestAPagesOwnList:
         (state,) = _run(
             run_in_page,
             "const S = JSON.parse(JSON.stringify(SOURCES));"
-            "S.remote[0].models = [{value: 'nova', label: 'nova'}];"
-            "S.remote[0].status = {loading: true};"
+            "S.providers[1].models = [{value: 'nova', label: 'nova'}];"
+            "S.providers[1].status = {loading: true};"
             "const retried = [];"
             "let p = draw(S, {provider: 'openai', model: 'nova'},"
             " {retry: function (id) { retried.push(id); }});"
             "const loading = options(p, 1);"
-            "S.remote[0].status = {error: 'Could not fetch voices'};"
+            "S.providers[1].status = {error: 'Could not fetch voices'};"
             "document.body.textContent = '';"
             "p = draw(S, {provider: 'openai', model: 'nova'},"
             " {retry: function (id) { retried.push(id); }});"
@@ -551,7 +556,7 @@ class TestTheModeColumn:
         )
         assert state == {
             "captions": ["Provider", "Model", "Mode"],
-            "shown": ["remote::gpu", "small.en · CPU · served", "CPU"],
+            "shown": ["gpu", "small.en · CPU · served", "CPU"],
             "models": [
                 "small.en · CPU · served",
                 "large-v3 · CPU · not downloaded yet",
@@ -573,7 +578,7 @@ class TestTheModeColumn:
         )
         assert state == {
             "models": ["large-v3 · GPU · recommended"],
-            "shown": ["remote::gpu", "large-v3 · GPU · recommended", "GPU"],
+            "shown": ["gpu", "large-v3 · GPU · recommended", "GPU"],
             "told": [{"provider": "custom:gpu", "model": "large-v3", "mode": "gpu"}],
         }
 
@@ -584,23 +589,17 @@ class TestTheModeColumn:
             "answer(0, modal(true));"
             "out.push(picked(p));",
         )
-        assert shown == ["remote::gpu", "large-v3 · GPU · recommended", "GPU"]
+        assert shown == ["gpu", "large-v3 · GPU · recommended", "GPU"]
 
-    def test_a_builtin_engine_shows_its_device_read_only(self, run_in_page):
+    def test_an_endpoint_with_no_answer_yet_shows_no_mode_read_only(self, run_in_page):
+        # An endpoint's mode level opens once it has answered with its modes (ADR-067); before
+        # that it is a plain Provider | Model picker, same as any other.
         (state,) = self._run(
             run_in_page,
-            "const sources = {kind: 'stt', remote: [], builtin: [{id: 'faster_whisper',"
-            " label: 'builtin::faster_whisper', models: [{value: 'small.en',"
-            " label: 'small.en · CPU', runs_on: 'CPU'}]}]};"
-            "const p = draw(sources, {provider: 'faster_whisper', model: 'small.en'});"
-            "out.push({captions: captions(p), selects: selects(p).length,"
-            " device: p.element.querySelector('.omnia-ms-device').textContent});",
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "out.push({captions: captions(p), selects: selects(p).length});",
         )
-        assert state == {
-            "captions": ["Provider", "Model", "Mode"],
-            "selects": 2,
-            "device": "CPU",
-        }
+        assert state == {"captions": ["Provider", "Model"], "selects": 2}
 
     def test_a_cloud_api_has_no_mode(self, run_in_page):
         (captions,) = self._run(

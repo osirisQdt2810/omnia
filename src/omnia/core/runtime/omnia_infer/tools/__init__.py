@@ -28,7 +28,6 @@ from omnia.core.runtime.omnia_infer.tools.cli import (
     OmniaInferCli,
 )
 from omnia.core.runtime.omnia_infer.tools.installer import (
-    FIRST_MODE,
     STEP_LABELS,
     InstallProgress,
     OmniaInferInstaller,
@@ -40,7 +39,6 @@ from omnia.core.runtime.omnia_infer.tools.legacy_migration import (
 from omnia.core.runtime.omnia_infer.tools.ports import PREFERRED, LoopbackPorts
 
 __all__ = [
-    "FIRST_MODE",
     "PREFERRED",
     "STEP_LABELS",
     "InitReport",

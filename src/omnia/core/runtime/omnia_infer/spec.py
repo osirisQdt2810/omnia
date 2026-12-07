@@ -26,15 +26,36 @@ from omnia.core.runtime.native_runtime import (
 #: backwards; 0.5.0 runs each model in a mode of its own — ``selection.choices``,
 #: ``selection.on_gpu``, ``PUT /setup`` per kind, ``POST /stop {"device"}`` — ADR-067; 0.5.1
 #: refuses a ``model`` it does not serve with ``404 model_not_served`` instead of answering with
-#: another model of the kind). Its CLI contract:
-#: ``init --home H [--mode] [--text] [--stt]...`` (a home with no model is valid; a 0.3 home is
-#: upgraded in place), ``token adopt <name> --stdin [--admin]``, ``serve --home H
+#: another model of the kind). **0.6.0** (ADR-071 to -076) moves every model-running algorithm
+#: into omnia-infer itself, behind an explicit typed ``/admin`` + ``/v1`` API (one gateway
+#: process; engines run in their own per-engine environments it owns, D3). The install is split
+#: in two (D4): Native runtimes **prepares** an engine's environment, and picking a model on its
+#: endpoint in Keys fetches its weights. The 0.5 extras are gone — an engine's own requirements
+#: install into its own env, never the gateway's — so ``PACKAGE`` below carries no ``[stt]``
+#: (or any other extra) anymore. **0.6.1** fixes two proxy bugs found against a real server
+#: (forwarded headers, case-insensitive multipart) and reports a model's real mode in
+#: ``/v1/models``; no contract change. **0.6.2** fixes unpacking the standalone CPython build on
+#: interpreters affected by gh-107845 (notably 3.10.12 and 3.11.4); no contract change either.
+#: **0.6.3** records a lock's own package index (so an engine's install carries its PyTorch index
+#: instead of assuming the default one) and drops machine-specific paths from a lock's header;
+#: no contract change. **0.6.4** launches a vLLM-served model through its environment's own
+#: Python rather than the console script; no contract change. **0.7.0** ships the client inside
+#: the package (``omnia_infer.client``; Omnia vendors only it), answers ``/health`` with
+#: ``{"status", "version"}``, and drops 0.5's aliases. Its CLI contract (0.7's ``cli.py``):
+#: ``init --home H [--llamacpp-binary]`` (a home with no model; an older home is upgraded),
+#: ``token adopt <name> --stdin [--admin]``, ``serve --home H
 #: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
-VERSION = "0.5.1"
+#: **0.7.1** fixes an unknown ``model`` on any ``/v1/*`` route answering a bare 500: it is
+#: now the same ``404 model_not_served`` every other refusal of that model already uses.
+#: No contract change; the vendored client is unchanged between 0.7.0 and 0.7.1.
+VERSION = "0.7.1"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "bb2bb85bf7715aece384988d77c661f0368824ad68af7b50d865b7fd236f9eb2"
+_SHA256 = "a90e2793e0323f2e4fd138bd77222371ffde93fc7b9b1a16ccf9a05f982aa195"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
-PACKAGE = f"omnia-infer[stt] @ {_ARCHIVE}#sha256={_SHA256}"
+#: One package, no extra and no separate client distribution (0.7 carries its client inside):
+#: an engine's requirements install into its own environment, built by omnia-infer itself
+#: (D3), never the gateway's.
+PACKAGE = f"omnia-infer @ {_ARCHIVE}#sha256={_SHA256}"
 
 #: The name of the one token Omnia adopts into omnia-infer's store (a persisted name, ADR-010).
 TOKEN_NAME = "omnia"
@@ -65,8 +86,8 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
             "serve",
             "--home",
             "{home}",
-            # No --mode: the home's config.toml carries it ([managed].mode), and the setup API
-            # changes it on the running server, so a restart serves what was chosen last.
+            # No model or mode: the home keeps what was picked last (``PUT /admin/selection``),
+            # so a restart serves it again.
             "--host",
             "{host}",
             "--port",

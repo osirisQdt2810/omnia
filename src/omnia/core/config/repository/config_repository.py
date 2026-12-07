@@ -20,6 +20,7 @@ from pydantic import BaseModel
 
 from omnia.core.config.models import (
     PROVIDER_SECTIONS,
+    EmbeddingSettings,
     LLMSettings,
     OmniaConfig,
     STTSettings,
@@ -242,6 +243,10 @@ class ConfigRepository:
     def stt_settings(self) -> STTSettings:
         """Return the speech-to-text provider settings."""
         return self._config.stt
+
+    def embeddings_settings(self) -> EmbeddingSettings:
+        """Return the sentence-vectors provider settings (ADR-071)."""
+        return self._config.embeddings
 
     # --- writes (used by the settings GUI) ------------------------------------------
     def update_section(self, section: str, values: dict[str, Any]) -> None:

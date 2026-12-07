@@ -180,18 +180,18 @@ class TestButtons:
         [
             ("not_installed", {"install"}),
             ("installing", {"cancel"}),
-            ("idle", {"restart", "stop", "show_log", "uninstall"}),
+            ("idle", {"restart", "stop", "show_log", "uninstall", "update"}),
             ("starting", {"show_log"}),
             (
                 "running",
-                {"restart", "stop", "new_key", "show_log", "uninstall"},
+                {"restart", "stop", "new_key", "show_log", "uninstall", "update"},
             ),
             ("stopping", set()),
-            ("stopped", {"restart", "show_log", "uninstall"}),
+            ("stopped", {"restart", "show_log", "uninstall", "update"}),
             ("restarting", {"show_log"}),
             ("failed_install", {"install", "show_log", "uninstall"}),
-            ("failed_start", {"restart", "stop", "show_log", "uninstall"}),
-            ("failed_run", {"restart", "stop", "show_log", "uninstall"}),
+            ("failed_start", {"restart", "stop", "show_log", "uninstall", "update"}),
+            ("failed_run", {"restart", "stop", "show_log", "uninstall", "update"}),
             ("uninstalling", set()),
         ],
     )
@@ -206,6 +206,17 @@ class TestButtons:
         for name in ["not_installed", "idle", *sorted(set(_PATHS))]:
             assert "switch" not in _setup_for(name).allowed()
         assert not hasattr(S, "SWITCHING")
+
+    def test_an_update_offers_no_cancel_and_a_failed_one_is_tried_again(self):
+        setup = _at("running")
+        setup.apply("update")
+
+        assert setup.state() is S.UPDATING and setup.allowed() == frozenset()
+        setup.apply("update_failed", step="setup", reason=Text("pip failed", "x"))
+
+        assert setup.allowed() == {"update", "show_log", "uninstall"}
+        assert setup.apply("update") is S.UPDATING
+        assert setup.apply("update_ok") is S.STARTING
 
     def test_can_answers_without_moving(self):
         setup = _at("running")

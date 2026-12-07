@@ -71,6 +71,26 @@ class TestUrllibHttpClientRetry:
             _client().post_json_for_bytes("https://x", {})
         assert calls["n"] == 1  # not retried
 
+    def test_an_http_error_keeps_its_whole_body_beside_the_cut_message(
+        self, monkeypatch
+    ):
+        # A structured error body is decoded from ``body``, never the 500-char message.
+        long_body = (
+            b'{"error": {"message": "' + b"x" * 900 + b'", "code": "forbidden"}}'
+        )
+
+        def fake(req, timeout=None):
+            raise urllib.error.HTTPError(
+                "https://x", 403, "err", {}, io.BytesIO(long_body)
+            )
+
+        monkeypatch.setattr(urllib.request, "urlopen", fake)
+        with pytest.raises(ProviderError) as raised:
+            _client().get_bytes("https://x")
+
+        assert raised.value.body == long_body
+        assert "forbidden" not in str(raised.value)
+
     def test_get_exhausts_retries_on_persistent_5xx(self, monkeypatch):
         calls = {"n": 0}
 

@@ -4,13 +4,14 @@ A model choice on an omnia-infer endpoint names where the model runs (``Remote �
 model``, ADR-067). A request to the endpoint names only the model (it stays OpenAI-compatible):
 the mode is the server's selection. So when the learner picks a model in a mode the server is not
 serving it in, :class:`EndpointModeSwitch` asks the server to load it there — only when the key
-on the endpoint's card may change the server (an admin key, ``PUT /setup``) — and otherwise says
-plainly what the server runs and what to do ("this server runs <model> on CPU; ask its admin or
-pick CPU"). It never picks another mode or model instead.
+on the endpoint's card may change the server (an admin key, ``PUT /admin/selection``, which
+downloads missing weights first) — and otherwise says plainly what the server runs and what to
+do ("this server runs <model> on CPU; ask its admin or pick CPU"). It never picks another mode
+or model instead, and never prepares a runtime (D7): a model the server has not prepared is
+refused with where it is prepared.
 
-A server without a capability report (a stock OpenAI-compatible one) has no modes: nothing to
-do. An omnia-infer before 0.5 runs every model in one mode, so a choice that differs from it is
-refused with where to switch the whole server (🔑 Keys).
+A server that is not an omnia-infer (a stock OpenAI-compatible one) has no modes: nothing to
+do. An omnia-infer older than 0.7 is said plainly.
 
 Pure, apart from the HTTP client it builds or is handed: no ``aqt``/``anki``. Blocking — call it
 off the Qt main thread.
@@ -20,17 +21,17 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.providers.endpoints.model_listing import EndpointModelLister
-from omnia.core.providers.endpoints.server_control import (
-    ServerControl,
-    ServerRefusedError,
-)
 from omnia.core.providers.errors import ProviderError
+
+if TYPE_CHECKING:
+    from omnia.core.providers.infer import InferAdmin
+    from omnia.core.runtime.omnia_infer.report import ServerCapabilities
 
 _logger = get_logger("providers")
 
@@ -54,15 +55,15 @@ _NOT_SERVED = Text(
     "Server này chưa phục vụ {model}; hãy nhờ admin của nó nạp model này, hoặc chọn một "
     "model nó đang phục vụ.",
 )
-_ONE_MODE = Text(
-    "This server runs every model in one mode ({served} now; omnia-infer before 0.5): switch "
-    "it in AI settings → 🔑 Keys, or pick {served}.",
-    "Server này chạy mọi model ở cùng một chế độ (đang là {served}; omnia-infer trước 0.5): "
-    "hãy chuyển trong Cài đặt AI → 🔑 Key, hoặc chọn {served}.",
+_NOT_OFFERED = Text(
+    "This server has not prepared {model} for {mode}: pick a model it offers there.",
+    "Server này chưa chuẩn bị {model} cho {mode}: hãy chọn một model nó có ở chế độ đó.",
 )
-_NO_SETUP = Text(
-    "This server's models cannot be changed from Omnia.",
-    "Không đổi được model của server này từ Omnia.",
+_NOT_PREPARED_HERE = Text(
+    "{model} is not prepared for {mode} on this computer: prepare it in AI settings → Native "
+    "runtimes, then pick it again.",
+    "{model} chưa được chuẩn bị cho {mode} trên máy tính này: hãy chuẩn bị nó trong Cài đặt "
+    "AI → Runtime cục bộ, rồi chọn lại.",
 )
 _LOADING = Text(
     "The server is loading {model} on {mode}; its progress shows in AI settings → 🔑 Keys.",
@@ -102,6 +103,7 @@ class EndpointModeSwitch:
 
     def ensure(self, provider: str, kind: str, model: str, mode: str) -> ModeAnswer:
         """Make ``provider`` serve ``model`` as ``kind`` in ``mode``, or say why it cannot."""
+        from omnia.core.providers.infer import NotInferServerError, ServerTooOldError
         from omnia.core.runtime.omnia_infer.report import MODES
 
         settings = self._llm.subsection(provider) if self._llm is not None else None
@@ -109,32 +111,45 @@ class EndpointModeSwitch:
         if mode not in MODES or not model or not base_url:
             return ModeAnswer()
         api_key = str(getattr(settings, "api_key", "") or "none")
-        admin = str(getattr(settings, "admin_token", "") or "") or api_key
-        control = ServerControl(base_url, admin, self._http())
+        admin_key = str(getattr(settings, "admin_token", "") or "") or api_key
+        config = {
+            "base_url": base_url,
+            "api_key": admin_key,
+            # Marks this computer's own runtime (an older build's endpoint): what is not
+            # prepared here is prepared in Native runtimes.
+            "runtime": str(getattr(settings, "runtime", "") or ""),
+        }
+        admin = self._admin()
         words = {"model": model, "mode": mode.upper()}
         try:
-            report = control.capabilities()
+            caps = admin.catalog(config)
+        except NotInferServerError:
+            return ModeAnswer()  # not an omnia-infer: no modes to choose
+        except ServerTooOldError as exc:
+            return ModeAnswer("refused", exc.args[0])
         except ProviderError as exc:
             _logger.info("providers: could not read %s's modes: %s", provider, exc)
             return ModeAnswer("refused", _UNREACHABLE.format(model=model, reason=exc))
-        if report is None:
-            return ModeAnswer()  # not an omnia-infer: no modes to choose
-        return self._settle(control, report, kind, words)
+        return self._settle(admin, config, caps, kind, words)
+
+    def _admin(self) -> InferAdmin:
+        """The admin calls, built the one way (:meth:`InferAdmin.for_endpoint`). A pick is the
+        learner's: this computer's runtime is started for it."""
+        from omnia.core.providers.infer import InferAdmin
+
+        return InferAdmin.for_endpoint(wake=True, http=self._http())
 
     def _settle(
         self,
-        control: ServerControl,
-        report: dict[str, Any],
+        admin: InferAdmin,
+        config: dict[str, str],
+        caps: ServerCapabilities,
         kind: str,
         words: dict[str, str],
     ) -> ModeAnswer:
-        """Compare the report with the choice; load it there when this key may."""
-        from omnia.core.runtime.omnia_infer.report import (
-            ServerCapabilities,
-            setup_error_text,
-        )
+        """Compare the server's selection with the choice; pick it there when this key may."""
+        from omnia.core.providers.infer import InferRefusedError, SelectionPlan
 
-        caps = ServerCapabilities.parse(report)
         model, mode = words["model"], words["mode"].lower()
         served = caps.served_mode(kind, model)
         if served == mode:
@@ -145,9 +160,6 @@ class EndpointModeSwitch:
                 "refused",
                 _UNSUPPORTED.format(mode=words["mode"], reason=support.reason),
             )
-        whole = caps.selection.mode or caps.current_mode or "cpu"
-        if not caps.per_model and whole != mode:
-            return ModeAnswer("refused", _ONE_MODE.format(served=whole.upper()))
         if not caps.can_setup:
             if served:
                 return ModeAnswer(
@@ -155,38 +167,19 @@ class EndpointModeSwitch:
                     _RUNS_ELSEWHERE.format(model=model, served=served.upper()),
                 )
             return ModeAnswer("refused", _NOT_SERVED.format(model=model))
+        if caps.entry(model, mode, kind) is None:
+            words_for = _NOT_PREPARED_HERE if admin.is_local(config) else _NOT_OFFERED
+            return ModeAnswer("refused", words_for.format(**words))
+        # A list kind (speech, voices) keeps every other model the server serves.
+        plan = SelectionPlan(caps.selection).choose(kind, model, mode)
         try:
-            if caps.per_model:
-                answer = control.select_models(
-                    {kind: self._entry(caps, kind, model, mode)}
-                )
-            elif kind == "stt":
-                answer = control.request_setup(stt=[model])
-            elif kind == "text":
-                answer = control.request_setup(text=model)
-            else:  # an older server selects no other kind
-                answer = None
-        except ServerRefusedError as exc:
-            return ModeAnswer("refused", setup_error_text(exc.code, str(exc)))
+            admin.pick(config, plan.update())
+        except InferRefusedError as exc:
+            # Omnia's own words for the refusal (``model_not_prepared`` says where).
+            return ModeAnswer("refused", exc.args[0])
         except ProviderError as exc:
             return ModeAnswer("refused", _UNREACHABLE.format(model=model, reason=exc))
-        if answer is None:
-            return ModeAnswer("refused", _NO_SETUP)
         # The server serves something else from now on: a list kept from before would go on
         # badging the old selection as served.
         EndpointModelLister.forget()
         return ModeAnswer("loading", _LOADING.format(**words))
-
-    @staticmethod
-    def _entry(caps: Any, kind: str, model: str, mode: str) -> Any:
-        """The kind's new selection: the model in its mode; for speech, every other model the
-        server serves kept as it is (a model is selected at most once per kind)."""
-        wanted = {"model": model, "mode": mode}
-        if kind != "stt":
-            return wanted
-        kept = [
-            {"model": served.model, "mode": served.mode or mode}
-            for served in caps.selection.served("stt")
-            if served.model != model
-        ]
-        return [wanted, *kept]

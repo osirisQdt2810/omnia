@@ -1,11 +1,11 @@
 """The install pipeline: the omnia-infer commands that set up its home, in order — and no model.
 
 An install asks the learner nothing and downloads no model (ADR-049, amended): the runtime venv
-and the pinned package (with its speech-recognition extra), then ``init --mode cpu`` with no
-model, then the token Omnia generated handed over on stdin as an admin one. Serving and
-registering the endpoint are the runtime facade's: an install that fails before that leaves no
-endpoint behind. The engine and the models are fetched later, by the running server itself,
-when the learner picks a model or a mode on the endpoint's card in 🔑 Keys (its setup API).
+and the pinned package, then ``init`` (a home with no model), then the token Omnia generated
+handed over on stdin as an admin one. Serving and registering the endpoint are the runtime
+facade's: an install that fails before that leaves no endpoint behind. A model's runtime is
+prepared later on Native runtimes, and its weights fetched when the learner picks it on the
+endpoint's card in 🔑 Keys — both by the running server itself (its ``/admin`` API).
 
 Every step reports an :class:`InstallProgress` and honours Cancel: the standalone-Python
 download and every omnia-infer command stop within a quarter of a second of the click.
@@ -39,9 +39,6 @@ STEP_LABELS: dict[str, Text] = {
     "token": Text("Access key", "Key truy cập"),
     "starting": Text("Starting", "Đang khởi động"),
 }
-
-#: The mode a new install starts in: CPU always works; GPU is chosen in Keys.
-FIRST_MODE = "cpu"
 
 
 @dataclass(frozen=True)
@@ -80,7 +77,7 @@ class OmniaInferInstaller:
         feedback: Feedback,
         cancelled: Callable[[], bool],
     ) -> InitReport:
-        """Install the runtime and set up its home in CPU mode with no model, ``token`` adopted.
+        """Install the runtime and set up its home with no model, ``token`` adopted.
 
         Raises:
             InstallCancelledError: The learner pressed Cancel (nothing is cleaned up here; the
@@ -89,7 +86,7 @@ class OmniaInferInstaller:
             ProviderError: A step failed; the message names it and gives omnia-infer's reason.
         """
         self.setup(feedback, cancelled)
-        report = self._cli.init(mode=FIRST_MODE, port=port, cancelled=cancelled)
+        report = self._cli.init(port=port, cancelled=cancelled)
         _stop_if(cancelled)
         feedback(InstallProgress("token"))
         self.replace_token(token)
@@ -118,7 +115,7 @@ class OmniaInferInstaller:
             raise InstallCancelledError()
 
     def reinit(self, *, port: int) -> InitReport:
-        """Write the config again as it is (mode and models kept); fresh engine ports."""
+        """Run ``init`` again over the home as it is (what it serves kept)."""
         return self._cli.init(port=port)
 
     def replace_token(self, token: str) -> None:

@@ -21,7 +21,7 @@ _DEFAULTS = {
     "text": {"provider": "gemini", "model": "gemini-2.5-flash"},
     "image": {"provider": "gemini", "model": ""},
     "sound": {"provider": "edge_tts", "model": ""},
-    "stt": {"provider": "faster_whisper", "model": "small"},
+    "stt": {"provider": "openai", "model": "whisper-1"},
 }
 
 #: An endpoint's card in Keys, as Python sends it.
@@ -40,15 +40,14 @@ _CARD = {
 #: The rebuilt half a save sends back: the endpoint now serves speech recognition too.
 _HALF = {
     "stt": {
-        "providers": ["faster_whisper", "custom:gpu"],
-        "local": "faster_whisper",
-        "local_models": ["small"],
+        "providers": ["openai", "custom:gpu"],
+        "offered": {"openai": ["whisper-1"]},
     },
     "stt_endpoint_models": {"custom:gpu": ["whisper-large-v3"]},
     "provider_labels": {
         "stt": {
-            "faster_whisper": {"label": "builtin::faster-whisper", "builtin": True},
-            "custom:gpu": {"label": "remote::gpu", "builtin": False},
+            "openai": {"label": "OpenAI", "hint": "", "endpoint": False},
+            "custom:gpu": {"label": "gpu", "hint": "", "endpoint": True},
         }
     },
 }
@@ -64,14 +63,11 @@ def script() -> str:
         "image_models": {},
         "voices": {},
         "stt": {
-            "providers": ["faster_whisper"],
-            "local": "faster_whisper",
-            "local_models": ["small"],
+            "providers": ["openai"],
+            "offered": {"openai": ["whisper-1"]},
         },
         "provider_labels": {
-            "stt": {
-                "faster_whisper": {"label": "builtin::faster-whisper", "builtin": True}
-            }
+            "stt": {"openai": {"label": "OpenAI", "hint": "", "endpoint": False}}
         },
     }
     account = {"models": {"text": [], "image": [], "sound": []}, "defaults": _DEFAULTS}
@@ -112,8 +108,9 @@ class TestAKeysSaveReachesTheOtherTabs:
             "tab('stt'); out.push(offered(0));",
         )
 
-        assert "remote::gpu" not in before
-        assert after[:2] == ["builtin::faster-whisper", "remote::gpu"]
+        assert "gpu" not in before
+        # The user's own endpoint comes first (ADR-073).
+        assert after[:2] == ["gpu", "OpenAI"]
 
     def test_setting_up_the_default_turns_not_set_up_into_active(
         self, run_in_page, script

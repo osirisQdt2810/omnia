@@ -1,14 +1,13 @@
 /**
- * @fileoverview The cascading model menu: the compact layout of the two-source model picker
+ * @fileoverview The cascading model menu: the compact layout of the model picker
  * (model-source.js, which must come before it), for a model row of a feature's pane.
  *
- * ONE button on the row's line shows the choice ("builtin::faster_whisper · small.en",
- * "remote::gpu · qwen3", "Omnia's default — …") and opens a menu:
+ * ONE button on the row's line shows the choice ("my-mac · kokoro-82m · GPU",
+ * "Omnia's default — …") and opens a menu (ADR-073):
  *
  *   Omnia's default — what it resolves to now
- *   Builtin (on this computer) ▸ engine ▸ model
- *   Remote (an endpoint)       ▸ endpoint ▸ CPU | GPU ▸ model   (an endpoint with modes)
- *                              ▸ endpoint ▸ model               (any other)
+ *   provider (+ its hint, e.g. "· omnia-infer · this computer")  ▸ CPU | GPU ▸ model
+ *                                                                 ▸ model          (any other)
  *
  * Each model shows where it runs as a badge (CPU/GPU), and what its catalog warns of ("not
  * recommended on CPU (slow)") in the warning colour. An endpoint of the learner's is asked for
@@ -146,7 +145,7 @@ OmniaModelMenu.prototype.raise = function (on) {
   }
 };
 
-/** The top level: Omnia's default, Builtin ▸, Remote ▸. */
+/** The top level: Omnia's default, then every provider in order (ADR-073). */
 OmniaModelMenu.prototype.rootEntries = function () {
   var self = this;
   var choice = this.choice;
@@ -157,33 +156,20 @@ OmniaModelMenu.prototype.rootEntries = function () {
     entries.push({label: choice.inherit.label || labels.inherit, checked: state.source === "inherit",
       pick: {source: "inherit", provider: "", model: ""}});
   }
-  if (choice.lists.builtin.length) {
-    entries.push({label: labels.builtin, on: state.source === "builtin",
-      sub: function () { return self.providerEntries("builtin"); }});
+  if (!choice.list.length) {
+    entries.push({label: labels.no_endpoint, disabled: true});
+    return entries;
   }
-  entries.push({label: labels.remote, on: state.source === "remote",
-    sub: function () { return self.providerEntries("remote"); }});
-  return entries;
-};
-
-/** A source's providers: each a level of its models (an endpoint's mode beside its name). */
-OmniaModelMenu.prototype.providerEntries = function (source) {
-  var self = this;
-  var choice = this.choice;
-  var providers = choice.lists[source];
-  if (!providers.length) {
-    return [{label: choice.labels.no_endpoint, disabled: true}];
-  }
-  return providers.map(function (provider) {
-    var on = choice.state.source !== "inherit" && choice.state.provider === provider.id;
-    if (source === "builtin" && !choice.models(provider).length) {
-      // An engine that names no model of its own is one pick.
-      return {label: provider.label, note: provider.note || "", checked: on,
-        pick: {source: source, provider: provider.id, model: ""}};
+  return entries.concat(choice.list.map(function (provider) {
+    var on = state.source !== "inherit" && state.provider === provider.id;
+    if (!provider.modes && !choice.models(provider).length && !provider.live) {
+      // A provider that names no model of its own is one pick.
+      return {label: provider.label, note: provider.hint || provider.note || "", checked: on,
+        pick: {source: "chosen", provider: provider.id, model: ""}};
     }
-    return {label: provider.label, on: on, provider: provider.id,
+    return {label: provider.label, note: provider.hint || "", on: on, provider: provider.id,
       sub: function () { return self.modelEntries(provider); }};
-  });
+  }));
 };
 
 /** An endpoint with modes: CPU | GPU, each a level of that mode's models; a mode it cannot run
@@ -191,7 +177,7 @@ OmniaModelMenu.prototype.providerEntries = function (source) {
 OmniaModelMenu.prototype.modeEntries = function (provider) {
   var self = this;
   var choice = this.choice;
-  var on = choice.state.source === "remote" && choice.state.provider === provider.id;
+  var on = choice.state.source === "chosen" && choice.state.provider === provider.id;
   return choice.modes(provider).map(function (mode) {
     if (!mode.supported) {
       return {label: mode.label, note: mode.reason || "", disabled: true};
@@ -207,18 +193,17 @@ OmniaModelMenu.prototype.modeEntries = function (provider) {
 OmniaModelMenu.prototype.modelEntries = function (provider, mode) {
   var choice = this.choice;
   var labels = choice.labels;
-  var source = choice.sourceOf(provider.id);
   var answer = choice.load(provider);
   if (!mode && choice.modes(provider).length) {
     return this.modeEntries(provider);
   }
   var models = choice.models(provider, mode || "");
-  var on = choice.state.source === source && choice.state.provider === provider.id &&
+  var on = choice.state.source === "chosen" && choice.state.provider === provider.id &&
     (!mode || choice.state.mode === mode);
   var entries = models.map(function (m) {
     return {label: m.name || m.label, badge: m.runs_on || "", note: m.note || "", warn: m.warn || "",
       checked: on && choice.state.model === m.value,
-      pick: {source: source, provider: provider.id, model: m.value, mode: mode || ""}};
+      pick: {source: "chosen", provider: provider.id, model: m.value, mode: mode || ""}};
   });
   if (mode) {
     // A mode's level: its list came with the modes; a mode the server runs but has no model
@@ -228,9 +213,9 @@ OmniaModelMenu.prototype.modelEntries = function (provider, mode) {
   }
   if (!models.length && !provider.live && !answer) {
     // A provider that names no model of its own: its default (or why there is nothing to pick,
-    // for a voice-less engine).
+    // for a voice-less provider).
     entries.push(provider.note ? {label: provider.note, disabled: true}
-      : {label: labels.model_default, checked: on, pick: {source: source, provider: provider.id, model: ""}});
+      : {label: labels.model_default, checked: on, pick: {source: "chosen", provider: provider.id, model: ""}});
   }
   if (answer && answer.loading) {
     entries.push({label: labels.loading, disabled: true, busy: true});

@@ -40,8 +40,11 @@ class TTSVoice:
 
     @property
     def label(self) -> str:
-        """Human label shown in the dropdown: ``<language> · <name> · <gender>``."""
-        return f"{self.language} · {self.name} · {self.gender}"
+        """Human label shown in the dropdown: ``<language> · <name> · <gender>``, an empty part
+        left out with its separator (an endpoint's voice may say only its name)."""
+        return " · ".join(
+            part for part in (self.language, self.name, self.gender) if part
+        )
 
 
 class TTSProvider(ProviderBase):

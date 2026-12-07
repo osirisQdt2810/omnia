@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from omnia.core.network.http import HttpClient
 from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.infer.admin.server_health import ServerHealth
 from omnia.core.runtime.omnia_infer.spec import SPEC
 
 OURS, UNAUTHORIZED, OTHER = "ours", "unauthorized", "other"
@@ -43,7 +44,8 @@ class GatewayProbe:
             health = self._http.get_json(f"{root}/health")
         except ProviderError:
             return OTHER
-        if not isinstance(health, dict) or health.get("ok") is not True:
+        if not ServerHealth.read(health).supported:
+            # Not ours, or an omnia-infer older than this Omnia speaks to: never "running".
             return OTHER
         try:
             self._http.get_json(

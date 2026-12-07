@@ -360,6 +360,20 @@ class TestProviderConfigWrites:
         assert repo.config.tts.provider == "edge_tts"
         assert repo.config.tts.edge_tts.voice == "vi-VN-HoaiMyNeural"
 
+    def test_set_active_tts_clears_the_endpoint_voice_when_switching_away(
+        self, config_dir
+    ):
+        tmp_cfg = config_dir
+        repo = ConfigRepository(ConfigLoader(tmp_cfg))
+        repo.add_custom_provider("llm", "my-mac")
+        repo.set_active_tts("custom:my-mac", voice="af_heart")
+        assert repo.config.tts.endpoint_voice == "af_heart"
+
+        repo.set_active_tts("edge_tts", voice="vi-VN-HoaiMyNeural")
+
+        # A later custom default must never speak with a voice saved for another endpoint.
+        assert repo.config.tts.endpoint_voice == ""
+
     def test_set_auto_voice_writes_language_mapping(self, config_dir):
         tmp_cfg = config_dir
         repo = ConfigRepository(ConfigLoader(tmp_cfg))
@@ -377,15 +391,6 @@ class TestProviderConfigWrites:
         assert "ja" not in repo.config.tts.auto_voices
         fresh = ConfigRepository(ConfigLoader(tmp_cfg))
         assert "ja" not in fresh.config.tts.auto_voices
-
-    def test_set_active_tts_writes_piper_voice_to_its_model_field(self, config_dir):
-        # piper has no `voice` field — its selectable "voice" is the .onnx model, so the
-        # value is stored as `model` (otherwise it would silently revert in the picker).
-        tmp_cfg = config_dir
-        repo = ConfigRepository(ConfigLoader(tmp_cfg))
-        repo.set_active_tts("piper", voice="vi_VN-vais1000-medium")
-        assert repo.config.tts.provider == "piper"
-        assert repo.config.tts.piper.model == "vi_VN-vais1000-medium"
 
     def test_set_active_tts_skips_voice_for_voiceless_provider(self, config_dir):
         # google_translate has no `voice` field; writing one would persist a key the provider

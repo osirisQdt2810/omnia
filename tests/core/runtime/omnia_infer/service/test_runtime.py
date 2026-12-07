@@ -57,6 +57,8 @@ class _Manager:
     def __init__(self, ports: _Ports, tmp_path) -> None:
         self.ports = ports
         self.installed = False
+        #: Installed with this Omnia's pin (False: an older omnia-infer, Update is due).
+        self.current = True
         self.fail_start = False
         self.calls: list[tuple] = []
         #: What uninstall could not delete (Windows: files an ending process still held).
@@ -65,6 +67,9 @@ class _Manager:
 
     def is_installed(self, spec) -> bool:
         return self.installed
+
+    def is_current(self, spec) -> bool:
+        return self.installed and self.current
 
     def ensure_running(self, spec, *, extra=None, port=None):
         self.calls.append(("ensure_running", dict(extra or {}), port))
@@ -100,13 +105,15 @@ class _Http:
     def __init__(self, ports: _Ports) -> None:
         self.ports = ports
         self.accepted: set[str] = set()
+        #: What the gateway's /health says it runs.
+        self.version = "0.7.0"
 
     def get_json(self, url, *, params=None, headers=None):
         port = int(url.split(":")[2].split("/")[0])
         if port not in self.ports.up:
             raise ProviderError("connection refused")
         if url.endswith("/health"):
-            return {"ok": True}
+            return {"status": "ok", "version": self.version}
         token = (headers or {}).get("Authorization", "").removeprefix("Bearer ")
         if token not in self.accepted:
             raise ProviderError("HTTP 401", status_code=401)
@@ -118,6 +125,8 @@ class _Installer:
         self.manager = manager
         self.http = http
         self.fail: Exception | None = None
+        #: A failure in reinit() alone, AFTER setup() has already rewritten the marker.
+        self.fail_reinit: Exception | None = None
         self.adopted: list[str] = []
         self.reinits = 0
 
@@ -126,11 +135,20 @@ class _Installer:
             raise self.fail
         self.manager.installed = True
         self.replace_token(token)
-        return InitReport("cpu", "cpu", port)
+        return InitReport(port)
 
     def reinit(self, *, port):
+        if self.fail_reinit is not None:
+            raise self.fail_reinit
         self.reinits += 1
-        return InitReport("cpu", "cpu", port)
+        return InitReport(port)
+
+    def setup(self, feedback, cancelled):
+        """The venv and the pin: an older install is installed over in place."""
+        if self.fail is not None:
+            raise self.fail
+        self.manager.calls.append(("setup",))
+        self.manager.current = True
 
     def replace_token(self, token):
         self.adopted.append(token)
@@ -164,15 +182,15 @@ class _Migration:
             return True
         return self.can_put_back
 
-    def run(self, *, token, port, mode, model, feedback, cancelled):
-        self.runs.append({"token": token, "port": port, "mode": mode, "model": model})
+    def run(self, *, token, port, feedback, cancelled):
+        self.runs.append({"token": token, "port": port})
         if self.fail is not None:
             raise self.fail
         self.manager.installed = True
         self.legacy = False
         self.unfinished = False
         self.installer.replace_token(token)
-        return InitReport(mode, "cpu", port, model), list(self.left)
+        return InitReport(port), list(self.left)
 
 
 class _Leftover:
@@ -667,16 +685,11 @@ class TestTheMoveFromOmniaLlm:
         )
         return world
 
-    def test_install_moves_it_keeping_port_mode_model_and_key(self, legacy):
+    def test_install_moves_it_keeping_port_and_key(self, legacy):
         status = legacy.runtime().install()
 
         assert legacy.migration.runs == [
-            {
-                "token": "old-key-" + "y" * 30,
-                "port": 50331,
-                "mode": "cpu",
-                "model": "qwen3-1.7b-q4_k_m",
-            }
+            {"token": "old-key-" + "y" * 30, "port": 50331}
         ]
         assert status.state is S.RUNNING
         assert RuntimeKey(legacy.repo).read() == "old-key-" + "y" * 30
@@ -1030,3 +1043,107 @@ class TestUninstall:
             running.wake()
 
         assert str(caught.value) == str(NOT_INSTALLED_MESSAGE)
+
+
+class TestAnOlderInstall:
+    """An omnia-infer installed by an older Omnia pin: said, updated in place, never "running"
+    as if current."""
+
+    def test_the_row_says_update_and_offers_it(self, world, running):
+        world.manager.current = False
+
+        status = running.status()
+
+        assert "update" in status.allowed
+        assert "press Update" in status.payload()["update"]
+
+    def test_a_current_install_offers_no_update(self, running):
+        status = running.status()
+
+        assert "update" not in status.allowed and status.payload()["update"] == ""
+
+    def test_update_installs_over_it_keeping_the_home_and_serves_again(
+        self, world, running
+    ):
+        world.manager.current = False
+
+        status = running.update()
+
+        assert status.state is S.RUNNING
+        assert ("uninstall",) not in world.manager.calls
+        assert ("setup",) in world.manager.calls and world.installer.reinits == 1
+        assert status.payload()["update"] == ""
+
+    def test_a_failed_update_is_tried_again_never_uninstalled(self, world, running):
+        world.manager.current = False
+        world.installer.fail = ProviderError(Text("pip failed", "x"))
+
+        status = running.update()
+
+        assert status.state is S.FAILED
+        assert status.allowed == {"update", "show_log", "uninstall"}
+        assert world.manager.installed and ("uninstall",) not in world.manager.calls
+
+    def test_a_reinit_failure_after_a_successful_setup_still_offers_update(
+        self, world, running
+    ):
+        # setup() succeeds and rewrites the marker (is_current() reads True again), but
+        # reinit() then fails: `stale` alone would read False and drop "update" from the
+        # FAILED(update) row, leaving only Uninstall — which deletes the learner's models.
+        world.manager.current = False
+        world.installer.fail_reinit = ProviderError(Text("port in use", "x"))
+
+        status = running.update()
+
+        assert status.state is S.FAILED
+        assert "update" in status.allowed
+        assert ("uninstall",) not in world.manager.calls
+
+    def test_a_stale_install_offers_neither_restart_nor_new_key(self, world, running):
+        world.manager.current = False
+
+        status = running.status()
+
+        assert status.allowed == {"update", "stop", "show_log", "uninstall"}
+
+    def test_restart_refuses_a_stale_install_and_starts_nothing(self, world, running):
+        world.manager.current = False
+        world.manager.calls.clear()
+
+        with pytest.raises(ProviderError, match="press Update"):
+            running.restart()
+        assert world.manager.process_calls() == []
+
+    def test_update_refuses_while_a_foreign_gateway_still_holds_the_port(
+        self, world, running
+    ):
+        # A second Anki, or one a crash left: stop(SPEC) is a no-op for a gateway this
+        # manager never tracked, so the port is still listening right after it returns.
+        world.manager.current = False
+        port = OmniaInferSettings(world.repo).read().port
+        world.ports.foreign.add(port)
+
+        status = running.update()
+
+        assert status.state is S.FAILED
+        assert "still running" in status.failure.reason
+        assert ("setup",) not in world.manager.calls and world.installer.reinits == 0
+
+    def test_a_request_is_told_to_update_and_starts_nothing(self, world):
+        runtime = world.runtime()
+        runtime.install()
+        runtime.stop()
+        runtime.restart()
+        world.manager.stop(None)
+        world.manager.current = False
+        world.manager.calls.clear()
+
+        with pytest.raises(ProviderError, match="press Update"):
+            runtime.wake()
+        assert world.manager.process_calls() == []
+
+    def test_an_old_gateway_is_not_taken_for_ours(self, world, running):
+        world.http.version = "0.6.4"
+        port = OmniaInferSettings(world.repo).read().port
+
+        assert running._probe.health(port, world.installer.adopted[-1]) == "other"

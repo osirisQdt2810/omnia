@@ -1,9 +1,9 @@
 """The Model section (gui/web/feature-models.js), run in node on the fake DOM.
 
 One row per kind of AI work, its words and its cascading model menu side by side (Omnia's default
-saying what it resolves to, Builtin ▸ engine ▸ model, Remote ▸ provider ▸ model); each pick handed
-to the page's ``save`` as ``{kind, provider, model}``; a refused pick drawn again from what is
-stored, with the reason; Remote with no endpoint yet shown as the reason, never a choice.
+saying what it resolves to, then every provider by its own name, ADR-073); each pick handed to
+the page's ``save`` as ``{kind, provider, model}``; a refused pick drawn again from what is
+stored, with the reason; no endpoint yet shown as the reason, never a choice.
 """
 
 from __future__ import annotations
@@ -15,8 +15,6 @@ from tests.gui.model_menu_page import MENU_STEPS
 
 _LABELS = {
     "provider": "Provider",
-    "builtin": "Builtin",
-    "remote": "Remote",
     "inherit": "Omnia’s default",
     "model": "Model",
     "model_default": "(default)",
@@ -24,23 +22,22 @@ _LABELS = {
     "kept": "{model} (saved)",
 }
 _STT = {
-    "builtin": [
+    "providers": [
         {
             "id": "faster_whisper",
-            "label": "builtin::faster_whisper",
+            "label": "faster_whisper",
+            "hint": "",
             "models": [
                 {"value": "small.en", "label": "small.en"},
                 {"value": "medium.en", "label": "medium.en"},
             ],
         }
     ],
-    "remote": [],
-    "inherit": {"label": "Omnia’s default — builtin::faster_whisper · small.en"},
+    "inherit": {"label": "Omnia’s default — faster_whisper · small.en"},
 }
 _TEXT = {
-    "builtin": [],
-    "remote": [{"id": "gemini", "label": "remote::gemini", "models": []}],
-    "inherit": {"label": "Omnia’s default — remote::gemini"},
+    "providers": [{"id": "gemini", "label": "gemini", "hint": "", "models": []}],
+    "inherit": {"label": "Omnia’s default — gemini"},
 }
 _PAYLOAD = {
     "owner": "voice_answer",
@@ -118,9 +115,9 @@ class TestWhatItDraws:
             "kinds": ["Speech recognition", "Text"],
             "purpose": "Turns your spoken answer into text.",
             # One button, Omnia's default saying what it resolves to.
-            "stt": ["Omnia’s default — builtin::faster_whisper · small.en"],
+            "stt": ["Omnia’s default — faster_whisper · small.en"],
             # A saved model the provider does not list is kept: never a box.
-            "text": ["remote::gemini · flash"],
+            "text": ["gemini · flash"],
             "inputs": 0,
             "compact": True,
         }
@@ -140,8 +137,8 @@ class TestSaving:
         (result,) = _run(
             run_in_page,
             "const s = draw(PAYLOAD);"
-            "pick(s, 'stt', ['Builtin', 'builtin::faster_whisper', 'medium.en']);"
-            "pick(s, 'text', ['Omnia’s default — remote::gemini']);"
+            "pick(s, 'stt', ['faster_whisper', 'medium.en']);"
+            "pick(s, 'text', ['Omnia’s default — gemini']);"
             "out.push({sent: sent, status: status(s)});",
         )
 
@@ -151,20 +148,20 @@ class TestSaving:
         ]
         assert result["status"] == ["Saved", "omnia-fm-status"]
 
-    def test_a_remote_model_is_picked_from_its_providers_group(self, run_in_page):
+    def test_a_cloud_provider_model_is_picked_directly(self, run_in_page):
         (result,) = _run(
             run_in_page,
             "const P = JSON.parse(JSON.stringify(PAYLOAD));"
-            "P.needs[1].sources.remote[0].models = [{value: 'flash', label: 'flash'},"
+            "P.needs[1].sources.providers[0].models = [{value: 'flash', label: 'flash'},"
             " {value: 'pro', label: 'pro'}];"
-            "const s = draw(P); pick(s, 'text', ['Remote', 'remote::gemini', 'pro']);"
+            "const s = draw(P); pick(s, 'text', ['gemini', 'pro']);"
             "out.push(sent);",
         )
 
         assert result == [{"kind": "text", "provider": "gemini", "model": "pro"}]
 
     def test_an_endpoint_model_picked_in_a_mode_is_saved_with_it(self, run_in_page):
-        # Remote ▸ endpoint ▸ GPU ▸ model (ADR-067): the mode is the choice's third half.
+        # Provider ▸ GPU ▸ model (ADR-067): the mode is the choice's third half.
         (result,) = _run(
             run_in_page,
             "const asked = [];"
@@ -172,10 +169,10 @@ class TestSaving:
             "window.__omniaModelLists = {};"
             "const P = JSON.parse(JSON.stringify(PAYLOAD));"
             "P.needs[0].sources.kind = 'stt';"
-            "P.needs[0].sources.remote.push({id: 'custom:gpu', label: 'remote::gpu',"
+            "P.needs[0].sources.providers.push({id: 'custom:gpu', label: 'gpu', hint: '',"
             " live: true, models: []});"
             "const s = draw(P);"
-            "pick(s, 'stt', ['Remote', 'remote::gpu']);"
+            "pick(s, 'stt', ['gpu']);"
             "omniaModelSourceLoaded(asked[0].token, {error: '', hint: '', models: ["
             " {value: 'w', label: 'w', name: 'w', mode: 'gpu', runs_on: 'GPU'}],"
             " modes: [{id: 'cpu', label: 'CPU', supported: true, reason: ''},"
@@ -189,17 +186,17 @@ class TestSaving:
             "sent": [
                 {"kind": "stt", "provider": "custom:gpu", "model": "w", "mode": "gpu"}
             ],
-            "shown": ["remote::gpu · w · GPU"],
+            "shown": ["gpu · w · GPU"],
             "ensure": {"model": "w", "mode": "gpu"},
         }
 
-    def test_remote_with_no_endpoint_yet_offers_the_reason_not_a_choice(
-        self, run_in_page
-    ):
+    def test_no_endpoint_yet_offers_the_reason_not_a_choice(self, run_in_page):
         (result,) = _run(
             run_in_page,
-            "const s = draw(PAYLOAD);"
-            "pick(s, 'stt', ['Remote']);"
+            "const P = JSON.parse(JSON.stringify(PAYLOAD));"
+            "P.needs[0].sources.providers = [];"
+            "const s = draw(P);"
+            "pick(s, 'stt', []);"
             "fire(menuEntry(row(s, 'stt'), 'No endpoint yet'), 'click');"
             "const none = menuEntry(row(s, 'stt'), 'No endpoint yet');"
             "out.push({disabled: none.getAttribute('aria-disabled'), sent: sent});",
@@ -213,22 +210,22 @@ class TestSaving:
             run_in_page,
             f"answer = {{error: 'not on this computer', models: {json.dumps(stored)}}};"
             "const s = draw(PAYLOAD);"
-            "pick(s, 'stt', ['Builtin', 'builtin::faster_whisper', 'medium.en']);"
+            "pick(s, 'stt', ['faster_whisper', 'medium.en']);"
             "out.push({stt: shown(row(s, 'stt')), status: status(s)});",
         )
 
         assert result == {
-            "stt": ["Omnia’s default — builtin::faster_whisper · small.en"],
+            "stt": ["Omnia’s default — faster_whisper · small.en"],
             "status": ["not on this computer", "omnia-fm-status omnia-fm-error"],
         }
 
     def test_update_draws_it_again_from_a_payload_read_anew(self, run_in_page):
         fresh = json.loads(json.dumps(_PAYLOAD))
-        fresh["needs"][0]["sources"]["inherit"]["label"] = "Omnia’s default — remote::x"
+        fresh["needs"][0]["sources"]["inherit"]["label"] = "Omnia’s default — x"
         (label,) = _run(
             run_in_page,
             f"const s = draw(PAYLOAD); s.update({json.dumps(fresh)});"
             "out.push(shown(row(s, 'stt')));",
         )
 
-        assert label == ["Omnia’s default — remote::x"]
+        assert label == ["Omnia’s default — x"]

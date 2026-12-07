@@ -38,6 +38,9 @@ class ThrottledHttpClient(HttpClient):
         self._inner = inner
         self._limiter = limiter
 
+    def with_timeout(self, seconds: float) -> HttpClient:
+        return ThrottledHttpClient(self._inner.with_timeout(seconds), self._limiter)
+
     def post_json(
         self,
         url: str,

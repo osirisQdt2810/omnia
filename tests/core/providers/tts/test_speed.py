@@ -116,23 +116,6 @@ class TestWhatEachProviderActuallySends:
         )
         assert sent[1]["speed"] == 0.8
 
-    def test_piper_is_handed_the_inverse(self):
-        from omnia.core.providers.tts.local.piper import PiperTTS
-
-        seen: dict = {}
-
-        class _Runner:
-            def ensure_ready(self):
-                pass
-
-            def run(self, text, model_path, *, length_scale=1.0):
-                seen["length_scale"] = length_scale
-                return b"WAV"
-
-        PiperTTS(model="/tmp/x.onnx", runner=_Runner()).synthesize("hi", speed=0.5)
-
-        assert seen["length_scale"] == 2.0
-
     def test_google_translate_asks_for_slow_only_below_the_threshold(self):
         from omnia.core.providers.tts.remote.google_translate import GoogleTranslateTTS
 

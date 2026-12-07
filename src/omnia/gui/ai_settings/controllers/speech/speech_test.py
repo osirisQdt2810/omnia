@@ -4,9 +4,9 @@ The test area the other kinds have, for speech: one take (recorded with Anki's o
 Voice Answer records, or an audio file), transcribed word by word
 (:meth:`STTProvider.transcribe_detailed`) by the provider and model the Speech recognition tab's
 default picker shows, each word tinted by how sure the model was (a remote endpoint that gives
-no word data: untinted). "Compare with" runs another choice, picked in the shared two-source
-control (Builtin: a size the local engine runs; Remote: an endpoint and the model it names), on
-the same take and marks the words the two heard differently.
+no word data: untinted). "Compare with" runs another choice, picked in the shared model picker
+(a cloud provider, or one of the learner's own endpoints and its model), on the same take and
+marks the words the two heard differently.
 
 With an **Expected text** typed in, the take is also checked against it
 (:class:`~.speech_check.SpeechCheck`): the reviewer's Pronunciation check, on this page.
@@ -32,9 +32,7 @@ from omnia.core.audio.recorder import MicRecorder
 from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.core.pronunciation import SpeechPayload, TakeFile
-from omnia.core.providers.stt import LOCAL_STT_PROVIDER
 from omnia.core.providers.stt.base import AUDIO_EXTENSIONS, DetailedTranscript
-from omnia.core.providers.stt.faster_whisper import DEFAULT_MODEL, FasterWhisperSTT
 from omnia.gui.ai_settings.controllers.speech.speech_check import SpeechCheck
 
 if TYPE_CHECKING:
@@ -237,8 +235,8 @@ class SpeechTestController:
 
         ``{"slot": "main", "provider", "model"}`` transcribes with what the tab's default
         picker shows;
-        ``{"slot": "compare", "provider", "model"}`` runs another choice (Builtin or Remote) on
-        the same take, beside the main. Both pairs are the two-source picker's plain ids.
+        ``{"slot": "compare", "provider", "model"}`` runs another choice on the same take,
+        beside the main. Both pairs are the model picker's plain ids.
         ``expected`` (either slot) is the Expected text box: the result carries the
         Pronunciation check against it (``check``, None without one).
         """
@@ -249,8 +247,6 @@ class SpeechTestController:
         if slot == COMPARE and main is None:
             return {"ok": False, "error": tr(_TRANSCRIBE_FIRST)}
         provider_name = str(data.get("provider", "") or "")
-        if slot == COMPARE and not provider_name:
-            provider_name = LOCAL_STT_PROVIDER
         model_name = str(data.get("model", ""))
         self._check.expect(str(data.get("expected", "")))
         try:
@@ -314,8 +310,9 @@ class SpeechTestController:
             "slot": slot,
             "ok": True,
             "model": detailed.model,
-            # What "Compare with" offers first: the next size up (the default for a cloud one).
-            "stronger": FasterWhisperSTT.next_size_up(detailed.model) or DEFAULT_MODEL,
+            # What "Compare with" offers first: "" (its own picker default) — there is no more
+            # "next size up" (the local engine that had sizes moved into omnia-infer, §5.1).
+            "stronger": "",
             "meta": payload.meta(detailed, took),
             "labels": payload.labels(),
             "legend": payload.legend(),

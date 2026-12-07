@@ -12,9 +12,9 @@ in the collection, never synced:
   (:meth:`STTProvider.transcribe_detailed`), each word tinted by how sure the model was;
 * the **expected answer** lined up against it (missing, extra and substituted words marked);
   for a typing card the ``{{type:}}`` field, else the model answer Voice Answer resolves;
-* **re-check** the same take with a stronger model, chosen in the shared two-source picker:
-  Builtin (a size the local engine runs) or Remote (an endpoint and its model), starting on the
-  model chosen in Voice Answer's settings
+* **re-check** the same take with a stronger model, chosen in the shared model picker (a cloud
+  provider, or one of the learner's own endpoints and its model), starting on the model chosen
+  in Voice Answer's settings
   (:class:`~omnia.plugins.reviewing.voice_answer.domain.RecheckChoice`);
 * **hear** a word, or the whole expected answer, in the configured TTS voice;
 * **is it me or the model?**: the expected answer spoken by that voice and transcribed by the
@@ -45,15 +45,9 @@ from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
 from omnia.core.pronunciation import TakeFile
 from omnia.core.pronunciation.check import CheckReport, CheckState, CheckVoice, Heard
-from omnia.core.providers.stt import (
-    CLOUD_STT_MODELS,
-    LOCAL_STT_MODELS,
-    LOCAL_STT_PROVIDER,
-    STT_REGISTRY,
-)
+from omnia.core.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
 from omnia.core.providers.stt.base import audio_mime
 from omnia.core.providers.views import ModelSources
-from omnia.core.runtime.speech.sidecar import local_model_size_mb
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.recheck_choice import RecheckChoice
 from omnia.plugins.reviewing.voice_answer.integration.reviewer import ReviewerBridge
@@ -90,7 +84,6 @@ class PronunciationCheck:
         expected: The expected answer of a card, as plain text (``""``: none).
         play_file: Plays a file through Anki's player.
         play_audio: Plays audio bytes of an extension through Anki's player.
-        cached: Whether a local model size is downloaded already.
         take: Where the take is kept.
         on_available: Told whether the card on screen can be checked now (its answer is shown
             and its take is kept): the 🗣 in the bottom bar follows it.
@@ -105,7 +98,6 @@ class PronunciationCheck:
         expected: Callable[[Any], str],
         play_file: Callable[[str], None],
         play_audio: Callable[[bytes, str], Any],
-        cached: Callable[[str], bool],
         take: Optional[TakeFile] = None,
         on_available: Callable[[bool], None] = lambda _available: None,
     ) -> None:
@@ -115,7 +107,6 @@ class PronunciationCheck:
         self._expected = expected
         self._play_file = play_file
         self._play_audio = play_audio
-        self._cached = cached
         self._take = take or TakeFile("omnia-take-voice-")
         self._on_available = on_available
         self._view = PronunciationView()
@@ -287,23 +278,21 @@ class PronunciationCheck:
         )
 
     def recheck(self, provider: str, model: str) -> None:
-        """Transcribe the take again with the picker's choice: Builtin or Remote.
+        """Transcribe the take again with the picker's choice.
 
         Args:
-            provider: A provider id from the picker (``""``: the local engine).
-            model: Its model: a local size, or what a remote endpoint names (``""``: its own
-                default). A local "size" this build does not have is not guessed at: the
-                choice in the settings is used instead.
+            provider: A provider id from the picker (``""``: Voice Answer's own choice).
+            model: Its model (``""``: its own default).
         """
         check = self._live()
         if check is None or check.busy:
             return
-        provider = str(provider or "").strip() or LOCAL_STT_PROVIDER
-        if provider == LOCAL_STT_PROVIDER and model not in LOCAL_STT_MODELS:
+        provider = str(provider or "").strip()
+        if provider:
+            chosen = str(model or "").strip()[:200]
+        else:
             stored = self._stored_choice()
             provider, chosen = stored.provider, stored.model
-        else:
-            chosen = str(model or "").strip()[:200]
         check.selected = {"provider": provider, "model": chosen}
         try:
             stt = self._providers().stt(provider=provider, model=chosen)
@@ -477,8 +466,6 @@ class PronunciationCheck:
         sources = ModelSources(
             self._offered_engines(),
             self._endpoints(),
-            size_mb=local_model_size_mb,
-            cached=self._cached,
             endpoint_models=self._served_speech,
             kind="stt",
             remote_models=lambda name: CLOUD_STT_MODELS.get(name, ()),
@@ -494,20 +481,21 @@ class PronunciationCheck:
         }
 
     def _offered_engines(self) -> Mapping[str, Any]:
-        """The speech engines the re-check offers: those usable here (``ProviderOffer``)."""
+        """The cloud speech-to-text providers the re-check offers (``ProviderOffer``)."""
         try:
             offered: Mapping[str, Any] = self._providers().offered("stt", STT_REGISTRY)
             return offered
-        # Boundary: the picker still offers every engine, as before.
+        # Boundary: the picker still offers every provider, as before.
         except Exception:
             logger.exception("voice_answer: could not tell which engines are set up")
             return STT_REGISTRY
 
     def _endpoints(self) -> list[str]:
-        """The user's own endpoints, offered as Remote (none when the hub cannot say)."""
+        """The user's own endpoints, offered beside the cloud providers (none when the hub
+        cannot say)."""
         try:
             return list(self._providers().endpoints())
-        # Boundary: the picker still offers the builtin sizes and the cloud providers.
+        # Boundary: the picker still offers the cloud providers.
         except Exception:
             logger.exception(
                 "voice_answer: could not list the endpoints for the re-check"

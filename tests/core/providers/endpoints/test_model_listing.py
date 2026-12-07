@@ -3,29 +3,45 @@
 from __future__ import annotations
 
 import json
+from urllib.parse import urlsplit
 
 import pytest
 
 from omnia.core.config.models import LLMSettings
 from omnia.core.providers.endpoints.model_listing import EndpointModelLister
 from omnia.core.providers.errors import ProviderError
+from tests.core.runtime.omnia_infer.report import samples
 
 
 class _Http:
-    """Answers ``/capabilities`` and ``/models`` from a table; counts what was asked."""
+    """Answers each path (``/admin/models``, ``/v1/models``…) from a table; counts what was
+    asked. A path it has no answer for is a 404, as a server without that route answers.
+    """
 
     def __init__(self, answers: dict[str, object]) -> None:
         self.answers = answers
         self.asked: list[tuple[str, dict]] = []
 
-    def get_json(self, url, *, params=None, headers=None):
+    def _answer(self, url, headers):
         self.asked.append((url, headers or {}))
+        path = urlsplit(url).path
         for suffix, answer in self.answers.items():
-            if url.endswith(suffix):
+            if path.endswith(suffix):
                 if isinstance(answer, Exception):
                     raise answer
                 return answer
-        raise ProviderError(f"HTTP 404 from {url}: {{}}", status_code=404)
+        raise ProviderError(
+            f"HTTP 404 from {url}", status_code=404, body=b'{"detail": "Not Found"}'
+        )
+
+    def get_json(self, url, *, params=None, headers=None):
+        return self._answer(url, headers)
+
+    def get_bytes(self, url, *, params=None, headers=None):
+        return json.dumps(self._answer(url, headers)).encode("utf-8")
+
+    def count(self, path: str) -> int:
+        return sum(1 for url, _ in self.asked if urlsplit(url).path.endswith(path))
 
 
 def _llm(**endpoint) -> LLMSettings:
@@ -46,31 +62,52 @@ def _lister(http: _Http, **endpoint) -> EndpointModelLister:
     return EndpointModelLister(_llm(**endpoint), http=lambda: http)  # type: ignore[arg-type,return-value]
 
 
-def _entry(model_id: str, **extra) -> dict:
+def _prepared(model_id: str, kind: str, size: int = 0, **modes: dict) -> dict:
+    """A model the server prepared in ``modes`` (``cpu=samples.mode(...)``…)."""
+    return samples.model(model_id, kind, model_id, size, modes)
+
+
+def _catalog(models, selection=None, machine=None) -> dict[str, object]:
+    """omnia-infer 0.7's answers: the machine, its prepared models, what it serves."""
     return {
-        "id": model_id,
-        "runs_on": "cpu",
-        "recommended": False,
-        "present": False,
-        **extra,
+        "/health": samples.HEALTH,
+        "/admin/machine": machine or samples.MACHINE,
+        "/admin/models": {
+            "models": models,
+            "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 0},
+        },
+        "/admin/selection": selection if selection is not None else {},
     }
 
 
-_CAPABILITIES = {
-    "current_mode": "gpu",
-    "selection": {"mode": "gpu", "text": "qwen3", "stt": ["whisper-large-v3-turbo"]},
-    "models": {
-        "text": {"cpu": [_entry("qwen3")], "gpu": [_entry("qwen3", runs_on="gpu")]},
-        "stt": {
-            "cpu": [],
-            "gpu": [
-                _entry("whisper-small.en", present=True, recommended=True),
-                _entry("whisper-large-v3-turbo", runs_on="gpu", recommended=True),
-            ],
-        },
+_READY = {"env": "prepared", "weights": "present"}
+_MISSING = {"env": "prepared", "weights": "absent"}
+
+#: Text on the GPU, two speech models: one served on the GPU, one Ready on the CPU.
+_CAPABILITIES = _catalog(
+    [
+        _prepared(
+            "qwen3",
+            "text",
+            cpu=samples.mode(**_MISSING),
+            gpu=samples.mode(**_MISSING),
+        ),
+        _prepared(
+            "whisper-small.en",
+            "stt",
+            cpu=samples.mode(**_READY, recommended=True),
+        ),
+        _prepared(
+            "whisper-large-v3-turbo",
+            "stt",
+            gpu=samples.mode(**_READY, recommended=True),
+        ),
+    ],
+    {
+        "text": {"model": "qwen3", "mode": "gpu"},
+        "stt": [{"model": "whisper-large-v3-turbo", "mode": "gpu"}],
     },
-    "control": {"can_setup": True},
-}
+)
 
 
 @pytest.fixture(autouse=True)
@@ -81,102 +118,186 @@ def _fresh_cache():
 
 
 class TestOmniaInfer:
-    def test_its_catalog_for_the_kind_in_the_mode_it_serves_served_first(self):
-        found = _lister(_Http({"/capabilities": _CAPABILITIES})).fetch(
-            "custom:gpu", "stt"
-        )
+    def test_its_prepared_models_for_the_kind_served_first_marked_ready(self):
+        found = _lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "stt")
 
         assert found.models == (
+            ("whisper-small.en", "whisper-small.en · CPU · Ready · recommended"),
             (
                 "whisper-large-v3-turbo",
-                "whisper-large-v3-turbo · GPU · served · recommended",
+                "whisper-large-v3-turbo · GPU · served · Ready · recommended",
             ),
-            ("whisper-small.en", "whisper-small.en · CPU · downloaded · recommended"),
         )
         assert not str(found.error)
 
     def test_a_model_too_slow_for_the_cpu_says_so(self):
-        report = {
-            **_CAPABILITIES,
-            "selection": {"mode": "cpu", "text": "", "stt": []},
-            "models": {"text": {"cpu": [_entry("gemma", viable=False)], "gpu": []}},
-        }
-
-        found = _lister(_Http({"/capabilities": report})).fetch("custom:gpu", "text")
-
-        assert found.models == (
-            (
-                "gemma",
-                "gemma · CPU · not downloaded yet · not recommended on CPU (slow)",
-            ),
+        answers = _catalog(
+            [
+                _prepared(
+                    "gemma", "text", 900, cpu=samples.mode(**_MISSING, viable=False)
+                )
+            ]
         )
 
-    def test_nothing_of_the_kind_says_so_and_where_to_pick_one(self):
-        report = {**_CAPABILITIES, "models": {"stt": {"cpu": [], "gpu": []}}}
+        found = _lister(_Http(answers)).fetch("custom:gpu", "text")
 
-        found = _lister(_Http({"/capabilities": report})).fetch("custom:gpu", "stt")
+        assert found.models == (
+            ("gemma", "gemma · CPU · Downloads 900 MB · not recommended on CPU (slow)"),
+        )
+
+    def test_a_missing_model_says_what_its_pick_downloads(self):
+        answers = _catalog(
+            [
+                _prepared(
+                    "qwen3",
+                    "text",
+                    2500,
+                    cpu=samples.mode(**_MISSING, weights_mib=2500),
+                )
+            ]
+        )
+
+        found = _lister(_Http(answers)).fetch("custom:gpu", "text")
+
+        assert found.models == (("qwen3", "qwen3 · CPU · Downloads 2.5 GB"),)
+
+    def test_a_model_not_prepared_is_not_offered(self):
+        answers = _catalog(
+            [_prepared("qwen3", "text", cpu=samples.mode(env="not_prepared"))]
+        )
+
+        found = _lister(_Http(answers)).fetch("custom:gpu", "text")
+
+        # Not prepared anywhere: the server lists no text model to pick; the listing has none.
+        assert found.models == ()
+
+    def test_nothing_of_the_kind_prepared_or_served_says_so(self):
+        answers = {
+            **_catalog(
+                [_prepared("w", "stt", cpu=samples.mode("blocked", env="prepared"))]
+            ),
+            # A hand-configured model the server serves would still be listed here.
+            "/v1/models": {"data": []},
+        }
+
+        found = _lister(_Http(answers)).fetch("custom:gpu", "stt")
 
         assert found.models == ()
         assert "lists no speech-recognition model" in str(found.error)
-        assert "on the model's row" in str(found.hint)
 
-    def test_without_an_admin_key_there_is_no_hint_to_pick_one(self):
-        report = {
-            **_CAPABILITIES,
-            "selection": {"mode": "cpu", "text": "", "stt": []},
-            "control": {"can_setup": False, "reason_code": "not_admin"},
-        }
+    def test_a_use_only_key_with_nothing_served_gets_no_hint_to_pick(self):
+        refused = ProviderError(
+            "HTTP 403 from x",
+            status_code=403,
+            body=b'{"error": {"message": "admin only", "code": "forbidden"}}',
+        )
 
-        found = _lister(_Http({"/capabilities": report})).fetch("custom:gpu", "stt")
+        class _UseOnly(_Http):
+            def _answer(self, url, headers):
+                if "diagnostics=true" in url:
+                    raise refused
+                return super()._answer(url, headers)
 
-        assert not str(found.hint)
+        answers = _catalog(
+            [_prepared("w", "stt", cpu=samples.mode(**_READY))], selection={}
+        )
+
+        found = _lister(_UseOnly(answers)).fetch("custom:gpu", "stt")
+
+        assert found.models == () and not str(found.hint)
+
+    def test_a_use_only_key_lists_only_what_is_served(self):
+        http = _Http(_CAPABILITIES)
+        refused = ProviderError(
+            "HTTP 403 from x",
+            status_code=403,
+            body=b'{"error": {"message": "admin only", "code": "forbidden"}}',
+        )
+
+        class _UseOnly(_Http):
+            def _answer(self, url, headers):
+                if "diagnostics=true" in url:
+                    self.asked.append((url, headers or {}))
+                    raise refused
+                return super()._answer(url, headers)
+
+        http = _UseOnly(_CAPABILITIES)
+
+        found = _lister(http).fetch("custom:gpu", "stt")
+
+        assert [value for value, _ in found.models] == ["whisper-large-v3-turbo"]
+        assert found.payload()["can_setup"] is False
 
     def test_it_asks_with_the_admin_key_when_there_is_one(self):
-        http = _Http({"/capabilities": _CAPABILITIES})
+        http = _Http(_CAPABILITIES)
 
         _lister(http, admin_token="adm").fetch("custom:gpu", "text")
 
-        assert http.asked[0][1] == {"Authorization": "Bearer adm"}
+        admin = [headers for url, headers in http.asked if "/admin/" in url]
+        assert admin[0]["Authorization"] == "Bearer adm"
 
     def test_the_listing_is_asked_with_the_key_it_is_used_with(self):
-        http = _Http({"/models": {"data": [{"id": "sdxl", "kind": "image"}]}})
+        http = _Http({"/v1/models": {"data": [{"id": "sdxl", "kind": "image"}]}})
 
         _lister(http, admin_token="adm").fetch("custom:gpu", "image")
 
-        assert [headers for _, headers in http.asked] == [
-            {"Authorization": "Bearer adm"},
-            {"Authorization": "Bearer use"},
-        ]
+        assert http.asked[-1][1] == {"Authorization": "Bearer use"}
 
     def test_a_refused_admin_key_still_lists_with_the_endpoints_key(self):
         class _Picky(_Http):
-            def get_json(self, url, *, params=None, headers=None):
-                if headers == {"Authorization": "Bearer stale"}:
+            def _answer(self, url, headers):
+                if (headers or {}).get("Authorization") == "Bearer stale":
                     self.asked.append((url, headers))
                     raise ProviderError(f"HTTP 401 from {url}: {{}}", status_code=401)
-                return super().get_json(url, params=params, headers=headers)
+                return super()._answer(url, headers)
 
-        http = _Picky({"/capabilities": _CAPABILITIES})
+        http = _Picky(_CAPABILITIES)
 
         found = _lister(http, admin_token="stale").fetch("custom:gpu", "text")
 
         assert found.models and not str(found.error)
-        assert http.asked[-1][1] == {"Authorization": "Bearer use"}
+        assert http.asked[-1][1]["Authorization"] == "Bearer use"
 
-    def test_a_running_runtime_with_nothing_picked_says_where_to_pick(self):
-        report = {**_CAPABILITIES, "models": {"stt": {"cpu": [], "gpu": []}}}
+    def test_an_omnia_infer_older_than_0_7_is_said(self):
+        http = _Http({**_CAPABILITIES, "/health": {"ok": True, "version": "0.6.4"}})
 
-        found = _lister(_Http({"/capabilities": report}), runtime="omnia_infer").fetch(
-            "custom:gpu", "stt"
+        found = _lister(http).fetch("custom:gpu", "text")
+
+        assert found.models == ()
+        assert str(found.error) == (
+            "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer."
+        )
+        assert http.count("/admin/machine") == 0  # nothing of its /admin is asked
+        assert http.count("/v1/models") == 0  # no fallback listing
+
+
+class TestNoEngineNames:
+    """D6: a picker never names the engine behind a model, even when the admin probe's
+    diagnostics listing carries one."""
+
+    def test_no_picker_string_names_an_engine(self):
+        backend = {"engine": "llamacpp", "variant": "cuda"}
+        answers = _catalog(
+            [
+                _prepared(
+                    "qwen3",
+                    "text",
+                    cpu=samples.mode(**_READY, backend=backend),
+                    gpu=samples.mode(**_MISSING, backend={"engine": "vllm"}),
+                )
+            ]
         )
 
-        assert "on the model's row" in str(found.hint)
+        payload = _lister(_Http(answers)).fetch("custom:gpu", "text").payload()
+
+        text = json.dumps(payload).lower()
+        assert not [name for name in ("llamacpp", "vllm", "cuda") if name in text]
 
 
 class TestAnOpenAiListing:
     def test_a_voice_the_server_labels_goes_to_the_voice_picker(self):
         listing = {"data": [{"id": "my-speaker", "kind": "tts"}, {"id": "q"}]}
-        http = _Http({"/models": listing})
+        http = _Http({"/v1/models": listing})
 
         assert _lister(http).fetch("custom:gpu", "tts").models == (
             ("my-speaker", "my-speaker"),
@@ -192,7 +313,7 @@ class TestAnOpenAiListing:
             ]
         }
 
-        found = _lister(_Http({"/models": listing})).fetch("custom:gpu", "image")
+        found = _lister(_Http({"/v1/models": listing})).fetch("custom:gpu", "image")
 
         assert found.models == (("sdxl-turbo", "sdxl-turbo"),)
 
@@ -204,7 +325,7 @@ class TestAnOpenAiListing:
                 {"id": "kokoro"},
             ]
         }
-        http = _Http({"/models": listing})
+        http = _Http({"/v1/models": listing})
 
         assert _lister(http).fetch("custom:gpu", "stt").models == (
             ("Systran/faster-whisper-small", "Systran/faster-whisper-small"),
@@ -225,7 +346,7 @@ class TestAnOpenAiListing:
                 {"id": "qwen", "kind": "text"},
             ]
         }
-        http = _Http({"/models": listing})
+        http = _Http({"/v1/models": listing})
 
         assert _lister(http).fetch("custom:gpu", "stt").models == (
             ("whisper-large-v3", "whisper-large-v3"),
@@ -235,13 +356,13 @@ class TestAnOpenAiListing:
     def test_a_model_the_server_labels_text_is_never_guessed_away(self):
         listing = {"data": [{"id": "hermes-3-voice", "kind": "text"}]}
 
-        found = _lister(_Http({"/models": listing})).fetch("custom:gpu", "text")
+        found = _lister(_Http({"/v1/models": listing})).fetch("custom:gpu", "text")
 
         assert found.models == (("hermes-3-voice", "hermes-3-voice"),)
 
-    def test_a_kind_omnia_infer_does_not_pin_comes_from_its_listing(self):
+    def test_a_kind_omnia_infer_does_not_offer_comes_from_its_listing(self):
         listing = {"data": [{"id": "sdxl-turbo", "kind": "image"}]}
-        http = _Http({"/capabilities": _CAPABILITIES, "/models": listing})
+        http = _Http({**_CAPABILITIES, "/v1/models": listing})
 
         found = _lister(http).fetch("custom:gpu", "image")
 
@@ -250,7 +371,7 @@ class TestAnOpenAiListing:
 
 class TestFailures:
     def test_an_unreachable_endpoint_says_why(self):
-        http = _Http({"/capabilities": ProviderError("Network error: refused")})
+        http = _Http({"/health": ProviderError("Network error: refused")})
 
         found = _lister(http).fetch("custom:gpu", "stt")
 
@@ -260,8 +381,8 @@ class TestFailures:
     def test_a_server_refusing_the_probe_is_still_listed(self):
         http = _Http(
             {
-                "/capabilities": ProviderError("HTTP 405 from x: {}", status_code=405),
-                "/models": {"data": [{"id": "qwen"}]},
+                "/admin/machine": ProviderError("HTTP 405 from x: {}", status_code=405),
+                "/v1/models": {"data": [{"id": "qwen"}]},
             }
         )
 
@@ -269,8 +390,24 @@ class TestFailures:
 
         assert found.models == (("qwen", "qwen"),)
 
+    def test_a_stock_servers_generic_health_is_still_listed(self):
+        # llama.cpp's own GET /health answers exactly {"status": "ok"}, no version: that must
+        # never read as an outdated omnia-infer (ServerTooOldError, listed from nowhere) —
+        # NotInferServerError instead, falling through to the plain OpenAI listing.
+        http = _Http(
+            {
+                "/health": {"status": "ok"},
+                "/v1/models": {"data": [{"id": "llama-3"}]},
+            }
+        )
+
+        found = _lister(http).fetch("custom:gpu", "text")
+
+        assert found.models == (("llama-3", "llama-3"),)
+        assert not found.error
+
     def test_an_unreachable_server_is_asked_once(self):
-        http = _Http({"/capabilities": ProviderError("Network error: timed out")})
+        http = _Http({"/health": ProviderError("Network error: timed out")})
 
         _lister(http).fetch("custom:gpu", "text")
 
@@ -282,9 +419,7 @@ class TestFailures:
         assert "Base URL" in str(found.error)
 
     def test_the_payload_is_the_pickers_shape(self):
-        found = _lister(_Http({"/capabilities": _CAPABILITIES})).fetch(
-            "custom:gpu", "text"
-        )
+        found = _lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "text")
 
         payload = found.payload()
         assert payload["models"][0]["value"] == "qwen3"
@@ -294,44 +429,39 @@ class TestFailures:
     def test_a_catalogs_facts_and_mode_come_apart_for_the_menu(self):
         # The cascading menu draws where a model runs as a badge and a warning in its own
         # colour; the one-line label keeps them for a select.
-        report = {
-            **_CAPABILITIES,
-            "selection": {"mode": "cpu", "text": "qwen3", "stt": []},
-            "models": {
-                "text": {
-                    "cpu": [
-                        _entry("qwen3", recommended=True),
-                        _entry("gemma", viable=False),
-                    ],
-                    "gpu": [],
-                }
-            },
-        }
-
-        payload = (
-            _lister(_Http({"/capabilities": report}))
-            .fetch("custom:gpu", "text")
-            .payload()
+        answers = _catalog(
+            [
+                _prepared(
+                    "qwen3", "text", cpu=samples.mode(**_READY, recommended=True)
+                ),
+                _prepared(
+                    "gemma",
+                    "text",
+                    cpu=samples.mode(**_MISSING, weights_mib=900, viable=False),
+                ),
+            ],
+            {"text": {"model": "qwen3", "mode": "cpu"}},
         )
 
-        assert payload["mode"] == "cpu"
+        payload = _lister(_Http(answers)).fetch("custom:gpu", "text").payload()
+
         assert payload["models"] == [
             {
                 "value": "qwen3",
-                "label": "qwen3 · CPU · served · recommended",
+                "label": "qwen3 · CPU · served · Ready · recommended",
                 "name": "qwen3",
                 "runs_on": "CPU",
-                "note": "served · recommended",
+                "note": "served · Ready · recommended",
                 "warn": "",
                 "mode": "cpu",
                 "served": True,
             },
             {
                 "value": "gemma",
-                "label": "gemma · CPU · not downloaded yet · not recommended on CPU (slow)",
+                "label": "gemma · CPU · Downloads 900 MB · not recommended on CPU (slow)",
                 "name": "gemma",
                 "runs_on": "CPU",
-                "note": "not downloaded yet",
+                "note": "Downloads 900 MB",
                 "warn": "not recommended on CPU (slow)",
                 "mode": "cpu",
                 "served": False,
@@ -339,15 +469,17 @@ class TestFailures:
         ]
         assert payload["can_setup"] is True
         assert [(m["id"], m["supported"]) for m in payload["modes"]] == [
-            ("cpu", False),  # this report says nothing of its modes
-            ("gpu", False),
+            ("cpu", True),
+            ("gpu", True),
         ]
 
     def test_a_plain_listing_says_no_mode_and_no_facts(self):
         listing = {"data": [{"id": "qwen"}]}
 
         payload = (
-            _lister(_Http({"/models": listing})).fetch("custom:gpu", "text").payload()
+            _lister(_Http({"/v1/models": listing}))
+            .fetch("custom:gpu", "text")
+            .payload()
         )
 
         assert payload["mode"] == ""
@@ -355,54 +487,45 @@ class TestFailures:
         assert "modes" not in payload  # a plain listing has no modes
 
 
-#: omnia-infer 0.5: text on the GPU, speech on the CPU, the GPU unsupported for speech here.
-_PER_MODEL = {
-    "version": "0.5.0",
-    "modes": {
-        "cpu": {"supported": True},
-        "gpu": {"supported": False, "reason_code": "no_gpu", "reason": "no GPU"},
+#: Text on the GPU, speech on the CPU, the GPU unsupported on this machine.
+_PER_MODEL = _catalog(
+    [
+        _prepared(
+            "qwen3", "text", cpu=samples.mode(**_READY), gpu=samples.mode(**_READY)
+        ),
+        _prepared("gemma", "text", cpu=samples.mode(**_MISSING, recommended=True)),
+        _prepared("whisper-small.en", "stt", cpu=samples.mode(**_READY)),
+    ],
+    {
+        "text": {"model": "qwen3", "mode": "gpu"},
+        "stt": [{"model": "whisper-small.en", "mode": "cpu"}],
     },
-    "selection": {
-        "choices": {
-            "text": {"model": "qwen3", "mode": "gpu"},
-            "stt": [{"model": "whisper-small.en", "mode": "cpu"}],
-        }
-    },
-    "models": {
-        "text": {
-            "cpu": [_entry("qwen3", present=True), _entry("gemma", recommended=True)],
-            "gpu": [_entry("qwen3", runs_on="gpu", present=True)],
+    {
+        **samples.MACHINE,
+        "mode_support": {
+            "cpu": {"supported": True},
+            "gpu": {"supported": False, "reason_code": "no_gpu", "reason": "no GPU"},
         },
-        "stt": {"cpu": [_entry("whisper-small.en", present=True)], "gpu": []},
     },
-    "control": {"can_setup": False},
-}
+)
 
 
 class TestEachModeItsOwnList:
     """An omnia-infer answers every mode's models, each saying its mode (ADR-067)."""
 
     def test_every_mode_is_listed_cpu_first_served_then_recommended(self):
-        payload = (
-            _lister(_Http({"/capabilities": _PER_MODEL}))
-            .fetch("custom:gpu", "text")
-            .payload()
-        )
+        payload = _lister(_Http(_PER_MODEL)).fetch("custom:gpu", "text").payload()
 
         assert [(m["mode"], m["value"], m["served"]) for m in payload["models"]] == [
             ("cpu", "gemma", False),  # recommended first: nothing is served on the CPU
             ("cpu", "qwen3", False),
             ("gpu", "qwen3", True),
         ]
-        assert payload["models"][1]["note"] == "downloaded"
-        assert payload["models"][0]["note"] == "not downloaded yet · recommended"
+        assert payload["models"][1]["note"] == "Ready"
+        assert payload["models"][0]["note"] == "Downloads 0 MB · recommended"
 
     def test_a_mode_it_cannot_run_comes_with_its_reason(self):
-        payload = (
-            _lister(_Http({"/capabilities": _PER_MODEL}))
-            .fetch("custom:gpu", "stt")
-            .payload()
-        )
+        payload = _lister(_Http(_PER_MODEL)).fetch("custom:gpu", "stt").payload()
 
         assert payload["modes"] == [
             {"id": "cpu", "label": "CPU", "supported": True, "reason": ""},
@@ -413,63 +536,63 @@ class TestEachModeItsOwnList:
                 "reason": "No GPU was found.",
             },
         ]
-        assert payload["can_setup"] is False
+        assert payload["can_setup"] is True
 
 
 class TestTheCache:
     def test_a_second_ask_is_answered_from_memory_until_a_refresh(self):
-        http = _Http({"/capabilities": _CAPABILITIES})
+        http = _Http(_CAPABILITIES)
         lister = _lister(http)
 
         lister.fetch("custom:gpu", "stt")
         lister.fetch("custom:gpu", "stt")
-        assert len(http.asked) == 1
+        assert http.count("/admin/machine") == 1
 
         lister.fetch("custom:gpu", "stt", refresh=True)
-        assert len(http.asked) == 2
+        assert http.count("/admin/machine") == 2
 
     def test_each_kind_is_kept_apart(self):
-        http = _Http({"/capabilities": _CAPABILITIES})
+        http = _Http(_CAPABILITIES)
         lister = _lister(http)
 
         lister.fetch("custom:gpu", "stt")
         lister.fetch("custom:gpu", "text")
 
-        assert len(http.asked) == 2
+        assert http.count("/admin/machine") == 2
 
 
 class TestWhatIsKept:
     def test_an_answer_asked_before_a_forget_is_not_kept(self):
         class _Slow(_Http):
-            def get_json(self, url, *, params=None, headers=None):
+            def _answer(self, url, headers):
                 EndpointModelLister.forget()  # a job ended while this was on its way
-                return super().get_json(url, params=params, headers=headers)
+                return super()._answer(url, headers)
 
-        http = _Slow({"/capabilities": _CAPABILITIES})
+        http = _Slow(_CAPABILITIES)
         lister = _lister(http)
 
         lister.fetch("custom:gpu", "stt")
         lister.fetch("custom:gpu", "stt")
 
-        assert len(http.asked) == 2
+        assert http.count("/admin/machine") == 2
 
     def test_a_failure_is_asked_again_next_time(self):
-        http = _Http({"/capabilities": ProviderError("refused")})
+        http = _Http({"/health": ProviderError("refused")})
         lister = _lister(http)
 
         lister.fetch("custom:gpu", "stt")
-        http.answers = {"/capabilities": _CAPABILITIES}
+        http.answers = _CAPABILITIES
         found = lister.fetch("custom:gpu", "stt")
 
-        assert found.models and len(http.asked) == 2
+        assert found.models and http.count("/health") == 2
 
     def test_a_corrected_key_asks_anew(self):
-        http = _Http({"/capabilities": _CAPABILITIES})
+        http = _Http(_CAPABILITIES)
 
         _lister(http, api_key="wrong").fetch("custom:gpu", "stt")
         _lister(http, api_key="right").fetch("custom:gpu", "stt")
 
-        assert len(http.asked) == 2
+        assert http.count("/admin/machine") == 2
 
 
 class TestThisComputersRuntime:
@@ -481,7 +604,7 @@ class TestThisComputersRuntime:
 
         wakers.register_runtime_waker("omnia_infer", _Waker())
         try:
-            http = _Http({"/capabilities": ProviderError("connection refused")})
+            http = _Http({"/admin/machine": ProviderError("connection refused")})
             found = _lister(http, runtime="omnia_infer").fetch("custom:gpu", "stt")
         finally:
             wakers.unregister_runtime_waker("omnia_infer")
@@ -503,7 +626,7 @@ class TestThisComputersRuntime:
 
         wakers.register_runtime_waker("omnia_infer", _Serving())
         try:
-            http = _Http({"/capabilities": _CAPABILITIES})
+            http = _Http(_CAPABILITIES)
             found = _lister(http, base_url="http://127.0.0.1:8771/v1").fetch(
                 "custom:gpu", "stt", refresh=True
             )
@@ -513,7 +636,7 @@ class TestThisComputersRuntime:
         assert woken == ["wake"] and found.models
 
     def test_with_no_waker_a_failure_promises_no_start(self):
-        http = _Http({"/capabilities": ProviderError("connection refused")})
+        http = _Http({"/admin/machine": ProviderError("connection refused")})
 
         found = _lister(http, runtime="omnia_infer").fetch("custom:gpu", "stt")
 
@@ -530,7 +653,7 @@ class TestThisComputersRuntime:
 
         wakers.register_runtime_waker("omnia_infer", _Waker())
         try:
-            http = _Http({"/capabilities": _CAPABILITIES})
+            http = _Http(_CAPABILITIES)
             found = _lister(http, runtime="omnia_infer").fetch(
                 "custom:gpu", "stt", refresh=True
             )
@@ -548,7 +671,7 @@ class TestThisComputersRuntime:
 
         wakers.register_runtime_waker("omnia_infer", _Refuse())
         try:
-            http = _Http({"/capabilities": _CAPABILITIES})
+            http = _Http(_CAPABILITIES)
             _lister(http, runtime="omnia_infer").fetch("custom:gpu", "stt")
         finally:
             wakers.unregister_runtime_waker("omnia_infer")

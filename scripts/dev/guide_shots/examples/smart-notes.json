@@ -21,7 +21,7 @@
           "fields": [
             {"field": "Meaning", "enabled": true, "type": "text", "prompt": "Give a short learner's definition of {{Word}}."},
             {"field": "Example", "enabled": true, "type": "text", "prompt": "Write one everyday example sentence using {{Word}}."},
-            {"field": "Audio", "enabled": true, "type": "tts", "prompt": "{{Word}}", "language": "en", "provider": "kokoro", "voice": "af_heart"}
+            {"field": "Audio", "enabled": true, "type": "tts", "prompt": "{{Word}}", "language": "en", "provider": "edge_tts", "voice": "en-US-AriaNeural"}
           ]
         }
       ]

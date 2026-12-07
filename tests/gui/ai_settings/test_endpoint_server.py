@@ -1,9 +1,9 @@
 """GPU controls on an endpoint card: stop the server's models now, and set the idle timeout.
 
 The controller half (two ops, run off the collection thread, pushing to
-``window.__snEndpointServer``) and the page half (the shipped receiver, run in node over a DOM
-just big enough). The HTTP itself is ``ServerControl``'s, tested in
-``tests/core/providers/endpoints/test_server_control.py``; here it is replaced.
+``window.__snEndpointServer``) over a fake omnia-infer 0.7 behind the client's ``Transport``
+(``/admin/settings``, ``/admin/stop``), and the page half (the shipped receiver, run in node over
+a DOM just big enough).
 """
 
 from __future__ import annotations
@@ -16,30 +16,50 @@ import types
 
 import pytest
 
-from omnia.core.providers.endpoints.server_control import (
-    RemoteControlUnsupportedError,
-    ServerControl,
-    ServerSettings,
-)
-from omnia.core.providers.errors import ProviderError
 from tests.conftest import SRC_ROOT
+from tests.core.providers.infer.fake_server import (
+    NOT_A_ROUTE,
+    FakeInferServer,
+    refusal,
+)
 from tests.gui.aqt_stubs import install_gui_stubs
 
 # The Account controller's module imports Qt widgets; there is no display here.
 install_gui_stubs()
 
+_SETTINGS = {
+    "idle": {"minutes": 30, "by_device": {"gpu": 12}},
+    "queue": {"depth": 16, "timeout_seconds": 120},
+}
+
 
 class TestTheControllerOps:
     """The ops, with the background runner made synchronous and the server faked."""
 
-    def _controller(self, config_dir, monkeypatch, answer=None):
+    def _controller(self, config_dir, monkeypatch, routes=None):
+        import omnia.core.providers.infer as infer
         from omnia.core import anki_compat
         from omnia.core.config.repository import ConfigRepository
         from omnia.core.config.storage.loader import ConfigLoader
         from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         runs: list[dict] = []
-        seen: dict = {}
+        built: list[dict] = []
+        server = FakeInferServer(
+            routes
+            if routes is not None
+            else {
+                "GET /admin/settings": (200, _SETTINGS),
+                "PUT /admin/settings": (200, _SETTINGS),
+                "POST /admin/stop": (200, {"stopped": True}),
+            }
+        )
+
+        def for_endpoint(cls, repo=None, *, wake=False, timeout=30, http=None):
+            built.append({"http": http, "wake": wake})
+            return cls(
+                repo, factory=infer.InferClientFactory(transport=server, wake=wake)
+            )
 
         def run_now(
             fn, on_success=None, on_failure=None, label="", uses_collection=True
@@ -52,28 +72,15 @@ class TestTheControllerOps:
             else:
                 on_success(result)
 
-        def fake(name):
-            def call(self, *args):
-                seen.update(
-                    root=self._root, api_key=self._api_key, http=self._http, call=name
-                )
-                seen["args"] = args
-                if isinstance(answer, Exception):
-                    raise answer
-                return answer
-
-            return call
-
         monkeypatch.setattr(anki_compat, "run_in_background", run_now)
-        for name in ("settings", "set_idle_timeout", "stop"):
-            monkeypatch.setattr(ServerControl, name, fake(name))
+        monkeypatch.setattr(infer.InferAdmin, "for_endpoint", classmethod(for_endpoint))
         evals: list[str] = []
         ctx = types.SimpleNamespace(
             repo=ConfigRepository(ConfigLoader(config_dir)),
             eval_js=evals.append,
             friendly=lambda exc, prefix: f"{prefix}: {exc}",
         )
-        self.runs, self.seen = runs, seen
+        self.runs, self.built, self.server = runs, built, server
         return keys_controllers(ctx), evals
 
     @staticmethod
@@ -82,25 +89,85 @@ class TestTheControllerOps:
         assert match, evals[-1]
         return json.loads(match.group(1)), json.loads(match.group(2))
 
-    def test_reading_the_settings_pushes_them(self, config_dir, monkeypatch):
-        controller, evals = self._controller(
-            config_dir, monkeypatch, ServerSettings(30, 30)
-        )
+    def test_reading_the_settings_pushes_the_gpus_own_by_default(
+        self, config_dir, monkeypatch
+    ):
+        # The automatic read and the refresh send no "device" at all (only Apply and Stop
+        # GPU do): defaulting to "gpu" here is what keeps a read in step with what Apply
+        # just wrote (ADR-067) — the global `idle.minutes` is never this row's value.
+        controller, evals = self._controller(config_dir, monkeypatch)
 
         controller.on_endpoint_server_settings(
             {"provider": "custom:gpu", "base_url": "https://h/v1", "api_key": "tok"}
         )
 
-        assert self.seen["call"] == "settings"
-        assert self._pushed(evals) == (
-            "custom:gpu",
-            {"idle_timeout_minutes": 30, "default_idle_timeout_minutes": 30},
+        assert self.server.asked("GET", "/admin/settings") == 1
+        assert self._pushed(evals) == ("custom:gpu", {"idle_timeout_minutes": 12})
+
+    def test_device_all_reads_the_global_minutes(self, config_dir, monkeypatch):
+        controller, evals = self._controller(config_dir, monkeypatch)
+
+        controller.on_endpoint_server_settings(
+            {
+                "provider": "custom:gpu",
+                "base_url": "https://h/v1",
+                "api_key": "tok",
+                "device": "all",
+            }
         )
 
-    def test_given_minutes_it_saves_them_and_says_so(self, config_dir, monkeypatch):
+        assert self._pushed(evals)[1] == {"idle_timeout_minutes": 30}
+
+    def test_an_automatic_read_matches_what_apply_just_saved(
+        self, config_dir, monkeypatch
+    ):
+        # The exact round trip the JS wires: Apply sends {minutes, device: "gpu"}; the next
+        # automatic read sends only {auto: true}, no "device" at all. The server's own state
+        # (here, what the PUT/GET fakes answer) now holds 5 on the GPU, not the stale global
+        # 30 — a device-less read must land on the same number Apply just wrote.
+        saved = {
+            "idle": {"minutes": 30.0, "by_device": {"gpu": 5.0}},
+            "queue": _SETTINGS["queue"],
+        }
         controller, evals = self._controller(
-            config_dir, monkeypatch, ServerSettings(5, 30)
+            config_dir,
+            monkeypatch,
+            routes={
+                "GET /admin/settings": (200, saved),
+                "PUT /admin/settings": (200, saved),
+            },
         )
+        address = {
+            "provider": "custom:gpu",
+            "base_url": "https://h/v1",
+            "api_key": "tok",
+        }
+
+        controller.on_endpoint_server_settings(
+            {**address, "minutes": "5", "device": "gpu"}
+        )
+        controller.on_endpoint_server_settings({**address, "auto": True})
+
+        assert self._pushed(evals)[1] == {"idle_timeout_minutes": 5.0}
+
+    def test_the_gpu_row_reads_the_gpus_own_timeout(self, config_dir, monkeypatch):
+        controller, evals = self._controller(config_dir, monkeypatch)
+
+        controller.on_endpoint_server_settings(
+            {
+                "provider": "custom:gpu",
+                "base_url": "https://h/v1",
+                "api_key": "tok",
+                "device": "gpu",
+            }
+        )
+
+        assert self._pushed(evals)[1] == {"idle_timeout_minutes": 12}
+
+    def test_given_minutes_it_saves_them_and_says_so(self, config_dir, monkeypatch):
+        # No "device" sent (Apply always sends "gpu" in practice, but the default must agree
+        # with the read side regardless): the GPU's own timeout is what this row sets.
+        controller, evals = self._controller(config_dir, monkeypatch)
 
         controller.on_endpoint_server_settings(
             {
@@ -111,24 +178,28 @@ class TestTheControllerOps:
             }
         )
 
-        assert (self.seen["call"], self.seen["args"]) == ("set_idle_timeout", (5, None))
-        assert self._pushed(evals)[1] == {
-            "idle_timeout_minutes": 5,
-            "default_idle_timeout_minutes": 30,
-            "saved": True,
-        }
+        (sent,) = self.server.sent("PUT", "/admin/settings")
+        assert sent["idle"] == {"minutes": 30, "by_device": {"gpu": 5.0}}
+        assert sent["queue"] == _SETTINGS["queue"]  # the rest kept as the server has it
+        assert self._pushed(evals)[1]["saved"] is True
 
-    def test_minutes_that_are_not_a_number_are_said_plainly(
-        self, config_dir, monkeypatch
+    @pytest.mark.parametrize("minutes", ["x", "0", "1441"])
+    def test_minutes_that_are_not_a_whole_number_in_range_are_said_plainly(
+        self, config_dir, monkeypatch, minutes
     ):
         controller, evals = self._controller(config_dir, monkeypatch)
 
         controller.on_endpoint_server_settings(
-            {"provider": "p", "base_url": "https://h", "api_key": "k", "minutes": "x"}
+            {
+                "provider": "p",
+                "base_url": "https://h",
+                "api_key": "k",
+                "minutes": minutes,
+            }
         )
 
-        assert "whole number" in self._pushed(evals)[1]["error"]
-        assert self.seen == {}
+        assert "1 to 1440" in self._pushed(evals)[1]["error"]
+        assert self.server.calls == []
 
     def test_stop_pushes_stopped(self, config_dir, monkeypatch):
         controller, evals = self._controller(config_dir, monkeypatch)
@@ -137,22 +208,21 @@ class TestTheControllerOps:
             {"provider": "custom:gpu", "base_url": "https://h/v1", "api_key": "tok"}
         )
 
-        assert self.seen["call"] == "stop"
+        assert self.server.asked("POST", "/admin/stop") == 1
         assert self._pushed(evals) == ("custom:gpu", {"stopped": True})
 
     def test_stop_frees_only_the_gpu_when_the_card_asks(self, config_dir, monkeypatch):
-        # A server running each model in its own mode (ADR-067): speech on the CPU goes on.
+        # Each model runs in its own mode (ADR-067): speech on the CPU goes on.
         controller, _evals = self._controller(config_dir, monkeypatch)
         address = {"provider": "custom:gpu", "base_url": "https://h/v1", "api_key": "t"}
 
         controller.on_endpoint_stop_gpu({**address, "device": "gpu"})
-        gpu_only = self.seen["args"]
         controller.on_endpoint_stop_gpu({**address, "device": "tpu"})
 
-        assert gpu_only == ("gpu",)
-        assert self.seen["args"] == (
-            None,
-        )  # anything else stops every model, as before
+        assert self.server.sent("POST", "/admin/stop") == [
+            {"device": "gpu"},
+            {"device": None},  # anything else stops every model
+        ]
 
     def test_the_gpu_rows_timeout_is_the_gpus_when_the_card_asks(
         self, config_dir, monkeypatch
@@ -169,13 +239,14 @@ class TestTheControllerOps:
             }
         )
 
-        assert self.seen["args"] == (10, "gpu")
+        (sent,) = self.server.sent("PUT", "/admin/settings")
+        assert sent["idle"] == {"minutes": 30, "by_device": {"gpu": 10.0}}
 
-    def test_a_server_without_remote_control_is_unsupported_not_an_error(
+    def test_a_server_that_is_not_an_omnia_infer_is_unsupported_not_an_error(
         self, config_dir, monkeypatch
     ):
         controller, evals = self._controller(
-            config_dir, monkeypatch, RemoteControlUnsupportedError("HTTP 404")
+            config_dir, monkeypatch, routes={"GET /health": NOT_A_ROUTE}
         )
 
         controller.on_endpoint_stop_gpu(
@@ -184,32 +255,55 @@ class TestTheControllerOps:
 
         assert self._pushed(evals)[1] == {"unsupported": True}
 
-    def test_a_refusal_carries_the_servers_message(self, config_dir, monkeypatch):
+    def test_an_omnia_infer_older_than_0_7_is_said(self, config_dir, monkeypatch):
         controller, evals = self._controller(
-            config_dir,
-            monkeypatch,
-            ProviderError("must be from 1 to 1440", status_code=400),
+            config_dir, monkeypatch, routes={"GET /health": (200, {"ok": True})}
         )
 
         controller.on_endpoint_server_settings(
-            {"provider": "p", "base_url": "https://h", "api_key": "k", "minutes": 0}
+            {"provider": "p", "base_url": "https://h/v1", "api_key": "k"}
         )
 
-        assert "must be from 1 to 1440" in self._pushed(evals)[1]["error"]
+        assert self._pushed(evals)[1] == {
+            "error": "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 "
+            "or newer."
+        }
+
+    def test_a_refusal_is_said(self, config_dir, monkeypatch):
+        controller, evals = self._controller(
+            config_dir,
+            monkeypatch,
+            routes={"POST /admin/stop": (401, refusal("unauthorized"))},
+        )
+
+        controller.on_endpoint_stop_gpu(
+            {"provider": "p", "base_url": "https://h", "api_key": "k"}
+        )
+
+        assert "did not accept this key" in self._pushed(evals)[1]["error"]
 
     @pytest.mark.parametrize(
         "op", ["on_endpoint_server_settings", "on_endpoint_stop_gpu"]
     )
     def test_it_never_runs_on_the_collection_thread(self, config_dir, monkeypatch, op):
-        controller, _evals = self._controller(
-            config_dir, monkeypatch, ServerSettings(30, 30)
-        )
+        controller, _evals = self._controller(config_dir, monkeypatch)
 
         getattr(controller, op)(
             {"provider": "p", "base_url": "https://h", "api_key": "k"}
         )
 
         assert self.runs == [{"uses_collection": False}]
+
+    def test_reading_a_card_never_starts_this_computers_runtime(
+        self, config_dir, monkeypatch
+    ):
+        controller, _evals = self._controller(config_dir, monkeypatch)
+
+        controller.on_endpoint_server_settings(
+            {"provider": "p", "base_url": "http://127.0.0.1:8771/v1", "api_key": "k"}
+        )
+
+        assert self.built[-1]["wake"] is False
 
     def test_what_is_typed_is_used_before_it_is_saved(self, config_dir, monkeypatch):
         controller, _evals = self._controller(config_dir, monkeypatch)
@@ -222,7 +316,7 @@ class TestTheControllerOps:
             }
         )
 
-        assert (self.seen["root"], self.seen["api_key"]) == ("https://typed", "typed")
+        assert self.server.calls[-1][1] == "/admin/stop"
 
     def test_the_saved_address_and_key_are_the_fallback(self, config_dir, monkeypatch):
         controller, _evals = self._controller(config_dir, monkeypatch)
@@ -235,10 +329,7 @@ class TestTheControllerOps:
 
         controller.on_endpoint_stop_gpu({"provider": "custom:gpu"})
 
-        assert (self.seen["root"], self.seen["api_key"]) == (
-            "https://saved",
-            "saved-key",
-        )
+        assert self.server.asked("POST", "/admin/stop") == 1
 
     @pytest.mark.parametrize(
         ("data", "said"),
@@ -258,20 +349,18 @@ class TestTheControllerOps:
         getattr(controller, op)({"provider": "custom:gpu", **data})
 
         assert said in self._pushed(evals)[1]["error"]
-        assert self.seen == {} and self.runs == []
+        assert self.server.calls == [] and self.runs == []
 
     def test_an_automatic_read_gives_up_fast_and_a_click_is_patient(
         self, config_dir, monkeypatch
     ):
-        controller, _evals = self._controller(
-            config_dir, monkeypatch, ServerSettings(30, 30)
-        )
+        controller, _evals = self._controller(config_dir, monkeypatch)
         address = {"provider": "p", "base_url": "https://h", "api_key": "k"}
 
         controller.on_endpoint_server_settings({**address, "auto": True})
-        quick = self.seen["http"]
+        quick = self.built[-1]["http"]
         controller.on_endpoint_stop_gpu(address)
-        patient = self.seen["http"]
+        patient = self.built[-1]["http"]
 
         assert quick._timeout <= 10 and quick._retry.max_attempts == 1
         assert patient._timeout > quick._timeout
@@ -327,23 +416,15 @@ console.log(JSON.stringify({{
         return json.loads(out.stdout)
 
     def test_the_settings_fill_the_minutes_box(self):
-        got = self._run(
-            {"idle_timeout_minutes": 12, "default_idle_timeout_minutes": 30}
-        )
+        got = self._run({"idle_timeout_minutes": 12})
 
         assert got["idle"] == "12"
-        assert "12 min" in got["note"] and "30" in got["note"]
+        assert got["note"] == "Idle models stop after 12 min."
         assert not got["actionsHidden"]
         assert not got["applyDisabled"] and not got["stopDisabled"]
 
     def test_a_save_is_confirmed(self):
-        got = self._run(
-            {
-                "idle_timeout_minutes": 5,
-                "default_idle_timeout_minutes": 30,
-                "saved": True,
-            }
-        )
+        got = self._run({"idle_timeout_minutes": 5, "saved": True})
 
         assert got["note"] == "Saved: models stop after 5 min idle"
         assert "sn-key-ok" in got["noteClass"]
@@ -352,7 +433,7 @@ console.log(JSON.stringify({{
         got = self._run({"unsupported": True})
 
         assert got["actionsHidden"]
-        assert "does not support" in got["note"]
+        assert "not an omnia-infer" in got["note"]
         assert "sn-err" not in got["noteClass"]
 
     def test_a_stop_says_the_gpu_is_free(self):

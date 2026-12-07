@@ -17,19 +17,18 @@ from omnia.core.providers.tts.registry import TTS_REGISTRY
 if TYPE_CHECKING:
     from omnia.core.network.http import HttpClient
 
-# TTS providers offered for sound generation (free/offline first; cloud after).
+# TTS providers offered for sound generation (free/offline first; cloud after). A local voice
+# (piper, kokoro, viettts, §5.1) now runs in omnia-infer, reached like any other endpoint
+# (custom:<label>), never by one of these fixed ids.
 TTS_PROVIDERS: list[str] = [
     "edge_tts",
     "google_cloud",
     "google_translate",
-    "viettts",
-    "piper",
-    "kokoro",
 ]
 
 # TTS providers with NO named voices that nonetheless serve ANY language (keyless, free): they
 # contribute a synthetic per-language Auto-detect option (an empty voice — the provider uses
-# the language directly). piper is excluded (its voice is a local .onnx path).
+# the language directly).
 _LANGUAGE_ONLY_TTS_PROVIDERS: tuple[str, ...] = ("google_translate",)
 
 # The languages the global "Auto-detect voices" editor lists, each ``{label, code}`` where

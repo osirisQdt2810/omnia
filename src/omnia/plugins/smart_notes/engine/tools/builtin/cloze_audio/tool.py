@@ -129,10 +129,6 @@ class ClozeAudioTool(Tool):
         uses is a per-row setting this classmethod cannot see — so a global "no" would be wrong
         in both directions. The picker renders this next to the tool without disabling it (see
         :meth:`Tool.availability`).
-
-        Piper is NOT the free case it once looked like: its weights are no longer packaged (they
-        download on first use) and its native runtime is opt-in, so a piper WAV needs both. That
-        is the provider's own error to raise at synthesis time, not a gate here.
         """
         if ctx.audio.is_installed():
             return None

@@ -10,8 +10,8 @@ the gateway may start (it refuses with "press Restart" when the learner stopped 
 Every public method and property of :class:`STTProvider` is forwarded EXPLICITLY to the wrapped
 provider, never left to the base class's default, which would run on this wrapper and bypass the
 wrapped provider's own override (``transcribe_detailed``'s word data); a test enumerates them.
-Class-level declarations (``offered_models``, ``runs_on``, ``locality``) are not forwarded: they
-are read off the registry class, never off a built provider. Pure: no ``aqt``/``anki``.
+Class-level declarations (``offered_models``, ``display_names``) are not forwarded: they are
+read off the registry class, never off a built provider. Pure: no ``aqt``/``anki``.
 """
 
 from __future__ import annotations

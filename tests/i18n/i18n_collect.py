@@ -1449,14 +1449,12 @@ def _model_ids() -> frozenset[str]:
 
     Ids, not protected terms: as terms the glossary would demand "small" stay English inside
     every Vietnamese sentence that says "small". A choice that IS one needs no label.
+
+    Empty since the local engines whose sizes were ever such words (faster_whisper's ``small``,
+    ``base``…) moved into omnia-infer (ADR-071, §5.1); every remaining model id is a name
+    (``whisper-1``, ``gpt-4o-mini-tts``) rather than a plain English word.
     """
-    try:
-        from omnia.core.providers.stt import LOCAL_STT_MODELS
-    except (
-        Exception
-    ):  # pragma: no cover - the completeness test reports a broken import
-        return frozenset()
-    return frozenset(LOCAL_STT_MODELS)
+    return frozenset()
 
 
 def _needs_label(choice: str) -> bool:

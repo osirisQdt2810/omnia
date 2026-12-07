@@ -73,7 +73,7 @@ class _Runtime:
         self.calls.append(("cancel",))
 
     def __getattr__(self, name):
-        if name in ("install", "restart", "stop", "new_key", "uninstall"):
+        if name in ("install", "update", "restart", "stop", "new_key", "uninstall"):
             return lambda: self.calls.append((name,))
         raise AttributeError(name)
 
@@ -114,6 +114,15 @@ class TestTheOps:
 
         assert controller.runtime.calls == [(action,)]
         assert controller.ran == [f"omnia-infer {action}"]
+
+    def test_update_runs_off_the_qt_thread_when_offered(self, controller):
+        controller.runtime.current = _status(
+            SetupState.RUNNING, {"update"}, update_needed=True
+        )
+
+        controller.on_action({"action": "update"})
+
+        assert controller.runtime.calls == [("update",)]
 
     def test_an_action_the_row_does_not_offer_is_refused(self, controller):
         payload = controller.on_action({"action": "install"})
@@ -261,7 +270,8 @@ class TestTheRow:
     @pytest.mark.parametrize(
         ("status", "expected"),
         [
-            (_status(SetupState.NOT_INSTALLED, {"install"}, desired=""), ["install"]),
+            # Not installed: the model list's install card installs it, not the row.
+            (_status(SetupState.NOT_INSTALLED, {"install"}, desired=""), []),
             (_status(SetupState.INSTALLING, {"cancel"}), ["cancel"]),
             (
                 _RUNNING,
@@ -287,6 +297,25 @@ class TestTheRow:
         (shown,) = _run(run_in_page, script, status, "out.push(buttons());")
 
         assert shown == expected
+
+    def test_an_older_install_says_update_and_offers_it(self, run_in_page, script):
+        status = _status(
+            SetupState.RUNNING,
+            {"restart", "stop", "show_log", "uninstall", "update"},
+            update_needed=True,
+        )
+
+        shown, lines = _run(
+            run_in_page,
+            script,
+            status,
+            "out.push(buttons());"
+            "out.push(row().querySelectorAll('.sn-oinf-line')"
+            ".map(function (l) { return l.textContent; }));",
+        )
+
+        assert shown[0] == "update"
+        assert any("press Update" in line for line in lines)
 
     def test_restart_and_stop_sit_side_by_side(self, run_in_page, script):
         (shown,) = _run(run_in_page, script, _RUNNING, "out.push(buttons());")
@@ -424,12 +453,31 @@ class TestTheRow:
 
 
 class TestWhatTheRowSays:
-    def test_install_says_it_downloads_no_model(self, run_in_page, script):
+    def test_not_installed_the_row_gives_way_to_the_install_card(
+        self, run_in_page, script
+    ):
         status = _status(SetupState.NOT_INSTALLED, {"install"}, desired="")
 
-        (text,) = _run(run_in_page, script, status, "out.push(row().textContent);")
+        text, hidden = _run(
+            run_in_page,
+            script,
+            status,
+            "out.push(row().textContent); out.push(row().hidden);",
+        )
 
-        assert "no model" in text and "Keys" in text
+        assert (text, hidden) == ("", True)
+
+    def test_a_failed_install_keeps_the_row_with_its_reason(self, run_in_page, script):
+        status = _status(
+            SetupState.NOT_INSTALLED,
+            {"install"},
+            desired="",
+            notice=Text("Could not install: disk full", "x"),
+        )
+
+        (hidden,) = _run(run_in_page, script, status, "out.push(row().hidden);")
+
+        assert hidden is False
 
     def test_an_installed_row_says_to_add_it_in_keys(self, run_in_page, script):
         text, info, sent = _run(

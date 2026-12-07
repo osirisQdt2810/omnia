@@ -9,8 +9,8 @@ endpoints at its address and starts the gateway if the learner left it running.
 
 * :mod:`.spec` — the pinned release and the serve command;
 * :mod:`.settings` — :class:`OmniaInferSettings`, ``machine.toml [omnia_infer]``;
-* :mod:`.report` — :class:`ServerCapabilities` and :class:`SetupJobStatus`, what the server
-  reports about itself and its setup jobs;
+* :mod:`.report` — :class:`ServerCapabilities`, :class:`JobStatus` and
+  :class:`ModelLibraryView`, what the server answers about itself, its jobs and its models;
 * :mod:`.setup_state` — :class:`OmniaInferSetup`, the row's state machine;
 * :mod:`.runtime_key` — :class:`RuntimeKey`, the key it takes requests with;
 * :mod:`.served_endpoints` — :class:`ServedEndpoints`, the endpoints at its address;
@@ -37,18 +37,20 @@ Modules:
 from __future__ import annotations
 
 from omnia.core.runtime.omnia_infer.report import (
+    JobStatus,
+    LibraryFilter,
+    ModelLibraryView,
     ModeSupport,
-    RecommendedModel,
     ServedSelection,
     ServerCapabilities,
-    SetupJobStatus,
-    setup_error_text,
+    refusal_text,
 )
 from omnia.core.runtime.omnia_infer.runtime_key import RuntimeKey
 from omnia.core.runtime.omnia_infer.served_endpoints import ServedEndpoints
 from omnia.core.runtime.omnia_infer.service import (
     NOT_INSTALLED_MESSAGE,
     STOPPED_MESSAGE,
+    UPDATE_NEEDED,
     OmniaInferRuntime,
     RuntimeStatus,
     activate,
@@ -69,24 +71,26 @@ __all__ = [
     "NOT_INSTALLED_MESSAGE",
     "SPEC",
     "STOPPED_MESSAGE",
+    "UPDATE_NEEDED",
     "VERSION",
     "Failure",
     "InvalidTransition",
+    "JobStatus",
+    "LibraryFilter",
     "ModeSupport",
+    "ModelLibraryView",
     "OmniaInferChoice",
     "OmniaInferRuntime",
     "OmniaInferSettings",
     "OmniaInferSetup",
-    "RecommendedModel",
     "RuntimeKey",
     "RuntimeStatus",
     "ServedEndpoints",
     "ServedSelection",
     "ServerCapabilities",
-    "SetupJobStatus",
     "SetupState",
     "activate",
     "default_runtime",
     "in_background",
-    "setup_error_text",
+    "refusal_text",
 ]

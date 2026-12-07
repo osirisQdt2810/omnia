@@ -35,8 +35,10 @@ class TestProvidersByFormat:
         assert set(wav) | set(mp3) == set(available_tts_providers())
         assert not set(wav) & set(mp3)
 
-    def test_the_offline_engines_are_the_wav_ones(self):
-        assert tts_providers_with_ext("wav") == ["piper", "viettts"]
+    def test_only_an_omnia_infer_endpoint_answers_in_wav(self):
+        # The wav-producing local engines (piper, viettts) moved into omnia-infer (ADR-071),
+        # whose voices are asked for wav: the one format every engine of it encodes.
+        assert tts_providers_with_ext("wav") == ["infer"]
 
     def test_names_are_sorted_and_include_every_alias_of_a_shared_class(self):
         mp3 = tts_providers_with_ext("mp3")

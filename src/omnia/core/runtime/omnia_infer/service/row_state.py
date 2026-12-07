@@ -43,8 +43,39 @@ BUSY = frozenset(
         SetupState.STOPPING,
         SetupState.RESTARTING,
         SetupState.UNINSTALLING,
+        SetupState.UPDATING,
     }
 )
+#: What the row says while the install is older than this Omnia's pin.
+UPDATE_NEEDED = Text(
+    "This omnia-infer is older than this Omnia needs: press Update. Your prepared models and "
+    "downloads are kept.",
+    "omnia-infer này cũ hơn bản Omnia cần: hãy bấm Cập nhật. Các model đã chuẩn bị và dữ "
+    "liệu đã tải vẫn được giữ.",
+)
+#: Buttons withdrawn from a row whose install is older than this Omnia's pin (ADR-049):
+#: starting it would mislabel the row "running" the moment the probe accepts its old
+#: gateway's open port (``found_running``), and rotating its key would ask an ``/admin``
+#: that cannot speak back about it.
+_STALE_WITHDRAWN = frozenset({"restart", "new_key"})
+
+
+def allowed_while_stale(
+    allowed: frozenset[str], *, stale: bool, failed_update: bool
+) -> frozenset[str]:
+    """The row's buttons, adjusted for an install older than this Omnia's pin.
+
+    A stale install keeps "update" (the one safe action) but drops :data:`_STALE_WITHDRAWN`.
+    ``failed_update`` is the one case that is not ``stale`` yet must still keep "update": a
+    ``reinit()`` failure whose own ``setup()`` already rewrote the marker reads
+    ``is_current()`` True again, so ``stale`` alone would miss it and leave a FAILED(update)
+    row with only Uninstall.
+    """
+    if stale:
+        return allowed - _STALE_WITHDRAWN
+    if failed_update:
+        return allowed
+    return allowed - {"update"}
 
 
 @dataclass(frozen=True)
@@ -61,6 +92,7 @@ class RuntimeStatus:
     address: str = ""
     key: str = ""
     platform: str = ""
+    update_needed: bool = False
 
     def payload(self) -> dict[str, Any]:
         """The page's view of it, every word in Omnia's current language."""
@@ -90,6 +122,7 @@ class RuntimeStatus:
             "progress": progress,
             "failure": failure,
             "notice": tr(self.notice),
+            "update": tr(UPDATE_NEEDED) if self.update_needed else "",
         }
 
 

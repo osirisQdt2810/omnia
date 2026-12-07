@@ -4,11 +4,13 @@ The shared model picker never makes the learner type a model name: choosing **Re
 endpoint** lists the models that endpoint has for the picker's kind (``text``, ``image``,
 ``stt``, ``tts``). :class:`EndpointModelLister` asks, in this order:
 
-1. **omnia-infer's catalog** (``GET {root}/capabilities``, ``models[kind][mode]``): every pinned
-   model of the kind in EACH mode (ADR-067: a model runs in the mode chosen for it), each
-   labelled with where it runs (``· CPU`` / ``· GPU``) and whether the server serves it in that
-   mode, has it downloaded, or recommends it; served first, then recommended. The modes come
-   too, an unsupported one with its reason.
+1. **omnia-infer's prepared models** (``/admin/models?prepared=true`` with ``/admin/machine`` and
+   ``/admin/selection``): every model of the kind the server offers AND has prepared, in EACH
+   mode (ADR-067: a model runs in the mode chosen for it), each labelled with where it runs
+   (``· CPU`` / ``· GPU``), whether it is served there, and "Ready" (its weights are there) or
+   "downloads N MB" (what its pick fetches); served first, then recommended. The modes come too,
+   an unsupported one with its reason. A key that may only use the server lists only what is
+   served: nothing else could be picked with it. An omnia-infer older than 0.7 is said plainly.
 2. Otherwise **the OpenAI listing** (``GET {base}/models``): the entries of the kind. A server
    that says no ``kind`` (vLLM, Ollama, LM Studio) lists everything as text, so the kind is
    then guessed from the id (``whisper`` is speech recognition, ``sdxl`` an image model, …).
@@ -26,17 +28,17 @@ from __future__ import annotations
 import hashlib
 import re
 import threading
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
-from omnia.core.providers.endpoints.server_control import ServerControl
 from omnia.core.providers.errors import ProviderError
 
 if TYPE_CHECKING:
+    from omnia.core.runtime.omnia_infer.report import ServerCapabilities
     from omnia.core.runtime.wakers import RuntimeWaker
 
 _logger = get_logger("providers")
@@ -50,6 +52,7 @@ _KIND_WORDS = {
     "image": Text("image", "hình ảnh"),
     "stt": Text("speech-recognition", "nhận dạng giọng nói"),
     "tts": Text("voice", "giọng đọc"),
+    "embeddings": Text("sentence-vector", "vector câu"),
 }
 
 #: A model id that names its kind, for a server whose listing says no kind at all.
@@ -61,6 +64,7 @@ _GUESSES = {
     "image": re.compile(
         r"dall-?e|sdxl|stable[-_]?diffusion|\bflux\b|imagen|\bsd[-_]?(xl|3|1\.5)|txt2img"
     ),
+    "embeddings": re.compile(r"embed|minilm|\bbge\b|\be5[-_]|\bgte[-_]"),
 }
 
 _NO_ADDRESS = Text(
@@ -84,8 +88,6 @@ _START_IT = Text(
     "Nếu nó chạy trên máy tính này, hãy bấm Thử lại để khởi động nó.",
 )
 _SERVED = Text("served", "đang phục vụ")
-_DOWNLOADED = Text("downloaded", "đã tải")
-_NOT_DOWNLOADED = Text("not downloaded yet", "chưa tải")
 _RECOMMENDED = Text("recommended", "khuyên dùng")
 _SLOW_ON_CPU = Text(
     "not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"
@@ -215,7 +217,7 @@ class EndpointModelLister:
         if not base_url:
             return ModelList(error=_NO_ADDRESS)
         use_key = str(getattr(settings, "api_key", "") or "none")
-        # /capabilities is asked with the admin key when there is one (it reports what that
+        # The catalog is asked with the admin key when there is one (it reports what that
         # key may change); the OpenAI listing with the key the endpoint is used with.
         control = str(getattr(settings, "admin_token", "") or use_key)
         # The keys are part of what was asked: a corrected key on the card asks anew.
@@ -272,24 +274,29 @@ class EndpointModelLister:
     ) -> ModelList:
         """Ask the endpoint; ``hint`` goes with an unreachable one.
 
-        ``/capabilities`` is only a probe for omnia-infer's catalog: a server that refuses it
-        (a stock one behind a proxy answering 403 or 405) is listed from ``/v1/models``. Only a
-        server that cannot be reached at all is not asked twice.
+        omnia-infer's catalog is only a probe: a server that is not one (or refuses it, a
+        stock one behind a proxy answering 403 or 405) is listed from ``/v1/models``. Only a
+        server that cannot be reached at all is not asked twice, and an omnia-infer older than
+        0.7 is said, not listed.
         """
+        from omnia.core.providers.infer import ServerTooOldError
+
         http = self._http()
-        report: Any = None
+        caps: Optional[ServerCapabilities] = None
         try:
-            report = self._probe(base_url, control, token, http)
+            caps = self._probe(base_url, control, token, http)
+        except ServerTooOldError as exc:
+            return ModelList(error=_reason_of(exc))
         except ProviderError as exc:
             if (
                 exc.status_code is None
             ):  # unreachable: the listing would wait as long again
                 _logger.info("providers: could not list %s models: %s", kind, exc)
                 return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
-            _logger.info("providers: no capability report (%s); listing models", exc)
+            _logger.info("providers: no omnia-infer catalog (%s); listing models", exc)
         try:
-            if isinstance(report, dict) and kind in _dict(report.get("models")):
-                return self._from_catalog(report, kind)
+            if caps is not None and kind in caps.models:
+                return self._from_catalog(caps, kind)
             return self._from_listing(base_url, token, kind, http)
         except ProviderError as exc:
             _logger.info("providers: could not list %s models: %s", kind, exc)
@@ -298,40 +305,45 @@ class EndpointModelLister:
     @staticmethod
     def _probe(
         base_url: str, control: str, token: str, http: HttpClient
-    ) -> Optional[dict[str, Any]]:
-        """omnia-infer's report (None: not one), asked with the admin key when there is one."""
+    ) -> Optional[ServerCapabilities]:
+        """omnia-infer's catalog (None: not one), asked with the admin key when there is one."""
+        from omnia.core.providers.infer import InferAdmin, NotInferServerError
+
+        # Drawing a picker never starts a runtime: :meth:`fetch` wakes it when it may.
+        admin = InferAdmin.for_endpoint(http=http)
         try:
-            return ServerControl(base_url, control, http).capabilities()
-        except ProviderError as exc:
-            if control == token or exc.status_code not in (401, 403):
-                raise
-            # The optional admin key was refused (rotated, mistyped): the list is still the
-            # endpoint's to give with the key it is used with.
-            return ServerControl(base_url, token, http).capabilities()
+            try:
+                return admin.catalog({"base_url": base_url, "api_key": control})
+            except ProviderError as exc:
+                if control == token or exc.status_code not in (401, 403):
+                    raise
+                # The optional admin key was refused (rotated, mistyped): the list is still
+                # the endpoint's to give with the key it is used with.
+                return admin.catalog({"base_url": base_url, "api_key": token})
+        except NotInferServerError:
+            return None
 
     @staticmethod
-    def _from_catalog(report: Mapping[str, Any], kind: str) -> ModelList:
-        """omnia-infer's models of ``kind`` in each mode: served, then recommended, first."""
-        from omnia.core.runtime.omnia_infer.report import MODES, ServerCapabilities
+    def _from_catalog(caps: ServerCapabilities, kind: str) -> ModelList:
+        """omnia-infer's prepared models of ``kind`` in each mode: served, then recommended,
+        first; a use-only key's list holds only what is served."""
+        from omnia.core.runtime.omnia_infer.report import MODES
 
-        caps = ServerCapabilities.parse(report)
-        legacy = caps.selection.mode or caps.current_mode or "cpu"
         rows: list[tuple[tuple[bool, bool], str, ModelFacts]] = []
         for mode in MODES:
-            for model in caps.recommended(mode, kind):
+            for model in caps.offered(mode, kind):
                 served = caps.served_mode(kind, model.id) == mode
-                runs_on = (model.runs_on or mode).upper()
-                notes: list[Text] = []
-                if served:
-                    notes.append(_SERVED)
-                else:
-                    notes.append(_DOWNLOADED if model.present else _NOT_DOWNLOADED)
+                if not served and not caps.can_setup:
+                    continue
+                # Ready / Downloads N (§5.5): the same mark the card and the model list show.
+                notes: list[Text] = [_SERVED] if served else []
+                notes.append(model.mark())
                 warn = _NONE
                 if model.recommended:
                     notes.append(_RECOMMENDED)
                 elif not model.viable:
-                    warn = _SLOW_ON_CPU if runs_on == "CPU" else _SLOW
-                facts = ModelFacts(runs_on, tuple(notes), warn, mode, served)
+                    warn = _SLOW_ON_CPU if mode == "cpu" else _SLOW
+                facts = ModelFacts(mode.upper(), tuple(notes), warn, mode, served)
                 rows.append(((not served, not model.recommended), model.id, facts))
         # Stable: within each mode, served first, then recommended, then the server's order.
         rows.sort(key=lambda row: (MODES.index(row[2].mode), row[0]))
@@ -344,13 +356,11 @@ class EndpointModelLister:
             return ModelList(
                 error=_EMPTY.format(kind=_kind_words(kind)),
                 hint=hint,
-                mode=legacy,
                 modes=modes,
                 can_setup=caps.can_setup,
             )
         return ModelList(
             models=tuple((value, _label(value, facts)) for _, value, facts in rows),
-            mode=legacy,
             facts=tuple(facts for _, _, facts in rows),
             modes=modes,
             can_setup=caps.can_setup,
@@ -410,6 +420,11 @@ def _kind_words(kind: str) -> Text:
     return _KIND_WORDS.get(kind) or Text(kind, kind)  # i18n: keep (a kind's id)
 
 
-def _dict(value: Any) -> dict[str, Any]:
-    """``value`` when it is a dict, else an empty one."""
-    return value if isinstance(value, dict) else {}
+def _reason_of(exc: ProviderError) -> Text:
+    """``exc``'s own words as a pair (a :class:`Text` keeps its Vietnamese)."""
+    from omnia.core.i18n import text_of
+
+    reason = text_of(exc)
+    if isinstance(reason, Text):
+        return reason
+    return Text(str(reason), str(reason))  # i18n: keep (the failure's own words)

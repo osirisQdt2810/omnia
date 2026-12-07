@@ -4,10 +4,12 @@
   in;
 * :mod:`.accounts` — the AI settings window's rows: usage, central defaults, key cards and
   credit notes;
-* :mod:`.provider_labels` — :class:`ProviderLabels`, the one way a picker names a provider
-  (``builtin::piper``, ``remote::gemini``) and orders builtin before remote;
-* :mod:`.model_sources` — :class:`ModelSources`, what the two-source model picker offers
-  (Builtin providers and their models, Remote endpoints);
+* :mod:`.provider_labels` — :class:`ProviderLabels`, the one way a picker names a provider (its
+  own name, with a quiet kind hint — ADR-073) and orders endpoints before cloud providers;
+* :mod:`.endpoint_kinds` — :class:`EndpointKinds`, what kind of endpoint a ``custom:<label>`` id
+  is (this computer's own omnia-infer, one elsewhere, or any other OpenAI-compatible server);
+* :mod:`.model_sources` — :class:`ModelSources`, what a model picker offers: one ordered list of
+  providers, each with its models;
 * :mod:`.model_list_request` — :class:`ModelListRequest`, the page op that asks an endpoint for
   its models and answers the picker by push;
 * :mod:`.provider_offer` — :class:`ProviderOffer`, which shipped providers a picker offers (the
@@ -18,11 +20,12 @@ Modules:
 - ``accounts``: Pure helpers behind the AI settings window: usage rows, central defaults, keys,
   credit.
 - ``catalog``: Thin, functions-only aggregator over the provider-layer catalog data.
+- ``endpoint_kinds``: What kind of endpoint a ``custom:<label>`` id is, for the picker's hint.
 - ``model_list_request``: The page op every model picker asks through: list an endpoint's
   models, answer by push.
-- ``model_sources``: What a two-source model picker offers: Builtin providers or Remote
-  endpoints (pure).
-- ``provider_labels``: How every picker names a provider: ``builtin::piper``, ``remote::gemini``
+- ``model_sources``: What a model picker offers: one ordered list of providers and their models
+  (pure).
+- ``provider_labels``: How every picker names a provider: its own name, with a quiet kind hint
   (pure).
 - ``provider_offer``: Which shipped providers a picker offers: the ones that can be used from
   here (pure).
@@ -54,6 +57,11 @@ from omnia.core.providers.views.catalog import (
     text_models,
     voice_options_for_language,
 )
+from omnia.core.providers.views.endpoint_kinds import (
+    EndpointKind,
+    EndpointKinds,
+    endpoint_kinds_reader,
+)
 from omnia.core.providers.views.model_list_request import ModelListRequest
 from omnia.core.providers.views.model_sources import ModelSources
 from omnia.core.providers.views.provider_labels import ProviderLabels
@@ -64,6 +72,8 @@ __all__ = [
     "KIND_IMAGE",
     "KIND_TEXT",
     "KIND_TTS",
+    "EndpointKind",
+    "EndpointKinds",
     "ModelListRequest",
     "ModelSources",
     "ProviderLabels",
@@ -74,6 +84,7 @@ __all__ = [
     "central_models",
     "credit_note",
     "default_models",
+    "endpoint_kinds_reader",
     "image_models",
     "key_cards",
     "llm_default_model",

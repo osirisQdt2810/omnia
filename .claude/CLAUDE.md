@@ -98,11 +98,6 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 # Non-source data lives at the repo ROOT (not under src/omnia, which is source-only). The
 # install/build scripts assemble these in next to the package as siblings:
 vendor/                     # vendored pure-Python deps (committed; on sys.path at startup)
-models/                     # TTS voice models for DEV (piper .onnx via Git LFS + small json/README).
-                            #   The .onnx weights are NOT packaged (they were ~99% of a 59 MB
-                            #   .ankiaddon); only the .onnx.json + README ship. At runtime a voice
-                            #   resolves user_files/models/piper/ -> models/piper/ -> download on
-                            #   first use (core/providers/tts/local/voice_models.py).
 config/                     # tracked *.example.toml templates + secrets.README.md (live *.toml/.secrets are runtime, gitignored)
 docs/guidance/              # the in-app user guides (shipped as guidance/ beside the package)
 docs/samples/               # the Sample Library's samples (shipped as samples/ beside the package)
@@ -200,7 +195,7 @@ mypy src/omnia            # manual (strict; not a commit gate yet)
 # Vendor third-party deps into the add-on (pure-Python only)
 python -m scripts.packaging.vendor_deps      # installs requirements-vendor.txt into vendor/universal (repo root)
 
-# Install into local Anki for manual testing (assemble src/omnia + vendor/models/config -> addons21/)
+# Install into local Anki for manual testing (assemble src/omnia + vendor/config -> addons21/)
 python -m scripts.packaging.install_addon     # --copy to copy instead of linking
 python -m scripts.dev.sync_to_anki            # fresh clone -> working add-on in your Anki (wraps the above)
 

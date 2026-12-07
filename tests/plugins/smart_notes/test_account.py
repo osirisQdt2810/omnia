@@ -116,8 +116,8 @@ class TestModelsInUse:
         rows = _models_in_use(_settings(fields), llm, TTSSettings())["text"]
 
         assert [(r["provider"], r["label"]) for r in rows] == [
-            ("openai_compatible", "remote::gpu"),
-            ("gemini", "remote::Gemini (AI Studio)"),
+            ("openai_compatible", "gpu"),
+            ("gemini", "Gemini (AI Studio)"),
         ]
 
     def test_distinct_pairs_are_deduped(self):

@@ -15,9 +15,13 @@ from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 
 if TYPE_CHECKING:
     from omnia.core.network.http import HttpClient
-    from omnia.core.providers.endpoints.server_control import ServerControl
+    from omnia.core.providers.infer import InferAdmin
+    from omnia.core.providers.infer.contract import ServerSettings
 
 logger = get_logger("ai_settings")
+
+#: The longest idle timeout omnia-infer takes (a day), in minutes.
+_MAX_IDLE_MINUTES = 1440
 
 
 class EndpointController:
@@ -208,10 +212,10 @@ class EndpointController:
     def on_endpoint_server_settings(self, data: dict[str, Any]) -> None:
         """Read the server's idle timeout, or set it when ``minutes`` is given (off-thread).
 
-        For a self-hosted server that frees its GPU after a model sits idle (omnia-infer). Read
+        For an omnia-infer, which stops a model after it sits idle (``/admin/settings``). Read
         automatically when the card renders; set by its Apply button. Pushed via
         ``window.__snEndpointServer`` — the settings (with ``saved`` after a set),
-        ``{unsupported}`` for a server without remote control, or ``{error}``.
+        ``{unsupported}`` for a server that is not an omnia-infer, or ``{error}``.
         """
         provider = str(data.get("provider", ""))
         minutes: Optional[int] = None
@@ -219,25 +223,32 @@ class EndpointController:
             try:
                 minutes = int(str(data["minutes"]).strip())
             except ValueError:
+                minutes = 0
+            if not 1 <= minutes <= _MAX_IDLE_MINUTES:
                 self._push_endpoint_server(
                     provider,
                     {
                         "error": t(
-                            "Enter the minutes as a whole number.",
-                            "Hãy nhập số phút là một số nguyên.",
+                            "Enter the minutes as a whole number from 1 to 1440.",
+                            "Hãy nhập số phút là một số nguyên từ 1 đến 1440.",
                         )
                     },
                 )
                 return
 
-        # The GPU's own timeout on a server that keeps one per device (ADR-067).
-        device = "gpu" if data.get("device") == "gpu" else None
+        # The GPU's own timeout (ADR-067): what the card's GPU row is about. Default to
+        # "gpu" rather than requiring the caller to say so: the automatic read ({auto: true})
+        # and the refresh send no "device" at all, so reading the global minutes back there
+        # (while Apply, which does send it, writes the per-device one) made the value the
+        # learner just set look like it reverted the moment the window reopened. "all" is
+        # the one explicit way to mean the whole server, not any particular device.
+        device = "" if data.get("device") == "all" else "gpu"
 
-        def apply(control: ServerControl) -> dict[str, Any]:
+        def apply(admin: InferAdmin, config: dict[str, str]) -> dict[str, Any]:
             if minutes is None:
-                return control.settings().to_payload()
-            saved = control.set_idle_timeout(minutes, device)
-            return {**saved.to_payload(), "saved": True}
+                return self._idle_payload(admin.settings(config), device)
+            saved = admin.set_idle_timeout(config, minutes, device)
+            return {**self._idle_payload(saved, device), "saved": True}
 
         self._run_server_control(
             provider,
@@ -260,16 +271,23 @@ class EndpointController:
             ),
         )
 
+    @staticmethod
+    def _idle_payload(settings: ServerSettings, device: str) -> dict[str, Any]:
+        """The idle timeout the card shows: ``device``'s own when the server keeps one."""
+        idle = settings.idle
+        minutes = idle.by_device.get(device, idle.minutes) if device else idle.minutes
+        return {"idle_timeout_minutes": minutes}
+
     def on_endpoint_stop_gpu(self, data: dict[str, Any]) -> None:
         """Stop the server's running models now, freeing its GPU (off-thread; pushed back).
 
-        ``device: "gpu"`` (sent for an omnia-infer 0.5+, which runs each model in its own mode)
-        stops only the models on the GPU; an older server stops every one, as before.
+        ``device: "gpu"`` stops only the models on the GPU (a speech model on the CPU keeps
+        serving); without it, every model stops.
         """
-        device = "gpu" if data.get("device") == "gpu" else None
+        device = "gpu" if data.get("device") == "gpu" else ""
 
-        def stop(control: ServerControl) -> dict[str, Any]:
-            control.stop(device)
+        def stop(admin: InferAdmin, config: dict[str, str]) -> dict[str, Any]:
+            admin.stop(config, device)
             return {"stopped": True}
 
         self._run_server_control(
@@ -290,34 +308,43 @@ class EndpointController:
         self,
         provider: str,
         data: dict[str, Any],
-        action: Callable[[ServerControl], dict[str, Any]],
+        action: Callable[[InferAdmin, dict[str, str]], dict[str, Any]],
         *,
         failed: str,
         label: str,
     ) -> None:
-        """Run ``action(ServerControl)`` off the collection thread and push its payload.
+        """Run ``action(InferAdmin, config)`` off the collection thread and push its payload.
 
-        A 404 is ``{unsupported: true}`` — a server without remote control, not a failure.
-        Never logs the address or key: both belong to the user's own server.
+        A server that is not an omnia-infer is ``{unsupported: true}``, not a failure; an
+        omnia-infer older than 0.7 says so. Never logs the address or key: both belong to the
+        user's own server.
         """
         base_url, api_key, missing = self._endpoint_address(provider, data)
         if missing:
             self._push_endpoint_server(provider, {"error": missing})
             return
         auto = bool(data.get("auto"))
+        config = {"base_url": base_url, "api_key": api_key}
 
         def work() -> dict[str, Any]:
-            from omnia.core.providers.endpoints.server_control import ServerControl
+            from omnia.core.providers.infer import InferAdmin
 
-            return action(ServerControl(base_url, api_key, self._endpoint_http(auto)))
+            # Never wakes this computer's runtime: reading a card must not start it.
+            admin = InferAdmin.for_endpoint(
+                self._ctx.repo, http=self._endpoint_http(auto)
+            )
+            return action(admin, config)
 
         def on_failure(exc: Exception) -> None:
-            from omnia.core.providers.endpoints.server_control import (
-                RemoteControlUnsupportedError,
+            from omnia.core.providers.infer import (
+                NotInferServerError,
+                ServerTooOldError,
             )
 
-            if isinstance(exc, RemoteControlUnsupportedError):
+            if isinstance(exc, NotInferServerError):
                 self._push_endpoint_server(provider, {"unsupported": True})
+            elif isinstance(exc, ServerTooOldError):
+                self._push_endpoint_server(provider, {"error": message_of(exc)})
             else:
                 self._push_endpoint_server(
                     provider, {"error": self._ctx.friendly(exc, failed)}
@@ -346,7 +373,7 @@ class EndpointController:
         base_url: str = "",
         error: str = "",
     ) -> None:
-        """Send ``{text: [ids], image: [ids], stt: [ids]}`` (or ``{error}``) to the Keys card.
+        """Send ``{kind: [ids]}`` per row kind (or ``{error}``) to the Keys card.
 
         ``base_url`` rides along only when the listing worked at a corrected address, which
         the card then writes into its Base URL box.
@@ -356,7 +383,7 @@ class EndpointController:
         else:
             payload = {
                 kind: EndpointModelLister.of_kind(kind, models or [])
-                for kind in ("text", "image", "stt")
+                for kind in ("text", "image", "stt", "tts", "embeddings")
             }
             if base_url:
                 payload["base_url"] = base_url

@@ -65,7 +65,8 @@ class TestWhatItDraws:
         assert stt["purpose"] == "Turns your spoken answer into text."
         assert stt["value"] == {"provider": "", "model": ""}
         assert stt["sources"]["inherit"]["label"].startswith("Omnia’s default")
-        assert [p["id"] for p in stt["sources"]["builtin"]] == ["faster_whisper"]
+        # Every speech-to-text engine needs a key now (D5): a fresh profile offers none.
+        assert stt["sources"]["providers"] == []
         assert _need(payload, "text")["label"] == "Text"
 
     def test_it_starts_on_the_stored_choice(self, repo):
@@ -89,7 +90,7 @@ class TestWhatItDraws:
     def test_an_image_need_offers_only_the_providers_that_draw(self, repo):
         image = _need(_section("smart_notes").payload(repo), "image")["sources"]
 
-        assert "openrouter" not in [p["id"] for p in image["remote"]]
+        assert "openrouter" not in [p["id"] for p in image["providers"]]
 
     def test_its_words_follow_omnias_language(self, repo):
         from omnia.core import i18n
@@ -111,18 +112,16 @@ class TestWhatItDraws:
 class TestSavingAChoice:
     def test_it_writes_the_same_ai_presets_keys(self, repo):
         answer = _section("voice_answer").save(
-            repo, {"kind": "stt", "provider": "faster_whisper", "model": "medium.en"}
+            repo, {"kind": "stt", "provider": "openai", "model": "whisper-1"}
         )
 
         assert "error" not in answer
         assert repo.raw_section("ai_presets") == {
-            "voice_answer": {
-                "stt": {"provider": "faster_whisper", "model": "medium.en"}
-            }
+            "voice_answer": {"stt": {"provider": "openai", "model": "whisper-1"}}
         }
         assert _need(answer["models"], "stt")["value"] == {
-            "provider": "faster_whisper",
-            "model": "medium.en",
+            "provider": "openai",
+            "model": "whisper-1",
         }
 
     def test_omnias_default_round_trips_as_the_blank_pair(self, repo):

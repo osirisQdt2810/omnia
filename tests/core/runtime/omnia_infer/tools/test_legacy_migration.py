@@ -14,7 +14,6 @@ from pathlib import Path
 import pytest
 
 from omnia.core.providers.errors import ProviderError
-from omnia.core.runtime.omnia_infer.report import ServerCapabilities
 from omnia.core.runtime.omnia_infer.tools import legacy_migration
 from omnia.core.runtime.omnia_infer.tools.cli import InitReport, InstallCancelledError
 from omnia.core.runtime.omnia_infer.tools.legacy_migration import (
@@ -75,16 +74,11 @@ class _Cli:
         self.inits: list[tuple] = []
         self.fail_init = False
 
-    def capabilities(self) -> ServerCapabilities:
-        home = self.manager.root / "omnia_infer" / "home"
-        present = ["qwen3-1.7b-q4_k_m"] if (home / _MODEL_FILE).is_file() else []
-        return ServerCapabilities.parse({"models_present": present})
-
-    def init(self, *, port, mode=None, text=None, cancelled=None) -> InitReport:
-        self.inits.append((mode, text, port))
+    def init(self, *, port, cancelled=None) -> InitReport:
+        self.inits.append(port)
         if self.fail_init:
             raise ProviderError("omnia-infer could not set up its home: bad")
-        return InitReport(mode or "cpu", "cpu", port, text or "")
+        return InitReport(port)
 
 
 class _Remover:
@@ -132,12 +126,10 @@ class _World:
             "ok", encoding="utf-8"
         )
 
-    def run(self, *, model: str = "qwen3-1.7b-q4_k_m", cancelled=lambda: False):
+    def run(self, *, cancelled=lambda: False):
         return self.migration.run(
             token="k" * 43,
             port=50331,
-            mode="cpu",
-            model=model,
             feedback=lambda _p: None,
             cancelled=cancelled,
         )
@@ -165,16 +157,16 @@ class TestNeeded:
 
 
 class TestTheMove:
-    def test_data_moves_init_keeps_mode_and_model_and_the_key_is_adopted(self, world):
+    def test_data_moves_init_runs_and_the_key_is_adopted(self, world):
         world.legacy()
 
         report, left = world.run()
 
         for name in (_MODEL_FILE, _BUILD_FILE, _TOKENS):
             assert (world.new_home / name).is_file()
-        assert world.cli.inits == [("cpu", "qwen3-1.7b-q4_k_m", 50331)]
+        assert world.cli.inits == [50331]
         assert world.installer.tokens == ["k" * 43]
-        assert (report.text, left) == ("qwen3-1.7b-q4_k_m", [])
+        assert (report.port, left) == (50331, [])
 
     def test_the_old_venv_is_removed_and_its_config_not_carried(self, world):
         world.legacy()
@@ -184,23 +176,14 @@ class TestTheMove:
         assert not (world.root / "omnia_llm").exists()
         assert not (world.new_home / "config.toml").exists()
 
-    def test_a_half_finished_install_moves_what_it_has_and_starts_with_no_model(
-        self, world
-    ):
+    def test_a_half_finished_install_moves_what_it_has(self, world):
         # omnia-llm 0.3.1 failed at the model download: a build, no model.
         world.legacy(model=False)
 
         world.run()
 
         assert (world.new_home / _BUILD_FILE).is_file()
-        assert world.cli.inits == [("cpu", "", 50331)]
-
-    def test_no_model_remembered_starts_with_no_model(self, world):
-        world.legacy()
-
-        world.run(model="")
-
-        assert world.cli.inits == [("cpu", "", 50331)]
+        assert world.cli.inits == [50331]
 
     def test_a_native_envs_spanning_drives_is_moved_by_copy(self, world, monkeypatch):
         import errno
