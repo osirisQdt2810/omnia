@@ -15,10 +15,7 @@ points at the same tag, for reading the contract this code is written against.
 from __future__ import annotations
 
 from omnia.core.language.i18n import Text
-from omnia.core.system.native_runtimes.venvs import (
-    NativeRuntimeSpec,
-    register_native_runtime,
-)
+from omnia.core.system.native_runtimes.venvs import VenvSpec
 
 #: The omnia-infer release this build drives (renamed from omnia-llm in 0.4.0; 0.4.1 checks a
 #: Linux C library before any download and says ``glibc_too_old`` / ``engine_unusable`` instead
@@ -69,36 +66,34 @@ NAME = "omnia_infer"
 #: The same four names under omnia-llm 0.3 (ADR-010): read and migrated, never written again.
 LEGACY_NAME = "omnia_llm"
 
-SPEC: NativeRuntimeSpec = register_native_runtime(
-    NativeRuntimeSpec(
-        name=NAME,
-        section="llm",
-        label=Text("omnia-infer (local)", "omnia-infer (chạy trên máy)"),
-        pip_packages=(PACKAGE,),
-        mode="server",
-        # omnia-infer declares requires-python >= 3.10.
-        min_python=(3, 10),
-        size_hint=Text(
-            "~200 MB; a model is downloaded when you pick one",
-            "~200 MB; model chỉ được tải khi bạn chọn",
-        ),
-        server_argv=(
-            "{python}",
-            "-m",
-            "omnia_infer",
-            "serve",
-            "--home",
-            "{home}",
-            # No model or mode: the home keeps what was picked last (``PUT /admin/selection``),
-            # so a restart serves it again.
-            "--host",
-            "{host}",
-            "--port",
-            "{port}",
-            # Ends the gateway, its engines first, when Anki's end of the stdin pipe closes —
-            # however Anki ended. The pipe is the one `SubprocessRunner.popen` holds open.
-            "--exit-with-stdin",
-        ),
-        log_name="gateway.log",
-    )
+SPEC = VenvSpec(
+    name=NAME,
+    section="llm",
+    label=Text("omnia-infer (local)", "omnia-infer (chạy trên máy)"),
+    pip_packages=(PACKAGE,),
+    mode="server",
+    # omnia-infer declares requires-python >= 3.10.
+    min_python=(3, 10),
+    size_hint=Text(
+        "~200 MB; a model is downloaded when you pick one",
+        "~200 MB; model chỉ được tải khi bạn chọn",
+    ),
+    server_argv=(
+        "{python}",
+        "-m",
+        "omnia_infer",
+        "serve",
+        "--home",
+        "{home}",
+        # No model or mode: the home keeps what was picked last (``PUT /admin/selection``),
+        # so a restart serves it again.
+        "--host",
+        "{host}",
+        "--port",
+        "{port}",
+        # Ends the gateway, its engines first, when Anki's end of the stdin pipe closes —
+        # however Anki ended. The pipe is the one `SubprocessRunner.popen` holds open.
+        "--exit-with-stdin",
+    ),
+    log_name="gateway.log",
 )

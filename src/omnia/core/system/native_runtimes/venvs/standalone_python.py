@@ -2,7 +2,7 @@
 
 A venv runtime (ADR-005) needs a host interpreter to build its venv from, and Anki's own is
 frozen — no reliable ``venv``/``ensurepip``. When
-:meth:`~omnia.core.system.native_runtimes.venvs.NativeRuntimeManager.host_python` finds nothing
+:meth:`~omnia.core.system.native_runtimes.venvs.VenvManager.host_python` finds nothing
 suitable (a Windows PC with no Python at all; a Mac whose only interpreter is the system 3.9),
 :class:`StandalonePython` fetches a ``python-build-standalone`` "install_only" archive for this
 platform and unpacks it under ``user_files/native_envs/_python/<version>/``.
@@ -21,7 +21,7 @@ Three guarantees, each one the reason a piece of this module exists:
   inside it is whole. A killed unpack leaves a staging directory the next attempt sweeps.
 
 Only the learner's Install click reaches :meth:`StandalonePython.ensure` (through
-``NativeRuntimeManager.ensure_installed``): a runtime is never acquired on a run path
+``VenvManager.ensure_installed``): a runtime is never acquired on a run path
 (ADR-015). Pure and headless-importable — no ``aqt``/``anki``; the network goes through the
 injected downloader, so the whole path unit-tests offline.
 """

@@ -23,4 +23,17 @@ LEGACY_PATHS: dict[str, str] = {
 
 #: ``{(legacy module, old name): (new module, new name)}``: names renamed as they moved. A tool
 #: imports the new name under its old one, so its body needs no change.
-RENAMED_NAMES: dict[tuple[str, str], tuple[str, str]] = {}
+RENAMED_NAMES: dict[tuple[str, str], tuple[str, str]] = {
+    ("omnia.core.audio", "AudioSidecar"): (
+        "omnia.core.system.native_runtimes.audio_codec",
+        "AudioCodecRuntime",
+    ),
+    ("omnia.core.audio.sidecar", "AudioSidecar"): (
+        "omnia.core.system.native_runtimes.audio_codec",
+        "AudioCodecRuntime",
+    ),
+    ("omnia.core.audio", "SPEC"): (
+        "omnia.core.system.native_runtimes.audio_codec",
+        "SPEC",
+    ),
+}

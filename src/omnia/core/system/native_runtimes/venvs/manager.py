@@ -1,4 +1,4 @@
-"""The native-runtime manager (:class:`NativeRuntimeManager`): a venv per runtime (ADR-005).
+"""The native-runtime manager (:class:`VenvManager`): a venv per runtime (ADR-005).
 
 It lays out and installs each runtime's venv, runs its one-shot CLI and admin commands, and
 starts its server through :class:`~.servers.RuntimeServers`; the interpreter a venv is built
@@ -31,7 +31,7 @@ from omnia.core.system.native_runtimes.venvs.process import (
     output_tail,
 )
 from omnia.core.system.native_runtimes.venvs.servers import RuntimeServers
-from omnia.core.system.native_runtimes.venvs.spec import NativeRuntimeSpec
+from omnia.core.system.native_runtimes.venvs.spec import VenvSpec
 from omnia.core.system.native_runtimes.venvs.standalone_python import StandalonePython
 from omnia.core.system.network.pinned_download import DownloadFeedback, PinnedDownloader
 
@@ -48,7 +48,7 @@ _IS_WINDOWS = os.name == "nt"
 _PLACEHOLDER = re.compile(r"\{[a-z_]+\}")
 
 
-class NativeRuntimeManager:
+class VenvManager:
     """Create/cache per-provider venvs and run native-runtime sidecars (ADR-005).
 
     One manager owns the ``native_envs`` root and the set of sidecar servers it has started.
@@ -109,7 +109,7 @@ class NativeRuntimeManager:
 
     def bootstrap_python(
         self,
-        spec: NativeRuntimeSpec,
+        spec: VenvSpec,
         feedback: DownloadFeedback | None = None,
     ) -> str:
         """The interpreter ``spec``'s venv is built from (see :meth:`BootstrapInterpreter.resolve`).
@@ -119,11 +119,11 @@ class NativeRuntimeManager:
         """
         return self._interpreter.resolve(spec, feedback)
 
-    def venv_dir(self, spec: NativeRuntimeSpec) -> Path:
+    def venv_dir(self, spec: VenvSpec) -> Path:
         """Return the venv directory for ``spec`` (``envs_dir / spec.name``)."""
         return self._envs_dir / spec.name
 
-    def venv_python(self, spec: NativeRuntimeSpec) -> Path:
+    def venv_python(self, spec: VenvSpec) -> Path:
         """Return the venv's python path, cross-platform.
 
         Reads the module-level ``_IS_WINDOWS`` seam (monkeypatchable in tests) rather than
@@ -135,14 +135,14 @@ class NativeRuntimeManager:
             return base / "Scripts" / "python.exe"
         return base / "bin" / "python"
 
-    def venv_bin_dir(self, spec: NativeRuntimeSpec) -> Path:
+    def venv_bin_dir(self, spec: VenvSpec) -> Path:
         """Return the venv's console-scripts directory (``Scripts`` on Windows, else ``bin``).
 
         Reads the module-level ``_IS_WINDOWS`` seam so both layouts are exercisable on one host.
         """
         return self.venv_dir(spec) / ("Scripts" if _IS_WINDOWS else "bin")
 
-    def venv_exe(self, spec: NativeRuntimeSpec, name: str) -> Path:
+    def venv_exe(self, spec: VenvSpec, name: str) -> Path:
         """Resolve a console script ``name`` installed in ``spec``'s venv, cross-platform.
 
         Console scripts are the reliable cross-platform entry point for a runtime's own
@@ -151,7 +151,7 @@ class NativeRuntimeManager:
         exe = f"{name}.exe" if _IS_WINDOWS else name
         return self.venv_bin_dir(spec) / exe
 
-    def home_dir(self, spec: NativeRuntimeSpec) -> Path:
+    def home_dir(self, spec: VenvSpec) -> Path:
         """The runtime's own data folder, ``<venv>/home`` — the ``{home}`` placeholder.
 
         Inside the venv on purpose (ADR-029): what a runtime fetches for itself (engine builds,
@@ -159,13 +159,13 @@ class NativeRuntimeManager:
         """
         return self.venv_dir(spec) / "home"
 
-    def log(self, spec: NativeRuntimeSpec) -> RuntimeLog | None:
+    def log(self, spec: VenvSpec) -> RuntimeLog | None:
         """The server log of ``spec`` (``<venv>/logs/<log_name>``), or None without a log_name."""
         if not spec.log_name:
             return None
         return RuntimeLog(self.venv_dir(spec) / "logs" / spec.log_name)
 
-    def _placeholders(self, spec: NativeRuntimeSpec) -> dict[str, str]:
+    def _placeholders(self, spec: VenvSpec) -> dict[str, str]:
         """The placeholder tokens every argv template of ``spec`` may use."""
         return {
             "{python}": str(self.venv_python(spec)),
@@ -173,10 +173,10 @@ class NativeRuntimeManager:
             "{home}": str(self.home_dir(spec)),
         }
 
-    def _marker(self, spec: NativeRuntimeSpec) -> InstallMarker:
+    def _marker(self, spec: VenvSpec) -> InstallMarker:
         return InstallMarker(self.venv_dir(spec))
 
-    def _install_lock(self, spec: NativeRuntimeSpec) -> threading.Lock:
+    def _install_lock(self, spec: VenvSpec) -> threading.Lock:
         """Return the (lazily-created) install lock for ``spec.name`` — one lock per runtime."""
         with self._install_locks_guard:
             lock = self._install_locks.get(spec.name)
@@ -186,17 +186,17 @@ class NativeRuntimeManager:
             return lock
 
     # -- install --------------------------------------------------------------------------
-    def is_installed(self, spec: NativeRuntimeSpec) -> bool:
+    def is_installed(self, spec: VenvSpec) -> bool:
         """Return whether ``spec``'s venv exists AND its install marker is present."""
         return self.venv_python(spec).exists() and self._marker(spec).present()
 
-    def is_current(self, spec: NativeRuntimeSpec) -> bool:
+    def is_current(self, spec: VenvSpec) -> bool:
         """Installed with exactly ``spec``'s packages: else an update is due."""
         return self.is_installed(spec) and self._marker(spec).matches(spec.pip_packages)
 
     def ensure_installed(
         self,
-        spec: NativeRuntimeSpec,
+        spec: VenvSpec,
         on_progress: Callable[[str], None] | None = None,
         *,
         cancelled: Callable[[], bool] | None = None,
@@ -296,7 +296,7 @@ class NativeRuntimeManager:
             self._marker(spec).write(spec.pip_packages)
             _progress(Text("runtime ready", "runtime đã sẵn sàng"))
 
-    def uninstall(self, spec: NativeRuntimeSpec) -> list[Path]:
+    def uninstall(self, spec: VenvSpec) -> list[Path]:
         """Stop ``spec``'s sidecar (if this manager started one) and delete its venv.
 
         Idempotent: a no-op if nothing is tracked and the venv is absent. Backs the GUI's
@@ -314,7 +314,7 @@ class NativeRuntimeManager:
             self.stop(spec)
             return self._remover.remove(self.venv_dir(spec))
 
-    def require_installed(self, spec: NativeRuntimeSpec) -> None:
+    def require_installed(self, spec: VenvSpec) -> None:
         """Raise an actionable error if ``spec`` is not installed (opt-in model, ADR-005).
 
         The run paths never auto-install: installing is an explicit user toggle (Phase C wires
@@ -343,7 +343,7 @@ class NativeRuntimeManager:
     # -- server (mode='server') -----------------------------------------------------------
     def ensure_running(
         self,
-        spec: NativeRuntimeSpec,
+        spec: VenvSpec,
         *,
         extra: Mapping[str, str] | None = None,
         port: int | None = None,
@@ -409,9 +409,7 @@ class NativeRuntimeManager:
         return self._servers.ensure_running(spec, host, port, launch)
 
     # -- one-shot (mode='cli') ------------------------------------------------------------
-    def _cli_argv(
-        self, spec: NativeRuntimeSpec, extra_argv: Sequence[str]
-    ) -> list[str]:
+    def _cli_argv(self, spec: VenvSpec, extra_argv: Sequence[str]) -> list[str]:
         """Build the full one-shot argv: substituted ``cli_argv`` + the per-call ``extra_argv``.
 
         Substitutes ``{python}`` (the venv python), ``{bin}`` (the venv scripts dir) and
@@ -431,7 +429,7 @@ class NativeRuntimeManager:
 
     def run_in_venv(
         self,
-        spec: NativeRuntimeSpec,
+        spec: VenvSpec,
         extra_argv: Sequence[str],
         *,
         input: bytes | None = None,
@@ -448,7 +446,7 @@ class NativeRuntimeManager:
 
     def run_capture_in_venv(
         self,
-        spec: NativeRuntimeSpec,
+        spec: VenvSpec,
         extra_argv: Sequence[str],
         *,
         input: bytes | None = None,
@@ -466,7 +464,7 @@ class NativeRuntimeManager:
     # -- admin commands + stop ------------------------------------------------------------
     def run_tool(
         self,
-        spec: NativeRuntimeSpec,
+        spec: VenvSpec,
         argv: Sequence[str],
         *,
         stdin: bytes | None = None,
@@ -521,7 +519,7 @@ class NativeRuntimeManager:
                 ).format(name=spec.name, tool=Path(command[0]).name, error=exc)
             ) from exc
 
-    def stop(self, spec: NativeRuntimeSpec) -> None:
+    def stop(self, spec: VenvSpec) -> None:
         """Stop ``spec``'s server if this manager started it; the venv stays installed.
 
         A no-op when nothing is tracked — including a server another Anki started, which this
@@ -565,13 +563,13 @@ class NativeRuntimeManager:
 
 # Lazily-built process-wide manager rooted at ``user_files/native_envs``. Not constructed at
 # import (would pull in Anki paths); callers go through ``default_manager``.
-_default_manager: Optional[NativeRuntimeManager] = None
+_default_manager: Optional[VenvManager] = None
 
 
 _default_manager_guard = threading.Lock()
 
 
-def default_manager() -> NativeRuntimeManager:
+def default_manager() -> VenvManager:
     """Return the process-wide manager rooted at ``<user_files>/native_envs``.
 
     Lazily built on first call. ``addon_user_files_dir`` is imported here (not at module
@@ -592,7 +590,7 @@ def default_manager() -> NativeRuntimeManager:
 
             envs_dir = addon_user_files_dir() / "native_envs"
             envs_dir.mkdir(parents=True, exist_ok=True)
-            _default_manager = NativeRuntimeManager(
+            _default_manager = VenvManager(
                 envs_dir,
                 standalone=StandalonePython(envs_dir / "_python", PinnedDownloader()),
             )

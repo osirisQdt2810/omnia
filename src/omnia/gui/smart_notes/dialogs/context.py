@@ -26,7 +26,7 @@ from omnia.plugins.smart_notes.gen_status import smart_field_names
 if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository
     from omnia.core.providers.tts.voice_cache import VoiceCache
-    from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
+    from omnia.core.system.native_runtimes.venvs import VenvManager
     from omnia.plugins.smart_notes.integration import SmartNotesStore
 
 
@@ -63,7 +63,7 @@ class SmartNotesContext(AiSettingsContext):
         parent_widget: Callable[[], Any],
         repo: ConfigRepository,
         store: SmartNotesStore,
-        native_manager: NativeRuntimeManager,
+        native_manager: VenvManager,
         voice_cache: VoiceCache,
     ) -> None:
         super().__init__(

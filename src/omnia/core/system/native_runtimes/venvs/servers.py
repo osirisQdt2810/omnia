@@ -14,9 +14,9 @@ from omnia.core.system.native_runtimes.venvs.process import (
     ProcessRunner,
     SubprocessRunner,
 )
-from omnia.core.system.native_runtimes.venvs.spec import NativeRuntimeSpec
+from omnia.core.system.native_runtimes.venvs.spec import VenvSpec
 
-# How long :meth:`NativeRuntimeManager.ensure_running` polls for the sidecar server to start
+# How long :meth:`VenvManager.ensure_running` polls for the sidecar server to start
 # listening, and the gap between polls. Mirrors the viet-tts deadline-loop shape.
 _SERVER_STARTUP_TIMEOUT = 120.0
 
@@ -28,7 +28,7 @@ _SERVER_POLL_INTERVAL = 0.5
 class _Server:
     """A sidecar server this manager started, tracked for reuse and cleanup."""
 
-    spec: NativeRuntimeSpec
+    spec: VenvSpec
     proc: Any
     host: str
     port: int
@@ -52,7 +52,7 @@ class RuntimeServers:
 
     def ensure_running(
         self,
-        spec: NativeRuntimeSpec,
+        spec: VenvSpec,
         host: str,
         port: int,
         launch: Callable[[], Any],
@@ -108,7 +108,7 @@ class RuntimeServers:
             )
         )
 
-    def stop(self, spec: NativeRuntimeSpec) -> None:
+    def stop(self, spec: VenvSpec) -> None:
         """Stop ``spec``'s server if this manager started it; the venv stays installed.
 
         A no-op when nothing is tracked — including a server another Anki started, which this

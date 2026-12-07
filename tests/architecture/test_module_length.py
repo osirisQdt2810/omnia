@@ -28,9 +28,6 @@ LONG_MODULES = {
     # On the user-tool import surface (ADR-039): "a module on the list stays a module", and its
     # public names are a breaking-change contract for tools saved on learners' machines.
     "plugins/smart_notes/config.py": 699,
-    # Transitional, while the restructure lands: its longer import paths wrap. The
-    # native-runtime base takes the managed-venv parts out of it, and this entry with them.
-    "core/system/native_runtimes/omnia_infer/control/facade.py": 608,
 }
 
 #: Modules that hold words rather than logic, exempt from the limit.

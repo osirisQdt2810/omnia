@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, Final, Optional
 
 from omnia.core.providers.errors import ProviderError
-from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioSidecar
+from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioCodecRuntime
 
 if TYPE_CHECKING:
     import logging
@@ -144,7 +144,7 @@ class ToolContext:
     providers: ProviderHub
     detector: LanguageDetector
     logger: logging.Logger
-    audio: AudioSidecar = field(default_factory=AudioSidecar)
+    audio: AudioCodecRuntime = field(default_factory=AudioCodecRuntime)
     #: The collection's media folder, or "" when there is no collection (tests, a headless
     #: build). A tool that converts a file needs it because a note stores only the bare
     #: filename; deriving it per-tool would mean guessing a per-platform profile path.

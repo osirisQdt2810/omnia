@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from omnia.core.system.native_runtimes.omnia_infer.spec import SPEC
-from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
+from omnia.core.system.native_runtimes.venvs import VenvManager
 from omnia.core.system.native_runtimes.venvs.files import RuntimeLog
 
 
@@ -17,7 +17,7 @@ class RuntimeLogs:
         manager: The native-runtime manager that keeps the runtime's home and its log.
     """
 
-    def __init__(self, manager: NativeRuntimeManager) -> None:
+    def __init__(self, manager: VenvManager) -> None:
         self._manager = manager
 
     def text(self, max_lines: int = 120, *, secrets: Sequence[str] = ()) -> str:

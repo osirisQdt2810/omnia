@@ -130,7 +130,7 @@ class TestRiskyOperations:
         assert (
             "audio"
             in risky_operations(
-                "from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioSidecar\n"
+                "from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioCodecRuntime\n"
             )[0]
         )
         # …and an omnia helper that touches nothing still reports nothing.

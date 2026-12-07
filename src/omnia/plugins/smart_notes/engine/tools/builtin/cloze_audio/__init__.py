@@ -53,7 +53,7 @@ Three consequences, each visible in this package:
 Splicing is 16-bit PCM surgery (:mod:`omnia.core.audio.wav`), which covers the WAV providers
 (piper, viet-tts) with nothing to install. Cloud voices return MP3, which the stdlib cannot
 open, so those go through the ``audio`` native runtime
-(:class:`~omnia.core.system.native_runtimes.audio_codec.transcoder.AudioSidecar`) — and while that runtime is not installed the
+(:class:`~omnia.core.system.native_runtimes.audio_codec.transcoder.AudioCodecRuntime`) — and while that runtime is not installed the
 field fails with an actionable message rather than falling through to a voice that would read
 the answer.
 

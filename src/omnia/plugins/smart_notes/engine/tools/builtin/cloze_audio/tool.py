@@ -11,7 +11,7 @@ from pydantic import BaseModel, ValidationError
 
 from omnia.core.language.i18n import Text, t
 from omnia.core.language.notes.text import strip_markup
-from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioSidecar
+from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioCodecRuntime
 from omnia.plugins.smart_notes.engine.generators import GenerationResult, ResolvedVoice
 from omnia.plugins.smart_notes.engine.tools.base import (
     Produced,
@@ -285,7 +285,7 @@ class ClozeAudioTool(Tool):
         return Produced(GenerationResult("tts", data=data, ext=codec.ext))
 
     @staticmethod
-    def _codec(strategy: str, audio_ext: str, audio: AudioSidecar) -> SpeechCodec:
+    def _codec(strategy: str, audio_ext: str, audio: AudioCodecRuntime) -> SpeechCodec:
         """Pick the codec for a voice that returns ``audio_ext``.
 
         ``auto`` (the default, and what an unrecognised value degrades to per ADR-010) uses the

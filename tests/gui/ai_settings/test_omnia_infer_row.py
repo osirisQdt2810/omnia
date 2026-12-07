@@ -14,10 +14,13 @@ import types
 import pytest
 
 from omnia.core.language.i18n import Text
-from omnia.core.system.native_runtimes.omnia_infer import RuntimeStatus, SetupState
+from omnia.core.system.native_runtimes.omnia_infer import (
+    OmniaInferRuntime,
+    RuntimeStatus,
+    SetupState,
+)
 from omnia.core.system.native_runtimes.omnia_infer.setup_state import Failure
 from omnia.gui.ai_settings.html import (
-    OWN_ROWS,
     build_ai_settings_html,
     native_runtimes_payload,
     set_native_runtime,
@@ -192,17 +195,19 @@ class TestTheGenericListLeavesItOut:
     def test_the_omnia_infer_row_is_not_a_generic_switch(self):
         import omnia.core.system.native_runtimes.omnia_infer  # noqa: F401  (registers the runtime)
 
-        class _Manager:
-            def is_installed(self, spec):
+        class _NotInstalled:
+            def is_installed(self):
                 return False
 
         names = {
             row["name"]
-            for section in native_runtimes_payload(_Manager())["sections"]
+            for section in native_runtimes_payload(lambda _n: _NotInstalled())[
+                "sections"
+            ]
             for row in section["runtimes"]
         }
 
-        assert "omnia_infer" in OWN_ROWS
+        assert OmniaInferRuntime.own_row
         assert "omnia_infer" not in names
 
     def test_the_generic_switch_cannot_install_it(self):
@@ -211,7 +216,6 @@ class TestTheGenericListLeavesItOut:
         done: list[tuple] = []
 
         set_native_runtime(
-            object(),  # type: ignore[arg-type]
             "omnia_infer",
             True,
             run_async=lambda *a: pytest.fail("nothing may run"),

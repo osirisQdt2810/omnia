@@ -44,7 +44,7 @@ class NativeRuntimeController:
         install marker on disk (no subprocess/network). Fetched each time the Native runtimes
         subtab is shown.
         """
-        return native_runtimes_payload(self._ctx.native_manager)
+        return native_runtimes_payload()
 
     def on_set_native_runtime(self, data: dict[str, Any]) -> None:
         """Install (enabled=True) or uninstall (enabled=False) one runtime, OFF-THREAD.
@@ -58,7 +58,6 @@ class NativeRuntimeController:
         ``window.__snNativeRuntime*``.
         """
         set_native_runtime(
-            self._ctx.native_manager,
             str(data.get("name", "")),
             bool(data.get("enabled", False)),
             run_async=self._run_native_op,

@@ -1,4 +1,4 @@
-"""Tests for the NativeRuntimeManager sidecar-venv seam (ADR-005, Phase A).
+"""Tests for the VenvManager sidecar-venv seam (ADR-005, Phase A).
 
 Fully offline: a ``_FakeProcessRunner`` records and scripts ``run``/``popen``/``which``/
 ``is_listening`` so no real subprocess, venv, pip, or socket is touched. The Windows path
@@ -21,16 +21,8 @@ from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes import venvs as native_runtime
 from omnia.core.system.native_runtimes.venvs import (
     BootstrapInterpreter,
-    NativeRuntimeManager,
-    NativeRuntimeSpec,
-    available_native_runtimes,
-)
-from omnia.core.system.native_runtimes.venvs import (
-    native_runtime as lookup_native_runtime,
-)
-from omnia.core.system.native_runtimes.venvs import (
-    native_runtimes_by_section,
-    register_native_runtime,
+    VenvManager,
+    VenvSpec,
 )
 from omnia.core.system.native_runtimes.venvs.files import InstallMarker
 
@@ -169,7 +161,7 @@ class _FakeProcessRunner:
         self.terminated.append(proc)
 
 
-def _server_spec(**overrides: Any) -> NativeRuntimeSpec:
+def _server_spec(**overrides: Any) -> VenvSpec:
     kwargs: dict[str, Any] = {
         "name": "viettts",
         "section": "tts",
@@ -189,10 +181,10 @@ def _server_spec(**overrides: Any) -> NativeRuntimeSpec:
         "port": 8298,
     }
     kwargs.update(overrides)
-    return NativeRuntimeSpec(**kwargs)
+    return VenvSpec(**kwargs)
 
 
-def _cli_spec(**overrides: Any) -> NativeRuntimeSpec:
+def _cli_spec(**overrides: Any) -> VenvSpec:
     kwargs: dict[str, Any] = {
         "name": "piper",
         "section": "tts",
@@ -203,10 +195,10 @@ def _cli_spec(**overrides: Any) -> NativeRuntimeSpec:
         "cli_argv": ("{python}", "-m", "piper"),
     }
     kwargs.update(overrides)
-    return NativeRuntimeSpec(**kwargs)
+    return VenvSpec(**kwargs)
 
 
-def _mark_installed(manager: NativeRuntimeManager, spec: NativeRuntimeSpec) -> None:
+def _mark_installed(manager: VenvManager, spec: VenvSpec) -> None:
     """Simulate a completed install: create the venv python + the marker file on disk."""
     venv_python = manager.venv_python(spec)
     venv_python.parent.mkdir(parents=True, exist_ok=True)
@@ -227,13 +219,13 @@ class TestNativeRuntimeSpec:
 
     def test_unknown_mode_raises(self) -> None:
         with pytest.raises(ValueError, match="mode must be"):
-            NativeRuntimeSpec(
+            VenvSpec(
                 name="x", pip_packages=("p",), mode="daemon", section="tts", label="X"
             )
 
     def test_empty_section_raises(self) -> None:
         with pytest.raises(ValueError, match="section must be"):
-            NativeRuntimeSpec(
+            VenvSpec(
                 name="x",
                 pip_packages=("p",),
                 mode="cli",
@@ -243,7 +235,7 @@ class TestNativeRuntimeSpec:
 
     def test_empty_label_raises(self) -> None:
         with pytest.raises(ValueError, match="label must be"):
-            NativeRuntimeSpec(
+            VenvSpec(
                 name="x",
                 pip_packages=("p",),
                 mode="cli",
@@ -256,13 +248,13 @@ class TestNativeRuntimeSpec:
 
     def test_server_mode_without_argv_raises(self) -> None:
         with pytest.raises(ValueError, match="requires server_argv"):
-            NativeRuntimeSpec(
+            VenvSpec(
                 name="x", pip_packages=("p",), mode="server", section="tts", label="X"
             )
 
     def test_cli_mode_without_argv_raises(self) -> None:
         with pytest.raises(ValueError, match="requires cli_argv"):
-            NativeRuntimeSpec(
+            VenvSpec(
                 name="x", pip_packages=("p",), mode="cli", section="tts", label="X"
             )
 
@@ -305,9 +297,7 @@ class TestHostPython:
 
     def test_explicit_override_wins(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(which_map={"python3": "/usr/bin/python3"})
-        manager = NativeRuntimeManager(
-            tmp_path, runner, host_python="/opt/py/bin/python"
-        )
+        manager = VenvManager(tmp_path, runner, host_python="/opt/py/bin/python")
         # No version check on an explicit override (an explicit/test choice).
         assert manager.host_python() == "/opt/py/bin/python"
         assert runner.which_calls == []  # override short-circuits PATH probing
@@ -318,7 +308,7 @@ class TestHostPython:
             which_map={"python3": "/usr/bin/python3"},
             python_versions={"/usr/bin/python3": (3, 12)},
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         assert manager.host_python() == "/usr/bin/python3"
 
     def test_prefers_versioned_minor_over_generic_python3(self, tmp_path: Path) -> None:
@@ -334,7 +324,7 @@ class TestHostPython:
                 "/usr/bin/python3": (3, 12),
             },
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         assert manager.host_python() == "/usr/bin/python3.12"
 
     def test_falls_back_to_python_when_no_python3(self, tmp_path: Path) -> None:
@@ -342,7 +332,7 @@ class TestHostPython:
             which_map={"python": "/usr/bin/python"},
             python_versions={"/usr/bin/python": (3, 11)},
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         assert manager.host_python() == "/usr/bin/python"
 
     def test_probes_py_launcher_on_windows(
@@ -353,7 +343,7 @@ class TestHostPython:
             which_map={"py": r"C:\Windows\py.exe"},
             python_versions={r"C:\Windows\py.exe": (3, 12)},
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         assert manager.host_python() == r"C:\Windows\py.exe"
         assert "py" in runner.which_calls
 
@@ -371,7 +361,7 @@ class TestHostPython:
                 "/opt/py/bin/python3.11": (3, 11),
             },
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         assert manager.host_python((3, 10)) == "/opt/py/bin/python3.11"
 
     def test_prefers_established_minor_over_bleeding_edge(self, tmp_path: Path) -> None:
@@ -396,7 +386,7 @@ class TestHostPython:
                 "/usr/bin/python3.13": (3, 13),  # established (rank 0)
             },
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         assert manager.host_python((3, 10)) == "/usr/bin/python3.13"
 
     def test_a_ceiling_skips_the_best_ranked_too_new_python(
@@ -413,7 +403,7 @@ class TestHostPython:
                 "/opt/py/bin/python3.11": (3, 11),
             },
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         assert manager.host_python((3, 10)) == "/usr/bin/python3.13"
         assert manager.host_python((3, 10), (3, 13)) == "/opt/py/bin/python3.11"
 
@@ -437,7 +427,7 @@ class TestHostPython:
             which_map={"py": r"C:\Windows\py.exe"},
             python_versions={r"C:\Windows\py.exe": (3, 13), str(py312): (3, 12)},
         )
-        manager = NativeRuntimeManager(tmp_path / "envs", runner)
+        manager = VenvManager(tmp_path / "envs", runner)
 
         assert manager.host_python((3, 10), (3, 13)) == str(py312)
         assert manager.host_python((3, 10)) == r"C:\Windows\py.exe"
@@ -460,12 +450,12 @@ class TestHostPython:
             which_map={"python3": "/usr/bin/python3"},
             python_versions={"/usr/bin/python3": (3, 9)},
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         assert manager.host_python((3, 10)) is None
 
     def test_returns_none_when_no_python(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(which_map={})
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         assert manager.host_python() is None
 
 
@@ -474,7 +464,7 @@ class TestVenvPython:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(native_runtime.manager, "_IS_WINDOWS", False)
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        manager = VenvManager(tmp_path, _FakeProcessRunner())
         spec = _server_spec()
         assert manager.venv_python(spec) == tmp_path / "viettts" / "bin" / "python"
 
@@ -482,7 +472,7 @@ class TestVenvPython:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(native_runtime.manager, "_IS_WINDOWS", True)
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        manager = VenvManager(tmp_path, _FakeProcessRunner())
         spec = _server_spec()
         assert (
             manager.venv_python(spec) == tmp_path / "viettts" / "Scripts" / "python.exe"
@@ -500,7 +490,7 @@ class TestEnsureInstalled:
 
     def test_idempotent_when_marker_present(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(which_map={"python3": "/usr/bin/python3"})
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         _mark_installed(manager, spec)
 
@@ -514,7 +504,7 @@ class TestEnsureInstalled:
             python_versions={"/usr/bin/python3": (3, 12)},
             run_codes=[0, 0, 0],
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         progress: list[str] = []
 
@@ -549,7 +539,7 @@ class TestEnsureInstalled:
 
     def test_raises_when_no_host_python(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(which_map={})
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         with pytest.raises(ProviderError, match="install Python"):
             manager.ensure_installed(_server_spec())
 
@@ -560,7 +550,7 @@ class TestEnsureInstalled:
             which_map={"python3": "/usr/bin/python3"},
             python_versions={"/usr/bin/python3": (3, 9)},
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec(min_python=(3, 10))
         with pytest.raises(ProviderError, match=r"needs Python >= 3\.10"):
             manager.ensure_installed(spec)
@@ -574,7 +564,7 @@ class TestEnsureInstalled:
             which_map={"python3": "/usr/bin/python3"},
             python_versions={"/usr/bin/python3": (3, 13)},
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec(min_python=(3, 10), max_python=(3, 13))
         with pytest.raises(ProviderError, match=r"needs Python >= 3\.10 and < 3\.13"):
             manager.ensure_installed(spec)
@@ -586,7 +576,7 @@ class TestEnsureInstalled:
             python_versions={"/usr/bin/python3": (3, 12)},
             run_codes=[1],
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         with pytest.raises(ProviderError, match="venv"):
             manager.ensure_installed(_server_spec())
 
@@ -600,7 +590,7 @@ class TestEnsureInstalled:
         # pip's real error (captured via merge_stderr) is surfaced in the message so the user
         # sees WHY — e.g. no matching wheel for their Python.
         runner.capture_stdout = b"ERROR: Could not find a version that satisfies torch"
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         with pytest.raises(ProviderError, match="satisfies torch") as exc:
             manager.ensure_installed(spec)
@@ -612,9 +602,9 @@ class TestAnOlderInstall:
     """A venv installed with other pins (an older marker says only ``ok``) is updated in
     place: its venv and ``home`` stay."""
 
-    def _older(self, tmp_path: Path) -> tuple[NativeRuntimeManager, Any, Any]:
+    def _older(self, tmp_path: Path) -> tuple[VenvManager, Any, Any]:
         runner = _FakeProcessRunner(run_codes=[0])
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         _mark_installed(manager, spec)
         InstallMarker(manager.venv_dir(spec)).path.write_text("ok", encoding="utf-8")
@@ -662,7 +652,7 @@ class TestAnOlderInstall:
 class TestEnsureRunning:
     def test_returns_when_already_listening(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(listening=[True])
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
 
         host, port = manager.ensure_running(spec)
@@ -676,7 +666,7 @@ class TestEnsureRunning:
             listening=[False, True],  # not up at check, then up after popen
             proc=proc,
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         _mark_installed(manager, spec)
 
@@ -699,7 +689,7 @@ class TestEnsureRunning:
         runner = _FakeProcessRunner(
             which_map={"python3": "/usr/bin/python3"}, listening=[False]
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
 
         with pytest.raises(ProviderError, match="isn't installed"):
             manager.ensure_running(_server_spec())
@@ -710,7 +700,7 @@ class TestEnsureRunning:
     def test_the_message_names_where_to_install_it(self, tmp_path: Path) -> None:
         # The toggle lives in the Settings window, reached from the AI category — not in
         # any one feature's options, since every AI feature shares the runtimes.
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        manager = VenvManager(tmp_path, _FakeProcessRunner())
 
         with pytest.raises(ProviderError) as caught:
             manager.require_installed(_server_spec())
@@ -724,7 +714,7 @@ class TestEnsureRunning:
         # starting → tracked reuse), poll True].
         proc = _FakeProc()  # stays running (poll() → None)
         runner = _FakeProcessRunner(listening=[False, True, False, True], proc=proc)
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         _mark_installed(manager, spec)
 
@@ -735,7 +725,7 @@ class TestEnsureRunning:
 
     def test_picks_free_port_when_spec_port_zero(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(free_port=54321, listening=[True])
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec(port=0)
 
         _host, port = manager.ensure_running(spec)
@@ -746,7 +736,7 @@ class TestEnsureRunning:
     def test_substitutes_bin_token_in_server_argv(self, tmp_path: Path) -> None:
         proc = _FakeProc()
         runner = _FakeProcessRunner(listening=[False, True], proc=proc)
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec(server_argv=("{bin}/viettts", "server", "--port", "{port}"))
         _mark_installed(manager, spec)
 
@@ -766,7 +756,7 @@ class TestEnsureRunning:
         monkeypatch.setattr(native_runtime.servers.time, "sleep", lambda _s: None)
         proc = _FakeProc(poll_results=[1])  # exits during startup
         runner = _FakeProcessRunner(listening=[False, False], proc=proc)
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         _mark_installed(manager, spec)
         with pytest.raises(ProviderError, match="exited during startup"):
@@ -778,14 +768,14 @@ class TestEnsureRunning:
         monkeypatch.setattr(native_runtime.servers, "_SERVER_STARTUP_TIMEOUT", 0.0)
         proc = _FakeProc()  # stays running, never listens
         runner = _FakeProcessRunner(listening=[False], proc=proc)
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         _mark_installed(manager, spec)
         with pytest.raises(ProviderError, match="did not start listening"):
             manager.ensure_running(spec)
 
     def test_rejects_cli_spec(self, tmp_path: Path) -> None:
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        manager = VenvManager(tmp_path, _FakeProcessRunner())
         with pytest.raises(ProviderError, match="requires mode='server'"):
             manager.ensure_running(_cli_spec())
 
@@ -793,7 +783,7 @@ class TestEnsureRunning:
 class TestRunInVenv:
     def test_runs_substituted_argv_when_installed(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(run_codes=[0])
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _cli_spec()
         _mark_installed(manager, spec)
 
@@ -813,7 +803,7 @@ class TestRunInVenv:
 
     def test_raises_when_not_installed(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(which_map={"python3": "/usr/bin/python3"})
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         with pytest.raises(ProviderError, match="isn't installed"):
             manager.run_in_venv(_cli_spec(), ["x"])
         assert runner.run_calls == []  # no auto-install, no run
@@ -821,7 +811,7 @@ class TestRunInVenv:
     def test_run_capture_returns_stdout_bytes(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(run_codes=[0])
         runner.capture_stdout = b"WAVDATA"
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _cli_spec()
         _mark_installed(manager, spec)
 
@@ -833,7 +823,7 @@ class TestRunInVenv:
 
     def test_substitutes_bin_token_in_cli_argv(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(run_codes=[0])
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _cli_spec(cli_argv=("{bin}/piper",))
         _mark_installed(manager, spec)
 
@@ -843,7 +833,7 @@ class TestRunInVenv:
         assert runner.run_calls[-1] == [f"{bin_dir}/piper", "-m", "model.onnx"]
 
     def test_rejects_server_spec(self, tmp_path: Path) -> None:
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        manager = VenvManager(tmp_path, _FakeProcessRunner())
         with pytest.raises(ProviderError, match="requires mode='cli'"):
             manager.run_in_venv(_server_spec(), [])
 
@@ -852,7 +842,7 @@ class TestShutdownAll:
     def test_terminates_tracked_servers(self, tmp_path: Path) -> None:
         proc = _FakeProc()
         runner = _FakeProcessRunner(listening=[False, True], proc=proc)
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         _mark_installed(manager, spec)
         manager.ensure_running(spec)
@@ -862,7 +852,7 @@ class TestShutdownAll:
         assert runner.terminated == [proc]
 
     def test_safe_when_no_servers(self, tmp_path: Path) -> None:
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        manager = VenvManager(tmp_path, _FakeProcessRunner())
         manager.shutdown_all()  # no error
 
 
@@ -870,7 +860,7 @@ class TestUninstall:
     def test_stops_tracked_server_and_removes_venv(self, tmp_path: Path) -> None:
         proc = _FakeProc()
         runner = _FakeProcessRunner(listening=[False, True], proc=proc)
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         _mark_installed(manager, spec)
         manager.ensure_running(spec)  # now tracked
@@ -883,12 +873,12 @@ class TestUninstall:
         assert not manager.is_installed(spec)
 
     def test_idempotent_when_absent(self, tmp_path: Path) -> None:
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        manager = VenvManager(tmp_path, _FakeProcessRunner())
         manager.uninstall(_server_spec())  # no tracked server, no venv → no error
 
     def test_removes_venv_without_tracked_server(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner()
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _cli_spec()
         _mark_installed(manager, spec)
 
@@ -910,7 +900,7 @@ class TestUninstall:
                 return [held]
 
         remover = _Remover()
-        manager = NativeRuntimeManager(
+        manager = VenvManager(
             tmp_path, _FakeProcessRunner(), remover=remover  # type: ignore[arg-type]
         )
         spec = _server_spec()
@@ -919,7 +909,7 @@ class TestUninstall:
         assert remover.removed == [manager.venv_dir(spec)]
 
     def test_a_clean_removal_returns_nothing(self, tmp_path: Path) -> None:
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        manager = VenvManager(tmp_path, _FakeProcessRunner())
         spec = _cli_spec()
         _mark_installed(manager, spec)
 
@@ -981,7 +971,7 @@ class TestInstallLock:
         )
 
     def test_lock_is_per_spec_name(self, tmp_path: Path) -> None:
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        manager = VenvManager(tmp_path, _FakeProcessRunner())
         # Same name → same lock; different name → different lock.
         assert manager._install_lock(_server_spec()) is manager._install_lock(
             _server_spec()
@@ -1005,7 +995,7 @@ class TestInstallLock:
             python_versions={"/usr/bin/python3": (3, 12)},
             run_codes=[0, 0, 0],
         )
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
         spec = _server_spec()
         holder["mgr"], holder["spec"] = manager, spec
 
@@ -1017,7 +1007,7 @@ class TestInstallLock:
 class TestDefaultManagerIsOneObject:
     """The process-wide manager must be built exactly once, however many threads race for it.
 
-    Each :class:`NativeRuntimeManager` owns its own ``_servers`` dict and ``_servers_lock`` —
+    Each :class:`VenvManager` owns its own ``_servers`` dict and ``_servers_lock`` —
     the lock whose entire job is stopping two callers double-spawning a fixed-port sidecar
     (viettts binds :8298). Two managers means two lock domains, so ``ensure_running`` on one
     cannot see the other's server: both spawn, the loser fails to bind, and its process is
@@ -1031,9 +1021,9 @@ class TestDefaultManagerIsOneObject:
         import threading
 
         monkeypatch.setattr(native_runtime.manager, "_default_manager", None)
-        built: list[NativeRuntimeManager] = []
+        built: list[VenvManager] = []
         gate = threading.Barrier(4)
-        real_init = NativeRuntimeManager.__init__
+        real_init = VenvManager.__init__
 
         def _slow_init(self, envs_dir, runner=None, **kwargs):
             # Widen the window the racing threads have to interleave in; without the lock this
@@ -1042,7 +1032,7 @@ class TestDefaultManagerIsOneObject:
             real_init(self, envs_dir, runner, **kwargs)
             built.append(self)
 
-        monkeypatch.setattr(NativeRuntimeManager, "__init__", _slow_init)
+        monkeypatch.setattr(VenvManager, "__init__", _slow_init)
         monkeypatch.setattr(
             native_runtime, "_addon_user_files_dir_for_test", None, raising=False
         )
@@ -1050,7 +1040,7 @@ class TestDefaultManagerIsOneObject:
 
         monkeypatch.setattr(omnia, "addon_user_files_dir", lambda: tmp_path)
 
-        got: list[NativeRuntimeManager] = []
+        got: list[VenvManager] = []
         lock = threading.Lock()
 
         def _touch() -> None:
@@ -1163,45 +1153,3 @@ class TestNoWindowFlag:
         monkeypatch.setattr(native_runtime.process.subprocess, "Popen", fake_popen)
         native_runtime.SubprocessRunner().popen(["server"])
         assert captured["creationflags"] == native_runtime.process._NO_WINDOW
-
-
-class TestRegistry:
-    @pytest.fixture(autouse=True)
-    def _isolate_registry(self, monkeypatch: pytest.MonkeyPatch):
-        # Each test gets a fresh registry so order / the real provider registrations don't leak.
-        monkeypatch.setattr(native_runtime.spec, "NATIVE_RUNTIMES", {})
-
-    def test_register_and_lookup(self) -> None:
-        spec = _server_spec()
-        assert register_native_runtime(spec) is spec
-        assert lookup_native_runtime("viettts") == spec
-
-    def test_lookup_unknown_returns_none(self) -> None:
-        assert lookup_native_runtime("nope") is None
-
-    def test_reregister_identical_spec_is_noop(self) -> None:
-        register_native_runtime(_server_spec())
-        register_native_runtime(_server_spec())  # same spec → no error
-        assert len(available_native_runtimes()) == 1
-
-    def test_reregister_different_spec_raises(self) -> None:
-        register_native_runtime(_server_spec(port=8298))
-        with pytest.raises(ValueError, match="already registered"):
-            register_native_runtime(_server_spec(port=9000))
-
-    def test_available_is_sorted_by_name(self) -> None:
-        register_native_runtime(_server_spec())  # "viettts"
-        register_native_runtime(_cli_spec())  # "piper"
-        names = [spec.name for spec in available_native_runtimes()]
-        assert names == ["piper", "viettts"]
-
-    def test_by_section_groups_and_sorts(self) -> None:
-        register_native_runtime(_server_spec())  # tts / viettts
-        register_native_runtime(_cli_spec())  # tts / piper
-        register_native_runtime(
-            _cli_spec(name="llmthing", section="llm", label="LLM thing")
-        )
-        grouped = native_runtimes_by_section()
-        assert list(grouped) == ["llm", "tts"]  # sections sorted
-        assert [s.name for s in grouped["tts"]] == ["piper", "viettts"]
-        assert [s.name for s in grouped["llm"]] == ["llmthing"]

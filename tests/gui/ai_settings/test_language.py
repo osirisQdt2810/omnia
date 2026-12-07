@@ -26,8 +26,10 @@ class _VoiceCache:
         return {}
 
 
-class _Manager:
-    def is_installed(self, _spec) -> bool:
+class _NotInstalled:
+    """A runtime that is not installed."""
+
+    def is_installed(self) -> bool:
         return False
 
 
@@ -117,7 +119,7 @@ class TestPayloadsAreResolved:
         from omnia.gui.ai_settings.html import native_runtimes_payload
 
         i18n.set_language("vi")
-        sections = native_runtimes_payload(_Manager())["sections"]
+        sections = native_runtimes_payload(lambda _name: _NotInstalled())["sections"]
 
         titles = {group["section"]: group["title"] for group in sections}
         labels = [rt["label"] for group in sections for rt in group["runtimes"]]
@@ -167,9 +169,9 @@ class TestCoreErrorsCarryTheirVietnamese:
     def test_a_runtime_that_is_not_installed_names_the_vietnamese_path(self, tmp_path):
         from omnia.core.language.i18n import message_of
         from omnia.core.system.native_runtimes.audio_codec.transcoder import SPEC
-        from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
+        from omnia.core.system.native_runtimes.venvs import VenvManager
 
-        manager = NativeRuntimeManager(tmp_path)
+        manager = VenvManager(tmp_path)
         # Raised while Omnia speaks Vietnamese: the runtime's label is filled in as it reads
         # then (``Text.format`` puts one value in both halves).
         i18n.set_language("vi")
@@ -192,7 +194,7 @@ class TestCoreErrorsCarryTheirVietnamese:
 
         # The explicit interpreter, so no host's PATH is probed (a CI image's may list one that
         # does not run).
-        manager = native_runtime.NativeRuntimeManager(tmp_path, host_python="python3")
+        manager = native_runtime.VenvManager(tmp_path, host_python="python3")
         monkeypatch.setattr(manager._runner, "run", lambda *_a, **_k: 1)
         logged: list[str] = []
         monkeypatch.setattr(

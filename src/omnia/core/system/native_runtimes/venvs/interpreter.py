@@ -10,7 +10,7 @@ from pathlib import Path
 from omnia.core.language.i18n import Text, tr
 from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.venvs.process import ProcessRunner
-from omnia.core.system.native_runtimes.venvs.spec import NativeRuntimeSpec
+from omnia.core.system.native_runtimes.venvs.spec import VenvSpec
 from omnia.core.system.native_runtimes.venvs.standalone_python import StandalonePython
 from omnia.core.system.network.pinned_download import DownloadFeedback
 
@@ -74,7 +74,7 @@ _WINDOWS_PYTHON_SEARCH_GLOBS: tuple[tuple[str, str], ...] = (
 )
 
 
-def _within(version: tuple[int, int], spec: NativeRuntimeSpec) -> bool:
+def _within(version: tuple[int, int], spec: VenvSpec) -> bool:
     """Whether ``version`` satisfies ``spec``'s ``min_python`` floor and ``max_python`` ceiling."""
     if version < spec.min_python:
         return False
@@ -215,7 +215,7 @@ class BootstrapInterpreter:
 
     def resolve(
         self,
-        spec: NativeRuntimeSpec,
+        spec: VenvSpec,
         feedback: DownloadFeedback | None = None,
     ) -> str:
         """The interpreter ``spec``'s venv is built from: the host's, else the standalone one.

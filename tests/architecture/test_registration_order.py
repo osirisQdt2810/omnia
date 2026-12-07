@@ -83,7 +83,7 @@ from omnia.core.registry import COMPONENT_REGISTRY
 from omnia.core.providers.llm.registry import LLM_REGISTRY
 from omnia.core.providers.stt.registry import STT_REGISTRY
 from omnia.core.providers.tts.registry import TTS_REGISTRY
-from omnia.core.system.native_runtimes.venvs import native_runtimes_by_section
+from omnia.core.system.native_runtimes import native_runtimes_by_section
 from omnia.plugins.editing.note_maintenance.tasks.registry import TASK_REGISTRY
 from omnia.plugins.samples.sample_library.features.registry import SAMPLE_FEATURE_REGISTRY
 from omnia.plugins.smart_notes.engine.tools.registry import TOOL_REGISTRY

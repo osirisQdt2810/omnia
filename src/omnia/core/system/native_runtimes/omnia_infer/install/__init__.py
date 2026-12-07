@@ -4,7 +4,8 @@
 * :mod:`.installer` — :class:`OmniaInferInstaller`, the model-free install pipeline;
 * :mod:`.legacy_migration` — :class:`LegacyOmniaLlmMigration`, the move from omnia-llm 0.3;
 * :mod:`.leftover_engine` — :class:`LeftoverEngine`, an engine a killed gateway left behind;
-* :mod:`.ports` — :class:`LoopbackPorts`, the gateway's per-machine loopback port.
+* :mod:`.ports` — :class:`LoopbackPorts`, the gateway's per-machine loopback port;
+* :mod:`.toolkit` — :class:`InstallToolkit`, those collaborators of one runtime, built on use.
 
 Pure: no ``aqt``/``anki``; processes go through the injected runtime manager and runner.
 
@@ -18,6 +19,8 @@ Modules:
 - ``legacy_migration``: Moving an omnia-llm 0.3 install to omnia-infer 0.4, once (ADR-010).
 - ``ports``: Loopback ports for omnia-infer's gateway: whether one is free or answering, and
   picking one.
+- ``toolkit``: The install-side collaborators of one runtime, each built over its manager on
+  use.
 """
 
 from __future__ import annotations
@@ -42,6 +45,7 @@ from omnia.core.system.native_runtimes.omnia_infer.install.ports import (
     PREFERRED,
     LoopbackPorts,
 )
+from omnia.core.system.native_runtimes.omnia_infer.install.toolkit import InstallToolkit
 
 __all__ = [
     "PREFERRED",
@@ -49,6 +53,7 @@ __all__ = [
     "InitReport",
     "InstallCancelledError",
     "InstallProgress",
+    "InstallToolkit",
     "LeftoverEngine",
     "LegacyOmniaLlmMigration",
     "LoopbackPorts",

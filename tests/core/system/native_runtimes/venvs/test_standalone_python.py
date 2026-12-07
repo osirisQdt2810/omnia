@@ -19,7 +19,7 @@ import pytest
 from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes import venvs as native_runtime
 from omnia.core.system.native_runtimes.venvs import (
-    NativeRuntimeManager,
+    VenvManager,
     standalone_python,
 )
 from omnia.core.system.native_runtimes.venvs.standalone_python import (
@@ -175,9 +175,9 @@ class TestPinnedBuilds:
 
     def test_every_registered_runtime_accepts_the_standalone_version(self):
         """A runtime whose bounds exclude the pin would never benefit from it."""
-        import omnia.core.providers  # noqa: F401 - registers the shipped runtimes
+        from omnia.core.system.native_runtimes import available_native_runtimes
 
-        specs = native_runtime.available_native_runtimes()
+        specs = [runtime.spec for runtime in available_native_runtimes()]
         assert specs
         for spec in specs:
             assert native_runtime.interpreter._within(
@@ -379,7 +379,7 @@ class TestSafeUnpacking:
 
 
 class TestManagerFallback:
-    """``NativeRuntimeManager`` reaches for the standalone Python only when no host one fits."""
+    """``VenvManager`` reaches for the standalone Python only when no host one fits."""
 
     @pytest.fixture(autouse=True)
     def _no_fs_globs(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -394,7 +394,7 @@ class TestManagerFallback:
             python_versions={"/usr/bin/python3": (3, 12)},
         )
         standalone = _standalone(tmp_path, streamer=_ForbiddenStreamer())
-        manager = NativeRuntimeManager(tmp_path / "envs", runner, standalone=standalone)
+        manager = VenvManager(tmp_path / "envs", runner, standalone=standalone)
 
         manager.ensure_installed(_server_spec())
 
@@ -405,7 +405,7 @@ class TestManagerFallback:
         standalone = _standalone(tmp_path)
         interpreter = str(standalone.interpreter())
         runner = _FakeProcessRunner(python_versions={interpreter: (3, 12)})
-        manager = NativeRuntimeManager(tmp_path / "envs", runner, standalone=standalone)
+        manager = VenvManager(tmp_path / "envs", runner, standalone=standalone)
         progress: list[str] = []
 
         manager.ensure_installed(_server_spec(), on_progress=progress.append)
@@ -416,7 +416,7 @@ class TestManagerFallback:
 
     def test_a_cancel_during_the_python_download_stops_the_install(self, tmp_path):
         standalone = _standalone(tmp_path)
-        manager = NativeRuntimeManager(
+        manager = VenvManager(
             tmp_path / "envs", _FakeProcessRunner(), standalone=standalone
         )
 
@@ -433,7 +433,7 @@ class TestManagerFallback:
             which_map={"python3": "/usr/bin/python3"},
             python_versions={"/usr/bin/python3": (3, 9), interpreter: (3, 12)},
         )
-        manager = NativeRuntimeManager(tmp_path / "envs", runner, standalone=standalone)
+        manager = VenvManager(tmp_path / "envs", runner, standalone=standalone)
 
         assert manager.bootstrap_python(_server_spec(min_python=(3, 10))) == interpreter
 
@@ -441,7 +441,7 @@ class TestManagerFallback:
         self, tmp_path
     ):
         standalone = _standalone(tmp_path, streamer=_ForbiddenStreamer())
-        manager = NativeRuntimeManager(
+        manager = VenvManager(
             tmp_path / "envs", _FakeProcessRunner(), standalone=standalone
         )
 
@@ -454,7 +454,7 @@ class TestManagerFallback:
         standalone = StandalonePython(
             tmp_path, PinnedDownloader(_ForbiddenStreamer()), triple="riscv64-linux"
         )
-        manager = NativeRuntimeManager(
+        manager = VenvManager(
             tmp_path / "envs", _FakeProcessRunner(), standalone=standalone
         )
 
@@ -462,7 +462,7 @@ class TestManagerFallback:
             manager.ensure_installed(_server_spec())
 
     def test_a_standalone_python_that_does_not_run_is_reported(self, tmp_path):
-        manager = NativeRuntimeManager(
+        manager = VenvManager(
             tmp_path / "envs", _FakeProcessRunner(), standalone=_standalone(tmp_path)
         )
 

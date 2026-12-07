@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, ClassVar
 from omnia.core.audio.wav import WavClip, WavFormatError
 from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
-from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioSidecar
+from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioCodecRuntime
 from omnia.plugins.smart_notes.engine.tools.base import (
     ToolError,
 )
@@ -81,7 +81,7 @@ class SidecarCodec(SpeechCodec):
 
     ext: ClassVar[str] = "mp3"
 
-    def __init__(self, sidecar: AudioSidecar) -> None:
+    def __init__(self, sidecar: AudioCodecRuntime) -> None:
         """Initialise the codec.
 
         Args:
