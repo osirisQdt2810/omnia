@@ -1099,6 +1099,36 @@ class TestAnOlderInstall:
         assert "update" in status.allowed
         assert ("uninstall",) not in world.manager.calls
 
+    def test_a_stale_install_offers_neither_restart_nor_new_key(self, world, running):
+        world.manager.current = False
+
+        status = running.status()
+
+        assert status.allowed == {"update", "stop", "show_log", "uninstall"}
+
+    def test_restart_refuses_a_stale_install_and_starts_nothing(self, world, running):
+        world.manager.current = False
+        world.manager.calls.clear()
+
+        with pytest.raises(ProviderError, match="press Update"):
+            running.restart()
+        assert world.manager.process_calls() == []
+
+    def test_update_refuses_while_a_foreign_gateway_still_holds_the_port(
+        self, world, running
+    ):
+        # A second Anki, or one a crash left: stop(SPEC) is a no-op for a gateway this
+        # manager never tracked, so the port is still listening right after it returns.
+        world.manager.current = False
+        port = OmniaInferSettings(world.repo).read().port
+        world.ports.foreign.add(port)
+
+        status = running.update()
+
+        assert status.state is S.FAILED
+        assert "still running" in status.failure.reason
+        assert ("setup",) not in world.manager.calls and world.installer.reinits == 0
+
     def test_a_request_is_told_to_update_and_starts_nothing(self, world):
         runtime = world.runtime()
         runtime.install()

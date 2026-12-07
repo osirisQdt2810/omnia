@@ -37,6 +37,7 @@ from omnia.gui.ai_settings.context import AiSettingsContext
 if TYPE_CHECKING:
     from omnia.core.providers.infer import InferAdmin
     from omnia.core.providers.infer.contract import (
+        Job,
         LibraryListing,
         MachineReport,
         Selection,
@@ -72,11 +73,12 @@ _PAGE_OF_STATE = {
     "failed": "probe_failed",
 }
 
-#: Transient ``/admin/machine`` misses tolerated, in a row, before the page gives up and shows
-#: why — the same budget the endpoint card's own setup poll uses (``SETUP_MISSES_MAX``,
-#: ``04-omnia-infer.js``): one blip (a timeout, a 502) must not flip a running page to
-#: ``probe_failed`` when the very next poll would have answered fine.
-_MACHINE_MISS_BUDGET = 5
+#: Transient ``/admin/machine`` or ``/admin/jobs`` misses tolerated, in a row, before the page
+#: gives up and shows why — the same budget the endpoint card's own setup poll uses
+#: (``SETUP_MISSES_MAX``, ``04-omnia-infer.js``): one blip (a timeout, a 502) must not flip a
+#: running page to ``probe_failed`` — nor, for the once-a-second jobs read, stop the poll —
+#: when the very next one would have answered fine.
+_MISS_BUDGET = 5
 
 
 class ModelLibraryController:
@@ -105,8 +107,13 @@ class ModelLibraryController:
         self._lock = threading.Lock()
         # The machine, read once per page: ``/admin/machine`` probes the GPU (nvidia-smi).
         self._machine: Optional[MachineReport] = None
-        # Consecutive misses reading it (reset once it answers): see _MACHINE_MISS_BUDGET.
+        # Consecutive misses reading it (reset once it answers): see _MISS_BUDGET.
         self._machine_misses = 0
+        # The last jobs read and consecutive misses reading it (reset once it answers): a
+        # per-second read tolerates the same budget as the machine, degrading onto this
+        # instead of discarding the whole page (see _MISS_BUDGET).
+        self._last_jobs: tuple[Job, ...] = ()
+        self._jobs_misses = 0
         # The last listing and selection, re-drawn with fresh jobs while a job runs.
         self._last: Optional[tuple[LibraryListing, Selection]] = None
         # The running/queued job ids as of that listing: a poll refetches once this set
@@ -216,17 +223,48 @@ class ModelLibraryController:
     def _from_server(
         self, endpoint: tuple[str, str], filters: LibraryFilter, *, poll: bool = False
     ) -> ModelLibraryView:
-        """Read the running server: a machine that misses too many times in a row
-        (:data:`_MACHINE_MISS_BUDGET`) is ``probe_failed``, its list still shown with CPU
-        chips only then — one blip alone is tolerated quietly. A ``poll`` while a job runs
-        reads the jobs alone.
+        """Read the running server: a machine or a jobs read that misses too many times in
+        a row (:data:`_MISS_BUDGET`) is ``probe_failed``, its list still shown with CPU
+        chips only then. One blip alone is tolerated quietly — the once-a-second jobs read
+        degrades onto the last jobs known instead, so the list and the poll both survive it.
+        A ``poll`` while a job runs otherwise reads the jobs alone.
         """
         from omnia.core.runtime.omnia_infer import ModelLibraryView
 
         admin, config = self._admin(), self._config(endpoint)
-        jobs = tuple(admin.jobs(config))
-        running_ids = frozenset(j.id for j in jobs if j.state in ("queued", "running"))
         with self._lock:
+            try:
+                jobs = tuple(admin.jobs(config))
+            except ProviderError as exc:
+                self._jobs_misses += 1
+                if self._jobs_misses >= _MISS_BUDGET:
+                    logger.info(
+                        "ai_settings: omnia-infer did not answer /admin/jobs: %s", exc
+                    )
+                    listing, selection = self._last or (None, None)
+                    return ModelLibraryView(
+                        "probe_failed",
+                        listing=listing,
+                        jobs=self._last_jobs,
+                        selection=selection,
+                        reason=self._pair(exc),
+                        filter=filters,
+                        cancelling=frozenset(self._cancelling),
+                    )
+                logger.info(
+                    "ai_settings: omnia-infer did not answer /admin/jobs "
+                    "(miss %d/%d): %s",
+                    self._jobs_misses,
+                    _MISS_BUDGET,
+                    exc,
+                )
+                jobs = self._last_jobs
+            else:
+                self._jobs_misses = 0
+                self._last_jobs = jobs
+            running_ids = frozenset(
+                j.id for j in jobs if j.state in ("queued", "running")
+            )
             self._cancelling &= running_ids
             cancelling = frozenset(self._cancelling)
             if (
@@ -244,7 +282,7 @@ class ModelLibraryController:
                     machine = admin.machine(config)
                 except ProviderError as exc:
                     self._machine_misses += 1
-                    if self._machine_misses >= _MACHINE_MISS_BUDGET:
+                    if self._machine_misses >= _MISS_BUDGET:
                         logger.info(
                             "ai_settings: omnia-infer could not read this computer: %s",
                             exc,
@@ -262,7 +300,7 @@ class ModelLibraryController:
                         "ai_settings: omnia-infer did not answer /admin/machine "
                         "(miss %d/%d): %s",
                         self._machine_misses,
-                        _MACHINE_MISS_BUDGET,
+                        _MISS_BUDGET,
                         exc,
                     )
                 else:
