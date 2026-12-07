@@ -32,7 +32,7 @@ from typing import Optional
 
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.language import i18n
-from omnia.gui.guides.tabs import GuideTabs
+from omnia.gui.shell.guides.tabs import GuideTabs
 from omnia.gui.shell.kit.assets import (
     info_marker,
     model_source,

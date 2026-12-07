@@ -1,6 +1,6 @@
 """Omnia's user guides, read: the pages that ship, their links, and their sections (pure).
 
-Read by the guide reader in a pane (``gui/guides``) and indexed by the Assistant
+Read by the guide reader in a pane (``gui/shell/guides``) and indexed by the Assistant
 (``core/intelligence/assistant``), so it lives in ``core``, which the Assistant may import and ``gui`` may
 not be imported by:
 

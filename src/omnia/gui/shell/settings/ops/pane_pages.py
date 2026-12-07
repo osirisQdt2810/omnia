@@ -110,13 +110,13 @@ class PanePages:
         return AiSettingsPage(self._window._manager.config, host)
 
     def sync(self, host: FrameHost) -> EmbeddedPage:
-        from omnia.gui.sync.page import SyncPage
+        from omnia.gui.shell.sync.page import SyncPage
 
         return SyncPage(self._window._manager.config, host)
 
     def assistant(self, host: FrameHost) -> EmbeddedPage:
         """The Assistant (ADR-047): its conversation is this window's, so it survives a redraw."""
-        from omnia.gui.assistant import AssistantPage, AssistantSession
+        from omnia.gui.shell.assistant import AssistantPage, AssistantSession
 
         window = self._window
         if window._assistant is None:

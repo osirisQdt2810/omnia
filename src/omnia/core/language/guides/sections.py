@@ -1,7 +1,7 @@
 """A guide page cut into its top-level (``##``) sections: what a tab is, and what is cited.
 
 Two readers split a guide and must split it identically: the guide reader in a pane draws one
-tab per section (``gui/guides/tabs.py``), and the Assistant indexes one passage per section and
+tab per section (``gui/shell/guides/tabs.py``), and the Assistant indexes one passage per section and
 cites it by its index (``core/intelligence/assistant``). A citation's section index is the tab the reader
 opens, so the two cannot each keep their own splitter: this is the one.
 
@@ -23,7 +23,7 @@ _SECTION = re.compile(r"^ {0,3}##\s+(.*?)(?:\s+#+)?\s*$")
 _FENCE = re.compile(r"^ {0,3}(```|~~~)")
 
 #: Inline code and links, as the guides write them. The guide renderer
-#: (``gui/guides/markdown.py``) reads the same two shapes, so they are defined once, here.
+#: (``gui/shell/guides/markdown.py``) reads the same two shapes, so they are defined once, here.
 CODE = re.compile(r"(`+)(.+?)\1")
 LINK = re.compile(r'(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
 

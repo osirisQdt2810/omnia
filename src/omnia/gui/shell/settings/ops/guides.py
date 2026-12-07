@@ -9,7 +9,7 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language import i18n
 from omnia.core.language.guides import GuideCatalog
 from omnia.core.system import anki_compat
-from omnia.gui.guides.tabs import GuideTabs
+from omnia.gui.shell.guides.tabs import GuideTabs
 from omnia.gui.shell.settings.page import pane_guide
 
 if TYPE_CHECKING:

@@ -1125,7 +1125,7 @@ def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
     """
     from aqt.qt import QPushButton
 
-    from omnia.gui.guides.dialog import open_plugin_guide
+    from omnia.gui.shell.guides.dialog import open_plugin_guide
     from omnia.gui.shell.settings.dialog import SettingsDialog
 
     window = SettingsDialog(smoke.manager, None)

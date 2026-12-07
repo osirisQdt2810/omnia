@@ -377,7 +377,7 @@ class Pending:
 
     A glob is relative to ``src/omnia`` (``plugins/intelligence/smart_notes/**``); ``#`` starts a comment;
     a line starting ``!`` takes files back out (``!core/language/i18n.py`` after ``core/**``). ``*``
-    crosses folders (``fnmatch``), so ``gui/sync/**`` covers everything below it.
+    crosses folders (``fnmatch``), so ``gui/shell/sync/**`` covers everything below it.
     """
 
     def __init__(self, globs: dict[str, list[str]]) -> None:

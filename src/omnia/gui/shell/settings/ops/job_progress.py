@@ -48,7 +48,7 @@ class JobProgress:
 
     def _sync_tick(self) -> None:
         from omnia.core.sync.pull.progress import DONE, FAILED
-        from omnia.gui.sync.pull.job import current
+        from omnia.gui.shell.sync.pull.job import current
 
         job = current()
         if job is None:
