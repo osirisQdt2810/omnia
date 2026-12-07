@@ -10,6 +10,10 @@ it (``GET /admin/jobs``) and whether it is served now, into what its row shows:
 * what may be done now: Prepare (each mode with what it downloads), Update, Cancel, Retry,
   Remove (the weights, one mode, or everything).
 
+The jobs are read as ``/admin/jobs`` lists them: the running and queued ones first, then the
+finished ones, newest first. A finished job carries no time, so that order is what says which
+Prepare or Remove of a model came last.
+
 "Runtime" is the learner's word for an environment; no engine name is read or shown (D6).
 """
 
@@ -22,6 +26,7 @@ from omnia.core.i18n import Text, join, tr
 from omnia.core.runtime.omnia_infer.report.job import JobStatus
 from omnia.core.runtime.omnia_infer.report.reasons import (
     reason_text,
+    refusal_text,
     size_text,
     weights_text,
 )
@@ -35,6 +40,11 @@ MODES = ("cpu", "gpu")
 _PREPARED = frozenset({"prepared", "update_available"})
 #: The availabilities a chip is drawn for (``no_build`` and ``filtered`` have none).
 _SHOWN = frozenset({"available", "blocked"})
+#: The job kinds a row's own buttons start (a ``fetch`` is a pick's, made in 🔑 Keys).
+_ROW_JOBS = frozenset({"prepare", "remove"})
+_ENDED = frozenset({"done", "failed", "cancelled"})
+#: What a running job of each kind is doing to the row (any other kind: preparing).
+_RUNNING_STATE = {"remove": "removing", "fetch": "downloading"}
 
 _GPU_UNREAD = Text("The GPU could not be read.", "Không đọc được GPU.")
 
@@ -45,15 +55,19 @@ class LibraryRow:
 
     Args:
         model: The typed model, as ``/admin/models`` lists it.
-        jobs: Every job the server reports, oldest first; those targeting this model count.
+        jobs: Every job the server reports, in its order (see the module docstring); those
+            targeting this model count.
         in_use: Whether the server serves it now (as any kind).
         gpu_unread: The machine's report could not be read: only CPU chips are shown.
+        cancelling: The jobs Omnia asked the server to cancel that may still be running (a
+            cancel can take half a minute; the server's job says nothing of it).
     """
 
     model: LibraryModel
     jobs: tuple[Job, ...] = ()
     in_use: bool = False
     gpu_unread: bool = False
+    cancelling: frozenset[str] = frozenset()
 
     # --- reading --------------------------------------------------------------------------
     def chips(self) -> list[tuple[str, ModelModeState]]:
@@ -93,46 +107,59 @@ class LibraryRow:
         """The job working on this model now (a prepare, a remove, a fetch): a running one,
         else a queued one, else None.
 
-        Never read from the list's order: the server sends no time with a job, and its
-        ``/admin/jobs`` lists running jobs first, then the newest. What is on disk (the
-        listing's ``env``) says what a finished job left; :meth:`failure` says whether a
-        failure is still the news.
+        A running job is chosen by its state, never by where the list puts it; what is on
+        disk (the listing's ``env``) says what a finished job left.
         """
-        mine = [job for job in self.jobs if job.target == self.model.id]
+        mine = self._mine()
         for state in ("running", "queued"):
             found = next((job for job in mine if job.state == state), None)
             if found is not None:
                 return found
         return None
 
-    def failure(self) -> Optional[Job]:
-        """The failed Prepare still worth saying, or None.
+    def last_ended(self) -> Optional[Job]:
+        """This model's Prepare or Remove that ended last (the first the server lists)."""
+        return next(
+            (j for j in self._mine() if j.kind in _ROW_JOBS and j.state in _ENDED), None
+        )
 
-        Only while nothing is prepared, and no Prepare or Remove of this model has finished
-        since the server started: a Retry that succeeded, or a removal the learner asked for,
-        supersedes it, whatever order the server lists its jobs in.
+    def failure(self) -> Optional[Text]:
+        """Why its Prepare failed, while that is still the news; else None.
+
+        Only while nothing is prepared: the server's own per-mode state when it says
+        ``failed``, else the Prepare or Remove that ended last having failed. A Retry that
+        succeeded, or a Remove since, supersedes it.
         """
         if self.prepared:
             return None
-        mine = [job for job in self.jobs if job.target == self.model.id]
-        if any(
-            job.state == "done" for job in mine if job.kind in ("prepare", "remove")
-        ):
-            return None
-        return next(
-            (j for j in mine if j.kind == "prepare" and j.state == "failed"), None
-        )
+        last = self.last_ended()
+        if last is not None and last.kind == "prepare" and last.state == "failed":
+            return JobStatus.read(last).error
+        if any(s.env == "failed" for _, s in self.chips()):
+            return refusal_text("engine_error")
+        return None
+
+    def cancelled(self) -> bool:
+        """Its Prepare or Remove was cancelled last and nothing is prepared: said until the
+        next action, rather than silently going back to "Not prepared"."""
+        last = self.last_ended()
+        return not self.prepared and last is not None and last.state == "cancelled"
 
     def state(self) -> str:
-        """``queued`` | ``preparing`` | ``removing`` | ``failed`` | ``update_available`` |
-        ``prepared`` | ``not_prepared``: what its runtime is doing or holds now."""
+        """``queued`` | ``cancelling`` | ``preparing`` | ``downloading`` | ``removing`` |
+        ``failed`` | ``cancelled`` | ``update_available`` | ``prepared`` | ``not_prepared``:
+        what its runtime is doing or holds now."""
         job = self.job()
+        if job is not None and job.id in self.cancelling:
+            return "cancelling"
         if job is not None and job.state == "queued":
             return "queued"
         if job is not None and job.state == "running":
-            return "removing" if job.kind == "remove" else "preparing"
+            return _RUNNING_STATE.get(job.kind, "preparing")
         if self.failure() is not None:
             return "failed"
+        if self.cancelled():
+            return "cancelled"
         envs = {s.env for _, s in self.chips()}
         if "update_available" in envs:
             return "update_available"
@@ -153,16 +180,27 @@ class LibraryRow:
         state = self.state()
         if state == "queued":
             return Text("Waiting for an earlier job", "Đang chờ một việc trước đó")
-        if state == "preparing":
+        if state == "cancelling":
+            return Text("Cancelling…", "Đang hủy…")
+        if state in ("preparing", "downloading"):
             percent = JobStatus.read(self.job()).percent
-            return Text(
-                "Preparing the runtime · {percent}%",
-                "Đang chuẩn bị runtime · {percent}%",
-            ).format(percent=max(percent, 0))
+            words = (
+                Text(
+                    "Preparing the runtime · {percent}%",
+                    "Đang chuẩn bị runtime · {percent}%",
+                )
+                if state == "preparing"
+                else Text(
+                    "Downloading weights · {percent}%", "Đang tải trọng số · {percent}%"
+                )
+            )
+            return words.format(percent=max(percent, 0))
         if state == "removing":
             return Text("Removing…", "Đang gỡ…")
         if state == "failed":
-            return JobStatus.read(self.failure()).error
+            return self.failure() or refusal_text("engine_error")
+        if state == "cancelled":
+            return Text("Cancelled", "Đã hủy")
         if state == "update_available":
             return Text(
                 "Update available: a newer runtime for it is out",
@@ -312,6 +350,9 @@ class LibraryRow:
         job = self.job()
         running = job is not None and job.state in ("queued", "running")
         state = self.state()
+        job_payload = JobStatus.read(job).payload() if running else None
+        if job_payload is not None and state == "cancelling":
+            job_payload["cancellable"] = False  # asked once; the server is stopping it
         return {
             "id": self.model.id,
             "kind": self.model.kind,
@@ -331,7 +372,7 @@ class LibraryRow:
             ),
             "prepared": self.prepared,
             "in_use": self.in_use,
-            "job": JobStatus.read(job).payload() if running else None,
+            "job": job_payload,
             # A failed Prepare is offered again as Retry, not as a second Prepare.
             "prepare": (
                 []
@@ -344,6 +385,9 @@ class LibraryRow:
         }
 
     # --- helpers ----------------------------------------------------------------------------
+    def _mine(self) -> list[Job]:
+        return [job for job in self.jobs if job.target == self.model.id]
+
     def _state(self, mode: str) -> ModelModeState:
         return self.model.modes[mode]
 

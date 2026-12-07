@@ -333,6 +333,22 @@ class TestActions:
 
         assert library.server.asked("DELETE", "/admin/jobs/j-mini") == 1
 
+    def test_a_cancel_in_flight_says_cancelling_until_the_job_ends(self, library):
+        library.controller.on_cancel({"job_id": "j-mini"})
+
+        rows = [r for g in _pushed(library.evals)["groups"] for r in g["rows"]]
+        (row,) = [r for r in rows if r["job"] and r["job"]["job_id"] == "j-mini"]
+        assert row["state"] == "cancelling" and row["job"]["cancellable"] is False
+
+        library.server.routes["GET /admin/jobs"] = (200, [])
+        library.controller.on_library({"poll": True})
+
+        assert not any(
+            r["state"] == "cancelling"
+            for g in _pushed(library.evals)["groups"]
+            for r in g["rows"]
+        )
+
 
 # --- the page ---------------------------------------------------------------------------
 

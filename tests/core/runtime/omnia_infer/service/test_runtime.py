@@ -57,6 +57,8 @@ class _Manager:
     def __init__(self, ports: _Ports, tmp_path) -> None:
         self.ports = ports
         self.installed = False
+        #: Installed with this Omnia's pin (False: an older omnia-infer, Update is due).
+        self.current = True
         self.fail_start = False
         self.calls: list[tuple] = []
         #: What uninstall could not delete (Windows: files an ending process still held).
@@ -65,6 +67,9 @@ class _Manager:
 
     def is_installed(self, spec) -> bool:
         return self.installed
+
+    def is_current(self, spec) -> bool:
+        return self.installed and self.current
 
     def ensure_running(self, spec, *, extra=None, port=None):
         self.calls.append(("ensure_running", dict(extra or {}), port))
@@ -100,13 +105,15 @@ class _Http:
     def __init__(self, ports: _Ports) -> None:
         self.ports = ports
         self.accepted: set[str] = set()
+        #: What the gateway's /health says it runs.
+        self.version = "0.7.0"
 
     def get_json(self, url, *, params=None, headers=None):
         port = int(url.split(":")[2].split("/")[0])
         if port not in self.ports.up:
             raise ProviderError("connection refused")
         if url.endswith("/health"):
-            return {"status": "ok", "version": "0.7.0"}
+            return {"status": "ok", "version": self.version}
         token = (headers or {}).get("Authorization", "").removeprefix("Bearer ")
         if token not in self.accepted:
             raise ProviderError("HTTP 401", status_code=401)
@@ -131,6 +138,13 @@ class _Installer:
     def reinit(self, *, port):
         self.reinits += 1
         return InitReport(port)
+
+    def setup(self, feedback, cancelled):
+        """The venv and the pin: an older install is installed over in place."""
+        if self.fail is not None:
+            raise self.fail
+        self.manager.calls.append(("setup",))
+        self.manager.current = True
 
     def replace_token(self, token):
         self.adopted.append(token)
@@ -1025,3 +1039,62 @@ class TestUninstall:
             running.wake()
 
         assert str(caught.value) == str(NOT_INSTALLED_MESSAGE)
+
+
+class TestAnOlderInstall:
+    """An omnia-infer installed by an older Omnia pin: said, updated in place, never "running"
+    as if current."""
+
+    def test_the_row_says_update_and_offers_it(self, world, running):
+        world.manager.current = False
+
+        status = running.status()
+
+        assert "update" in status.allowed
+        assert "press Update" in status.payload()["update"]
+
+    def test_a_current_install_offers_no_update(self, running):
+        status = running.status()
+
+        assert "update" not in status.allowed and status.payload()["update"] == ""
+
+    def test_update_installs_over_it_keeping_the_home_and_serves_again(
+        self, world, running
+    ):
+        world.manager.current = False
+
+        status = running.update()
+
+        assert status.state is S.RUNNING
+        assert ("uninstall",) not in world.manager.calls
+        assert ("setup",) in world.manager.calls and world.installer.reinits == 1
+        assert status.payload()["update"] == ""
+
+    def test_a_failed_update_is_tried_again_never_uninstalled(self, world, running):
+        world.manager.current = False
+        world.installer.fail = ProviderError(Text("pip failed", "x"))
+
+        status = running.update()
+
+        assert status.state is S.FAILED
+        assert status.allowed == {"update", "show_log", "uninstall"}
+        assert world.manager.installed and ("uninstall",) not in world.manager.calls
+
+    def test_a_request_is_told_to_update_and_starts_nothing(self, world):
+        runtime = world.runtime()
+        runtime.install()
+        runtime.stop()
+        runtime.restart()
+        world.manager.stop(None)
+        world.manager.current = False
+        world.manager.calls.clear()
+
+        with pytest.raises(ProviderError, match="press Update"):
+            runtime.wake()
+        assert world.manager.process_calls() == []
+
+    def test_an_old_gateway_is_not_taken_for_ours(self, world, running):
+        world.http.version = "0.6.4"
+        port = OmniaInferSettings(world.repo).read().port
+
+        assert running._probe.health(port, world.installer.adopted[-1]) == "other"

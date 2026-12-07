@@ -104,6 +104,8 @@ A model in use asks first: what uses it stops working until you pick it again.
 | **Models** says "Start omnia-infer to prepare or remove models" | Press **Start omnia-infer**. The list shown meanwhile is the last one, greyed. |
 | **Models** says "omnia-infer could not read this computer" | Press **Try again**; **Show log** says why. Only CPU chips show until it can. |
 | A Prepare fails | The row says why (a full disk says how much it needs). Free some space, then **Retry**. |
+| A model's row says **Cancelling…** | Cancel was pressed: it can take half a minute. The row then says **Cancelled** until you prepare it again. |
+| The row says "This omnia-infer is older than this Omnia needs: press Update" | Press **Update**. Your prepared models and downloads are kept. |
 | A card list is empty, or a model is missing from it | It is not prepared for that mode: prepare it under **Models**, then come back. |
 | "… is not prepared on this computer yet" after **Save** | Prepare it under **Models** in that mode, then pick it again. |
 | A feature says no text (or speech) model is set up | Add it in **🔑 Keys** if you have not, then pick one on its card's model row and **Save**. |

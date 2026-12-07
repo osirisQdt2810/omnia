@@ -1,7 +1,8 @@
 """The omnia-infer runtime facade (ADR-049, ADR-061): one per Anki process, and its parts.
 
-- ``runtime``: :class:`OmniaInferRuntime`, status, install, Restart, Stop, New key, uninstall
-  and wake — the lifecycle rule, enforced in one place — and :func:`in_background`.
+- ``runtime``: :class:`OmniaInferRuntime`, status, install, Update, Restart, Stop, New key,
+  uninstall and wake — the lifecycle rule, enforced in one place.
+- ``background``: :func:`in_background`, an operation on a daemon thread of its own.
 - ``activation``: :func:`default_runtime`, the process's one runtime, and :func:`activate`,
   what the profile opening does with it.
 - ``row_state``: :class:`SetupTracker`, the state machine and its lock, and
@@ -14,15 +15,13 @@
 
 from __future__ import annotations
 
+from omnia.core.runtime.omnia_infer.service.background import in_background
 from omnia.core.runtime.omnia_infer.service.messages import (
     NOT_INSTALLED_MESSAGE,
     STOPPED_MESSAGE,
 )
 from omnia.core.runtime.omnia_infer.service.row_state import RuntimeStatus
-from omnia.core.runtime.omnia_infer.service.runtime import (
-    OmniaInferRuntime,
-    in_background,
-)
+from omnia.core.runtime.omnia_infer.service.runtime import OmniaInferRuntime
 
 from omnia.core.runtime.omnia_infer.service.activation import (  # isort: skip
     activate,

@@ -1,4 +1,4 @@
-"""The omnia-infer runtime facade: status, install, Restart, Stop, New key, uninstall, wake.
+"""The omnia-infer runtime facade: its status, every action of its row (Update too), wake.
 
 One :class:`OmniaInferRuntime` per Anki process (:func:`default_runtime`), shared by the AI
 settings row, the endpoint's card in Keys, the provider hub's waker and the profile-open hook, so
@@ -25,13 +25,12 @@ key and port are kept (:class:`~.tools.LegacyOmniaLlmMigration`).
 * Quitting Anki ends the gateway through ``--exit-with-stdin`` (and the manager's
   ``shutdown_all``), and writes nothing: it comes back with Anki.
 
-**Threads.** Every operation but :meth:`status`, :meth:`cancel` and :meth:`endpoint` blocks for
-as long as it takes (an install downloads a Python and a package), so callers run them off the Qt thread
+**Threads.** Every operation but :meth:`status`, :meth:`cancel` and :meth:`endpoint` blocks (an
+install downloads a Python and a package): callers run them off the Qt thread
 (:func:`in_background`). Two locks: the :class:`~.row_state.SetupTracker`'s guards the state
-machine and is held only for an instant, so :meth:`status` never waits; ``_op_lock`` serialises
-everything that touches the process or the home, so a request's start waits for an install's
-start instead of racing it. Whether a port's gateway is ours is the
-:class:`~.gateway_probe.GatewayProbe`'s question.
+machine for an instant, so :meth:`status` never waits; ``_op_lock`` serialises everything that
+touches the process or the home, so a request's start waits for an install's instead of racing
+it. Whether a port's gateway is ours is the :class:`~.gateway_probe.GatewayProbe`'s question.
 
 **The key.** Generated here (``secrets.token_urlsafe``), handed to omnia-infer on stdin only, and
 stored only in the secrets store (:class:`~.runtime_key.RuntimeKey`), where an Uninstall leaves
@@ -63,6 +62,9 @@ from omnia.core.runtime.native_runtime import (
 )
 from omnia.core.runtime.omnia_infer.runtime_key import RuntimeKey
 from omnia.core.runtime.omnia_infer.served_endpoints import ServedEndpoints
+from omnia.core.runtime.omnia_infer.service.background import (
+    in_background as in_background,
+)
 from omnia.core.runtime.omnia_infer.service.gateway_probe import GatewayProbe
 from omnia.core.runtime.omnia_infer.service.logs import RuntimeLogs
 from omnia.core.runtime.omnia_infer.service.messages import (
@@ -75,6 +77,7 @@ from omnia.core.runtime.omnia_infer.service.messages import (
 )
 from omnia.core.runtime.omnia_infer.service.row_state import (
     BUSY,
+    UPDATE_NEEDED,
     RuntimeStatus,
     SetupTracker,
     resolved_state,
@@ -209,6 +212,8 @@ class OmniaInferRuntime:
             state = setup.state()
             failure, notice, allowed = setup.failure, setup.notice, setup.allowed()
             progress = self._state.progress if state in BUSY else None
+        stale = state not in _UNADDRESSED and not self._manager.is_current(SPEC)
+        allowed = allowed if stale else allowed - {"update"}
         # Installed: the address it serves on and its key, to add it in Keys (ADR-068).
         address = "" if state in _UNADDRESSED else self._served().address()
         return RuntimeStatus(
@@ -222,6 +227,7 @@ class OmniaInferRuntime:
             address=address,
             key=self._key().read() if address else "",
             platform=f"{platform.system()} {platform.machine()}".strip(),
+            update_needed=stale and state is not SetupState.UPDATING,
         )
 
     def endpoint(self) -> tuple[str, str] | None:
@@ -332,6 +338,26 @@ class OmniaInferRuntime:
             if "cancel" not in self._state.ensure().allowed():
                 raise InvalidTransition("there is no install to cancel")
         self._cancel.set()
+
+    def update(self) -> RuntimeStatus:
+        """Install this Omnia's omnia-infer over an older one, its home (models) kept."""
+        self._apply("update")
+        with self._op_lock:
+            try:
+                self._manager.stop(SPEC)
+                self._installer.setup(self._set_progress, lambda: False)
+                self._installer.reinit(port=self._settings().read().port)
+            # Boundary: this runs on a thread of its own; any failure becomes the row's.
+            except Exception as exc:
+                self._fail("update_failed", self._step(), exc)
+                return self.status()
+            finally:
+                self._set_progress(None)
+            running = self._settings().read().desired == RUNNING
+            self._apply("update_ok" if running else "updated_stopped")
+            if running:
+                self._start_locked()
+        return self.status()
 
     def restart(self) -> RuntimeStatus:
         """Start the gateway again (or for the first time since a Stop); ``desired = running``."""
@@ -478,6 +504,8 @@ class OmniaInferRuntime:
             raise ProviderError(NOT_INSTALLED_MESSAGE)
         if choice.desired == STOPPED:
             raise ProviderError(STOPPED_MESSAGE)
+        if not self._manager.is_current(SPEC):
+            raise ProviderError(UPDATE_NEEDED)
 
     def _start_locked(self) -> bool:
         """Serve, check, keep the key (the state is STARTING; the op lock is held)."""
@@ -570,14 +598,3 @@ class OmniaInferRuntime:
         return resolved_state(
             choice.desired, self._installed, self._listening(choice.port)
         )
-
-
-def in_background(action: Callable[[], object], name: str) -> threading.Thread:
-    """Run ``action`` on a daemon thread of its own and return the thread.
-
-    Not a ``QueryOp``: an install runs for minutes, and a long ``QueryOp`` puts Anki's modal
-    progress window over the row whose Cancel button the learner needs (ADR-045's precedent).
-    """
-    thread = threading.Thread(target=action, name=name, daemon=True)
-    thread.start()
-    return thread

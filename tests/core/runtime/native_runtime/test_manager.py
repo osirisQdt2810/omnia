@@ -30,6 +30,7 @@ from omnia.core.runtime.native_runtime import (
     native_runtimes_by_section,
     register_native_runtime,
 )
+from omnia.core.runtime.native_runtime.install_marker import InstallMarker
 
 
 class _FakeProc:
@@ -208,7 +209,7 @@ def _mark_installed(manager: NativeRuntimeManager, spec: NativeRuntimeSpec) -> N
     venv_python = manager.venv_python(spec)
     venv_python.parent.mkdir(parents=True, exist_ok=True)
     venv_python.write_text("#!python", encoding="utf-8")
-    (manager.venv_dir(spec) / native_runtime.manager._INSTALL_MARKER).write_text("ok")
+    InstallMarker(manager.venv_dir(spec)).write(spec.pip_packages)
 
 
 class TestNativeRuntimeSpec:
@@ -603,6 +604,48 @@ class TestEnsureInstalled:
             manager.ensure_installed(spec)
         assert "pip install" in str(exc.value)
         assert not manager.is_installed(spec)  # no marker on failed install
+
+
+class TestAnOlderInstall:
+    """A venv installed with other pins (an older marker says only ``ok``) is updated in
+    place: its venv and ``home`` stay."""
+
+    def _older(self, tmp_path: Path) -> tuple[NativeRuntimeManager, Any, Any]:
+        runner = _FakeProcessRunner(run_codes=[0])
+        manager = NativeRuntimeManager(tmp_path, runner)
+        spec = _server_spec()
+        _mark_installed(manager, spec)
+        InstallMarker(manager.venv_dir(spec)).path.write_text("ok", encoding="utf-8")
+        (manager.home_dir(spec) / "models").mkdir(parents=True)
+        return manager, runner, spec
+
+    def test_it_is_installed_but_not_current(self, tmp_path: Path) -> None:
+        manager, _runner, spec = self._older(tmp_path)
+
+        assert manager.is_installed(spec) and not manager.is_current(spec)
+
+    def test_ensure_installed_upgrades_the_packages_in_place(
+        self, tmp_path: Path
+    ) -> None:
+        manager, runner, spec = self._older(tmp_path)
+
+        manager.ensure_installed(spec)
+
+        venv_python = str(manager.venv_python(spec))
+        assert runner.run_calls == [
+            [venv_python, "-m", "pip", "install", "--upgrade", "viet-tts"]
+        ]
+        assert manager.is_current(spec)
+        assert (manager.home_dir(spec) / "models").is_dir()  # the weights stay
+
+    def test_a_current_install_is_left_alone(self, tmp_path: Path) -> None:
+        manager, runner, spec = self._older(tmp_path)
+        manager.ensure_installed(spec)
+        runner.run_calls.clear()
+
+        manager.ensure_installed(spec)
+
+        assert runner.run_calls == []
 
 
 class TestEnsureRunning:
