@@ -80,6 +80,7 @@ class ImportGuard:
             # The media folder's location and the audio runtime, so a tool does not have to
             # guess either.
             "omnia.core.audio",
+            "omnia.core.system.native_runtimes.audio_codec",
             "pydantic",
             "omnia.core.components.config.base",
             "omnia.core.language.notes",
@@ -198,7 +199,7 @@ _RISK_BY_MODULE: dict[str, str] = {
     "io": Text("reads and writes files", "đọc và ghi tệp"),
     "tempfile": Text("creates temporary files", "tạo tệp tạm"),
     "wave": Text("reads and writes audio files", "đọc và ghi tệp âm thanh"),
-    "omnia.core.audio": Text(
+    "omnia.core.system.native_runtimes.audio_codec": Text(
         "decodes and re-encodes audio (runs the audio runtime)",
         "giải mã và mã hóa lại âm thanh (chạy runtime âm thanh)",
     ),
@@ -229,7 +230,7 @@ def risky_operations(code: str) -> list[str]:
     Known limit worth stating: a tool using ``ctx.audio`` — which the authoring prompt actively
     recommends — needs no import, so nothing is reported for it. That is the intended reading
     (the audio runtime is Omnia's own managed process, not the tool reaching out), but it does
-    mean the ``omnia.core.audio`` entry only fires on a direct import of the module.
+    mean the ``audio_codec`` entry only fires on a direct import of the module.
 
     Args:
         code: The module source.
@@ -252,8 +253,8 @@ def risky_operations(code: str) -> list[str]:
         """Match a dotted import against the map by longest prefix.
 
         Both directions matter: ``import os`` is the bare key, while
-        ``from omnia.core.audio.sidecar import ...`` has to find the ``omnia.core.audio``
-        entry. Keying only on the first segment would file every ``omnia.*`` import under
+        ``from omnia.core.system.native_runtimes.audio_codec.transcoder import ...`` has to find
+        the ``audio_codec`` entry. Keying only on the first segment would file every ``omnia.*`` import under
         ``omnia``; keying only on the full name misses the submodule.
         """
         parts = (name or "").split(".")

@@ -48,7 +48,10 @@ from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
     from omnia.core.providers.infer import InferAdmin
-    from omnia.core.runtime.omnia_infer import OmniaInferRuntime, ServedSelection
+    from omnia.core.system.native_runtimes.omnia_infer import (
+        OmniaInferRuntime,
+        ServedSelection,
+    )
 
 logger = get_logger("ai_settings")
 
@@ -176,7 +179,10 @@ class EndpointSetupController:
         def request() -> dict[str, Any]:
             from omnia.core.providers.endpoints import EndpointModelLister
             from omnia.core.providers.infer import SelectionPlan
-            from omnia.core.runtime.omnia_infer import JobStatus, ServedSelection
+            from omnia.core.system.native_runtimes.omnia_infer import (
+                JobStatus,
+                ServedSelection,
+            )
 
             if managed:
                 self._woken(start=True)
@@ -231,7 +237,7 @@ class EndpointSetupController:
 
         def read() -> dict[str, Any]:
             from omnia.core.providers.infer import InferRefusedError
-            from omnia.core.runtime.omnia_infer import JobStatus
+            from omnia.core.system.native_runtimes.omnia_infer import JobStatus
 
             admin = self._admin(True)
             wanted = job_id or self._asked_id(provider)
@@ -263,7 +269,7 @@ class EndpointSetupController:
         job_id = str(data.get("job_id") or "") or self._asked_id(provider)
 
         def cancel() -> dict[str, Any]:
-            from omnia.core.runtime.omnia_infer import JobStatus
+            from omnia.core.system.native_runtimes.omnia_infer import JobStatus
 
             return self._settled(
                 provider,
@@ -330,7 +336,7 @@ class EndpointSetupController:
             return payload
         # The server serves other models now: every picker asks it again.
         EndpointModelLister.forget()
-        from omnia.core.runtime.omnia_infer import ServedSelection
+        from omnia.core.system.native_runtimes.omnia_infer import ServedSelection
 
         served = ServedSelection.read(self._admin(True).selection(config))
         payload["remembered"] = self._remember(provider, served, asked[1])
@@ -374,7 +380,7 @@ class EndpointSetupController:
 
     def _is_managed(self, provider: str) -> bool:
         """Whether the card is this computer's omnia-infer (an endpoint at its address)."""
-        from omnia.core.runtime.omnia_infer import ServedEndpoints
+        from omnia.core.system.native_runtimes.omnia_infer import ServedEndpoints
 
         return bool(provider) and ServedEndpoints(self._ctx.repo).is_served(provider)
 
@@ -395,7 +401,7 @@ class EndpointSetupController:
     def _runtime(self) -> OmniaInferRuntime:
         if self._runtime_factory is not None:
             return self._runtime_factory()
-        from omnia.core.runtime.omnia_infer import default_runtime
+        from omnia.core.system.native_runtimes.omnia_infer import default_runtime
 
         return default_runtime(self._ctx.repo)
 

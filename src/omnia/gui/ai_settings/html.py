@@ -40,7 +40,7 @@ from omnia.gui.settings.page.markup import icon_svg
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from omnia.core.runtime.native_runtime import NativeRuntimeManager
+    from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
 
 #: The subtabs, in display order. ``tab`` is one of these; anything else opens the first.
 #: ``stt`` is the Speech recognition default. A feature's own model is chosen in its own pane
@@ -167,7 +167,7 @@ def native_runtimes_payload(manager: NativeRuntimeManager) -> dict[str, Any]:
         section, installed}, ...]}, ...]}`` in the registry's deterministic section/name order,
         its words in Omnia's current language.
     """
-    from omnia.core.runtime.native_runtime import native_runtimes_by_section
+    from omnia.core.system.native_runtimes.venvs import native_runtimes_by_section
 
     sections: list[dict[str, Any]] = []
     for section, all_specs in native_runtimes_by_section().items():
@@ -234,8 +234,8 @@ def set_native_runtime(
         push_progress: ``(name, message)`` → a progress line for the row.
         push_done: ``(name, installed, error, notice)`` → the final outcome for the row.
     """
-    from omnia.core.runtime.folder_remover import FolderRemover
-    from omnia.core.runtime.native_runtime import native_runtime
+    from omnia.core.system.native_runtimes.folder_remover import FolderRemover
+    from omnia.core.system.native_runtimes.venvs import native_runtime
 
     spec = native_runtime(name)
     if spec is None or name in OWN_ROWS:

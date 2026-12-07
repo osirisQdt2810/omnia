@@ -7,7 +7,7 @@ with the address and the key, and chooses its models on that card
 (:class:`~omnia.gui.ai_settings.controllers.endpoint_setup.EndpointSetupController`), through the
 running server, the same way as for a remote omnia-infer.
 
-Everything that decides lives in :class:`~omnia.core.runtime.omnia_infer.OmniaInferRuntime`; this
+Everything that decides lives in :class:`~omnia.core.system.native_runtimes.omnia_infer.OmniaInferRuntime`; this
 controller is the page's door to it:
 
 * ``omnia_infer_status`` only READS (the lifecycle rule: opening the row never starts, stops or
@@ -35,7 +35,7 @@ from omnia.core.providers.errors import ProviderError
 from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
-    from omnia.core.runtime.omnia_infer import OmniaInferRuntime
+    from omnia.core.system.native_runtimes.omnia_infer import OmniaInferRuntime
 
 logger = get_logger("ai_settings")
 
@@ -71,7 +71,7 @@ class OmniaInferController:
     def _runtime(self) -> OmniaInferRuntime:
         if self._runtime_factory is not None:
             return self._runtime_factory()
-        from omnia.core.runtime.omnia_infer import default_runtime
+        from omnia.core.system.native_runtimes.omnia_infer import default_runtime
 
         return default_runtime(self._ctx.repo)
 
@@ -133,7 +133,7 @@ class OmniaInferController:
     def _guarded(
         action: Callable[[], object], runtime: OmniaInferRuntime
     ) -> dict[str, Any]:
-        from omnia.core.runtime.omnia_infer import InvalidTransition
+        from omnia.core.system.native_runtimes.omnia_infer import InvalidTransition
 
         try:
             action()
@@ -151,7 +151,7 @@ class OmniaInferController:
     def _in_background(action: Callable[[], object], name: str) -> None:
         """Run ``action`` on a thread of its own; anything it raises is logged, never shown
         on stderr (inside Anki, a write there opens its error dialog)."""
-        from omnia.core.runtime.omnia_infer import in_background
+        from omnia.core.system.native_runtimes.omnia_infer import in_background
 
         def run() -> None:
             try:

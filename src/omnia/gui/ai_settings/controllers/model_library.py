@@ -5,7 +5,7 @@ grouped by kind, and prepares each one's runtime on the learner's click (D4: the
 only, never the weights — those download when the model is picked in 🔑 Keys). This controller
 is the page's door to it, through :class:`~omnia.core.providers.infer.InferAdmin` with the key
 saved at install (ADR-068); the words are
-:class:`~omnia.core.runtime.omnia_infer.report.ModelLibraryView`'s:
+:class:`~omnia.core.system.native_runtimes.omnia_infer.report.ModelLibraryView`'s:
 
 * ``model_library`` reads the page: the runtime's state, then — when it runs — the machine, the
   models, the jobs and what is served; the filters ride along (``kind``, ``prepared_only``);
@@ -16,7 +16,7 @@ saved at install (ADR-068); the words are
 Drawing the page never starts the runtime (the lifecycle rule of ADR-049): a stopped, idle or
 stale (``update_needed``) one shows its last list read-only, with Start (the runtime row's own
 Restart) — the only thing that wakes it is an explicit click there, or the profile-open hook's
-own :meth:`~omnia.core.runtime.omnia_infer.service.OmniaInferRuntime.resume`. Every call runs
+own :meth:`~omnia.core.system.native_runtimes.omnia_infer.control.OmniaInferRuntime.resume`. Every call runs
 off the Qt thread (``uses_collection=False``); each answer is pushed to
 ``window.__snModelLibrary``. Only loaded inside Anki.
 """
@@ -42,7 +42,7 @@ if TYPE_CHECKING:
         MachineReport,
         Selection,
     )
-    from omnia.core.runtime.omnia_infer import (
+    from omnia.core.system.native_runtimes.omnia_infer import (
         LibraryFilter,
         ModelLibraryView,
         OmniaInferRuntime,
@@ -214,7 +214,7 @@ class ModelLibraryController:
     ) -> tuple[int, dict[str, Any]]:
         """The page as it is now, ``notice`` said above it (a refusal, a failure), with the
         number it was read under (see :meth:`_draw`)."""
-        from omnia.core.runtime.omnia_infer import (
+        from omnia.core.system.native_runtimes.omnia_infer import (
             UPDATE_NEEDED,
             LibraryFilter,
             ModelLibraryView,
@@ -262,7 +262,7 @@ class ModelLibraryController:
         is refetched only when a poll's own reuse does not already apply). A ``poll`` while
         a job runs otherwise reads the jobs alone.
         """
-        from omnia.core.runtime.omnia_infer import ModelLibraryView
+        from omnia.core.system.native_runtimes.omnia_infer import ModelLibraryView
 
         admin, config = self._admin(), self._config(endpoint)
         with self._lock:
@@ -457,7 +457,7 @@ class ModelLibraryController:
         """A read that failed outright: the page says why, with Retry and Show log."""
         if not isinstance(exc, ProviderError):
             logger.exception("ai_settings: reading the model list failed", exc_info=exc)
-        from omnia.core.runtime.omnia_infer import ModelLibraryView
+        from omnia.core.system.native_runtimes.omnia_infer import ModelLibraryView
 
         return ModelLibraryView("probe_failed", reason=self._pair(exc)).payload()
 
@@ -477,7 +477,7 @@ class ModelLibraryController:
     def _config(endpoint: tuple[str, str]) -> dict[str, str]:
         """This computer's server as ``InferAdmin`` takes it: its address and the admin key
         saved at install (ADR-068); ``runtime`` marks it local (D7)."""
-        from omnia.core.runtime.omnia_infer import NAME
+        from omnia.core.system.native_runtimes.omnia_infer import NAME
 
         base_url, key = endpoint
         return {"base_url": base_url, "api_key": key, "runtime": NAME}
@@ -494,7 +494,7 @@ class ModelLibraryController:
     def _runtime(self) -> OmniaInferRuntime:
         if self._runtime_factory is not None:
             return self._runtime_factory()
-        from omnia.core.runtime.omnia_infer import default_runtime
+        from omnia.core.system.native_runtimes.omnia_infer import default_runtime
 
         return default_runtime(self._ctx.repo)
 

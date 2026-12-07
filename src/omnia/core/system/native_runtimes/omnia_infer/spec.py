@@ -1,0 +1,104 @@
+"""The omnia-infer runtime's declaration: its pinned release, how it serves, and its token name.
+
+omnia-infer is the maintainer's own OpenAI-compatible gateway (``3rdparty/omnia-infer``), installed
+as an ADR-005 venv runtime and run in its managed mode (ADR-049): everything it fetches — the
+llama.cpp builds, the models it is asked for, its token store and logs — lives under ``{home}``,
+inside the venv, so uninstalling frees it all (ADR-029).
+
+The release is pinned by URL AND digest: pip refuses an archive whose SHA-256 differs from the
+``#sha256=`` fragment, so a re-tagged or tampered release cannot be installed under this name.
+GitHub's source archives are byte-stable in practice but not by promise; a hash mismatch means
+re-downloading and re-pinning, never dropping the digest. The ``3rdparty/omnia-infer`` submodule
+points at the same tag, for reading the contract this code is written against.
+"""
+
+from __future__ import annotations
+
+from omnia.core.language.i18n import Text
+from omnia.core.system.native_runtimes.venvs import (
+    NativeRuntimeSpec,
+    register_native_runtime,
+)
+
+#: The omnia-infer release this build drives (renamed from omnia-llm in 0.4.0; 0.4.1 checks a
+#: Linux C library before any download and says ``glibc_too_old`` / ``engine_unusable`` instead
+#: of falling back to another backend; 0.4.2 reports a setup job's percent without going
+#: backwards; 0.5.0 runs each model in a mode of its own — ``selection.choices``,
+#: ``selection.on_gpu``, ``PUT /setup`` per kind, ``POST /stop {"device"}`` — ADR-067; 0.5.1
+#: refuses a ``model`` it does not serve with ``404 model_not_served`` instead of answering with
+#: another model of the kind). **0.6.0** (ADR-071 to -076) moves every model-running algorithm
+#: into omnia-infer itself, behind an explicit typed ``/admin`` + ``/v1`` API (one gateway
+#: process; engines run in their own per-engine environments it owns, D3). The install is split
+#: in two (D4): Native runtimes **prepares** an engine's environment, and picking a model on its
+#: endpoint in Keys fetches its weights. The 0.5 extras are gone — an engine's own requirements
+#: install into its own env, never the gateway's — so ``PACKAGE`` below carries no ``[stt]``
+#: (or any other extra) anymore. **0.6.1** fixes two proxy bugs found against a real server
+#: (forwarded headers, case-insensitive multipart) and reports a model's real mode in
+#: ``/v1/models``; no contract change. **0.6.2** fixes unpacking the standalone CPython build on
+#: interpreters affected by gh-107845 (notably 3.10.12 and 3.11.4); no contract change either.
+#: **0.6.3** records a lock's own package index (so an engine's install carries its PyTorch index
+#: instead of assuming the default one) and drops machine-specific paths from a lock's header;
+#: no contract change. **0.6.4** launches a vLLM-served model through its environment's own
+#: Python rather than the console script; no contract change. **0.7.0** ships the client inside
+#: the package (``omnia_infer.client``; Omnia vendors only it), answers ``/health`` with
+#: ``{"status", "version"}``, and drops 0.5's aliases. Its CLI contract (0.7's ``cli.py``):
+#: ``init --home H [--llamacpp-binary]`` (a home with no model; an older home is upgraded),
+#: ``token adopt <name> --stdin [--admin]``, ``serve --home H
+#: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
+#: **0.7.1** fixes an unknown ``model`` on any ``/v1/*`` route answering a bare 500: it is
+#: now the same ``404 model_not_served`` every other refusal of that model already uses.
+#: No contract change; the vendored client is unchanged between 0.7.0 and 0.7.1.
+#: **0.7.2** never starts a model on a GPU another user's process holds (``[devices] exclusive``)
+#: and makes vLLM's memory margin configurable; the client only gains two defaulted fields on
+#: ``GpuInfo`` (``eligible``, ``eligibility``), so nothing Omnia sends or reads changes.
+VERSION = "0.7.2"
+_ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
+_SHA256 = "cc57914b645b07434b5e203427b4a7ed130c72ac48fd2c194c85c510e5db2a1e"
+#: The pip requirement: the tagged source archive, checked against its digest by pip itself.
+#: One package, no extra and no separate client distribution (0.7 carries its client inside):
+#: an engine's requirements install into its own environment, built by omnia-infer itself
+#: (D3), never the gateway's.
+PACKAGE = f"omnia-infer @ {_ARCHIVE}#sha256={_SHA256}"
+
+#: The name of the one token Omnia adopts into omnia-infer's store (a persisted name, ADR-010).
+TOKEN_NAME = "omnia"
+
+#: The runtime's registered name: the venv folder, the ``runtime`` value on its endpoint, the
+#: waker's key and the ``[omnia_infer]`` section in ``machine.toml`` (persisted, ADR-010).
+NAME = "omnia_infer"
+#: The same four names under omnia-llm 0.3 (ADR-010): read and migrated, never written again.
+LEGACY_NAME = "omnia_llm"
+
+SPEC: NativeRuntimeSpec = register_native_runtime(
+    NativeRuntimeSpec(
+        name=NAME,
+        section="llm",
+        label=Text("omnia-infer (local)", "omnia-infer (chạy trên máy)"),
+        pip_packages=(PACKAGE,),
+        mode="server",
+        # omnia-infer declares requires-python >= 3.10.
+        min_python=(3, 10),
+        size_hint=Text(
+            "~200 MB; a model is downloaded when you pick one",
+            "~200 MB; model chỉ được tải khi bạn chọn",
+        ),
+        server_argv=(
+            "{python}",
+            "-m",
+            "omnia_infer",
+            "serve",
+            "--home",
+            "{home}",
+            # No model or mode: the home keeps what was picked last (``PUT /admin/selection``),
+            # so a restart serves it again.
+            "--host",
+            "{host}",
+            "--port",
+            "{port}",
+            # Ends the gateway, its engines first, when Anki's end of the stdin pipe closes —
+            # however Anki ended. The pipe is the one `SubprocessRunner.popen` holds open.
+            "--exit-with-stdin",
+        ),
+        log_name="gateway.log",
+    )
+)

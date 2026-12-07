@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from omnia.core.assistant.reply import ReplyKind
 from omnia.core.language.i18n import Text
-from omnia.core.runtime.omnia_infer import STOPPED_MESSAGE
+from omnia.core.system.native_runtimes.omnia_infer import STOPPED_MESSAGE
 
 _MESSAGES: dict[ReplyKind, Text] = {
     ReplyKind.OUT_OF_SCOPE: Text(

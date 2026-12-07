@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from omnia.core.providers.infer import SelectionPlan
-from omnia.core.runtime.omnia_infer import ServedSelection
-from tests.core.runtime.omnia_infer.report import samples
+from omnia.core.system.native_runtimes.omnia_infer import ServedSelection
+from tests.core.system.native_runtimes.omnia_infer.report import samples
 
 _SERVED = ServedSelection.read(
     samples.selection(

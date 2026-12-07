@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.infer.transport import OmniaHttpTransport
-from omnia.core.runtime.wakers import endpoint_waker
+from omnia.core.system.native_runtimes.wakers import endpoint_waker
 
 if TYPE_CHECKING:
     from omnia.core.providers.infer.contract import AdminClient, InferClient, Transport
@@ -67,7 +67,7 @@ class InferClientFactory:
 
         A no-op for any endpoint not served by a runtime Omnia manages (every remote server,
         and a local one the learner started by hand): see
-        :func:`omnia.core.runtime.wakers.endpoint_waker`.
+        :func:`omnia.core.system.native_runtimes.wakers.endpoint_waker`.
         """
         if not self._wakes:
             return

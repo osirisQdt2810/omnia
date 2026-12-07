@@ -15,7 +15,7 @@ from omnia.core.components.config.models import LLMSettings
 from omnia.core.language.i18n import tr
 from omnia.core.providers.endpoints.mode_switch import EndpointModeSwitch
 from omnia.core.providers.errors import ProviderError
-from tests.core.runtime.omnia_infer.report import samples
+from tests.core.system.native_runtimes.omnia_infer.report import samples
 
 
 class _Server:

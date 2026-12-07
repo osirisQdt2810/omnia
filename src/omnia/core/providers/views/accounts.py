@@ -461,7 +461,7 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
 def _served_here(endpoint: object) -> bool:
     """Whether a runtime Omnia manages on this computer serves ``endpoint`` (its address, or an
     older build's ``runtime`` mark): the hub wakes it before each call."""
-    from omnia.core.runtime.wakers import endpoint_waker
+    from omnia.core.system.native_runtimes.wakers import endpoint_waker
 
     runtime = str(getattr(endpoint, "runtime", "") or "")
     base_url = str(getattr(endpoint, "base_url", "") or "")

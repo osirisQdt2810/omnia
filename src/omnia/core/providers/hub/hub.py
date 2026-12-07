@@ -30,7 +30,7 @@ from omnia.core.providers.usage import (
     UsageRecorder,
     default_recorder,
 )
-from omnia.core.runtime.wakers import RuntimeWaker, endpoint_waker
+from omnia.core.system.native_runtimes.wakers import RuntimeWaker, endpoint_waker
 
 if TYPE_CHECKING:
     from omnia.core.components.config.models import LLMSettings, TTSSettings

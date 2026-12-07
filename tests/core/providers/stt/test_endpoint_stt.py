@@ -90,7 +90,7 @@ class TestTheEndpointsSpeechModel:
 
     def test_a_runtime_served_endpoint_is_woken_before_each_call(self, config_repo):
         from omnia.core.providers.endpoints import RuntimeWakingSTTProvider
-        from omnia.core.runtime import wakers
+        from omnia.core.system.native_runtimes import wakers
 
         _served(config_repo, stt_model="whisper-small.en")
         waker = _Waker()
@@ -110,7 +110,7 @@ class TestTheEndpointsSpeechModel:
             wakers.unregister_runtime_waker("omnia_infer")
 
     def test_an_omnia_llm_endpoint_wakes_through_its_old_name(self, config_repo):
-        from omnia.core.runtime import wakers
+        from omnia.core.system.native_runtimes import wakers
 
         _served(config_repo, runtime="omnia_llm", stt_model="whisper-small.en")
         waker = _Waker()

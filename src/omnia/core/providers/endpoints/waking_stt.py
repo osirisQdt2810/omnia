@@ -4,7 +4,7 @@ The speech twin of :class:`~omnia.core.providers.endpoints.waking.RuntimeWakingL
 omnia-infer, installed from AI settings, transcribes at ``/v1/audio/transcriptions`` through the
 same endpoint as its chat models, and its gateway may not be running yet. The hub wraps the
 provider of such an endpoint in :class:`RuntimeWakingSTTProvider`, which asks the runtime's
-:class:`~omnia.core.runtime.wakers.RuntimeWaker` before every call; the waker decides whether
+:class:`~omnia.core.system.native_runtimes.wakers.RuntimeWaker` before every call; the waker decides whether
 the gateway may start (it refuses with "press Restart" when the learner stopped it).
 
 Every public method and property of :class:`STTProvider` is forwarded EXPLICITLY to the wrapped
@@ -17,7 +17,7 @@ read off the registry class, never off a built provider. Pure: no ``aqt``/``anki
 from __future__ import annotations
 
 from omnia.core.providers.stt.base import DetailedTranscript, STTProvider, Transcript
-from omnia.core.runtime.wakers import RuntimeWaker
+from omnia.core.system.native_runtimes.wakers import RuntimeWaker
 
 
 class RuntimeWakingSTTProvider(STTProvider):

@@ -155,7 +155,7 @@ class AssistantModelChooser:
     # --- helpers ------------------------------------------------------------------------
     def _endpoint_id(self) -> str:
         """The first endpoint this computer's omnia-infer serves with a text model, or ""."""
-        from omnia.core.runtime.omnia_infer import ServedEndpoints
+        from omnia.core.system.native_runtimes.omnia_infer import ServedEndpoints
 
         settings = self._repo.llm_settings()
         for provider in ServedEndpoints(self._repo).providers():
@@ -165,12 +165,12 @@ class AssistantModelChooser:
 
     def _served(self, provider: str) -> bool:
         """Whether ``provider`` is an endpoint this computer's omnia-infer serves."""
-        from omnia.core.runtime.omnia_infer import ServedEndpoints
+        from omnia.core.system.native_runtimes.omnia_infer import ServedEndpoints
 
         return ServedEndpoints(self._repo).is_served(provider)
 
     def _desired(self) -> str:
-        from omnia.core.runtime.omnia_infer import OmniaInferSettings
+        from omnia.core.system.native_runtimes.omnia_infer import OmniaInferSettings
 
         return OmniaInferSettings(self._repo).read().desired
 

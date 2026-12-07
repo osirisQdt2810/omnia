@@ -94,7 +94,9 @@ class InferTTSProvider(TTSProvider):
             audio: bytes = client.speak(request)
             return audio
         except InferError as exc:
-            from omnia.core.runtime.omnia_infer.report import refusal_text
+            from omnia.core.system.native_runtimes.omnia_infer.report import (
+                refusal_text,
+            )
 
             # Omnia's words for the code, never the server's sentence (D6).
             raise ProviderError(refusal_text(exc.code), status_code=exc.status) from exc

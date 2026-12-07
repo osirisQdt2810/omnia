@@ -10,7 +10,7 @@ import pytest
 from omnia.core.components.config.models import LLMSettings
 from omnia.core.providers.endpoints.model_listing import EndpointModelLister
 from omnia.core.providers.errors import ProviderError
-from tests.core.runtime.omnia_infer.report import samples
+from tests.core.system.native_runtimes.omnia_infer.report import samples
 
 
 class _Http:
@@ -597,7 +597,7 @@ class TestWhatIsKept:
 
 class TestThisComputersRuntime:
     def test_a_failure_says_retry_starts_it(self):
-        from omnia.core.runtime import wakers
+        from omnia.core.system.native_runtimes import wakers
 
         class _Waker:
             def wake(self) -> None: ...
@@ -613,7 +613,7 @@ class TestThisComputersRuntime:
 
     def test_an_endpoint_at_its_address_is_it_too(self):
         # ADR-068: the learner's endpoint carries no `runtime` mark; its address says.
-        from omnia.core.runtime import wakers
+        from omnia.core.system.native_runtimes import wakers
 
         woken: list[str] = []
 
@@ -643,7 +643,7 @@ class TestThisComputersRuntime:
         assert "Retry" not in str(found.hint)
 
     def test_retry_wakes_it_first(self):
-        from omnia.core.runtime import wakers
+        from omnia.core.system.native_runtimes import wakers
 
         woken: list[int] = []
 
@@ -663,7 +663,7 @@ class TestThisComputersRuntime:
         assert woken == [1] and found.models
 
     def test_drawing_a_picker_never_wakes_it(self):
-        from omnia.core.runtime import wakers
+        from omnia.core.system.native_runtimes import wakers
 
         class _Refuse:
             def wake(self) -> None:
@@ -677,7 +677,7 @@ class TestThisComputersRuntime:
             wakers.unregister_runtime_waker("omnia_infer")
 
     def test_a_stopped_runtime_says_press_restart(self):
-        from omnia.core.runtime import wakers
+        from omnia.core.system.native_runtimes import wakers
 
         class _Stopped:
             def wake(self) -> None:

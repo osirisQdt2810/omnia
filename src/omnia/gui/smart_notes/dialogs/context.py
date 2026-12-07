@@ -26,7 +26,7 @@ from omnia.plugins.smart_notes.gen_status import smart_field_names
 if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository
     from omnia.core.providers.tts.voice_cache import VoiceCache
-    from omnia.core.runtime.native_runtime import NativeRuntimeManager
+    from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
     from omnia.plugins.smart_notes.integration import SmartNotesStore
 
 

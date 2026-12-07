@@ -4,7 +4,7 @@ omnia-infer, installed from AI settings, is reached through an ordinary OpenAI-c
 (ADR-049). Its gateway is a process on this machine that may not be running yet — Anki has just
 started, or it crashed — and the learner may have stopped it on purpose. The hub therefore wraps
 the provider of such an endpoint in :class:`RuntimeWakingLLMProvider`, which asks the runtime's
-:class:`~omnia.core.runtime.wakers.RuntimeWaker` before every call. The waker decides: it starts
+:class:`~omnia.core.system.native_runtimes.wakers.RuntimeWaker` before every call. The waker decides: it starts
 the gateway when the learner left it running, and raises "stopped — press Restart" when they did
 not. Nothing else about the call changes.
 
@@ -27,7 +27,7 @@ from omnia.core.providers.llm.base import (
     StreamChunk,
 )
 from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
-from omnia.core.runtime.wakers import RuntimeWaker
+from omnia.core.system.native_runtimes.wakers import RuntimeWaker
 
 
 class RuntimeWakingLLMProvider(LLMProvider):

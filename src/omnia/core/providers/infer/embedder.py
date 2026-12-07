@@ -76,7 +76,9 @@ class InferEmbedder:
         except InferError as exc:
             if exc.code in (ErrorCode.MODEL_NOT_SERVED, ErrorCode.UNKNOWN_MODEL):
                 raise ProviderError(_NOT_SERVED.format(model=model)) from exc
-            from omnia.core.runtime.omnia_infer.report import refusal_text
+            from omnia.core.system.native_runtimes.omnia_infer.report import (
+                refusal_text,
+            )
 
             # Omnia's words for the code, never the server's sentence (D6).
             raise ProviderError(refusal_text(exc.code), status_code=exc.status) from exc

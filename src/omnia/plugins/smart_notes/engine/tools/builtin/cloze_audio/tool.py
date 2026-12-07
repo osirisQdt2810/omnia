@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING, ClassVar, Optional
 
 from pydantic import BaseModel, ValidationError
 
-from omnia.core.audio.sidecar import AudioSidecar
 from omnia.core.language.i18n import Text, t
 from omnia.core.language.notes.text import strip_markup
+from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioSidecar
 from omnia.plugins.smart_notes.engine.generators import GenerationResult, ResolvedVoice
 from omnia.plugins.smart_notes.engine.tools.base import (
     Produced,

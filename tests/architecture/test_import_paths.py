@@ -26,6 +26,7 @@ from tests.conftest import REPO_ROOT
 USER_TOOL_SURFACE = (
     "omnia.core.components.config.base",
     "omnia.core.audio",
+    "omnia.core.system.native_runtimes.audio_codec",
     "omnia.core.language.notes",
     "omnia.core.language.notes.text",
     "omnia.plugins.smart_notes.config",

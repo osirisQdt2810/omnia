@@ -15,7 +15,7 @@ import types
 import pytest
 
 from omnia.core.providers.errors import ProviderError
-from omnia.core.runtime.omnia_infer import ServerCapabilities
+from omnia.core.system.native_runtimes.omnia_infer import ServerCapabilities
 from omnia.gui.ai_settings.html import build_ai_settings_html
 from tests.core.providers.infer.fake_server import (
     NOT_A_ROUTE,
@@ -23,7 +23,7 @@ from tests.core.providers.infer.fake_server import (
     job,
     refusal,
 )
-from tests.core.runtime.omnia_infer.report import samples
+from tests.core.system.native_runtimes.omnia_infer.report import samples
 from tests.gui.ai_settings.test_default_save_bar import _PAGE
 from tests.gui.aqt_stubs import install_gui_stubs
 

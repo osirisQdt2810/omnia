@@ -20,7 +20,7 @@ from tests.core.providers.infer.fake_server import (
     job,
     refusal,
 )
-from tests.core.runtime.omnia_infer.report import samples
+from tests.core.system.native_runtimes.omnia_infer.report import samples
 
 _LOCAL = {
     "base_url": "http://127.0.0.1:8771/v1",
@@ -214,7 +214,7 @@ class TestPrepareIsLocalOnly:
         assert server.calls == []
 
     def test_with_no_repo_the_runtimes_waker_knows_its_address(self):
-        from omnia.core.runtime.wakers import (
+        from omnia.core.system.native_runtimes.wakers import (
             register_runtime_waker,
             unregister_runtime_waker,
         )
