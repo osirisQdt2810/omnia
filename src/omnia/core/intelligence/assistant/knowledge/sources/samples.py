@@ -25,7 +25,7 @@ class SampleGuideSource:
     """Every sample's study guide, cut into passages like any guide.
 
     Args:
-        lookup: ``core.services.lookup``: the capability by name, or None.
+        lookup: ``core.components.services.lookup``: the capability by name, or None.
     """
 
     CAPABILITY: ClassVar[str] = "sample_library.guides"

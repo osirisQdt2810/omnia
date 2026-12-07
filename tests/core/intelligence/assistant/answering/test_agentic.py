@@ -1,4 +1,4 @@
-"""The agent's answer inside the guarded workflow (``service/agent_turn.py``, ADR-070).
+"""The agent's answer inside the guarded workflow (``answering/agentic.py``, ADR-070).
 
 A tiny corpus (Auto Flip, Overdue Guard) and scripted tool-calling providers: what streams, what
 the page is told while tools run, what the audit keeps, and what happens when a provider that

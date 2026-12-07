@@ -55,7 +55,7 @@ def write_guides(root: Path) -> GuideCatalog:
 
 
 def shelf_lookup():
-    """``core.services.lookup`` as the running Sample Library answers it."""
+    """``core.components.services.lookup`` as the running Sample Library answers it."""
     from omnia.plugins.samples.sample_library.catalog import SampleCatalog
     from omnia.plugins.samples.sample_library.publishing.guide_shelf import (
         SampleGuideShelf,

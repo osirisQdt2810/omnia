@@ -184,7 +184,7 @@ class AssistantService:
 
         Args:
             registry: The registered plugins by id.
-            lookup: ``core.services.lookup`` (the sample guides' capability).
+            lookup: ``core.components.services.lookup`` (the sample guides' capability).
             chooser: Picks the model.
             hub: The Assistant's provider view, per question.
             guides: The guidance root (``GuideCatalog.default_root()`` by default).

@@ -1,4 +1,4 @@
-"""Every source an answer may cite, by marker (``prompting/source_ledger.py``, ADR-070)."""
+"""Every source an answer may cite, by marker (``answering/prompting/source_ledger.py``, ADR-070)."""
 
 from __future__ import annotations
 

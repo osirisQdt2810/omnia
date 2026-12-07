@@ -12,10 +12,12 @@ from __future__ import annotations
 import pytest
 
 from tests.i18n.i18n_collect import (
+    SRC,
     Finding,
     Inventory,
     Pair,
     Pending,
+    PythonScanner,
     coverage,
     coverage_table,
 )
@@ -41,6 +43,27 @@ class TestNothingIsBare:
         assert not finished.findings, (
             table + "\n\n" + "\n".join(str(f) for f in finished.findings)
         )
+
+
+class TestTheScannerStaysWired:
+    """A module move that breaks the import match empties the scan rather than failing it."""
+
+    def test_a_file_that_imports_the_i18n_module_yields_pairs(self):
+        path = (
+            SRC
+            / "plugins"
+            / "samples"
+            / "sample_library"
+            / "install"
+            / "coordinator.py"
+        )
+
+        found = PythonScanner(path).scan()
+
+        assert found.pairs, f"{path} imports the i18n module but yielded no pairs"
+
+    def test_the_tree_wide_pair_count_has_not_collapsed(self, inventory):
+        assert len(inventory.pairs) >= 1700
 
 
 class TestThePendingFiles:

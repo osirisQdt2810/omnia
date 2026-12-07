@@ -27,8 +27,9 @@ _HINT_OPENAI_COMPATIBLE = Text(
 def _endpoint_label(name: str) -> str:
     """The label of one of the user's endpoints, ``""`` for any other id.
 
-    Imported here, not at module scope: ``core.config.models`` imports the provider packages
-    for its own defaults, so a top-level import would close a cycle (as ``accounts`` notes too).
+    Imported here, not at module scope: ``core.components.config.models`` imports the provider
+    packages for its own defaults, so a top-level import would close a cycle (as ``accounts``
+    notes too).
     """
     from omnia.core.components.config.models import custom_provider_label
 

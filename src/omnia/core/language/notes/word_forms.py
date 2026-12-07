@@ -1,6 +1,6 @@
 """Word-form helpers: rule-based de-inflection and whole-word regex building.
 
-Promoted here from ``plugins/general/word_lookup/logic.py`` because more than one feature needs the
+Promoted here from word-lookup's old ``logic.py`` because more than one feature needs the
 same answer to "what other spellings of this word count as the same word?": word-lookup
 widens its collection search with them, and smart-notes' cloze tool must find the headword
 inside an example sentence even when the sentence inflects it ("run" vs "running").

@@ -8,11 +8,14 @@ followed on its own, so the paths read the same either way: ``core/reviewer/ease
 
 A passage's reference names its file and symbol (``path:symbol``, the section index being the
 line it starts on), and its key is the file's folder, so a feature named in a question finds the
-code under its package (``plugins/grading/typed_accuracy``). Tests are never indexed, nor is
-the Assistant's own code (:attr:`CodeSource.OMNIA_SKIPPED`): its modules talk ABOUT every feature
-(the facts sheet, the topics, the glossary quote feature names and learners' questions), so they
-outranked each feature's own code for any question about a feature. The Assistant's guide says
-what a learner needs to know about it.
+code under its package (``plugins/grading/typed_accuracy``). Tests are never indexed, nor are
+the Assistant's own vocabulary modules (:attr:`CodeSource.OMNIA_SKIPPED`): ``knowledge``,
+``guard``, ``tools``, ``answering`` and ``collection`` talk ABOUT every feature (the facts
+sheet, the topics, the glossary quote feature names and learners' questions), so they
+outranked each feature's own code for any question about a feature. The Assistant's agent
+(``agent/``, ADR-070, a generic tool-calling loop naming no feature) and its own top-level
+modules stay readable like any other code. The Assistant's guide says what a learner needs to
+know about it.
 
 The index is static per build: its fingerprint is the files' sizes and modification times,
 read without opening them.
@@ -58,9 +61,15 @@ class CodeSource:
         "gui",
         "plugins",
     )
-    #: Folders of the add-on not read as its code (see the module docstring).
+    #: Folders of the add-on not read as its code (see the module docstring). Named one level
+    #: below ``assistant``/``settings`` so the agent (``assistant/agent``, ADR-070) and the
+    #: Assistant's own top-level modules are not swallowed by a package-root prefix.
     OMNIA_SKIPPED: ClassVar[tuple[str, ...]] = (
-        "core/intelligence/assistant",
+        "core/intelligence/assistant/knowledge",
+        "core/intelligence/assistant/guard",
+        "core/intelligence/assistant/tools",
+        "core/intelligence/assistant/answering",
+        "core/intelligence/assistant/collection",
         "gui/shell/assistant",
     )
     #: Folders never read: caches, tests, dependencies.

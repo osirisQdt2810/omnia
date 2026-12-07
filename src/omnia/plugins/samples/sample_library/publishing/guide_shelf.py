@@ -2,9 +2,9 @@
 
 The Assistant indexes every guide Omnia ships, the samples' study guides included, but
 ``core`` may not import a plugin. While the library runs it publishes a
-:class:`SampleGuideShelf` under ``"sample_library.guides"`` (``core.services``); the Assistant's
-``SampleGuideSource`` asks for it by that name. The name is a contract pinned by a test on each
-side.
+:class:`SampleGuideShelf` under ``"sample_library.guides"`` (``core.components.services``); the
+Assistant's ``SampleGuideSource`` asks for it by that name. The name is a contract pinned by a
+test on each side.
 """
 
 from __future__ import annotations

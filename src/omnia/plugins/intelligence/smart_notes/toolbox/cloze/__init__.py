@@ -6,7 +6,7 @@ the paid provider when it is not (:class:`~omnia.plugins.intelligence.smart_note
 
 Three details carry the tool's whole value, and each is a documented decision below:
 
-* **Inflection works in BOTH directions.** ``core.lang.word_forms`` de-inflects
+* **Inflection works in BOTH directions.** ``core.language.notes.word_forms`` de-inflects
   INFLECTED → base ("survived" → "survive"), so a headword field holding the base form finds
   nothing in a sentence that inflects it — the common case here, since the base field usually
   holds the lemma. :class:`ClozeRewriter` therefore also de-inflects the SENTENCE's own tokens
