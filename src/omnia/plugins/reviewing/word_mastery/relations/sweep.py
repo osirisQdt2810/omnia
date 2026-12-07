@@ -1,6 +1,6 @@
 """Pure planning of a relation-card sweep: which cards to lock, release and hold back today.
 
-No ``aqt``/``anki`` imports. The glue (:mod:`~omnia.plugins.reviewing.word_mastery.relations.sweeper`) reads the
+Pure: no ``aqt``/``anki`` imports. The glue (:mod:`~omnia.plugins.reviewing.word_mastery.relations.sweeper`) reads the
 collection into :class:`SweepNote`/:class:`SweepCard` snapshots, asks :class:`SweepPlanner` for
 a :class:`SweepPlan`, and applies it as one undo step.
 

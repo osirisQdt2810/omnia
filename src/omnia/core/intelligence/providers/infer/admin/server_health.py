@@ -3,7 +3,7 @@
 omnia-infer 0.7 answers ``{"status": "ok", "version": "0.7.0"}``; 0.6 and older answered
 ``{"ok": true}`` (some with a ``version``). ``status == "ok"`` alone is NOT enough to call a
 server omnia-infer: a stock OpenAI-compatible server (llama.cpp's own ``GET /health``, hit
-directly since :func:`~.client_factory.InferClientFactory._address` strips the ``/v1`` suffix)
+directly since :func:`~..client_factory.InferClientFactory._address` strips the ``/v1`` suffix)
 answers exactly ``{"status": "ok"}`` too, with no version — that reads as a server that is not
 an omnia-infer at all (vLLM, Ollama), the same as any other answer or none.
 """

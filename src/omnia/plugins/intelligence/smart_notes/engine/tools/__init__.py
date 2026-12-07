@@ -1,10 +1,10 @@
 """Generation tools: the ordered, per-field strategies the pipeline runs.
 
 Re-exports the tool seam (contract, registry, pipeline) and the user-tool machinery
-(:mod:`.user`) so callers import from ``smart_notes.engine.tools`` rather than its submodules,
-and imports every shipped tool module (``smart_notes.toolbox``) so its ``@register_tool`` runs at
-package import — the registry is empty until they do (the same trick as
-``core/intelligence/providers/tts/__init__.py`` and ``plugins/__init__.py``).
+(``smart_notes.toolbox.user``) so callers import from ``smart_notes.engine.tools`` rather than
+its submodules, and imports every shipped tool module (``smart_notes.toolbox``) so its
+``@register_tool`` runs at package import — the registry is empty until they do (the same
+trick as ``core/intelligence/providers/tts/__init__.py`` and ``plugins/__init__.py``).
 
 A user-tool surface (ADR-039, ADR-078): tools import this package, :mod:`.base`,
 :mod:`.registry` and :mod:`.pipeline` by path, so those keep what they export, the shipped

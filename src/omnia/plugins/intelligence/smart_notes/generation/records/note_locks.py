@@ -1,8 +1,8 @@
 """Small per-note helpers shared by Smart Notes' background writers.
 
 Three writers can touch the note a reviewer is looking at — the clipper regeneration
-(:mod:`.regen`), review-time pre-generation (:mod:`.review`) and the review-edit refresh
-(:mod:`.review_edit`). They read a note the same way, and the last two must not generate the
+(:mod:`..regen`), review-time pre-generation (:mod:`..review`) and the review-edit refresh
+(:mod:`..review_edit`). They read a note the same way, and the last two must not generate the
 same note at once, so the reading and the per-note lock live here once.
 
 Every path that writes a run back — the batch, the editor button, review pre-generation and the

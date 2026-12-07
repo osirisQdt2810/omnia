@@ -5,6 +5,8 @@ The choice is made in the shared two-source control and stored as ``recheck_prov
 names no provider; it is translated on read (ADR-024), never rewritten until the learner saves
 the form: Voice Answer's own speech-to-text choice stands in, read without building a provider
 (:meth:`~omnia.core.intelligence.providers.hub.ProviderHub.preset_choice`).
+
+Pure: no ``aqt``/``anki`` imports.
 """
 
 from __future__ import annotations

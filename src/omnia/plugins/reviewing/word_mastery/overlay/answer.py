@@ -1,11 +1,11 @@
 """The answer overlay at review time: what to draw on the card on screen, and the typed check.
 
-The Anki-facing half of :mod:`.overlay` (which decides what to ask, headless). One
+The Anki-facing half of :mod:`.builder` (which decides what to ask, headless). One
 :class:`AnswerOverlay` lives for one enable of the plugin: it reads the note's fields and the
 card's template through ``anki_compat``, keeps the question it drew, and indexes each note
 type's answers (with their group and distinct values) once per review session for the automatic
 distractors. Grading stays with the
-plugin: a typed check hands back the :class:`~.grading.TemplateScore` for the plugin to stage.
+plugin: a typed check hands back the :class:`~..stages.grading.TemplateScore` for the plugin to stage.
 
 It also owns the panel's web assets (``gui/reviewing/word_mastery/web/overlay.{css,js}``), so nothing
 else in the plugin has to read them.

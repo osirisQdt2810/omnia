@@ -1,9 +1,10 @@
 """``search_code``: Omnia's code (and omnia-infer's and the clippers'), for exactly how a thing
 works — an order, a threshold, a formula (ADR-070).
 
-The code pool of :class:`~...retrieval.PassagePicker`, searched with the code's own words added
-for the learner's (:class:`~...knowledge.code.CodeGlossary`), a named feature's package first. The
-model is told to explain code in plain words; it quotes code only when the learner asks for it.
+The code pool of :class:`~...knowledge.retrieval.PassagePicker`, searched with the code's own
+words added for the learner's (:class:`~...knowledge.sources.CodeGlossary`), a named feature's
+package first. The model is told to explain code in plain words; it quotes code only when the
+learner asks for it.
 
 Pure: no ``aqt``/``anki``.
 """

@@ -4,7 +4,7 @@ ADR-070. Inside the same guarded workflow as before — the scope and injection 
 let the question through, and the audit still runs last — the middle is a ReAct loop
 (:class:`~omnia.core.intelligence.assistant.agent.AgentLoop`):
 
-1. **A small pack** (:meth:`~..prompting.ContextBudget.agent`): the rules (with what each tool
+1. **A small pack** (:meth:`~.prompting.ContextBudget.agent`): the rules (with what each tool
    is for), the facts, the guides the question names (4 passages), the setup when shared, the
    thread, the question — and, last, to call the tools the question needs. No collection facts:
    shown them, a small model answered a question about one word from its deck's counts.
@@ -13,7 +13,7 @@ let the question through, and the audit still runs last — the middle is a ReAc
    :attr:`~omnia.core.intelligence.assistant.agent.AgentPolicy.max_rounds` model calls, the last with no tool. Each tool
    runs on this worker thread; a collection read hops to Anki's collection thread and back. Each
    result is screened (:class:`~..tools.ObservationScreen`) and enters the question's
-   :class:`~..prompting.SourceLedger`: the model cites it ``[S7]`` like the pack's sources.
+   :class:`~.prompting.SourceLedger`: the model cites it ``[S7]`` like the pack's sources.
 3. **The answer streams** as a dimmed draft; a step line replaces the draft while a tool runs
    (:class:`~..reply.Step`).
 4. **The audit** checks every paragraph against what it cites — the pack's sources and every

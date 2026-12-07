@@ -24,7 +24,7 @@ class NoteTypeRoles:
         core_templates: Templates whose cards measure the word itself (definition, example
             cloze). None: every template that is not a relation template.
         relation_templates: Synonym / antonym / family / phrasal cards, gated by
-            :class:`~.relations.RelationGate`. A template named here is never core or truth.
+            :class:`~..relations.gate.RelationGate`. A template named here is never core or truth.
         truth_templates: The templates where recall is actually measured (the typed card);
             the word's strength is read from them once one is reviewed. None: filled in by
             :meth:`with_default_truth` (the typed templates). Empty: the weakest core card

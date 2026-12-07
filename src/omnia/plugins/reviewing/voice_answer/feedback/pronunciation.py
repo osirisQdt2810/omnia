@@ -1,7 +1,7 @@
 """The Pronunciation check: what the model heard in the last take, and why (no ``aqt`` import).
 
 After a spoken answer, the answer side offers a **Pronunciation check**: a button in the card
-(:class:`~..ui.pronunciation_view.PronunciationView`, under what was heard), the 🗣 in Anki's
+(:class:`~..panel.pronunciation_view.PronunciationView`, under what was heard), the 🗣 in Anki's
 bottom bar and a shortcut, the last two available only while a take of the card on screen is
 kept. The panel works on the take the answer was transcribed from, kept in the temp folder
 (:class:`~omnia.core.intelligence.speech.pronunciation.TakeFile`) only when its transcription heard something; never
@@ -15,7 +15,7 @@ in the collection, never synced:
 * **re-check** the same take with a stronger model, chosen in the shared model picker (a cloud
   provider, or one of the learner's own endpoints and its model), starting on the model chosen
   in Voice Answer's settings
-  (:class:`~omnia.plugins.reviewing.voice_answer.matching.RecheckChoice`);
+  (:class:`~omnia.plugins.reviewing.voice_answer.feedback.recheck_choice.RecheckChoice`);
 * **hear** a word, or the whole expected answer, in the configured TTS voice;
 * **is it me or the model?**: the expected answer spoken by that voice and transcribed by the
   SAME model; :class:`~omnia.core.intelligence.speech.pronunciation.PronunciationJudge` turns the evidence into a

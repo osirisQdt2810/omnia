@@ -5,7 +5,7 @@
 1. **the option's own text**, said as written (case, punctuation and accents aside), or the same
    number in another form ("0.25" for an option "1/4");
 2. **a position**: "two", "number two", "B", "option B", "the second one", "câu hai", "đáp án B"
-   (:class:`~.spoken_position.SpokenPosition`), numbered as the options are shown;
+   (:class:`~.position.SpokenPosition`), numbered as the options are shown;
 3. **the option's words, near enough**: the option whose words best match what was said, when
    it matches well and clearly better than the next one. A recogniser rarely writes a sentence
    exactly as the card does, so a near match still picks it; two close options pick neither.

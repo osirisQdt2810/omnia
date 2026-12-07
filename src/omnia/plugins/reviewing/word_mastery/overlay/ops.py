@@ -109,7 +109,7 @@ class OverlayOps:
         """Check a typed attempt from the overlay's box and stage its score.
 
         Checked here rather than in the page, so there is one comparison
-        (:meth:`.domain.overlay.quiz.AnswerText.matches`); staged in the same round trip as the
+        (:meth:`..quiz.text.AnswerText.matches`); staged in the same round trip as the
         reply, so the grade is in place whatever flips the card next. The same rules as a template
         score: only from the reviewer, only for the card it shows and the question drawn on it.
         """

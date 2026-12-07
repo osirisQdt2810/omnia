@@ -264,7 +264,8 @@ class AuthoringController:
 
         The rule is built by the SAME compiler the engine uses
         (:func:`~omnia.plugins.intelligence.smart_notes.engine.rules.compile_field_rule`, via
-        :func:`~omnia.gui.intelligence.smart_notes.document.field_configs_from_payload`) rather than field-by-field
+        :func:`~omnia.gui.intelligence.smart_notes.payload.FieldRowCodec.field_configs_from_payload`)
+        rather than field-by-field
         here. That is what keeps the preview honest as the row grows state: it inherits the
         posted TOOL CHAIN (a row configured "cloze → ai" previews cloze first, and costs nothing
         when cloze produces), the base field, and the empty-prompt→base-field source fallback,

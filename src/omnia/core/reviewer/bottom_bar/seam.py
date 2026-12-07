@@ -15,7 +15,7 @@ are on (``Edit 🎤 ⚖``, or ``Edit ⚖`` with Voice Answer off). The keys in u
 * 20 — Grading Status' ⚖ label.
 
 A plugin may declare more than one button: each further one has a ``name``, and goes by the id
-``<plugin id>.<name>`` in the bar (:func:`~.bar_button.button_id`). A click on any of them is the
+``<plugin id>.<name>`` in the bar (:func:`~.button.button_id`). A click on any of them is the
 plugin's own op; disabling the plugin takes all of them away.
 
 The bar is too short to hold anything opened from it, so a button's panel and its hover tip are
@@ -23,7 +23,7 @@ drawn in the CARD webview, above the bar (:mod:`.popover`), and closed on Esc, a
 them and the next card. A click on a button without a panel sends the plugin's own ``pycmd`` op
 (``omnia:<plugin>:<op>``), routed by the web injector to the plugin's handler with Anki's
 ``ReviewerBottomBar`` as the context. Hovering and pinning are the seam's own messages, under
-the router namespace :data:`NAMESPACE` (:mod:`.bar_event`).
+the router namespace :data:`NAMESPACE` (:mod:`.event`).
 
 The bottom webview is shared with the deck browser and the overview, so nothing is evaluated in
 either webview outside the review screen.

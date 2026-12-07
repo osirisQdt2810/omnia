@@ -2,8 +2,8 @@
 
 :meth:`AssistantService.answer_stream` runs on the answer's own worker thread (``gui/shell/assistant``'s
 ``AnswerWorker``; a ``QueryOp`` would pause the Browser's table for as long, ADR-045) and yields
-:class:`~..reply.Begin` once a model is called, :class:`~..reply.Step` while the agent's tools
-run, :class:`~..reply.Chunk` pieces as the model writes, and always one :class:`~..reply.Final`,
+:class:`~.reply.Begin` once a model is called, :class:`~.reply.Step` while the agent's tools
+run, :class:`~.reply.Chunk` pieces as the model writes, and always one :class:`~.reply.Final`,
 last. It never raises a ``ProviderError``: a failure is a ``Final`` that says so.
 
 The flow (ADR-047, ADR-070):

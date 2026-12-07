@@ -4,7 +4,7 @@ Everything here runs against a live collection, but imports Anki only through
 :mod:`omnia.core.system.anki_compat`, so the module itself imports headless and the tests drive it with
 fake cards and a fake collection.
 
-* :class:`CardReader` — one Anki card → :class:`~.memory.CardMemory` / :class:`~.sweep.SweepCard`.
+* :class:`CardReader` — one Anki card → :class:`~..stages.memory.CardMemory` / :class:`~.sweep.SweepCard`.
   Shared by the sweep and the template payload, so both read memory the same way.
 * :class:`CollectionSweeper` — one sweep: snapshot → :class:`~.sweep.SweepPlanner` → one undo
   step. Runs INSIDE a ``CollectionOp`` (the collection thread).

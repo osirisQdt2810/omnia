@@ -3,7 +3,7 @@
 A :class:`GeminiProvider` subclass: it inherits the entire ``generateContent`` flow
 (payload building, POST, response parsing) and overrides only the two hooks that differ —
 the *host* (a Vertex project endpoint) and the *auth* (an OAuth2 bearer token from a
-:class:`~omnia.core.intelligence.providers.llm.token_source.TokenSource`, instead of an AI-Studio key).
+:class:`~omnia.core.intelligence.providers.token_source.TokenSource`, instead of an AI-Studio key).
 """
 
 from __future__ import annotations

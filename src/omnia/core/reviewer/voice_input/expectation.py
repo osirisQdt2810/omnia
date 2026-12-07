@@ -9,10 +9,10 @@ applies it exactly as a tap or a key would, and grades it as it always does.
 The kinds:
 
 * ``choice`` — ``options`` as shown, in order: picked by number, letter or words
-  (:class:`~.spoken_choice.SpokenChoice`);
+  (:class:`~.spoken.choice.SpokenChoice`);
 * ``order`` — ``options`` are the lines as shown: every line, in the order said
-  (:class:`~.spoken_order.SpokenOrder`);
-* ``number`` — one value (:class:`~.spoken_number.SpokenNumber`), said alone or after a lead-in
+  (:class:`~.spoken.order.SpokenOrder`);
+* ``number`` — one value (:class:`~.spoken.number.SpokenNumber`), said alone or after a lead-in
   ("the answer is forty-two", "tôi nghĩ là 42"). ``options`` are the words that answer it too
   (an Accept list's other spellings, ``True``/``False``): one of those said is understood as
   words; anything else is not understood, so the card is asked again rather than failed;

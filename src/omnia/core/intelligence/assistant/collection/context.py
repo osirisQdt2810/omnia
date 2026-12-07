@@ -10,9 +10,10 @@ The answer's worker asks two things of it, and only while the learner shares the
    sent (:class:`~.snapshot_builder.SnapshotBuilder`), read once per question and kept.
 3. :meth:`CollectionContext.pools`, once the question is in scope: the learner's card templates
    and notes to pick passages from (ADR-069), from the window's
-   :class:`~.index.CollectionIndex`, refreshed first. Templates when the question names a note
-   type or card template, or asks about a template's sides; notes only when the learner
-   allows card contents AND the question names a note type or asks about a card's contents.
+   :class:`~..knowledge.retrieval.collection_index.CollectionIndex`, refreshed first.
+   Templates when the question names a note type or card template, or asks about a
+   template's sides; notes only when the learner allows card contents AND the question
+   names a note type or asks about a card's contents.
 
 Both reads go through ``read``: ``anki_compat.query_collection_and_wait`` around an
 :class:`~.anki_view.AnkiCollectionView` in the add-on, so a query runs on Anki's collection

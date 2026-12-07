@@ -1,6 +1,6 @@
 """``search_guides``: Omnia's guides, searched the way an answer's own passages are (ADR-070).
 
-The guide pool of :class:`~...retrieval.PassagePicker`: the feature a query names first, then
+The guide pool of :class:`~...knowledge.retrieval.PassagePicker`: the feature a query names first, then
 the guides its pieces link to, then the best of the rest, in the answer's language where a page
 has it. A section the prompt already carries keeps its marker.
 

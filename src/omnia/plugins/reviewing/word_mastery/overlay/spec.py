@@ -1,8 +1,8 @@
 """One note type's answer-overlay settings: the stored keys and how they are read.
 
-Pure and small on purpose: the config model, the settings dialog and the reviewer glue all
-read these keys, and none of them should have to load the overlay's question logic or its web
-assets to do so.
+Pure: no ``aqt``/``anki`` imports, kept small on purpose. The config model, the settings
+dialog and the reviewer glue all read these keys, and none of them should have to load the
+overlay's question logic or its web assets to do so.
 
 Stored keys in a ``word_mastery.note_types`` entry, all optional (ADR-010: absent means the
 default, an unreadable value reads as the default and is kept in storage):
