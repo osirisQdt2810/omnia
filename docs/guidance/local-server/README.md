@@ -16,8 +16,10 @@ You connect to a server someone gave you an address and a key for.
 
 2. **Fill in its card.** **Base URL** is the address, ending in `/v1` (such as
    `http://<server>:8000/v1`). **API key** is the key. Press **Save**.
-   - **Text model**, **Image model** and **Speech model** then list what the server serves.
-   - On an omnia-infer, each list is its whole catalog for one mode, with **CPU | GPU** beside it.
+   - **Text model**, **Image model**, **Speech model**, **Sound model** and **Sentence vectors
+     model** then list what the server serves.
+   - On an omnia-infer, each list holds the models its operator prepared for one mode, with
+     **CPU | GPU** beside it; each says **Ready** or what picking it downloads.
    - Leave a list on **(not set)** when the server has no model of that kind.
    - A server without keys takes anything as **API key**.
    - If it is this computer's omnia-infer (its address from **Native runtimes**), the card says
@@ -35,9 +37,13 @@ You connect to a server someone gave you an address and a key for.
 1. **Get an admin key** from whoever runs the server. If your **API key** is one already, skip to
    step 3.
 2. **Paste it** into **Admin key (optional)** on the card, and press **Save**.
-3. **Pick on each model row.** Press **CPU** or **GPU** on the row, then pick its model. The card
-   shows the download's progress under the rows, with **Cancel**.
+3. **Pick on each model row, then Save.** Press **CPU** or **GPU** on the row, then pick its model.
+   Nothing is sent until you press **Save**: the card says **Not saved yet** and what Save will
+   download. After **Save**, the server downloads the missing weights, then loads the model; the
+   card shows the progress under the rows, with **Cancel**.
    - Each row keeps its own mode: text on the GPU, speech on the CPU, say.
+   - The lists hold only what the server's operator prepared on it: Omnia never prepares a model
+     on another machine. A missing model is the operator's to prepare.
    - Without an admin key, a row offers only what the server serves, and the card says
      "paste an admin key to choose its models".
    - The **GPU** row frees the GPU (**■ Stop GPU now**) or sets **Auto-stop after** N minutes. It is
@@ -54,6 +60,7 @@ You connect to a server someone gave you an address and a key for.
 - **The old Self-hosted card is now an endpoint** called **Self-hosted**, with the same address, key
   and models.
 - **A server set up from a hand-written config shows its models read-only.** They change in that file.
+- **Omnia needs omnia-infer 0.6 or newer.** An older server says so on its card and is not used.
 
 ## When something looks wrong
 
@@ -65,9 +72,12 @@ You connect to a server someone gave you an address and a key for.
 | The first answer takes a minute or two | The model was starting. The next answers are fast. |
 | The model lists say they could not load the list | Check **Base URL** and **API key**, press **Save**, or pick **Retry** in a list. |
 | An image field fails but text works | The server has no image model. Pick one under **Image model**, or use another provider. |
-| *no text model is set up on this server yet* (501) | On an omnia-infer, pick one on the card's **Text model** row (admin key), or ask whoever runs it. |
+| *no text model is set up on this server yet* (501) | On an omnia-infer, pick one on the card's **Text model** row (admin key) and **Save**, or ask whoever runs it. |
+| "… is not prepared on this server: its operator prepares models on the server" | Ask whoever runs the server to prepare that model, or pick one its list offers. |
+| "Nothing prepared on this server yet" | Its operator has prepared no model yet. Ask them to. |
+| "This server runs omnia-infer …; Omnia needs 0.6 or newer" | Ask whoever runs it to update omnia-infer. |
 | The card says "paste an admin key to choose its models" | Your key may use the server but not change it. See *Change an omnia-infer server's models*. |
-| Every row reads **(none)** and the card says **No model chosen yet** | The server has no model yet. Pick one per row (admin key). |
+| Every row reads **(none)** and the card says **No model chosen yet** | The server serves no model yet. Pick one per row (admin key), then **Save**. |
 
 ## Where
 

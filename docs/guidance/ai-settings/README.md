@@ -5,7 +5,7 @@
 One place for the models, voices and keys every AI feature uses.
 
 - Every feature uses **Omnia’s default** unless you give it a model of its own in its pane.
-- Engines that run on your own computer are installed here too.
+- Models that run on your own computer are installed and prepared here too.
 
 You add your first key, try it, and give one feature a model of its own.
 
@@ -43,11 +43,14 @@ You add your first key, try it, and give one feature a model of its own.
 
    ![Phrase Check: the Model menu, an endpoint, then GPU and its models](images/05-cascade.png)
 
-6. **Install omnia-infer (optional).** On **Native runtimes**, install it to run models on this
-   computer: it downloads and installs, with its size beside it. Once installed it shows its
-   address and key, which you add in **🔑 Keys** as an endpoint: see [omnia-infer](omnia-infer.md).
-   Every model it runs — text, speech recognition, voices — is then picked like any other
-   provider's, above.
+6. **Run models on this computer (optional).** On **Native runtimes**, press **Install omnia-infer**.
+   - Its **Models** list then shows every model this computer can run, by kind (**Text**,
+     **Image**, **Speech recognition**, **Voices**, **Sentence vectors**), each with a **CPU** /
+     **GPU** chip per mode; a greyed chip says why that mode cannot run here.
+   - **Prepare** the ones you will use (the button says what it downloads).
+   - Then add omnia-infer in **🔑 Keys** with its address and key, pick its models on that card and
+     **Save**: their weights download then. See [omnia-infer](omnia-infer.md).
+   - **Other runtimes** below it holds the audio codec Omnia uses to cut cloze audio.
 
    ![Native runtimes: omnia-infer, installed, with its address and key](images/06-native.png)
 
@@ -88,7 +91,8 @@ Speech recognition starts with no provider chosen: pick one the first time, same
 | A feature says a provider has no key, or "HTTP 401" | On **🔑 Keys**, enter the key on its card and press **Save**. |
 | "This provider has no Base URL set" | Fill in **Base URL** on the endpoint's card in **🔑 Keys**, then **Save**. |
 | A new endpoint is missing from Smart Notes' pickers | Close the settings window: Smart Notes refreshes its pickers then. |
-| "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes**. |
+| "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** → **Other runtimes**. |
+| A model is missing from your omnia-infer's lists | It is not prepared: **Native runtimes** → **Models** → **Prepare** it, then pick it on the card. |
 | An install ends with an error | Check that the computer is online, then switch it on again. |
 | A model list says it cannot reach the endpoint | Check its **Base URL** and **API key** on **🔑 Keys**, then pick **Retry** in the list. |
 | "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Native runtimes**. |
@@ -98,6 +102,7 @@ Speech recognition starts with no provider chosen: pick one the first time, same
 | **GPU** is greyed out in a model list | That server cannot use a GPU; hover it for the reason. Pick **CPU**. |
 | In the speech playground, every word is plain | That engine reports no confidence per word; an omnia-infer endpoint does. |
 | "This server isn't serving … (it serves …)" | The server runs another speech model than the one you picked. Pick the model it serves, or press **Save** to ask the server to load yours (its card in **🔑 Keys** needs an admin key). |
+| "This server runs omnia-infer 0.5…; Omnia needs 0.6 or newer" | That server is too old for this Omnia: ask whoever runs it to update it. |
 
 ## Where
 

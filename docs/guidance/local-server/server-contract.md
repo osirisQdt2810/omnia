@@ -3,11 +3,12 @@
 What a model server has to do to work with Omnia. Stock OpenAI-compatible servers (vLLM,
 Ollama, LM Studio, llama.cpp's server) already do the required part. The model `kind` is
 Omnia's only addition. [omnia-infer](https://github.com/osirisQdt2810/omnia-infer) implements all
-of it; this page matches its 0.5.1 release.
+of it; this page matches its 0.6.4 release, whose whole API is described by its own OpenAPI
+document (`GET /openapi.json` on a running server, `docs/openapi.json` in its repository).
 
 A server may start with no model at all: omnia-infer installed from Omnia does. It then lists no
 model of that kind, answers a text or speech request with `501` (`not_configured`), and is given
-its models through the setup API below.
+its models through the `/admin` API below.
 
 `BASE` below is what the user types as **Base URL**, for example
 `https://models.example.com/v1`.
@@ -24,8 +25,8 @@ Every request carries `Authorization: Bearer <token>`. Refuse a missing or wrong
 Omnia shows `error.message` to the user, so write it as a sentence. A server that has no tokens
 accepts any value, and its users type anything as the API key.
 
-A server may give some tokens an **admin** scope: only those may change the server (its mode and
-models, `PUT /setup` below). A valid token without it is refused with `403` and
+A server may give some tokens an **admin** scope: only those may change the server (its models
+and their modes, `PUT /admin/selection` below). A valid token without it is refused with `403` and
 `{"error": {"message": "…", "type": "forbidden"}}`; Omnia then shows the card's model rows
 read-only and asks for an admin key. A `403` is not a wrong token: it must not count towards any
 lockout of the address.
@@ -156,45 +157,35 @@ with `{"error": {"message": "…", "type": "model_not_served"}}`, its message na
 serves, and Omnia shows that message. A reply whose `model` names another model than the one
 sent is not shown: Omnia says the server isn't serving the model picked, and which one it serves.
 
-### Lifecycle, at the server root (`BASE` without `/v1`)
+### Models, modes and the GPU, at the server root (`BASE` without `/v1`)
 
-For servers that start models on demand. Omnia calls `/settings` and `/stop` from the GPU row
-of an endpoint's Keys card; the rest are for whoever runs the server, for example to warm a
-model up before a study session.
+For a server whose models Omnia may choose: omnia-infer 0.6 and later. Omnia draws each model row
+of an endpoint's card (a list beside **CPU | GPU**) from these routes and changes it through
+`PUT /admin/selection`. Reading needs any token; a change needs an admin one. A server that answers
+`404` to them is a plain OpenAI-compatible server: its card keeps its plain lists, with no mode. An
+omnia-infer older than 0.6 (it answers `/health` with `{"ok": true}` but has no `/admin`) is said
+to be too old; Omnia does not use its older routes.
+
+A model is **prepared** on a server before it can be picked there: its runtime (the environment
+it needs) is installed for a mode. Preparing is the operator's: on a learner's own computer,
+Omnia's **Native runtimes**; on any other server, its operator, with omnia-infer's own command line.
+Omnia never prepares a model on a remote server, and a pick never prepares one. A pick downloads
+the model's missing weights, then loads it.
 
 | Request | Token | Answer |
 |---|---|---|
 | `GET /health` | not needed | `200 {"ok": true}`, and nothing else |
-| `GET /status` | needed | `{"models": {…}, "devices": […], "time": "…"}`. Each entry of `models` is keyed by model id and holds `kind`, `engine`, `running`, `starting`, `device`, `idle_seconds` and `uptime_seconds` |
-| `POST /warm` | needed | Optional body `{"kinds": ["text", "image"]}`, both by default. Answers `202 {"warming": [ids], "models": {…}}` at once, and starts those models in the background |
-| `POST /stop` | needed | `200 {"stopped": true}` once every model is stopped. Omnia sends it for **■ Stop GPU now** |
-| `GET /settings` | needed | `{"idle_timeout_minutes": 30, "default_idle_timeout_minutes": 30}`: how long an unused model keeps its GPU now, and the server's own default. Omnia reads it when the card opens, and gives up after 8 seconds |
-| `PUT /settings` | needed | Body `{"idle_timeout_minutes": N}`, a whole number from 1 to 1440. Answers the same shape as `GET /settings`. Refuse anything else with `400 {"error": {"message": "…", "type": "bad_request"}}`; Omnia shows the message. Omnia sends it for **Apply** beside **Auto-stop after** |
+| `GET /admin/machine` | needed | The machine: `os`, `arch`, `cpu`, `ram_mib`, `gpus`, and `mode_support`, `{"cpu"|"gpu": {"supported", "reason_code", "reason"}}`. Omnia shows its own words for each `reason_code` (`no_gpu`, `driver_missing`, `driver_too_old`, `glibc_too_old`, …), never the server's sentence |
+| `GET /admin/models?prepared=true` | needed | `{"models": [...], "disk": {...}}`: each model's `id`, `kind`, `name`, `size_mib` and `modes`, per mode `{"availability", "env", "weights", "weights_mib", …}`. Omnia lists a model in a mode only when it is `available` there and its `env` is `prepared`, marked **Ready** when `weights` is `present`, else **downloads N MB**. With `diagnostics=true` (an admin token only) it also names the engine; Omnia asks for it only to learn whether its token may change the server, and never reads or shows the engine |
+| `GET /admin/selection` | needed | What is served per kind, each `{"model", "mode"}` (`stt` and `tts` lists of them) |
+| `PUT /admin/selection` | admin | The kinds to change, each `{"model", "mode"}`; what is left out is kept. Answers `202` and a job (`{"id", "kind": "selection", "state", "percent", …}`), then downloads the missing weights and loads the models. Refused before anything changes with `409 model_not_prepared` (Omnia says where it is prepared: **Native runtimes** on this computer, the operator elsewhere) or `400 model_not_offered` |
+| `GET /admin/jobs`, `GET /admin/jobs/{id}` | needed | The jobs, each `{"id", "kind", "target", "state", "percent", "message", "error_code"}`; `state` is `queued`, `running`, `done`, `failed` or `cancelled`. Omnia asks about once a second while one runs |
+| `DELETE /admin/jobs/{id}` | admin | Cancels the job |
+| `GET /admin/settings`, `PUT /admin/settings` | needed | `{"idle": {"minutes", "by_device": {"gpu": N}}, "queue": {…}}`: how long an unused model stays loaded, from 1 to 1440 minutes. Omnia sets the GPU's own one for **Apply** beside **Auto-stop after** |
+| `POST /admin/stop` | needed | Body `{"device": "gpu"}` stops only the models on the GPU (`null`: every one). Omnia sends it for **■ Stop GPU now** |
 
-A server that answers `404` to `/settings` or `/stop` has no remote control. Omnia then hides the
-GPU row's buttons and says so, without treating it as an error.
-
-### Models and mode, at the server root
-
-For a server whose models Omnia may choose (omnia-infer 0.4 and later). Omnia draws each model row
-of the card (a list beside **CPU | GPU**) from `GET /capabilities` and changes it through `/setup`.
-A server that answers `404` to `/capabilities` keeps the card as it is. Reading needs any token; a
-change needs an admin one. From 0.5 each model runs in a mode of its own: `selection.choices` names
-each kind's `{"model", "mode", "runs_on", "viable"}` (speech a list of them), `selection.on_gpu` the
-models that compute on a GPU, `PUT /setup` takes `{"model", "mode"}` per kind, `POST /stop` with
-`{"device": "gpu"}` stops only the models on the GPU, and `PUT /settings` with `"device": "gpu"`
-sets the GPU's own idle timeout (`GET /settings` adds `device_idle_timeout_minutes`). Omnia's GPU row
-is usable only while `on_gpu` names a model.
-
-| Request | Token | Answer |
-|---|---|---|
-| `GET /capabilities` | needed | `kinds` (`["text", "stt"]`); the machine's modes, `{"cpu"|"gpu": {"supported", "backend", "reason_code", "reason"}}`, where `reason_code` says why a mode cannot run (`no_gpu`, `driver_missing`, `driver_too_old`, `glibc_too_old`, `engine_unusable`, …) and is decided before anything is downloaded; `models[kind][mode]`, each `{"id", "size_mb", "needs_mib", "runs_on", "fits", "viable", "recommended", "default", "present"}`; `selection` (`{"mode", "text", "stt": [...]}`, and from 0.5 `choices` and `on_gpu`); `control`, for the token asking: `{"can_setup", "reason_code": "" | "not_admin" | "not_managed", "reason"}`; `mode_error` (`null`, or why the configured mode fell back to the CPU); `disk` (`{"free_mib"}`) |
-| `GET /setup` | needed | `{"selection": {…}, "job": {"id", "state", "step", "name", "done", "total", "percent", "error", "error_code"}}`. `id` names the job, so Omnia knows the one it asked for when it ends. `state` is `idle`, `fetching`, `applying`, `loading`, `done`, `failed` or `cancelled`. While fetching, `step` is `engine`, `gpu_libs` (the CUDA libraries, on an NVIDIA GPU) or `model`; `percent` only grows, is `-1` while there is nothing to count, and stays at 99 until `done`. Omnia asks about once a second while a job runs |
-| `PUT /setup` | admin | Body `{"mode"?: "cpu" | "gpu", "text"?: "<id>" | "", "stt"?: ["<id>"], "load"?: true}`, or from 0.5 `{"text"?: {"model", "mode"}, "image"?: {"model", "mode"}, "stt"?: [{"model", "mode"}], "load"?: true}`; what is left out is kept. Answers `202` and the `GET /setup` body, then downloads what is missing and loads it. Refusals: `400` (`bad_request`, `unsupported_mode`, `engine_unusable`, `unknown_model`, `wrong_kind`, `engine_missing`, `unavailable`), `403` (`forbidden`), `409` (`busy`, `not_managed`), `507` (`disk_full`, its message saying how much is needed and free). A job that fails later says why in `job.error_code`: `fetch_failed`, `disk_full`, `apply_failed`, `drain_timeout`, `load_failed`, `engine_unusable`, `cancelled` or `failed` |
-| `DELETE /setup/job` | admin | Cancels the job's download; nothing changes. `409` (`no_job`, `too_late`) once there is none to cancel |
-
-Omnia shows every refusal and every failed job by its code, with the server's message kept
-(`disk_full` keeps the sizes).
+Omnia shows every refusal and every failed job by its code (`disk_full` keeps the server's sizes),
+and never by an engine's name.
 
 ## Errors and timing
 
