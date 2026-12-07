@@ -7,6 +7,7 @@ import pytest
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.infer.client_factory import InferClientFactory
 from omnia.core.providers.infer.embedder import InferEmbedder
+from tests.core.providers.infer.fake_server import HEALTHY
 
 _CONFIG = {
     "base_url": "http://127.0.0.1:8771/v1",
@@ -102,7 +103,7 @@ class TestPendingDownload:
             ],
             "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 1000},
         }
-        transport = fake_transport([(200, listing)])
+        transport = fake_transport([HEALTHY, (200, listing)])
         assert _embedder(transport).pending_download() == "~90 MB"
 
     def test_present_weights_say_nothing(self, fake_transport):
@@ -125,8 +126,14 @@ class TestPendingDownload:
             ],
             "disk": {"weights_mib": 90, "envs_mib": 0, "free_mib": 1000},
         }
-        transport = fake_transport([(200, listing)])
+        transport = fake_transport([HEALTHY, (200, listing)])
         assert _embedder(transport).pending_download() == ""
+
+    def test_an_older_server_is_never_asked_its_admin(self, fake_transport):
+        transport = fake_transport([(200, {"ok": True, "version": "0.6.4"})])
+
+        assert _embedder(transport).pending_download() == ""
+        assert not any("/admin/" in call[1] for call in transport.calls)
 
     def test_an_unreachable_endpoint_says_nothing_rather_than_raising(
         self, fake_transport

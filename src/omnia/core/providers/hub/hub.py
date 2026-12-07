@@ -39,6 +39,10 @@ if TYPE_CHECKING:
 
 #: What a transcription through one of the user's endpoints is told when neither the endpoint
 #: nor the choice names a speech model (omnia-infer installs with none).
+_NO_SPEECH_PROVIDER = Text(
+    "No speech recognition is chosen yet: pick one in AI settings → Speech recognition.",
+    "Chưa chọn nhận dạng giọng nói: hãy chọn trong Cài đặt AI → Nhận dạng giọng nói.",
+)
 _NO_ENDPOINT_SPEECH_MODEL = Text(
     "This endpoint has no speech model chosen: pick one in AI settings → 🔑 Keys → its card → "
     "Speech model (or choose its model where this feature's model is chosen).",
@@ -256,6 +260,10 @@ class ProviderHub:
         """
         choice = self._translate_legacy_stt(self._request("stt", provider, model))
         config = self._configs.stt_config(choice.provider)
+        if not config.get("provider"):
+            # A fresh profile has none (ADR-075, D5): say where to choose, not the registry's
+            # "unknown provider".
+            raise ProviderError(_NO_SPEECH_PROVIDER)
         unset = config.pop("endpoint_without_model", False)
         if choice.model:
             config["model"] = choice.model

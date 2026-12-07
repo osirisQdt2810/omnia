@@ -11,6 +11,7 @@ from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.infer.client_factory import InferClientFactory
 from omnia.core.providers.infer.tts import InferTTSProvider
 from tests.conftest import REPO_ROOT
+from tests.core.providers.infer.fake_server import HEALTHY
 
 #: What every omnia-infer TTS engine encodes without the optional ``av`` package (its
 #: ``workers/tts/encoder.py``): the only formats a request may count on.
@@ -151,12 +152,24 @@ class TestVoiceLanguages:
 
     def test_a_voice_with_no_language_speaks_its_models(self, fake_transport):
         voices = {"model": "kokoro-82m", "voices": [{"id": "af_heart", "language": ""}]}
-        transport = fake_transport([(200, voices), (200, self._model("en"))])
+        transport = fake_transport([(200, voices), HEALTHY, (200, self._model("en"))])
 
         (voice,) = _provider(transport).voices()
 
         assert (voice.language, voice.lang_code) == ("en", "en")
-        assert transport.calls[1][1].endswith("/admin/models/kokoro-82m")
+        assert transport.calls[1][1].endswith("/health")
+        assert transport.calls[2][1].endswith("/admin/models/kokoro-82m")
+
+    def test_an_older_server_is_never_asked_its_admin(self, fake_transport):
+        voices = {"model": "kokoro-82m", "voices": [{"id": "af_heart", "language": ""}]}
+        transport = fake_transport(
+            [(200, voices), (200, {"ok": True, "version": "0.6.4"})]
+        )
+
+        (voice,) = _provider(transport).voices()
+
+        assert voice.lang_code == ""
+        assert not any("/admin/" in call[1] for call in transport.calls)
 
     def test_a_regional_code_is_its_iso_639_1_code(self, fake_transport):
         voices = {
@@ -183,7 +196,7 @@ class TestVoiceLanguages:
     ):
         voices = {"model": "kokoro-82m", "voices": [{"id": "af_heart", "language": ""}]}
         refused = {"error": {"message": "no", "type": "unauthorized"}}
-        transport = fake_transport([(200, voices), (401, refused)])
+        transport = fake_transport([(200, voices), HEALTHY, (401, refused)])
 
         (voice,) = _provider(transport).voices()
 

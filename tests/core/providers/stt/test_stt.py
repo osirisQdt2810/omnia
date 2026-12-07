@@ -217,9 +217,10 @@ class TestOpenAICompatibleSTT:
 
 class TestHubSTT:
     def test_unpinned_default_is_unset_on_a_fresh_install(self, config_repo):
-        # D5/ADR-075: no implicit provider until the learner chooses one.
+        # D5/ADR-075: no implicit provider until the learner chooses one; the error says
+        # where to choose it.
         assert config_repo.stt_settings().provider == ""
-        with pytest.raises(ProviderError, match="Unknown STT provider"):
+        with pytest.raises(ProviderError, match="AI settings → Speech recognition"):
             ProviderHub(config=config_repo).stt()
 
     def test_a_remote_provider_gets_its_subsection(self, config_repo):

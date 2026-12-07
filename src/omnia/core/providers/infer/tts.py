@@ -139,13 +139,16 @@ class InferTTSProvider(TTSProvider):
     def _model_language(self, model: str) -> str:
         """The model's own language (``/admin/models/{id}``, readable with any key): what a
         voice that names none speaks (Kokoro's English voices); "" when it cannot be read.
+        Asked through :class:`InferAdmin`, so an older omnia-infer, or a server that is not
+        one, is never sent an ``/admin`` request (its ``/health`` says so first).
         """
-        from omnia.core.providers.infer.contract import InferError
+        from omnia.core.providers.infer.admin import InferAdmin
 
         try:
-            language: str = self._factory.admin(self._config).model(model).language
-        except (InferError, ProviderError):
+            listed = InferAdmin(factory=self._factory).model(self._config, model)
+        except ProviderError:
             return ""
+        language: str = listed.language
         return language
 
     @staticmethod
