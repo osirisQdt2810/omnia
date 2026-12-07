@@ -56,4 +56,26 @@ RENAMED_NAMES: dict[tuple[str, str], tuple[str, str]] = {
         "omnia.core.system.native_runtimes.audio_codec",
         "SPEC",
     ),
+    ("omnia.plugins.smart_notes.engine.tools.base", "AudioSidecar"): (
+        "omnia.plugins.intelligence.smart_notes.engine.tools.base",
+        "AudioCodecRuntime",
+    ),
+    (
+        "omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio.codecs",
+        "AudioSidecar",
+    ): (
+        "omnia.plugins.intelligence.smart_notes.toolbox.cloze_audio.speech_codecs",
+        "AudioCodecRuntime",
+    ),
+    (
+        "omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio.tool",
+        "AudioSidecar",
+    ): (
+        "omnia.plugins.intelligence.smart_notes.toolbox.cloze_audio.tool",
+        "AudioCodecRuntime",
+    ),
+    ("omnia.plugins.smart_notes.config", "is_status_field"): (
+        "omnia.plugins.intelligence.smart_notes.generation.records.gen_status",
+        "is_status_field",
+    ),
 }

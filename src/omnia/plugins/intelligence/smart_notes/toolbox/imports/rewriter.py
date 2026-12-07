@@ -8,6 +8,13 @@ chain in the body that spells one (``omnia.core.intelligence.speech.audio.wav.Wa
 ``import omnia.core.intelligence.speech.audio.wav``). A name that was renamed is imported under its old name
 (``import … as``), so the rest of the tool stays byte for byte what it was.
 
+An aliased import (``import omnia.core.audio as a``, ``from omnia.core import audio as a``) is
+tracked too: its own statement already moves to the new module, but a chain hanging off the
+alias (``a.AudioSidecar()``) cannot be told apart from any other attribute access by that
+statement alone, so a renamed name reached through one is resolved against the ALIAS's legacy
+module and, when a rename applies, rewritten to the fully-qualified new name — the rewriter
+cannot make the alias itself follow a name to a module its own import did not move to.
+
 Pure: no ``aqt``/``anki``. Reads the source with :mod:`ast` and executes nothing.
 """
 
@@ -21,6 +28,10 @@ from omnia.plugins.intelligence.smart_notes.toolbox.imports.table import (
     LEGACY_PATHS,
     RENAMED_NAMES,
 )
+
+#: Black's own line length (``pyproject.toml``): a rewritten ``from … import`` statement past
+#: this re-wraps parenthesised, one name per line, rather than collapsing onto one long line.
+_MAX_LINE = 88
 
 
 @dataclass(frozen=True)
@@ -54,6 +65,10 @@ class _Edit:
 class _Plan:
     edits: list[_Edit] = field(default_factory=list)
     moved: list[str] = field(default_factory=list)
+    #: ``{local name: legacy module path}`` for a name an import statement bound to a module
+    #: object (``import … as x``, or ``from … import submodule`` with or without ``as``), read
+    #: back by :meth:`ImportRewriter._resolved_chain`.
+    module_aliases: dict[str, str] = field(default_factory=dict)
 
     def note(self, legacy: str) -> None:
         if legacy not in self.moved:
@@ -118,6 +133,8 @@ class ImportRewriter:
         parts = []
         changed = False
         for alias in node.names:
+            if alias.asname and alias.name.startswith("omnia."):
+                plan.module_aliases[alias.asname] = alias.name
             new = self.new_path(alias.name)
             if new is not None:
                 changed = True
@@ -137,10 +154,10 @@ class ImportRewriter:
         if changed:
             plan.note(module)
         for alias in node.names:
-            target, name = self._target(module, moved_module, alias.name, plan)
+            local = alias.asname or alias.name
+            target, name = self._target(module, moved_module, alias.name, local, plan)
             if (target, name) != (moved_module or module, alias.name):
                 changed = True
-            local = alias.asname or alias.name
             groups.setdefault(target, []).append(
                 name if local == name else f"{name} as {local}"
             )
@@ -149,13 +166,32 @@ class ImportRewriter:
         start, end = offsets.span(node)
         indent = offsets.indent(node)
         statements = [
-            f"from {target} import {', '.join(names)}"
+            self._from_statement(target, names, indent)
             for target, names in groups.items()
         ]
         plan.edits.append(_Edit(start, end, f"\n{indent}".join(statements)))
 
+    @staticmethod
+    def _from_statement(target: str, names: list[str], indent: str) -> str:
+        """One ``from target import names``, parenthesised, one name per line, when it is long.
+
+        Rewritten tools are shown to the learner in the mandatory review dialog, so a name list
+        that only got longer because a legacy module's new name is wordier should read the way
+        the learner's own editor would wrap it, not collapse onto one line regardless of length.
+        """
+        joined = f"from {target} import {', '.join(names)}"
+        if len(indent) + len(joined) <= _MAX_LINE:
+            return joined
+        body = "".join(f"{indent}    {name},\n" for name in names)
+        return f"from {target} import (\n{body}{indent})"
+
     def _target(
-        self, module: str, moved_module: str | None, name: str, plan: _Plan
+        self,
+        module: str,
+        moved_module: str | None,
+        name: str,
+        local: str,
+        plan: _Plan,
     ) -> tuple[str, str]:
         """Where ``from module import name`` imports ``name`` from now, and as what."""
         renamed = self._renamed.get((module, name))
@@ -163,10 +199,12 @@ class ImportRewriter:
             plan.note(f"{module}.{name}")
             return renamed
         submodule = self.new_path(f"{module}.{name}")
-        if submodule is not None and submodule != f"{moved_module}.{name}":
-            plan.note(f"{module}.{name}")
-            parent, _, leaf = submodule.rpartition(".")
-            return parent, leaf
+        if submodule is not None:
+            plan.module_aliases[local] = f"{module}.{name}"
+            if submodule != f"{moved_module}.{name}":
+                plan.note(f"{module}.{name}")
+                parent, _, leaf = submodule.rpartition(".")
+                return parent, leaf
         return moved_module or module, name
 
     # --- dotted chains in the body -----------------------------------------------------
@@ -179,12 +217,30 @@ class ImportRewriter:
             if not isinstance(node, ast.Attribute) or id(node) in inner:
                 continue
             dotted = _dotted(node)
-            if dotted is None or not dotted.startswith("omnia."):
+            if dotted is None:
                 continue
-            new = self._new_chain(dotted)
+            legacy, new = self._resolved_chain(dotted, plan)
             if new is not None:
-                plan.note(dotted)
+                plan.note(legacy)
                 plan.edits.append(_Edit(*offsets.span(node), new))
+
+    def _resolved_chain(self, dotted: str, plan: _Plan) -> tuple[str, str | None]:
+        """``(legacy dotted path, its new spelling)`` for a chain rooted in ``omnia`` or an alias.
+
+        An alias's own import statement already moves the module it is bound to, so a chain
+        off one (``a.AudioSidecar`` after ``import omnia.core.audio as a``) only needs an edit
+        when the NAME moved to a different module than its import did — the rewriter cannot
+        make the alias itself follow it; a plain move that keeps the same module needs none,
+        since the alias already resolves there.
+        """
+        if dotted.startswith("omnia."):
+            return dotted, self._new_chain(dotted)
+        root, _, rest = dotted.partition(".")
+        legacy_root = plan.module_aliases.get(root)
+        if legacy_root is None or not rest:
+            return dotted, None
+        legacy = f"{legacy_root}.{rest}"
+        return legacy, self._renamed_chain(legacy)
 
     def _new_chain(self, dotted: str) -> str | None:
         """Where ``dotted`` (``a.b.Name`` or deeper) lives now: a renamed name first.
@@ -194,12 +250,16 @@ class ImportRewriter:
         prefix match — that one matches the whole chain (the legacy module is a dotted prefix
         of ``dotted`` too) and would otherwise always return first, leaving the rename dead.
         """
+        return self._renamed_chain(dotted) or self.new_path(dotted)
+
+    def _renamed_chain(self, dotted: str) -> str | None:
+        """Where ``dotted`` lands through :data:`RENAMED_NAMES` alone, longest prefix first."""
         parts = dotted.split(".")
         for cut in range(len(parts) - 1, 0, -1):
             renamed = self._renamed.get((".".join(parts[:cut]), parts[cut]))
             if renamed is not None:
                 return ".".join([*renamed, *parts[cut + 1 :]])
-        return self.new_path(dotted)
+        return None
 
 
 def _dotted(node: ast.expr) -> str | None:

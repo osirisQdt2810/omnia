@@ -102,6 +102,25 @@ class TestImportStatements:
             "from omnia.new.intelligence.notes.text import strip_html, plain\n"
         )
 
+    def test_a_long_joined_line_re_wraps_parenthesised(self, rewriter):
+        source = (
+            "from omnia.old.notes.text import (\n"
+            "    strip_html,\n"
+            "    plain,\n"
+            "    normalize_whitespace,\n"
+            "    escape_html_entities,\n"
+            ")\n"
+        )
+
+        assert rewriter.rewrite(source).text == (
+            "from omnia.new.intelligence.notes.text import (\n"
+            "    strip_html,\n"
+            "    plain,\n"
+            "    normalize_whitespace,\n"
+            "    escape_html_entities,\n"
+            ")\n"
+        )
+
     def test_text_after_non_ascii_keeps_its_place(self, rewriter):
         source = "x = 'é'; from omnia.old.notes import text\n"
 

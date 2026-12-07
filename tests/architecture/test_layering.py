@@ -21,8 +21,10 @@ from tests.conftest import REPO_ROOT
 
 #: The docstring line that marks a package or module as pure.
 PURE_MARK = "Pure:"
-#: How many marks the tree carries at least, so the check cannot pass on an unmarked tree.
-MIN_PURE_MARKS = 25
+#: How many marks the tree carries at least, so the check cannot pass on an unmarked tree, nor
+#: on one that lost most of its marks to a refactor (153 today; kept a margin below that, not
+#: pinned exactly, so a legitimate consolidation does not have to bump this with it).
+MIN_PURE_MARKS = 140
 
 
 @pytest.fixture(scope="module")
