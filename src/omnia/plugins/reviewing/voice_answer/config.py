@@ -417,7 +417,7 @@ class VoiceAnswerSettings(PersistedModel):
     # control, stored as a provider id and a model id (ADR-010: new keys an older build
     # ignores). ``recheck_model`` came first, holding a builtin size or "" (the next size up);
     # an older build still reads it as a size. A section that stores no provider is translated
-    # on read into an explicit builtin model (``domain.recheck_choice.RecheckChoice``).
+    # on read into an explicit builtin model (``feedback.recheck_choice.RecheckChoice``).
     recheck_provider: str = Field(
         "",
         title=Text("Re-check provider", "Nhà cung cấp kiểm tra lại"),

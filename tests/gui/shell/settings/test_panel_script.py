@@ -948,7 +948,7 @@ class _Hub:
 def old_voice_payload() -> dict:
     """Voice Answer's panel over a section from before the shared model picker: it names no
     re-check provider yet, so the form shows Voice Answer's own speech-to-text choice instead
-    (``domain.recheck_choice.RecheckChoice``)."""
+    (``feedback.recheck_choice.RecheckChoice``)."""
     plugin = VoiceAnswerPlugin()
     values = plugin.form_values({"recheck_model": ""}, _Hub())
     return panel_payload(

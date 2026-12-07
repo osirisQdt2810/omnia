@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+
 import pytest
 
 from omnia.core.system.native_runtimes import registry
@@ -13,6 +17,7 @@ from omnia.core.system.native_runtimes.registry import (
     register_native_runtime,
 )
 from omnia.core.system.native_runtimes.venvs import VenvSpec
+from tests.conftest import REPO_ROOT, SRC_ROOT
 
 
 def _runtime(name: str, section: str = "tts") -> type[VenvRuntime]:
@@ -81,12 +86,27 @@ class TestLookingUp:
 
 
 class TestTheShippedRuntimes:
-    def test_a_lookup_imports_them(self, monkeypatch):
-        monkeypatch.setattr(
-            registry, "SHIPPED", ("omnia.core.system.native_runtimes.audio_codec",)
+    def test_a_lookup_imports_them(self):
+        """Asserted in a COLD interpreter: in this one both modules are already imported (by
+        this very test file, among others), so a gutted ``load_shipped()`` that does nothing
+        would still pass here — the modules are already in ``sys.modules`` and already
+        registered. A fresh process has neither; only there does the lazy import actually run.
+        """
+        script = (
+            "from omnia.core.system.native_runtimes import registry;"
+            "print(','.join(c.name for c in registry.available_native_runtimes()))"
         )
-        from omnia.core.system.native_runtimes.audio_codec import AudioCodecRuntime
+        env = dict(os.environ)
+        env["PYTHONPATH"] = os.pathsep.join(
+            [str(SRC_ROOT), str(REPO_ROOT / "vendor" / "universal")]
+        )
+        out = subprocess.run(
+            [sys.executable, "-c", script],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
 
-        register_native_runtime(AudioCodecRuntime)  # the import already ran once
-
-        assert [cls.name for cls in available_native_runtimes()] == ["audio"]
+        assert out.returncode == 0, out.stderr
+        assert out.stdout.strip() == "audio,omnia_infer"
