@@ -6,8 +6,9 @@ Each takes the shared :class:`~omnia.gui.ai_settings.context.AiSettingsContext` 
 - ``account``: :class:`AccountController`, the Usage and Keys tabs and the playground.
 - ``defaults``: :class:`DefaultsController`, Omnia's default models and the Auto-detect voices.
 - ``endpoints``: :class:`EndpointController`, the learner's own endpoints.
-- ``endpoint_setup``: :class:`EndpointSetupController`, setting up a self-hosted endpoint.
-- ``native_runtime``: :class:`NativeRuntimeController`, the local engines.
+- ``endpoint_setup``: :class:`EndpointSetupController`, an endpoint card's model rows and picks.
+- ``model_library``: :class:`ModelLibraryController`, Native runtimes → Models (prepare).
+- ``native_runtime``: :class:`NativeRuntimeController`, Omnia's other runtimes (the audio codec).
 - ``omnia_infer``: :class:`OmniaInferController`, the managed omnia-infer runtime.
 - ``speech``: :class:`SpeechTestController`, the speech-recognition playground.
 """
@@ -18,6 +19,7 @@ from omnia.gui.ai_settings.controllers.account import AccountController
 from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 from omnia.gui.ai_settings.controllers.endpoint_setup import EndpointSetupController
 from omnia.gui.ai_settings.controllers.endpoints import EndpointController
+from omnia.gui.ai_settings.controllers.model_library import ModelLibraryController
 from omnia.gui.ai_settings.controllers.native_runtime import NativeRuntimeController
 from omnia.gui.ai_settings.controllers.omnia_infer import OmniaInferController
 from omnia.gui.ai_settings.controllers.speech import SpeechTestController
@@ -27,6 +29,7 @@ __all__ = [
     "DefaultsController",
     "EndpointController",
     "EndpointSetupController",
+    "ModelLibraryController",
     "NativeRuntimeController",
     "OmniaInferController",
     "SpeechTestController",

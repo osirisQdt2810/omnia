@@ -1,10 +1,10 @@
 """The AI settings page: provider choice, keys, usage, the playground and native runtimes.
 
 What used to be the AI settings window's whole body: it builds the shared
-:class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the five controllers (provider
-defaults and keys, native runtimes, the omnia-infer runtime row, ADR-049, an endpoint card's
-model rows and their modes, and the speech-recognition playground), draws the page, and names the ops it
-answers. A feature's own model is chosen in its own pane, not here. Everything that
+:class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the controllers (provider
+defaults and keys, native runtimes, the omnia-infer runtime row, ADR-049, its model list, an
+endpoint card's model rows and their modes, and the speech-recognition playground), draws the
+page, and names the ops it answers. A feature's own model is chosen in its own pane, not here. Everything that
 decides anything lives in the controllers and in ``html.py``. Drawn in the AI category's
 settings pane of the settings window (``gui/embedded``), and by
 :class:`~omnia.gui.ai_settings.dialog.AiSettingsDialog` for a caller that still opens it as a
@@ -28,6 +28,7 @@ from omnia.gui.ai_settings.controllers import (
     DefaultsController,
     EndpointController,
     EndpointSetupController,
+    ModelLibraryController,
     NativeRuntimeController,
     OmniaInferController,
     SpeechTestController,
@@ -67,18 +68,20 @@ class AiSettingsPage(EmbeddedPage):
         self._endpoints = EndpointController(self._ctx)
         self._native = NativeRuntimeController(self._ctx)
         self._omnia_infer = OmniaInferController(self._ctx)
+        self._model_library = ModelLibraryController(self._ctx)
         self._endpoint_setup = EndpointSetupController(self._ctx)
         self._speech = SpeechTestController(self._ctx)
         self._tab = tab
 
     def ops(self) -> Mapping[str, PageOp]:
-        """The ops of the seven controllers."""
+        """The ops of the eight controllers."""
         return {
             **self._account.ops(),
             **self._defaults.ops(),
             **self._endpoints.ops(),
             **self._native.ops(),
             **self._omnia_infer.ops(),
+            **self._model_library.ops(),
             **self._endpoint_setup.ops(),
             **self._speech.ops(),
         }

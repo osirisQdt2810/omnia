@@ -56,6 +56,7 @@ _PAGE_JS_PARTS = [
     "03-keys.js",
     "04-runtimes.js",
     "04-omnia-infer.js",
+    "04-model-library.js",
     "06-init.js",
 ]
 

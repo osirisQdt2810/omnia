@@ -261,7 +261,8 @@ class TestTheRow:
     @pytest.mark.parametrize(
         ("status", "expected"),
         [
-            (_status(SetupState.NOT_INSTALLED, {"install"}, desired=""), ["install"]),
+            # Not installed: the model list's install card installs it, not the row.
+            (_status(SetupState.NOT_INSTALLED, {"install"}, desired=""), []),
             (_status(SetupState.INSTALLING, {"cancel"}), ["cancel"]),
             (
                 _RUNNING,
@@ -424,12 +425,31 @@ class TestTheRow:
 
 
 class TestWhatTheRowSays:
-    def test_install_says_it_downloads_no_model(self, run_in_page, script):
+    def test_not_installed_the_row_gives_way_to_the_install_card(
+        self, run_in_page, script
+    ):
         status = _status(SetupState.NOT_INSTALLED, {"install"}, desired="")
 
-        (text,) = _run(run_in_page, script, status, "out.push(row().textContent);")
+        text, hidden = _run(
+            run_in_page,
+            script,
+            status,
+            "out.push(row().textContent); out.push(row().hidden);",
+        )
 
-        assert "no model" in text and "Keys" in text
+        assert (text, hidden) == ("", True)
+
+    def test_a_failed_install_keeps_the_row_with_its_reason(self, run_in_page, script):
+        status = _status(
+            SetupState.NOT_INSTALLED,
+            {"install"},
+            desired="",
+            notice=Text("Could not install: disk full", "x"),
+        )
+
+        (hidden,) = _run(run_in_page, script, status, "out.push(row().hidden);")
+
+        assert hidden is False
 
     def test_an_installed_row_says_to_add_it_in_keys(self, run_in_page, script):
         text, info, sent = _run(

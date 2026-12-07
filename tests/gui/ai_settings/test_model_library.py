@@ -1,0 +1,568 @@
+"""Native runtimes → Models (§5.5): the controller over a fake omnia-infer 0.6 behind the
+client's ``Transport``, and the page the shipped script draws from its payload."""
+
+from __future__ import annotations
+
+import json
+import types
+
+import pytest
+
+from omnia.core.i18n import Text
+from omnia.core.providers.errors import ProviderError
+from omnia.core.runtime.omnia_infer import ModelLibraryView, RuntimeStatus, SetupState
+from omnia.gui.ai_settings.html import build_ai_settings_html
+from tests.core.providers.infer.fake_server import FakeInferServer, job, refusal
+from tests.core.runtime.omnia_infer.report import samples
+from tests.gui.ai_settings.test_default_save_bar import _PAGE
+from tests.gui.aqt_stubs import install_gui_stubs
+
+install_gui_stubs()
+
+_KEY = "k" * 43
+_LISTING = {
+    "models": samples.MODELS,
+    "disk": {"weights_mib": 3100, "envs_mib": 1400, "free_mib": 112000},
+}
+
+
+def _routes() -> dict:
+    return {
+        "GET /admin/machine": (200, samples.MACHINE),
+        "GET /admin/models": (200, _LISTING),
+        "GET /admin/jobs": (200, samples.JOBS),
+        "GET /admin/selection": (200, samples.SELECTION),
+        "POST /admin/models/qwen3-1.7b/prepare": (
+            202,
+            job("p1", "prepare", target="qwen3-1.7b"),
+        ),
+        "DELETE /admin/models/qwen3-4b": (202, job("r1", "remove", target="qwen3-4b")),
+        "DELETE /admin/jobs/j-mini": (200, job("j-mini", "prepare", "cancelled")),
+    }
+
+
+class _Runtime:
+    """omnia-infer as the row reads it: its state, and where it serves when it runs."""
+
+    def __init__(self, state: SetupState = SetupState.RUNNING) -> None:
+        self.state = state
+        self.wakes = 0
+
+    def status(self) -> RuntimeStatus:
+        return RuntimeStatus(
+            state=self.state,
+            allowed=frozenset(),
+            desired="running",
+            port=8771,
+            platform="macOS arm64",
+        )
+
+    def endpoint(self):
+        if self.state is SetupState.RUNNING:
+            return ("http://127.0.0.1:8771/v1", _KEY)
+        return None
+
+    def wake(self) -> None:  # pragma: no cover - drawing must never call it
+        self.wakes += 1
+
+
+@pytest.fixture
+def library(config_dir, monkeypatch):
+    from omnia.core import anki_compat
+    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.config.storage.loader import ConfigLoader
+    from omnia.core.providers.infer import InferAdmin, InferClientFactory
+    from omnia.gui.ai_settings.controllers import ModelLibraryController
+
+    runs: list[bool] = []
+
+    def run_now(fn, on_success=None, on_failure=None, label="", uses_collection=True):
+        runs.append(uses_collection)
+        try:
+            result = fn()
+        except Exception as exc:
+            on_failure(exc)
+        else:
+            on_success(result)
+
+    monkeypatch.setattr(anki_compat, "run_in_background", run_now)
+    repo = ConfigRepository(ConfigLoader(config_dir))
+    server, runtime = FakeInferServer(_routes()), _Runtime()
+    keys: list[str] = []
+
+    class _Keys:
+        def request(self, method, url, *, headers, body, timeout):
+            keys.append(headers.get("Authorization", ""))
+            return server.request(
+                method, url, headers=headers, body=body, timeout=timeout
+            )
+
+        def stream(self, *args, **kwargs):
+            raise NotImplementedError
+
+    evals: list[str] = []
+    ctx = types.SimpleNamespace(repo=repo, eval_js=evals.append)
+    controller = ModelLibraryController(
+        ctx,  # type: ignore[arg-type]
+        runtime=lambda: runtime,  # type: ignore[arg-type,return-value]
+        admin=lambda: InferAdmin(
+            repo, factory=InferClientFactory(transport=_Keys(), wake=False)
+        ),
+    )
+    return types.SimpleNamespace(
+        controller=controller,
+        server=server,
+        runtime=runtime,
+        evals=evals,
+        runs=runs,
+        keys=keys,
+    )
+
+
+def _pushed(evals: list[str]) -> dict:
+    found = [e for e in evals if e.startswith("window.__snModelLibrary(")]
+    assert found, "nothing was pushed"
+    return json.loads(found[-1][len("window.__snModelLibrary(") : -2])
+
+
+class TestReadingThePage:
+    @pytest.mark.parametrize(
+        ("state", "page"),
+        [
+            (SetupState.NOT_INSTALLED, "not_installed"),
+            (SetupState.INSTALLING, "installing"),
+            (SetupState.STARTING, "probing"),
+            (SetupState.RESTARTING, "probing"),
+            (SetupState.IDLE, "stopped"),
+            (SetupState.STOPPED, "stopped"),
+            (SetupState.FAILED, "stopped"),
+        ],
+    )
+    def test_a_runtime_that_is_not_running_is_never_asked(self, library, state, page):
+        library.runtime.state = state
+
+        library.controller.on_library({})
+
+        assert _pushed(library.evals)["page"] == page
+        assert library.server.calls == [] and library.runtime.wakes == 0
+
+    def test_not_installed_carries_the_install_card(self, library):
+        library.runtime.state = SetupState.NOT_INSTALLED
+
+        library.controller.on_library({})
+
+        install = _pushed(library.evals)["install"]
+        assert install["platform"] == "macOS arm64" and len(install["bullets"]) == 3
+
+    def test_running_reads_the_server_with_the_key_saved_at_install(self, library):
+        library.controller.on_library({})
+
+        payload = _pushed(library.evals)
+        assert payload["page"] == "running" and payload["busy"] is True
+        assert [g["kind"] for g in payload["groups"]] == [
+            "text",
+            "image",
+            "stt",
+            "tts",
+            "embeddings",
+        ]
+        assert set(library.keys) == {f"Bearer {_KEY}"}
+        assert {c[1].split("?")[0] for c in library.server.calls} == {
+            "/admin/machine",
+            "/admin/models",
+            "/admin/jobs",
+            "/admin/selection",
+        }
+
+    def test_the_filters_ride_along(self, library):
+        library.controller.on_library({"kind": "stt", "prepared_only": False})
+
+        assert [g["kind"] for g in _pushed(library.evals)["groups"]] == ["stt"]
+
+    def test_a_machine_it_cannot_read_is_probe_failed_with_cpu_chips(self, library):
+        library.server.routes["GET /admin/machine"] = (502, refusal("engine_error"))
+
+        library.controller.on_library({})
+
+        payload = _pushed(library.evals)
+        assert payload["page"] == "probe_failed"
+        assert payload["gpu_note"] == "The GPU could not be read."
+        assert payload["groups"]
+
+    def test_a_server_that_cannot_be_read_says_why(self, library):
+        library.server.routes["GET /admin/models"] = (401, refusal("unauthorized"))
+
+        library.controller.on_library({})
+
+        payload = _pushed(library.evals)
+        assert payload["page"] == "probe_failed"
+        assert payload["reason"] == "The server did not accept this key."
+
+    def test_an_omnia_infer_older_than_0_6_is_said(self, library):
+        library.server.routes = {"GET /health": (200, {"ok": True})}
+
+        library.controller.on_library({})
+
+        assert _pushed(library.evals)["reason"] == (
+            "This server runs an omnia-infer older than 0.6; Omnia needs 0.6 or newer."
+        )
+
+    def test_every_call_runs_off_the_collection_thread(self, library):
+        library.controller.on_library({})
+        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["gpu"]})
+
+        assert library.runs == [False, False]
+
+
+class TestActions:
+    def test_prepare_installs_the_runtime_for_the_modes_then_reads_again(self, library):
+        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["gpu", "cpu"]})
+
+        assert library.server.sent("POST", "/admin/models/qwen3-1.7b/prepare") == [
+            {"modes": ["gpu", "cpu"]}
+        ]
+        assert library.server.asked("PUT", "/admin/selection") == 0  # no weights
+        assert _pushed(library.evals)["page"] == "running"
+
+    @pytest.mark.parametrize(
+        "data",
+        [{"model": "qwen3-1.7b", "modes": ["tpu"]}, {"model": "", "modes": ["cpu"]}],
+    )
+    def test_a_prepare_the_page_should_never_send_is_refused_unsent(
+        self, library, data
+    ):
+        library.controller.on_prepare(data)
+
+        assert _pushed(library.evals)["refresh"] is True
+        assert library.server.calls == []
+
+    def test_a_stopped_runtime_prepares_nothing_and_says_start_it(self, library):
+        library.runtime.state = SetupState.STOPPED
+
+        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["cpu"]})
+
+        payload = _pushed(library.evals)
+        assert payload["notice"] == "Start omnia-infer to prepare or remove models."
+        assert library.server.calls == []
+
+    def test_a_refused_prepare_is_said_above_the_list(self, library):
+        library.server.routes["POST /admin/models/qwen3-1.7b/prepare"] = (
+            507,
+            refusal("disk_full", "needs 870 MB, 100 MB free"),
+        )
+
+        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["gpu"]})
+
+        payload = _pushed(library.evals)
+        assert payload["notice"] == (
+            "Not enough free disk space: needs 870 MB, 100 MB free"
+        )
+        assert payload["groups"]
+
+    def test_remove_sends_the_part_and_the_mode(self, library):
+        library.controller.on_remove(
+            {"model": "qwen3-4b", "mode": "gpu", "part": "weights"}
+        )
+
+        _m, path, _b = next(c for c in library.server.calls if c[0] == "DELETE")
+        assert "part=weights" in path and "mode=gpu" in path
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"model": "qwen3-4b", "part": "engine"},
+            {"model": "qwen3-4b", "mode": "tpu"},
+            {"part": "all"},
+        ],
+    )
+    def test_a_remove_the_page_should_never_send_is_refused_unsent(self, library, data):
+        library.controller.on_remove(data)
+
+        assert library.server.calls == []
+
+    def test_cancel_deletes_the_job(self, library):
+        library.controller.on_cancel({"job_id": "j-mini"})
+
+        assert library.server.asked("DELETE", "/admin/jobs/j-mini") == 1
+
+
+# --- the page ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def script() -> str:
+    page = build_ai_settings_html(dark=False, catalog={}, tab="runtimes", account={})
+    scripts = page.split("<script>")[1:]
+    return "\n".join(chunk.split("</script>", 1)[0] for chunk in scripts)
+
+
+_HELPERS = """
+const _plainCreate = document.createElement;
+document.createElement = function (tag) {
+  const node = _plainCreate(tag);
+  node.dataset = {};
+  return node;
+};
+const timers = [];
+setTimeout = function (fn) { timers.push(fn); return timers.length; };
+clearTimeout = function () {};
+let confirmed = [];
+window.confirm = function (q) { confirmed.push(q); return true; };
+const lib = () => document.getElementById("sn-model-library");
+function draw(payload) { window.__snModelLibrary(payload); }
+function rowEl(id) {
+  return lib().querySelectorAll(".sn-mlib-row").filter(function (r) {
+    return r.dataset.model === id; })[0];
+}
+function rowIds() {
+  return lib().querySelectorAll(".sn-mlib-row").map(function (r) { return r.dataset.model; });
+}
+function asked(op) { return sent(op).map(function (e) { return e.data; }); }
+"""
+
+
+def _page_payload(page: str = "running", **kwargs) -> dict:
+    defaults = {
+        "machine": samples.machine(),
+        "listing": samples.listing(),
+        "jobs": samples.jobs(),
+        "selection": samples.selection(),
+    }
+    if page not in ("running", "probe_failed"):
+        defaults = {}
+    return ModelLibraryView(page, **{**defaults, **kwargs}).payload()
+
+
+def _run(run_in_page, script, payload: dict, *steps: str) -> list:
+    return run_in_page(
+        _PAGE,
+        script,
+        _HELPERS,
+        f"draw({json.dumps(payload)});",
+        *steps,
+    )
+
+
+class TestThePage:
+    def test_not_installed_is_an_install_card_whose_button_installs(
+        self, run_in_page, script
+    ):
+        payload = _page_payload("not_installed", platform="macOS arm64")
+
+        text, actions = _run(
+            run_in_page,
+            script,
+            payload,
+            "out.push(lib().textContent);"
+            "fire(lib().querySelector('.sn-mlib-install-btn'), 'click');"
+            "out.push(asked('omnia_infer_action'));",
+        )
+
+        assert "Run AI models on this computer" in text
+        assert "Offline" in text and "~200 MB" in text and "macOS arm64" in text
+        assert actions == [{"action": "install"}]
+
+    def test_probing_shows_skeleton_rows_and_asks_again(self, run_in_page, script):
+        skeleton, polls = _run(
+            run_in_page,
+            script,
+            _page_payload("probing"),
+            "out.push(lib().querySelectorAll('.sn-mlib-skel').length);"
+            "out.push(timers.length);",
+        )
+
+        assert skeleton == 3 and polls == 1
+
+    def test_running_draws_each_group_and_row_with_its_chips(self, run_in_page, script):
+        ids, chips, blocked = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "out.push(rowIds());"
+            "out.push(rowEl('gemma-4-26b').querySelectorAll('.sn-mlib-chip')"
+            ".map(function (c) { return [c.dataset.mode,"
+            " c.className.indexOf('sn-mlib-chip-off') >= 0]; }));"
+            "out.push(rowEl('gemma-4-26b').className.indexOf('sn-mlib-blocked') >= 0);",
+        )
+
+        assert "vision-only-cuda" not in ids and ids[0] == "qwen3-4b"
+        assert chips == [["cpu", True], ["gpu", True]]
+        assert blocked is True
+
+    def test_a_running_job_asks_again_in_a_second(self, run_in_page, script):
+        (polls,) = _run(
+            run_in_page, script, _page_payload(), "out.push(timers.length);"
+        )
+
+        assert polls == 1
+
+    def test_prepare_sends_the_recommended_mode_with_its_size(
+        self, run_in_page, script
+    ):
+        label, sent = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "const btn = rowEl('qwen3-1.7b').querySelector('.sn-mlib-prepare');"
+            "out.push(btn.textContent); fire(btn, 'click');"
+            "out.push(asked('prepare_model'));",
+        )
+
+        assert label == "Prepare for GPU · 870 MB"
+        assert sent == [
+            {
+                "model": "qwen3-1.7b",
+                "modes": ["gpu"],
+                "kind": "",
+                "prepared_only": False,
+            }
+        ]
+
+    def test_the_menu_offers_every_other_mode(self, run_in_page, script):
+        labels, sent = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "const menu = rowEl('qwen3-1.7b').querySelector('.sn-mlib-menu-prepare');"
+            "fire(menu.querySelector('.sn-mlib-menu-btn'), 'click');"
+            "const items = menu.querySelectorAll('.sn-mlib-menu-item');"
+            "out.push(items.map(function (i) { return i.textContent; }));"
+            "fire(items[1], 'click');"
+            "out.push(asked('prepare_model').map(function (d) { return d.modes; }));",
+        )
+
+        assert labels == [
+            "Prepare for CPU · 150 MB",
+            "Prepare for CPU and GPU · 1.0 GB",
+        ]
+        assert sent == [["cpu", "gpu"]]
+
+    def test_remove_asks_first_and_sends_the_part(self, run_in_page, script):
+        sent, questions = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "const menu = rowEl('qwen3-4b').querySelector('.sn-mlib-menu-remove');"
+            "fire(menu.querySelector('.sn-mlib-menu-btn'), 'click');"
+            "fire(menu.querySelectorAll('.sn-mlib-menu-item')[0], 'click');"
+            "out.push(asked('remove_model')); out.push(confirmed);",
+        )
+
+        assert sent[0]["part"] == "weights" and sent[0]["model"] == "qwen3-4b"
+        # In use: the question says what stops.
+        assert "omnia-infer serves it now" in questions[0]
+
+    def test_a_preparing_row_has_its_bar_and_cancel(self, run_in_page, script):
+        width, sent = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "const row = rowEl('all-minilm-l6-v2');"
+            "out.push(row.querySelector('.sn-oinf-bar-fill').style.width);"
+            "fire(row.querySelector('.sn-mlib-cancel'), 'click');"
+            "out.push(asked('cancel_model_job'));",
+        )
+
+        assert width == "42%"
+        assert sent[0]["job_id"] == "j-mini"
+
+    def test_a_failed_prepare_offers_retry_and_show_log(self, run_in_page, script):
+        (buttons,) = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "out.push(rowEl('piper-vi').querySelectorAll('button')"
+            ".map(function (b) { return b.textContent; }));",
+        )
+
+        assert buttons[:2] == ["Retry", "Show log"]
+
+    def test_a_kind_filter_reads_the_list_again_with_it(self, run_in_page, script):
+        (sent,) = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "fire(lib().querySelectorAll('.sn-seg-btn')"
+            ".filter(function (b) { return b.dataset.kind === 'stt'; })[0], 'click');"
+            "out.push(asked('model_library'));",
+        )
+
+        assert sent[-1] == {"kind": "stt", "prepared_only": False}
+
+    def test_prepared_only_reads_the_list_again_with_it(self, run_in_page, script):
+        (sent,) = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "const only = lib().querySelector('.sn-mlib-prepared-only');"
+            "only.checked = true; fire(only, 'change');"
+            "out.push(asked('model_library'));",
+        )
+
+        assert sent[-1]["prepared_only"] is True
+
+    def test_stopped_greys_the_last_list_and_offers_start(self, run_in_page, script):
+        frozen, buttons, start = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            f"draw({json.dumps(_page_payload('stopped'))});"
+            "out.push(lib().querySelectorAll('.sn-mlib-frozen').length);"
+            "out.push(lib().querySelectorAll('.sn-mlib-prepare').length);"
+            "fire(lib().querySelector('.sn-mlib-start-btn'), 'click');"
+            "out.push(asked('omnia_infer_action'));",
+        )
+
+        assert frozen == 1 and buttons == 0
+        assert start == [{"action": "restart"}]
+
+    def test_probe_failed_says_why_with_retry_and_show_log(self, run_in_page, script):
+        payload = _page_payload(
+            "probe_failed", reason=Text("GPU probe crashed", "x")  # i18n: keep
+        )
+
+        text, before, after = _run(
+            run_in_page,
+            script,
+            payload,
+            "out.push(lib().textContent);"
+            "out.push(asked('model_library').length);"
+            "fire(lib().querySelector('.sn-mlib-retry'), 'click');"
+            "out.push(asked('model_library').length);",
+        )
+
+        assert "GPU probe crashed" in text and "The GPU could not be read." in text
+        assert after == before + 1
+
+    def test_a_refusal_without_a_page_is_said_and_the_list_read_again(
+        self, run_in_page, script
+    ):
+        before, text, after = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "out.push(asked('model_library').length);"
+            "draw({notice: 'That is not possible right now', refresh: true});"
+            "out.push(lib().querySelector('.sn-mlib-notice').textContent);"
+            "out.push(asked('model_library').length);",
+        )
+
+        assert text == "That is not possible right now" and after == before + 1
+
+    def test_the_vietnamese_page_draws_its_own_words(self, run_in_page, script):
+        from omnia.core.i18n import set_language
+
+        set_language("vi")
+        payload = _page_payload()
+
+        (text,) = _run(run_in_page, script, payload, "out.push(lib().textContent);")
+
+        assert "Chuẩn bị cho GPU · 870 MB" in text and "Văn bản".upper() in text
+
+
+def test_a_provider_error_reads_as_its_own_words():
+    from omnia.gui.ai_settings.controllers.model_library import ModelLibraryController
+
+    pair = ModelLibraryController._pair(ProviderError("refused"))
+
+    assert (str(pair), pair.vi) == ("refused", "refused")

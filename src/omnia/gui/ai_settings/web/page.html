@@ -9,7 +9,7 @@
   <header class="sn-header">
     <span class="sn-head-ico" aria-hidden="true">{icon}</span>
     <div class="sn-title" data-vi="Cài đặt">Settings</div>
-    <div class="sn-subtitle" data-vi="Nhà cung cấp, key, mức dùng và engine chạy trên máy — dùng chung cho mọi tính năng AI trong Omnia.">Providers, keys, usage and local engines — shared by every AI feature in Omnia.</div>
+    <div class="sn-subtitle" data-vi="Nhà cung cấp, key, mức dùng và model chạy trên máy — dùng chung cho mọi tính năng AI trong Omnia.">Providers, keys, usage and models on this computer — shared by every AI feature in Omnia.</div>
   </header>
   <nav class="sn-subtabs ai-tabs">
     <button class="sn-subtab sn-subtab-active" data-subtab="text" data-vi="Văn bản">Text</button>
@@ -69,8 +69,9 @@
   <div id="sn-runtimes" hidden>
     <div class="sn-native sn-acct-section">
       <div class="sn-native-title" data-vi="Runtime cục bộ">Native runtimes</div>
-      <div class="sn-modal-fields" data-vi="Engine chạy trên máy, cài khi bạn cần — mỗi engine nằm trong một venv riêng; lần cài đầu sẽ tải runtime về.">Optional local engines — installed into an isolated venv; the first install downloads the runtime.</div>
+      <div class="sn-modal-fields" data-vi="omnia-infer chạy model AI ngay trên máy tính này: cài nó một lần, chuẩn bị model bạn sẽ dùng, rồi chọn chúng trong 🔑 Key.">omnia-infer runs AI models on this computer: install it once, prepare the models you will use, then pick them in 🔑 Keys.</div>
       <div id="sn-omnia-infer" class="sn-native-list sn-oinf"></div>
+      <div id="sn-model-library" class="sn-native-list sn-mlib"></div>
       <div id="sn-native-list" class="sn-native-list"></div>
     </div>
   </div>

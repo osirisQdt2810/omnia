@@ -1,11 +1,12 @@
 
   /**
    * AI settings page — part 4 of 6 of the page IIFE.
-   * The Native runtimes subtab: optional local engines installed into an isolated venv.
+   * The Native runtimes subtab's "Other runtimes": Omnia's own runtimes (the audio codec)
+   * installed into an isolated venv; omnia-infer has a row and a model list of its own.
    */
 
-  // --- Native runtimes (ADR-005) -------------------------------------------------------
-  // Optional local engines (TTS/...) installed into an isolated venv. Each row is a checkbox
+  // --- Other runtimes (ADR-005) --------------------------------------------------------
+  // Omnia's own runtimes installed into an isolated venv. Each row is a checkbox
   // (checked = installed) + a status line. Ticking installs and unticking uninstalls, both
   // OFF-THREAD: the outcome is pushed back through window.__snNativeRuntime* (an uninstall can
   // take seconds on Windows, waiting for the runtime's processes to let go of its files).
@@ -41,12 +42,12 @@
         "</div>";
       return;
     }
+    // One heading for them all: omnia-infer, above, is the runtime that runs models.
+    const head = document.createElement("div");
+    head.className = "sn-native-section";
+    head.textContent = t("Other runtimes", "Runtime khác").toUpperCase();
+    nativeListEl.appendChild(head);
     sections.forEach(function (group) {
-      const head = document.createElement("div");
-      head.className = "sn-native-section";
-      // The section's title in the page's language, from Python; the id is the fallback.
-      head.textContent = (group.title || group.section || "").toUpperCase();
-      nativeListEl.appendChild(head);
       (group.runtimes || []).forEach(function (rt) {
         nativeListEl.appendChild(nativeRuntimeRow(rt));
       });
