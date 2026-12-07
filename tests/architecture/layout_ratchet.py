@@ -39,7 +39,6 @@ RATCHET: dict[str, frozenset[str]] = {
     ),
     "R5": frozenset(
         {
-            "omnia.plugins.reviewing.word_mastery.domain.overlay.quiz",
             "omnia.plugins.samples.sample_library.features.thread_view.domain",
             "omnia.plugins.samples.sample_library.features.thread_view.integration",
         }
@@ -63,7 +62,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.gui.smart_notes.dialogs.controllers.config.controller",
             "omnia.gui.smart_notes.dialogs.controllers.user_tools.controller",
             "omnia.plugins.progress.cultivation.services.cultivation_service",
-            "omnia.plugins.reviewing.voice_answer.domain.answer",
             "omnia.plugins.samples.sample_library.domain.catalog.catalog",
             "omnia.plugins.samples.sample_library.domain.catalog.sample",
             "omnia.plugins.samples.sample_library.services.library",
@@ -83,11 +81,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.plugins.grading.settings.grading_status:logic",
             "omnia.plugins.grading.typed_accuracy:logic",
             "omnia.plugins.grading.typed_accuracy:store",
-            "omnia.plugins.reviewing.audio_speed:logic",
-            "omnia.plugins.reviewing.auto_flip:countdown",
-            "omnia.plugins.reviewing.auto_flip:logic",
-            "omnia.plugins.reviewing.auto_flip:media_watch",
-            "omnia.plugins.reviewing.auto_flip:runtime",
         }
     ),
     "R12": frozenset(
@@ -104,14 +97,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.plugins.intelligence.phrase_check.integration",
             "omnia.plugins.progress.cultivation.domain",
             "omnia.plugins.progress.cultivation.integration",
-            "omnia.plugins.reviewing.audio_speed.logic",
-            "omnia.plugins.reviewing.auto_flip.integration",
-            "omnia.plugins.reviewing.auto_flip.logic",
-            "omnia.plugins.reviewing.voice_answer.domain",
-            "omnia.plugins.reviewing.voice_answer.integration",
-            "omnia.plugins.reviewing.voice_answer.ui",
-            "omnia.plugins.reviewing.word_mastery.domain",
-            "omnia.plugins.reviewing.word_mastery.integration",
             "omnia.plugins.samples.sample_library.domain",
             "omnia.plugins.samples.sample_library.features.thread_view.domain",
             "omnia.plugins.samples.sample_library.features.thread_view.integration",

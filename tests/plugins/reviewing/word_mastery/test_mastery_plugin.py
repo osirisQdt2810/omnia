@@ -13,9 +13,9 @@ from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery import WordMasteryPlugin
+from omnia.plugins.reviewing.word_mastery.bridges.template import mastery_js
 from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
-from omnia.plugins.reviewing.word_mastery.integration.sweeper import MARK_KEY, STAGE_KEY
-from omnia.plugins.reviewing.word_mastery.integration.template_bridge import mastery_js
+from omnia.plugins.reviewing.word_mastery.relations.sweeper import MARK_KEY, STAGE_KEY
 from tests.plugins.reviewing.word_mastery.mastery_fakes import (
     NOW,
     TODAY,

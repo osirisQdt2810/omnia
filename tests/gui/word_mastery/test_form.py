@@ -15,7 +15,7 @@ import pytest
 
 from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.gui.word_mastery.form import MemoryStagesForm
-from omnia.plugins.reviewing.word_mastery.domain.setup_checks import SetupWarning
+from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 
 _ROLES = {
     "enabled": True,

@@ -6,18 +6,18 @@ import json
 
 from omnia.core.language import i18n
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.reviewing.voice_answer.domain.check.checker import AnswerChecker
-from omnia.plugins.reviewing.voice_answer.domain.check.coverage import (
+from omnia.plugins.reviewing.voice_answer.feedback.tiers import (
+    MEANING_ENGLISH_ONLY,
+)
+from omnia.plugins.reviewing.voice_answer.listening.controller import VoiceController
+from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
+from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.matching.coverage import (
     CoverageReport,
     PhraseResult,
 )
-from omnia.plugins.reviewing.voice_answer.domain.grading import CoverageGrader
-from omnia.plugins.reviewing.voice_answer.services.check_tiers import (
-    MEANING_ENGLISH_ONLY,
-)
-from omnia.plugins.reviewing.voice_answer.services.controller import VoiceController
-from omnia.plugins.reviewing.voice_answer.services.voice_result import VoiceResult
-from omnia.plugins.reviewing.voice_answer.ui.view import VoiceView
+from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
+from omnia.plugins.reviewing.voice_answer.panel.view import VoiceView
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     FakeBridge,
     FakeCard,

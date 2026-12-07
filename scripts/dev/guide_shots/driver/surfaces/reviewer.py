@@ -28,7 +28,7 @@ from scripts.dev.guide_shots.shot_list import BAR, PAGE, Crop, Region, Step
 
 #: Anki's main window, pinned for every reviewer picture (no wider than a picture may be).
 WINDOW_SIZE = (960, 720)
-#: Auto Flip's countdown ring (``plugins/reviewing/auto_flip/countdown.py``).
+#: Auto Flip's countdown ring (``plugins/reviewing/auto_flip/reviewer/countdown.py``).
 _COUNTDOWN = "omnia-autoflip-timer"
 #: Holds the ring still at ``left`` of ``total`` seconds.
 _FREEZE_COUNTDOWN = """(function(left, total){

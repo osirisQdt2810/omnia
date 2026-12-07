@@ -305,7 +305,7 @@ class TestWordMasteryOverlayKeys:
 
     def test_the_restated_keys_are_word_masterys_own(self):
         # ADR-027: the library restates the overlay keys instead of importing them.
-        from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import (
+        from omnia.plugins.reviewing.word_mastery.overlay.spec import (
             OVERLAY_KEYS,
         )
         from omnia.plugins.samples.sample_library.domain.catalog import (

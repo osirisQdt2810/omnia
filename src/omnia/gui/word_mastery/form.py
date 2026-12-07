@@ -51,8 +51,7 @@ from omnia.plugins.reviewing.word_mastery.config import (
     TemplateRole,
     WordMasterySettings,
 )
-from omnia.plugins.reviewing.word_mastery.domain.formats import SupportedFormats
-from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import (
+from omnia.plugins.reviewing.word_mastery.overlay.spec import (
     ANSWER_MODE,
     MODE_SAY,
     MODE_TYPE,
@@ -60,8 +59,9 @@ from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import (
     OVERLAY_TEMPLATES,
     OverlaySpec,
 )
-from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
-from omnia.plugins.reviewing.word_mastery.domain.setup_checks import SetupWarning
+from omnia.plugins.reviewing.word_mastery.stages.formats import SupportedFormats
+from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 
 logger = get_logger("word_mastery")
 

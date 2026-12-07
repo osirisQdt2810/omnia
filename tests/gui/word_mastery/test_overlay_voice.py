@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from omnia.plugins.reviewing.word_mastery.integration.answer_overlay import (
+from omnia.plugins.reviewing.word_mastery.overlay.answer import (
     OVERLAY_LIB_JS,
 )
 

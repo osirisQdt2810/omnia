@@ -2,7 +2,7 @@
 //
 // Injected by the web injector on both sides, before the per-card statement that calls
 // render(payload) or clear(). The payload is built in
-// plugins/reviewing/word_mastery/domain/overlay/builder.py (all wording lives there); every string reaches
+// plugins/reviewing/word_mastery/overlay/builder.py (all wording lives there); every string reaches
 // the page through textContent, never innerHTML, because it comes from the learner's own fields.
 //
 // The panel is position:fixed and appended to <body>, outside Anki's #qa, so the card's

@@ -1,5 +1,5 @@
 // Auto-flip reviewer countdown overlay. Three self-contained, CSP-safe snippets, one per
-// marker section. The Python loader (``plugins/reviewing/auto_flip/countdown.py``) splits on the
+// marker section. The Python loader (``plugins/reviewing/auto_flip/reviewer/countdown.py``) splits on the
 // ``// ===NAME===`` markers and replaces the ``__TOKEN__`` placeholders with JSON-encoded
 // values (so the dynamic parts stay in Python; the JS body lives here). Each section below is
 // reformatted to the Google JS Style Guide; the ``// ===NAME===`` markers and the ``__...__``

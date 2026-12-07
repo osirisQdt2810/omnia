@@ -12,12 +12,12 @@ from omnia.plugins.reviewing.auto_flip.config import (
     AutoFlipDeckOverride,
     AutoFlipSettings,
 )
-from omnia.plugins.reviewing.auto_flip.countdown import (
+from omnia.plugins.reviewing.auto_flip.reviewer.countdown import (
     build_countdown_js,
     clear_countdown_js,
     mark_countdown_cancelled_js,
 )
-from omnia.plugins.reviewing.auto_flip.logic import (
+from omnia.plugins.reviewing.auto_flip.timing.delays import (
     FlipState,
     delay_ms,
     effective_delays,
@@ -884,7 +884,9 @@ class TestHtml5MediaWait:
     """
 
     def test_media_watch_js_mentions_ops_and_bridge(self):
-        from omnia.plugins.reviewing.auto_flip.media_watch import build_media_watch_js
+        from omnia.plugins.reviewing.auto_flip.reviewer.audio_wait import (
+            build_media_watch_js,
+        )
 
         js = build_media_watch_js()
         assert "auto_flip" in js

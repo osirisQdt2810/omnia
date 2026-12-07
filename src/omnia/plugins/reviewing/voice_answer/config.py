@@ -30,7 +30,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 )
 from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
-from omnia.plugins.reviewing.voice_answer.domain.answer_source import (
+from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     MANUAL,
     MODES,
