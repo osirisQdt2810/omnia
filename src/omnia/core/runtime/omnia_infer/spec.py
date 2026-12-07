@@ -48,9 +48,12 @@ from omnia.core.runtime.native_runtime import (
 #: **0.7.1** fixes an unknown ``model`` on any ``/v1/*`` route answering a bare 500: it is
 #: now the same ``404 model_not_served`` every other refusal of that model already uses.
 #: No contract change; the vendored client is unchanged between 0.7.0 and 0.7.1.
-VERSION = "0.7.1"
+#: **0.7.2** never starts a model on a GPU another user's process holds (``[devices] exclusive``)
+#: and makes vLLM's memory margin configurable; the client only gains two defaulted fields on
+#: ``GpuInfo`` (``eligible``, ``eligibility``), so nothing Omnia sends or reads changes.
+VERSION = "0.7.2"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "a90e2793e0323f2e4fd138bd77222371ffde93fc7b9b1a16ccf9a05f982aa195"
+_SHA256 = "cc57914b645b07434b5e203427b4a7ed130c72ac48fd2c194c85c510e5db2a1e"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
