@@ -144,6 +144,11 @@ def build_ai_settings_html(
     )
 
 
+def _is_installed(runtime: Any) -> bool:
+    """Whether ``runtime`` (a lookup's answer, None for a name it does not know) is installed."""
+    return runtime is not None and bool(runtime.is_installed())
+
+
 def native_runtimes_payload(
     lookup: Optional[Callable[[str], Any]] = None,
 ) -> dict[str, Any]:
@@ -185,7 +190,7 @@ def native_runtimes_payload(
                         "label": tr(cls.label),
                         "size_hint": tr(cls.size_hint),
                         "section": cls.section,
-                        "installed": lookup(cls.name).is_installed(),
+                        "installed": _is_installed(lookup(cls.name)),
                     }
                     for cls in shown
                 ],
