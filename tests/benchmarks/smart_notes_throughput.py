@@ -36,7 +36,7 @@ that is a property of the RIG being reported as a property of the WORLD:
 NOT collected by pytest (the filename does not match ``test_*.py``), deliberately: the whole
 suite runs on five CI legs per PR and a wall-clock benchmark would add its sleep budget to
 every one of them. The collected suite keeps the zero-latency invariant tests instead
-(``tests/plugins/smart_notes/test_concurrency.py``); this file answers "how much faster", and
+(``tests/plugins/intelligence/smart_notes/test_concurrency.py``); this file answers "how much faster", and
 — just as importantly — "did anything stop being generated".
 
 The workload mirrors the real note type this change was measured against: 17 enabled fields in
@@ -77,16 +77,18 @@ from fakes import (  # noqa: E402
 )
 
 from omnia.core.system.network.limiter import PROVIDER_LIMITER  # noqa: E402
-from omnia.plugins.smart_notes.config import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.config import (  # noqa: E402
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
 )
-from omnia.plugins.smart_notes.engine import GenerationService  # noqa: E402
-from omnia.plugins.smart_notes.integration.generation import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.engine import (  # noqa: E402
+    GenerationService,
+)
+from omnia.plugins.intelligence.smart_notes.generation import (  # noqa: E402
     batch as batch_module,
 )
-from omnia.plugins.smart_notes.integration.generation.batch import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.generation.batch import (  # noqa: E402
     BatchGenerator,
 )
 

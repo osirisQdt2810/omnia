@@ -20,14 +20,18 @@ from typing import TYPE_CHECKING, Any
 
 from omnia.gui.ai_settings.context import AiSettingsContext
 from omnia.gui.settings.controls.feature_models import FeatureModels
-from omnia.plugins.smart_notes import SmartNotesPlugin
-from omnia.plugins.smart_notes.gen_status import smart_field_names
+from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
+from omnia.plugins.intelligence.smart_notes.generation.records.gen_status import (
+    smart_field_names,
+)
 
 if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository
     from omnia.core.intelligence.providers.tts.voice_cache import VoiceCache
     from omnia.core.system.native_runtimes.venvs import VenvManager
-    from omnia.plugins.smart_notes.integration import SmartNotesStore
+    from omnia.plugins.intelligence.smart_notes.generation.records import (
+        SmartNotesStore,
+    )
 
 
 def smart_note_type_fields(note_type: str) -> list[str]:

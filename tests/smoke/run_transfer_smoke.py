@@ -2,7 +2,7 @@ r"""Drive every Export / Import control in the Smart Notes dialog against real Q
 collection — the same way ``run_smoke.py`` does, and for the same reason.
 
 ``tests/conftest.py`` stubs ``aqt``/``anki``, so the pytest suite can prove the transfer LOGIC
-(``tests/plugins/smart_notes/transfer/``) but can never prove that a button exists, that
+(``tests/plugins/intelligence/smart_notes/transfer/``) but can never prove that a button exists, that
 clicking it reaches the right op, that the collision modal appears, or that a mapping select
 the user changes ends up in what gets written. Those need the real page and the real bridge.
 
@@ -49,24 +49,26 @@ from aqt.qt import QApplication, QMainWindow, QMenu  # noqa: E402
 app = QApplication.instance() or QApplication(sys.argv)
 
 from omnia.core.components.config import ConfigLoader, ConfigRepository  # noqa: E402
-from omnia.plugins.smart_notes.config import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.config import (  # noqa: E402
     FieldDep,
     FieldToolConfig,
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
 )
-from omnia.plugins.smart_notes.engine.tools.user.loader import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.toolbox.user.loader import (  # noqa: E402
     UserToolLoader,
 )
-from omnia.plugins.smart_notes.engine.tools.user.store import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.toolbox.user.store import (  # noqa: E402
     UserToolStore,
 )
-from omnia.plugins.smart_notes.transfer import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.transfer import (  # noqa: E402
     SMART_NOTES_KEY,
     BundleImporter,
     ImportPlanner,
 )
-from omnia.plugins.smart_notes.transfer.bundle import parse_bundle  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.transfer.bundle import (  # noqa: E402
+    parse_bundle,
+)
 
 SOURCE = "OmniaTransferSource"
 TARGET = "OmniaTransferTarget"
@@ -392,7 +394,7 @@ def _tool_approval(page: Page) -> str:
     The seeded config uses no user tool, so the approval block must be ABSENT here — which is
     the assertion that the section is driven by what the file carries rather than always shown.
     A bundle that does carry one is covered headlessly in
-    ``tests/plugins/smart_notes/transfer/test_imported_tools.py``.
+    ``tests/plugins/intelligence/smart_notes/transfer/test_imported_tools.py``.
     """
     state = page.json(
         "JSON.stringify({block: !!document.getElementById('sn-import-tools'),"

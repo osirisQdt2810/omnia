@@ -23,12 +23,12 @@ import re
 
 from omnia.gui.smart_notes.html import build_smart_notes_html
 from omnia.gui.smart_notes.payload import FieldRowCodec, PagePayload
-from omnia.plugins.smart_notes.config import (
+from omnia.plugins.intelligence.smart_notes.config import (
     FieldToolConfig,
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
 )
-from omnia.plugins.smart_notes.engine import compile_field_rule
+from omnia.plugins.intelligence.smart_notes.engine import compile_field_rule
 
 
 def _row(field: str, **kw) -> dict:
@@ -151,7 +151,7 @@ class TestFiveSyncPoints:
         the SYNCED blob, where a device on a pre-ADR-010 release validates with `extra="forbid"`
         and crashes on every note-add.
         """
-        from omnia.plugins.smart_notes.config import SmartNotesFieldConfig
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldConfig
 
         legacy = SmartNotesFieldConfig(
             **{"field": "Def", "enabled": True, "type": "text"}
@@ -693,7 +693,9 @@ class TestTheThreeChainStatesSurviveTheWholeLoOP:
     """
 
     def _compiled(self, row) -> list[str]:
-        from omnia.plugins.smart_notes.engine.rules import compile_field_rule
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            compile_field_rule,
+        )
 
         return [spec.name for spec in compile_field_rule(row, "Word").tools]
 

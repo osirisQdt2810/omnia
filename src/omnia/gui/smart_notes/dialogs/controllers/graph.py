@@ -138,7 +138,7 @@ class GraphController:
                 )
                 return
 
-            from omnia.plugins.smart_notes.authoring import PromptAuthor
+            from omnia.plugins.intelligence.smart_notes.authoring import PromptAuthor
 
             anki_compat.run_in_background(
                 lambda: PromptAuthor(hub.llm()).classify_dependencies_batch(
@@ -181,7 +181,9 @@ class GraphController:
         so a row goes to the LLM (``uncached_items``) unless its exact prompt was already classified
         this session (memo hit → ``cached``). See :class:`_DepPlan`.
         """
-        from omnia.plugins.smart_notes.engine.interpolation import extract_field_refs
+        from omnia.plugins.intelligence.smart_notes.engine.interpolation import (
+            extract_field_refs,
+        )
 
         uncached_items: list[tuple[str, str, list[str]]] = []
         cached: dict[str, dict[str, str]] = {}
@@ -218,7 +220,9 @@ class GraphController:
         per-field ``depends_on`` payload the page applies.
         """
         from omnia.gui.smart_notes.payload import FieldRowCodec
-        from omnia.plugins.smart_notes.engine.rules import reconcile_field_deps
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            reconcile_field_deps,
+        )
 
         fresh = {
             field: {k.field: k.kind for k in kindings}
@@ -278,9 +282,13 @@ class GraphController:
         verdict (so the just-written auto-prompt / improved prompts drive the graph's colours).
         """
         from omnia.gui.smart_notes.payload import FieldRowCodec
-        from omnia.plugins.smart_notes.authoring import PromptAuthor
-        from omnia.plugins.smart_notes.engine.interpolation import extract_field_refs
-        from omnia.plugins.smart_notes.engine.rules import reconcile_field_deps
+        from omnia.plugins.intelligence.smart_notes.authoring import PromptAuthor
+        from omnia.plugins.intelligence.smart_notes.engine.interpolation import (
+            extract_field_refs,
+        )
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            reconcile_field_deps,
+        )
 
         items: list[tuple[str, str, list[str]]] = []
         for row in rows:
@@ -331,7 +339,10 @@ class GraphController:
             ``{syntax_errors:[...], consistency:{ok, added_fields, removed_fields, kind_changes,
             messages}}``, or ``{error}`` on a malformed request.
         """
-        from omnia.plugins.smart_notes.engine import NodeEdgeSet, validate_prompt_syntax
+        from omnia.plugins.intelligence.smart_notes.engine import (
+            NodeEdgeSet,
+            validate_prompt_syntax,
+        )
 
         try:
             target = str(data.get("target_field", ""))
@@ -400,7 +411,7 @@ class GraphController:
             return
         known = smart_note_type_fields(note_type)
 
-        from omnia.plugins.smart_notes.authoring import PromptAuthor
+        from omnia.plugins.intelligence.smart_notes.authoring import PromptAuthor
 
         def work() -> list[dict[str, Any]]:
             author = PromptAuthor(hub.llm())
@@ -485,7 +496,7 @@ class GraphController:
         fixed_deps = self._deps_from_payload_pairs(data.get("fixed_deps", []))
         known = smart_note_type_fields(note_type)
 
-        from omnia.plugins.smart_notes.authoring import PromptAuthor
+        from omnia.plugins.intelligence.smart_notes.authoring import PromptAuthor
 
         anki_compat.run_in_background(
             lambda: PromptAuthor(hub.llm()).improve_in_popover(
@@ -518,7 +529,7 @@ class GraphController:
     @staticmethod
     def _edge_change_from_payload(change: Any) -> Any:
         """Build an :class:`EdgeChange` from the posted ``{action, src, old_kind, new_kind}`` dict."""
-        from omnia.plugins.smart_notes.authoring import EdgeChange
+        from omnia.plugins.intelligence.smart_notes.authoring import EdgeChange
 
         data = change if isinstance(change, dict) else {}
         return EdgeChange(

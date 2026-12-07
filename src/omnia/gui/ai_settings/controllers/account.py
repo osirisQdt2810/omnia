@@ -31,7 +31,7 @@ from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.hub.views.accounts import Row
-    from omnia.plugins.smart_notes.engine import GenerationResult
+    from omnia.plugins.intelligence.smart_notes.engine import GenerationResult
 
 logger = get_logger("ai_settings")
 
@@ -96,8 +96,12 @@ class AccountController:
         # features only show up through their recorded usage rows -- when a second feature
         # pins its own models, have each publish them through core.services instead.
         try:
-            from omnia.plugins.smart_notes.account import models_in_use
-            from omnia.plugins.smart_notes.integration import SmartNotesStore
+            from omnia.plugins.intelligence.smart_notes.engine.account import (
+                models_in_use,
+            )
+            from omnia.plugins.intelligence.smart_notes.generation.records import (
+                SmartNotesStore,
+            )
 
             return models_in_use(SmartNotesStore().load(), llm, tts)
         except Exception:  # boundary: the window must open without Smart Notes' rules
@@ -165,8 +169,10 @@ class AccountController:
             )
             return
         try:
-            from omnia.plugins.smart_notes.config import SmartNotesFieldRule
-            from omnia.plugins.smart_notes.engine import GenerationService
+            from omnia.plugins.intelligence.smart_notes.config import (
+                SmartNotesFieldRule,
+            )
+            from omnia.plugins.intelligence.smart_notes.engine import GenerationService
         except Exception:  # boundary: the page must hear back either way
             logger.exception("ai_settings: playground engine unavailable")
             self._push_account_test(

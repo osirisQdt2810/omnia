@@ -221,7 +221,9 @@ def _migrate_tool_imports(user_files: Path) -> None:
     would have, and the step runs again at the next start.
     """
     try:
-        from omnia.plugins.smart_notes.toolbox.imports import ToolImportMigration
+        from omnia.plugins.intelligence.smart_notes.toolbox.imports import (
+            ToolImportMigration,
+        )
 
         ToolImportMigration(user_files / "tools", user_files / "migrations").run()
     except Exception:

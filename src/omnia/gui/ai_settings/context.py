@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository
     from omnia.core.intelligence.providers.tts.voice_cache import VoiceCache
     from omnia.core.system.native_runtimes.venvs import VenvManager
-    from omnia.plugins.smart_notes.engine import GenerationResult
+    from omnia.plugins.intelligence.smart_notes.engine import GenerationResult
 
 
 class AiSettingsContext:

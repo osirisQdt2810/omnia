@@ -800,7 +800,9 @@ def _check_smart_notes_surfaces(smoke: OmniaSmoke) -> None:
     uses, and the saved rules are read back through the store that owns them.
     """
     from omnia.gui.smart_notes.dialogs import SmartNotesDialog
-    from omnia.plugins.smart_notes.integration import SmartNotesStore
+    from omnia.plugins.intelligence.smart_notes.generation.records import (
+        SmartNotesStore,
+    )
 
     buttons: list[Any] = []
     gui_hooks.editor_did_init_buttons(buttons, smoke.editor_stub())

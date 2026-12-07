@@ -62,13 +62,13 @@ from omnia.gui.smart_notes.dialogs.controllers.user_tools import (  # noqa: E402
     UserToolsController,
 )
 from omnia.gui.smart_notes.html import build_smart_notes_html  # noqa: E402
-from omnia.plugins.smart_notes.config import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.config import (  # noqa: E402
     FieldToolConfig,
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
 )
-from omnia.plugins.smart_notes.engine.tools import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.engine.tools import (  # noqa: E402
     INPUT_KIND_EXTENSIONS,
     TOOL_REGISTRY,
     UserToolLoader,
@@ -76,7 +76,7 @@ from omnia.plugins.smart_notes.engine.tools import (  # noqa: E402
     UserToolStore,
     get_tool,
 )
-from omnia.plugins.smart_notes.engine.tools.user.trial.media_sample import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.toolbox.user.media_sample import (  # noqa: E402
     media_family,
 )
 
@@ -86,8 +86,8 @@ from typing import ClassVar
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import Produced, Tool, register_tool
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import Produced, Tool, register_tool
 
 
 class ExtParams(PersistedModel):
@@ -613,7 +613,9 @@ class TestTheTestRunIsRepresentative:
 
     def test_generation_still_uses_the_real_collection(self, monkeypatch):
         # The safety narrowing is for the TEST path only. A real run must see real media.
-        from omnia.plugins.smart_notes.engine.tools import resolve_media_dir
+        from omnia.plugins.intelligence.smart_notes.engine.tools import (
+            resolve_media_dir,
+        )
 
         monkeypatch.setattr(
             "omnia.core.system.anki_compat.media_dir",
@@ -633,8 +635,10 @@ class TestTheTestRunIsRepresentative:
         The shared resolver still exists and is still the ONE way the real folder is found — it
         is simply not what the test path uses.
         """
-        import omnia.plugins.smart_notes.engine.execution.service as service
-        from omnia.plugins.smart_notes.engine.tools import resolve_media_dir
+        import omnia.plugins.intelligence.smart_notes.engine.service as service
+        from omnia.plugins.intelligence.smart_notes.engine.tools import (
+            resolve_media_dir,
+        )
 
         assert service.resolve_media_dir is resolve_media_dir
 

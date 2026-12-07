@@ -8,8 +8,11 @@ from typing import TYPE_CHECKING, Any, Final, Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import t
 from omnia.core.system import anki_compat
-from omnia.plugins.smart_notes.engine.tools import INPUT_KIND_EXTENSIONS, TEXT_INPUT
-from omnia.plugins.smart_notes.engine.tools.user.trial.media_sample import (
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
+    INPUT_KIND_EXTENSIONS,
+    TEXT_INPUT,
+)
+from omnia.plugins.intelligence.smart_notes.toolbox.user.media_sample import (
     MediaSampleStage,
     image_data_uri,
     media_family,
@@ -17,7 +20,7 @@ from omnia.plugins.smart_notes.engine.tools.user.trial.media_sample import (
 )
 
 if TYPE_CHECKING:
-    from omnia.plugins.smart_notes.engine.tools import ToolTestResult
+    from omnia.plugins.intelligence.smart_notes.engine.tools import ToolTestResult
 
 logger = get_logger("smart_notes")
 
@@ -75,7 +78,7 @@ class TrialMedia:
         The picker is filtered to the kind that input declares and opens in the collection's
         media folder — where the interesting files already are — but accepts a file from
         anywhere. Whatever is chosen is staged OUTSIDE the collection (see
-        :class:`~omnia.plugins.smart_notes.engine.tools.user.trial.media_sample.MediaSampleStage` for why a
+        :class:`~omnia.plugins.intelligence.smart_notes.toolbox.user.media_sample.MediaSampleStage` for why a
         test must not add to synced media), under this input's own slot, so another input's file
         stays staged.
 

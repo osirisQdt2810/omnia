@@ -57,7 +57,7 @@ class PersistedModel(BaseModel):
     Declared fields are still fully validated — this tolerance is about unknown KEYS. A new
     VALUE for an existing field (a generation type this version does not implement) is a
     separate concern each model handles itself; see
-    :class:`omnia.plugins.smart_notes.config.SmartNotesFieldConfig`.
+    :class:`omnia.plugins.intelligence.smart_notes.config.SmartNotesFieldConfig`.
     """
 
     class Config:

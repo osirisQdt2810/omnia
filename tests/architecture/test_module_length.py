@@ -27,7 +27,7 @@ MAX_MODULE_LINES = 600
 LONG_MODULES = {
     # On the user-tool import surface (ADR-039): "a module on the list stays a module", and its
     # public names are a breaking-change contract for tools saved on learners' machines.
-    "plugins/smart_notes/config.py": 699,
+    "plugins/intelligence/smart_notes/config.py": 699,
 }
 
 #: Modules that hold words rather than logic, exempt from the limit.

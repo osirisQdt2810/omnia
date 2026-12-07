@@ -1,8 +1,8 @@
 """The Tools tab's controller: author, review, test, save and delete user-authored tools.
 
 The Anki glue over
-:mod:`omnia.plugins.smart_notes.engine.tools.user` (the on-disk store + loader + the
-review gate) and :class:`~omnia.plugins.smart_notes.authoring.tool_author.ToolAuthor` (the one
+:mod:`omnia.plugins.intelligence.smart_notes.toolbox.user` (the on-disk store + loader + the
+review gate) and :class:`~omnia.plugins.intelligence.smart_notes.authoring.tool_author.ToolAuthor` (the one
 LLM call). The flow it enforces is the safety model, so it is worth stating in one place:
 
 1. ``user_tool_generate`` runs the LLM OFF the Qt thread and pushes the FULL generated source
@@ -10,7 +10,7 @@ LLM call). The flow it enforces is the safety model, so it is worth stating in o
 2. ``user_tool_test`` compiles that exact source and runs it once on the user's sample value,
    also off-thread (a user tool is arbitrary Python; the main thread must not wait on it).
 3. ``user_tool_save`` REFUSES unless that exact source has been through step 2 in this session
-   (:class:`~omnia.plugins.smart_notes.engine.tools.user.trial.tester.ReviewGate`). The disabled Save
+   (:class:`~omnia.plugins.intelligence.smart_notes.toolbox.user.tester.ReviewGate`). The disabled Save
    button in the page is a courtesy; this is the rule.
 4. ``user_tool_delete`` first reports which fields reference the tool and only deletes once the
    page confirms.
@@ -30,8 +30,8 @@ from omnia.core.language.i18n import message_of, t, tr
 from omnia.core.system import anki_compat
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 from omnia.gui.smart_notes.dialogs.controllers.user_tools.trial_media import TrialMedia
-from omnia.plugins.smart_notes.engine import LanguageDetector
-from omnia.plugins.smart_notes.engine.tools import (
+from omnia.plugins.intelligence.smart_notes.engine import LanguageDetector
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
     ReviewGate,
     ToolContext,
     UserToolError,
@@ -50,8 +50,8 @@ from omnia.plugins.smart_notes.engine.tools import (
 )
 
 if TYPE_CHECKING:
-    from omnia.plugins.smart_notes.config import ToolUsage
-    from omnia.plugins.smart_notes.engine.tools import Tool, ToolTestResult
+    from omnia.plugins.intelligence.smart_notes.config import ToolUsage
+    from omnia.plugins.intelligence.smart_notes.engine.tools import Tool, ToolTestResult
 
 logger = get_logger("smart_notes")
 
@@ -112,7 +112,7 @@ class UserToolsController:
         this flow arbitrary execution happens exactly once — on Run, after the risk banner has
         told the user what the code reaches for. The form is needed before Run, so it is read
         from the source text instead (see
-        :func:`~omnia.plugins.smart_notes.engine.tools.user.trial.tester.declared_inputs`). One AST
+        :func:`~omnia.plugins.intelligence.smart_notes.toolbox.user.tester.declared_inputs`). One AST
         parse, cheap enough to answer on a keystroke debounce, like ``user_tool_risks`` beside
         it — so this is synchronous and un-threaded too.
         """
@@ -262,7 +262,7 @@ class UserToolsController:
             }
         fields = [str(name) for name in data.get("all_fields", [])]
 
-        from omnia.plugins.smart_notes.authoring import ToolAuthor
+        from omnia.plugins.intelligence.smart_notes.authoring import ToolAuthor
 
         author = ToolAuthor(hub.llm())
         anki_compat.run_in_background(
@@ -441,7 +441,7 @@ class UserToolsController:
         Read defensively and per tool: a user tool is code from outside this repo, so a class
         that fails to describe itself must cost only its own card.
         """
-        from omnia.plugins.smart_notes.engine.tools import get_tool
+        from omnia.plugins.intelligence.smart_notes.engine.tools import get_tool
 
         cls: Optional[type[Tool]] = get_tool(name)
         if cls is None:

@@ -32,9 +32,12 @@ from omnia.gui.smart_notes.dialogs.controllers import (
     UserToolsController,
 )
 from omnia.gui.smart_notes.html import build_smart_notes_html
-from omnia.plugins.smart_notes.engine import LanguageDetector
-from omnia.plugins.smart_notes.engine.tools import ToolContext, tools_catalog
-from omnia.plugins.smart_notes.integration import SmartNotesStore
+from omnia.plugins.intelligence.smart_notes.engine import LanguageDetector
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
+    ToolContext,
+    tools_catalog,
+)
+from omnia.plugins.intelligence.smart_notes.generation.records import SmartNotesStore
 
 if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository

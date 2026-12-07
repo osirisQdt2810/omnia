@@ -128,11 +128,11 @@ class CustomPromptDialog(QDialog):
         self._buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(enabled)
 
     def _on_generate(self) -> None:
-        from omnia.plugins.smart_notes.config import (
+        from omnia.plugins.intelligence.smart_notes.config import (
             SmartNotesFieldRule,
             default_tool_chain,
         )
-        from omnia.plugins.smart_notes.engine import GenerationService
+        from omnia.plugins.intelligence.smart_notes.engine import GenerationService
 
         prompt = self._prompt_edit.toPlainText().strip()
         if not prompt:
@@ -211,8 +211,10 @@ class CustomPromptDialog(QDialog):
         if self._result is None:
             self.reject()
             return
-        from omnia.plugins.smart_notes.integration.generation.batch import materialize
-        from omnia.plugins.smart_notes.provenance import to_store
+        from omnia.plugins.intelligence.smart_notes.generation.batch import materialize
+        from omnia.plugins.intelligence.smart_notes.generation.records.provenance import (
+            to_store,
+        )
 
         # nid 0 is fine: media filenames are namespaced by field, and a one-off has no note id.
         value = materialize(0, _Target(self._target_field), self._result)

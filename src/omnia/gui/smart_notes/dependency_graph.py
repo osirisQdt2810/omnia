@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.core.language.i18n import message_of, t
-from omnia.plugins.smart_notes.config import (
+from omnia.plugins.intelligence.smart_notes.config import (
     SmartNotesNoteTypeConfig,
 )
 
@@ -19,7 +19,7 @@ class DependencyGraphPayload:
         ``would_create_cycle`` precheck on Apply is complete given a fresh graph, but a cyclic
         prompt+deps could still land in a row via any bug / stale graph. The save path calls this so a
         deadlocking config is never persisted. Pure: builds the effective :class:`FieldGraph` and runs
-        its :meth:`~omnia.plugins.smart_notes.engine.dependencies.graph.FieldGraph.validate_acyclic`
+        its :meth:`~omnia.plugins.intelligence.smart_notes.engine.dependencies.graph.FieldGraph.validate_acyclic`
         guard, which considers only HARD edges — a soft cycle (two fields that optionally reference
         each other) is generatable and must NOT block saving. Unit-tests headless.
 
@@ -29,8 +29,10 @@ class DependencyGraphPayload:
         Returns:
             A ready-to-show error string when the HARD edges form a cycle, or ``""`` otherwise.
         """
-        from omnia.plugins.smart_notes.engine.dependencies.graph import FieldGraph
-        from omnia.plugins.smart_notes.engine.dependencies.ordering import (
+        from omnia.plugins.intelligence.smart_notes.engine.dependencies.graph import (
+            FieldGraph,
+        )
+        from omnia.plugins.intelligence.smart_notes.engine.dependencies.ordering import (
             SmartNotesCycleError,
         )
 
@@ -72,7 +74,10 @@ class DependencyGraphPayload:
             on a dependency loop and ``has_cycle`` is True when any do — the canvas highlights them and
             warns, but the graph still lays out (generation/save reject cycles separately).
         """
-        from omnia.plugins.smart_notes.engine.dependencies.graph import _PAD, FieldGraph
+        from omnia.plugins.intelligence.smart_notes.engine.dependencies.graph import (
+            _PAD,
+            FieldGraph,
+        )
 
         graph = FieldGraph.from_config(config)
         laid = graph.laid_out()

@@ -433,7 +433,9 @@ class TestNothingPrivateShips:
 
 class TestAgainstSmartNotes:
     def test_the_entry_parses_with_smart_notes_own_model(self, catalog):
-        from omnia.plugins.smart_notes.config import SmartNotesNoteTypeConfig
+        from omnia.plugins.intelligence.smart_notes.config import (
+            SmartNotesNoteTypeConfig,
+        )
 
         entry = catalog.get("ankivocabulary").smart_notes_entry
         config = SmartNotesNoteTypeConfig.parse_obj(entry)
@@ -454,9 +456,15 @@ class TestAgainstSmartNotes:
     def test_each_tool_compiles_with_smart_notes_own_loader(
         self, catalog, slug, tmp_path
     ):
-        from omnia.plugins.smart_notes.engine.tools.user.loader import UserToolLoader
-        from omnia.plugins.smart_notes.engine.tools.user.source import UserToolSource
-        from omnia.plugins.smart_notes.engine.tools.user.store import UserToolStore
+        from omnia.plugins.intelligence.smart_notes.toolbox.user.loader import (
+            UserToolLoader,
+        )
+        from omnia.plugins.intelligence.smart_notes.toolbox.user.source import (
+            UserToolSource,
+        )
+        from omnia.plugins.intelligence.smart_notes.toolbox.user.store import (
+            UserToolStore,
+        )
 
         text = catalog.get("ankivocabulary").tools[slug]
         loader = UserToolLoader(UserToolStore(tmp_path))

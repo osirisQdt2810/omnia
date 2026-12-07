@@ -56,7 +56,7 @@ The Provider/Model/Voice dropdowns are driven by a catalog baked into ``window._
 (see :func:`~omnia.core.intelligence.providers.hub.views.catalog.catalog_payload`); the ``load`` response's
 ``providers`` list is kept for back-compat but the page no longer needs it. The per-row Tools
 picker is baked the same way, into ``window.__SN_TOOLS`` (see
-:func:`~omnia.plugins.smart_notes.engine.tools.registry.tools_catalog`).
+:func:`~omnia.plugins.intelligence.smart_notes.engine.tools.registry.tools_catalog`).
 
 This module imports only pure data (the config models, the provider catalog, the tool registry);
 nothing from ``aqt``/``anki``.
@@ -124,7 +124,7 @@ def build_smart_notes_html(
         catalog: The provider/model/voice catalog (``window.__SN_CATALOG``). Defaults to the
             real :func:`~omnia.core.intelligence.providers.hub.views.catalog.catalog_payload`.
         tools: The generation-tools catalog (``window.__SN_TOOLS``), from
-            :func:`~omnia.plugins.smart_notes.engine.tools.registry.tools_catalog`, so the row
+            :func:`~omnia.plugins.intelligence.smart_notes.engine.tools.registry.tools_catalog`, so the row
             Tools picker paints without a ``pycmd`` round-trip. Unlike ``catalog`` it has no
             default: building it needs a live ``ToolContext`` (a provider hub + the language
             detector), which a pure HTML builder must not construct — the dialog passes it in.

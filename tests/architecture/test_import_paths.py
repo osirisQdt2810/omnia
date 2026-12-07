@@ -29,16 +29,17 @@ USER_TOOL_SURFACE = (
     "omnia.core.system.native_runtimes.audio_codec",
     "omnia.core.language.notes",
     "omnia.core.language.notes.text",
-    "omnia.plugins.smart_notes.config",
-    "omnia.plugins.smart_notes.engine",
-    "omnia.plugins.smart_notes.engine.generators",
-    "omnia.plugins.smart_notes.engine.rules",
-    "omnia.plugins.smart_notes.engine.interpolation",
-    "omnia.plugins.smart_notes.engine.markdown",
-    "omnia.plugins.smart_notes.engine.tools",
-    "omnia.plugins.smart_notes.engine.tools.base",
-    "omnia.plugins.smart_notes.engine.tools.registry",
-    "omnia.plugins.smart_notes.engine.tools.pipeline",
+    "omnia.plugins.intelligence.smart_notes.config",
+    "omnia.plugins.intelligence.smart_notes.engine",
+    "omnia.plugins.intelligence.smart_notes.engine.generators",
+    "omnia.plugins.intelligence.smart_notes.engine.rules",
+    "omnia.plugins.intelligence.smart_notes.engine.interpolation",
+    "omnia.plugins.intelligence.smart_notes.engine.markdown",
+    "omnia.plugins.intelligence.smart_notes.engine.tools",
+    "omnia.plugins.intelligence.smart_notes.engine.tools.base",
+    "omnia.plugins.intelligence.smart_notes.engine.tools.registry",
+    "omnia.plugins.intelligence.smart_notes.engine.tools.pipeline",
+    "omnia.plugins.intelligence.smart_notes.toolbox",
 )
 
 #: Calls whose string arguments name an object by dotted path: ``monkeypatch.setattr``,
@@ -218,7 +219,9 @@ class TestEveryOmniaPathResolves:
         assert moved == [], f"user tools import these paths (ADR-039): {moved}"
 
     def test_every_omnia_module_a_user_tool_may_import_exists(self, tree):
-        from omnia.plugins.smart_notes.engine.tools.user.guard import ImportGuard
+        from omnia.plugins.intelligence.smart_notes.toolbox.user.guard import (
+            ImportGuard,
+        )
 
         allowed = sorted(
             m for m in ImportGuard.ALLOWED_MODULES if m.startswith("omnia")
@@ -229,7 +232,7 @@ class TestEveryOmniaPathResolves:
         assert missing == []
 
     def test_the_tool_authors_example_imports_resolve(self, tree):
-        from omnia.plugins.smart_notes.authoring import tool_author
+        from omnia.plugins.intelligence.smart_notes.authoring import tool_author
 
         example = ModuleFile(
             "example", Path(tool_author.__file__), tool_author._EXAMPLE
@@ -264,7 +267,9 @@ class TestEveryOmniaPathResolves:
 
 
 def _legacy_table() -> dict[str, str]:
-    from omnia.plugins.smart_notes.toolbox.imports.table import LEGACY_PATHS
+    from omnia.plugins.intelligence.smart_notes.toolbox.imports.table import (
+        LEGACY_PATHS,
+    )
 
     return LEGACY_PATHS
 
@@ -301,7 +306,9 @@ class TestTheLegacyPathTable:
 
     def test_nothing_shipped_still_spells_a_legacy_path(self):
         table = _legacy_table()
-        skipped = {"src/omnia/plugins/smart_notes/toolbox/imports/table.py"}
+        skipped = {
+            "src/omnia/plugins/intelligence/smart_notes/toolbox/imports/table.py"
+        }
         roots = [REPO_ROOT / "src", REPO_ROOT / "tests", REPO_ROOT / "scripts"]
         files = [p for root in roots for p in root.rglob("*.py")]
         files += list((REPO_ROOT / "docs" / "samples").glob("*/sample.md"))
@@ -316,8 +323,10 @@ class TestTheLegacyPathTable:
         assert found == {}
 
     def test_the_shipped_tools_and_the_example_need_no_rewrite(self):
-        from omnia.plugins.smart_notes.authoring import tool_author
-        from omnia.plugins.smart_notes.toolbox.imports import ImportRewriter
+        from omnia.plugins.intelligence.smart_notes.authoring import tool_author
+        from omnia.plugins.intelligence.smart_notes.toolbox.imports import (
+            ImportRewriter,
+        )
 
         rewriter = ImportRewriter()
         sources = [tool_author._EXAMPLE] + [
@@ -329,8 +338,10 @@ class TestTheLegacyPathTable:
     def test_a_tool_written_against_every_legacy_path_loads_after_the_rewrite(
         self, tree
     ):
-        from omnia.plugins.smart_notes.toolbox.imports import ImportRewriter
-        from omnia.plugins.smart_notes.toolbox.imports.table import (
+        from omnia.plugins.intelligence.smart_notes.toolbox.imports import (
+            ImportRewriter,
+        )
+        from omnia.plugins.intelligence.smart_notes.toolbox.imports.table import (
             RENAMED_NAMES,
         )
 
