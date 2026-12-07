@@ -33,7 +33,7 @@ class ThreadViewNoteType(PersistedModel):
     """One entry of ``[thread_view] note_types``: Conversation View on ONE note type.
 
     The field names are plain strings, picked from the note type's fields; a blank one reads
-    as its default (``domain.ThreadSpec.with_fields``).
+    as its default (``spec.ThreadSpec.with_fields``).
     """
 
     enabled: bool = Field(
@@ -77,7 +77,7 @@ class ThreadViewSettings(PersistedModel):
     """Settings for the reviewer's conversation button and panel, on every note type.
 
     The prefixes are plain strings: a blank one reads as its default
-    (``domain.ThreadSpec.from_settings``), never as "match everything".
+    (``spec.ThreadSpec.from_settings``), never as "match everything".
 
     The three flat ``*_field`` keys are what Conversation View read before it had entries per
     note type. They are kept and still read, as the fields of a note type without an entry of

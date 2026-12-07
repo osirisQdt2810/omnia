@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.1.3",
+  "version": "1.1.4",
   "changes": [
+    {
+      "version": "1.1.4",
+      "en": [
+        "The five bundled tools import Omnia's new module paths; update to replace your copies."
+      ],
+      "vi": [
+        "Năm công cụ đi kèm dùng đường dẫn module mới của Omnia; hãy cập nhật để thay thế bản trên máy bạn."
+      ]
+    },
     {
       "version": "1.1.3",
       "en": [

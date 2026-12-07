@@ -5,24 +5,35 @@ a comment or a guide, and nothing short of reading every file catches those by h
 exactly how round after round of this PR's own review kept finding one more. This is the
 general form of that check: every ``src/omnia`` Python comment and docstring, every JS/CSS/HTML
 comment, every guide and every top-level ``.claude`` doc, and every test module's comments and
-docstrings, scanned for two shapes —
+docstrings, scanned for three shapes —
 
-* a dotted ``omnia.…`` module or attribute chain;
+* a dotted ``omnia.…`` module or attribute chain, checked by actually importing the longest
+  module prefix and checking the attribute remainder — :class:`~.test_import_paths._PathResolver`,
+  the same resolver :mod:`tests.architecture.test_docstring_refs` already reuses across test
+  modules, not a weaker lookalike: ``"omnia"`` alone is a real module (``src/omnia/__init__.py``),
+  so a check that stops at "some prefix is A module" is a tautology — every such token would
+  "resolve" through the package root no matter what garbage follows it;
 * a slash path rooted at ``core``/``gui``/``plugins`` (``src/omnia``-relative), with or
   without a real extension on the last segment — ``gui/shell/kit/assets.with_tokens`` is read as
   the path ``gui/shell/kit/assets``, the ``.with_tokens`` left unchecked, since this shorthand
-  names a module and one of its functions, not a file.
+  names a module and one of its functions, not a file;
+* a bare dotted chain written relative to the surrounding package — this repo's most common and
+  most fragile style (`` ``feedback.recheck_choice.RecheckChoice`` `` inside
+  ``voice_answer/config.py``, a sibling's name with no ``omnia.`` or section prefix at all).
+  Checked loosely, as a suffix of some real module's dotted name (there is no way to know
+  generically which package it was written relative to): accepted at the longest segment-
+  aligned match, the remainder read as an attribute and not itself verified.
 
-— and asserts each one names a real module, package or file. :mod:`tests.architecture.test_docstring_refs`
-already checks a Sphinx role and a double-backtick literal inside a ``src/omnia`` docstring more
-strictly (the attribute itself, not just the module); this test is the broader, looser net over
-every other place the same kind of reference gets written.
+— and asserts each one names something real. A floor and a bite test (below) keep this file from
+silently going vacuous the way the dotted branch above once did for an entire round.
 
 :data:`_ALLOWED` is the escape hatch for a token that reads like a path but is not one — a
 hypothetical example illustrating a naming rule (``tests/architecture/test_names.py``'s own
-``hub/hub.py``), never a real reference left dangling by a move. ``.claude/DECISIONS.md``,
-``JOURNAL.md`` and ``FEATURE_LOG.md`` are append-only logs whose entire content is a history of
-paths that used to exist; excluded here rather than threaded with per-entry exemptions.
+``hub/hub.py``), a real file outside this check's reach (a dotted module path that is not under
+``omnia`` at all, such as a packaging artefact's own name), never a real reference left dangling
+by a move. ``.claude/DECISIONS.md``, ``JOURNAL.md`` and ``FEATURE_LOG.md`` are append-only logs
+whose entire content is a history of paths that used to exist; excluded here rather than
+threaded with per-entry exemptions.
 """
 
 from __future__ import annotations
@@ -34,9 +45,13 @@ from pathlib import Path
 import pytest
 
 from tests.architecture.source_tree import SourceTree
+from tests.architecture.test_import_paths import _PathResolver
 from tests.conftest import REPO_ROOT
 
 SRC = REPO_ROOT / "src" / "omnia"
+#: How many distinct tokens the walk must find at least, so this cannot go quietly vacuous the
+#: way the dotted branch once did for a whole round (~500 dotted + ~250 slash/relative today).
+MIN_TOKENS = 700
 
 #: The kinds of file this test reads comments/docstrings out of.
 _SCANNED_EXTS = (".py", ".js", ".css", ".html")
@@ -65,10 +80,25 @@ _DOTTED = re.compile(r"\bomnia(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
 _REPO_PATH = re.compile(
     r"\b(?:core|gui|plugins|tests|scripts)(?:/[\w-]+)+(?:\.(?:py|js|css|html|json|sh)\b)?"
 )
+#: A bare dotted chain written relative to the surrounding package — never anchored on
+#: ``omnia``/``core``/``gui``/``plugins``/``tests``/``scripts`` (those are the two shapes
+#: above), always inside a double-backtick literal (the convention every such reference in this
+#: repo already uses), 2+ segments.
+_RELATIVE_DOTTED = re.compile(r"``([a-z_][a-zA-Z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+)``")
+#: The root words :data:`_DOTTED`/:data:`_REPO_PATH` already own; a :data:`_RELATIVE_DOTTED`
+#: match starting with one of these is the same reference, read twice.
+_RESERVED_ROOTS = frozenset({"omnia", "core", "gui", "plugins", "tests", "scripts"})
 
 #: Logs whose entire content narrates paths that used to exist; excluded rather than threaded
 #: with a per-entry exemption (CONVENTIONS: these are append-only history).
 _HISTORY_LOGS = frozenset({"DECISIONS.md", "JOURNAL.md", "FEATURE_LOG.md"})
+
+#: A dotted ``omnia.…`` token whose *last* segment is one of these is a real filename, not a
+#: module: ``omnia.toml``/``omnia.example.toml`` (the config), ``omnia.log`` (the crash log),
+#: ``omnia.ankiaddon`` (the built distributable), ``omnia.git`` (a bare clone URL). Dozens of
+#: comments/guides name these; nothing under ``src/omnia`` is itself named any of them, so this
+#: is a blanket rule rather than a per-file :data:`_ALLOWED` entry for each mention.
+_FILENAME_SUFFIXES = frozenset({"toml", "log", "ankiaddon", "git"})
 
 #: ``(file relative to the repo root, token)`` a human confirmed is not a dangling reference —
 #: a deliberately historical mention (past tense, narrating what a path used to be) or a
@@ -108,6 +138,17 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
         (".claude/CONVENTIONS.md", "tests/i18n/pending"),
         ("tests/i18n/test_completeness.py", "tests/i18n/pending"),
         ("tests/i18n/i18n_collect.py", "tests/i18n/pending"),
+        # A docstring's own placeholder for "some attribute of some class" — invented, not real.
+        ("tests/architecture/test_import_paths.py", "omnia.x.Class.method"),
+        # test_mechanical_diff.py's fixture is a fabricated ``BASE`` source string the test
+        # mutates to exercise the diff tool; its crude ``#.*`` comment scan (``_py_blocks``)
+        # cannot tell that string's contents apart from a real comment. ``omnia.core.config``
+        # (the fixture's "old" path) and ``omnia.a.b``/``omnia.a.b.models`` (its "new" ones,
+        # after a simulated rename) are both invented for the fixture, never a real reference.
+        ("tests/scripts/ci/test_mechanical_diff.py", "omnia.core.config"),
+        ("tests/scripts/ci/test_mechanical_diff.py", "omnia.core.config.models"),
+        ("tests/scripts/ci/test_mechanical_diff.py", "omnia.a.b"),
+        ("tests/scripts/ci/test_mechanical_diff.py", "omnia.a.b.models"),
     }
 )
 
@@ -147,16 +188,63 @@ def _tokens(blocks: list[str]) -> set[str]:
     for block in blocks:
         found.update(m.group(0) for m in _DOTTED.finditer(block))
         found.update(m.group(0) for m in _REPO_PATH.finditer(block))
+        found.update(
+            m.group(1)
+            for m in _RELATIVE_DOTTED.finditer(block)
+            if m.group(1).split(".", 1)[0] not in _RESERVED_ROOTS
+        )
     return found
 
 
-def _resolves(token: str, tree: SourceTree) -> bool:
+class _RelativeIndex:
+    """What a bare, package-relative dotted reference (``domain.recheck_choice.RecheckChoice``,
+    no ``omnia.``/section prefix at all) is checked against — there is no way to know generically
+    which package it was written relative to, so this is deliberately loose, matched as a SUFFIX
+    of some real module's dotted name rather than resolved from one exact anchor.
+    """
+
+    def __init__(self, tree: SourceTree) -> None:
+        #: Every dotted suffix of every real module's own name (itself included):
+        #: ``omnia.plugins.reviewing.voice_answer.feedback.recheck_choice`` contributes
+        #: ``recheck_choice``, ``feedback.recheck_choice``,
+        #: ``voice_answer.feedback.recheck_choice``… up to its own full name.
+        self._suffixes = frozenset(
+            ".".join(parts[cut:])
+            for name in tree.modules
+            for parts in [name.split(".")]
+            for cut in range(len(parts))
+        )
+        #: Every real module's own (last-segment) name — the gate a chain must pass first.
+        #: ``self.x``, ``window.omniaVoice``, ``col.sched``, ``sys.platform`` all read as a
+        #: dotted chain too; none is a reference to anything under ``src/omnia``, and none
+        #: would pass this gate (``self``/``window``/``col``/``sys`` name no real module). The
+        #: reviewer-suggested shape — ``domain.``/``word_mastery.``/``quiz.`` — always does.
+        self._basenames = frozenset(name.rpartition(".")[2] for name in tree.modules)
+
+    def resolves(self, token: str) -> bool:
+        """Whether ``token`` is a real module's suffix, a trailing attribute chain aside.
+
+        Out of scope entirely — and so trivially true — unless the first segment is itself a
+        real module's own name somewhere in the tree.
+        """
+        parts = token.split(".")
+        if parts[0] not in self._basenames:
+            return True
+        return any(
+            ".".join(parts[:cut]) in self._suffixes for cut in range(len(parts), 0, -1)
+        )
+
+
+def _resolves(
+    token: str, tree: SourceTree, resolver: _PathResolver, relative: _RelativeIndex
+) -> bool:
     """Whether ``token`` names a real ``omnia`` module/attribute or a real repo path."""
     if token.startswith("omnia."):
-        parts = token.split(".")
-        return any(
-            ".".join(parts[:cut]) in tree.modules for cut in range(len(parts), 0, -1)
-        )
+        if token.rsplit(".", 1)[1] in _FILENAME_SUFFIXES:
+            return True
+        return not resolver.target_problem(token)
+    if "/" not in token:
+        return relative.resolves(token)
     base = _ROOTS[token.split("/", 1)[0]]
     if token.endswith(_FILE_EXTS):
         return (base / token).is_file()
@@ -195,26 +283,61 @@ def tree() -> SourceTree:
     return SourceTree(REPO_ROOT)
 
 
+@pytest.fixture(scope="module")
+def resolver(tree) -> _PathResolver:
+    return _PathResolver(tree)
+
+
+@pytest.fixture(scope="module")
+def relative(tree) -> _RelativeIndex:
+    return _RelativeIndex(tree)
+
+
+def _all_tokens() -> set[str]:
+    found: set[str] = set()
+    for path in _files():
+        found |= _tokens(_comment_blocks(path.read_text(encoding="utf-8"), path.suffix))
+    return found
+
+
 class TestEveryPathLikeReferenceResolves:
     """A comment, a docstring or a guide naming a path a move left behind fails here."""
 
-    def test_every_reference_names_something_real(self, tree):
+    def test_every_reference_names_something_real(self, tree, resolver, relative):
         broken = []
         for path in _files():
             rel = _rel(path)
             text = path.read_text(encoding="utf-8")
             for token in sorted(_tokens(_comment_blocks(text, path.suffix))):
-                if (rel, token) in _ALLOWED or _resolves(token, tree):
+                if (rel, token) in _ALLOWED or _resolves(
+                    token, tree, resolver, relative
+                ):
                     continue
                 broken.append(f"{rel}: {token}")
 
         assert broken == [], "dangling path-like references:\n" + "\n".join(broken)
 
-    def test_the_walk_finds_references(self, tree):
-        """The check above passes on an empty walk too; the tree must carry some."""
-        found = any(
-            _tokens(_comment_blocks(path.read_text(encoding="utf-8"), path.suffix))
-            for path in _files()
+    def test_the_walk_finds_at_least_the_known_floor(self):
+        """Passes on an empty walk too (``any(...)``) — this is the floor the round-5 review
+        asked for, so the dotted half going quietly vacuous again fails here on its own,
+        without waiting for a human to notice the count.
+        """
+        found = _all_tokens()
+
+        assert len(found) >= MIN_TOKENS, (
+            f"only {len(found)} tokens found (floor {MIN_TOKENS}); "
+            "is the walk still reading every file kind?"
         )
 
-        assert found, "no path-like reference found; is the walk reading the files?"
+    def test_a_known_dead_reference_of_each_shape_is_reported(
+        self, tree, resolver, relative
+    ):
+        """Non-vacuous: a dotted path and a slash path this PR deleted must both still fail —
+        the exact gap round 5 found (the dotted branch resolved through the bare package root
+        no matter what followed it, and nothing pinned that it could ever fail again).
+        """
+        dead_dotted = "omnia.core.providers.registry"  # pre-regroup; this PR moved it
+        dead_slash = "core/providers/registry.py"  # the same move, slash-shaped
+
+        assert not _resolves(dead_dotted, tree, resolver, relative)
+        assert not _resolves(dead_slash, tree, resolver, relative)
