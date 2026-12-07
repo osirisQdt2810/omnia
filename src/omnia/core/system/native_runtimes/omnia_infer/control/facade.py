@@ -163,14 +163,20 @@ class OmniaInferRuntime(NativeRuntime):
         """Read and write through ``repo`` from now on (a profile was opened)."""
         self._repo = repo
 
+    def _config(self) -> ConfigRepository:
+        """The bound repository; reading the runtime before a profile bound one is a bug."""
+        if self._repo is None:
+            raise RuntimeError("omnia-infer read before a profile bound its config")
+        return self._repo
+
     def _settings(self) -> OmniaInferSettings:
-        return OmniaInferSettings(self._repo)
+        return OmniaInferSettings(self._config())
 
     def _key(self) -> RuntimeKey:
-        return RuntimeKey(self._repo)
+        return RuntimeKey(self._config())
 
     def _served(self) -> ServedEndpoints:
-        return ServedEndpoints(self._repo)
+        return ServedEndpoints(self._config())
 
     # --- reading ----------------------------------------------------------------------
     def status(self) -> RuntimeStatus:
