@@ -27,6 +27,17 @@ Format for each entry:
 ## 2026-12-07 (Monday)
 
 ### Done today
+- `refactor/package-hierarchy`: the package-hierarchy restructure finished, per the private
+  plan (`archive/plans/OMNIA_HIERARCHY.md`, revision 3 + the maintainer's edits). On top of the
+  core commits: the reviewing, grading/editing and remaining plugins regrouped by what their
+  code does (every plugin root is `__init__` + `config`; no `domain/`, `services/`,
+  `integration/` left), `Pure:` marks replace the `domain` keyword test (≥25 marks), the gui
+  moved into `gui/shell/{kit,settings,guides,assistant,sync}` and `gui/<section>/<feature>/`
+  (23 web assets renamed), and the layout ratchet is gone: every rule is strict. Packages
+  173 → 187, modules 598 → 596, max depth 6 → 5, core root subpackages 19 → 6, stdlib-named
+  modules 7 → 0. Deviations: `sample_library/catalog/sample.py` → `folder.py` (R8);
+  `sample_library/install/__init__` is docstring-only (an import cycle with the catalog);
+  R15 reads a non-grading section's `gui/<section>/settings` as its own pane.
 - `feat/infer-switch-over` (PR B of the omnia-infer 0.6 switch-over, per the private
   `archive/plans/OMNIA_INFER_V06_ARCH.md`): vendored `omnia_infer_client` (pinned by sha256,
   bumped live 0.6.0 → 0.6.1 → 0.6.2 as the maintainer tagged proxy/unpack fixes mid-task — one
