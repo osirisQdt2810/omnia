@@ -76,8 +76,8 @@ class CannedSync:
     def install(self) -> None:
         """Bind the canned addresses, detector, socket and client, and mint the fixed code."""
         from omnia.core.sync.identity import machine
-        from omnia.gui.sync import page
-        from omnia.gui.sync.tailscale import helper
+        from omnia.gui.shell.sync import page
+        from omnia.gui.shell.sync.tailscale import helper
 
         machine.local_addresses = self.addresses  # type: ignore[assignment]
         helper.TailscaleDetector = lambda: _CannedDetector(self)  # type: ignore[misc]
@@ -101,7 +101,7 @@ class CannedSync:
     def withdraw(self) -> None:
         """Sharing off, no remembered peer, the default inventory: the next shot starts clean."""
         from omnia.core.sync import MachineSettings
-        from omnia.gui.sync.page import PEER_CODE_KEY, PEER_KEY
+        from omnia.gui.shell.sync.page import PEER_CODE_KEY, PEER_KEY
 
         self._sharing.on = False
         self._inventory = DEFAULT_INVENTORY

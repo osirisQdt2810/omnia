@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
-from omnia.core.i18n import tr
+from omnia.core.language import i18n
+from omnia.core.language.i18n import tr
 from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin
 
 

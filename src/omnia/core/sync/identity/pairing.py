@@ -37,7 +37,7 @@ import secrets
 import socket
 from dataclasses import dataclass
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: The port a machine offers on unless its owner changed it. An ID for this port says nothing
 #: about it, which is what keeps the common case eleven digits; any other port is spelled out

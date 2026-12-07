@@ -208,9 +208,9 @@ def _registry_terms() -> list[str]:
     ):  # pragma: no cover - the completeness test reports a broken registry
         pass
     try:
-        from omnia.core.providers.llm import _TEXT_MODELS, LLM_PROVIDERS
-        from omnia.core.providers.stt import available_stt_providers
-        from omnia.core.providers.tts import TTS_PROVIDERS
+        from omnia.core.intelligence.providers.llm import _TEXT_MODELS, LLM_PROVIDERS
+        from omnia.core.intelligence.providers.stt import available_stt_providers
+        from omnia.core.intelligence.providers.tts import TTS_PROVIDERS
 
         terms += [*LLM_PROVIDERS, *TTS_PROVIDERS, *available_stt_providers()]
         for models in _TEXT_MODELS.values():
@@ -375,9 +375,9 @@ def area_of(path: str) -> str:
 class Pending:
     """The areas a lane has not finished yet: ``tests/i18n/pending/*.txt``, one glob per line.
 
-    A glob is relative to ``src/omnia`` (``plugins/smart_notes/**``); ``#`` starts a comment;
-    a line starting ``!`` takes files back out (``!core/i18n.py`` after ``core/**``). ``*``
-    crosses folders (``fnmatch``), so ``gui/sync/**`` covers everything below it.
+    A glob is relative to ``src/omnia`` (``plugins/intelligence/smart_notes/**``); ``#`` starts a comment;
+    a line starting ``!`` takes files back out (``!core/language/i18n/text.py`` after ``core/**``). ``*``
+    crosses folders (``fnmatch``), so ``gui/shell/sync/**`` covers everything below it.
     """
 
     def __init__(self, globs: dict[str, list[str]]) -> None:
@@ -539,8 +539,8 @@ _GRADER_STATUS_SHOWN = ("label", "state", "reason")
 EXEMPT_FILES = {
     # The loopback HTTP service the clippers call: its messages are read by the clipper's
     # own code and UI, which has its own language — not by an Omnia window.
-    "plugins/general/word_lookup/services/lookup_server.py": "loopback responses",
-    "plugins/general/word_lookup/services/request_handler.py": "loopback responses",
+    "plugins/general/word_lookup/server/listener.py": "loopback responses",
+    "plugins/general/word_lookup/server/handler.py": "loopback responses",
 }
 
 
@@ -574,16 +574,22 @@ class PythonScanner(ast.NodeVisitor):
     def _read_imports(self, tree: ast.AST) -> None:
         """Which local names are ``Text``/``t``/``tr``, and which are the i18n module."""
         for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and node.module == "omnia.core.i18n":
+            if (
+                isinstance(node, ast.ImportFrom)
+                and node.module == "omnia.core.language.i18n"
+            ):
                 for alias in node.names:
                     self._aliases[alias.asname or alias.name] = alias.name
-            elif isinstance(node, ast.ImportFrom) and node.module == "omnia.core":
+            elif (
+                isinstance(node, ast.ImportFrom)
+                and node.module == "omnia.core.language"
+            ):
                 for alias in node.names:
                     if alias.name == "i18n":
                         self._modules.add(alias.asname or alias.name)
             elif isinstance(node, ast.Import):
                 for alias in node.names:
-                    if alias.name == "omnia.core.i18n" and alias.asname:
+                    if alias.name == "omnia.core.language.i18n" and alias.asname:
                         self._modules.add(alias.asname)
 
     def _i18n_name(self, func: ast.expr) -> str:
@@ -621,7 +627,7 @@ class PythonScanner(ast.NodeVisitor):
         """A Qt standard button is labelled in ANKI's language unless Omnia relabels it.
 
         ``QDialogButtonBox(<StandardButton…>)`` must be wrapped in ``localize_buttons(…)``
-        (``gui/widgets``); ``QMessageBox.addButton(<StandardButton>)`` must be followed by
+        (``gui/shell/kit/widgets.py``); ``QMessageBox.addButton(<StandardButton>)`` must be followed by
         ``.setText(…)``. The wrapper and the setter are visited first, so each marks the call
         it covers.
         """
@@ -1306,7 +1312,7 @@ class RegistryScanner:
 
     def _sample_features(self) -> None:
         """Each sample feature's description and the fields the Sample Library draws."""
-        from omnia.core.config.schema import schema_from_model
+        from omnia.core.components.config.schema import schema_from_model
         from omnia.plugins.samples.sample_library.features import (
             SAMPLE_FEATURE_REGISTRY,
         )
@@ -1389,8 +1395,8 @@ class RegistryScanner:
                 self._field(entry, where, _line_of(lines, entry.key, line))
 
     def _settings_tables(self) -> None:
-        import omnia.gui.settings.categories as settings_categories
-        import omnia.gui.settings.page.entries as settings_entries
+        import omnia.gui.shell.settings.categories as settings_categories
+        import omnia.gui.shell.settings.page.entries as settings_entries
 
         categories = rel(Path(settings_categories.__file__))
         lines = (SRC / categories).read_text(encoding="utf-8").splitlines()
@@ -1431,7 +1437,7 @@ class RegistryScanner:
         ``always``: a label is shown whatever it looks like, so a plain one-word label still
         needs its pair (``is_human`` would let ``"ratio"`` through as a code).
         """
-        from omnia.core.i18n import Text
+        from omnia.core.language.i18n import Text
 
         if not isinstance(value, str) or not value.strip():
             return

@@ -1,0 +1,249 @@
+"""Derive a settings GUI schema from a Pydantic v1 model.
+
+Each plugin owns a Pydantic settings model (in ``plugins/<plugin>/config.py``); the generic
+settings form should not duplicate that as a hand-written :class:`ConfigField` list. This
+module introspects a model's ``__fields__`` and emits the equivalent :class:`ConfigField`s:
+
+* field type -> kind (``bool``/``int``/``float``/``text``; ``str`` named like a credential ->
+  ``secret``; ``str`` named like a colour -> ``color`` (rendered as a colour picker);
+  ``Literal[...]`` / ``Enum`` -> ``choice`` with its values),
+* ``Field(..., renders_as="shortcut" | "deck" | "note_type")`` -> that kind, for a value whose
+  type does not say what it means (a key combination, a deck or a note type is a ``str``;
+  ADR-042), and ``Field(..., allow_new=True)`` -> a deck or note type that may not exist yet,
+* ``Field(..., renders_as="model_source", model_kind="stt", provider_key="<str key>",
+  offers_default=False)`` -> a model choice (a provider and its model) whose provider is
+  stored under ``provider_key``; that provider field is the control's other half, so it is
+  not a row,
+* ``Field(..., description=)`` -> the field's ``help`` (the GUI tooltip),
+* ``Field(..., title=)`` -> the label; both stay the ``Text`` pairs they were declared as,
+* ``Field(..., choice_labels={value: Text(...)})`` -> what each stored choice reads as,
+* ``Field(..., step=, section=Text(...), requires="<bool key>")`` -> how far a numeric control
+  moves, the heading the field is grouped under, and the switch it depends on,
+* ``Field(..., blank_label=Text(...))`` -> what an empty value means, for a field picker,
+* ``Field(..., unit=Text(...), format="percent" | "multiplier", off_label=Text(...))`` -> what a
+  number counts, how it reads, and what its 0 reads as when 0 means "never",
+* ``Field(..., choice_help={value: Text(...)})`` -> one line per choice saying what it does,
+* ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
+  ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema,
+* ``ge``/``le`` -> ``minimum``/``maximum``,
+* the field's default -> ``default``.
+
+Complex fields (typed lists/dicts and nested models, e.g. ``per_deck`` / ``note_types`` /
+``fields``) are SKIPPED — they are edited by bespoke dialogs, not the generic form — unless the
+field declares itself a note-type map, which the generic form draws. Pure
+module: no ``aqt``/``anki`` imports, so it unit-tests headless.
+"""
+
+from __future__ import annotations
+
+import enum
+import typing
+from collections.abc import Mapping
+from typing import TYPE_CHECKING
+
+from pydantic import BaseModel
+from pydantic.fields import SHAPE_SINGLETON
+
+from omnia.core.components.config.fields import (
+    FIELD_KINDS,
+    NUMBER_FORMATS,
+    Bands,
+    ConfigField,
+)
+
+if TYPE_CHECKING:
+    from pydantic.fields import ModelField
+
+# A ``str`` field whose name contains one of these substrings is rendered as a masked
+# ``secret`` input rather than a plain text box.
+_SECRET_HINTS = ("api_key", "access_token", "secret", "password", "token")
+
+
+def schema_from_model(model_cls: type[BaseModel]) -> list[ConfigField]:
+    """Return the generic-form :class:`ConfigField` list for a Pydantic v1 settings model.
+
+    Args:
+        model_cls: A Pydantic v1 ``BaseModel`` subclass (a plugin's settings model).
+
+    Returns:
+        One :class:`ConfigField` per scalar field, in declaration order. Complex fields
+        (typed lists/dicts, nested models) are omitted — they need a bespoke dialog.
+    """
+    fields: list[ConfigField] = []
+    for name, model_field in model_cls.__fields__.items():
+        config_field = _field_to_config(name, model_field)
+        if config_field is not None:
+            fields.append(config_field)
+    # A model choice's provider is the other half of ONE control: drawn as a row of its own, it
+    # could be set to a provider the model beside it does not belong to.
+    halves = {
+        key
+        for field in fields
+        if field.kind == "model_source"
+        for key in (field.provider_key, field.mode_key)
+        if key
+    }
+    return [field for field in fields if field.key not in halves]
+
+
+def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
+    """Map one Pydantic field to a :class:`ConfigField`, or None to skip it."""
+    field_info = model_field.field_info
+    rendered = _rendered_kind(field_info.extra.get("renders_as"))
+    if _is_complex(model_field) and rendered != _NOTE_TYPE_MAP:
+        return None
+
+    kind, choices = _kind_and_choices(name, model_field)
+    if rendered is not None:
+        kind, choices = rendered, ()
+    bands = field_info.extra.get("bands")
+    labels = field_info.extra.get("choice_labels")
+    step = field_info.extra.get("step")
+    section = field_info.extra.get("section")
+    requires = field_info.extra.get("requires")
+    allow_new = field_info.extra.get("allow_new")
+    blank_label = field_info.extra.get("blank_label")
+    unit = field_info.extra.get("unit")
+    number_format = field_info.extra.get("format")
+    choice_help = field_info.extra.get("choice_help")
+    off_label = field_info.extra.get("off_label")
+    model_kind = field_info.extra.get("model_kind")
+    provider_key = field_info.extra.get("provider_key")
+    mode_key = field_info.extra.get("mode_key")
+    return ConfigField(
+        key=name,
+        # A Field(title=…) overrides the humanised field name (e.g. "ratio" → "Overdue Ratio").
+        label=field_info.title or _label(name),
+        kind=kind,
+        default=model_field.default,
+        help=field_info.description or "",
+        choices=choices,
+        minimum=field_info.ge,
+        maximum=field_info.le,
+        # ``Field(..., bands=Bands(...))`` on the field that leads a track of cutoffs. Pydantic
+        # v1 parks unknown Field kwargs in ``extra``, which is what lets a settings model say
+        # this without the schema module knowing any plugin's field names. Anything else under
+        # that name is ignored: a wrong declaration costs the track, never the field.
+        bands=bands if isinstance(bands, Bands) else None,
+        # Parked in ``extra`` like ``bands``: the stored values stay what they are, and only
+        # the words a control shows for them are declared here.
+        choice_labels=dict(labels) if isinstance(labels, Mapping) else None,
+        # Presentation only, parked in ``extra`` like the two above, and dropped when it is not
+        # the declared shape: a wrong one costs the finer step, the heading or the greying,
+        # never the field.
+        step=float(step) if _is_positive_number(step) else None,
+        section=section if isinstance(section, str) else "",
+        requires=requires if isinstance(requires, str) else "",
+        allow_new=allow_new is True,
+        blank_label=blank_label if isinstance(blank_label, str) else "",
+        entry_fields=_entry_fields(field_info.extra.get("entry_model"), rendered),
+        # Presentation only, like the extras above: a wrong shape costs the unit, the format,
+        # the cards or the switch, never the field.
+        unit=unit if isinstance(unit, str) else "",
+        format=number_format if number_format in NUMBER_FORMATS else "",
+        choice_help=dict(choice_help) if isinstance(choice_help, Mapping) else None,
+        off_label=off_label if isinstance(off_label, str) else "",
+        # Not presentation: a model choice without them cannot be drawn or saved, which
+        # ConfigField refuses, so a wrong declaration fails loudly here.
+        model_kind=model_kind if isinstance(model_kind, str) else "",
+        provider_key=provider_key if isinstance(provider_key, str) else "",
+        mode_key=mode_key if isinstance(mode_key, str) else "",
+        offers_default=field_info.extra.get("offers_default") is True,
+    )
+
+
+#: The ``renders_as`` value that names no kind on purpose: "a plain value", the type decides.
+_SCALAR = "scalar"
+#: The one complex kind the generic form draws: a ``{note type: entry}`` table.
+_NOTE_TYPE_MAP = "note_type_map"
+
+
+def _entry_fields(entry_model: object, rendered: str | None) -> tuple[ConfigField, ...]:
+    """The schema of one entry of a note-type map (``()`` for any other field).
+
+    Only a ``BaseModel`` subclass is read; anything else leaves the map without entries, which
+    :class:`ConfigField` refuses — a map declared without its entry is our own source's mistake.
+    """
+    if rendered != _NOTE_TYPE_MAP:
+        return ()
+    if isinstance(entry_model, type) and issubclass(entry_model, BaseModel):
+        return tuple(schema_from_model(entry_model))
+    return ()
+
+
+def _rendered_kind(declared: object) -> str | None:
+    """The kind a ``Field(renders_as=…)`` names, or ``None`` to keep the one the type gives.
+
+    It takes a kind's name or an ``Enum`` whose value is one (Note Maintenance's ``OptionKind``).
+    ``"scalar"`` keeps the inferred kind. Anything else raises: it is this add-on's own source
+    that is wrong, and a field silently drawn as a text box is how a typo would hide.
+    """
+    if declared is None:
+        return None
+    value = getattr(declared, "value", declared)
+    if value == _SCALAR:
+        return None
+    if isinstance(value, str) and value in FIELD_KINDS:
+        return value
+    raise ValueError(f"renders_as names no config field kind: {declared!r}")
+
+
+def _is_positive_number(value: object) -> bool:
+    """A step a control can move by: a number above zero, and not a ``bool``."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+
+
+def _is_complex(model_field: ModelField) -> bool:
+    """True for fields the generic form can't render (lists, dicts, nested models)."""
+    if model_field.shape != SHAPE_SINGLETON:  # typed list/dict (e.g. dict[str, X])
+        return True
+    field_type = model_field.type_
+    if isinstance(field_type, type) and issubclass(field_type, BaseModel):
+        return True
+    # Bare ``list`` / ``dict`` annotations keep SHAPE_SINGLETON but aren't scalars.
+    return field_type in (list, dict)
+
+
+def _kind_and_choices(
+    name: str, model_field: ModelField
+) -> tuple[str, tuple[str, ...]]:
+    """Return the GUI ``kind`` and choice tuple for a scalar field."""
+    outer = model_field.outer_type_
+    if typing.get_origin(outer) is typing.Literal:
+        return "choice", tuple(str(value) for value in typing.get_args(outer))
+
+    field_type = model_field.type_
+    if isinstance(field_type, type) and issubclass(field_type, enum.Enum):
+        return "choice", tuple(str(member.value) for member in field_type)
+    # ``Field(..., choices=(...))`` on a plain ``str``: a dropdown in the form while the stored
+    # value stays free text. ADR-010 keeps ``Literal`` off persisted fields read per request, so
+    # this is how such a field gets a picker without refusing a value another build saved.
+    offered = model_field.field_info.extra.get("choices")
+    if isinstance(field_type, type) and issubclass(field_type, str) and offered:
+        return "choice", tuple(str(value) for value in offered)
+    # bool must be checked before int: ``bool`` is a subclass of ``int``.
+    if isinstance(field_type, type) and issubclass(field_type, bool):
+        return "bool", ()
+    if isinstance(field_type, type) and issubclass(field_type, int):
+        return "int", ()
+    if isinstance(field_type, type) and issubclass(field_type, float):
+        return "float", ()
+    if _looks_secret(name):
+        return "secret", ()
+    if _looks_color(name):
+        return "color", ()
+    return "text", ()
+
+
+def _looks_secret(name: str) -> bool:
+    lowered = name.lower()
+    return any(hint in lowered for hint in _SECRET_HINTS)
+
+
+def _looks_color(name: str) -> bool:
+    return "color" in name.lower()
+
+
+def _label(name: str) -> str:
+    """Humanise a snake_case field name into a Title Case label."""
+    return name.replace("_", " ").strip().capitalize()

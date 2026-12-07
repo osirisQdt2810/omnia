@@ -11,7 +11,7 @@ import io
 import wave
 from collections.abc import Callable
 
-from omnia.core.audio.pcm_format import INT16, PcmFormat
+from omnia.core.intelligence.speech.audio.pcm_format import INT16, PcmFormat
 
 #: The sample rate of the silence handed over, and how long it lasts.
 _RATE = 16000

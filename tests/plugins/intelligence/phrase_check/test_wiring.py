@@ -19,15 +19,15 @@ from typing import Any, Optional
 import pytest
 from pydantic import ValidationError
 
-from omnia.core import services
-from omnia.core.config.schema import schema_from_model
-from omnia.core.providers.presets import AIChoice
+from omnia.core.components import services
+from omnia.core.components.config.schema import schema_from_model
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.plugins.intelligence.phrase_check import (
     CHECK_SERVICE,
     PhraseCheckPlugin,
 )
 from omnia.plugins.intelligence.phrase_check.config import PhraseCheckSettings
-from omnia.plugins.intelligence.phrase_check.domain.correction import (
+from omnia.plugins.intelligence.phrase_check.wording.correction import (
     DEFAULT_FIXES_SHOWN,
     MAX_FIXES_SHOWN,
     MODES,
@@ -35,7 +35,7 @@ from omnia.plugins.intelligence.phrase_check.domain.correction import (
     WRITTEN,
     parse,
 )
-from omnia.plugins.intelligence.phrase_check.domain.payload import as_payload
+from omnia.plugins.intelligence.phrase_check.wording.payload import as_payload
 
 
 def _correction(payload: Optional[dict[str, Any]] = None, original: str = ""):
@@ -214,7 +214,7 @@ class TestTheServiceSeam:
         ), "a disabled plugin kept serving the clippers"
 
     def test_disabling_drops_the_context_so_nothing_can_check_after_it(self):
-        from omnia.plugins.intelligence.phrase_check.services.phrase_checker import (
+        from omnia.plugins.intelligence.phrase_check.checking.checker import (
             PhraseCheckError,
         )
 
@@ -268,7 +268,7 @@ class TestHowManyFixesAPanelLists:
         assert as_payload(_correction(), shown=-4)["shown"] == 1
 
     def test_it_defaults_rather_than_requiring_a_caller_to_know(self):
-        from omnia.plugins.intelligence.phrase_check.domain.correction import (
+        from omnia.plugins.intelligence.phrase_check.wording.correction import (
             DEFAULT_FIXES_SHOWN,
         )
 
@@ -671,7 +671,7 @@ class TestTheTargetLanguageSetting:
         assert "Write every 'why' in Vietnamese" in prompts[0]
 
     def test_an_empty_target_means_english(self):
-        from omnia.plugins.intelligence.phrase_check.domain.prompt import language_name
+        from omnia.plugins.intelligence.phrase_check.wording.prompt import language_name
 
         assert language_name(
             PhraseCheckSettings(target_language="").target_language
@@ -702,9 +702,9 @@ class TestTheTargetLanguageSetting:
 
 
 def test_both_language_settings_are_dropdowns_of_the_prompt_languages():
-    from omnia.core.config.schema import schema_from_model
+    from omnia.core.components.config.schema import schema_from_model
     from omnia.plugins.intelligence.phrase_check.config import PhraseCheckSettings
-    from omnia.plugins.intelligence.phrase_check.domain.prompt import (
+    from omnia.plugins.intelligence.phrase_check.wording.prompt import (
         LANGUAGE_CHOICES,
         language_name,
     )

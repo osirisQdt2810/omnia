@@ -13,16 +13,16 @@ from typing import Literal
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.i18n import LEGACY_FIELD_NOTE, Text
-from omnia.plugins.intelligence.phrase_check.domain.card import NOTE_TYPE_NAME
-from omnia.plugins.intelligence.phrase_check.domain.correction import (
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
+from omnia.plugins.intelligence.phrase_check.saving.card import NOTE_TYPE_NAME
+from omnia.plugins.intelligence.phrase_check.saving.library import DEFAULT_DECK
+from omnia.plugins.intelligence.phrase_check.wording.correction import (
     DEFAULT_FIXES_SHOWN,
     MAX_FIXES_SHOWN,
     WRITTEN,
 )
-from omnia.plugins.intelligence.phrase_check.domain.prompt import LANGUAGE_CHOICES
-from omnia.plugins.intelligence.phrase_check.integration.library import DEFAULT_DECK
+from omnia.plugins.intelligence.phrase_check.wording.prompt import LANGUAGE_CHOICES
 
 #: What each language choice reads as. The stored value (and what reaches the prompt) stays
 #: the English name.
@@ -83,7 +83,7 @@ class PhraseCheckSettings(PersistedModel):
         ),
     )
     # ``Literal``, not ``str`` + a choices hint. It both validates the value and drives the
-    # generic form's dropdown (core/config/schema.py reads the annotation, and nothing else).
+    # generic form's dropdown (core/components/config/schema.py reads the annotation, and nothing else).
     # Spelled out rather than ``Literal[SPOKEN, WRITTEN]``, because mypy requires literal values
     # there and rejects the names — so ``test_wiring`` pins these against ``correction.MODES``,
     # which stays the single source of truth everywhere else.

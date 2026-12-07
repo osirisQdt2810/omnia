@@ -12,7 +12,7 @@
 # tests/providers/test_anki_runtime.py enforces this with site-packages stripped.
 #
 # edge_tts likewise needs NO package: it speaks the Microsoft Edge protocol over the
-# pure-stdlib WebSocket client (core/network/websocket.py), so it ships and is tested for
+# pure-stdlib WebSocket client (core/system/network/websocket.py), so it ships and is tested for
 # real with nothing installed.
 
 # Test runner

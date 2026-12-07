@@ -6,11 +6,11 @@ No number is invented in code: every constant is either backed by a reference or
 Layout:
 
 * Flat scalars — the start day and the suspended cards, each drawn as a control on the *How it
-  counts* tab of Cultivation's page (:mod:`omnia.gui.cultivation`), with the words declared here.
+  counts* tab of Cultivation's page (:mod:`omnia.gui.progress.cultivation`), with the words declared here.
 * ``anki`` — a nested tuning table, edited in ``features.toml``; it has no control on purpose.
 
 There is no deck, field or card-type setting on purpose: every deck counts, and the plugin works
-out each note's word field and each card type's weight by itself (see :mod:`.integration.reader`).
+out each note's word field and each card type's weight by itself (see :mod:`.tracking.reader`).
 """
 
 from __future__ import annotations
@@ -20,14 +20,14 @@ from typing import Optional
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.i18n import Text
-from omnia.plugins.progress.cultivation.domain.realms import (
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.language.i18n import Text
+from omnia.plugins.progress.cultivation.scoring.realms import (
     ENGLISH_LABELS,
     ENGLISH_THRESHOLDS,
     Ladder,
 )
-from omnia.plugins.progress.cultivation.domain.vocab import (
+from omnia.plugins.progress.cultivation.scoring.vocab import (
     ACTIVE_RECALL,
     ACTIVE_RECALL_TYPED,
     PASSIVE_RECALL,

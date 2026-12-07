@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
-from omnia.plugins.reviewing.audio_speed.logic import (
+from omnia.core.language import i18n
+from omnia.plugins.reviewing.audio_speed.playback.rates import (
     ANSWER,
     BOTH,
     QUESTION,
@@ -45,7 +45,7 @@ class TestDescribeInVietnamese:
 
 class TestTheMenuEntries:
     def test_they_are_added_as_pairs_the_menu_relabels(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
         from omnia.plugins.reviewing.audio_speed.config import AudioSpeedSettings
 

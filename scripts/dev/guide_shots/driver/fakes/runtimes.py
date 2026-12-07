@@ -60,8 +60,8 @@ class CannedRuntimes:
         self._patched.clear()
 
     def _installed(self, names: set[str]) -> None:
-        from omnia.core.runtime.native_runtime import default_manager
-        from omnia.core.runtime.native_runtime.spec import native_runtime
+        from omnia.core.system.native_runtimes import native_runtime
+        from omnia.core.system.native_runtimes.venvs import default_manager
 
         unknown = sorted(name for name in names if native_runtime(name) is None)
         if unknown:
@@ -73,7 +73,7 @@ class CannedRuntimes:
         )
 
     def _omnia_infer(self, state: str) -> None:
-        from omnia.core.runtime.omnia_infer import (
+        from omnia.core.system.native_runtimes.omnia_infer import (
             OmniaInferSettings,
             OmniaInferSetup,
             RuntimeStatus,

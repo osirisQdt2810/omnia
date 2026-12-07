@@ -7,7 +7,7 @@ import types
 
 import pytest
 
-from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.features import host as host_module
 from omnia.plugins.samples.sample_library.features.host import SampleFeatureHost
 from tests.plugins.samples.sample_library.features.feature_fakes import Echo

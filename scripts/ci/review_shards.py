@@ -103,20 +103,26 @@ class ReviewShards:
         (
             "core-speech-providers",
             (
-                "src/omnia/core/providers/tts/",
-                "src/omnia/core/providers/stt/",
-                "tests/core/providers/tts/",
-                "tests/core/providers/stt/",
+                "src/omnia/core/intelligence/providers/tts/",
+                "src/omnia/core/intelligence/providers/stt/",
+                "tests/core/intelligence/providers/tts/",
+                "tests/core/intelligence/providers/stt/",
             ),
         ),
-        ("core-providers", ("src/omnia/core/providers/", "tests/core/providers/")),
+        (
+            "core-providers",
+            (
+                "src/omnia/core/intelligence/providers/",
+                "tests/core/intelligence/providers/",
+            ),
+        ),
         (
             "core-assistant",
             (
-                "src/omnia/core/assistant/",
-                "src/omnia/core/agent/",
-                "tests/core/assistant/",
-                "tests/core/agent/",
+                "src/omnia/core/intelligence/assistant/",
+                "src/omnia/core/intelligence/assistant/agent/",
+                "tests/core/intelligence/assistant/",
+                "tests/core/intelligence/assistant/agent/",
             ),
         ),
         ("plugins", ("src/omnia/plugins/", "tests/plugins/")),
@@ -124,10 +130,10 @@ class ReviewShards:
         (
             "core-runtime",
             (
-                "src/omnia/core/runtime/",
-                "src/omnia/core/audio/",
-                "src/omnia/core/network/",
-                "src/omnia/core/config/",
+                "src/omnia/core/system/native_runtimes/",
+                "src/omnia/core/intelligence/speech/audio/",
+                "src/omnia/core/system/network/",
+                "src/omnia/core/components/config/",
                 "src/omnia/core/",
                 "src/omnia/",
                 "tests/core/",

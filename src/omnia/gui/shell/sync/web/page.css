@@ -1,0 +1,84 @@
+/* The Sync panel, drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
+   gui/shell/kit/assets.with_tokens): the same canvas, surfaces, type and one accent as the settings page.
+   Deliberately plain: this page is a form someone uses once per machine, and animation here
+   would be decoration on a thing that has to be read carefully. */
+.sync-page { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+/* Drawn in the Sync pane of the settings window (gui/shell/kit/embedded): the pane's margins frame it. */
+.omnia-embedded .sync-page { padding: 0 0 18px; }
+.sync-card {
+  background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);
+  padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.sync-card h2 { margin: 0; font-size: var(--t-lead); font-weight: 650; }
+.sync-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sync-note { margin: 0; color: var(--fg-muted); line-height: 1.5; }
+.sync-ok { margin: 0; color: var(--ok); line-height: 1.5; }
+.sync-warn { margin: 0; color: var(--warn); line-height: 1.5; }
+.sync-hint { color: var(--fg-muted); font-size: var(--t-help); }
+/* The ID is read aloud and typed by hand, so it gets monospace, generous tracking and room to
+   wrap — it is the one string in Omnia a person has to transcribe without a mistake. */
+.sync-id {
+  font-family: var(--mono); font-size: 15px; letter-spacing: 1px;
+  background: var(--surface-2); border: 1px solid var(--hairline); border-radius: var(--r-ctl);
+  padding: 10px 12px; word-break: break-all; user-select: all;
+}
+.sync-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sync-input {
+  flex: 1; min-width: 0; height: 30px; font-family: var(--mono);
+  padding: 0 10px; border: 1px solid var(--control-border); border-radius: var(--r-ctl);
+  background: var(--control-bg); color: var(--fg); box-shadow: var(--control-shadow);
+}
+.sync-input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.sync-btn {
+  height: 30px; padding: 0 14px; border-radius: var(--r-ctl); border: 1px solid transparent;
+  background: var(--accent); color: var(--on-accent); cursor: pointer; font: inherit;
+  font-weight: 500;
+}
+.sync-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sync-btn:disabled { opacity: 0.55; cursor: default; }
+.sync-btn-quiet {
+  color: var(--fg); border-color: var(--control-border); background: var(--control-bg);
+  box-shadow: var(--control-shadow);
+}
+.sync-switch { position: relative; width: 44px; height: 24px; flex: none; }
+.sync-switch input { opacity: 0; width: 0; height: 0; }
+.sync-slider {
+  position: absolute; inset: 0; background: var(--switch-off); border-radius: 999px;
+  transition: background 0.15s ease; cursor: pointer;
+}
+.sync-slider::before {
+  content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px;
+  background: #fff; border-radius: 50%; transition: transform 0.15s ease;
+}
+.sync-switch input:checked + .sync-slider { background: var(--accent); }
+.sync-switch input:focus-visible + .sync-slider { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sync-switch input:checked + .sync-slider::before { transform: translateX(20px); }
+/* Two numbers side by side. They are read off this screen and typed into another one, so they
+   get the room, the spacing and the monospace; everything else on the card is smaller than they
+   are. */
+.sync-pair { display: flex; flex-wrap: wrap; gap: 10px; }
+.sync-field {
+  flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 10px;
+  background: var(--surface-2); border-radius: 10px; padding: 8px 10px;
+}
+.sync-field-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sync-label { color: var(--fg-muted); font-size: var(--t-cap); font-weight: 600; }
+.sync-number {
+  font-family: var(--mono); font-size: 16px;
+  letter-spacing: .06em; user-select: all; overflow-wrap: anywhere; white-space: nowrap;
+}
+.sync-btn-small { height: 26px; padding: 0 10px; font-size: var(--t-help); }
+.sync-input-short { flex: 0 1 170px; min-width: 0; }
+/* The mesh-network row, at the foot of this computer's card: set apart by a
+   hairline, because it is about how this computer is reached rather than about the ID above it. */
+.sync-mesh {
+  border-top: 1px solid var(--hairline); padding-top: 10px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.sync-mesh .sync-hint { margin: 0; line-height: 1.5; }
+
+/* The port: one quiet line, opened only by someone who needs another one. */
+.sync-more { margin-top: var(--s3); font-size: var(--t-help); color: var(--fg-muted); }
+.sync-more > summary { cursor: pointer; }
+.sync-more .sync-row { margin-top: var(--s2); }

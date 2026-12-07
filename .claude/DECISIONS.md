@@ -4665,3 +4665,101 @@ Through 0.5, `STTSettings.provider` defaulted to `"faster_whisper"`, Omnia's own
 ### Alternatives considered
 - **Let Omnia show the engine as a secondary detail ("llama.cpp", "vLLM")**: rejected; D6 is explicit that engine choice is omnia-infer's own internal concern, and surfacing it invites a learner to form opinions about something they cannot change from Omnia anyway.
 - **Let a picker widen a server's offer with a typed model id the operator did not list**: rejected; `OMNIA_INFER_MODELS` exists so an operator can bound what a shared server is asked to run (cost, memory); Omnia honouring only the reported list is what makes that bound meaningful.
+
+## ADR-077: The package layout — six core groups, plugins named by what they do, gui by section (supersedes the layout parts of ADR-062/ADR-063's folder notes)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+`src/omnia` had grown by dropping one more module into the nearest folder: `core/` held 19 sibling
+packages, every plugin repeated the same `domain/ services/ integration/ ui/` template whatever it
+did, Smart Notes sat outside its section for the ADR-039 import surface, `gui/` was organised by
+window rather than by feature, and 7 module names shadowed the standard library. The maintainer
+asked for fewer, broader folders with more depth where it helps, names that say what code does
+once, and one refactor PR.
+
+### Decision
+- **core** keeps exactly `__init__`, `plugin`, `manager`, `registry` at its root plus six groups:
+  `components/` (sections, services, config, logs), `language/` (i18n, notes, guides), `system/`
+  (anki_compat, concurrency, network, native_runtimes), `intelligence/` (providers, assistant with
+  its agent, speech with audio), `reviewer/`, `sync/`. Group `__init__` files are docstring-only.
+- **plugins/<section>/<plugin>/** holds exactly `__init__.py` + `config.py`; everything else lives in
+  subpackages named for that plugin's work (no shared template; `domain`, `integration`, `ui`,
+  `utils`, `helpers`, `misc`, `common` are banned). Pure code is marked with a `Pure:` docstring
+  line. Smart Notes moves to `plugins/intelligence/smart_notes/` (the import surface moves with it,
+  ADR-078).
+- **gui/** mirrors the plugin sections (`gui/<section>/<feature>/`, web assets beside their Python),
+  plus `gui/shell/` (the settings window, the shared `kit/`, guides, the Assistant, Sync); the AI
+  settings are `gui/intelligence/settings/`.
+- **Names and shape**, all enforced by `tests/architecture/`: no name ends with a word its package
+  path already says; at most 2 siblings share a first or last word; no stdlib shadowing; a module
+  under ~40 lines imported by one sibling only is merged into it; ≤7 modules and ≤6 subpackages
+  per package (pinned roots excepted); ≤5 package levels; ≤600 lines per module; tests mirror src.
+- Persisted config keys, component ids, pycmd routes and sample ids never change with a move.
+
+### Consequences
+- (+) core goes from 19 root folders to 6 groups; plugin roots from 7 with extra modules to 0;
+  stdlib-shadowing names from 7 to 0; maximum depth from 6 to 5.
+- (+) The rules are tests, so the layout cannot drift back one module at a time.
+- (−) Every import path changed once; saved user tools are carried by ADR-078's one-time rewrite.
+- (−) A large one-time diff; history is kept with `git mv`.
+
+### Alternatives considered
+- **Generic groups** (`domain/`, `runtime/`, `ai/`, `content/`, `host/`): rejected by the maintainer
+  as names that say nothing.
+- **Keeping 14 flat core subpackages** (an earlier draft): rejected as the same flat shape one
+  level down.
+- **An alias finder keeping the old import paths**: rejected (no back-compat while the project is
+  experimental; ADR-078 rewrites saved tools instead).
+
+---
+
+## ADR-078: The user-tool import surface moves once; nothing rewrites a saved tool (amends ADR-039)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+ADR-039 froze the module paths a user tool may import, so that a tool saved on a learner's computer, a tool shipped in a sample and a tool carried in a transfer bundle keep loading. The package layout regroup (ADR-077) moves most of those paths: `core/config` into `core/components/`, `core/lang` into `core/language/notes`, `core/audio` into `core/intelligence/speech/audio` with its codec into `core/system/native_runtimes/audio_codec`, and Smart Notes into `plugins/intelligence/smart_notes`. An earlier draft of this ADR added a one-time import rewriter (`LEGACY_PATHS`/`RENAMED_NAMES`, run at profile open) to carry a saved tool across the move automatically. The maintainer rejected it: the project is experimental with few installed tools, and a rewriter that edits a learner's own file unattended is a bigger risk than the small, loud failure it was built to avoid — two review rounds already found it rewriting a working import to one that does not run. Moving the surface once and fixing the few tools that exist, by hand, is cheaper and safer than maintaining a second code-editing mechanism forever.
+
+### Decision
+- The surface moves to the new paths, once. `ImportGuard.ALLOWED_MODULES` admits only the new prefixes; `USER_TOOL_SURFACE` in `tests/architecture/test_import_paths.py` pins them. There is no alias finder, no shim, and no rewrite of any kind.
+- A tool that imports a path outside the new allowlist — whether it never moved, or it is exactly where ADR-077 moved something from — gets the same refusal every disallowed import gets: `UserToolError` naming the module and listing `ALLOWED_MODULES`. No special wording for an old path and no hint map: a refactor keeps no policy for the layout it replaced.
+- The sample tools in `docs/samples/*/sample.md` and the tool author's example are edited by hand to the new paths in the same change that moves the surface, in plain, normal Python formatting — there is nothing left to regenerate them from.
+- A transfer bundle's tools are carried verbatim, as any other field of the bundle; one written against an old path fails `ImportGuard` on import, same as a saved tool would, with the same message.
+- The maintainer's own saved tools (`user_files/tools/`) are updated by hand after this lands.
+
+### Consequences
+- (+) One surface, at paths that match the layout; no shim modules, no import hook, and no code that edits a learner's file unattended.
+- (+) One failure mode for every disallowed import, old path or new: load the tool, read the message, fix the import. Nothing is rewritten wrong behind the learner's back.
+- (−) A tool written against an old path does not load after the move; the learner (or the maintainer, for their own saved tools) fixes the import by hand, same as fixing any other wrong import.
+- (−) A bundle exported by an older Omnia whose tools use old paths needs those tools fixed by hand after import, same as any other saved tool.
+
+### Alternatives considered
+- **Keep the old paths through a `sys.meta_path` alias finder**: rejected; a second import mechanism every reader of the code has to know, kept forever for a handful of tools.
+- **Shim packages at the old paths**: rejected; ADR-039 already rejected scattered shims, and they would break the layout rules they sit in.
+- **A one-time `ImportRewriter` + `ToolImportMigration`, run automatically at profile open** (this ADR's own first draft): rejected by the maintainer after it shipped two more bugs than it fixed — a renamed name reached through a module alias rewritten to an unbound name (`NameError`), and a redirect that pointed a `from … import` at a module the guard itself refuses. A mechanism that edits a learner's saved file without being asked, silently, is the wrong shape for an experimental add-on with few installed tools.
+- **A static old→new hint in the refusal message** (wording only, no rewrite): rejected; the maintainer wants no policy for the old layout at all, not even a worded one — the same refusal every disallowed import gets is simpler and cannot drift out of date with the next move.
+
+## ADR-079: A native runtime is a class registered by name; venv runtimes share one base (amends ADR-005, ADR-049)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+The registry of native runtimes held `NativeRuntimeSpec` dataclasses, and each runtime's behaviour lived elsewhere: the audio codec in `AudioSidecar(manager)` beside its `SPEC`, omnia-infer in a facade with its own process-wide instance (`default_runtime`). The AI settings page decided which runtime drew its own row from a hard-coded `OWN_ROWS = {"omnia_infer"}`, and installed or uninstalled a generic runtime by calling the venv manager with its spec. Nothing tied a name to the code that answers for it.
+
+### Decision
+- `core/system/native_runtimes/base.py`: `NativeRuntime`, an abstract class whose subclass names its `VenvSpec` (was `NativeRuntimeSpec`); `name`, `section`, `label` and `size_hint` are read from that spec, so the registry key and the venv folder cannot disagree. `own_row` says a row of its own draws it. `is_installed()` is the one method every runtime answers.
+- `registry.py`: `@register_native_runtime` registers a class under its name (another class under a taken name raises); `native_runtime(name)` returns the process's one instance, made on first use; `native_runtimes_by_section()` keeps today's ordering. Every lookup first imports the runtimes Omnia ships (`SHIPPED`), so asking is enough to find them; the package itself does not import them, because their modules reach the provider and config packages, which import `wakers` from it.
+- `managed.py`: `VenvRuntime`, a runtime that is a managed venv and nothing more (install, uninstall, is installed, its venv folder), over an injectable `VenvManager` (was `NativeRuntimeManager`). `AudioCodecRuntime(VenvRuntime)` (was `AudioSidecar`) is the codec.
+- `OmniaInferRuntime(NativeRuntime)`, registered, with `own_row = True`; `default_runtime(repo)` binds the registry's instance. It subclasses the base, not `VenvRuntime`: its install also serves and its uninstall stops first, and both return the row's status, so it cannot honour the generic switch's signatures.
+- The Native-runtimes page asks the registry: `native_runtimes_payload()` and `set_native_runtime(name, enabled)` look a runtime up, skip one with `own_row`, and call its own `install`/`uninstall`.
+- Persisted names do not change: `"audio"`, `"omnia_infer"`, the venv folders under `user_files/native_envs/`, `machine.toml [omnia_infer]`. `tests/architecture/test_native_runtimes.py` pins them and checks every registered class.
+
+### Consequences
+- (+) A new runtime is one class and one decorator; the page lists it, and a row of its own is a class attribute, not a list in the GUI.
+- (+) One instance per runtime per process, for omnia-infer and the codec alike.
+- (−) `ServerRuntime`/`CliRuntime` from the design were not added: no runtime needs a generic server or CLI base today (the codec runs its CLI through the manager it already holds).
+
+### Alternatives considered
+- **Keep the spec registry and add behaviour beside it**: rejected; the name-to-code link stays implicit and the GUI keeps its own list.
+- **`OmniaInferRuntime(ServerRuntime)`**: rejected for now; it would override the generic install/uninstall with incompatible signatures.

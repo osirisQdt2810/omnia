@@ -28,7 +28,7 @@ from scripts.dev.guide_shots.shot_list import BAR, PAGE, Crop, Region, Step
 
 #: Anki's main window, pinned for every reviewer picture (no wider than a picture may be).
 WINDOW_SIZE = (960, 720)
-#: Auto Flip's countdown ring (``plugins/reviewing/auto_flip/countdown.py``).
+#: Auto Flip's countdown ring (``plugins/reviewing/auto_flip/reviewer/countdown.py``).
 _COUNTDOWN = "omnia-autoflip-timer"
 #: Holds the ring still at ``left`` of ``total`` seconds.
 _FREEZE_COUNTDOWN = """(function(left, total){
@@ -155,7 +155,7 @@ class ReviewerSurface:
         The English label and the shortcut name it in every language, so one list serves the
         EN and the VI pictures.
         """
-        from omnia.core.anki_compat import ui as anki_ui
+        from omnia.core.system.anki_compat import ui as anki_ui
 
         wanted = str(step.arg("action"))
         for action in self._mw.form.menuTools.actions():

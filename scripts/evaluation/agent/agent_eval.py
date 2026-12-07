@@ -24,9 +24,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from omnia.core.assistant import READY, AssistantService, Final, ModelPick, Step
-from omnia.core.assistant.collection import CollectionContext, CollectionIndex
-from omnia.core.assistant.retrieval import Tokenizer
+from omnia.core.intelligence.assistant import (
+    READY,
+    AssistantService,
+    Final,
+    ModelPick,
+    Step,
+)
+from omnia.core.intelligence.assistant.collection import (
+    CollectionContext,
+    CollectionIndex,
+)
+from omnia.core.intelligence.assistant.knowledge.retrieval import Tokenizer
 from omnia.core.registry import get_registered
 from scripts.evaluation.agent.memory_collection import MemoryCollection
 from scripts.evaluation.agent.scripted_agent import ScriptedAgent
@@ -128,8 +137,8 @@ class AgentEval:
     @staticmethod
     def _repo(root: Path) -> Any:
         """A throwaway config: Typing Accuracy and Overdue Guard on, Memory Stages off."""
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import TomlConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import TomlConfigLoader
 
         repo = ConfigRepository(TomlConfigLoader(root))
         for plugin_id in ("typed_accuracy", "overdue_guard", "auto_flip"):
@@ -144,8 +153,8 @@ class AgentEval:
     @staticmethod
     def live(base_url: str, model: str, key_env: str = "") -> Callable[[EvalItem], Any]:
         """The endpoint's provider, for every item (the key from ``key_env``, never printed)."""
-        from omnia.core.network.http import RetryPolicy, UrllibHttpClient
-        from omnia.core.providers.llm import create_llm_provider
+        from omnia.core.intelligence.providers.llm import create_llm_provider
+        from omnia.core.system.network.transport import RetryPolicy, UrllibHttpClient
 
         key = os.environ.get(key_env, "") if key_env else ""
         provider = create_llm_provider(

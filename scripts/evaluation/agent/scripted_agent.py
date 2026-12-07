@@ -15,8 +15,13 @@ import re
 from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, Optional
 
-from omnia.core.providers.llm.base import StreamChunk
-from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolCall, ToolSpec
+from omnia.core.intelligence.providers.llm.base import StreamChunk
+from omnia.core.intelligence.providers.llm.chat import (
+    ChatMessage,
+    ChatTurn,
+    ToolCall,
+    ToolSpec,
+)
 
 #: A source block as the prompt and the tools write it.
 _SOURCE = re.compile(r'<source id="(S\d+)"[^>]*>\n(.*?)\n</source>', re.S)

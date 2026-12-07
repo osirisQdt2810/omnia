@@ -1,6 +1,6 @@
 """The Samples & study section: the Sample Library, which hosts the samples' features."""
 
-from omnia.core.sections import Section, register_section
+from omnia.core.components.sections import Section, register_section
 
 
 @register_section

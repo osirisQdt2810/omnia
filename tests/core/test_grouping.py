@@ -5,7 +5,7 @@ from __future__ import annotations
 from omnia.core.manager import group_plugins, grouped_plugins
 from omnia.core.plugin import FeaturePlugin
 
-# The settings page supplies its own order (``gui.settings.categories.category_order``); these
+# The settings page supplies its own order (``gui.shell.settings.categories.category_order``); these
 # tests pass one explicitly rather than importing it, so they test the sorting mechanism and not
 # whichever sections the GUI happens to ship this week — "Integrations" below is a name the grid
 # no longer carries, kept here precisely because these tests are about sorting, not about it.

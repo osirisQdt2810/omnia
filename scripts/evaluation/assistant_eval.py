@@ -1,7 +1,7 @@
 """Measure the Assistant on its evaluation set: the local guard, or whole answers from a model.
 
 A development tool (ADR-018: a threshold or a default ships on evidence that reproduces). It
-reads ``tests/core/assistant/guard/eval_set.json`` — about 120 synthetic questions, each with
+reads ``tests/core/intelligence/assistant/guard/eval_set.json`` — about 120 synthetic questions, each with
 the local verdict and the final outcome it should get — and the shipped guides and sample
 guides, exactly as the add-on indexes them. Nothing here touches Anki or a profile.
 
@@ -111,7 +111,7 @@ class AssistantEvalCli:
 
     @staticmethod
     def _answers(args: argparse.Namespace, items: list[EvalItem]) -> int:
-        from omnia.core.assistant.guard import SupportCheck
+        from omnia.core.intelligence.assistant.guard import SupportCheck
         from scripts.evaluation.answer_eval import AnswerEval
         from scripts.evaluation.harness import AssistantHarness
 

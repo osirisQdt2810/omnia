@@ -12,10 +12,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnia.core import anki_compat, services
+from omnia.core.components import services
+from omnia.core.system import anki_compat
 from omnia.plugins.general.word_lookup import WordLookupFacility
 from omnia.plugins.general.word_lookup.config import WordLookupSettings
-from omnia.plugins.general.word_lookup.services import (
+from omnia.plugins.general.word_lookup.server import (
     PORT_CAPABILITY,
     LookupService,
 )

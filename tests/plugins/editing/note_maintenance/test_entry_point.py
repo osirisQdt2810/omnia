@@ -14,10 +14,10 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.plugins.editing.note_maintenance import NoteMaintenancePlugin
+from omnia.plugins.editing.note_maintenance.collection.reader import note_views
 from omnia.plugins.editing.note_maintenance.config import NoteMaintenanceSettings
-from omnia.plugins.editing.note_maintenance.integration.note_reader import note_views
 from omnia.plugins.editing.note_maintenance.tasks.registry import registered_tasks
 
 _BROWSER_HOOK = "browser_will_show_context_menu"
@@ -281,7 +281,7 @@ class TestMaintainNotes:
         assert tooltips and "kept" not in tooltips[0]
 
     def test_a_plan_with_nothing_to_change_opens_no_dialog(self, gui_hooks, tooltips):
-        from omnia.plugins.editing.note_maintenance.domain.runner import ChangePlan
+        from omnia.plugins.editing.note_maintenance.planning.runner import ChangePlan
 
         # _preview imports the Qt dialog only when there IS something to show, so an empty
         # plan must return before that (it would blow up headless otherwise).
@@ -294,7 +294,7 @@ class TestMaintainNotes:
     ):
         # "Nothing happened" and "nothing happened because this note type is not set up" look
         # identical to the user, and the second one is why the feature seemed broken.
-        from omnia.plugins.editing.note_maintenance.domain.runner import (
+        from omnia.plugins.editing.note_maintenance.planning.runner import (
             ChangePlan,
             SkippedNotes,
             SkipReason,

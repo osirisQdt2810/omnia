@@ -87,7 +87,7 @@ from aqt.qt import QApplication, QMainWindow, QMenu  # noqa: E402
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
+from omnia.core.components.config import ConfigLoader, ConfigRepository  # noqa: E402
 from omnia.core.manager import PluginManager  # noqa: E402
 from omnia.core.plugin import AddonPaths  # noqa: E402
 from omnia.core.reviewer.ease_pipeline import EasePipeline  # noqa: E402
@@ -555,7 +555,7 @@ def _check_typed_accuracy_composes_with_overdue_guard(smoke: OmniaSmoke) -> None
 
 def _check_auto_flip_surfaces(smoke: OmniaSmoke) -> None:
     """auto_flip's Tools action, its per-deck gear entry, and its HTML5-media bridge."""
-    from omnia.core.i18n import ShortcutLabel
+    from omnia.core.language.i18n import ShortcutLabel
 
     tools = [action.text() for action in smoke.anki.form.menuTools.actions()]
     # Named with the key this computer's keyboard shows: ⌘J on macOS.
@@ -582,7 +582,7 @@ def _check_note_maintenance_plans_a_change(smoke: OmniaSmoke) -> None:
     The plan is a proposal — nothing is written — so the note keeps the text the later
     word_lookup step searches for.
     """
-    from omnia.plugins.editing.note_maintenance.integration.note_reader import (
+    from omnia.plugins.editing.note_maintenance.collection.reader import (
         note_views,
     )
 
@@ -638,7 +638,9 @@ def _check_note_maintenance_preview_lays_out(plan: Any) -> None:
     """
     from aqt.qt import QEventLoop, QTimer
 
-    from omnia.gui.note_maintenance.preview_dialog import MaintenancePreviewDialog
+    from omnia.gui.editing.note_maintenance.preview_dialog import (
+        MaintenancePreviewDialog,
+    )
 
     raised: list[BaseException] = []
     hook = sys.excepthook
@@ -799,8 +801,10 @@ def _check_smart_notes_surfaces(smoke: OmniaSmoke) -> None:
     Only the synchronous, network-free ops go through the same ``_on_cmd`` envelope the webview
     uses, and the saved rules are read back through the store that owns them.
     """
-    from omnia.gui.smart_notes.dialogs import SmartNotesDialog
-    from omnia.plugins.smart_notes.integration import SmartNotesStore
+    from omnia.gui.intelligence.smart_notes.dialog import SmartNotesDialog
+    from omnia.plugins.intelligence.smart_notes.generation.records import (
+        SmartNotesStore,
+    )
 
     buttons: list[Any] = []
     gui_hooks.editor_did_init_buttons(buttons, smoke.editor_stub())
@@ -894,7 +898,7 @@ def _check_every_configure_dialog(smoke: OmniaSmoke) -> None:
     covered the day it is registered — a hard-coded tuple of three is exactly how "constructs
     every dialog" quietly stopped being true.
     """
-    from omnia.gui.settings.form.config_panel import CONTROLS, panel_payload
+    from omnia.gui.shell.settings.form import CONTROLS, panel_payload
 
     built: dict[str, str] = {}
     for plugin in smoke.manager.plugins():
@@ -938,7 +942,9 @@ def _check_shortcut_capture(_smoke: OmniaSmoke) -> None:
     from aqt.qt import Qt
     from PyQt6.QtTest import QTest
 
-    from omnia.gui.settings.controls.shortcut_capture import ShortcutCaptureDialog
+    from omnia.gui.shell.settings.form.controls.shortcut_capture import (
+        ShortcutCaptureDialog,
+    )
 
     keys, mods = Qt.Key, Qt.KeyboardModifier
 
@@ -963,10 +969,10 @@ def _check_shortcut_capture(_smoke: OmniaSmoke) -> None:
 
 def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
     """The two dialogs reached from Anki's own menus rather than from Configure."""
-    from omnia.core.providers import ProviderHub
-    from omnia.gui.auto_flip.deck_options import AutoFlipDeckDialog
-    from omnia.gui.settings.dialog import SettingsDialog
-    from omnia.gui.smart_notes.dialogs import CustomPromptDialog
+    from omnia.core.intelligence.providers import ProviderHub
+    from omnia.gui.intelligence.smart_notes.prompt import CustomPromptDialog
+    from omnia.gui.reviewing.auto_flip.deck_options import AutoFlipDeckDialog
+    from omnia.gui.shell.settings.dialog import SettingsDialog
 
     AutoFlipDeckDialog(
         smoke.anki.deck_id, smoke.repo.feature_settings("auto_flip"), None
@@ -993,7 +999,7 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
     """
     import json as _json
 
-    from omnia.gui.settings.dialog import SettingsDialog
+    from omnia.gui.shell.settings.dialog import SettingsDialog
 
     window = SettingsDialog(smoke.manager, None)
     try:
@@ -1073,8 +1079,8 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
 
         # Cultivation's pane draws its page while it is off too (its settings can be set up
         # then), and its page builds on real Qt from the registered plugin.
-        from omnia.gui.cultivation.page import CultivationPage
-        from omnia.gui.embedded import FrameHost
+        from omnia.gui.progress.cultivation.page import CultivationPage
+        from omnia.gui.shell.kit.embedded import FrameHost
 
         if not smoke.manager.is_active("cultivation"):
             off = window._on_open_pane({"id": "cultivation"})
@@ -1121,8 +1127,8 @@ def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
     """
     from aqt.qt import QPushButton
 
-    from omnia.gui.guides.dialog import open_plugin_guide
-    from omnia.gui.settings.dialog import SettingsDialog
+    from omnia.gui.shell.guides.dialog import open_plugin_guide
+    from omnia.gui.shell.settings.dialog import SettingsDialog
 
     window = SettingsDialog(smoke.manager, None)
     try:
@@ -1166,14 +1172,14 @@ def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
     That note's card gets the 💬 button; the Basic card, tagged as the same thread, does not —
     until Basic is switched on for it, through the library's own settings model.
     """
-    from omnia.core import anki_compat
-    from omnia.gui.sample_library.feature_settings import FeatureSettings
-    from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+    from omnia.core.system import anki_compat
+    from omnia.gui.samples.sample_library.feature_settings import FeatureSettings
+    from omnia.plugins.samples.sample_library.catalog import SampleCatalog
     from omnia.plugins.samples.sample_library.features import (
         ConversationViewFeature,
         FeatureDeclarations,
     )
-    from omnia.plugins.samples.sample_library.services.installer import (
+    from omnia.plugins.samples.sample_library.install.installer import (
         InstallMode,
         SampleInstaller,
     )
@@ -1270,10 +1276,10 @@ def _check_voice_answer_survives_a_slow_back(_smoke: OmniaSmoke) -> None:
     from aqt.utils import aqt_data_path
     from PyQt6.QtWebEngineCore import QWebEnginePage
 
-    from omnia.plugins.reviewing.voice_answer.ui.pronunciation_view import (
+    from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
         PronunciationView,
     )
-    from omnia.plugins.reviewing.voice_answer.ui.view import VoiceView
+    from omnia.plugins.reviewing.voice_answer.panel.view import VoiceView
 
     page = QWebEnginePage()
 

@@ -9,11 +9,11 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from omnia.core.providers.llm.registry import LLM_REGISTRY
-from omnia.core.providers.presets import AIChoice
-from omnia.core.providers.stt.registry import STT_REGISTRY
-from omnia.core.providers.tts.registry import TTS_REGISTRY
-from omnia.core.runtime.wakers import RUNTIME_WAKERS, endpoint_waker
+from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY
+from omnia.core.intelligence.providers.presets import AIChoice
+from omnia.core.intelligence.providers.stt.registry import STT_REGISTRY
+from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
+from omnia.core.system.native_runtimes.wakers import RUNTIME_WAKERS, endpoint_waker
 from scripts.dev.guide_shots.driver.fakes import CANNED, CannedServices
 from scripts.dev.guide_shots.driver.fakes.providers import CannedProvider
 

@@ -24,19 +24,17 @@ typed_accuracy / overdue_guard). On top of the plain delay this feature adds:
   countdown ring turns "cancelled") without flipping/grading; a second Enter performs the
   real action.
 
-The countdown overlay (``countdown.py``) and grading-through-the-ease-pipeline are Omnia
+The countdown overlay (``reviewer/countdown.py``) and grading-through-the-ease-pipeline are Omnia
 improvements kept over the reference's bottom-bar recolor / ``onEnterKey`` grade.
 
 Also in this package:
 
 - ``config``: Auto-flip settings model (the plugin's own Pydantic v1 config).
-- ``logic``: Pure auto-flip helpers (no Anki imports — unit-testable).
-- ``media_watch``: Auto Flip's HTML5 media watcher: the shared one
-  (``core/reviewer/media_watch.py``).
-- ``runtime``: What Auto Flip offers other plugins while it runs (:class:`AutoFlipRuntime`,
-  ADR-019).
-- ``integration``: the pending step's timer (:class:`FlipTimer`), the audio wait
-  (:class:`AudioWait`) and the reviewer controls (:class:`FlipControls`) the plugin wires.
+- ``timing``: when a side flips or grades, and its delays (pure, no Anki imports).
+- ``reviewer``: the pending step's timer (:class:`FlipTimer`) and countdown, the audio wait
+  (:class:`AudioWait`, with the HTML5 media watcher), the reviewer controls
+  (:class:`FlipControls`) the plugin wires, and what it offers other plugins while it runs
+  (:class:`AutoFlipRuntime`, ADR-019).
 """
 
 from __future__ import annotations
@@ -44,27 +42,34 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core import anki_compat, i18n, services
-from omnia.core.i18n import Text
+from omnia.core.components import services
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
 from omnia.core.reviewer.web_injector import WebAsset
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
-from omnia.plugins.reviewing.auto_flip.integration.audio_wait import AudioWait
-from omnia.plugins.reviewing.auto_flip.integration.controls import (
+from omnia.plugins.reviewing.auto_flip.reviewer.audio_wait import (
+    AudioWait,
+    build_media_watch_js,
+)
+from omnia.plugins.reviewing.auto_flip.reviewer.controls import (
     DECK_MENU_HOOK,
     FlipControls,
 )
-from omnia.plugins.reviewing.auto_flip.integration.flip_timer import FlipTimer
-from omnia.plugins.reviewing.auto_flip.logic import (
+from omnia.plugins.reviewing.auto_flip.reviewer.runtime import (
+    RUNTIME_SERVICE,
+    AutoFlipRuntime,
+)
+from omnia.plugins.reviewing.auto_flip.reviewer.timer import FlipTimer
+from omnia.plugins.reviewing.auto_flip.timing.delays import (
     FlipState,
     describe_deck,
     effective_delays,
     parse_mpv_range_extra_seconds,
 )
-from omnia.plugins.reviewing.auto_flip.media_watch import build_media_watch_js
-from omnia.plugins.reviewing.auto_flip.runtime import RUNTIME_SERVICE, AutoFlipRuntime
 
 _EASE_GOOD = 3
 # Listed before every ease transformer: the Good it presses is what they then rewrite.

@@ -1,0 +1,188 @@
+/* The picker. Unlike the pairing panel — a form used once per pair of machines — this is the
+   page somebody comes back to, so it earns its motion: rows slide open, the tick draws itself,
+   a picked row lights up. Everything is a transform or an opacity, which the compositor handles
+   without touching layout. Drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
+   gui/shell/kit/assets.with_tokens), so it reads as part of the same add-on as the settings page; nothing
+   lifts on hover. */
+.offer-page { display: flex; flex-direction: column; height: 100vh; padding: 18px 20px; gap: 12px; }
+.offer-head h1 { margin: 0; font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em; }
+/* Back to the pairing page, which says whom it is connected to. */
+.offer-back { margin: 0 0 10px; height: 28px; padding: 0 10px; font-size: var(--t-help); }
+/* Drawn in the Sync pane of the settings window (gui/shell/kit/embedded): the pane's margins frame it. */
+.omnia-embedded .offer-page { padding: 0 0 14px; }
+.offer-note { margin: 4px 0 0; color: var(--fg-muted); line-height: 1.5; }
+
+/* The tree gets the room: it is what the window is for. */
+.offer-decks {
+  flex: 1; min-height: 0; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);
+  padding: 6px;
+}
+.offer-tree { list-style: none; margin: 0; padding: 0; }
+.offer-row {
+  display: flex; align-items: center; gap: 6px; border-radius: 8px;
+  padding: 3px 8px 3px calc(6px + var(--depth) * 18px);
+}
+.offer-row:hover { background: var(--hover); }
+/* Collapsed rows are removed from layout rather than hidden, so a hundred sub-decks cost
+   nothing until somebody opens them. */
+.offer-hidden { display: none; }
+
+.offer-arrow {
+  width: 18px; height: 18px; flex: none; display: inline-flex; align-items: center;
+  justify-content: center; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--fg-muted); border-radius: 5px;
+  transition: transform .16s ease, color .16s ease;
+}
+.offer-arrow svg { width: 13px; height: 13px; }
+.offer-arrow:hover { color: var(--fg); }
+.offer-arrow-none { cursor: default; }
+.offer-row.offer-open > .offer-arrow { transform: rotate(90deg); }
+
+.offer-name {
+  flex: 1; min-width: 0; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  border: 0; background: none; padding: 3px 8px; border-radius: 7px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: background .16s ease, color .16s ease;
+}
+.offer-name::before {
+  content: ""; display: inline-block; vertical-align: -2px; margin-right: 8px;
+  width: 13px; height: 13px; border: 1.5px solid var(--hairline-strong); border-radius: 4px;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.offer-row:hover .offer-name::before { border-color: var(--accent); }
+/* Picked: the row lights up, and the box fills with a tick drawn in CSS so there is no image to
+   load and it inherits the accent colour in both themes. */
+.offer-picked > .offer-name { background: rgba(var(--accent-rgb), .10); color: var(--accent); font-weight: 600; }
+.offer-picked > .offer-name::before {
+  background: var(--accent); border-color: var(--accent); transform: scale(1.06);
+}
+/* Partial: children picked one at a time. A third state, drawn as a bar rather than a tick — a
+   parent shown as picked would promise to bring a parent nobody chose. */
+.offer-partial > .offer-name::before {
+  border-color: var(--accent);
+  background: linear-gradient(var(--accent), var(--accent)) center / 7px 2px no-repeat;
+}
+.offer-cards {
+  flex: none; color: var(--fg-muted); font-variant-numeric: tabular-nums; font-size: 12px;
+  white-space: nowrap;
+}
+.offer-total { font-size: 11px; opacity: .7; }
+
+/* Two sections of chips. They scroll with the page rather than the deck list, because they are
+   short and the tree is not. */
+.offer-extras { display: flex; gap: 10px; flex-wrap: wrap; }
+.offer-extra {
+  flex: 1 1 260px; min-width: 0; max-height: 168px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);
+  padding: 10px 12px;
+}
+.offer-extra h3 { margin: 0; font-size: 13px; }
+.offer-extra .offer-note { font-size: 12px; margin: 4px 0 8px; }
+.offer-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.offer-chip {
+  display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%;
+  font: inherit; font-size: 12px; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--hairline-strong); background: transparent; color: var(--fg-muted);
+  transition: background .16s ease, border-color .16s ease, color .16s ease,
+              opacity .16s ease, transform .16s ease;
+}
+.offer-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.offer-chip-detail { font-size: 11px; opacity: .7; font-variant-numeric: tabular-nums; }
+.offer-chip:hover { border-color: var(--control-border); }
+
+/* Idle: nothing you picked needs it. Dimmed rather than hidden — the list of what is over there
+   is worth seeing even when none of it is coming. */
+.offer-chip.offer-idle { opacity: .45; cursor: default; }
+.offer-chip.offer-idle:hover { border-color: var(--hairline-strong); }
+
+/* Needed: GREEN, and deliberately not the blue a picked deck wears. It was not chosen; it came
+   because a deck needs it, and painting the two the same would hide that un-choosing the deck
+   takes it away again. */
+.offer-chip.offer-needed {
+  color: var(--ok); border-color: var(--ok); background: rgba(var(--ok-rgb), .12); font-weight: 600;
+}
+
+/* Dropped: a note type a chosen deck needs that the user has put back. Struck through, because
+   it is not "off" — it is being actively left out of a deck that is still coming. */
+.offer-chip.offer-dropped {
+  color: var(--fg-muted); border-color: var(--hairline-strong);
+  text-decoration: line-through; text-decoration-thickness: 1px;
+}
+
+/* Settings chips are picked outright, so they wear the picking colour. */
+.offer-chip.offer-picked {
+  color: var(--accent); border-color: var(--accent); background: rgba(var(--accent-rgb), .10);
+  font-weight: 600;
+}
+.offer-foot {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px;
+}
+/* The progress strip spans the footer so the bar is as wide as the window; the tally and the
+   button keep their row underneath it. */
+.offer-progress { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+.offer-bar {
+  flex: 1; height: 6px; border-radius: 999px; background: var(--hairline-strong); overflow: hidden;
+}
+.offer-bar-fill {
+  display: block; height: 100%; width: 0; border-radius: 999px; background: var(--accent);
+  transition: width .3s ease;
+}
+/* No total yet: a bar pinned at zero reads as stuck, so it sweeps instead of pretending. */
+.offer-bar-fill.offer-unknown {
+  width: 35%; animation: offer-sweep 1.4s ease-in-out infinite;
+}
+@keyframes offer-sweep {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+.offer-progress-text { color: var(--fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.offer-tally { color: var(--fg-muted); }
+.offer-btn {
+  font: inherit; font-weight: 600; padding: 7px 16px; border-radius: 8px; cursor: pointer;
+  border: 0; color: var(--on-accent); background: var(--accent);
+  transition: opacity .16s ease, transform .16s ease;
+}
+.offer-btn:focus-visible, .offer-chip:focus-visible, .offer-name:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+.offer-btn:disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* The confirmation. Over the picker rather than a window of its own, because the thing it is
+   about — which decks and note types are lit — is directly behind it and worth still seeing. */
+.offer-sheet {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center;
+  justify-content: center; padding: 24px;
+  background: rgba(0, 0, 0, .38);
+  animation: offer-fade .16s ease;
+}
+.offer-sheet[hidden] { display: none; }
+.offer-sheet-card {
+  width: min(520px, 100%); max-height: 100%; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--hairline-strong); border-radius: 14px;
+  padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+  box-shadow: var(--shadow-pop);
+  animation: offer-rise .18s cubic-bezier(.2, .8, .3, 1);
+}
+@keyframes offer-fade { from { opacity: 0; } }
+@keyframes offer-rise { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+.offer-sheet-card h2 { margin: 0; font-size: 15px; }
+.offer-sheet-lines { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; }
+.offer-sheet-lines li { line-height: 1.5; }
+/* The one that can lose something gets the colour; the rest are information. */
+.offer-sheet-lines li.offer-serious { color: var(--warn); font-weight: 600; }
+.offer-policy {
+  border: 1px solid var(--hairline-strong); border-radius: 10px; padding: 10px 12px; margin: 0;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.offer-policy legend { padding: 0 6px; color: var(--fg-muted); font-size: 12px; }
+.offer-policy label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.offer-sheet-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.offer-btn-quiet {
+  color: var(--fg); background: var(--control-bg); border: 1px solid var(--control-border);
+  box-shadow: var(--control-shadow);
+}

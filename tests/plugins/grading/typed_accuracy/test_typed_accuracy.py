@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from omnia.core.intelligence.providers import ProviderHub
 from omnia.core.plugin import AddonPaths, PluginContext
-from omnia.core.providers import ProviderHub
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.voice_input import VoiceInput
@@ -21,7 +21,7 @@ from omnia.plugins.grading.typed_accuracy.config import (
     TypedAccuracySettings,
     translate_legacy_grades,
 )
-from omnia.plugins.grading.typed_accuracy.logic import (
+from omnia.plugins.grading.typed_accuracy.scoring.comparison import (
     EASE_AGAIN,
     EASE_EASY,
     EASE_GOOD,
@@ -30,7 +30,7 @@ from omnia.plugins.grading.typed_accuracy.logic import (
     accuracy_ratio,
     result_code,
 )
-from omnia.plugins.grading.typed_accuracy.store import (
+from omnia.plugins.grading.typed_accuracy.stats.store import (
     RESULT_BAD,
     RESULT_EMPTY,
     RESULT_GOOD,
@@ -40,7 +40,7 @@ from tests.conftest import SRC_ROOT, FakeCard
 
 # The feature's web assets live in its GUI package's ``web/`` folder; StatsInjector reads from
 # that web_dir.
-_WEB_DIR = SRC_ROOT / "omnia" / "gui" / "typed_accuracy" / "web"
+_WEB_DIR = SRC_ROOT / "omnia" / "gui" / "grading" / "typed_accuracy" / "web"
 
 
 class _DbAdapter:
@@ -895,7 +895,7 @@ class TestTypedAccuracyPlugin:
 
 class TestStatsInjector:
     def test_inject_evals_assets_into_webview(self, tmp_path):
-        from omnia.gui.typed_accuracy.stats_injector import StatsInjector
+        from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
 
         evals: list[str] = []
         webview = types.SimpleNamespace(eval=evals.append)
@@ -906,7 +906,7 @@ class TestStatsInjector:
         assert "__TA_BOOTED" in joined  # panel JS ran
 
     def test_missing_assets_logged_not_raised(self, tmp_path):
-        from omnia.gui.typed_accuracy.stats_injector import StatsInjector
+        from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
 
         webview = types.SimpleNamespace(eval=lambda _js: None)
         # tmp_path has no assets: inject must swallow the OSError.
@@ -1034,7 +1034,7 @@ class TestOverdueGuardLeavesATypedGradeAlone:
     """Both plugins on one pipeline, as in Anki: the typed grade measured the recall."""
 
     def _both(self, fake_mw, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
         from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
         from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings

@@ -6,18 +6,19 @@ import time
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core import anki_compat, i18n
-from omnia.core.i18n import Text, t
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
+from omnia.core.system import anki_compat
 from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
-from omnia.plugins.grading.overdue_guard.logic import (
+from omnia.plugins.grading.overdue_guard.detection.preview import ExampleCard, GradePath
+from omnia.plugins.grading.overdue_guard.detection.rule import (
     OverdueRule,
     not_overdue_state,
     overdue_label,
 )
-from omnia.plugins.grading.overdue_guard.preview import ExampleCard, GradePath
 
 # Runs after typed_accuracy (priority 100). Lateness only suggests a weaker memory, so this is
 # registered as a rule of thumb: it caps a grade nobody measured (a button press, an auto-flip

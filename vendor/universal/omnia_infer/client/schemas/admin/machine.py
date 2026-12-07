@@ -23,6 +23,10 @@ class GpuInfo:
     name: str
     memory_total_mib: int
     memory_used_mib: int = 0
+    #: Whether ``[devices] exclusive`` lets a new model start here (0.7.2).
+    eligible: bool = True
+    #: Why, naming no other user: "in use by another user", "no processes", ...
+    eligibility: str = ""
 
 
 @dataclasses.dataclass(frozen=True)

@@ -106,7 +106,7 @@ class TestExtract:
 
 class TestThePin:
     def test_it_is_the_runtime_s_own_pin(self):
-        from omnia.core.runtime.omnia_infer import spec
+        from omnia.core.system.native_runtimes.omnia_infer import spec
 
         assert ContractVendor.VERSION == spec.VERSION
         assert f"#sha256={ContractVendor.SHA256}" in spec.PACKAGE

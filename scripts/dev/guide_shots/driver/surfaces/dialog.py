@@ -47,7 +47,7 @@ class DialogSurface:
 
     def _build(self, name: str, deck_id: int) -> Any:
         if name == "auto_flip_deck":
-            from omnia.gui.auto_flip.deck_options import AutoFlipDeckDialog
+            from omnia.gui.reviewing.auto_flip.deck_options import AutoFlipDeckDialog
             from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 
             settings = self._manager.config.feature_settings("auto_flip")

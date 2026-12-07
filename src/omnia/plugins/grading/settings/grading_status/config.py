@@ -1,17 +1,17 @@
 """Grading-status settings model (the plugin's own Pydantic v1 config).
 
 The generic settings form is derived from it via
-:func:`omnia.core.config.schema.schema_from_model`.
+:func:`omnia.core.components.config.schema.schema_from_model`.
 """
 
 from __future__ import annotations
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.i18n import Text
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.language.i18n import Text
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS
-from omnia.plugins.grading.settings.grading_status.logic import (
+from omnia.plugins.grading.settings.grading_status.pill.label import (
     DEFAULT_POSITION,
     POSITIONS,
 )

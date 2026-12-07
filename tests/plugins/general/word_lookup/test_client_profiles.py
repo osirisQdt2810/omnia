@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.plugins.general.word_lookup import WordLookupFacility
 from omnia.plugins.general.word_lookup.config import (
     CLIENT_KEYS,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from itertools import groupby
 
-from omnia.gui.settings.form.config_panel import panel_payload
+from omnia.gui.shell.settings.form import panel_payload
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.audio_speed.config import AudioSpeedSettings
 

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
-from omnia.plugins.grading.typed_accuracy.logic import GradingBands
+from omnia.core.language import i18n
+from omnia.plugins.grading.typed_accuracy.scoring.comparison import GradingBands
 
 
 def _status(**kwargs):

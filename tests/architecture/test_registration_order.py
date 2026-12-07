@@ -75,18 +75,18 @@ import json
 
 import tests.conftest  # the Anki stubs, before omnia is imported
 import omnia.plugins
-import omnia.core.providers.llm
-import omnia.core.providers.stt
-import omnia.core.runtime.omnia_infer  # the profile-open hook imports it (_restore_omnia_infer)
-import omnia.core.providers.tts
+import omnia.core.intelligence.providers.llm
+import omnia.core.intelligence.providers.stt
+import omnia.core.system.native_runtimes.omnia_infer  # the profile-open hook imports it (_restore_omnia_infer)
+import omnia.core.intelligence.providers.tts
 from omnia.core.registry import COMPONENT_REGISTRY
-from omnia.core.providers.llm.registry import LLM_REGISTRY
-from omnia.core.providers.stt.registry import STT_REGISTRY
-from omnia.core.providers.tts.registry import TTS_REGISTRY
-from omnia.core.runtime.native_runtime import native_runtimes_by_section
+from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY
+from omnia.core.intelligence.providers.stt.registry import STT_REGISTRY
+from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
+from omnia.core.system.native_runtimes import native_runtimes_by_section
 from omnia.plugins.editing.note_maintenance.tasks.registry import TASK_REGISTRY
 from omnia.plugins.samples.sample_library.features.registry import SAMPLE_FEATURE_REGISTRY
-from omnia.plugins.smart_notes.engine.tools.registry import TOOL_REGISTRY
+from omnia.plugins.intelligence.smart_notes.engine.tools.registry import TOOL_REGISTRY
 
 print(json.dumps({
     "features": list(COMPONENT_REGISTRY),

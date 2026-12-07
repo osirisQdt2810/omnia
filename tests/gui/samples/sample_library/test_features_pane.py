@@ -1,0 +1,321 @@
+"""The Features pane: every sample feature, one tab each, on the same stored values (ADR-040).
+
+What it offers to add (the installed samples' note types only), what it says when nothing is
+installed, and that it and a sample's pane are two views of ONE stored entry: a note type added
+here makes its sample's pane list the feature, and today's settings read the same in both,
+untouched by the update.
+"""
+
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+from typing import Optional
+
+import pytest
+
+from omnia.core.language.guides import GuideCatalog
+from omnia.gui.samples.sample_library.pane import SamplePanes
+from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
+from omnia.plugins.samples.sample_library.catalog import SampleCatalog
+from tests.conftest import REPO_ROOT
+from tests.plugins.samples.sample_library.library_fakes import FakeRepo
+
+_INTERVIEW = "Interview Speaking"
+_VOCAB = "AnkiVocabulary"
+_NAMES = (_VOCAB, "Basic", _INTERVIEW)
+
+#: The collection the forms' pickers read.
+_CHOICES = CollectionChoices(
+    note_types=tuple(sorted(_NAMES)),
+    fields_by_note_type={
+        _INTERVIEW: ("Prompt", "Answer", "Say", "Back"),
+        _VOCAB: ("Word", "Meaning"),
+        "Basic": ("Front", "Back"),
+    },
+)
+
+#: An existing learner's config as it is stored today: Interview Speaking installed (at an older
+#: version), Conversation View customised on it and turned off on Basic, the old plugin switch
+#: and old flat field kept, an entry for a note type since deleted, one entry that is not a
+#: table, and a key a newer Omnia wrote.
+_TODAY = {
+    "sample_library": {
+        "installed": {
+            "interview-speaking": {
+                "version": "1.3.0",
+                "note_type": _INTERVIEW,
+                "tools": {},
+            }
+        }
+    },
+    "thread_view": {
+        "thread_prefix": "mock::",
+        "position": "top_right",
+        "show_later_turns": True,
+        "question_field": "Q",
+        "note_types": {
+            _INTERVIEW: {"enabled": True, "answer_field": "Say"},
+            "Basic": {"enabled": False, "question_field": "Front"},
+            "Gone": {"enabled": True},
+            "Odd": "not a table",
+        },
+        "future_key": 7,
+    },
+}
+
+
+class _Reader:
+    def __init__(self, names: tuple[str, ...] = _NAMES) -> None:
+        self.names = list(names)
+
+    def note_types(self) -> list[str]:
+        return list(self.names)
+
+    @staticmethod
+    def same_name(_sample, _names):
+        return None
+
+    @staticmethod
+    def names_of(_name):
+        return None
+
+
+@pytest.fixture(scope="module")
+def catalog() -> SampleCatalog:
+    return SampleCatalog(REPO_ROOT / "docs" / "samples")
+
+
+def _panes(catalog, tmp_path: Path, repo: Optional[FakeRepo] = None) -> SamplePanes:
+    return SamplePanes(
+        repo if repo is not None else FakeRepo(),
+        GuideCatalog(REPO_ROOT / "docs" / "guidance"),
+        catalog=catalog,
+        tools_dir=tmp_path / "tools",
+        reader=_Reader(),
+    )
+
+
+def _installed(*sample_ids: str, catalog: SampleCatalog) -> dict:
+    return {
+        "sample_library": {
+            "installed": {
+                sample_id: {
+                    "version": catalog.get(sample_id).manifest.version,
+                    "note_type": catalog.get(sample_id).note_type.name,
+                    "tools": {},
+                }
+                for sample_id in sample_ids
+            }
+        }
+    }
+
+
+def _form(payload: dict) -> dict:
+    """The one feature form of a Features pane payload (Conversation View)."""
+    (form,) = payload["features"]
+    return form
+
+
+def _rows(form: dict) -> dict:
+    """Each note type the form's map lists, by name, with its entry's values."""
+    (table,) = [f for f in form["fields"] if f["key"] == "note_types"]
+    return {
+        row["name"]: {
+            "stored": row["stored"],
+            "inCollection": row["inCollection"],
+            **{f["key"]: f["value"] for f in row["fields"]},
+        }
+        for row in table["noteTypes"]
+    }
+
+
+def _shared(form: dict) -> dict:
+    return {f["key"]: f["value"] for f in form["fields"] if f["key"] != "note_types"}
+
+
+class TestItsTabs:
+    def test_one_tab_per_sample_feature_with_its_guide(self, catalog, tmp_path):
+        (tab,) = _panes(catalog, tmp_path).features_pane.tabs()
+
+        assert (tab.id, tab.name) == ("thread_view", "Conversation View")
+        assert tab.has_guide and tab.description
+
+
+class TestWhatItOffers:
+    def test_nothing_installed_offers_nothing_and_says_why(self, catalog, tmp_path):
+        payload = _panes(catalog, tmp_path).features_pane.payload(choices=_CHOICES)
+
+        assert payload["note"].startswith("Only the note types of installed samples")
+        # Interview Speaking is in the collection under its own name, so it is listed (the
+        # sample's declaration), but nothing can be added.
+        assert list(_rows(_form(payload))) == [_INTERVIEW]
+        assert [r["stored"] for r in _rows(_form(payload)).values()] == [True]
+
+    def test_only_the_installed_samples_note_types_are_offered(self, catalog, tmp_path):
+        repo = FakeRepo(_installed("ankivocabulary", catalog=catalog))
+        payload = _panes(catalog, tmp_path, repo).features_pane.payload(
+            choices=_CHOICES
+        )
+
+        rows = _rows(_form(payload))
+        assert payload["note"] == ""
+        assert {name: row["stored"] for name, row in rows.items()} == {
+            _INTERVIEW: True,
+            _VOCAB: False,
+        }
+        assert "Basic" not in rows  # in the collection, but no sample's note type
+
+    def test_a_note_type_offered_starts_on_with_fields_it_has(self, catalog, tmp_path):
+        repo = FakeRepo(_installed("ankivocabulary", catalog=catalog))
+        payload = _panes(catalog, tmp_path, repo).features_pane.payload(
+            choices=_CHOICES
+        )
+
+        vocab = _rows(_form(payload))[_VOCAB]
+        assert vocab["enabled"] is True
+        # Prompt/Answer/Back are not AnkiVocabulary's fields: they start blank.
+        assert (vocab["question_field"], vocab["answer_field"]) == ("", "")
+
+    def test_a_section_that_does_not_parse_still_opens(self, catalog, tmp_path):
+        repo = FakeRepo({"thread_view": {"note_types": {"X": {"enabled": "no"}}}})
+
+        payload = _panes(catalog, tmp_path, repo).features_pane.payload()
+
+        assert _form(payload)["id"] == "thread_view"
+
+
+class TestOneStoredValueTwoViews:
+    def test_adding_a_note_type_makes_its_sample_pane_list_the_feature(
+        self, catalog, tmp_path
+    ):
+        repo = FakeRepo(_installed("ankivocabulary", catalog=catalog))
+        panes = _panes(catalog, tmp_path, repo)
+        vocab = catalog.get("ankivocabulary")
+        assert panes.payload(vocab)["features"] == []
+        entry = {
+            "enabled": True,
+            "question_field": "Word",
+            "answer_field": "Meaning",
+            "fallback_field": "",
+        }
+
+        error = panes.save_feature(
+            panes.feature("thread_view"),
+            {"note_types": {"entries": {_VOCAB: entry}, "removed": []}},
+        )
+
+        assert error == ""
+        stored = repo.sections["thread_view"]["note_types"][_VOCAB]
+        # A blank where the default is not blank is a choice, and is kept (NoteTypeMap).
+        assert stored == {**entry, "fallback_field": ""}
+        payload = panes.payload(vocab, choices=_CHOICES)
+        assert [f["id"] for f in payload["features"]] == ["thread_view"]
+        assert payload["featuresNote"] == ""
+        assert _rows(payload["features"][0])[_VOCAB]["question_field"] == "Word"
+
+    def test_removing_it_takes_the_feature_off_its_sample_pane(self, catalog, tmp_path):
+        sections = _installed("ankivocabulary", catalog=catalog)
+        sections["thread_view"] = {"note_types": {_VOCAB: {"enabled": True}}}
+        repo = FakeRepo(sections)
+        panes = _panes(catalog, tmp_path, repo)
+        vocab = catalog.get("ankivocabulary")
+        assert [f["id"] for f in panes.payload(vocab)["features"]] == ["thread_view"]
+
+        panes.save_feature(
+            panes.feature("thread_view"),
+            {"note_types": {"entries": {}, "removed": [_VOCAB]}},
+        )
+
+        assert repo.sections["thread_view"]["note_types"] == {}
+        assert panes.payload(vocab)["features"] == []
+
+    def test_a_feature_added_to_a_sample_not_installed_is_not_listed_there(
+        self, catalog, tmp_path
+    ):
+        # Not installed: its pane lists only what it declares, whatever is stored.
+        repo = FakeRepo({"thread_view": {"note_types": {_VOCAB: {"enabled": True}}}})
+
+        payload = _panes(catalog, tmp_path, repo).payload(catalog.get("ankivocabulary"))
+
+        assert payload["features"] == []
+
+
+class TestTodaysSettingsAfterTheUpdate:
+    """An existing learner's stored settings read the same, and opening writes nothing."""
+
+    def test_both_views_open_without_writing(self, catalog, tmp_path):
+        repo = FakeRepo(_TODAY, enabled={"thread_view": True})
+        panes = _panes(catalog, tmp_path, repo)
+
+        panes.features_pane.payload(choices=_CHOICES)
+        panes.payload(catalog.get("interview-speaking"), choices=_CHOICES)
+        panes.models()
+
+        assert repo.writes == []
+        assert repo.sections == _TODAY
+
+    def test_the_shared_settings_read_as_stored(self, catalog, tmp_path):
+        repo = FakeRepo(_TODAY, enabled={"thread_view": True})
+
+        form = _form(_panes(catalog, tmp_path, repo).features_pane.payload())
+
+        assert _shared(form) == {
+            "thread_prefix": "mock::",
+            "step_prefix": "thread-step::",
+            "part_prefix": "thread-part::",
+            "position": "top_right",
+            "show_later_turns": True,
+        }
+
+    def test_each_note_types_entry_reads_as_it_did(self, catalog, tmp_path):
+        repo = FakeRepo(_TODAY, enabled={"thread_view": True})
+
+        rows = _rows(
+            _form(
+                _panes(catalog, tmp_path, repo).features_pane.payload(choices=_CHOICES)
+            )
+        )
+
+        assert rows[_INTERVIEW] == {
+            "stored": True,
+            "inCollection": True,
+            "enabled": True,
+            "question_field": "Prompt",
+            "answer_field": "Say",
+            "fallback_field": "Back",
+        }
+        assert rows["Basic"]["enabled"] is False
+        assert rows["Basic"]["question_field"] == "Front"
+        assert rows["Gone"]["inCollection"] is False and rows["Gone"]["stored"]
+        assert "Odd" not in rows  # not a table: kept as stored, never drawn
+
+    def test_the_sample_pane_and_the_features_pane_agree(self, catalog, tmp_path):
+        repo = FakeRepo(copy.deepcopy(_TODAY), enabled={"thread_view": True})
+        panes = _panes(catalog, tmp_path, repo)
+
+        central = _form(panes.features_pane.payload(choices=_CHOICES))
+        (own,) = panes.payload(catalog.get("interview-speaking"), choices=_CHOICES)[
+            "features"
+        ]
+
+        def listed(form: dict) -> dict:
+            # The sample's pane may add any note type; the Features pane only installed ones.
+            return {name: row for name, row in _rows(form).items() if row["stored"]}
+
+        assert _shared(central) == _shared(own)
+        assert listed(central) == listed(own)
+        assert list(listed(central)) == [_INTERVIEW, "Basic", "Gone"]
+
+    def test_a_save_from_the_features_pane_keeps_what_it_does_not_draw(
+        self, catalog, tmp_path
+    ):
+        repo = FakeRepo(copy.deepcopy(_TODAY), enabled={"thread_view": True})
+        panes = _panes(catalog, tmp_path, repo)
+
+        panes.save_feature(panes.feature("thread_view"), {"position": "bottom_left"})
+
+        stored = repo.sections["thread_view"]
+        assert stored["position"] == "bottom_left"
+        assert stored["future_key"] == 7 and stored["question_field"] == "Q"
+        assert stored["note_types"] == _TODAY["thread_view"]["note_types"]

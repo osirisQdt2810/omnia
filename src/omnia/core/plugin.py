@@ -2,7 +2,7 @@
 :class:`PluginContext` every component is handed.
 
 The settings-form descriptors a plugin's schema is made of (:class:`ConfigField` and co.) live in
-``core/config/fields``.
+``core/components/config/fields``.
 
 Import-light by design: no ``aqt``/``anki`` at runtime. Seam types are referenced only
 under ``TYPE_CHECKING`` so feature logic stays unit-testable headless.
@@ -20,10 +20,10 @@ if TYPE_CHECKING:
 
     from pydantic import BaseModel
 
-    from omnia.core.config import ConfigRepository
-    from omnia.core.config.fields import ConfigField
-    from omnia.core.providers import ProviderHub
-    from omnia.core.providers.presets import AIChoice, AINeed
+    from omnia.core.components.config import ConfigRepository
+    from omnia.core.components.config.fields import ConfigField
+    from omnia.core.intelligence.providers import ProviderHub
+    from omnia.core.intelligence.providers.presets import AIChoice, AINeed
     from omnia.core.reviewer.bottom_bar import BottomBar
     from omnia.core.reviewer.ease_pipeline import EasePipeline
     from omnia.core.reviewer.voice_input import VoiceInput
@@ -99,7 +99,7 @@ class Component:
     The :class:`~omnia.core.manager.PluginManager` builds one instance of every registered
     component and calls :meth:`on_enable` when :meth:`starts_on` says so, :meth:`on_disable` at
     teardown. Three kinds exist (ADR-063): :class:`FeaturePlugin`, the feature a learner
-    switches on; and, in ``core/sections``, ``SectionSetting`` (always on, a tab of its
+    switches on; and, in ``core/components/sections``, ``SectionSetting`` (always on, a tab of its
     section's settings window) and ``SectionFacility`` (always on, no switch and no tab: a
     section's library or service).
 
@@ -113,7 +113,7 @@ class Component:
     id: str = ""
     # The name stays English in every language (a protected term). Everything below that is
     # shown — description, usage, and a feature's tooltip — is a ``Text(en, vi)`` pair
-    # (core/i18n).
+    # (core/language/i18n).
     name: str = ""
     description: str = ""
     # Which settings-UI section this belongs to (e.g. "Reviewing", "Grading", "AI"); the folder
@@ -176,7 +176,7 @@ class Component:
         skipped for the bespoke dialogs. Returns ``[]`` when the plugin declares no model.
 
         Args:
-            repo: The :class:`~omnia.core.config.repository.ConfigRepository`, when the caller
+            repo: The :class:`~omnia.core.components.config.repository.ConfigRepository`, when the caller
                 has one. Optional, and ignored by this default — it exists for a plugin whose
                 OPTIONS depend on current settings rather than only on its own model, such as a
                 model picker that can only list what the configured provider serves.
@@ -191,7 +191,7 @@ class Component:
             return []
         # Imported lazily so this base module stays free of a hard config/pydantic dependency
         # (it is referenced only under TYPE_CHECKING above).
-        from omnia.core.config.schema import schema_from_model
+        from omnia.core.components.config.schema import schema_from_model
 
         return schema_from_model(self.config_model)
 
@@ -250,7 +250,7 @@ class Component:
         only when the learner saves the form. The default returns ``values`` unchanged.
 
         Args:
-            values: The stored settings (``gui.settings.config_panel.stored_values``), which
+            values: The stored settings (``gui.shell.settings.form.stored_values``), which
                 may be a raw section another build wrote.
             providers: This plugin's view of the provider hub, for a translation that depends
                 on what this computer is set up with; ``None`` when the host has none.
@@ -292,7 +292,7 @@ class Component:
 
         Args:
             values: The feature's stored settings, which may be a raw section another build
-                wrote (``gui.settings.config_panel.stored_values``).
+                wrote (``gui.shell.settings.form.stored_values``).
             describe_shortcut: How a stored key combination reads on this platform (⇧⌘R on
                 macOS), supplied by the page, which has Qt.
 
@@ -306,7 +306,7 @@ class Component:
     ) -> dict[str, Any]:
         """What this feature's live preview on its settings page draws, from its own rules.
 
-        The page draws a preview of each feature that has one (``gui/settings/form/previews``),
+        The page draws a preview of each feature that has one (``gui/shell/settings/form/previews``),
         from the values on screen as they change. Most draw from those values alone; one whose
         picture depends on a rule — the grade a late card gets, the words a label says — asks
         for it here (the ``preview`` op), so the preview shows what the reviewer will, and can
@@ -337,7 +337,7 @@ class FeaturePlugin(Component):
 
     switchable: ClassVar[bool] = True
     # The settings card's (i) popover; none when empty (``description`` is already on the card).
-    # A plain string in a tiny markdown subset (``gui.settings.html.render_tip``): a line that is
+    # A plain string in a tiny markdown subset (``gui.shell.settings.page.render_tip``): a line that is
     # only ``**Heading**``, ``- `` bullets, and paragraphs. Every plugin uses the same sections —
     # **What it is**, **What it does…**, **Example**, then optionally **Tips** and **Terms** —
     # which a test pins, so the popovers read alike.

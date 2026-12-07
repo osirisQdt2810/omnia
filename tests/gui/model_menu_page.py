@@ -1,4 +1,4 @@
-"""Steps for a page test that drives the cascading model menu (gui/web/model-menu.js) in node.
+"""Steps for a page test that drives the cascading model menu (gui/shell/kit/web/model-menu.js) in node.
 
 Every pane with a model row draws the same menu; a test of that pane picks through it the way a
 learner does — open the button, click each level's entry by its words — and reads what the

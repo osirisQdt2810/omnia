@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from omnia.core.providers.stt import Transcript
-from omnia.core.providers.stt.base import DetailedTranscript
-from omnia.plugins.reviewing.voice_answer.domain.answer_source import CardView
+from omnia.core.intelligence.providers.stt import Transcript
+from omnia.core.intelligence.providers.stt.base import DetailedTranscript
+from omnia.plugins.reviewing.voice_answer.matching.answer_source import CardView
 
 
 class FakeNote:
@@ -238,7 +238,7 @@ class FakeListener:
         self.listening = False
 
     def emit(self, kind: str, at_ms: int = 0, reason: str = "") -> None:
-        from omnia.core.speech_input.turn_detector import TurnEvent
+        from omnia.core.intelligence.speech.listening.turn_detector import TurnEvent
 
         self.heard_ms = max(self.heard_ms, at_ms)
         self._on_event(TurnEvent(kind, at_ms, reason))
@@ -271,7 +271,7 @@ class FakeLiveInput:
     """The live microphone: ``send`` delivers a chunk as Qt's ``readyRead`` would."""
 
     def __init__(self, pcm: Any = None) -> None:
-        from omnia.core.audio.pcm_format import PcmFormat
+        from omnia.core.intelligence.speech.audio.pcm_format import PcmFormat
 
         self.pcm = pcm or PcmFormat(16000, 1)
         self.active = False

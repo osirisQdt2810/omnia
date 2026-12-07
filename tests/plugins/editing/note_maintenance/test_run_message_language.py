@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
-from omnia.gui.settings.controls.field_choices import FieldChoices
-from omnia.plugins.editing.note_maintenance.domain.runner import (
+from omnia.core.language import i18n
+from omnia.gui.shell.settings.form.choices.field import FieldChoices
+from omnia.plugins.editing.note_maintenance.collection.apply import ApplyOutcome
+from omnia.plugins.editing.note_maintenance.planning.runner import (
     ChangePlan,
     SkippedNotes,
     SkipReason,
 )
-from omnia.plugins.editing.note_maintenance.integration.apply import ApplyOutcome
 
 
 class TestInVietnamese:

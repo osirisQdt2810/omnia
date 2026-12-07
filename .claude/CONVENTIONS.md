@@ -169,7 +169,7 @@ never `black .` / `ruff check .` at the repo root.
 - Every feature is a `FeaturePlugin` subclass in `src/omnia/plugins/<section>/<name>/`,
   registered with `@register("<id>")` from `core/registry.py`, and imported in
   `plugins/__init__.py` so the decorator runs at load time. A section's own setting is a
-  `SectionSetting` and an always-on shared service a `SectionFacility` (`core/sections/`):
+  `SectionSetting` and an always-on shared service a `SectionFacility` (`core/components/sections/`):
   components too, registered the same way, but never cards with a switch (ADR-063).
 - A plugin implements `on_enable(ctx)` / `on_disable(ctx)` and must **fully tear down** on
   disable — remove its hooks, ease transformers, injected assets, and pycmd handlers. A
@@ -182,7 +182,7 @@ never `black .` / `ruff check .` at the repo root.
   Register an ordered transformer; never wrap `Reviewer._answerCard` from a feature.
 - **Reviewer JS/CSS** goes through `core/reviewer/web_injector`. Register assets + a
   `pycmd` handler keyed `omnia:<plugin>:<op>`; never call `web.eval` ad-hoc from a feature.
-- **LLM/TTS** goes through `core/providers`. Features depend on `LLMProvider` /
+- **LLM/TTS** goes through `core/intelligence/providers`. Features depend on `LLMProvider` /
   `TTSProvider` interfaces, never on a concrete SDK.
 - **Config** goes through `ConfigRepository` (`ctx.config`), namespaced by plugin id. Never call
   `mw.addonManager.getConfig/writeConfig` directly from feature code.
@@ -208,7 +208,7 @@ never `black .` / `ruff check .` at the repo root.
 
 ## Package structure — nested packages by responsibility, never flat folders
 The codebase grew by dropping one more module into the nearest folder, until folders held 10–16
-sibling files (`smart_notes/integration/`, `core/providers/tts/`, `voice_answer/`, `core/sync/`…).
+sibling files (the old `smart_notes/integration/`, `providers/tts/`, `voice_answer/`, `sync/`…).
 That is the shape to avoid. When you write or move code:
 - **A package holds at most ~7 modules of its own.** Past that, split it into subpackages named
   after a responsibility (a noun: `generation/`, `graph/`, `tools/`, `transport/`, `ui/`), not
@@ -218,14 +218,18 @@ That is the shape to avoid. When you write or move code:
   `progress`, `general`) whose `__init__.py` declares its `Section` with `@register_section`,
   and every component sits at `plugins/<section>/<plugin>/` under the section its `group`
   names (`tests/architecture/test_sections.py`). Grading's section settings sit under
-  `plugins/grading/settings/`. The one exception is `plugins/smart_notes`, kept on the
-  ADR-039 import surface. A plugin imports neither another plugin nor its own section package.
-- **A feature plugin is layered**, using only the layers it needs:
-  `plugins/<section>/<name>/__init__.py` (the component + `@register`, nothing else — pinned by
-  `test_plugin_init`; module-level constants that configure it may stay),
-  `config.py` (its settings model), `domain/` (pure logic classes, no `aqt`/`anki` at import),
-  `services/` (stateful orchestration that owns the domain objects), `integration/` (Anki hooks,
-  reviewer/editor/browser glue), `ui/` or `gui/<name>/` (dialogs, web assets).
+  `plugins/grading/settings/`. Smart Notes sits in `plugins/intelligence/smart_notes` like any other
+  plugin (ADR-078 moved the user-tool surface there). A plugin imports neither another plugin nor
+  its own section package. `gui/` mirrors the same sections (`gui/<section>/<feature>/`), plus
+  `gui/shell/` for the window, the shared `kit/`, guides, the Assistant and Sync.
+- **A plugin's root holds exactly `__init__.py` and `config.py`** (ADR-077): `__init__.py` is the
+  component + `@register` and nothing else (pinned by `test_plugin_init`; module-level constants
+  that configure it may stay), `config.py` its settings model. Everything else lives in
+  subpackages **named for what that plugin's code does** — `voice_answer/{listening, matching,
+  feedback, panel, reviewer}`, `typed_accuracy/{scoring, stats}` — never a shared template
+  (`domain/`, `integration/`, `ui/`, `logic`, `utils`, `helpers`, `misc`, `common` are banned
+  names). A subpackage or module that loads without `aqt`/`anki` says so with a `Pure:` line in
+  its docstring (`test_layering` checks it). Dialogs and web assets sit in `gui/<section>/<name>/`.
 - **One primary public class per module**, the module named after it in snake_case
   (`thread_builder.py` → `ThreadBuilder`). Small value objects may sit beside the class that
   uses them.
@@ -235,10 +239,16 @@ That is the shape to avoid. When you write or move code:
   docstring as an RST literal (`` ``stem`` ``, `` ``stem.py`` `` or `` ``stem.Class`` ``),
   so a module cannot join a crowded package without a line saying what it is for
   (`test_package_size.TestWidePackagesListTheirModules`).
-- **The `core` root holds only the plugin framework**: `__init__`, `manager`, `plugin`,
-  `registry`. Everything else in `core` lives in a subpackage named after its responsibility
-  (`anki_compat/`, `i18n/`, `sections/`, `services/`, `config/`, `providers/`…). The allowlist
-  is `CORE_ROOT_MODULES` in `tests/architecture/test_core_root.py`; adding to it needs an ADR.
+- **The `core` root holds only the plugin framework** (`__init__`, `manager`, `plugin`,
+  `registry`) **and six groups** (ADR-077): `components/` (sections, services, config, logs),
+  `language/` (i18n, notes, guides), `system/` (anki_compat, concurrency, network,
+  native_runtimes), `intelligence/` (providers, assistant, speech), `reviewer/`, `sync/`. Both
+  sets are pinned in `tests/architecture/test_core_root.py`; changing either needs an ADR.
+- **Names say what a module does, once.** No module or package name ends with a word its package
+  path already says (`openai/audio.py`, not `openai/audio_router.py`); at most 2 siblings share a
+  first or last word; no name shadows a stdlib module; a module under ~40 lines imported by only
+  one sibling is merged into it. At most 6 subpackages per package (the pinned roots excepted) and
+  at most 5 package levels below `omnia` (`test_names.py`, `test_package_shape.py`).
 - **The package-size limit is enforced with no exceptions**: `OVER_LIMIT` in
   `tests/architecture/test_package_size.py` is empty (package layout v2 emptied it) and must stay
   so — split before you add the 8th module.
@@ -246,7 +256,7 @@ That is the shape to avoid. When you write or move code:
   `LONG_MODULES` is a shrink-only ratchet: a listed module may not grow past its ceiling, and
   its entry goes once it is back under the limit. The remaining entries are exemptions, each
   with its reason written beside it in the test (the two venv-side servers, which run as a lone
-  `python -I` script; `plugins/smart_notes/config.py`, on the ADR-039 surface). A new entry
+  `python -I` script; `plugins/intelligence/smart_notes/config.py`, on the ADR-039 surface). A new entry
   needs a reason that holds as well as those; "it is long" is not one. Help-content modules
   (words, not logic) are `CONTENT_MODULES`.
 - **Splitting a module into a package keeps its import path**: `foo.py` becomes `foo/` with
@@ -257,7 +267,7 @@ That is the shape to avoid. When you write or move code:
   own attribute, as `anki_compat` does). This is not a compatibility shim: the module path and
   the package path are the same path, and no old path survives a move — a module that moves
   elsewhere is `git mv`ed and its importers rewritten (`test_import_paths` catches a missed one).
-- **Tests mirror the source tree** (`tests/plugins/<section>/<name>/domain/test_<module>.py`, …),
+- **Tests mirror the source tree** (`tests/plugins/<section>/<name>/<subpackage>/test_<module>.py`, …),
   not one flat `tests/<area>/` folder: every folder under `tests/core`, `tests/plugins` and
   `tests/gui` is a package at the same path under `src/omnia`, and `tests/scripts/` mirrors
   `scripts/` (`test_test_tree`).
@@ -300,7 +310,7 @@ That is the shape to avoid. When you write or move code:
   plugin id for that plugin's settings. Provide sane defaults for everything.
 - A plugin declares its options via `config_schema()` so the settings GUI can render them
   generically where practical.
-- **Persisted models derive from `core/config/base.PersistedModel`** (`extra="allow"`); only
+- **Persisted models derive from `core/components/config/base.PersistedModel`** (`extra="allow"`); only
   never-stored payload models use `StrictModel`. Config lives in the *synced* collection, so a
   strict model turns a key written by a newer device into a `ValidationError` that
   `PluginManager` swallows — the feature then silently never enables. See ADR-010.
@@ -314,7 +324,7 @@ That is the shape to avoid. When you write or move code:
 
 ## Interface language (i18n) — every user-visible string carries its Vietnamese
 Omnia speaks ONE language at a time, English or Vietnamese: the synced `[ui] language`
-(`core/i18n.UiLanguage`), switched by EN | VI beside Sync on the settings header. The EN / VI
+(`core/language/i18n.UiLanguage`), switched by EN | VI beside Sync on the settings header. The EN / VI
 buttons inside the guide window, the Sample Library and Memory Stages are mirrors of that one
 setting (`UiLanguage(repo).choose(code)`), never settings of their own.
 
@@ -341,8 +351,8 @@ setting (`UiLanguage(repo).choose(code)`), never settings of their own.
 - **Stored values never change.** A choice shown as words gets a label:
   `Field("semi_auto", choices=(...), choice_labels={"semi_auto": Text("Semi-auto", "Bán tự động")})`.
   A generic-form field always declares `title=Text(...)` (the humanised key has no Vietnamese).
-- **Pages (JS):** every page builder wraps its script with `gui/assets.with_i18n(js)`, which
-  defines the global `t(en, vi, params)` (`gui/web/i18n.js`) and bakes the language in when the
+- **Pages (JS):** every page builder wraps its script with `gui/shell/kit/assets.with_i18n(js)`, which
+  defines the global `t(en, vi, params)` (`gui/shell/kit/web/i18n.js`) and bakes the language in when the
   page is built — a switch re-renders. Static template text carries `data-vi` (text; it REPLACES
   the element's content, so put it on the innermost element), `data-vi-html`, `data-vi-title`,
   `data-vi-placeholder`, `data-vi-aria-label`, `data-vi-alt`. Never name a local `t` in a
@@ -352,10 +362,10 @@ setting (`UiLanguage(repo).choose(code)`), never settings of their own.
 - **Not translated:** anything sent to a model (prompts, auto-smart instructions), op names, CSS
   classes, config keys, pydantic validation text, provider HTTP error bodies, Anki's own dialogs,
   log lines, the word_lookup loopback responses. Long-form guides stay `README.vi.md` /
-  `guide.vi.md` files and Memory Stages help stays `help_en.py` / `help_vi.py`.
+  `guide.vi.md` files and Memory Stages help stays `help/en.py` / `help/vi.py`.
 
 **Vietnamese style:** natural and concise, written for a Vietnamese learner rather than word for
-word (the register of `gui/word_mastery/help_vi.py`). **Protected terms stay English verbatim**,
+word (the register of `gui/reviewing/word_mastery/help/vi.py`). **Protected terms stay English verbatim**,
 optionally glossed once in parentheses after the term — `Hard (khó)`: plugin names, provider and
 model names, Omnia, Anki and its buttons and menus (Again, Hard, Good, Easy, Browse, Tools), note
 type, card template, deck, field, FSRS, stability, retrievability, the Memory Stages formats and
@@ -418,7 +428,7 @@ a debug string — with `# i18n: keep` (Python), `// i18n: keep` (JS) or `<!-- i
   bump without one.
 
 ## Logging
-- Use the add-on logger from `core/logging`. Include the plugin id in messages.
+- Use the add-on logger from `core/components/logs`. Include the plugin id in messages.
 - Never log secrets, auth tokens, raw note content beyond what's needed, or PII.
 
 ## When you discover a new project rule

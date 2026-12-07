@@ -6,10 +6,16 @@ Step-by-step recipes moved out of CLAUDE.md (read the one you need before starti
 1. Create `src/omnia/plugins/<section>/<name>/` under the settings section it belongs to
    (`reviewing`, `grading`, `intelligence`, `editing`, `samples`, `progress`, `general`), and
    set the class's `group` to that section's (a test keeps folder and `group` in step).
-   Layer it: `__init__.py` holds ONLY its component (pinned by
-   `tests/architecture/test_plugin_init.py`), `config.py` its settings model, `domain/` pure
-   logic (no `aqt`/`anki` at import), and `services/` / `integration/` / `ui/` as needed.
-   A plugin never imports another plugin or its own section package.
+   Its root holds exactly two modules: `__init__.py`, ONLY its component, and `config.py`,
+   its settings model (pinned by `tests/architecture/test_plugin_init.py`). Everything else
+   goes in subpackages named for what the code does (`timing/`, `scoring/`, `overlay/`,
+   `server/`), never `domain/`, `services/`, `integration/`, `ui/`, `logic`, `utils` or
+   `helpers` (`test_names.py`); a subpackage of one module is fine. A package or module
+   that loads without `aqt`/`anki` says so with a `Pure:` line in its docstring, which
+   `test_layering.py` holds it to. A plugin never imports another plugin or its own
+   section package.
+   Its views (pane, dialog, `web/` assets) go in `src/omnia/gui/<section>/<name>/`, the
+   same path under `gui/` (`tests/architecture/test_gui_tree.py`).
 2. Subclass `FeaturePlugin`, set `name`/`description`/`group`, implement `on_enable(ctx)` /
    `on_disable(ctx)`, and set `config_model` (the default `config_schema()` derives the
    settings form from it).
@@ -25,7 +31,7 @@ Step-by-step recipes moved out of CLAUDE.md (read the one you need before starti
 ## Adding a section setting or facility
 A section's own setting (always on, a tab of the section's settings window) or a shared
 facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
-1. Subclass `SectionSetting` or `SectionFacility` (`core/sections/`) in
+1. Subclass `SectionSetting` or `SectionFacility` (`core/components/sections/`) in
    `plugins/<section>/<name>/__init__.py` (settings sit under `plugins/<section>/settings/`,
    as Grading's do), and decorate it with `@register("<name>")`.
 2. List its id in the section's `Section` — `settings` (in tab order) or `facilities` — the
@@ -35,22 +41,23 @@ facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
    `PluginManager.component(id)`, never `plugins()` (which lists features only).
 
 ## Adding a new provider (LLM or TTS)
-1. Subclass `LLMProvider` in `core/providers/llm/<name>.py` (or `TTSProvider` in
-   `core/providers/tts/local/<name>.py` / `tts/remote/<name>.py`).
+1. Subclass `LLMProvider` in `core/intelligence/providers/llm/<name>.py` (or a package of its
+   own there, as `gemini/` and `openai_compatible/` are), or `TTSProvider` in
+   `core/intelligence/providers/tts/vendors/<name>.py`.
 2. Implement the abstract methods; keep network calls in pure modules (vendored HTTP lib
    or stdlib), no UI imports.
 3. Register it — **one recipe, both kinds** (they share `ProviderRegistry`; ADR-014):
    - Implement `from_config(cls, config, http)` **on the class itself** — never inherit a
      parent's (that trap is why `GeminiVertexProvider` defines its own; a test pins it).
    - Decorate it `@register_llm("<name>")` / `@register_tts("<name>")` from the kind's
-     `core/providers/<kind>/registry.py`. Several names may share one class (the openai family).
+     `core/intelligence/providers/<kind>/registry.py`. Several names may share one class (the openai family).
    - Import the module in the kind's `__init__.py` so the decorator runs — the registry is
      empty until it does, and every generation then fails with "Unknown provider".
    - **TTS only:** declare `CURATED_VOICES` (so it shows in the voice pickers / Auto-detect map).
    - Add the matching `[llm.<name>]` / `[tts.<name>]` subsection to `LLMSettings`/`TTSSettings`
      and to `config/providers.example.toml` — a registered name with no settings field gets
      built with zero credentials (pinned by `test_provider_metadata`).
-   - **LLM only:** add it to `LLM_PROVIDERS`/`_TEXT_MODELS` (`core/providers/llm/__init__.py`)
+   - **LLM only:** add it to `LLM_PROVIDERS`/`_TEXT_MODELS` (`core/intelligence/providers/llm/__init__.py`)
      if it should appear in the picker, and to `KEY_CARD_SPECS` in
-     `core/providers/views/accounts.py` or it gets no key-entry card in Settings.
+     `core/intelligence/providers/hub/views/accounts.py` or it gets no key-entry card in Settings.
 4. Add tests with the HTTP layer mocked — never hit a real API in unit tests.

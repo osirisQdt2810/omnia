@@ -12,23 +12,20 @@ one apply path.
 
 Task settings are **per note type** — a task option that names a field can only mean something
 inside one note type — and several note types can be switched on and maintained in one pass;
-see :mod:`~omnia.plugins.editing.note_maintenance.domain.note_types` for the stored shape and for what an
-OLDER Omnia does with it.
+see :mod:`~omnia.plugins.editing.note_maintenance.planning.note_types` for the stored shape and
+for what an OLDER Omnia does with it.
 
-The moving parts, split so everything but the last two is unit-testable headless:
+The moving parts, split so everything but :mod:`.collection` is unit-testable headless:
 
-* :mod:`.tasks.base` — the task contract (``NoteView`` in, changed fields out);
-* :mod:`.tasks.registry` — ``@register_task`` + config → tasks;
-* :mod:`.domain.note_types` — a note's type → the settings it gets;
-* :mod:`.domain.runner` — notes + tasks → a ``ChangePlan`` (never writes);
-* :mod:`.domain.diff` — the plan rendered as an inline HTML diff;
-* :mod:`.integration.note_reader` — the selected notes read as ``NoteView`` snapshots;
-* :mod:`.integration.apply` — the ONLY writer, inside a ``CollectionOp``.
+* :mod:`.tasks` — the task contract (``NoteView`` in, changed fields out), ``@register_task`` +
+  config → tasks, and the bundled tasks, one module each;
+* :mod:`.planning` — pure: a note's type → the settings it gets, notes + tasks → a
+  ``ChangePlan`` (never writes), the preview's model, the inline HTML diff, the settings merge;
+* :mod:`.collection` — the selected notes read as ``NoteView`` snapshots, and the ONLY writer,
+  inside a ``CollectionOp``;
+* :mod:`.config` — the settings model.
 
-Layered: :mod:`.tasks` (the task contract, the registry and the bundled tasks), :mod:`.domain`
-(pure: plan, preview, diff, settings merge), :mod:`.integration` (reading and writing the
-collection), :mod:`.config` (the settings model). This module is the plugin and its Browser
-entry point.
+This module is the plugin and its Browser entry point.
 
 A run is always user-initiated and always previewed: nothing happens on enable, on a timer, or
 without the user confirming the diff.
@@ -38,21 +35,21 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from omnia.core import anki_compat
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
+from omnia.core.system import anki_compat
 
 # Importing the task package runs every task's @register_task decorator (registration side
 # effect only — the pyproject per-file-ignore for __init__.py allows the "unused" import).
 from omnia.plugins.editing.note_maintenance import tasks
+from omnia.plugins.editing.note_maintenance.collection.reader import note_views
 from omnia.plugins.editing.note_maintenance.config import NoteMaintenanceSettings
-from omnia.plugins.editing.note_maintenance.domain.note_types import (
+from omnia.plugins.editing.note_maintenance.planning.note_types import (
     NoteTypePlanner,
     NoteTypeScope,
 )
-from omnia.plugins.editing.note_maintenance.domain.runner import ChangePlan
-from omnia.plugins.editing.note_maintenance.integration.note_reader import note_views
+from omnia.plugins.editing.note_maintenance.planning.runner import ChangePlan
 
 _BROWSER_HOOK = "browser_will_show_context_menu"
 # Omnia-branded label + hover tip, so the entry is unmistakably this add-on's (mirrors the
@@ -138,7 +135,9 @@ class NoteMaintenancePlugin(FeaturePlugin):
     # --- bespoke settings dialog -----------------------------------------------------
     def custom_config_dialog(self, repo: Any, parent: Any) -> Optional[Any]:
         """The per-task panel (the flat form cannot express a task's field-mapping options)."""
-        from omnia.gui.note_maintenance.panel import NoteMaintenanceSettingsDialog
+        from omnia.gui.editing.note_maintenance.dialog import (
+            NoteMaintenanceSettingsDialog,
+        )
 
         return NoteMaintenanceSettingsDialog(repo, parent)
 
@@ -160,7 +159,7 @@ class NoteMaintenancePlugin(FeaturePlugin):
 
         The selection routinely spans note types, so each note is planned with ITS OWN note
         type's settings and a note type that has none is reported rather than passed over in
-        silence (see :class:`~omnia.plugins.editing.note_maintenance.domain.note_types.NoteTypePlanner`).
+        silence (see :class:`~omnia.plugins.editing.note_maintenance.planning.note_types.NoteTypePlanner`).
 
         The scan (reading every selected note and running the tasks over it) happens OFF the
         Qt main thread — a 5 000-note selection would otherwise freeze the Browser — and only
@@ -217,7 +216,9 @@ class NoteMaintenancePlugin(FeaturePlugin):
                 )
             )
             return
-        from omnia.gui.note_maintenance.preview_dialog import MaintenancePreviewDialog
+        from omnia.gui.editing.note_maintenance.preview_dialog import (
+            MaintenancePreviewDialog,
+        )
 
         MaintenancePreviewDialog(plan, parent).exec()
 

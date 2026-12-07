@@ -47,7 +47,7 @@ import importlib.util  # noqa: E402
 # module is deliberately stdlib-only so it can be checked without them.
 spec = importlib.util.spec_from_file_location(
     "install_page",
-    SRC / "omnia/plugins/smart_notes/integration/external/install_page.py",
+    SRC / "omnia/plugins/intelligence/smart_notes/clippers/install_page.py",
 )
 install_page = importlib.util.module_from_spec(spec)
 sys.modules["install_page"] = install_page

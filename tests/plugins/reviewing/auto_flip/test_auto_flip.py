@@ -12,12 +12,12 @@ from omnia.plugins.reviewing.auto_flip.config import (
     AutoFlipDeckOverride,
     AutoFlipSettings,
 )
-from omnia.plugins.reviewing.auto_flip.countdown import (
+from omnia.plugins.reviewing.auto_flip.reviewer.countdown import (
     build_countdown_js,
     clear_countdown_js,
     mark_countdown_cancelled_js,
 )
-from omnia.plugins.reviewing.auto_flip.logic import (
+from omnia.plugins.reviewing.auto_flip.timing.delays import (
     FlipState,
     delay_ms,
     effective_delays,
@@ -206,7 +206,7 @@ def _fake_mw(monkeypatch, schedule, calls, *, card=None):
 
 def _record_reviewer_eval(monkeypatch):
     """Capture JS pushed via ``anki_compat.reviewer_eval`` into a list."""
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     evals: list[str] = []
     monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
@@ -884,7 +884,9 @@ class TestHtml5MediaWait:
     """
 
     def test_media_watch_js_mentions_ops_and_bridge(self):
-        from omnia.plugins.reviewing.auto_flip.media_watch import build_media_watch_js
+        from omnia.plugins.reviewing.auto_flip.reviewer.audio_wait import (
+            build_media_watch_js,
+        )
 
         js = build_media_watch_js()
         assert "auto_flip" in js
@@ -1178,7 +1180,7 @@ class TestModeSetting:
         assert settings.mode == "something_newer" and settings.flips_question
 
     def test_the_settings_form_offers_both_modes(self):
-        from omnia.core.config.schema import schema_from_model
+        from omnia.core.components.config.schema import schema_from_model
 
         fields = {f.key: f for f in schema_from_model(AutoFlipSettings)}
         assert fields["mode"].kind == "choice"
@@ -1191,7 +1193,7 @@ class TestRuntimeService:
     def test_published_while_enabled_and_answers_from_the_toggle(
         self, gui_hooks, monkeypatch
     ):
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.plugins.reviewing.auto_flip import RUNTIME_SERVICE
 
         _fake_mw(monkeypatch, [], [])
@@ -1217,7 +1219,7 @@ class TestRuntimeService:
     def test_flips_question_only_when_a_timer_turns_the_question_over(
         self, gui_hooks, monkeypatch, mode, flips
     ):
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.plugins.reviewing.auto_flip import RUNTIME_SERVICE
 
         _fake_mw(monkeypatch, [], [])
@@ -1240,7 +1242,7 @@ class TestQuestionHold:
     """``hold_question``: a question awaiting the learner is not flipped by the timer."""
 
     def _enabled(self, monkeypatch, card):
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.plugins.reviewing.auto_flip import RUNTIME_SERVICE
 
         schedule: list = []
@@ -1408,7 +1410,7 @@ class TestFlipState:
         )
 
     def test_paused_names_the_command_key_on_a_mac(self, monkeypatch):
-        from omnia.core.i18n import shortcuts
+        from omnia.core.language.i18n import shortcuts
 
         monkeypatch.setattr(shortcuts, "this_platform", lambda: "darwin")
 

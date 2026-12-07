@@ -16,11 +16,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import Optional
 
-from omnia.core.config import ConfigRepository
-from omnia.core.logging import get_logger
+from omnia.core.components.config import ConfigRepository
+from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers import ProviderHub
+from omnia.core.intelligence.providers.presets import AIConsumer
 from omnia.core.plugin import AddonPaths, Component, FeaturePlugin, PluginContext
-from omnia.core.providers import ProviderHub
-from omnia.core.providers.presets import AIConsumer
 from omnia.core.registry import get_registered
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderSlot
@@ -222,7 +222,7 @@ def group_plugins(
 
     The caller supplies the section order rather than this module owning a list of it: which
     sections exist and how they read is the settings page's business, and ``core`` must not
-    import ``gui`` to find out. See :func:`omnia.gui.settings.categories.category_order`.
+    import ``gui`` to find out. See :func:`omnia.gui.shell.settings.categories.category_order`.
 
     Args:
         plugins: The feature-plugin instances to group.

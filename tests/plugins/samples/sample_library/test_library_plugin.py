@@ -7,14 +7,15 @@ the note types they are on for.
 
 from __future__ import annotations
 
+import logging
 import types
 
 import pytest
 
-from omnia.core import anki_compat
+from omnia.core.components.sections import SectionFacility
 from omnia.core.registry import get_registered
 from omnia.core.reviewer.web_injector import WebInjector
-from omnia.core.sections import SectionFacility
+from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample_library import SampleLibraryFacility
 from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 
@@ -31,7 +32,11 @@ def window(monkeypatch):
 
 def _ctx(repo: FakeRepo, web: WebInjector):
     return types.SimpleNamespace(
-        plugin_id="sample_library", config=repo, web=web, reload_self=lambda: None
+        plugin_id="sample_library",
+        config=repo,
+        web=web,
+        reload_self=lambda: None,
+        log=logging.getLogger("tests.sample_library"),
     )
 
 
@@ -54,7 +59,7 @@ class TestRegistration:
         # No card and no switch: a stored [plugins.sample_library] enabled is read by nothing.
         assert isinstance(plugin, SectionFacility)
         assert not plugin.switchable
-        # Its samples are panes of Omnia's settings window (gui/sample_library/pane.py).
+        # Its samples are panes of Omnia's settings window (gui/samples/sample_library/pane.py).
         assert not plugin.has_custom_config_dialog()
         assert [f.key for f in plugin.config_schema()] == ["guide_language"]
 
@@ -113,8 +118,10 @@ class TestTheStudyGuidesAreOffered:
     def test_offered_while_it_runs_and_withdrawn_when_it_stops(
         self, window, interview_installed
     ):
-        from omnia.core import services
-        from omnia.plugins.samples.sample_library.services import SampleGuideShelf
+        from omnia.core.components import services
+        from omnia.plugins.samples.sample_library.publishing.guide_shelf import (
+            SampleGuideShelf,
+        )
 
         plugin = SampleLibraryFacility()
         plugin.on_enable(_ctx(FakeRepo(), WebInjector()))

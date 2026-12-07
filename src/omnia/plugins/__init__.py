@@ -2,9 +2,9 @@
 
 Each direct child is a section of the settings window — ``reviewing``, ``grading``,
 ``intelligence`` (the AI section), ``editing``, ``samples``, ``progress`` and ``general`` — and
-holds the plugins of that section, ``plugins/<section>/<plugin>/``. ``smart_notes`` is the one
-exception: it sits at the top because its config and engine are the user-tool import surface
-(ADR-039), and it belongs to the intelligence section by its ``group``.
+holds the plugins of that section, ``plugins/<section>/<plugin>/``. Every plugin sits under its
+section; ``smart_notes`` is no exception, living at ``plugins/intelligence/smart_notes`` by its
+``group``, kept on the ADR-039 user-tool import surface.
 
 Importing this package must register every plugin with the registry (the ``@register``
 decorator runs at import). Keep imports side-effect-only (class definitions, no Anki work at
@@ -30,7 +30,7 @@ from omnia.plugins.editing.note_maintenance import NoteMaintenancePlugin
 from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin
 from omnia.plugins.samples.sample_library import SampleLibraryFacility
-from omnia.plugins.smart_notes import SmartNotesPlugin
+from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
 from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.general.word_lookup import WordLookupFacility

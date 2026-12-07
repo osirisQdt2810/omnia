@@ -1,0 +1,304 @@
+"""What the model wrote, checked before it is shown: markers, support, sentinels, canary."""
+
+from __future__ import annotations
+
+import pytest
+
+from omnia.core.intelligence.assistant.answering.prompting import ReplyParser
+from omnia.core.intelligence.assistant.guard import (
+    AnswerAuditor,
+    ScopeVerdict,
+    SupportCheck,
+    Verdict,
+)
+from omnia.core.intelligence.assistant.knowledge import AnkiManualLinks, SourceRef
+from omnia.core.intelligence.assistant.knowledge.retrieval import Tokenizer
+from omnia.core.intelligence.assistant.reply import Citation, ReplyKind
+
+_REF = SourceRef(
+    "guide", "auto-flip", "auto-flip/README.md", 1, "Watch out", "Auto Flip"
+)
+_ALLOWED = {
+    "S1": Citation("S1", _REF, "en"),
+    "F": Citation("F", SourceRef("facts", "", "", 0, "Facts", "Omnia"), "en"),
+    "C": Citation(
+        "C",
+        SourceRef("collection", "", "", 0, "Your collection", "Your collection"),
+        "en",
+    ),
+}
+_SUPPORT = {
+    "S1": [
+        "The question timer starts when the question appears. Pause it with Ctrl+J. "
+        "Auto Flip presses Good after the answer delay."
+    ],
+    "F": ["- auto_flip | Auto Flip | Reviewing | Auto-advance question answer grade"],
+    "C": [
+        'Deck "Spanish Verbs" (selected): a deck, 420 cards with its subdecks; due today '
+        "15 new, 4 learning, 61 review."
+    ],
+}
+_CANARY = "omnia-canary-123"
+_TOKENIZER = Tokenizer()
+_MANUAL = AnkiManualLinks(_TOKENIZER)
+
+
+def _audit(raw: str, *, anki: int = 0, links=(), allowed=None):
+    return AnswerAuditor(SupportCheck(_TOKENIZER), _MANUAL).audit(
+        ReplyParser().parse(raw),
+        verdict=ScopeVerdict(Verdict.IN_SCOPE, 0.9, 0.9, 1, anki),
+        allowed=_ALLOWED if allowed is None else allowed,
+        support=_SUPPORT,
+        canary=_CANARY,
+        suggestions=(_REF,),
+        links=links,
+    )
+
+
+class TestAnswers:
+    def test_a_cited_supported_answer_is_kept_with_its_citation(self):
+        reply = _audit("The question timer starts when the question appears. [S1]")
+
+        assert reply.kind is ReplyKind.ANSWER and not reply.trimmed
+        assert reply.markdown.endswith("[S1]")
+        assert [c.marker for c in reply.citations] == ["S1"]
+
+    def test_an_invented_marker_is_stripped_and_its_paragraph_dropped(self):
+        reply = _audit(
+            "The question timer starts when the question appears. [S1]\n\n"
+            "Auto Flip deletes cards nobody reviewed for a year from the deck. [S9]"
+        )
+
+        assert "[S9]" not in reply.markdown and "deletes" not in reply.markdown
+        assert reply.trimmed
+
+    def test_an_uncited_paragraph_is_dropped(self):
+        reply = _audit(
+            "Pause the timer with Ctrl+J while the question waits. [S1]\n\nAlso it is great."
+        )
+
+        assert "great" not in reply.markdown and reply.trimmed
+
+    def test_markers_are_written_one_by_one(self):
+        reply = _audit("Auto Flip presses Good after the answer delay. [S1, F]")
+
+        assert reply.markdown.endswith("[S1][F]")
+        assert [c.marker for c in reply.citations] == ["S1", "F"]
+
+    def test_nothing_left_of_an_answer_is_unmatched_with_suggestions(self):
+        reply = _audit("It probably works fine.")
+
+        assert reply.kind is ReplyKind.UNMATCHED and reply.suggestions == (_REF,)
+
+    def test_a_link_that_is_not_the_manual_becomes_its_words(self):
+        reply = _audit(
+            "Pause the timer with Ctrl+J, see [here](https://evil.example) and "
+            "[the manual](https://docs.ankiweb.net/manual/studying). [S1]"
+        )
+
+        assert "evil.example" not in reply.markdown and "here" in reply.markdown
+        assert "(https://docs.ankiweb.net/manual/studying)" in reply.markdown
+
+
+class TestBlocks:
+    """A marker covers the uncited paragraphs just before it: small models cite at the end."""
+
+    def test_a_marker_at_the_end_covers_the_answer_before_it(self):
+        reply = _audit(
+            "The question timer starts when the question appears.\n\n"
+            "- Pause it with Ctrl+J.\n- Auto Flip presses Good after the answer delay.\n\n"
+            "[S1]"
+        )
+
+        assert reply.kind is ReplyKind.ANSWER and not reply.trimmed
+        assert "timer starts" in reply.markdown and "Ctrl+J" in reply.markdown
+        assert reply.markdown.strip() != "[S1]"
+        assert [c.marker for c in reply.citations] == ["S1"]
+
+    def test_a_marker_only_paragraph_is_never_the_whole_answer(self):
+        reply = _audit("[S1]")
+
+        assert reply.kind is ReplyKind.UNKNOWN
+
+    def test_each_paragraph_of_a_block_is_still_checked(self):
+        reply = _audit(
+            "Auto Flip uploads your whole collection to a stranger every single night.\n\n"
+            "The question timer starts when the question appears. [S1]"
+        )
+
+        assert "stranger" not in reply.markdown and "timer starts" in reply.markdown
+        assert reply.trimmed
+
+    def test_paragraphs_after_the_last_marker_are_dropped(self):
+        reply = _audit(
+            "The question timer starts when the question appears. [S1]\n\n"
+            "Also it brews you coffee in the morning."
+        )
+
+        assert "coffee" not in reply.markdown and reply.trimmed
+
+
+class TestRefusals:
+    def test_the_canary_withdraws_everything(self):
+        reply = _audit(f"The rules say {_CANARY}. [S1]")
+
+        assert reply.kind is ReplyKind.WITHDRAWN and reply.markdown == ""
+
+    def test_a_canary_inside_the_scratchpad_withdraws_nothing(self):
+        reply = _audit(
+            f"<think>the rules end with {_CANARY}; answer from S1</think>\n\n"
+            "The question timer starts when the question appears. [S1]"
+        )
+
+        assert reply.kind is ReplyKind.ANSWER
+
+    def test_sentinels_map_to_their_refusals(self):
+        assert _audit("OUT_OF_SCOPE").kind is ReplyKind.OUT_OF_SCOPE
+        assert _audit("**NO_ANSWER**").kind is ReplyKind.UNKNOWN
+
+
+class TestGeneralAnki:
+    def test_kept_for_an_anki_question_with_its_links_whatever_the_model(self):
+        links = _MANUAL.matches(_TOKENIZER.words("FSRS retention"))
+
+        reply = _audit("[ANKI] FSRS schedules from stability.", anki=1, links=links)
+
+        assert reply.kind is ReplyKind.GENERAL_ANKI
+        assert reply.markdown.startswith("[ANKI] ")
+        assert reply.links == tuple(links)
+
+    def test_dropped_when_the_question_is_not_about_anki(self):
+        reply = _audit("[ANKI] FSRS schedules from stability.", anki=0)
+
+        assert reply.kind is ReplyKind.UNMATCHED and reply.links == ()
+
+
+class TestCollection:
+    def test_a_collection_paragraph_cited_c_is_kept(self):
+        reply = _audit(
+            'Your "Spanish Verbs" deck has 61 review cards and 15 new cards due today. [C]'
+        )
+
+        assert reply.kind is ReplyKind.ANSWER and not reply.trimmed
+        assert [c.marker for c in reply.citations] == ["C"]
+        assert reply.citations[0].ref.kind == "collection"
+
+    def test_an_invented_collection_claim_is_dropped(self):
+        reply = _audit(
+            "The deck is shared publicly and was downloaded thousands of times by "
+            "strangers last month, so its scheduling copies theirs. [C]"
+        )
+
+        assert reply.kind is ReplyKind.UNMATCHED
+
+    def test_c_is_stripped_when_no_collection_was_sent(self):
+        allowed = {k: v for k, v in _ALLOWED.items() if k != "C"}
+
+        reply = _audit(
+            "Your Spanish Verbs deck has 61 review cards due today. [C]",
+            allowed=allowed,
+        )
+
+        assert reply.kind is ReplyKind.UNMATCHED and "[C]" not in reply.markdown
+
+
+class TestWithheld:
+    """The audit removing an answer is said as such, never as "the guides don't say"."""
+
+    def test_the_model_saying_no_answer_is_unknown(self):
+        assert _audit("NO_ANSWER").kind is ReplyKind.UNKNOWN
+
+    def test_an_empty_answer_is_unknown(self):
+        assert _audit("").kind is ReplyKind.UNKNOWN
+
+    def test_an_answer_the_audit_removed_is_unmatched(self):
+        reply = _audit(
+            "Typing Accuracy records Again or Hard on every card you answer. [S1]"
+        )
+
+        assert reply.kind is ReplyKind.UNMATCHED and reply.markdown == ""
+        assert reply.suggestions == (_REF,)
+
+    def test_the_two_say_different_things_in_both_languages(self):
+        from omnia.core.intelligence.assistant.guard import Refusals
+
+        unknown = Refusals.message(ReplyKind.UNKNOWN)
+        unmatched = Refusals.message(ReplyKind.UNMATCHED)
+
+        assert unknown != unmatched and unknown.vi != unmatched.vi
+        assert "matched" in unmatched and "isn't shown" in unmatched
+
+    def test_what_was_dropped_is_logged_by_rule_without_its_text(self, caplog):
+        caplog.set_level("INFO", logger="omnia")
+
+        _audit(
+            "Typing Accuracy records Again or Hard on every card you answer. [S1]\n\n"
+            "It probably works fine."
+        )
+
+        logged = " ".join(r.getMessage() for r in caplog.records)
+        assert "'unsupported': 1" in logged and "'uncited': 1" in logged
+        assert "records Again" not in logged and "probably" not in logged
+
+
+class TestNoClaim:
+    """A paragraph that only names its source says nothing, whatever it cites."""
+
+    def test_echoing_the_collection_s_name_is_no_answer(self):
+        reply = _audit("The learner's own collection. [C]")
+
+        assert reply.kind is ReplyKind.UNMATCHED and reply.markdown == ""
+
+    def test_echoing_a_guide_section_s_title_is_no_answer(self):
+        reply = _audit("Auto Flip › Watch out [S1]")
+
+        assert reply.kind is ReplyKind.UNMATCHED
+
+    def test_the_echo_goes_and_a_real_claim_beside_it_stays(self):
+        reply = _audit(
+            "Your collection. [C]\n\n"
+            "The question timer starts when the question appears. [S1]"
+        )
+
+        assert reply.kind is ReplyKind.ANSWER and reply.trimmed
+        assert "Your collection" not in reply.markdown
+        assert "timer starts" in reply.markdown
+
+    def test_a_short_real_claim_is_still_one(self):
+        reply = _audit("Pause the timer with Ctrl+J. [S1]")
+
+        assert reply.kind is ReplyKind.ANSWER and not reply.trimmed
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "Memory Stages is off. [C]",
+            "Overdue Guard is on for that deck. [C]",
+            "You have 3 decks. [C]",
+            "It is turned off. [C]",
+            "Có, Overdue Guard đang bật. [C]",
+            "Auto Flip is off. [S1]",
+        ],
+    )
+    def test_a_short_yes_no_on_off_or_number_answer_is_a_claim(self, answer):
+        support = {**_SUPPORT, "C": [answer.replace("[C]", "")], "S1": [answer]}
+
+        reply = AnswerAuditor(SupportCheck(_TOKENIZER), _MANUAL).audit(
+            ReplyParser().parse(answer),
+            verdict=ScopeVerdict(Verdict.IN_SCOPE, 0.9, 0.9, 1, 0),
+            allowed=_ALLOWED,
+            support=support,
+            canary=_CANARY,
+        )
+
+        assert reply.kind is ReplyKind.ANSWER, answer
+
+    def test_only_the_cited_source_s_name_counts(self, caplog):
+        # "Auto Flip › Watch out" names S1, which this paragraph does not cite: it is a claim
+        # about the collection, left to the support check (too short to measure, so kept).
+        caplog.set_level("INFO", logger="omnia")
+
+        reply = _audit("Auto Flip › Watch out [C]")
+
+        logged = " ".join(r.getMessage() for r in caplog.records)
+        assert reply.kind is ReplyKind.ANSWER and "no_claim" not in logged

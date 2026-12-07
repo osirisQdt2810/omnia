@@ -1,4 +1,4 @@
-"""Test support for the shared data table (``.omnia-table`` in ``gui/web/tokens.css``).
+"""Test support for the shared data table (``.omnia-table`` in ``gui/shell/kit/web/tokens.css``).
 
 A page builds its table in a script, so a test runs the shipped render function in node and
 reads the table back: :func:`page_function` cuts the function out of its page script,

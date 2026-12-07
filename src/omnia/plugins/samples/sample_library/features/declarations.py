@@ -18,9 +18,9 @@ import json
 from collections.abc import Collection
 from typing import Any, Optional, Protocol
 
-from omnia.core.config.schema import schema_from_model
-from omnia.core.logging import get_logger
-from omnia.plugins.samples.sample_library.domain.catalog import (
+from omnia.core.components.config.schema import schema_from_model
+from omnia.core.components.logs import get_logger
+from omnia.plugins.samples.sample_library.catalog import (
     Sample,
     SampleCatalog,
     SampleFeatureDecl,
@@ -30,7 +30,7 @@ from omnia.plugins.samples.sample_library.features.registry import (
     registered_sample_features,
 )
 from omnia.plugins.samples.sample_library.features.scope import FeatureScopeResolver
-from omnia.plugins.samples.sample_library.services.ledger import InstallLedger
+from omnia.plugins.samples.sample_library.install.ledger import InstallLedger
 
 logger = get_logger("sample_library")
 
@@ -39,7 +39,7 @@ _FIELD_KINDS = ("note_field", "note_fields")
 
 
 class FeatureConfig(Protocol):
-    """The slice of :class:`~omnia.core.config.repository.ConfigRepository` read here."""
+    """The slice of :class:`~omnia.core.components.config.repository.ConfigRepository` read here."""
 
     def raw_section(self, section: str) -> dict[str, Any]:
         """The stored section, unvalidated."""

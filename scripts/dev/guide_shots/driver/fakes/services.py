@@ -24,11 +24,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from omnia.core.providers.llm.registry import LLM_REGISTRY, register_llm
-from omnia.core.providers.presets import AIChoice
-from omnia.core.providers.stt.registry import STT_REGISTRY, register_stt
-from omnia.core.providers.tts.registry import TTS_REGISTRY, register_tts
-from omnia.core.runtime.wakers import RUNTIME_WAKERS
+from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY, register_llm
+from omnia.core.intelligence.providers.presets import AIChoice
+from omnia.core.intelligence.providers.stt.registry import STT_REGISTRY, register_stt
+from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY, register_tts
+from omnia.core.system.native_runtimes.wakers import RUNTIME_WAKERS
 from scripts.dev.guide_shots.driver.fakes.audio import CannedLiveInput, CannedRecorder
 from scripts.dev.guide_shots.driver.fakes.providers import (
     CANNED,
@@ -79,7 +79,7 @@ class CannedServices:
     # --- the microphone ------------------------------------------------------------------
     def replace_microphone(self) -> None:
         """Make every take record silence: Voice Answer's, and the speech playground's."""
-        from omnia.gui.ai_settings.controllers.speech import speech_test
+        from omnia.gui.intelligence.settings.controllers.speech import speech_test
         from omnia.plugins.reviewing import voice_answer
 
         voice_answer.MicRecorder = CannedRecorder  # type: ignore[misc,assignment]

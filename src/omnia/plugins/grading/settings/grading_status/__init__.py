@@ -33,10 +33,10 @@ import json
 from collections.abc import Mapping
 from typing import Any, Optional, cast
 
-import omnia.gui.grading_status as _gs_gui
-from omnia.core import anki_compat
-from omnia.core.i18n import Text, tr
-from omnia.core.logging import get_logger
+import omnia.gui.grading.settings.grading_status as _gs_gui
+from omnia.core.components.logs import get_logger
+from omnia.core.components.sections import SectionSetting
+from omnia.core.language.i18n import Text, tr
 from omnia.core.plugin import PluginContext
 from omnia.core.registry import get_registered, register
 from omnia.core.reviewer.bottom_bar import (
@@ -54,10 +54,10 @@ from omnia.core.reviewer.ease_pipeline import (
 )
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.core.sections import SectionSetting
-from omnia.gui.assets import ScriptSections, read_asset
+from omnia.core.system import anki_compat
+from omnia.gui.shell.kit.assets import ScriptSections, read_asset
 from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
-from omnia.plugins.grading.settings.grading_status.logic import (
+from omnia.plugins.grading.settings.grading_status.pill.label import (
     ANSWER,
     QUESTION,
     GradingReport,

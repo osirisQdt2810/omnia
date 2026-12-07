@@ -1,0 +1,211 @@
+"""A spoken answer to a card whose page declared what answers it: the page answers the card."""
+
+from __future__ import annotations
+
+import json
+
+from omnia.core.intelligence.speech.listening.turn_detector import (
+    NO_SPEECH,
+    SPEECH_STARTED,
+    TURN_ENDED,
+)
+from omnia.core.reviewer.voice_input import CHOICE, ORDER, Expectation
+from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.listening.controller import VoiceController
+from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
+    MAX_RETRIES,
+    SETTLE_MS,
+    HandsFreeController,
+)
+from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.panel.view import (
+    ERROR,
+    IDLE,
+    LISTENING,
+    NO_ANSWER,
+)
+from tests.plugins.reviewing.voice_answer.voice_fakes import (
+    FakeBridge,
+    FakeGate,
+    FakeListener,
+    FakeRecorder,
+    FakeSTT,
+    FakeVoiceInput,
+)
+
+OPTIONS = ("Paris", "Rome", "Madrid")
+
+
+def _manual(stt_text="number two", **bridge):
+    bridge = FakeBridge(**bridge)
+    voice = FakeVoiceInput()
+    settings = VoiceAnswerSettings()
+    controller = VoiceController(
+        settings,
+        bridge=bridge,
+        recorder=FakeRecorder(),
+        transcriber=lambda: FakeSTT(text=stt_text),
+        checker=AnswerChecker(settings, embedder=lambda: None, llm=lambda: None),
+        voice_input=voice,
+    )
+    return controller, bridge, voice
+
+
+def _states(bridge):
+    return [
+        js.split('"phase": "', 1)[1].split('"', 1)[0]
+        for js in bridge.evals
+        if '"phase": "' in js
+    ]
+
+
+class TestThePageAnswersIt:
+    def test_a_named_option_is_left_to_the_page(self):
+        controller, bridge, voice = _manual()
+        voice.expect(7, Expectation(CHOICE, OPTIONS))
+
+        controller.toggle()
+        controller.toggle()
+
+        assert voice.published == [(7, "number two", "en")]
+        # The page picks and grades it: no panel, no flip, nothing kept to grade here.
+        assert bridge.answers_shown == 0
+        assert controller.result_for(bridge.card) is None
+        assert _states(bridge)[-1] == IDLE
+
+    def test_its_back_says_what_was_heard_for_the_check_to_sit_under(self):
+        controller, bridge, voice = _manual()
+        voice.expect(7, Expectation(CHOICE, OPTIONS))
+        controller.toggle()
+        controller.toggle()
+
+        js = controller.answer_js(bridge.card)
+        assert "omnia-voice-heard" in js and json.dumps("number two") in js
+        controller.on_question(bridge.card)  # the next question forgets it
+        assert "omnia-voice-heard" not in controller.answer_js(bridge.card)
+
+    def test_a_card_that_declared_nothing_is_answered_as_before(self):
+        controller, bridge, voice = _manual(stt_text="It will pay off")
+
+        controller.toggle()
+        controller.toggle()
+
+        assert voice.published == [(7, "It will pay off", "en")]
+        assert bridge.answers_shown == 1
+        assert controller.result_for(bridge.card).transcript == "It will pay off"
+
+    def test_nothing_is_published_on_the_answer_side(self):
+        controller, _bridge, voice = _manual(side="answer")
+
+        controller.toggle()
+        controller.toggle()
+
+        assert voice.published == []
+
+    def test_words_that_name_no_option_say_how_to_answer(self):
+        controller, bridge, voice = _manual(stt_text="banana")
+        voice.expect(7, Expectation(CHOICE, OPTIONS))
+
+        controller.toggle()
+        controller.toggle()
+
+        assert _states(bridge)[-1] == ERROR
+        assert bridge.tooltips[-1].startswith("Didn't catch which one")
+        # What was heard is shown: the learner can tell a mis-heard word from a wrong one.
+        assert bridge.tooltips[-1].endswith("Heard: “banana”.")
+
+    def test_an_order_with_a_line_missing_says_to_say_them_all(self):
+        controller, bridge, voice = _manual(stt_text="three one")
+        voice.expect(7, Expectation(ORDER, OPTIONS))
+
+        controller.toggle()
+        controller.toggle()
+
+        assert bridge.tooltips[-1].startswith("Say every line's number, in order")
+
+
+class TestTheTypingBox:
+    def test_a_spoken_number_is_typed_the_way_the_card_writes_it(self):
+        controller, bridge, _voice = _manual(stt_text="zero point two five", box=True)
+        bridge.expected_typed = "0.25"
+
+        controller.toggle()
+        controller.toggle()
+
+        assert '("0.25", true)' in bridge.evals[-1]
+
+    def test_words_are_typed_as_said(self):
+        controller, bridge, _voice = _manual(stt_text="Der Hund", box=True)
+        bridge.expected_typed = "der Hund"
+
+        controller.toggle()
+        controller.toggle()
+
+        assert '("Der Hund", true)' in bridge.evals[-1]
+
+
+def _hands_free(stt_text="banana"):
+    bridge = FakeBridge()
+    voice = FakeVoiceInput()
+    listener = FakeListener()
+    settings = VoiceAnswerSettings(mode="auto")
+    controller = HandsFreeController(
+        settings,
+        bridge=bridge,
+        recorder=FakeRecorder(),
+        transcriber=lambda: FakeSTT(text=stt_text),
+        checker=AnswerChecker(settings, embedder=lambda: None, llm=lambda: None),
+        listener=listener,
+        gate=FakeGate(),
+        voice_input=voice,
+    )
+    voice.expect(7, Expectation(CHOICE, OPTIONS))
+    controller.on_question(bridge.card)
+    bridge.fire_timers(SETTLE_MS)
+    return controller, bridge, voice, listener
+
+
+def _turn(listener):
+    listener.emit(SPEECH_STARTED, 400)
+    listener.emit(TURN_ENDED, 2000)
+
+
+class TestHandsFree:
+    def test_an_answer_that_names_nothing_is_listened_for_again(self):
+        controller, _bridge, _voice, listener = _hands_free()
+
+        _turn(listener)
+
+        assert controller.phase == LISTENING and listener.starts == 2
+
+    def test_it_gives_up_after_a_few_tries(self):
+        controller, _bridge, _voice, listener = _hands_free()
+
+        for _ in range(MAX_RETRIES + 1):
+            _turn(listener)
+
+        assert controller.phase == IDLE
+        assert listener.starts == MAX_RETRIES + 1
+
+    def test_nothing_said_is_the_pages_i_dont_know(self):
+        _controller, bridge, voice, listener = _hands_free()
+
+        listener.emit(NO_SPEECH, 6000)
+
+        assert voice.published == [(7, "", "en")]
+        assert _states(bridge)[-1] == NO_ANSWER
+        assert bridge.answers_shown == 0  # the page shows its own answer
+
+
+class TestANumberCard:
+    def test_a_sentence_with_no_value_asks_for_just_the_value(self):
+        from omnia.core.reviewer.voice_input import NUMBER
+
+        controller, bridge, voice = _manual(stt_text="the answer is banana")
+        voice.expect(7, Expectation(NUMBER))
+
+        controller.toggle()
+        controller.toggle()
+
+        assert _states(bridge)[-1] == ERROR
+        assert bridge.tooltips[-1].startswith("Didn't catch a value")

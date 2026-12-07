@@ -26,15 +26,15 @@ import logging
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core import anki_compat
-from omnia.core.i18n import Text, shortcut_label, t
+from omnia.core.language.i18n import Text, shortcut_label, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.gui import audio_speed as _audio_speed_gui
-from omnia.gui.assets import read_asset
+from omnia.core.system import anki_compat
+from omnia.gui.reviewing import audio_speed as _audio_speed_gui
+from omnia.gui.shell.kit.assets import read_asset
 from omnia.plugins.reviewing.audio_speed.config import AudioSpeedSettings
-from omnia.plugins.reviewing.audio_speed.logic import (
+from omnia.plugins.reviewing.audio_speed.playback.rates import (
     ANSWER,
     BOTH,
     QUESTION,
