@@ -55,8 +55,11 @@ class InferEmbedder:
         self._factory = factory or InferClientFactory(http)
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        from omnia_infer_client.errors import ErrorCode, InferError
-        from omnia_infer_client.schemas.openai.embeddings import EmbeddingRequest
+        from omnia.core.providers.infer.contract import (
+            EmbeddingRequest,
+            ErrorCode,
+            InferError,
+        )
 
         model = str(self._config.get("model", "") or "")
         if not model:

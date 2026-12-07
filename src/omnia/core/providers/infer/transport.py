@@ -32,7 +32,7 @@ from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.errors import ProviderError
 
 if TYPE_CHECKING:
-    from omnia_infer_client.transport import StreamResponse, TransportResponse
+    from omnia.core.providers.infer.contract import StreamResponse, TransportResponse
 
 #: Bodies this adapter encodes/decodes as JSON (see the first ponytail above).
 _JSON_CONTENT_TYPE = "application/json"
@@ -53,7 +53,7 @@ class OmniaHttpTransport:
         body: Optional[bytes],
         timeout: float,
     ) -> TransportResponse:
-        from omnia_infer_client.transport import TransportResponse
+        from omnia.core.providers.infer.contract import TransportResponse
 
         try:
             return TransportResponse(
@@ -74,7 +74,7 @@ class OmniaHttpTransport:
         """A single buffered chunk (Omnia never streams through this transport — §5.2:
         ``InferClient.stream_chat`` has no Omnia caller; text generation keeps going through
         ``OpenAICompatibleProvider``, which speaks ``/v1`` directly)."""
-        from omnia_infer_client.transport import StreamResponse
+        from omnia.core.providers.infer.contract import StreamResponse
 
         response = self.request(
             method, url, headers=headers, body=body, timeout=timeout
@@ -123,7 +123,7 @@ class OmniaHttpTransport:
         failure (a network error, never reaching the server) is re-raised as-is: there is no
         HTTP response to adapt.
         """
-        from omnia_infer_client.transport import TransportResponse
+        from omnia.core.providers.infer.contract import TransportResponse
 
         if exc.status_code is None:
             raise exc

@@ -38,7 +38,7 @@ class FakeInferServer:
         self.calls: list[tuple[str, str, Any]] = []
 
     def request(self, method, url, *, headers, body, timeout):
-        from omnia_infer_client.transport import TransportResponse
+        from omnia.core.providers.infer.contract import TransportResponse
 
         parts = urlsplit(url)
         self.calls.append(

@@ -29,9 +29,12 @@ from omnia.core.runtime.omnia_infer.report.selection import (
 )
 
 if TYPE_CHECKING:
-    from omnia_infer_client.schemas.admin.library import LibraryListing, LibraryModel
-    from omnia_infer_client.schemas.admin.machine import MachineReport
-    from omnia_infer_client.schemas.admin.selection import Selection
+    from omnia.core.providers.infer.contract import (
+        LibraryListing,
+        LibraryModel,
+        MachineReport,
+        Selection,
+    )
 
 #: No reason: the empty pair.
 _EMPTY = Text("", "")  # i18n: keep (empty)

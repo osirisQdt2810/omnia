@@ -15,8 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from omnia_infer_client.schemas.admin.selection import SelectionUpdate
-
+    from omnia.core.providers.infer.contract import SelectionUpdate
     from omnia.core.runtime.omnia_infer.report import ServedSelection
 
 #: The kinds a server serves several models of at once.
@@ -36,7 +35,7 @@ class SelectionPlan:
 
     def choose(self, kind: str, model: str, mode: str) -> SelectionPlan:
         """Serve ``model`` as ``kind`` in ``mode``; a list kind keeps the others it serves."""
-        from omnia_infer_client.schemas.admin.selection import ModelChoice
+        from omnia.core.providers.infer.contract import ModelChoice
 
         wanted = ModelChoice(model=model, mode=mode)
         if kind not in LIST_KINDS:
@@ -58,13 +57,13 @@ class SelectionPlan:
 
     def update(self) -> SelectionUpdate:
         """The one ``PUT /admin/selection`` body: every kind not planned is left as it is."""
-        from omnia_infer_client.schemas.admin.selection import SelectionUpdate
+        from omnia.core.providers.infer.contract import SelectionUpdate
 
         return SelectionUpdate(**self._kinds)
 
     def _others(self, kind: str, model: str) -> tuple[Any, ...]:
         """Every model the server serves as ``kind`` but ``model``, in its own mode."""
-        from omnia_infer_client.schemas.admin.selection import ModelChoice
+        from omnia.core.providers.infer.contract import ModelChoice
 
         return tuple(
             ModelChoice(model=served.model, mode=served.mode or "cpu")

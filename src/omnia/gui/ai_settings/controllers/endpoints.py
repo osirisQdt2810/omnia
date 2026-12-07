@@ -14,10 +14,9 @@ from omnia.gui.ai_settings.context import AiSettingsContext, save_failed_message
 from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 
 if TYPE_CHECKING:
-    from omnia_infer_client.schemas.admin.settings import ServerSettings
-
     from omnia.core.network.http import HttpClient
     from omnia.core.providers.infer import InferAdmin
+    from omnia.core.providers.infer.contract import ServerSettings
 
 logger = get_logger("ai_settings")
 

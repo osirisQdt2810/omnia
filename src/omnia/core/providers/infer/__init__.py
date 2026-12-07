@@ -13,6 +13,8 @@ remote; Omnia only calls providers over HTTP, through the vendored ``omnia_infer
 - ``admin``: :class:`InferAdmin`, typed ``/admin`` calls (0.6 only: an older server is said
   plainly, :class:`ServerTooOldError`), and :class:`SelectionPlan`, a pick merged into what
   the server serves.
+- ``contract``: the vendored client's classes, imported from one place (the client's package
+  is named nowhere else, so a move of it is one edit).
 - ``legacy_choices``: :class:`LegacyChoiceTranslator`, a stored choice naming a deleted 0.5
   local engine, read as the local endpoint's 0.6 model (§5.4).
 """
