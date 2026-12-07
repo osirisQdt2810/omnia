@@ -23,6 +23,7 @@ Pure: no ``aqt``/``anki``, no I/O.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -147,6 +148,9 @@ class ModelLibraryView:
         filter: The page's filters.
         platform: This computer, as the runtime reads it before omnia-infer is installed.
         cancelling: The jobs Omnia asked the server to cancel (see :class:`LibraryRow`).
+        job_modes: The modes a Prepare was submitted for, by its job id — the controller's
+            own memory of what the learner chose (see :class:`LibraryRow`); empty once it
+            no longer knows (e.g. after a restart).
     """
 
     page: str
@@ -158,6 +162,7 @@ class ModelLibraryView:
     filter: LibraryFilter = field(default_factory=LibraryFilter)
     platform: str = ""
     cancelling: frozenset[str] = frozenset()
+    job_modes: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     def rows(self) -> list[LibraryRow]:
         """Every listed model's row (one with no build here is not listed)."""
@@ -171,6 +176,7 @@ class ModelLibraryView:
                 in_use=served.uses(model.id),
                 gpu_unread=self.page == "probe_failed",
                 cancelling=self.cancelling,
+                job_modes=self.job_modes,
             )
             for model in self.listing.models
         ]

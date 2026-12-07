@@ -326,6 +326,43 @@ class TestAModeFailureWhileAnotherIsAlreadyPrepared:
         assert row.payload()["retry"] is None
 
 
+class TestRetryRetriesWhatWasSubmitted:
+    """Nothing prepared, two modes missing (``qwen3-1.7b``, neither recommended: the main
+    mode defaults to GPU): Retry must retry the mode the learner actually chose, not that
+    guess (§3 of the review)."""
+
+    def _job(self, job_id, state, **extra):
+        return {
+            "id": job_id,
+            "kind": "prepare",
+            "target": "qwen3-1.7b",
+            "state": state,
+            **extra,
+        }
+
+    def test_retry_targets_the_mode_the_controller_remembers(self):
+        failed = self._job("a", "failed", error_code="disk_full")
+        row = _row("qwen3-1.7b", jobs=samples.jobs([failed]), job_modes={"a": ("cpu",)})
+
+        payload = row.payload()
+
+        assert payload["retry"]["modes"] == ["cpu"]
+        assert payload["prepare"] == []  # Retry replaces it, not a second Prepare
+
+    def test_an_unknown_mode_offers_the_full_menu_instead_of_a_guess(self):
+        failed = self._job("a", "failed", error_code="disk_full")
+        row = _row("qwen3-1.7b", jobs=samples.jobs([failed]))  # job_modes: forgotten
+
+        payload = row.payload()
+
+        assert payload["retry"] is None
+        assert [o["modes"] for o in payload["prepare"]] == [
+            ["gpu"],
+            ["cpu"],
+            ["cpu", "gpu"],
+        ]
+
+
 class TestCancel:
     def _row(self, jobs, cancelling=frozenset()):
         model = _model({"cpu": samples.mode()}).model

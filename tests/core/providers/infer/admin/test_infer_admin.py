@@ -119,9 +119,7 @@ class TestAnOlderServer:
         "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer."
     )
 
-    @pytest.mark.parametrize(
-        "health", [{"ok": True, "version": "0.6.4"}, {"ok": True}, {"status": "ok"}]
-    )
+    @pytest.mark.parametrize("health", [{"ok": True, "version": "0.6.4"}, {"ok": True}])
     def test_it_is_said_plainly_and_its_admin_is_never_asked(self, health):
         server = FakeInferServer({"GET /health": (200, health)})
 
@@ -134,8 +132,11 @@ class TestAnOlderServer:
         )
         assert [c[1] for c in server.calls] == ["/health"]
 
-    def test_a_server_that_is_not_an_omnia_infer_is_not_one(self):
-        server = FakeInferServer({"GET /health": (200, b"")})
+    @pytest.mark.parametrize("health", [b"", {"status": "ok"}])
+    def test_a_server_that_is_not_an_omnia_infer_is_not_one(self, health):
+        # A stock OpenAI-compatible server's own generic health (llama.cpp answers exactly
+        # {"status": "ok"}, no version) must never read as an outdated omnia-infer.
+        server = FakeInferServer({"GET /health": (200, health)})
 
         with pytest.raises(NotInferServerError):
             _admin(server).machine(_REMOTE)
