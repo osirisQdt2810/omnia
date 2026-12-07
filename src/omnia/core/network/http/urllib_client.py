@@ -33,6 +33,12 @@ class UrllibHttpClient(HttpClient):
         self._timeout = timeout
         self._retry = retry or RetryPolicy()
 
+    def with_timeout(self, seconds: float) -> UrllibHttpClient:
+        bound = max(1, int(seconds))
+        if bound >= self._timeout:
+            return self
+        return UrllibHttpClient(timeout=bound, retry=self._retry)
+
     def post_json(
         self,
         url: str,

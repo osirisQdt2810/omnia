@@ -30,6 +30,12 @@ _NO_ENDPOINT = Text(
     "No endpoint is configured for this.",
     "Chưa có endpoint nào được cấu hình cho việc này.",
 )
+#: A 5xx on ``/health``: the server is there but not answering properly (its proxy, or a
+#: server starting up) — unreachable for now, never "not an omnia-infer".
+_UNWELL = Text(
+    "The server is not answering properly right now (HTTP {status}); try again in a moment.",
+    "Server hiện không trả lời đúng (HTTP {status}); hãy thử lại sau giây lát.",
+)
 
 
 class InferClientFactory:
@@ -94,8 +100,11 @@ class InferClientFactory:
         answers something else or nothing. Read before the first ``/admin`` call (see
         :class:`~omnia.core.providers.infer.admin.server_health.ServerHealth`).
 
+        A 4xx or an answer that is not JSON: None (not an omnia-infer).
+
         Raises:
-            ProviderError: The server could not be reached at all (no HTTP answer).
+            ProviderError: The server could not be reached, or answered 5xx; no status, so
+                every caller reads it as unreachable.
         """
         import json
 
@@ -103,6 +112,8 @@ class InferClientFactory:
         response = self._transport_for().request(
             "GET", f"{base_url}/health", headers={}, body=None, timeout=8.0
         )
+        if response.status >= 500:
+            raise ProviderError(_UNWELL.format(status=response.status))
         if response.status >= 400:
             return None
         try:

@@ -2,7 +2,7 @@
 
 Every command is ``{python} -m omnia_infer <command> … --home {home}`` through
 :meth:`NativeRuntimeManager.run_tool`, which streams the output lines and can kill a command the
-learner cancelled. The contract is omnia-infer 0.6's:
+learner cancelled. The contract is omnia-infer 0.7's (unchanged since 0.6):
 
 * exit 0 done; 1 refused or failed; 2 a usage mistake. Every failure says why twice: one JSON
   line on stdout, ``{"event": "error", "code", "message"}``, and ``omnia-infer: …`` on stderr;

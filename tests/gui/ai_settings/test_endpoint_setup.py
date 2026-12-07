@@ -309,16 +309,31 @@ class TestASavedPick:
         pushed = _pushed(setup.evals, "__snEndpointSetup")
         assert pushed["running"] and pushed["job_id"] == "j1"
 
-    def test_none_for_a_speech_row_clears_it(self, setup):
+    def test_none_for_a_speech_row_clears_the_model_it_showed(self, setup):
+        # The server lists another speech model first by now: only the row's goes.
+        setup.server.routes["GET /admin/selection"] = (
+            200,
+            {
+                "stt": [
+                    {"model": "whisper-large-v3-turbo", "mode": "gpu"},
+                    {"model": "whisper-small.en", "mode": "cpu"},
+                ]
+            },
+        )
+
         setup.controller.on_endpoint_pick(
             {
                 "provider": "custom:gpu",
-                "selection": {"stt": {"model": "", "mode": "cpu"}},
+                "selection": {
+                    "stt": {"model": "", "mode": "cpu", "shown": "whisper-small.en"}
+                },
             }
         )
 
         (body,) = setup.server.sent("PUT", "/admin/selection")
-        assert body["stt"] == []
+        assert [(c["model"], c["mode"]) for c in body["stt"]] == [
+            ("whisper-large-v3-turbo", "gpu")
+        ]
 
     def test_a_voice_pick_keeps_the_other_voices_the_server_serves(self, setup):
         # A Smart Notes field speaks with piper-vi: picking Kokoro must not unload it.
@@ -347,6 +362,7 @@ class TestASavedPick:
             {"engines": {"model": "x", "mode": "cpu"}},
             {"text": {"model": "x", "mode": "tpu"}},
             {"text": {"model": "", "mode": "cpu"}},  # one text model: no "none" to pick
+            {"stt": {"model": "", "mode": "cpu"}},  # a cleared row names what it showed
             {"text": "qwen3-4b"},
         ],
     )

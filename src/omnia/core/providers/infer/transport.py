@@ -55,9 +55,13 @@ class OmniaHttpTransport:
     ) -> TransportResponse:
         from omnia.core.providers.infer.contract import TransportResponse
 
+        # The client's own bound for this call (8 s for ``/health``), within the client's. A
+        # duck-typed client without ``with_timeout`` (a test's fake) is used as it is.
+        bound = getattr(self._http, "with_timeout", None)
+        http = bound(timeout) if bound is not None else self._http
         try:
             return TransportResponse(
-                200, {}, self._dispatch(method, url, headers, body)
+                200, {}, self._dispatch(http, method, url, headers, body)
             )
         except ProviderError as exc:
             return self._error_response(exc)
@@ -81,8 +85,9 @@ class OmniaHttpTransport:
         )
         return StreamResponse(response.status, iter((response.body,)))
 
+    @staticmethod
     def _dispatch(
-        self,
+        http: HttpClient,
         method: str,
         url: str,
         headers: Mapping[str, str],
@@ -90,11 +95,11 @@ class OmniaHttpTransport:
     ) -> bytes:
         method = method.upper()
         if method == "GET":
-            return self._http.get_bytes(url, headers=dict(headers))
+            return http.get_bytes(url, headers=dict(headers))
         if method == "DELETE":
-            return json.dumps(
-                self._http.delete_json(url, headers=dict(headers))
-            ).encode("utf-8")
+            return json.dumps(http.delete_json(url, headers=dict(headers))).encode(
+                "utf-8"
+            )
         content_type = next(
             (v for k, v in headers.items() if k.lower() == "content-type"), ""
         )
@@ -105,10 +110,10 @@ class OmniaHttpTransport:
             )
         payload = json.loads(body or b"{}")
         if method == "POST":
-            return self._http.post_json_for_bytes(url, payload, headers=dict(headers))
+            return http.post_json_for_bytes(url, payload, headers=dict(headers))
         if method == "PUT":
             return json.dumps(
-                self._http.put_json(url, payload, headers=dict(headers))
+                http.put_json(url, payload, headers=dict(headers))
             ).encode("utf-8")
         raise ProviderError(  # i18n: keep (a wiring bug, for the log)
             f"OmniaHttpTransport: unsupported HTTP method {method!r}"

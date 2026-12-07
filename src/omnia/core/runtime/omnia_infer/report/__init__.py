@@ -1,4 +1,4 @@
-"""What an omnia-infer 0.6 server answers about itself, read for a page (pure, no I/O).
+"""What an omnia-infer 0.7 server answers about itself, read for a page (pure, no I/O).
 
 * ``capabilities`` — :class:`ServerCapabilities`, an endpoint's modes, its prepared models per
   kind and mode, and whether the asking key may pick (the Keys card and the model pickers);

@@ -141,3 +141,10 @@ class HttpClient(ABC):
         """
         body = self.post_json_for_bytes(url, payload, headers=headers)
         return iter(body.splitlines())
+
+    def with_timeout(self, seconds: float) -> HttpClient:
+        """This client with every call bounded by ``seconds`` too, never longer than its own
+        bound: a caller that asks for one call's timeout (the omnia-infer client's
+        ``Transport``) gets it. A NEW method with a default (ADR-016): a client that cannot
+        bound a call (a test's fake) answers itself."""
+        return self
