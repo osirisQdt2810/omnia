@@ -441,6 +441,38 @@ class TestActions:
         assert row(during[0])["prepare"] == [] and row(during[0])["remove"] == []
         assert row(_pushed(library.evals))["prepare"]  # the mark ends with the action
 
+    def test_a_click_never_waits_for_a_poll_holding_the_page_lock(
+        self, library, monkeypatch
+    ):
+        # A poll holds `_lock` across its HTTP reads; a click on the Qt thread must not
+        # queue behind it (a stuck server would freeze Anki).
+        import threading
+        import time
+
+        from omnia.core import anki_compat
+
+        monkeypatch.setattr(anki_compat, "run_in_background", lambda *a, **k: None)
+        held, release = threading.Event(), threading.Event()
+
+        def hold() -> None:
+            with library.controller._lock:
+                held.set()
+                release.wait(5)
+
+        holder = threading.Thread(target=hold)
+        holder.start()
+        held.wait(5)
+        try:
+            started = time.monotonic()
+            library.controller.on_remove({"model": "qwen3-4b", "part": "all"})
+            elapsed = time.monotonic() - started
+        finally:
+            release.set()
+            holder.join(5)
+
+        assert elapsed < 1.0
+        assert library.controller._pending_now() == {"qwen3-4b"}
+
     def test_a_page_read_before_one_already_drawn_is_dropped(self, library):
         older = library.controller._read({})
         newer = library.controller._read({})

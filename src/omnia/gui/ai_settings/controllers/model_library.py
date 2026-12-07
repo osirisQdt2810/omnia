@@ -128,7 +128,10 @@ class ModelLibraryController:
         # its own): lets Retry retry what the learner actually chose rather than guessing.
         self._job_modes: dict[str, tuple[str, ...]] = {}
         # The models a Prepare or Remove was clicked for and is still on its way to the
-        # server: their rows offer no second click, whatever an older jobs read says.
+        # server: their rows offer no second click, whatever an older jobs read says. Its own
+        # lock, never held across I/O: the Qt thread marks a click while a poll holds `_lock`
+        # across HTTP.
+        self._pending_lock = threading.Lock()
         self._pending: set[str] = set()
         # Pages are numbered as their read starts; one older than a page already drawn is
         # dropped (a slow poll landing after a newer read). `_drawn` is the Qt thread's own.
@@ -281,7 +284,7 @@ class ModelLibraryController:
                         filter=filters,
                         cancelling=frozenset(self._cancelling),
                         job_modes=dict(self._job_modes),
-                        pending=frozenset(self._pending),
+                        pending=self._pending_now(),
                     )
                 logger.info(
                     "ai_settings: omnia-infer did not answer /admin/jobs "
@@ -334,7 +337,7 @@ class ModelLibraryController:
                             filter=filters,
                             cancelling=cancelling,
                             job_modes=dict(self._job_modes),
-                            pending=frozenset(self._pending),
+                            pending=self._pending_now(),
                         )
                 else:
                     self._listing_misses = 0
@@ -359,7 +362,7 @@ class ModelLibraryController:
                             filter=filters,
                             cancelling=cancelling,
                             job_modes=dict(self._job_modes),
-                            pending=frozenset(self._pending),
+                            pending=self._pending_now(),
                         )
                     logger.info(
                         "ai_settings: omnia-infer did not answer /admin/machine "
@@ -380,7 +383,7 @@ class ModelLibraryController:
                 filter=filters,
                 cancelling=cancelling,
                 job_modes=dict(self._job_modes),
-                pending=frozenset(self._pending),
+                pending=self._pending_now(),
             )
 
     # --- helpers ----------------------------------------------------------------------------
@@ -395,7 +398,7 @@ class ModelLibraryController:
         action is on its way: a poll whose jobs read predates the job draws none for it.
         """
         if model:
-            with self._lock:
+            with self._pending_lock:
                 self._pending.add(model)
 
         def work() -> tuple[int, dict[str, Any]]:
@@ -419,7 +422,7 @@ class ModelLibraryController:
                 # Before the read after it: that read shows the job, or the refusal with
                 # the row's buttons back.
                 if model:
-                    with self._lock:
+                    with self._pending_lock:
                         self._pending.discard(model)
             return self._read(data, notice)
 
@@ -432,6 +435,11 @@ class ModelLibraryController:
             on_failure=lambda exc: self._push(self._failed(exc)),
             uses_collection=False,
         )
+
+    def _pending_now(self) -> frozenset[str]:
+        """The models with a click on its way, read under their own short lock."""
+        with self._pending_lock:
+            return frozenset(self._pending)
 
     def _draw(self, page: tuple[int, dict[str, Any]]) -> None:
         """Push ``page`` unless a page read after it was drawn already (on the Qt thread).
