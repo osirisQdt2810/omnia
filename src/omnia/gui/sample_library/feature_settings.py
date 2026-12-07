@@ -13,7 +13,7 @@ every settings dialog follows (CONVENTIONS, "Config schema"; ADR-010):
   nothing, so it keeps following its sample's declaration and the feature's old switch; a row
   that was edited writes its changed keys and ``enabled``, which pins its state from then on;
 * the ``note_types`` table is merged onto the STORED one
-  (:class:`~omnia.gui.settings.controls.note_type_map.NoteTypeMap`), so a note type this
+  (:class:`~omnia.gui.shell.settings.form.controls.note_type_map.NoteTypeMap`), so a note type this
   collection does not list, and a key this build does not draw, survive;
 * nothing is written when the section would no longer parse.
 
@@ -32,12 +32,12 @@ from pydantic import ValidationError
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.language.i18n import Text, t, tr
-from omnia.gui.settings.controls.note_type_map import KIND, NoteTypeMap
-from omnia.gui.settings.form.config_panel import (
+from omnia.gui.shell.settings.form import (
     ShortcutDescriber,
     field_payload,
     panel_payload,
 )
+from omnia.gui.shell.settings.form.controls.note_type_map import KIND, NoteTypeMap
 from omnia.plugins.samples.sample_library.features import (
     FeatureDeclarations,
     SampleFeature,
@@ -48,7 +48,7 @@ from omnia.plugins.samples.sample_library.features.scope import (
 )
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.gui.settings.controls.collection_choices import CollectionChoices
+    from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
 #: The heading over the settings that are the same on every note type.
 EVERY_NOTE_TYPE = Text("For every note type", "Cho mọi note type")

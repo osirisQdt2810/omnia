@@ -250,7 +250,7 @@ class Component:
         only when the learner saves the form. The default returns ``values`` unchanged.
 
         Args:
-            values: The stored settings (``gui.settings.config_panel.stored_values``), which
+            values: The stored settings (``gui.shell.settings.form.stored_values``), which
                 may be a raw section another build wrote.
             providers: This plugin's view of the provider hub, for a translation that depends
                 on what this computer is set up with; ``None`` when the host has none.
@@ -292,7 +292,7 @@ class Component:
 
         Args:
             values: The feature's stored settings, which may be a raw section another build
-                wrote (``gui.settings.config_panel.stored_values``).
+                wrote (``gui.shell.settings.form.stored_values``).
             describe_shortcut: How a stored key combination reads on this platform (⇧⌘R on
                 macOS), supplied by the page, which has Qt.
 
@@ -306,7 +306,7 @@ class Component:
     ) -> dict[str, Any]:
         """What this feature's live preview on its settings page draws, from its own rules.
 
-        The page draws a preview of each feature that has one (``gui/settings/form/previews``),
+        The page draws a preview of each feature that has one (``gui/shell/settings/form/previews``),
         from the values on screen as they change. Most draw from those values alone; one whose
         picture depends on a rule — the grade a late card gets, the words a label says — asks
         for it here (the ``preview`` op), so the preview shows what the reviewer will, and can
@@ -337,7 +337,7 @@ class FeaturePlugin(Component):
 
     switchable: ClassVar[bool] = True
     # The settings card's (i) popover; none when empty (``description`` is already on the card).
-    # A plain string in a tiny markdown subset (``gui.settings.html.render_tip``): a line that is
+    # A plain string in a tiny markdown subset (``gui.shell.settings.page.render_tip``): a line that is
     # only ``**Heading**``, ``- `` bullets, and paragraphs. Every plugin uses the same sections —
     # **What it is**, **What it does…**, **Example**, then optionally **Tips** and **Terms** —
     # which a test pins, so the popovers read alike.

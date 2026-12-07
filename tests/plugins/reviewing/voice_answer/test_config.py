@@ -12,8 +12,8 @@ from itertools import groupby
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.language import i18n
-from omnia.gui.settings.controls.note_type_map import NoteTypeMap
-from omnia.gui.settings.form.config_panel import panel_payload
+from omnia.gui.shell.settings.form import panel_payload
+from omnia.gui.shell.settings.form.controls.note_type_map import NoteTypeMap
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 

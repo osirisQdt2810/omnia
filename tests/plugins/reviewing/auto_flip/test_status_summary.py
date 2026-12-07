@@ -41,6 +41,6 @@ class TestTheLine:
         "values", [{"delay_answer_seconds": "soon"}, {"delay_answer_seconds": None}]
     )
     def test_a_value_another_build_wrote_wrong_is_refused(self, values):
-        # The page then shows the description (gui/settings/page/overview/status_lines).
+        # The page then shows the description (gui/shell/settings/page/overview/status_lines).
         with pytest.raises(ValueError):
             AutoFlipPlugin().status_summary(values)

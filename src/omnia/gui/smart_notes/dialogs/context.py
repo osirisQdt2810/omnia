@@ -19,7 +19,7 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from omnia.gui.ai_settings.context import AiSettingsContext
-from omnia.gui.settings.controls.feature_models import FeatureModels
+from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
 from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
 from omnia.plugins.intelligence.smart_notes.generation.records.gen_status import (
     smart_field_names,

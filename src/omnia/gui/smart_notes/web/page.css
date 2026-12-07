@@ -1,7 +1,7 @@
 
 /* The Smart Notes window, drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
    gui/assets.with_tokens): the settings page's canvas, surfaces, type and one accent. The
-   feature's hue (data-hue on the shell, from gui/settings/categories) marks its icon tile and
+   feature's hue (data-hue on the shell, from gui/shell/settings/categories) marks its icon tile and
    its models hero, and nothing else. */
 html, body { min-height: 100%; }
 .sn-shell { display: flex; flex-direction: column; min-height: 100%; padding: 0 22px 12px; }

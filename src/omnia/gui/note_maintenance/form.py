@@ -6,7 +6,7 @@ option a dropdown of THAT note type's real fields. This module decides both halv
 
 * what the page draws (:meth:`NoteMaintenanceForm.payload`, :meth:`NoteMaintenanceForm.note_type`):
   each option's control is decided by the settings page's own rules
-  (:func:`~omnia.gui.settings.form.config_panel.field_payload`), and a ``{source: target}`` field map
+  (:func:`~omnia.gui.shell.settings.form.field_payload`), and a ``{source: target}`` field map
   is two columns of field pickers;
 * what Save writes (:meth:`NoteMaintenanceForm.save`).
 
@@ -17,7 +17,7 @@ Two things it must never do, both of which the old dialog did once (CONVENTIONS 
   does not have, a task a newer Omnia added, an option no control knows and an entry that is not
   a table all survive a save;
 * drop a field value the note type no longer has: it is kept and shown as a stale entry
-  (:class:`~omnia.gui.settings.controls.field_choices.FieldChoices`).
+  (:class:`~omnia.gui.shell.settings.form.choices.field.FieldChoices`).
 
 A note type merely LOOKED at is not configured: only one the learner listed, changed, or that
 already holds settings is written. The page reports what the learner did; whether that changes
@@ -34,8 +34,8 @@ from typing import Any, Optional, Protocol
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, t, tr
-from omnia.gui.settings.controls.field_choices import FieldChoices
-from omnia.gui.settings.form.config_panel import HelpText, field_payload
+from omnia.gui.shell.settings.form import HelpText, field_payload
+from omnia.gui.shell.settings.form.choices.field import FieldChoices
 from omnia.plugins.editing.note_maintenance.planning.note_types import NoteTypeScope
 from omnia.plugins.editing.note_maintenance.planning.runner import in_run_order
 from omnia.plugins.editing.note_maintenance.planning.settings_merge import (

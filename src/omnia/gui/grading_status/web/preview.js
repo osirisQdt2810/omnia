@@ -5,7 +5,7 @@
    * (`settings_preview`: the reviewer's own report on an example card), so the words are the
    * reviewer's.
    *
-   * A fragment of the settings form's script (gui/settings/form/previews.py): it registers itself
+   * A fragment of the settings form's script (gui/shell/settings/form/previews.py): it registers itself
    * with the preview piece (05-preview) and reads only the values it is handed. Illustrative:
    * Position, below it, is the control, so it is hidden from screen readers.
    */

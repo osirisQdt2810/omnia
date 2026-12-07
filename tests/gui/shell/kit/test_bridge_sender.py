@@ -63,7 +63,7 @@ class TestOmniaSend:
 
         gui = Path(omnia.gui.__file__).parent
         for page in (
-            "settings/web/01-page.js",
+            "shell/settings/web/01-page.js",
             "ai_settings/web/01-bridge.js",
             "cultivation/web/cultivation.js",
             "smart_notes/web/01-bridge.js",

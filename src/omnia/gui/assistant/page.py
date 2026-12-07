@@ -32,8 +32,8 @@ from omnia.gui.assistant.composer_mic import ComposerMic
 from omnia.gui.assistant.html import AssistantHtml
 from omnia.gui.assistant.session import AssistantSession
 from omnia.gui.assistant.source_reader import SourceReader
-from omnia.gui.settings.controls.feature_models import FeatureModels
 from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
 
 logger = get_logger("assistant")
 

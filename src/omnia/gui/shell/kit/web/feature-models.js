@@ -5,8 +5,8 @@
  * cascading menu on its row's line, "Omnia's default" first.
  *
  * Smart Notes' page and the Assistant's pane draw it; a feature's settings form places each
- * choice among its own rows instead (gui/settings/web/05-form.js). What it draws and every word
- * it says come from Python (`gui/settings/controls/feature_models.py`); each change is handed to
+ * choice among its own rows instead (gui/shell/settings/web/05-form.js). What it draws and every word
+ * it says come from Python (`gui/shell/settings/form/controls/feature_models.py`); each change is handed to
  * the page's `save`, which sends it to Python and answers with the section as stored. ES5 and
  * self-contained, like the control it draws.
  */

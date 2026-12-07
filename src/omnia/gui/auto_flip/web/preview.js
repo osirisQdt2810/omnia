@@ -4,7 +4,7 @@
    * delay, then Good; beside it the countdown ring as the reviewer draws it (a 48px box, radius
    * 18, a 4px stroke: plugins/reviewing/auto_flip/reviewer/countdown.py). The segments are as wide as their delays.
    *
-   * A fragment of the settings page's script (gui/settings/form/previews.py): it registers itself
+   * A fragment of the settings page's script (gui/shell/settings/form/previews.py): it registers itself
    * with the form's preview piece (05-preview) and reads only the values it is handed. Every
    * number it draws is also on the rows under it, so it is hidden from screen readers.
    */

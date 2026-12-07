@@ -29,8 +29,8 @@ from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.feature_settings import FeatureSettings
 from omnia.gui.sample_library.features_pane import FeaturesPane
 from omnia.gui.sample_library.update_notes import UpdateNotes
-from omnia.gui.settings.form.config_panel import ShortcutDescriber
-from omnia.gui.settings.page.entries import (
+from omnia.gui.shell.settings.form import ShortcutDescriber
+from omnia.gui.shell.settings.page.entries import (
     SAMPLE_PANE_PREFIX,
     SampleAction,
     SampleModel,
@@ -48,7 +48,7 @@ from omnia.plugins.samples.sample_library.install.note_type import NoteTypeNames
 from omnia.plugins.samples.sample_library.install.tools import UserToolFolder
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.gui.settings.controls.collection_choices import CollectionChoices
+    from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
 logger = get_logger("sample_library")
 

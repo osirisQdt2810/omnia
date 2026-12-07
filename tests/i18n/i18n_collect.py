@@ -1392,8 +1392,8 @@ class RegistryScanner:
                 self._field(entry, where, _line_of(lines, entry.key, line))
 
     def _settings_tables(self) -> None:
-        import omnia.gui.settings.categories as settings_categories
-        import omnia.gui.settings.page.entries as settings_entries
+        import omnia.gui.shell.settings.categories as settings_categories
+        import omnia.gui.shell.settings.page.entries as settings_entries
 
         categories = rel(Path(settings_categories.__file__))
         lines = (SRC / categories).read_text(encoding="utf-8").splitlines()

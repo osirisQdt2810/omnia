@@ -222,7 +222,7 @@ def group_plugins(
 
     The caller supplies the section order rather than this module owning a list of it: which
     sections exist and how they read is the settings page's business, and ``core`` must not
-    import ``gui`` to find out. See :func:`omnia.gui.settings.categories.category_order`.
+    import ``gui`` to find out. See :func:`omnia.gui.shell.settings.categories.category_order`.
 
     Args:
         plugins: The feature-plugin instances to group.

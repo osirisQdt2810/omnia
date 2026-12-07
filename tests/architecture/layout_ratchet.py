@@ -32,7 +32,7 @@ RATCHET: dict[str, frozenset[str]] = {
     ),
     "R4-roots": frozenset(
         {
-            "omnia.gui=20",
+            "omnia.gui=19",
         }
     ),
     "R7": frozenset(
@@ -40,7 +40,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.gui.ai_settings.html",
             "omnia.gui.assistant.html",
             "omnia.gui.cultivation.html",
-            "omnia.gui.settings.html",
             "omnia.gui.smart_notes.html",
             "omnia.gui.sync.html",
             "omnia.gui.sync.offer.html",
@@ -48,17 +47,8 @@ RATCHET: dict[str, frozenset[str]] = {
     ),
     "R8": frozenset(
         {
-            "omnia.gui.settings.category_settings",
-            "omnia.gui.settings.form.config_panel.panel",
-            "omnia.gui.settings.page.overview.overview",
             "omnia.gui.smart_notes.dialogs.controllers.config.controller",
             "omnia.gui.smart_notes.dialogs.controllers.user_tools.controller",
-        }
-    ),
-    "R9": frozenset(
-        {
-            "omnia.gui.settings.controllers:last:ops",
-            "omnia.gui.settings.controls:last:choice",
         }
     ),
     "R15": frozenset(
@@ -76,14 +66,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.gui.note_maintenance",
             "omnia.gui.overdue_guard",
             "omnia.gui.sample_library",
-            "omnia.gui.settings",
-            "omnia.gui.settings.category_settings",
-            "omnia.gui.settings.controllers",
-            "omnia.gui.settings.controls",
-            "omnia.gui.settings.form",
-            "omnia.gui.settings.form.config_panel",
-            "omnia.gui.settings.page",
-            "omnia.gui.settings.page.overview",
             "omnia.gui.smart_notes",
             "omnia.gui.smart_notes.dialogs",
             "omnia.gui.smart_notes.dialogs.controllers",
@@ -111,8 +93,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "gui/cultivation/web/cultivation.js",
             "gui/guides/web/guide_tabs.css",
             "gui/guides/web/guide_tabs.js",
-            "gui/settings/web/settings.css",
-            "gui/settings/web/settings.html",
             "gui/sync/offer/web/offer.css",
             "gui/sync/offer/web/offer.html",
             "gui/sync/offer/web/offer.js",

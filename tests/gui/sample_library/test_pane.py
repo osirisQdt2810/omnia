@@ -11,7 +11,7 @@ import pytest
 
 from omnia.core.language.guides import GuideCatalog
 from omnia.gui.sample_library.pane import TONES, SamplePanes
-from omnia.gui.settings.controls.collection_choices import CollectionChoices
+from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 from omnia.plugins.samples.sample_library.catalog import Sample, SampleCatalog
 from omnia.plugins.samples.sample_library.install.ledger import SampleStatus
 from omnia.plugins.samples.sample_library.install.note_type import NoteTypeNames

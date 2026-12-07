@@ -896,7 +896,7 @@ def _check_every_configure_dialog(smoke: OmniaSmoke) -> None:
     covered the day it is registered — a hard-coded tuple of three is exactly how "constructs
     every dialog" quietly stopped being true.
     """
-    from omnia.gui.settings.form.config_panel import CONTROLS, panel_payload
+    from omnia.gui.shell.settings.form import CONTROLS, panel_payload
 
     built: dict[str, str] = {}
     for plugin in smoke.manager.plugins():
@@ -940,7 +940,9 @@ def _check_shortcut_capture(_smoke: OmniaSmoke) -> None:
     from aqt.qt import Qt
     from PyQt6.QtTest import QTest
 
-    from omnia.gui.settings.controls.shortcut_capture import ShortcutCaptureDialog
+    from omnia.gui.shell.settings.form.controls.shortcut_capture import (
+        ShortcutCaptureDialog,
+    )
 
     keys, mods = Qt.Key, Qt.KeyboardModifier
 
@@ -967,7 +969,7 @@ def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
     """The two dialogs reached from Anki's own menus rather than from Configure."""
     from omnia.core.intelligence.providers import ProviderHub
     from omnia.gui.auto_flip.deck_options import AutoFlipDeckDialog
-    from omnia.gui.settings.dialog import SettingsDialog
+    from omnia.gui.shell.settings.dialog import SettingsDialog
     from omnia.gui.smart_notes.dialogs import CustomPromptDialog
 
     AutoFlipDeckDialog(
@@ -995,7 +997,7 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
     """
     import json as _json
 
-    from omnia.gui.settings.dialog import SettingsDialog
+    from omnia.gui.shell.settings.dialog import SettingsDialog
 
     window = SettingsDialog(smoke.manager, None)
     try:
@@ -1124,7 +1126,7 @@ def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
     from aqt.qt import QPushButton
 
     from omnia.gui.guides.dialog import open_plugin_guide
-    from omnia.gui.settings.dialog import SettingsDialog
+    from omnia.gui.shell.settings.dialog import SettingsDialog
 
     window = SettingsDialog(smoke.manager, None)
     try:

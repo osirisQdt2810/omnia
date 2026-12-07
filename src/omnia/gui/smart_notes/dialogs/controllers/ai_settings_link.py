@@ -20,7 +20,7 @@ import json
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.gui.settings.page import SETTINGS_PANE_PREFIX
+from omnia.gui.shell.settings.page import SETTINGS_PANE_PREFIX
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 
 #: The AI settings' pane in the settings window: the AI category's settings.
