@@ -457,6 +457,58 @@ class TestAWholeInstall:
         assert record.tools == {"say-it": fingerprint(sample.tools["say-it"])}
 
 
+class TestReconcilingTheToolRecords:
+    """A tool's file can come to hold the shipped text without the library writing it: the
+    one-time import rewrite (ADR-078) does that to an untouched copy of an older sample's tool.
+    The record follows, so the next update does not ask about a conflict.
+    """
+
+    @pytest.fixture()
+    def repo(self):
+        return FakeRepo()
+
+    @pytest.fixture()
+    def tools(self, tmp_path):
+        folder = UserToolFolder(tmp_path / "tools")
+        folder.directory.mkdir(parents=True)
+        return folder
+
+    def _record(self, repo, tools_record):
+        InstallLedger(repo).save(
+            "vocab", InstalledRecord("1.0.0", "Vocab", tools_record)
+        )
+
+    def test_a_file_equal_to_the_shipped_text_is_recorded(
+        self, repo, catalog, sample, tools
+    ):
+        self._record(repo, {"say-it": fingerprint("# the old shipped text\n")})
+        tools.path_for("say-it").write_text(sample.tools["say-it"], encoding="utf-8")
+        library = SampleLibrary.build(repo, catalog, tools)
+
+        assert library.reconcile_tool_records() == ["vocab"]
+        assert InstallLedger(repo).record("vocab").tools == {
+            "say-it": fingerprint(sample.tools["say-it"])
+        }
+        assert library.conflicts(library.tool_plan(sample)) == []
+
+    def test_an_edited_file_keeps_its_record(self, repo, catalog, sample, tools):
+        old = {"say-it": fingerprint("# the old shipped text\n")}
+        self._record(repo, old)
+        tools.path_for("say-it").write_text("# mine\n", encoding="utf-8")
+        library = SampleLibrary.build(repo, catalog, tools)
+
+        assert library.reconcile_tool_records() == []
+        assert InstallLedger(repo).record("vocab").tools == old
+
+    def test_a_sample_the_library_did_not_install_is_left_alone(
+        self, repo, catalog, sample, tools
+    ):
+        tools.path_for("say-it").write_text(sample.tools["say-it"], encoding="utf-8")
+
+        assert SampleLibrary.build(repo, catalog, tools).reconcile_tool_records() == []
+        assert InstallLedger(repo).record("vocab") is None
+
+
 class TestMarkAsInstalled:
     """The collection already holds the sample: record it, change nothing."""
 

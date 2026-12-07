@@ -186,6 +186,9 @@ def _bootstrap() -> None:
     # Before the plugins: a provider a plugin builds for omnia-infer's endpoint must find its
     # waker registered, or it is cached without one.
     _restore_omnia_infer(repository)
+    # Before any component starts, and whether Smart Notes is on or not: the tools saved here
+    # import the module paths of an older layout until this rewrites them, once (ADR-078).
+    _migrate_tool_imports(user_files)
     _manager = PluginManager(repository, paths)
     _manager.setup()
     _restore_sharing(repository)
@@ -207,6 +210,21 @@ def _restore_sharing(repository: Any) -> None:
         start_if_enabled(repository, inventory_reader(repository))
     except Exception:
         get_logger().exception("omnia: could not restore sync sharing")
+
+
+def _migrate_tool_imports(user_files: Path) -> None:
+    """Move the imports of the user tools saved here to today's module paths, once (ADR-078).
+
+    Smart Notes loads the tools and the Sample Library compares them with the text it ships, so
+    this runs before either starts. Never fatal: a tool left unrewritten fails to load as it
+    would have, and the step runs again at the next start.
+    """
+    try:
+        from omnia.plugins.smart_notes.toolbox.imports import ToolImportMigration
+
+        ToolImportMigration(user_files / "tools", user_files / "migrations").run()
+    except Exception:
+        get_logger().exception("omnia: could not move the user tools' imports")
 
 
 def _restore_omnia_infer(repository: Any) -> None:
