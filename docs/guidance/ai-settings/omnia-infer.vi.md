@@ -48,7 +48,7 @@ dùng như mọi nhà cung cấp khác.
    **Model giọng nói**, **Model âm thanh**, **Model vector câu**) là một danh sách, có **CPU | GPU**
    bên cạnh.
    - Danh sách chỉ có các model bạn đã chuẩn bị cho chế độ đó. Mỗi model ghi **Sẵn sàng** (trọng số
-     đã có trên máy) hoặc **tải 1100 MB**.
+     đã có trên máy) hoặc **Tải 1.1 GB** (phần sẽ tải khi chọn nó).
    - Chọn thì chưa làm gì: thẻ ghi **Chưa lưu** và phần **Lưu** sẽ tải.
    - Bấm **Lưu**. Trọng số được tải, có phần trăm và **Hủy**, rồi model được nạp.
    - Trong lúc đó, danh sách **Model** ghi **Đang tải trọng số 37% (đã chọn trong 🔑 Key)**.

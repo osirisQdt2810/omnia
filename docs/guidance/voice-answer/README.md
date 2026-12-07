@@ -24,7 +24,8 @@ You study a speaking card:
 4. **Speak.** Press `Ctrl+Shift+R` (`Cmd+Shift+R` on macOS), or the 🎤 after **Edit**. The button
    turns red: **Recording…**. Say your answer.
    - The first time, your system may ask whether Anki may use the microphone: allow it.
-   - The first answer downloads the model: about 80 MB (`tiny`) to 3.1 GB (`large-v3`).
+   - On your own omnia-infer, pick the speech model on its card in **🔑 Keys** first (its weights
+     download then), so the first answer does not wait for it.
 
    ![The 🎤 button reads "Recording…" in red](images/04-recording.png)
 5. **Stop and read the result.** Press the shortcut again. The card turns over: **You said:**,
@@ -60,9 +61,11 @@ You study a speaking card:
 - **Memory Stages** comes later: a spoken cue you mark yourself replaces this grade. Overdue Guard
   leaves a coverage grade alone. Grading order: see [Grading Status](../grading-status/README.md).
 - **Without key phrases** nothing is graded. Japanese, Chinese or Thai answers get no score.
-- **A cloud engine** receives your recording. The local engine sends nothing.
-- **The engine is per computer.** Switch it on on each computer; switching it off removes the
-  models too.
+- **Your recording goes to the speech-recognition provider you picked:** a cloud one, or your
+  own endpoint (on this computer, omnia-infer keeps it here).
+- **The meaning check needs a Sentence vectors model:** pick one on your omnia-infer endpoint's
+  card in **🔑 Keys** (**Sentence vectors model**), after preparing it under **Native runtimes**.
+- **Endpoints and keys are per computer.** Add them on each computer you review on.
 - **A narrow window** or Anki's **Hide bottom bar during review** hides the 🎤. Pick a corner in
   **Position**. The 🗣 is in the bar only while the 🎤 is.
 - **In Auto mode, use headphones:** through speakers the microphone hears the card's audio.
@@ -71,7 +74,8 @@ You study a speaking card:
 
 | You see | What to do |
 |---|---|
-| *"… isn't installed — enable it in …Native runtimes"* | Switch on the speech engine (step 1) on this computer. |
+| *"… now runs in omnia-infer: install it …"* | A choice from an older version named the deleted local engine. Pick a speech-recognition model (step 1). |
+| *"No sentence-vectors model is chosen"* | Pick a **Sentence vectors model** on your omnia-infer endpoint's card in **🔑 Keys**, or turn the meaning check off. |
 | *"Could not open the microphone"* | Check the system's microphone permission for Anki, and that a microphone is connected. |
 | *"Nothing was heard"* | The recording was silent or too quiet. Move closer to the microphone. |
 | No 🎤 after **Edit** | The window is too narrow, or the bar is hidden. Widen it, or pick a corner in **Position**. The shortcut works either way. |
@@ -80,10 +84,10 @@ You study a speaking card:
 | *No answer* although you spoke | It did not hear you start. Set **Sensitivity** to *High*, or raise **Wait for you to speak**. |
 | What you said is compared with the wrong text | Add the note type under **Fields per note type** and choose its **Model answer fields**. |
 | A key phrase you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
-| The first transcription takes long | The model is downloading; a progress window says so. Later ones take seconds. |
+| The first transcription takes long | Your own server is loading the model. Later ones take seconds. |
 
 ## Where
 
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings.
-- *Tools → Omnia* → ⚙ **AI settings** → **Native runtimes**: the speech engine.
+- *Tools → Omnia* → ⚙ **AI settings** → **Speech recognition**: Omnia's default speech model; **🔑 Keys**: your endpoints and their models.
 - In the reviewer: `Ctrl+Shift+R`, or the 🎤 after **Edit**.

@@ -49,7 +49,7 @@ _INSTALL_MARKER = ".omnia-installed"
 
 # An argv token that is a placeholder and nothing else (``"{mode}"``). Only whole tokens are
 # checked for being left unfilled: a placeholder embedded in a longer token is always one of the
-# built-ins (``"{bin}/piper"``), and a literal brace inside a path is the user's business.
+# built-ins (``"{bin}/<tool>"``), and a literal brace inside a path is the user's business.
 _PLACEHOLDER = re.compile(r"\{[a-z_]+\}")
 
 
@@ -150,8 +150,8 @@ class NativeRuntimeManager:
     def venv_exe(self, spec: NativeRuntimeSpec, name: str) -> Path:
         """Resolve a console script ``name`` installed in ``spec``'s venv, cross-platform.
 
-        Console scripts are the reliable cross-platform entry point for these packages
-        (``viettts``, ``piper``); on Windows they are ``Scripts/<name>.exe``, else ``bin/<name>``.
+        Console scripts are the reliable cross-platform entry point for a runtime's own
+        tools; on Windows they are ``Scripts/<name>.exe``, else ``bin/<name>``.
         """
         exe = f"{name}.exe" if _IS_WINDOWS else name
         return self.venv_bin_dir(spec) / exe
@@ -320,9 +320,9 @@ class NativeRuntimeManager:
         The run paths never auto-install: installing is an explicit user toggle (Phase C wires
         it). This keeps the slow, network-heavy first-run install out of the synthesis path.
 
-        Public because a provider needs this check BEFORE it resolves anything expensive —
-        piper's voice weights are a 60 MB download, and paying for them to then be told the
-        runtime is off is the exact inversion of the sentence above (ADR-015). The run paths
+        Public because a caller needs this check BEFORE it resolves anything expensive —
+        downloading what a runtime will use, only to be told the runtime is off, is the exact
+        inversion of the sentence above (ADR-015). The run paths
         below still call it themselves; this is a cheap early gate, not a replacement.
 
         Raises:
@@ -456,7 +456,7 @@ class NativeRuntimeManager:
         """Run ``spec``'s one-shot CLI in its venv, returning ``(exit_code, stdout_bytes)``.
 
         Same argv contract as :meth:`run_in_venv`; ``input`` (if given) goes to stdin. Used by
-        CLIs (e.g. piper) that emit their output bytes on stdout.
+        CLIs (e.g. the audio codec) that emit their output bytes on stdout.
 
         Raises:
             ProviderError: If ``spec.mode`` is not ``"cli"``, or the runtime is not installed.
@@ -578,13 +578,12 @@ def default_manager() -> NativeRuntimeManager:
     top) so this module stays ``aqt``-free and headless-importable.
 
     Built under a lock, and the lock is load-bearing rather than tidy. Two generation workers
-    first-touching this at the same moment (a level with two piper/viettts fields) would
-    otherwise each construct a manager, and each manager owns its OWN :class:`RuntimeServers`
+    first-touching this at the same moment (a level with two fields needing the audio codec)
+    would otherwise each construct a manager, and each manager owns its OWN :class:`RuntimeServers`
     and the lock inside it — the very lock that exists so two callers cannot double-spawn a
     fixed-port sidecar. Split across two managers, ``ensure_running`` on one cannot see the
-    other's server: both spawn, the loser fails to bind :8298, and its process is tracked by a
-    manager the global no longer points at. Same shape, same reason, as
-    ``voice_models.default_voice_store``.
+    other's server: both spawn, the loser fails to bind its port, and its process is tracked by a
+    manager the global no longer points at.
     """
     global _default_manager
     with _default_manager_guard:
