@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.config.models import (
+from omnia.core.components.config.models import (
     GeminiLLMSettings,
     GeminiVertexLLMSettings,
     LLMSettings,

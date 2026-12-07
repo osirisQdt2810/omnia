@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from omnia.core import services
-from omnia.core.logging import get_logger
+from omnia.core.components import services
+from omnia.core.components.logs import get_logger
 
 logger = get_logger()
 

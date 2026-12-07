@@ -7,7 +7,7 @@ they live in ``core`` (``omnia.core.providers.views.accounts``) and are tested h
 
 from __future__ import annotations
 
-from omnia.core.config.models import (
+from omnia.core.components.config.models import (
     EdgeTTSSettings,
     LLMSettings,
     OpenAICompatibleLLMSettings,
@@ -183,8 +183,8 @@ class TestKeyCards:
         assert "openai_compatible" not in {c["id"] for c in key_cards(llm)}
 
     def test_a_moved_slot_is_the_active_self_hosted_card(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
 
         (config_dir / "providers.toml").write_text(
             '[llm]\nprovider = "openai_compatible"\n\n'
@@ -233,7 +233,7 @@ class TestKeyCards:
         assert card_state(llm, "gemini_vertex") == {"active": True, "unset": False}
 
     def test_a_runtime_endpoint_says_nothing_about_a_balance(self):
-        from omnia.core.config.models import CustomEndpointLLMSettings
+        from omnia.core.components.config.models import CustomEndpointLLMSettings
 
         class _Waker:
             def wake(self) -> None: ...
@@ -271,7 +271,7 @@ class TestKeyCards:
         }
 
     def test_a_field_that_needs_explaining_carries_what_it_means(self):
-        from omnia.core.config.models import CustomEndpointLLMSettings
+        from omnia.core.components.config.models import CustomEndpointLLMSettings
 
         llm = LLMSettings(
             provider="gemini",
@@ -381,7 +381,7 @@ class TestASelfHostedModelIdCanBeEntered:
     """
 
     def _card(self):
-        from omnia.core.config.models import LLMSettings
+        from omnia.core.components.config.models import LLMSettings
 
         llm = LLMSettings.parse_obj({"custom": {"mine": {}}})
         return next(c for c in key_cards(llm) if c["id"] == "custom:mine")
@@ -409,7 +409,7 @@ class TestASelfHostedModelIdCanBeEntered:
 
     def test_a_vendor_card_does_not_grow_model_fields(self):
         """Their ids ARE curated, so a free-text box next to a good list is a way to typo one."""
-        from omnia.core.config.models import LLMSettings
+        from omnia.core.components.config.models import LLMSettings
 
         gemini = next(c for c in key_cards(LLMSettings()) if c["id"] == "gemini")
 

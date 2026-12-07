@@ -29,11 +29,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, NAME
 
 if TYPE_CHECKING:
-    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.components.config.repository import ConfigRepository
 
 _logger = get_logger("omnia_infer")
 

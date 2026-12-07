@@ -41,8 +41,8 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core import anki_compat
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import message_of, t
-from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.gui.ai_settings.context import AiSettingsContext
 

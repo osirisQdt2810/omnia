@@ -38,8 +38,8 @@ class TestAddingAnEndpointFromThePage:
     """
 
     def _controller(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
         from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         ctx = _fake_ctx()
@@ -144,8 +144,8 @@ class TestAnEndpointChangeRefreshesEverythingItInvalidates:
     """
 
     def _controller(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
         from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         ctx = _fake_ctx()
@@ -239,8 +239,8 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
     """
 
     def _ctx(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
@@ -320,8 +320,8 @@ class TestSavingACardForAnEndpointThatIsGone:
     """
 
     def _controller(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
         from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         ctx = _fake_ctx()
@@ -401,8 +401,8 @@ class TestTheUsageTablesOpenWithoutSmartNotes:
     """The window is reached with every AI feature off; its first op must still answer."""
 
     def _controller(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
@@ -496,7 +496,7 @@ class TestTheCreditFetch:
         monkeypatch.setattr(
             anki_compat, "run_in_background", lambda op, **kw: calls.append(kw)
         )
-        from omnia.core.config.models import LLMSettings
+        from omnia.core.components.config.models import LLMSettings
 
         llm = LLMSettings(provider="gemini")
         llm.gemini.api_key = "k"
@@ -516,7 +516,7 @@ class TestTheCreditFetch:
         import json
 
         from omnia.core import anki_compat
-        from omnia.core.config.models import LLMSettings
+        from omnia.core.components.config.models import LLMSettings
 
         calls: list[dict] = []
         monkeypatch.setattr(
@@ -540,8 +540,8 @@ class TestTheSpeechRecognitionDefault:
     """Omnia's default speech-to-text engine is picked on its own subtab (ADR-034)."""
 
     def _controller(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))

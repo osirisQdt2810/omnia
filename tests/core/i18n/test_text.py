@@ -147,8 +147,8 @@ class TestPydanticKeepsTheVietnamese:
     def test_field_title_and_description_reach_the_schema_as_text(self):
         from pydantic import Field
 
-        from omnia.core.config.base import PersistedModel
-        from omnia.core.config.schema import schema_from_model
+        from omnia.core.components.config.base import PersistedModel
+        from omnia.core.components.config.schema import schema_from_model
 
         class Model(PersistedModel):
             ratio: float = Field(
@@ -238,8 +238,8 @@ class TestChoiceLabelsReachTheSchema:
     def test_a_declared_label_rides_on_the_field(self):
         from pydantic import Field
 
-        from omnia.core.config.base import PersistedModel
-        from omnia.core.config.schema import schema_from_model
+        from omnia.core.components.config.base import PersistedModel
+        from omnia.core.components.config.schema import schema_from_model
 
         class Model(PersistedModel):
             mode: str = Field(

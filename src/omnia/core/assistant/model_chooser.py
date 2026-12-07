@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from typing import Any, Final, Literal
 
 from omnia.core.assistant.prompting.budget import ContextBudget
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 logger = get_logger("assistant")
 

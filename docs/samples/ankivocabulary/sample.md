@@ -3000,7 +3000,7 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.smart_notes.engine.tools import (
     Empty,
@@ -3102,7 +3102,7 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.smart_notes.engine.tools import (
     Empty,
@@ -3195,7 +3195,7 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.smart_notes.engine.tools import (
     Empty,
@@ -3271,7 +3271,7 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.smart_notes.engine.tools import (
     Empty,
@@ -3379,7 +3379,7 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.smart_notes.engine.tools import (
     Empty,

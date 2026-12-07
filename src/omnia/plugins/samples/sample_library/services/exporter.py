@@ -177,7 +177,7 @@ def public_provider_names() -> frozenset[str]:
     Read from the core registries (plugins may import ``core``). The self-hosted slot is a
     real registered name, but what it points at is one person's server.
     """
-    from omnia.core.config.models import LEGACY_ENDPOINT_PROVIDER
+    from omnia.core.components.config.models import LEGACY_ENDPOINT_PROVIDER
     from omnia.core.providers.llm.registry import available_llm_providers
     from omnia.core.providers.tts.registry import available_tts_providers
 

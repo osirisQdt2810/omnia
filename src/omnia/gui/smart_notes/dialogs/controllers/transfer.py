@@ -20,8 +20,8 @@ from typing import Any, Optional
 
 from omnia import addon_user_files_dir
 from omnia.core import anki_compat
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text, message_of, t, tr
-from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine.tools.user.guard import risky_operations
 from omnia.plugins.smart_notes.engine.tools.user.loader import UserToolLoader
 from omnia.plugins.smart_notes.engine.tools.user.naming import USER_TOOL_PREFIX

@@ -25,7 +25,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from omnia.core.config.models import custom_provider_name
+from omnia.core.components.config.models import custom_provider_name
 from omnia.core.runtime.omnia_infer.settings import (
     RUNNING,
     STOPPED,
@@ -34,7 +34,7 @@ from omnia.core.runtime.omnia_infer.settings import (
 from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, NAME, SPEC
 
 if TYPE_CHECKING:
-    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.components.config.repository import ConfigRepository
 
 #: The hosts that reach this computer (what the runtime listens on is ``SPEC.host``).
 _LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})

@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 if TYPE_CHECKING:
     from omnia.plugins.smart_notes.config import (

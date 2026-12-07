@@ -22,10 +22,10 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from pydantic import ValidationError
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 if TYPE_CHECKING:
-    from omnia.core.config.base import PersistedModel
+    from omnia.core.components.config.base import PersistedModel
     from omnia.plugins.samples.sample_library.domain.catalog import SampleFeatureDecl
     from omnia.plugins.samples.sample_library.features.base import SampleFeature
 

@@ -32,7 +32,7 @@ from omnia.core.assistant.retrieval.lexical import LexicalRetriever
 from omnia.core.assistant.retrieval.picker import Pool
 from omnia.core.assistant.retrieval.retriever import Hit
 from omnia.core.assistant.retrieval.tokenizer import Tokenizer
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 logger = get_logger("assistant")
 

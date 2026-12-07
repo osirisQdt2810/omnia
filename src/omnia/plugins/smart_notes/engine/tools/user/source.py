@@ -10,7 +10,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.plugins.smart_notes.engine.tools.user.naming import user_tool_name
 
 logger = get_logger("smart_notes")

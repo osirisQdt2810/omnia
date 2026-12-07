@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
+from omnia.core.components.config.models import LLMSettings, STTSettings, TTSSettings
 from omnia.gui.settings.controls.model_choices import ModelChoices
 
 
@@ -142,8 +142,8 @@ class TestWhatAFieldAccepts:
 
 class TestAnEndpointsCardModels:
     def test_every_kind_offers_the_model_its_card_names(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
         from omnia.gui.settings.controls.model_choices import ModelChoices
 
         repo = ConfigRepository(ConfigLoader(config_dir))

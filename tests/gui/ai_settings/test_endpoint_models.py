@@ -90,8 +90,8 @@ class TestTheKeysCardOp:
 
     def _controller(self, config_dir, monkeypatch, provider_answer):
         from omnia.core import anki_compat
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
         from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         def run_now(

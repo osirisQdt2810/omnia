@@ -16,11 +16,11 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.providers.views import ModelSources, ProviderOffer
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.config import ConfigRepository
+    from omnia.core.components.config import ConfigRepository
 
 logger = get_logger()
 

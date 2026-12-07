@@ -37,10 +37,10 @@ class LegacyChoiceTranslator:
     """Translates a stored ``faster_whisper``/``piper``/``kokoro``/``viettts`` choice.
 
     Args:
-        repo: A :class:`~omnia.core.config.repository.ConfigRepository`-like object: its
+        repo: A :class:`~omnia.core.components.config.repository.ConfigRepository`-like object: its
             ``raw_section`` (the OLD provider table, read untyped since the settings models for
             these engines are gone) and ``llm_settings`` (the local endpoint's card). Typed
-            ``Any`` to avoid a hard import cycle with ``omnia.core.config``.
+            ``Any`` to avoid a hard import cycle with ``omnia.core.components.config``.
     """
 
     def __init__(self, repo: Any) -> None:

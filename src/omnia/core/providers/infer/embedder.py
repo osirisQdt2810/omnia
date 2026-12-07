@@ -10,8 +10,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.core.network.http import HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.infer.client_factory import InferClientFactory

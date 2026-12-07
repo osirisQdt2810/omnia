@@ -8,9 +8,9 @@ from pathlib import PurePosixPath
 from typing import ClassVar
 
 from omnia.core.assistant.knowledge.passage import Passage, SourceKind, SourceRef
+from omnia.core.components.logs import get_logger
 from omnia.core.guides import GuideCatalog, GuideDocument, GuideSections
 from omnia.core.i18n import LANGUAGE_CODES
-from omnia.core.logging import get_logger
 
 logger = get_logger("assistant")
 

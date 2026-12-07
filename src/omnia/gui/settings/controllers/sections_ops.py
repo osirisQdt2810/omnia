@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import t
-from omnia.core.logging import get_logger
 from omnia.gui.settings.category_settings import CategorySettings
 from omnia.gui.settings.controls.model_choices import ModelChoices
 from omnia.gui.settings.controls.shortcut_capture import (

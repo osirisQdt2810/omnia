@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.config.repository import ConfigRepository
-from omnia.core.config.storage.loader import TomlConfigLoader
+from omnia.core.components.config.repository import ConfigRepository
+from omnia.core.components.config.storage.loader import TomlConfigLoader
 from omnia.core.runtime.omnia_infer import ServedEndpoints
 
 _PORT = 8771

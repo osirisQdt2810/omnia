@@ -24,7 +24,7 @@ from tests.conftest import REPO_ROOT
 
 #: The user-tool import surface (ADR-039). These paths never move.
 USER_TOOL_SURFACE = (
-    "omnia.core.config.base",
+    "omnia.core.components.config.base",
     "omnia.core.audio",
     "omnia.core.lang",
     "omnia.core.lang.text",

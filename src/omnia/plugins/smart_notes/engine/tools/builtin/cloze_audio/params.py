@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.core.i18n import Text
 from omnia.core.providers.tts.registry import tts_providers_with_ext
 
@@ -45,7 +45,7 @@ def voices_named(ext: str) -> str:
 class ClozeAudioParams(PersistedModel):
     """The ``cloze_audio`` tool's per-field options.
 
-    A :class:`~omnia.core.config.base.PersistedModel` for the same reason
+    A :class:`~omnia.core.components.config.base.PersistedModel` for the same reason
     :class:`~omnia.plugins.smart_notes.engine.tools.builtin.cloze.ClozeParams` is (ADR-010): these
     live in the field row's persisted chain, which syncs to devices on other Omnia releases, and
     an option a newer release added must not turn this tool into an error attempt on an older one.

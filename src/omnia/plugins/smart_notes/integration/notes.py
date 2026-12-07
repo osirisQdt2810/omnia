@@ -16,7 +16,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.plugins.smart_notes.gen_status import GenerationStatus, StatusRecorder
 from omnia.plugins.smart_notes.provenance import superseded_media, to_store
 

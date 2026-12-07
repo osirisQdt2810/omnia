@@ -24,7 +24,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.plugin import FeaturePlugin

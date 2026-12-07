@@ -31,8 +31,8 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text, message_of, tr
-from omnia.core.logging import get_logger
 from omnia.core.sync.protocol.package import PackageOffer, PackageRequest
 from omnia.core.sync.pull.progress import (
     DONE,

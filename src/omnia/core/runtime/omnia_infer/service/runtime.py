@@ -39,8 +39,8 @@ import threading
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.network.pinned_download import DownloadCancelledError
 from omnia.core.providers.errors import ProviderError
@@ -97,7 +97,7 @@ from omnia.core.runtime.omnia_infer.tools import (
 )
 
 if TYPE_CHECKING:
-    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.components.config.repository import ConfigRepository
 
 _logger = get_logger("omnia_infer")
 

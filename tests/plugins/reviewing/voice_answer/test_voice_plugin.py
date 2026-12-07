@@ -8,7 +8,7 @@ import types
 import pytest
 
 from omnia.core import anki_compat
-from omnia.core.config.schema import schema_from_model
+from omnia.core.components.config.schema import schema_from_model
 from omnia.core.providers.presets import AIChoice
 from omnia.core.registry import COMPONENT_REGISTRY
 from omnia.core.reviewer.bottom_bar import BottomBar

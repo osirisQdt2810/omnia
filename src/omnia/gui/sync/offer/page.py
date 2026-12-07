@@ -18,8 +18,8 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import message_of, t
-from omnia.core.logging import get_logger
 from omnia.core.sync.protocol.package import PackageError, PackageRequest
 from omnia.core.sync.pull.progress import DONE, FAILED
 from omnia.core.sync.pull.selection import OfferSelection

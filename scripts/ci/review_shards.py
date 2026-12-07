@@ -69,7 +69,7 @@ class ReviewShards:
                 "src/omnia/core/runtime/",
                 "src/omnia/core/audio/",
                 "src/omnia/core/network/",
-                "src/omnia/core/config/",
+                "src/omnia/core/components/config/",
                 "src/omnia/core/",
                 "src/omnia/",
                 "tests/core/",

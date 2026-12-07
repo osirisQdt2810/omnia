@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from omnia.core.assistant.knowledge import FactSheet, LiveFacts
+from omnia.core.components.sections import SectionSetting
 from omnia.core.providers.presets import AINeed
 from omnia.core.reviewer.ease_pipeline import GraderSlot
-from omnia.core.sections import SectionSetting
 
 
 class _AutoFlip:

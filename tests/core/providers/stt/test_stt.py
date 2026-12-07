@@ -271,7 +271,7 @@ class TestHubSTT:
 
 class TestProviderSections:
     def test_one_constant_names_every_provider_section(self):
-        from omnia.core.config.models import PROVIDER_SECTIONS
+        from omnia.core.components.config.models import PROVIDER_SECTIONS
         from omnia.gui.sync.pull import apply
         from omnia.gui.sync.sharing import collect, export
 

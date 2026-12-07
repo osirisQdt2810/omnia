@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from omnia.core import anki_compat
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.plugins.editing.note_maintenance.tasks.base import NoteView
 
 logger = get_logger("note_maintenance")

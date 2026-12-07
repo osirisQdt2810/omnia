@@ -188,7 +188,7 @@ def shortcut_already_taken(shortcut: str) -> list[str]:
             clashes.append(text or "an unnamed action")
         return clashes
     except Exception:
-        from omnia.core.logging import get_logger
+        from omnia.core.components.logs import get_logger
 
         get_logger().debug("could not check whether %r is already bound", shortcut)
         return []

@@ -11,7 +11,7 @@ directions are no-ops.
 from __future__ import annotations
 
 from omnia.core import anki_compat
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.network.pinned_download import DownloadFeedback
 
 _logger = get_logger("pinned_download")

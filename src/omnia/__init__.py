@@ -68,8 +68,8 @@ _add_vendor_paths()
 
 # Importing the plugins package runs each plugin's @register at load time.
 from omnia import plugins  # noqa: E402  (import for side effects: registration)
-from omnia.core.config import ConfigRepository, SecretsStore  # noqa: E402
-from omnia.core.logging import get_logger, setup_logging  # noqa: E402
+from omnia.core.components.config import ConfigRepository, SecretsStore  # noqa: E402
+from omnia.core.components.logs import get_logger, setup_logging  # noqa: E402
 from omnia.core.manager import PluginManager  # noqa: E402
 from omnia.core.plugin import AddonPaths  # noqa: E402
 
@@ -127,7 +127,7 @@ def _bootstrap() -> None:
     # concern's data from the previous backend into the new one before returning it. Built after
     # user_files is known and while col is available (profile_did_open). Imported locally so this
     # module stays import-safe headless.
-    from omnia.core.config.storage.dispatch import PersistenceDispatcher
+    from omnia.core.components.config.storage.dispatch import PersistenceDispatcher
     from omnia.core.providers import usage
 
     dispatcher = PersistenceDispatcher(user_files)
@@ -151,7 +151,7 @@ def _bootstrap() -> None:
     # Tee any displayed/uncaught exception's full traceback into omnia.log — Anki's error
     # dialog only exposes the version + add-on list, not the traceback, so this is what makes
     # a user-reported crash diagnosable from the log alone.
-    from omnia.core.logging import install_crash_logger
+    from omnia.core.components.logs import install_crash_logger
 
     install_crash_logger(logger)
     # Build the repository AFTER logging is up: it eager-loads + validates the config (extra

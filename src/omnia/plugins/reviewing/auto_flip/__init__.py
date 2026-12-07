@@ -44,7 +44,8 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core import anki_compat, i18n, services
+from omnia.core import anki_compat, i18n
+from omnia.core.components import services
 from omnia.core.i18n import Text
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register

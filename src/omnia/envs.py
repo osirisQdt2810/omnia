@@ -6,7 +6,7 @@ to the default; a malformed value never raises, it just yields the default.
 
 These are small runtime toggles/overrides, not the primary config: structured, user-facing
 settings (providers, models, per-provider ``temperature``, secrets) live in the ``config/*.toml``
-files behind :class:`~omnia.core.config.repository.ConfigRepository`. An env knob here is the
+files behind :class:`~omnia.core.components.config.repository.ConfigRepository`. An env knob here is the
 escape hatch — handy for tests (deterministic ``temperature=0``), CI, and power users — and,
 where it overlaps a config field, the **env wins** so a one-off override needs no file edit.
 

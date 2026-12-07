@@ -87,7 +87,7 @@ from aqt.qt import QApplication, QMainWindow, QMenu  # noqa: E402
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
+from omnia.core.components.config import ConfigLoader, ConfigRepository  # noqa: E402
 from omnia.core.manager import PluginManager  # noqa: E402
 from omnia.core.plugin import AddonPaths  # noqa: E402
 from omnia.core.reviewer.ease_pipeline import EasePipeline  # noqa: E402

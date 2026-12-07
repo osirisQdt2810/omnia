@@ -23,7 +23,7 @@ from typing import Any, Optional
 
 import pytest
 
-import omnia.core
+import omnia.core.components
 from omnia.core import anki_compat
 from omnia.plugins.general.word_lookup import WordLookupFacility
 from omnia.plugins.general.word_lookup.config import WEB_CLIPPER, WordLookupSettings
@@ -123,16 +123,16 @@ def _free_port() -> int:
 def publish_regeneration(monkeypatch):
     """Publish a fake ``smart_notes.regeneration`` on the core service seam.
 
-    ``core/services`` belongs to another feature and may not exist in the tree at all, so the
+    ``core/components/services`` belongs to another feature and may not exist in the tree at all, so the
     module is injected rather than imported — the point of a seam is that word_lookup only ever
     sees a name and an object. Pass ``None`` for "the seam is there, smart_notes is not".
     """
 
     def publish(service: Any) -> Any:
-        module = types.ModuleType("omnia.core.services")
+        module = types.ModuleType("omnia.core.components.services")
         module.lookup = lambda name: service if name == REGENERATION_SERVICE else None
-        monkeypatch.setitem(sys.modules, "omnia.core.services", module)
-        monkeypatch.setattr(omnia.core, "services", module, raising=False)
+        monkeypatch.setitem(sys.modules, "omnia.core.components.services", module)
+        monkeypatch.setattr(omnia.core.components, "services", module, raising=False)
         return service
 
     return publish
@@ -140,13 +140,13 @@ def publish_regeneration(monkeypatch):
 
 @pytest.fixture
 def hide_regeneration(monkeypatch):
-    """Make ``from omnia.core import services`` fail, as in a build without the seam.
+    """Make ``from omnia.core.components import services`` fail, as in a build without the seam.
 
     ``None`` in ``sys.modules`` is the interpreter's own "this import is halted" marker, so this
     reproduces the missing-module path exactly instead of approximating it.
     """
-    monkeypatch.delattr(omnia.core, "services", raising=False)
-    monkeypatch.setitem(sys.modules, "omnia.core.services", None)
+    monkeypatch.delattr(omnia.core.components, "services", raising=False)
+    monkeypatch.setitem(sys.modules, "omnia.core.components.services", None)
 
 
 @pytest.fixture
@@ -162,7 +162,7 @@ def plugin(monkeypatch):
 
 
 class TestWithoutTheSeam:
-    """A build with no ``core/services``, and a build where smart_notes is simply off."""
+    """A build with no ``core/components/services``, and a build where smart_notes is simply off."""
 
     def test_a_missing_module_leaves_the_gateway_empty(self, hide_regeneration):
         gateway = RegenerationGateway.resolve()
@@ -204,8 +204,8 @@ class TestWithoutTheSeam:
             raise RuntimeError("the seam is broken")
 
         module = SimpleNamespace(lookup=explode)
-        monkeypatch.setitem(sys.modules, "omnia.core.services", module)
-        monkeypatch.setattr("omnia.core.services", module, raising=False)
+        monkeypatch.setitem(sys.modules, "omnia.core.components.services", module)
+        monkeypatch.setattr("omnia.core.components.services", module, raising=False)
 
         payload = plugin.lookup("plunge")
 

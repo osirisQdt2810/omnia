@@ -169,7 +169,7 @@ never `black .` / `ruff check .` at the repo root.
 - Every feature is a `FeaturePlugin` subclass in `src/omnia/plugins/<section>/<name>/`,
   registered with `@register("<id>")` from `core/registry.py`, and imported in
   `plugins/__init__.py` so the decorator runs at load time. A section's own setting is a
-  `SectionSetting` and an always-on shared service a `SectionFacility` (`core/sections/`):
+  `SectionSetting` and an always-on shared service a `SectionFacility` (`core/components/sections/`):
   components too, registered the same way, but never cards with a switch (ADR-063).
 - A plugin implements `on_enable(ctx)` / `on_disable(ctx)` and must **fully tear down** on
   disable — remove its hooks, ease transformers, injected assets, and pycmd handlers. A
@@ -300,7 +300,7 @@ That is the shape to avoid. When you write or move code:
   plugin id for that plugin's settings. Provide sane defaults for everything.
 - A plugin declares its options via `config_schema()` so the settings GUI can render them
   generically where practical.
-- **Persisted models derive from `core/config/base.PersistedModel`** (`extra="allow"`); only
+- **Persisted models derive from `core/components/config/base.PersistedModel`** (`extra="allow"`); only
   never-stored payload models use `StrictModel`. Config lives in the *synced* collection, so a
   strict model turns a key written by a newer device into a `ValidationError` that
   `PluginManager` swallows — the feature then silently never enables. See ADR-010.
@@ -418,7 +418,7 @@ a debug string — with `# i18n: keep` (Python), `// i18n: keep` (JS) or `<!-- i
   bump without one.
 
 ## Logging
-- Use the add-on logger from `core/logging`. Include the plugin id in messages.
+- Use the add-on logger from `core/components/logs`. Include the plugin id in messages.
 - Never log secrets, auth tokens, raw note content beyond what's needed, or PII.
 
 ## When you discover a new project rule

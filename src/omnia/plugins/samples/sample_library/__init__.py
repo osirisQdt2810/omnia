@@ -35,13 +35,13 @@ from __future__ import annotations
 from typing import Any
 
 from omnia.core import anki_compat
+from omnia.core.components.sections import SectionFacility
+
+# Not ``core.services`` as a module: this package's own ``services`` subpackage shadows it.
+from omnia.core.components.services import provide, revoke
 from omnia.core.i18n import Text
 from omnia.core.plugin import FeatureTarget, PluginContext
 from omnia.core.registry import register
-from omnia.core.sections import SectionFacility
-
-# Not ``core.services`` as a module: this package's own ``services`` subpackage shadows it.
-from omnia.core.services import provide, revoke
 from omnia.plugins.samples.sample_library.config import SampleLibrarySettings
 from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.features import (

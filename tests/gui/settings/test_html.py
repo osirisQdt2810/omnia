@@ -8,7 +8,7 @@ import shutil
 
 import pytest
 
-from omnia.core.config.fields import Band, Bands, ConfigField
+from omnia.core.components.config.fields import Band, Bands, ConfigField
 from omnia.gui.settings.categories import FEATURE_STYLES
 from omnia.gui.settings.html import build_settings_html
 from omnia.gui.settings.page import SampleModel
@@ -924,7 +924,7 @@ _LIVE = {"again_threshold": 0.4, "threshold": 0.9, "high_threshold": 1.0}
 
 
 def _typed_accuracy_rows(values):
-    from omnia.core.config.schema import schema_from_model
+    from omnia.core.components.config.schema import schema_from_model
     from omnia.gui.settings.form.config_panel.fields import field_payloads
     from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 

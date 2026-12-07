@@ -26,9 +26,9 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from omnia.core.config.models import PROVIDER_SECTIONS
+from omnia.core.components.config.models import PROVIDER_SECTIONS
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import t
-from omnia.core.logging import get_logger
 
 logger = get_logger("sync")
 

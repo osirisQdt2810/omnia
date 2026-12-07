@@ -15,7 +15,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 _logger = get_logger("native_runtime")
 
@@ -192,7 +192,7 @@ class SubprocessRunner:
         timeout: float | None = None,
     ) -> int:
         # Silence child output: inside Anki, writing to stderr triggers its crash dialog
-        # (see core/logging docstring); progress is surfaced via on_progress, not the pipes.
+        # (see core/components/logs docstring); progress is surfaced via on_progress, not the pipes.
         completed = subprocess.run(
             list(argv),
             input=input,

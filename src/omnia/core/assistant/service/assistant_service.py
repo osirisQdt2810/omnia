@@ -76,10 +76,10 @@ from omnia.core.assistant.service.answer_turn import SUGGESTIONS, TurnRequest
 from omnia.core.assistant.service.small_talk import SmallTalk
 from omnia.core.assistant.service.workflow_turn import WorkflowTurn
 from omnia.core.assistant.tools import AssistantToolbox
+from omnia.core.components.logs import get_logger
 from omnia.core.guides import GuideCatalog
 from omnia.core.i18n import message_of
 from omnia.core.lang import LanguageGuess
-from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 
 logger = get_logger("assistant")

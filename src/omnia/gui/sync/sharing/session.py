@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.sync import MachineIdentity, MachineSettings, Session
 
 logger = get_logger("sync")

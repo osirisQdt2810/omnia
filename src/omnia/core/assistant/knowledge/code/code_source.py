@@ -34,7 +34,7 @@ from typing import ClassVar, Optional
 from omnia.core.assistant.guard.injection import InjectionDetector
 from omnia.core.assistant.knowledge.code.chunker import CodeChunker
 from omnia.core.assistant.knowledge.passage import Passage, SourceRef
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 logger = get_logger("assistant")
 

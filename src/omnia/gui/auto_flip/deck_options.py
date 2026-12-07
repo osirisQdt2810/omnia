@@ -4,7 +4,7 @@ The deck browser's gear (options) menu gets an "Omnia: Auto-Flip…" action that
 :class:`AutoFlipDeckDialog` for that deck. The dialog edits one deck's override (the two-flag
 ``use_global`` / ``enabled`` gate plus question/answer delays); on accept the glue merges it
 into ``auto_flip.per_deck``, persists through the
-:class:`~omnia.core.config.repository.ConfigRepository`, and reloads the plugin so the new
+:class:`~omnia.core.components.config.repository.ConfigRepository`, and reloads the plugin so the new
 delays take effect.
 
 Native Deck-Options tab — deferred. The reference add-on injects its options into Anki's

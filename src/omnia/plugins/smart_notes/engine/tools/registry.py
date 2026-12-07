@@ -15,8 +15,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import tr
-from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine.tools.base import Tool
 
 logger = get_logger("smart_notes")

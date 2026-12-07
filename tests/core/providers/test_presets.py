@@ -281,7 +281,7 @@ def checker():
 
 @pytest.fixture
 def repo(config_dir):
-    from omnia.core.config import ConfigLoader, ConfigRepository
+    from omnia.core.components.config import ConfigLoader, ConfigRepository
 
     return ConfigRepository(ConfigLoader(config_dir))
 
@@ -352,7 +352,7 @@ class TestTheRepositoryReadsPresets:
     def test_reading_a_preset_copies_nothing(self, checker, repo, monkeypatch):
         # A provider hub asks once per generation; nothing on that path writes.
         import omnia.core.providers.presets as presets_module
-        from omnia.core.config.repository import config_repository as repository_module
+        from omnia.core.components.config.repository import facade as repository_module
 
         repo.update_section("checker", {"model": "gpt-4o"})
         repo.set_ai_choice("checker", "text", AIChoice("gemini", ""))

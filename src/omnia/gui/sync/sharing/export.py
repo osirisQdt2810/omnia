@@ -39,8 +39,8 @@ import tempfile
 import uuid
 from typing import Any
 
-from omnia.core.config.models import PROVIDER_SECTIONS
-from omnia.core.logging import get_logger
+from omnia.core.components.config.models import PROVIDER_SECTIONS
+from omnia.core.components.logs import get_logger
 from omnia.core.sync.protocol.package import PackageError, PackageOffer, PackageRequest
 
 logger = get_logger("sync")

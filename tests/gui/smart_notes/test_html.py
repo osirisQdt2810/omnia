@@ -1480,8 +1480,8 @@ class TestTheConfiguredModelReachesTheCatalog:
     """
 
     def _context(self, config_dir, **endpoint):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.add_custom_provider("llm", "gpu")

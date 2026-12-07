@@ -1178,7 +1178,7 @@ class TestModeSetting:
         assert settings.mode == "something_newer" and settings.flips_question
 
     def test_the_settings_form_offers_both_modes(self):
-        from omnia.core.config.schema import schema_from_model
+        from omnia.core.components.config.schema import schema_from_model
 
         fields = {f.key: f for f in schema_from_model(AutoFlipSettings)}
         assert fields["mode"].kind == "choice"
@@ -1191,7 +1191,7 @@ class TestRuntimeService:
     def test_published_while_enabled_and_answers_from_the_toggle(
         self, gui_hooks, monkeypatch
     ):
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.plugins.reviewing.auto_flip import RUNTIME_SERVICE
 
         _fake_mw(monkeypatch, [], [])
@@ -1217,7 +1217,7 @@ class TestRuntimeService:
     def test_flips_question_only_when_a_timer_turns_the_question_over(
         self, gui_hooks, monkeypatch, mode, flips
     ):
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.plugins.reviewing.auto_flip import RUNTIME_SERVICE
 
         _fake_mw(monkeypatch, [], [])
@@ -1240,7 +1240,7 @@ class TestQuestionHold:
     """``hold_question``: a question awaiting the learner is not flipped by the timer."""
 
     def _enabled(self, monkeypatch, card):
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.plugins.reviewing.auto_flip import RUNTIME_SERVICE
 
         schedule: list = []

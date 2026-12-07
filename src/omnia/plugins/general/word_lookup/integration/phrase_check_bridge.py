@@ -43,7 +43,7 @@ class PhraseCheckBridge:
         Raises:
             PhraseCheckUnavailableError: When Phrase Check is not running.
         """
-        from omnia.core import services
+        from omnia.core.components import services
 
         checker = services.lookup(_CHECK_SERVICE)
         if not callable(checker):
@@ -66,7 +66,7 @@ class PhraseCheckBridge:
         Raises:
             PhraseCheckUnavailableError: When Phrase Check is not running.
         """
-        from omnia.core import services
+        from omnia.core.components import services
 
         save = services.lookup(_SAVE_SERVICE)
         if not callable(save):

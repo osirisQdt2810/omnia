@@ -17,12 +17,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import message_of, t, tr
-from omnia.core.logging import get_logger
 from omnia.core.providers import ProviderError, ProviderHub
 
 if TYPE_CHECKING:
-    from omnia.core.config import ConfigRepository
+    from omnia.core.components.config import ConfigRepository
     from omnia.core.providers.tts.voice_cache import VoiceCache
     from omnia.core.runtime.native_runtime import NativeRuntimeManager
     from omnia.plugins.smart_notes.engine import GenerationResult

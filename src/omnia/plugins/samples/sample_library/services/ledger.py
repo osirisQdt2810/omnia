@@ -1,6 +1,6 @@
 """What the library remembers, and what it hands to other features — both through config.
 
-Two small writers over the :class:`~omnia.core.config.repository.ConfigRepository` (the config
+Two small writers over the :class:`~omnia.core.components.config.repository.ConfigRepository` (the config
 seam; never ``mw.addonManager``, never another plugin's module):
 
 * :class:`InstallLedger` — this plugin's OWN section: which version of which sample is
@@ -25,8 +25,8 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Protocol
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.plugins.samples.sample_library.domain.catalog import Sample
 from omnia.plugins.samples.sample_library.domain.note_type import NoteTypeNames
 
@@ -41,7 +41,7 @@ VOICE_ANSWER_SECTION = "voice_answer"
 
 
 class ConfigSections(Protocol):
-    """The slice of :class:`~omnia.core.config.repository.ConfigRepository` used here."""
+    """The slice of :class:`~omnia.core.components.config.repository.ConfigRepository` used here."""
 
     def raw_section(self, section: str) -> dict[str, Any]:
         """The stored section, unvalidated."""

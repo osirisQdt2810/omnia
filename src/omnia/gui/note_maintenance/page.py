@@ -21,7 +21,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.gui.assets import (
     info_marker,
     note_type_list,

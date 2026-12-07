@@ -33,7 +33,7 @@ from omnia.core.sync.identity.pairing import (
 from omnia.core.sync.identity.reachability import local_addresses, rank_addresses
 
 if TYPE_CHECKING:  # typing only — nothing here needs the repository at import time
-    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.components.config.repository import ConfigRepository
 
 SECTION = "sync"
 

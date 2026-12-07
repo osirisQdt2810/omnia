@@ -18,8 +18,8 @@ from omnia.gui.settings.controls.feature_models import FeatureModels
 
 @pytest.fixture
 def repo(config_dir):
-    from omnia.core.config.repository import ConfigRepository
-    from omnia.core.config.storage.loader import ConfigLoader
+    from omnia.core.components.config.repository import ConfigRepository
+    from omnia.core.components.config.storage.loader import ConfigLoader
 
     return ConfigRepository(ConfigLoader(config_dir))
 
@@ -249,7 +249,7 @@ def _form(fields: list) -> list[dict]:
 
 
 def _bool(key: str, section: str = "") -> object:
-    from omnia.core.config.fields import ConfigField
+    from omnia.core.components.config.fields import ConfigField
 
     return ConfigField(
         key=key, label=key.title(), kind="bool", default=False, section=section
@@ -257,7 +257,7 @@ def _bool(key: str, section: str = "") -> object:
 
 
 def _text(key: str, section: str = "") -> object:
-    from omnia.core.config.fields import ConfigField
+    from omnia.core.components.config.fields import ConfigField
 
     return ConfigField(
         key=key, label=key.title(), kind="text", default="", section=section

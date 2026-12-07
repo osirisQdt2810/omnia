@@ -17,7 +17,7 @@ from typing import Any
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 
 
 class NoteMaintenanceSettings(PersistedModel):

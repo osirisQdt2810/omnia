@@ -4,7 +4,7 @@ Smart Notes belongs to this section too, by its ``group``, but stays at ``plugin
 its config and engine are the user-tool import surface (ADR-039).
 """
 
-from omnia.core.sections import Section, register_section
+from omnia.core.components.sections import Section, register_section
 
 
 @register_section

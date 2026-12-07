@@ -5,7 +5,7 @@ the editor button, the review-time evaluator. Each of them already holds a
 :class:`~omnia.plugins.smart_notes.engine.execution.service.GenerationService`, already knows
 which of ``(results, blocked, failed)`` it cares about, and already runs on a thread where
 touching the collection is legal. A *stranger* — a clipper reaching Omnia over loopback HTTP — has
-none of that, and must not acquire it by importing Smart Notes (see :mod:`omnia.core.services` for
+none of that, and must not acquire it by importing Smart Notes (see :mod:`omnia.core.components.services` for
 why an import is exactly the wrong handle to hold on a feature that can be switched off).
 
 So this package is the translation layer, and the whole of it:

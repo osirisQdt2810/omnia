@@ -52,8 +52,8 @@ from omnia.core.assistant.service.answer_turn import AnswerTurn, TurnRequest
 from omnia.core.assistant.service.draft_stream import DraftStream
 from omnia.core.assistant.service.workflow_turn import WorkflowTurn
 from omnia.core.assistant.tools import AssistantToolbox, ObservationScreen
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.chat import ChatMessage, ChatTurn
 

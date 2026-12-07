@@ -127,7 +127,7 @@ class TestSmartNotesStore:
 class TestSyncedBlobForwardCompat:
     """An OLDER Omnia must survive — and never damage — a blob written by a NEWER one.
 
-    The models are :class:`~omnia.core.config.base.PersistedModel`s (``extra = "allow"``), so
+    The models are :class:`~omnia.core.components.config.base.PersistedModel`s (``extra = "allow"``), so
     unknown keys are kept AND written back verbatim. ``extra = "ignore"`` would also load, but
     ``store.save`` serializes ``settings.dict()`` — so the old client would silently erase the
     newer device's settings on its next write.
@@ -453,7 +453,7 @@ class TestAFieldsOwnSpeedNeverEntersTheBlobUnasked:
     """A new key in the synced collection blob is not a new setting — it is a crash risk.
 
     The blob syncs to devices on OTHER releases, and one on a build from before
-    :class:`~omnia.core.config.base.PersistedModel` (ADR-010) validates with ``extra="forbid"``
+    :class:`~omnia.core.components.config.base.PersistedModel` (ADR-010) validates with ``extra="forbid"``
     and has no ``try`` around the store's load. A single unknown key there is not a lost
     setting: it raises on every note-add hook. ``speed`` follows ``tools``: zero means "use the
     central rate", which is exactly what a row with no key has always meant, so a field nobody

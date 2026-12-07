@@ -28,8 +28,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from omnia.core.config.storage.loader import read_toml
-from omnia.core.logging import get_logger
+from omnia.core.components.config.storage.loader import read_toml
+from omnia.core.components.logs import get_logger
 from omnia.core.runtime.native_runtime import ProcessRunner
 
 _logger = get_logger("omnia_infer")

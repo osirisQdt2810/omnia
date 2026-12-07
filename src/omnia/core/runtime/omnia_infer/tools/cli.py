@@ -26,8 +26,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime import NativeRuntimeManager, NativeRuntimeSpec
 from omnia.core.runtime.omnia_infer.spec import SPEC, TOKEN_NAME

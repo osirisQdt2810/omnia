@@ -100,7 +100,11 @@ class _Hub:
 
     def offered(self, kind, registry):
         """As a fresh profile's hub: no OpenAI speech key set, so it is not offered."""
-        from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
+        from omnia.core.components.config.models import (
+            LLMSettings,
+            STTSettings,
+            TTSSettings,
+        )
         from omnia.core.providers.views import ProviderOffer
 
         offer = ProviderOffer(LLMSettings(), TTSSettings(), STTSettings())

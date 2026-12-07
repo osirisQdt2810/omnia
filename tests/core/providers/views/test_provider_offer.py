@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
+from omnia.core.components.config.models import LLMSettings, STTSettings, TTSSettings
 from omnia.core.providers.llm.registry import LLM_REGISTRY
 from omnia.core.providers.stt import STT_REGISTRY
 from omnia.core.providers.tts.registry import TTS_REGISTRY

@@ -13,7 +13,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.core.i18n import LEGACY_FIELD_NOTE, Text
 from omnia.plugins.intelligence.phrase_check.domain.card import NOTE_TYPE_NAME
 from omnia.plugins.intelligence.phrase_check.domain.correction import (
@@ -83,7 +83,7 @@ class PhraseCheckSettings(PersistedModel):
         ),
     )
     # ``Literal``, not ``str`` + a choices hint. It both validates the value and drives the
-    # generic form's dropdown (core/config/schema.py reads the annotation, and nothing else).
+    # generic form's dropdown (core/components/config/schema.py reads the annotation, and nothing else).
     # Spelled out rather than ``Literal[SPOKEN, WRITTEN]``, because mypy requires literal values
     # there and rejects the names — so ``test_wiring`` pins these against ``correction.MODES``,
     # which stays the single source of truth everywhere else.

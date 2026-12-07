@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.plugin import FeaturePlugin

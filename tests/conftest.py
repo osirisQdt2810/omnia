@@ -303,7 +303,7 @@ _install_anki_stubs()
 # --- shared fixtures ----------------------------------------------------------------
 @pytest.fixture(autouse=True)
 def _clean_service_registry():
-    """Leave ``core/services``' cross-plugin registry exactly as it was found (ADR-019).
+    """Leave ``core/components/services``' cross-plugin registry exactly as it was found (ADR-019).
 
     It is process-global mutable state, so any test that runs a real ``on_enable`` — enabling
     smart_notes publishes ``smart_notes.regeneration`` — leaves that capability resolvable for
@@ -314,7 +314,7 @@ def _clean_service_registry():
     Captures the module OBJECT before yielding, so a test that swaps ``sys.modules`` entry for a
     stub (``publish_regeneration`` / ``hide_regeneration``) still gets the real dict restored.
     """
-    from omnia.core.services import registry as services
+    from omnia.core.components.services import registry as services
 
     before = dict(services._SERVICES)
     yield
@@ -378,7 +378,7 @@ def _seed_config_dir(dest: Path) -> Path:
 @pytest.fixture
 def config_repo(tmp_path):
     """A ConfigRepository over an isolated config dir seeded from the bundled templates."""
-    from omnia.core.config import ConfigLoader, ConfigRepository
+    from omnia.core.components.config import ConfigLoader, ConfigRepository
 
     return ConfigRepository(ConfigLoader(_seed_config_dir(tmp_path)))
 
@@ -642,7 +642,7 @@ def _real_repo_and_override():
     so secrets are never sourced from a committable file. The returned path is the live
     ``providers.toml`` so callers can gate on its existence.
     """
-    from omnia.core.config import ConfigLoader, ConfigRepository
+    from omnia.core.components.config import ConfigLoader, ConfigRepository
 
     config_dir = (
         Path(os.environ["OMNIA_TEST_CONFIG"])

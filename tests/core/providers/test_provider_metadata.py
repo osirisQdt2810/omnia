@@ -12,7 +12,7 @@ cannot silently drop, rename, or orphan a provider name that users have in their
 
 from __future__ import annotations
 
-from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
+from omnia.core.components.config.models import LLMSettings, STTSettings, TTSSettings
 from omnia.core.providers import (
     available_keyless_llm_providers,
     available_keyless_tts_providers,

@@ -16,8 +16,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import Optional
 
-from omnia.core.config import ConfigRepository
-from omnia.core.logging import get_logger
+from omnia.core.components.config import ConfigRepository
+from omnia.core.components.logs import get_logger
 from omnia.core.plugin import AddonPaths, Component, FeaturePlugin, PluginContext
 from omnia.core.providers import ProviderHub
 from omnia.core.providers.presets import AIConsumer

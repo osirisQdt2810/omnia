@@ -19,7 +19,7 @@ from omnia.gui.settings.form.config_panel.help_text import HelpText
 from omnia.gui.settings.form.config_panel.values import as_json, on_value
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.config.fields import ConfigField
+    from omnia.core.components.config.fields import ConfigField
     from omnia.gui.settings.controls.collection_choices import CollectionChoices
 
 
@@ -156,7 +156,7 @@ def _field_choices(entries: Sequence[FieldChoice]) -> list[dict[str, Any]]:
 def bands_payload(
     lead: ConfigField, members: dict[str, ConfigField], values: dict[str, Any]
 ) -> dict[str, Any]:
-    """One track for ``lead``'s :class:`~omnia.core.config.fields.Bands` and every field it names.
+    """One track for ``lead``'s :class:`~omnia.core.components.config.fields.Bands` and every field it names.
 
     Built from every member's descriptor rather than from the lead alone, because the page has
     to label each handle and segment, explain each one, and write back every key. The scale

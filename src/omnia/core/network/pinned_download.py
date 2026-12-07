@@ -32,8 +32,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Protocol, runtime_checkable
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text, text_of
-from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 
 _logger = get_logger("pinned_download")

@@ -50,9 +50,10 @@ from __future__ import annotations
 
 from typing import Any, Optional, cast
 
-from omnia.core import anki_compat, services
+from omnia.core import anki_compat
+from omnia.core.components import services
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase

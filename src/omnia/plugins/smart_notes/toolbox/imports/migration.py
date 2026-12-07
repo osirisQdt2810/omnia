@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.plugins.smart_notes.toolbox.imports.rewriter import ImportRewriter
 
 logger = get_logger("smart_notes")

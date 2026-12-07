@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import omnia.plugins  # noqa: F401  (runs every @register so the registry is populated)
+from omnia.core.components.sections import SectionSetting
 from omnia.core.plugin import FeaturePlugin
 from omnia.core.registry import COMPONENT_REGISTRY, registered_features
-from omnia.core.sections import SectionSetting
 from omnia.gui.settings.categories import (
     CATEGORY_STYLES,
     DEFAULT_CATEGORY_STYLE,
@@ -126,6 +126,6 @@ class TestEverySectionIsACategory:
     """The sections ``plugins/`` declares and the categories the page styles are one list."""
 
     def test_the_declared_sections_are_the_styled_categories(self):
-        from omnia.core.sections import registered_sections
+        from omnia.core.components.sections import registered_sections
 
         assert set(registered_sections()) == set(CATEGORY_STYLES)

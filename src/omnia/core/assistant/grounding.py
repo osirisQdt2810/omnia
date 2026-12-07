@@ -52,7 +52,7 @@ from omnia.core.assistant.prompting import (
 )
 from omnia.core.assistant.reply import Citation
 from omnia.core.assistant.retrieval import Hit, PassagePicker, Pool
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 logger = get_logger("assistant")
 

@@ -13,7 +13,7 @@ from typing import Any, Optional
 
 import pytest
 
-from omnia.core.config import ConfigLoader, ConfigRepository
+from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.gui.word_mastery.form import MemoryStagesForm
 from omnia.plugins.reviewing.word_mastery.domain.setup_checks import SetupWarning
 

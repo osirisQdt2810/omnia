@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from typing import TYPE_CHECKING
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.runtime.omnia_infer.runtime_key import RuntimeKey
 from omnia.core.runtime.omnia_infer.service import runtime as runtime_module
 from omnia.core.runtime.omnia_infer.service.runtime import OmniaInferRuntime
@@ -13,7 +13,7 @@ from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, NAME
 from omnia.core.runtime.wakers import register_runtime_waker
 
 if TYPE_CHECKING:
-    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.components.config.repository import ConfigRepository
 
 _logger = get_logger("omnia_infer")
 

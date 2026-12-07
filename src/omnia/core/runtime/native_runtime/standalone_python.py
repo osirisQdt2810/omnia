@@ -39,8 +39,8 @@ from collections.abc import Mapping
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import ClassVar, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text, text_of
-from omnia.core.logging import get_logger
 from omnia.core.network.pinned_download import (
     DownloadFailedError,
     DownloadFeedback,

@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, NAME
 
 if TYPE_CHECKING:
-    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.components.config.repository import ConfigRepository
 
 #: Where the key is kept in the secrets store (a persisted name, ADR-010). The ``runtime.``
 #: domain cannot collide with a provider's ``<domain>.<provider>.<field>`` file.

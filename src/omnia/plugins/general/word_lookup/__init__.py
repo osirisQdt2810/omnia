@@ -20,7 +20,7 @@ Everything the endpoint returns is display-ready, so a client never has to under
 field HTML, cloze markup, ``[sound:…]`` refs, or scheduler internals.
 
 A client can also ask for a field to be REGENERATED (``POST /generate``). That work belongs to
-smart_notes, and this plugin reaches it through the ``core/services`` seam rather than importing
+smart_notes, and this plugin reaches it through the ``core/components/services`` seam rather than importing
 it: smart_notes may be disabled or missing, and a lookup must answer exactly as it always did
 when it is — turning one feature off may not degrade another.
 """
@@ -30,15 +30,15 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, t
-from omnia.core.logging import get_logger
-from omnia.core.plugin import PluginContext
-from omnia.core.registry import register
-from omnia.core.sections import SectionFacility
+from omnia.core.components.logs import get_logger
+from omnia.core.components.sections import SectionFacility
 
 # Not ``from omnia.core import services``: this package's own ``services`` subpackage would
 # shadow it the moment it is imported below.
-from omnia.core.services import provide, revoke
+from omnia.core.components.services import provide, revoke
+from omnia.core.i18n import Text, t
+from omnia.core.plugin import PluginContext
+from omnia.core.registry import register
 from omnia.plugins.general.word_lookup.config import WordLookupSettings
 from omnia.plugins.general.word_lookup.integration import (
     CollectionReader,

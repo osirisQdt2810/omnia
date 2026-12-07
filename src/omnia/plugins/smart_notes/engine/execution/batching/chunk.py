@@ -10,8 +10,8 @@ from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from typing import TYPE_CHECKING, Any, Optional, Union
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text, text_of
-from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.base import PromptParts
 from omnia.plugins.smart_notes.config import DEFAULT_TOOL_NAME

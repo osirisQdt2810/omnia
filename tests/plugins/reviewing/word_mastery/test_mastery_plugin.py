@@ -7,7 +7,8 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat, services
+from omnia.core import anki_compat
+from omnia.core.components import services
 from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector

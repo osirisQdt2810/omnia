@@ -20,7 +20,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import Any, Optional
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.speech_input.endpointing import Endpointing
 from omnia.core.speech_input.frame_levels import FrameLevels
 from omnia.core.speech_input.turn_detector import (

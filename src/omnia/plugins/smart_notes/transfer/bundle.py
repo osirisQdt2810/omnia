@@ -26,7 +26,7 @@ from typing import Any, Optional
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.core.i18n import Text
 from omnia.plugins.smart_notes.config import SmartNotesNoteTypeConfig
 from omnia.plugins.smart_notes.engine.tools.user.naming import USER_TOOL_PREFIX

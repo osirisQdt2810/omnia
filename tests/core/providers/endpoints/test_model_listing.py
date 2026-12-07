@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from omnia.core.config.models import LLMSettings
+from omnia.core.components.config.models import LLMSettings
 from omnia.core.providers.endpoints.model_listing import EndpointModelLister
 from omnia.core.providers.errors import ProviderError
 from tests.core.runtime.omnia_infer.report import samples

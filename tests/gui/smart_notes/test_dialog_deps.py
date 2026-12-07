@@ -408,7 +408,7 @@ class TestSaveCycleGuard:
 
     def _save(self, rows, stored: SmartNotesSettings | None = None, options=None):
         """Run ``on_save`` over a fake store holding ``stored``; return (result, saved)."""
-        from omnia.core.config.models import LLMSettings
+        from omnia.core.components.config.models import LLMSettings
 
         saved: list[SmartNotesSettings] = []
         settings = SmartNotesSettings() if stored is None else stored
@@ -967,8 +967,8 @@ class TestAPinOnTheRetiredSlotIsShownAsItsEndpoint:
 
     def _controller(self, config_dir, monkeypatch, blob, *, moved=True):
         from omnia.core import anki_compat
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
         from omnia.plugins.smart_notes.integration.store import SmartNotesStore
 
         (config_dir / "providers.toml").write_text(
@@ -1130,8 +1130,8 @@ class TestTheAiSettingsLink:
     may have changed."""
 
     def _ctx(self, config_dir, evals):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
         from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 
         class _VoiceCache:
@@ -1224,8 +1224,8 @@ class TestTheHubFollowsSmartNotesOwnChoice:
             return {}
 
     def _repo(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.update_section(

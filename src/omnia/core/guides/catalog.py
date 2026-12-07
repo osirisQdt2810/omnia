@@ -30,8 +30,8 @@ from pathlib import Path, PurePosixPath
 from typing import Optional
 from urllib.parse import unquote, urlsplit
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import DEFAULT_LANGUAGE, LANGUAGE_CODES
-from omnia.core.logging import get_logger
 
 logger = get_logger()
 

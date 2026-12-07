@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.config.models import (
+from omnia.core.components.config.models import (
     LLMSettings,
     OpenAICompatibleLLMSettings,
     TTSSettings,

@@ -1074,7 +1074,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--out", default="", help="write the raw results here as JSON")
     args = parser.parse_args(argv[1:])
 
-    from omnia.core.config import ConfigLoader, ConfigRepository
+    from omnia.core.components.config import ConfigLoader, ConfigRepository
     from omnia.core.providers import ProviderHub
     from omnia.plugins.smart_notes.config import SmartNotesSettings
     from omnia.plugins.smart_notes.engine import GenerationService

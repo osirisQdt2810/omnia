@@ -24,7 +24,7 @@ import json
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.reviewer.voice_input.expectation import Expectation, Resolution
 from omnia.core.reviewer.web_injector import WebInjector
 

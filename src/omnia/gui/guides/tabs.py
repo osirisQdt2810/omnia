@@ -23,9 +23,9 @@ from __future__ import annotations
 import base64
 from typing import Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.guides import IMAGE_TYPES, GuideCatalog, GuideDocument, GuideSections
 from omnia.core.i18n import t
-from omnia.core.logging import get_logger
 from omnia.gui.assets import read_asset
 from omnia.gui.guides.markdown import GuideMarkdown
 

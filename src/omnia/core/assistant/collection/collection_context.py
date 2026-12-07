@@ -40,7 +40,7 @@ from omnia.core.assistant.collection.snapshot_builder import SnapshotBuilder
 from omnia.core.assistant.knowledge.passage import Passage
 from omnia.core.assistant.retrieval.picker import Pool
 from omnia.core.assistant.retrieval.tokenizer import Tokenizer
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 logger = get_logger("assistant")
 

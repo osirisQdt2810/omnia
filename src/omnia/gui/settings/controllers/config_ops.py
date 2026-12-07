@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import t
-from omnia.core.logging import get_logger
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.gui.settings.controls.feature_models import FeatureModels
 from omnia.gui.settings.controls.model_choices import ModelChoices
@@ -46,7 +46,7 @@ class ConfigOps:
         """Answer a Configure press.
 
         Two different things wear one op. A plugin whose settings are declared
-        :class:`~omnia.core.config.fields.ConfigField` values is answered with the payload its pane
+        :class:`~omnia.core.components.config.fields.ConfigField` values is answered with the payload its pane
         draws, as ``open-pane`` answers it (this op is kept as its alias).
 
         A plugin that owns a BESPOKE dialog (Smart Notes, Note Maintenance) still opens one, and

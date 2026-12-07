@@ -30,7 +30,7 @@ calling an LLM/TTS provider, reading namespaced config) live in `core/` and are 
   breaks on Windows.
 - **Config** is typed (Pydantic + TOML) and stored in the Anki collection or live `*.toml`
   files (ADR-006; never `mw.addonManager.getConfig/writeConfig` from a feature), accessed
-  only through the namespaced `ConfigRepository` (`core/config/repository/`) — never scattered raw calls.
+  only through the namespaced `ConfigRepository` (`core/components/config/repository/`) — never scattered raw calls.
 
 ### Where commands run
 On the **host (macOS)**, in the repo's dev virtualenv. There is no container. Install dev
@@ -113,7 +113,7 @@ deploy/Dockerfile           # CI/test image only
 
 ### The four shared seams (this is the design — protect it)
 1. **Plugin system** (`core/registry.py`, `core/plugin.py`, `core/manager.py`,
-   `core/sections/`; ADR-063): everything Omnia hosts is a `Component` (one id, one config
+   `core/components/sections/`; ADR-063): everything Omnia hosts is a `Component` (one id, one config
    section, one `on_enable`/`on_disable` lifecycle, a `PluginContext` with config, logger,
    the reviewer seams and providers). Three kinds: a `FeaturePlugin(Component)` is a feature
    the learner switches on (a card, a pane, an entry in the `enabled` map); a

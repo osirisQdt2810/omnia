@@ -14,7 +14,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.core.config.fields import ConfigField  # noqa: E402
+from omnia.core.components.config.fields import ConfigField  # noqa: E402
 from omnia.core.plugin import FeaturePlugin  # noqa: E402
 from omnia.gui.embedded import EmbeddedFrames  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402

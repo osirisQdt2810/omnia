@@ -138,7 +138,7 @@ def _options_for_language(
     The free language-only providers come first (synthetic empty-voice options), then every
     named voice whose ``lang_code`` matches.
     """
-    from omnia.core.config.models import custom_provider_label
+    from omnia.core.components.config.models import custom_provider_label
 
     label = tr(_LANGUAGE_LABELS.get(lang, lang))
     options: list[dict[str, str]] = [

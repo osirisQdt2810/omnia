@@ -128,8 +128,8 @@ class AgentEval:
     @staticmethod
     def _repo(root: Path) -> Any:
         """A throwaway config: Typing Accuracy and Overdue Guard on, Memory Stages off."""
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import TomlConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import TomlConfigLoader
 
         repo = ConfigRepository(TomlConfigLoader(root))
         for plugin_id in ("typed_accuracy", "overdue_guard", "auto_flip"):

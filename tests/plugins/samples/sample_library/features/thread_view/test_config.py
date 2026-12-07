@@ -10,8 +10,8 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
     import tomli as tomllib  # type: ignore[no-redef]
 
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.config.schema import schema_from_model
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.components.config.schema import schema_from_model
 from omnia.plugins.samples.sample_library.features.thread_view.config import (
     ThreadViewNoteType,
     ThreadViewSettings,

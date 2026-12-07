@@ -1,7 +1,7 @@
 """Typing-accuracy settings model (the plugin's own Pydantic v1 config).
 
 Co-located with the plugin; the generic settings form is derived from it via
-:func:`omnia.core.config.schema.schema_from_model`. Field descriptions become GUI tooltips
+:func:`omnia.core.components.config.schema.schema_from_model`. Field descriptions become GUI tooltips
 and ``ge``/``le`` bounds drive the numeric widgets.
 """
 
@@ -11,8 +11,8 @@ from typing import Any, Literal
 
 from pydantic import Field, root_validator
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.config.fields import Band, Bands
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.components.config.fields import Band, Bands
 from omnia.core.i18n import Text
 from omnia.plugins.grading.typed_accuracy.logic import BAND_OFF
 

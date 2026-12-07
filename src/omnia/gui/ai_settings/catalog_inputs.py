@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Optional, cast
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.providers.llm import LLM_PROVIDERS
 from omnia.core.providers.views import ProviderOffer
 from omnia.core.providers.views.catalog import catalog_payload

@@ -51,12 +51,12 @@ from typing import Any, Optional, cast
 
 import omnia.gui.display_interval as _di_gui
 from omnia.core import anki_compat
+from omnia.core.components.logs import get_logger
+from omnia.core.components.sections import SectionSetting
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.core.plugin import PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES
-from omnia.core.sections import SectionSetting
 from omnia.gui.assets import ScriptSections
 from omnia.plugins.grading.settings.display_interval.config import (
     DisplayIntervalSettings,

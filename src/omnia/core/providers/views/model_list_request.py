@@ -25,8 +25,8 @@ import json
 from collections.abc import Callable
 from typing import Any
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.core.providers.endpoints.mode_switch import EndpointModeSwitch, ModeAnswer
 from omnia.core.providers.endpoints.model_listing import EndpointModelLister, ModelList
 

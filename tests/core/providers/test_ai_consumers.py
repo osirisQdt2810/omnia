@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core import registry
-from omnia.core.config import ConfigLoader, ConfigRepository
+from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.core.manager import PluginManager
 from omnia.core.plugin import AddonPaths, FeaturePlugin
 from omnia.core.providers import ProviderHub

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.config.models import CustomEndpointLLMSettings, LLMSettings
+from omnia.core.components.config.models import CustomEndpointLLMSettings, LLMSettings
 from omnia.core.providers.endpoints.waking import RuntimeWakingLLMProvider
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.hub import ProviderHub
