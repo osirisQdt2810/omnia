@@ -77,9 +77,29 @@ class DependencyVendor:
         finally:
             if not ready:
                 shutil.rmtree(staging, ignore_errors=True)
-        shutil.rmtree(self.universal_dir, ignore_errors=True)
-        staging.rename(self.universal_dir)
+        self._swap_in(staging)
         print(f"Vendored pure-Python deps into {self.universal_dir}")
+
+    def _swap_in(self, staging: Path) -> None:
+        """Replace ``vendor/universal`` with ``staging``: the old tree moved aside, deleted last.
+
+        A rename moves a whole tree or nothing, where a delete can stop halfway: on Windows,
+        with Anki holding a file of the linked add-on, the old tree is never left half-deleted
+        under the name the add-on loads. Whatever of it cannot be deleted afterwards is said.
+        """
+        aside = self.universal_dir.with_name(f"{self.universal_dir.name}.old")
+        shutil.rmtree(aside, ignore_errors=True)
+        if self.universal_dir.exists():
+            self.universal_dir.rename(aside)
+        try:
+            staging.rename(self.universal_dir)
+        except OSError:
+            if aside.exists():
+                aside.rename(self.universal_dir)
+            raise
+        shutil.rmtree(aside, ignore_errors=True)
+        if aside.exists():
+            print(f"Could not delete {aside} (a file still in use): delete it by hand.")
 
     def _has_real_requirements(self) -> bool:
         """Whether the requirements file names at least one package."""
