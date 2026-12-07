@@ -2,7 +2,7 @@
  * @fileoverview The cascading model menu: the compact layout of the model picker
  * (model-source.js, which must come before it), for a model row of a feature's pane.
  *
- * ONE button on the row's line shows the choice ("phucnp · kokoro-82m · GPU",
+ * ONE button on the row's line shows the choice ("my-mac · kokoro-82m · GPU",
  * "Omnia's default — …") and opens a menu (ADR-073):
  *
  *   Omnia's default — what it resolves to now

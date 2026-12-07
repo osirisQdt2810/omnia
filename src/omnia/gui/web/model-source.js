@@ -278,7 +278,7 @@ OmniaModelChoice.prototype.startMode = function (provider, model) {
 };
 
 /** What the choice reads as, closed: Omnia's default with what it resolves to, or
- * "phucnp · af_heart", or "phucnp · qwen3 · GPU". */
+ * "my-mac · af_heart", or "my-mac · qwen3 · GPU". */
 OmniaModelChoice.prototype.summary = function () {
   if (this.state.source === "inherit") {
     return (this.inherit && this.inherit.label) || this.labels.inherit || "";
