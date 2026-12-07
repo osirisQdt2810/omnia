@@ -1,5 +1,5 @@
-"""Tests for the ``audio`` native runtime: the wrapper (``sidecar.py``) and the transcoder it
-runs (``cli.py``).
+"""Tests for the ``audio`` native runtime: the wrapper (``cli.py``) that runs inside the sidecar
+venv and the transcoder that runs it (``transcoder.py``).
 
 The wrapper's tests fake the :class:`~omnia.core.system.native_runtimes.venvs.VenvManager`
 and assert the CONTRACT around it — the spec Native runtimes renders, the file-based argv

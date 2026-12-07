@@ -8,7 +8,7 @@ Choice-like fields are ``str`` with ``choices`` rather than ``Literal``, so a va
 newer build still loads (ADR-010).
 
 Which fields a card's answer is read from is set per note type (``note_types``) and otherwise
-worked out from the card (``domain.answer_source``). The global ``answer_fields`` and
+worked out from the card (``matching.answer_source``). The global ``answer_fields`` and
 ``key_phrases_field`` left the form; a section that stores them is still read, for the note
 types that have no entry of their own.
 """

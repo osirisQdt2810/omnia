@@ -3,7 +3,7 @@
 Covers what is TTS-specific: ``tts_providers_with_ext`` (the audio-format query, which has no
 LLM analogue) and that ``create_tts_provider`` resolves the registered classes — including the
 openai-family multi-name share — with the right config. The registration/duplicate/no-op rules
-themselves are generic and live in ``test_provider_registry.py``, which asserts them for BOTH
+themselves are generic and live in ``test_registry.py``, which asserts them for BOTH
 kinds against the shared mechanism.
 """
 
