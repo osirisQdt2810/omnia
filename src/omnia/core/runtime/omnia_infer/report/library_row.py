@@ -103,6 +103,11 @@ class LibraryRow:
     def _available(self) -> list[tuple[str, ModelModeState]]:
         return [(m, s) for m, s in self.chips() if s.availability == "available"]
 
+    def _missing_modes(self) -> list[tuple[str, ModelModeState]]:
+        """Available modes not prepared yet, each with its state (what Prepare offers, and
+        the mode a stale Prepare job's own silence about its mode is told apart by)."""
+        return [(m, s) for m, s in self._available() if s.env not in _PREPARED]
+
     def job(self) -> Optional[Job]:
         """The job working on this model now (a prepare, a remove, a fetch): a running one,
         else a queued one, else None.
@@ -123,27 +128,65 @@ class LibraryRow:
             (j for j in self._mine() if j.kind in _ROW_JOBS and j.state in _ENDED), None
         )
 
-    def failure(self) -> Optional[Text]:
-        """Why its Prepare failed, while that is still the news; else None.
-
-        Only while nothing is prepared: the server's own per-mode state when it says
-        ``failed``, else the Prepare or Remove that ended last having failed. A Retry that
-        succeeded, or a Remove since, supersedes it.
+    def _raw_failure(self) -> Optional[Text]:
+        """The Prepare that ended last having failed — unless the mode it targeted is now
+        prepared (a Retry superseded it; the Job payload carries no mode of its own, so a
+        stale one is told apart only by every available mode now being prepared) — else
+        the server's own per-mode state when it says ``failed`` (never stale: read fresh,
+        so always reported).
         """
-        if self.prepared:
-            return None
         last = self.last_ended()
-        if last is not None and last.kind == "prepare" and last.state == "failed":
+        if (
+            last is not None
+            and last.kind == "prepare"
+            and last.state == "failed"
+            and self._missing_modes()
+        ):
             return JobStatus.read(last).error
         if any(s.env == "failed" for _, s in self.chips()):
             return refusal_text("engine_error")
         return None
 
+    def failure(self) -> Optional[Text]:
+        """Why its Prepare failed, while nothing at all is prepared and that is still the
+        news; else None — see :meth:`mode_failure` once another mode already is.
+        """
+        return None if self.prepared else self._raw_failure()
+
+    def mode_failure(self) -> Optional[tuple[str, Text]]:
+        """``(mode, reason)`` of a Prepare that failed for the one mode still missing,
+        while another is already prepared (:meth:`failure` covers the row's own state when
+        nothing is ready at all). None when more than one mode is still missing — which one
+        failed cannot be told — or none is (every failure like this has been superseded).
+        """
+        if not self.prepared:
+            return None
+        missing = self._missing_modes()
+        reason = self._raw_failure()
+        if reason is None or len(missing) != 1:
+            return None
+        return missing[0][0], reason
+
     def cancelled(self) -> bool:
         """Its Prepare or Remove was cancelled last and nothing is prepared: said until the
         next action, rather than silently going back to "Not prepared"."""
+        if self.prepared:
+            return False
         last = self.last_ended()
-        return not self.prepared and last is not None and last.state == "cancelled"
+        return last is not None and last.state == "cancelled"
+
+    def mode_cancelled(self) -> Optional[str]:
+        """The one mode still missing whose Prepare was cancelled last, while another mode
+        is already prepared (:meth:`cancelled` covers the row's own state when nothing is
+        ready at all). None when more than one mode is still missing or none is.
+        """
+        if not self.prepared:
+            return None
+        last = self.last_ended()
+        if last is None or last.kind != "prepare" or last.state != "cancelled":
+            return None
+        missing = self._missing_modes()
+        return missing[0][0] if len(missing) == 1 else None
 
     def state(self) -> str:
         """``queued`` | ``cancelling`` | ``preparing`` | ``downloading`` | ``removing`` |
@@ -214,9 +257,21 @@ class LibraryRow:
                 "Sẵn sàng · {modes} (runtime {size})",
             ).format(modes=", ".join(m.upper() for m in modes), size=size_text(runtime))
             if self.in_use:
-                return Text("{ready} · In use", "{ready} · Đang dùng").format(
+                ready = Text("{ready} · In use", "{ready} · Đang dùng").format(
                     ready=ready
                 )
+            failed = self.mode_failure()
+            if failed is not None:
+                mode, reason = failed
+                return Text(
+                    "{ready} · {mode} failed: {reason}",
+                    "{ready} · {mode} lỗi: {reason}",
+                ).format(ready=ready, mode=mode.upper(), reason=reason)
+            cancelled_mode = self.mode_cancelled()
+            if cancelled_mode is not None:
+                return Text(
+                    "{ready} · {mode} cancelled", "{ready} · {mode} đã hủy"
+                ).format(ready=ready, mode=cancelled_mode.upper())
             return ready
         main = self._main_mode()
         if main is None:
@@ -263,7 +318,7 @@ class LibraryRow:
         """Prepare per available mode not prepared yet, each with what it downloads, then
         both when two are left: ``[{modes, label, mib}]``, the recommended mode first.
         """
-        missing = [(m, s) for m, s in self._available() if s.env not in _PREPARED]
+        missing = self._missing_modes()
         main = self._main_mode()
         missing.sort(key=lambda item: item[0] != main)
         options = [
@@ -350,6 +405,7 @@ class LibraryRow:
         job = self.job()
         running = job is not None and job.state in ("queued", "running")
         state = self.state()
+        failed_mode = None if running else self.mode_failure()
         job_payload = JobStatus.read(job).payload() if running else None
         if job_payload is not None and state == "cancelling":
             job_payload["cancellable"] = False  # asked once; the server is stopping it
@@ -373,14 +429,27 @@ class LibraryRow:
             "prepared": self.prepared,
             "in_use": self.in_use,
             "job": job_payload,
-            # A failed Prepare is offered again as Retry, not as a second Prepare.
+            # A failed Prepare is offered again as Retry, not as a second Prepare — the one
+            # mode it failed for while another is already prepared, same as the whole row
+            # once nothing is.
             "prepare": (
                 []
-                if running or self.blocked or state == "failed"
+                if running
+                or self.blocked
+                or state == "failed"
+                or failed_mode is not None
                 else self.prepare_options()
             ),
             "update": None if running else self.update_option(),
-            "retry": self._retry() if state == "failed" else None,
+            "retry": (
+                self._retry()
+                if state == "failed"
+                else (
+                    self._retry_mode(failed_mode[0])
+                    if failed_mode is not None
+                    else None
+                )
+            ),
             "remove": [] if running else self.remove_options(),
         }
 
@@ -413,6 +482,14 @@ class LibraryRow:
         if not options:
             return None
         return {**options[0], "label": tr(Text("Retry", "Thử lại"))}
+
+    def _retry_mode(self, mode: str) -> dict[str, Any]:
+        """Retry a failed Prepare for the one mode already known (the half-prepared case;
+        :meth:`_retry` covers the whole row's own Retry when nothing is prepared at all).
+        """
+        return self._option(
+            (mode,), Text("Retry", "Thử lại"), self._state(mode).env_mib
+        )
 
     def _chip(self, mode: str, state: ModelModeState) -> dict[str, Any]:
         available = state.availability == "available"
