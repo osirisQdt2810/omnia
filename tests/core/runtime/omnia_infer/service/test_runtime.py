@@ -1114,6 +1114,31 @@ class TestAnOlderInstall:
             running.restart()
         assert world.manager.process_calls() == []
 
+    def test_restart_of_an_uninstalled_runtime_says_install_not_update(self, world):
+        runtime = world.runtime()
+
+        with pytest.raises(ProviderError) as caught:
+            runtime.restart()
+        assert str(caught.value) == str(NOT_INSTALLED_MESSAGE)
+
+    def test_a_failure_before_the_setup_still_ends_the_update(
+        self, world, running, monkeypatch
+    ):
+        # The stop, the settings read and the engine wait sit inside update()'s boundary:
+        # a failure there must end FAILED(update), never leave the row stuck updating.
+        world.manager.current = False
+
+        def broken_stop(spec):
+            raise OSError("access denied")
+
+        monkeypatch.setattr(world.manager, "stop", broken_stop)
+
+        status = running.update()
+
+        assert status.state is S.FAILED
+        assert status.failure.phase == "update"
+        assert "update" in status.allowed
+
     def test_update_refuses_while_a_foreign_gateway_still_holds_the_port(
         self, world, running
     ):
