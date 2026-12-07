@@ -16,7 +16,7 @@ from omnia.core.i18n import Text, tr
 
 #: *omnia-infer · this computer*: the learner's own runtime, recognised by address (ADR-068).
 _HINT_THIS_COMPUTER = Text("omnia-infer · this computer", "omnia-infer · máy này")
-#: *omnia-infer*: an omnia-infer-compatible endpoint elsewhere (qdt-server, a colleague's own).
+#: *omnia-infer*: an omnia-infer-compatible endpoint elsewhere (a shared server, a colleague's own).
 _HINT_OMNIA_INFER = Text("omnia-infer", "omnia-infer")  # i18n: keep (a product name)
 #: *OpenAI-compatible*: any other endpoint (a stock vLLM/Ollama/LM Studio server).
 _HINT_OPENAI_COMPATIBLE = Text(
