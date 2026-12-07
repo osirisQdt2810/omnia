@@ -6,10 +6,16 @@ Step-by-step recipes moved out of CLAUDE.md (read the one you need before starti
 1. Create `src/omnia/plugins/<section>/<name>/` under the settings section it belongs to
    (`reviewing`, `grading`, `intelligence`, `editing`, `samples`, `progress`, `general`), and
    set the class's `group` to that section's (a test keeps folder and `group` in step).
-   Layer it: `__init__.py` holds ONLY its component (pinned by
-   `tests/architecture/test_plugin_init.py`), `config.py` its settings model, `domain/` pure
-   logic (no `aqt`/`anki` at import), and `services/` / `integration/` / `ui/` as needed.
-   A plugin never imports another plugin or its own section package.
+   Its root holds exactly two modules: `__init__.py`, ONLY its component, and `config.py`,
+   its settings model (pinned by `tests/architecture/test_plugin_init.py`). Everything else
+   goes in subpackages named for what the code does (`timing/`, `scoring/`, `overlay/`,
+   `server/`), never `domain/`, `services/`, `integration/`, `ui/`, `logic`, `utils` or
+   `helpers` (`test_names.py`); a subpackage of one module is fine. A package or module
+   that loads without `aqt`/`anki` says so with a `Pure:` line in its docstring, which
+   `test_layering.py` holds it to. A plugin never imports another plugin or its own
+   section package.
+   Its views (pane, dialog, `web/` assets) go in `src/omnia/gui/<section>/<name>/`, the
+   same path under `gui/` (`tests/architecture/test_gui_tree.py`).
 2. Subclass `FeaturePlugin`, set `name`/`description`/`group`, implement `on_enable(ctx)` /
    `on_disable(ctx)`, and set `config_model` (the default `config_schema()` derives the
    settings form from it).
@@ -35,8 +41,9 @@ facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
    `PluginManager.component(id)`, never `plugins()` (which lists features only).
 
 ## Adding a new provider (LLM or TTS)
-1. Subclass `LLMProvider` in `core/intelligence/providers/llm/<name>.py` (or `TTSProvider` in
-   `core/intelligence/providers/tts/local/<name>.py` / `tts/remote/<name>.py`).
+1. Subclass `LLMProvider` in `core/intelligence/providers/llm/<name>.py` (or a package of its
+   own there, as `gemini/` and `openai_compatible/` are), or `TTSProvider` in
+   `core/intelligence/providers/tts/vendors/<name>.py`.
 2. Implement the abstract methods; keep network calls in pure modules (vendored HTTP lib
    or stdlib), no UI imports.
 3. Register it — **one recipe, both kinds** (they share `ProviderRegistry`; ADR-014):
