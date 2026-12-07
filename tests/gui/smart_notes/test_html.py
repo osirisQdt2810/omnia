@@ -1591,6 +1591,8 @@ class TestRandomVoicesReachTheCatalog:
 
         assert set(half) == {
             "llm_providers",
+            # The Sound list carries the endpoints too (§5.4); their voices stay the page's.
+            "tts_providers",
             "image_providers",
             "text_models",
             "image_models",
@@ -1599,4 +1601,5 @@ class TestRandomVoicesReachTheCatalog:
             "stt_endpoint_models",
             "provider_labels",
         }
-        assert set(half["provider_labels"]) == {"llm", "stt"}
+        assert set(half["provider_labels"]) == {"llm", "tts", "stt"}
+        assert "voices" not in half

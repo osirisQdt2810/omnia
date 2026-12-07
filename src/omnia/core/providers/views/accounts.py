@@ -205,18 +205,23 @@ def default_models(
             }
             for kind in ("text", "image")
         },
-        "sound": {"provider": tts.provider, "model": _tts_default_voice(tts.active())},
+        "sound": {"provider": tts.provider, "model": _tts_default_voice(tts)},
         "stt": {"provider": stt.provider, "model": stt.default_model(), "mode": mode},
     }
 
 
-def _tts_default_voice(tts_active: object | None) -> str:
+def _tts_default_voice(tts: TTSSettings) -> str:
     """The active TTS provider's stored selectable "voice", mirroring ``_tts_voice_field``.
 
     Reads the ``voice`` field for providers that have one (a blank voice stays blank — the
-    provider's own built-in default), and "" for a voice-less provider (google_translate) or
-    one with neither field.
+    provider's own built-in default), an endpoint's ``endpoint_voice``, and "" for a voice-less
+    provider (google_translate) or one with neither field.
     """
+    from omnia.core.config.models import custom_provider_label
+
+    if custom_provider_label(tts.provider):
+        return tts.endpoint_voice
+    tts_active = tts.active()
     if tts_active is None:
         return ""
     if hasattr(tts_active, "voice"):
@@ -376,12 +381,13 @@ FIELD_INFO: dict[str, Text] = {
         "nói). Với omnia-infer, CPU | GPU bên cạnh cho biết server chạy nó ở đâu.",
     ),
     "embedding_model": Text(
-        "The model that turns sentences into vectors through this endpoint (Voice Answer's "
-        "meaning check, the Assistant's search).",
-        "Model biến câu thành vector qua endpoint này (phần kiểm tra ý nghĩa của Voice "
-        "Answer, phần tìm kiếm của Assistant).",
+        "Turns sentences into vectors: Voice Answer's meaning check, the Assistant's search.",
+        "Biến câu thành vector: kiểm tra ý nghĩa của Voice Answer, tìm kiếm của Assistant.",
     ),
 }
+
+
+_VECTORS = Text("Sentence vectors model", "Model vector câu")
 
 
 def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
@@ -438,12 +444,7 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                         "model",
                         "",
                     ),
-                    (
-                        "embedding_model",
-                        Text("Sentence vectors model", "Model vector câu"),
-                        "model",
-                        "",
-                    ),
+                    ("embedding_model", _VECTORS, "model", ""),
                     *_admin_field(endpoint),
                 ],
                 # Marks it removable: a shipped provider cannot be deleted, one you added can.

@@ -238,3 +238,14 @@ def test_an_unrelated_choice_is_untouched(repo):
 
     assert hub.stt().name == "openai_compatible"
     assert hub.preset_choice("stt") == AIChoice()
+
+
+class TestAnEndpointAsTheSoundDefault:
+    def test_its_voice_is_kept_beside_the_choice_and_spoken_by_default(self, repo):
+        repo.set_provider_fields("llm", _LOCAL, [("tts_model", "text", "kokoro-82m")])
+        repo.set_active_tts(_LOCAL, voice="af_heart")
+
+        config = _tts_config(_hub(repo), "")
+
+        assert (config["model"], config["voice"]) == ("kokoro-82m", "af_heart")
+        assert repo.tts_settings().endpoint_voice == "af_heart"
