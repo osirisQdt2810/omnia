@@ -21,9 +21,9 @@ from typing import Any, Optional
 # spelt the same so its declarations keep working. ``note_fields`` is several fields of that
 # note type, in order, stored comma-joined. ``note_type_map`` is a ``{note type: entry}`` table
 # whose entries are drawn from :attr:`ConfigField.entry_fields`, one note type at a time.
-# ``model_source`` is a model choice: Builtin (a provider Omnia runs on this computer, and one of
-# its models) or Remote (a cloud provider or an endpoint, and the model it names), drawn by the
-# shared two-source control (``gui/web/model-source.js``). Its field stores the model id; the
+# ``model_source`` is a model choice: a provider (a cloud service or one of the learner's own
+# endpoints, one ordered list) and one of its models, drawn by the shared model control
+# (``gui/web/model-source.js``). Its field stores the model id; the
 # provider id is stored under :attr:`ConfigField.provider_key`, a ``str`` field of its own.
 FIELD_KINDS = (
     "bool",

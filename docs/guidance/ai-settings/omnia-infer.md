@@ -48,7 +48,7 @@ models there, and use it like any other provider.
    **Speech model**, **Sound model**, **Sentence vectors model**) is a list with **CPU | GPU**
    beside it.
    - A list holds only the models you prepared for that mode. Each says **Ready** (its weights are
-     here) or **downloads 1100 MB**.
+     here) or **Downloads 1.1 GB** (what picking it downloads).
    - Picking does nothing yet: the card says **Not saved yet** and what **Save** will download.
    - Press **Save**. The weights download with their percent and **Cancel**, then the model loads.
    - The list under **Models** shows **Downloading weights 37% (picked in 🔑 Keys)** meanwhile.

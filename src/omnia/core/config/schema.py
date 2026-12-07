@@ -11,8 +11,9 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   type does not say what it means (a key combination, a deck or a note type is a ``str``;
   ADR-042), and ``Field(..., allow_new=True)`` -> a deck or note type that may not exist yet,
 * ``Field(..., renders_as="model_source", model_kind="stt", provider_key="<str key>",
-  offers_default=False)`` -> a model choice (Builtin or Remote) whose provider is stored under
-  ``provider_key``; that provider field is the control's other half, so it is not a row,
+  offers_default=False)`` -> a model choice (a provider and its model) whose provider is
+  stored under ``provider_key``; that provider field is the control's other half, so it is
+  not a row,
 * ``Field(..., description=)`` -> the field's ``help`` (the GUI tooltip),
 * ``Field(..., title=)`` -> the label; both stay the ``Text`` pairs they were declared as,
 * ``Field(..., choice_labels={value: Text(...)})`` -> what each stored choice reads as,

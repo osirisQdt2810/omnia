@@ -40,7 +40,8 @@ from omnia.core.runtime.native_runtime import (
 #: instead of assuming the default one) and drops machine-specific paths from a lock's header;
 #: no contract change. **0.6.4** launches a vLLM-served model through its environment's own
 #: Python rather than the console script; no contract change. Its CLI contract:
-#: ``init --home H`` (a home with no model; a 0.3/0.5 home is upgraded in place), ``token adopt <name> --stdin [--admin]``, ``serve --home H
+#: ``init --home H`` (a home with no model; a 0.3/0.5 home is upgraded in place),
+#: ``token adopt <name> --stdin [--admin]``, ``serve --home H
 #: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
 VERSION = "0.6.4"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"

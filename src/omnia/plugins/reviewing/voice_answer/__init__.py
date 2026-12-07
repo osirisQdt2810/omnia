@@ -3,13 +3,13 @@
 A shortcut (default Ctrl+Shift+R) or the 🎤 button (in Anki's bottom bar after Edit by default,
 through ``ctx.bar``; or a corner of the card) records with Anki's own recorder; the
 recording is transcribed off the main thread by a speech-to-text provider (``core/providers/
-stt`` — local faster-whisper by default, so the voice never leaves the machine); then:
+stt`` — a cloud model or one of the learner's own endpoints, chosen once); then:
 
 * **a typing card** (``{{type:…}}``): the transcript goes into the answer box and the card is
   answered as Enter would — Typing Accuracy grades it exactly as if it had been typed;
 * **a speaking card**: the answer side shows what was said next to the model answer, with a
   check of the key phrases it covered (:mod:`.domain.check.coverage`, offline), optionally a
-  meaning check (:mod:`.domain.check.semantic`, local model) and AI feedback
+  meaning check (:mod:`.domain.check.semantic`, the hub's sentence-vectors model) and AI feedback
   (:mod:`.domain.check.feedback`, the Smart Notes LLM).
 
 In **Auto mode** (hands-free) nothing is pressed: on the note types it applies to, the
@@ -143,7 +143,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "**What it is**\n"
         "- Answer a card out loud. Press Ctrl+Shift+R (or the 🎤 button after Edit, in "
         "Anki's bottom bar), speak, press again.\n"
-        "- Speech is recognised on your own computer by default, offline and free.\n"
+        "- Speech is recognised by the speech-recognition model you pick: a cloud one "
+        "(OpenAI, Groq) or one of your own endpoints, such as omnia-infer on this "
+        "computer.\n"
         "\n"
         "**What it does on your cards**\n"
         "- A card with a typing box: your words go into the box and the card is answered, "
@@ -160,8 +162,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "time”: pay off ✓, in the long run ✗ (✓ with the meaning check on).\n"
         "\n"
         "**Tips**\n"
-        "- Enable the speech runtime once in AI → Settings → Native runtimes; the model "
-        "downloads the first time you speak.\n"
+        "- Pick a speech-recognition model once: AI → Settings → Speech recognition (a "
+        "cloud key or your own endpoint in 🔑 Keys), or this pane's Model.\n"
+        "- The meaning check needs a Sentence vectors model, picked on your omnia-infer "
+        "endpoint's card in 🔑 Keys.\n"
         "- Mode → Auto (hands-free): it listens by itself once the question's audio ends, "
         "and stops when you pause. Use headphones.\n"
         "- On a quiz card, say the option's number, letter or words, or the order (“three, "
@@ -171,8 +175,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "**Đây là gì**\n"
         "- Trả lời thẻ bằng giọng nói. Nhấn Ctrl+Shift+R (hoặc nút 🎤 sau nút Edit, ở thanh "
         "dưới cùng của Anki), nói, rồi nhấn lại.\n"
-        "- Mặc định giọng nói được nhận dạng ngay trên máy tính của bạn, không cần mạng và "
-        "miễn phí.\n"
+        "- Giọng nói được nhận dạng bằng model nhận dạng giọng nói bạn chọn: model trên "
+        "mạng (OpenAI, Groq) hoặc một endpoint của riêng bạn, như omnia-infer trên máy tính "
+        "này.\n"
         "\n"
         "**Tác dụng trên thẻ của bạn**\n"
         "- Thẻ có ô gõ đáp án: lời bạn được điền vào ô và thẻ được trả lời, nên Typing "
@@ -188,8 +193,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "pay off ✓, in the long run ✗ (✓ khi bật kiểm tra nghĩa).\n"
         "\n"
         "**Mẹo**\n"
-        "- Bật speech runtime một lần trong AI → Cài đặt → Runtime cục bộ; model được tải "
-        "về lần đầu bạn nói.\n"
+        "- Chọn model nhận dạng giọng nói một lần: AI → Cài đặt → Nhận dạng giọng nói (một "
+        "key trên mạng hoặc endpoint của bạn trong 🔑 Key), hoặc mục Model của trang này.\n"
+        "- Kiểm tra nghĩa cần một model vector câu, chọn trên thẻ endpoint omnia-infer của "
+        "bạn trong 🔑 Key.\n"
         "- Chế độ → Tự động (rảnh tay): tự nghe khi audio của câu hỏi phát xong, và dừng "
         "khi bạn ngừng nói. Hãy dùng tai nghe.\n"
         "- Ở thẻ kiểm tra, hãy nói số, chữ cái hoặc nội dung của lựa chọn, hoặc thứ tự (“ba, "
@@ -208,7 +215,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
     config_model = VoiceAnswerSettings
     # Chosen on its form beside what uses each (ADR-034): the speech model under the record
     # shortcut, the text model as "Ask the AI for feedback"'s dependent row, shown only while
-    # that is on. A device or compute type stays the machine's, under [stt.faster_whisper].
+    # that is on.
     ai_needs = (
         AINeed(
             "stt",
