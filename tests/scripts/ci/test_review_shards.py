@@ -12,6 +12,8 @@ from collections import Counter
 
 import pytest
 
+from scripts.ci import review_shards
+from scripts.ci.review_marker import ReviewMarker
 from scripts.ci.review_shards import ReviewShards, main
 
 #: One path per area, plus the awkward ones: the package root, an unlisted core package, a
@@ -119,7 +121,7 @@ class TestTheAreas:
 
 
 class TestTheCommandLine:
-    def test_it_writes_one_file_per_shard_and_prints_the_matrix(self, tmp_path, capsys):
+    def test_it_writes_one_file_per_shard_and_prints_the_plan(self, tmp_path, capsys):
         changed = tmp_path / "changed.txt"
         paths = _many(ReviewShards.THRESHOLD + 10)
         changed.write_text("\n".join(paths) + "\n", encoding="utf-8")
@@ -127,14 +129,52 @@ class TestTheCommandLine:
 
         assert main(["review_shards", str(changed), str(out)]) == 0
 
-        names = json.loads(capsys.readouterr().out)
-        assert names == list(ReviewShards.names())
+        plan = json.loads(capsys.readouterr().out)
+        names = list(ReviewShards.names())
+        assert plan["shards"] == names
+        # Without the PR's comments there is no marker: every shard is reviewed in full.
+        assert plan["review"] == names
+        assert {entry["mode"] for entry in plan["modes"].values()} == {"full"}
         written = [
             line
             for name in names
             for line in (out / f"{name}.txt").read_text(encoding="utf-8").splitlines()
         ]
         assert sorted(written) == sorted(paths)
+
+    def test_a_carried_shard_is_listed_but_not_reviewed(
+        self, tmp_path, capsys, monkeypatch
+    ):
+        changed = tmp_path / "changed.txt"
+        changed.write_text("src/omnia/gui/window.py\n", encoding="utf-8")
+        marker = ReviewMarker("all", "a" * 40, "APPROVE")
+        comments = tmp_path / "comments.json"
+        body = f"## Claude review: all\nok\nVERDICT: APPROVE\n{marker.render()}"
+        comments.write_text(
+            json.dumps([{"user": {"login": "claude[bot]"}, "body": body}]),
+            encoding="utf-8",
+        )
+
+        class _Unchanged:
+            def __init__(self, root):
+                pass
+
+            def is_ancestor(self, sha):
+                return True
+
+            def changed_since(self, sha):
+                return set()
+
+        monkeypatch.setattr(review_shards, "GitHistory", _Unchanged)
+        assert (
+            main(["review_shards", str(changed), str(tmp_path / "s"), str(comments)])
+            == 0
+        )
+
+        plan = json.loads(capsys.readouterr().out)
+        assert plan["shards"] == ["all"]
+        assert plan["review"] == []
+        assert plan["modes"]["all"]["reason"] == f"carried from {'a' * 40}"
 
     def test_wrong_arguments_print_usage(self, capsys):
         assert main(["review_shards"]) == 2
