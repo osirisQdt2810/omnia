@@ -35,8 +35,8 @@ def tree() -> SourceTree:
 def _ids_by_section() -> dict[str, set[str]]:
     """``{section package name: the component and sample-feature ids it holds}``."""
     import omnia.plugins  # noqa: F401 - the import registers every component and section
+    from omnia.core.components.sections import registered_sections
     from omnia.core.registry import get_registered
-    from omnia.core.sections import registered_sections
     from omnia.plugins.samples.sample_library.features.registry import (
         SAMPLE_FEATURE_REGISTRY,
     )

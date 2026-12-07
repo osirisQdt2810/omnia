@@ -43,7 +43,7 @@ class _Harness:
     """Runs ``on_save`` with the option posted, recording every question and field added."""
 
     def __init__(self, monkeypatch, *, stored_on=False, answer=True, fields=None):
-        from omnia.core.config.models import LLMSettings
+        from omnia.core.components.config.models import LLMSettings
 
         def configured(name: str) -> SmartNotesNoteTypeConfig:
             return SmartNotesNoteTypeConfig(

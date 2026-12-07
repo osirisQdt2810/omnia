@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 logger = get_logger("voice_answer")
 

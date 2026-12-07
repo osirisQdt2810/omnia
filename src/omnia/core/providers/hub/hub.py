@@ -33,7 +33,7 @@ from omnia.core.providers.usage import (
 from omnia.core.runtime.wakers import RuntimeWaker, endpoint_waker
 
 if TYPE_CHECKING:
-    from omnia.core.config.models import LLMSettings, TTSSettings
+    from omnia.core.components.config.models import LLMSettings, TTSSettings
     from omnia.core.network.http import HttpClient
     from omnia.core.providers.embedding import Embedder
 
@@ -82,7 +82,7 @@ class ProviderHub:
         # config change (e.g. an Auto-detect voice edit) is picked up without an Anki restart. The
         # positional ``llm_settings``/``tts_settings`` snapshots stay for the dialog one-shot hubs
         # and tests and are used only when ``config`` is None. Typed ``Any`` to avoid a hard import
-        # cycle with omnia.core.config.
+        # cycle with omnia.core.components.config.
         self._configs = ProviderConfigs(config, llm_settings, tts_settings)
         self._http = http
         # Every built provider is wrapped so each generation records usage (calls + rough

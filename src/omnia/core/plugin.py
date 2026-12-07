@@ -2,7 +2,7 @@
 :class:`PluginContext` every component is handed.
 
 The settings-form descriptors a plugin's schema is made of (:class:`ConfigField` and co.) live in
-``core/config/fields``.
+``core/components/config/fields``.
 
 Import-light by design: no ``aqt``/``anki`` at runtime. Seam types are referenced only
 under ``TYPE_CHECKING`` so feature logic stays unit-testable headless.
@@ -20,8 +20,8 @@ if TYPE_CHECKING:
 
     from pydantic import BaseModel
 
-    from omnia.core.config import ConfigRepository
-    from omnia.core.config.fields import ConfigField
+    from omnia.core.components.config import ConfigRepository
+    from omnia.core.components.config.fields import ConfigField
     from omnia.core.providers import ProviderHub
     from omnia.core.providers.presets import AIChoice, AINeed
     from omnia.core.reviewer.bottom_bar import BottomBar
@@ -99,7 +99,7 @@ class Component:
     The :class:`~omnia.core.manager.PluginManager` builds one instance of every registered
     component and calls :meth:`on_enable` when :meth:`starts_on` says so, :meth:`on_disable` at
     teardown. Three kinds exist (ADR-063): :class:`FeaturePlugin`, the feature a learner
-    switches on; and, in ``core/sections``, ``SectionSetting`` (always on, a tab of its
+    switches on; and, in ``core/components/sections``, ``SectionSetting`` (always on, a tab of its
     section's settings window) and ``SectionFacility`` (always on, no switch and no tab: a
     section's library or service).
 
@@ -176,7 +176,7 @@ class Component:
         skipped for the bespoke dialogs. Returns ``[]`` when the plugin declares no model.
 
         Args:
-            repo: The :class:`~omnia.core.config.repository.ConfigRepository`, when the caller
+            repo: The :class:`~omnia.core.components.config.repository.ConfigRepository`, when the caller
                 has one. Optional, and ignored by this default — it exists for a plugin whose
                 OPTIONS depend on current settings rather than only on its own model, such as a
                 model picker that can only list what the configured provider serves.
@@ -191,7 +191,7 @@ class Component:
             return []
         # Imported lazily so this base module stays free of a hard config/pydantic dependency
         # (it is referenced only under TYPE_CHECKING above).
-        from omnia.core.config.schema import schema_from_model
+        from omnia.core.components.config.schema import schema_from_model
 
         return schema_from_model(self.config_model)
 

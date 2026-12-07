@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.config.fields import ConfigField
+from omnia.core.components.config.fields import ConfigField
 from omnia.gui.settings.form.config_panel import HelpText, field_payload
 
 

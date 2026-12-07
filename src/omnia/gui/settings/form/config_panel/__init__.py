@@ -5,7 +5,7 @@ window built out of raw Qt widgets: a ``QFormLayout`` of spin boxes and combos, 
 made of gradients and animated switches. Two different products, one button apart.
 
 So the form moved into the page. This module is the half of that worth testing: given a
-plugin's declared :class:`~omnia.core.config.fields.ConfigField` list and its current values, it
+plugin's declared :class:`~omnia.core.components.config.fields.ConfigField` list and its current values, it
 produces the JSON the page renders — including **which control** each field gets, which is a
 judgement rather than a lookup:
 
@@ -21,7 +21,7 @@ judgement rather than a lookup:
   (``off_label``);
 * a choice whose options each carry a sentence (``choice_help``) is drawn as cards, each
   option with what picking it does;
-* several cutoffs a model declares as one :class:`~omnia.core.config.fields.Bands` track are one
+* several cutoffs a model declares as one :class:`~omnia.core.components.config.fields.Bands` track are one
   control: handles on a single track, with each band between them a toggle;
 * a key combination is recorded by pressing it, never typed: the page shows it the way this
   platform writes it and asks the Qt side to record a new one (ADR-042);

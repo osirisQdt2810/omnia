@@ -39,7 +39,7 @@ class TestHoldingAutoFlip:
     """Through the capability Auto Flip publishes while it is on (ADR-019), never an import."""
 
     def test_the_question_is_held_when_auto_flip_is_on(self):
-        from omnia.core import services
+        from omnia.core.components import services
 
         held: list[int] = []
         services.provide(
@@ -57,7 +57,7 @@ class TestHoldingAutoFlip:
         ReviewerBridge().hold_auto_flip(7)  # no service: no error
 
     def test_its_failure_does_not_cost_the_answer(self):
-        from omnia.core import services
+        from omnia.core.components import services
 
         def broken(_self, _cid):
             raise RuntimeError("timer gone")
@@ -71,7 +71,7 @@ class TestHoldingAutoFlip:
             services.revoke("auto_flip.runtime")
 
     def test_the_answer_is_held_and_released_through_the_same_capability(self):
-        from omnia.core import services
+        from omnia.core.components import services
 
         calls: list[tuple[str, int]] = []
         runtime = type(
@@ -92,7 +92,7 @@ class TestHoldingAutoFlip:
         assert calls == [("hold", 7), ("release", 7)]
 
     def test_an_auto_flip_without_the_answer_hold_is_left_alone(self):
-        from omnia.core import services
+        from omnia.core.components import services
 
         services.provide(
             "auto_flip.runtime", type("R", (), {"hold_question": lambda _s, _c: None})()

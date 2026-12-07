@@ -21,9 +21,9 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
+from omnia.core.components.sections import SectionSetting
 from omnia.core.plugin import FeatureTarget
-from omnia.core.sections import SectionSetting
 
 if TYPE_CHECKING:
     from omnia.core.reviewer.ease_pipeline import GraderSlot

@@ -15,8 +15,8 @@ from typing import Any, ClassVar
 
 from omnia.core.assistant.knowledge.guide_source import GuideSource
 from omnia.core.assistant.knowledge.passage import Passage
+from omnia.core.components.logs import get_logger
 from omnia.core.guides import TitledGuide
-from omnia.core.logging import get_logger
 
 logger = get_logger("assistant")
 

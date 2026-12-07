@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 from omnia.gui.settings.form.config_panel.controls import step
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.config.fields import ConfigField
+    from omnia.core.components.config.fields import ConfigField
 
 
 def on_value(field: ConfigField) -> Any:

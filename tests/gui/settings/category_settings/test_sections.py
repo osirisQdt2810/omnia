@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 
 import omnia.plugins  # noqa: F401  (runs every @register)
+from omnia.core.components.sections import Section, SectionSetting, registered_sections
 from omnia.core.plugin import Component
 from omnia.core.registry import get_registered
-from omnia.core.sections import Section, SectionSetting, registered_sections
 from omnia.gui.settings.category_settings.sections import CategorySettings
 from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
 from omnia.plugins.grading.settings.grading_status import GradingStatusSetting

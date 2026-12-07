@@ -1,6 +1,6 @@
 """Which categories have settings tabs, and what each of their tabs holds (ADR-041, ADR-063).
 
-Decided from the registered sections alone — a ``Section`` (``core/sections``) names its
+Decided from the registered sections alone — a ``Section`` (``core/components/sections``) names its
 settings in tab order, and each is a hosted ``SectionSetting`` — so a new tab needs no table
 here. Pure: no ``aqt``/``anki``.
 """
@@ -11,16 +11,16 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import tr
-from omnia.core.logging import get_logger
 from omnia.gui.settings.categories import feature_style
 from omnia.gui.settings.form.config_panel import ShortcutDescriber, panel_payload
 from omnia.gui.settings.page.entries import SectionTab
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.config import ConfigRepository
+    from omnia.core.components.config import ConfigRepository
+    from omnia.core.components.sections import Section
     from omnia.core.plugin import Component
-    from omnia.core.sections import Section
     from omnia.gui.settings.controls.model_choices import ModelChoices
 
 logger = get_logger()

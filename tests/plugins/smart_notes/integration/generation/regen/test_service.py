@@ -795,7 +795,7 @@ class TestPluginPublishesTheCapability:
     """The mechanism behind "Smart Notes off ⇒ search still works, generation does not"."""
 
     def test_enable_publishes_and_disable_withdraws(self):
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.plugins.smart_notes import SmartNotesPlugin
 
         assert services.lookup(REGENERATION_SERVICE) is None
@@ -812,7 +812,7 @@ class TestPluginPublishesTheCapability:
             services.revoke(REGENERATION_SERVICE)
 
     def test_re_enable_publishes_the_new_instance(self):
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.plugins.smart_notes import SmartNotesPlugin
 
         plugin = SmartNotesPlugin()
@@ -835,7 +835,7 @@ class TestPluginPublishesTheCapability:
     def test_a_publication_that_is_never_revoked_still_resolves(self):
         # What an ``on_enable`` whose ``on_disable`` is never reached leaves behind — the two
         # tests above only stay clean because each one revokes in a ``finally``.
-        from omnia.core import services
+        from omnia.core.components import services
 
         services.provide(REGENERATION_SERVICE, object())
 
@@ -846,7 +846,7 @@ class TestPluginPublishesTheCapability:
         # tests/core/test_services.py, i.e. the single file no other test could dirty. Without
         # the autouse fixture in tests/conftest.py the publication above is still resolvable
         # here — and in every later test asserting a consumer degrades when NOBODY provides.
-        from omnia.core import services
+        from omnia.core.components import services
 
         assert services.lookup(REGENERATION_SERVICE) is None
 

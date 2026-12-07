@@ -8,9 +8,9 @@ nested model or a complex list/dict the generic schema deriver skips anyway.
 The whole settings tree is persisted in the SYNCED collection config (``omnia:smart_notes``),
 so it is loaded — and written back — by every device the user syncs, on whatever Omnia version
 each one runs. Every model in that tree therefore extends
-:class:`~omnia.core.config.base.PersistedModel` (unknown keys survive a round trip instead of
+:class:`~omnia.core.components.config.base.PersistedModel` (unknown keys survive a round trip instead of
 raising); only :class:`SmartNotesFieldRule`, which the engine compiles in memory and never
-stores, stays a :class:`~omnia.core.config.base.StrictModel`.
+stores, stays a :class:`~omnia.core.components.config.base.StrictModel`.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from typing import Any, Optional
 from pydantic import Field, validator
 
 from omnia import envs
-from omnia.core.config.base import PersistedModel, StrictModel
+from omnia.core.components.config.base import PersistedModel, StrictModel
 from omnia.plugins.smart_notes.gen_status import is_status_field
 from omnia.plugins.smart_notes.provenance import ALWAYS
 
@@ -243,7 +243,7 @@ class SmartNotesFieldConfig(PersistedModel):
         An empty chain carries no information — it IS the legacy default — so writing the key
         would only announce this release's schema to the synced collection. That matters
         because the blob syncs to devices on OTHER releases: one on a build from before
-        :class:`~omnia.core.config.base.PersistedModel` (ADR-010) still validates with
+        :class:`~omnia.core.components.config.base.PersistedModel` (ADR-010) still validates with
         ``extra = "forbid"`` and has no ``try`` around
         :meth:`~omnia.plugins.smart_notes.integration.store.SmartNotesStore.load`, so a single
         unknown key there is not a lost setting but a crash on every note-add hook. Omitting it
@@ -353,7 +353,7 @@ class SmartNotesNoteTypeConfig(PersistedModel):
 
         Args:
             canonical: Maps a stored LLM provider id to the id it resolves to, e.g.
-                :meth:`~omnia.core.config.models.LLMSettings.canonical_provider`.
+                :meth:`~omnia.core.components.config.models.LLMSettings.canonical_provider`.
         """
         shown: SmartNotesNoteTypeConfig = self.copy(deep=True)
         for field in shown.fields:
@@ -383,7 +383,7 @@ class SmartNotesNoteTypeConfig(PersistedModel):
         Args:
             stored: The note type as the collection holds it, before this save.
             canonical: The same resolver the display used, e.g.
-                :meth:`~omnia.core.config.models.LLMSettings.canonical_provider`.
+                :meth:`~omnia.core.components.config.models.LLMSettings.canonical_provider`.
         """
         pins = {
             field.field: field.provider
@@ -629,7 +629,7 @@ class SmartNotesSettings(PersistedModel):
 
         Same reasoning as :meth:`SmartNotesFieldConfig.dict`, and the same stakes: this blob
         SYNCS. A device on a build from before
-        :class:`~omnia.core.config.base.PersistedModel` (ADR-010) validates it with
+        :class:`~omnia.core.components.config.base.PersistedModel` (ADR-010) validates it with
         ``extra = "forbid"`` and has no ``try`` around
         :meth:`~omnia.plugins.smart_notes.integration.store.SmartNotesStore.load`, so an
         unknown key there is not a lost setting — it is a crash on every note-add hook. A user

@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from omnia.core.config.fields import ConfigField
+from omnia.core.components.config.fields import ConfigField
 from omnia.gui.assets import (
     info_marker,
     model_source,
@@ -1135,8 +1135,8 @@ class TestTheReCheckModel:
 def _placed(config_dir, plugin, payload: dict) -> dict:
     """``payload`` as the dialog sends it: the feature's model rows placed among its fields."""
     import omnia.plugins  # noqa: F401  (registration side effect)
-    from omnia.core.config.repository import ConfigRepository
-    from omnia.core.config.storage.loader import ConfigLoader
+    from omnia.core.components.config.repository import ConfigRepository
+    from omnia.core.components.config.storage.loader import ConfigLoader
     from omnia.gui.settings.controls.feature_models import FeatureModels
 
     repo = ConfigRepository(ConfigLoader(config_dir))
@@ -1362,8 +1362,8 @@ class TestTheModelRows:
     def test_a_hidden_last_row_leaves_the_row_above_closing_the_group(
         self, run_in_page, config_dir
     ):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
         from omnia.core.providers.presets import AINeed
         from omnia.gui.settings.controls.feature_models import FeatureModels
 

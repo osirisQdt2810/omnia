@@ -21,8 +21,8 @@ import re
 from dataclasses import replace
 from typing import Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.core.providers.presets import AIChoice
 from omnia.plugins.intelligence.phrase_check.domain import prompt as prompt_module
 from omnia.plugins.intelligence.phrase_check.domain.correction import (

@@ -341,7 +341,7 @@ def card_side_av_text(card: Any, side: str) -> str:
     try:
         return str(method())
     except Exception:
-        from omnia.core.logging import get_logger
+        from omnia.core.components.logs import get_logger
 
         get_logger().exception("card_side_av_text: failed to render %s", side)
         return ""

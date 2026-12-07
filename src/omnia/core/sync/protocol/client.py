@@ -27,8 +27,8 @@ from collections.abc import Callable
 from typing import Any, Optional
 from urllib.parse import quote
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.core.sync.identity.pairing import PairingAddress
 from omnia.core.sync.protocol.inventory import (
     NEWER_OMNIA,

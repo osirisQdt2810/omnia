@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 from urllib.parse import parse_qs, urlparse
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.plugins.general.word_lookup.services.errors import (
     CheckFailedError,
     PhraseCheckUnavailableError,

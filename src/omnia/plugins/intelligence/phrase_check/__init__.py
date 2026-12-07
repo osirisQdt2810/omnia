@@ -32,10 +32,10 @@ from typing import Any, Optional
 
 # Aliased: importing this plugin's own ``services`` subpackage sets the package attribute
 # ``services`` to it, which would replace a plain ``services`` name bound here.
-from omnia.core import services as core_services
-from omnia.core.config.fields import ConfigField
+from omnia.core.components import services as core_services
+from omnia.core.components.config.fields import ConfigField
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text, join
-from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.providers.presets import AIChoice, AINeed
 from omnia.core.registry import register

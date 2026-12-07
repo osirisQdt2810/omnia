@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from omnia.core.config.models import LLMSettings
+from omnia.core.components.config.models import LLMSettings
 from omnia.core.i18n import tr
 from omnia.core.providers.endpoints.mode_switch import EndpointModeSwitch
 from omnia.core.providers.errors import ProviderError

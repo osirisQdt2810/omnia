@@ -48,7 +48,7 @@ from aqt.qt import QApplication, QMainWindow, QMenu  # noqa: E402
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
+from omnia.core.components.config import ConfigLoader, ConfigRepository  # noqa: E402
 from omnia.plugins.smart_notes.config import (  # noqa: E402
     FieldDep,
     FieldToolConfig,

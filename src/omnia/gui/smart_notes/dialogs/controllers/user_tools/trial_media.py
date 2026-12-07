@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, Optional
 
 from omnia.core import anki_compat
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import t
-from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine.tools import INPUT_KIND_EXTENSIONS, TEXT_INPUT
 from omnia.plugins.smart_notes.engine.tools.user.trial.media_sample import (
     MediaSampleStage,

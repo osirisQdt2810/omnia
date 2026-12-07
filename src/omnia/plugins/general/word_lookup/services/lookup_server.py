@@ -13,7 +13,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Optional, TypeVar
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.plugins.general.word_lookup.services.errors import (
     CheckFailedError,
     PhraseCheckUnavailableError,

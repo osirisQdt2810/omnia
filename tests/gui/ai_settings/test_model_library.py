@@ -73,8 +73,8 @@ class _Runtime:
 @pytest.fixture
 def library(config_dir, monkeypatch):
     from omnia.core import anki_compat
-    from omnia.core.config.repository import ConfigRepository
-    from omnia.core.config.storage.loader import ConfigLoader
+    from omnia.core.components.config.repository import ConfigRepository
+    from omnia.core.components.config.storage.loader import ConfigLoader
     from omnia.core.providers.infer import InferAdmin, InferClientFactory
     from omnia.gui.ai_settings.controllers import ModelLibraryController
 

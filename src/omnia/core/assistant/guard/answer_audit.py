@@ -57,7 +57,7 @@ from omnia.core.assistant.prompting.reply_parser import (
     ReplyParser,
 )
 from omnia.core.assistant.reply import AssistantReply, Citation, ReplyKind
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 logger = get_logger("assistant")
 

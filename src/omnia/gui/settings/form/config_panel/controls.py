@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.config.fields import ConfigField
+    from omnia.core.components.config.fields import ConfigField
 
 
 #: Up to this many options, a ``choice`` is drawn as a segmented control rather than a dropdown.

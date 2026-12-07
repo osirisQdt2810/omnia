@@ -27,8 +27,8 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.folder_remover import FolderRemover
 from omnia.core.runtime.native_runtime import NativeRuntimeManager

@@ -26,7 +26,8 @@ from typing import TYPE_CHECKING, Any
 from omnia.core.i18n import Text, tr
 
 if TYPE_CHECKING:
-    from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
+    from omnia.core.components.config import LLMSettings, TTSSettings
+    from omnia.core.components.config.models import STTSettings
 
 #: No words: a card with nothing to say about its balance.
 _NONE = Text("", "")  # i18n: keep (empty)
@@ -61,7 +62,7 @@ def canonical_llm_provider(provider: str) -> str:
     showed a ``custom:gpu`` row with zero calls beside an ``openai_compatible`` row carrying
     the counts those very calls had made.
     """
-    from omnia.core.config.models import custom_provider_label
+    from omnia.core.components.config.models import custom_provider_label
     from omnia.core.providers.llm.registry import get_llm
 
     cls = get_llm("openai_compatible" if custom_provider_label(provider) else provider)
@@ -194,7 +195,7 @@ def default_models(
         where the sound ``model`` is the configured voice ("" = the provider's default) and
         ``mode`` where an endpoint runs the model ("" = not said).
     """
-    from omnia.core.config.models import custom_provider_label
+    from omnia.core.components.config.models import custom_provider_label
 
     mode = stt.endpoint_mode if custom_provider_label(stt.provider) else ""
     return {
@@ -217,7 +218,7 @@ def _tts_default_voice(tts: TTSSettings) -> str:
     provider's own built-in default), an endpoint's ``endpoint_voice``, and "" for a voice-less
     provider (google_translate) or one with neither field.
     """
-    from omnia.core.config.models import custom_provider_label
+    from omnia.core.components.config.models import custom_provider_label
 
     if custom_provider_label(tts.provider):
         return tts.endpoint_voice
@@ -399,7 +400,7 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
     newly added endpoint appear in Keys immediately — the list is not a copy of anything.
     """
     specs: list[Row] = []
-    from omnia.core.config.models import custom_provider_name
+    from omnia.core.components.config.models import custom_provider_name
 
     for label, endpoint in llm.custom.items():
         specs.append(

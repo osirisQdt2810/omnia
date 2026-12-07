@@ -5,7 +5,7 @@ deciding what SURVIVES a save is config policy, not GUI code, and it is the one 
 plugin that can destroy settings the user never sees.
 
 The hazard is ADR-010's, one layer above the models that ADR fixes.
-:meth:`~omnia.core.config.repository.ConfigRepository.update_section` merges SHALLOWLY, so
+:meth:`~omnia.core.components.config.repository.ConfigRepository.update_section` merges SHALLOWLY, so
 whatever the dialog hands it *is* the stored map afterwards. A dialog that rebuilds that map
 out of what THIS build knows — the tasks it registers, the note types this collection has,
 the options its form can draw — therefore deletes:
@@ -26,8 +26,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.config.fields import ConfigField
-from omnia.core.config.schema import schema_from_model
+from omnia.core.components.config.fields import ConfigField
+from omnia.core.components.config.schema import schema_from_model
 from omnia.plugins.editing.note_maintenance.tasks.base import OptionKind, TaskConfigBase
 
 #: Options the task LIST edits, so no per-task form ever renders them: ``enable`` is its tick

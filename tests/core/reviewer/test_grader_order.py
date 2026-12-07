@@ -72,7 +72,7 @@ class TestGraderOrder:
 
 class TestTheManagerReportsTheLivePipeline:
     def test_the_manager_answers_its_pipelines_order(self, tmp_path, config_dir):
-        from omnia.core.config import ConfigLoader, ConfigRepository
+        from omnia.core.components.config import ConfigLoader, ConfigRepository
         from omnia.core.manager import PluginManager
         from omnia.core.plugin import AddonPaths
 

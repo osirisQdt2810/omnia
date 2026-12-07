@@ -19,8 +19,8 @@ from typing import Any, Optional
 import pytest
 from pydantic import ValidationError
 
-from omnia.core import services
-from omnia.core.config.schema import schema_from_model
+from omnia.core.components import services
+from omnia.core.components.config.schema import schema_from_model
 from omnia.core.providers.presets import AIChoice
 from omnia.plugins.intelligence.phrase_check import (
     CHECK_SERVICE,
@@ -702,7 +702,7 @@ class TestTheTargetLanguageSetting:
 
 
 def test_both_language_settings_are_dropdowns_of_the_prompt_languages():
-    from omnia.core.config.schema import schema_from_model
+    from omnia.core.components.config.schema import schema_from_model
     from omnia.plugins.intelligence.phrase_check.config import PhraseCheckSettings
     from omnia.plugins.intelligence.phrase_check.domain.prompt import (
         LANGUAGE_CHOICES,

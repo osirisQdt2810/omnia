@@ -45,7 +45,7 @@ from omnia.core.agent.policy import AgentPolicy
 from omnia.core.agent.registry import ToolRegistry
 from omnia.core.agent.tool import Tool, ToolResult
 from omnia.core.agent.trace import AgentTrace, TraceStep
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolCall, ToolSpec
 

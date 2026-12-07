@@ -1306,7 +1306,7 @@ class RegistryScanner:
 
     def _sample_features(self) -> None:
         """Each sample feature's description and the fields the Sample Library draws."""
-        from omnia.core.config.schema import schema_from_model
+        from omnia.core.components.config.schema import schema_from_model
         from omnia.plugins.samples.sample_library.features import (
             SAMPLE_FEATURE_REGISTRY,
         )

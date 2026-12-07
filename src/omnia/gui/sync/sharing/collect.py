@@ -15,8 +15,8 @@ from collections.abc import Callable
 from typing import Any, TypeVar
 
 from omnia.core import anki_compat
-from omnia.core.config.models import PROVIDER_SECTIONS
-from omnia.core.logging import get_logger
+from omnia.core.components.config.models import PROVIDER_SECTIONS
+from omnia.core.components.logs import get_logger
 from omnia.core.sync.protocol.inventory import (
     ConfigSummary,
     DeckEntry,

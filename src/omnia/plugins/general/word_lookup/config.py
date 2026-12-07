@@ -1,7 +1,7 @@
 """Word Lookup settings (the plugin's own Pydantic v1 config).
 
 The generic settings form is derived from this model via
-:func:`omnia.core.config.schema.schema_from_model`.
+:func:`omnia.core.components.config.schema.schema_from_model`.
 
 **Per-client profiles.** Two clippers now call the same loopback service — the browser
 extension and the desktop app — and they are not looking at the same thing: the desktop
@@ -27,8 +27,8 @@ from typing import Any
 
 from pydantic import Field, ValidationError
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.logging import get_logger
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.components.logs import get_logger
 
 logger = get_logger("word_lookup")
 

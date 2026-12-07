@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any, Optional
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.plugins.general.word_lookup.services.errors import (
     RegenerationDisabledError,
     RegenerationUnavailableError,
@@ -17,7 +17,7 @@ from omnia.plugins.general.word_lookup.services.payloads import (
 
 logger = get_logger("word_lookup")
 
-# The service seam smart_notes publishes its regeneration on (see ``core/services``).
+# The service seam smart_notes publishes its regeneration on (see ``core/components/services``).
 REGENERATION_SERVICE = "smart_notes.regeneration"
 
 
@@ -49,7 +49,7 @@ class RegenerationGateway:
     def resolve(cls) -> RegenerationGateway:
         """Build a gateway around the published regeneration service (``None`` when absent)."""
         try:
-            from omnia.core import services
+            from omnia.core.components import services
         except ImportError:
             # The seam is not in this build at all. A lookup must not care.
             return cls(None)

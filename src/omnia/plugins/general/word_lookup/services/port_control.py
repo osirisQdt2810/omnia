@@ -3,7 +3,7 @@
 The port is bound once, when Word Lookup starts. Changing it used to mean restarting Anki —
 the help said "or switch Word Lookup off and on", which a facility with no switch cannot do —
 and a port another program held was a traceback in the log and nothing on screen. Word Lookup
-publishes this through ``core/services`` while it runs (:data:`CAPABILITY`), so the Lookup
+publishes this through ``core/components/services`` while it runs (:data:`CAPABILITY`), so the Lookup
 dialog, which is another window's, can move the service to the port typed and say at once
 whether it is free; nothing imports the plugin to do it.
 """

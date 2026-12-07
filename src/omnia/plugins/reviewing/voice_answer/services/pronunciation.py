@@ -41,8 +41,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import message_of, t
-from omnia.core.logging import get_logger
 from omnia.core.pronunciation import TakeFile
 from omnia.core.pronunciation.check import CheckReport, CheckState, CheckVoice, Heard
 from omnia.core.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY

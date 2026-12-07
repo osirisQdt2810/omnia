@@ -20,7 +20,7 @@ from typing import Any, ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 
 # The ``Field(..., renders_as=…)`` keyword a task uses to say what an option HOLDS. Pydantic v1
 # parks an unknown Field keyword in ``field_info.extra``, so the statement lives on the option
@@ -83,7 +83,7 @@ class TaskConfigBase(PersistedModel):
 
     A task's options are persisted config (``[note_maintenance.tasks.<id>]`` in the synced
     collection config), so this extends the shared
-    :class:`~omnia.core.config.base.PersistedModel`: an option key a NEWER Omnia added rides
+    :class:`~omnia.core.components.config.base.PersistedModel`: an option key a NEWER Omnia added rides
     through a load and back into storage untouched, instead of costing the older device the
     whole section (ADR-010).
 

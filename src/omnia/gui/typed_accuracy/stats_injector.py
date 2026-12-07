@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.gui.assets import with_i18n
 
 logger = get_logger("typed_accuracy")

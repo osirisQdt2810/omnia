@@ -27,7 +27,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Optional, Union
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.reviewer.web_injector import parse_message
 from omnia.gui.embedded.page import EmbeddedPage, FrameHost
 

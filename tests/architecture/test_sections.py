@@ -11,8 +11,12 @@ from __future__ import annotations
 
 import pytest
 
+from omnia.core.components.sections import (
+    SectionFacility,
+    SectionSetting,
+    registered_sections,
+)
 from omnia.core.registry import get_registered
-from omnia.core.sections import SectionFacility, SectionSetting, registered_sections
 from tests.architecture.source_tree import SourceTree
 from tests.conftest import REPO_ROOT
 

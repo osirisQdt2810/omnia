@@ -6,8 +6,8 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from omnia.core import anki_compat, i18n
+from omnia.core.components.logs import get_logger
 from omnia.core.guides import GuideCatalog
-from omnia.core.logging import get_logger
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.settings.page import pane_guide
 

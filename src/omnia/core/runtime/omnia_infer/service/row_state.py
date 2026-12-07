@@ -12,8 +12,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text, text_of, tr
-from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.omnia_infer.settings import STOPPED
 from omnia.core.runtime.omnia_infer.setup_state import (

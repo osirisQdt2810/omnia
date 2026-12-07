@@ -13,9 +13,9 @@ import types
 import pytest
 
 from omnia.core import anki_compat
+from omnia.core.components.sections import SectionFacility
 from omnia.core.registry import get_registered
 from omnia.core.reviewer.web_injector import WebInjector
-from omnia.core.sections import SectionFacility
 from omnia.plugins.samples.sample_library import SampleLibraryFacility
 from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 
@@ -119,7 +119,7 @@ class TestTheStudyGuidesAreOffered:
     def test_offered_while_it_runs_and_withdrawn_when_it_stops(
         self, window, interview_installed
     ):
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.plugins.samples.sample_library.services import SampleGuideShelf
 
         plugin = SampleLibraryFacility()

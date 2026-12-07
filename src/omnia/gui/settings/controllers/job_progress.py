@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 if TYPE_CHECKING:
     from omnia.gui.settings.dialog import SettingsDialog
@@ -74,7 +74,7 @@ class JobProgress:
         that can show it, so a closed dialog stops asking where a callback held by one is a call
         into a deleted webview.
         """
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.core.concurrency.progress import progress_service
 
         for plugin in self._window._manager.components():
@@ -122,7 +122,7 @@ class JobProgress:
         between notes, so none is left half-generated — which is why the button goes to
         "Stopping…" rather than straight to gone.
         """
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.core.concurrency.progress import progress_service
 
         tracker = services.lookup(progress_service(str(data.get("id", ""))))

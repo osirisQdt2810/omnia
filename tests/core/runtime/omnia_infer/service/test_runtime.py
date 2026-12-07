@@ -13,8 +13,8 @@ import os
 
 import pytest
 
-from omnia.core.config.repository import ConfigRepository
-from omnia.core.config.storage.loader import TomlConfigLoader
+from omnia.core.components.config.repository import ConfigRepository
+from omnia.core.components.config.storage.loader import TomlConfigLoader
 from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime import wakers

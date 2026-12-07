@@ -23,11 +23,11 @@ from typing import TYPE_CHECKING, Any, Optional
 from aqt.theme import theme_manager
 
 from omnia.core import i18n
+from omnia.core.components.logs import get_logger
+from omnia.core.components.sections import registered_sections
 from omnia.core.guides import GuideCatalog
 from omnia.core.i18n import UiLanguage, t
-from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
-from omnia.core.sections import registered_sections
 from omnia.gui.embedded import EmbeddedFrames
 from omnia.gui.sample_library.pane import SamplePanes
 from omnia.gui.settings.categories import (

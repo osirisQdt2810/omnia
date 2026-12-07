@@ -25,7 +25,7 @@ Step-by-step recipes moved out of CLAUDE.md (read the one you need before starti
 ## Adding a section setting or facility
 A section's own setting (always on, a tab of the section's settings window) or a shared
 facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
-1. Subclass `SectionSetting` or `SectionFacility` (`core/sections/`) in
+1. Subclass `SectionSetting` or `SectionFacility` (`core/components/sections/`) in
    `plugins/<section>/<name>/__init__.py` (settings sit under `plugins/<section>/settings/`,
    as Grading's do), and decorate it with `@register("<name>")`.
 2. List its id in the section's `Section` — `settings` (in tab order) or `facilities` — the

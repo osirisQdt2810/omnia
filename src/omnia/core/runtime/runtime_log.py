@@ -19,7 +19,7 @@ import os
 from collections.abc import Sequence
 from pathlib import Path
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 
 _logger = get_logger("runtime_log")
 

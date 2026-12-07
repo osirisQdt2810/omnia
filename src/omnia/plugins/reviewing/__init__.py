@@ -3,7 +3,7 @@
 Auto Flip, Audio Speed, Voice Answer and Memory Stages (``word_mastery``).
 """
 
-from omnia.core.sections import Section, register_section
+from omnia.core.components.sections import Section, register_section
 
 
 @register_section

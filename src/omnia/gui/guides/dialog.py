@@ -19,9 +19,9 @@ from typing import TYPE_CHECKING, Optional, Union
 from aqt.qt import QDialog, QDialogButtonBox, QLabel, Qt, QVBoxLayout, QWidget
 
 from omnia.core import anki_compat, i18n
+from omnia.core.components.logs import get_logger
 from omnia.core.guides import GuideCatalog, GuideDocument
 from omnia.core.i18n import t, tr
-from omnia.core.logging import get_logger
 from omnia.gui.guides.view import GuideView
 from omnia.gui.widgets import hint_label, localize_buttons
 

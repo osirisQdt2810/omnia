@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia import active_voice_cache
 from omnia.core import anki_compat
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.runtime.native_runtime import default_manager
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
@@ -37,7 +37,7 @@ from omnia.plugins.smart_notes.engine.tools import ToolContext, tools_catalog
 from omnia.plugins.smart_notes.integration import SmartNotesStore
 
 if TYPE_CHECKING:
-    from omnia.core.config import ConfigRepository
+    from omnia.core.components.config import ConfigRepository
 
 logger = get_logger("smart_notes")
 

@@ -79,11 +79,11 @@ class InferAdmin:
     """One endpoint's ``/admin`` surface, with the local-only guard on ``prepare`` (D7).
 
     Args:
-        repo: A :class:`~omnia.core.config.repository.ConfigRepository`-like object, used only
+        repo: A :class:`~omnia.core.components.config.repository.ConfigRepository`-like object, used only
             to recognise THIS computer's own runtime (:class:`~omnia.core.runtime.omnia_infer.
             served_endpoints.ServedEndpoints`); ``None`` (a snapshot hub, a test) means no
             endpoint is ever recognised as local, so :meth:`prepare` always refuses. Typed
-            ``Any`` to avoid a hard import cycle with ``omnia.core.config``.
+            ``Any`` to avoid a hard import cycle with ``omnia.core.components.config``.
         http: The HTTP client calls go through.
         factory: Builds the endpoint's typed clients (DIP; tests inject a fake one).
     """

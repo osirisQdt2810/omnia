@@ -22,7 +22,7 @@ from omnia.core.assistant.prompting import AssistantPrompt, ContextBudget
 from omnia.core.assistant.reply import AnswerEvent, Begin, Chunk
 from omnia.core.assistant.service.answer_turn import AnswerTurn, TurnRequest
 from omnia.core.assistant.service.draft_stream import DraftStream
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.providers.errors import ProviderError
 
 logger = get_logger("assistant")

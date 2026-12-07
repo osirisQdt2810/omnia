@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 from omnia.gui.settings.form.config_panel import stored_values
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.config import ConfigRepository
+    from omnia.core.components.config import ConfigRepository
 
 
 class SettingsUndo:

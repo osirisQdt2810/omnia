@@ -54,7 +54,7 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.smart_notes.engine.tools import (
     Empty,
@@ -192,7 +192,7 @@ def user_tool_system_prompt() -> str:
         "   It must be a LITERAL dict of literal strings written in the class body — it is read "
         "from your source WITHOUT running it, so a computed one cannot be read at all. Get this "
         "wrong and the tool is harder to test even though it works.\n"
-        "4. params_model is a pydantic model deriving from omnia.core.config.base."
+        "4. params_model is a pydantic model deriving from omnia.core.components.config.base."
         "PersistedModel, with a default for EVERY option (the tool must work with no params "
         "configured). Give each option a Field(description=...) — the settings UI renders the "
         "form from that schema. Name any option that holds a NOTE FIELD NAME `<something>_field`"

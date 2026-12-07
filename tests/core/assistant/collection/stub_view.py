@@ -23,8 +23,8 @@ from omnia.core.assistant.collection import (
     TemplateRow,
     TemplateText,
 )
+from omnia.core.components.sections import SectionFacility, SectionSetting
 from omnia.core.plugin import FeaturePlugin, FeatureTarget
-from omnia.core.sections import SectionFacility, SectionSetting
 
 LONGMAN = DeckRow(10, "Longman Picture", new=10, learning=3, review=45, cards=1200)
 UNIT = DeckRow(11, "Longman Picture::Unit 1", new=5, learning=1, review=20, cards=300)

@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.assistant import AssistantSettings
-from omnia.core.config.repository import ConfigRepository
-from omnia.core.config.storage.loader import TomlConfigLoader
+from omnia.core.components.config.repository import ConfigRepository
+from omnia.core.components.config.storage.loader import TomlConfigLoader
 
 
 @pytest.fixture

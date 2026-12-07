@@ -24,7 +24,7 @@ from omnia.core.providers.views.accounts import (
 from omnia.plugins.smart_notes.engine.voice.voice_pick import RandomVoice
 
 if TYPE_CHECKING:
-    from omnia.core.config.models import LLMSettings, TTSSettings
+    from omnia.core.components.config.models import LLMSettings, TTSSettings
     from omnia.plugins.smart_notes.config import (
         SmartNotesFieldConfig,
         SmartNotesSettings,

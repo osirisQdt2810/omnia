@@ -12,7 +12,7 @@ import json
 import pytest
 
 import omnia.plugins  # noqa: F401  (registers every component)
-from omnia.core.config.models import PROVIDER_SECTIONS
+from omnia.core.components.config.models import PROVIDER_SECTIONS
 from omnia.core.registry import get_registered
 from scripts.dev.guide_shots.shot_list import (
     EXAMPLES_DIR,

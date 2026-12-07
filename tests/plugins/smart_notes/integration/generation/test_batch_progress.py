@@ -139,7 +139,7 @@ class TestThePluginPublishesItsProgress:
         )
 
     def test_enable_publishes_and_disable_withdraws(self):
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.core.concurrency.progress import progress_service
 
         name = progress_service("smart_notes")
@@ -162,7 +162,7 @@ class TestThePluginPublishesItsProgress:
         tracker owned by the instance would be replaced mid-batch by an empty one, so a running
         generation would appear to have stopped.
         """
-        from omnia.core import services
+        from omnia.core.components import services
         from omnia.core.concurrency.progress import progress_service
 
         name = progress_service("smart_notes")

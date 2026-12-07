@@ -1,7 +1,7 @@
 """Display-interval settings model (the plugin's own Pydantic v1 config).
 
 The generic settings form is derived from this model via
-:func:`omnia.core.config.schema.schema_from_model`; the ``text_color`` field is named like a
+:func:`omnia.core.components.config.schema.schema_from_model`; the ``text_color`` field is named like a
 colour so the deriver renders it with a colour picker.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.core.i18n import Text
 
 

@@ -81,7 +81,7 @@ class ImportGuard:
             # guess either.
             "omnia.core.audio",
             "pydantic",
-            "omnia.core.config.base",
+            "omnia.core.components.config.base",
             "omnia.core.lang",
             "omnia.core.lang.text",
             "omnia.plugins.smart_notes.config",

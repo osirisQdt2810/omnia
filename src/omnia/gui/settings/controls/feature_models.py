@@ -27,8 +27,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text, t, tr
-from omnia.core.logging import get_logger
 from omnia.core.providers.presets import (
     AI_PRESETS_SECTION,
     AIChoice,
@@ -39,7 +39,7 @@ from omnia.core.providers.views import ModelSources
 from omnia.gui.settings.controls.model_choices import ModelChoices
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.config import ConfigRepository
+    from omnia.core.components.config import ConfigRepository
 
 logger = get_logger()
 

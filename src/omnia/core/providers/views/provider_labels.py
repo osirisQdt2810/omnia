@@ -30,7 +30,7 @@ def _endpoint_label(name: str) -> str:
     Imported here, not at module scope: ``core.config.models`` imports the provider packages
     for its own defaults, so a top-level import would close a cycle (as ``accounts`` notes too).
     """
-    from omnia.core.config.models import custom_provider_label
+    from omnia.core.components.config.models import custom_provider_label
 
     return custom_provider_label(name)
 

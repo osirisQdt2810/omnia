@@ -7,7 +7,7 @@ does not know (CONVENTIONS, "Config schema"; ADR-010).
 
 from __future__ import annotations
 
-from omnia.core.config.fields import ConfigField
+from omnia.core.components.config.fields import ConfigField
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.gui.settings.controls.note_type_map import NoteTypeMap
 

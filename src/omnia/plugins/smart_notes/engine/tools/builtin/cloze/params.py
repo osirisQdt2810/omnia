@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.core.i18n import Text
 
 if TYPE_CHECKING:
@@ -88,7 +88,7 @@ def cloze_format(value: object) -> str:
 class ClozeParams(PersistedModel):
     """The ``cloze`` tool's per-field options.
 
-    A :class:`~omnia.core.config.base.PersistedModel` (not a strict one) because these live
+    A :class:`~omnia.core.components.config.base.PersistedModel` (not a strict one) because these live
     inside the field row's persisted chain and therefore sync between devices on different
     Omnia releases: an option a NEWER release added must not turn this tool into an error
     attempt on an older one (ADR-010). Unknown values of a KNOWN option are neutralised where

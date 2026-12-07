@@ -31,7 +31,7 @@ from aqt.qt import (
 )
 from aqt.webview import AnkiWebView
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.reviewer.web_injector import parse_message
 
 logger = get_logger()

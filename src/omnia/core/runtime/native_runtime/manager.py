@@ -16,8 +16,8 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text, tr
-from omnia.core.logging import get_logger
 from omnia.core.network.pinned_download import DownloadFeedback, PinnedDownloader
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.folder_remover import FolderRemover

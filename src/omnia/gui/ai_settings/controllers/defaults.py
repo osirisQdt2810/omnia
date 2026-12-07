@@ -7,12 +7,12 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import t
-from omnia.core.logging import get_logger
 from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
-    from omnia.core.config import ConfigRepository
+    from omnia.core.components.config import ConfigRepository
 
 logger = get_logger("ai_settings")
 
@@ -40,7 +40,7 @@ class DefaultsController:
         picker reflects the saved state. ``mode`` is where an endpoint runs the model (written
         beside it, ADR-067), ignored for any other provider.
         """
-        from omnia.core.config.models import custom_provider_label
+        from omnia.core.components.config.models import custom_provider_label
         from omnia.core.providers.presets import MODEL_MODES
 
         kind = str(data.get("kind", "text"))

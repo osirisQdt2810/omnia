@@ -10,7 +10,7 @@ from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 
 if TYPE_CHECKING:
-    from omnia.core.config.models import (
+    from omnia.core.components.config.models import (
         EmbeddingSettings,
         LLMSettings,
         STTSettings,
@@ -41,7 +41,7 @@ class ProviderConfigs:
         repo: A ConfigRepository-like object exposing ``llm_settings()`` / ``tts_settings()``
             (and optionally ``stt_settings()``). When given, settings are read FRESH on every
             access, so a live config change is picked up without an Anki restart. Typed ``Any``
-            to avoid a hard import cycle with ``omnia.core.config``.
+            to avoid a hard import cycle with ``omnia.core.components.config``.
         llm_static: The LLM settings snapshot, used only when ``repo`` is None (the dialog
             one-shot hubs and tests).
         tts_static: The TTS settings snapshot, likewise.
@@ -116,7 +116,7 @@ class ProviderConfigs:
         # Imported here, not at module scope: ``core.config.models`` imports from
         # ``core.providers.tts`` for its own defaults, so a top-level import the other way
         # closes the cycle and neither module loads.
-        from omnia.core.config.models import (
+        from omnia.core.components.config.models import (
             LEGACY_ENDPOINT_PROVIDER,
             custom_provider_label,
         )
@@ -179,7 +179,7 @@ class ProviderConfigs:
         whichever provider is google_cloud. ``voice`` is the caller's voice, which only a
         deleted engine's translation reads (a piper voice is a model of its own).
         """
-        from omnia.core.config.models import custom_provider_label
+        from omnia.core.components.config.models import custom_provider_label
 
         settings = self.tts_settings
         if settings is None:
@@ -346,7 +346,7 @@ class ProviderConfigs:
         ``/audio/transcriptions`` beside its chat models (omnia-infer does), so it needs no
         speech section of its own.
         """
-        from omnia.core.config.models import custom_provider_label
+        from omnia.core.components.config.models import custom_provider_label
 
         if custom_provider_label(provider):
             return self.endpoint_stt_config(provider)

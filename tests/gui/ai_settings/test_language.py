@@ -32,8 +32,8 @@ class _Manager:
 
 
 def _dialog(monkeypatch, config_dir):
-    from omnia.core.config.repository import ConfigRepository
-    from omnia.core.config.storage.loader import ConfigLoader
+    from omnia.core.components.config.repository import ConfigRepository
+    from omnia.core.components.config.storage.loader import ConfigLoader
 
     monkeypatch.setattr(WebDialog, "__init__", lambda self, parent=None, **kw: None)
     monkeypatch.setattr(page_module, "default_manager", lambda: object())
@@ -72,7 +72,7 @@ class TestAnOpenWindowFollowsTheSwitch:
 
 class TestPayloadsAreResolved:
     def test_key_cards_speak_vietnamese(self):
-        from omnia.core.config.models import LLMSettings
+        from omnia.core.components.config.models import LLMSettings
         from omnia.core.providers.views.accounts import key_cards
 
         i18n.set_language("vi")
@@ -210,8 +210,8 @@ class TestCoreErrorsCarryTheirVietnamese:
         assert "creating runtime environment at " in logged[0]
 
     def test_a_missing_endpoint_is_said_in_vietnamese(self, config_dir):
-        from omnia.core.config.repository import ConfigRepository
-        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
         from omnia.core.i18n import message_of
 
         repo = ConfigRepository(ConfigLoader(config_dir))

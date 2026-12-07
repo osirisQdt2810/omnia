@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 from aqt.theme import theme_manager
 
 from omnia import active_voice_cache
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.runtime.native_runtime import default_manager
 from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 from omnia.gui.ai_settings.context import AiSettingsContext
@@ -37,7 +37,7 @@ from omnia.gui.ai_settings.html import build_ai_settings_html
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 
 if TYPE_CHECKING:
-    from omnia.core.config import ConfigRepository
+    from omnia.core.components.config import ConfigRepository
 
 logger = get_logger("ai_settings")
 

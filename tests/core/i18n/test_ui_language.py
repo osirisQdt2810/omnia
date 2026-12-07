@@ -53,7 +53,7 @@ class TestUiLanguage:
         # A stored "en" in the shipped template would win over the legacy keys and Anki's
         # language for every file-backed install — the template leaves the key unset.
 
-        from omnia.core.config.storage.loader import TomlConfigLoader
+        from omnia.core.components.config.storage.loader import TomlConfigLoader
 
         templates = REPO_ROOT / "config"
         loader = TomlConfigLoader(tmp_path, template_dir=templates)

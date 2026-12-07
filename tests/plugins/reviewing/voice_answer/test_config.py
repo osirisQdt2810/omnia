@@ -10,7 +10,7 @@ from __future__ import annotations
 from itertools import groupby
 
 from omnia.core import i18n
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 from omnia.core.providers.presets import AIChoice
 from omnia.gui.settings.controls.note_type_map import NoteTypeMap
 from omnia.gui.settings.form.config_panel import panel_payload

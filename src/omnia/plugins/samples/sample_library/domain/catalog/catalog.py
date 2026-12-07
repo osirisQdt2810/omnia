@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 from typing import Optional
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.plugins.samples.sample_library.domain.catalog.sample import Sample
 from omnia.plugins.samples.sample_library.domain.catalog.validation import ManifestError
 from omnia.plugins.samples.sample_library.domain.document import (

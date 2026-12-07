@@ -10,7 +10,7 @@ import base64
 
 import pytest
 
-from omnia.core.config.models import (
+from omnia.core.components.config.models import (
     LLMSettings,
     OpenAICompatibleLLMSettings,
     TTSSettings,

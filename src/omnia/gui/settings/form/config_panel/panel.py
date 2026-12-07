@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.gui.settings.controls.model_choices import ModelChoices
 from omnia.gui.settings.form.config_panel.fields import (
     ShortcutDescriber,
@@ -12,8 +12,8 @@ from omnia.gui.settings.form.config_panel.fields import (
 )
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.config import ConfigRepository
-    from omnia.core.config.fields import ConfigField
+    from omnia.core.components.config import ConfigRepository
+    from omnia.core.components.config.fields import ConfigField
     from omnia.gui.settings.controls.collection_choices import CollectionChoices
 
 

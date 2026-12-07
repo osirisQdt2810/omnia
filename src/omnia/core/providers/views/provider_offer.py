@@ -19,7 +19,11 @@ from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:
-    from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
+    from omnia.core.components.config.models import (
+        LLMSettings,
+        STTSettings,
+        TTSSettings,
+    )
 
 #: The shipped TTS providers that sign in with a 🔑 Keys card of another kind: google_cloud
 #: uses the Vertex card's service account (``ProviderConfigs.vertex_auth``).
@@ -51,7 +55,7 @@ class ProviderOffer:
         ``cls`` is the provider's registered class, when the caller has it: one that needs no
         key is always offered.
         """
-        from omnia.core.config.models import (
+        from omnia.core.components.config.models import (
             LEGACY_ENDPOINT_PROVIDER,
             custom_provider_label,
         )

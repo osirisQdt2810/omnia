@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import t
-from omnia.core.logging import get_logger
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.gui.settings.controls.shortcut_capture import (
     describe_shortcut,

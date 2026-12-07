@@ -30,8 +30,8 @@ from collections.abc import Callable
 from functools import partial
 from typing import TYPE_CHECKING, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH, Dispatch
-from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine.execution.batching import (
     SOLO_PLANNER,
     FieldBatchRunner,

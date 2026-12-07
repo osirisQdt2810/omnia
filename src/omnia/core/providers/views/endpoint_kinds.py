@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.components.config.repository import ConfigRepository
 
 #: The card fields only an omnia-infer endpoint ever answers with (ADR-067).
 _MODE_FIELDS = ("text_mode", "image_mode", "stt_mode", "tts_mode")
@@ -38,7 +38,7 @@ class EndpointKinds:
 
     def of(self, provider: str) -> EndpointKind:
         """``provider``'s kind, or the "not an endpoint" default for anything else."""
-        from omnia.core.config.models import custom_provider_label
+        from omnia.core.components.config.models import custom_provider_label
         from omnia.core.runtime.omnia_infer.served_endpoints import ServedEndpoints
 
         label = custom_provider_label(provider)

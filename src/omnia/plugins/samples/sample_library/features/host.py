@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.features.declarations import (
     FeatureDeclarations,

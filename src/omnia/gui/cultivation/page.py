@@ -24,8 +24,8 @@ from collections.abc import Mapping
 from datetime import date
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import t, tr
-from omnia.core.logging import get_logger
 from omnia.gui.cultivation.html import build_cultivation_html
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.settings.form.config_panel import HelpText

@@ -133,7 +133,7 @@ class TestTheShippedLibrary:
         }
 
     def test_every_declared_feature_exists_and_names_real_fields(self, catalog):
-        from omnia.core.config.schema import schema_from_model
+        from omnia.core.components.config.schema import schema_from_model
         from omnia.plugins.samples.sample_library.features import (
             SAMPLE_FEATURE_REGISTRY,
         )

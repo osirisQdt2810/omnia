@@ -72,7 +72,7 @@ def media_still_referenced(filenames: list[str], col: Optional[Any] = None) -> s
     except Exception:
         # A search that will not run must not become a deletion. Treating everything as still
         # referenced skips the cleanup, which costs disk; the other default costs audio.
-        from omnia.core.logging import get_logger
+        from omnia.core.components.logs import get_logger
 
         get_logger().exception(
             "omnia: could not check media references; trashing nothing"

@@ -18,8 +18,8 @@ from typing import Any
 from aqt.qt import QMessageBox, QWidget
 
 from omnia.core import anki_compat
+from omnia.core.components.logs import get_logger
 from omnia.core.i18n import Text, message_of, t, tr
-from omnia.core.logging import get_logger
 from omnia.gui.sample_library.pane import SamplePanes
 from omnia.plugins.samples.sample_library.domain.catalog import Sample
 from omnia.plugins.samples.sample_library.services.installer import (

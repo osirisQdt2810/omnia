@@ -17,7 +17,7 @@ from omnia.gui.smart_notes.dialogs.page import SmartNotesPage
 from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:
-    from omnia.core.config import ConfigRepository
+    from omnia.core.components.config import ConfigRepository
 
 
 class SmartNotesDialog(WebDialog):

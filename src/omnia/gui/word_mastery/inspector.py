@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import OverlaySpec
 from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
 from omnia.plugins.reviewing.word_mastery.domain.setup_checks import (

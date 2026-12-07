@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.config.fields import FIELD_KINDS
+from omnia.core.components.config.fields import FIELD_KINDS
 from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
 from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin

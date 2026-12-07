@@ -214,7 +214,7 @@ class WebInjector:
             try:
                 out = provider(card)
             except Exception:
-                from omnia.core.logging import get_logger
+                from omnia.core.components.logs import get_logger
 
                 get_logger().exception(
                     "web injector: %s %s-side provider failed", plugin_id, side
@@ -239,7 +239,7 @@ class WebInjector:
             if web is not None:
                 web.eval(js)
         except Exception:
-            from omnia.core.logging import get_logger
+            from omnia.core.components.logs import get_logger
 
             get_logger().exception("web injector: %s-side eval failed", side)
 
@@ -257,7 +257,7 @@ class WebInjector:
         try:
             ours, result = self._router.dispatch(message, context)
         except Exception:
-            from omnia.core.logging import get_logger
+            from omnia.core.components.logs import get_logger
 
             get_logger().exception("web injector: pycmd dispatch failed (%r)", message)
             return handled

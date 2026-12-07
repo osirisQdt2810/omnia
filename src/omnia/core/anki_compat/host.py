@@ -55,7 +55,7 @@ def _guard(hook_name: str, callback: Callable[..., Any]) -> Callable[..., Any]:
         try:
             return callback(*args, **kwargs)
         except Exception:
-            from omnia.core.logging import get_logger
+            from omnia.core.components.logs import get_logger
 
             get_logger().exception("hook %s callback failed", hook_name)
             # Re-return the pass-through arg so a filter chain keeps its threaded value; a notify

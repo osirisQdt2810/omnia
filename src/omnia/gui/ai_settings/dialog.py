@@ -17,7 +17,7 @@ from omnia.gui.embedded import FrameHost
 from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:
-    from omnia.core.config import ConfigRepository
+    from omnia.core.components.config import ConfigRepository
 
 
 class AiSettingsDialog(WebDialog):

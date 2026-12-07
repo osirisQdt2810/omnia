@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from omnia.core.config.schema import schema_from_model
+from omnia.core.components.config.schema import schema_from_model
 from omnia.gui.word_mastery.fields import NOT_IN_SECTIONS, SECTIONS, ShownValue, Unit
 from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 
