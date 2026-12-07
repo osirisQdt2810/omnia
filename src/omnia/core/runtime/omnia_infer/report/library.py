@@ -151,6 +151,8 @@ class ModelLibraryView:
         job_modes: The modes a Prepare was submitted for, by its job id — the controller's
             own memory of what the learner chose (see :class:`LibraryRow`); empty once it
             no longer knows (e.g. after a restart).
+        pending: The models a Prepare or Remove was clicked for that has not reached the
+            server yet: their rows offer no second click.
     """
 
     page: str
@@ -163,6 +165,7 @@ class ModelLibraryView:
     platform: str = ""
     cancelling: frozenset[str] = frozenset()
     job_modes: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    pending: frozenset[str] = frozenset()
 
     def rows(self) -> list[LibraryRow]:
         """Every listed model's row (one with no build here is not listed)."""
@@ -177,6 +180,7 @@ class ModelLibraryView:
                 gpu_unread=self.page == "probe_failed",
                 cancelling=self.cancelling,
                 job_modes=self.job_modes,
+                pending=model.id in self.pending,
             )
             for model in self.listing.models
         ]
