@@ -4665,3 +4665,28 @@ Through 0.5, `STTSettings.provider` defaulted to `"faster_whisper"`, Omnia's own
 ### Alternatives considered
 - **Let Omnia show the engine as a secondary detail ("llama.cpp", "vLLM")**: rejected; D6 is explicit that engine choice is omnia-infer's own internal concern, and surfacing it invites a learner to form opinions about something they cannot change from Omnia anyway.
 - **Let a picker widen a server's offer with a typed model id the operator did not list**: rejected; `OMNIA_INFER_MODELS` exists so an operator can bound what a shared server is asked to run (cost, memory); Omnia honouring only the reported list is what makes that bound meaningful.
+
+## ADR-078: The user-tool import surface moves once, and a one-time rewrite carries saved tools along (amends ADR-039)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+ADR-039 froze the module paths a user tool may import, so that a tool saved on a learner's computer, a tool shipped in a sample and a tool carried in a transfer bundle keep loading. The package layout regroup (ADR-077) moves most of those paths: `core/config` into `core/components/`, `core/lang` into `core/language/notes`, `core/audio` into `core/intelligence/speech/audio` with its codec into `core/system/native_runtimes/audio_codec`, and Smart Notes into `plugins/intelligence/smart_notes`. Keeping the old paths alive would take either a shim package per old path (scattered, against CONVENTIONS) or an import hook that aliases them (a second module system to maintain). The project is experimental and has few installed tools, so moving the surface once and fixing the tools that exist is cheaper than carrying either forever.
+
+### Decision
+- The surface moves to the new paths, once. `ImportGuard.ALLOWED_MODULES` admits only the new prefixes; `USER_TOOL_SURFACE` in `tests/architecture/test_import_paths.py` pins them. There is no alias finder and no shim.
+- `smart_notes/toolbox/imports/table.py` holds `LEGACY_PATHS` (old path → new path; a path below a key moves with it, the longest key wins) and `RENAMED_NAMES` (a name renamed as it moved, such as `AudioSidecar` → `AudioCodecRuntime`). No new path starts with a legacy one, so the rewrite is idempotent. The table only grows by an ADR.
+- `ImportRewriter` rewrites only the source spans of `import` and `from … import` statements, and dotted chains in the body that spell a legacy module. A renamed name is imported under its old local name (`import … as`), so the rest of a tool stays byte for byte the same. A tool that does not parse is left untouched and reported.
+- `ToolImportMigration` runs once at profile open, from `omnia/__init__.py`, before any component starts and whether Smart Notes is on or not. Each changed file is copied to `<slug>.py.bak-imports` (never overwriting an older backup), then replaced atomically. The marker `user_files/migrations/tool_imports_v3.json` is written last; while it is missing (a file was locked), the step runs again.
+- The sample tools in `docs/samples/*/sample.md` and the tool author's example are rewritten in the same change by the same rewriter. `SampleLibrary.reconcile_tool_records()` runs when the library starts and records the fingerprint of every installed sample tool whose file now equals the shipped text, so the next sample update does not report the rewritten file as the learner's own.
+- A transfer bundle's tools are rewritten as they are imported, so a bundle exported by an older Omnia still installs working tools.
+
+### Consequences
+- (+) One surface, at paths that match the layout; no shim modules and no import hook.
+- (+) A learner's saved tools, the sample tools they installed, and bundles from older versions keep loading.
+- (−) A tool written for this layout does not load on an older Omnia.
+- (−) A tool written by hand against an old path after the migration ran is not rewritten; it fails to load with an import error naming the old path, as any wrong import would.
+
+### Alternatives considered
+- **Keep the old paths through a `sys.meta_path` alias finder**: rejected; a second import mechanism every reader of the code has to know, kept forever for a handful of tools.
+- **Shim packages at the old paths**: rejected; ADR-039 already rejected scattered shims, and they would break the layout rules they sit in.

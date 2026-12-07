@@ -260,3 +260,67 @@ class TestEveryOmniaPathResolves:
         ]
 
         assert refs, "no python block of any sample imports omnia; is the fence read?"
+
+
+def _legacy_table() -> dict[str, str]:
+    from omnia.plugins.smart_notes.toolbox.imports.table import LEGACY_PATHS
+
+    return LEGACY_PATHS
+
+
+def _spelled_paths(text: str, paths) -> list[str]:
+    found = []
+    for path in paths:
+        if re.search(rf"(?<![\w.]){re.escape(path)}(?![\w])", text):
+            found.append(path)
+    return found
+
+
+class TestTheLegacyPathTable:
+    """ADR-078: the user-tool surface moved once; ``LEGACY_PATHS`` is that move, exactly."""
+
+    def test_every_new_path_exists_and_no_legacy_path_does(self, tree):
+        table = _legacy_table()
+        missing = sorted(new for new in table.values() if new not in tree.modules)
+        still_there = sorted(old for old in table if old in tree.modules)
+
+        assert missing == []
+        assert still_there == []
+
+    def test_no_new_path_starts_with_a_legacy_one(self):
+        table = _legacy_table()
+        chained = [
+            (old, new)
+            for new in table.values()
+            for old in table
+            if new == old or new.startswith(old + ".")
+        ]
+
+        assert chained == [], "a rewritten tool would be rewritten again"
+
+    def test_nothing_shipped_still_spells_a_legacy_path(self):
+        table = _legacy_table()
+        skipped = {"src/omnia/plugins/smart_notes/toolbox/imports/table.py"}
+        roots = [REPO_ROOT / "src", REPO_ROOT / "tests", REPO_ROOT / "scripts"]
+        files = [p for root in roots for p in root.rglob("*.py")]
+        files += list((REPO_ROOT / "docs" / "samples").glob("*/sample.md"))
+        found = {
+            rel: paths
+            for path in files
+            if (rel := path.relative_to(REPO_ROOT).as_posix()) not in skipped
+            and "__pycache__" not in path.parts
+            and (paths := _spelled_paths(path.read_text(encoding="utf-8"), table))
+        }
+
+        assert found == {}
+
+    def test_the_shipped_tools_and_the_example_need_no_rewrite(self):
+        from omnia.plugins.smart_notes.authoring import tool_author
+        from omnia.plugins.smart_notes.toolbox.imports import ImportRewriter
+
+        rewriter = ImportRewriter()
+        sources = [tool_author._EXAMPLE] + [
+            block.source for sample in _SAMPLES for block in _tool_blocks(sample)
+        ]
+
+        assert [s for s in sources if rewriter.rewrite(s).changed] == []

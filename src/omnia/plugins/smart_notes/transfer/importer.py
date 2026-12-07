@@ -155,11 +155,14 @@ class BundleImporter:
 
         The write-then-load pair mirrors what the Tools tab does when the user saves one
         (``UserToolsController.on_save``): the store owns the file, the loader owns the registry,
-        and only the second makes the tool resolvable.
+        and only the second makes the tool resolvable. A bundle from an older Omnia carries
+        tools written against the old module paths; their imports are moved first (ADR-078).
         """
         from omnia.plugins.smart_notes.engine.tools.user.source import UserToolSource
+        from omnia.plugins.smart_notes.toolbox.imports import ImportRewriter
 
         slug = tool_name[len(USER_TOOL_PREFIX) :]
+        source_text = ImportRewriter().rewrite(source_text).text
         try:
             tool_loader.store.write(UserToolSource.parse(slug, source_text))
         except Exception as exc:
