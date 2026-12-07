@@ -25,14 +25,14 @@ from typing import Any
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.reviewing.word_mastery.domain.formats import SupportedFormats
-from omnia.plugins.reviewing.word_mastery.domain.grading import DEFAULT_SLOW_MS
-from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import (
+from omnia.plugins.reviewing.word_mastery.overlay.spec import (
     OVERLAY_DEFAULT_ROLES,
     OVERLAY_TEMPLATES,
     OverlaySpec,
 )
-from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.formats import SupportedFormats
+from omnia.plugins.reviewing.word_mastery.stages.grading import DEFAULT_SLOW_MS
+from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 
 _MAX_DAYS = 36500.0
 

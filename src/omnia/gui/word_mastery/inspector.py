@@ -2,7 +2,7 @@
 
 :class:`NoteTypeInspector` reads the note types, a note type's card templates (and which of them
 ask to type the answer) and its fields, and runs the setup check
-(:class:`~omnia.plugins.reviewing.word_mastery.domain.setup_checks.SetupChecks`) on what the check needs:
+(:class:`~omnia.plugins.reviewing.word_mastery.stages.setup_checks.SetupChecks`) on what the check needs:
 the note type's fronts, a sample of its notes, and which card types Auto Flip grades — read once
 per note type.
 
@@ -18,9 +18,9 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import OverlaySpec
-from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
-from omnia.plugins.reviewing.word_mastery.domain.setup_checks import (
+from omnia.plugins.reviewing.word_mastery.overlay.spec import OverlaySpec
+from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
     AutoFlipDecks,
     NoteTypeModel,
     SetupChecks,

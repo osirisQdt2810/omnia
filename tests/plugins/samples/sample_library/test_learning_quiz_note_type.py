@@ -14,7 +14,7 @@ import re
 import pytest
 
 from omnia.core.language import i18n
-from omnia.plugins.reviewing.word_mastery.domain.grading import (
+from omnia.plugins.reviewing.word_mastery.stages.grading import (
     ScoreGrader,
     TemplateScore,
 )

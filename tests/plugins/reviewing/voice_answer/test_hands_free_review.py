@@ -28,7 +28,7 @@ from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.reviewing.voice_answer.services.hands_free import SETTLE_MS
+from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     FakeCard,
     FakeListener,

@@ -9,8 +9,7 @@ from omnia.plugins.reviewing.word_mastery.config import (
     OverlayEdit,
     TemplateRole,
 )
-from omnia.plugins.reviewing.word_mastery.domain.formats import SupportedFormats
-from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import (
+from omnia.plugins.reviewing.word_mastery.overlay.spec import (
     ANSWER_FIELD,
     ANSWER_MODE,
     CHOICES_FIELD,
@@ -23,7 +22,8 @@ from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import (
     OVERLAY,
     OverlaySpec,
 )
-from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.formats import SupportedFormats
+from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 
 #: The overlay's field pickers, in the order drawn, each with the ui key of its blank entry's
 #: words ("(none)", "(none: first letters, g___ u_)" …).

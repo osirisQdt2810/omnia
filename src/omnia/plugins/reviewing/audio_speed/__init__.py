@@ -34,7 +34,7 @@ from omnia.core.system import anki_compat
 from omnia.gui import audio_speed as _audio_speed_gui
 from omnia.gui.assets import read_asset
 from omnia.plugins.reviewing.audio_speed.config import AudioSpeedSettings
-from omnia.plugins.reviewing.audio_speed.logic import (
+from omnia.plugins.reviewing.audio_speed.playback.rates import (
     ANSWER,
     BOTH,
     QUESTION,

@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from omnia.core.intelligence.providers.stt import Transcript
 from omnia.core.intelligence.providers.stt.base import DetailedTranscript
-from omnia.plugins.reviewing.voice_answer.domain.answer_source import CardView
+from omnia.plugins.reviewing.voice_answer.matching.answer_source import CardView
 
 
 class FakeNote:

@@ -1272,10 +1272,10 @@ def _check_voice_answer_survives_a_slow_back(_smoke: OmniaSmoke) -> None:
     from aqt.utils import aqt_data_path
     from PyQt6.QtWebEngineCore import QWebEnginePage
 
-    from omnia.plugins.reviewing.voice_answer.ui.pronunciation_view import (
+    from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
         PronunciationView,
     )
-    from omnia.plugins.reviewing.voice_answer.ui.view import VoiceView
+    from omnia.plugins.reviewing.voice_answer.panel.view import VoiceView
 
     page = QWebEnginePage()
 

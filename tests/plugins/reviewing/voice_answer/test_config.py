@@ -246,7 +246,7 @@ class TestHandsFree:
 
     def test_a_take_stays_within_the_manual_recording_cap(self):
         # The longest wait plus the longest answer: no longer than a manual recording may run.
-        from omnia.plugins.reviewing.voice_answer.services.controller import (
+        from omnia.plugins.reviewing.voice_answer.listening.controller import (
             MAX_RECORDING_MS,
         )
 

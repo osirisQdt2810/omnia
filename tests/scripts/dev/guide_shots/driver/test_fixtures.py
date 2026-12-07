@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.reviewing.word_mastery.domain.memory import Recall
+from omnia.plugins.reviewing.word_mastery.stages.memory import Recall
 from scripts.dev.guide_shots.driver.fixtures import (
     DECK_ROOT,
     FORGED_DECAY,

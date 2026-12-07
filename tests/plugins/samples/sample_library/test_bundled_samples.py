@@ -153,7 +153,7 @@ class TestTheShippedLibrary:
     def test_interview_speaking_has_no_template_quizzing_the_ask_card(self, catalog):
         # The Ask card is asked by the overlay; a template reporting its own score there would
         # turn the panel off (two quizzes). Order reports its taps, and is meant to.
-        from omnia.plugins.reviewing.word_mastery.domain.grading import TemplateScore
+        from omnia.plugins.reviewing.word_mastery.stages.grading import TemplateScore
 
         templates = {
             t.name: t for t in catalog.get("interview-speaking").note_type.templates
@@ -175,7 +175,7 @@ class TestTheShippedLibrary:
     )
     def test_the_interview_guide_quotes_the_panel_as_drawn(self, name, language):
         # The words the panel shows come from the overlay's own labels, in each language.
-        from omnia.plugins.reviewing.word_mastery.domain.overlay.builder import LABELS
+        from omnia.plugins.reviewing.word_mastery.overlay.builder import LABELS
 
         guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
         for key in ("say", "show_parts", "done", "said_it", "show_answer"):
@@ -184,7 +184,7 @@ class TestTheShippedLibrary:
 
     @pytest.mark.parametrize("name", ["guide.md", "guide.vi.md"])
     def test_the_interview_guides_cued_example_is_what_the_panel_shows(self, name):
-        from omnia.plugins.reviewing.word_mastery.domain.overlay.quiz import (
+        from omnia.plugins.reviewing.word_mastery.quiz import (
             AnswerText,
             PhraseCue,
         )
@@ -484,11 +484,11 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
             NoteTypeFields,
             VoiceAnswerSettings,
         )
-        from omnia.plugins.reviewing.voice_answer.domain.answer import AnswerFields
-        from omnia.plugins.reviewing.voice_answer.domain.answer_source import (
+        from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
             CardView,
             ModelAnswerResolver,
         )
+        from omnia.plugins.reviewing.voice_answer.matching.reference import AnswerFields
         from omnia.plugins.samples.sample_library.services.ledger import (
             NoteTypeEntryLink,
         )
@@ -554,7 +554,7 @@ class TestInterviewSpeakingSetsUpMemoryStages:
 
     def test_roles_and_overlay_read_back_with_word_masterys_model(self, catalog):
         from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
-        from omnia.plugins.reviewing.word_mastery.domain.setup_checks import (
+        from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,
@@ -708,7 +708,7 @@ class TestInterviewSpeakingFigure:
         # Voice Answer's coverage, Conversation View's panel and any read-aloud tag read their
         # own fields; a Figure must change none of them (Memory Stages: see its own test).
         from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-        from omnia.plugins.reviewing.voice_answer.domain.answer_source import (
+        from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
             CardView,
             ModelAnswerResolver,
         )

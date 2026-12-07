@@ -4,13 +4,13 @@ Shown to learners as "Memory Stages"; the id ``word_mastery`` (config section, p
 ``omnia:word_mastery:``, custom-data keys) is persisted and a template contract (ADR-010/026),
 so it keeps its original name. Works for any note type: nothing here reads a field.
 
-Four things, all driven by the forgetting curve (see :mod:`.domain.memory`) rather than the
+Four things, all driven by the forgetting curve (see :mod:`.stages.memory`) rather than the
 interval:
 
 1. **Template exposure.** Both sides of every reviewed card get ``window.omniaMastery`` —
    prepended through ``card_will_show`` like display_interval's ``window.omniaIntervals``, so it
    exists before the template's own scripts run — and an ``omnia:mastery`` event carrying the
-   same object as its ``detail``. Keys: see :meth:`.domain.memory.MasteryReport.payload`. A
+   same object as its ``detail``. Keys: see :meth:`.stages.memory.MasteryReport.payload`. A
    template reads the global (the event has already fired by the time its listener could
    register) and falls back to its own logic when the global is absent (feature off, a preview,
    the editor).
@@ -19,18 +19,18 @@ interval:
 2. **Relation cards lifecycle** for the note types configured with relation templates: locked
    (suspended + marked) until the word is secure, released within a daily cap, held back for
    the day when the word gets shaky. Swept in the background (``CollectionOp``) on profile open,
-   after a sync, and after answering a core card (that note only). See :mod:`.domain.sweep`.
+   after a sync, and after answering a core card (that note only). See :mod:`.relations.sweep`.
 
 3. **Template score seam.** A template running its own quiz reports
    ``pycmd("omnia:word_mastery:score:<correct>:<total>:<elapsed_ms>[:<card_id>]")``; an ease
-   transformer then grades the card from that report (:mod:`.domain.grading`) — including the
+   transformer then grades the card from that report (:mod:`.stages.grading`) — including the
    Good Auto Flip presses on a timer, which flows through the same ease pipeline. A report is only
    taken from the REVIEWER's webview, for the card it is showing (ADR-026): Card Layout and the
    Previewer render the same template and call the same ``pycmd``.
 
 4. **Answer overlay.** A ticked note type that names an answer field gets a panel on the
    question side of its Core and Truth cards that asks in the chosen format itself — no
-   template editing (:mod:`.domain.overlay`, :mod:`.integration.answer_overlay`). Drawn through
+   template editing (:mod:`.overlay`, :mod:`.overlay.answer`). Drawn through
    the web injector outside the card's own HTML; a choice (and a spoken answer's self-marked cue)
    reports through the template-score seam, a typed attempt is checked here
    (``omnia:word_mastery:check``) and staged the same way. A spoken produce card only prompts
@@ -39,11 +39,13 @@ interval:
 The stage a card showed is recorded on the card when it is answered (configured note types
 only), as the anchor of the stage hysteresis; that write joins the answer's own undo step.
 
-Layered: :mod:`.domain` (pure: memory and stages, grading, the relation sweep plan, the setup
-checks, the answer overlay's settings, questions and text), :mod:`.integration` (the collection
-sweeper and when it runs, the answer overlay at review time, and the template bridge),
-:mod:`.config` (the settings model), ``gui/word_mastery`` (the settings dialog and the
-overlay's web assets). This module is the plugin and its reviewer hooks.
+By what the code does: :mod:`.stages` (pure: memory and stages, formats, roles, grading, the
+setup checks), :mod:`.relations` (when a relation card may be studied, the sweep plan, the
+collection sweeper and when it runs), :mod:`.overlay` (the answer overlay's settings, its
+builder, the overlay at review time) with its question text in :mod:`.quiz`, :mod:`.bridges`
+(the template bridge and Auto Flip's), :mod:`.config` (the settings model),
+``gui/reviewing/word_mastery`` (the settings dialog and the overlay's web assets). This module
+is the plugin and its reviewer hooks.
 """
 
 from __future__ import annotations
@@ -58,41 +60,41 @@ from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.side import ANSWER
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.word_mastery.bridges.auto_flip import (
+    AutoFlipBridge,
+)
+from omnia.plugins.reviewing.word_mastery.bridges.template import (
+    Shown,
+    mastery_js,
+    reviewer_card,
+)
 from omnia.plugins.reviewing.word_mastery.config import NoteTypeMap, WordMasterySettings
-from omnia.plugins.reviewing.word_mastery.domain.formats import (
+from omnia.plugins.reviewing.word_mastery.overlay.answer import (
+    AnswerOverlay,
+)
+from omnia.plugins.reviewing.word_mastery.overlay.ops import OverlayOps
+from omnia.plugins.reviewing.word_mastery.relations.gate import (
+    RelationGate,
+)
+from omnia.plugins.reviewing.word_mastery.relations.schedule import (
+    SweepSchedule,
+)
+from omnia.plugins.reviewing.word_mastery.relations.sweeper import CardReader
+from omnia.plugins.reviewing.word_mastery.stages.formats import (
     FormatPolicy,
     SupportedFormats,
 )
-from omnia.plugins.reviewing.word_mastery.domain.grading import (
+from omnia.plugins.reviewing.word_mastery.stages.grading import (
     ScoreGrader,
     TemplateScore,
 )
-from omnia.plugins.reviewing.word_mastery.domain.memory import (
+from omnia.plugins.reviewing.word_mastery.stages.memory import (
     CardState,
     MasteryPolicy,
     MasteryReport,
     WordMastery,
 )
-from omnia.plugins.reviewing.word_mastery.domain.relations.relation_gate import (
-    RelationGate,
-)
-from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
-from omnia.plugins.reviewing.word_mastery.integration.answer_overlay import (
-    AnswerOverlay,
-)
-from omnia.plugins.reviewing.word_mastery.integration.auto_flip_bridge import (
-    AutoFlipBridge,
-)
-from omnia.plugins.reviewing.word_mastery.integration.overlay_ops import OverlayOps
-from omnia.plugins.reviewing.word_mastery.integration.sweep_schedule import (
-    SweepSchedule,
-)
-from omnia.plugins.reviewing.word_mastery.integration.sweeper import CardReader
-from omnia.plugins.reviewing.word_mastery.integration.template_bridge import (
-    Shown,
-    mastery_js,
-    reviewer_card,
-)
+from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 
 logger = get_logger()
 

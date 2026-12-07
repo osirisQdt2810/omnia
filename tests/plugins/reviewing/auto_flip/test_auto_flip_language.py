@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.core.language import i18n
-from omnia.plugins.reviewing.auto_flip.logic import FlipState
+from omnia.plugins.reviewing.auto_flip.timing.delays import FlipState
 
 
 def _state(**overrides) -> FlipState:
