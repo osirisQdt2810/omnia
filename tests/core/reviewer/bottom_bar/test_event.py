@@ -1,8 +1,8 @@
-"""``core/reviewer/bottom_bar/bar_event``: the bar's messages, validated at the boundary."""
+"""``core/reviewer/bottom_bar/event``: the bar's messages, validated at the boundary."""
 
 from __future__ import annotations
 
-from omnia.core.reviewer.bottom_bar.bar_event import BarEvent
+from omnia.core.reviewer.bottom_bar.event import BarEvent
 
 
 class TestParse:

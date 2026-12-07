@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from omnia.core.language.i18n import Text
-from omnia.core.reviewer.placement.placements import Placements
+from omnia.core.reviewer.placement.places import Placements
 
 #: A widget's ``position`` value for the card's slot.
 CARD_SLOT = "card_slot"

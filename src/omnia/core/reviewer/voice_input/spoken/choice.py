@@ -20,8 +20,8 @@ from collections.abc import Sequence
 from difflib import SequenceMatcher
 from typing import Optional
 
-from omnia.core.reviewer.voice_input.spoken_number import SpokenNumber
-from omnia.core.reviewer.voice_input.spoken_position import (
+from omnia.core.reviewer.voice_input.spoken.number import SpokenNumber
+from omnia.core.reviewer.voice_input.spoken.position import (
     LEAD_IN,
     SpokenPosition,
     words_of,
