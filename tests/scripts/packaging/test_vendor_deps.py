@@ -92,3 +92,48 @@ class TestStagingSwap:
         assert not staged_vendor.universal_dir.parent.joinpath(
             "universal.staging"
         ).exists()
+
+    def test_a_swap_that_cannot_move_the_new_tree_in_keeps_the_old_one(
+        self, staged_vendor, monkeypatch
+    ):
+        # Windows: a file Anki still holds makes the rename fail. The old tree must be back
+        # whole under its name, never half-deleted as rmtree(ignore_errors=True) left it.
+        from scripts.packaging.contract_vendor import ContractVendor
+
+        monkeypatch.setattr(ContractVendor, "vendor", lambda self: None)
+        plain_rename = Path.rename
+
+        def held_rename(self, target):
+            if self.name == "universal.staging":
+                raise PermissionError("in use")
+            return plain_rename(self, target)
+
+        monkeypatch.setattr(Path, "rename", held_rename)
+
+        with pytest.raises(PermissionError):
+            staged_vendor.vendor()
+
+        marker = staged_vendor.universal_dir / "omnia_infer" / "__init__.py"
+        assert marker.read_text() == "# the old contract\n"
+        assert not staged_vendor.universal_dir.with_name("universal.old").exists()
+
+    def test_an_old_tree_that_cannot_be_deleted_is_said_not_swallowed(
+        self, staged_vendor, monkeypatch, capsys
+    ):
+        from scripts.packaging import vendor_deps
+        from scripts.packaging.contract_vendor import ContractVendor
+
+        monkeypatch.setattr(ContractVendor, "vendor", lambda self: None)
+        plain_rmtree = vendor_deps.shutil.rmtree
+
+        def held_rmtree(path, ignore_errors=False):
+            if Path(path).name == "universal.old":
+                return  # a file still in use: nothing deleted, no error raised
+            plain_rmtree(path, ignore_errors=ignore_errors)
+
+        monkeypatch.setattr(vendor_deps.shutil, "rmtree", held_rmtree)
+
+        staged_vendor.vendor()
+
+        assert staged_vendor.universal_dir.is_dir()
+        assert "universal.old" in capsys.readouterr().out

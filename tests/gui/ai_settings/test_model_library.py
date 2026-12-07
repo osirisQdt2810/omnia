@@ -130,6 +130,23 @@ def _pushed(evals: list[str]) -> dict:
     return json.loads(found[-1][len("window.__snModelLibrary(") : -2])
 
 
+def test_the_endpoint_cards_poll_tolerates_the_same_misses():
+    # _MISS_BUDGET's docstring promises the endpoint card's own setup poll the same budget;
+    # the JS keeps its own literal, so this keeps the two in step.
+    import re
+
+    from omnia.gui.ai_settings.controllers import model_library
+    from tests.conftest import SRC_ROOT
+
+    js = (SRC_ROOT / "omnia/gui/ai_settings/web/04-omnia-infer.js").read_text(
+        encoding="utf-8"
+    )
+    found = re.search(r"const SETUP_MISSES_MAX = (\d+);", js)
+
+    assert found is not None
+    assert int(found.group(1)) == model_library._MISS_BUDGET
+
+
 class TestReadingThePage:
     @pytest.mark.parametrize(
         ("state", "page"),
@@ -392,6 +409,88 @@ class TestActions:
         assert _pushed(library.evals)["refresh"] is True
         assert library.server.calls == []
 
+    @pytest.mark.parametrize("modes", [5, "gpu", None])
+    def test_modes_that_are_not_a_list_are_refused_unsent(self, library, modes):
+        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": modes})
+
+        assert _pushed(library.evals)["refresh"] is True
+        assert library.server.calls == []
+
+    def test_a_poll_while_a_prepare_is_on_its_way_offers_no_second_click(
+        self, library, monkeypatch
+    ):
+        # The poll reads jobs that predate the prepare's job: without the pending mark it
+        # would draw an enabled Prepare, and a second click would send a duplicate.
+        plain = library.server.request
+        during: list[dict] = []
+
+        def prepare_then_poll(method, url, **kwargs):
+            if method == "POST" and url.endswith("/prepare"):
+                library.controller.on_library({})
+                during.append(_pushed(library.evals))
+            return plain(method, url, **kwargs)
+
+        monkeypatch.setattr(library.server, "request", prepare_then_poll)
+
+        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["cpu"]})
+
+        def row(payload):
+            rows = [r for g in payload["groups"] for r in g["rows"]]
+            return next(r for r in rows if r["id"] == "qwen3-1.7b")
+
+        assert row(during[0])["prepare"] == [] and row(during[0])["remove"] == []
+        assert row(_pushed(library.evals))["prepare"]  # the mark ends with the action
+
+    def test_a_click_never_waits_for_a_poll_holding_the_page_lock(
+        self, library, monkeypatch
+    ):
+        # A poll holds `_lock` across its HTTP reads; a click on the Qt thread must not
+        # queue behind it (a stuck server would freeze Anki).
+        import threading
+        import time
+
+        from omnia.core import anki_compat
+
+        monkeypatch.setattr(anki_compat, "run_in_background", lambda *a, **k: None)
+        held, release = threading.Event(), threading.Event()
+
+        def hold() -> None:
+            with library.controller._lock:
+                held.set()
+                release.wait(5)
+
+        holder = threading.Thread(target=hold)
+        holder.start()
+        held.wait(5)
+        try:
+            started = time.monotonic()
+            library.controller.on_remove({"model": "qwen3-4b", "part": "all"})
+            elapsed = time.monotonic() - started
+        finally:
+            release.set()
+            holder.join(5)
+
+        assert elapsed < 1.0
+        assert library.controller._pending_now() == {"qwen3-4b"}
+
+    def test_a_page_read_before_one_already_drawn_is_dropped(self, library):
+        older = library.controller._read({})
+        newer = library.controller._read({})
+
+        library.controller._draw(newer)
+        library.controller._draw(older)
+
+        assert len(library.evals) == 1
+
+    def test_an_older_page_with_a_notice_is_still_drawn(self, library):
+        older = library.controller._read({}, Text("refused", "bị từ chối"))
+        newer = library.controller._read({})
+
+        library.controller._draw(newer)
+        library.controller._draw(older)
+
+        assert _pushed(library.evals)["notice"] == "refused"
+
     def test_a_stopped_runtime_prepares_nothing_and_says_start_it(self, library):
         library.runtime.state = SetupState.STOPPED
 
@@ -605,6 +704,76 @@ class TestThePage:
         )
 
         assert polls == 1
+
+    def test_the_poll_asks_for_the_jobs_and_arms_again_on_the_next_page(
+        self, run_in_page, script
+    ):
+        payload = json.dumps(_page_payload())
+        armed_before, asks, armed_after = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            # One read pending at a time: a page drawn before the timer fired arms none.
+            f"draw({payload}); out.push(timers.length);"
+            "const before = asked('model_library').length;"
+            "timers[0]();"
+            "out.push(asked('model_library').slice(before));"
+            # Fired, it arms again on the next page that is still busy.
+            f"draw({payload}); out.push(timers.length);",
+        )
+
+        assert asks == [{"kind": "", "prepared_only": False, "poll": True}]
+        assert armed_before == 1 and armed_after == 2
+
+    def test_the_poll_asks_nothing_while_the_runtimes_tab_is_hidden(
+        self, run_in_page, script
+    ):
+        (asks,) = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "document.getElementById('sn-runtimes').hidden = true;"
+            "const before = asked('model_library').length;"
+            "timers[0]();"
+            "out.push(asked('model_library').length - before);",
+        )
+
+        assert asks == 0
+
+    def test_a_new_runtime_state_reads_the_list_again_the_same_one_does_not(
+        self, run_in_page, script
+    ):
+        row = {
+            "allowed": [],
+            "desired": "running",
+            "port": 8771,
+            "address": "",
+            "key": "",
+            "platform": "",
+            "progress": None,
+            "failure": None,
+            "notice": "",
+            "update": "",
+        }
+        stopped = json.dumps({**row, "state": "stopped"})
+        running = json.dumps({**row, "state": "running"})
+        same, changed = _run(
+            run_in_page,
+            script,
+            _page_payload("stopped"),
+            f"reply = {stopped};"
+            "fire(lib().querySelector('.sn-mlib-start-btn'), 'click');"
+            "let before = asked('model_library').length;"
+            # The row's own poll reads it again, unchanged: the list is not re-read.
+            "timers[timers.length - 1]();"
+            "out.push(asked('model_library').length - before);"
+            f"reply = {running};"
+            "before = asked('model_library').length;"
+            "timers[timers.length - 1]();"
+            "out.push(asked('model_library').length - before);",
+        )
+
+        assert same == 0 and changed == 1
 
     def test_prepare_sends_the_recommended_mode_with_its_size(
         self, run_in_page, script

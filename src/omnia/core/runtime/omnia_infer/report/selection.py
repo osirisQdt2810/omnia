@@ -23,10 +23,15 @@ LIST_KINDS = frozenset({"stt", "tts"})
 
 @dataclass(frozen=True)
 class ServedModel:
-    """One model a server serves, and the mode it runs it in."""
+    """One model a server serves, and the mode it runs it in.
+
+    ``filtered``: still served, but the server's own filter no longer offers it, so a
+    selection that names it again is refused whole (``400 model_not_offered``).
+    """
 
     model: str
     mode: str = ""
+    filtered: bool = False
 
 
 @dataclass(frozen=True)
@@ -46,7 +51,7 @@ class ServedSelection:
             raw = getattr(selection, kind, None)
             choices = raw if isinstance(raw, tuple) else (raw,)
             found = tuple(
-                ServedModel(choice.model, choice.mode)
+                ServedModel(choice.model, choice.mode, choice.filtered)
                 for choice in choices
                 if choice is not None and choice.model
             )

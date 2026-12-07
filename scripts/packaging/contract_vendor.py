@@ -51,6 +51,8 @@ class ContractVendor:
     SHA256 = "a90e2793e0323f2e4fd138bd77222371ffde93fc7b9b1a16ccf9a05f982aa195"
     #: What is copied, relative to the archive's ``src/``.
     PACKAGE = "omnia_infer"
+    #: Seconds the download may stall before it fails (urlretrieve would wait forever).
+    TIMEOUT = 60
 
     def __init__(
         self, universal_dir: Path = REPO_ROOT / "vendor" / "universal"
@@ -68,7 +70,11 @@ class ContractVendor:
             return self.extract(archive)
         with tempfile.TemporaryDirectory() as tmp:
             downloaded = Path(tmp) / f"omnia-infer-{self.VERSION}.zip"
-            urllib.request.urlretrieve(self.ARCHIVE, downloaded)
+            with (
+                urllib.request.urlopen(self.ARCHIVE, timeout=self.TIMEOUT) as answer,
+                downloaded.open("wb") as out,
+            ):
+                shutil.copyfileobj(answer, out)
             return self.extract(downloaded)
 
     def extract(self, archive: Path) -> Path:
@@ -106,7 +112,9 @@ class ContractVendor:
         }
         manifest = {"version": self.VERSION, "sha256": self.SHA256, "files": files}
         (self.universal_dir / MANIFEST_NAME).write_text(
-            json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+            newline="\n",  # LF on Windows too, as committed (.gitattributes: -text)
         )
 
     def _contract_path(self, member: PurePosixPath) -> PurePosixPath | None:
@@ -115,6 +123,8 @@ class ContractVendor:
         if len(parts) < 4 or parts[1:3] != ("src", self.PACKAGE) or member.name == "":
             return None
         rel = PurePosixPath(*parts[3:])
+        if ".." in rel.parts:
+            return None  # never written outside the package, whatever the archive says
         if "__pycache__" in rel.parts or not rel.name.endswith(".py"):
             return None
         if rel.parts == ("__init__.py",) or rel.parts[0] == "client":

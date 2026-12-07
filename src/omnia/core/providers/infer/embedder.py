@@ -90,13 +90,18 @@ class InferEmbedder:
 
         Best-effort: an endpoint that cannot be asked (not reachable, an older server) says
         nothing rather than failing the caller that is only deciding whether to warn first.
+        Asked through :class:`InferAdmin`, so an older server is never sent ``/admin``.
         """
+        from omnia.core.providers.infer.admin import InferAdmin
+
         model = str(self._config.get("model", "") or "")
         if not model:
             return ""
         try:
-            listing = self._factory.admin(self._config).models(
-                kind="embeddings", mode=str(self._config.get("mode", "") or "")
+            listing = InferAdmin(factory=self._factory).models(
+                self._config,
+                kind="embeddings",
+                mode=str(self._config.get("mode", "") or ""),
             )
         except Exception:  # boundary: a status line must not fail the caller
             logger.exception(

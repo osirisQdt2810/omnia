@@ -632,8 +632,17 @@ class TestAnOlderInstall:
         manager.ensure_installed(spec)
 
         venv_python = str(manager.venv_python(spec))
+        # --force-reinstall: a same-version re-pin is never "already satisfied".
         assert runner.run_calls == [
-            [venv_python, "-m", "pip", "install", "--upgrade", "viet-tts"]
+            [
+                venv_python,
+                "-m",
+                "pip",
+                "install",
+                "--upgrade",
+                "--force-reinstall",
+                "viet-tts",
+            ]
         ]
         assert manager.is_current(spec)
         assert (manager.home_dir(spec) / "models").is_dir()  # the weights stay

@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 # Resolve the DIRECTORY, not the file: with the per-item-symlink deploy, ``__init__.py`` is a
 # symlink back into the repo's ``src/omnia``. Resolving the file would follow it there (where
-# the runtime siblings vendor/, models/, config/, user_files/ do NOT exist); resolving the
+# the runtime siblings vendor/, config/, user_files/ do NOT exist); resolving the
 # parent instead keeps ``_ADDON_DIR`` at the real add-on folder where those siblings are
 # assembled. The root config/ holds only the shipped *.example.toml templates (refreshed on
 # every add-on update); the LIVE config + secrets live under user_files/config/ (+ its
@@ -27,7 +27,7 @@ _ADDON_DIR = Path(__file__).parent.resolve(strict=False)
 def addon_dir() -> Path:
     """The add-on's own folder: where Anki loaded it from, or ``src/omnia`` in a checkout.
 
-    The data that ships beside the package (``samples``, ``guidance``, ``models``, ``config``)
+    The data that ships beside the package (``samples``, ``guidance``, ``vendor``, ``config``)
     is a sibling of this folder once deployed, and sits under the repo root in a checkout, which
     is ``addon_dir().parents[1]`` (``samples`` and ``guidance`` in its ``docs/``). A module
     finds that data from here, never from its own ``__file__``: that path's depth changes
