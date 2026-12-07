@@ -309,7 +309,7 @@ class TestThePagesThatUseIt:
 
     def test_every_page_that_names_settings_carries_the_marker(self):
         from omnia.gui.ai_settings.html import page_script as ai_script
-        from omnia.gui.settings.html import page_script as settings_script
+        from omnia.gui.shell.settings.document import page_script as settings_script
         from omnia.gui.smart_notes.html import page_script as sn_script
 
         for script in (settings_script(), ai_script(), sn_script()):

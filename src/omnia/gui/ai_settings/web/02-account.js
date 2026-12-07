@@ -36,7 +36,7 @@
   // modes), so they are saved together, from the picker's Save bar, rather than one at a time.
   const acctDrafts = {};
   // Asked by the settings window before a language switch, which would draw this page anew from
-  // what is stored (gui/settings 06-embed): a default picked and not saved yet is lost then.
+  // what is stored (gui/shell/settings 06-embed): a default picked and not saved yet is lost then.
   window.omniaUnsaved = function () {
     return Object.keys(acctDrafts).length > 0;
   };

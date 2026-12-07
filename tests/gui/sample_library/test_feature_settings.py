@@ -226,7 +226,7 @@ class TestTheFeaturesPanesForm:
     _NAMES = (_INTERVIEW, "Basic", "AnkiVocabulary")
 
     def _payload(self, catalog, repo, offer) -> dict:
-        from omnia.gui.settings.controls.collection_choices import CollectionChoices
+        from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
         choices = CollectionChoices(
             note_types=tuple(sorted(self._NAMES)),

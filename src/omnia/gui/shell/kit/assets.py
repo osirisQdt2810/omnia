@@ -179,7 +179,7 @@ def feature_models() -> tuple[str, str]:
 
     One model choice per kind of AI work the feature declares, each drawn with
     :func:`model_source`'s control, which a page puts before this script; what it draws is
-    :class:`~omnia.gui.settings.controls.feature_models.FeatureModels`' payload.
+    :class:`~omnia.gui.shell.settings.form.controls.feature_models.FeatureModels`' payload.
     """
     return (
         read_asset(__file__, "web", "feature-models.css"),

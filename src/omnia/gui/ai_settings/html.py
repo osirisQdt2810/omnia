@@ -22,8 +22,6 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.intelligence.providers.hub.views.catalog import catalog_payload
 from omnia.core.language.i18n import Text, t, tr
-from omnia.gui.settings.page.entries import AI_SETTINGS
-from omnia.gui.settings.page.markup import icon_svg
 from omnia.gui.shell.kit.assets import (
     info_marker,
     model_source,
@@ -36,6 +34,8 @@ from omnia.gui.shell.kit.assets import (
     with_sender,
     with_tokens,
 )
+from omnia.gui.shell.settings.page.entries import AI_SETTINGS
+from omnia.gui.shell.settings.page.markup import icon_svg
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -121,7 +121,7 @@ def build_ai_settings_html(
     """
     return read_asset(__file__, "web", "page.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
-        # The window wears the icon and hue its sidebar entry does (gui/settings/page).
+        # The window wears the icon and hue its sidebar entry does (gui/shell/settings/page).
         hue=AI_SETTINGS.hue,
         icon=icon_svg(AI_SETTINGS.icon),
         css=with_tokens(

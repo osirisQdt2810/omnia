@@ -67,8 +67,6 @@ from __future__ import annotations
 import json
 
 from omnia.core.intelligence.providers.hub.views.catalog import catalog_payload
-from omnia.gui.settings.categories import feature_style
-from omnia.gui.settings.page.markup import icon_svg
 from omnia.gui.shell.kit.assets import (
     feature_models,
     info_marker,
@@ -80,6 +78,8 @@ from omnia.gui.shell.kit.assets import (
     with_sender,
     with_tokens,
 )
+from omnia.gui.shell.settings.categories import feature_style
+from omnia.gui.shell.settings.page.markup import icon_svg
 from omnia.gui.smart_notes.payload import FIELD_TYPES
 
 # The page script is split into cohesive pieces under ``web/``; they are concatenated in this

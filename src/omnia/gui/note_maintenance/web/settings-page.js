@@ -241,7 +241,7 @@
 
   /**
    * The control Python chose for one option, and how to read it.
-   * @param {!Object} option The option's payload (config_panel.field_payload, or a field map).
+   * @param {!Object} option The option's payload (form.field_payload, or a field map).
    * @return {{node: !Element, read: function(): *}}
    */
   function optionControl(option) {
@@ -449,6 +449,6 @@
     if (saidSaved) { changed(); }
   };
   // Asked by the settings window before a language switch, which would draw this page anew
-  // from what is stored (gui/settings 06-embed).
+  // from what is stored (gui/shell/settings 06-embed).
   window.omniaUnsaved = isDirty;
 })();

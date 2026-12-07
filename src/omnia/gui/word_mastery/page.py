@@ -25,7 +25,6 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core.language import i18n
-from omnia.gui.settings.categories import feature_style
 from omnia.gui.shell.kit.assets import (
     note_type_list,
     read_asset,
@@ -35,6 +34,7 @@ from omnia.gui.shell.kit.assets import (
     with_tokens,
 )
 from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.shell.settings.categories import feature_style
 from omnia.gui.word_mastery.form import MemoryStagesForm
 from omnia.gui.word_mastery.inspector import NoteTypeInspector
 

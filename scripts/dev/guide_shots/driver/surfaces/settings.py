@@ -67,7 +67,7 @@ class SettingsSurface:
 
     def open(self, shot: Shot) -> None:
         """Open the window on ``shot.pane`` (its guide for a guide shot, at ``shot.tab``)."""
-        from omnia.gui.settings.dialog import SettingsDialog
+        from omnia.gui.shell.settings.dialog import SettingsDialog
 
         self._dialog = SettingsDialog(self._manager, self._mw)
         self._dialog.resize(*WINDOW_SIZE)

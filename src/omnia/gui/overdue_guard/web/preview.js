@@ -8,7 +8,7 @@
    * (`settings_preview`, the plugin's GradePath) for the values on screen; the Typing Accuracy
    * step is drawn skipped, as it is on a card without a typing box, to show where it sits.
    *
-   * A fragment of the settings page's script (gui/settings/form/previews.py): it registers itself
+   * A fragment of the settings page's script (gui/shell/settings/form/previews.py): it registers itself
    * with the form's preview piece (05-preview).
    */
 

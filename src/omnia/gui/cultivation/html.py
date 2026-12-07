@@ -13,7 +13,6 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from omnia.gui.settings.categories import feature_style
 from omnia.gui.shell.kit.assets import (
     info_marker,
     read_asset,
@@ -22,6 +21,7 @@ from omnia.gui.shell.kit.assets import (
     with_sender,
     with_tokens,
 )
+from omnia.gui.shell.settings.categories import feature_style
 
 
 def build_cultivation_html(*, dark: bool, settings: Mapping[str, Any]) -> str:

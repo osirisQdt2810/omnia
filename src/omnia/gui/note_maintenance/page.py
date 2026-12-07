@@ -23,7 +23,6 @@ from typing import Any, Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.system import anki_compat
 from omnia.gui.note_maintenance.form import NoteMaintenanceForm
-from omnia.gui.settings.categories import feature_style
 from omnia.gui.shell.kit.assets import (
     info_marker,
     note_type_list,
@@ -34,6 +33,7 @@ from omnia.gui.shell.kit.assets import (
     with_tokens,
 )
 from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.shell.settings.categories import feature_style
 
 logger = get_logger("note_maintenance")
 

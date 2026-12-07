@@ -226,7 +226,7 @@
     document.addEventListener(type, refreshDirty);
   });
   // Asked by the settings window before a language switch, which would draw this page anew from
-  // what is stored (gui/settings 06-embed).
+  // what is stored (gui/shell/settings 06-embed).
   window.omniaUnsaved = function () {
     return savedSnapshot !== null && currentSnapshot() !== savedSnapshot;
   };

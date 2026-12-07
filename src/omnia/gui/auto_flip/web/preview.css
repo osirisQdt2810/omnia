@@ -1,6 +1,6 @@
 /* Auto Flip's live preview on its settings page (preview.js): one card's life on a timeline,
    and the countdown ring. Drawn on Omnia's tokens; the feature's hue (--hue, from the pane's
-   data-hue) tints the timeline, as it does the stage it sits on (settings.css .omnia-hero). */
+   data-hue) tints the timeline, as it does the stage it sits on (the settings page.css .omnia-hero). */
 
 .omnia-af { display: flex; align-items: center; gap: 16px; }
 .omnia-af-line { flex: 1; min-width: 0; }

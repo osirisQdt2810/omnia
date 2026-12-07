@@ -130,7 +130,7 @@ body.omnia-dark {
 
 /* Feature hues: identity only — a feature's icon tile, and later its preview's tint. Never the
    colour of a control: every switch, slider and primary button is --accent, in every pane. Set
-   by data-hue on the element that wears it (gui/settings/categories.FEATURE_STYLES). */
+   by data-hue on the element that wears it (gui/shell/settings/categories.FEATURE_STYLES). */
 [data-hue="indigo"]  { --hue: #5b6ef5; --hue-rgb: 91, 110, 245; }
 [data-hue="coral"]   { --hue: #e5484d; --hue-rgb: 229, 72, 77; }
 [data-hue="teal"]    { --hue: #0d9488; --hue-rgb: 13, 148, 136; }

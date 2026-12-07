@@ -5,7 +5,7 @@
    * draws it (web/overlay.js: 12px, weight 800, a soft shadow), and its words and the buttons'
    * intervals come from Python (`settings_preview`), so they are the reviewer's.
    *
-   * A fragment of the settings form's script (gui/settings/form/previews.py): it registers itself
+   * A fragment of the settings form's script (gui/shell/settings/form/previews.py): it registers itself
    * with the preview piece (05-preview) and reads only the values it is handed. The contrast is
    * said in words, so it is not only a colour.
    */

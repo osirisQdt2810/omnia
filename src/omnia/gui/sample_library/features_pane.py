@@ -22,9 +22,9 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.guides import GuideCatalog
 from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.sample_library.feature_settings import FeatureSettings
-from omnia.gui.settings.categories import FeatureStyle
-from omnia.gui.settings.form.config_panel import ShortcutDescriber
-from omnia.gui.settings.page.entries import SAMPLE_FEATURES_PANE, SectionTab
+from omnia.gui.shell.settings.categories import FeatureStyle
+from omnia.gui.shell.settings.form import ShortcutDescriber
+from omnia.gui.shell.settings.page.entries import SAMPLE_FEATURES_PANE, SectionTab
 from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.features import (
     FeatureDeclarations,
@@ -34,7 +34,7 @@ from omnia.plugins.samples.sample_library.features.declarations import FeatureCo
 from omnia.plugins.samples.sample_library.install.coordinator import SampleLibrary
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.gui.settings.controls.collection_choices import CollectionChoices
+    from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
 logger = get_logger("sample_library")
 
