@@ -4,10 +4,9 @@ omnia-llm 0.3 lived in ``native_envs/omnia_llm``; omnia-infer lives in ``native_
 A venv is never relocated (its interpreter paths are absolute), so the move builds the new venv
 with the pinned omnia-infer, then carries over what the old one fetched and kept — the model
 cache, the llama.cpp builds, the token store and logs (``home/{.model-cache,bin,state}``) — and
-lets omnia-infer's own ``init`` write the home's config again for the mode the learner had. The
-model is kept selected when its file came across whole; a half-finished 0.3 install (no model)
-moves what it has and starts with no model. The key the endpoint holds is adopted again with
-the admin scope; the old venv is deleted last.
+lets omnia-infer's own ``init`` write the home's config again. The learner picks its model
+again on the endpoint's card in 🔑 Keys (its weights came across, so nothing downloads twice).
+The key the endpoint holds is adopted again with the admin scope; the old venv is deleted last.
 
 **Safe at every step.** Until the old venv is deleted nothing is lost: a failure after the data
 moved puts it back and removes the half-built new venv, so the next Install tries the move again
@@ -40,7 +39,6 @@ from omnia.core.runtime.omnia_infer.tools.cli import (
     OmniaInferCli,
 )
 from omnia.core.runtime.omnia_infer.tools.installer import (
-    FIRST_MODE,
     Feedback,
     InstallProgress,
     OmniaInferInstaller,
@@ -71,7 +69,7 @@ class LegacyOmniaLlmMigration:
     Args:
         manager: The native-runtime manager (venvs and homes).
         installer: Builds the new venv and adopts the key.
-        cli: Runs ``capabilities`` and ``init`` in the new venv.
+        cli: Runs ``init`` in the new venv.
         remover: Deletes the old venv (retrying on Windows while files are released).
     """
 
@@ -122,8 +120,6 @@ class LegacyOmniaLlmMigration:
         *,
         token: str,
         port: int,
-        mode: str,
-        model: str,
         feedback: Feedback,
         cancelled: Callable[[], bool],
     ) -> tuple[InitReport, list[Path]]:
@@ -132,8 +128,6 @@ class LegacyOmniaLlmMigration:
         Args:
             token: The key to keep (the endpoint's), or a new one.
             port: The gateway's port.
-            mode: The mode omnia-llm ran in (``[omnia_llm].mode``).
-            model: Its text model (``[omnia_llm].model``), kept when its file came across.
             feedback: Progress for the row.
             cancelled: Cancel: before any data moved it stops at once; after, it puts the
                 data back as a failure would.
@@ -172,13 +166,7 @@ class LegacyOmniaLlmMigration:
                         raise ProviderError(
                             _NOT_MOVED.format(name=name, reason=str(exc))
                         ) from exc
-            present = self._cli.capabilities().models_present if model else frozenset()
-            report = self._cli.init(
-                mode=mode or FIRST_MODE,
-                text=model if model in present else "",
-                port=port,
-                cancelled=cancelled,
-            )
+            report = self._cli.init(port=port, cancelled=cancelled)
             _check(cancelled)
             feedback(InstallProgress("token"))
             # The store is the learner's (moved in from omnia-llm): kept as it was, so a

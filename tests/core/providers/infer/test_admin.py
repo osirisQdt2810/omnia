@@ -1,144 +1,338 @@
-"""``InferAdmin``: typed ``/admin`` calls, the local-only ``prepare`` guard (D7), and the
-0.5-server ``PUT /setup`` fallback for ``pick`` (one release, §2.8)."""
+"""``InferAdmin``: typed ``/admin`` calls of omnia-infer 0.6, the local-only ``prepare`` guard
+(D7), the card's catalog and the key's scope, and an older server said plainly (no 0.5 route is
+ever called)."""
 
 from __future__ import annotations
 
 import pytest
 
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.infer.admin import InferAdmin
+from omnia.core.providers.infer.admin import (
+    InferAdmin,
+    InferRefusedError,
+    NotInferServerError,
+    ServerTooOldError,
+)
 from omnia.core.providers.infer.client_factory import InferClientFactory
-from tests.conftest import FakeHttpClient
+from tests.core.providers.infer.fake_server import (
+    FakeInferServer,
+    job,
+    refusal,
+)
+from tests.core.runtime.omnia_infer.report import samples
 
-_CONFIG = {
+_LOCAL = {
     "base_url": "http://127.0.0.1:8771/v1",
     "api_key": "tok",
     "runtime": "omnia_infer",
 }
+_REMOTE = {"base_url": "http://server.example:8000/v1", "api_key": "tok"}
+
+_LISTING = {
+    "models": samples.MODELS[:2],
+    "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 0},
+}
 
 
-def _admin(transport, repo=None, http=None):
-    return InferAdmin(repo, http, InferClientFactory(transport=transport))
+def _admin(server, repo=None):
+    return InferAdmin(repo, factory=InferClientFactory(transport=server, wake=False))
 
 
 class TestReadOnly:
-    def test_machine_decodes_the_typed_report(self, fake_transport):
-        answer = {
-            "os": "macos",
-            "arch": "arm64",
-            "python": "3.13.0",
-            "cpu": {"cores": 10},
-            "ram_mib": 16384,
-        }
-        transport = fake_transport([(200, answer)])
-        report = _admin(transport).machine(_CONFIG)
+    def test_machine_decodes_the_typed_report(self):
+        server = FakeInferServer({"GET /admin/machine": (200, samples.MACHINE)})
+
+        report = _admin(server).machine(_LOCAL)
+
         assert (report.os, report.cpu.cores) == ("macos", 10)
 
-    def test_models_forwards_every_filter(self, fake_transport):
-        listing = {
-            "models": [],
-            "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 0},
+    def test_models_forwards_every_filter(self):
+        server = FakeInferServer({"GET /admin/models": (200, _LISTING)})
+
+        _admin(server).models(_LOCAL, kind="stt", mode="gpu", prepared=True)
+
+        _method, path, _body = server.calls[0]
+        assert "kind=stt" in path and "mode=gpu" in path and "prepared=true" in path
+
+
+class TestCatalog:
+    """The card's catalog: only prepared models, and whether this key may pick."""
+
+    def _server(self, models_answer):
+        return FakeInferServer(
+            {
+                "GET /admin/machine": (200, samples.MACHINE),
+                "GET /admin/models": models_answer,
+                "GET /admin/selection": (200, samples.SELECTION),
+            }
+        )
+
+    def test_an_admin_key_may_pick(self):
+        server = self._server((200, _LISTING))
+
+        caps = _admin(server).catalog(_REMOTE)
+
+        assert caps.can_setup is True
+        _m, path, _b = next(c for c in server.calls if c[1].startswith("/admin/models"))
+        assert "prepared=true" in path
+
+    def test_a_use_only_key_is_refused_the_probe_and_may_only_use(self):
+        server = self._server(
+            [(403, refusal("forbidden", "needs an admin token")), (200, _LISTING)]
+        )
+
+        caps = _admin(server).catalog(_REMOTE)
+
+        assert caps.can_setup is False
+        paths = [c[1] for c in server.calls if c[1].startswith("/admin/models")]
+        assert "diagnostics=true" in paths[0] and "diagnostics" not in paths[1]
+
+    def test_no_engine_name_reaches_the_catalog(self):
+        diagnostic = {
+            "models": [
+                samples.model(
+                    "q",
+                    "text",
+                    "Q",
+                    1000,
+                    {
+                        "cpu": samples.mode(
+                            env="prepared", backend={"engine": "llamacpp"}
+                        )
+                    },
+                )
+            ],
+            "disk": _LISTING["disk"],
         }
-        transport = fake_transport([(200, listing)])
-        _admin(transport).models(_CONFIG, kind="stt", mode="gpu", prepared=True)
-        _method, url, _body = transport.calls[0]
-        assert "kind=stt" in url and "mode=gpu" in url and "prepared=true" in url
+        server = self._server((200, diagnostic))
+
+        payload = _admin(server).catalog(_REMOTE).payload()
+
+        assert "llamacpp" not in repr(payload)
+
+
+class TestAnOlderServer:
+    """Omnia speaks 0.6 only: a server without ``/admin`` is said, never fallen back on."""
+
+    def test_its_version_from_health_is_named(self):
+        server = FakeInferServer(
+            {"GET /health": (200, {"ok": True, "version": "0.5.1"})}
+        )
+
+        with pytest.raises(ServerTooOldError) as raised:
+            _admin(server).machine(_REMOTE)
+
+        assert str(raised.value) == (
+            "This server runs omnia-infer 0.5.1; Omnia needs 0.6 or newer."
+        )
+
+    def test_without_a_version_it_says_older_than_0_6(self):
+        server = FakeInferServer({"GET /health": (200, {"ok": True})})
+
+        with pytest.raises(ServerTooOldError) as raised:
+            _admin(server).machine(_REMOTE)
+
+        assert str(raised.value) == (
+            "This server runs an omnia-infer older than 0.6; Omnia needs 0.6 or newer."
+        )
+        assert raised.value.args[0].vi.startswith(
+            "Server này chạy omnia-infer cũ hơn 0.6"
+        )
+
+    def test_no_05_route_is_ever_called(self):
+        server = FakeInferServer({"GET /health": (200, {"ok": True})})
+        from omnia_infer_client.schemas.admin.selection import (
+            ModelChoice,
+            SelectionUpdate,
+        )
+
+        with pytest.raises(ServerTooOldError):
+            _admin(server).pick(
+                _REMOTE, SelectionUpdate(text=ModelChoice(model="q", mode="gpu"))
+            )
+
+        paths = {c[1].split("?")[0] for c in server.calls}
+        assert paths == {"/admin/selection", "/health"}
+
+    def test_a_server_that_is_not_an_omnia_infer_is_not_one(self):
+        server = FakeInferServer({"GET /health": (200, b"")})
+
+        with pytest.raises(NotInferServerError):
+            _admin(server).machine(_REMOTE)
+
+    def test_a_06_not_found_is_a_refusal_not_an_old_server(self):
+        server = FakeInferServer(
+            {"GET /admin/jobs/nope": (404, refusal("not_found", "no job 'nope'"))}
+        )
+
+        with pytest.raises(InferRefusedError) as raised:
+            _admin(server).job(_REMOTE, "nope")
+
+        assert raised.value.code == "not_found"
+        assert server.asked("GET", "/health") == 0
 
 
 class TestPrepareIsLocalOnly:
     """D7: Omnia never prepares an environment on a remote server."""
 
-    def test_refuses_an_endpoint_servedendpoints_does_not_recognise(
-        self, fake_transport, config_repo
-    ):
+    def test_refuses_an_endpoint_servedendpoints_does_not_recognise(self, config_repo):
         config_repo.add_custom_provider("llm", "elsewhere")
         config_repo.set_provider_fields(
             "llm", "custom:elsewhere", [("base_url", "text", "http://remote:1/v1")]
         )
-        transport = fake_transport([])
+        server = FakeInferServer()
+
         with pytest.raises(ProviderError):
-            _admin(transport, repo=config_repo).prepare(
+            _admin(server, repo=config_repo).prepare(
                 {"base_url": "http://remote:1/v1"}, "qwen3-1.7b", ("gpu",)
             )
-        assert transport.calls == []
 
-    def test_a_snapshot_admin_with_no_repo_always_refuses(self, fake_transport):
-        transport = fake_transport([])
+        assert server.calls == []
+
+    def test_a_snapshot_admin_with_no_repo_always_refuses(self):
+        server = FakeInferServer()
+
         with pytest.raises(ProviderError):
-            _admin(transport).prepare(_CONFIG, "qwen3-1.7b", ("cpu",))
-        assert transport.calls == []
+            _admin(server).prepare(_LOCAL, "qwen3-1.7b", ("cpu",))
 
-    def test_allows_this_computers_own_runtime(self, fake_transport, config_repo):
-        job = {
-            "id": "j1",
-            "kind": "prepare",
-            "target": "qwen3-1.7b",
-            "state": "running",
-        }
-        transport = fake_transport([(202, job)])
-        # ``runtime: omnia_infer`` alone is enough for ServedEndpoints to recognise it (an
-        # older build's registered endpoint), with no custom provider needed.
-        result = _admin(transport, repo=config_repo).prepare(
-            _CONFIG, "qwen3-1.7b", ("cpu",)
+        assert server.calls == []
+
+    def test_allows_this_computers_own_runtime(self, config_repo):
+        server = FakeInferServer(
+            {
+                "POST /admin/models/qwen3-1.7b/prepare": (
+                    202,
+                    job(kind="prepare", target="qwen3-1.7b"),
+                )
+            }
         )
+
+        result = _admin(server, repo=config_repo).prepare(
+            _LOCAL, "qwen3-1.7b", ("cpu",)
+        )
+
         assert result.id == "j1"
+        assert server.sent("POST", "/admin/models/qwen3-1.7b/prepare") == [
+            {"modes": ["cpu"]}
+        ]
 
 
 class TestPick:
-    def test_the_typed_path_is_tried_first(self, fake_transport):
+    def _update(self):
         from omnia_infer_client.schemas.admin.selection import (
             ModelChoice,
             SelectionUpdate,
         )
 
-        job = {"id": "j1", "kind": "selection", "target": "", "state": "running"}
-        transport = fake_transport([(202, job)])
-        update = SelectionUpdate(text=ModelChoice(model="qwen3-4b", mode="gpu"))
+        return SelectionUpdate(text=ModelChoice(model="qwen3-4b", mode="gpu"))
 
-        result = _admin(transport).pick(_CONFIG, update)
+    def test_one_put_admin_selection(self):
+        server = FakeInferServer({"PUT /admin/selection": (202, job())})
+
+        result = _admin(server).pick(_LOCAL, self._update())
 
         assert result.id == "j1"
+        (body,) = server.sent("PUT", "/admin/selection")
+        assert body["text"]["model"] == "qwen3-4b" and body["text"]["mode"] == "gpu"
 
-    def test_falls_back_to_put_setup_on_an_older_server(self, fake_transport):
-        from omnia_infer_client.schemas.admin.selection import (
-            ModelChoice,
-            SelectionUpdate,
+    def test_not_prepared_here_points_to_native_runtimes(self, config_repo):
+        server = FakeInferServer(
+            {
+                "PUT /admin/selection": (
+                    409,
+                    refusal("model_not_prepared", "x", model="qwen3-4b"),
+                )
+            }
         )
 
-        not_found = {"error": {"message": "no such route", "type": "not_found"}}
-        transport = fake_transport([(404, not_found)])
-        http = FakeHttpClient(json={"job": {"state": "fetching"}})
-        update = SelectionUpdate(
-            text=ModelChoice(model="qwen3-4b", mode="gpu"),
-            stt=(ModelChoice(model="whisper-small.en", mode="cpu"),),
+        with pytest.raises(InferRefusedError) as raised:
+            _admin(server, repo=config_repo).pick(_LOCAL, self._update())
+
+        assert raised.value.code == "model_not_prepared"
+        assert str(raised.value) == (
+            "qwen3-4b is not prepared on this computer yet: prepare it in AI settings → "
+            "Native runtimes, then pick it again."
         )
 
-        result = _admin(transport, http=http).pick(_CONFIG, update)
+    def test_not_prepared_there_points_to_the_operator(self, config_repo):
+        server = FakeInferServer(
+            {
+                "PUT /admin/selection": (
+                    409,
+                    refusal("model_not_prepared", "x", model="qwen3-4b"),
+                )
+            }
+        )
 
-        assert result is None
-        method, url, payload, _headers = http.calls[0]
-        assert method == "put_json" and url == "http://127.0.0.1:8771/setup"
-        assert payload["text"] == {"model": "qwen3-4b", "mode": "gpu"}
-        assert payload["stt"] == [{"model": "whisper-small.en", "mode": "cpu"}]
-        assert payload["load"] is True
+        with pytest.raises(InferRefusedError) as raised:
+            _admin(server, repo=config_repo).pick(_REMOTE, self._update())
 
-    def test_any_other_failure_is_not_swallowed(self, fake_transport):
-        from omnia_infer_client.schemas.admin.selection import SelectionUpdate
+        assert "its operator prepares models on the server" in str(raised.value)
 
-        refused = {"error": {"message": "nope", "type": "forbidden"}}
-        transport = fake_transport([(403, refused)])
-        with pytest.raises(ProviderError, match="nope"):
-            _admin(transport).pick(_CONFIG, SelectionUpdate())
+    def test_any_other_refusal_is_said_in_omnias_words(self):
+        server = FakeInferServer(
+            {"PUT /admin/selection": (403, refusal("forbidden", "nope"))}
+        )
+
+        with pytest.raises(InferRefusedError, match="paste an admin key"):
+            _admin(server).pick(_LOCAL, self._update())
+
+
+class TestSettingsAndStop:
+    _SETTINGS = {
+        "idle": {"minutes": 30, "by_device": {"gpu": 10}},
+        "queue": {"depth": 4, "timeout_seconds": 60},
+    }
+
+    def test_the_gpus_idle_timeout_keeps_every_other_setting(self):
+        server = FakeInferServer(
+            {
+                "GET /admin/settings": (200, self._SETTINGS),
+                "PUT /admin/settings": (200, self._SETTINGS),
+            }
+        )
+
+        _admin(server).set_idle_timeout(_REMOTE, 45, "gpu")
+
+        (body,) = server.sent("PUT", "/admin/settings")
+        assert body["idle"] == {"minutes": 30, "by_device": {"gpu": 45.0}}
+        assert body["queue"] == {"depth": 4, "timeout_seconds": 60}
+
+    def test_every_device(self):
+        server = FakeInferServer(
+            {
+                "GET /admin/settings": (200, self._SETTINGS),
+                "PUT /admin/settings": (200, self._SETTINGS),
+            }
+        )
+
+        _admin(server).set_idle_timeout(_REMOTE, 5)
+
+        (body,) = server.sent("PUT", "/admin/settings")
+        assert body["idle"]["minutes"] == 5.0
+
+    def test_stop_names_the_gpu(self):
+        server = FakeInferServer({"POST /admin/stop": (200, {"stopped": True})})
+
+        _admin(server).stop(_REMOTE, "gpu")
+
+        assert server.sent("POST", "/admin/stop") == [{"device": "gpu"}]
 
 
 class TestOtherWrites:
-    def test_remove_model(self, fake_transport):
-        job = {"id": "j2", "kind": "remove", "target": "kokoro-82m", "state": "running"}
-        transport = fake_transport([(202, job)])
-        result = _admin(transport).remove_model(_CONFIG, "kokoro-82m", mode="cpu")
-        assert result.id == "j2"
+    def test_remove_model(self):
+        server = FakeInferServer(
+            {"DELETE /admin/models/kokoro-82m": (202, job("j2", "remove"))}
+        )
 
-    def test_cancel_job(self, fake_transport):
-        job = {"id": "j2", "kind": "remove", "target": "", "state": "cancelled"}
-        transport = fake_transport([(200, job)])
-        assert _admin(transport).cancel_job(_CONFIG, "j2").state == "cancelled"
+        result = _admin(server).remove_model(_LOCAL, "kokoro-82m", mode="cpu")
+
+        assert result.id == "j2"
+        assert "part=all" in server.calls[0][1] and "mode=cpu" in server.calls[0][1]
+
+    def test_cancel_job(self):
+        server = FakeInferServer(
+            {"DELETE /admin/jobs/j2": (200, job("j2", "remove", "cancelled"))}
+        )
+
+        assert _admin(server).cancel_job(_LOCAL, "j2").state == "cancelled"

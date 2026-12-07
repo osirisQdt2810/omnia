@@ -375,6 +375,12 @@ FIELD_INFO: dict[str, Text] = {
         "Model nhận dạng giọng nói dùng qua endpoint này (Voice Answer, khu chạy thử giọng "
         "nói). Với omnia-infer, CPU | GPU bên cạnh cho biết server chạy nó ở đâu.",
     ),
+    "embedding_model": Text(
+        "The model that turns sentences into vectors through this endpoint (Voice Answer's "
+        "meaning check, the Assistant's search).",
+        "Model biến câu thành vector qua endpoint này (phần kiểm tra ý nghĩa của Voice "
+        "Answer, phần tìm kiếm của Assistant).",
+    ),
 }
 
 
@@ -429,6 +435,12 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                     (
                         "tts_model",
                         Text("Sound model", "Model âm thanh"),
+                        "model",
+                        "",
+                    ),
+                    (
+                        "embedding_model",
+                        Text("Sentence vectors model", "Model vector câu"),
                         "model",
                         "",
                     ),

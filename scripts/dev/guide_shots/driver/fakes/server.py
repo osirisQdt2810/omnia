@@ -2,14 +2,15 @@
 
 Every HTTP request Omnia makes goes through one transport seam, ``UrllibHttpClient._open`` (and
 its streaming twin), the seam its own tests and benchmark substitute. For the length of a shot
-the harness substitutes it too: a request to an omnia-infer endpoint (``/capabilities``,
-``/setup``, ``/setup/job``, ``/settings``, ``/models``) is answered by a canned server, and any
-other request fails as if offline. No picture can then depend on, or reveal, a real server.
+the harness substitutes it too: a request to an omnia-infer endpoint (its 0.6 ``/admin`` and
+``/v1`` routes, ``/health``) is answered by a canned server, and any other request fails as if
+offline. No picture can then depend on, or reveal, a real server.
 
-The canned server is an omnia-infer 0.5 that runs each model in its own mode (ADR-067): two text
-models and two speech models, one of each downloaded, the text model served on the GPU and the
-speech model on the CPU. Its setup job is the shot's ``server_job`` fake: ``idle`` (no job),
-``fetching`` (a model download part-way) or ``done``; a model picked on the card starts a fetch.
+The canned server is an omnia-infer 0.6 that runs each model in its own mode (ADR-067): two text
+models and two speech models prepared, one of each with its weights downloaded, the text model
+served on the GPU and the speech model on the CPU. Its pick job is the shot's ``server_job``
+fake: ``idle`` (no job), ``fetching`` (weights part-way) or ``done``; a model picked and saved on
+the card starts a fetch.
 """
 
 from __future__ import annotations
@@ -21,76 +22,80 @@ import urllib.parse
 from copy import deepcopy
 from typing import Any, Optional
 
-#: The models the canned server offers, per kind and mode: one of each kind is downloaded.
-_TEXT = [
-    {"id": "qwen2.5-1.5b-instruct", "size_mb": 1100, "needs_mib": 2048},
-    {"id": "llama-3.2-3b-instruct", "size_mb": 2000, "needs_mib": 4096},
+_DISK = {"weights_mib": 1560, "envs_mib": 1400, "free_mib": 51200}
+
+
+def _mode(weights: str, size: int) -> dict[str, Any]:
+    return {
+        "availability": "available",
+        "env": "prepared",
+        "env_mib": 150,
+        "weights": weights,
+        "weights_mib": size,
+    }
+
+
+def _model(model_id: str, kind: str, name: str, size: int, present: bool) -> dict:
+    weights = "present" if present else "absent"
+    return {
+        "id": model_id,
+        "kind": kind,
+        "name": name,
+        "licence": "Apache-2.0",
+        "size_mib": size,
+        "modes": {"cpu": _mode(weights, size), "gpu": _mode(weights, size)},
+        "language": "multi" if kind == "stt" else "",
+    }
+
+
+#: ``GET /admin/models``: what the canned server has prepared; one of each kind downloaded.
+MODELS: list[dict[str, Any]] = [
+    _model("qwen2.5-1.5b-instruct", "text", "Qwen2.5 1.5B Instruct", 1100, True),
+    _model("llama-3.2-3b-instruct", "text", "Llama 3.2 3B Instruct", 2000, False),
+    _model("whisper-small", "stt", "Whisper small", 460, True),
+    _model("whisper-medium", "stt", "Whisper medium", 1530, False),
 ]
-_STT = [
-    {"id": "whisper-small", "size_mb": 460, "needs_mib": 1024, "language": "multi"},
-    {"id": "whisper-medium", "size_mb": 1530, "needs_mib": 2560, "language": "multi"},
-]
-#: What it serves: the 0.4 keys older clients read, and each model with its own mode (0.5).
-_SERVED = {
-    "mode": "gpu",
-    "text": "qwen2.5-1.5b-instruct",
-    "stt": ["whisper-small"],
-    "choices": {
-        "text": {"model": "qwen2.5-1.5b-instruct", "mode": "gpu", "runs_on": "gpu"},
-        "stt": [{"model": "whisper-small", "mode": "cpu", "runs_on": "cpu"}],
-    },
-    "on_gpu": ["qwen2.5-1.5b-instruct"],
-}
-
-
-def _models(models: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
-    return [
-        {
-            **model,
-            "runs_on": mode,
-            "fits": True,
-            "recommended": index == 0,
-            "present": index == 0,
-        }
-        for index, model in enumerate(models)
-    ]
-
-
-#: ``GET /capabilities``: what the canned server's machine can run.
-CAPABILITIES: dict[str, Any] = {
-    "version": "0.5.0",
-    "os": "Linux",
+#: ``GET /admin/machine``: a Linux server with one GPU.
+MACHINE: dict[str, Any] = {
+    "os": "linux",
     "arch": "x86_64",
-    "current_mode": "gpu",
-    "modes": {
-        "cpu": {"supported": True, "backend": "llama.cpp (CPU)", "engine_ready": True},
-        "gpu": {"supported": True, "backend": "llama.cpp (CUDA)", "engine_ready": True},
-    },
-    "models": {
-        "text": {mode: _models(_TEXT, mode) for mode in ("cpu", "gpu")},
-        "stt": {mode: _models(_STT, mode) for mode in ("cpu", "gpu")},
-    },
-    "models_present": [_TEXT[0]["id"], _STT[0]["id"]],
-    "selection": _SERVED,
-    "control": {"can_setup": True},
-    "engines": {"faster_whisper": {"installed": True}},
-    "disk": {"free_mib": 51200},
+    "python": "3.12.3",
+    "cpu": {"cores": 16},
+    "ram_mib": 64000,
+    "gpus": [
+        {
+            "backend": "cuda",
+            "index": 0,
+            "name": "NVIDIA GPU",
+            "memory_total_mib": 24000,
+        }
+    ],
+    "mode_support": {"cpu": {"supported": True}, "gpu": {"supported": True}},
 }
-#: The setup job each ``server_job`` fake shows.
-JOBS: dict[str, dict[str, Any]] = {
-    "idle": {"state": "idle"},
+#: ``GET /admin/selection``: text on the GPU, speech on the CPU.
+SELECTION: dict[str, Any] = {
+    "text": {"model": "qwen2.5-1.5b-instruct", "mode": "gpu"},
+    "stt": [{"model": "whisper-small", "mode": "cpu"}],
+}
+#: The pick job each ``server_job`` fake shows (``idle``: none).
+JOBS: dict[str, Optional[dict[str, Any]]] = {
+    "idle": None,
     "fetching": {
         "id": "job-1",
-        "state": "fetching",
-        "step": "model",
-        "name": _TEXT[1]["id"],
-        "percent": 45,
-        "done": 900,
-        "total": 2000,
+        "kind": "selection",
+        "target": "",
+        "state": "running",
+        "percent": 45.0,
     },
-    "done": {"id": "job-1", "state": "done", "step": "load", "percent": 100},
+    "done": {
+        "id": "job-1",
+        "kind": "selection",
+        "target": "",
+        "state": "done",
+        "percent": 100.0,
+    },
 }
-_SETTINGS = {"idle_timeout_minutes": 30, "default_idle_timeout_minutes": 30}
+_SETTINGS = {"idle": {"minutes": 30, "by_device": {}}, "queue": {}}
 
 
 class CannedServer:
@@ -101,7 +106,7 @@ class CannedServer:
         self._saved: list[tuple[str, Any]] = []
 
     def apply(self, job: str) -> None:
-        """Answer every request from the canned server, its setup job at ``job``."""
+        """Answer every request from the canned server, its pick job at ``job``."""
         from omnia.core.network.http.urllib_client import UrllibHttpClient
 
         self._job = job
@@ -139,31 +144,35 @@ class CannedServer:
             raise urllib.error.URLError("no network while a guide picture is taken")
         return json.dumps(body).encode("utf-8")
 
-    def answer(
-        self, method: str, path: str, data: Optional[bytes] = None
-    ) -> Optional[dict[str, Any]]:
+    def answer(self, method: str, path: str, data: Optional[bytes] = None) -> Any:
         """What the canned server answers ``method path``; None for anything it is not."""
-        if path.endswith("/capabilities") and method == "GET":
-            return deepcopy(CAPABILITIES)
-        if path.endswith("/setup/job") and method == "DELETE":
-            self._job = "idle"
-            return {
-                "job": {"id": "job-1", "state": "cancelled"},
-                "selection": deepcopy(_SERVED),
-            }
-        if path.endswith("/setup"):
+        job = JOBS[self._job]
+        if path.endswith("/health"):
+            return {"ok": True}
+        if path.endswith("/admin/machine"):
+            return deepcopy(MACHINE)
+        if path.endswith("/admin/models") and method == "GET":
+            return {"models": deepcopy(MODELS), "disk": dict(_DISK)}
+        if path.endswith("/admin/selection"):
             if method == "PUT":
                 self._job = "fetching"
-            return {"job": deepcopy(JOBS[self._job]), "selection": deepcopy(_SERVED)}
-        if path.endswith("/stop") and method == "POST":
+                return deepcopy(JOBS["fetching"])
+            return deepcopy(SELECTION)
+        if path.endswith("/admin/jobs") and method == "GET":
+            return [deepcopy(job)] if job is not None else []
+        if "/admin/jobs/" in path:
+            if method == "DELETE":
+                self._job = "idle"
+                return {**deepcopy(JOBS["fetching"]), "state": "cancelled"}
+            return deepcopy(job) if job is not None else None
+        if path.endswith("/admin/stop") and method == "POST":
             return {"stopped": True}
-        if path.endswith("/settings"):
+        if path.endswith("/admin/settings"):
             sent = json.loads(data) if method == "PUT" and data else {}
             return {**_SETTINGS, **sent}
-        if path.endswith("/models") and method == "GET":
-            ids = [model["id"] for model in (*_TEXT, *_STT)]
+        if path.endswith("/v1/models") and method == "GET":
             return {
                 "object": "list",
-                "data": [{"id": i, "object": "model"} for i in ids],
+                "data": [{"id": m["id"], "object": "model"} for m in MODELS],
             }
         return None

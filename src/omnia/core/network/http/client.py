@@ -44,7 +44,7 @@ class HttpClient(ABC):
         """DELETE ``url``; return the parsed JSON object response.
 
         Not abstract, so a client written before it (a test's fake) still builds; the one
-        caller cancels a server's job (``DELETE /setup/job``).
+        caller cancels a server's job (``DELETE /admin/jobs/{id}``).
 
         Raises:
             NotImplementedError: This client cannot send a DELETE.

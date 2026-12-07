@@ -10,14 +10,20 @@ remote; Omnia only calls providers over HTTP, through the vendored ``omnia_infer
   user's own.
 - ``embedder``: :class:`InferEmbedder`, sentence vectors over ``/v1/embeddings``.
 - ``voices``: :class:`InferVoiceCatalog`, one endpoint's voices for pickers and Auto-detect.
-- ``admin``: :class:`InferAdmin`, typed ``/admin`` calls with a 0.5-server fallback.
+- ``admin``: :class:`InferAdmin`, typed ``/admin`` calls (0.6 only: an older server is said
+  plainly, :class:`ServerTooOldError`).
 - ``legacy_choices``: :class:`LegacyChoiceTranslator`, a stored choice naming a deleted 0.5
   local engine, read as the local endpoint's 0.6 model (§5.4).
 """
 
 from __future__ import annotations
 
-from omnia.core.providers.infer.admin import InferAdmin
+from omnia.core.providers.infer.admin import (
+    InferAdmin,
+    InferRefusedError,
+    NotInferServerError,
+    ServerTooOldError,
+)
 from omnia.core.providers.infer.client_factory import InferClientFactory
 from omnia.core.providers.infer.embedder import InferEmbedder
 from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
@@ -29,8 +35,11 @@ __all__ = [
     "InferAdmin",
     "InferClientFactory",
     "InferEmbedder",
+    "InferRefusedError",
     "InferTTSProvider",
     "InferVoiceCatalog",
     "LegacyChoiceTranslator",
+    "NotInferServerError",
     "OmniaHttpTransport",
+    "ServerTooOldError",
 ]

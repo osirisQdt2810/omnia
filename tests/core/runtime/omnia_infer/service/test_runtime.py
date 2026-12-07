@@ -126,11 +126,11 @@ class _Installer:
             raise self.fail
         self.manager.installed = True
         self.replace_token(token)
-        return InitReport("cpu", "cpu", port)
+        return InitReport(port)
 
     def reinit(self, *, port):
         self.reinits += 1
-        return InitReport("cpu", "cpu", port)
+        return InitReport(port)
 
     def replace_token(self, token):
         self.adopted.append(token)
@@ -164,15 +164,15 @@ class _Migration:
             return True
         return self.can_put_back
 
-    def run(self, *, token, port, mode, model, feedback, cancelled):
-        self.runs.append({"token": token, "port": port, "mode": mode, "model": model})
+    def run(self, *, token, port, feedback, cancelled):
+        self.runs.append({"token": token, "port": port})
         if self.fail is not None:
             raise self.fail
         self.manager.installed = True
         self.legacy = False
         self.unfinished = False
         self.installer.replace_token(token)
-        return InitReport(mode, "cpu", port, model), list(self.left)
+        return InitReport(port), list(self.left)
 
 
 class _Leftover:
@@ -667,16 +667,11 @@ class TestTheMoveFromOmniaLlm:
         )
         return world
 
-    def test_install_moves_it_keeping_port_mode_model_and_key(self, legacy):
+    def test_install_moves_it_keeping_port_and_key(self, legacy):
         status = legacy.runtime().install()
 
         assert legacy.migration.runs == [
-            {
-                "token": "old-key-" + "y" * 30,
-                "port": 50331,
-                "mode": "cpu",
-                "model": "qwen3-1.7b-q4_k_m",
-            }
+            {"token": "old-key-" + "y" * 30, "port": 50331}
         ]
         assert status.state is S.RUNNING
         assert RuntimeKey(legacy.repo).read() == "old-key-" + "y" * 30

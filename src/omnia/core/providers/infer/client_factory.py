@@ -43,13 +43,20 @@ class InferClientFactory:
         transport: The client's own ``Transport`` directly — a test's fake, bypassing
             ``OmniaHttpTransport``/``HttpClient`` entirely (the acceptance tests' "HTTP mocked
             through Transport" pattern).
+        wake: Wake a local runtime before each call. False for a caller that only READS what
+            the server says when a page is drawn: drawing never starts the runtime.
     """
 
     def __init__(
-        self, http: Optional[HttpClient] = None, transport: Optional[Transport] = None
+        self,
+        http: Optional[HttpClient] = None,
+        transport: Optional[Transport] = None,
+        *,
+        wake: bool = True,
     ) -> None:
         self._http = http
         self._transport = transport
+        self._wakes = wake
 
     def wake(self, config: Mapping[str, Any]) -> None:
         """Make sure a local runtime serving this endpoint is up, before a call reaches it.
@@ -58,6 +65,8 @@ class InferClientFactory:
         and a local one the learner started by hand): see
         :func:`omnia.core.runtime.wakers.endpoint_waker`.
         """
+        if not self._wakes:
+            return
         waker = endpoint_waker(
             str(config.get("runtime", "") or ""), str(config.get("base_url", "") or "")
         )
@@ -79,6 +88,29 @@ class InferClientFactory:
         self.wake(config)
         base_url, api_key = self._address(config)
         return AdminClient(base_url, api_key, transport=self._transport_for())
+
+    def health(self, config: Mapping[str, Any]) -> Any:
+        """``GET /health`` (open, no key): its JSON, or None when it answers none.
+
+        Every omnia-infer answers it; a server that is not one (vLLM, Ollama) answers something
+        else or nothing. Asked only after an ``/admin`` route turned out to be missing, to tell
+        an older omnia-infer from a server that is not one at all.
+        """
+        import json
+
+        base_url, _ = self._address(config)
+        try:
+            response = self._transport_for().request(
+                "GET", f"{base_url}/health", headers={}, body=None, timeout=8.0
+            )
+        except ProviderError:
+            return None
+        if response.status >= 400:
+            return None
+        try:
+            return json.loads(response.body or b"null")
+        except ValueError:
+            return None
 
     def _transport_for(self) -> Transport:
         return self._transport or OmniaHttpTransport(self._http)
