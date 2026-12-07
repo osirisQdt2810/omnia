@@ -62,6 +62,11 @@ class DependencyVendor:
         ]
         if leftover:
             raise SystemExit(f"Binary artifacts remain after strip: {leftover}")
+        # omnia-infer's API contract is files of the server's own archive, not a distribution
+        # pip can install on its own (0.7): copied out of the pinned tag.
+        from scripts.packaging.contract_vendor import ContractVendor
+
+        ContractVendor(self.universal_dir).vendor()
         print(f"Vendored pure-Python deps into {self.universal_dir}")
 
     def _has_real_requirements(self) -> bool:

@@ -1,13 +1,13 @@
 """``OmniaHttpTransport``: adapts :class:`~omnia.core.network.http.HttpClient` to the vendored
-``omnia_infer_client``'s :class:`~omnia_infer_client.transport.Transport` protocol.
+``omnia_infer.client``'s :class:`~omnia_infer.client.transport.Transport` protocol.
 
 Omnia's :class:`~omnia.core.network.http.HttpClient` is a set of typed, use-case methods
 (``get_json``, ``post_json_for_bytes``, …) that raise :class:`~omnia.core.providers.errors.
 ProviderError` on an HTTP error, carrying the upstream status as ``status_code``. The client's
 ``Transport`` wants the opposite shape: a raw ``(status, headers, body)`` even for a 4xx/5xx, so
-its own :class:`~omnia_infer_client.transport.JsonExchange` can decode omnia-infer's structured
+its own :class:`~omnia_infer.client.transport.JsonExchange` can decode omnia-infer's structured
 error envelope (``ErrorCode``, the ``model``/``mode``/``filter`` extras) into an
-:class:`~omnia_infer_client.errors.InferError`. This adapter bridges the two: it calls the typed
+:class:`~omnia_infer.client.errors.InferError`. This adapter bridges the two: it calls the typed
 method for the request's HTTP verb and, on a :class:`ProviderError` that carries a status, hands
 the client the response's own raw body (:attr:`ProviderError.body`, kept whole by the HTTP
 client) to decode the same way — never the error's text, which keeps only the body's start.

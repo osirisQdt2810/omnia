@@ -7,7 +7,7 @@ import ast
 
 from tests.conftest import REPO_ROOT
 
-_CLIENT = "omnia_infer_client"
+_CLIENT = "omnia_infer"
 _CONTRACT = REPO_ROOT / "src" / "omnia" / "core" / "providers" / "infer" / "contract.py"
 
 

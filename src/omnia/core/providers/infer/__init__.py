@@ -1,6 +1,6 @@
 """omnia-infer endpoints: Omnia's one provider family for every model that used to run inside
 the add-on (§5.1-§5.2, ADR-071). Every model-running algorithm now lives in omnia-infer, local or
-remote; Omnia only calls providers over HTTP, through the vendored ``omnia_infer_client``.
+remote; Omnia only calls providers over HTTP, through the vendored ``omnia_infer.client``.
 
 - ``transport``: :class:`OmniaHttpTransport`, adapting :class:`~omnia.core.network.http.
   HttpClient` to the client's ``Transport`` protocol.
