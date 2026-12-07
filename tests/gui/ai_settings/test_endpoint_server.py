@@ -50,11 +50,12 @@ class TestTheControllerOps:
                 "POST /admin/stop": (200, {"stopped": True}),
             }
         )
-        real = infer.InferClientFactory
 
-        def factory(http=None, transport=None, *, wake=True):
+        def for_endpoint(cls, repo=None, *, wake=False, timeout=30, http=None):
             built.append({"http": http, "wake": wake})
-            return real(transport=server, wake=wake)
+            return cls(
+                repo, factory=infer.InferClientFactory(transport=server, wake=wake)
+            )
 
         def run_now(
             fn, on_success=None, on_failure=None, label="", uses_collection=True
@@ -68,7 +69,7 @@ class TestTheControllerOps:
                 on_success(result)
 
         monkeypatch.setattr(anki_compat, "run_in_background", run_now)
-        monkeypatch.setattr(infer, "InferClientFactory", factory)
+        monkeypatch.setattr(infer.InferAdmin, "for_endpoint", classmethod(for_endpoint))
         evals: list[str] = []
         ctx = types.SimpleNamespace(
             repo=ConfigRepository(ConfigLoader(config_dir)),

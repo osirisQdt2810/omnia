@@ -42,9 +42,8 @@ class InferTTSProvider(TTSProvider):
     display_names: ClassVar[Mapping[str, str]] = {
         "infer": "omnia-infer"
     }  # i18n: keep (a name)
-    #: OpenAI's own curated voices, offered for a non-omnia-infer OpenAI-compatible endpoint
-    #: that has not answered its own ``/v1/audio/voices`` yet (§5.2: "a non-omnia OpenAI-
-    #: compatible endpoint gets OpenAI's curated voices").
+    #: None: an endpoint's voices are whatever its own ``/v1/audio/voices`` answers for the
+    #: model picked on its card (:meth:`voices`); there is no list to seed a picker with.
     CURATED_VOICES: ClassVar[list[TTSVoice]] = []
 
     def __init__(
@@ -73,6 +72,13 @@ class InferTTSProvider(TTSProvider):
         model = str(self._config.get("model", "") or "")
         if not model:
             raise ProviderError(_NO_MODEL)
+        # A translated 0.5 engine's model may speak one voice only (``fixed_voice``, a piper
+        # voice being a model of its own); else the caller's voice, else the configured one.
+        voice = (
+            str(self._config.get("fixed_voice", "") or "")
+            or voice
+            or str(self._config.get("voice", "") or "")
+        )
         request = SpeechRequest(
             model=model,
             input=text,
@@ -84,7 +90,10 @@ class InferTTSProvider(TTSProvider):
         try:
             return client.speak(request)
         except InferError as exc:
-            raise ProviderError(exc.message, status_code=exc.status) from exc
+            from omnia.core.runtime.omnia_infer.report import refusal_text
+
+            # Omnia's words for the code, never the server's sentence (D6).
+            raise ProviderError(refusal_text(exc.code), status_code=exc.status) from exc
 
     def voices(self) -> list[TTSVoice]:
         """This endpoint's voices for its configured model, from ``/v1/audio/voices``.

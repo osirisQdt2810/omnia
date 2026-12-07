@@ -323,11 +323,13 @@ class EndpointController:
         config = {"base_url": base_url, "api_key": api_key}
 
         def work() -> dict[str, Any]:
-            from omnia.core.providers.infer import InferAdmin, InferClientFactory
+            from omnia.core.providers.infer import InferAdmin
 
             # Never wakes this computer's runtime: reading a card must not start it.
-            factory = InferClientFactory(self._endpoint_http(auto), wake=False)
-            return action(InferAdmin(factory=factory), config)
+            admin = InferAdmin.for_endpoint(
+                self._ctx.repo, http=self._endpoint_http(auto)
+            )
+            return action(admin, config)
 
         def on_failure(exc: Exception) -> None:
             from omnia.core.providers.infer import (

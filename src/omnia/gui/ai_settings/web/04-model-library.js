@@ -40,9 +40,16 @@
     }
   }
 
-  /** Ask for the list (the answer is pushed to window.__snModelLibrary). */
-  function loadModelLibrary() {
-    send("model_library", {kind: mlibFilters.kind, prepared_only: mlibFilters.prepared_only}, null);
+  /**
+   * Ask for the list (the answer is pushed to window.__snModelLibrary).
+   * @param {boolean=} poll The once-a-second ask while a job runs: the server's jobs only.
+   */
+  function loadModelLibrary(poll) {
+    const data = {kind: mlibFilters.kind, prepared_only: mlibFilters.prepared_only};
+    if (poll) {
+      data.poll = true;
+    }
+    send("model_library", data, null);
   }
 
   /**
@@ -62,7 +69,7 @@
       mlibTimer = setTimeout(function () {
         mlibTimer = null;
         if (!runtimesEl.hidden) {
-          loadModelLibrary();
+          loadModelLibrary(true);
         }
       }, 1000);
     }

@@ -31,7 +31,7 @@ class _Http:
                     raise answer
                 return answer
         raise ProviderError(
-            f'HTTP 404 from {url}: {{"detail": "Not Found"}}', status_code=404
+            f"HTTP 404 from {url}", status_code=404, body=b'{"detail": "Not Found"}'
         )
 
     def get_json(self, url, *, params=None, headers=None):
@@ -141,7 +141,7 @@ class TestOmniaInfer:
         found = _lister(_Http(answers)).fetch("custom:gpu", "text")
 
         assert found.models == (
-            ("gemma", "gemma · CPU · downloads 900 MB · not recommended on CPU (slow)"),
+            ("gemma", "gemma · CPU · Downloads 900 MB · not recommended on CPU (slow)"),
         )
 
     def test_a_missing_model_says_what_its_pick_downloads(self):
@@ -158,7 +158,7 @@ class TestOmniaInfer:
 
         found = _lister(_Http(answers)).fetch("custom:gpu", "text")
 
-        assert found.models == (("qwen3", "qwen3 · CPU · downloads 2500 MB"),)
+        assert found.models == (("qwen3", "qwen3 · CPU · Downloads 2.5 GB"),)
 
     def test_a_model_not_prepared_is_not_offered(self):
         answers = _catalog(
@@ -186,8 +186,9 @@ class TestOmniaInfer:
 
     def test_a_use_only_key_with_nothing_served_gets_no_hint_to_pick(self):
         refused = ProviderError(
-            'HTTP 403 from x: {"error": {"message": "admin only", "code": "forbidden"}}',
+            "HTTP 403 from x",
             status_code=403,
+            body=b'{"error": {"message": "admin only", "code": "forbidden"}}',
         )
 
         class _UseOnly(_Http):
@@ -207,8 +208,9 @@ class TestOmniaInfer:
     def test_a_use_only_key_lists_only_what_is_served(self):
         http = _Http(_CAPABILITIES)
         refused = ProviderError(
-            'HTTP 403 from x: {"error": {"message": "admin only", "code": "forbidden"}}',
+            "HTTP 403 from x",
             status_code=403,
+            body=b'{"error": {"message": "admin only", "code": "forbidden"}}',
         )
 
         class _UseOnly(_Http):
@@ -437,10 +439,10 @@ class TestFailures:
             },
             {
                 "value": "gemma",
-                "label": "gemma · CPU · downloads 900 MB · not recommended on CPU (slow)",
+                "label": "gemma · CPU · Downloads 900 MB · not recommended on CPU (slow)",
                 "name": "gemma",
                 "runs_on": "CPU",
-                "note": "downloads 900 MB",
+                "note": "Downloads 900 MB",
                 "warn": "not recommended on CPU (slow)",
                 "mode": "cpu",
                 "served": False,
@@ -501,7 +503,7 @@ class TestEachModeItsOwnList:
             ("gpu", "qwen3", True),
         ]
         assert payload["models"][1]["note"] == "Ready"
-        assert payload["models"][0]["note"] == "downloads 0 MB · recommended"
+        assert payload["models"][0]["note"] == "Downloads 0 MB · recommended"
 
     def test_a_mode_it_cannot_run_comes_with_its_reason(self):
         payload = _lister(_Http(_PER_MODEL)).fetch("custom:gpu", "stt").payload()

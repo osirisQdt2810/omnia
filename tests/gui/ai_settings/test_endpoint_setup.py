@@ -135,7 +135,6 @@ def setup(config_dir, monkeypatch):
     ctx = types.SimpleNamespace(
         repo=repo, eval_js=evals.append, friendly=lambda exc, prefix: f"{prefix}: {exc}"
     )
-    monkeypatch.setattr(EndpointSetupController, "_asked", {})
     keys: list[str] = []
 
     def admin(auto):
@@ -314,6 +313,26 @@ class TestASavedPick:
         (body,) = setup.server.sent("PUT", "/admin/selection")
         assert body["stt"] == []
 
+    def test_a_voice_pick_keeps_the_other_voices_the_server_serves(self, setup):
+        # A Smart Notes field speaks with piper-vi: picking Kokoro must not unload it.
+        setup.server.routes["GET /admin/selection"] = (
+            200,
+            {"tts": [{"model": "piper-vi", "mode": "cpu"}]},
+        )
+
+        setup.controller.on_endpoint_pick(
+            {
+                "provider": "custom:gpu",
+                "selection": {"tts": {"model": "kokoro-82m", "mode": "cpu"}},
+            }
+        )
+
+        (body,) = setup.server.sent("PUT", "/admin/selection")
+        assert [(c["model"], c["mode"]) for c in body["tts"]] == [
+            ("kokoro-82m", "cpu"),
+            ("piper-vi", "cpu"),
+        ]
+
     @pytest.mark.parametrize(
         "selection",
         [
@@ -443,6 +462,39 @@ class TestFollowingTheJob:
         setup.controller.on_endpoint_job({"provider": "custom:gpu", "job_id": "j1"})
 
         assert "remembered" not in _pushed(setup.evals, "__snEndpointSetup")
+
+    def test_a_pick_still_running_when_anki_closed_is_finished_next_time(self, setup):
+        from omnia.gui.ai_settings.controllers.endpoint_setup import (
+            EndpointSetupController,
+        )
+
+        _picked(setup)
+        # Anki closes mid-download; the next session's controller reads the card's job.
+        later = EndpointSetupController(
+            setup.controller._ctx,
+            runtime=setup.controller._runtime_factory,
+            admin=setup.controller._admin_factory,
+        )
+        setup.server.routes["GET /admin/jobs/j1"] = (200, job("j1", state="done"))
+        setup.server.routes["GET /admin/selection"] = (
+            200,
+            {"text": {"model": "qwen3-1.7b", "mode": "gpu"}},
+        )
+
+        later.on_endpoint_job({"provider": "custom:gpu"})  # no job id: the card's own
+
+        card = _card_of(setup, "custom:gpu")
+        assert (card.text_model, card.text_mode) == ("qwen3-1.7b", "gpu")
+        assert card.pending_pick == ""
+
+    def test_a_job_the_server_no_longer_knows_is_forgotten(self, setup):
+        _picked(setup)
+        setup.server.routes["GET /admin/jobs/j1"] = (404, refusal("not_found"))
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        assert _pushed(setup.evals, "__snEndpointSetup")["state"] == "idle"
+        assert _card_of(setup, "custom:gpu").pending_pick == ""
 
     def test_a_failed_pick_says_why_and_changes_no_model(self, setup):
         _picked(setup)
@@ -645,7 +697,7 @@ class TestTheRowsShowWhatIsPrepared:
 
         assert labels[1:] == [
             "Qwen3 4B — GPU · Ready",
-            "Qwen3 1.7B — GPU · downloads 1100 MB",
+            "Qwen3 1.7B — GPU · Downloads 1.1 GB",
         ]
 
     def test_the_served_model_says_so(self, run_in_page, script):
@@ -765,7 +817,7 @@ class TestAPickWaitsForSave:
 
         assert state["picks"] == 0 and state["secrets"] == 0
         assert state["pending"] == (
-            "Not saved yet: qwen3-1.7b on GPU — Save downloads 1100 MB, then loads it."
+            "Not saved yet: qwen3-1.7b on GPU (Downloads 1.1 GB). Press Save to load it."
         )
 
     def test_save_sends_one_pick_with_every_changed_row(self, run_in_page, script):
@@ -831,7 +883,9 @@ class TestAPickWaitsForSave:
 
         assert state["value"] == "qwen3-4b"
         assert [m["on"] for m in state["modes"]] == [False, True]
-        assert state["pending"] == "Not saved yet: qwen3-4b on GPU — Save loads it."
+        assert state["pending"] == (
+            "Not saved yet: qwen3-4b on GPU (Ready). Press Save to load it."
+        )
 
     def test_one_text_model_is_always_served_so_none_cannot_be_picked(
         self, run_in_page, script

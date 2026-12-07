@@ -118,6 +118,7 @@ class TestPayload:
         assert payload["kinds"] == ["text", "stt"]
         entry = payload["models"]["text"]["gpu"][1]
         assert entry == {
+            "mark": "Downloads 1.1 GB",
             "id": "qwen3-1.7b",
             "name": "Qwen3 1.7B Instruct",
             "size_mb": 1100,

@@ -189,13 +189,38 @@ class TestPrepareIsLocalOnly:
 
         assert server.calls == []
 
-    def test_a_snapshot_admin_with_no_repo_always_refuses(self):
+    def test_a_snapshot_admin_refuses_an_address_no_runtime_serves(self):
         server = FakeInferServer()
 
         with pytest.raises(ProviderError):
-            _admin(server).prepare(_LOCAL, "qwen3-1.7b", ("cpu",))
+            _admin(server).prepare(_REMOTE, "qwen3-1.7b", ("cpu",))
 
         assert server.calls == []
+
+    def test_with_no_repo_the_runtimes_waker_knows_its_address(self):
+        from omnia.core.runtime.wakers import (
+            register_runtime_waker,
+            unregister_runtime_waker,
+        )
+
+        class _Local:
+            def wake(self) -> None: ...
+
+            def serves(self, base_url: str) -> bool:
+                return base_url == "http://127.0.0.1:8771/v1"
+
+        server = FakeInferServer(
+            {"POST /admin/models/q/prepare": (202, job(kind="prepare"))}
+        )
+        register_runtime_waker("omnia_infer", _Local())
+        try:
+            local = _admin(server).prepare(
+                {"base_url": "http://127.0.0.1:8771/v1", "api_key": "k"}, "q", ("cpu",)
+            )
+        finally:
+            unregister_runtime_waker("omnia_infer")
+
+        assert local.id == "j1"
 
     def test_allows_this_computers_own_runtime(self, config_repo):
         server = FakeInferServer(

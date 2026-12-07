@@ -94,7 +94,11 @@ class TestErrors:
         )
         http = FakeHttpClient(
             responder=lambda *a: (_ for _ in ()).throw(
-                ProviderError(f"HTTP 409 from http://x: {error_json}", status_code=409)
+                ProviderError(
+                    "HTTP 409 from http://x: (cut)",
+                    status_code=409,
+                    body=error_json.encode(),
+                )
             )
         )
         transport = OmniaHttpTransport(http)
@@ -106,6 +110,40 @@ class TestErrors:
         assert response.status == 409
         decoded = json.loads(response.body)
         assert decoded["error"]["type"] == "model_not_prepared"
+
+    def test_a_long_body_is_decoded_whole_never_from_the_messages_text(self):
+        # The HTTP client's message keeps 500 characters; the code sits after a long message.
+        body = json.dumps(
+            {"error": {"message": "x" * 900, "type": "forbidden", "code": "forbidden"}}
+        ).encode()
+        http = FakeHttpClient(
+            responder=lambda *a: (_ for _ in ()).throw(
+                ProviderError(
+                    f"HTTP 403 from http://x: {body[:500].decode()}",
+                    status_code=403,
+                    body=body,
+                )
+            )
+        )
+
+        response = OmniaHttpTransport(http).request(
+            "GET", "http://x/admin/models", headers={}, body=None, timeout=1
+        )
+
+        assert json.loads(response.body)["error"]["code"] == "forbidden"
+
+    def test_a_status_with_no_body_kept_is_a_generic_engine_error(self):
+        http = FakeHttpClient(
+            responder=lambda *a: (_ for _ in ()).throw(
+                ProviderError('HTTP 409 from http://x: {"error": {}}', status_code=409)
+            )
+        )
+
+        response = OmniaHttpTransport(http).request(
+            "GET", "http://x/admin/models", headers={}, body=None, timeout=1
+        )
+
+        assert json.loads(response.body)["error"]["code"] == "engine_error"
 
     def test_a_network_failure_with_no_status_is_reraised(self):
         http = FakeHttpClient(

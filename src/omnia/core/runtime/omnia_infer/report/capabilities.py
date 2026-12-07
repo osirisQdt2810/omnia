@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import Text, tr
-from omnia.core.runtime.omnia_infer.report.reasons import reason_text
+from omnia.core.runtime.omnia_infer.report.reasons import reason_text, weights_text
 from omnia.core.runtime.omnia_infer.report.selection import (
     SELECTED_KINDS,
     ServedSelection,
@@ -73,6 +73,13 @@ class CatalogModel:
     recommended: bool = False
     default: bool = False
     language: str = ""
+
+    def mark(self) -> Text:
+        """ "Ready", "Downloading", or "Downloads 1.1 GB" (:func:`weights_text`)."""
+        state = (
+            "present" if self.ready else "downloading" if self.downloading else "absent"
+        )
+        return weights_text(state, self.weights_mib)
 
 
 @dataclass(frozen=True)
@@ -202,6 +209,7 @@ class ServerCapabilities:
     @staticmethod
     def _entry_payload(model: CatalogModel) -> dict[str, Any]:
         return {
+            "mark": tr(model.mark()),
             "id": model.id,
             "name": model.name,
             "size_mb": model.weights_mib,

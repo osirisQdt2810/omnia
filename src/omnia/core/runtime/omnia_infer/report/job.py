@@ -67,7 +67,7 @@ class JobStatus:
             target=job.target,
             state=job.state,
             percent=int(job.percent) if job.state == "running" else -1,
-            error=refusal_text(code, job.message) if failed else _EMPTY,
+            error=refusal_text(code) if failed else _EMPTY,
             error_code=code,
         )
 

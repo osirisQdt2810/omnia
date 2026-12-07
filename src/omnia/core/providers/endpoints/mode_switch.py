@@ -59,6 +59,12 @@ _NOT_OFFERED = Text(
     "This server has not prepared {model} for {mode}: pick a model it offers there.",
     "Server này chưa chuẩn bị {model} cho {mode}: hãy chọn một model nó có ở chế độ đó.",
 )
+_NOT_PREPARED_HERE = Text(
+    "{model} is not prepared for {mode} on this computer: prepare it in AI settings → Native "
+    "runtimes, then pick it again.",
+    "{model} chưa được chuẩn bị cho {mode} trên máy tính này: hãy chuẩn bị nó trong Cài đặt "
+    "AI → Runtime cục bộ, rồi chọn lại.",
+)
 _LOADING = Text(
     "The server is loading {model} on {mode}; its progress shows in AI settings → 🔑 Keys.",
     "Server đang nạp {model} trên {mode}; tiến độ hiện trong Cài đặt AI → 🔑 Key.",
@@ -106,7 +112,13 @@ class EndpointModeSwitch:
             return ModeAnswer()
         api_key = str(getattr(settings, "api_key", "") or "none")
         admin_key = str(getattr(settings, "admin_token", "") or "") or api_key
-        config = {"base_url": base_url, "api_key": admin_key}
+        config = {
+            "base_url": base_url,
+            "api_key": admin_key,
+            # Marks this computer's own runtime (an older build's endpoint): what is not
+            # prepared here is prepared in Native runtimes.
+            "runtime": str(getattr(settings, "runtime", "") or ""),
+        }
         admin = self._admin()
         words = {"model": model, "mode": mode.upper()}
         try:
@@ -121,9 +133,11 @@ class EndpointModeSwitch:
         return self._settle(admin, config, caps, kind, words)
 
     def _admin(self) -> InferAdmin:
-        from omnia.core.providers.infer import InferAdmin, InferClientFactory
+        """The admin calls, built the one way (:meth:`InferAdmin.for_endpoint`). A pick is the
+        learner's: this computer's runtime is started for it."""
+        from omnia.core.providers.infer import InferAdmin
 
-        return InferAdmin(factory=InferClientFactory(self._http()))
+        return InferAdmin.for_endpoint(wake=True, http=self._http())
 
     def _settle(
         self,
@@ -134,7 +148,7 @@ class EndpointModeSwitch:
         words: dict[str, str],
     ) -> ModeAnswer:
         """Compare the server's selection with the choice; pick it there when this key may."""
-        from omnia_infer_client.schemas.admin.selection import SelectionUpdate
+        from omnia.core.providers.infer import InferRefusedError, SelectionPlan
 
         model, mode = words["model"], words["mode"].lower()
         served = caps.served_mode(kind, model)
@@ -154,12 +168,12 @@ class EndpointModeSwitch:
                 )
             return ModeAnswer("refused", _NOT_SERVED.format(model=model))
         if caps.entry(model, mode, kind) is None:
-            return ModeAnswer("refused", _NOT_OFFERED.format(**words))
-        from omnia.core.providers.infer import InferRefusedError
-
-        update = SelectionUpdate(**{kind: self._entry(caps, kind, model, mode)})
+            words_for = _NOT_PREPARED_HERE if admin.is_local(config) else _NOT_OFFERED
+            return ModeAnswer("refused", words_for.format(**words))
+        # A list kind (speech, voices) keeps every other model the server serves.
+        plan = SelectionPlan(caps.selection).choose(kind, model, mode)
         try:
-            admin.pick(config, update)
+            admin.pick(config, plan.update())
         except InferRefusedError as exc:
             # Omnia's own words for the refusal (``model_not_prepared`` says where).
             return ModeAnswer("refused", exc.args[0])
@@ -169,21 +183,3 @@ class EndpointModeSwitch:
         # badging the old selection as served.
         EndpointModelLister.forget()
         return ModeAnswer("loading", _LOADING.format(**words))
-
-    @staticmethod
-    def _entry(caps: ServerCapabilities, kind: str, model: str, mode: str) -> Any:
-        """The kind's new selection: the model in its mode; for a kind served as a list
-        (speech, voices), every other model the server serves kept as it is."""
-        from omnia_infer_client.schemas.admin.selection import ModelChoice
-
-        from omnia.core.runtime.omnia_infer.report.selection import LIST_KINDS
-
-        wanted = ModelChoice(model=model, mode=mode)
-        if kind not in LIST_KINDS:
-            return wanted
-        kept = tuple(
-            ModelChoice(model=served.model, mode=served.mode or mode)
-            for served in caps.selection.served(kind)
-            if served.model != model
-        )
-        return (wanted, *kept)

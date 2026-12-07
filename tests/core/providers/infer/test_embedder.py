@@ -51,13 +51,19 @@ class TestEmbed:
         with pytest.raises(ProviderError, match="Keys"):
             _embedder(transport).embed(["a"])
 
-    def test_any_other_failure_passes_through(self, fake_transport):
+    def test_any_other_failure_is_said_in_omnias_words(self, fake_transport):
         body = {
-            "error": {"message": "boom", "type": "engine_error", "code": "engine_error"}
+            "error": {
+                "message": "onnx boom",
+                "type": "engine_error",
+                "code": "engine_error",
+            }
         }
         transport = fake_transport([(502, body)])
-        with pytest.raises(ProviderError, match="boom"):
+        with pytest.raises(ProviderError) as raised:
             _embedder(transport).embed(["a"])
+        assert "onnx" not in str(raised.value) and "log" in str(raised.value)
+        assert raised.value.status_code == 502
 
 
 class TestPendingDownload:
