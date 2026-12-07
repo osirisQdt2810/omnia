@@ -739,6 +739,12 @@
         savePicks(card.id, el);
         if (el.querySelector(".sn-key-models")) {
           loadEndpointModels(card.id, el);
+          // The address or key may be new (a card's first Save): what the server offers is
+          // read again, or the rows would stay the plain listing (nothing served yet: empty)
+          // until the window is reopened. A pick just sent reads it again when it ends.
+          if (!pendingSelectionSent(el)) {
+            loadEndpointCapabilities(card.id, el, false);
+          }
         }
         if (el.querySelector(".sn-key-server")) {
           sendEndpointServer("endpoint_server_settings", card.id, el, {});
