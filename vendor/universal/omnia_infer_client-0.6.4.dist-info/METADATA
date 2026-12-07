@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: omnia-infer-client
-Version: 0.6.3
+Version: 0.6.4
 Summary: The omnia-infer API contract: stdlib dataclasses, a codec and a transport — no third-party imports, so Omnia can vendor it
 License: MIT
 Requires-Python: >=3.10

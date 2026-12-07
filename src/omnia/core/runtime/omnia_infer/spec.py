@@ -38,13 +38,13 @@ from omnia.core.runtime.native_runtime import (
 #: interpreters affected by gh-107845 (notably 3.10.12 and 3.11.4); no contract change either.
 #: **0.6.3** records a lock's own package index (so an engine's install carries its PyTorch index
 #: instead of assuming the default one) and drops machine-specific paths from a lock's header;
-#: no contract change. Its CLI contract:
-#: ``init --home H [--mode] [--text] [--stt]...`` (a home with no model is valid; a 0.3/0.5 home
-#: is upgraded in place), ``token adopt <name> --stdin [--admin]``, ``serve --home H
+#: no contract change. **0.6.4** launches a vLLM-served model through its environment's own
+#: Python rather than the console script; no contract change. Its CLI contract:
+#: ``init --home H`` (a home with no model; a 0.3/0.5 home is upgraded in place), ``token adopt <name> --stdin [--admin]``, ``serve --home H
 #: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
-VERSION = "0.6.3"
+VERSION = "0.6.4"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "cf140ba1560c282aac4d83799e8a475cfa9dfe4136ca487eeb9a6c2785f578a4"
+_SHA256 = "33e78692570a26b31584df0a67dbf39597ed28d119d0100d0fc8bb90c09f2c34"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: No extra (0.6.0 drops them all, §2.1): an engine's requirements install into its own
 #: environment, built by omnia-infer itself (D3), never the gateway's.
@@ -79,8 +79,8 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
             "serve",
             "--home",
             "{home}",
-            # No --mode: the home's config.toml carries it ([managed].mode), and the setup API
-            # changes it on the running server, so a restart serves what was chosen last.
+            # No model or mode: the home keeps what was picked last (``PUT /admin/selection``),
+            # so a restart serves it again.
             "--host",
             "{host}",
             "--port",
