@@ -13,7 +13,6 @@ import ast
 
 import pytest
 
-from tests.architecture import layout_ratchet
 from tests.architecture.source_tree import SourceTree
 from tests.conftest import REPO_ROOT
 
@@ -79,4 +78,4 @@ def root_offenders(tree: SourceTree) -> set[str]:
 
 class TestAPluginRootHoldsOnlyItsConfig:
     def test_the_root_holds_init_and_config_only(self):
-        layout_ratchet.check("R11", root_offenders(SourceTree(REPO_ROOT)))
+        assert sorted(root_offenders(SourceTree(REPO_ROOT))) == [], "R11"

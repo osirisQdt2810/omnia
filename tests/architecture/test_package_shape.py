@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import pytest
 
-from tests.architecture import layout_ratchet
 from tests.architecture.source_tree import ModuleFile, SourceTree
 from tests.conftest import REPO_ROOT
 
@@ -63,13 +62,13 @@ def root_size_offenders(tree: SourceTree) -> set[str]:
 
 class TestPackageShape:
     def test_no_package_holds_more_than_six_subpackages(self, tree):
-        layout_ratchet.check("R4", wide_offenders(tree))
+        assert sorted(wide_offenders(tree)) == [], "R4"
 
     def test_no_package_is_deeper_than_five(self, tree):
-        layout_ratchet.check("R5", deep_offenders(tree))
+        assert sorted(deep_offenders(tree)) == [], "R5"
 
     def test_the_section_roots_hold_what_they_are_pinned_to(self, tree):
-        layout_ratchet.check("R4-roots", root_size_offenders(tree))
+        assert sorted(root_size_offenders(tree)) == [], "R4-roots"
 
 
 class TestTheRulesBite:

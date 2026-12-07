@@ -3,8 +3,9 @@
 - R15: each child of ``omnia.gui`` is a settings section's package (by the same name as under
   ``omnia.plugins``) or ``shell``, the Omnia-level window, kit, guides, Assistant and Sync. A
   package directly under a gui section, or under ``gui/grading/settings``, is named after a
-  component (or sample feature) of that section, or is ``settings``, the section's own settings
-  pane. So a feature's views sit where its plugin sits.
+  component (or sample feature) of that section, or is ``settings``: under ``gui/grading``, the
+  section settings' GUIs by id; elsewhere the section's own settings pane, whose packages are
+  its own. So a feature's views sit where its plugin sits.
 - R16: every file in a ``web/`` folder is named in some Python module (none is left behind by a
   move), and its name does not repeat its feature folder's (``typed_accuracy/web/stats.css``,
   not ``typed_accuracy/web/typed_accuracy.css``).
@@ -16,7 +17,6 @@ import re
 
 import pytest
 
-from tests.architecture import layout_ratchet
 from tests.architecture.source_tree import SourceTree
 from tests.architecture.test_names import fold
 from tests.conftest import REPO_ROOT, SRC_ROOT
@@ -68,8 +68,10 @@ def mirror_offenders(tree: SourceTree) -> set[str]:
             if parts[1] not in ids[section] | {SECTION_SETTINGS}:
                 found.add(package.name)
         elif len(parts) == 3 and parts[1] == SECTION_SETTINGS:
+            # A section whose plugins hold settings components (Grading's) keeps their GUIs
+            # here, by id; any other section's ``settings`` is its own pane, free below.
             settings_root = tree.modules.get(f"omnia.plugins.{section}.settings")
-            if settings_root is None or parts[2] not in ids[section]:
+            if settings_root is not None and parts[2] not in ids[section]:
                 found.add(package.name)
     return found
 
@@ -119,15 +121,15 @@ def echo_offenders() -> set[str]:
 
 class TestGuiMirrorsPlugins:
     def test_every_gui_package_sits_under_its_section(self, tree):
-        layout_ratchet.check("R15", mirror_offenders(tree))
+        assert sorted(mirror_offenders(tree)) == [], "R15"
 
 
 class TestWebAssets:
     def test_every_web_file_is_read_by_name(self):
-        layout_ratchet.check("R16-read", unread_asset_offenders())
+        assert sorted(unread_asset_offenders()) == [], "R16-read"
 
     def test_no_web_file_repeats_its_folder_name(self):
-        layout_ratchet.check("R16-name", echo_offenders())
+        assert sorted(echo_offenders()) == [], "R16-name"
 
     def test_the_assets_are_found(self):
         assert len(_web_files()) >= 100
