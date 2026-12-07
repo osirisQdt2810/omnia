@@ -32,7 +32,24 @@ class TestRefusals:
         assert str(refusal_text("disk_full")).startswith("Not enough free disk space")
 
     def test_an_unknown_code_points_at_the_log(self):
-        assert "log" in str(refusal_text("engine_error"))
+        assert "log" in str(refusal_text("from_a_newer_server"))
+
+    def test_every_code_the_server_answers_has_its_own_words(self):
+        from omnia.core.providers.infer.contract import ErrorCode
+
+        fallback = refusal_text("from_a_newer_server")
+        codes = [v for k, v in vars(ErrorCode).items() if k.isupper()]
+        missing = [code for code in codes if refusal_text(code) == fallback]
+
+        assert codes
+
+        assert missing == []
+
+    def test_an_engine_error_says_what_to_do_next(self):
+        words = refusal_text("engine_error")
+
+        assert "Try again" in str(words) and "log" in str(words)
+        assert "thử lại" in words.vi
 
 
 @pytest.mark.parametrize("words", [*_REASONS.values(), *_REFUSALS.values()])
