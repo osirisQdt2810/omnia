@@ -53,10 +53,11 @@ _PAYLOAD = {
     ],
     "recheck": {
         "sources": {
-            "builtin": [
+            "providers": [
                 {
                     "id": "faster_whisper",
-                    "label": "builtin::faster_whisper",
+                    "label": "faster_whisper",
+                    "hint": "",
                     "models": [
                         {"value": "small.en", "label": "small.en"},
                         {
@@ -64,11 +65,11 @@ _PAYLOAD = {
                             "label": "medium.en · downloads ~1528 MB",
                         },
                     ],
-                }
+                },
+                {"id": "custom:infer", "label": "infer", "hint": "", "models": []},
             ],
-            "remote": [{"id": "custom:infer", "label": "remote::infer", "models": []}],
         },
-        "labels": {"provider": "Provider", "builtin": "Builtin", "remote": "Remote"},
+        "labels": {"provider": "Provider"},
         "selected": {"provider": "faster_whisper", "model": "medium.en"},
         "words": None,
     },
@@ -192,7 +193,7 @@ class TestThePanel:
             " return o.selected; }).map(function (o) { return o.textContent; }));",
         )
         assert selected == [
-            "builtin::faster_whisper",
+            "faster_whisper",
             "medium.en · downloads ~1528 MB",
         ]
 

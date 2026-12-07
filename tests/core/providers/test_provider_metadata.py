@@ -35,18 +35,15 @@ from omnia.core.providers.tts.remote.openai_compatible import OpenAICompatibleTT
 # migration, not an edit. Order is part of the contract: ``available_*`` is sorted, and
 # conftest turns that order into pytest param IDs.
 _LLM_NAMES = ["gemini", "gemini_vertex", "openai", "openai_compatible", "openrouter"]
-_STT_NAMES = ["faster_whisper", "openai", "openai_compatible"]
+_STT_NAMES = ["groq", "openai", "openai_compatible"]
 _TTS_NAMES = [
     "edge_tts",
     "google_cloud",
     "google_translate",
     "infer",
-    "kokoro",
     "openai",
     "openai_compatible",
     "openrouter",
-    "piper",
-    "viettts",
 ]
 
 
@@ -70,15 +67,12 @@ class TestProviderClassification:
         assert available_keyless_llm_providers() == []
 
     def test_keyless_tts_are_the_free_offline_ones(self):
-        # Free/offline/local-open-source providers need no cloud key: google_translate + Edge
-        # (both pure-stdlib clients), piper (local model), viettts (local self-hosted server),
-        # kokoro (local open-weight model).
+        # Free/offline providers need no cloud key: google_translate + Edge (both pure-stdlib
+        # clients). Every local engine (piper, viettts, kokoro) moved into omnia-infer
+        # (ADR-071), reached like any other endpoint, which always needs a key.
         assert set(available_keyless_tts_providers()) == {
             "google_translate",
             "edge_tts",
-            "piper",
-            "viettts",
-            "kokoro",
         }
 
 

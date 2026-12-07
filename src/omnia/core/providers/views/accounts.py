@@ -69,10 +69,10 @@ def canonical_llm_provider(provider: str) -> str:
 
 
 def usage_label(kind: str, provider: str) -> str:
-    """How the usage table names ``provider`` for ``kind``: as every picker does.
+    """How the usage table names ``provider`` for ``kind``: as every picker does (ADR-073).
 
-    ``remote::Gemini (Vertex)``, and one of the learner's endpoints by its label
-    (``remote::gpu``), never the class name its calls are recorded under.
+    ``"Gemini (Vertex)"``, or one of the learner's endpoints by its label (``"gpu"``), never the
+    class name its calls are recorded under.
     """
     from omnia.core.providers.llm.registry import LLM_REGISTRY
     from omnia.core.providers.tts.registry import TTS_REGISTRY
@@ -214,10 +214,8 @@ def _tts_default_voice(tts_active: object | None) -> str:
     """The active TTS provider's stored selectable "voice", mirroring ``_tts_voice_field``.
 
     Reads the ``voice`` field for providers that have one (a blank voice stays blank — the
-    provider's own built-in default), the ``.onnx`` ``model`` for piper (which has no named
-    voice), and "" for a voice-less provider (google_translate). Preferring ``voice`` keeps a
-    blank voice blank instead of leaking an unrelated ``model`` — e.g. viettts also carries an
-    OpenAI-compat ``model="tts-1"`` that is not a voice.
+    provider's own built-in default), and "" for a voice-less provider (google_translate) or
+    one with neither field.
     """
     if tts_active is None:
         return ""
@@ -230,28 +228,18 @@ def _tts_default_voice(tts_active: object | None) -> str:
 
 # --- speech-to-text --------------------------------------------------------------------
 def stt_options() -> Row:
-    """The speech-to-text picker's choices: every registered engine, and the local model sizes.
+    """The speech-to-text picker's choices: every registered cloud provider (ADR-071, D5).
+
+    There is no local engine any more — it moved into omnia-infer, reached like any other
+    endpoint — so there is nothing to default to (D2): the tab starts unset.
 
     Returns:
-        ``{"providers": [...], "local": <the local engine>, "local_models": [...],
-        "local_device": "CPU", "offered": {engine: [models]}}``.
+        ``{"providers": [...], "offered": {engine: [models]}}``.
     """
-    from omnia.core.providers.stt import (
-        CLOUD_STT_MODELS,
-        LOCAL_STT_MODELS,
-        LOCAL_STT_PROVIDER,
-        STT_REGISTRY,
-        available_stt_providers,
-    )
+    from omnia.core.providers.stt import CLOUD_STT_MODELS, available_stt_providers
 
     return {
         "providers": list(available_stt_providers()),
-        "local": LOCAL_STT_PROVIDER,
-        "local_models": list(LOCAL_STT_MODELS),
-        # Where the local engine runs its models, said beside each size ("small.en · CPU").
-        "local_device": str(
-            getattr(STT_REGISTRY.get(LOCAL_STT_PROVIDER), "runs_on", "")
-        ),
         # The models a cloud speech service offers, by its name (``openai``); a server of
         # the user's own (``openai_compatible``) keeps the model configured for it.
         "offered": {name: list(models) for name, models in CLOUD_STT_MODELS.items()},

@@ -104,12 +104,12 @@ class TestNativeRuntimesPayload:
         assert tts_rows[0]["section"] == "tts"
 
     def test_real_registry_specs_round_trip(self):
-        # viettts + piper register at import; with nothing installed every flag is False and the
-        # manager's is_installed is consulted for each registered spec.
+        # omnia-infer draws its own row (OWN_ROWS) and the audio codec is the only other
+        # registered runtime (ADR-071, §5.1): with nothing installed its flag is False.
         manager = _FakeManager()
         payload = html.native_runtimes_payload(manager)
         names = {r["name"] for s in payload["sections"] for r in s["runtimes"]}
-        assert {"viettts", "piper"} <= names
+        assert {"audio"} <= names
         registered = {
             spec.name
             for specs in native_runtimes_by_section().values()
@@ -170,51 +170,51 @@ class TestSetNativeRuntimeRouting:
         rec = _Recorder()
         runner = _Runner()
 
-        result = _toggle(manager, "piper", True, rec, runner)
+        result = _toggle(manager, "audio", True, rec, runner)
 
         assert result is None  # the row updates via pushes
-        assert manager.installed_calls == ["piper"]
+        assert manager.installed_calls == ["audio"]
         assert manager.uninstalled == []
-        assert rec.progress == [("piper", "installing…")]
-        assert rec.done == [("piper", True, "", "")]
+        assert rec.progress == [("audio", "installing…")]
+        assert rec.done == [("audio", True, "", "")]
         assert runner.labels == ["Omnia: installing native runtime…"]
 
     def test_disable_uninstalls_off_thread_and_pushes_done(self):
         """The uninstall waits on Windows (processes ending, files unlocking): never inline."""
-        manager = _FakeManager(installed={"piper"})
+        manager = _FakeManager(installed={"audio"})
         rec = _Recorder()
         runner = _Runner()
 
-        result = _toggle(manager, "piper", False, rec, runner)
+        result = _toggle(manager, "audio", False, rec, runner)
 
         assert result is None
-        assert manager.uninstalled == ["piper"]
+        assert manager.uninstalled == ["audio"]
         assert manager.installed_calls == []
-        assert rec.done == [("piper", False, "", "")]
+        assert rec.done == [("audio", False, "", "")]
         assert runner.labels == ["Omnia: removing native runtime…"]
 
     def test_disable_does_nothing_until_the_runner_runs_it(self):
-        manager = _FakeManager(installed={"piper"})
+        manager = _FakeManager(installed={"audio"})
         rec = _Recorder()
         queued: list[tuple] = []
 
-        _toggle(manager, "piper", False, rec, lambda *job: queued.append(job))
+        _toggle(manager, "audio", False, rec, lambda *job: queued.append(job))
 
         assert manager.uninstalled == [] and rec.done == []
         assert len(queued) == 1
 
     def test_what_an_uninstall_left_is_the_rows_notice(self):
         manager = _FakeManager(
-            installed={"viettts"}, left=[Path("/envs/viettts/Scripts/python.exe")]
+            installed={"audio"}, left=[Path("/envs/audio/Scripts/python.exe")]
         )
         rec = _Recorder()
 
-        _toggle(manager, "viettts", False, rec)
+        _toggle(manager, "audio", False, rec)
 
         ((name, installed, error, notice),) = rec.done
-        assert (name, installed, error) == ("viettts", False, "")
+        assert (name, installed, error) == ("audio", False, "")
         assert "1 file in" in notice
-        assert str(Path("/envs/viettts")) in notice
+        assert str(Path("/envs/audio")) in notice
 
     def test_a_failed_uninstall_reports_what_is_on_disk(self):
         class _Stuck(_FakeManager):
@@ -223,9 +223,9 @@ class TestSetNativeRuntimeRouting:
 
         rec = _Recorder()
 
-        _toggle(_Stuck(installed={"piper"}), "piper", False, rec)
+        _toggle(_Stuck(installed={"audio"}), "audio", False, rec)
 
-        assert rec.done == [("piper", True, "Uninstall failed — see logs.", "")]
+        assert rec.done == [("audio", True, "Uninstall failed — see logs.", "")]
 
     def test_unknown_runtime_pushes_error(self):
         manager = _FakeManager()
@@ -246,12 +246,12 @@ class TestSetNativeRuntimeRouting:
 
         rec = _Recorder()
 
-        result = _toggle(_Boom(), "piper", True, rec)
+        result = _toggle(_Boom(), "audio", True, rec)
 
         assert result is None
         assert len(rec.done) == 1
         name, installed, error, notice = rec.done[0]
-        assert name == "piper" and installed is False and notice == ""
+        assert name == "audio" and installed is False and notice == ""
         assert error == "Install failed: no host Python found"
 
 
@@ -275,7 +275,7 @@ class TestTheController:
 
         monkeypatch.setattr(anki_compat, "run_in_background", run_in_background)
         world.manager = _FakeManager(
-            installed={"piper"}, left=[Path("/envs/piper/bin/piper")]
+            installed={"audio"}, left=[Path("/envs/audio/bin/audio")]
         )
         ctx = types.SimpleNamespace(
             native_manager=world.manager, eval_js=world.pushed.append
@@ -293,20 +293,20 @@ class TestTheController:
 
     def test_an_uninstall_runs_off_the_main_and_collection_threads(self, world):
         reply = world.controller.on_set_native_runtime(
-            {"name": "piper", "enabled": False}
+            {"name": "audio", "enabled": False}
         )
 
         assert reply is None
-        assert world.manager.uninstalled == ["piper"]
+        assert world.manager.uninstalled == ["audio"]
         (options,) = world.jobs
         assert options["uses_collection"] is False
         assert str(options["label"]) == "Omnia: removing native runtime…"
 
     def test_the_outcome_carries_the_notice(self, world):
-        world.controller.on_set_native_runtime({"name": "piper", "enabled": False})
+        world.controller.on_set_native_runtime({"name": "audio", "enabled": False})
 
         name, result = self._done(world.pushed)
-        assert name == "piper"
+        assert name == "audio"
         assert result["installed"] is False and "error" not in result
         assert "1 file in" in result["notice"]
 
@@ -315,7 +315,7 @@ class TestTheController:
             world.manager, "uninstall", lambda spec: (_ for _ in ()).throw(OSError())
         )
 
-        world.controller.on_set_native_runtime({"name": "piper", "enabled": False})
+        world.controller.on_set_native_runtime({"name": "audio", "enabled": False})
 
         _, result = self._done(world.pushed)
         assert result == {"installed": True, "error": "Uninstall failed — see logs."}
@@ -340,7 +340,7 @@ _ROWS = {
             "title": "tts",
             "runtimes": [
                 {
-                    "name": "piper",
+                    "name": "audio",
                     "label": "Piper",
                     "size_hint": "~30 MB",
                     "section": "tts",
@@ -413,7 +413,7 @@ class TestTheRow:
             "status": "Uninstalling…",
             "notice": "",
         }
-        assert sent == [{"name": "piper", "enabled": False}]
+        assert sent == [{"name": "audio", "enabled": False}]
 
     def test_reopening_mid_uninstall_keeps_it_uninstalling(self, run_in_page, script):
         """The payload still says installed; a live switch would start a second operation."""
@@ -434,7 +434,7 @@ class TestTheRow:
             run_in_page,
             script,
             "untick();"
-            "window.__snNativeRuntimeDone('piper', {installed: false, notice: 'left'});"
+            "window.__snNativeRuntimeDone('audio', {installed: false, notice: 'left'});"
             + replies
             + "reopen(); out.push(state().notice);"
             "check().checked = true; fire(check(), 'change'); out.push(state());",
@@ -453,7 +453,7 @@ class TestTheRow:
             run_in_page,
             script,
             "untick();"
-            "window.__snNativeRuntimeDone('piper', {installed: false,"
+            "window.__snNativeRuntimeDone('audio', {installed: false,"
             " notice: 'Uninstalled, but 1 file in /envs/piper could not be deleted'});"
             "out.push(state());",
         )
@@ -472,7 +472,7 @@ class TestTheRow:
             run_in_page,
             script,
             "untick();"
-            "window.__snNativeRuntimeDone('piper', {installed: true,"
+            "window.__snNativeRuntimeDone('audio', {installed: true,"
             " error: 'Uninstall failed — see logs.'});"
             "out.push(state());",
         )

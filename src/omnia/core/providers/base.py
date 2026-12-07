@@ -16,11 +16,6 @@ from typing import TYPE_CHECKING, Any, ClassVar, Optional
 if TYPE_CHECKING:
     from omnia.core.network.http import HttpClient
 
-#: Where a provider's model runs: inside Omnia on this computer (a managed runtime) ...
-BUILTIN = "builtin"
-#: ... or anywhere reached over the network: a cloud API, or an endpoint, even one on localhost.
-REMOTE = "remote"
-
 
 # B024: no abstract methods here on purpose — ``from_config`` must stay concrete (see below).
 # ABC is still required: it supplies the ABCMeta metaclass that makes the ``@abstractmethod``
@@ -37,14 +32,10 @@ class ProviderBase(ABC):  # noqa: B024
     # offline / open-source providers that must run without any secret. The registry
     # partitions on it; the real-provider test markers derive from that partition.
     requires_api: bool = True
-    # :data:`BUILTIN` for a model Omnia runs itself on this computer, :data:`REMOTE` for
-    # everything reached over the network. Display only: pickers tag a provider with it
-    # (``builtin::piper``, ``remote::gemini``; see ``views.provider_labels``), and no stored id
-    # ever carries it.
-    locality: ClassVar[str] = REMOTE
-    # How a picker names each registry name this class serves, after its tag
-    # (``remote::Gemini (Vertex)``); a name with none is shown as its id. Keyed by NAME, since
-    # one class may serve several (the openai family), and display only like ``locality``.
+    # How a picker names each registry name this class serves (``"Gemini (Vertex)"``); a name
+    # with none is shown as its id. Keyed by NAME, since one class may serve several (the openai
+    # family). Display only (ADR-073: no source prefix any more — a provider is shown by its
+    # own name; an endpoint of the user's own shows its label instead, never this).
     display_names: ClassVar[Mapping[str, str]] = {}
 
     @classmethod

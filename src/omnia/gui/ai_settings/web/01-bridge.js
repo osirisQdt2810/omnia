@@ -155,7 +155,7 @@
         CATALOG[key] = half[key];
       }
     });
-    // An endpoint added or removed is tagged remote:: like the rest; the voices' tags stay.
+    // An endpoint added or removed is labelled like any other provider; the voices' tags stay.
     if (half.provider_labels) {
       CATALOG.provider_labels = Object.assign({}, CATALOG.provider_labels || {},
         half.provider_labels);

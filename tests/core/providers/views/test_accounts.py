@@ -12,10 +12,8 @@ from omnia.core.config.models import (
     LLMSettings,
     OpenAICompatibleLLMSettings,
     OpenAICompatibleSTTSettings,
-    PiperTTSSettings,
     STTSettings,
     TTSSettings,
-    VietTTSSettings,
 )
 from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
 from omnia.core.providers.views.accounts import (
@@ -104,7 +102,7 @@ class TestMergeUsage:
         assert merged == [
             {
                 "provider": "openai",
-                "label": "remote::OpenAI",
+                "label": "OpenAI",
                 "model": "m",
                 "calls": 0,
                 "in_chars": 0,
@@ -140,23 +138,11 @@ class TestDefaultModels:
         defaults = default_models(_llm(), TTSSettings(), STTSettings())
         assert defaults["sound"] == {"provider": "google_translate", "model": ""}
 
-    def test_sound_blank_voice_stays_blank_not_model(self):
-        # viettts carries an OpenAI-compat model="tts-1" alongside its voice; a blank voice must
-        # report blank (the provider's own default), NOT leak the unrelated model id.
-        tts = TTSSettings(provider="viettts", viettts=VietTTSSettings(voice=""))
-        defaults = default_models(_llm(), tts, STTSettings())
-        assert defaults["sound"] == {"provider": "viettts", "model": ""}
-
-    def test_sound_piper_uses_onnx_model_as_voice(self):
-        # piper has no voice field — its selectable "voice" is the .onnx model path.
-        tts = TTSSettings(provider="piper", piper=PiperTTSSettings(model="vi.onnx"))
-        defaults = default_models(_llm(), tts, STTSettings())
-        assert defaults["sound"] == {"provider": "piper", "model": "vi.onnx"}
-
-    def test_speech_to_text_reads_the_active_engine_and_its_model(self):
+    def test_speech_to_text_is_unset_on_a_fresh_install(self):
+        # D5/ADR-075: no implicit provider until the learner chooses one.
         assert default_models(_llm(), TTSSettings(), STTSettings())["stt"] == {
-            "provider": "faster_whisper",
-            "model": "small.en",
+            "provider": "",
+            "model": "",
             "mode": "",
         }
         cloud = STTSettings(
@@ -170,14 +156,13 @@ class TestDefaultModels:
 
 
 class TestSpeechToTextOptions:
-    def test_every_registered_engine_and_the_local_sizes(self):
-        from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
+    def test_every_registered_cloud_provider(self):
+        from omnia.core.providers.stt import available_stt_providers
 
         options = stt_options()
 
         assert options["providers"] == list(available_stt_providers())
-        assert options["local"] in options["providers"]
-        assert options["local_models"] == list(LOCAL_STT_MODELS)
+        assert "openai" in options["offered"] and "groq" in options["offered"]
 
 
 class TestKeyCards:
@@ -442,21 +427,21 @@ class TestCentralModels:
                 {
                     "provider": "openai_compatible",
                     "model": "gpt-text",
-                    "label": "remote::OpenAI",
+                    "label": "OpenAI",
                 }
             ],
             "image": [
                 {
                     "provider": "openai_compatible",
                     "model": "gpt-image",
-                    "label": "remote::OpenAI",
+                    "label": "OpenAI",
                 }
             ],
             "sound": [
                 {
                     "provider": "google_translate",
                     "model": "(default)",
-                    "label": "remote::Google Translate",
+                    "label": "Google Translate",
                 }
             ],
         }
@@ -480,7 +465,7 @@ class TestCentralModels:
 
         rows = merge_usage(central_models(llm, TTSSettings())["text"], [], "text")
 
-        assert rows[0]["label"] == "remote::gpu"
+        assert rows[0]["label"] == "gpu"
 
 
 class TestCreditNote:

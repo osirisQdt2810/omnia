@@ -354,8 +354,12 @@ class LLMSettings(PersistedModel):
 # --- TTS provider settings ------------------------------------------------------------
 # Same per-provider shape as [llm]: ``provider`` selects the active [tts.<provider>]
 # subsection. Unlike the LLM models, TTS providers don't share a common field set (gTTS uses
-# lang/tld; piper a model path; openai a key/voice), so each has its own subsection — except
-# the openai family, which reuses one model exactly as the LLM side does.
+# lang/tld; openai a key/voice), so each has its own subsection — except the openai family,
+# which reuses one model exactly as the LLM side does. The local engines (piper, kokoro,
+# viettts) moved into omnia-infer (§5.1): a choice naming one of their ids is translated on
+# read (:class:`~omnia.core.providers.infer.legacy_choices.LegacyChoiceTranslator`), and their
+# OLD raw settings (``[tts.piper]``…) are read untyped there rather than through a subsection
+# here — the typed models are gone, but a stored section still parses (ADR-010).
 class GoogleTranslateTTSSettings(PersistedModel):
     """``google_translate`` (free, no key, gTTS-style)."""
 
@@ -392,38 +396,6 @@ class EdgeTTSSettings(PersistedModel):
     voice: str = ""  # e.g. "vi-VN-HoaiMyNeural"
 
 
-class VietTTSSettings(PersistedModel):
-    """``viettts`` — local self-hosted open-source Vietnamese TTS (OpenAI-compatible server)."""
-
-    base_url: str = "http://localhost:8298/v1"
-    model: str = "tts-1"
-    voice: str = ""  # e.g. "nu-nhe-nhang"; empty -> the provider's default
-    # Start the local viet-tts server on demand (needs `pip install viet-tts`) and reuse it,
-    # so the user never runs `viettts server` by hand. Turn off to use a server you started.
-    autostart: bool = True
-
-
-class PiperTTSSettings(PersistedModel):
-    """``piper`` — offline; needs an injected vendored native runner + a ``model`` (.onnx) path.
-
-    The add-on never shells out to a ``piper`` CLI; out of the box the provider raises a clear
-    error, so prefer ``google_translate``/``edge_tts`` unless a native runner is injected.
-    """
-
-    model: str = ""  # .onnx voice path
-
-
-class KokoroTTSSettings(PersistedModel):
-    """``kokoro`` — Kokoro-82M English voices in a managed local runtime, or a remote server."""
-
-    voice: str = "af_heart"
-    # torch device for the managed runtime: auto (CUDA if present, else CPU) | cpu | cuda |
-    # mps (explicit only: slower than the CPU for Kokoro). A missing device falls back to CPU.
-    device: str = "auto"
-    # A remote OpenAI-compatible Kokoro server (…/v1). Empty runs the managed local runtime.
-    base_url: str = ""
-
-
 class TTSSettings(PersistedModel):
     """TTS provider selection + per-provider config (one subsection per provider).
 
@@ -456,9 +428,6 @@ class TTSSettings(PersistedModel):
     )
     google_cloud: GoogleCloudTTSSettings = Field(default_factory=GoogleCloudTTSSettings)
     edge_tts: EdgeTTSSettings = Field(default_factory=EdgeTTSSettings)
-    piper: PiperTTSSettings = Field(default_factory=PiperTTSSettings)
-    viettts: VietTTSSettings = Field(default_factory=VietTTSSettings)
-    kokoro: KokoroTTSSettings = Field(default_factory=KokoroTTSSettings)
     # Global, cross-provider "Auto-detect" map: an ISO-639-1 language code → "provider:voice"
     # (e.g. {"ja": "edge_tts:ja-JP-NanamiNeural"}). A sound field on Auto-detect resolves its
     # voice through this table, so each language points at a provider+voice that serves it.
@@ -486,27 +455,27 @@ class OpenAICompatibleSTTSettings(PersistedModel):
         return bool(self.api_key.strip())
 
 
-class FasterWhisperSTTSettings(PersistedModel):
-    """``faster_whisper`` — local Whisper in the managed ``speech`` runtime (no key).
+class GroqSTTSettings(PersistedModel):
+    """``groq`` — Groq's own Whisper endpoint (``whisper-large-v3``/``-turbo``)."""
 
-    ``model`` is one of the pinned sizes (``tiny`` … ``large-v3``, ``.en`` for English-only);
-    ``device`` ``cpu`` (Apple Silicon included — CTranslate2 has no Metal backend) or ``cuda``.
-    """
+    api_key: str = ""
+    model: str = "whisper-large-v3-turbo"
 
-    model: str = "small.en"
-    device: str = "cpu"
-    compute_type: str = "int8"
+    def is_set_up(self) -> bool:
+        """An API key is set."""
+        return bool(self.api_key.strip())
 
 
 class STTSettings(PersistedModel):
     """Speech-to-text provider selection + per-provider config (one subsection per provider).
 
     Lives in ``providers.toml`` beside ``[llm]``/``[tts]``, never in the synced collection: the
-    subsections can hold an API key. The default is the local engine, so a recording of the
-    learner's voice stays on the machine unless they pick a cloud provider.
+    subsections can hold an API key. ``provider`` is ``""`` on a fresh install (ADR-075, D5):
+    every local engine moved into omnia-infer (§5.1), so there is no implicit default (D2) — the
+    Speech recognition tab points at installing it, or a cloud provider.
     """
 
-    provider: str = "faster_whisper"
+    provider: str = ""
     # The model asked of an endpoint of the user's own (``provider = "custom:<label>"``) when it
     # is the default: the endpoint's own section lives under ``[llm.custom.<label>]`` and holds
     # no speech model. "" is the endpoint's own default.
@@ -514,9 +483,6 @@ class STTSettings(PersistedModel):
     #: Where that endpoint runs ``endpoint_model`` (``cpu`` / ``gpu``; ``""``: the server's own
     #: choice). Additive (ADR-067).
     endpoint_mode: str = ""
-    faster_whisper: FasterWhisperSTTSettings = Field(
-        default_factory=FasterWhisperSTTSettings
-    )
     openai: OpenAICompatibleSTTSettings = Field(
         default_factory=lambda: OpenAICompatibleSTTSettings(
             base_url="https://api.openai.com/v1"
@@ -525,6 +491,7 @@ class STTSettings(PersistedModel):
     openai_compatible: OpenAICompatibleSTTSettings = Field(
         default_factory=OpenAICompatibleSTTSettings
     )
+    groq: GroqSTTSettings = Field(default_factory=GroqSTTSettings)
 
     def active(self) -> Optional[BaseModel]:
         """Return the settings subsection for the selected ``provider`` (None if unknown)."""

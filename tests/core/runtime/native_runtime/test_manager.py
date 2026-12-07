@@ -289,12 +289,6 @@ class TestNativeRuntimeSpec:
         with pytest.raises(ValueError, match="max_python must be"):
             _server_spec(min_python=(3, 10), max_python=bad)
 
-    def test_viettts_spec_requires_python_3_10(self) -> None:
-        from omnia.core.providers.tts.local.viettts import SPEC
-
-        assert SPEC.min_python == (3, 10)
-
-
 class TestHostPython:
     @pytest.fixture(autouse=True)
     def _no_fs_globs(self, monkeypatch: pytest.MonkeyPatch) -> None:

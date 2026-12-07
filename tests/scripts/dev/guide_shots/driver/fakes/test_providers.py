@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
-from omnia.core.providers.base import REMOTE
 from omnia.core.providers.llm.base import LLMProvider, PromptParts
 from omnia.core.providers.stt.base import STTProvider
 from scripts.dev.guide_shots.driver.fakes import silent_wav
@@ -80,7 +79,6 @@ class _RealSTT(STTProvider):
     """A provider whose constructor needs a key, as a real one does."""
 
     name = "RealSTT"
-    locality = REMOTE
     offered_models: ClassVar[tuple[str, ...]] = ("tiny", "large")
 
     def __init__(self, api_key: str) -> None:
@@ -113,9 +111,8 @@ class TestAShadow:
         shadow = CannedScript.shadow_of(_RealSTT, "stt")
 
         assert issubclass(shadow, _RealSTT) and shadow.__name__ == "_RealSTT"
-        assert (shadow.name, shadow.locality, shadow.offered_models) == (
+        assert (shadow.name, shadow.offered_models) == (
             "RealSTT",
-            REMOTE,
             ("tiny", "large"),
         )
         assert shadow.describe() == "a real provider"

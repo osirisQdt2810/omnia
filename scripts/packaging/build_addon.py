@@ -2,12 +2,11 @@
 
 An ``.ankiaddon`` is a zip whose members live at the archive root (``__init__.py`` at the top,
 not nested under a folder). The repo keeps the package under ``src/omnia/`` and its non-source
-data at the repo root (``vendor/``, ``models/``, ``config/``) and under ``docs/``
-(``docs/samples/``, ``docs/guidance/``), so this script assembles them into one archive:
+data at the repo root (``vendor/``, ``config/``) and under ``docs/`` (``docs/samples/``,
+``docs/guidance/``), so this script assembles them into one archive:
 
 * ``src/omnia/**`` at the archive root (``__init__.py`` at the top),
 * ``vendor/**`` under ``vendor/`` (shipped vendored deps),
-* ``models/**`` under ``models/`` MINUS the ``.onnx`` weights (see below), and
 * ``config/*.example.toml`` under ``config/`` (tracked templates the add-on seeds from), and
 * ``docs/samples/**`` under ``samples/`` (the Sample Library's note types, Smart Notes setups,
   user tools and study guides), and
@@ -19,17 +18,11 @@ data at the repo root (``vendor/``, ``models/``, ``config/``) and under ``docs/`
 
 It EXCLUDES everything that must not ship: tests/requirements/deploy/scripts, ``docs/`` except
 ``docs/guidance`` and ``docs/samples``, the live
-``*.toml`` config + ``.secrets/``, ``user_files/``, caches, ``meta.json``, ``.DS_Store``, and
-the ``*.onnx`` TTS voice weights.
+``*.toml`` config + ``.secrets/``, ``user_files/``, caches, ``meta.json``, ``.DS_Store``.
 
-**Why the weights are excluded.** One piper voice is ~60 MB; with it the package was ~59 MB and
-without it ~1 MB. AnkiWeb users would download that 60 MB to install AND again on every update,
-for a voice most of them never play. The add-on fetches a voice on first use into ``user_files``
-instead (``core/providers/tts/local/voice_models.py``). The tiny ``.onnx.json`` next to it (~5 KB)
-and the README DO still ship: the JSON is piper's inference config, which piper loads by guessing
-``<model>.json``, so keeping it means a user on a blocked network can drop a hand-downloaded
-``.onnx`` into ``models/piper/`` and have a complete voice — and the README is where that is
-explained.
+There is no repo-root ``models/`` any more (ADR-071, §5.1): piper's bundled Vietnamese voice —
+the only reason it existed — moved into omnia-infer's own catalog, fetched by the server rather
+than shipped with the add-on.
 
 Usage:
     python -m scripts.packaging.build_addon
@@ -66,9 +59,7 @@ class AddonBuilder:
             "user_files",
         }
     )
-    #: ``.onnx`` = TTS voice weights (tens of MB each). Never packaged — the add-on downloads the
-    #: voice it needs on first use into user_files (see this module's docstring).
-    EXCLUDE_SUFFIXES = frozenset({".pyc", ".pyo", ".onnx"})
+    EXCLUDE_SUFFIXES = frozenset({".pyc", ".pyo"})
     EXCLUDE_NAMES = frozenset(
         {
             ".DS_Store",
@@ -81,7 +72,6 @@ class AddonBuilder:
     ) -> None:
         self.addon_dir = repo_root / "src" / "omnia"
         self.vendor_dir = repo_root / "vendor"
-        self.models_dir = repo_root / "models"
         self.config_dir = repo_root / "config"
         self.samples_dir = repo_root / "docs" / "samples"
         self.guidance_dir = repo_root / "docs" / "guidance"
@@ -152,8 +142,6 @@ class AddonBuilder:
             zf.writestr("manifest.json", self.stamped_manifest(version))
             count += 1
             count += self._add_tree(zf, self.vendor_dir, "vendor")
-            if self.models_dir.is_dir():
-                count += self._add_tree(zf, self.models_dir, "models")
             if self.config_dir.is_dir():
                 # Only the tracked templates ship (live *.toml are excluded by is_live_toml).
                 count += self._add_tree(zf, self.config_dir, "config")

@@ -276,8 +276,6 @@ _AI_MODELS = {
     "saved": "Saved",
     "labels": {
         "inherit": "Omnia’s default",
-        "builtin": "Builtin",
-        "remote": "Remote",
         "model_default": "(default)",
     },
     "needs": [
@@ -287,8 +285,9 @@ _AI_MODELS = {
             "purpose": "",
             "value": {"provider": "", "model": ""},
             "sources": {
-                "builtin": [],
-                "remote": [{"id": "openai", "label": "remote::openai", "models": []}],
+                "providers": [
+                    {"id": "openai", "label": "openai", "hint": "", "models": []}
+                ],
                 "inherit": {"label": "Omnia’s default"},
             },
         }
@@ -334,7 +333,7 @@ class TestItsModelSection:
             "const hero = document.getElementById('sn-models');"
             "const row = hero.querySelector('.omnia-fm-need[data-kind=\"text\"]');"
             # The row's menu: a provider that lists no model offers its own default.
-            "menuPick(row, ['Remote', 'remote::openai', '(default)']);"
+            "menuPick(row, ['openai']);"
             "out.push({sent: JSON.parse(calls[calls.length - 1]),"
             " chip: hero.querySelectorAll('.sn-model-chip')[0].children"
             ".map(function (c) { return c.textContent; })});",

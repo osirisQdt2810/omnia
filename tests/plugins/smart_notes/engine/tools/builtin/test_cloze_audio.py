@@ -313,7 +313,7 @@ class TestToolContract:
         # It must NAME what an MP3 voice needs…
         reason = ClozeAudioTool.availability(_ctx(audio=_FakeSidecar(installed=False)))
         assert reason is not None
-        assert "piper" in reason and "edge_tts" in reason
+        assert "edge_tts" in reason
         assert "Settings → Native runtimes" in reason
         # …and say nothing once the runtime is there.
         assert ClozeAudioTool.availability(_ctx(audio=_FakeSidecar())) is None

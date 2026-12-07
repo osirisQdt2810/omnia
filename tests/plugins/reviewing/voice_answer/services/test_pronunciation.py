@@ -88,6 +88,16 @@ class _Hub:
     def endpoints(self):
         return ["custom:infer"]
 
+    def endpoint_models(self, endpoint, kind):
+        return []
+
+    def preset_choice(self, kind):
+        from omnia.core.providers.presets import AIChoice
+
+        # Voice Answer's own speech-to-text choice (distinct from the grading model), for the
+        # re-check's "nothing stored, follow my own choice" fallback.
+        return AIChoice("openai", "whisper-1")
+
     def offered(self, kind, registry):
         """As a fresh profile's hub: no OpenAI speech key set, so it is not offered."""
         from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
@@ -119,7 +129,6 @@ class _Env:
             expected=lambda card: EXPECTED,
             play_file=self.played.append,
             play_audio=lambda data, ext: self.clips.append((data, ext)),
-            cached=lambda name: name == "small.en",
             take=self.take,
             on_available=self.available.append,
         )
@@ -237,22 +246,17 @@ class TestTheSteps:
         env.bridge.run_deferred()
         assert env.clips == []
 
-    def test_an_old_section_rechecks_with_the_builtin_size_one_up_from_this_computers(
-        self, env
-    ):
-        # Nothing stored but the old "" ("the next size up"): read as an explicit model.
+    def test_a_section_with_nothing_stored_follows_voice_answers_own_choice(self, env):
+        # Nothing stored (provider and model both blank): follows Voice Answer's own
+        # speech-to-text choice (the fake hub's ``preset_choice``), not the grading model.
         env.check.open()
         env.check.recheck("", "")
-        assert env.hub.stt_calls[-1] == ("faster_whisper", "medium.en")
+        assert env.hub.stt_calls[-1] == ("openai", "whisper-1")
         payload = env.payload()
         assert payload["recheck"]["selected"] == {
-            "provider": "faster_whisper",
-            "model": "medium.en",
+            "provider": "openai",
+            "model": "whisper-1",
         }
-        assert [w["text"] for w in payload["recheck"]["words"]][1] == "thought"
-        (verdict,) = payload["verdicts"]
-        assert verdict["kind"] == "bigger_hears"
-        assert "medium.en" in verdict["line"]
 
     def test_the_picker_starts_on_the_model_chosen_in_the_settings(self, tmp_path):
         environment = _Env(
@@ -268,20 +272,21 @@ class TestTheSteps:
             "model": "whisper-large-v3",
         }
 
-    def test_an_old_builtin_size_is_preselected_as_that_size(self, tmp_path):
+    def test_an_old_section_with_a_model_but_no_provider_is_discarded(self, tmp_path):
+        # Pre-picker sections stored only a size, implying the local engine — gone now (§5.1).
+        # With no provider to pair it with, the ambiguous old model is dropped in favour of
+        # Voice Answer's own current choice, never guessed at.
         environment = _Env(
             tmp_path, settings=VoiceAnswerSettings(recheck_model="large-v3")
         )
         environment.check.keep(7, b"RIFF-take", "en")
         environment.check.open()
         assert environment.payload()["recheck"]["selected"] == {
-            "provider": "faster_whisper",
-            "model": "large-v3",
+            "provider": "openai",
+            "model": "whisper-1",
         }
 
-    def test_a_local_size_this_build_lacks_rechecks_with_the_settings_choice(
-        self, tmp_path
-    ):
+    def test_the_setting_chooses_the_recheck_model(self, tmp_path):
         environment = _Env(
             tmp_path,
             settings=VoiceAnswerSettings(
@@ -290,30 +295,29 @@ class TestTheSteps:
         )
         environment.check.keep(7, b"RIFF-take", "en")
         environment.check.open()
-        environment.check.recheck("faster_whisper", "not-a-size")
+        environment.check.recheck("", "")
         assert environment.hub.stt_calls[-1] == ("openai", "whisper-1")
 
-    def test_the_setting_chooses_the_recheck_model(self, tmp_path):
+    def test_an_explicit_pin_wins_over_the_setting(self, tmp_path):
         environment = _Env(
-            tmp_path, settings=VoiceAnswerSettings(recheck_model="large-v3")
+            tmp_path,
+            settings=VoiceAnswerSettings(
+                recheck_provider="openai", recheck_model="whisper-1"
+            ),
         )
         environment.check.keep(7, b"RIFF-take", "en")
         environment.check.open()
-        environment.check.recheck("faster_whisper", "not-a-size")
-        assert environment.hub.stt_calls[-1] == ("faster_whisper", "large-v3")
+        environment.check.recheck("custom:infer", "whisper-large-v3")
+        assert environment.hub.stt_calls[-1] == ("custom:infer", "whisper-large-v3")
 
-    def test_the_picker_offers_builtin_sizes_and_remote_endpoints(self, env):
+    def test_the_picker_offers_cloud_providers_and_endpoints(self, env):
         env.check.open()
         recheck = env.payload()["recheck"]
-        (builtin,) = recheck["sources"]["builtin"]
-        assert builtin["label"] == "builtin::faster-whisper"
-        labels = {m["value"]: m["label"] for m in builtin["models"]}
-        assert labels["small.en"] == "small.en · CPU"
-        assert labels["medium.en"].startswith("medium.en · CPU · downloads ~")
-        remote = [entry["label"] for entry in recheck["sources"]["remote"]]
+        providers = {p["id"]: p for p in recheck["sources"]["providers"]}
         # OpenAI has no 🔑 Keys card: with no key set by hand it is a dead end, not offered.
-        assert "remote::OpenAI" not in remote and remote[-1] == "remote::infer"
-        assert recheck["labels"]["builtin"].startswith("Builtin")
+        assert "openai" not in providers
+        assert providers["custom:infer"]["label"] == "infer"
+        assert recheck["labels"]["provider"] == "Provider"
 
     def test_a_remote_endpoint_rechecks_with_the_model_it_names(self, env):
         env.check.open()

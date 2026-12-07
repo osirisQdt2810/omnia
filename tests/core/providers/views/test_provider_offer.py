@@ -23,20 +23,15 @@ class TestAFreshProfile:
 
         assert offered == {"gemini", "gemini_vertex", "openrouter"}
 
-    def test_speech_recognition_is_the_local_engine_only(self):
-        assert list(_offer().registry("stt", STT_REGISTRY)) == ["faster_whisper"]
+    def test_speech_recognition_offers_nothing_until_a_key_is_set(self):
+        # Every speech-to-text engine moved into omnia-infer (ADR-071) or needs a cloud key
+        # (D5): nothing is offered until the learner sets one, or adds an endpoint.
+        assert list(_offer().registry("stt", STT_REGISTRY)) == []
 
     def test_voices_are_the_keyless_ones_and_google_cloud(self):
         offered = set(_offer().registry("tts", TTS_REGISTRY))
 
-        assert offered == {
-            "edge_tts",
-            "google_translate",
-            "piper",
-            "kokoro",
-            "viettts",
-            "google_cloud",
-        }
+        assert offered == {"edge_tts", "google_translate", "google_cloud"}
 
     def test_an_endpoint_is_always_offered(self):
         offer = _offer()
@@ -65,9 +60,9 @@ class TestAKeyWrittenByHand:
 
 class TestNames:
     def test_keeps_the_offered_ones_in_their_order(self):
-        names = ["openai", "faster_whisper", "openai_compatible", "custom:a"]
+        names = ["openai", "custom:a", "openai_compatible"]
 
-        assert _offer().names("stt", names) == ["faster_whisper", "custom:a"]
+        assert _offer().names("stt", names) == ["custom:a"]
 
     def test_without_speech_settings_every_engine_is_offered(self):
         offer = ProviderOffer(LLMSettings())

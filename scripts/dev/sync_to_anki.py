@@ -13,13 +13,10 @@ What it does, in order:
 2. **Checks the clone is complete** — ``vendor/universal`` (committed) must be there, because
    the add-on's third-party deps come from it at runtime and Anki never pip-installs. If it is
    missing (a sparse or partial clone), it re-vendors via ``scripts.packaging.vendor_deps``.
-3. **Reports the LFS state of the piper voices** — the ``.onnx`` weights are Git LFS. Pointer
-   files are HARMLESS: the add-on downloads the voice it needs on first use. It is a note, not
-   an error, so a clone without ``git lfs`` still gets a working add-on.
-4. **Assembles the add-on** into ``addons21/omnia`` via :mod:`scripts.packaging.install_addon` —
+3. **Assembles the add-on** into ``addons21/omnia`` via :mod:`scripts.packaging.install_addon` —
    links where the OS allows (edits are live), junctions + copies on a Windows box without
    Developer Mode.
-5. **Tells you whether Anki is running**, since add-ons are only (re)loaded at startup.
+4. **Tells you whether Anki is running**, since add-ons are only (re)loaded at startup.
 
 Options:
     --dev        also create ``.venv`` and install the test tooling (pytest/ruff/black/mypy)
@@ -47,8 +44,6 @@ class CloneSync:
     """The checks and fixes that take a clone to an installable add-on (module docstring)."""
 
     MIN_PYTHON = (3, 10)
-    #: A Git LFS pointer is a small text file starting with this line; the real weights are binary.
-    LFS_POINTER_PREFIX = b"version https://git-lfs"
     # How to recognise a running Anki on a POSIX box, in the order they are tried.
     #
     # NOT ``pgrep -f anki``: ``-f`` matches the whole command line, and this script is called
@@ -100,25 +95,6 @@ class CloneSync:
             [sys.executable, "-m", "scripts.packaging.vendor_deps"],
             why="the add-on's deps must be vendored; Anki never pip-installs",
         )
-
-    def report_voice_models(self) -> None:
-        """Say whether the piper weights are real files or LFS pointers — never fail on it."""
-        piper = self._repo_root / "models" / "piper"
-        weights = sorted(piper.glob("*.onnx")) if piper.is_dir() else []
-        if not weights:
-            print("--  models/piper: no .onnx weights (fetched on first use)")
-            return
-        # Read only the prefix: a real weight is ~60 MB, and slurping each one to look at 23 bytes
-        # would make a status line cost more memory than the whole install.
-        pointers = [w for w in weights if self._starts_with(w, self.LFS_POINTER_PREFIX)]
-        if pointers:
-            print(
-                f"--  models/piper: {len(pointers)}/{len(weights)} weights are Git LFS pointers.\n"
-                "    Fine to leave: Omnia downloads a voice on first use. Run `git lfs pull`\n"
-                "    only if you want them available offline right away."
-            )
-        else:
-            print(f"OK  models/piper: {len(weights)} voice weight(s) present")
 
     def install_dev_tooling(self) -> bool:
         """Create ``.venv`` if absent and install the test tooling + pre-commit hooks into it.
@@ -203,15 +179,6 @@ class CloneSync:
         return True
 
     @staticmethod
-    def _starts_with(path: Path, prefix: bytes) -> bool:
-        """True if ``path`` begins with ``prefix``, reading only that many bytes."""
-        try:
-            with path.open("rb") as handle:
-                return handle.read(len(prefix)) == prefix
-        except OSError:
-            return False
-
-    @staticmethod
     def _venv_python(venv: Path) -> Path:
         """The interpreter inside ``venv`` on this platform."""
         if sys.platform.startswith("win"):
@@ -245,7 +212,6 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 1
     if not sync.ensure_vendor():
         return 1
-    sync.report_voice_models()
     if args.submodules and not sync.fetch_submodules():
         return 1
     if args.dev and not sync.install_dev_tooling():

@@ -1,16 +1,16 @@
 """Assemble the add-on into the local Anki ``addons21`` folder for live development.
 
-The repo is source-only under ``src/omnia/`` with the non-source data (vendored deps, voice
-models, config templates) at the repo root. A deployed Anki add-on, however, needs everything
-side-by-side in ONE folder, so this script *assembles* that folder by:
+The repo is source-only under ``src/omnia/`` with the non-source data (vendored deps, config
+templates) at the repo root. A deployed Anki add-on, however, needs everything side-by-side in
+ONE folder, so this script *assembles* that folder by:
 
 * symlinking each source item (``__init__.py``, ``envs.py``, ``manifest.json``, ``core``,
   ``gui``, ``plugins``) from ``src/omnia`` into the target — edits are picked up on the next
   Anki restart, no rebuild;
-* symlinking the repo-root sibling data dirs (``vendor``, ``models``, ``config`` — the
-  shipped ``*.example.toml`` templates — ``samples``, the Sample Library's note types and
-  study guides from ``docs/samples``, and ``guidance``, the user guides from
-  ``docs/guidance``) into the target;
+* symlinking the repo-root sibling data dirs (``vendor``, ``config`` — the shipped
+  ``*.example.toml`` templates — ``samples``, the Sample Library's note types and study guides
+  from ``docs/samples``, and ``guidance``, the user guides from ``docs/guidance``) into the
+  target;
 * creating the runtime dir ``user_files`` (with its live ``config`` + ``config/.secrets``
   subdirs) as REAL directories in the target, only if absent (never clobbering user data on
   re-run); and
@@ -25,8 +25,8 @@ updates; the root ``config/`` is templates-only (refreshed on every update).
 
 Because each top-level item is symlinked individually (not the whole package folder), the
 add-on's ``__init__.py`` resolves its directory — not the file — so the runtime siblings it
-needs (``vendor``, ``models``, ``config`` templates, ``samples``, ``guidance``, ``user_files``)
-live next to it in the assembled folder rather than back in ``src/omnia``.
+needs (``vendor``, ``config`` templates, ``samples``, ``guidance``, ``user_files``) live next to
+it in the assembled folder rather than back in ``src/omnia``.
 
 Where the OS refuses a symlink — Windows without Developer Mode or an elevated shell — each
 item falls back on its own: a directory becomes a **junction** (no privilege needed, and just
@@ -72,7 +72,6 @@ class AddonInstaller:
         # ``user_files/config``.
         self.sibling_links = {
             "vendor": repo_root / "vendor",
-            "models": repo_root / "models",
             "config": repo_root / "config",
             "samples": repo_root / "docs" / "samples",
             "guidance": repo_root / "docs" / "guidance",

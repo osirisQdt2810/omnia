@@ -50,17 +50,15 @@ PINNED_TTS = [
     "openai",
     "openrouter",
     "openai_compatible",
-    "kokoro",
-    "piper",
-    "viettts",
+    "infer",
 ]
-PINNED_STT = ["openai", "openai_compatible", "faster_whisper"]
-#: Sorted by the registry itself; pinned for membership.
+PINNED_STT = ["openai", "openai_compatible", "groq"]
+#: Sorted by the registry itself; pinned for membership. The local engines (speech, kokoro,
+#: piper, viettts) moved into omnia-infer (ADR-071, §5.1); only the audio codec and omnia-infer
+#: itself remain Omnia-managed runtimes.
 PINNED_NATIVE_RUNTIMES = {
     "audio": ["audio"],
     "llm": ["omnia_infer"],
-    "stt": ["speech"],
-    "tts": ["kokoro", "piper", "viettts"],
 }
 PINNED_BUILTIN_TOOLS = ["ai", "cloze", "cloze_audio"]
 PINNED_TASKS = [
