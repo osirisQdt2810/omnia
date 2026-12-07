@@ -1,11 +1,11 @@
-"""``core/reviewer/bottom_bar/bar_button``: what a plugin declares and how its button looks."""
+"""``core/reviewer/bottom_bar/button``: what a plugin declares and how its button looks."""
 
 from __future__ import annotations
 
 import pytest
 
 from omnia.core.reviewer.bottom_bar import BarButton, ButtonLook
-from omnia.core.reviewer.bottom_bar.bar_button import button_id
+from omnia.core.reviewer.bottom_bar.button import button_id
 
 
 class TestButtonLook:

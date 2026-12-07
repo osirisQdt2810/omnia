@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from omnia.core.reviewer.voice_input.spoken_position import SpokenPosition
+from omnia.core.reviewer.voice_input.spoken.position import SpokenPosition
 
 #: Words between two positions that do not change the order.
 _JOINERS = frozenset(

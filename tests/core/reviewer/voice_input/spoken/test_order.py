@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.reviewer.voice_input.spoken_order import SpokenOrder
+from omnia.core.reviewer.voice_input.spoken.order import SpokenOrder
 
 
 class TestAWholeOrder:

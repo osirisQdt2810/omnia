@@ -28,14 +28,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.reviewer.voice_input.spoken_choice import (
+from omnia.core.reviewer.voice_input.spoken.choice import (
     DONT_KNOW,
     DONT_KNOW_PHRASES,
     SpokenChoice,
 )
-from omnia.core.reviewer.voice_input.spoken_number import SpokenNumber
-from omnia.core.reviewer.voice_input.spoken_order import SpokenOrder
-from omnia.core.reviewer.voice_input.spoken_position import (
+from omnia.core.reviewer.voice_input.spoken.number import SpokenNumber
+from omnia.core.reviewer.voice_input.spoken.order import SpokenOrder
+from omnia.core.reviewer.voice_input.spoken.position import (
     LEAD_IN,
     SpokenPosition,
     words_of,

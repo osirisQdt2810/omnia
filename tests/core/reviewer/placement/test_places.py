@@ -1,10 +1,10 @@
-"""``core/reviewer/placement/placements``: a widget's own home first, then the corners (ADR-038)."""
+"""``core/reviewer/placement/places``: a widget's own home first, then the corners (ADR-038)."""
 
 from __future__ import annotations
 
 from omnia.core.language.i18n import Text
 from omnia.core.reviewer.placement.corner import CORNERS
-from omnia.core.reviewer.placement.placements import Placements
+from omnia.core.reviewer.placement.places import Placements
 
 _HOME = Placements("home", Text("At home", "Ở nhà"))
 

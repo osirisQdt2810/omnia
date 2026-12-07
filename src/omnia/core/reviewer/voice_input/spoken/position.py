@@ -19,7 +19,7 @@ import re
 import unicodedata
 from typing import Optional
 
-from omnia.core.reviewer.voice_input.spoken_number import SpokenNumber
+from omnia.core.reviewer.voice_input.spoken.number import SpokenNumber
 
 #: Hesitations: said around a position, never part of it. Kept apart from :data:`LEAD_IN`,
 #: which the near match also drops from what was said: only the position readers drop these.

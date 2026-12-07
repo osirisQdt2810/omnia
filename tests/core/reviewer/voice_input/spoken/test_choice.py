@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.reviewer.voice_input.spoken_choice import DONT_KNOW, SpokenChoice
-from omnia.core.reviewer.voice_input.spoken_position import SpokenPosition
+from omnia.core.reviewer.voice_input.spoken.choice import DONT_KNOW, SpokenChoice
+from omnia.core.reviewer.voice_input.spoken.position import SpokenPosition
 
 OPTIONS = [
     "Training pays off in the long run",

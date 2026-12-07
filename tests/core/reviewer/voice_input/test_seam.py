@@ -14,7 +14,7 @@ from omnia.core.reviewer.voice_input.expectation import (
     Expectation,
     Resolution,
 )
-from omnia.core.reviewer.voice_input.voice_input import EVENT, NAMESPACE, VoiceInput
+from omnia.core.reviewer.voice_input.seam import EVENT, NAMESPACE, VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
 

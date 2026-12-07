@@ -20,7 +20,7 @@ from omnia.core.reviewer.bottom_bar import (
     BottomBar,
     ButtonLook,
 )
-from omnia.core.reviewer.bottom_bar.bar_page import BarPage
+from omnia.core.reviewer.bottom_bar.page import BarPage
 from omnia.core.reviewer.bottom_bar.popover import Popover
 from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebInjector

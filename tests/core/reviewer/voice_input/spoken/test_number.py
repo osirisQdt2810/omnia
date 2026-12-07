@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.reviewer.voice_input.spoken_number import SpokenNumber
+from omnia.core.reviewer.voice_input.spoken.number import SpokenNumber
 
 
 class TestDigits:

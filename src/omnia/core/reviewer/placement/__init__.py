@@ -1,7 +1,7 @@
 """Where a reviewer widget sits: a corner of the card, a card template's slot, or a bar.
 
 - ``corner``: the four corners of the card and the CSS that pins a widget to one.
-- ``placements``: :class:`Placements`, the set of places one widget may be put, with labels.
+- ``places``: :class:`Placements`, the set of places one widget may be put, with labels.
 - ``card_slot``: :class:`CardSlot`, the slot a card template opens for Omnia's widgets, and
   its script (``web/card_slot.js``).
 
@@ -22,7 +22,7 @@ from omnia.core.reviewer.placement.corner import (
     corner_css,
     normalize_corner,
 )
-from omnia.core.reviewer.placement.placements import Placements
+from omnia.core.reviewer.placement.places import Placements
 
 __all__ = [
     "CARD_SLOT",

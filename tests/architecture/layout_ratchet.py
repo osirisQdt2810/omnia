@@ -64,9 +64,6 @@ RATCHET: dict[str, frozenset[str]] = {
     ),
     "R8": frozenset(
         {
-            "omnia.core.reviewer.bottom_bar.bottom_bar",
-            "omnia.core.reviewer.placement.placements",
-            "omnia.core.reviewer.voice_input.voice_input",
             "omnia.gui.settings.category_settings",
             "omnia.gui.settings.form.config_panel.panel",
             "omnia.gui.settings.page.overview.overview",
@@ -88,8 +85,6 @@ RATCHET: dict[str, frozenset[str]] = {
     ),
     "R9": frozenset(
         {
-            "omnia.core.reviewer.bottom_bar:first:bar",
-            "omnia.core.reviewer.voice_input:first:spoken",
             "omnia.gui.settings.controllers:last:ops",
             "omnia.gui.settings.controls:last:choice",
         }

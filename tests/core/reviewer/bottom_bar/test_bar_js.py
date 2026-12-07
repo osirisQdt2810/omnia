@@ -2,13 +2,13 @@
 
 The page is ``Reviewer._bottomHTML``'s table: Edit in the left cell, ``#middle`` for Show Answer
 and the answer buttons, More in the right cell. The statements are the real ones
-(:class:`~omnia.core.reviewer.bottom_bar.bar_page.BarPage`) built from real specs.
+(:class:`~omnia.core.reviewer.bottom_bar.page.BarPage`) built from real specs.
 """
 
 from __future__ import annotations
 
 from omnia.core.reviewer.bottom_bar import BarButton, ButtonLook
-from omnia.core.reviewer.bottom_bar.bar_page import _LIB_JS, BarPage
+from omnia.core.reviewer.bottom_bar.page import _LIB_JS, BarPage
 
 _VOICE = BarButton(order=10, click_op="toggle")
 _STATUS = BarButton(order=20, panel=True)

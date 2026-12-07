@@ -34,12 +34,12 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from omnia.core.language.i18n import Text
-from omnia.core.reviewer.bottom_bar.bar_button import (
+from omnia.core.reviewer.bottom_bar.button import (
     BarButton,
     ButtonLook,
     button_id,
 )
-from omnia.core.reviewer.bottom_bar.bar_event import (
+from omnia.core.reviewer.bottom_bar.event import (
     CLOSE,
     HOVER,
     LEAVE,
@@ -47,9 +47,9 @@ from omnia.core.reviewer.bottom_bar.bar_event import (
     PIN,
     BarEvent,
 )
-from omnia.core.reviewer.bottom_bar.bar_page import BarPage
+from omnia.core.reviewer.bottom_bar.page import BarPage
 from omnia.core.reviewer.bottom_bar.popover import Popover
-from omnia.core.reviewer.placement.placements import Placements
+from omnia.core.reviewer.placement.places import Placements
 from omnia.core.reviewer.web_injector import PycmdHandler, WebInjector
 from omnia.core.system import anki_compat
 
