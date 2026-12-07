@@ -845,6 +845,24 @@ class TestAPickWaitsForSave:
         assert "text_model" not in keys and "stt_model" not in keys
         assert "base_url" in keys
 
+    def test_a_first_save_reads_what_the_server_offers_again(self, run_in_page, script):
+        # A new endpoint's first Save: the rows must not stay the empty plain listing.
+        card = _card()
+        card["fields"][0]["value"] = ""  # no address yet: nothing was asked on draw
+
+        before, after = _draw(
+            run_in_page,
+            script,
+            card,
+            "out.push(asked('endpoint_capabilities').length);"
+            "field('base_url').value = 'http://127.0.0.1:8771/v1';"
+            "save();"
+            "out.push(asked('endpoint_capabilities'));",
+        )
+
+        assert before == 0
+        assert [a["base_url"] for a in after] == ["http://127.0.0.1:8771/v1"]
+
     def test_save_with_no_pick_sends_no_pick(self, run_in_page, script):
         (picks,) = _draw(
             run_in_page,
@@ -886,6 +904,53 @@ class TestAPickWaitsForSave:
         assert state["pending"] == (
             "Not saved yet: qwen3-4b on GPU (Ready). Press Save to load it."
         )
+
+    def test_a_mode_with_nothing_prepared_is_disabled_with_its_reason(
+        self, run_in_page, script
+    ):
+        # Whisper is prepared for the CPU only: GPU can never empty the row.
+        (gpu,) = _draw(
+            run_in_page,
+            script,
+            _card(local=True),
+            _caps(),
+            "out.push(modes('stt')[1]);",
+        )
+
+        assert gpu["disabled"] is True
+
+    def test_its_reason_says_where_to_prepare_one(self, run_in_page, script):
+        (title,) = _draw(
+            run_in_page,
+            script,
+            _card(local=True),
+            _caps(),
+            "out.push(row('stt')._seg.querySelectorAll('.sn-seg-btn')[1].title);",
+        )
+
+        assert "prepare one in AI settings → Native runtimes" in title
+
+    def test_a_model_missing_in_the_other_mode_asks_before_switching(
+        self, run_in_page, script
+    ):
+        served = {"text": {"model": "qwen3-1.7b", "mode": "gpu"}}
+
+        declined, accepted = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(served=served),
+            "window.confirm = function () { return false; };"
+            "press('text', 'cpu');"
+            "out.push({value: rowOf('text').value, pending: pending()});"
+            "window.confirm = function () { return true; };"
+            "press('text', 'cpu');"
+            "out.push({value: rowOf('text').value, pending: pending()});",
+        )
+
+        assert declined == {"value": "qwen3-1.7b", "pending": ""}
+        assert accepted["value"] == "qwen3-4b"
+        assert accepted["pending"].startswith("Not saved yet: qwen3-4b on CPU")
 
     def test_one_text_model_is_always_served_so_none_cannot_be_picked(
         self, run_in_page, script

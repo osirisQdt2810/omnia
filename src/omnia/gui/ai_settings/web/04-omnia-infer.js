@@ -769,6 +769,7 @@
    */
   function savePicks(provider, el) {
     const selection = el._caps && canChange(el._caps) ? pendingSelection(el) : null;
+    el._picksSent = !!selection;
     if (!selection) {
       return;
     }
@@ -782,6 +783,15 @@
     data.provider = provider;
     data.selection = selection;
     send("endpoint_pick", data, null);
+  }
+
+  /**
+   * Whether the card's last Save sent picks (their job reads the server again when it ends).
+   * @param {!HTMLElement} el The card element.
+   * @return {boolean}
+   */
+  function pendingSelectionSent(el) {
+    return !!el._picksSent;
   }
 
   /**
@@ -810,13 +820,24 @@
       btn.dataset.mode = mode;
       btn.textContent = mode.toUpperCase();
       btn.setAttribute("aria-pressed", on ? "true" : "false");
-      btn.disabled = on || !editable || !state.supported;
+      // A mode the server cannot run, or with nothing of the row's kind prepared in it, is
+      // never selectable: there is no model to put on the row there.
+      const offered = (((res.models || {})[select.dataset.kind] || {})[mode] || []).length > 0;
+      btn.disabled = on || !editable || !state.supported || !offered;
       if (on) {
         btn.title = t("Where the server runs this model", "Nơi server chạy model này");
       } else if (!state.supported) {
         btn.title = state.reason
           ? t("{mode}: not supported — {reason}", "{mode}: không hỗ trợ — {reason}", {mode: mode.toUpperCase(), reason: state.reason})
           : t("{mode}: not supported", "{mode}: không hỗ trợ", {mode: mode.toUpperCase()});
+      } else if (!offered) {
+        btn.title = el.querySelector(".sn-key-local")
+          ? t("{mode}: nothing of this kind is prepared for it on this computer — prepare one in AI settings → Native runtimes.",
+            "{mode}: chưa có model loại này được chuẩn bị cho nó trên máy này — hãy chuẩn bị trong Cài đặt AI → Runtime cục bộ.",
+            {mode: mode.toUpperCase()})
+          : t("{mode}: nothing of this kind is prepared for it on this server.",
+            "{mode}: chưa có model loại này được chuẩn bị cho nó trên server này.",
+            {mode: mode.toUpperCase()});
       } else if (!editable) {
         btn.title = t("This key can only use the server: paste an admin key to choose its models.",
           "Key này chỉ dùng được server: hãy dán một admin key để chọn model cho nó.");
@@ -830,7 +851,8 @@
 
   /**
    * The other mode was pressed on a row: its list, the row's model kept when it is prepared
-   * there (else that mode's default). Nothing is sent until Save.
+   * there; else the learner is asked whether to take that mode's default instead (never a
+   * silent "none"). Nothing is sent until Save.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The catalog payload.
@@ -838,9 +860,21 @@
    * @param {string} mode The mode pressed.
    */
   function switchRowMode(provider, el, res, select, mode) {
+    const kind = select.dataset.kind;
     const current = select.value;
+    const models = ((res.models || {})[kind] || {})[mode] || [];
+    let target = models.filter(function (m) { return m.id === current; })[0] || null;
+    if (current && !target) {
+      const other = modelIn(res, kind, current, mode);
+      if (!other || !window.confirm(t(
+        "{model} is not prepared for {mode} on this server. Pick {other} for {mode} instead?",
+        "{model} chưa được chuẩn bị cho {mode} trên server này. Chọn {other} cho {mode} thay thế?",
+        {model: current, mode: mode.toUpperCase(), other: other ? (other.name || other.id) : ""}))) {
+        return;  // the row stays as it was
+      }
+      target = other;
+    }
     select._mode = mode;
-    const target = current ? modelIn(res, select.dataset.kind, current, mode) : null;
     drawRow(provider, el, res, select, target ? target.id : "");
     notePick(el, select, res);
   }
