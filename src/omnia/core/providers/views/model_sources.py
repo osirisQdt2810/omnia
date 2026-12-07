@@ -12,7 +12,7 @@ hub is asked with — and, for an endpoint that runs each model in a mode of its
 
 A choice that may also be left to Omnia (a feature's own choice for one kind of AI work) offers a
 third source, **Omnia's default**: the blank pair, shown with what it resolves to now
-("Omnia's default — home-server · af_heart").
+("Omnia's default — my-mac · af_heart").
 """
 
 from __future__ import annotations
@@ -146,7 +146,7 @@ class ModelSources:
         return entry
 
     def inherit_label(self, provider: str, model: str, mode: str = "") -> str:
-        """``"Omnia’s default — home-server · af_heart"`` (``… · GPU`` where an endpoint runs it in
+        """``"Omnia’s default — my-mac · af_heart"`` (``… · GPU`` where an endpoint runs it in
         a mode), or the bare words when unknown.
 
         Provider labels and model ids are names, never translated, so they are joined as they

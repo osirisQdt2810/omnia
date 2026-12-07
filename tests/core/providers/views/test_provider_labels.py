@@ -62,9 +62,9 @@ class TestHint:
         assert ProviderLabels(STT_REGISTRY).hint("openai") == ""
 
     def test_this_computers_own_runtime_says_so(self):
-        kinds = {"custom:home-server": _Kind(omnia_infer=True, this_computer=True)}
+        kinds = {"custom:my-mac": _Kind(omnia_infer=True, this_computer=True)}
         labels = ProviderLabels(STT_REGISTRY, lambda name: kinds.get(name, _Kind()))
-        assert labels.hint("custom:home-server") == "omnia-infer · this computer"
+        assert labels.hint("custom:my-mac") == "omnia-infer · this computer"
 
     def test_omnia_infer_elsewhere_names_only_the_product(self):
         kinds = {"custom:gpu-server": _Kind(omnia_infer=True, this_computer=False)}
@@ -113,12 +113,12 @@ class TestOrdered:
 
 class TestTags:
     def test_tags_carry_label_hint_and_endpoint_flag(self):
-        kinds = {"custom:home-server": _Kind(omnia_infer=True, this_computer=True)}
+        kinds = {"custom:my-mac": _Kind(omnia_infer=True, this_computer=True)}
         labels = ProviderLabels(STT_REGISTRY, lambda name: kinds.get(name, _Kind()))
-        tags = labels.tags(["openai", "custom:home-server"])
+        tags = labels.tags(["openai", "custom:my-mac"])
         assert tags["openai"] == {"label": "OpenAI", "hint": "", "endpoint": False}
-        assert tags["custom:home-server"] == {
-            "label": "home-server",
+        assert tags["custom:my-mac"] == {
+            "label": "my-mac",
             "hint": "omnia-infer · this computer",
             "endpoint": True,
         }

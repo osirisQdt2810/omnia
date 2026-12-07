@@ -3,7 +3,7 @@
 Once no model runs inside Omnia (§5.1), "builtin vs remote" means nothing (ADR-073): a provider
 is shown by its own name — a cloud provider's display name, or an endpoint's label. The hint
 (never stored, shown beside the label) says what KIND the provider is, so a learner can tell
-"home-server" (their own omnia-infer, this computer) apart from "openai" (a cloud API) without
+"my-mac" (their own omnia-infer, this computer) apart from "openai" (a cloud API) without
 remembering which endpoint is which: *this computer* / *omnia-infer* / *OpenAI-compatible*.
 """
 
