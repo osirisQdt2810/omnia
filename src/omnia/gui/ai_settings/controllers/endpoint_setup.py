@@ -244,12 +244,12 @@ class EndpointSetupController:
                             self._keep_ask(provider, "", frozenset())
                     return JobStatus.read(None).payload()
                 return self._settled(provider, config, JobStatus.read(job))
-            running = [
-                job
-                for job in admin.jobs(config)
-                if job.kind == "selection" and job.state in ("queued", "running")
-            ]
-            return JobStatus.read(running[-1] if running else None).payload()
+            picks = [job for job in admin.jobs(config) if job.kind == "selection"]
+            # A running pick first, else a queued one: never the list's order.
+            found = next((j for j in picks if j.state == "running"), None) or next(
+                (j for j in picks if j.state == "queued"), None
+            )
+            return JobStatus.read(found).payload()
 
         self._run(provider, read)
 
