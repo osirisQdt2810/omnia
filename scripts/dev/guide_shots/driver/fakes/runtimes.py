@@ -60,8 +60,8 @@ class CannedRuntimes:
         self._patched.clear()
 
     def _installed(self, names: set[str]) -> None:
+        from omnia.core.system.native_runtimes import native_runtime
         from omnia.core.system.native_runtimes.venvs import default_manager
-        from omnia.core.system.native_runtimes.venvs.spec import native_runtime
 
         unknown = sorted(name for name in names if native_runtime(name) is None)
         if unknown:

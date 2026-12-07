@@ -4690,3 +4690,27 @@ ADR-039 froze the module paths a user tool may import, so that a tool saved on a
 ### Alternatives considered
 - **Keep the old paths through a `sys.meta_path` alias finder**: rejected; a second import mechanism every reader of the code has to know, kept forever for a handful of tools.
 - **Shim packages at the old paths**: rejected; ADR-039 already rejected scattered shims, and they would break the layout rules they sit in.
+
+## ADR-079: A native runtime is a class registered by name; venv runtimes share one base (amends ADR-005, ADR-049)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+The registry of native runtimes held `NativeRuntimeSpec` dataclasses, and each runtime's behaviour lived elsewhere: the audio codec in `AudioSidecar(manager)` beside its `SPEC`, omnia-infer in a facade with its own process-wide instance (`default_runtime`). The AI settings page decided which runtime drew its own row from a hard-coded `OWN_ROWS = {"omnia_infer"}`, and installed or uninstalled a generic runtime by calling the venv manager with its spec. Nothing tied a name to the code that answers for it.
+
+### Decision
+- `core/system/native_runtimes/base.py`: `NativeRuntime`, an abstract class whose subclass names its `VenvSpec` (was `NativeRuntimeSpec`); `name`, `section`, `label` and `size_hint` are read from that spec, so the registry key and the venv folder cannot disagree. `own_row` says a row of its own draws it. `is_installed()` is the one method every runtime answers.
+- `registry.py`: `@register_native_runtime` registers a class under its name (another class under a taken name raises); `native_runtime(name)` returns the process's one instance, made on first use; `native_runtimes_by_section()` keeps today's ordering. Every lookup first imports the runtimes Omnia ships (`SHIPPED`), so asking is enough to find them; the package itself does not import them, because their modules reach the provider and config packages, which import `wakers` from it.
+- `managed.py`: `VenvRuntime`, a runtime that is a managed venv and nothing more (install, uninstall, is installed, its venv folder), over an injectable `VenvManager` (was `NativeRuntimeManager`). `AudioCodecRuntime(VenvRuntime)` (was `AudioSidecar`) is the codec.
+- `OmniaInferRuntime(NativeRuntime)`, registered, with `own_row = True`; `default_runtime(repo)` binds the registry's instance. It subclasses the base, not `VenvRuntime`: its install also serves and its uninstall stops first, and both return the row's status, so it cannot honour the generic switch's signatures.
+- The Native-runtimes page asks the registry: `native_runtimes_payload()` and `set_native_runtime(name, enabled)` look a runtime up, skip one with `own_row`, and call its own `install`/`uninstall`.
+- Persisted names do not change: `"audio"`, `"omnia_infer"`, the venv folders under `user_files/native_envs/`, `machine.toml [omnia_infer]`. `tests/architecture/test_native_runtimes.py` pins them and checks every registered class.
+
+### Consequences
+- (+) A new runtime is one class and one decorator; the page lists it, and a row of its own is a class attribute, not a list in the GUI.
+- (+) One instance per runtime per process, for omnia-infer and the codec alike.
+- (−) `ServerRuntime`/`CliRuntime` from the design were not added: no runtime needs a generic server or CLI base today (the codec runs its CLI through the manager it already holds).
+
+### Alternatives considered
+- **Keep the spec registry and add behaviour beside it**: rejected; the name-to-code link stays implicit and the GUI keeps its own list.
+- **`OmniaInferRuntime(ServerRuntime)`**: rejected for now; it would override the generic install/uninstall with incompatible signatures.

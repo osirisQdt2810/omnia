@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.core.system.native_runtimes.omnia_infer.spec import PACKAGE, SPEC, VERSION
-from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
+from omnia.core.system.native_runtimes.venvs import VenvManager
 
 
 class TestThePin:
@@ -16,7 +16,7 @@ class TestThePin:
 
 class TestTheServeCommand:
     def test_every_placeholder_is_one_the_manager_fills(self):
-        filled = NativeRuntimeManager._substitute(
+        filled = VenvManager._substitute(
             SPEC.server_argv,
             {
                 "{python}": "py",

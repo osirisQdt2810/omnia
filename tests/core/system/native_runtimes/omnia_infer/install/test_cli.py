@@ -10,7 +10,7 @@ from omnia.core.system.native_runtimes.omnia_infer.install.cli import (
     OmniaInferCli,
 )
 from omnia.core.system.native_runtimes.omnia_infer.spec import SPEC
-from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
+from omnia.core.system.native_runtimes.venvs import VenvManager
 from tests.core.system.native_runtimes.venvs.test_manager import (
     _FakeProcessRunner,
     _mark_installed,
@@ -20,7 +20,7 @@ from tests.core.system.native_runtimes.venvs.test_manager import (
 @pytest.fixture
 def setup(tmp_path):
     runner = _FakeProcessRunner()
-    manager = NativeRuntimeManager(tmp_path, runner)
+    manager = VenvManager(tmp_path, runner)
     _mark_installed(manager, SPEC)
     return OmniaInferCli(manager), runner, manager
 

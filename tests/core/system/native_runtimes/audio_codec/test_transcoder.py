@@ -1,7 +1,7 @@
 """Tests for the ``audio`` native runtime: the wrapper (``sidecar.py``) and the transcoder it
 runs (``cli.py``).
 
-The wrapper's tests fake the :class:`~omnia.core.system.native_runtimes.venvs.NativeRuntimeManager`
+The wrapper's tests fake the :class:`~omnia.core.system.native_runtimes.venvs.VenvManager`
 and assert the CONTRACT around it — the spec Native runtimes renders, the file-based argv
 (never stdin/stdout, which Windows would corrupt), and the actionable error a caller gets when
 the runtime is missing.
@@ -21,11 +21,15 @@ import pytest
 
 from omnia.core.audio.wav import SAMPLE_WIDTH, WavClip
 from omnia.core.providers.errors import ProviderError
-from omnia.core.system.native_runtimes.audio_codec import cli as sidecar_cli
-from omnia.core.system.native_runtimes.audio_codec.transcoder import SPEC, AudioSidecar
-from omnia.core.system.native_runtimes.venvs import (
+from omnia.core.system.native_runtimes import (
     NATIVE_RUNTIMES,
+    native_runtime,
     native_runtimes_by_section,
+)
+from omnia.core.system.native_runtimes.audio_codec import cli as sidecar_cli
+from omnia.core.system.native_runtimes.audio_codec.transcoder import (
+    SPEC,
+    AudioCodecRuntime,
 )
 
 
@@ -58,10 +62,10 @@ class TestSpec:
     """What the Native runtimes panel and ADR-005 require of the declared runtime."""
 
     def test_is_registered_in_its_own_audio_section(self):
-        assert NATIVE_RUNTIMES["audio"] is SPEC
-        assert [spec.name for spec in native_runtimes_by_section()["audio"]] == [
-            "audio"
-        ]
+        assert [cls.name for cls in native_runtimes_by_section()["audio"]] == ["audio"]
+        assert NATIVE_RUNTIMES["audio"] is AudioCodecRuntime
+        assert AudioCodecRuntime.spec is SPEC
+        assert isinstance(native_runtime("audio"), AudioCodecRuntime)
 
     def test_installs_pyav_as_a_one_shot_cli(self):
         assert SPEC.pip_packages == ("av",)
@@ -87,13 +91,13 @@ class TestTranscode:
 
     def test_decode_passes_the_payload_by_file_and_returns_the_output(self):
         manager = _FakeManager(output=b"RIFFwav")
-        assert AudioSidecar(manager).decode(b"ID3mp3") == b"RIFFwav"
+        assert AudioCodecRuntime(manager).decode(b"ID3mp3") == b"RIFFwav"
         assert manager.calls[0][0] == "decode"
         assert manager.seen_input == b"ID3mp3"
 
     def test_encode_passes_the_payload_by_file_and_returns_the_output(self):
         manager = _FakeManager(output=b"ID3mp3")
-        assert AudioSidecar(manager).encode(b"RIFFwav") == b"ID3mp3"
+        assert AudioCodecRuntime(manager).encode(b"RIFFwav") == b"ID3mp3"
         assert manager.calls[0][0] == "encode"
         assert manager.seen_input == b"RIFFwav"
 
@@ -101,25 +105,25 @@ class TestTranscode:
         # Windows opens the standard streams in text mode, so a 0x0D byte in an MP3 would be
         # rewritten in transit. Both sides must be paths.
         manager = _FakeManager()
-        AudioSidecar(manager).decode(b"\r\n\r\n")
+        AudioCodecRuntime(manager).decode(b"\r\n\r\n")
         command, source, target = manager.calls[0]
         assert command == "decode"
         assert Path(source) != Path(target)
         assert manager.seen_input == b"\r\n\r\n"
 
     def test_a_non_zero_exit_raises_an_actionable_error(self):
-        sidecar = AudioSidecar(_FakeManager(code=3))
+        sidecar = AudioCodecRuntime(_FakeManager(code=3))
         with pytest.raises(ProviderError, match="could not decode"):
             sidecar.decode(b"x")
 
     def test_a_missing_output_file_raises(self):
-        sidecar = AudioSidecar(_FakeManager(output=None))
+        sidecar = AudioCodecRuntime(_FakeManager(output=None))
         with pytest.raises(ProviderError, match="could not encode"):
             sidecar.encode(b"x")
 
     def test_temp_files_do_not_outlive_the_call(self):
         manager = _FakeManager()
-        AudioSidecar(manager).decode(b"x")
+        AudioCodecRuntime(manager).decode(b"x")
         assert not Path(manager.calls[0][1]).exists()
 
 
@@ -223,17 +227,17 @@ class TestInstallState:
     """The runtime NEVER auto-installs; callers ask, and are told where to enable it."""
 
     def test_is_installed_reflects_the_manager(self):
-        assert AudioSidecar(_FakeManager(installed=True)).is_installed() is True
-        assert AudioSidecar(_FakeManager(installed=False)).is_installed() is False
+        assert AudioCodecRuntime(_FakeManager(installed=True)).is_installed() is True
+        assert AudioCodecRuntime(_FakeManager(installed=False)).is_installed() is False
 
     def test_an_unreachable_envs_dir_reads_as_not_installed(self):
         class _Broken(_FakeManager):
             def is_installed(self, spec):
                 raise OSError("no such volume")
 
-        assert AudioSidecar(_Broken()).is_installed() is False
+        assert AudioCodecRuntime(_Broken()).is_installed() is False
 
     def test_transcoding_without_the_runtime_names_the_native_runtimes(self):
-        sidecar = AudioSidecar(_FakeManager(installed=False))
+        sidecar = AudioCodecRuntime(_FakeManager(installed=False))
         with pytest.raises(ProviderError, match="Settings → Native runtimes"):
             sidecar.decode(b"x")

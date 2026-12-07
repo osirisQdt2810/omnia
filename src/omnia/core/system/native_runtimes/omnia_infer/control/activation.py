@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import threading
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from omnia.core.components.logs import get_logger
 from omnia.core.system.native_runtimes.omnia_infer.control import (
@@ -14,6 +13,7 @@ from omnia.core.system.native_runtimes.omnia_infer.control.facade import (
 )
 from omnia.core.system.native_runtimes.omnia_infer.runtime_key import RuntimeKey
 from omnia.core.system.native_runtimes.omnia_infer.spec import LEGACY_NAME, NAME
+from omnia.core.system.native_runtimes.registry import native_runtime
 from omnia.core.system.native_runtimes.wakers import register_runtime_waker
 
 if TYPE_CHECKING:
@@ -21,24 +21,17 @@ if TYPE_CHECKING:
 
 _logger = get_logger("omnia_infer")
 
-_runtime: OmniaInferRuntime | None = None
-_runtime_guard = threading.Lock()
-
 
 def default_runtime(repo: ConfigRepository) -> OmniaInferRuntime:
-    """The process-wide runtime, bound to ``repo`` (the open profile's repository).
+    """The process-wide runtime (the registry's one instance), bound to ``repo``.
 
     One per process for the same reason as ``default_manager``: two would each own a state
     machine and an op lock, and an install in one would be invisible to a request's start in
     the other.
     """
-    global _runtime
-    with _runtime_guard:
-        if _runtime is None:
-            _runtime = OmniaInferRuntime(repo)
-        else:
-            _runtime.bind(repo)
-        return _runtime
+    runtime = cast(OmniaInferRuntime, native_runtime(NAME))
+    runtime.bind(repo)
+    return runtime
 
 
 def activate(repo: ConfigRepository) -> OmniaInferRuntime:

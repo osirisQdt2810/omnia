@@ -11,6 +11,25 @@
   our key.
 - ``logs``: :class:`RuntimeLogs`, what Show log shows, the key masked.
 - ``messages``: what the runtime tells the learner — its refusals and failures, EN and VI.
+
+**The lifecycle rule (ADR-049) is enforced in ``facade``, nowhere else:**
+
+* Only Stop writes ``desired = stopped``; only Install and Restart write ``running``. A
+  request to a stopped runtime fails with "press Restart" and starts nothing.
+* :meth:`status` (all opening AI settings or the row calls) never starts, stops or restarts.
+* With ``desired = running`` and no gateway (Anki just opened, or it crashed), a request
+  (:meth:`wake`) or the profile opening (:meth:`resume`) starts it; quitting Anki ends it
+  (``--exit-with-stdin``, ``shutdown_all``) and writes nothing.
+
+**Threads.** Every operation but :meth:`status`, :meth:`cancel` and :meth:`endpoint` blocks:
+callers run them off the Qt thread (:func:`in_background`). The tracker's lock is held for an
+instant; ``_op_lock`` serialises all that touches the process or the home (a start waits for an
+install). :class:`~.gateway_probe.GatewayProbe` says whose a port is.
+
+**The key** (``secrets.token_urlsafe``) reaches omnia-infer on stdin only and is kept only in
+the secrets store (:class:`~.runtime_key.RuntimeKey`; an Uninstall leaves it), never logged or
+on a command line, masked in the row's log. After every start and New key, the endpoints holding
+it follow where it serves (:meth:`ServedEndpoints.follow`).
 """
 
 from __future__ import annotations

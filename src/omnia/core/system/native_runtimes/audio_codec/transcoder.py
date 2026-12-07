@@ -26,16 +26,12 @@ from __future__ import annotations
 
 import tempfile
 from pathlib import Path
-from typing import Optional
 
 from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
-from omnia.core.system.native_runtimes.venvs import (
-    NativeRuntimeManager,
-    NativeRuntimeSpec,
-    default_manager,
-    register_native_runtime,
-)
+from omnia.core.system.native_runtimes.managed import VenvRuntime
+from omnia.core.system.native_runtimes.registry import register_native_runtime
+from omnia.core.system.native_runtimes.venvs import VenvSpec
 
 #: The transcoder script the venv's python runs. A sibling module rather than a console script
 #: (piper's ``{bin}/piper``) because ``av`` is a library: we ship the CLI ourselves.
@@ -43,55 +39,32 @@ _CLI_SCRIPT = Path(__file__).with_name("cli.py")
 
 #: The managed-venv spec (ADR-005). Its own ``"audio"`` section, so Native runtimes lists it
 #: apart from the TTS engines — it is a codec every voice can borrow, not a voice.
-SPEC: NativeRuntimeSpec = register_native_runtime(
-    NativeRuntimeSpec(
-        name="audio",
-        section="audio",
-        label=Text(
-            "Audio codec (MP3 voices, PyAV)", "Bộ mã hóa âm thanh (giọng MP3, PyAV)"
-        ),
-        pip_packages=("av",),
-        # PyAV's wheels bundle FFmpeg, so the download is chunky but a one-off, and the newest
-        # wheels no longer build for 3.9 — the same floor viet-tts needs.
-        min_python=(3, 10),
-        mode="cli",
-        size_hint="~40 MB",
-        cli_argv=("{python}", str(_CLI_SCRIPT)),
-    )
+SPEC = VenvSpec(
+    name="audio",
+    section="audio",
+    label=Text(
+        "Audio codec (MP3 voices, PyAV)", "Bộ mã hóa âm thanh (giọng MP3, PyAV)"
+    ),
+    pip_packages=("av",),
+    # PyAV's wheels bundle FFmpeg, so the download is chunky but a one-off, and the newest
+    # wheels no longer build for 3.9 — the same floor viet-tts needs.
+    min_python=(3, 10),
+    mode="cli",
+    size_hint="~40 MB",
+    cli_argv=("{python}", str(_CLI_SCRIPT)),
 )
 
 
-class AudioSidecar:
+@register_native_runtime
+class AudioCodecRuntime(VenvRuntime):
     """Decodes and encodes compressed audio by running PyAV in the managed venv.
 
     Stateless apart from the injected manager, so one instance is safe to share across the
-    generation worker threads.
+    generation worker threads. Whether it is installed is read while painting the tools
+    picker, so :meth:`is_installed` never raises.
     """
 
-    def __init__(self, manager: Optional[NativeRuntimeManager] = None) -> None:
-        """Initialise the sidecar.
-
-        Args:
-            manager: The runtime manager to drive. Defaults to the process-wide one, resolved
-                lazily so importing this module never touches Anki's paths.
-        """
-        self._manager = manager
-
-    @property
-    def manager(self) -> NativeRuntimeManager:
-        """The runtime manager this sidecar drives (the process-wide one by default)."""
-        return self._manager or default_manager()
-
-    def is_installed(self) -> bool:
-        """Whether the ``audio`` venv is present, so MP3 voices can be spliced right now.
-
-        Never raises: this is read while painting the tools picker, and a manager that cannot
-        reach its envs directory means "not installed", not "crash the dialog".
-        """
-        try:
-            return self.manager.is_installed(SPEC)
-        except OSError:
-            return False
+    spec = SPEC
 
     def decode(self, data: bytes) -> bytes:
         """Return ``data`` (any format FFmpeg reads) as the bytes of a 16-bit PCM WAV file.

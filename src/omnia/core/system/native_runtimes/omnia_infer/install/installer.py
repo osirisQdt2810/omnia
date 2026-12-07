@@ -26,7 +26,7 @@ from omnia.core.system.native_runtimes.omnia_infer.install.cli import (
 )
 from omnia.core.system.native_runtimes.omnia_infer.setup_state import NO_TEXT
 from omnia.core.system.native_runtimes.omnia_infer.spec import SPEC
-from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
+from omnia.core.system.native_runtimes.venvs import VenvManager
 
 #: What each step is called on the row, in the order an install (or the move from omnia-llm)
 #: runs them.
@@ -65,7 +65,7 @@ def _stop_if(cancelled: Callable[[], bool]) -> None:
 class OmniaInferInstaller:
     """Runs the install pipeline through the runtime manager and the CLI."""
 
-    def __init__(self, manager: NativeRuntimeManager, cli: OmniaInferCli) -> None:
+    def __init__(self, manager: VenvManager, cli: OmniaInferCli) -> None:
         self._manager = manager
         self._cli = cli
 

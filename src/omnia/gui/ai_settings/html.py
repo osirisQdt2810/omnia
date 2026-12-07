@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.language.i18n import Text, t, tr
 from omnia.core.providers.views.catalog import catalog_payload
@@ -40,7 +40,6 @@ from omnia.gui.settings.page.markup import icon_svg
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
 
 #: The subtabs, in display order. ``tab`` is one of these; anything else opens the first.
 #: ``stt`` is the Speech recognition default. A feature's own model is chosen in its own pane
@@ -63,11 +62,6 @@ _PAGE_JS_PARTS = [
 #: A Native-runtimes section's heading, where its id is not already the word to show (``tts``
 #: and ``stt`` read as themselves).
 _SECTION_TITLES = {"audio": Text("Audio", "Âm thanh")}
-
-#: Runtimes drawn by a row of their own rather than the generic install switch: omnia-infer's
-#: install also serves, registers an endpoint and has Restart/Stop (ADR-049), none of which a
-#: switch can say. Its row is ``04-omnia-infer.js``; the generic list leaves it out.
-OWN_ROWS = frozenset({"omnia_infer"})
 
 #: A runtime switch's failure messages, ``(with the error, generic)``, per direction.
 _INSTALL = (
@@ -150,29 +144,36 @@ def build_ai_settings_html(
     )
 
 
-def native_runtimes_payload(manager: NativeRuntimeManager) -> dict[str, Any]:
+def native_runtimes_payload(
+    lookup: Optional[Callable[[str], Any]] = None,
+) -> dict[str, Any]:
     """Build the "Native runtimes" panel data, grouped by section.
 
-    Walks the process-wide native-runtime registry (grouped by section) and, for each spec,
-    reports its identity, download-size hint, and whether ``manager`` already has it installed.
-    A runtime in :data:`OWN_ROWS` is left out (and a section left empty by that): its row is its
-    own. Pure: takes the manager (its only Anki-touching collaborator) so it unit-tests with a fake
-    manager + the registry, no venv/pip/network.
+    Walks the native-runtime registry (grouped by section) and, for each runtime, reports its
+    identity, download-size hint, and whether it is installed. A runtime with a row of its own
+    (``own_row``, omnia-infer: its row is ``04-omnia-infer.js``) is left out, and so is a
+    section that leaves empty. Pure: the runtimes are looked up through ``lookup``, so it
+    unit-tests with runtimes over a fake manager, no venv/pip/network.
 
     Args:
-        manager: The native-runtime manager whose install state is queried per spec.
+        lookup: ``name`` → the runtime instance; the registry's
+            :func:`~omnia.core.system.native_runtimes.native_runtime` by default.
 
     Returns:
         ``{"sections": [{"section": str, "title": str, "runtimes": [{name, label, size_hint,
         section, installed}, ...]}, ...]}`` in the registry's deterministic section/name order,
         its words in Omnia's current language.
     """
-    from omnia.core.system.native_runtimes.venvs import native_runtimes_by_section
+    from omnia.core.system.native_runtimes import (
+        native_runtime,
+        native_runtimes_by_section,
+    )
 
+    lookup = lookup or native_runtime
     sections: list[dict[str, Any]] = []
-    for section, all_specs in native_runtimes_by_section().items():
-        specs = [spec for spec in all_specs if spec.name not in OWN_ROWS]
-        if not specs:
+    for section, classes in native_runtimes_by_section().items():
+        shown = [cls for cls in classes if not cls.own_row]
+        if not shown:
             continue
         sections.append(
             {
@@ -180,13 +181,13 @@ def native_runtimes_payload(manager: NativeRuntimeManager) -> dict[str, Any]:
                 "title": tr(_SECTION_TITLES.get(section, section)),
                 "runtimes": [
                     {
-                        "name": spec.name,
-                        "label": tr(spec.label),
-                        "size_hint": tr(spec.size_hint),
-                        "section": spec.section,
-                        "installed": manager.is_installed(spec),
+                        "name": cls.name,
+                        "label": tr(cls.label),
+                        "size_hint": tr(cls.size_hint),
+                        "section": cls.section,
+                        "installed": lookup(cls.name).is_installed(),
                     }
-                    for spec in specs
+                    for cls in shown
                 ],
             }
         )
@@ -194,7 +195,6 @@ def native_runtimes_payload(manager: NativeRuntimeManager) -> dict[str, Any]:
 
 
 def set_native_runtime(
-    manager: NativeRuntimeManager,
     name: str,
     enabled: bool,
     *,
@@ -209,23 +209,23 @@ def set_native_runtime(
     ],
     push_progress: Callable[[str, str], None],
     push_done: Callable[[str, bool, str, str], None],
+    lookup: Optional[Callable[[str], Any]] = None,
 ) -> None:
     """Route an install (enabled) / uninstall (disabled) toggle for one native runtime.
 
     Pure decision logic for ``set_native_runtime``, with its Anki-touching collaborators
-    injected so it unit-tests headless (a fake manager + a synchronous ``run_async``). Both
-    directions run off the Qt main thread and report through ``push_done``; the row updates
-    through the pushes, never a return value:
+    injected so it unit-tests headless (runtimes over a fake manager + a synchronous
+    ``run_async``). Both directions run off the Qt main thread and report through ``push_done``;
+    the row updates through the pushes, never a return value:
 
-    * Unknown ``name`` → push a done-error.
-    * ``enabled`` → ``manager.ensure_installed`` (slow: venv + pip), forwarding progress lines
+    * Unknown ``name``, or a runtime with a row of its own → push a done-error.
+    * ``enabled`` → the runtime's ``install`` (slow: venv + pip), forwarding progress lines
       via ``push_progress``.
-    * not ``enabled`` → ``manager.uninstall``. Stopping the sidecar and deleting its venv can
-      take seconds on Windows (it waits for processes to end and for their files to unlock),
-      and what it could not delete becomes the row's notice.
+    * not ``enabled`` → the runtime's ``uninstall``. Stopping what runs in it and deleting its
+      venv can take seconds on Windows (it waits for processes to end and for their files to
+      unlock), and what it could not delete becomes the row's notice.
 
     Args:
-        manager: The native-runtime manager (its install/uninstall are the side effects).
         name: The runtime name from the page.
         enabled: True to install, False to uninstall.
         run_async: ``(op, on_success, on_failure, label)`` runs ``op`` off-thread, then
@@ -233,34 +233,36 @@ def set_native_runtime(
             this with ``anki_compat.run_in_background``.
         push_progress: ``(name, message)`` → a progress line for the row.
         push_done: ``(name, installed, error, notice)`` → the final outcome for the row.
+        lookup: ``name`` → the runtime instance; the registry's by default.
     """
+    from omnia.core.system.native_runtimes import native_runtime
     from omnia.core.system.native_runtimes.folder_remover import FolderRemover
-    from omnia.core.system.native_runtimes.venvs import native_runtime
+    from omnia.core.system.native_runtimes.managed import VenvRuntime
 
-    spec = native_runtime(name)
-    if spec is None or name in OWN_ROWS:
+    runtime = (lookup or native_runtime)(name)
+    if not isinstance(runtime, VenvRuntime) or runtime.own_row:
         push_done(name, False, t("Unknown runtime.", "Không có runtime này."), "")
         return
 
     if not enabled:
 
         def uninstalled(left: list[Path]) -> None:
-            notice = FolderRemover.notice(left, manager.venv_dir(spec)) if left else ""
+            notice = FolderRemover.notice(left, runtime.venv_dir()) if left else ""
             push_done(name, False, "", tr(notice))
 
         run_async(
-            lambda: manager.uninstall(spec),
+            runtime.uninstall,
             uninstalled,
             # Whatever failed, the row shows what is on disk now.
             lambda exc: push_done(
-                name, manager.is_installed(spec), _native_error(exc, _UNINSTALL), ""
+                name, runtime.is_installed(), _native_error(exc, _UNINSTALL), ""
             ),
             Text("Omnia: removing native runtime…", "Omnia: đang gỡ runtime cục bộ…"),
         )
         return
 
     def op() -> None:
-        manager.ensure_installed(spec, on_progress=lambda msg: push_progress(name, msg))
+        runtime.install(on_progress=lambda msg: push_progress(name, msg))
 
     run_async(
         op,

@@ -325,3 +325,23 @@ class TestTheLegacyPathTable:
         ]
 
         assert [s for s in sources if rewriter.rewrite(s).changed] == []
+
+    def test_a_tool_written_against_every_legacy_path_loads_after_the_rewrite(
+        self, tree
+    ):
+        from omnia.plugins.smart_notes.toolbox.imports import ImportRewriter
+        from omnia.plugins.smart_notes.toolbox.imports.table import (
+            RENAMED_NAMES,
+        )
+
+        legacy = "\n".join(
+            [f"import {old}" for old in _legacy_table()]
+            + [f"from {module} import {name}" for module, name in RENAMED_NAMES]
+        )
+        rewritten = ImportRewriter().rewrite(legacy)
+        resolver = _PathResolver(tree)
+        tool = ModuleFile("tool", REPO_ROOT / "tool.py", rewritten.text)
+        problems = [resolver.import_problem(ref) for ref in _omnia_refs(tool)]
+
+        assert rewritten.error == ""
+        assert [p for p in problems if p] == []

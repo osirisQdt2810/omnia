@@ -42,7 +42,7 @@ from omnia.core.system.native_runtimes.omnia_infer.install.installer import (
     OmniaInferInstaller,
 )
 from omnia.core.system.native_runtimes.omnia_infer.spec import LEGACY_NAME, SPEC
-from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
+from omnia.core.system.native_runtimes.venvs import VenvManager
 
 _logger = get_logger("omnia_infer")
 
@@ -75,7 +75,7 @@ class LegacyOmniaLlmMigration:
 
     def __init__(
         self,
-        manager: NativeRuntimeManager,
+        manager: VenvManager,
         installer: OmniaInferInstaller,
         cli: OmniaInferCli,
         remover: FolderRemover | None = None,

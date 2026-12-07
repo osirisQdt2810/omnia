@@ -1,7 +1,8 @@
 """Tests for the Settings "Native runtimes" panel: payload + install/uninstall routing.
 
 Fully offline — a ``_FakeManager`` scripts ``is_installed`` and records ``ensure_installed`` /
-``uninstall`` calls, so no real venv, pip, subprocess, or network is touched. The dialog glue
+``uninstall`` calls, and the runtimes the page drives are built over it, so no real venv, pip,
+subprocess, or network is touched. The dialog glue
 (``dialog.py``) can't import headless (it pulls ``aqt.theme`` / a QDialog), so the pure builders
 in ``gui/ai_settings/html.py`` (``native_runtimes_payload`` + ``set_native_runtime``) are tested directly with
 the injected collaborators the dialog otherwise supplies. The controller is tested over a fake
@@ -16,10 +17,15 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core.system.native_runtimes.venvs import (
-    NativeRuntimeSpec,
+from omnia.core.system.native_runtimes import (
+    NATIVE_RUNTIMES,
+    native_runtime,
     native_runtimes_by_section,
+    registry,
 )
+from omnia.core.system.native_runtimes.audio_codec import AudioCodecRuntime
+from omnia.core.system.native_runtimes.managed import VenvRuntime
+from omnia.core.system.native_runtimes.venvs import VenvSpec
 from omnia.gui.ai_settings import html
 from tests.gui.ai_settings.test_default_save_bar import _PAGE
 from tests.gui.aqt_stubs import install_gui_stubs
@@ -44,27 +50,27 @@ class _FakeManager:
         self.uninstalled: list[str] = []
         self.progress_emitted: list[str] = []
 
-    def is_installed(self, spec: NativeRuntimeSpec) -> bool:
+    def is_installed(self, spec: VenvSpec) -> bool:
         return spec.name in self._installed
 
-    def ensure_installed(self, spec: NativeRuntimeSpec, on_progress=None) -> None:
+    def ensure_installed(self, spec: VenvSpec, on_progress=None) -> None:
         self.installed_calls.append(spec.name)
         if on_progress is not None:
             on_progress("installing…")
             self.progress_emitted.append(spec.name)
         self._installed.add(spec.name)
 
-    def uninstall(self, spec: NativeRuntimeSpec) -> list[Path]:
+    def uninstall(self, spec: VenvSpec) -> list[Path]:
         self.uninstalled.append(spec.name)
         self._installed.discard(spec.name)
         return self._left
 
-    def venv_dir(self, spec: NativeRuntimeSpec) -> Path:
+    def venv_dir(self, spec: VenvSpec) -> Path:
         return Path("/envs") / spec.name
 
 
-def _spec(name: str, section: str) -> NativeRuntimeSpec:
-    return NativeRuntimeSpec(
+def _runtime_class(name: str, section: str) -> type[VenvRuntime]:
+    spec = VenvSpec(
         name=name,
         section=section,
         label=f"{name} label",
@@ -73,25 +79,36 @@ def _spec(name: str, section: str) -> NativeRuntimeSpec:
         size_hint="~10 MB",
         cli_argv=("{bin}/" + name,),
     )
+    return type(f"Fake_{name}", (VenvRuntime,), {"spec": spec})
+
+
+def _lookup(manager: _FakeManager):
+    """The registry's runtimes, each venv runtime built over ``manager``."""
+
+    def lookup(name: str):
+        native_runtime(name)  # loads the shipped runtimes
+        cls = NATIVE_RUNTIMES.get(name)
+        if cls is not None and issubclass(cls, VenvRuntime):
+            return cls(manager)
+        return native_runtime(name)
+
+    return lookup
 
 
 class TestNativeRuntimesPayload:
     def test_groups_by_section_with_installed_flags(self, monkeypatch):
         grouped = {
-            "tts": [_spec("alpha", "tts"), _spec("beta", "tts")],
-            "llm": [_spec("gamma", "llm")],
+            "tts": [_runtime_class("alpha", "tts"), _runtime_class("beta", "tts")],
+            "llm": [_runtime_class("gamma", "llm")],
         }
+        # native_runtimes_payload imports the symbol lazily from the package, so patch there.
         monkeypatch.setattr(
-            html, "native_runtimes_by_section", lambda: grouped, raising=False
-        )
-        # native_runtimes_payload imports the symbol lazily from the source module, so patch
-        # there too.
-        monkeypatch.setattr(
-            "omnia.core.system.native_runtimes.venvs.native_runtimes_by_section",
+            "omnia.core.system.native_runtimes.native_runtimes_by_section",
             lambda: grouped,
         )
         manager = _FakeManager(installed={"beta"})
-        payload = html.native_runtimes_payload(manager)
+        classes = {cls.name: cls for specs in grouped.values() for cls in specs}
+        payload = html.native_runtimes_payload(lambda n: classes[n](manager))
 
         sections = payload["sections"]
         assert [s["section"] for s in sections] == ["tts", "llm"]
@@ -104,17 +121,17 @@ class TestNativeRuntimesPayload:
         assert tts_rows[0]["section"] == "tts"
 
     def test_real_registry_specs_round_trip(self):
-        # omnia-infer draws its own row (OWN_ROWS) and the audio codec is the only other
+        # omnia-infer draws its own row (own_row) and the audio codec is the only other
         # registered runtime (ADR-071, §5.1): with nothing installed its flag is False.
         manager = _FakeManager()
-        payload = html.native_runtimes_payload(manager)
+        payload = html.native_runtimes_payload(_lookup(manager))
         names = {r["name"] for s in payload["sections"] for r in s["runtimes"]}
         assert {"audio"} <= names
         registered = {
-            spec.name
-            for specs in native_runtimes_by_section().values()
-            for spec in specs
-            if spec.name not in html.OWN_ROWS  # drawn by a row of their own
+            cls.name
+            for classes in native_runtimes_by_section().values()
+            for cls in classes
+            if not cls.own_row  # drawn by a row of their own
         }
         # Every registered runtime appears exactly once in the payload.
         assert names == registered
@@ -155,12 +172,12 @@ class _Runner:
 
 def _toggle(manager, name: str, enabled: bool, rec: _Recorder, runner=None):
     return html.set_native_runtime(
-        manager,
         name,
         enabled,
         run_async=runner or _Runner(),
         push_progress=rec.push_progress,
         push_done=rec.push_done,
+        lookup=_lookup(manager),
     )
 
 
@@ -277,9 +294,10 @@ class TestTheController:
         world.manager = _FakeManager(
             installed={"audio"}, left=[Path("/envs/audio/bin/audio")]
         )
-        ctx = types.SimpleNamespace(
-            native_manager=world.manager, eval_js=world.pushed.append
+        monkeypatch.setitem(
+            registry._instances, "audio", AudioCodecRuntime(world.manager)
         )
+        ctx = types.SimpleNamespace(eval_js=world.pushed.append)
         world.controller = NativeRuntimeController(ctx)  # type: ignore[arg-type]
         return world
 

@@ -17,15 +17,12 @@ from omnia.core.components.config.repository import ConfigRepository
 from omnia.core.components.config.storage.loader import TomlConfigLoader
 from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
-from omnia.core.system.native_runtimes import wakers
+from omnia.core.system.native_runtimes import registry, wakers
 from omnia.core.system.native_runtimes.omnia_infer import control as service_module
 from omnia.core.system.native_runtimes.omnia_infer.control import (
     NOT_INSTALLED_MESSAGE,
     STOPPED_MESSAGE,
     OmniaInferRuntime,
-)
-from omnia.core.system.native_runtimes.omnia_infer.control import (
-    activation as activation_module,
 )
 from omnia.core.system.native_runtimes.omnia_infer.control import (
     facade as runtime_module,
@@ -495,7 +492,7 @@ class TestWaking:
     def test_activate_makes_the_runtime_the_waker_of_both_names(
         self, world, monkeypatch
     ):
-        monkeypatch.setattr(activation_module, "_runtime", world.runtime())
+        monkeypatch.setitem(registry._instances, "omnia_infer", world.runtime())
         try:
             runtime = service_module.activate(world.repo)
 
@@ -512,7 +509,7 @@ class TestWaking:
         address = running.status().address
         port = OmniaInferSettings(world.repo).read().port
         world.ports.up.clear()  # Anki just opened: no gateway yet
-        monkeypatch.setattr(activation_module, "_runtime", running)
+        monkeypatch.setitem(registry._instances, "omnia_infer", running)
         monkeypatch.setattr(runtime_module, "in_background", lambda action, name: None)
         try:
             service_module.activate(world.repo)
@@ -819,7 +816,7 @@ class TestTheMoveFromOmniaLlm:
     ):
         legacy.repo.update_section("omnia_llm", {"desired": "running"})
         runtime = legacy.runtime()
-        monkeypatch.setattr(activation_module, "_runtime", runtime)
+        monkeypatch.setitem(registry._instances, "omnia_infer", runtime)
         monkeypatch.setattr(runtime_module, "in_background", lambda f, _n: f())
         try:
             service_module.activate(legacy.repo)
@@ -871,7 +868,7 @@ class TestTheMoveFromOmniaLlm:
         # ADR-068: it is no longer created or updated, never removed for the learner; its key
         # becomes the runtime's, so deleting it in Keys loses nothing.
         legacy.migration.legacy = False
-        monkeypatch.setattr(activation_module, "_runtime", legacy.runtime())
+        monkeypatch.setitem(registry._instances, "omnia_infer", legacy.runtime())
         try:
             service_module.activate(legacy.repo)
         finally:

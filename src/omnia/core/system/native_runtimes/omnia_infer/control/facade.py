@@ -9,24 +9,7 @@ for an endpoint added in Keys (``/admin``), as for a remote omnia-infer, and an 
 address is woken before each call (:meth:`serves`). Install, or the profile opening, moves
 omnia-llm 0.3 over with its downloads, key and port (:meth:`migrate`, ADR-010).
 
-**The lifecycle rule (ADR-049) is enforced here, nowhere else:**
-
-* Only Stop writes ``desired = stopped``; only Install and Restart write ``running``. A
-  request to a stopped runtime fails with "press Restart" and starts nothing.
-* :meth:`status` (all opening AI settings or the row calls) never starts, stops or restarts.
-* With ``desired = running`` and no gateway (Anki just opened, or it crashed), a request
-  (:meth:`wake`) or the profile opening (:meth:`resume`) starts it; quitting Anki ends it
-  (``--exit-with-stdin``, ``shutdown_all``) and writes nothing.
-
-**Threads.** Every operation but :meth:`status`, :meth:`cancel` and :meth:`endpoint` blocks:
-callers run them off the Qt thread (:func:`in_background`). The tracker's lock is held for an
-instant; ``_op_lock`` serialises all that touches the process or the home (a start waits for an
-install). :class:`~.gateway_probe.GatewayProbe` says whose a port is.
-
-**The key** (``secrets.token_urlsafe``) reaches omnia-infer on stdin only and is kept only in
-the secrets store (:class:`~.runtime_key.RuntimeKey`; an Uninstall leaves it), never logged or
-on a command line, masked in the row's log. After every start and New key, the endpoints holding
-it follow where it serves (:meth:`ServedEndpoints.follow`).
+The lifecycle rule (ADR-049), its threads and its key: see the package docstring.
 
 Pure, apart from the repository, manager and HTTP client it is handed: no ``aqt``/``anki``.
 """
@@ -42,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
+from omnia.core.system.native_runtimes.base import NativeRuntime
 from omnia.core.system.native_runtimes.folder_remover import FolderRemover
 from omnia.core.system.native_runtimes.omnia_infer.control.background import (
     in_background as in_background,
@@ -70,6 +54,7 @@ from omnia.core.system.native_runtimes.omnia_infer.install import (
     InitReport,
     InstallCancelledError,
     InstallProgress,
+    InstallToolkit,
     LeftoverEngine,
     LegacyOmniaLlmMigration,
     LoopbackPorts,
@@ -92,10 +77,9 @@ from omnia.core.system.native_runtimes.omnia_infer.setup_state import (
     SetupState,
 )
 from omnia.core.system.native_runtimes.omnia_infer.spec import SPEC
+from omnia.core.system.native_runtimes.registry import register_native_runtime
 from omnia.core.system.native_runtimes.venvs import (
-    NativeRuntimeManager,
-    SubprocessRunner,
-    default_manager,
+    VenvManager,
 )
 from omnia.core.system.network.pinned_download import DownloadCancelledError
 from omnia.core.system.network.transport import (
@@ -117,13 +101,22 @@ _UNADDRESSED = frozenset(
 )
 
 
-class OmniaInferRuntime:
-    """omnia-infer as Omnia's managed local runtime (ADR-049); also its :class:`ServingWaker`."""
+@register_native_runtime
+class OmniaInferRuntime(NativeRuntime):
+    """omnia-infer as Omnia's managed local runtime (ADR-049); also its :class:`ServingWaker`.
+
+    A native runtime with a row of its own (:attr:`own_row`): its install also serves, and its
+    row has Update, Restart, Stop and New key, none of which the generic switch can say. The
+    process's one instance is the registry's (:func:`~.activation.default_runtime`).
+    """
+
+    spec = SPEC
+    own_row = True
 
     def __init__(
         self,
-        repo: ConfigRepository,
-        manager: NativeRuntimeManager | None = None,
+        repo: ConfigRepository | None = None,
+        manager: VenvManager | None = None,
         *,
         http: HttpClient | None = None,
         ports: LoopbackPorts | None = None,
@@ -136,7 +129,8 @@ class OmniaInferRuntime:
         """Initialise the runtime facade.
 
         Args:
-            repo: The profile's config repository (``machine.toml`` and the endpoint).
+            repo: The profile's config repository (``machine.toml`` and the endpoint); bound
+                at profile open (:meth:`bind`) when the registry made the instance.
             manager: The native-runtime manager; the process-wide one by default (resolved on
                 first use, so building this never touches Anki's paths).
             http: Client for the gateway's health checks (loopback: short, no retry).
@@ -144,21 +138,23 @@ class OmniaInferRuntime:
             new_token: Makes a new access key (``secrets.token_urlsafe(32)``).
         """
         self._repo = repo
-        self._manager_override = manager
+        self._tools = InstallToolkit(
+            manager,
+            cli=cli,
+            installer=installer,
+            leftover=leftover,
+            migration=migration,
+        )
         self._http = http or UrllibHttpClient(
             timeout=5, retry=RetryPolicy(max_attempts=1)
         )
         self._ports = ports or LoopbackPorts()
-        self._cli_override = cli
-        self._installer_override = installer
-        self._leftover_override = leftover
-        self._migration_override = migration
         self._new_token = new_token or (lambda: secrets.token_urlsafe(32))
         # The state machine (its lock held only for an instant) and the op lock (see above).
         self._state = SetupTracker(self._fresh_state)
         self._op_lock = threading.Lock()
         self._probe = GatewayProbe(
-            self._http, lambda token: self._installer.replace_token(token)
+            self._http, lambda token: self._tools.installer.replace_token(token)
         )
         self._cancel = threading.Event()
 
@@ -166,30 +162,6 @@ class OmniaInferRuntime:
     def bind(self, repo: ConfigRepository) -> None:
         """Read and write through ``repo`` from now on (a profile was opened)."""
         self._repo = repo
-
-    @property
-    def _manager(self) -> NativeRuntimeManager:
-        return self._manager_override or default_manager()
-
-    @property
-    def _cli(self) -> OmniaInferCli:
-        return self._cli_override or OmniaInferCli(self._manager)
-
-    @property
-    def _installer(self) -> OmniaInferInstaller:
-        return self._installer_override or OmniaInferInstaller(self._manager, self._cli)
-
-    @property
-    def _leftover(self) -> LeftoverEngine:
-        return self._leftover_override or LeftoverEngine(
-            self._manager.home_dir(SPEC), SubprocessRunner()
-        )
-
-    @property
-    def _migration(self) -> LegacyOmniaLlmMigration:
-        return self._migration_override or LegacyOmniaLlmMigration(
-            self._manager, self._installer, self._cli
-        )
 
     def _settings(self) -> OmniaInferSettings:
         return OmniaInferSettings(self._repo)
@@ -210,7 +182,7 @@ class OmniaInferRuntime:
             state = setup.state()
             failure, notice, allowed = setup.failure, setup.notice, setup.allowed()
             progress = self._state.progress if state in BUSY else None
-        stale = state not in _UNADDRESSED and not self._manager.is_current(SPEC)
+        stale = state not in _UNADDRESSED and not self._tools.manager.is_current(SPEC)
         failed_update = failure is not None and failure.phase == "update"
         allowed = allowed_while_stale(allowed, stale=stale, failed_update=failed_update)
         # Installed: the address it serves on and its key, to add it in Keys (ADR-068).
@@ -240,7 +212,7 @@ class OmniaInferRuntime:
         """The last lines of the gateway's log and of the two models logged last, the key
         masked in all of them."""
         keys = [self._key().read()]
-        return RuntimeLogs(self._manager).text(max_lines, secrets=keys)
+        return RuntimeLogs(self._tools.manager).text(max_lines, secrets=keys)
 
     # --- the learner's actions ----------------------------------------------------------
     def install(self, *, serve: bool = True) -> RuntimeStatus:
@@ -266,8 +238,8 @@ class OmniaInferRuntime:
             except (InstallCancelledError, DownloadCancelledError):
                 # Partial files go with the venv: the next Install starts clean — unless a
                 # move from omnia-llm is to be finished, whose files the venv now keeps.
-                if not self._migration.needed():
-                    self._manager.uninstall(SPEC)
+                if not self._tools.migration.needed():
+                    self._tools.manager.uninstall(SPEC)
                 self._set_progress(None)
                 self._apply("cancel")
                 return self.status()
@@ -289,12 +261,12 @@ class OmniaInferRuntime:
         """The model-free install, or the move from omnia-llm: its report, key and notice."""
         choice = self._settings().read()
         port = choice.port or self._ports.pick()
-        migration = self._migration
+        migration = self._tools.migration
         if not migration.needed():
             # The key kept from an earlier install: an endpoint the learner added with it, and
             # any program given it, keep working after a reinstall.
             token = self._key().read() or self._new_token()
-            report = self._installer.install(
+            report = self._tools.installer.install(
                 token=token,
                 port=port,
                 feedback=self._set_progress,
@@ -324,7 +296,10 @@ class OmniaInferRuntime:
         files. Runs for minutes (a package install): call it off the Qt thread.
         """
         choice = self._settings().read()
-        if choice.desired not in (RUNNING, STOPPED) or not self._migration.needed():
+        if (
+            choice.desired not in (RUNNING, STOPPED)
+            or not self._tools.migration.needed()
+        ):
             return
         if self._listening(choice.port):
             _logger.info("omnia_infer: omnia-llm still answers; its move is postponed")
@@ -343,14 +318,14 @@ class OmniaInferRuntime:
         self._apply("update")
         with self._op_lock:
             try:
-                self._manager.stop(SPEC)
+                self._tools.manager.stop(SPEC)
                 if self._listening(self._settings().read().port):
                     # stop() spares a gateway it never started (another Anki's): leave its files.
                     raise ProviderError(OLD_STILL_RUNNING)
-                if not self._leftover.released(within=_ENGINE_EXIT_SECONDS):
+                if not self._tools.leftover.released(within=_ENGINE_EXIT_SECONDS):
                     _logger.warning("omnia_infer: still held; updating anyway")
-                self._installer.setup(self._set_progress, lambda: False)
-                self._installer.reinit(port=self._settings().read().port)
+                self._tools.installer.setup(self._set_progress, lambda: False)
+                self._tools.installer.reinit(port=self._settings().read().port)
             # Boundary: this runs on a thread of its own; any failure becomes the row's.
             except Exception as exc:
                 self._fail("update_failed", self._step() or "setup", exc)
@@ -367,13 +342,13 @@ class OmniaInferRuntime:
         """Start the gateway again (or for the first time since a Stop); ``desired = running``."""
         if not self._installed():  # said before stale, as in _require_wakeable
             raise ProviderError(NOT_INSTALLED_MESSAGE)
-        if not self._manager.is_current(SPEC):
+        if not self._tools.manager.is_current(SPEC):
             raise ProviderError(UPDATE_NEEDED)
         target = self._apply("restart")
         self._write_desired(RUNNING)
         with self._op_lock:
             if target is SetupState.RESTARTING:
-                self._manager.stop(SPEC)
+                self._tools.manager.stop(SPEC)
                 self._apply("relaunch")
             self._start_locked()
         return self.status()
@@ -383,7 +358,7 @@ class OmniaInferRuntime:
         target = self._apply("stop")
         self._write_desired(STOPPED)
         with self._op_lock:
-            self._manager.stop(SPEC)
+            self._tools.manager.stop(SPEC)
             if target is SetupState.STOPPING:
                 self._apply("stopped")
         return self.status()
@@ -404,7 +379,7 @@ class OmniaInferRuntime:
         with self._op_lock:
             before = self._key().read()
             token = self._new_token()
-            self._installer.replace_token(token)
+            self._tools.installer.replace_token(token)
             self._register(self._settings().read().port, token, key_before=before)
         return self.status()
 
@@ -422,18 +397,18 @@ class OmniaInferRuntime:
         self._apply("uninstall")
         with self._op_lock:
             try:
-                self._manager.stop(SPEC)
-                if not self._leftover.released(within=_ENGINE_EXIT_SECONDS):
+                self._tools.manager.stop(SPEC)
+                if not self._tools.leftover.released(within=_ENGINE_EXIT_SECONDS):
                     _logger.warning(
                         "omnia_infer: the engine port is still held; deleting anyway"
                     )
-                if not self._migration.put_back_unfinished():
+                if not self._tools.migration.put_back_unfinished():
                     # The learner's models live only in the new home: never deleted with it.
                     self._apply(
                         "uninstall_refused", step="moving", reason=MOVE_UNFINISHED
                     )
                     return self.status()
-                left = self._manager.uninstall(SPEC)
+                left = self._tools.manager.uninstall(SPEC)
             # Boundary: this runs on a thread of its own; the row never stays without buttons.
             except Exception as exc:
                 self._fail("uninstall_refused", "", exc)
@@ -441,7 +416,7 @@ class OmniaInferRuntime:
             unwritten = self._write_desired("", forget_port=True)
             notice = unwritten
             if left:
-                notice = FolderRemover.notice(left, self._manager.venv_dir(SPEC))
+                notice = FolderRemover.notice(left, self._tools.manager.venv_dir(SPEC))
             self._apply("uninstalled", reason=notice)
         return self.status()
 
@@ -487,7 +462,7 @@ class OmniaInferRuntime:
     def needs_move(self) -> bool:
         """Whether an omnia-llm 0.3 install the learner kept waits to be moved over."""
         desired = self._settings().read().desired
-        return desired in (RUNNING, STOPPED) and self._migration.needed()
+        return desired in (RUNNING, STOPPED) and self._tools.migration.needed()
 
     def resume(self) -> None:
         """At profile open: start the gateway in the background if it is meant to run."""
@@ -512,7 +487,7 @@ class OmniaInferRuntime:
             raise ProviderError(NOT_INSTALLED_MESSAGE)
         if choice.desired == STOPPED:
             raise ProviderError(STOPPED_MESSAGE)
-        if not self._manager.is_current(SPEC):
+        if not self._tools.manager.is_current(SPEC):
             raise ProviderError(UPDATE_NEEDED)
 
     def _start_locked(self) -> bool:
@@ -539,7 +514,7 @@ class OmniaInferRuntime:
         if not token:
             # The store lost it: a new one, kept as soon as it is adopted.
             token = self._new_token()
-            self._installer.replace_token(token)
+            self._tools.installer.replace_token(token)
             self._key().keep(token)
         if self._listening(port):
             # Another Anki's gateway, or one this Anki lost track of: same home, same key.
@@ -549,11 +524,11 @@ class OmniaInferRuntime:
             # Something else holds the port: this machine's gateway moves to a free one.
             port = self._ports.pick()
             settings.remember(port=port)
-        leftover = self._leftover
+        leftover = self._tools.leftover
         if leftover.present() and not leftover.clear():
             # An engine we may not stop holds its port: init hands the engine a new one.
-            self._installer.reinit(port=port)
-        self._manager.ensure_running(SPEC, port=port)
+            self._tools.installer.reinit(port=port)
+        self._tools.manager.ensure_running(SPEC, port=port)
         if not self._probe.answers(port, token):
             raise ProviderError(NOT_ANSWERING)
         self._register(port, token)
@@ -565,9 +540,19 @@ class OmniaInferRuntime:
         self._key().keep(token)
         self._served().follow(port=port, key=token, key_before=key_before)
 
+    def is_installed(self) -> bool:
+        """Whether omnia-infer is installed here (an omnia-llm still to move over is not)."""
+        try:
+            return self._installed()
+        except OSError:
+            return False
+
     def _installed(self) -> bool:
         """Installed, and no move from omnia-llm left to finish (its home is not ready)."""
-        return self._manager.is_installed(SPEC) and not self._migration.needed()
+        return (
+            self._tools.manager.is_installed(SPEC)
+            and not self._tools.migration.needed()
+        )
 
     def _write_desired(self, desired: str, *, forget_port: bool = False) -> Text:
         """Remember ``desired`` (and forget the port); a config that cannot be written is said,

@@ -19,9 +19,9 @@ import pytest
 
 from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.venvs import (
-    NativeRuntimeManager,
-    NativeRuntimeSpec,
     SubprocessRunner,
+    VenvManager,
+    VenvSpec,
 )
 from tests.core.system.native_runtimes.venvs.test_manager import (
     _FakeProc,
@@ -31,7 +31,7 @@ from tests.core.system.native_runtimes.venvs.test_manager import (
 )
 
 
-def _llm_spec(**overrides: Any) -> NativeRuntimeSpec:
+def _llm_spec(**overrides: Any) -> VenvSpec:
     """A server spec shaped like omnia-infer's: {home}, {mode}, a log."""
     kwargs: dict[str, Any] = {
         "name": "omnia_infer",
@@ -58,12 +58,12 @@ def _llm_spec(**overrides: Any) -> NativeRuntimeSpec:
         "log_name": "gateway.log",
     }
     kwargs.update(overrides)
-    return NativeRuntimeSpec(**kwargs)
+    return VenvSpec(**kwargs)
 
 
-def _installed(tmp_path: Path, spec: NativeRuntimeSpec, **runner_kwargs: Any):
+def _installed(tmp_path: Path, spec: VenvSpec, **runner_kwargs: Any):
     runner = _FakeProcessRunner(**runner_kwargs)
-    manager = NativeRuntimeManager(tmp_path, runner)
+    manager = VenvManager(tmp_path, runner)
     _mark_installed(manager, spec)
     return manager, runner
 
@@ -127,7 +127,7 @@ class TestRunTool:
 
     def test_requires_the_runtime_to_be_installed(self, tmp_path):
         runner = _FakeProcessRunner()
-        manager = NativeRuntimeManager(tmp_path, runner)
+        manager = VenvManager(tmp_path, runner)
 
         with pytest.raises(ProviderError, match="isn't installed"):
             manager.run_tool(_llm_spec(), ["{python}", "-V"])
@@ -235,13 +235,13 @@ class TestPlaceholders:
         assert runner.is_listening_calls[0] == ("127.0.0.1", 9123)
 
     def test_home_is_inside_the_venv(self, tmp_path):
-        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        manager = VenvManager(tmp_path, _FakeProcessRunner())
         spec = _llm_spec()
 
         assert manager.home_dir(spec) == manager.venv_dir(spec) / "home"
 
     def test_a_cli_runtime_can_use_home(self, tmp_path):
-        spec = NativeRuntimeSpec(
+        spec = VenvSpec(
             name="tool",
             section="tts",
             label="Tool",

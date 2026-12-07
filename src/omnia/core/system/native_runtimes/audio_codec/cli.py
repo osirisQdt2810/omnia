@@ -2,8 +2,8 @@
 
 This file is shipped with the add-on but is **never imported by Anki's interpreter**: it
 imports :mod:`av` (PyAV), a compiled wheel that cannot be vendored and must not be installed
-into Anki's frozen Python. :class:`~omnia.core.system.native_runtimes.audio_codec.transcoder.AudioSidecar` runs it as a
-one-shot subprocess in the venv the :class:`~omnia.core.system.native_runtimes.venvs.NativeRuntimeManager`
+into Anki's frozen Python. :class:`~omnia.core.system.native_runtimes.audio_codec.transcoder.AudioCodecRuntime` runs it as a
+one-shot subprocess in the venv the :class:`~omnia.core.system.native_runtimes.venvs.VenvManager`
 created, so the native FFmpeg ABI belongs to that venv's own interpreter.
 
 Two commands, both file-in/file-out::

@@ -1,7 +1,7 @@
 """omnia-infer's command line, run in its venv: one method per command Omnia uses.
 
 Every command is ``{python} -m omnia_infer <command> … --home {home}`` through
-:meth:`NativeRuntimeManager.run_tool`, which streams the output lines and can kill a command the
+:meth:`VenvManager.run_tool`, which streams the output lines and can kill a command the
 learner cancelled. The contract is omnia-infer 0.7's (unchanged since 0.6):
 
 * exit 0 done; 1 refused or failed; 2 a usage mistake. Every failure says why twice: one JSON
@@ -31,8 +31,8 @@ from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.omnia_infer.spec import SPEC, TOKEN_NAME
 from omnia.core.system.native_runtimes.venvs import (
-    NativeRuntimeManager,
-    NativeRuntimeSpec,
+    VenvManager,
+    VenvSpec,
 )
 
 _logger = get_logger("omnia_infer")
@@ -58,9 +58,7 @@ class InitReport:
 class OmniaInferCli:
     """The omnia-infer commands Omnia runs, in the installed runtime's venv."""
 
-    def __init__(
-        self, manager: NativeRuntimeManager, spec: NativeRuntimeSpec = SPEC
-    ) -> None:
+    def __init__(self, manager: VenvManager, spec: VenvSpec = SPEC) -> None:
         self._manager = manager
         self._spec = spec
 
