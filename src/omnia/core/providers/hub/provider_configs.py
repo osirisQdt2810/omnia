@@ -188,7 +188,11 @@ class ProviderConfigs:
         if self.is_legacy_tts(name):
             return self._legacy_tts_config(name, voice)
         if custom_provider_label(name):
-            return self.endpoint_tts_config(name)
+            config = self.endpoint_tts_config(name)
+            if name == settings.provider and settings.endpoint_voice:
+                # Omnia's default is this endpoint: its voice, when a call names none.
+                config["voice"] = settings.endpoint_voice
+            return config
         config: dict[str, Any] = {"provider": name}
         sub = getattr(settings, name, None)
         if isinstance(sub, BaseModel):

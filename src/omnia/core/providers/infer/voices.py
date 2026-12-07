@@ -52,6 +52,23 @@ class InferVoiceCatalog:
             self._cache[key] = found or list(OpenAICompatibleTTS.CURATED_VOICES)
         return self._cache[key]
 
+    def endpoint_voices(
+        self, provider: str, config: Mapping[str, Any]
+    ) -> list[TTSVoice]:
+        """The voices endpoint ``provider`` speaks with: those of the Sound model picked on its
+        card (``config["model"]``), each under the endpoint's own id, so a picker stores
+        ``"custom:<label>:<voice>"`` like any provider's. Asked anew (a Refresh); none for a
+        card with no Sound model, or an endpoint that does not answer.
+        """
+        from dataclasses import replace
+
+        model = str(config.get("model", "") or "")
+        if not model:
+            return []
+        found = InferTTSProvider(dict(config), self._factory).voices()
+        self._cache[(str(config.get("base_url", "") or ""), model)] = found
+        return [replace(voice, provider=provider) for voice in found]
+
     def forget(self, config: Optional[Mapping[str, Any]] = None) -> None:
         """Drop the cache: every endpoint's (``config`` omitted), or just one's.
 

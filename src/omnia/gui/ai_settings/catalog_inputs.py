@@ -191,6 +191,7 @@ class CatalogInputs:
     #: lists and the speech recognition ones (an endpoint may serve /audio/transcriptions).
     ENDPOINT_KEYS = (
         "llm_providers",
+        "tts_providers",
         "image_providers",
         "text_models",
         "image_models",
@@ -209,5 +210,9 @@ class CatalogInputs:
         half: dict[str, object] = {key: full[key] for key in self.ENDPOINT_KEYS}
         # The language and speech models' tags: the voice ones are not this half's.
         tags = cast("dict[str, object]", full["provider_labels"])
-        half["provider_labels"] = {"llm": tags["llm"], "stt": tags["stt"]}
+        half["provider_labels"] = {
+            "llm": tags["llm"],
+            "tts": tags["tts"],
+            "stt": tags["stt"],
+        }
         return half

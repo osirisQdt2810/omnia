@@ -69,3 +69,33 @@ class TestCaching:
         catalog.voices(other, "kokoro-82m")
 
         assert len(transport.calls) == 3
+
+
+class TestEndpointVoices:
+    def test_listed_under_the_endpoints_own_id(self, fake_transport):
+        from omnia.core.providers.infer.client_factory import InferClientFactory
+        from omnia.core.providers.infer.voices import InferVoiceCatalog
+
+        answer = {
+            "model": "kokoro-82m",
+            "voices": [{"id": "af_heart", "language": "en", "name": "Heart"}],
+        }
+        catalog = InferVoiceCatalog(
+            InferClientFactory(transport=fake_transport([(200, answer)]), wake=False)
+        )
+
+        voices = catalog.endpoint_voices(
+            "custom:my-mac", {"base_url": "http://h/v1", "model": "kokoro-82m"}
+        )
+
+        assert [(v.provider, v.voice, v.lang_code) for v in voices] == [
+            ("custom:my-mac", "af_heart", "en")
+        ]
+
+    def test_a_card_with_no_sound_model_has_none(self, fake_transport):
+        from omnia.core.providers.infer.client_factory import InferClientFactory
+        from omnia.core.providers.infer.voices import InferVoiceCatalog
+
+        catalog = InferVoiceCatalog(InferClientFactory(transport=fake_transport([])))
+
+        assert catalog.endpoint_voices("custom:x", {"base_url": "http://h/v1"}) == []

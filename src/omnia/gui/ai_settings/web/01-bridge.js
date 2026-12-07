@@ -148,8 +148,8 @@
     if (!half) {
       return;
     }
-    const keys = ["llm_providers", "image_providers", "text_models", "image_models", "stt",
-      "stt_sources", "stt_endpoint_models"];
+    const keys = ["llm_providers", "tts_providers", "image_providers", "text_models",
+      "image_models", "stt", "stt_sources", "stt_endpoint_models"];
     keys.forEach(function (key) {
       if (half[key]) {
         CATALOG[key] = half[key];

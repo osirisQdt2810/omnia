@@ -132,8 +132,11 @@ class DefaultsController:
             from omnia.core.providers import tts
             from omnia.core.providers.views.catalog import catalog_payload
 
-            voices = tts.refresh_voices()
-            payload = catalog_payload(voices)
+            voices = {**tts.refresh_voices(), **self._endpoint_voices()}
+            payload = catalog_payload(
+                voices,
+                custom_providers=list(self._ctx.repo.llm_settings().custom_providers()),
+            )
             return {
                 "voices": voices,  # the raw fetched map, saved on the main thread
                 "options": {
@@ -161,6 +164,26 @@ class DefaultsController:
                 )
             ),
         )
+
+    def _endpoint_voices(self) -> dict[str, list[Any]]:
+        """Each of the learner's endpoints' voices (its card's Sound model), off-thread.
+
+        Never starts this computer's runtime: a stopped one simply lists none until it runs.
+        """
+        from omnia.core.providers.hub.provider_configs import ProviderConfigs
+        from omnia.core.providers.infer import InferClientFactory, InferVoiceCatalog
+
+        repo = self._ctx.repo
+        configs = ProviderConfigs(repo)
+        catalog = InferVoiceCatalog(InferClientFactory(wake=False))
+        found: dict[str, list[Any]] = {}
+        for provider in repo.llm_settings().custom_providers():
+            voices = catalog.endpoint_voices(
+                provider, configs.endpoint_tts_config(provider)
+            )
+            if voices:
+                found[provider] = voices
+        return found
 
     def _push_voices_refreshed(
         self, *, options: Optional[dict[str, Any]] = None, error: str = ""

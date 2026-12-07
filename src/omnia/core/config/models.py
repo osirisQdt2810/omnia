@@ -415,6 +415,11 @@ class TTSSettings(PersistedModel):
     #: than in the collection blob because it is provider config (``providers.toml``), so
     #: changing it costs no ADR-010 compatibility risk on devices running older releases.
     speed: float = TTS_NORMAL_SPEED
+    #: The voice of Omnia's default when that default is one of the learner's endpoints
+    #: (``custom:<label>``): its own section lives under ``[llm.custom.<label>]`` and holds
+    #: its Sound model, so the default's voice is kept beside the choice, as ``[stt]
+    #: endpoint_model`` is. Additive (ADR-010).
+    endpoint_voice: str = ""
     google_translate: GoogleTranslateTTSSettings = Field(
         default_factory=GoogleTranslateTTSSettings
     )
