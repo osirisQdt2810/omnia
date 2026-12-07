@@ -155,8 +155,7 @@ class OmniaInferRuntime:
         self._leftover_override = leftover
         self._migration_override = migration
         self._new_token = new_token or (lambda: secrets.token_urlsafe(32))
-        # The state machine and its lock (held only for an instant, so status() never waits),
-        # and the lock that serialises everything touching the process or the home.
+        # The state machine and its lock (held only for an instant, so status() never waits), and the lock that serialises everything touching the process or the home.
         self._state = SetupTracker(self._fresh_state)
         self._op_lock = threading.Lock()
         self._probe = GatewayProbe(
@@ -213,7 +212,8 @@ class OmniaInferRuntime:
             failure, notice, allowed = setup.failure, setup.notice, setup.allowed()
             progress = self._state.progress if state in BUSY else None
         stale = state not in _UNADDRESSED and not self._manager.is_current(SPEC)
-        allowed = allowed if stale else allowed - {"update"}
+        failed_update = failure is not None and failure.phase == "update"
+        allowed = allowed if stale or failed_update else allowed - {"update"}
         # Installed: the address it serves on and its key, to add it in Keys (ADR-068).
         address = "" if state in _UNADDRESSED else self._served().address()
         return RuntimeStatus(

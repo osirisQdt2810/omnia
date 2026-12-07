@@ -103,9 +103,10 @@ class ProviderSettingsWriter:
 
         tts = data.setdefault("tts", {})
         tts["provider"] = provider
-        if custom_provider_label(provider):
-            # An endpoint's own section is under [llm.custom]: its voice sits beside the choice.
-            tts["endpoint_voice"] = voice or ""
+        # An endpoint's own section is under [llm.custom]: its voice sits beside the choice.
+        # Cleared when switching away from one, so a later custom default never speaks with a
+        # voice saved for a DIFFERENT endpoint it never named.
+        tts["endpoint_voice"] = voice or "" if custom_provider_label(provider) else ""
         field = self._tts_voice_field(provider)
         if voice and field:
             tts.setdefault(provider, {})[field] = voice

@@ -73,7 +73,11 @@ class InferVoiceCatalog:
         if not model:
             return []
         found = InferTTSProvider(dict(config), self._factory).voices()
-        self._cache[(str(config.get("base_url", "") or ""), model)] = found
+        if found:
+            # An empty answer is never pinned (:meth:`voices`'s own rule): it reads
+            # identically whether the model has no voices or the endpoint was briefly
+            # unreachable, so caching it would survive a Refresh until an explicit forget().
+            self._cache[(str(config.get("base_url", "") or ""), model)] = found
         return [replace(voice, provider=provider) for voice in found]
 
     def forget(self, config: Optional[Mapping[str, Any]] = None) -> None:

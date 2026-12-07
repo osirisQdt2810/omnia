@@ -33,6 +33,16 @@ class TestEmbed:
         vectors = _embedder(transport).embed(["a", "b"])
         assert vectors == [[0.1, 0.2], [0.3, 0.4]]
 
+    def test_a_missing_index_raises_rather_than_a_zero_vector(self, fake_transport):
+        answer = {
+            "data": [{"index": 0, "embedding": [0.1, 0.2]}],  # "b"'s vector never comes
+            "model": "all-minilm-l6-v2",
+        }
+        transport = fake_transport([(200, answer)])
+
+        with pytest.raises(ProviderError, match="fewer"):
+            _embedder(transport).embed(["a", "b"])
+
     def test_no_model_chosen_raises_before_any_request(self, fake_transport):
         transport = fake_transport([])
         with pytest.raises(ProviderError, match="vectors"):

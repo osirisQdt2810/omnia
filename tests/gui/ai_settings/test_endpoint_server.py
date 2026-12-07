@@ -89,7 +89,12 @@ class TestTheControllerOps:
         assert match, evals[-1]
         return json.loads(match.group(1)), json.loads(match.group(2))
 
-    def test_reading_the_settings_pushes_them(self, config_dir, monkeypatch):
+    def test_reading_the_settings_pushes_the_gpus_own_by_default(
+        self, config_dir, monkeypatch
+    ):
+        # The automatic read and the refresh send no "device" at all (only Apply and Stop
+        # GPU do): defaulting to "gpu" here is what keeps a read in step with what Apply
+        # just wrote (ADR-067) — the global `idle.minutes` is never this row's value.
         controller, evals = self._controller(config_dir, monkeypatch)
 
         controller.on_endpoint_server_settings(
@@ -97,7 +102,53 @@ class TestTheControllerOps:
         )
 
         assert self.server.asked("GET", "/admin/settings") == 1
-        assert self._pushed(evals) == ("custom:gpu", {"idle_timeout_minutes": 30})
+        assert self._pushed(evals) == ("custom:gpu", {"idle_timeout_minutes": 12})
+
+    def test_device_all_reads_the_global_minutes(self, config_dir, monkeypatch):
+        controller, evals = self._controller(config_dir, monkeypatch)
+
+        controller.on_endpoint_server_settings(
+            {
+                "provider": "custom:gpu",
+                "base_url": "https://h/v1",
+                "api_key": "tok",
+                "device": "all",
+            }
+        )
+
+        assert self._pushed(evals)[1] == {"idle_timeout_minutes": 30}
+
+    def test_an_automatic_read_matches_what_apply_just_saved(
+        self, config_dir, monkeypatch
+    ):
+        # The exact round trip the JS wires: Apply sends {minutes, device: "gpu"}; the next
+        # automatic read sends only {auto: true}, no "device" at all. The server's own state
+        # (here, what the PUT/GET fakes answer) now holds 5 on the GPU, not the stale global
+        # 30 — a device-less read must land on the same number Apply just wrote.
+        saved = {
+            "idle": {"minutes": 30.0, "by_device": {"gpu": 5.0}},
+            "queue": _SETTINGS["queue"],
+        }
+        controller, evals = self._controller(
+            config_dir,
+            monkeypatch,
+            routes={
+                "GET /admin/settings": (200, saved),
+                "PUT /admin/settings": (200, saved),
+            },
+        )
+        address = {
+            "provider": "custom:gpu",
+            "base_url": "https://h/v1",
+            "api_key": "tok",
+        }
+
+        controller.on_endpoint_server_settings(
+            {**address, "minutes": "5", "device": "gpu"}
+        )
+        controller.on_endpoint_server_settings({**address, "auto": True})
+
+        assert self._pushed(evals)[1] == {"idle_timeout_minutes": 5.0}
 
     def test_the_gpu_row_reads_the_gpus_own_timeout(self, config_dir, monkeypatch):
         controller, evals = self._controller(config_dir, monkeypatch)
@@ -114,6 +165,8 @@ class TestTheControllerOps:
         assert self._pushed(evals)[1] == {"idle_timeout_minutes": 12}
 
     def test_given_minutes_it_saves_them_and_says_so(self, config_dir, monkeypatch):
+        # No "device" sent (Apply always sends "gpu" in practice, but the default must agree
+        # with the read side regardless): the GPU's own timeout is what this row sets.
         controller, evals = self._controller(config_dir, monkeypatch)
 
         controller.on_endpoint_server_settings(
@@ -126,7 +179,7 @@ class TestTheControllerOps:
         )
 
         (sent,) = self.server.sent("PUT", "/admin/settings")
-        assert sent["idle"] == {"minutes": 5.0, "by_device": {"gpu": 12}}
+        assert sent["idle"] == {"minutes": 30, "by_device": {"gpu": 5.0}}
         assert sent["queue"] == _SETTINGS["queue"]  # the rest kept as the server has it
         assert self._pushed(evals)[1]["saved"] is True
 

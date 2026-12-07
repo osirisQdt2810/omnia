@@ -1,11 +1,11 @@
 """Sidecar-venv manager for native-runtime providers (ADR-005).
 
 Some providers need a **native** runtime that cannot be vendored or installed into Anki's
-frozen interpreter: ``piper`` needs ``onnxruntime`` (compiled C++), ``viet-tts`` needs
-PyTorch. Per ADR-005 these run as out-of-process sidecars inside an add-on-managed,
-per-provider virtualenv under ``user_files/native_envs/<provider>/``. The venv's own
-interpreter owns the native ABI, so the wheels match by construction and a bad install /
-crash stays isolated from Anki.
+frozen interpreter: omnia-infer needs its own Python and heavy native deps (``torch``,
+``llama-cpp-python``…). Per ADR-005 these run as out-of-process sidecars inside an
+add-on-managed, per-provider virtualenv under ``user_files/native_envs/<provider>/``. The
+venv's own interpreter owns the native ABI, so the wheels match by construction and a bad
+install / crash stays isolated from Anki.
 
 This package is the :class:`NativeRuntimeManager` seam plus its data + injection points. It
 is **pure-Python and headless-importable**: it imports no ``aqt``/``anki`` at module top
@@ -17,11 +17,10 @@ A venv is built from a host interpreter when one fits the runtime's bounds; when
 manager given a :class:`~omnia.core.runtime.standalone_python.StandalonePython` (the default one
 is) downloads a pinned standalone CPython on the install click and builds from that (ADR-051).
 
-viet-tts (server mode) and piper (cli mode) run through this manager. Installing is an
-**explicit, opt-in** user toggle (the GUI in Phase C); the synthesis/run paths never
-auto-install — they raise a clear "enable it in Advanced" :class:`ProviderError` when the
-runtime is absent. A registry (:data:`NATIVE_RUNTIMES`) lets the GUI enumerate runtimes
-grouped by section.
+omnia-infer (ADR-049, ADR-061) runs through this manager. Installing is an **explicit,
+opt-in** user toggle; the request/call paths never auto-install — they raise a clear,
+bilingual :class:`ProviderError` when the runtime is absent. A registry
+(:data:`NATIVE_RUNTIMES`) lets the GUI enumerate runtimes grouped by section.
 
 - ``spec``: :class:`NativeRuntimeSpec` and the registry (:data:`NATIVE_RUNTIMES`).
 - ``process``: :class:`ProcessRunner`, the process/socket seam, and :class:`SubprocessRunner`.

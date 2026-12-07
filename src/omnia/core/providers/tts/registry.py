@@ -96,5 +96,5 @@ def available_tts_providers_requiring_api() -> list[str]:
 
 
 def available_keyless_tts_providers() -> list[str]:
-    """TTS providers callable WITHOUT a key (google_translate, edge_tts, piper — must run)."""
+    """TTS providers callable WITHOUT a key (google_translate, edge_tts — must run)."""
     return TTS_REGISTRY.keyless()

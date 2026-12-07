@@ -50,6 +50,7 @@ from omnia.core.runtime.omnia_infer.served_endpoints import ServedEndpoints
 from omnia.core.runtime.omnia_infer.service import (
     NOT_INSTALLED_MESSAGE,
     STOPPED_MESSAGE,
+    UPDATE_NEEDED,
     OmniaInferRuntime,
     RuntimeStatus,
     activate,
@@ -70,6 +71,7 @@ __all__ = [
     "NOT_INSTALLED_MESSAGE",
     "SPEC",
     "STOPPED_MESSAGE",
+    "UPDATE_NEEDED",
     "VERSION",
     "Failure",
     "InvalidTransition",
