@@ -17,6 +17,7 @@ from omnia.gui.ai_settings.controllers import (
     DefaultsController,
     EndpointController,
     EndpointSetupController,
+    ModelLibraryController,
     NativeRuntimeController,
     OmniaInferController,
     SpeechTestController,
@@ -262,10 +263,14 @@ class TestAiSettingsOps:
         "omnia_infer_copy",
         "omnia_infer_log",
         "endpoint_capabilities",
-        "endpoint_setup",
-        "endpoint_setup_status",
-        "endpoint_setup_cancel",
+        "endpoint_pick",
+        "endpoint_job",
+        "endpoint_job_cancel",
         "endpoint_models",
+        "model_library",
+        "prepare_model",
+        "remove_model",
+        "cancel_model_job",
         "stt_record",
         "stt_pick",
         "stt_play",
@@ -285,26 +290,27 @@ class TestAiSettingsOps:
             EndpointController(ctx),
             NativeRuntimeController(ctx),
             OmniaInferController(ctx),
+            ModelLibraryController(ctx),
             EndpointSetupController(ctx),
             SpeechTestController(ctx, recorder=object(), run_async=lambda *a: None),
         ):
             keys.extend(controller.ops())
         return keys
 
-    def test_the_seven_controllers_cover_exactly_the_35_ops(self):
+    def test_the_eight_controllers_cover_exactly_the_39_ops(self):
         keys = self._ops()
 
         assert len(keys) == len(set(keys)), "an op is registered by two controllers"
         assert set(keys) == self._EXPECTED_OPS
-        assert len(keys) == 35
+        assert len(keys) == 39
 
     def test_every_op_the_page_sends_has_a_handler(self):
         # WebDialog drops an unrouted op without a word, so a control whose op nothing
-        # answers is clickable and inert. `sendEndpointServer` passes its op through a
-        # parameter, so its literal call sites are read too.
+        # answers is clickable and inert. `sendEndpointServer` and `mlibSend` pass their op
+        # through a parameter, so their literal call sites are read too.
         js = _page_js(_page())
         sent = set(re.findall(r'send\(\s*"([a-z_]+)"', js))
-        sent |= set(re.findall(r'sendEndpointServer\(\s*"([a-z_]+)"', js))
+        sent |= set(re.findall(r'(?:sendEndpointServer|mlibSend)\(\s*"([a-z_]+)"', js))
 
         assert sent, "no literal op found in the page JS"
         assert sent <= set(self._ops()), sorted(sent - set(self._ops()))
@@ -313,7 +319,7 @@ class TestAiSettingsOps:
         """A handler nothing sends is dead weight that reads as a feature."""
         js = _page_js(_page())
         sent = set(re.findall(r'send\(\s*"([a-z_]+)"', js))
-        sent |= set(re.findall(r'sendEndpointServer\(\s*"([a-z_]+)"', js))
+        sent |= set(re.findall(r'(?:sendEndpointServer|mlibSend)\(\s*"([a-z_]+)"', js))
 
         assert set(self._ops()) <= sent, sorted(set(self._ops()) - sent)
 
