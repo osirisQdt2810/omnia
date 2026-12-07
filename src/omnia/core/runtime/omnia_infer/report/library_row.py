@@ -27,8 +27,7 @@ from omnia.core.runtime.omnia_infer.report.reasons import (
 )
 
 if TYPE_CHECKING:
-    from omnia_infer_client.schemas.admin.jobs import Job
-    from omnia_infer_client.schemas.admin.library import LibraryModel, ModelModeState
+    from omnia.core.providers.infer.contract import Job, LibraryModel, ModelModeState
 
 #: The two modes, in the order their chips show.
 MODES = ("cpu", "gpu")
@@ -91,9 +90,38 @@ class LibraryRow:
         return [(m, s) for m, s in self.chips() if s.availability == "available"]
 
     def job(self) -> Optional[Job]:
-        """The latest job acting on this model (a prepare, a remove, a fetch), or None."""
+        """The job working on this model now (a prepare, a remove, a fetch): a running one,
+        else a queued one, else None.
+
+        Never read from the list's order: the server sends no time with a job, and its
+        ``/admin/jobs`` lists running jobs first, then the newest. What is on disk (the
+        listing's ``env``) says what a finished job left; :meth:`failure` says whether a
+        failure is still the news.
+        """
         mine = [job for job in self.jobs if job.target == self.model.id]
-        return mine[-1] if mine else None
+        for state in ("running", "queued"):
+            found = next((job for job in mine if job.state == state), None)
+            if found is not None:
+                return found
+        return None
+
+    def failure(self) -> Optional[Job]:
+        """The failed Prepare still worth saying, or None.
+
+        Only while nothing is prepared, and no Prepare or Remove of this model has finished
+        since the server started: a Retry that succeeded, or a removal the learner asked for,
+        supersedes it, whatever order the server lists its jobs in.
+        """
+        if self.prepared:
+            return None
+        mine = [job for job in self.jobs if job.target == self.model.id]
+        if any(
+            job.state == "done" for job in mine if job.kind in ("prepare", "remove")
+        ):
+            return None
+        return next(
+            (j for j in mine if j.kind == "prepare" and j.state == "failed"), None
+        )
 
     def state(self) -> str:
         """``queued`` | ``preparing`` | ``removing`` | ``failed`` | ``update_available`` |
@@ -103,7 +131,7 @@ class LibraryRow:
             return "queued"
         if job is not None and job.state == "running":
             return "removing" if job.kind == "remove" else "preparing"
-        if job is not None and job.kind == "prepare" and job.state == "failed":
+        if self.failure() is not None:
             return "failed"
         envs = {s.env for _, s in self.chips()}
         if "update_available" in envs:
@@ -134,7 +162,7 @@ class LibraryRow:
         if state == "removing":
             return Text("Removing…", "Đang gỡ…")
         if state == "failed":
-            return JobStatus.read(self.job()).error
+            return JobStatus.read(self.failure()).error
         if state == "update_available":
             return Text(
                 "Update available: a newer runtime for it is out",

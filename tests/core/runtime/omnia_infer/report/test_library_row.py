@@ -211,3 +211,45 @@ class TestSizes:
     )
     def test_size_text(self, mib, text):
         assert size_text(mib) == text
+
+
+class TestWhichJobCounts:
+    """Never the list's order: the server lists running jobs first, then the newest."""
+
+    def _row(self, jobs, env="not_prepared"):
+        model = _model({"cpu": samples.mode(env=env)}).model
+        return LibraryRow(model, jobs=samples.jobs(jobs))
+
+    def _job(self, job_id, state, kind="prepare", **extra):
+        return {"id": job_id, "kind": kind, "target": "m", "state": state, **extra}
+
+    def test_a_retry_that_succeeded_supersedes_the_failure_in_any_order(self):
+        failed = self._job("a", "failed", error_code="fetch_failed")
+        done = self._job("b", "done")
+
+        for jobs in ([failed, done], [done, failed]):
+            row = self._row(jobs, env="prepared")
+            assert row.state() == "prepared"
+
+    def test_a_running_retry_shows_whatever_order_the_server_lists(self):
+        failed = self._job("a", "failed", error_code="fetch_failed")
+        running = self._job("b", "running", percent=30.0)
+
+        for jobs in ([running, failed], [failed, running]):
+            row = self._row(jobs)
+            assert row.state() == "preparing"
+            assert row.job().id == "b"
+
+    def test_a_failure_with_nothing_since_is_still_said(self):
+        row = self._row([self._job("a", "failed", error_code="disk_full")])
+
+        assert row.state() == "failed"
+        assert str(row.status()).startswith("Not enough free disk space")
+
+    def test_a_removal_since_supersedes_an_old_failure(self):
+        jobs = [
+            self._job("a", "failed", error_code="fetch_failed"),
+            self._job("b", "done", kind="remove"),
+        ]
+
+        assert self._row(jobs).state() == "not_prepared"

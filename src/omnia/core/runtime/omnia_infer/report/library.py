@@ -32,10 +32,12 @@ from omnia.core.runtime.omnia_infer.report.reasons import size_text
 from omnia.core.runtime.omnia_infer.report.selection import ServedSelection
 
 if TYPE_CHECKING:
-    from omnia_infer_client.schemas.admin.jobs import Job
-    from omnia_infer_client.schemas.admin.library import LibraryListing
-    from omnia_infer_client.schemas.admin.machine import MachineReport
-    from omnia_infer_client.schemas.admin.selection import Selection
+    from omnia.core.providers.infer.contract import (
+        Job,
+        LibraryListing,
+        MachineReport,
+        Selection,
+    )
 
 #: The page states, in the order a fresh machine goes through them.
 PAGES = ("not_installed", "installing", "probing", "running", "stopped", "probe_failed")
@@ -247,10 +249,10 @@ class ModelLibraryView:
 
     def _pick_percent(self) -> int:
         """The percent of a pick (a selection job) downloading weights now, else -1."""
-        for job in reversed(self.jobs):
-            if job.kind == "selection" and job.state == "running":
-                return int(job.percent)
-        return -1
+        running = [
+            j for j in self.jobs if j.kind == "selection" and j.state == "running"
+        ]
+        return int(max(j.percent for j in running)) if running else -1
 
     def _machine_line(self) -> Text:
         """ "This computer: macos arm64 · 10 cores · 16 GB · GPU: Apple M4"."""
