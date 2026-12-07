@@ -106,7 +106,7 @@ class _Http:
         if port not in self.ports.up:
             raise ProviderError("connection refused")
         if url.endswith("/health"):
-            return {"ok": True}
+            return {"status": "ok", "version": "0.7.0"}
         token = (headers or {}).get("Authorization", "").removeprefix("Bearer ")
         if token not in self.accepted:
             raise ProviderError("HTTP 401", status_code=401)

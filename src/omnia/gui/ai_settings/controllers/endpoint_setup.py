@@ -10,7 +10,7 @@ remote one alike:
 * ``endpoint_capabilities`` reads it and pushes it to ``window.__snEndpointCapabilities``: the
   prepared models per kind and mode, each Ready or "downloads N MB", what is served in which
   mode, and whether this key may pick (``control``); ``{unsupported}`` for a server that is not
-  an omnia-infer (the card keeps its plain model lists); an omnia-infer older than 0.6 is said;
+  an omnia-infer (the card keeps its plain model lists); an omnia-infer older than 0.7 is said;
 * ``endpoint_models`` lists an endpoint's models of a kind for the page's model pickers
   (:class:`~omnia.core.providers.views.ModelListRequest`, pushed to ``omniaModelSourceLoaded``);
 * ``endpoint_pick`` is the card's Save of its picks: ONE ``PUT /admin/selection`` with every row

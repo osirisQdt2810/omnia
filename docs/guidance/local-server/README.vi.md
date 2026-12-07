@@ -58,7 +58,7 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 - **Endpoint thuộc từng máy; lựa chọn thì được đồng bộ.** Thêm endpoint trên mỗi máy dùng nó.
 - **Thẻ Self-hosted cũ giờ là một endpoint** tên **Self-hosted**, cùng địa chỉ, key và model.
 - **Server chạy theo tệp cấu hình viết tay thì model chỉ để xem.** Chúng được đổi trong tệp đó.
-- **Omnia cần omnia-infer 0.6 trở lên.** Server cũ hơn báo điều đó trên thẻ và không được dùng.
+- **Omnia cần omnia-infer 0.7 trở lên.** Server cũ hơn báo điều đó trên thẻ và không được dùng.
 
 ## Khi có gì đó không đúng
 
@@ -73,7 +73,7 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 | *no text model is set up on this server yet* (501) | Với omnia-infer, chọn model ở dòng **Model văn bản** trên thẻ (cần admin key) rồi **Lưu**, hoặc hỏi người chạy server. |
 | "… chưa được chuẩn bị trên server này: người quản trị server sẽ chuẩn bị model ở phía server" | Nhờ người chạy server chuẩn bị model đó, hoặc chọn một model danh sách có sẵn. |
 | "Server này chưa chuẩn bị model nào" | Người quản trị chưa chuẩn bị model nào. Hãy nhờ họ. |
-| "Server này chạy omnia-infer …; Omnia cần bản 0.6 trở lên" | Nhờ người chạy server cập nhật omnia-infer. |
+| "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.7 trở lên" | Nhờ người chạy server cập nhật omnia-infer. |
 | Thẻ ghi "hãy dán một admin key để chọn model cho nó" | Key của bạn dùng được server nhưng không đổi được nó. Xem *Đổi model của một server omnia-infer*. |
 | Mọi dòng ghi **(không có)** và thẻ ghi **Chưa chọn model nào** | Server chưa phục vụ model nào. Chọn ở từng dòng (cần admin key), rồi **Lưu**. |
 

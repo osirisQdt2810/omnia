@@ -68,8 +68,9 @@ def _prepared(model_id: str, kind: str, size: int = 0, **modes: dict) -> dict:
 
 
 def _catalog(models, selection=None, machine=None) -> dict[str, object]:
-    """omnia-infer 0.6's answers: the machine, its prepared models, what it serves."""
+    """omnia-infer 0.7's answers: the machine, its prepared models, what it serves."""
     return {
+        "/health": samples.HEALTH,
         "/admin/machine": machine or samples.MACHINE,
         "/admin/models": {
             "models": models,
@@ -232,7 +233,8 @@ class TestOmniaInfer:
 
         _lister(http, admin_token="adm").fetch("custom:gpu", "text")
 
-        assert http.asked[0][1]["Authorization"] == "Bearer adm"
+        admin = [headers for url, headers in http.asked if "/admin/" in url]
+        assert admin[0]["Authorization"] == "Bearer adm"
 
     def test_the_listing_is_asked_with_the_key_it_is_used_with(self):
         http = _Http({"/v1/models": {"data": [{"id": "sdxl", "kind": "image"}]}})
@@ -256,15 +258,16 @@ class TestOmniaInfer:
         assert found.models and not str(found.error)
         assert http.asked[-1][1]["Authorization"] == "Bearer use"
 
-    def test_an_omnia_infer_older_than_0_6_is_said(self):
-        http = _Http({"/health": {"ok": True}})
+    def test_an_omnia_infer_older_than_0_7_is_said(self):
+        http = _Http({**_CAPABILITIES, "/health": {"ok": True, "version": "0.6.4"}})
 
         found = _lister(http).fetch("custom:gpu", "text")
 
         assert found.models == ()
         assert str(found.error) == (
-            "This server runs an omnia-infer older than 0.6; Omnia needs 0.6 or newer."
+            "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer."
         )
+        assert http.count("/admin/machine") == 0  # nothing of its /admin is asked
         assert http.count("/v1/models") == 0  # no fallback listing
 
 
@@ -368,7 +371,7 @@ class TestAnOpenAiListing:
 
 class TestFailures:
     def test_an_unreachable_endpoint_says_why(self):
-        http = _Http({"/admin/machine": ProviderError("Network error: refused")})
+        http = _Http({"/health": ProviderError("Network error: refused")})
 
         found = _lister(http).fetch("custom:gpu", "stt")
 
@@ -388,7 +391,7 @@ class TestFailures:
         assert found.models == (("qwen", "qwen"),)
 
     def test_an_unreachable_server_is_asked_once(self):
-        http = _Http({"/admin/machine": ProviderError("Network error: timed out")})
+        http = _Http({"/health": ProviderError("Network error: timed out")})
 
         _lister(http).fetch("custom:gpu", "text")
 
@@ -558,14 +561,14 @@ class TestWhatIsKept:
         assert http.count("/admin/machine") == 2
 
     def test_a_failure_is_asked_again_next_time(self):
-        http = _Http({"/admin/machine": ProviderError("refused")})
+        http = _Http({"/health": ProviderError("refused")})
         lister = _lister(http)
 
         lister.fetch("custom:gpu", "stt")
         http.answers = _CAPABILITIES
         found = lister.fetch("custom:gpu", "stt")
 
-        assert found.models and http.count("/admin/machine") == 2
+        assert found.models and http.count("/health") == 2
 
     def test_a_corrected_key_asks_anew(self):
         http = _Http(_CAPABILITIES)

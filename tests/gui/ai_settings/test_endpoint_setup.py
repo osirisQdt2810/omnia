@@ -1,4 +1,4 @@
-"""An endpoint card's model rows on an omnia-infer 0.6 (each a list beside CPU | GPU, ADR-067):
+"""An endpoint card's model rows on an omnia-infer 0.7 (each a list beside CPU | GPU, ADR-067):
 the controller over a fake server behind the client's ``Transport``, and the rows the page draws.
 
 What the maintainer asked of a pick (§5.5, D4, D7): the rows list only the models the server has
@@ -17,7 +17,12 @@ import pytest
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.omnia_infer import ServerCapabilities
 from omnia.gui.ai_settings.html import build_ai_settings_html
-from tests.core.providers.infer.fake_server import FakeInferServer, job, refusal
+from tests.core.providers.infer.fake_server import (
+    NOT_A_ROUTE,
+    FakeInferServer,
+    job,
+    refusal,
+)
 from tests.core.runtime.omnia_infer.report import samples
 from tests.gui.ai_settings.test_default_save_bar import _PAGE
 from tests.gui.aqt_stubs import install_gui_stubs
@@ -63,7 +68,7 @@ _SERVED = {"text": {"model": "qwen3-4b", "mode": "cpu"}}
 
 
 def _routes(**changes) -> dict:
-    """An omnia-infer 0.6 serving :data:`_SERVED`, with an admin key."""
+    """An omnia-infer 0.7 serving :data:`_SERVED`, with an admin key."""
     return {
         "GET /admin/machine": (200, samples.MACHINE),
         "GET /admin/models": (200, _LISTING),
@@ -158,13 +163,15 @@ def setup(config_dir, monkeypatch):
 
 
 class _KeyRecorder:
-    """The server's transport, recording the key each request carried."""
+    """The server's transport, recording the key each keyed request carried (``/health`` is
+    open: it is asked with none)."""
 
     def __init__(self, server: FakeInferServer, keys: list[str]) -> None:
         self._server, self._keys = server, keys
 
     def request(self, method, url, *, headers, body, timeout):
-        self._keys.append(headers.get("Authorization", ""))
+        if not url.endswith("/health"):
+            self._keys.append(headers.get("Authorization", ""))
         return self._server.request(
             method, url, headers=headers, body=body, timeout=timeout
         )
@@ -250,27 +257,27 @@ class TestReadingTheServer:
         }
 
     def test_a_server_that_is_not_an_omnia_infer_keeps_todays_card(self, setup):
-        setup.server.routes = {}
+        setup.server.routes = {"GET /health": NOT_A_ROUTE}
 
         setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
 
         assert _pushed(setup.evals, "__snEndpointCapabilities")["unsupported"]
 
-    def test_an_omnia_infer_older_than_0_6_is_said_plainly(self, setup):
-        setup.server.routes = {"GET /health": (200, {"ok": True, "version": "0.5.1"})}
+    def test_an_omnia_infer_older_than_0_7_is_said_plainly(self, setup):
+        setup.server.routes = {
+            **_routes(),
+            "GET /health": (200, {"ok": True, "version": "0.6.4"}),
+        }
 
         setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
 
         pushed = _pushed(setup.evals, "__snEndpointCapabilities")
         assert pushed["error"] == (
-            "This server runs omnia-infer 0.5.1; Omnia needs 0.6 or newer."
+            "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer."
         )
         assert pushed["too_old"] is True
-        # No 0.5 route is called: no fallback.
-        assert {c[1].split("?")[0] for c in setup.server.calls} == {
-            "/admin/machine",
-            "/health",
-        }
+        # Nothing of its /admin is asked.
+        assert {c[1] for c in setup.server.calls} == {"/health"}
 
     def test_a_card_with_no_address_asks_nothing(self, setup):
         setup.repo.add_custom_provider("llm", "empty")
@@ -769,13 +776,13 @@ class TestTheRowsShowWhatIsPrepared:
             run_in_page,
             script,
             _card(),
-            "caps({error: 'This server runs omnia-infer 0.5.1; Omnia needs 0.6 or newer.',"
-            " too_old: true});",
+            "caps({error: 'This server\\'s omnia-infer is too old: Omnia needs omnia-infer"
+            " 0.7 or newer.', too_old: true});",
             "out.push({said: said(),"
             " retry: card().querySelectorAll('.sn-key-mode-retry').length});",
         )
 
-        assert "Omnia needs 0.6 or newer" in state["said"]
+        assert "Omnia needs omnia-infer 0.7 or newer" in state["said"]
         assert state["retry"] == 0
 
     def test_a_mode_the_server_cannot_run_is_disabled_with_its_reason(

@@ -1,4 +1,4 @@
-"""Native runtimes → Models (§5.5): the controller over a fake omnia-infer 0.6 behind the
+"""Native runtimes → Models (§5.5): the controller over a fake omnia-infer 0.7 behind the
 client's ``Transport``, and the page the shipped script draws from its payload."""
 
 from __future__ import annotations
@@ -94,7 +94,8 @@ def library(config_dir, monkeypatch):
 
     class _Keys:
         def request(self, method, url, *, headers, body, timeout):
-            keys.append(headers.get("Authorization", ""))
+            if not url.endswith("/health"):  # open: asked with no key
+                keys.append(headers.get("Authorization", ""))
             return server.request(
                 method, url, headers=headers, body=body, timeout=timeout
             )
@@ -178,7 +179,7 @@ class TestReadingThePage:
         library.controller.on_library({"poll": True})
 
         polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
-        assert polled == {"/admin/jobs"}
+        assert polled == {"/health", "/admin/jobs"}
         assert _pushed(library.evals)["groups"]
 
     def test_once_the_job_ends_the_list_is_read_again_but_not_the_machine(
@@ -191,7 +192,7 @@ class TestReadingThePage:
         library.controller.on_library({"poll": True})
 
         polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
-        assert polled == {"/admin/jobs", "/admin/models", "/admin/selection"}
+        assert polled == {"/health", "/admin/jobs", "/admin/models", "/admin/selection"}
 
     def test_not_installed_carries_the_install_card(self, library):
         library.runtime.state = SetupState.NOT_INSTALLED
@@ -215,6 +216,7 @@ class TestReadingThePage:
         ]
         assert set(library.keys) == {f"Bearer {_KEY}"}
         assert {c[1].split("?")[0] for c in library.server.calls} == {
+            "/health",
             "/admin/machine",
             "/admin/models",
             "/admin/jobs",
@@ -245,13 +247,13 @@ class TestReadingThePage:
         assert payload["page"] == "probe_failed"
         assert payload["reason"] == "The server did not accept this key."
 
-    def test_an_omnia_infer_older_than_0_6_is_said(self, library):
+    def test_an_omnia_infer_older_than_0_7_is_said(self, library):
         library.server.routes = {"GET /health": (200, {"ok": True})}
 
         library.controller.on_library({})
 
         assert _pushed(library.evals)["reason"] == (
-            "This server runs an omnia-infer older than 0.6; Omnia needs 0.6 or newer."
+            "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer."
         )
 
     def test_every_call_runs_off_the_collection_thread(self, library):

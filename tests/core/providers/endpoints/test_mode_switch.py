@@ -1,6 +1,6 @@
 """An endpoint asked to serve a chosen model in the mode the choice names (ADR-067).
 
-A fake HTTP client stands for an omnia-infer 0.6: its machine, prepared models and selection
+A fake HTTP client stands for an omnia-infer 0.7: its machine, prepared models and selection
 answer from a table, and ``PUT /admin/selection`` records what was asked. No network.
 """
 
@@ -69,8 +69,9 @@ _BOTH = {
 
 
 def _report(selection: dict, *, machine: dict | None = None, **routes) -> dict:
-    """The answers of an omnia-infer 0.6 serving ``selection``."""
+    """The answers of an omnia-infer 0.7 serving ``selection``."""
     return {
+        "/health": samples.HEALTH,
         "/admin/machine": machine or samples.MACHINE,
         "/admin/models": {
             "models": [
@@ -216,9 +217,8 @@ class TestAnAdminKey:
 
         _switch(server, admin_token="adm").ensure("custom:gpu", "text", "q", "gpu")
 
-        assert {headers["Authorization"] for *_, headers in server.asked} == {
-            "Bearer adm"
-        }
+        admin = [headers for _, url, _, headers in server.asked if "/admin/" in url]
+        assert {headers["Authorization"] for headers in admin} == {"Bearer adm"}
 
     def test_a_refusal_is_said_in_omnias_words(self):
         refused = ProviderError(
@@ -283,14 +283,16 @@ class TestWhatTheServerCannotDo:
         assert tr(answer.message) == "This server cannot run GPU: No GPU was found."
         assert server.puts() == []
 
-    def test_an_omnia_infer_older_than_0_6_says_so(self):
-        server = _Server({"/health": {"ok": True, "version": "0.5.1"}})
+    def test_an_omnia_infer_older_than_0_7_says_so(self):
+        server = _Server(
+            {**_report(_SERVED_ON_CPU), "/health": {"ok": True, "version": "0.6.4"}}
+        )
 
         answer = _switch(server).ensure("custom:gpu", "text", "q", "gpu")
 
         assert answer.state == "refused"
         assert tr(answer.message) == (
-            "This server runs omnia-infer 0.5.1; Omnia needs 0.6 or newer."
+            "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer."
         )
         assert server.puts() == []
 
