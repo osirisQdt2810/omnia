@@ -1,7 +1,7 @@
 """The Sync pane: an Omnia-level page, not a plugin's.
 
 It belongs to no feature plugin — the settings window opens it from the Sync button on Omnia's
-own row of its sidebar, and draws it in a pane (``gui/embedded``) — so it lives here beside the
+own row of its sidebar, and draws it in a pane (``gui/shell/kit/embedded``) — so it lives here beside the
 settings page rather than under ``plugins/``.
 
 The pairing page itself is :mod:`.page` and :mod:`.html` (with ``web/sync.*``). The rest is

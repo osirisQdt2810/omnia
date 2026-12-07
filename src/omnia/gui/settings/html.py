@@ -32,16 +32,6 @@ from typing import Optional
 
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.language import i18n
-from omnia.gui.assets import (
-    info_marker,
-    model_source,
-    read_asset,
-    read_assets,
-    script_safe,
-    with_i18n,
-    with_sender,
-    with_tokens,
-)
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.settings.categories import category_order
 from omnia.gui.settings.form.previews import Previews
@@ -57,6 +47,16 @@ from omnia.gui.settings.page import (
     SectionTab,
     Sidebar,
     category_models,
+)
+from omnia.gui.shell.kit.assets import (
+    info_marker,
+    model_source,
+    read_asset,
+    read_assets,
+    script_safe,
+    with_i18n,
+    with_sender,
+    with_tokens,
 )
 
 #: The settings FORM's script: the controls and the rows they sit in, drawn from a feature's

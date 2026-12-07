@@ -24,7 +24,7 @@ from omnia.core.language.guides import GuideCatalog, GuideDocument
 from omnia.core.language.i18n import t, tr
 from omnia.core.system import anki_compat
 from omnia.gui.guides.view import GuideView
-from omnia.gui.widgets import hint_label, localize_buttons
+from omnia.gui.shell.kit.widgets import hint_label, localize_buttons
 
 if TYPE_CHECKING:
     from omnia.core.plugin import FeaturePlugin

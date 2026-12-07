@@ -23,8 +23,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.gui.progress:missing",
             "omnia.gui.reviewing:missing",
             "omnia.gui.samples:missing",
-            "omnia.gui.shell:missing",
-            "omnia.gui:modules",
         }
     ),
     "R4": frozenset(
@@ -73,7 +71,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.gui.auto_flip",
             "omnia.gui.cultivation",
             "omnia.gui.display_interval",
-            "omnia.gui.embedded",
             "omnia.gui.grading_status",
             "omnia.gui.guides",
             "omnia.gui.note_maintenance",

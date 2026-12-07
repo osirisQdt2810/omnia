@@ -61,7 +61,7 @@ class AutoFlipDeckDialog(QDialog):
             QVBoxLayout,
         )
 
-        from omnia.gui.widgets import localize_buttons
+        from omnia.gui.shell.kit.widgets import localize_buttons
 
         override = settings.per_deck.get(str(self._deck_id))
         use_global = override.use_global if override is not None else False

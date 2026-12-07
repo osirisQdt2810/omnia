@@ -4,7 +4,7 @@ The AI settings dialog (``dialog.py``) is thin Qt/webview glue; this module hold
 decided without Qt — the page assembled from the sibling ``web/`` folder, the native-runtime
 panel's payload and the install/uninstall routing — so all of it unit-tests headless.
 Everything is inlined into one document (no external <link>/<script src>) because the host
-:class:`~omnia.gui.web_dialog.WebDialog` applies a strict CSP.
+:class:`~omnia.gui.shell.kit.web_dialog.WebDialog` applies a strict CSP.
 
 The page talks back through the WebDialog bridge with the ``ai_settings`` envelope; the ops are
 the controllers' (``controllers/``, merged by ``page.AiSettingsPage``). Results
@@ -22,7 +22,9 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.intelligence.providers.hub.views.catalog import catalog_payload
 from omnia.core.language.i18n import Text, t, tr
-from omnia.gui.assets import (
+from omnia.gui.settings.page.entries import AI_SETTINGS
+from omnia.gui.settings.page.markup import icon_svg
+from omnia.gui.shell.kit.assets import (
     info_marker,
     model_source,
     pronunciation_panel,
@@ -34,8 +36,6 @@ from omnia.gui.assets import (
     with_sender,
     with_tokens,
 )
-from omnia.gui.settings.page.entries import AI_SETTINGS
-from omnia.gui.settings.page.markup import icon_svg
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -77,11 +77,11 @@ _UNINSTALL = (
 def page_script() -> str:
     """The page's script as it runs: the shared drawings, then the parts in order.
 
-    The shared sender (:func:`~omnia.gui.assets.with_sender`), then the shared word drawing,
+    The shared sender (:func:`~omnia.gui.shell.kit.assets.with_sender`), then the shared word drawing,
     the two-source model picker and the Pronunciation check's panel, for the speech playground,
     and the ⓘ a Keys row's name carries. Without the interface language:
     :func:`build_ai_settings_html` (and the bundle lint) wrap it with
-    :func:`~omnia.gui.assets.with_i18n`.
+    :func:`~omnia.gui.shell.kit.assets.with_i18n`.
     """
     shared = [
         speech_words()[1],

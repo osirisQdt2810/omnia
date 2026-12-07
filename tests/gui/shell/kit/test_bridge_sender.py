@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.gui.assets import with_sender
+from omnia.gui.shell.kit.assets import with_sender
 
 _CLOCK = """
 const timers = [];

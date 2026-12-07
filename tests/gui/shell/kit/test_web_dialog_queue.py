@@ -20,7 +20,7 @@ def _dialog(monkeypatch):
     install_gui_stubs()
     import aqt.qt
 
-    from omnia.gui.web_dialog import WebDialog
+    from omnia.gui.shell.kit.web_dialog import WebDialog
 
     monkeypatch.setattr(aqt.qt.sip, "isdeleted", lambda _obj: False, raising=False)
 

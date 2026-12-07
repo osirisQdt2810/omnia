@@ -35,14 +35,14 @@ from omnia.core.components.config import ConfigLoader, ConfigRepository  # noqa:
 from omnia.core.language import i18n  # noqa: E402
 from omnia.core.language.guides import GuideCatalog  # noqa: E402
 from omnia.core.registry import COMPONENT_REGISTRY  # noqa: E402
-from omnia.gui.assets import with_i18n  # noqa: E402
-from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E402
 from omnia.gui.sample_library.pane import SamplePanes  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings import html as settings_html  # noqa: E402
 from omnia.gui.settings.dialog import SettingsDialog  # noqa: E402
 from omnia.gui.settings.form.undo import SettingsUndo  # noqa: E402
 from omnia.gui.settings.page.overview.status_lines import StatusLines  # noqa: E402
+from omnia.gui.shell.kit.assets import with_i18n  # noqa: E402
+from omnia.gui.shell.kit.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E402
 from omnia.plugins.samples.sample_library.catalog import (  # noqa: E402
     SampleCatalog,
 )

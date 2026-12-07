@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from omnia.core.components.logs import get_logger
-from omnia.gui.embedded import Declined, EmbeddedPage, FrameHost
 from omnia.gui.settings.page import ASSISTANT, SYNC
+from omnia.gui.shell.kit.embedded import Declined, EmbeddedPage, FrameHost
 
 if TYPE_CHECKING:
     from omnia.gui.settings.dialog import SettingsDialog

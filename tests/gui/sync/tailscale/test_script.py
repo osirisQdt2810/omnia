@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 
-from omnia.gui.assets import read_asset, with_i18n
+from omnia.gui.shell.kit.assets import read_asset, with_i18n
 from omnia.gui.sync import html as sync_html
 
 _ROW = """

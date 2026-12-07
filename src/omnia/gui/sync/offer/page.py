@@ -23,7 +23,7 @@ from omnia.core.language.i18n import message_of, t
 from omnia.core.sync.protocol.package import PackageError, PackageRequest
 from omnia.core.sync.pull.progress import DONE, FAILED
 from omnia.core.sync.pull.selection import OfferSelection
-from omnia.gui.embedded import FrameHost, PageOp
+from omnia.gui.shell.kit.embedded import FrameHost, PageOp
 from omnia.gui.sync.offer.html import build_offer_html
 
 logger = get_logger("sync")

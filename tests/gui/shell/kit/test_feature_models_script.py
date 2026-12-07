@@ -1,4 +1,4 @@
-"""The Model section (gui/web/feature-models.js), run in node on the fake DOM.
+"""The Model section (gui/shell/kit/web/feature-models.js), run in node on the fake DOM.
 
 One row per kind of AI work, its words and its cascading model menu side by side (Omnia's default
 saying what it resolves to, then every provider by its own name, ADR-073); each pick handed to
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 
-from omnia.gui.assets import feature_models, model_source
+from omnia.gui.shell.kit.assets import feature_models, model_source
 from tests.gui.model_menu_page import MENU_STEPS
 
 _LABELS = {

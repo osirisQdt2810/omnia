@@ -31,8 +31,8 @@ from omnia.core.language.guides import (
     GuideSections,
 )
 from omnia.core.language.i18n import t
-from omnia.gui.assets import read_asset
 from omnia.gui.guides.markdown import GuideMarkdown
+from omnia.gui.shell.kit.assets import read_asset
 
 logger = get_logger()
 

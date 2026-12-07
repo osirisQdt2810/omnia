@@ -23,7 +23,7 @@ from tests.conftest import SRC_ROOT
 _WEB = SRC_ROOT / "omnia/gui/smart_notes/web"
 #: The page's translator (`t()`), which every shipped label goes through; in English here.
 _TRANSLATOR = 'var window = {__OMNIA_LANG: "en"};\n' + (
-    _WEB.parents[1] / "web/i18n.js"
+    SRC_ROOT / "omnia/gui/shell/kit/web/i18n.js"
 ).read_text(encoding="utf-8")
 
 #: What the text kind's picker offers in these tests.

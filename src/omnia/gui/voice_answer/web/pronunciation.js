@@ -2,8 +2,8 @@
 // per ``// ===NAME===`` section; ``plugins/reviewing/voice_answer/panel/pronunciation_view.py`` slices a
 // section out and substitutes its ``__PLACEHOLDER__`` tokens with JSON. All wording is
 // Python's; none is written here. BUTTON and RENDER start with the BOX section in place of
-// ``/*__BOX__*/``; RENDER also carries the shared drawings (``gui/web/speech-words.js``,
-// ``gui/web/model-source.js``, ``gui/web/pronunciation-panel.js``) in place of ``/*__PANEL__*/``.
+// ``/*__BOX__*/``; RENDER also carries the shared drawings (``gui/shell/kit/web/speech-words.js``,
+// ``gui/shell/kit/web/model-source.js``, ``gui/shell/kit/web/pronunciation-panel.js``) in place of ``/*__PANEL__*/``.
 //
 // Everything sits in one box, ``#omnia-pron``, inside #qa (so the next card's render removes
 // it): the button that opens the check, then the panel. Python runs BUTTON and RENDER only once
@@ -72,7 +72,7 @@ function omniaPronBox() {
   }
 
   // The re-check picker asks an endpoint for its speech models through this
-  // (gui/web/model-source.js); Python answers with omniaModelSourceLoaded(token, payload).
+  // (gui/shell/kit/web/model-source.js); Python answers with omniaModelSourceLoaded(token, payload).
   window.omniaModelLoader = function (request) {
     send("pron_models", request);
   };

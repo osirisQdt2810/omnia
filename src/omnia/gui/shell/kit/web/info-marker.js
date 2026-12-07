@@ -14,7 +14,7 @@
  *   without moving anything around it, and only one is open at a time;
  * - ``code`` in the text is drawn as code, a blank line starts a paragraph.
  *
- * ES5 and self-contained; the page's `t()` (gui/web/i18n.js) gives its one sentence.
+ * ES5 and self-contained; the page's `t()` (gui/shell/kit/web/i18n.js) gives its one sentence.
  */
 
 /**

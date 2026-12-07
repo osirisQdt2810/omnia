@@ -5,7 +5,7 @@ page from asset files under the sibling ``web/`` folder (``web/page.html`` / ``w
 and the ordered ``web/0N-*.js`` script pieces); the pure mapping between the note-type config
 model and the table rows is :mod:`~omnia.gui.smart_notes.payload`'s, so both unit-test headless.
 Everything is inlined into one document (no external <link>/<script src>) because the host
-:class:`~omnia.gui.web_dialog.WebDialog` applies a strict CSP.
+:class:`~omnia.gui.shell.kit.web_dialog.WebDialog` applies a strict CSP.
 
 The page is note-type-centric: one always-present BASE (input) field that is never
 generated, and one table row per other field describing how to generate it. It talks back to
@@ -67,7 +67,9 @@ from __future__ import annotations
 import json
 
 from omnia.core.intelligence.providers.hub.views.catalog import catalog_payload
-from omnia.gui.assets import (
+from omnia.gui.settings.categories import feature_style
+from omnia.gui.settings.page.markup import icon_svg
+from omnia.gui.shell.kit.assets import (
     feature_models,
     info_marker,
     model_source,
@@ -78,8 +80,6 @@ from omnia.gui.assets import (
     with_sender,
     with_tokens,
 )
-from omnia.gui.settings.categories import feature_style
-from omnia.gui.settings.page.markup import icon_svg
 from omnia.gui.smart_notes.payload import FIELD_TYPES
 
 # The page script is split into cohesive pieces under ``web/``; they are concatenated in this

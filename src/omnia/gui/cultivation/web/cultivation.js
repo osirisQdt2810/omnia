@@ -4,7 +4,7 @@
   // ---------------------------------------------------------------------------------------
   // Bridge
   // ---------------------------------------------------------------------------------------
-  // `omniaSend` (gui/web/bridge.js) waits for Anki's bridge, which connects after this runs.
+  // `omniaSend` (gui/shell/kit/web/bridge.js) waits for Anki's bridge, which connects after this runs.
   function send(op, data, cb) {
     omniaSend("cultivation", op, data || {}, cb);
   }

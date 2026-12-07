@@ -9,7 +9,7 @@
   // without an init pycmd callback — Anki's bridge callback channel isn't ready the instant
   // this inline script runs. Fall back to a live list_note_types only if nothing was baked.
   // Each option's explanation, which the template carries as its row's title (only a pointer
-  // could read it), moves into an ⓘ after the option's name (gui/web/info-marker.js).
+  // could read it), moves into an ⓘ after the option's name (gui/shell/kit/web/info-marker.js).
   omniaInfoFromTitles(optionsModal, ".sn-opt-row[title]");
 
   const INIT = window.__SN_INIT || null;

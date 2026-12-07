@@ -3,7 +3,7 @@
 Voice Answer's panel in the reviewer and the Speech recognition playground in AI settings run the
 same check on a take: what a model heard, the expected text lined up against it, a bigger model's
 re-check, and "is it me or the model?". This package holds what both need, so the two describe a
-take the same way; the panel both draw is ``gui/web/pronunciation-panel.js``.
+take the same way; the panel both draw is ``gui/shell/kit/web/pronunciation-panel.js``.
 
 - ``report``: :class:`CheckState` (what is known about one take), :class:`Heard` (a transcript
   and the expected text lined up against it) and :class:`CheckReport` (the panel's payload,

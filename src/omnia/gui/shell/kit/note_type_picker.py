@@ -5,7 +5,7 @@ the chosen ones in a list below, each with a remove button. Selecting a row is w
 dialog's per-note-type editor, exactly as selecting a row of the old tick-list did.
 
 The decisions — what the search offers, what Enter adds, the list's order, which names are
-missing — belong to :class:`~omnia.gui.note_type_selection.NoteTypeSelection`; this module only
+missing — belong to :class:`~omnia.gui.shell.kit.note_type_selection.NoteTypeSelection`; this module only
 draws them and reports what changed.
 """
 
@@ -35,8 +35,8 @@ from aqt.qt import (  # type: ignore[attr-defined]
 )
 
 from omnia.core.language.i18n import tr
-from omnia.gui.note_type_selection import NoteTypeSelection, PickerTexts
-from omnia.gui.widgets import hint_label
+from omnia.gui.shell.kit.note_type_selection import NoteTypeSelection, PickerTexts
+from omnia.gui.shell.kit.widgets import hint_label
 
 
 class _ChosenRow(QWidget):

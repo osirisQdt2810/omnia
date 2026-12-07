@@ -518,7 +518,7 @@ class TestTheCardOffersWhatWasListed:
 
 
 class TestACardsRowsSayWhatTheyMean:
-    """A Keys row whose name needs explaining carries an ⓘ (gui/web/info-marker.js)."""
+    """A Keys row whose name needs explaining carries an ⓘ (gui/shell/kit/web/info-marker.js)."""
 
     def test_a_field_with_info_gets_a_marker_and_one_without_does_not(
         self, run_in_page

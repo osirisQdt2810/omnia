@@ -75,7 +75,7 @@ class PaneLook:
     Attributes:
         blurb: One line under its title (a ``Text`` pair).
         icon: SVG path data, a TRUSTED constant like a category's.
-        hue: A name from the hue table in ``gui/web/tokens.css``.
+        hue: A name from the hue table in ``gui/shell/kit/web/tokens.css``.
         guide: The guide its header's Guide button reads (``docs/guidance/<guide>``), or ""
             for none.
     """
@@ -208,7 +208,7 @@ class SampleModel:
         title: Its title, the same in every language (a name).
         summary: Its one-paragraph summary, under its title in its pane.
         status: Where it stands in this collection, in a few words (a ``Text`` pair).
-        tone: The hue its status is drawn in (a name from ``gui/web/tokens.css``).
+        tone: The hue its status is drawn in (a name from ``gui/shell/kit/web/tokens.css``).
         has_guide: Whether it has a study guide, so its pane offers a Guide button.
         hidden: Whether it is still being prepared (its manifest's ``hidden``): not listed in
             the sidebar or the overview, but found by search, which says so, and its pane

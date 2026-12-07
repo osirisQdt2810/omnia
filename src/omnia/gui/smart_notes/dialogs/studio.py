@@ -1,6 +1,6 @@
 """Smart Notes as a window of its own, for a caller that still opens it as one.
 
-A thin :class:`~omnia.gui.web_dialog.WebDialog` shell around
+A thin :class:`~omnia.gui.shell.kit.web_dialog.WebDialog` shell around
 :class:`~omnia.gui.smart_notes.dialogs.page.SmartNotesPage`, which is what Smart Notes' pane
 draws inside the settings window: the per-note-type table (base field, decks, and for every other
 field whether to generate it, its prompt, its tool chain, its provider and model or voice), the
@@ -12,9 +12,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from omnia.gui.embedded import FrameHost
+from omnia.gui.shell.kit.embedded import FrameHost
+from omnia.gui.shell.kit.web_dialog import WebDialog
 from omnia.gui.smart_notes.dialogs.page import SmartNotesPage
-from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository

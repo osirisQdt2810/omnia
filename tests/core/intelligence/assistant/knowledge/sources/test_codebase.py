@@ -12,7 +12,7 @@ def _tree(root):
         "core/intelligence/assistant/topics.py": "def named():\n    return 'Typing Accuracy'\n",
         "plugins/grading/og/__init__.py": "class OverdueGuard:\n    priority = 40\n",
         "plugins/grading/og/tests/test_og.py": "def test_x():\n    pass\n",
-        "gui/web/a.js": "function draw() {}\n",
+        "gui/shell/kit/web/a.js": "function draw() {}\n",
         "vendor/universal/lib.py": "def vendored():\n    pass\n",
         "core/__pycache__/x.py": "def cached():\n    pass\n",
     }
@@ -31,7 +31,7 @@ class TestOmnia:
             "__init__.py",
             "core/reviewer/ease_pipeline.py",
             "plugins/grading/og/__init__.py",
-            "gui/web/a.js",
+            "gui/shell/kit/web/a.js",
         }
 
     def test_a_passage_is_cited_path_symbol_and_keyed_by_its_folder(self, tmp_path):

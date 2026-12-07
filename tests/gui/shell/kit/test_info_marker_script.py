@@ -1,4 +1,4 @@
-"""The ⓘ after a setting's name (gui/web/info-marker.js), run in node on the fake DOM.
+"""The ⓘ after a setting's name (gui/shell/kit/web/info-marker.js), run in node on the fake DOM.
 
 A focusable button read as "About “<name>”" owning a tooltip; hover or focus shows it, a click
 keeps it until a second click, Esc or a click elsewhere; one open at a time; it opens over the
@@ -8,7 +8,7 @@ their explanation to an ⓘ instead of a pointer-only title.
 
 from __future__ import annotations
 
-from omnia.gui.assets import info_marker, read_asset
+from omnia.gui.shell.kit.assets import info_marker, read_asset
 
 _PAGE = """
 Node.prototype.focus = function () { document.activeElement = this; };
@@ -28,7 +28,7 @@ function shown(m) { return !m.pop.hidden; }
 
 
 def _run(run_in_page, *steps: str) -> list:
-    import omnia.gui.assets as assets
+    import omnia.gui.shell.kit.assets as assets
 
     return run_in_page(
         read_asset(assets.__file__, "web", "i18n.js"),

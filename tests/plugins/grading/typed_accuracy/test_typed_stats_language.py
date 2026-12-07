@@ -41,7 +41,7 @@ class TestThePanelScript:
     @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
     def test_its_translator_reads_the_panels_own_language(self):
         i18n.set_language("vi")
-        from omnia.gui.assets import with_i18n
+        from omnia.gui.shell.kit.assets import with_i18n
 
         script = (
             "globalThis.window = {};\n(function () {\n"

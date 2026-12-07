@@ -16,13 +16,13 @@ AI settings Smart Notes opens) fulfils it with its own webview.
 Pure: nothing here imports ``aqt``/``anki``.
 """
 
-from omnia.gui.embedded.frames import (
+from omnia.gui.shell.kit.embedded.frames import (
     Declined,
     EmbeddedFrames,
     PageFactory,
     with_bridge,
 )
-from omnia.gui.embedded.page import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.shell.kit.embedded.page import EmbeddedPage, FrameHost, PageOp
 
 __all__ = [
     "Declined",

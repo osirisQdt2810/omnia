@@ -1,11 +1,11 @@
 
-/* The Smart Notes window, drawn on Omnia's design tokens (gui/web/tokens.css, prepended by
+/* The Smart Notes window, drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
    gui/assets.with_tokens): the settings page's canvas, surfaces, type and one accent. The
    feature's hue (data-hue on the shell, from gui/settings/categories) marks its icon tile and
    its models hero, and nothing else. */
 html, body { min-height: 100%; }
 .sn-shell { display: flex; flex-direction: column; min-height: 100%; padding: 0 22px 12px; }
-/* Drawn in Smart Notes' pane of the settings window (gui/embedded): the pane's header names it
+/* Drawn in Smart Notes' pane of the settings window (gui/shell/kit/embedded): the pane's header names it
    and its margins frame it. */
 .omnia-embedded .sn-shell { padding: 0 0 12px; }
 /* Ten columns need the width the window used to have: in a narrower pane the table runs past

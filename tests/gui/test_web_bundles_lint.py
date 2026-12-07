@@ -60,7 +60,7 @@ BROWSER_GLOBALS = [
 def _bundles() -> dict[str, str]:
     """Each page's JavaScript, assembled exactly as the page builder assembles it.
 
-    Through :func:`~omnia.gui.assets.with_i18n`, as every builder does: that is what declares the
+    Through :func:`~omnia.gui.shell.kit.assets.with_i18n`, as every builder does: that is what declares the
     global ``t()`` the pages call, so a page linted without it would report every translated
     string as an undefined name.
     """
@@ -69,8 +69,13 @@ def _bundles() -> dict[str, str]:
     import omnia.gui.settings.html as settings_html
     import omnia.gui.smart_notes.html as sn_html
     import omnia.gui.typed_accuracy.stats_injector as ta_stats
-    from omnia.gui.assets import info_marker, read_asset, with_i18n, with_sender
     from omnia.gui.assistant.html import AssistantHtml
+    from omnia.gui.shell.kit.assets import (
+        info_marker,
+        read_asset,
+        with_i18n,
+        with_sender,
+    )
 
     # By path: these packages import their Qt windows on import, which the stubs lack.
     gui = Path(omnia.gui.__file__).parent
@@ -84,7 +89,7 @@ def _bundles() -> dict[str, str]:
         "settings.js": with_i18n(settings_html.page_script()),
         # Its helpers are copies of the Smart Notes page's; a helper left uncopied is exactly
         # the undefined name this check exists to catch.
-        # With the shared word drawing (gui/web/speech-words.js) its playground calls.
+        # With the shared word drawing (gui/shell/kit/web/speech-words.js) its playground calls.
         "ai_settings.js": with_i18n(ai_html.page_script()),
         "sync.js": with_i18n(read_asset(sync_html, "web", "sync.js")),
         "offer.js": with_i18n(with_sender(read_asset(offer_html, "web", "offer.js"))),
@@ -93,7 +98,7 @@ def _bundles() -> dict[str, str]:
                 {"thread": [], "pending": None, "share": True, "suggestions": []}
             )
         ),
-        # With the shared ⓘ (gui/web/info-marker.js) its settings carry.
+        # With the shared ⓘ (gui/shell/kit/web/info-marker.js) its settings carry.
         "cultivation.js": with_i18n(
             with_sender(
                 info_marker()[1]

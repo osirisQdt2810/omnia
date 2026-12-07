@@ -1,4 +1,4 @@
-"""The shared note type list (gui/web/note-type-list.js), run in node on the shared fake DOM.
+"""The shared note type list (gui/shell/kit/web/note-type-list.js), run in node on the shared fake DOM.
 
 The chosen note types are listed in the collection's order, then the ones it lacks, marked; a
 typed name adds one of the others when it names exactly one; × removes one and selects its
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from omnia.gui.assets import note_type_list, with_i18n
+from omnia.gui.shell.kit.assets import note_type_list, with_i18n
 
 _OPTIONS = {
     "collection": ["Vocab", "Verbs", "Basic", "Basic (and reversed card)"],

@@ -13,16 +13,16 @@ import json
 import pytest
 
 from omnia.core.components.config.fields import ConfigField
-from omnia.gui.assets import (
+from omnia.gui.settings import html as settings_html
+from omnia.gui.settings.controls.collection_choices import CollectionChoices
+from omnia.gui.settings.form.config_panel import panel_payload
+from omnia.gui.shell.kit.assets import (
     info_marker,
     model_source,
     read_assets,
     with_i18n,
     with_sender,
 )
-from omnia.gui.settings import html as settings_html
-from omnia.gui.settings.controls.collection_choices import CollectionChoices
-from omnia.gui.settings.form.config_panel import panel_payload
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from tests.gui.model_menu_page import MENU_STEPS

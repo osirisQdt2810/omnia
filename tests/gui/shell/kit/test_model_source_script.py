@@ -1,4 +1,4 @@
-"""The shared model picker's two selects (gui/web/model-source.js), run in node on the fake DOM.
+"""The shared model picker's two selects (gui/shell/kit/web/model-source.js), run in node on the fake DOM.
 
 One ordered list of providers (Omnia's default where offered, then every provider by its own
 name, ADR-073) and Model; a stored model the provider does not list kept on offer; a voice-less
@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from omnia.gui.assets import model_source
+from omnia.gui.shell.kit.assets import model_source
 
 _SOURCES = {
     "providers": [

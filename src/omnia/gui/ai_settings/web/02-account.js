@@ -333,7 +333,7 @@
 
   /**
    * Render the central default-model picker for the active kind, in the shared model picker
-   * (gui/web/model-source.js): three columns, Provider (the learner's own endpoints then the
+   * (gui/shell/kit/web/model-source.js): three columns, Provider (the learner's own endpoints then the
    * cloud providers, each wearing its own name and hint, ADR-073), Model (or Voice) and Mode
    * (CPU | GPU for an omnia-infer endpoint, none for a cloud API); seeded from the cached
    * defaults. Picking drafts the choice; the Save bar persists Omnia's [llm]/[tts]/[stt]
@@ -568,7 +568,7 @@
       return;
     }
     let html =
-      // The shared data table (gui/web/tokens.css): a figure column's header wears the class its
+      // The shared data table (gui/shell/kit/web/tokens.css): a figure column's header wears the class its
       // cells do, so the header sits over its figures.
       '<table class="omnia-table"><thead><tr>' +
       "<th>" + esc(t("Provider", "Nhà cung cấp")) + "</th>" +

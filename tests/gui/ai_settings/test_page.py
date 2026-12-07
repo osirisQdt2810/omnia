@@ -126,7 +126,7 @@ class TestThePage:
     def test_a_send_goes_through_the_shared_sender(self):
         """`pycmd` exists only once Anki's QWebChannel connects, after this script first runs;
         the window opens straight onto a tab that loads data, so a bare call would throw. The
-        wait is the shared sender's (gui/web/bridge.js), prepended to the bundle.
+        wait is the shared sender's (gui/shell/kit/web/bridge.js), prepended to the bundle.
         """
         js = _page_js(_page())
         sender = js[js.index("function omniaSend(") :]

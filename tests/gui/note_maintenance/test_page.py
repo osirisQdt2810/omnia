@@ -16,12 +16,12 @@ from tests.gui.aqt_stubs import install_gui_stubs
 install_gui_stubs()
 
 from omnia.core.system import anki_compat  # noqa: E402
-from omnia.gui.embedded import FrameHost  # noqa: E402
 from omnia.gui.note_maintenance.page import (  # noqa: E402
     CollectionNoteTypes,
     NoteMaintenancePage,
     build_note_maintenance_html,
 )
+from omnia.gui.shell.kit.embedded import FrameHost  # noqa: E402
 
 
 class _Form:

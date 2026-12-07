@@ -4,9 +4,9 @@
 panel (redrawn whole from a payload each time something arrives), and the snippets that close or
 remove it. Every value reaches a script as JSON and every word comes from Python (the reviewer's
 scripts hold no English, as :mod:`.view`'s ``LABELS`` pattern requires). The panel is the shared
-one (``gui/web/pronunciation-panel.js``, drawn from
+one (``gui/shell/kit/web/pronunciation-panel.js``, drawn from
 :class:`~omnia.core.intelligence.speech.pronunciation.check.CheckReport`'s payload), with the shared word drawing
-(``gui/web/speech-words.js``) and the re-check's picker (``gui/web/model-source.js``).
+(``gui/shell/kit/web/speech-words.js``) and the re-check's picker (``gui/shell/kit/web/model-source.js``).
 
 The button and the panel are drawn after Anki has put the answer in ``#qa``
 (:meth:`VoiceView.after_render`): Anki swaps ``#qa`` only once the back's images and imported
@@ -20,7 +20,7 @@ from typing import Any
 
 import omnia.gui.voice_answer as _gui
 from omnia.core.language.i18n import Text, tr
-from omnia.gui.assets import (
+from omnia.gui.shell.kit.assets import (
     ScriptSections,
     model_source,
     pronunciation_panel,

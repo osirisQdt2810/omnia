@@ -27,7 +27,7 @@ from typing import Any
 from omnia.core.language.i18n import t, tr
 from omnia.core.registry import get_registered
 from omnia.core.sync.pull.tree import DeckRow, DeckTree
-from omnia.gui.assets import read_asset, with_i18n, with_sender, with_tokens
+from omnia.gui.shell.kit.assets import read_asset, with_i18n, with_sender, with_tokens
 
 
 def machine_name(inventory: Any) -> str:

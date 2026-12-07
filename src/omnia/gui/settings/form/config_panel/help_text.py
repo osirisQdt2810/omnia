@@ -3,7 +3,7 @@
 A row's help says what the setting does, in a line; anything longer is for someone who wants to
 know more, and printing all of it under every row turns a form into an essay. So the line under
 the label is the help's first sentence, and a setting whose help says more than that is a
-non-obvious one: its label gets an ⓘ (``gui/web/info-marker.js``) whose popover — on hover,
+non-obvious one: its label gets an ⓘ (``gui/shell/kit/web/info-marker.js``) whose popover — on hover,
 focus or click — reads the whole explanation. A setting whose help is one sentence has nothing
 behind an ⓘ, and gets none.
 

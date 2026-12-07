@@ -143,7 +143,7 @@
   }
 
   /**
-   * A model choice, in the shared two-source control (gui/web/model-source.js) as its cascading
+   * A model choice, in the shared two-source control (gui/shell/kit/web/model-source.js) as its cascading
    * menu, one button on the row's line: Omnia's default (where the field offers it), Builtin ▸
    * engine ▸ model, Remote ▸ provider ▸ model. The field stores the model; the provider
    * is the other half of the same choice, stored under `providerKey` and read through `extra`,
@@ -260,7 +260,7 @@
     const label = el("div", "omnia-field-label");
     label.appendChild(el("span", "omnia-field-name", field.label));
     // A setting whose help says more than its row's line: the rest is behind an ⓘ after its
-    // name (gui/web/info-marker.js), so the row keeps one line of help.
+    // name (gui/shell/kit/web/info-marker.js), so the row keeps one line of help.
     if (field.info) { label.appendChild(omniaInfoMarker(field.label, field.info)); }
     head.appendChild(label);
     const control = (CONTROLS[field.control] || textControl)(field, form);

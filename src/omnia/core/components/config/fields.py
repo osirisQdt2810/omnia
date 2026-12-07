@@ -23,7 +23,7 @@ from typing import Any, Optional
 # whose entries are drawn from :attr:`ConfigField.entry_fields`, one note type at a time.
 # ``model_source`` is a model choice: a provider (a cloud service or one of the learner's own
 # endpoints, one ordered list) and one of its models, drawn by the shared model control
-# (``gui/web/model-source.js``). Its field stores the model id; the
+# (``gui/shell/kit/web/model-source.js``). Its field stores the model id; the
 # provider id is stored under :attr:`ConfigField.provider_key`, a ``str`` field of its own.
 FIELD_KINDS = (
     "bool",

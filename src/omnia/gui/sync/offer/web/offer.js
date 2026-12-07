@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  /** Post an op to Python through the shared sender (`omniaSend`, gui/web/bridge.js). */
+  /** Post an op to Python through the shared sender (`omniaSend`, gui/shell/kit/web/bridge.js). */
   function send(op, data, cb) {
     omniaSend("sync_offer", op, data, cb);
   }

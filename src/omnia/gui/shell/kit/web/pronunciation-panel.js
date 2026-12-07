@@ -4,8 +4,8 @@
  * Shared by Voice Answer's check in the reviewer and the Speech recognition playground in AI
  * settings, so a take is described the same way in both. ES5 and self-contained: the reviewer
  * evaluates it inside a snippet of its own. It needs the shared word drawing
- * (`gui/web/speech-words.js`) and, for a re-check picker, the two-source picker
- * (`gui/web/model-source.js`) defined before it.
+ * (`gui/shell/kit/web/speech-words.js`) and, for a re-check picker, the two-source picker
+ * (`gui/shell/kit/web/model-source.js`) defined before it.
  *
  * The payload is `core/intelligence/speech/pronunciation/check/report.py`'s: every word on screen comes from Python,
  * nothing here is worded. Text is written with `textContent` only: a transcript is whatever was

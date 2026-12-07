@@ -165,7 +165,7 @@ class TestPydanticKeepsTheVietnamese:
 
 class TestPagesGetTheLanguage:
     def test_with_i18n_bakes_the_language_in_when_the_page_is_built(self):
-        from omnia.gui.assets import with_i18n
+        from omnia.gui.shell.kit.assets import with_i18n
 
         english = with_i18n("run();")
         i18n.set_language("vi")
@@ -198,8 +198,8 @@ class TestTheBrowserHalf:
     """
 
     def _run(self, lang: str, body: str) -> str:
-        import omnia.gui.assets as page
-        from omnia.gui.assets import read_asset
+        import omnia.gui.shell.kit.assets as page
+        from omnia.gui.shell.kit.assets import read_asset
 
         script = (
             "const window = {__OMNIA_LANG: "

@@ -2,7 +2,7 @@
  * @fileoverview The note types a settings page manages: a list of the chosen ones, each with its
  * ×, and a box that adds one of the collection's others by name. Shared by the pages that keep
  * settings per note type (Memory Stages, Note Maintenance), prepended to their own script by
- * their builder; the decisions are the same as gui/note_type_selection.py's.
+ * their builder; the decisions are the same as gui/shell/kit/note_type_selection.py's.
  *
  * The chosen ones are listed in the collection's order, then the ones it lacks (renamed,
  * deleted, another device's), marked: their settings are kept. A typed name is added when it is

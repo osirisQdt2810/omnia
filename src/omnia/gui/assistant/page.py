@@ -2,7 +2,7 @@
 
 The Assistant is not a plugin (ADR-047): no card, no switch, no sidebar item. Its pane
 (``omnia:assistant``) opens from a button on the sidebar's Omnia row, beside Sync, and draws this
-page in its frame (``gui/embedded``). Everything that decides anything is in ``core/intelligence/assistant``;
+page in its frame (``gui/shell/kit/embedded``). Everything that decides anything is in ``core/intelligence/assistant``;
 the conversation is :class:`~.session.AssistantSession`'s, which outlives this page; this answers
 the page's ops and pushes the session's events into it.
 
@@ -32,8 +32,8 @@ from omnia.gui.assistant.composer_mic import ComposerMic
 from omnia.gui.assistant.html import AssistantHtml
 from omnia.gui.assistant.session import AssistantSession
 from omnia.gui.assistant.source_reader import SourceReader
-from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.settings.controls.feature_models import FeatureModels
+from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 
 logger = get_logger("assistant")
 

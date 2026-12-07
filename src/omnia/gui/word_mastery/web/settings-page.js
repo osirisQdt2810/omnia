@@ -23,7 +23,7 @@
   P.roles.forEach(function (role) { roleDefault[role.key] = role.overlay; });
 
   /**
-   * Post an op to Python through the shared sender (`omniaSend`, gui/web/bridge.js), which
+   * Post an op to Python through the shared sender (`omniaSend`, gui/shell/kit/web/bridge.js), which
    * waits for Anki's bridge.
    * @param {string} op
    * @param {!Object} data
@@ -586,7 +586,7 @@
     status.textContent = t("Saved", "Đã lưu");
     saidSaved = true;
   }
-  // Its pane left and opened again (gui/embedded `shown`): a Saved said before is old news.
+  // Its pane left and opened again (gui/shell/kit/embedded `shown`): a Saved said before is old news.
   window.__msShownAgain = function () {
     if (saidSaved) { changed(); }
   };

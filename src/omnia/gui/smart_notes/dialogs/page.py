@@ -6,7 +6,7 @@ controllers (config table, prompt↔graph sync, authoring, tools, transfer, and 
 AI settings), draws the page, and names the ops it answers. The pure row↔config mapping and the
 markup live in ``html.py``; each controller is the thin Qt/Anki glue for its slice.
 
-Drawn in the settings window, in Smart Notes' own pane (``gui/embedded``), and by
+Drawn in the settings window, in Smart Notes' own pane (``gui/shell/kit/embedded``), and by
 :class:`~omnia.gui.smart_notes.dialogs.studio.SmartNotesDialog` for a caller that still opens it
 as a window. Only loaded inside Anki.
 """
@@ -21,7 +21,7 @@ from omnia import active_voice_cache
 from omnia.core.components.logs import get_logger
 from omnia.core.system import anki_compat
 from omnia.core.system.native_runtimes.venvs import default_manager
-from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 from omnia.gui.smart_notes.dialogs.controllers import (
     AiSettingsLinkController,

@@ -6,7 +6,12 @@ import json
 
 import pytest
 
-from omnia.gui.embedded import Declined, EmbeddedFrames, EmbeddedPage, with_bridge
+from omnia.gui.shell.kit.embedded import (
+    Declined,
+    EmbeddedFrames,
+    EmbeddedPage,
+    with_bridge,
+)
 
 
 class _Page(EmbeddedPage):

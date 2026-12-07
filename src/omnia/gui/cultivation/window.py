@@ -1,6 +1,6 @@
 """Cultivation as a window of its own, for a caller that still opens it as one.
 
-A thin :class:`~omnia.gui.web_dialog.WebDialog` shell around
+A thin :class:`~omnia.gui.shell.kit.web_dialog.WebDialog` shell around
 :class:`~omnia.gui.cultivation.page.CultivationPage`, which is what Cultivation's pane draws
 inside the settings window. Only loaded inside Anki.
 """
@@ -10,8 +10,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from omnia.gui.cultivation.page import CultivationPage
-from omnia.gui.embedded import FrameHost
-from omnia.gui.web_dialog import WebDialog
+from omnia.gui.shell.kit.embedded import FrameHost
+from omnia.gui.shell.kit.web_dialog import WebDialog
 
 if TYPE_CHECKING:
     from omnia.plugins.progress.cultivation import CultivationPlugin

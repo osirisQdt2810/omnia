@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from omnia.gui.assets import with_i18n
 from omnia.gui.assistant import AssistantHtml
+from omnia.gui.shell.kit.assets import with_i18n
 from tests.gui.model_menu_page import MENU_STEPS
 
 _DOM = """

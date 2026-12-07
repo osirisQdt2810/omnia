@@ -4,7 +4,7 @@ Every provider is reached over the network (ADR-071): a cloud provider of the ki
 models Omnia knows it has, or one of the user's own endpoints, whose models the control asks the
 endpoint itself for (``live``: :class:`~omnia.core.intelligence.providers.endpoints.model_listing.
 EndpointModelLister`, through the page's ``omniaModelLoader``). The learner never types a model
-name. :class:`ModelSources` builds what the shared control (``gui/web/model-source.js``) draws,
+name. :class:`ModelSources` builds what the shared control (``gui/shell/kit/web/model-source.js``) draws,
 each provider named and ordered by :class:`~omnia.core.intelligence.providers.hub.views.provider_labels.
 ProviderLabels`; the value it gives back is a plain ``{provider, model}`` pair, the same ids a
 hub is asked with — and, for an endpoint that runs each model in a mode of its own (omnia-infer),
@@ -23,7 +23,7 @@ from typing import Any, Optional
 from omnia.core.intelligence.providers.hub.views.provider_labels import ProviderLabels
 from omnia.core.language.i18n import Text, t, tr
 
-#: The control's words (``gui/web/model-source.js`` holds none of its own).
+#: The control's words (``gui/shell/kit/web/model-source.js`` holds none of its own).
 LABELS = {
     "provider": Text("Provider", "Nhà cung cấp"),
     "model": Text("Model", "Model"),

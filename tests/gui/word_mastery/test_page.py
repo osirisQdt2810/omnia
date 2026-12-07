@@ -15,7 +15,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.gui.embedded import FrameHost  # noqa: E402
+from omnia.gui.shell.kit.embedded import FrameHost  # noqa: E402
 from omnia.gui.word_mastery import page as page_module  # noqa: E402
 from omnia.gui.word_mastery.page import (  # noqa: E402
     MemoryStagesPage,

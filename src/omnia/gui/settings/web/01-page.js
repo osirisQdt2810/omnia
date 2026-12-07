@@ -14,7 +14,7 @@
 
 (function () {
   /**
-   * Post an Omnia envelope to Python via the WebDialog bridge (`omniaSend`, gui/web/bridge.js,
+   * Post an Omnia envelope to Python via the WebDialog bridge (`omniaSend`, gui/shell/kit/web/bridge.js,
    * which waits for the bridge: this page asks for its pane's settings while it loads).
    * @param {string} op The op name (one of SettingsDialog.HANDLERS).
    * @param {!Object} data The op payload.
@@ -25,7 +25,7 @@
   }
 
   // The shared model picker asks one of the learner's endpoints for its models through this
-  // (gui/web/model-source.js); Python answers with omniaModelSourceLoaded(token, payload).
+  // (gui/shell/kit/web/model-source.js); Python answers with omniaModelSourceLoaded(token, payload).
   window.omniaModelLoader = function (request) {
     send("endpoint-models", request, null);
   };

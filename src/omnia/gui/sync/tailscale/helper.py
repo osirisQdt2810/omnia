@@ -36,7 +36,7 @@ from omnia.core.sync.tailscale import (
 )
 from omnia.core.system import anki_compat
 from omnia.core.system.network.progress_feedback import AnkiProgressFeedback
-from omnia.gui.embedded import PageOp
+from omnia.gui.shell.kit.embedded import PageOp
 from omnia.gui.sync.tailscale.row import TailscaleRow
 
 logger = get_logger("sync")

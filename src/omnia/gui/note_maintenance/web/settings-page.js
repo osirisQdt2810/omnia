@@ -2,7 +2,7 @@
  * @fileoverview Note Maintenance's settings page (gui/note_maintenance/page.py).
  *
  * Drawn from `window.__NM`, what Python baked in: the note types a maintenance run covers (the
- * shared note type list, gui/web/note-type-list.js). The selected one's tasks are asked for the
+ * shared note type list, gui/shell/kit/web/note-type-list.js). The selected one's tasks are asked for the
  * first time it is shown (`note_type`): its tasks in run order, each with its tick, ▲/▼ to move
  * the selected one, and its options — every control decided by Python (the settings page's
  * own rules), a field option a dropdown of THAT note type's fields, a field map two columns of
@@ -17,7 +17,7 @@
   const root = document.getElementById("nm-page");
 
   /**
-   * Post an op to Python through the shared sender (`omniaSend`, gui/web/bridge.js), which
+   * Post an op to Python through the shared sender (`omniaSend`, gui/shell/kit/web/bridge.js), which
    * waits for Anki's bridge.
    * @param {string} op
    * @param {!Object} data
@@ -444,7 +444,7 @@
     status.textContent = t("Saved", "Đã lưu");
     saidSaved = true;
   }
-  // Its pane left and opened again (gui/embedded `shown`): a Saved said before is old news.
+  // Its pane left and opened again (gui/shell/kit/embedded `shown`): a Saved said before is old news.
   window.__nmShownAgain = function () {
     if (saidSaved) { changed(); }
   };

@@ -22,7 +22,7 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.notes.card_template import type_answer_fields
 from omnia.core.language.notes.text import strip_markup
 from omnia.core.system import anki_compat
-from omnia.gui.assets import read_asset
+from omnia.gui.shell.kit.assets import read_asset
 from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     PANEL_TYPE,
     OverlayBuilder,

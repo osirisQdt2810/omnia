@@ -162,7 +162,7 @@ class FeatureStyle:
     Attributes:
         icon: SVG path data in a 24x24 viewBox, stroked with ``currentColor``. A TRUSTED constant,
             like :attr:`CategoryStyle.icon`.
-        hue: A name from the hue table in ``gui/web/tokens.css`` (``[data-hue="…"]``).
+        hue: A name from the hue table in ``gui/shell/kit/web/tokens.css`` (``[data-hue="…"]``).
     """
 
     icon: str

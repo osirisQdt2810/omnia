@@ -18,7 +18,7 @@ import omnia.gui.ai_settings.page as page_module  # noqa: E402
 from omnia.core.intelligence.providers.errors import ProviderError  # noqa: E402
 from omnia.core.language import i18n  # noqa: E402
 from omnia.core.language.i18n import Text  # noqa: E402
-from omnia.gui.web_dialog import WebDialog  # noqa: E402
+from omnia.gui.shell.kit.web_dialog import WebDialog  # noqa: E402
 
 
 class _VoiceCache:

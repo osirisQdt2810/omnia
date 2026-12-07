@@ -17,15 +17,15 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.gui.assets import (  # noqa: E402
+from omnia.gui.cultivation import html as html_module  # noqa: E402
+from omnia.gui.cultivation.page import CultivationPage  # noqa: E402
+from omnia.gui.shell.kit.assets import (  # noqa: E402
     info_marker,
     read_asset,
     with_i18n,
     with_sender,
 )
-from omnia.gui.cultivation import html as html_module  # noqa: E402
-from omnia.gui.cultivation.page import CultivationPage  # noqa: E402
-from omnia.gui.embedded import FrameHost  # noqa: E402
+from omnia.gui.shell.kit.embedded import FrameHost  # noqa: E402
 from omnia.plugins.progress.cultivation import CultivationPlugin  # noqa: E402
 from omnia.plugins.progress.cultivation.config import CultivationSettings  # noqa: E402
 

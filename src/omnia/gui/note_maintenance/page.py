@@ -1,6 +1,6 @@
 """Note Maintenance's settings page: the note types a run covers, their tasks and options.
 
-Drawn in Note Maintenance's own pane of the settings window (``gui/embedded``), under its switch
+Drawn in Note Maintenance's own pane of the settings window (``gui/shell/kit/embedded``), under its switch
 and its Guide, and by :class:`~omnia.gui.note_maintenance.panel.NoteMaintenanceSettingsDialog`
 for a caller that still opens it as a window. What it shows and what Save writes are decided by
 :class:`~omnia.gui.note_maintenance.form.NoteMaintenanceForm`; this module builds the document
@@ -22,7 +22,9 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.system import anki_compat
-from omnia.gui.assets import (
+from omnia.gui.note_maintenance.form import NoteMaintenanceForm
+from omnia.gui.settings.categories import feature_style
+from omnia.gui.shell.kit.assets import (
     info_marker,
     note_type_list,
     read_asset,
@@ -31,9 +33,7 @@ from omnia.gui.assets import (
     with_sender,
     with_tokens,
 )
-from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
-from omnia.gui.note_maintenance.form import NoteMaintenanceForm
-from omnia.gui.settings.categories import feature_style
+from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 
 logger = get_logger("note_maintenance")
 
@@ -143,8 +143,8 @@ class NoteMaintenancePage(EmbeddedPage):
 def build_note_maintenance_html(payload: Mapping[str, Any], *, dark: bool) -> str:
     """The page's document: its shell, sheet and script, with ``payload`` baked in.
 
-    The shared note type list (``gui/web/note-type-list.*``) and the ⓘ an option's name carries
-    when its help says more (``gui/web/info-marker.*``) come before the page's own.
+    The shared note type list (``gui/shell/kit/web/note-type-list.*``) and the ⓘ an option's name carries
+    when its help says more (``gui/shell/kit/web/info-marker.*``) come before the page's own.
     """
     list_css, list_js = note_type_list()
     info_css, info_js = info_marker()

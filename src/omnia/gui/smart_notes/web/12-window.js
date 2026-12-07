@@ -145,7 +145,7 @@
   }
 
   /**
-   * Smart Notes' Model section (gui/web/feature-models.js): its text and image model, each saved
+   * Smart Notes' Model section (gui/shell/kit/web/feature-models.js): its text and image model, each saved
    * as it is picked (`save_ai_choice`), the chips following what is now in use.
    * @param {!Object} models The section's payload (`CATALOG.ai_models`).
    * @return {!Element}

@@ -10,7 +10,7 @@
  * and draw nothing. A send made too early is retried shortly instead, for a bounded time: the
  * bridge connects within moments, or the page is not inside Anki at all, which is said in the
  * console rather than dropped silently. A page drawn in a pane's frame is given its `pycmd` by
- * the frame's own bridge (gui/embedded/frames.py), before any of its scripts run.
+ * the frame's own bridge (gui/shell/kit/embedded/frames.py), before any of its scripts run.
  */
 
 /**

@@ -1,6 +1,6 @@
 """Memory Stages' settings page: note types, card template roles, the answer overlay, thresholds.
 
-Drawn in Memory Stages' own pane of the settings window (``gui/embedded``), under its switch and
+Drawn in Memory Stages' own pane of the settings window (``gui/shell/kit/embedded``), under its switch and
 its Guide, and by :class:`~omnia.gui.word_mastery.dialog.WordMasteryDialog` for a caller that
 still opens it as a window. What it shows and what Save writes are decided by
 :class:`~omnia.gui.word_mastery.form.MemoryStagesForm`; this module builds the document and
@@ -25,7 +25,8 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core.language import i18n
-from omnia.gui.assets import (
+from omnia.gui.settings.categories import feature_style
+from omnia.gui.shell.kit.assets import (
     note_type_list,
     read_asset,
     script_safe,
@@ -33,8 +34,7 @@ from omnia.gui.assets import (
     with_sender,
     with_tokens,
 )
-from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
-from omnia.gui.settings.categories import feature_style
+from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.word_mastery.form import MemoryStagesForm
 from omnia.gui.word_mastery.inspector import NoteTypeInspector
 
@@ -144,7 +144,7 @@ class MemoryStagesPage(EmbeddedPage):
 def build_memory_stages_html(payload: Mapping[str, Any], *, dark: bool) -> str:
     """The page's document: its shell, sheet and script, with ``payload`` baked in.
 
-    The shared note type list (``gui/web/note-type-list.*``) comes before the page's own.
+    The shared note type list (``gui/shell/kit/web/note-type-list.*``) comes before the page's own.
     """
     list_css, list_js = note_type_list()
     return read_asset(__file__, "web", "settings-page.html").format(

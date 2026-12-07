@@ -7,8 +7,8 @@ link in it asks Python where it goes (``guide-link``) and draws the page it answ
 
 from __future__ import annotations
 
-from omnia.gui.assets import with_i18n
 from omnia.gui.settings import html as settings_html
+from omnia.gui.shell.kit.assets import with_i18n
 
 _PAGE = """
 const _create = document.createElement;

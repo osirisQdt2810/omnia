@@ -3,7 +3,7 @@
 Both diagnostic views draw from these rows: the speech-recognition playground in AI settings and
 Voice Answer's Pronunciation check in the reviewer. Every sentence is built here, in the
 interface language (the reviewer's script holds no wording of its own), so the two pages
-describe a word the same way. The shared script that draws them is ``gui/web/speech-words.js``.
+describe a word the same way. The shared script that draws them is ``gui/shell/kit/web/speech-words.js``.
 """
 
 from __future__ import annotations
