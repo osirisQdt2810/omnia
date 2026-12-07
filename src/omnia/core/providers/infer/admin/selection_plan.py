@@ -62,11 +62,19 @@ class SelectionPlan:
         return SelectionUpdate(**self._kinds)
 
     def _others(self, kind: str, model: str) -> tuple[Any, ...]:
-        """Every model the server serves as ``kind`` but ``model``, in its own mode."""
+        """Every model ``kind`` serves but ``model``, in its own mode: as this plan already
+        has it, else as the server serves it now.
+
+        A served model the server's filter no longer offers (``filtered``) is left out: named
+        again, it would have the whole update refused (``400 model_not_offered``).
+        """
         from omnia.core.providers.infer.contract import ModelChoice
 
+        planned = self._kinds.get(kind)
+        if planned is not None:
+            return tuple(choice for choice in planned if choice.model != model)
         return tuple(
             ModelChoice(model=served.model, mode=served.mode or "cpu")
             for served in self._served.served(kind)
-            if served.model != model
+            if served.model != model and not served.filtered
         )

@@ -26,6 +26,17 @@ class TestCaching:
         assert first == second
         assert len(transport.calls) == 1
 
+    def test_a_caller_changing_its_list_never_changes_the_kept_one(
+        self, fake_transport
+    ):
+        transport = fake_transport([(200, _ANSWER)])
+        catalog = InferVoiceCatalog(InferClientFactory(transport=transport))
+
+        catalog.voices(_CONFIG, "kokoro-82m").clear()
+
+        assert len(catalog.voices(_CONFIG, "kokoro-82m")) == 1
+        assert len(transport.calls) == 1
+
     def test_refresh_asks_again(self, fake_transport):
         transport = fake_transport([(200, _ANSWER), (200, _ANSWER)])
         catalog = InferVoiceCatalog(InferClientFactory(transport=transport))
