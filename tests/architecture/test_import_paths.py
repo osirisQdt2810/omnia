@@ -133,7 +133,7 @@ def _omnia_refs(module: ModuleFile) -> list[ImportRef]:
     return [
         ref
         for ref in module.imports()
-        if ref.module.partition(".")[0] in ("omnia", "tests")
+        if ref.module.partition(".")[0] in ("omnia", "tests", "scripts")
     ]
 
 

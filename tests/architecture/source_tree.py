@@ -5,9 +5,10 @@ module that exists, does ``core`` import a plugin, how many modules does a packa
 index reads the source with :mod:`ast` and never imports it, so a module that needs a real Anki
 (or a runtime venv's engine) is checked like any other.
 
-:class:`SourceTree` maps every dotted name under ``src/omnia`` (``omnia.*``) and ``tests/``
-(``tests.*``) to a :class:`ModuleFile`, which knows its imports and the names it binds at module
-level.
+:class:`SourceTree` maps every dotted name under ``src/omnia`` (``omnia.*``), ``tests/``
+(``tests.*``) and ``scripts/`` (``scripts.*``) to a :class:`ModuleFile`, which knows its imports
+and the names it binds at module level. ``scripts/`` is indexed so a moved path that the
+packaging, evaluation or guide-shot tools import fails the import checks too.
 """
 
 from __future__ import annotations
@@ -158,7 +159,7 @@ def _bind_block(body: list[ast.stmt], names: set[str]) -> None:
 
 
 class SourceTree:
-    """Every module under ``src/omnia`` and ``tests/``, by dotted name."""
+    """Every module under ``src/omnia``, ``tests/`` and ``scripts/``, by dotted name."""
 
     #: Test folders run by path as scripts, not collected and not packages.
     SCRIPT_FOLDERS = ("smoke", "benchmarks")
@@ -167,6 +168,7 @@ class SourceTree:
         self.repo_root = repo_root
         self.src_root = repo_root / "src"
         self.tests_root = repo_root / "tests"
+        self.scripts_root = repo_root / "scripts"
 
     @cached_property
     def modules(self) -> dict[str, ModuleFile]:
@@ -174,6 +176,7 @@ class SourceTree:
         for root, top in (
             (self.src_root, self.src_root / "omnia"),
             (self.repo_root, self.tests_root),
+            (self.repo_root, self.scripts_root),
         ):
             for path in sorted(top.rglob("*.py")):
                 if "__pycache__" in path.parts:
