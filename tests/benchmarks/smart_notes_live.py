@@ -107,10 +107,10 @@ from omnia.core.intelligence.providers.hub.usage import (  # noqa: E402
 )
 from omnia.core.system.network.limiter import PROVIDER_LIMITER  # noqa: E402
 from omnia.core.system.network.transport import UrllibHttpClient  # noqa: E402
-from omnia.plugins.smart_notes.integration.generation import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.generation import (  # noqa: E402
     batch as batch_module,
 )
-from omnia.plugins.smart_notes.integration.generation.progress import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.generation.progress import (  # noqa: E402
     Silent,
 )
 
@@ -844,7 +844,7 @@ class ArmRunner:
 
     def run(self, spec: ArmSpec, repeat: int) -> ArmResult:
         """Generate every sample under ``spec`` and return what it cost."""
-        from omnia.plugins.smart_notes.config import SmartNotesSettings
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesSettings
 
         settings = SmartNotesSettings.parse_obj(
             _settings_for(self._blob, self._note_type, spec)
@@ -1076,9 +1076,12 @@ def main(argv: list[str]) -> int:
 
     from omnia.core.components.config import ConfigLoader, ConfigRepository
     from omnia.core.intelligence.providers import ProviderHub
-    from omnia.plugins.smart_notes.config import SmartNotesSettings
-    from omnia.plugins.smart_notes.engine import GenerationService
-    from omnia.plugins.smart_notes.engine.tools import UserToolLoader, UserToolStore
+    from omnia.plugins.intelligence.smart_notes.config import SmartNotesSettings
+    from omnia.plugins.intelligence.smart_notes.engine import GenerationService
+    from omnia.plugins.intelligence.smart_notes.engine.tools import (
+        UserToolLoader,
+        UserToolStore,
+    )
 
     specs = [ArmSpec.parse(text) for text in args.arms]
 

@@ -93,7 +93,9 @@ class TestTheOverwriteScopeControl:
     def test_the_page_offers_exactly_the_scopes_the_model_accepts(self):
         """A value the picker can produce that the settings model rejects is an unopenable
         panel — the failure #92 was about, one dialog along."""
-        from omnia.plugins.smart_notes.provenance import SCOPES
+        from omnia.plugins.intelligence.smart_notes.generation.records.provenance import (
+            SCOPES,
+        )
 
         page = _text("web", "page.html")
         block = page[page.index('id="sn-opt-overwrite-scope"') :]

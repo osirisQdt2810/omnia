@@ -30,13 +30,11 @@ RATCHET: dict[str, frozenset[str]] = {
     "R4": frozenset(
         {
             "omnia.gui",
-            "omnia.plugins",
         }
     ),
     "R4-roots": frozenset(
         {
             "omnia.gui=20",
-            "omnia.plugins=8",
         }
     ),
     "R5": frozenset(
@@ -44,9 +42,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.plugins.reviewing.word_mastery.domain.overlay.quiz",
             "omnia.plugins.samples.sample_library.features.thread_view.domain",
             "omnia.plugins.samples.sample_library.features.thread_view.integration",
-            "omnia.plugins.smart_notes.engine.tools.builtin.cloze",
-            "omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio",
-            "omnia.plugins.smart_notes.engine.tools.user.trial",
         }
     ),
     "R7": frozenset(
@@ -58,8 +53,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.gui.smart_notes.html",
             "omnia.gui.sync.html",
             "omnia.gui.sync.offer.html",
-            "omnia.plugins.smart_notes.engine.execution.batching.chunk",
-            "omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio.codecs",
         }
     ),
     "R8": frozenset(
@@ -74,13 +67,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.plugins.samples.sample_library.domain.catalog.catalog",
             "omnia.plugins.samples.sample_library.domain.catalog.sample",
             "omnia.plugins.samples.sample_library.services.library",
-            "omnia.plugins.smart_notes.authoring.prompts.auto_smart",
-            "omnia.plugins.smart_notes.engine.tools.builtin.cloze.tool",
-            "omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio.tool",
-            "omnia.plugins.smart_notes.integration.external.installer.installer",
-            "omnia.plugins.smart_notes.integration.external.integrations",
-            "omnia.plugins.smart_notes.integration.generation.batch.live_note",
-            "omnia.plugins.smart_notes.integration.notes",
         }
     ),
     "R9": frozenset(
@@ -102,9 +88,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.plugins.reviewing.auto_flip:logic",
             "omnia.plugins.reviewing.auto_flip:media_watch",
             "omnia.plugins.reviewing.auto_flip:runtime",
-            "omnia.plugins.smart_notes:account",
-            "omnia.plugins.smart_notes:gen_status",
-            "omnia.plugins.smart_notes:provenance",
         }
     ),
     "R12": frozenset(
@@ -132,7 +115,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.plugins.samples.sample_library.domain",
             "omnia.plugins.samples.sample_library.features.thread_view.domain",
             "omnia.plugins.samples.sample_library.features.thread_view.integration",
-            "omnia.plugins.smart_notes.integration",
         }
     ),
     "R15": frozenset(

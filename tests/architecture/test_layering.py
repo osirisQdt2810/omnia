@@ -43,7 +43,7 @@ class _Plugins:
     """Which package of ``omnia.plugins`` is a plugin: the one whose ``__init__`` registers it.
 
     Plugins nest under their section (``omnia.plugins.grading.typed_accuracy``) or sit at the top
-    (``omnia.plugins.smart_notes``), so a plugin is found by what its ``__init__`` does, not by
+    (``omnia.plugins.intelligence.smart_notes``), so a plugin is found by what its ``__init__`` does, not by
     its depth.
     """
 
@@ -113,7 +113,7 @@ class TestLayering:
         assert found == []
 
     def test_the_plugins_are_found(self, plugins):
-        assert "omnia.plugins.smart_notes" in plugins.packages
+        assert "omnia.plugins.intelligence.smart_notes" in plugins.packages
         assert "omnia.plugins.grading.typed_accuracy" in plugins.packages
         assert "omnia.plugins.grading" in plugins.sections
 

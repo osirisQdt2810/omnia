@@ -39,7 +39,7 @@ from omnia.gui.smart_notes.dialogs.controllers.graph import (  # noqa: E402
     GraphController,
     _DepPlan,
 )
-from omnia.plugins.smart_notes.config import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.config import (  # noqa: E402
     FieldToolConfig,
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
@@ -161,7 +161,7 @@ class TestPlanDepClassification:
 class TestReconcileRows:
     def test_fresh_classification_adds_auto_edges(self):
         ctrl = _graph()
-        from omnia.plugins.smart_notes.authoring import EdgeKinding
+        from omnia.plugins.intelligence.smart_notes.authoring import EdgeKinding
 
         rows = [_row("Example", "Use {{Kanji}}.")]
         plan = _DepPlan(
@@ -196,7 +196,7 @@ class TestReconcileRows:
         # The prompt is the source of truth: reconcile RE-COLOURS Reading soft→hard per the fresh
         # classification (its auto=False existence is preserved; only the kind changes).
         ctrl = _graph()
-        from omnia.plugins.smart_notes.authoring import EdgeKinding
+        from omnia.plugins.intelligence.smart_notes.authoring import EdgeKinding
 
         rows = [
             _row(
@@ -659,7 +659,7 @@ class TestThePreviewNamesOnlyWhatWasRead:
     """
 
     def _rule(self, **kw):
-        from omnia.plugins.smart_notes.config import (
+        from omnia.plugins.intelligence.smart_notes.config import (
             CompiledToolSpec,
             SmartNotesFieldRule,
         )
@@ -694,7 +694,7 @@ class TestThePreviewNamesOnlyWhatWasRead:
         still there, so the classifier keeps a ``FieldDep(WORD, auto=True)`` on the rule. The
         chain never reads the prompt, so WORD is not an input — it is only an edge.
         """
-        from omnia.plugins.smart_notes.config import FieldDep
+        from omnia.plugins.intelligence.smart_notes.config import FieldDep
 
         rule = self._rule(
             prompt="say {{WORD}}",
@@ -707,7 +707,7 @@ class TestThePreviewNamesOnlyWhatWasRead:
 
     def test_a_hand_drawn_soft_edge_is_not_listed(self):
         # Soft means "order me after this", never "read this". The general form of the above.
-        from omnia.plugins.smart_notes.config import FieldDep
+        from omnia.plugins.intelligence.smart_notes.config import FieldDep
 
         rule = self._rule(
             depends_on=[FieldDep(field="Meaning", kind="soft", auto=False)]
@@ -717,7 +717,10 @@ class TestThePreviewNamesOnlyWhatWasRead:
 
     def test_a_prompt_the_chain_DOES_read_is_listed(self):
         # The negative must not overshoot: an `ai` tool's inputs ARE its prompt refs.
-        from omnia.plugins.smart_notes.config import CompiledToolSpec, FieldDep
+        from omnia.plugins.intelligence.smart_notes.config import (
+            CompiledToolSpec,
+            FieldDep,
+        )
 
         rule = self._rule(
             prompt="define {{WORD}}",
@@ -747,10 +750,10 @@ class TestThePreviewSaysWhatItActuallyRead:
         return controller._preview_inputs(rule, fields)
 
     def _rule(self, **kw):
-        from omnia.plugins.smart_notes.config import (
+        from omnia.plugins.intelligence.smart_notes.config import (
             SmartNotesFieldConfig,
         )
-        from omnia.plugins.smart_notes.engine import compile_field_rule
+        from omnia.plugins.intelligence.smart_notes.engine import compile_field_rule
 
         row = SmartNotesFieldConfig(
             field="Audio", enabled=True, type="text", tools=[], **kw
@@ -759,7 +762,7 @@ class TestThePreviewSaysWhatItActuallyRead:
 
     def test_a_field_a_tool_param_names_is_shown(self, monkeypatch):
         """The case that was wrong: the tool's input, not the prompt's."""
-        from omnia.plugins.smart_notes.config import CompiledToolSpec
+        from omnia.plugins.intelligence.smart_notes.config import CompiledToolSpec
 
         rule = self._rule(prompt="say {{Word}}").copy(
             update={
@@ -776,7 +779,7 @@ class TestThePreviewSaysWhatItActuallyRead:
         assert "Sentence" in shown
 
     def test_its_sample_value_comes_along(self):
-        from omnia.plugins.smart_notes.config import CompiledToolSpec
+        from omnia.plugins.intelligence.smart_notes.config import CompiledToolSpec
 
         rule = self._rule(prompt="say {{Word}}").copy(
             update={
@@ -969,7 +972,9 @@ class TestAPinOnTheRetiredSlotIsShownAsItsEndpoint:
         from omnia.core.components.config.repository import ConfigRepository
         from omnia.core.components.config.storage.loader import ConfigLoader
         from omnia.core.system import anki_compat
-        from omnia.plugins.smart_notes.integration.store import SmartNotesStore
+        from omnia.plugins.intelligence.smart_notes.generation.records.store import (
+            SmartNotesStore,
+        )
 
         (config_dir / "providers.toml").write_text(
             '[llm.openai_compatible]\nbase_url = "https://gpu.example/v1"\n'
@@ -1269,7 +1274,7 @@ class TestTheOneOffPromptUsesSmartNotesHub:
 
     def test_it_is_handed_the_plugins_providers(self, monkeypatch):
         import omnia.gui.smart_notes.dialogs as dialogs
-        from omnia.plugins.smart_notes.integration.editing import field_menu
+        from omnia.plugins.intelligence.smart_notes.generation import field_menu
 
         made: list = []
 

@@ -4,7 +4,7 @@ Pure: the config models, the provider catalog and the tool registry, nothing fro
 The page itself is built by :mod:`~omnia.gui.smart_notes.html`.
 
 - :class:`FieldRowCodec`: one table row per field, mapped to and from
-  :class:`~omnia.plugins.smart_notes.config.SmartNotesFieldConfig`.
+  :class:`~omnia.plugins.intelligence.smart_notes.config.SmartNotesFieldConfig`.
 - :class:`PagePayload`: what the ``load`` op answers, and the catalog the page is baked with.
 
 The dependency graph's payload is :mod:`~omnia.gui.smart_notes.dependency_graph`'s.
@@ -16,7 +16,7 @@ from collections.abc import Mapping
 
 from omnia.core.intelligence.providers.tts import TTS_PROVIDERS
 from omnia.gui.smart_notes.dependency_graph import DependencyGraphPayload
-from omnia.plugins.smart_notes.config import (
+from omnia.plugins.intelligence.smart_notes.config import (
     DEFAULT_TOOL_NAME,
     CompiledToolSpec,
     FieldDep,
@@ -24,8 +24,12 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
 )
-from omnia.plugins.smart_notes.engine.tools.registry import chain_reads_prompt
-from omnia.plugins.smart_notes.engine.voice.voice_pick import random_voice_catalog
+from omnia.plugins.intelligence.smart_notes.engine.tools.registry import (
+    chain_reads_prompt,
+)
+from omnia.plugins.intelligence.smart_notes.engine.voice.voice_pick import (
+    random_voice_catalog,
+)
 
 #: The kinds of field a row can generate, in the order the page offers them.
 FIELD_TYPES = ("text", "tts", "image")
@@ -298,7 +302,7 @@ class FieldRowCodec:
         """Whether a row's chain, as the page holds it, reads the field's prompt.
 
         The Prompt cell fades for a chain that never reads it. That answer is the engine's own
-        (:func:`~omnia.plugins.smart_notes.engine.tools.registry.chain_reads_prompt`), asked here
+        (:func:`~omnia.plugins.intelligence.smart_notes.engine.tools.registry.chain_reads_prompt`), asked here
         rather than re-derived in the page: ``reads_prompt`` is a tool's Python classmethod and
         depends on its params (``cloze`` reads the prompt only while ``sentence_field`` is blank),
         and a user tool may answer it any way it likes. A tool that never declares it, or that this

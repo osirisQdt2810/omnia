@@ -10,8 +10,11 @@ import pytest
 from omnia.gui.smart_notes.dependency_graph import DependencyGraphPayload
 from omnia.gui.smart_notes.html import build_smart_notes_html
 from omnia.gui.smart_notes.payload import FieldRowCodec, PagePayload
-from omnia.plugins.smart_notes.authoring import AutoSmartField, apply_auto_smart
-from omnia.plugins.smart_notes.config import (
+from omnia.plugins.intelligence.smart_notes.authoring import (
+    AutoSmartField,
+    apply_auto_smart,
+)
+from omnia.plugins.intelligence.smart_notes.config import (
     MAX_NOTES_PER_CALL,
     MAX_WORKERS,
     FieldDep,
@@ -1102,7 +1105,7 @@ class TestHowFastAFieldsVoiceSpeaks:
         return [row]
 
     def _stored(self, speed):
-        from omnia.plugins.smart_notes.config import SmartNotesFieldConfig
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldConfig
 
         return [SmartNotesFieldConfig(field="Audio", type="tts", speed=speed)]
 
@@ -1412,7 +1415,7 @@ class TestAnEdgeKnowsWhetherItActuallyBlocks:
 
     def _edges(self, depends_on=(), prompt="Define {{Word}}"):
         from omnia.gui.smart_notes.dependency_graph import DependencyGraphPayload
-        from omnia.plugins.smart_notes.config import (
+        from omnia.plugins.intelligence.smart_notes.config import (
             SmartNotesFieldConfig,
             SmartNotesNoteTypeConfig,
         )
@@ -1442,7 +1445,7 @@ class TestAnEdgeKnowsWhetherItActuallyBlocks:
         assert edges[("Word", "Definition")]["blocks"] is True
 
     def test_a_hard_edge_nothing_reads_does_not(self):
-        from omnia.plugins.smart_notes.config import FieldDep
+        from omnia.plugins.intelligence.smart_notes.config import FieldDep
 
         edges = self._edges(depends_on=[FieldDep(field="Notes", kind="hard")])
 
@@ -1453,7 +1456,7 @@ class TestAnEdgeKnowsWhetherItActuallyBlocks:
         ), "the gen-order preview would mark this node blocked, and the run would generate it"
 
     def test_a_soft_edge_never_blocks(self):
-        from omnia.plugins.smart_notes.config import FieldDep
+        from omnia.plugins.intelligence.smart_notes.config import FieldDep
 
         edges = self._edges(depends_on=[FieldDep(field="Notes", kind="soft")])
 
@@ -1462,7 +1465,7 @@ class TestAnEdgeKnowsWhetherItActuallyBlocks:
     def test_a_softened_read_source_stops_blocking(self):
         """The kind override still works: a source the chain DOES read, marked soft, orders
         without blocking."""
-        from omnia.plugins.smart_notes.config import FieldDep
+        from omnia.plugins.intelligence.smart_notes.config import FieldDep
 
         edges = self._edges(depends_on=[FieldDep(field="Word", kind="soft")])
 

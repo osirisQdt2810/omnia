@@ -26,10 +26,16 @@ from omnia.core.system.network.transport import (
     ThrottledHttpClient,
     UrllibHttpClient,
 )
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools.base import Produced, Tool, ToolContext
-from omnia.plugins.smart_notes.engine.tools.base import ToolRequest as _ToolRequest
-from omnia.plugins.smart_notes.engine.tools.registry import register_tool
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools.base import (
+    Produced,
+    Tool,
+    ToolContext,
+)
+from omnia.plugins.intelligence.smart_notes.engine.tools.base import (
+    ToolRequest as _ToolRequest,
+)
+from omnia.plugins.intelligence.smart_notes.engine.tools.registry import register_tool
 
 # The task template the batching envelope quotes, and the {{Field}} refs inside it. The fake
 # has to read both to answer an item the way the solo path would have.

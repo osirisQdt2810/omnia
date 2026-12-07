@@ -3001,17 +3001,8 @@ from typing import ClassVar
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import (
-    Empty,
-    NotApplicable,
-    Produced,
-    Tool,
-    ToolContext,
-    ToolOutcome,
-    ToolRequest,
-    register_tool,
-)
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import Empty, NotApplicable, Produced, Tool, ToolContext, ToolOutcome, ToolRequest, register_tool
 
 
 class ExtractAudioFileNameParams(PersistedModel):
@@ -3082,7 +3073,7 @@ def _field_value(fields, name):
 
 def _first_value(request):
     """Fall back to the field this rule's prompt references first, else the base field."""
-    from omnia.plugins.smart_notes.engine.rules import rule_source_fields
+    from omnia.plugins.intelligence.smart_notes.engine.rules import rule_source_fields
 
     sources = rule_source_fields(request.rule)
     fallback = sources[0] if sources else request.rule.base_field
@@ -3103,17 +3094,8 @@ from typing import ClassVar
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import (
-    Empty,
-    NotApplicable,
-    Produced,
-    Tool,
-    ToolContext,
-    ToolOutcome,
-    ToolRequest,
-    register_tool,
-)
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import Empty, NotApplicable, Produced, Tool, ToolContext, ToolOutcome, ToolRequest, register_tool
 
 # The primary meaning is the text that is BOTH bold and underlined, nested either way round.
 _PRIMARY = re.compile(
@@ -3196,17 +3178,8 @@ from typing import ClassVar
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import (
-    Empty,
-    NotApplicable,
-    Produced,
-    Tool,
-    ToolContext,
-    ToolOutcome,
-    ToolRequest,
-    register_tool,
-)
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import Empty, NotApplicable, Produced, Tool, ToolContext, ToolOutcome, ToolRequest, register_tool
 
 
 class FormatPrimaryMeaningParams(PersistedModel):
@@ -3272,17 +3245,8 @@ from typing import ClassVar
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import (
-    Empty,
-    NotApplicable,
-    Produced,
-    Tool,
-    ToolContext,
-    ToolOutcome,
-    ToolRequest,
-    register_tool,
-)
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import Empty, NotApplicable, Produced, Tool, ToolContext, ToolOutcome, ToolRequest, register_tool
 
 _POS = ("noun", "verb", "adjective", "adverb")
 
@@ -3380,17 +3344,8 @@ from typing import ClassVar
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import (
-    Empty,
-    NotApplicable,
-    Produced,
-    Tool,
-    ToolContext,
-    ToolOutcome,
-    ToolRequest,
-    register_tool,
-)
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import Empty, NotApplicable, Produced, Tool, ToolContext, ToolOutcome, ToolRequest, register_tool
 
 # The same voices and file names the card templates and the one-off batch use.
 _VOICES = ["en-US-AndrewNeural", "en-US-BrianNeural", "en-US-EmmaNeural", "en-US-AvaNeural",

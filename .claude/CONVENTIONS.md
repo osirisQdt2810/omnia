@@ -218,7 +218,7 @@ That is the shape to avoid. When you write or move code:
   `progress`, `general`) whose `__init__.py` declares its `Section` with `@register_section`,
   and every component sits at `plugins/<section>/<plugin>/` under the section its `group`
   names (`tests/architecture/test_sections.py`). Grading's section settings sit under
-  `plugins/grading/settings/`. The one exception is `plugins/smart_notes`, kept on the
+  `plugins/grading/settings/`. The one exception is `plugins/intelligence/smart_notes`, kept on the
   ADR-039 import surface. A plugin imports neither another plugin nor its own section package.
 - **A feature plugin is layered**, using only the layers it needs:
   `plugins/<section>/<name>/__init__.py` (the component + `@register`, nothing else — pinned by
@@ -246,7 +246,7 @@ That is the shape to avoid. When you write or move code:
   `LONG_MODULES` is a shrink-only ratchet: a listed module may not grow past its ceiling, and
   its entry goes once it is back under the limit. The remaining entries are exemptions, each
   with its reason written beside it in the test (the two venv-side servers, which run as a lone
-  `python -I` script; `plugins/smart_notes/config.py`, on the ADR-039 surface). A new entry
+  `python -I` script; `plugins/intelligence/smart_notes/config.py`, on the ADR-039 surface). A new entry
   needs a reason that holds as well as those; "it is long" is not one. Help-content modules
   (words, not logic) are `CONTENT_MODULES`.
 - **Splitting a module into a package keeps its import path**: `foo.py` becomes `foo/` with

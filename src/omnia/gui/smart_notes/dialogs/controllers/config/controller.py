@@ -24,13 +24,13 @@ from omnia.gui.smart_notes.dialogs.controllers.config.integrations import (
     ClipperIntegrations,
 )
 from omnia.gui.smart_notes.payload import FieldRowCodec, PagePayload
-from omnia.plugins.smart_notes.config import (
+from omnia.plugins.intelligence.smart_notes.config import (
     MAX_NOTES_PER_CALL,
     MAX_WORKERS,
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
 )
-from omnia.plugins.smart_notes.gen_status import (
+from omnia.plugins.intelligence.smart_notes.generation.records.gen_status import (
     STATUS_FIELD,
     note_types_needing_status_field,
     smart_field_names,
@@ -334,7 +334,7 @@ class ConfigController:
 
         A key whose value EQUALS the stored one is left out too, and that is not an
         optimisation. Naming a key here marks it set on the model, and
-        :meth:`~omnia.plugins.smart_notes.config.SmartNotesSettings.dict` serializes exactly the
+        :meth:`~omnia.plugins.intelligence.smart_notes.config.SmartNotesSettings.dict` serializes exactly the
         keys that are set — so including an unchanged value would make merely opening the dialog
         and pressing Save write two keys that a pre-ADR-010 device rejects with a crash on every
         note-add hook. Untouched stays unwritten.

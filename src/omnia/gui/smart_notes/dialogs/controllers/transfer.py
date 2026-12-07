@@ -1,6 +1,6 @@
 """The Export / Import buttons: moving one note type's setup between collections.
 
-Thin Qt glue over :mod:`omnia.plugins.smart_notes.transfer`. Everything that decides anything
+Thin Qt glue over :mod:`omnia.plugins.intelligence.smart_notes.transfer`. Everything that decides anything
 — what a bundle contains, how fields map, what an import would do — lives there and is pure;
 this owns the file dialogs, the collection handle, and the shape of what the page is told.
 
@@ -22,11 +22,11 @@ from omnia import addon_user_files_dir
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, message_of, t, tr
 from omnia.core.system import anki_compat
-from omnia.plugins.smart_notes.engine.tools.user.guard import risky_operations
-from omnia.plugins.smart_notes.engine.tools.user.loader import UserToolLoader
-from omnia.plugins.smart_notes.engine.tools.user.naming import USER_TOOL_PREFIX
-from omnia.plugins.smart_notes.engine.tools.user.store import UserToolStore
-from omnia.plugins.smart_notes.transfer import (
+from omnia.plugins.intelligence.smart_notes.toolbox.user.guard import risky_operations
+from omnia.plugins.intelligence.smart_notes.toolbox.user.loader import UserToolLoader
+from omnia.plugins.intelligence.smart_notes.toolbox.user.naming import USER_TOOL_PREFIX
+from omnia.plugins.intelligence.smart_notes.toolbox.user.store import UserToolStore
+from omnia.plugins.intelligence.smart_notes.transfer import (
     MODE_CLONE,
     MODE_CREATE,
     MODE_OVERWRITE,
@@ -35,8 +35,11 @@ from omnia.plugins.smart_notes.transfer import (
     ImportPlanner,
     TransferError,
 )
-from omnia.plugins.smart_notes.transfer.bundle import BundleError, parse_bundle
-from omnia.plugins.smart_notes.transfer.remap import suggest_renames
+from omnia.plugins.intelligence.smart_notes.transfer.bundle import (
+    BundleError,
+    parse_bundle,
+)
+from omnia.plugins.intelligence.smart_notes.transfer.remap import suggest_renames
 
 logger = get_logger("smart_notes")
 

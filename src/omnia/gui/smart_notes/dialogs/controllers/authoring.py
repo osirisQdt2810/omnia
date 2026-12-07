@@ -28,11 +28,11 @@ from omnia.gui.smart_notes.dialogs.controllers.graph import GraphController
 from omnia.gui.smart_notes.payload import FieldRowCodec
 
 if TYPE_CHECKING:
-    from omnia.plugins.smart_notes.config import (
+    from omnia.plugins.intelligence.smart_notes.config import (
         SmartNotesFieldRule,
         SmartNotesNoteTypeConfig,
     )
-    from omnia.plugins.smart_notes.engine import GenerationResult
+    from omnia.plugins.intelligence.smart_notes.engine import GenerationResult
 
 
 def _truncate(value: str, limit: int = 120) -> str:
@@ -83,7 +83,10 @@ class AuthoringController:
             list(data.get("decks", [])),
         )
 
-        from omnia.plugins.smart_notes.authoring import PromptAuthor, candidate_fields
+        from omnia.plugins.intelligence.smart_notes.authoring import (
+            PromptAuthor,
+            candidate_fields,
+        )
 
         candidates = candidate_fields(config)
         if not candidates:
@@ -155,7 +158,7 @@ class AuthoringController:
             name for name in smart_note_type_fields(note_type) if name != field
         ]
 
-        from omnia.plugins.smart_notes.authoring import PromptAuthor
+        from omnia.plugins.intelligence.smart_notes.authoring import PromptAuthor
 
         anki_compat.run_in_background(
             lambda: PromptAuthor(hub.llm()).improve(
@@ -219,7 +222,7 @@ class AuthoringController:
             )
             return
 
-        from omnia.plugins.smart_notes.authoring import PromptAuthor
+        from omnia.plugins.intelligence.smart_notes.authoring import PromptAuthor
 
         def work() -> tuple[dict[str, str], dict[str, list[dict[str, Any]]]]:
             improved = PromptAuthor(hub.llm()).improve_all(
@@ -260,7 +263,7 @@ class AuthoringController:
         ``window.__snPreviewResult``.
 
         The rule is built by the SAME compiler the engine uses
-        (:func:`~omnia.plugins.smart_notes.engine.rules.compile_field_rule`, via
+        (:func:`~omnia.plugins.intelligence.smart_notes.engine.rules.compile_field_rule`, via
         :func:`~omnia.gui.smart_notes.html.field_configs_from_payload`) rather than field-by-field
         here. That is what keeps the preview honest as the row grows state: it inherits the
         posted TOOL CHAIN (a row configured "cloze → ai" previews cloze first, and costs nothing
@@ -268,7 +271,7 @@ class AuthoringController:
         with no second place for those rules to drift.
         """
         from omnia.gui.smart_notes.payload import FieldRowCodec
-        from omnia.plugins.smart_notes.engine import (
+        from omnia.plugins.intelligence.smart_notes.engine import (
             GenerationService,
             compile_field_rule,
         )
@@ -355,7 +358,7 @@ class AuthoringController:
         it — added back here or the preview would claim to have run on nothing. Values are
         looked up case-insensitively (Anki field names are) and truncated.
         """
-        from omnia.plugins.smart_notes.engine.rules import rule_inputs
+        from omnia.plugins.intelligence.smart_notes.engine.rules import rule_inputs
 
         lower = {name.strip().lower(): value for name, value in fields.items()}
         out: list[dict[str, str]] = []

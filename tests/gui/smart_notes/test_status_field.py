@@ -20,12 +20,14 @@ from omnia.gui.smart_notes.dialogs.controllers.config import (  # noqa: E402
 from omnia.gui.smart_notes.dialogs.controllers.config import (  # noqa: E402
     controller as config_controller,
 )
-from omnia.plugins.smart_notes.config import (  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.config import (  # noqa: E402
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
 )
-from omnia.plugins.smart_notes.gen_status import STATUS_FIELD  # noqa: E402
+from omnia.plugins.intelligence.smart_notes.generation.records.gen_status import (  # noqa: E402
+    STATUS_FIELD,
+)
 
 
 class _Store:

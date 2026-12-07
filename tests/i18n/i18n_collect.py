@@ -375,7 +375,7 @@ def area_of(path: str) -> str:
 class Pending:
     """The areas a lane has not finished yet: ``tests/i18n/pending/*.txt``, one glob per line.
 
-    A glob is relative to ``src/omnia`` (``plugins/smart_notes/**``); ``#`` starts a comment;
+    A glob is relative to ``src/omnia`` (``plugins/intelligence/smart_notes/**``); ``#`` starts a comment;
     a line starting ``!`` takes files back out (``!core/language/i18n.py`` after ``core/**``). ``*``
     crosses folders (``fnmatch``), so ``gui/sync/**`` covers everything below it.
     """

@@ -411,7 +411,9 @@ class TestTheUsageTablesOpenWithoutSmartNotes:
     def test_an_unreadable_rules_store_falls_back_to_the_central_defaults(
         self, config_dir, monkeypatch
     ):
-        from omnia.plugins.smart_notes.integration import SmartNotesStore
+        from omnia.plugins.intelligence.smart_notes.generation.records import (
+            SmartNotesStore,
+        )
 
         def boom(self):
             raise RuntimeError("no collection yet")
@@ -427,12 +429,14 @@ class TestTheUsageTablesOpenWithoutSmartNotes:
     def test_smart_notes_pins_are_listed_when_its_rules_can_be_read(
         self, config_dir, monkeypatch
     ):
-        from omnia.plugins.smart_notes.config import (
+        from omnia.plugins.intelligence.smart_notes.config import (
             SmartNotesFieldConfig,
             SmartNotesNoteTypeConfig,
             SmartNotesSettings,
         )
-        from omnia.plugins.smart_notes.integration import SmartNotesStore
+        from omnia.plugins.intelligence.smart_notes.generation.records import (
+            SmartNotesStore,
+        )
 
         rules = SmartNotesSettings(
             note_types=[
@@ -465,7 +469,9 @@ class TestThePlaygroundAlwaysAnswers:
         import sys
 
         # A `None` entry makes the import raise, as a broken or absent module would.
-        monkeypatch.setitem(sys.modules, "omnia.plugins.smart_notes.engine", None)
+        monkeypatch.setitem(
+            sys.modules, "omnia.plugins.intelligence.smart_notes.engine", None
+        )
         evals: list[str] = []
         controller = keys_controllers(_fake_ctx(eval_js=evals.append))
 
@@ -478,7 +484,9 @@ class TestThePlaygroundAlwaysAnswers:
     def test_an_empty_prompt_is_refused_before_anything_loads(self, monkeypatch):
         import sys
 
-        monkeypatch.setitem(sys.modules, "omnia.plugins.smart_notes.engine", None)
+        monkeypatch.setitem(
+            sys.modules, "omnia.plugins.intelligence.smart_notes.engine", None
+        )
         evals: list[str] = []
         controller = keys_controllers(_fake_ctx(eval_js=evals.append))
 

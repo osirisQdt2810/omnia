@@ -51,11 +51,11 @@ class TestThePendingFiles:
         assert pending.owner("core/language/i18n.py") == ""
 
     def test_pending_only_hides_its_own_area(self):
-        pending = Pending({"l3": ["plugins/smart_notes/**"]})
+        pending = Pending({"l3": ["plugins/intelligence/smart_notes/**"]})
         inventory = Inventory(
             pairs=[Pair("gui/x.py", 1, "Save", "Lưu")],
             findings=[
-                Finding("plugins/smart_notes/a.py", 2, "bare"),
+                Finding("plugins/intelligence/smart_notes/a.py", 2, "bare"),
                 Finding("gui/settings/html.py", 3, "bare"),
             ],
         )
