@@ -10,9 +10,9 @@ not duplicated in every client. Each client brings its own profile (see
 So this plugin owns the *logic* and exposes a small loopback endpoint; the clipper stays a thin
 renderer. The split is deliberate:
 
-* :mod:`~omnia.plugins.general.word_lookup.domain` — pure ranking/triage/cleaning (unit-tested headless);
-* :mod:`~omnia.plugins.general.word_lookup.services` — the loopback HTTP surface + main-thread marshalling;
-* :mod:`~omnia.plugins.general.word_lookup.integration` — the only part that touches Anki: reading
+* :mod:`.search` — pure ranking/triage/cleaning (unit-tested headless);
+* :mod:`.server` — the loopback HTTP surface + main-thread marshalling;
+* :mod:`.sources` — the only part that touches Anki: reading
   notes/cards out of the collection, and reaching smart_notes and phrase_check by name;
 * this module — the facility, which wires them together and runs the server.
 
@@ -20,9 +20,9 @@ Everything the endpoint returns is display-ready, so a client never has to under
 field HTML, cloze markup, ``[sound:…]`` refs, or scheduler internals.
 
 A client can also ask for a field to be REGENERATED (``POST /generate``). That work belongs to
-smart_notes, and this plugin reaches it through the ``core/components/services`` seam rather than importing
-it: smart_notes may be disabled or missing, and a lookup must answer exactly as it always did
-when it is — turning one feature off may not degrade another.
+smart_notes, and this plugin reaches it through the ``core/components/services`` seam rather than
+importing it: smart_notes may be disabled or missing, and a lookup must answer exactly as it
+always did when it is — turning one feature off may not degrade another.
 """
 
 from __future__ import annotations
@@ -31,25 +31,22 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.components.sections import SectionFacility
-
-# Not ``from omnia.core import services``: this package's own ``services`` subpackage would
-# shadow it the moment it is imported below.
 from omnia.core.components.services import provide, revoke
 from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import PluginContext
 from omnia.core.registry import register
 from omnia.core.system import anki_compat
 from omnia.plugins.general.word_lookup.config import WordLookupSettings
-from omnia.plugins.general.word_lookup.integration import (
-    CollectionReader,
-    PhraseCheckBridge,
-    RegenerationGateway,
-)
-from omnia.plugins.general.word_lookup.services import (
+from omnia.plugins.general.word_lookup.server import (
     PORT_CAPABILITY,
     LookupPayloads,
     LookupService,
     PortControl,
+)
+from omnia.plugins.general.word_lookup.sources import (
+    CollectionReader,
+    PhraseCheckBridge,
+    RegenerationGateway,
 )
 
 logger = get_logger("word_lookup")

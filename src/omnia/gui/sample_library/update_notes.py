@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.language.i18n import Text, t, tr
-from omnia.plugins.samples.sample_library.domain.catalog import SampleChange
+from omnia.plugins.samples.sample_library.catalog import SampleChange
 
 #: What every update keeps: said wherever its changes are.
 REASSURANCE = Text(

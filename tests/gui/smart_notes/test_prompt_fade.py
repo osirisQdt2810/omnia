@@ -29,7 +29,7 @@ from omnia.plugins.intelligence.smart_notes.engine.tools import (
     UserToolStore,
     get_tool,
 )
-from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from tests.conftest import REPO_ROOT
 
 _PICK_FAMILY = [

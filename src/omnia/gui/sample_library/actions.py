@@ -1,7 +1,7 @@
 """A sample pane's buttons: Install, Update, Install tools, Mark as installed (Qt glue).
 
 Every decision — what an install would change, which tools need the learner's say, what to
-record afterwards — is made by :class:`~omnia.plugins.samples.sample_library.services.library.
+record afterwards — is made by :class:`~omnia.plugins.samples.sample_library.install.coordinator.
 SampleLibrary` and its collaborators, which test headless; this module asks the questions in
 Qt's own dialogs, runs the collection half in a ``CollectionOp`` (one undo step), and shows the
 answers. When a flow ends, however it ends, ``on_done`` is called with the sample's id so the
@@ -21,14 +21,14 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, message_of, t, tr
 from omnia.core.system import anki_compat
 from omnia.gui.sample_library.pane import SamplePanes
-from omnia.plugins.samples.sample_library.domain.catalog import Sample
-from omnia.plugins.samples.sample_library.services.installer import (
+from omnia.plugins.samples.sample_library.catalog import Sample
+from omnia.plugins.samples.sample_library.install.installer import (
     InstallError,
     InstallMode,
     InstallPlan,
     SampleInstaller,
 )
-from omnia.plugins.samples.sample_library.services.tools import ToolAction, ToolChange
+from omnia.plugins.samples.sample_library.install.tools import ToolAction, ToolChange
 
 logger = get_logger("sample_library")
 

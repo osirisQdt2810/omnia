@@ -120,7 +120,9 @@ class TestTheStudyGuidesAreOffered:
         self, window, interview_installed
     ):
         from omnia.core.components import services
-        from omnia.plugins.samples.sample_library.services import SampleGuideShelf
+        from omnia.plugins.samples.sample_library.publishing.guide_shelf import (
+            SampleGuideShelf,
+        )
 
         plugin = SampleLibraryFacility()
         plugin.on_enable(_ctx(FakeRepo(), WebInjector()))
@@ -136,12 +138,12 @@ class TestTheToolRecordsAreReconciledOnStart:
     def test_a_tool_equal_to_the_shipped_text_is_recorded(
         self, window, interview_installed, tmp_path
     ):
-        from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
-        from omnia.plugins.samples.sample_library.services.ledger import (
+        from omnia.plugins.samples.sample_library.catalog import SampleCatalog
+        from omnia.plugins.samples.sample_library.install.ledger import (
             InstalledRecord,
             InstallLedger,
         )
-        from omnia.plugins.samples.sample_library.services.tools import fingerprint
+        from omnia.plugins.samples.sample_library.install.tools import fingerprint
 
         sample = SampleCatalog(SampleCatalog.default_root()).get("ankivocabulary")
         slug, text = next(iter(sample.tools.items()))

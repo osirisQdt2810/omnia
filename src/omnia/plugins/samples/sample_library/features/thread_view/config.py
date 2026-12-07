@@ -16,11 +16,13 @@ from pydantic import Field
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.language.i18n import Text
 from omnia.core.reviewer.placement.card_slot import SLOT_PLACEMENTS
-from omnia.plugins.samples.sample_library.features.thread_view.domain import (
+from omnia.plugins.samples.sample_library.features.thread_view.button import (
+    DEFAULT_POSITION,
+)
+from omnia.plugins.samples.sample_library.features.thread_view.spec import (
     DEFAULT_ANSWER_FIELD,
     DEFAULT_FALLBACK_FIELD,
     DEFAULT_PART_PREFIX,
-    DEFAULT_POSITION,
     DEFAULT_QUESTION_FIELD,
     DEFAULT_STEP_PREFIX,
     DEFAULT_THREAD_PREFIX,

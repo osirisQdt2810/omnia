@@ -37,12 +37,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.gui=20",
         }
     ),
-    "R5": frozenset(
-        {
-            "omnia.plugins.samples.sample_library.features.thread_view.domain",
-            "omnia.plugins.samples.sample_library.features.thread_view.integration",
-        }
-    ),
     "R7": frozenset(
         {
             "omnia.gui.ai_settings.html",
@@ -61,29 +55,12 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.gui.settings.page.overview.overview",
             "omnia.gui.smart_notes.dialogs.controllers.config.controller",
             "omnia.gui.smart_notes.dialogs.controllers.user_tools.controller",
-            "omnia.plugins.progress.cultivation.services.cultivation_service",
-            "omnia.plugins.samples.sample_library.domain.catalog.catalog",
-            "omnia.plugins.samples.sample_library.domain.catalog.sample",
-            "omnia.plugins.samples.sample_library.services.library",
         }
     ),
     "R9": frozenset(
         {
             "omnia.gui.settings.controllers:last:ops",
             "omnia.gui.settings.controls:last:choice",
-        }
-    ),
-    "R12": frozenset(
-        {
-            "omnia.plugins.general.word_lookup.domain",
-            "omnia.plugins.general.word_lookup.integration",
-            "omnia.plugins.intelligence.phrase_check.domain",
-            "omnia.plugins.intelligence.phrase_check.integration",
-            "omnia.plugins.progress.cultivation.domain",
-            "omnia.plugins.progress.cultivation.integration",
-            "omnia.plugins.samples.sample_library.domain",
-            "omnia.plugins.samples.sample_library.features.thread_view.domain",
-            "omnia.plugins.samples.sample_library.features.thread_view.integration",
         }
     ),
     "R15": frozenset(

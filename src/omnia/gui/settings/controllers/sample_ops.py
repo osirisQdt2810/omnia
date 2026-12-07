@@ -17,7 +17,7 @@ from omnia.gui.settings.page import (
 
 if TYPE_CHECKING:
     from omnia.gui.settings.dialog import SettingsDialog
-    from omnia.plugins.samples.sample_library.domain.catalog import Sample
+    from omnia.plugins.samples.sample_library.catalog import Sample
 
 logger = get_logger()
 

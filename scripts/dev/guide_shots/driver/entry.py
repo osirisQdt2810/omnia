@@ -63,7 +63,7 @@ class GuideShotsDriver:
 
     @staticmethod
     def _direct(mw: Any, job: RunJob, report: RunReport) -> None:
-        from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+        from omnia.plugins.samples.sample_library.catalog import SampleCatalog
         from scripts.dev.guide_shots.driver.camera import Camera
         from scripts.dev.guide_shots.driver.director import ShotDirector
         from scripts.dev.guide_shots.driver.fakes import CannedServices

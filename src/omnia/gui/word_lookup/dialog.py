@@ -45,7 +45,7 @@ from omnia.plugins.general.word_lookup.config import (
     WordLookupSettings,
     store_profile,
 )
-from omnia.plugins.general.word_lookup.services import PORT_CAPABILITY, PortControl
+from omnia.plugins.general.word_lookup.server import PORT_CAPABILITY, PortControl
 
 logger = get_logger("word_lookup")
 

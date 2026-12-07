@@ -166,7 +166,7 @@ class TestTheSamplesShipBesideThePackage:
         )
 
     def test_the_library_finds_it_where_the_install_puts_it(self, assembled):
-        from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+        from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 
         samples = SampleCatalog.default_root()
 

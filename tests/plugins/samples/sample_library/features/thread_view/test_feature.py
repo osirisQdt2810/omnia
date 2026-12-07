@@ -13,12 +13,12 @@ from omnia.plugins.samples.sample_library.features.scope import FeatureScope
 from omnia.plugins.samples.sample_library.features.thread_view import (
     ConversationViewFeature,
 )
+from omnia.plugins.samples.sample_library.features.thread_view import (
+    reviewer as thread_reviewer,
+)
 from omnia.plugins.samples.sample_library.features.thread_view.config import (
     ThreadViewNoteType,
     ThreadViewSettings,
-)
-from omnia.plugins.samples.sample_library.features.thread_view.integration import (
-    thread_reviewer,
 )
 
 

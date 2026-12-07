@@ -148,7 +148,7 @@ def _shipped(tmp_path) -> dict:
     from omnia.core.language.guides import GuideCatalog
     from omnia.gui.sample_library.pane import SamplePanes
     from omnia.gui.settings.controls.collection_choices import CollectionChoices
-    from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+    from omnia.plugins.samples.sample_library.catalog import SampleCatalog
     from tests.conftest import REPO_ROOT
     from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 
@@ -182,7 +182,7 @@ def _outdated(tmp_path) -> dict:
     """What Python sends for the shipped Learning Quiz installed at 1.1.0, its note type here."""
     from omnia.core.language.guides import GuideCatalog
     from omnia.gui.sample_library.pane import SamplePanes
-    from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+    from omnia.plugins.samples.sample_library.catalog import SampleCatalog
     from tests.conftest import REPO_ROOT
     from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 

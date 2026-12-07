@@ -1170,12 +1170,12 @@ def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
     """
     from omnia.core.system import anki_compat
     from omnia.gui.sample_library.feature_settings import FeatureSettings
-    from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+    from omnia.plugins.samples.sample_library.catalog import SampleCatalog
     from omnia.plugins.samples.sample_library.features import (
         ConversationViewFeature,
         FeatureDeclarations,
     )
-    from omnia.plugins.samples.sample_library.services.installer import (
+    from omnia.plugins.samples.sample_library.install.installer import (
         InstallMode,
         SampleInstaller,
     )

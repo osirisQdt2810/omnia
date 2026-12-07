@@ -12,7 +12,7 @@ install_gui_stubs()
 
 from omnia.core.components import services  # noqa: E402
 from omnia.gui.word_lookup.dialog import WordLookupSettingsDialog  # noqa: E402
-from omnia.plugins.general.word_lookup.services import (  # noqa: E402
+from omnia.plugins.general.word_lookup.server import (  # noqa: E402
     PORT_CAPABILITY,
     PortControl,
 )
