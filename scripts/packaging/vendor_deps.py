@@ -34,39 +34,51 @@ class DependencyVendor:
         self.req_file = repo_root / "requirements" / "requirements-vendor.txt"
 
     def vendor(self) -> None:
-        """Install every vendored dep, pure-Python, into a clean ``vendor/universal``."""
+        """Install every vendored dep, pure-Python, into a clean ``vendor/universal``.
+
+        Staged into a sibling temp dir, swapped in only once pip's install AND the
+        contract's network fetch have both succeeded: an offline run (or any failure below)
+        must leave ``vendor/universal`` exactly as it was, never wiped with nothing to show
+        for it.
+        """
         if not self._has_real_requirements():
             print("requirements-vendor.txt has no packages — nothing to vendor.")
             return
 
-        # Start clean so removed deps don't linger.
-        shutil.rmtree(self.universal_dir, ignore_errors=True)
-        self.universal_dir.mkdir(parents=True, exist_ok=True)
-        self._pip(
-            "install",
-            "--no-compile",
-            "--upgrade",
-            "--no-binary",
-            ",".join(self.PURE_PYTHON_ONLY),
-            "--target",
-            str(self.universal_dir),
-            "-r",
-            str(self.req_file),
-        )
-        self._strip_native(self.universal_dir)
-        self._strip_scripts(self.universal_dir)
-        leftover = [
-            str(p)
-            for pattern in ("*.so", "*.pyd")
-            for p in self.universal_dir.rglob(pattern)
-        ]
-        if leftover:
-            raise SystemExit(f"Binary artifacts remain after strip: {leftover}")
-        # omnia-infer's API contract is files of the server's own archive, not a distribution
-        # pip can install on its own (0.7): copied out of the pinned tag.
-        from scripts.packaging.contract_vendor import ContractVendor
+        staging = self.universal_dir.parent / f"{self.universal_dir.name}.staging"
+        shutil.rmtree(staging, ignore_errors=True)
+        staging.mkdir(parents=True, exist_ok=True)
+        ready = False
+        try:
+            self._pip(
+                "install",
+                "--no-compile",
+                "--upgrade",
+                "--no-binary",
+                ",".join(self.PURE_PYTHON_ONLY),
+                "--target",
+                str(staging),
+                "-r",
+                str(self.req_file),
+            )
+            self._strip_native(staging)
+            self._strip_scripts(staging)
+            leftover = [
+                str(p) for pattern in ("*.so", "*.pyd") for p in staging.rglob(pattern)
+            ]
+            if leftover:
+                raise SystemExit(f"Binary artifacts remain after strip: {leftover}")
+            # omnia-infer's API contract is files of the server's own archive, not a
+            # distribution pip can install on its own (0.7): copied out of the pinned tag.
+            from scripts.packaging.contract_vendor import ContractVendor
 
-        ContractVendor(self.universal_dir).vendor()
+            ContractVendor(staging).vendor()
+            ready = True
+        finally:
+            if not ready:
+                shutil.rmtree(staging, ignore_errors=True)
+        shutil.rmtree(self.universal_dir, ignore_errors=True)
+        staging.rename(self.universal_dir)
         print(f"Vendored pure-Python deps into {self.universal_dir}")
 
     def _has_real_requirements(self) -> bool:

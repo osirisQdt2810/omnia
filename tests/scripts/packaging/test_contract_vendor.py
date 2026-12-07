@@ -3,7 +3,9 @@ nothing that could pass for a server install."""
 
 from __future__ import annotations
 
+import ast
 import hashlib
+import sys
 import zipfile
 from pathlib import Path
 
@@ -82,3 +84,24 @@ class TestTheCommittedCopy:
     def test_nothing_reads_it_as_an_installed_distribution(self):
         assert not list(_VENDORED.glob("omnia_infer*.dist-info"))
         assert not list(_VENDORED.glob("omnia_infer_client*"))
+
+    def test_it_imports_only_stdlib(self):
+        """Pure-Python-only is a house rule the module docstring remembers (ADR, §vendoring)
+        but nothing enforced: re-vendoring a client that grows a third-party import (e.g.
+        ``httpx``) would pass CI and only hard-fail at Anki startup, on Windows and macOS
+        alike. Walk every module's own AST rather than importing it — the vendored package
+        is stdlib-only by contract, not necessarily importable outside a real install.
+        """
+        package = _VENDORED / "omnia_infer"
+        roots: set[str] = set()
+        for path in package.rglob("*.py"):
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    roots.update(alias.name.split(".")[0] for alias in node.names)
+                elif (
+                    isinstance(node, ast.ImportFrom) and node.level == 0 and node.module
+                ):
+                    roots.add(node.module.split(".")[0])
+
+        assert roots <= set(sys.stdlib_module_names) | {"omnia_infer"}

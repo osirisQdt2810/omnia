@@ -47,6 +47,26 @@ class TestCaching:
 
         assert voices == list(OpenAICompatibleTTS.CURATED_VOICES)
 
+    def test_the_curated_seed_from_a_transient_failure_is_never_pinned(
+        self, fake_transport
+    ):
+        # A momentarily unreachable endpoint must not pin the curated seed: the very next
+        # ask (no `refresh`, no `forget`) tries the endpoint again and gets its real voices.
+        transport = fake_transport(
+            [
+                (502, {"error": {"message": "down", "type": "engine_error"}}),
+                (200, _ANSWER),
+            ]
+        )
+        catalog = InferVoiceCatalog(InferClientFactory(transport=transport))
+
+        first = catalog.voices(_CONFIG, "kokoro-82m")
+        second = catalog.voices(_CONFIG, "kokoro-82m")
+
+        assert first == list(OpenAICompatibleTTS.CURATED_VOICES)
+        assert second != first
+        assert len(transport.calls) == 2
+
     def test_forget_drops_everything_without_a_config(self, fake_transport):
         transport = fake_transport([(200, _ANSWER), (200, _ANSWER)])
         catalog = InferVoiceCatalog(InferClientFactory(transport=transport))

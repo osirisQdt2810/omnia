@@ -274,6 +274,11 @@ class ProviderHub:
         ``[stt].provider``, which may itself be the deleted engine. Any other choice is returned
         unchanged. A snapshot hub (no ``config`` repo injected) cannot resolve the local
         endpoint, so it leaves the choice for the registry to report as an unknown provider.
+
+        ``choice.model`` only, never ``settings.endpoint_model``: that field belongs to a
+        custom endpoint, not to this deleted engine, and may still hold a stale full model id
+        from before the learner switched back to it (§5.4). The translator reads the size from
+        ``[stt.faster_whisper].model`` instead.
         """
         repo = self._configs.repo
         settings = self._configs.stt_settings()
@@ -282,12 +287,7 @@ class ProviderHub:
             return choice
         from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
 
-        model = choice.model or (
-            settings.endpoint_model
-            if settings is not None and not choice.provider
-            else ""
-        )
-        return LegacyChoiceTranslator(repo).stt(AIChoice(name, model))
+        return LegacyChoiceTranslator(repo).stt(AIChoice(name, choice.model))
 
     def embedder(self) -> Embedder:
         """Sentence vectors over an endpoint's ``/v1/embeddings`` (ADR-071).

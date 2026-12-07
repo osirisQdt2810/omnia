@@ -49,7 +49,14 @@ class InferVoiceCatalog:
         if key not in self._cache:
             provider = InferTTSProvider({**config, "model": model}, self._factory)
             found = provider.voices()
-            self._cache[key] = found or list(OpenAICompatibleTTS.CURATED_VOICES)
+            if not found:
+                # An empty answer reads identically whether the model genuinely has none or
+                # the endpoint was briefly unreachable/busy (`InferTTSProvider.voices`'s own
+                # empty-list fallback does not distinguish them). Hand back the curated seed
+                # without pinning it, so the next ask tries the endpoint again rather than
+                # being stuck on the seed until an explicit :meth:`forget`.
+                return list(OpenAICompatibleTTS.CURATED_VOICES)
+            self._cache[key] = found
         return self._cache[key]
 
     def endpoint_voices(

@@ -17,6 +17,12 @@ if TYPE_CHECKING:
         TTSSettings,
     )
 
+#: ``[tts.viettts].base_url``'s pre-0.6 default (the deleted ``VietTTSSettings.base_url``,
+#: §5.1): every section saved while that model still existed carries this value whether the
+#: learner ever touched it or not, so — unlike kokoro, whose default is empty — it alone is
+#: never a signal of a learner's own remote server (§5.4).
+_VIETTTS_LOCAL_DEFAULT = "http://localhost:8298/v1"
+
 #: What a use of the retired ``openai_compatible`` slot is told when the slot had no address,
 #: so there was nothing to move into a named endpoint (ADR-022).
 _RETIRED_SLOT = Text(
@@ -212,20 +218,33 @@ class ProviderConfigs:
         of its own in omnia-infer (``piper-<voice>``), so it speaks with that model's one voice,
         ``default``, whatever the caller passes.
 
-        A remote Kokoro server (``[tts.kokoro].base_url`` set) is the one case the translation
-        leaves OUTSIDE omnia-infer: it was never the managed runtime's, so it stays an ordinary
-        ``openai_compatible`` endpoint, read straight from its old fields.
+        A remote Kokoro or viet-tts server (``[tts.kokoro].base_url`` / ``[tts.viettts].
+        base_url`` set to the learner's own address) is the case the translation leaves
+        OUTSIDE omnia-infer: it was never the managed runtime's, so it stays an ordinary
+        ``openai_compatible`` endpoint, read straight from its old fields. ``viettts``'s old
+        default (``http://localhost:8298/v1``, :data:`_VIETTTS_LOCAL_DEFAULT`) does not count
+        as "the learner's own": unlike kokoro's empty default, every untouched/synced section
+        already carries it, so treating it as remote would misroute every learner who never
+        pointed viet-tts anywhere else.
         """
         from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
         from omnia.core.providers.presets import AIChoice
 
         raw = self._raw_tts(name)
         saved_voice = str(raw.get("voice", "") or "")
-        if name == "kokoro" and str(raw.get("base_url", "") or ""):
+        base_url = str(raw.get("base_url", "") or "")
+        if name == "kokoro" and base_url:
             return {
                 "provider": "openai_compatible",
-                "base_url": str(raw["base_url"]),
+                "base_url": base_url,
                 "model": "kokoro",
+                "voice": voice or saved_voice,
+            }
+        if name == "viettts" and base_url and base_url != _VIETTTS_LOCAL_DEFAULT:
+            return {
+                "provider": "openai_compatible",
+                "base_url": base_url,
+                "model": str(raw.get("model", "") or "tts-1"),
                 "voice": voice or saved_voice,
             }
         # A piper voice is what decides its model; the other engines' model is fixed.
