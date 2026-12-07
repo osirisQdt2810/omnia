@@ -244,8 +244,8 @@ def main() -> int:
     aqt.mw = AnkiStandIn(col)
     seed_collection(col)
 
-    from omnia.gui.smart_notes.dialogs.controllers import transfer as transfer_mod
-    from omnia.gui.smart_notes.dialogs.studio import SmartNotesDialog
+    from omnia.gui.intelligence.smart_notes.controllers import transfer as transfer_mod
+    from omnia.gui.intelligence.smart_notes.dialog import SmartNotesDialog
 
     # Substitute ONLY the OS file pickers: a native modal cannot be driven from inside the
     # event loop it blocks, and the dialog is chrome — the op, bundle and write are real.

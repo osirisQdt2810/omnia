@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.core.language import i18n
-from omnia.gui.word_mastery.help import HelpBook
+from omnia.gui.reviewing.word_mastery.help import HelpBook
 from omnia.plugins.reviewing.word_mastery.config import TemplateRole
 from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     LABELS,

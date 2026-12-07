@@ -7,7 +7,7 @@ under ``samples/<id>/`` beside the package) and installs one into the open colle
 deleting a field, a template or a note on the way.
 
 The moving parts, all unit-testable headless (each sample's pane in Omnia's settings window is
-``gui/sample_library``):
+``gui/samples/sample_library``):
 
 * :mod:`.catalog` — reading and validating ``samples/<id>/``, and ``sample.md``, one sample as
   one readable document (pure);

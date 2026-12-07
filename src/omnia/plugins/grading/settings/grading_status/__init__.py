@@ -33,7 +33,7 @@ import json
 from collections.abc import Mapping
 from typing import Any, Optional, cast
 
-import omnia.gui.grading_status as _gs_gui
+import omnia.gui.grading.settings.grading_status as _gs_gui
 from omnia.core.components.logs import get_logger
 from omnia.core.components.sections import SectionSetting
 from omnia.core.language.i18n import Text, tr

@@ -16,7 +16,7 @@ Layout:
 * :mod:`.tracking` — the daily run (:mod:`.tracking.service`, the collection passed in), its
   collection reader, and the plugin's own SQLite file in ``user_files/cultivation/``;
 * this module — the only part that touches Anki: the window opened from Omnia's settings, the start day, the
-  refresh triggers and the window (:mod:`omnia.gui.cultivation`).
+  refresh triggers and the window (:mod:`omnia.gui.progress.cultivation`).
 """
 
 from __future__ import annotations
@@ -222,13 +222,13 @@ class CultivationPlugin(FeaturePlugin):
         """Omnia's settings window opens the Cultivation window (there is no Tools menu entry)."""
         if self._ctx is None:  # switched off: nothing to show
             return None
-        from omnia.gui.cultivation import CultivationWindow
+        from omnia.gui.progress.cultivation import CultivationWindow
 
         return CultivationWindow(self, parent)
 
     def open_window(self) -> None:
         """Show the Cultivation window (one at a time)."""
-        from omnia.gui.cultivation import CultivationWindow
+        from omnia.gui.progress.cultivation import CultivationWindow
 
         if self._window is not None:
             try:

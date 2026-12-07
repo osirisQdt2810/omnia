@@ -13,74 +13,9 @@ from collections.abc import Iterable
 
 #: ``{rule id: offenders still allowed}``.
 RATCHET: dict[str, frozenset[str]] = {
-    "R2": frozenset(
-        {
-            "omnia.gui.editing:missing",
-            "omnia.gui.general:missing",
-            "omnia.gui.grading.settings:missing",
-            "omnia.gui.grading:missing",
-            "omnia.gui.intelligence:missing",
-            "omnia.gui.progress:missing",
-            "omnia.gui.reviewing:missing",
-            "omnia.gui.samples:missing",
-        }
-    ),
-    "R4": frozenset(
-        {
-            "omnia.gui",
-        }
-    ),
-    "R4-roots": frozenset(
-        {
-            "omnia.gui=16",
-        }
-    ),
-    "R7": frozenset(
-        {
-            "omnia.gui.ai_settings.html",
-            "omnia.gui.cultivation.html",
-            "omnia.gui.smart_notes.html",
-        }
-    ),
-    "R8": frozenset(
-        {
-            "omnia.gui.smart_notes.dialogs.controllers.config.controller",
-            "omnia.gui.smart_notes.dialogs.controllers.user_tools.controller",
-        }
-    ),
     "R15": frozenset(
         {
-            "omnia.gui.ai_settings",
-            "omnia.gui.ai_settings.controllers",
-            "omnia.gui.ai_settings.controllers.speech",
-            "omnia.gui.audio_speed",
-            "omnia.gui.auto_flip",
-            "omnia.gui.cultivation",
-            "omnia.gui.display_interval",
-            "omnia.gui.grading_status",
-            "omnia.gui.note_maintenance",
-            "omnia.gui.overdue_guard",
-            "omnia.gui.sample_library",
-            "omnia.gui.smart_notes",
-            "omnia.gui.smart_notes.dialogs",
-            "omnia.gui.smart_notes.dialogs.controllers",
-            "omnia.gui.smart_notes.dialogs.controllers.config",
-            "omnia.gui.smart_notes.dialogs.controllers.user_tools",
-            "omnia.gui.thread_view",
-            "omnia.gui.typed_accuracy",
-            "omnia.gui.voice_answer",
-            "omnia.gui.word_lookup",
-            "omnia.gui.word_mastery",
-            "omnia.gui.word_mastery.help",
-        }
-    ),
-    "R16-name": frozenset(
-        {
-            "gui/cultivation/web/cultivation.css",
-            "gui/cultivation/web/cultivation.html",
-            "gui/cultivation/web/cultivation.js",
-            "gui/typed_accuracy/web/typed_accuracy.css",
-            "gui/typed_accuracy/web/typed_accuracy.html",
+            "omnia.gui.intelligence.settings.controllers",
         }
     ),
 }

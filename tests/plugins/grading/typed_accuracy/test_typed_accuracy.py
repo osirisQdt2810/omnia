@@ -40,7 +40,7 @@ from tests.conftest import SRC_ROOT, FakeCard
 
 # The feature's web assets live in its GUI package's ``web/`` folder; StatsInjector reads from
 # that web_dir.
-_WEB_DIR = SRC_ROOT / "omnia" / "gui" / "typed_accuracy" / "web"
+_WEB_DIR = SRC_ROOT / "omnia" / "gui" / "grading" / "typed_accuracy" / "web"
 
 
 class _DbAdapter:
@@ -895,7 +895,7 @@ class TestTypedAccuracyPlugin:
 
 class TestStatsInjector:
     def test_inject_evals_assets_into_webview(self, tmp_path):
-        from omnia.gui.typed_accuracy.stats_injector import StatsInjector
+        from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
 
         evals: list[str] = []
         webview = types.SimpleNamespace(eval=evals.append)
@@ -906,7 +906,7 @@ class TestStatsInjector:
         assert "__TA_BOOTED" in joined  # panel JS ran
 
     def test_missing_assets_logged_not_raised(self, tmp_path):
-        from omnia.gui.typed_accuracy.stats_injector import StatsInjector
+        from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
 
         webview = types.SimpleNamespace(eval=lambda _js: None)
         # tmp_path has no assets: inject must swallow the OSError.

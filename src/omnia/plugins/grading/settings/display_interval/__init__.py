@@ -49,7 +49,7 @@ import json
 from collections.abc import Mapping
 from typing import Any, Optional, cast
 
-import omnia.gui.display_interval as _di_gui
+import omnia.gui.grading.settings.display_interval as _di_gui
 from omnia.core.components.logs import get_logger
 from omnia.core.components.sections import SectionSetting
 from omnia.core.language.i18n import Text

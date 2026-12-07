@@ -33,8 +33,8 @@ LONG_MODULES = {
 #: Modules that hold words rather than logic, exempt from the limit.
 CONTENT_MODULES = frozenset(
     {
-        "gui/word_mastery/help/en.py",
-        "gui/word_mastery/help/vi.py",
+        "gui/reviewing/word_mastery/help/en.py",
+        "gui/reviewing/word_mastery/help/vi.py",
     }
 )
 

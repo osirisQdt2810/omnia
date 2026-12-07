@@ -28,14 +28,14 @@ FLOOR = ("color-mix(", ":has(", "@container", "@property")
 
 #: Source (relative to `src/omnia`) -> features it may use, and why.
 #:
-#: `typed_accuracy.css` is injected into Anki's own Stats screen, where the card sits in Anki's
+#: `stats.css` is injected into Anki's own Stats screen, where the card sits in Anki's
 #: grid and has to adapt to ITS OWN width (at most 640px), not the window's — which is exactly
 #: what a container query is and a media query is not. A faithful replacement needs a JS
 #: resize observer toggling width classes: native behaviour on every current engine traded for
 #: an approximation, to serve an engine older than Chromium 105. Container queries also degrade
 #: gracefully — unmatched, the card keeps its default layout rather than losing a colour.
 EXEMPT = {
-    "gui/typed_accuracy/web/typed_accuracy.css": {"@container"},
+    "gui/grading/typed_accuracy/web/stats.css": {"@container"},
 }
 
 
@@ -109,7 +109,9 @@ def test_the_scan_reads_what_it_claims_to():
     sheets = _sources("css")
     pages = _sources("html")
 
-    assert "gui/smart_notes/web/page.css" in sheets, "the sheet that slipped through"
+    assert (
+        "gui/intelligence/smart_notes/web/page.css" in sheets
+    ), "the sheet that slipped through"
     assert "gui/shell/settings/web/page.css" in sheets
     assert any("<style" in (SRC / rel).read_text(encoding="utf-8") for rel in pages)
     assert len(_sources("py")) > 50, "the Python scan found almost nothing to read"

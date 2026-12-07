@@ -5,9 +5,9 @@ Modules:
 - ``check_button``: The 🗣 in Anki's bottom bar: the Pronunciation check, from anywhere on the
   card (pure).
 - ``pronunciation_view``: The Pronunciation check's reviewer scripts, built from
-  ``gui/voice_answer/web`` (pure).
+  ``gui/reviewing/voice_answer/web`` (pure).
 - ``record_button``: The 🎤 button, wherever it is drawn (pure).
-- ``view``: Voice Answer's card webview scripts, built from ``gui/voice_answer/web`` (pure).
+- ``view``: Voice Answer's card webview scripts, built from ``gui/reviewing/voice_answer/web`` (pure).
 
 Pure: no ``aqt``/``anki`` import.
 """

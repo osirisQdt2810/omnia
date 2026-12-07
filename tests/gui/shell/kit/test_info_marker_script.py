@@ -299,7 +299,7 @@ class TestAStaticPagesTitledRows:
 
 class TestThePagesThatUseIt:
     def test_smart_notes_turns_its_option_titles_into_markers(self):
-        import omnia.gui.smart_notes.html as html_module
+        import omnia.gui.intelligence.smart_notes.document as html_module
 
         init = read_asset(html_module.__file__, "web", "07-init.js")
         handlers = read_asset(html_module.__file__, "web", "05-handlers.js")
@@ -308,9 +308,9 @@ class TestThePagesThatUseIt:
         assert 'omniaInfoFromTitles(integrationsList, ".sn-opt-row[title]")' in handlers
 
     def test_every_page_that_names_settings_carries_the_marker(self):
-        from omnia.gui.ai_settings.html import page_script as ai_script
+        from omnia.gui.intelligence.settings.document import page_script as ai_script
+        from omnia.gui.intelligence.smart_notes.document import page_script as sn_script
         from omnia.gui.shell.settings.document import page_script as settings_script
-        from omnia.gui.smart_notes.html import page_script as sn_script
 
         for script in (settings_script(), ai_script(), sn_script()):
             assert "function omniaInfoMarker(" in script
@@ -319,8 +319,8 @@ class TestThePagesThatUseIt:
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()  # Note Maintenance's package imports its Qt panel
-        import omnia.gui.note_maintenance.page as nm_page
-        from omnia.gui.cultivation.html import build_cultivation_html
+        import omnia.gui.editing.note_maintenance.page as nm_page
+        from omnia.gui.progress.cultivation.page import build_cultivation_html
 
         cultivation = build_cultivation_html(dark=False, settings={"fields": []})
         maintenance = nm_page.build_note_maintenance_html({}, dark=False)

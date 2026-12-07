@@ -65,10 +65,10 @@ def _bundles() -> dict[str, str]:
     string as an undefined name.
     """
     import omnia.gui
-    import omnia.gui.ai_settings.html as ai_html
+    import omnia.gui.grading.typed_accuracy.stats_injector as ta_stats
+    import omnia.gui.intelligence.settings.document as ai_html
+    import omnia.gui.intelligence.smart_notes.document as sn_html
     import omnia.gui.shell.settings.document as settings_html
-    import omnia.gui.smart_notes.html as sn_html
-    import omnia.gui.typed_accuracy.stats_injector as ta_stats
     from omnia.gui.shell.assistant.document import AssistantDocument
     from omnia.gui.shell.kit.assets import (
         info_marker,
@@ -81,7 +81,7 @@ def _bundles() -> dict[str, str]:
     gui = Path(omnia.gui.__file__).parent
     sync_html = str(gui / "shell" / "sync" / "document.py")
     offer_html = str(gui / "shell" / "sync" / "offer" / "document.py")
-    cultivation_html = str(gui / "cultivation" / "html.py")
+    cultivation_html = str(gui / "progress" / "cultivation" / "page.py")
 
     return {
         "smart_notes.js": with_i18n(sn_html.page_script()),
@@ -101,9 +101,7 @@ def _bundles() -> dict[str, str]:
         # With the shared ⓘ (gui/shell/kit/web/info-marker.js) its settings carry.
         "cultivation.js": with_i18n(
             with_sender(
-                info_marker()[1]
-                + "\n"
-                + read_asset(cultivation_html, "web", "cultivation.js")
+                info_marker()[1] + "\n" + read_asset(cultivation_html, "web", "page.js")
             )
         ),
         # Evaluated into Anki's Statistics screen, scoped in a function of its own.

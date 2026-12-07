@@ -67,7 +67,7 @@ class SampleOps:
             return
         from aqt.qt import QTimer
 
-        from omnia.gui.sample_library.actions import SampleActions
+        from omnia.gui.samples.sample_library.actions import SampleActions
 
         actions = SampleActions(
             self._window._samples,

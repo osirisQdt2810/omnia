@@ -60,7 +60,7 @@ class TestRegistration:
         # No card and no switch: a stored [plugins.sample_library] enabled is read by nothing.
         assert isinstance(plugin, SectionFacility)
         assert not plugin.switchable
-        # Its samples are panes of Omnia's settings window (gui/sample_library/pane.py).
+        # Its samples are panes of Omnia's settings window (gui/samples/sample_library/pane.py).
         assert not plugin.has_custom_config_dialog()
         assert [f.key for f in plugin.config_schema()] == ["guide_language"]
 

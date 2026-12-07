@@ -7,10 +7,10 @@ is the thin Qt glue that supplies the view-models, answers the ``pycmd`` ops in
 last on. A category's settings are a pane too: Grading's settings sections, one tab each
 (ADR-041), and the AI settings, a page of their own drawn in the pane's frame and answered
 through ``embed`` (``gui/shell/kit/embedded``). Each sample is a pane as well (``sample:<id>``), drawn
-and answered by :class:`~omnia.gui.sample_library.pane.SamplePanes`; its buttons ask their
-questions in Qt dialogs (:class:`~omnia.gui.sample_library.actions.SampleActions`). So are the
+and answered by :class:`~omnia.gui.samples.sample_library.pane.SamplePanes`; its buttons ask their
+questions in Qt dialogs (:class:`~omnia.gui.samples.sample_library.actions.SampleActions`). So are the
 Samples category's own two: the list of samples, and the Features pane, every sample feature
-one tab each (:class:`~omnia.gui.sample_library.features_pane.FeaturesPane`). Only loaded
+one tab each (:class:`~omnia.gui.samples.sample_library.features_pane.FeaturesPane`). Only loaded
 inside Anki.
 """
 
@@ -28,7 +28,7 @@ from omnia.core.language import i18n
 from omnia.core.language.guides import GuideCatalog
 from omnia.core.language.i18n import UiLanguage, t
 from omnia.core.manager import grouped_plugins
-from omnia.gui.sample_library.pane import SamplePanes
+from omnia.gui.samples.sample_library.pane import SamplePanes
 from omnia.gui.shell.kit.embedded import EmbeddedFrames
 from omnia.gui.shell.kit.web_dialog import WebDialog
 from omnia.gui.shell.settings.categories import (

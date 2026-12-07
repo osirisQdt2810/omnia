@@ -31,7 +31,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Optional
 
-import omnia.gui.typed_accuracy.stats_injector as _ta_gui
+import omnia.gui.grading.typed_accuracy.stats_injector as _ta_gui
 from omnia.core.components.logs import get_logger
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, t
@@ -40,8 +40,8 @@ from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
+from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
 from omnia.gui.shell.kit.assets import read_asset
-from omnia.gui.typed_accuracy.stats_injector import StatsInjector
 from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 from omnia.plugins.grading.typed_accuracy.scoring.comparison import (
     GradingBands,
@@ -57,7 +57,7 @@ logger = get_logger()
 _PRIORITY = 100  # before overdue_guard (200), which steps aside for this measured grade
 
 # The panel's web assets now live in the feature GUI package's ``web/`` folder
-# (``gui/typed_accuracy/web/``) and are read directly off disk (module-relative paths, not
+# (``gui/grading/typed_accuracy/web/``) and are read directly off disk (module-relative paths, not
 # web-export), so they resolve in both the dev symlink and the packaged zip.
 _WEB_DIR = Path(_ta_gui.__file__).resolve().parent / "web"
 

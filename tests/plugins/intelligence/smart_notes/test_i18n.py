@@ -16,7 +16,7 @@ import pytest
 
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, tr
-from omnia.gui.smart_notes.html import build_smart_notes_html
+from omnia.gui.intelligence.smart_notes.document import build_smart_notes_html
 from omnia.plugins.intelligence.smart_notes.engine.tools import (
     ToolContext,
     risky_operations,

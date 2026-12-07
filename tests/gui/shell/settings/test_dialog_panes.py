@@ -280,7 +280,7 @@ class TestTheAiSettingsInAFrame:
 
 class TestTheShippedAiSettingsPage:
     def test_the_ai_category_builds_the_ai_settings_page(self, dialog, monkeypatch):
-        import omnia.gui.ai_settings.page as ai_page
+        import omnia.gui.intelligence.settings.page as ai_page
 
         built: list = []
         monkeypatch.setattr(
@@ -361,7 +361,7 @@ class TestAFeatureDrawnInItsPane:
         dialog._manager.components = lambda: [_Cultivation()]
         dialog._manager.is_active = lambda _id: state["active"]
         dialog._manager.set_enabled = lambda _id, on: state.update(active=on) or on
-        import omnia.gui.cultivation.page as cultivation_page
+        import omnia.gui.progress.cultivation.page as cultivation_page
 
         built: list[bool] = []
 
@@ -429,7 +429,7 @@ class TestAFeatureDrawnInItsPane:
         assert window.built == [False, True]
 
     def test_the_shipped_page_says_it_follows_its_feature(self):
-        from omnia.gui.cultivation.page import CultivationPage
+        from omnia.gui.progress.cultivation.page import CultivationPage
 
         assert CultivationPage.follows_feature is True
 
@@ -486,7 +486,7 @@ class TestAPagesLinkToAnotherPane:
         assert dialog.pushed[-1].endswith('"settings:AI", "x();");')
 
     def test_smart_notes_pane_draws_its_page(self, dialog, monkeypatch):
-        import omnia.gui.smart_notes.dialogs.page as smart_notes_page
+        import omnia.gui.intelligence.smart_notes.page as smart_notes_page
 
         monkeypatch.setattr(
             smart_notes_page, "SmartNotesPage", lambda repo, host: ("page", repo, host)
@@ -505,7 +505,7 @@ class TestMemoryStagesInItsPane:
     def test_its_pane_draws_its_page_and_a_save_re_applies_it(
         self, dialog, monkeypatch
     ):
-        import omnia.gui.word_mastery.page as memory_stages
+        import omnia.gui.reviewing.word_mastery.page as memory_stages
 
         built: dict = {}
         monkeypatch.setattr(
@@ -523,7 +523,7 @@ class TestMemoryStagesInItsPane:
         assert dialog.reloaded == ["word_mastery"] and pushed == ["word_mastery"]
 
     def test_it_stays_when_memory_stages_is_switched_off(self):
-        from omnia.gui.word_mastery.page import MemoryStagesPage
+        from omnia.gui.reviewing.word_mastery.page import MemoryStagesPage
 
         assert MemoryStagesPage.follows_feature is False
 
@@ -534,7 +534,7 @@ class TestNoteMaintenanceInItsPane:
     def test_its_pane_draws_its_page_and_a_save_re_applies_it(
         self, dialog, monkeypatch
     ):
-        import omnia.gui.note_maintenance.page as note_maintenance
+        import omnia.gui.editing.note_maintenance.page as note_maintenance
 
         built: dict = {}
         monkeypatch.setattr(

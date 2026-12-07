@@ -38,10 +38,10 @@ class Previews:
 
     #: Plugin id -> the GUI package whose ``web/`` holds its preview (its asset anchor).
     PACKAGES: ClassVar[dict[str, str]] = {
-        "auto_flip": "omnia.gui.auto_flip",
-        "overdue_guard": "omnia.gui.overdue_guard",
-        "grading_status": "omnia.gui.grading_status",
-        "display_interval": "omnia.gui.display_interval",
+        "auto_flip": "omnia.gui.reviewing.auto_flip",
+        "overdue_guard": "omnia.gui.grading.overdue_guard",
+        "grading_status": "omnia.gui.grading.settings.grading_status",
+        "display_interval": "omnia.gui.grading.settings.display_interval",
     }
 
     @classmethod
