@@ -141,7 +141,7 @@ class TestAnOlderServer:
 
     def test_no_05_route_is_ever_called(self):
         server = FakeInferServer({"GET /health": (200, {"ok": True})})
-        from omnia_infer_client.schemas.admin.selection import (
+        from omnia.core.providers.infer.contract import (
             ModelChoice,
             SelectionUpdate,
         )
@@ -244,7 +244,7 @@ class TestPrepareIsLocalOnly:
 
 class TestPick:
     def _update(self):
-        from omnia_infer_client.schemas.admin.selection import (
+        from omnia.core.providers.infer.contract import (
             ModelChoice,
             SelectionUpdate,
         )

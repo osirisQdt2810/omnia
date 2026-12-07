@@ -32,12 +32,13 @@ from omnia.core.providers.errors import ProviderError
 from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
-    from omnia_infer_client.schemas.admin.jobs import Job
-    from omnia_infer_client.schemas.admin.library import LibraryListing
-    from omnia_infer_client.schemas.admin.machine import MachineReport
-    from omnia_infer_client.schemas.admin.selection import Selection
-
     from omnia.core.providers.infer import InferAdmin
+    from omnia.core.providers.infer.contract import (
+        Job,
+        LibraryListing,
+        MachineReport,
+        Selection,
+    )
     from omnia.core.runtime.omnia_infer import (
         LibraryFilter,
         ModelLibraryView,

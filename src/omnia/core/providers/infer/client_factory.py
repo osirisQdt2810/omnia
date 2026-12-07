@@ -21,10 +21,8 @@ from omnia.core.providers.infer.transport import OmniaHttpTransport
 from omnia.core.runtime.wakers import endpoint_waker
 
 if TYPE_CHECKING:
-    from omnia_infer_client import AdminClient, InferClient
-    from omnia_infer_client.transport import Transport
-
     from omnia.core.network.http import HttpClient
+    from omnia.core.providers.infer.contract import AdminClient, InferClient, Transport
 
 #: Said when a config names no endpoint to talk to (an empty ``base_url``): the caller asked
 #: for a client before anything was configured.
@@ -75,7 +73,7 @@ class InferClientFactory:
 
     def client(self, config: Mapping[str, Any]) -> InferClient:
         """This endpoint's ``/v1`` client, woken first."""
-        from omnia_infer_client import InferClient
+        from omnia.core.providers.infer.contract import InferClient
 
         self.wake(config)
         base_url, api_key = self._address(config)
@@ -83,7 +81,7 @@ class InferClientFactory:
 
     def admin(self, config: Mapping[str, Any]) -> AdminClient:
         """This endpoint's ``/admin`` client, woken first."""
-        from omnia_infer_client import AdminClient
+        from omnia.core.providers.infer.contract import AdminClient
 
         self.wake(config)
         base_url, api_key = self._address(config)

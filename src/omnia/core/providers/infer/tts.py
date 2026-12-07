@@ -66,8 +66,7 @@ class InferTTSProvider(TTSProvider):
         voice: Optional[str] = None,
         speed: float = NORMAL,
     ) -> bytes:
-        from omnia_infer_client.errors import InferError
-        from omnia_infer_client.schemas.openai.speech import SpeechRequest
+        from omnia.core.providers.infer.contract import InferError, SpeechRequest
 
         model = str(self._config.get("model", "") or "")
         if not model:
@@ -102,7 +101,7 @@ class InferTTSProvider(TTSProvider):
         gives an empty list rather than raising — a voice picker then falls back to its own
         curated seed (:meth:`TTSProvider.list_voices`).
         """
-        from omnia_infer_client.errors import InferError
+        from omnia.core.providers.infer.contract import InferError
 
         model = str(self._config.get("model", "") or "")
         if not model:

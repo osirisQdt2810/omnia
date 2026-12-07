@@ -11,11 +11,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from omnia_infer_client.codec import Codec
-from omnia_infer_client.schemas.admin.jobs import Job
-from omnia_infer_client.schemas.admin.library import LibraryListing
-from omnia_infer_client.schemas.admin.machine import MachineReport
-from omnia_infer_client.schemas.admin.selection import Selection
+from omnia.core.providers.infer.contract import (
+    Codec,
+    Job,
+    LibraryListing,
+    MachineReport,
+    Selection,
+)
 
 
 def mode(

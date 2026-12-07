@@ -28,14 +28,18 @@ from omnia.core.providers.infer.admin.errors import (
 from omnia.core.providers.infer.client_factory import InferClientFactory
 
 if TYPE_CHECKING:
-    from omnia_infer_client import AdminClient, InferError
-    from omnia_infer_client.schemas.admin.jobs import Job
-    from omnia_infer_client.schemas.admin.library import LibraryListing, LibraryModel
-    from omnia_infer_client.schemas.admin.machine import MachineReport
-    from omnia_infer_client.schemas.admin.selection import Selection, SelectionUpdate
-    from omnia_infer_client.schemas.admin.settings import ServerSettings
-
     from omnia.core.network.http import HttpClient
+    from omnia.core.providers.infer.contract import (
+        AdminClient,
+        InferError,
+        Job,
+        LibraryListing,
+        LibraryModel,
+        MachineReport,
+        Selection,
+        SelectionUpdate,
+        ServerSettings,
+    )
     from omnia.core.runtime.omnia_infer.report import ServerCapabilities
 
 _T = TypeVar("_T")
@@ -224,7 +228,7 @@ class InferAdmin:
         every device; every other setting is kept as the server has it."""
         from dataclasses import replace
 
-        from omnia_infer_client.schemas.admin.settings import IdlePolicy
+        from omnia.core.providers.infer.contract import IdlePolicy
 
         current = self.settings(config)
         idle = current.idle
@@ -237,7 +241,7 @@ class InferAdmin:
 
     def stop(self, config: Mapping[str, Any], device: str = "") -> dict[str, Any]:
         """Stop the models running now — on ``device`` only (``gpu``), or every one."""
-        from omnia_infer_client.schemas.admin.status import StopRequest
+        from omnia.core.providers.infer.contract import StopRequest
 
         return self._call(
             lambda client: client.stop(StopRequest(device=device or None)), config
@@ -265,7 +269,7 @@ class InferAdmin:
     def _call(
         self, action: Callable[[AdminClient], _T], config: Mapping[str, Any]
     ) -> _T:
-        from omnia_infer_client.errors import ErrorCode, InferError
+        from omnia.core.providers.infer.contract import ErrorCode, InferError
 
         try:
             return action(self._factory.admin(config))

@@ -18,7 +18,7 @@ class FakeTransport:
         self.calls: list[tuple[str, str, bytes | None]] = []
 
     def request(self, method, url, *, headers, body, timeout):
-        from omnia_infer_client.transport import TransportResponse
+        from omnia.core.providers.infer.contract import TransportResponse
 
         self.calls.append((method, url, body))
         status, payload = self._responses.pop(0)
