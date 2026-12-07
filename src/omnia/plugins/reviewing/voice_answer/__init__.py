@@ -3,13 +3,13 @@
 A shortcut (default Ctrl+Shift+R) or the 🎤 button (in Anki's bottom bar after Edit by default,
 through ``ctx.bar``; or a corner of the card) records with Anki's own recorder; the
 recording is transcribed off the main thread by a speech-to-text provider (``core/providers/
-stt`` — local faster-whisper by default, so the voice never leaves the machine); then:
+stt`` — a cloud model or one of the learner's own endpoints, chosen once); then:
 
 * **a typing card** (``{{type:…}}``): the transcript goes into the answer box and the card is
   answered as Enter would — Typing Accuracy grades it exactly as if it had been typed;
 * **a speaking card**: the answer side shows what was said next to the model answer, with a
   check of the key phrases it covered (:mod:`.domain.check.coverage`, offline), optionally a
-  meaning check (:mod:`.domain.check.semantic`, local model) and AI feedback
+  meaning check (:mod:`.domain.check.semantic`, the hub's sentence-vectors model) and AI feedback
   (:mod:`.domain.check.feedback`, the Smart Notes LLM).
 
 In **Auto mode** (hands-free) nothing is pressed: on the note types it applies to, the
@@ -59,14 +59,12 @@ from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.providers.presets import AIChoice, AINeed
-from omnia.core.providers.stt import LOCAL_STT_PROVIDER
 from omnia.core.registry import register
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BarButton
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.core.runtime.speech.sidecar import SpeechSidecar
 from omnia.core.speech_input import TurnListener
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.answer_source import (
@@ -145,7 +143,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "**What it is**\n"
         "- Answer a card out loud. Press Ctrl+Shift+R (or the 🎤 button after Edit, in "
         "Anki's bottom bar), speak, press again.\n"
-        "- Speech is recognised on your own computer by default, offline and free.\n"
+        "- Speech is recognised by the speech-recognition model you pick: a cloud one "
+        "(OpenAI, Groq) or one of your own endpoints, such as omnia-infer on this "
+        "computer.\n"
         "\n"
         "**What it does on your cards**\n"
         "- A card with a typing box: your words go into the box and the card is answered, "
@@ -162,8 +162,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "time”: pay off ✓, in the long run ✗ (✓ with the meaning check on).\n"
         "\n"
         "**Tips**\n"
-        "- Enable the speech runtime once in AI → Settings → Native runtimes; the model "
-        "downloads the first time you speak.\n"
+        "- Pick a speech-recognition model once: AI → Settings → Speech recognition (a "
+        "cloud key or your own endpoint in 🔑 Keys), or this pane's Model.\n"
+        "- The meaning check needs a Sentence vectors model, picked on your omnia-infer "
+        "endpoint's card in 🔑 Keys.\n"
         "- Mode → Auto (hands-free): it listens by itself once the question's audio ends, "
         "and stops when you pause. Use headphones.\n"
         "- On a quiz card, say the option's number, letter or words, or the order (“three, "
@@ -173,8 +175,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "**Đây là gì**\n"
         "- Trả lời thẻ bằng giọng nói. Nhấn Ctrl+Shift+R (hoặc nút 🎤 sau nút Edit, ở thanh "
         "dưới cùng của Anki), nói, rồi nhấn lại.\n"
-        "- Mặc định giọng nói được nhận dạng ngay trên máy tính của bạn, không cần mạng và "
-        "miễn phí.\n"
+        "- Giọng nói được nhận dạng bằng model nhận dạng giọng nói bạn chọn: model trên "
+        "mạng (OpenAI, Groq) hoặc một endpoint của riêng bạn, như omnia-infer trên máy tính "
+        "này.\n"
         "\n"
         "**Tác dụng trên thẻ của bạn**\n"
         "- Thẻ có ô gõ đáp án: lời bạn được điền vào ô và thẻ được trả lời, nên Typing "
@@ -190,8 +193,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "pay off ✓, in the long run ✗ (✓ khi bật kiểm tra nghĩa).\n"
         "\n"
         "**Mẹo**\n"
-        "- Bật speech runtime một lần trong AI → Cài đặt → Runtime cục bộ; model được tải "
-        "về lần đầu bạn nói.\n"
+        "- Chọn model nhận dạng giọng nói một lần: AI → Cài đặt → Nhận dạng giọng nói (một "
+        "key trên mạng hoặc endpoint của bạn trong 🔑 Key), hoặc mục Model của trang này.\n"
+        "- Kiểm tra nghĩa cần một model vector câu, chọn trên thẻ endpoint omnia-infer của "
+        "bạn trong 🔑 Key.\n"
         "- Chế độ → Tự động (rảnh tay): tự nghe khi audio của câu hỏi phát xong, và dừng "
         "khi bạn ngừng nói. Hãy dùng tai nghe.\n"
         "- Ở thẻ kiểm tra, hãy nói số, chữ cái hoặc nội dung của lựa chọn, hoặc thứ tự (“ba, "
@@ -210,7 +215,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
     config_model = VoiceAnswerSettings
     # Chosen on its form beside what uses each (ADR-034): the speech model under the record
     # shortcut, the text model as "Ask the AI for feedback"'s dependent row, shown only while
-    # that is on. A device or compute type stays the machine's, under [stt.faster_whisper].
+    # that is on.
     ai_needs = (
         AINeed(
             "stt",
@@ -253,7 +258,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         provider = str(section.get("speech_provider") or "").strip()
         resolved = provider or str(active.get("stt", ""))
         size = str(section.get("local_model") or "").strip()
-        model = size if resolved == LOCAL_STT_PROVIDER else ""
+        # "faster_whisper" (deleted, §5.1): the local engine's stored name, kept here as a
+        # literal since nothing imports the constant anymore (ADR-010: still a valid pin).
+        model = size if resolved == "faster_whisper" else ""
         if not provider and not model:
             return {}
         return {"stt": AIChoice(resolved, model)}
@@ -271,16 +278,16 @@ class VoiceAnswerPlugin(FeaturePlugin):
     ) -> dict[str, Any]:
         """The stored values, with the re-check choice made explicit (``RecheckChoice``).
 
-        A section from before the two-source control stores "the next size up" or a bare size;
-        the form shows the builtin model that means on this computer, saved when the learner
-        saves the form.
+        A section written before the two-source control (or by an older build) names no
+        provider; the form shows Voice Answer's own speech-to-text choice instead, saved when
+        the learner saves the form.
         """
         provider = str(values.get("recheck_provider", "") or "")
         model = str(values.get("recheck_model", "") or "")
         choice = (
             RecheckChoice.stored(provider, model, providers)
             if providers is not None
-            else RecheckChoice.of(provider, model, "")
+            else RecheckChoice.of(provider, model)
         )
         return {**values, **choice.to_values()}
 
@@ -325,7 +332,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
             expected=self._expected_answer,
             play_file=anki_compat.replay_audio_file,
             play_audio=anki_compat.play_audio,
-            cached=SpeechSidecar().is_cached,
             on_available=check_button.show,
         )
         self._controller = HandsFreeController(

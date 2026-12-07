@@ -217,16 +217,16 @@
   }
 
   /**
-   * The tag a provider of `kind` wears in a picker and the source it sits under (baked by
-   * Python: ProviderLabels, `provider_labels`); a provider it does not know is remote.
+   * The label + hint a provider of `kind` wears in a picker (baked by Python: ProviderLabels,
+   * `provider_labels`, ADR-073); a provider it does not know shows its bare id.
    * @param {string} kind text | image | sound | stt
    * @param {string} name The provider id.
-   * @return {{label: string, builtin: boolean}}
+   * @return {{label: string, hint: string, endpoint: boolean}}
    */
   function providerTag(kind, name) {
     const family = kind === "sound" ? "tts" : kind === "stt" ? "stt" : "llm";
     const tags = (CATALOG.provider_labels || {})[family] || {};
-    return tags[name] || {label: "remote::" + name, builtin: false};
+    return tags[name] || {label: name, hint: "", endpoint: name.indexOf("custom:") === 0};
   }
 
   /**
@@ -247,14 +247,11 @@
         return {value: v.voice, label: v.label};
       });
     } else if (kind === "stt") {
-      // The local engine's sizes, saying where they run ("small.en · CPU"); a cloud engine's
-      // models; an endpoint's speech model (its card's, until the endpoint answers itself).
-      const local = provider === stt.local;
-      const ids = local ? (stt.local_models || [])
-        : ((stt.offered || {})[provider] || (CATALOG.stt_endpoint_models || {})[provider] || []);
-      models = ids.map(function (m) {
-        return {value: m, label: local && stt.local_device ? m + " · " + stt.local_device : m};
-      });
+      // A cloud engine's curated models, or an endpoint's speech model (its card's, until the
+      // endpoint answers itself) — every speech-to-text provider is reached over the network
+      // now (ADR-071).
+      const ids = (stt.offered || {})[provider] || (CATALOG.stt_endpoint_models || {})[provider] || [];
+      models = ids.map(function (m) { return {value: m, label: m}; });
     } else {
       models = modelValues(kind, provider).map(function (m) {
         return {value: m, label: m};
@@ -267,25 +264,29 @@
   }
 
   /**
-   * What `kind`'s default picker offers, as the shared two-source control reads it: each
-   * provider under Builtin or Remote, wearing its tag, with its models. Within a source the
-   * shipped providers go by name and the user's own endpoints follow in the order they were
-   * added, as ModelSources orders them (core/providers/views/model_sources.py).
+   * What `kind`'s default picker offers, as the shared model picker reads it: one ordered list
+   * of providers, each wearing its label + hint, with its models (ADR-073). The user's own
+   * endpoints come first (this computer's own ahead of the others), then the cloud providers by
+   * name, as ModelSources orders them (core/providers/views/model_sources.py).
    * @param {string} kind text | image | sound | stt
    * @param {!Object} def The pair the picker shows: {provider, model}.
-   * @return {{builtin: !Array<!Object>, remote: !Array<!Object>}}
+   * @return {{providers: !Array<!Object>, kind: string}}
    */
   function kindSources(kind, def) {
-    const sources = {builtin: [], remote: [], kind: kind === "sound" ? "tts" : kind};
-    const names = kindProviders(kind);
     const isEndpoint = function (name) { return name.indexOf("custom:") === 0; };
+    const names = kindProviders(kind);
+    const endpoints = names.filter(isEndpoint);
     const shipped = names.filter(function (n) { return !isEndpoint(n); }).sort();
-    shipped.concat(names.filter(isEndpoint)).forEach(function (name) {
+    const providers = endpoints.concat(shipped).map(function (name) {
       const tag = providerTag(kind, name);
       // A provider just picked, with no model yet, keeps the one configured for it: the picker
       // says so rather than showing a model that would not be the one saved.
       const ownDefault = name !== def.provider || !def.model;
-      const entry = {id: name, label: tag.label, models: kindModels(kind, name, ownDefault)};
+      const entry = {
+        id: name, label: tag.label, hint: tag.hint || "",
+        modes: !!tag.endpoint && !!tag.hint && tag.hint.indexOf("omnia-infer") === 0,
+        models: kindModels(kind, name, ownDefault),
+      };
       if (isEndpoint(name)) {
         // One of the learner's own endpoints: the control asks it for its models.
         entry.live = true;
@@ -301,9 +302,9 @@
         // The full voice list on its way, or why it did not come (with Retry in the list).
         entry.status = voicesFetch;
       }
-      sources[tag.builtin ? "builtin" : "remote"].push(entry);
+      return entry;
     });
-    return sources;
+    return {providers: providers, kind: kind === "sound" ? "tts" : kind};
   }
 
   // The default picker on screen (the shared two-source control), for the playgrounds.
@@ -331,14 +332,14 @@
   }
 
   /**
-   * Render the central default-model picker for the active kind, in the shared two-source
-   * control (gui/web/model-source.js): three columns, Provider (the builtin engines then the
-   * remote providers, each wearing its `builtin::` / `remote::` tag), Model (or Voice) and Mode
-   * (CPU | GPU for an endpoint with modes, a builtin engine's device read-only, none for a
-   * cloud API); seeded from the cached defaults. Picking drafts the choice; the Save bar
-   * persists Omnia's [llm]/[tts]/[stt] default — what every feature without a choice of its own
-   * reaches — and then asks an endpoint to serve the model in its mode (ADR-067). The Sound tab
-   * fetches the full voice list the first time it is shown.
+   * Render the central default-model picker for the active kind, in the shared model picker
+   * (gui/web/model-source.js): three columns, Provider (the learner's own endpoints then the
+   * cloud providers, each wearing its own name and hint, ADR-073), Model (or Voice) and Mode
+   * (CPU | GPU for an omnia-infer endpoint, none for a cloud API); seeded from the cached
+   * defaults. Picking drafts the choice; the Save bar persists Omnia's [llm]/[tts]/[stt]
+   * default — what every feature without a choice of its own reaches — and then asks an
+   * endpoint to serve the model in its mode (ADR-067). The Sound tab fetches the full voice
+   * list the first time it is shown.
    */
   function renderDefaultPicker() {
     if (KIND_PANES.indexOf(acctSubtab) < 0) {

@@ -122,7 +122,7 @@ class TestPayloadsAreResolved:
         titles = {group["section"]: group["title"] for group in sections}
         labels = [rt["label"] for group in sections for rt in group["runtimes"]]
         assert titles.get("audio") == "Âm thanh"
-        assert "Kokoro (giọng Anh neural, chạy trên máy)" in labels
+        assert "Bộ mã hóa âm thanh (giọng MP3, PyAV)" in labels
 
 
 class TestErrorsReachThePageInVietnamese:
@@ -165,9 +165,9 @@ class TestCoreErrorsCarryTheirVietnamese:
     """Errors raised in core log English and read in Vietnamese at a window (message_of)."""
 
     def test_a_runtime_that_is_not_installed_names_the_vietnamese_path(self, tmp_path):
+        from omnia.core.audio.sidecar import SPEC
         from omnia.core.i18n import message_of
         from omnia.core.runtime.native_runtime import NativeRuntimeManager
-        from omnia.core.runtime.speech.sidecar import SPEC
 
         manager = NativeRuntimeManager(tmp_path)
         # Raised while Omnia speaks Vietnamese: the runtime's label is filled in as it reads
@@ -180,15 +180,15 @@ class TestCoreErrorsCarryTheirVietnamese:
 
         assert "Settings → Native runtimes" in str(error)
         assert message_of(error) == (
-            "Nhận dạng giọng nói (faster-whisper, chạy trên máy) chưa được cài — hãy bật nó "
+            "Bộ mã hóa âm thanh (giọng MP3, PyAV) chưa được cài — hãy bật nó "
             "trong Tools → Omnia → AI → Cài đặt → Runtime cục bộ."
         )
 
     def test_install_progress_is_reported_in_the_language_and_logged_in_english(
         self, tmp_path, monkeypatch
     ):
+        from omnia.core.audio.sidecar import SPEC
         from omnia.core.runtime import native_runtime
-        from omnia.core.runtime.speech.sidecar import SPEC
 
         # The explicit interpreter, so no host's PATH is probed (a CI image's may list one that
         # does not run).

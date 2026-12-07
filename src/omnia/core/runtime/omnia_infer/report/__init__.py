@@ -1,14 +1,16 @@
-"""What an omnia-infer server reports about itself, read tolerantly (pure, no I/O).
+"""What an omnia-infer 0.7 server answers about itself, read for a page (pure, no I/O).
 
-* :mod:`.capabilities` — :class:`ServerCapabilities`, the machine's CPU/GPU modes, the models
-  of each kind per mode, and whether the asking key may change them (``GET /capabilities``);
-* :mod:`.setup_job` — :class:`SetupJobStatus`, a setup job as the Keys card polls it
-  (``GET /setup``), and :func:`setup_error_text`, the words for every setup error code;
-* :mod:`.selection` — :class:`ServedSelection`, what the server serves now, each model with the
-  mode it runs in (one mode for all before 0.5).
+* ``capabilities`` — :class:`ServerCapabilities`, an endpoint's modes, its prepared models per
+  kind and mode, and whether the asking key may pick (the Keys card and the model pickers);
+* ``selection`` — :class:`ServedSelection`, what the server serves now, each model with its mode;
+* ``job`` — :class:`JobStatus`, a pick, prepare or remove job as a page follows it;
+* ``reasons`` — :func:`reason_text`, :func:`refusal_text` and :func:`weights_text`, Omnia's
+  words for every code;
+* ``library`` — :class:`ModelLibraryView`, the Native runtimes model list of this computer;
+* ``library_row`` — :class:`LibraryRow`, one model of that list.
 
-Every reading ignores a key a newer omnia-infer adds and reads a missing one as absent, so an
-unexpected report never breaks a row. Pure: no ``aqt``/``anki``.
+Every reading takes the vendored ``omnia_infer.client``'s typed answers; no engine name is read
+or shown (D6). Pure: no ``aqt``/``anki``.
 """
 
 from __future__ import annotations
@@ -16,33 +18,47 @@ from __future__ import annotations
 from omnia.core.runtime.omnia_infer.report.capabilities import (
     KINDS,
     MODES,
+    CatalogModel,
     ModeSupport,
-    RecommendedModel,
     ServerCapabilities,
-    SetupControl,
+)
+from omnia.core.runtime.omnia_infer.report.job import JobStatus
+from omnia.core.runtime.omnia_infer.report.library import (
+    GROUPS,
+    PAGES,
+    LibraryFilter,
+    ModelLibraryView,
+)
+from omnia.core.runtime.omnia_infer.report.library_row import LibraryRow
+from omnia.core.runtime.omnia_infer.report.reasons import (
     reason_text,
+    refusal_text,
+    size_text,
+    weights_text,
 )
 from omnia.core.runtime.omnia_infer.report.selection import (
     SELECTED_KINDS,
     ServedModel,
     ServedSelection,
 )
-from omnia.core.runtime.omnia_infer.report.setup_job import (
-    SetupJobStatus,
-    setup_error_text,
-)
 
 __all__ = [
+    "GROUPS",
     "KINDS",
     "MODES",
+    "PAGES",
     "SELECTED_KINDS",
+    "CatalogModel",
+    "JobStatus",
+    "LibraryFilter",
+    "LibraryRow",
     "ModeSupport",
-    "RecommendedModel",
+    "ModelLibraryView",
     "ServedModel",
     "ServedSelection",
     "ServerCapabilities",
-    "SetupControl",
-    "SetupJobStatus",
     "reason_text",
-    "setup_error_text",
+    "refusal_text",
+    "size_text",
+    "weights_text",
 ]

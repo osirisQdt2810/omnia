@@ -15,29 +15,6 @@ from pathlib import Path
 from scripts.packaging.build_addon import AddonBuilder
 
 
-class TestVoiceWeightsAreNotPackaged:
-    def test_an_onnx_voice_never_ships(self):
-        """~60 MB of weights per voice, downloaded on install AND on every single update."""
-        assert AddonBuilder.should_skip(Path("models/piper/vi_VN-vais1000-medium.onnx"))
-
-    def test_the_voice_config_and_readme_still_ship(self):
-        """Piper loads ``<model>.json`` by guessing the path, so the ~5 KB config stays.
-
-        Keeping it is what lets a user on a blocked network drop a hand-downloaded ``.onnx``
-        next to it and end up with a complete voice; the README is where that is explained.
-        """
-        assert not AddonBuilder.should_skip(
-            Path("models/piper/vi_VN-vais1000-medium.onnx.json")
-        )
-        assert not AddonBuilder.should_skip(Path("models/piper/README.md"))
-
-    def test_downloaded_voices_in_user_files_are_not_swept_into_a_build(self):
-        """A dev who ran the add-on has a fetched voice under ``user_files``."""
-        assert AddonBuilder.should_skip(
-            Path("user_files/models/piper/vi_VN-vais1000-medium.onnx")
-        )
-
-
 class TestTheBuildStampsItsVersion:
     """``human_version`` is what Anki shows beside the add-on, and the only way someone at
     another machine can answer "am I on the latest build?" without comparing file dates.

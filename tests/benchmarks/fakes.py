@@ -394,7 +394,7 @@ class BenchHub:
     def image_llm(self, *, provider: str = "", model: str = ""):
         return self.llm_provider
 
-    def tts(self, *, provider: str = ""):
+    def tts(self, *, provider: str = "", voice: str = ""):
         return self.tts_provider
 
     def tts_speed(self):

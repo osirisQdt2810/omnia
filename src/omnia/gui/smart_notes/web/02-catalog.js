@@ -34,7 +34,8 @@
 
   /**
    * How a provider is named in a picker, as every other picker names it (`provider_labels`,
-   * baked by Python: ProviderLabels): `remote::Gemini (Vertex)`, an endpoint by its label.
+   * baked by Python: ProviderLabels): its own display name (`Gemini (Vertex)`), or an endpoint
+   * by its label (ADR-073).
    * @param {string} kind text | image | tts
    * @param {string} name The provider id.
    * @return {string}

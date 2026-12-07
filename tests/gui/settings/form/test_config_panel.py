@@ -993,7 +993,7 @@ class TestTheUiHints:
 
 
 class TestAModelField:
-    """A ``model_source``: the shared two-source control, its provider saved beside its model."""
+    """A ``model_source``: the shared single-list control, its provider saved beside its model."""
 
     _FIELD = ConfigField(
         "recheck_model",
@@ -1022,11 +1022,12 @@ class TestAModelField:
             "custom:infer",
             "recheck_provider",
         )
-        (builtin,) = payload["sources"]["builtin"]
-        assert builtin["label"] == "builtin::faster-whisper"
-        assert payload["sources"]["remote"][-1]["label"] == "remote::infer"
+        # One ordered list, no Builtin/Remote split (ADR-073): the endpoint is first and live.
+        providers = payload["sources"]["providers"]
+        assert providers[0]["id"] == "custom:infer"
+        assert providers[0]["live"] is True
         assert "inherit" not in payload["sources"]
-        assert payload["labels"]["builtin"].startswith("Builtin")
+        assert payload["labels"]["provider"] == "Provider"
         json.dumps(payload)
 
     def test_omnias_default_is_offered_only_by_a_field_that_allows_it(self):
@@ -1039,9 +1040,7 @@ class TestAModelField:
             replace(self._FIELD, offers_default=True), "", models=models
         )
 
-        assert payload["sources"]["inherit"] == {
-            "label": "Omnia’s default — remote::OpenAI"
-        }
+        assert payload["sources"]["inherit"] == {"label": "Omnia’s default — OpenAI"}
 
     def test_the_panel_reads_the_provider_from_its_own_key(self):
         payload = panel_payload(

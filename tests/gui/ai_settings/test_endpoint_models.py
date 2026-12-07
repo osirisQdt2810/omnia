@@ -152,6 +152,8 @@ class TestTheKeysCardOp:
                 "text": ["omnia-local"],
                 "image": ["sdxl-turbo"],
                 "stt": ["whisper-small.en"],
+                "tts": [],
+                "embeddings": [],
             },
         )
 
@@ -174,6 +176,8 @@ class TestTheKeysCardOp:
             "text": ["llama3"],
             "image": ["sdxl-turbo"],
             "stt": ["whisper-1"],
+            "tts": ["tts-1"],
+            "embeddings": [],
         }
 
     def test_what_is_typed_is_used_before_it_is_saved(self, config_dir, monkeypatch):
@@ -264,6 +268,8 @@ class TestTheKeysCardOp:
             "text": ["qwen"],
             "image": ["sdxl-turbo"],
             "stt": [],
+            "tts": [],
+            "embeddings": [],
             "base_url": "https://h/v1",
         }
 

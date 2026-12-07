@@ -49,7 +49,7 @@ class TestTheShell:
             "set_native_runtime",
         } <= set(seen["handlers"])
         assert "set_preset" not in seen["handlers"]
-        assert len(seen["handlers"]) == 35
+        assert len(seen["handlers"]) == 39
 
     def test_it_bakes_the_speech_engines_into_the_catalog(
         self, monkeypatch, config_dir
@@ -57,7 +57,9 @@ class TestTheShell:
         seen = _build(monkeypatch, config_dir)
 
         catalog = seen["html"].split("window.__SN_CATALOG = ", 1)[1]
-        assert '"stt": {"providers": ["faster_whisper"' in catalog
+        # A fresh profile has no speech-to-text engine set up (D5): the catalog still bakes
+        # the (empty) list in, ready for the first one the learner adds.
+        assert '"stt": {"providers": []' in catalog
 
     def test_it_opens_on_the_tab_it_was_asked_for(self, monkeypatch, config_dir):
         seen = _build(monkeypatch, config_dir, tab="keys")

@@ -43,6 +43,7 @@ class CatalogInputs:
         image_models: dict[str, str],
         stt_models: Optional[dict[str, str]] = None,
         offer: Optional[ProviderOffer] = None,
+        endpoint_kinds: Optional[Any] = None,
     ) -> None:
         self.custom_providers = custom_providers
         self.text_models = text_models
@@ -51,6 +52,8 @@ class CatalogInputs:
         self.stt_models = dict(stt_models or {})
         #: Which shipped providers can be used here; None lists every one.
         self.offer = offer
+        #: What kind of endpoint each id is (§5.4), for a picker's hint and CPU | GPU level.
+        self.endpoint_kinds = endpoint_kinds
 
     @classmethod
     def read(cls, ctx: Any) -> CatalogInputs:
@@ -84,12 +87,15 @@ class CatalogInputs:
             text[provider] = str(getattr(sub, "text_model", "") or "")
             image[provider] = str(getattr(sub, "image_model", "") or "")
         stt = {provider: llm.endpoint_models(provider, "stt") for provider in custom}
+        from omnia.core.providers.views import endpoint_kinds_reader
+
         return cls(
             custom,
             text,
             image,
             {p: models[0] for p, models in stt.items() if models},
             offer=cls._offer(ctx, llm),
+            endpoint_kinds=endpoint_kinds_reader(ctx.repo),
         )
 
     @staticmethod
@@ -133,23 +139,24 @@ class CatalogInputs:
         return {
             **catalog,
             "stt": stt,
-            # "Compare with" in the speech playground: Builtin sizes, or Remote endpoints.
+            # "Compare with" in the speech playground: one ordered list of providers.
             "stt_sources": {
                 "sources": ModelSources(
                     engines,
                     self.custom_providers,
+                    endpoint_kinds=self.endpoint_kinds,
                     endpoint_models=self.served_speech,
                     kind="stt",
                     remote_models=lambda name: CLOUD_STT_MODELS.get(name, ()),
                 ).payload(),
                 "labels": ModelSources.labels(),
             },
-            # Each endpoint's speech model, for the Speech recognition default's Remote list.
+            # Each endpoint's speech model, for the Speech recognition default's list.
             "stt_endpoint_models": {
                 provider: self.served_speech(provider)
                 for provider in self.custom_providers
             },
-            # The defaults' two-source pickers: each provider's tag and source, and the words.
+            # The defaults' pickers: each provider's label, hint and whether it is an endpoint.
             "provider_labels": self._provider_labels(catalog, stt["providers"]),
             "model_source_labels": ModelSources.labels(),
         }
@@ -159,11 +166,11 @@ class CatalogInputs:
         model = self.stt_models.get(provider, "")
         return [model] if model else []
 
-    @staticmethod
     def _provider_labels(
-        catalog: dict[str, Any], stt_providers: list[str]
+        self, catalog: dict[str, Any], stt_providers: list[str]
     ) -> dict[str, dict[str, dict[str, object]]]:
-        """``{"llm" | "tts" | "stt": {name: {label, builtin}}}`` for every listed provider."""
+        """``{"llm" | "tts" | "stt": {name: {label, hint, endpoint}}}`` for every listed
+        provider (ADR-073)."""
         from omnia.core.providers.llm.registry import LLM_REGISTRY
         from omnia.core.providers.stt import STT_REGISTRY
         from omnia.core.providers.tts.registry import TTS_REGISTRY
@@ -171,15 +178,20 @@ class CatalogInputs:
 
         llm = [*catalog["llm_providers"], *catalog["image_providers"]]
         return {
-            "llm": ProviderLabels(LLM_REGISTRY).tags(llm),
-            "tts": ProviderLabels(TTS_REGISTRY).tags(catalog["tts_providers"]),
-            "stt": ProviderLabels(STT_REGISTRY).tags(stt_providers),
+            "llm": ProviderLabels(LLM_REGISTRY, self.endpoint_kinds).tags(llm),
+            "tts": ProviderLabels(TTS_REGISTRY, self.endpoint_kinds).tags(
+                catalog["tts_providers"]
+            ),
+            "stt": ProviderLabels(STT_REGISTRY, self.endpoint_kinds).tags(
+                stt_providers
+            ),
         }
 
     #: What adding or removing an endpoint, or saving a card, can change: the language models'
     #: lists and the speech recognition ones (an endpoint may serve /audio/transcriptions).
     ENDPOINT_KEYS = (
         "llm_providers",
+        "tts_providers",
         "image_providers",
         "text_models",
         "image_models",
@@ -198,5 +210,9 @@ class CatalogInputs:
         half: dict[str, object] = {key: full[key] for key in self.ENDPOINT_KEYS}
         # The language and speech models' tags: the voice ones are not this half's.
         tags = cast("dict[str, object]", full["provider_labels"])
-        half["provider_labels"] = {"llm": tags["llm"], "stt": tags["stt"]}
+        half["provider_labels"] = {
+            "llm": tags["llm"],
+            "tts": tags["tts"],
+            "stt": tags["stt"],
+        }
         return half

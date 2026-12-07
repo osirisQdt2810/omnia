@@ -138,6 +138,8 @@ def _options_for_language(
     The free language-only providers come first (synthetic empty-voice options), then every
     named voice whose ``lang_code`` matches.
     """
+    from omnia.core.config.models import custom_provider_label
+
     label = tr(_LANGUAGE_LABELS.get(lang, lang))
     options: list[dict[str, str]] = [
         {
@@ -151,10 +153,19 @@ def _options_for_language(
         }
         for provider in _LANGUAGE_ONLY_TTS_PROVIDERS
     ]
+    # An endpoint of the learner's own is named by its label, as every picker names it.
     options.extend(
         {
             "value": f"{v.provider}:{v.voice}",
-            "label": f"{v.provider} · {v.name} · {v.gender}",
+            "label": " · ".join(
+                part
+                for part in (
+                    custom_provider_label(v.provider) or v.provider,
+                    v.name,
+                    v.gender,
+                )
+                if part
+            ),
         }
         for v in all_voices
         if v.lang_code == lang
@@ -278,7 +289,10 @@ def catalog_payload(
         "image_providers": providers_with_custom(
             custom_providers, providers_for(KIND_IMAGE)
         ),
-        "tts_providers": list(TTS_PROVIDERS),
+        # The learner's endpoints too: any of them speaks /audio/speech through the model
+        # picked on its card (omnia-infer's Kokoro, Piper, viet-tts…), one provider list as
+        # everywhere else (§5.4). Their voices are in ``voices`` once fetched.
+        "tts_providers": providers_with_custom(custom_providers, list(TTS_PROVIDERS)),
         # The names in Omnia's current language: the payload is baked into a page as it is.
         "languages": [
             {"code": lang["code"], "label": tr(lang["label"])} for lang in LANGUAGES

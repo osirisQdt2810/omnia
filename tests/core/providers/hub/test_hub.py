@@ -318,6 +318,10 @@ class _PresetConfig:
     def ai_preset(self, plugin_id: str) -> AIPreset:
         return AIPreset(self.presets.get(plugin_id, {}))
 
+    def raw_section(self, section: str) -> dict:
+        """No raw provider table of its own: a legacy translation then finds nothing."""
+        return {}
+
 
 class TestPerPluginViews:
     """A plugin's hub asks for its own choice when a call pins nothing (ADR-034)."""
@@ -409,20 +413,19 @@ class TestPerPluginViews:
             "gpt-image",
         )
 
-    def test_speech_to_text_follows_its_choice_and_a_pin_wins(self):
-        from omnia.core.providers.stt.faster_whisper import FasterWhisperSTT
-
+    def test_speech_to_text_follows_its_choice_through_legacy_translation(self):
+        """``faster_whisper`` (deleted, §5.1) is translated by the hub before it ever reaches
+        the registry (ADR-071); with no local omnia-infer endpoint to point at (D2), both the
+        preset's choice and an explicit pin raise the three-step message rather than building
+        an unknown provider."""
         view = self._hub(
             {"checker": {"stt": AIChoice("faster_whisper", "tiny.en")}}
         ).for_plugin("checker")
 
-        chosen = view.stt()
-        pinned = view.stt(provider="faster_whisper")
-
-        assert isinstance(chosen, FasterWhisperSTT) and chosen._model == "tiny.en"
-        assert (
-            pinned._model == STTSettings().faster_whisper.model
-        )  # its own, not the preset's
+        with pytest.raises(ProviderError, match="omnia-infer"):
+            view.stt()
+        with pytest.raises(ProviderError, match="omnia-infer"):
+            view.stt(provider="faster_whisper")
 
     def test_an_edit_applies_to_the_next_call(self):
         config = _PresetConfig()

@@ -28,9 +28,9 @@ class _Cli:
     def __init__(self) -> None:
         self.calls: list[tuple] = []
 
-    def init(self, *, port, mode=None, text=None, cancelled=None):
-        self.calls.append(("init", mode, text, port))
-        return InitReport(mode or "cpu", "cpu", port)
+    def init(self, *, port, cancelled=None):
+        self.calls.append(("init", port))
+        return InitReport(port)
 
     def revoke_token(self):
         self.calls.append(("revoke",))
@@ -50,17 +50,17 @@ def _install(cli: _Cli, cancelled=lambda: False):
 
 
 class TestInstall:
-    def test_setup_then_init_in_cpu_mode_with_no_model_then_the_key(self):
+    def test_setup_then_init_with_no_model_then_the_key(self):
         cli = _Cli()
 
         report, _, _ = _install(cli)
 
         assert cli.calls == [
-            ("init", "cpu", None, 8771),
+            ("init", 8771),
             ("revoke",),
             ("adopt", "k" * 43),
         ]
-        assert (report.mode, report.text) == ("cpu", "")
+        assert report.port == 8771
 
     def test_nothing_is_fetched(self):
         cli = _Cli()
@@ -107,12 +107,12 @@ class TestCancelToTheEnd:
 
 
 class TestReinit:
-    def test_it_keeps_the_mode_and_models_and_only_names_the_port(self):
+    def test_it_runs_init_over_the_home_as_it_is(self):
         cli = _Cli()
 
         OmniaInferInstaller(_Manager(), cli).reinit(port=9000)  # type: ignore[arg-type]
 
-        assert cli.calls == [("init", None, None, 9000)]
+        assert cli.calls == [("init", 9000)]
 
 
 class TestToken:

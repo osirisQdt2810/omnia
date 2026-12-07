@@ -27,9 +27,13 @@ opened). A request or the profile opening wakes it into ``STARTING``.
                         (an unfinished move from omnia-llm whose files could not go back)
     IDLE | FAILED(start|run) --found_running--> RUNNING   (another Anki started it)
     IDLE | FAILED(start|run) --stop--> STOPPED
+    IDLE | RUNNING | STOPPED | FAILED(start|run|update) --update--> UPDATING
+                        (an omnia-infer older than this Omnia's pin, installed over in place)
+    UPDATING --update_ok--> STARTING     UPDATING --updated_stopped--> STOPPED
+    UPDATING --update_failed--> FAILED(update)
 
-The mode and the models are not this row's: they are chosen on the endpoint's card in Keys,
-through the running server's setup API, which applies them without a restart.
+The models are not this row's: they are prepared on the model list below it and chosen on the
+endpoint's card in Keys, through the running server's ``/admin`` API, without a restart.
 
 Opening AI settings applies nothing: the row only reads the state.
 """
@@ -59,6 +63,7 @@ class SetupState(Enum):
     RESTARTING = "restarting"
     FAILED = "failed"
     UNINSTALLING = "uninstalling"
+    UPDATING = "updating"
 
 
 class InvalidTransition(Exception):  # noqa: N818 - the plan's public name
@@ -100,6 +105,12 @@ _TRANSITIONS: dict[tuple[SetupState, str], SetupState] = {
     (_S.RESTARTING, "relaunch"): _S.STARTING,
     (_S.UNINSTALLING, "uninstalled"): _S.NOT_INSTALLED,
     (_S.UNINSTALLING, "uninstall_refused"): _S.FAILED,
+    (_S.IDLE, "update"): _S.UPDATING,
+    (_S.RUNNING, "update"): _S.UPDATING,
+    (_S.STOPPED, "update"): _S.UPDATING,
+    (_S.UPDATING, "update_ok"): _S.STARTING,
+    (_S.UPDATING, "updated_stopped"): _S.STOPPED,
+    (_S.UPDATING, "update_failed"): _S.FAILED,
 }
 
 #: FAILED's events, by the phase that failed: an install that failed is installed again; a
@@ -112,7 +123,11 @@ _FAILED_TRANSITIONS: dict[str, dict[str, SetupState]] = {
         "stop": _S.STOPPED,
         "found_running": _S.RUNNING,
         "uninstall": _S.UNINSTALLING,
+        "update": _S.UPDATING,
     },
+    # An update that failed keeps the install (and its home): it is tried again, never
+    # installed from scratch, which would delete the learner's models.
+    "update": {"update": _S.UPDATING, "uninstall": _S.UNINSTALLING},
 }
 _FAILED_TRANSITIONS["run"] = _FAILED_TRANSITIONS["start"]
 
@@ -129,25 +144,32 @@ _FAILING = {
     "uninstall_refused": "install",
     "start_failed": "start",
     "crashed": "run",
+    "update_failed": "update",
 }
 
 #: The row's buttons per state (FAILED by phase below). ``show_log`` and ``new_key`` change no
-#: state.
+#: state. ``update`` is offered only while the install is older than this Omnia's pin (the
+#: runtime drops it otherwise).
 _BUTTONS: dict[SetupState, frozenset[str]] = {
     _S.NOT_INSTALLED: frozenset({"install"}),
     _S.INSTALLING: frozenset({"cancel"}),
-    _S.IDLE: frozenset({"restart", "stop", "show_log", "uninstall"}),
+    _S.IDLE: frozenset({"restart", "stop", "show_log", "uninstall", "update"}),
     _S.STARTING: frozenset({"show_log"}),
-    _S.RUNNING: frozenset({"restart", "stop", "new_key", "show_log", "uninstall"}),
+    _S.RUNNING: frozenset(
+        {"restart", "stop", "new_key", "show_log", "uninstall", "update"}
+    ),
     _S.STOPPING: frozenset(),
-    _S.STOPPED: frozenset({"restart", "show_log", "uninstall"}),
+    _S.STOPPED: frozenset({"restart", "show_log", "uninstall", "update"}),
     _S.RESTARTING: frozenset({"show_log"}),
     _S.UNINSTALLING: frozenset(),
+    # No Cancel: a half-updated install is updated again, never removed with the models.
+    _S.UPDATING: frozenset(),
 }
 _FAILED_BUTTONS = {
     "install": frozenset({"install", "show_log", "uninstall"}),
-    "start": frozenset({"restart", "stop", "show_log", "uninstall"}),
-    "run": frozenset({"restart", "stop", "show_log", "uninstall"}),
+    "start": frozenset({"restart", "stop", "show_log", "uninstall", "update"}),
+    "run": frozenset({"restart", "stop", "show_log", "uninstall", "update"}),
+    "update": frozenset({"update", "show_log", "uninstall"}),
 }
 
 

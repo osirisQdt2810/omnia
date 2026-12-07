@@ -13,7 +13,7 @@ The answering lives in three mixins (:class:`CannedSpeechToText`, :class:`Canned
   :data:`CANNED`, while a shot outside the settings window runs;
 * a **shadow** of every registered provider class (:meth:`CannedScript.shadow_of`): the mixin
   first, the real class second, so the shadow keeps everything the settings pages read from the
-  class (its name, locality, voices, models) and only its input and output are canned. A
+  class (its name, display name, voices, models) and only its input and output are canned. A
   feature that pins a provider by name (a re-check model, an Auto-detect voice, the Assistant's
   choice) then gets an answer from the script too.
 """
@@ -28,7 +28,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Optional
 
-from omnia.core.providers.base import BUILTIN
 from omnia.core.providers.llm.base import LLMProvider, PromptParts, StreamChunk
 from omnia.core.providers.stt.base import (
     DetailedTranscript,
@@ -315,7 +314,6 @@ class CannedSTT(CannedSpeechToText, STTProvider):
     """The canned speech-to-text, registered as :data:`CANNED`."""
 
     name = "CannedSTT"
-    locality = BUILTIN
 
 
 class CannedLLM(CannedText, LLMProvider):

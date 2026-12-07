@@ -11,9 +11,9 @@ way).
 * :mod:`.voices` — the languages, the engines offered, and their voices aggregated;
 * :mod:`.speed`, :mod:`.voice_cache` — the speaking rate, and the cache of fetched voice lists;
 * :mod:`.remote` — engines that synthesize on another machine's server (Edge, Google,
-  OpenAI-compatible);
-* :mod:`.local` — engines that run on this computer (Kokoro, Piper, VietTTS), the managed server
-  they share and Piper's voice store.
+  OpenAI-compatible); an omnia-infer-compatible endpoint (``infer``, ADR-071) is
+  :mod:`omnia.core.providers.infer.tts` — every model that used to run on THIS computer
+  (Kokoro, Piper, VietTTS) moved into omnia-infer (§5.1).
 
 Modules:
 
@@ -35,10 +35,8 @@ from __future__ import annotations
 from omnia.core.providers.tts.remote import edge_tts
 from omnia.core.providers.tts.remote import google_cloud
 from omnia.core.providers.tts.remote import google_translate
-from omnia.core.providers.tts.local import kokoro
 from omnia.core.providers.tts.remote import openai_compatible
-from omnia.core.providers.tts.local import piper
-from omnia.core.providers.tts.local import viettts
+from omnia.core.providers.infer import tts as infer_tts
 
 # isort: on
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice

@@ -11,12 +11,21 @@ class ProviderError(RuntimeError):
 
     ``status_code`` carries the upstream HTTP status when the failure came from a response
     (e.g. 429 quota, 5xx transient), so callers/tests can distinguish a transient/quota limit
-    from a wiring bug without parsing the message.
+    from a wiring bug without parsing the message. ``body`` is that response's raw body, whole
+    (the message keeps only its start): a caller that decodes a structured error body reads it
+    from here, never from the message's text.
     """
 
-    def __init__(self, message: str, *, status_code: Optional[int] = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: Optional[int] = None,
+        body: Optional[bytes] = None,
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
+        self.body = body
 
 
 def server_message(error: str) -> str:

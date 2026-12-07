@@ -148,14 +148,14 @@
     if (!half) {
       return;
     }
-    const keys = ["llm_providers", "image_providers", "text_models", "image_models", "stt",
-      "stt_sources", "stt_endpoint_models"];
+    const keys = ["llm_providers", "tts_providers", "image_providers", "text_models",
+      "image_models", "stt", "stt_sources", "stt_endpoint_models"];
     keys.forEach(function (key) {
       if (half[key]) {
         CATALOG[key] = half[key];
       }
     });
-    // An endpoint added or removed is tagged remote:: like the rest; the voices' tags stay.
+    // An endpoint added or removed is labelled like any other provider; the voices' tags stay.
     if (half.provider_labels) {
       CATALOG.provider_labels = Object.assign({}, CATALOG.provider_labels || {},
         half.provider_labels);

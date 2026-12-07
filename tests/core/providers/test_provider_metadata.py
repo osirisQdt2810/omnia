@@ -35,17 +35,15 @@ from omnia.core.providers.tts.remote.openai_compatible import OpenAICompatibleTT
 # migration, not an edit. Order is part of the contract: ``available_*`` is sorted, and
 # conftest turns that order into pytest param IDs.
 _LLM_NAMES = ["gemini", "gemini_vertex", "openai", "openai_compatible", "openrouter"]
-_STT_NAMES = ["faster_whisper", "openai", "openai_compatible"]
+_STT_NAMES = ["groq", "openai", "openai_compatible"]
 _TTS_NAMES = [
     "edge_tts",
     "google_cloud",
     "google_translate",
-    "kokoro",
+    "infer",
     "openai",
     "openai_compatible",
     "openrouter",
-    "piper",
-    "viettts",
 ]
 
 
@@ -69,15 +67,12 @@ class TestProviderClassification:
         assert available_keyless_llm_providers() == []
 
     def test_keyless_tts_are_the_free_offline_ones(self):
-        # Free/offline/local-open-source providers need no cloud key: google_translate + Edge
-        # (both pure-stdlib clients), piper (local model), viettts (local self-hosted server),
-        # kokoro (local open-weight model).
+        # Free/offline providers need no cloud key: google_translate + Edge (both pure-stdlib
+        # clients). Every local engine (piper, viettts, kokoro) moved into omnia-infer
+        # (ADR-071), reached like any other endpoint, which always needs a key.
         assert set(available_keyless_tts_providers()) == {
             "google_translate",
             "edge_tts",
-            "piper",
-            "viettts",
-            "kokoro",
         }
 
 
@@ -129,6 +124,12 @@ class TestPublicNameLists:
         # would hand the provider ``{"provider": name}`` with zero credentials and the user
         # would get a confusing auth error instead of a config error. An unused settings field
         # is merely dead config.
+        #
+        # "infer" (ADR-071) is the one deliberate exception: it has no ``[tts].provider =
+        # "infer"`` top-level subsection, because it is never chosen there — it is reached only
+        # through an endpoint of the user's own (``custom:<label>``), whose OWN card
+        # (``CustomEndpointLLMSettings.tts_model``/``tts_mode``) carries its config
+        # (:meth:`~omnia.core.providers.hub.provider_configs.ProviderConfigs.endpoint_tts_config`).
         assert set(available_llm_providers()) <= set(LLMSettings.__fields__)
-        assert set(available_tts_providers()) <= set(TTSSettings.__fields__)
+        assert set(available_tts_providers()) - {"infer"} <= set(TTSSettings.__fields__)
         assert set(available_stt_providers()) <= set(STTSettings.__fields__)

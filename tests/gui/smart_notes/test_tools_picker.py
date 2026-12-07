@@ -318,11 +318,11 @@ class TestToolsPickerPage:
         assert "tr.dataset.tools = JSON.stringify(row.tools || []);" in html
         assert "function readTools(tr)" in html
 
-    def test_changing_the_type_resets_the_chain(self):
-        # Tools are kind-scoped (cloze is text-only), so a chain must not survive a type switch —
-        # mirroring the model/voice reset right beside it.
+    def test_changing_the_type_keeps_the_tools_that_serve_it(self):
+        # Tools are kind-scoped (cloze is text-only): the chain keeps only what serves the
+        # new kind, and never ends empty (an empty chain generates nothing).
         kind_change = _js(build_smart_notes_html(dark=False), "function onKindChange(")
-        assert re.search(r"writeTools\(tr, \[\]\);", kind_change)
+        assert "writeTools(tr, toolsForKind(readTools(tr), kind));" in kind_change
 
     def test_an_unusable_tool_is_rendered_greyed_with_its_reason(self):
         html = self._html()

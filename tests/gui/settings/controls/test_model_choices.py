@@ -1,4 +1,8 @@
-"""This computer's endpoints and Omnia's defaults, as a settings form's model fields offer them."""
+"""This computer's endpoints and Omnia's defaults, as a settings form's model fields offer them.
+
+A ``model_source`` field is drawn by the shared single-list control (ADR-073): the user's own
+endpoints first, then the cloud providers by name, each wearing its own label and hint.
+"""
 
 from __future__ import annotations
 
@@ -21,11 +25,9 @@ class TestReadingTheSettings:
         choices = ModelChoices.read(_repo(custom={"infer": {"base_url": "http://x"}}))
 
         assert choices.endpoints == ("custom:infer",)
-        assert choices.defaults["stt"] == {
-            "provider": "faster_whisper",
-            "model": "small.en",
-            "mode": "",
-        }
+        # Speech recognition starts with no default (D5): every engine is reached over the
+        # network now, and none is offered until the learner sets one up.
+        assert choices.defaults["stt"] == {"provider": "", "model": "", "mode": ""}
         # Text-to-speech is kept as the "sound" default; a field asks for it as "tts".
         assert choices.defaults["tts"]["provider"] == "google_translate"
 
@@ -42,22 +44,29 @@ class TestWhatAFieldOffers:
     def test_each_kind_offers_its_own_providers(self):
         choices = ModelChoices(endpoints=("custom:infer",))
 
-        stt = choices.sources("stt").payload()
-        tts = choices.sources("tts").payload()
+        stt = choices.sources("stt").payload()["providers"]
+        tts = choices.sources("tts").payload()["providers"]
 
-        assert [p["label"] for p in stt["builtin"]] == ["builtin::faster-whisper"]
-        assert "builtin::Kokoro" in [p["label"] for p in tts["builtin"]]
-        assert stt["remote"][-1]["label"] == "remote::infer"
+        # One ordered list, no Builtin/Remote split (ADR-073): the endpoint first, then the
+        # cloud engines by name.
+        assert [p["id"] for p in stt] == [
+            "custom:infer",
+            "groq",
+            "openai",
+            "openai_compatible",
+        ]
+        assert stt[0]["live"] is True
+        assert any(p["id"] == "edge_tts" for p in tts)
 
     def test_omnias_default_is_offered_only_when_asked_and_says_what_it_is(self):
         choices = ModelChoices(
-            defaults={"tts": {"provider": "kokoro", "model": "af_heart"}}
+            defaults={"tts": {"provider": "edge_tts", "model": "en-US-AriaNeural"}}
         )
 
         assert "inherit" not in choices.sources("tts").payload()
         offered = choices.sources("tts", offers_default=True).payload()
         assert offered["inherit"] == {
-            "label": "Omnia’s default — builtin::Kokoro · af_heart"
+            "label": "Omnia’s default — Edge TTS · en-US-AriaNeural"
         }
 
     def test_a_default_not_read_is_offered_in_bare_words(self):
@@ -71,7 +80,7 @@ class TestAnImageField:
         from omnia.core.providers.views.catalog import KIND_IMAGE, providers_for
 
         offered = ModelChoices().sources("image").payload()
-        ids = {p["id"] for p in offered["builtin"] + offered["remote"]}
+        ids = {p["id"] for p in offered["providers"]}
 
         assert ids <= set(providers_for(KIND_IMAGE))
         assert "openrouter" not in ids
@@ -83,7 +92,7 @@ class TestOnlyWhatCanBeSetUpIsOffered:
 
     @staticmethod
     def _ids(sources: dict) -> list[str]:
-        return [p["id"] for p in sources["builtin"] + sources["remote"]]
+        return [p["id"] for p in sources["providers"]]
 
     def test_a_fresh_profile_lists_no_provider_it_cannot_set_up(self):
         choices = ModelChoices.read(_repo(custom={"gpu": {"base_url": "http://x"}}))
@@ -92,7 +101,9 @@ class TestOnlyWhatCanBeSetUpIsOffered:
         text = self._ids(choices.sources("text").payload())
         tts = self._ids(choices.sources("tts").payload())
 
-        assert stt == ["faster_whisper", "custom:gpu"]
+        # Every speech-to-text engine needs a key now (D5): a fresh profile offers only its
+        # own endpoint.
+        assert stt == ["custom:gpu"]
         assert set(text) == {"gemini", "gemini_vertex", "openrouter", "custom:gpu"}
         assert "openai" not in tts and "openrouter" not in tts
         assert "google_cloud" in tts  # signs in with the Vertex card's service account
@@ -116,7 +127,7 @@ class TestWhatAFieldAccepts:
     def test_a_kinds_own_providers_and_the_users_endpoints_are_offered(self):
         choices = ModelChoices(endpoints=("custom:infer",))
 
-        assert choices.offers("stt", "faster_whisper")
+        assert choices.offers("stt", "openai")
         assert choices.offers("stt", "custom:infer")
         assert choices.offers("text", "gemini")
 
@@ -124,7 +135,7 @@ class TestWhatAFieldAccepts:
         choices = ModelChoices(endpoints=("custom:infer",))
 
         assert not choices.offers("stt", "gemini")
-        assert not choices.offers("text", "faster_whisper")
+        assert not choices.offers("text", "groq")
         assert not choices.offers("text", "custom:gone")
         assert not choices.offers("image", "openrouter")
 
@@ -145,8 +156,8 @@ class TestAnEndpointsCardModels:
         choices = ModelChoices.read(repo)
 
         def served(kind):
-            remote = choices.sources(kind).payload()["remote"]
-            entry = next(e for e in remote if e["id"] == "custom:gpu")
+            providers = choices.sources(kind).payload()["providers"]
+            entry = next(e for e in providers if e["id"] == "custom:gpu")
             return [m["value"] for m in entry["models"]]
 
         assert served("text") == ["qwen"]

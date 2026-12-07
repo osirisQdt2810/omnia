@@ -192,16 +192,3 @@ class TestTheGuidesShipBesideThePackage:
         assert guidance == assembled / "guidance"
         assert (guidance / "README.md").is_file()
         assert (guidance / "typed-accuracy" / "README.md").is_file()
-
-
-class TestTheVoiceModelsShipBesideThePackage:
-    """Piper's bundled voices are read from ``models/piper``, a sibling of the package items.
-    Left out, every offline voice would be downloaded again on first use."""
-
-    def test_the_voice_lookup_finds_them_where_the_install_puts_them(self, assembled):
-        from omnia.core.providers.tts.local.voice_models import bundled_models_dir
-
-        models = bundled_models_dir()
-
-        assert models == (assembled / "models" / "piper").resolve()
-        assert (models / "README.md").is_file()

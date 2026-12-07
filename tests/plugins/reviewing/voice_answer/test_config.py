@@ -11,6 +11,7 @@ from itertools import groupby
 
 from omnia.core import i18n
 from omnia.core.config.base import PersistedModel
+from omnia.core.providers.presets import AIChoice
 from omnia.gui.settings.controls.note_type_map import NoteTypeMap
 from omnia.gui.settings.form.config_panel import panel_payload
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
@@ -325,17 +326,17 @@ class TestHandsFreeAndOlderBuilds:
 
 
 class _Hub:
-    """Voice Answer's provider view: this computer runs ``model``."""
+    """Voice Answer's provider view: its own speech-to-text preset."""
 
-    def __init__(self, model: str = "small.en") -> None:
-        self.model = model
+    def __init__(self, provider: str = "openai", model: str = "whisper-1") -> None:
+        self._choice = AIChoice(provider, model)
 
-    def stt(self, *, provider="", model=""):
-        return type("_Stt", (), {"model": self.model})()
+    def preset_choice(self, kind: str) -> AIChoice:
+        return self._choice
 
 
 class TestTheReCheckModel:
-    """One model choice, Builtin or Remote; never "the next size up" (two keys, ADR-010)."""
+    """One model choice, a cloud provider or an endpoint; never "the next size up" (ADR-010)."""
 
     def test_it_is_the_two_source_control_saving_its_provider_beside_it(self):
         rows = _rows(recheck_provider="custom:infer", recheck_model="whisper-large-v3")
@@ -362,24 +363,27 @@ class TestTheReCheckModel:
         assert (row["modeKey"], row["mode"]) == ("recheck_mode", "gpu")
         assert "recheck_mode" not in rows
 
-    def test_an_old_next_size_up_is_shown_as_the_builtin_model_it_means(self):
+    def test_a_section_with_nothing_stored_follows_voice_answers_own_choice(self):
         values = VoiceAnswerPlugin().form_values(
-            {"recheck_model": ""}, _Hub("small.en")
+            {"recheck_model": ""}, _Hub("openai", "whisper-1")
         )
 
         assert (values["recheck_provider"], values["recheck_model"]) == (
-            "faster_whisper",
-            "medium.en",
+            "openai",
+            "whisper-1",
         )
 
-    def test_an_old_builtin_size_stays_that_model(self):
+    def test_a_model_with_no_provider_is_discarded_not_guessed_at(self):
+        # Pre-picker sections stored only a size, implying the local engine — gone now
+        # (§5.1); with no provider to pair it with, it is dropped in favour of Voice
+        # Answer's own current choice.
         values = VoiceAnswerPlugin().form_values(
-            {"recheck_model": "large-v3"}, _Hub("small.en")
+            {"recheck_model": "large-v3"}, _Hub("custom:infer", "whisper-large-v3")
         )
 
         assert (values["recheck_provider"], values["recheck_model"]) == (
-            "faster_whisper",
-            "large-v3",
+            "custom:infer",
+            "whisper-large-v3",
         )
 
     def test_a_chosen_remote_model_is_left_as_it_is(self):
@@ -393,11 +397,8 @@ class TestTheReCheckModel:
         )
 
         assert values["language"] == "vi"
-        # Without a hub this computer's size is unknown: one up from the engine's default.
-        assert (values["recheck_provider"], values["recheck_model"]) == (
-            "faster_whisper",
-            "medium.en",
-        )
+        # Without a hub there is nothing to follow: both stay blank.
+        assert (values["recheck_provider"], values["recheck_model"]) == ("", "")
 
     def test_an_older_build_still_reads_a_builtin_choice_as_its_size(self):
         class _Before(PersistedModel):
@@ -417,4 +418,4 @@ class TestTheReCheckModel:
         row = _rows()["recheck_model"]
 
         assert row["label"] == "Kiểm tra lại bằng"
-        assert row["labels"]["builtin"] == "Builtin (trên máy này)"
+        assert row["labels"]["provider"] == "Nhà cung cấp"

@@ -99,8 +99,14 @@ class ProviderSettingsWriter:
         provider like google_translate, which has no voice field for the value to land in.
         """
         data = self._loader.read_file("providers.toml")
+        from omnia.core.config.models import custom_provider_label
+
         tts = data.setdefault("tts", {})
         tts["provider"] = provider
+        # An endpoint's own section is under [llm.custom]: its voice sits beside the choice.
+        # Cleared when switching away from one, so a later custom default never speaks with a
+        # voice saved for a DIFFERENT endpoint it never named.
+        tts["endpoint_voice"] = voice or "" if custom_provider_label(provider) else ""
         field = self._tts_voice_field(provider)
         if voice and field:
             tts.setdefault(provider, {})[field] = voice

@@ -353,7 +353,7 @@ class _Hub:
         self._tts = tts
         self.tts_providers: list[str] = []
 
-    def tts(self, *, provider: str = ""):
+    def tts(self, *, provider: str = "", voice: str = ""):
         self.tts_providers.append(provider)
         return self._tts
 
@@ -469,42 +469,3 @@ class TestPipelineResolvesRandomVoice:
         )
 
         assert tts.voices == ["only"]
-
-
-_KOKORO_EN = {v.voice for v in voices_for("kokoro") if v.lang_code == "en"}
-
-
-class TestKokoroRandomVoice:
-    """``random:en`` on a kokoro row draws from Kokoro's curated English voices."""
-
-    def test_the_picker_offers_random_english_for_kokoro(self):
-        (entry,) = random_voice_catalog(["kokoro"])["kokoro"]
-
-        assert entry["value"] == "random:en"
-        assert entry["label"] == "Random voice (English)"
-        assert len(entry["voices"]) == len(_KOKORO_EN) >= 13
-        assert "Heart · Female" in entry["voices"]
-
-    def test_the_resolver_pins_a_curated_kokoro_voice(self):
-        resolver = RandomVoiceResolver(logging.getLogger(_LOGGER))
-        rule = _rule(provider="kokoro", voice="random:en")
-
-        got = resolver.resolve(rule, {"Word": "leadership"})
-
-        assert got.voice in _KOKORO_EN
-        assert got.provider == "kokoro"
-
-    def test_notes_are_spread_over_american_and_british_voices(self):
-        tts = _RecordingTTS()
-        service = GenerationService(_Hub(tts), detect_tts_language=False)
-        rule = compile_field_rule(
-            _audio_field(provider="kokoro", voice="random:en"), "Word"
-        )
-
-        for i in range(80):
-            service.generate(rule, {"Word": f"answer {i}"})
-
-        picked = set(tts.voices)
-        assert picked <= _KOKORO_EN
-        assert len(picked) >= 8
-        assert {voice[0] for voice in picked} == {"a", "b"}

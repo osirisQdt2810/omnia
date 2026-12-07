@@ -10,7 +10,7 @@ Layers:
 3. ``TTSProviderContract`` + ``TestFakeTTSContract`` — the structural contract (fake context).
 4. ONE real suite PER provider (``Test<Provider>RealTTS``) — the contract + a VALID-audio check
    (magic bytes per ``audio_ext`` + a real, non-trivial size), run against that provider built
-   from the real config. Keyless ones (google_translate, edge_tts, piper) run by default; the
+   from the real config. Keyless ones (google_translate, edge_tts) run by default; the
    keyed/cloud ones carry ``@pytest.mark.tts``.
 
 Real paths read the actual config, auto-skip with a clear reason when they can't run (no creds,
@@ -210,10 +210,8 @@ class TestAggregatedVoices:
         from omnia.core.providers import tts
 
         voices = tts.aggregated_voices()
-        # Curated seeds from each provider, keyed by the voice's own provider tag. piper ships a
-        # bundled Vietnamese voice, so it now contributes one too.
-        assert voices["edge_tts"] and voices["openai"] and voices["viettts"]
-        assert voices["piper"] and any(v.lang_code == "vi" for v in voices["piper"])
+        # Curated seeds from each provider, keyed by the voice's own provider tag.
+        assert voices["edge_tts"] and voices["openai"]
         assert all(isinstance(v, TTSVoice) for v in voices["edge_tts"])
         # google_translate is language-only — it contributes no named voices.
         assert "google_translate" not in voices
@@ -266,113 +264,6 @@ class TestTTSProviderWiring:
             secret = getattr(sub, "api_key", "")
             if secret:
                 assert secret not in url
-
-
-class _FakeNativeManager:
-    """Fake NativeRuntimeManager: scripts ensure_running / run_in_venv for the migrated TTS.
-
-    No venv, pip, subprocess, or socket — records calls and returns canned results so the
-    managed viet-tts (server) and piper (cli) paths are exercised offline.
-    """
-
-    def __init__(
-        self,
-        *,
-        host_port: tuple[str, int] | None = None,
-        installed: bool = True,
-        wav: bytes = b"",
-    ) -> None:
-        self._host_port = host_port
-        self._installed = installed
-        self._wav = wav
-        self.ensure_running_specs: list = []
-        self.run_in_venv_calls: list = []
-
-    def ensure_running(self, spec):
-        self.ensure_running_specs.append(spec)
-        if not self._installed:
-            raise ProviderError(
-                f"{spec.label} isn't installed — enable it in Advanced."
-            )
-        assert self._host_port is not None, "test did not script host_port"
-        return self._host_port
-
-    def run_in_venv(self, spec, extra_argv, *, input=None):
-        self.run_in_venv_calls.append((spec, list(extra_argv), input))
-        if not self._installed:
-            raise ProviderError(
-                f"{spec.label} isn't installed — enable it in Advanced."
-            )
-        # piper writes WAV to the `-f <output>` path; mimic that so the runner reads it back.
-        out_path = extra_argv[extra_argv.index("-f") + 1]
-        from pathlib import Path as _Path
-
-        _Path(out_path).write_bytes(self._wav)
-        return 0
-
-
-class TestVietTTSManagedServer:
-    """viet-tts now runs in the add-on-managed sidecar venv (ADR-005): synthesize() asks the
-    manager to start/reuse the local server and points the request at the returned host:port.
-    """
-
-    def test_synthesize_ensures_running_and_targets_returned_host_port(self):
-        from omnia.core.providers.tts.local.viettts import SPEC, VietTTS
-
-        manager = _FakeNativeManager(host_port=("127.0.0.1", 54321))
-        http = FakeHttpClient(responder=lambda method, url, body, headers: b"RIFFwav")
-        provider = VietTTS(http=http, manager=manager)
-
-        audio = provider.synthesize("xin chào", lang="vi")
-
-        assert audio == b"RIFFwav"
-        assert manager.ensure_running_specs == [SPEC]  # asked the manager to start it
-        # the OpenAI-compatible request hit the manager-provided host:port
-        url = http.calls[-1][1]
-        assert url.startswith("http://127.0.0.1:54321/v1/audio/speech")
-
-    def test_not_installed_propagates_provider_error(self):
-        from omnia.core.providers.tts.local.viettts import VietTTS
-
-        manager = _FakeNativeManager(installed=False)
-        provider = VietTTS(manager=manager)
-        with pytest.raises(ProviderError, match="isn't installed"):
-            provider.synthesize("xin chào", lang="vi")
-
-
-class TestSidecarPiperRunner:
-    """piper's default runner runs the CLI in the managed venv: text on stdin, WAV out to a
-    temp `-f` file that the runner reads back as bytes.
-    """
-
-    def _model_file(self, tmp_path):
-        # The runner checks the model file exists before invoking the CLI; provide a real one.
-        model = tmp_path / "voice.onnx"
-        model.write_bytes(b"onnx")
-        return str(model)
-
-    def test_returns_wav_bytes_from_managed_cli(self, tmp_path):
-        from omnia.core.providers.tts.local.piper import SidecarPiperRunner
-
-        model_path = self._model_file(tmp_path)
-        manager = _FakeNativeManager(wav=b"RIFF....WAVE-bytes")
-        runner = SidecarPiperRunner(manager=manager)
-
-        audio = runner.run("hello", model_path)
-
-        assert audio == b"RIFF....WAVE-bytes"
-        spec, argv, stdin = manager.run_in_venv_calls[-1]
-        assert spec.name == "piper"
-        assert "-m" in argv and model_path in argv  # resolved model passed through
-        assert stdin == b"hello"  # text fed on stdin
-
-    def test_not_installed_propagates_provider_error(self, tmp_path):
-        from omnia.core.providers.tts.local.piper import SidecarPiperRunner
-
-        manager = _FakeNativeManager(installed=False)
-        runner = SidecarPiperRunner(manager=manager)
-        with pytest.raises(ProviderError, match="isn't installed"):
-            runner.run("hello", self._model_file(tmp_path))
 
 
 class TestGoogleCloudLanguageCode:
@@ -500,20 +391,6 @@ class TestEdgeRealTTS(_RealTTSProviderSuite):
     PROVIDER = "edge_tts"
 
 
-class TestVietTTSRealTTS(_RealTTSProviderSuite):
-    # Local open-source server (no cloud key); auto-skips unless a viet-tts server is running.
-    PROVIDER = "viettts"
-
-
-class TestPiperRealTTS(_RealTTSProviderSuite):
-    PROVIDER = "piper"
-
-
-class TestKokoroRealTTS(_RealTTSProviderSuite):
-    # Open-weight local model; auto-skips unless [tts.kokoro] base_url reaches a server.
-    PROVIDER = "kokoro"
-
-
 # Keyed / cloud — marked ``tts`` (network + creds); these are the "có llm/credentials" path.
 @pytest.mark.tts
 class TestGoogleCloudRealTTS(_RealTTSProviderSuite):
@@ -533,3 +410,14 @@ class TestOpenRouterRealTTS(_RealTTSProviderSuite):
 @pytest.mark.tts
 class TestOpenAICompatibleRealTTS(_RealTTSProviderSuite):
     PROVIDER = "openai_compatible"
+
+
+class TestVoiceLabel:
+    def test_every_part_is_joined(self):
+        voice = TTSVoice("edge", "v", "Vietnamese", "HoaiMy", "Female")
+
+        assert voice.label == "Vietnamese · HoaiMy · Female"
+
+    def test_an_empty_part_leaves_no_stray_separator(self):
+        assert TTSVoice("infer", "af_heart", "", "af_heart", "").label == "af_heart"
+        assert TTSVoice("infer", "v", "English", "v", "").label == "English · v"

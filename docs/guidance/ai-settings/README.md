@@ -5,7 +5,7 @@
 One place for the models, voices and keys every AI feature uses.
 
 - Every feature uses **Omnia’s default** unless you give it a model of its own in its pane.
-- Engines that run on your own computer are installed here too.
+- Models that run on your own computer are installed and prepared here too.
 
 You add your first key, try it, and give one feature a model of its own.
 
@@ -21,8 +21,8 @@ You add your first key, try it, and give one feature a model of its own.
 
 3. **Choose Omnia’s default.** On **Text**, pick a **Provider**, a **Model**, and its **Mode** when
    there is one.
-   - `builtin::…` is an engine Omnia runs on this computer; **Mode** shows where it runs (**CPU**).
-   - `remote::…` is a cloud service or one of your own endpoints; an endpoint is asked for its models.
+   - **Provider** lists your own endpoints first, then every cloud service, each by its own name;
+     one of your own quietly says what it is beside its name (*this computer*, or *omnia-infer*).
    - **Mode** (**CPU** or **GPU**) is for an omnia-infer endpoint: each mode lists its own models.
      A mode the server cannot run is greyed out with its reason. A cloud service has no **Mode**.
    - They are saved together: press **Save** in the bar under them (or **Revert**).
@@ -35,27 +35,31 @@ You add your first key, try it, and give one feature a model of its own.
    ![Text tab: the Test playground, a prompt and the model's answer](images/04-test.png)
 
 5. **Give one feature its own model.** In that feature's pane, press the button of its **Model** row.
-   Point at **Remote (an endpoint)**, then a provider, then a model. It is saved at once.
-   - **Builtin (on this computer)** lists the local engines, where there is one for that work.
+   Point at a provider, then a model — your own endpoints come first in the menu too. It is saved
+   at once.
    - An omnia-infer endpoint asks **CPU** or **GPU** first, then lists that mode's models.
    - Each model says **CPU** or **GPU**, and warns when it would be slow.
-   - The button then reads like `remote::<your endpoint> · <model> · GPU`.
+   - The button then reads like `<your endpoint> · <model> · GPU`.
 
-   ![Phrase Check: the Model menu, Remote, then an endpoint, then GPU and its models](images/05-cascade.png)
+   ![Phrase Check: the Model menu, an endpoint, then GPU and its models](images/05-cascade.png)
 
-6. **Install a local engine (optional).** On **Native runtimes**, switch one on: it downloads and
-   installs, with its size beside it. Switch it off to remove it.
-   - **omnia-infer (local)** runs language and speech models on this computer. Once installed it
-     shows its address and key, which you add in **🔑 Keys** as an endpoint: see
-     [omnia-infer](omnia-infer.md).
-   - **Speech recognition (faster-whisper, local)** is about 250 MB, plus each model size on first
-     use (80 MB to 3.1 GB).
+6. **Run models on this computer (optional).** On **Native runtimes**, press **Install omnia-infer**.
+   - Its **Models** list then shows every model this computer can run, by kind (**Text**,
+     **Image**, **Speech recognition**, **Voices**, **Sentence vectors**), each with a **CPU** /
+     **GPU** chip per mode; a greyed chip says why that mode cannot run here.
+   - **Prepare** the ones you will use (the button says what it downloads).
+   - Then add omnia-infer in **🔑 Keys** with its address and key, pick its models on that card and
+     **Save**: their weights download then. See [omnia-infer](omnia-infer.md).
+   - **Other runtimes** below it holds the audio codec Omnia uses to cut cloze audio.
 
-   ![Native runtimes: omnia-infer (local), then one switch per engine](images/06-native.png)
+   ![Native runtimes: omnia-infer, installed, with its address and key](images/06-native.png)
 
 ### Try speech recognition
 
-1. **Pick the engine.** On **Speech recognition**, choose its **Provider** and **Model** as in step 3.
+Speech recognition starts with no provider chosen: pick one the first time, same as any other kind.
+
+1. **Pick the engine.** On **Speech recognition**, choose its **Provider** and **Model** as in step 3
+   — a cloud key (OpenAI, Groq) or one of your own endpoints.
 2. **Type what you will say** in **Expected text (optional)**, under **Test playground**.
 
 3. **Record.** Press **🎤 Record**, speak, then **■ Stop**. Or press **📂 Choose a file…**.
@@ -75,10 +79,10 @@ You add your first key, try it, and give one feature a model of its own.
 - **Each feature chooses in its own pane.** AI settings only sets Omnia’s default.
 - **A Smart Notes field with its own Provider keeps it.** Only fields on *(inherit)* follow the default.
 - **A paid provider bills every request.** The usage table counts them.
-- **A cloud or self-hosted speech engine receives the recording.** The builtin one keeps it here.
+- **Every speech engine is reached over the network.** A cloud provider's or your own server's
+  recording goes to it, even when that server runs on this computer.
 - **An omnia-infer runs each model where it is chosen to.** Picking **GPU** for a model loads it on
   the GPU for every feature that uses it; the card's key must be allowed to change the server.
-- **Switching a runtime off removes it,** with the models it downloaded.
 
 ## When something looks wrong
 
@@ -87,7 +91,8 @@ You add your first key, try it, and give one feature a model of its own.
 | A feature says a provider has no key, or "HTTP 401" | On **🔑 Keys**, enter the key on its card and press **Save**. |
 | "This provider has no Base URL set" | Fill in **Base URL** on the endpoint's card in **🔑 Keys**, then **Save**. |
 | A new endpoint is missing from Smart Notes' pickers | Close the settings window: Smart Notes refreshes its pickers then. |
-| "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes**. |
+| "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** → **Other runtimes**. |
+| A model is missing from your omnia-infer's lists | It is not prepared: **Native runtimes** → **Models** → **Prepare** it, then pick it on the card. |
 | An install ends with an error | Check that the computer is online, then switch it on again. |
 | A model list says it cannot reach the endpoint | Check its **Base URL** and **API key** on **🔑 Keys**, then pick **Retry** in the list. |
 | "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Native runtimes**. |
@@ -95,8 +100,9 @@ You add your first key, try it, and give one feature a model of its own.
 | A provider in a model list reads "(saved)" | It is not set up on this computer. Pick another, or add it under **🔑 Keys**. |
 | Under a **Model** row: "This server runs … on CPU; ask its admin or pick CPU" | Your key may only use that server. Pick **CPU**, or paste an admin key on its card in **🔑 Keys**. |
 | **GPU** is greyed out in a model list | That server cannot use a GPU; hover it for the reason. Pick **CPU**. |
-| In the speech playground, every word is plain | That engine reports no confidence per word. The builtin engine does. |
+| In the speech playground, every word is plain | That engine reports no confidence per word; an omnia-infer endpoint does. |
 | "This server isn't serving … (it serves …)" | The server runs another speech model than the one you picked. Pick the model it serves, or press **Save** to ask the server to load yours (its card in **🔑 Keys** needs an admin key). |
+| "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer" | That server is too old for this Omnia: ask whoever runs it to update it. |
 
 ## Where
 

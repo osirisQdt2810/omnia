@@ -11,11 +11,11 @@ parsed tolerantly — an entry this build cannot read is skipped, never an error
 merging onto what is stored, so a plugin, a kind or a key another device wrote survives
 (ADR-010, ADR-027).
 
-Hardware stays out of it on purpose for Omnia's own engines: a device or compute type belongs to
-the provider on one machine (``[stt.faster_whisper].device``), and two features asking for two
-devices would make a single-process runtime reload its model between them. The one exception is
-an endpoint with per-model modes (omnia-infer, ADR-067): there the mode is the server's selection
-for that model, which a choice names (``mode``) so the picker can ask the server for it.
+Hardware stays out of it on purpose: a device or compute type belongs to the provider on one
+machine, not a per-feature choice, and two features asking for two devices would make a
+single-process runtime reload its model between them. The one exception is an endpoint with
+per-model modes (omnia-infer, ADR-067): there the mode is the server's own selection for that
+model, which a choice names (``mode``) so the picker can ask the server for it.
 
 Pure: stdlib and :mod:`omnia.core.i18n` only — no ``aqt``/``anki`` and no provider package, so
 the config repository and the provider hub can both import it without closing a cycle.

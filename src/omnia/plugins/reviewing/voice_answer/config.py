@@ -21,7 +21,7 @@ from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import LEGACY_FIELD_NOTE, Text
-from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
+from omnia.core.providers.stt import available_stt_providers
 from omnia.core.providers.tts import LANGUAGES
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
 from omnia.core.speech_input.endpointing import (
@@ -257,7 +257,9 @@ class VoiceAnswerSettings(PersistedModel):
     local_model: str = Field(
         "",
         title=Text("Local model", "Model trên máy"),
-        choices=("", *LOCAL_STT_MODELS),
+        # No longer offered (its local engine moved into omnia-infer, §5.1): a value this
+        # build's form shows nobody writes, but an older section's still parses (ADR-010).
+        choices=(),
         description=LEGACY_FIELD_NOTE,
     )
     submit_after_transcribing: bool = Field(
@@ -373,10 +375,12 @@ class VoiceAnswerSettings(PersistedModel):
             "Also counts a key phrase said in other words. For example “over time” for "
             "“in the long run”; it also shows how close your answer's meaning is to the model "
             "answer.\n"
-            "• Needs the faster_whisper runtime; downloads a ~90 MB model once. Offline.",
+            "• Needs sentence vectors from omnia-infer (AI settings → Native runtimes), or an "
+            "endpoint with them chosen in 🔑 Keys.",
             "Tính cả cụm từ khóa được nói theo cách khác. Ví dụ “over time” cho “in the long "
             "run”; nó cũng cho thấy nghĩa câu trả lời của bạn gần với đáp án mẫu tới đâu.\n"
-            "• Cần runtime faster_whisper; tải về một model ~90 MB một lần. Không cần mạng.",
+            "• Cần vector câu từ omnia-infer (Cài đặt AI → Runtime cục bộ), hoặc một endpoint "
+            "đã chọn nó trong 🔑 Key.",
         ),
     )
     semantic_threshold: float = Field(

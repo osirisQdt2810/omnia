@@ -12,7 +12,7 @@ Pure until it reads: importing it touches no settings and no ``aqt``.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -47,6 +47,8 @@ class ModelChoices:
     served: Mapping[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)
     #: The shipped providers that can be set up or are set up here: the only ones listed.
     offer: Optional[ProviderOffer] = None
+    #: What kind of endpoint each id is (§5.4), for the picker's hint and its CPU | GPU level.
+    endpoint_kinds: Optional[Callable[[str], Any]] = None
 
     @classmethod
     def read(cls, repo: ConfigRepository) -> ModelChoices:
@@ -55,6 +57,7 @@ class ModelChoices:
         Never raises: a form that cannot list them still opens, its model fields offering the
         shipped providers, and Save still works.
         """
+        from omnia.core.providers.views import endpoint_kinds_reader
         from omnia.core.providers.views.accounts import default_models
 
         try:
@@ -76,6 +79,7 @@ class ModelChoices:
             defaults=defaults,
             served=served,
             offer=ProviderOffer(llm, tts, stt),
+            endpoint_kinds=endpoint_kinds_reader(repo),
         )
 
     def sources(self, kind: str, *, offers_default: bool = False) -> ModelSources:
@@ -94,6 +98,7 @@ class ModelChoices:
         return ModelSources(
             registry,
             self.endpoints,
+            endpoint_kinds=self.endpoint_kinds,
             inherited=inherited,
             endpoint_models=lambda endpoint: self.served.get((endpoint, kind), ()),
             kind=kind,
