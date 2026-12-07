@@ -22,7 +22,7 @@ MAX_MODULE_LINES = 600
 #: ``{path under src/omnia: ceiling}`` of the modules over the limit. Only ever shrinks.
 #:
 #: The venv-side servers that used to be exempted here (``core/system/native_runtimes/speech/server/
-#: speech_server.py``, ``core/providers/tts/local/kokoro_server.py``) are gone: every model
+#: speech_server.py``, ``core/intelligence/providers/tts/local/kokoro_server.py``) are gone: every model
 #: that used to run inside Omnia moved into omnia-infer (ADR-071, §5.1).
 LONG_MODULES = {
     # On the user-tool import surface (ADR-039): "a module on the list stays a module", and its

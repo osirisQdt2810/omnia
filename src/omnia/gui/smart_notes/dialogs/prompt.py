@@ -27,7 +27,7 @@ from omnia.core.system import anki_compat
 from omnia.gui.widgets import localize_buttons
 
 if TYPE_CHECKING:
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
 
 _TITLES = {
     "text": Text("💬 Custom Text", "💬 Văn bản tùy chỉnh"),

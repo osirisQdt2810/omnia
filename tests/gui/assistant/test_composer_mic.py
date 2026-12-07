@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.speech_input import TurnUpdate
+from omnia.core.intelligence.speech.listening import TurnUpdate
 from omnia.gui.assistant import ComposerMic
 
 
@@ -51,7 +51,7 @@ class TestTheMic:
         assert turn.cancelled == 1
 
     def test_no_recorder_is_a_message(self, monkeypatch):
-        from omnia.core.speech_input import SpokenTurn
+        from omnia.core.intelligence.speech.listening import SpokenTurn
 
         def broken(*_a, **_k):
             raise OSError("no audio here")

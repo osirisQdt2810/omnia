@@ -4,7 +4,7 @@ After a spoken answer, the answer side offers a **Pronunciation check**: a butto
 (:class:`~..ui.pronunciation_view.PronunciationView`, under what was heard), the 🗣 in Anki's
 bottom bar and a shortcut, the last two available only while a take of the card on screen is
 kept. The panel works on the take the answer was transcribed from, kept in the temp folder
-(:class:`~omnia.core.pronunciation.TakeFile`) only when its transcription heard something; never
+(:class:`~omnia.core.intelligence.speech.pronunciation.TakeFile`) only when its transcription heard something; never
 in the collection, never synced:
 
 * **replay** the take;
@@ -18,10 +18,10 @@ in the collection, never synced:
   (:class:`~omnia.plugins.reviewing.voice_answer.domain.RecheckChoice`);
 * **hear** a word, or the whole expected answer, in the configured TTS voice;
 * **is it me or the model?**: the expected answer spoken by that voice and transcribed by the
-  SAME model; :class:`~omnia.core.pronunciation.PronunciationJudge` turns the evidence into a
+  SAME model; :class:`~omnia.core.intelligence.speech.pronunciation.PronunciationJudge` turns the evidence into a
   verdict per mismatched word.
 
-What it shows is :class:`~omnia.core.pronunciation.check.CheckReport`'s, the same as the speech
+What it shows is :class:`~omnia.core.intelligence.speech.pronunciation.check.CheckReport`'s, the same as the speech
 playground in AI settings. While the panel is open, Auto Flip's answer timer is held, through the
 capability it publishes (ADR-019), and released when the panel closes.
 
@@ -42,12 +42,17 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.hub.views import ModelSources
+from omnia.core.intelligence.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
+from omnia.core.intelligence.providers.stt.base import audio_mime
+from omnia.core.intelligence.speech.pronunciation import TakeFile
+from omnia.core.intelligence.speech.pronunciation.check import (
+    CheckReport,
+    CheckState,
+    CheckVoice,
+    Heard,
+)
 from omnia.core.language.i18n import message_of, t
-from omnia.core.pronunciation import TakeFile
-from omnia.core.pronunciation.check import CheckReport, CheckState, CheckVoice, Heard
-from omnia.core.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
-from omnia.core.providers.stt.base import audio_mime
-from omnia.core.providers.views import ModelSources
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.recheck_choice import RecheckChoice
 from omnia.plugins.reviewing.voice_answer.integration.reviewer import ReviewerBridge
@@ -319,7 +324,7 @@ class PronunciationCheck:
 
     def list_models(self, request: dict[str, Any]) -> None:
         """The re-check picker asks an endpoint for its speech models (answered by push)."""
-        from omnia.core.providers.views import ModelListRequest
+        from omnia.core.intelligence.providers.hub.views import ModelListRequest
 
         ModelListRequest(self._providers().llm_settings, self._bridge.eval)(request)
 

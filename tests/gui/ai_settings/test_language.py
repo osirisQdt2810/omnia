@@ -15,9 +15,9 @@ install_gui_stubs()
 
 import omnia.gui.ai_settings.dialog as dialog_module  # noqa: E402
 import omnia.gui.ai_settings.page as page_module  # noqa: E402
+from omnia.core.intelligence.providers.errors import ProviderError  # noqa: E402
 from omnia.core.language import i18n  # noqa: E402
 from omnia.core.language.i18n import Text  # noqa: E402
-from omnia.core.providers.errors import ProviderError  # noqa: E402
 from omnia.gui.web_dialog import WebDialog  # noqa: E402
 
 
@@ -75,7 +75,7 @@ class TestAnOpenWindowFollowsTheSwitch:
 class TestPayloadsAreResolved:
     def test_key_cards_speak_vietnamese(self):
         from omnia.core.components.config.models import LLMSettings
-        from omnia.core.providers.views.accounts import key_cards
+        from omnia.core.intelligence.providers.hub.views.accounts import key_cards
 
         i18n.set_language("vi")
         cards = {card["id"]: card for card in key_cards(LLMSettings())}
@@ -88,7 +88,7 @@ class TestPayloadsAreResolved:
         assert type(vertex["note"]) is str
 
     def test_credit_notes_speak_vietnamese(self):
-        from omnia.core.providers.views.accounts import credit_note
+        from omnia.core.intelligence.providers.hub.views.accounts import credit_note
 
         i18n.set_language("vi")
 
@@ -96,7 +96,7 @@ class TestPayloadsAreResolved:
         assert "Nhà cung cấp này" in credit_note("someone_else")
 
     def test_the_auto_detect_languages_are_named_in_vietnamese(self):
-        from omnia.core.providers.views.catalog import catalog_payload
+        from omnia.core.intelligence.providers.hub.views.catalog import catalog_payload
 
         i18n.set_language("vi")
         catalog = catalog_payload()
@@ -109,7 +109,7 @@ class TestPayloadsAreResolved:
         )
 
     def test_the_language_names_stay_english_for_everything_else(self):
-        from omnia.core.providers.tts import LANGUAGES
+        from omnia.core.intelligence.providers.tts import LANGUAGES
 
         i18n.set_language("vi")
 

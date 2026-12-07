@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.answer import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.domain.check.checker import AnswerChecker

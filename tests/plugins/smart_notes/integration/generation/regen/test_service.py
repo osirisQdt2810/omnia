@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.providers import ProviderError
+from omnia.core.intelligence.providers import ProviderError
 from omnia.core.system.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.plugins.smart_notes.config import (
     FieldDep,
@@ -248,8 +248,8 @@ def _plugin_context():
     import tempfile
     from pathlib import Path
 
+    from omnia.core.intelligence.providers import ProviderHub
     from omnia.core.plugin import AddonPaths, PluginContext
-    from omnia.core.providers import ProviderHub
     from omnia.core.reviewer.bottom_bar import BottomBar
     from omnia.core.reviewer.ease_pipeline import EasePipeline
     from omnia.core.reviewer.voice_input import VoiceInput

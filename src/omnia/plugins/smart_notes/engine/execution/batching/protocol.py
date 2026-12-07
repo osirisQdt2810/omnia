@@ -75,7 +75,7 @@ ITEMS_SCHEMA: dict[str, Any] = {
 class BatchShapeError(ValueError):
     """A batched response could not be read as ``{"items":[{"id","content"}]}``.
 
-    Distinct from a :class:`~omnia.core.providers.errors.ProviderError`: the call SUCCEEDED and
+    Distinct from a :class:`~omnia.core.intelligence.providers.errors.ProviderError`: the call SUCCEEDED and
     was paid for, the answer just came back in a shape we cannot route. The two lead to
     different rungs of the fallback ladder — a shape problem is worth one retry at half the
     size, a provider failure is not.
@@ -89,7 +89,7 @@ def chunk_key(rule: SmartNotesFieldRule) -> Optional[tuple[str, ...]]:
     round the note type and the template are already fixed, so provider/model could not differ
     either — the full tuple is computed anyway so that a future per-note provider override can
     never silently merge two different models into one call. It is the same ``(provider,
-    model)`` pair :meth:`~omnia.core.providers.ProviderHub.llm` caches on, which is what
+    model)`` pair :meth:`~omnia.core.intelligence.providers.ProviderHub.llm` caches on, which is what
     guarantees one chunk maps to exactly one provider instance.
 
     ``None`` — run it alone — for anything whose "one call" is not one text completion:

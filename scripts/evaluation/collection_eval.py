@@ -148,7 +148,7 @@ class CollectionEval:
     @classmethod
     def run(cls, args: argparse.Namespace) -> int:
         """Print the facts (no ``--base-url``) or the answers; always exit 0."""
-        from omnia.core.assistant.collection import (
+        from omnia.core.intelligence.assistant.collection import (
             AnkiCollectionView,
             CollectionContext,
         )
@@ -184,7 +184,7 @@ class CollectionEval:
 
     @classmethod
     def _print_answers(cls, context: Any, args: argparse.Namespace) -> None:
-        from omnia.core.assistant import Final
+        from omnia.core.intelligence.assistant import Final
 
         service, _recorder, label = AssistantHarness.service_at(args)
         print(f"**{label}** — {len(cls.QUESTIONS)} collection questions\n")

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.providers.llm.base import PromptParts
+from omnia.core.intelligence.providers.llm.base import PromptParts
 from omnia.plugins.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.smart_notes.engine import GenerationService
 from omnia.plugins.smart_notes.engine.interpolation import interpolate, split_prompt

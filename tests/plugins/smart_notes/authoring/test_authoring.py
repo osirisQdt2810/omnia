@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.providers import ProviderError
+from omnia.core.intelligence.providers import ProviderError
 from omnia.plugins.smart_notes.authoring import (
     AutoSmartDep,
     AutoSmartField,

@@ -4,7 +4,7 @@
  * Shared by the speech-recognition playground (AI settings) and Voice Answer's Pronunciation
  * check (the reviewer), so a word looks and reads the same in both. ES5 and self-contained: the
  * reviewer evaluates it inside a snippet of its own. Every word on screen comes from Python
- * (`core/pronunciation/payload.py`): the rows, their tooltips and the `labels`; nothing here is
+ * (`core/intelligence/speech/pronunciation/payload.py`): the rows, their tooltips and the `labels`; nothing here is
  * worded. Text is written with `textContent` only: a transcript is whatever was said.
  *
  * A band is never colour alone: unsure words have a dotted underline, doubtful ones a wavy

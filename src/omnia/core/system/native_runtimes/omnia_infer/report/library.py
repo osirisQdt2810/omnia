@@ -35,7 +35,7 @@ from omnia.core.system.native_runtimes.omnia_infer.report.selection import (
 )
 
 if TYPE_CHECKING:
-    from omnia.core.providers.infer.contract import (
+    from omnia.core.intelligence.providers.infer.contract import (
         Job,
         LibraryListing,
         MachineReport,

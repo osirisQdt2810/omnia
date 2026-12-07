@@ -15,7 +15,7 @@ Files rather than stdin/stdout deliberately: on Windows the standard streams are
 text mode, so a raw ``\\r`` in an audio payload would be rewritten in transit. The piper
 runner already passes audio through a temp file for the same reason.
 
-The SPLICE is not done here. It lives in :mod:`omnia.core.audio.wav`, which the test suite
+The SPLICE is not done here. It lives in :mod:`omnia.core.intelligence.speech.audio.wav`, which the test suite
 exercises byte for byte — this process only ever crosses the codec boundary, so the one part
 that cannot run in CI stays as small as it can be.
 """
@@ -31,7 +31,7 @@ from typing import Any
 #: recorded at an unsupported rate is resampled to the nearest supported one.
 _MP3_RATES = (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)
 
-_SAMPLE_WIDTH = 2  # 16-bit PCM: the only format core/audio/wav.py reads or writes.
+_SAMPLE_WIDTH = 2  # 16-bit PCM: the only format core/intelligence/speech/audio/wav.py reads or writes.
 
 
 def _mono_or_stereo(channels: int) -> str:

@@ -97,7 +97,7 @@ class ConfigOps:
 
     def on_endpoint_models(self, data: dict[str, Any]) -> dict[str, Any]:
         """List an endpoint's models for a model picker on the page (pushed back)."""
-        from omnia.core.providers.views import ModelListRequest
+        from omnia.core.intelligence.providers.hub.views import ModelListRequest
 
         return ModelListRequest(
             self._window._manager.config.llm_settings, self._window.eval_js

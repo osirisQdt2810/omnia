@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.presets import AIChoice
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.plugins.reviewing.voice_answer.domain.recheck_choice import RecheckChoice
 
 

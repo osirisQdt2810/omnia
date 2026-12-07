@@ -2,7 +2,7 @@
 
 Two readers split a guide and must split it identically: the guide reader in a pane draws one
 tab per section (``gui/guides/tabs.py``), and the Assistant indexes one passage per section and
-cites it by its index (``core/assistant``). A citation's section index is the tab the reader
+cites it by its index (``core/intelligence/assistant``). A citation's section index is the tab the reader
 opens, so the two cannot each keep their own splitter: this is the one.
 
 The rules: the page's title is its first ``#``; each ``##`` starts a section, named by its

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from omnia.core.audio.wav import WavClip
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.speech.audio.wav import WavClip
 from omnia.core.language.i18n import Text
-from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.generators import ResolvedVoice
 from omnia.plugins.smart_notes.engine.tools.base import (
     ToolError,

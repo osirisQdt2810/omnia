@@ -5,7 +5,7 @@ panel (redrawn whole from a payload each time something arrives), and the snippe
 remove it. Every value reaches a script as JSON and every word comes from Python (the reviewer's
 scripts hold no English, as :mod:`.view`'s ``LABELS`` pattern requires). The panel is the shared
 one (``gui/web/pronunciation-panel.js``, drawn from
-:class:`~omnia.core.pronunciation.check.CheckReport`'s payload), with the shared word drawing
+:class:`~omnia.core.intelligence.speech.pronunciation.check.CheckReport`'s payload), with the shared word drawing
 (``gui/web/speech-words.js``) and the re-check's picker (``gui/web/model-source.js``).
 
 The button and the panel are drawn after Anki has put the answer in ``#qa``

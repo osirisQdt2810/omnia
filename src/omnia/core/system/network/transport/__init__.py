@@ -6,7 +6,7 @@ identically on macOS + Windows). Providers depend on the abstraction and receive
 injection (DIP), so tests pass a fake instead of monkeypatching globals.
 
 Calls are blocking — run them off the Qt main thread (see CONVENTIONS Part 2 → Threading).
-All failures raise :class:`~omnia.core.providers.errors.ProviderError`.
+All failures raise :class:`~omnia.core.intelligence.providers.errors.ProviderError`.
 
 - ``retry``: :class:`RetryPolicy`, which failures are retried and how long to wait.
 - ``multipart``: a ``multipart/form-data`` body (:class:`MultipartFile`, ``encode_multipart``).

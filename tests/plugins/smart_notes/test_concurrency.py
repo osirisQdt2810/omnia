@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from omnia.core.providers import ProviderError
+from omnia.core.intelligence.providers import ProviderError
 from omnia.core.system.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.core.system.concurrency.pool import (
     PooledDispatch,

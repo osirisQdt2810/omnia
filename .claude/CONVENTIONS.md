@@ -182,7 +182,7 @@ never `black .` / `ruff check .` at the repo root.
   Register an ordered transformer; never wrap `Reviewer._answerCard` from a feature.
 - **Reviewer JS/CSS** goes through `core/reviewer/web_injector`. Register assets + a
   `pycmd` handler keyed `omnia:<plugin>:<op>`; never call `web.eval` ad-hoc from a feature.
-- **LLM/TTS** goes through `core/providers`. Features depend on `LLMProvider` /
+- **LLM/TTS** goes through `core/intelligence/providers`. Features depend on `LLMProvider` /
   `TTSProvider` interfaces, never on a concrete SDK.
 - **Config** goes through `ConfigRepository` (`ctx.config`), namespaced by plugin id. Never call
   `mw.addonManager.getConfig/writeConfig` directly from feature code.
@@ -208,7 +208,7 @@ never `black .` / `ruff check .` at the repo root.
 
 ## Package structure — nested packages by responsibility, never flat folders
 The codebase grew by dropping one more module into the nearest folder, until folders held 10–16
-sibling files (`smart_notes/integration/`, `core/providers/tts/`, `voice_answer/`, `core/sync/`…).
+sibling files (`smart_notes/integration/`, `core/intelligence/providers/tts/`, `voice_answer/`, `core/sync/`…).
 That is the shape to avoid. When you write or move code:
 - **A package holds at most ~7 modules of its own.** Past that, split it into subpackages named
   after a responsibility (a noun: `generation/`, `graph/`, `tools/`, `transport/`, `ui/`), not

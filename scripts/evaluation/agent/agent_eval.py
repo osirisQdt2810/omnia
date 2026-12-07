@@ -24,9 +24,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from omnia.core.assistant import READY, AssistantService, Final, ModelPick, Step
-from omnia.core.assistant.collection import CollectionContext, CollectionIndex
-from omnia.core.assistant.retrieval import Tokenizer
+from omnia.core.intelligence.assistant import (
+    READY,
+    AssistantService,
+    Final,
+    ModelPick,
+    Step,
+)
+from omnia.core.intelligence.assistant.collection import (
+    CollectionContext,
+    CollectionIndex,
+)
+from omnia.core.intelligence.assistant.knowledge.retrieval import Tokenizer
 from omnia.core.registry import get_registered
 from scripts.evaluation.agent.memory_collection import MemoryCollection
 from scripts.evaluation.agent.scripted_agent import ScriptedAgent
@@ -144,7 +153,7 @@ class AgentEval:
     @staticmethod
     def live(base_url: str, model: str, key_env: str = "") -> Callable[[EvalItem], Any]:
         """The endpoint's provider, for every item (the key from ``key_env``, never printed)."""
-        from omnia.core.providers.llm import create_llm_provider
+        from omnia.core.intelligence.providers.llm import create_llm_provider
         from omnia.core.system.network.transport import RetryPolicy, UrllibHttpClient
 
         key = os.environ.get(key_env, "") if key_env else ""

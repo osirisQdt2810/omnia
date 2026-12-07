@@ -267,7 +267,7 @@
    * What `kind`'s default picker offers, as the shared model picker reads it: one ordered list
    * of providers, each wearing its label + hint, with its models (ADR-073). The user's own
    * endpoints come first (this computer's own ahead of the others), then the cloud providers by
-   * name, as ModelSources orders them (core/providers/views/model_sources.py).
+   * name, as ModelSources orders them (core/intelligence/providers/hub/views/model_sources.py).
    * @param {string} kind text | image | sound | stt
    * @param {!Object} def The pair the picker shows: {provider, model}.
    * @return {{providers: !Array<!Object>, kind: string}}

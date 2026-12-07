@@ -5,9 +5,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, ClassVar
 
-from omnia.core.audio.wav import WavClip, WavFormatError
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.speech.audio.wav import WavClip, WavFormatError
 from omnia.core.language.i18n import Text
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioCodecRuntime
 from omnia.plugins.smart_notes.engine.tools.base import (
     ToolError,

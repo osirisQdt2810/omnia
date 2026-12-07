@@ -8,15 +8,19 @@ import types
 
 import pytest
 
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.omnia_infer import (
     ModelLibraryView,
     RuntimeStatus,
     SetupState,
 )
 from omnia.gui.ai_settings.html import build_ai_settings_html
-from tests.core.providers.infer.fake_server import FakeInferServer, job, refusal
+from tests.core.intelligence.providers.infer.fake_server import (
+    FakeInferServer,
+    job,
+    refusal,
+)
 from tests.core.system.native_runtimes.omnia_infer.report import samples
 from tests.gui.ai_settings.test_default_save_bar import _PAGE
 from tests.gui.aqt_stubs import install_gui_stubs
@@ -78,7 +82,7 @@ class _Runtime:
 def library(config_dir, monkeypatch):
     from omnia.core.components.config.repository import ConfigRepository
     from omnia.core.components.config.storage.loader import ConfigLoader
-    from omnia.core.providers.infer import InferAdmin, InferClientFactory
+    from omnia.core.intelligence.providers.infer import InferAdmin, InferClientFactory
     from omnia.core.system import anki_compat
     from omnia.gui.ai_settings.controllers import ModelLibraryController
 

@@ -28,14 +28,14 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.language.i18n import Text, t, tr
-from omnia.core.providers.presets import (
+from omnia.core.intelligence.providers.hub.views import ModelSources
+from omnia.core.intelligence.providers.presets import (
     AI_PRESETS_SECTION,
     AIChoice,
     AIConsumer,
     AINeed,
 )
-from omnia.core.providers.views import ModelSources
+from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.settings.controls.model_choices import ModelChoices
 
 if TYPE_CHECKING:  # pragma: no cover - typing only

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 
-from omnia.core.reviewer.voice_input import CHOICE, ORDER, Expectation
-from omnia.core.speech_input.turn_detector import (
+from omnia.core.intelligence.speech.listening.turn_detector import (
     NO_SPEECH,
     SPEECH_STARTED,
     TURN_ENDED,
 )
+from omnia.core.reviewer.voice_input import CHOICE, ORDER, Expectation
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.check.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.services.controller import VoiceController

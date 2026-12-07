@@ -22,8 +22,8 @@ if TYPE_CHECKING:
 
     from omnia.core.components.config import ConfigRepository
     from omnia.core.components.config.fields import ConfigField
-    from omnia.core.providers import ProviderHub
-    from omnia.core.providers.presets import AIChoice, AINeed
+    from omnia.core.intelligence.providers import ProviderHub
+    from omnia.core.intelligence.providers.presets import AIChoice, AINeed
     from omnia.core.reviewer.bottom_bar import BottomBar
     from omnia.core.reviewer.ease_pipeline import EasePipeline
     from omnia.core.reviewer.voice_input import VoiceInput

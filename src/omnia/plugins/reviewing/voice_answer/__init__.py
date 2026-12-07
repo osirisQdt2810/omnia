@@ -2,7 +2,7 @@
 
 A shortcut (default Ctrl+Shift+R) or the 🎤 button (in Anki's bottom bar after Edit by default,
 through ``ctx.bar``; or a corner of the card) records with Anki's own recorder; the
-recording is transcribed off the main thread by a speech-to-text provider (``core/providers/
+recording is transcribed off the main thread by a speech-to-text provider (``core/intelligence/providers/
 stt`` — a cloud model or one of the learner's own endpoints, chosen once); then:
 
 * **a typing card** (``{{type:…}}``): the transcript goes into the answer box and the card is
@@ -38,7 +38,7 @@ an ``omnia:voice`` event (cancelable) carries it; a template that draws it itsel
 Layered: :mod:`.domain` (pure: the model answer, the transcript, the three check tiers, the
 coverage grade, the record key), :mod:`.services` (the record → transcribe → deliver
 controller and its hands-free turns, whose voice activity detector and turn listener are the
-speech input seam's, ``core/speech_input``),
+speech input seam's, ``core/intelligence/speech/listening``),
 :mod:`.integration` (the reviewer bridge over ``anki_compat``, the question-audio gate),
 :mod:`.ui` (the card scripts and the 🎤 button), :mod:`.config` (the settings model),
 ``gui/voice_answer/web`` (the script and stylesheet). This module is the plugin and nothing
@@ -51,21 +51,21 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional, cast
 
-from omnia.core.audio.live_input import LiveMicInput
-from omnia.core.audio.recorder import MicRecorder
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.presets import AIChoice, AINeed
+from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
+from omnia.core.intelligence.speech.audio.recorder import MicRecorder
+from omnia.core.intelligence.speech.listening import TurnListener
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, tr
 from omnia.core.plugin import FeaturePlugin, PluginContext
-from omnia.core.providers.presets import AIChoice, AINeed
 from omnia.core.registry import register
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BarButton
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.core.speech_input import TurnListener
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.answer_source import (

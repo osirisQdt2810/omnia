@@ -23,8 +23,8 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.base import NativeRuntime
 from omnia.core.system.native_runtimes.folder_remover import FolderRemover
 from omnia.core.system.native_runtimes.omnia_infer.control.background import (

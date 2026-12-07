@@ -40,18 +40,18 @@ from omnia.core.components.config.storage.loader import (
     BaseConfigLoader,
     build_config_loader,
 )
-from omnia.core.providers.tts.voice_cache import (
-    CollectionVoiceCache,
-    JsonVoiceCache,
-    VoiceCache,
-)
-from omnia.core.providers.usage import (
+from omnia.core.intelligence.providers.hub.usage import (
     BufferedUsageRecorder,
     CollectionUsageStore,
     JsonUsageRecorder,
     JsonUsageStore,
     UsageRecorder,
     UsageStore,
+)
+from omnia.core.intelligence.providers.tts.voice_cache import (
+    CollectionVoiceCache,
+    JsonVoiceCache,
+    VoiceCache,
 )
 
 _MARKER_FILE = ".storage.json"

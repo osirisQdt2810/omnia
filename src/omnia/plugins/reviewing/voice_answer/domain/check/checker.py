@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
 
-from omnia.core.providers.embedding import Embedder
+from omnia.core.intelligence.providers.embedding import Embedder
 from omnia.plugins.reviewing.voice_answer.domain.answer import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.domain.check.coverage import (
     CoverageReport,

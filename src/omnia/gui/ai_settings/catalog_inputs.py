@@ -1,6 +1,6 @@
 """What a live settings context contributes to the provider catalog.
 
-The catalog itself (:mod:`omnia.core.providers.views.catalog`) is a pure module: it knows the
+The catalog itself (:mod:`omnia.core.intelligence.providers.hub.views.catalog`) is a pure module: it knows the
 shipped providers and their curated model ids, and takes everything user-specific as arguments.
 This is the other half — reading those arguments off a context — and it lives here, in one
 place, because three readers need it and they must not disagree: the AI settings window bakes
@@ -12,7 +12,7 @@ exist" is how a removed endpoint stayed on offer in one picker after it had gone
 and how an endpoint added in 🔑 Keys was missing from Speech recognition until the window was
 opened again.
 
-Which SHIPPED providers are listed is :class:`~omnia.core.providers.views.ProviderOffer`'s: the
+Which SHIPPED providers are listed is :class:`~omnia.core.intelligence.providers.hub.views.ProviderOffer`'s: the
 ones that can be set up from 🔑 Keys, or are set up already.
 """
 
@@ -22,9 +22,9 @@ from collections.abc import Mapping
 from typing import Any, Optional, cast
 
 from omnia.core.components.logs import get_logger
-from omnia.core.providers.llm import LLM_PROVIDERS
-from omnia.core.providers.views import ProviderOffer
-from omnia.core.providers.views.catalog import catalog_payload
+from omnia.core.intelligence.providers.hub.views import ProviderOffer
+from omnia.core.intelligence.providers.hub.views.catalog import catalog_payload
+from omnia.core.intelligence.providers.llm import LLM_PROVIDERS
 
 logger = get_logger(__name__)
 
@@ -87,7 +87,7 @@ class CatalogInputs:
             text[provider] = str(getattr(sub, "text_model", "") or "")
             image[provider] = str(getattr(sub, "image_model", "") or "")
         stt = {provider: llm.endpoint_models(provider, "stt") for provider in custom}
-        from omnia.core.providers.views import endpoint_kinds_reader
+        from omnia.core.intelligence.providers.hub.views import endpoint_kinds_reader
 
         return cls(
             custom,
@@ -119,9 +119,9 @@ class CatalogInputs:
         speech-to-text engines and the local model sizes, for the Speech recognition default;
         ``stt_sources`` what the playground's two-source pickers offer.
         """
-        from omnia.core.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
-        from omnia.core.providers.views import ModelSources
-        from omnia.core.providers.views.accounts import stt_options
+        from omnia.core.intelligence.providers.hub.views import ModelSources
+        from omnia.core.intelligence.providers.hub.views.accounts import stt_options
+        from omnia.core.intelligence.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
 
         catalog = catalog_payload(
             fetched_voices,
@@ -171,10 +171,10 @@ class CatalogInputs:
     ) -> dict[str, dict[str, dict[str, object]]]:
         """``{"llm" | "tts" | "stt": {name: {label, hint, endpoint}}}`` for every listed
         provider (ADR-073)."""
-        from omnia.core.providers.llm.registry import LLM_REGISTRY
-        from omnia.core.providers.stt import STT_REGISTRY
-        from omnia.core.providers.tts.registry import TTS_REGISTRY
-        from omnia.core.providers.views import ProviderLabels
+        from omnia.core.intelligence.providers.hub.views import ProviderLabels
+        from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY
+        from omnia.core.intelligence.providers.stt import STT_REGISTRY
+        from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
 
         llm = [*catalog["llm_providers"], *catalog["image_providers"]]
         return {

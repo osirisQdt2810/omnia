@@ -21,13 +21,16 @@ from omnia.core.components.config.storage.loader import (
     CollectionConfigLoader,
     TomlConfigLoader,
 )
-from omnia.core.providers.tts.base import TTSVoice
-from omnia.core.providers.tts.voice_cache import CollectionVoiceCache, JsonVoiceCache
-from omnia.core.providers.usage import (
+from omnia.core.intelligence.providers.hub.usage import (
     BufferedUsageRecorder,
     CollectionUsageStore,
     JsonUsageRecorder,
     JsonUsageStore,
+)
+from omnia.core.intelligence.providers.tts.base import TTSVoice
+from omnia.core.intelligence.providers.tts.voice_cache import (
+    CollectionVoiceCache,
+    JsonVoiceCache,
 )
 
 

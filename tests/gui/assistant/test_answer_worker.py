@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from omnia.core.assistant import AssistantReply, Begin, Chunk, Final, ReplyKind
+from omnia.core.intelligence.assistant import (
+    AssistantReply,
+    Begin,
+    Chunk,
+    Final,
+    ReplyKind,
+)
 from omnia.gui.assistant import AnswerWorker
 
 

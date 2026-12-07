@@ -1,6 +1,6 @@
 """The Omnia Assistant's pane (``omnia:assistant``): the page, its session, and their helpers.
 
-The logic is ``core/assistant``; this is the glue (ADR-047):
+The logic is ``core/intelligence/assistant``; this is the glue (ADR-047):
 
 * :mod:`.page` — :class:`AssistantPage`, the page in its pane and its ops;
 * :mod:`.session` — :class:`AssistantSession`, the window's conversation (it survives a redraw);

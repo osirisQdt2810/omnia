@@ -18,7 +18,7 @@ next reader auditing coverage does not have to trust a list that was true once.
 
 * ``edge_tts`` speaks a raw WebSocket. It is NOT exempt — it takes a permit explicitly around
   each synthesis chunk (see
-  :class:`~omnia.core.providers.tts.remote.edge_tts.EdgeProtocolSynthesizer`).
+  :class:`~omnia.core.intelligence.providers.tts.vendors.edge.EdgeProtocolSynthesizer`).
 * Pinned downloads (a piper voice model, for one) reach for a file with ``urllib``
   directly and take no permit (see :mod:`omnia.core.system.network.pinned_download`). Deliberate and
   harmless: each is a one-off fetch from a file host, not a request against the provider account

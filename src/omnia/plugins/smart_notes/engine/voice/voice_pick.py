@@ -29,7 +29,7 @@ is salted per process): the same note picks the same voice on every device and e
 adding a voice to the seed moves only the notes that the NEW voice wins, removing one moves
 only the notes it had.
 
-Candidates come only from :func:`~omnia.core.providers.tts.voices_for` — the curated seed
+Candidates come only from :func:`~omnia.core.intelligence.providers.tts.voices_for` — the curated seed
 (ADR-014), never a Refresh result, so a pick cannot depend on whether a device refreshed.
 
 Pure logic — no ``aqt``/``anki`` imports.
@@ -46,9 +46,9 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar
 
+from omnia.core.intelligence.providers.tts import LANGUAGES, TTSVoice, voices_for
 from omnia.core.language.i18n import t, tr
 from omnia.core.language.notes.text import strip_markup
-from omnia.core.providers.tts import LANGUAGES, TTSVoice, voices_for
 
 if TYPE_CHECKING:
     from omnia.plugins.smart_notes.config import SmartNotesFieldRule

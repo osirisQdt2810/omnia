@@ -9,8 +9,8 @@ import urllib.request
 from collections.abc import Callable, Iterator
 from typing import Any, Optional, TypeVar
 
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system.network.transport.client import DEFAULT_TIMEOUT, HttpClient
 from omnia.core.system.network.transport.multipart import (
     MultipartFile,

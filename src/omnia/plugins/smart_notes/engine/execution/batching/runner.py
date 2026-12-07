@@ -17,7 +17,7 @@ from omnia.plugins.smart_notes.engine.execution.batching.protocol import chunk_k
 from omnia.plugins.smart_notes.engine.tools.pipeline import PipelineResult
 
 if TYPE_CHECKING:
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
     from omnia.core.system.concurrency.dispatch import Dispatch
 
 

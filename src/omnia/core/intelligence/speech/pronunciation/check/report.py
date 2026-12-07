@@ -1,0 +1,281 @@
+"""One take's Pronunciation check, as the panel draws it (pure).
+
+:class:`CheckState` is what is known about a take: what the grading model heard (:class:`Heard`),
+the synthetic voice's probe and a bigger model's re-check, and the step under way.
+:class:`CheckReport` turns it into the panel's payload, every sentence in the interface language,
+for the shared drawing (``gui/web/pronunciation-panel.js``). Nothing here grades anything.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Optional
+
+from omnia.core.intelligence.providers.stt.base import DetailedTranscript
+from omnia.core.intelligence.speech.pronunciation.alignment import Alignment
+from omnia.core.intelligence.speech.pronunciation.payload import SpeechPayload
+from omnia.core.intelligence.speech.pronunciation.verdict import PronunciationJudge
+from omnia.core.language.i18n import Text, t, tr
+
+#: The panel's fixed words (a sentence with a model's name in it is built per payload).
+PANEL_LABELS = {
+    "title": Text("Pronunciation check", "Kiểm tra phát âm"),
+    "close": Text("Close", "Đóng"),
+    "diagnostic": Text(
+        "Diagnostic only: it never changes the card's grade.",
+        "Chỉ để chẩn đoán: không bao giờ đổi điểm của thẻ.",
+    ),
+    "replay": Text("▶ Replay what I said", "▶ Nghe lại câu tôi nói"),
+    "hear_expected": Text("🔊 Hear the answer", "🔊 Nghe đáp án"),
+    "say": Text("Hear it", "Nghe từ này"),
+    "expected_title": Text(
+        "Each word of the answer (red: the model heard something else):",
+        "Từng từ của đáp án (tô đỏ: model nghe thành từ khác):",
+    ),
+    "no_expected": Text(
+        "This card has no expected answer to compare with.",
+        "Thẻ này không có đáp án để so sánh.",
+    ),
+    "verdicts_title": Text("What it means:", "Ý nghĩa:"),
+    "recheck": Text("Re-check with", "Kiểm tra lại bằng"),
+    "recheck_go": Text("Re-check", "Kiểm tra lại"),
+    "probe": Text("Is it me or the model?", "Do tôi hay do model?"),
+    "probe_help": Text(
+        "A synthetic voice reads the expected answer, and the same model transcribes it.",
+        "Một giọng đọc tổng hợp đọc đáp án, rồi chính model đó chép lời lại.",
+    ),
+    "probe_heard": Text(
+        "The synthetic voice was heard as:", "Giọng đọc tổng hợp được nghe thành:"
+    ),
+}
+
+
+@dataclass
+class Heard:
+    """A transcript of something, the expected answer lined up against it, and who heard it.
+
+    The model travels with its result: a page names a transcript by the model that made it,
+    never by whatever is picked in a list at the time.
+    """
+
+    transcript: DetailedTranscript
+    alignment: Optional[Alignment]
+    model: str = ""
+
+    @classmethod
+    def listen(
+        cls,
+        stt: Any,
+        audio: bytes,
+        mime: str,
+        *,
+        language: str,
+        expected: str,
+        model: str = "",
+    ) -> Heard:
+        """Transcribe ``audio`` word by word and line ``expected`` up against it.
+
+        Slow: called off the Qt thread. The transcription is never biased with ``expected``.
+
+        Args:
+            stt: An ``STTProvider`` (``transcribe_detailed``).
+            language: The language spoken (``""``: the model detects it).
+            expected: The text meant (``""``: nothing to line up).
+            model: The model asked for, named on the result when the reply names none.
+        """
+        transcript = stt.transcribe_detailed(audio, mime=mime, language=language)
+        return cls(transcript, None, transcript.model or model).against(
+            expected, language
+        )
+
+    def against(self, expected: str, language: str = "") -> Heard:
+        """The same transcript, lined up against ``expected`` (``""``: against nothing)."""
+        alignment = (
+            SpeechPayload(language or self.transcript.language).align(
+                expected, self.transcript
+            )
+            if expected
+            else None
+        )
+        return Heard(self.transcript, alignment, self.model)
+
+
+@dataclass
+class CheckState:
+    """What is known about one take's check.
+
+    Attributes:
+        language: The language the take is in (``""``: as the model detected it).
+        expected: The text meant (``""``: nothing to compare with).
+        model: The model that heard the take (and hears the probe).
+        take: The take as that model heard it, once transcribed.
+        probe: The expected text read by a synthetic voice, heard by the same model.
+        stronger: The take heard again by a bigger model.
+        busy: The step under way (``""``: none); its buttons are off meanwhile.
+        status: What that step is doing, in words.
+        error: Why the last step failed, in words.
+    """
+
+    language: str = ""
+    expected: str = ""
+    model: str = ""
+    take: Optional[Heard] = None
+    probe: Optional[Heard] = None
+    stronger: Optional[Heard] = None
+    busy: str = ""
+    status: str = ""
+    error: str = ""
+
+    def realign(self) -> None:
+        """Line every transcript up against :attr:`expected` again (it was edited)."""
+        language = self.spoken_language
+        for name in ("take", "probe", "stronger"):
+            heard = getattr(self, name)
+            if heard is not None:
+                setattr(self, name, heard.against(self.expected, language))
+
+    @property
+    def spoken_language(self) -> str:
+        """The language set for the take, else the one the model detected."""
+        if self.language or self.take is None:
+            return self.language
+        return self.take.transcript.language
+
+
+class CheckReport:
+    """Builds the panel's payload from a :class:`CheckState` (``gui/web/pronunciation-panel.js``).
+
+    Args:
+        judge: Turns the evidence into a verdict per mismatched word.
+    """
+
+    def __init__(self, judge: Optional[PronunciationJudge] = None) -> None:
+        self._judge = judge or PronunciationJudge()
+
+    @staticmethod
+    def labels() -> dict[str, str]:
+        """The shared word drawing's labels and :data:`PANEL_LABELS`, in Omnia's language."""
+        return {
+            **SpeechPayload.labels(),
+            **{key: tr(text) for key, text in PANEL_LABELS.items()},
+        }
+
+    def payload(
+        self,
+        state: CheckState,
+        *,
+        recheck: Optional[dict[str, Any]] = None,
+        show_heard: bool = True,
+    ) -> dict[str, Any]:
+        """What the panel draws.
+
+        Args:
+            recheck: The re-check picker's ``{sources, labels, selected}``; None: no picker
+                (a page with a comparison of its own), the bigger model's result still shown.
+            show_heard: Whether the panel shows what was heard (a page that already shows the
+                transcript leaves it out).
+        """
+        take = state.take
+        words = SpeechPayload(state.spoken_language)
+        payload: dict[str, Any] = {
+            "labels": self.labels(),
+            "legend": words.legend(),
+            "busy": state.busy,
+            "status": state.status,
+            "error": state.error,
+            "can_probe": bool(state.expected),
+            "expected": {"text": state.expected} if state.expected else None,
+            "heard": None,
+            "verdicts": [],
+            "recheck": self._recheck(state, words, recheck),
+            "probe": None,
+        }
+        if take is None:
+            return payload
+        if show_heard:
+            payload["heard"] = self._heard(take, words, state.model)
+        expected = payload["expected"]
+        if take.alignment is not None and expected is not None:
+            expected["rows"] = words.alignment(take.alignment)
+            matched, total = take.alignment.matched, take.alignment.expected_count
+            expected["score"] = (
+                t(
+                    "✓ All {total} words heard right",
+                    "✓ Nghe đúng cả {total} từ",
+                    total=total,
+                )
+                if matched == total
+                else t(
+                    "{matched} of {total} words heard right",
+                    "Nghe đúng {matched}/{total} từ",
+                    matched=matched,
+                    total=total,
+                )
+            )
+            payload["verdicts"] = self._verdicts(state, take.alignment)
+        if state.probe is not None:
+            payload["probe"] = {"words": words.words(state.probe.transcript)}
+        return payload
+
+    def _verdicts(self, state: CheckState, take: Alignment) -> list[dict[str, str]]:
+        stronger = state.stronger
+        probe = state.probe.alignment if state.probe else None
+        bigger = stronger.model if stronger else ""
+        return [
+            {
+                "kind": verdict.kind,
+                "word": verdict.expected,
+                "line": verdict.sentence(state.model, bigger),
+            }
+            for verdict in self._judge.verdicts(
+                take, probe, stronger.alignment if stronger else None
+            )
+        ]
+
+    def _heard(self, heard: Heard, words: SpeechPayload, model: str) -> dict[str, Any]:
+        return {
+            "title": t(
+                "What {model} heard:", "Những gì {model} nghe được:", model=model
+            ),
+            "words": words.words(heard.transcript),
+            "meta": self.confidence_line(heard.transcript),
+        }
+
+    def _recheck(
+        self,
+        state: CheckState,
+        words: SpeechPayload,
+        picker: Optional[dict[str, Any]],
+    ) -> Optional[dict[str, Any]]:
+        heard = state.stronger
+        if picker is None and heard is None:
+            return None
+        recheck: dict[str, Any] = {**(picker or {}), "words": None}
+        if heard is not None:
+            recheck.update(
+                self._heard(heard, words, heard.model),
+                rows=words.alignment(heard.alignment) if heard.alignment else None,
+            )
+        return recheck
+
+    @staticmethod
+    def confidence_line(transcript: DetailedTranscript) -> str:
+        """``"Model confidence 87% · 3.2 s of audio"``, or ``""`` when neither is known."""
+        parts = []
+        if transcript.confidence is not None:
+            parts.append(
+                t(
+                    "Model confidence {percent}%",
+                    "Độ tin cậy của model {percent}%",
+                    percent=round(transcript.confidence * 100),
+                )
+            )
+        if transcript.duration is not None:
+            parts.append(
+                t(
+                    "{seconds} s of audio",
+                    "{seconds} giây âm thanh",
+                    seconds=f"{transcript.duration:.1f}",
+                )
+            )
+        return " · ".join(parts)

@@ -18,9 +18,9 @@ from typing import Optional
 
 from omnia.core.components.config import ConfigRepository
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers import ProviderHub
+from omnia.core.intelligence.providers.presets import AIConsumer
 from omnia.core.plugin import AddonPaths, Component, FeaturePlugin, PluginContext
-from omnia.core.providers import ProviderHub
-from omnia.core.providers.presets import AIConsumer
 from omnia.core.registry import get_registered
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderSlot

@@ -15,8 +15,8 @@ import unicodedata
 
 import pytest
 
-from omnia.core.audio.wav import SAMPLE_WIDTH, WavClip
-from omnia.core.providers.tts import TTSVoice, voices_for
+from omnia.core.intelligence.providers.tts import TTSVoice, voices_for
+from omnia.core.intelligence.speech.audio.wav import SAMPLE_WIDTH, WavClip
 from omnia.plugins.smart_notes.config import (
     CompiledToolSpec,
     SmartNotesFieldConfig,

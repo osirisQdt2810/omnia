@@ -17,7 +17,7 @@ import types
 import pytest
 
 from tests.conftest import SRC_ROOT
-from tests.core.providers.infer.fake_server import (
+from tests.core.intelligence.providers.infer.fake_server import (
     NOT_A_ROUTE,
     FakeInferServer,
     refusal,
@@ -37,7 +37,7 @@ class TestTheControllerOps:
     """The ops, with the background runner made synchronous and the server faked."""
 
     def _controller(self, config_dir, monkeypatch, routes=None):
-        import omnia.core.providers.infer as infer
+        import omnia.core.intelligence.providers.infer as infer
         from omnia.core.components.config.repository import ConfigRepository
         from omnia.core.components.config.storage.loader import ConfigLoader
         from omnia.core.system import anki_compat

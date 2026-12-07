@@ -939,7 +939,7 @@ class _Hub:
     """Voice Answer's provider view: Omnia's own speech-to-text choice is ``openai``/``whisper-1``."""
 
     def preset_choice(self, kind):
-        from omnia.core.providers.presets import AIChoice
+        from omnia.core.intelligence.providers.presets import AIChoice
 
         return AIChoice("openai", "whisper-1")
 
@@ -1364,7 +1364,7 @@ class TestTheModelRows:
     ):
         from omnia.core.components.config.repository import ConfigRepository
         from omnia.core.components.config.storage.loader import ConfigLoader
-        from omnia.core.providers.presets import AINeed
+        from omnia.core.intelligence.providers.presets import AINeed
         from omnia.gui.settings.controls.feature_models import FeatureModels
 
         form = panel_payload(

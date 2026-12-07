@@ -14,8 +14,8 @@ import types
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.llm.openai_compatible import (
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.llm.openai_compatible import (
     ListedModel,
     OpenAICompatibleProvider,
 )

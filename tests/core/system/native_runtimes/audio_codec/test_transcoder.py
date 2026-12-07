@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core.audio.wav import SAMPLE_WIDTH, WavClip
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.speech.audio.wav import SAMPLE_WIDTH, WavClip
 from omnia.core.system.native_runtimes import (
     NATIVE_RUNTIMES,
     native_runtime,

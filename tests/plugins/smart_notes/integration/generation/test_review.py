@@ -317,7 +317,7 @@ class _PartlyBrokenLLM(FakeLLMProvider):
 
     def generate_text(self, prompt, **kwargs):
         if "BOOM" in prompt:
-            from omnia.core.providers import ProviderError
+            from omnia.core.intelligence.providers import ProviderError
 
             raise ProviderError("HTTP 401")
         return super().generate_text(prompt, **kwargs)

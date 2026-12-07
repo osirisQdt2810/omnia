@@ -15,15 +15,15 @@ import types
 import aqt
 import pytest
 
-from omnia.core.reviewer.bottom_bar import BottomBar
-from omnia.core.reviewer.ease_pipeline import EasePipeline
-from omnia.core.reviewer.voice_input import VoiceInput
-from omnia.core.reviewer.web_injector import WebInjector
-from omnia.core.speech_input.turn_detector import (
+from omnia.core.intelligence.speech.listening.turn_detector import (
     NO_SPEECH,
     SPEECH_STARTED,
     TURN_ENDED,
 )
+from omnia.core.reviewer.bottom_bar import BottomBar
+from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.voice_input import VoiceInput
+from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin

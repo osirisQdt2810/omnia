@@ -1,13 +1,13 @@
 """Generic network transports (HTTP, WebSocket, pinned downloads) and the provider bound.
 
 These are the low-level transports the provider layer is allowed to use. They live here
-(rather than under ``core/providers``) because they are not provider-specific: any code
+(rather than under ``core/intelligence/providers``) because they are not provider-specific: any code
 that needs to talk HTTP or WebSocket can depend on them. Like everything in ``core/system/network``,
 they stay pure-Python so the add-on vendors and runs on any OS / Anki-bundled Python.
 
-Dependency direction: ``core/providers/*`` may import ``core/system/network``, never the reverse — with
+Dependency direction: ``core/intelligence/providers/*`` may import ``core/system/network``, never the reverse — with
 one deliberate exception, ``transport`` and ``pinned_download`` raising a
-:class:`~omnia.core.providers.errors.ProviderError`.
+:class:`~omnia.core.intelligence.providers.errors.ProviderError`.
 That exception is why the names below are resolved **lazily** (PEP 562, the same mechanism
 :mod:`omnia.envs` uses) instead of being imported when this package is. Importing them eagerly
 made ``import omnia.core.system.network.limiter`` — a module with no dependencies at all — run

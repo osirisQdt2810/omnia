@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.venvs import (
     SubprocessRunner,
     VenvManager,

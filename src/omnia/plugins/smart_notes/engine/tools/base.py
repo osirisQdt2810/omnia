@@ -29,7 +29,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, Final, Optional
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioCodecRuntime
 
 if TYPE_CHECKING:
@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 
     from pydantic import BaseModel
 
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
     from omnia.plugins.smart_notes.config import SmartNotesFieldRule
     from omnia.plugins.smart_notes.engine.generators import GenerationResult
     from omnia.plugins.smart_notes.engine.voice.language import LanguageDetector
@@ -86,7 +86,7 @@ INPUT_KIND_EXTENSIONS: Final[Mapping[str, tuple[str, ...]]] = {
 class ToolError(ProviderError):
     """Raised by a tool that BROKE (bad params, provider failure, unusable input).
 
-    A :class:`~omnia.core.providers.errors.ProviderError` subclass, mirroring
+    A :class:`~omnia.core.intelligence.providers.errors.ProviderError` subclass, mirroring
     :class:`~omnia.plugins.smart_notes.engine.dependencies.ordering.SmartNotesCycleError`, so
     every caller that already handles provider failures handles a tool failure too. Raising is the
     ONLY way a tool reports breakage — the three outcome types all mean "no result, and that's

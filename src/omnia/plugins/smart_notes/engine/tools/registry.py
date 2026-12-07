@@ -1,6 +1,6 @@
 """Tool self-registration registry — the smart-notes mirror of ``@register_tts``.
 
-Same shape as :mod:`omnia.core.providers.tts.registry`: each tool class registers itself with
+Same shape as :mod:`omnia.core.intelligence.providers.tts.registry`: each tool class registers itself with
 the :func:`register_tool` decorator at import time, and everything else (the pipeline, the
 settings catalog, the dependency derivation) reads :data:`TOOL_REGISTRY` instead of a
 hand-maintained table. Adding a tool is therefore one subclass + one decorator + one import in

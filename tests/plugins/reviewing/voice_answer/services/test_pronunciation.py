@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core.pronunciation import TakeFile
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.stt.base import DetailedTranscript, TimedWord
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.stt.base import DetailedTranscript, TimedWord
+from omnia.core.intelligence.speech.pronunciation import TakeFile
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.services.pronunciation import (
     PronunciationCheck,
@@ -92,7 +92,7 @@ class _Hub:
         return []
 
     def preset_choice(self, kind):
-        from omnia.core.providers.presets import AIChoice
+        from omnia.core.intelligence.providers.presets import AIChoice
 
         # Voice Answer's own speech-to-text choice (distinct from the grading model), for the
         # re-check's "nothing stored, follow my own choice" fallback.
@@ -105,7 +105,7 @@ class _Hub:
             STTSettings,
             TTSSettings,
         )
-        from omnia.core.providers.views import ProviderOffer
+        from omnia.core.intelligence.providers.hub.views import ProviderOffer
 
         offer = ProviderOffer(LLMSettings(), TTSSettings(), STTSettings())
         return offer.registry(kind, registry)

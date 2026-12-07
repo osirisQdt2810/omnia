@@ -11,7 +11,7 @@
 * ``pronunciation`` — the Pronunciation check: a take kept for replay, re-checked by a model.
 
 The live microphone, endpointed off the main thread (``TurnListener``), is the speech input
-seam's (``core/speech_input``).
+seam's (``core/intelligence/speech/listening``).
 """
 
 from __future__ import annotations

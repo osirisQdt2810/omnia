@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from omnia.core.providers.tts import TTS_PROVIDERS
+from omnia.core.intelligence.providers.tts import TTS_PROVIDERS
 from omnia.gui.smart_notes.dependency_graph import DependencyGraphPayload
 from omnia.plugins.smart_notes.config import (
     DEFAULT_TOOL_NAME,

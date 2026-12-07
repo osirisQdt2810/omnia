@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core.assistant.knowledge import SampleGuideSource
+from omnia.core.intelligence.assistant.knowledge import SampleGuideSource
 from omnia.core.language.guides import (
     GuideCatalog,
     GuideDocument,

@@ -18,8 +18,8 @@ import threading
 
 import pytest
 
-from omnia.core.providers import ProviderError
-from omnia.core.providers.llm.base import PromptParts
+from omnia.core.intelligence.providers import ProviderError
+from omnia.core.intelligence.providers.llm.base import PromptParts
 from omnia.core.system.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.plugins.smart_notes.config import (
     SmartNotesFieldConfig,

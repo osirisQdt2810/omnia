@@ -9,7 +9,7 @@ from typing import Any
 from omnia.core.components.config.models import OmniaConfig
 from omnia.core.components.config.storage.loader import BaseConfigLoader
 from omnia.core.components.logs import get_logger
-from omnia.core.providers.presets import (
+from omnia.core.intelligence.providers.presets import (
     AI_PRESETS_SECTION,
     AIChoice,
     AIConsumer,

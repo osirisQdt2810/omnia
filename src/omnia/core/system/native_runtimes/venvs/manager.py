@@ -17,8 +17,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text, tr
-from omnia.core.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.folder_remover import FolderRemover
 from omnia.core.system.native_runtimes.venvs.files import InstallMarker, RuntimeLog
 from omnia.core.system.native_runtimes.venvs.interpreter import (

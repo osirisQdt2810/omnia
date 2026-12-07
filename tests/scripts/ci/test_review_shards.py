@@ -17,12 +17,12 @@ from scripts.ci.review_shards import ReviewShards, main
 #: One path per area, plus the awkward ones: the package root, an unlisted core package, a
 #: path that merely starts like an area, and top-level files.
 SAMPLE = (
-    "src/omnia/core/providers/llm/base.py",
-    "src/omnia/core/providers/tts/local/piper.py",
-    "src/omnia/core/assistant/retrieval.py",
-    "src/omnia/core/agent/loop.py",
+    "src/omnia/core/intelligence/providers/llm/base.py",
+    "src/omnia/core/intelligence/providers/tts/local/piper.py",
+    "src/omnia/core/intelligence/assistant/knowledge/retrieval.py",
+    "src/omnia/core/intelligence/assistant/agent/loop.py",
     "src/omnia/core/system/native_runtimes/speech/worker.py",
-    "src/omnia/core/audio/pcm.py",
+    "src/omnia/core/intelligence/speech/audio/pcm.py",
     "src/omnia/core/system/network/transport/client.py",
     "src/omnia/core/components/config/models.py",
     "src/omnia/core/reviewer/ease_pipeline.py",
@@ -69,13 +69,25 @@ class TestTheAreas:
     @pytest.mark.parametrize(
         ("path", "shard"),
         [
-            ("src/omnia/core/providers/llm/base.py", "core-providers"),
-            ("src/omnia/core/providers/tts/local/piper.py", "core-speech-providers"),
-            ("src/omnia/core/providers/stt/whisper.py", "core-speech-providers"),
-            ("tests/core/providers/tts/test_piper.py", "core-speech-providers"),
-            ("src/omnia/core/assistant/retrieval.py", "core-assistant"),
-            ("src/omnia/core/agent/loop.py", "core-assistant"),
-            ("tests/core/assistant/test_guard.py", "core-assistant"),
+            ("src/omnia/core/intelligence/providers/llm/base.py", "core-providers"),
+            (
+                "src/omnia/core/intelligence/providers/tts/local/piper.py",
+                "core-speech-providers",
+            ),
+            (
+                "src/omnia/core/intelligence/providers/stt/whisper.py",
+                "core-speech-providers",
+            ),
+            (
+                "tests/core/intelligence/providers/tts/test_piper.py",
+                "core-speech-providers",
+            ),
+            (
+                "src/omnia/core/intelligence/assistant/knowledge/retrieval.py",
+                "core-assistant",
+            ),
+            ("src/omnia/core/intelligence/assistant/agent/loop.py", "core-assistant"),
+            ("tests/core/intelligence/assistant/test_guard.py", "core-assistant"),
             ("src/omnia/core/system/native_runtimes/speech/worker.py", "core-runtime"),
             ("src/omnia/core/components/config/models.py", "core-runtime"),
             ("src/omnia/core/reviewer/ease_pipeline.py", "core-runtime"),
@@ -85,7 +97,7 @@ class TestTheAreas:
             ("src/omnia/gui/settings/page/overview/page.py", "gui"),
             ("tests/core/test_registry.py", "core-runtime"),
             ("tests/core/system/native_runtimes/test_venv.py", "core-runtime"),
-            ("tests/core/providers/llm/test_base.py", "core-providers"),
+            ("tests/core/intelligence/providers/llm/test_base.py", "core-providers"),
             ("tests/plugins/grading/test_x.py", "plugins"),
             ("tests/gui/settings/test_window.py", "gui"),
             ("tests/architecture/test_layers.py", "scripts-tests-rest"),

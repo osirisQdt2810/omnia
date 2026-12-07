@@ -25,8 +25,8 @@ from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text, t, text_of
-from omnia.core.providers.errors import ProviderError
 from omnia.core.sync.tailscale import (
     LINUX_INSTALL_PAGE,
     InstallerError,

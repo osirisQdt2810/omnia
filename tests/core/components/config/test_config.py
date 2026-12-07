@@ -679,7 +679,7 @@ class TestShippedModelDefaultsAreOffered:
             GeminiLLMSettings,
             GeminiVertexLLMSettings,
         )
-        from omnia.core.providers.views import catalog
+        from omnia.core.intelligence.providers.hub.views import catalog
 
         for provider, settings in (
             ("gemini", GeminiLLMSettings()),
@@ -696,8 +696,8 @@ class TestShippedModelDefaultsAreOffered:
         # of truth, reachable whenever a caller builds a provider from a dict with no model.
         # Assert the BEHAVIOUR — the id in the URL it actually requests — rather than scanning
         # source text, which would trip over a retired id merely mentioned in a comment.
-        from omnia.core.providers.llm import create_llm_provider
-        from omnia.core.providers.views import catalog
+        from omnia.core.intelligence.providers.hub.views import catalog
+        from omnia.core.intelligence.providers.llm import create_llm_provider
 
         called: dict[str, str] = {}
 
@@ -719,7 +719,7 @@ class TestShippedModelDefaultsAreOffered:
     def test_the_endpoints_keep_separate_lists(self):
         # Regression pin: they were one shared constant, so delisting an id retired on AI Studio
         # silently removed it from Vertex, where it still works and is the shipped default.
-        from omnia.core.providers.views import catalog
+        from omnia.core.intelligence.providers.hub.views import catalog
 
         assert "gemini-2.5-flash" in catalog.text_models("gemini_vertex")
         assert "gemini-2.5-flash" not in catalog.text_models("gemini")
@@ -743,8 +743,10 @@ class TestTheExampleDescribesWhatShips:
     def test_the_provider_really_does_require_a_key(self):
         """The fact the example now documents. If this ever stops being true, the example is
         the thing to fix — which is why the assertion lives next to it."""
-        from omnia.core.providers.errors import ProviderError
-        from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
+        from omnia.core.intelligence.providers.errors import ProviderError
+        from omnia.core.intelligence.providers.llm.openai_compatible import (
+            OpenAICompatibleProvider,
+        )
 
         with pytest.raises(ProviderError, match="api_key"):
             OpenAICompatibleProvider.from_config(

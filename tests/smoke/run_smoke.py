@@ -963,7 +963,7 @@ def _check_shortcut_capture(_smoke: OmniaSmoke) -> None:
 
 def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
     """The two dialogs reached from Anki's own menus rather than from Configure."""
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
     from omnia.gui.auto_flip.deck_options import AutoFlipDeckDialog
     from omnia.gui.settings.dialog import SettingsDialog
     from omnia.gui.smart_notes.dialogs import CustomPromptDialog

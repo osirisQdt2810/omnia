@@ -90,7 +90,7 @@ class TestBuildingOne:
     only selects whose URL and key to speak it with."""
 
     def _hub(self, **custom):
-        from omnia.core.providers import ProviderHub
+        from omnia.core.intelligence.providers import ProviderHub
 
         return ProviderHub(LLMSettings.parse_obj({"custom": custom}))
 
@@ -127,8 +127,10 @@ class TestOfferingThem:
     def test_they_are_appended_after_the_shipped_ones(self):
         """Shipped first because that is what a fresh profile has; custom in the order added,
         so the picker does not reshuffle when one is edited."""
-        from omnia.core.providers.llm import LLM_PROVIDERS
-        from omnia.core.providers.views.catalog import providers_with_custom
+        from omnia.core.intelligence.providers.hub.views.catalog import (
+            providers_with_custom,
+        )
+        from omnia.core.intelligence.providers.llm import LLM_PROVIDERS
 
         offered = providers_with_custom(["custom:a", "custom:b"])
 
@@ -136,14 +138,16 @@ class TestOfferingThem:
         assert offered[len(LLM_PROVIDERS) :] == ["custom:a", "custom:b"]
 
     def test_none_configured_leaves_the_list_alone(self):
-        from omnia.core.providers.llm import LLM_PROVIDERS
-        from omnia.core.providers.views.catalog import providers_with_custom
+        from omnia.core.intelligence.providers.hub.views.catalog import (
+            providers_with_custom,
+        )
+        from omnia.core.intelligence.providers.llm import LLM_PROVIDERS
 
         assert providers_with_custom(None) == list(LLM_PROVIDERS)
 
     def test_each_gets_a_model_entry_of_its_own(self):
         """Without one the picker finds nothing for it — not even the configured model."""
-        from omnia.core.providers.views.catalog import catalog_payload
+        from omnia.core.intelligence.providers.hub.views.catalog import catalog_payload
 
         payload = catalog_payload(
             None, {"custom:a": "model-a"}, None, ["custom:a", "custom:b"]
@@ -554,7 +558,7 @@ class TestACustomEndpointCanBeChosenForAnImageField:
     """
 
     def _catalog(self, custom=("custom:mine",)):
-        from omnia.core.providers.views.catalog import catalog_payload
+        from omnia.core.intelligence.providers.hub.views.catalog import catalog_payload
 
         return catalog_payload(
             None, {"custom:mine": "my-llm"}, {"custom:mine": "my-sdxl"}, list(custom)
@@ -579,7 +583,10 @@ class TestACustomEndpointCanBeChosenForAnImageField:
         assert "openrouter" not in catalog["image_providers"]
 
     def test_with_no_endpoints_the_two_lists_are_the_shipped_ones(self):
-        from omnia.core.providers.views.catalog import KIND_IMAGE, providers_for
+        from omnia.core.intelligence.providers.hub.views.catalog import (
+            KIND_IMAGE,
+            providers_for,
+        )
 
         assert self._catalog(custom=())["image_providers"] == providers_for(KIND_IMAGE)
 
@@ -771,7 +778,7 @@ class TestAFieldPinnedToADeletedEndpoint:
             ConfigRepository,
         )
         from omnia.core.components.config.storage.loader import ConfigLoader
-        from omnia.core.providers import ProviderHub
+        from omnia.core.intelligence.providers import ProviderHub
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.add_custom_provider("llm", "gpu")
@@ -795,7 +802,7 @@ class TestAFieldPinnedToADeletedEndpoint:
         assert hub._configs.llm_config("custom:gpu")["base_url"] == "http://x/v1"
 
     def test_a_deleted_one_keeps_its_own_name(self, config_dir):
-        from omnia.core.providers import ProviderHub
+        from omnia.core.intelligence.providers import ProviderHub
 
         repo, _hub = self._hub(config_dir)
         repo.remove_custom_provider("llm", "custom:gpu")
@@ -805,7 +812,7 @@ class TestAFieldPinnedToADeletedEndpoint:
 
     def test_so_the_error_says_the_provider_is_unknown(self, config_dir):
         """Not "requires an api_key", which sends the user to look for a key they have."""
-        from omnia.core.providers import ProviderError, ProviderHub
+        from omnia.core.intelligence.providers import ProviderError, ProviderHub
 
         repo, _hub = self._hub(config_dir)
         repo.remove_custom_provider("llm", "custom:gpu")
@@ -891,7 +898,7 @@ class TestANewEndpointClaimsNoModel:
         assert repo.llm_settings().subsection("custom:gpu").image_model == ""
 
     def test_its_card_shows_empty_model_boxes(self, repo):
-        from omnia.core.providers.views.accounts import key_cards
+        from omnia.core.intelligence.providers.hub.views.accounts import key_cards
 
         repo.add_custom_provider("llm", "gpu")
         card = next(
@@ -902,7 +909,7 @@ class TestANewEndpointClaimsNoModel:
         assert (values["text_model"], values["image_model"]) == ("", "")
 
     def test_its_card_has_a_speech_model_and_an_admin_key(self, repo):
-        from omnia.core.providers.views.accounts import key_cards
+        from omnia.core.intelligence.providers.hub.views.accounts import key_cards
 
         repo.add_custom_provider("llm", "gpu")
         card = next(
@@ -914,7 +921,7 @@ class TestANewEndpointClaimsNoModel:
         assert types["admin_token"] == "secret"
 
     def test_a_runtime_served_endpoint_needs_no_admin_key_box(self, repo):
-        from omnia.core.providers.views.accounts import key_cards
+        from omnia.core.intelligence.providers.hub.views.accounts import key_cards
         from omnia.core.system.native_runtimes import wakers
 
         class _Waker:  # omnia-infer runs on this computer (ADR-068: the registry says so)
@@ -988,7 +995,7 @@ class TestANewEndpointClaimsNoModel:
         fallback exactly as before. Only the box stopped claiming it."""
         import base64
 
-        from omnia.core.providers import ProviderHub
+        from omnia.core.intelligence.providers import ProviderHub
         from tests.conftest import FakeHttpClient
 
         http = FakeHttpClient(
@@ -1012,7 +1019,7 @@ class TestANewEndpointClaimsNoModel:
         the hub always passes it, so the provider's own fallback never applies. An endpoint
         written by hand without a `text_model` sent gpt-4o-mini before this release, and an
         empty default would have sent no model at all."""
-        from omnia.core.providers import ProviderHub
+        from omnia.core.intelligence.providers import ProviderHub
         from tests.conftest import FakeHttpClient
 
         http = FakeHttpClient(json={"choices": [{"message": {"content": "hi"}}]})

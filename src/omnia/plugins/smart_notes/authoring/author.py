@@ -36,7 +36,7 @@ from omnia.plugins.smart_notes.authoring.prompts import (
 from omnia.plugins.smart_notes.engine.dependencies.consistency import NodeEdgeSet
 
 if TYPE_CHECKING:
-    from omnia.core.providers.llm.base import LLMProvider
+    from omnia.core.intelligence.providers.llm.base import LLMProvider
     from omnia.plugins.smart_notes.config import FieldDep, SmartNotesNoteTypeConfig
 
 
@@ -46,7 +46,7 @@ class PromptAuthor:
     Composes the pure prompt classes (``authoring/prompts``) so the authoring actions — infer prompts for a
     whole note type (:meth:`auto_smart`), rewrite one rough prompt (:meth:`improve`), and
     rewrite many at once (:meth:`improve_all`) — share one LLM and one persona. Provider or
-    parse failures raise :class:`~omnia.core.providers.errors.ProviderError`.
+    parse failures raise :class:`~omnia.core.intelligence.providers.errors.ProviderError`.
     """
 
     def __init__(self, llm: LLMProvider) -> None:

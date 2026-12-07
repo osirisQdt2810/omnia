@@ -41,7 +41,7 @@ class TestRefusals:
         assert "log" in str(refusal_text("from_a_newer_server"))
 
     def test_every_code_the_server_answers_has_its_own_words(self):
-        from omnia.core.providers.infer.contract import ErrorCode
+        from omnia.core.intelligence.providers.infer.contract import ErrorCode
 
         fallback = refusal_text("from_a_newer_server")
         codes = [v for k, v in vars(ErrorCode).items() if k.isupper()]

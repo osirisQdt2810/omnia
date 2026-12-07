@@ -119,8 +119,8 @@ class TestMessagesKeepEnglishUnderneath:
         )
 
     def test_an_exhausted_chain_logs_english_and_shows_vietnamese(self, vietnamese):
+        from omnia.core.intelligence.providers import ProviderError
         from omnia.core.language.i18n import message_of, text_of
-        from omnia.core.providers import ProviderError
         from omnia.plugins.smart_notes.engine.tools.pipeline import (
             ToolAttempt,
             ToolChainError,

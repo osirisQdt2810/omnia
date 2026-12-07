@@ -20,16 +20,16 @@ from typing import Any
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
-from omnia.core.providers.stt import available_stt_providers
-from omnia.core.providers.tts import LANGUAGES
-from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
-from omnia.core.speech_input.endpointing import (
+from omnia.core.intelligence.providers.stt import available_stt_providers
+from omnia.core.intelligence.providers.tts import LANGUAGES
+from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
     MEDIUM,
     SENSITIVITIES,
 )
+from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
+from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
 from omnia.plugins.reviewing.voice_answer.domain.answer_source import (
     AUTO,
     MANUAL,

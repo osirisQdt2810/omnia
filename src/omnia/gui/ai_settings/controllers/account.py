@@ -19,18 +19,18 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.language.i18n import message_of, t
-from omnia.core.providers.views.accounts import (
+from omnia.core.intelligence.providers.hub.views.accounts import (
     card_state,
     credit_note,
     not_set_up_note,
 )
+from omnia.core.language.i18n import message_of, t
 from omnia.core.system import anki_compat
 from omnia.gui.ai_settings.context import AiSettingsContext, save_failed_message
 from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 
 if TYPE_CHECKING:
-    from omnia.core.providers.views.accounts import Row
+    from omnia.core.intelligence.providers.hub.views.accounts import Row
     from omnia.plugins.smart_notes.engine import GenerationResult
 
 logger = get_logger("ai_settings")
@@ -63,8 +63,8 @@ class AccountController:
         Synchronous + main-thread-safe: it only reads config + the recorder's usage snapshot
         (no network). The credit line is fetched separately off-thread (``account_credit``).
         """
-        from omnia.core.providers import usage
-        from omnia.core.providers.views.accounts import merge_usage
+        from omnia.core.intelligence.providers.hub import usage
+        from omnia.core.intelligence.providers.hub.views.accounts import merge_usage
 
         models = self._models_in_use()
         rows = usage.default_recorder().snapshot()
@@ -88,7 +88,7 @@ class AccountController:
         (no collection yet, a blob a newer build wrote) costs only those extra rows: the
         central defaults are listed on their own and the failure is logged.
         """
-        from omnia.core.providers.views.accounts import central_models
+        from omnia.core.intelligence.providers.hub.views.accounts import central_models
 
         llm = self._ctx.repo.llm_settings()
         tts = self._ctx.repo.tts_settings()
@@ -201,7 +201,7 @@ class AccountController:
 
     def on_account_keys(self, _data: dict[str, Any]) -> dict[str, Any]:
         """The Keys subtab cards: each managed provider's credential fields + state."""
-        from omnia.core.providers.views.accounts import key_cards
+        from omnia.core.intelligence.providers.hub.views.accounts import key_cards
 
         return {"providers": key_cards(self._ctx.repo.llm_settings())}
 
@@ -320,7 +320,7 @@ class AccountController:
             return
 
         def fetch() -> Optional[dict[str, Any]]:
-            from omnia.core.providers.llm.openai_compatible import (
+            from omnia.core.intelligence.providers.llm.openai_compatible import (
                 OpenAICompatibleProvider,
             )
 

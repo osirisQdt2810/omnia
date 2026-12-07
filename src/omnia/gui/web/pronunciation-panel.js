@@ -7,7 +7,7 @@
  * (`gui/web/speech-words.js`) and, for a re-check picker, the two-source picker
  * (`gui/web/model-source.js`) defined before it.
  *
- * The payload is `core/pronunciation/check/report.py`'s: every word on screen comes from Python,
+ * The payload is `core/intelligence/speech/pronunciation/check/report.py`'s: every word on screen comes from Python,
  * nothing here is worded. Text is written with `textContent` only: a transcript is whatever was
  * said. What the buttons do is the page's: each is drawn only when the page passes its action.
  */

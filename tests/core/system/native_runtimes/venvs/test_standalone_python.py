@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.system.native_runtimes import venvs as native_runtime
 from omnia.core.system.native_runtimes.venvs import (
     VenvManager,

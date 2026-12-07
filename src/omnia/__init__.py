@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:
-    from omnia.core.providers.tts.voice_cache import VoiceCache
+    from omnia.core.intelligence.providers.tts.voice_cache import VoiceCache
 
 # Resolve the DIRECTORY, not the file: with the per-item-symlink deploy, ``__init__.py`` is a
 # symlink back into the repo's ``src/omnia``. Resolving the file would follow it there (where
@@ -110,7 +110,7 @@ def active_voice_cache() -> VoiceCache:
     """
     if _voice_cache is not None:
         return _voice_cache
-    from omnia.core.providers.tts.voice_cache import CollectionVoiceCache
+    from omnia.core.intelligence.providers.tts.voice_cache import CollectionVoiceCache
 
     return CollectionVoiceCache()
 
@@ -128,7 +128,7 @@ def _bootstrap() -> None:
     # user_files is known and while col is available (profile_did_open). Imported locally so this
     # module stays import-safe headless.
     from omnia.core.components.config.storage.dispatch import PersistenceDispatcher
-    from omnia.core.providers import usage
+    from omnia.core.intelligence.providers.hub import usage
 
     dispatcher = PersistenceDispatcher(user_files)
     # Usage records LLM/TTS calls; the DB backend BUFFERS in memory and flushes on the Qt main
@@ -276,7 +276,7 @@ def _teardown() -> None:
     global _manager, _menu_action
     # Flush any buffered usage synchronously before we tear down — the coalesced main-thread
     # flush may still be pending, and this is the last safe point on the main thread.
-    from omnia.core.providers import usage
+    from omnia.core.intelligence.providers.hub import usage
 
     usage.flush_default_recorder()
     # The sharing socket is the one thing Omnia opens that the OS would happily keep alive past

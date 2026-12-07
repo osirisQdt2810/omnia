@@ -25,7 +25,7 @@ from omnia.plugins.smart_notes.gen_status import smart_field_names
 
 if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository
-    from omnia.core.providers.tts.voice_cache import VoiceCache
+    from omnia.core.intelligence.providers.tts.voice_cache import VoiceCache
     from omnia.core.system.native_runtimes.venvs import VenvManager
     from omnia.plugins.smart_notes.integration import SmartNotesStore
 
@@ -121,7 +121,7 @@ class SmartNotesContext(AiSettingsContext):
             ``""`` for the provider's configured one; ``voices`` the Auto-detect map as
             ``[{"lang", "provider", "voice"}]`` by language, empty when none is set.
         """
-        from omnia.core.providers.views.accounts import default_models
+        from omnia.core.intelligence.providers.hub.views.accounts import default_models
 
         repo = self.repo
         defaults = default_models(
@@ -153,7 +153,7 @@ class SmartNotesContext(AiSettingsContext):
         A mapping with no provider is left out: generation cannot use it either. ``voice`` is
         ``""`` for a language-only provider (e.g. ``google_translate``).
         """
-        from omnia.core.providers.hub import split_provider_voice
+        from omnia.core.intelligence.providers.hub import split_provider_voice
 
         voices = []
         for lang in sorted(mapping):

@@ -55,7 +55,7 @@ class AiSettingsLinkController:
 
     def on_endpoint_models(self, data: dict[str, Any]) -> dict[str, Any]:
         """List an endpoint's models for the Model section's pickers (pushed back)."""
-        from omnia.core.providers.views import ModelListRequest
+        from omnia.core.intelligence.providers.hub.views import ModelListRequest
 
         return ModelListRequest(self._ctx.repo.llm_settings, self._ctx.eval_js)(data)
 
