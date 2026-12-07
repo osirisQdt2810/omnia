@@ -21,7 +21,6 @@ from collections import Counter
 
 import pytest
 
-from tests.architecture import layout_ratchet
 from tests.architecture.source_tree import ModuleFile, SourceTree
 from tests.conftest import REPO_ROOT
 
@@ -180,19 +179,19 @@ def generic_name_offenders(tree: SourceTree) -> set[str]:
 
 class TestNames:
     def test_no_name_shadows_the_standard_library(self, tree):
-        layout_ratchet.check("R7", stdlib_offenders(tree))
+        assert sorted(stdlib_offenders(tree)) == [], "R7"
 
     def test_no_name_ends_in_a_word_its_path_says(self, tree):
-        layout_ratchet.check("R8", repeated_word_offenders(tree))
+        assert sorted(repeated_word_offenders(tree)) == [], "R8"
 
     def test_at_most_two_siblings_share_a_first_or_last_word(self, tree):
-        layout_ratchet.check("R9", shared_word_offenders(tree))
+        assert sorted(shared_word_offenders(tree)) == [], "R9"
 
     def test_a_small_module_one_sibling_imports_is_merged_into_it(self, tree):
-        layout_ratchet.check("R10", small_module_offenders(tree))
+        assert sorted(small_module_offenders(tree)) == [], "R10"
 
     def test_no_generic_layer_names(self, tree):
-        layout_ratchet.check("R12", generic_name_offenders(tree))
+        assert sorted(generic_name_offenders(tree)) == [], "R12"
 
 
 def fake_module(

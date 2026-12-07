@@ -14,7 +14,6 @@ import ast
 
 import pytest
 
-from tests.architecture import layout_ratchet
 from tests.architecture.source_tree import ModuleFile, SourceTree
 from tests.conftest import REPO_ROOT
 
@@ -73,7 +72,7 @@ def container_offenders(tree: SourceTree) -> set[str]:
 
 class TestContainers:
     def test_every_container_is_a_docstring_over_packages(self, tree):
-        layout_ratchet.check("R2", container_offenders(tree))
+        assert sorted(container_offenders(tree)) == [], "R2"
 
 
 class TestTheRuleBites:

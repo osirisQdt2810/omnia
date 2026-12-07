@@ -8,7 +8,6 @@ root is one nobody placed. Changing either set means editing it here and saying 
 
 from __future__ import annotations
 
-from tests.architecture import layout_ratchet
 from tests.architecture.source_tree import SourceTree
 from tests.conftest import REPO_ROOT
 
@@ -46,4 +45,4 @@ class TestCoreRoot:
         )
 
     def test_the_core_root_holds_only_its_groups(self):
-        layout_ratchet.check("R1", group_offenders(SourceTree(REPO_ROOT)))
+        assert sorted(group_offenders(SourceTree(REPO_ROOT))) == [], "R1"
