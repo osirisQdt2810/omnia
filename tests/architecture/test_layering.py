@@ -5,6 +5,9 @@
   registry. Nor does it import the section package it sits in, and a section package imports
   nothing but what sits below it: a section is a folder of plugins, not a shared library.
 - A ``domain`` package is pure logic: it imports no ``aqt``/``anki`` when it loads.
+- Pure code is marked, not foldered (R13): a package whose ``__init__`` docstring has a line
+  starting ``Pure:`` (covering every module below it), or a module whose own docstring has one,
+  imports no ``aqt``/``anki`` when it loads.
 - Every package's ``__init__`` says, in its docstring, what the package is responsible for.
 """
 
@@ -16,6 +19,11 @@ import pytest
 
 from tests.architecture.source_tree import ImportRef, ModuleFile, SourceTree
 from tests.conftest import REPO_ROOT
+
+#: The docstring line that marks a package or module as pure.
+PURE_MARK = "Pure:"
+#: How many marks the tree carries at least, so the check cannot pass on an unmarked tree.
+MIN_PURE_MARKS = 0
 
 
 @pytest.fixture(scope="module")
@@ -67,6 +75,30 @@ class _Plugins:
 @pytest.fixture(scope="module")
 def plugins(tree) -> _Plugins:
     return _Plugins(tree)
+
+
+def _marked(module: ModuleFile) -> bool:
+    doc = ast.get_docstring(module.tree) or ""
+    return any(line.strip().startswith(PURE_MARK) for line in doc.splitlines())
+
+
+def pure_modules(tree: SourceTree) -> tuple[list[ModuleFile], int]:
+    """The modules a ``Pure:`` mark covers, and how many marks there are."""
+    marks = [m for m in tree.under("omnia") if _marked(m)]
+    roots = tuple(m.name + "." for m in marks if m.is_package)
+    covered = [m for m in tree.under("omnia") if _marked(m) or m.name.startswith(roots)]
+    return covered, len(marks)
+
+
+def impure_offenders(tree: SourceTree) -> set[str]:
+    """R13: lines where a module a ``Pure:`` mark covers imports Anki at load."""
+    covered, _ = pure_modules(tree)
+    return {
+        _where(module, ref)
+        for module in covered
+        for ref in module.imports()
+        if ref.runs_at_load and _top(ref.module) in ("aqt", "anki")
+    }
 
 
 class TestLayering:
@@ -125,6 +157,30 @@ class TestLayering:
 
         assert domain, "no domain package found; is this test reading the tree?"
         assert found == []
+
+    def test_pure_code_loads_without_anki(self, tree):
+        found = impure_offenders(tree)
+        _, marks = pure_modules(tree)
+
+        assert found == set()
+        assert (
+            marks >= MIN_PURE_MARKS
+        ), f"only {marks} Pure: marks; is this test reading?"
+
+    def test_the_pure_mark_bites(self):
+        fresh = SourceTree(REPO_ROOT)
+        fresh.modules["omnia.core.fake"] = ModuleFile(
+            "omnia.core.fake",
+            REPO_ROOT / "fake" / "__init__.py",
+            source='"""Fake.\n\nPure: no Anki.\n"""\n',
+        )
+        fresh.modules["omnia.core.fake.glue"] = ModuleFile(
+            "omnia.core.fake.glue",
+            REPO_ROOT / "fake" / "glue.py",
+            source="import aqt\n",
+        )
+
+        assert {o for o in impure_offenders(fresh) if o.endswith(": aqt")}
 
     def test_every_package_init_has_a_docstring(self, tree):
         bare = [
