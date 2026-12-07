@@ -13,10 +13,10 @@ non-empty shard, and prints on stdout the JSON the workflow reads::
 
     {"shards": [every shard], "review": [the shards Claude reviews], "modes": {shard: mode}}
 
-Given the PR's comments (``gh api --paginate`` output), each shard's newest review marker decides
-whether it is ``carried``, ``delta`` or ``full`` (:class:`ReviewPlan`, which reads the git history
-of the current directory); a delta shard also gets ``<shard>.delta.txt`` and
-``<shard>.previous.md``. Without comments every shard is ``full``. The shards are always
+Given the PR's comments (``gh api --paginate`` output), each shard's line in the PR's marker
+comment (:class:`MarkerBoard`) decides whether it is ``carried``, ``delta`` or ``full``
+(:class:`ReviewPlan`, which reads the git history of the current directory); a delta shard
+also gets ``<shard>.delta.txt`` and ``<shard>.previous.md``. Without comments every shard is ``full``. The shards are always
 computed from the WHOLE PR file list, so the set stays stable from push to push. Shard sizes
 and modes go to stderr.
 
@@ -30,6 +30,7 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+from scripts.ci.marker_board import MarkerBoard
 from scripts.ci.review_marker import ReviewMarker
 from scripts.ci.review_plan import GitHistory, ReviewPlan
 from scripts.console import Utf8Console
@@ -143,9 +144,9 @@ def main(argv: list[str]) -> int:
     ReviewShards.write(shards, directory)
     markers: dict[str, ReviewMarker] = {}
     if len(argv) == 4:
-        markers = ReviewMarker.newest(
-            ReviewMarker.load_comments(Path(argv[3]).read_text(encoding="utf-8"))
-        )
+        markers = MarkerBoard.from_text(
+            Path(argv[3]).read_text(encoding="utf-8")
+        ).markers()
     reviews = ReviewPlan(GitHistory(Path.cwd())).plan(shards, markers)
     for name, review in reviews.items():
         review.write(directory)
