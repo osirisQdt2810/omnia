@@ -140,11 +140,13 @@ class ModelLibraryView:
         page: One of :data:`PAGES`.
         machine: ``/admin/machine`` (None: not read, or it failed).
         listing: ``/admin/models`` (None: not read).
-        jobs: ``/admin/jobs``, oldest first.
+        jobs: ``/admin/jobs``, in the server's order: running and queued, then the finished
+            ones newest first.
         selection: ``/admin/selection`` (None: not read).
         reason: Why the page is in ``probe_failed`` (the failure, in both languages).
         filter: The page's filters.
         platform: This computer, as the runtime reads it before omnia-infer is installed.
+        cancelling: The jobs Omnia asked the server to cancel (see :class:`LibraryRow`).
     """
 
     page: str
@@ -155,6 +157,7 @@ class ModelLibraryView:
     reason: Text = field(default_factory=lambda: Text("", ""))  # i18n: keep (empty)
     filter: LibraryFilter = field(default_factory=LibraryFilter)
     platform: str = ""
+    cancelling: frozenset[str] = frozenset()
 
     def rows(self) -> list[LibraryRow]:
         """Every listed model's row (one with no build here is not listed)."""
@@ -167,6 +170,7 @@ class ModelLibraryView:
                 jobs=self.jobs,
                 in_use=served.uses(model.id),
                 gpu_unread=self.page == "probe_failed",
+                cancelling=self.cancelling,
             )
             for model in self.listing.models
         ]

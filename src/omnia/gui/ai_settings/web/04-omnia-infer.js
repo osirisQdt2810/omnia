@@ -19,7 +19,7 @@
   });
 
   // The states in which an operation is in flight: the row polls while it shows one.
-  const OINF_BUSY = ["installing", "starting", "stopping", "restarting", "uninstalling"];
+  const OINF_BUSY = ["installing", "starting", "stopping", "restarting", "uninstalling", "updating"];
   let oinfTimer = null;
   // Whether the learner pressed Show on the key (kept across the one-second redraws).
   let oinfKeyShown = false;
@@ -54,6 +54,8 @@
         return t("Restarting…", "Đang khởi động lại…");
       case "uninstalling":
         return t("Uninstalling…", "Đang gỡ cài đặt…");
+      case "updating":
+        return t("Updating omnia-infer…", "Đang cập nhật omnia-infer…");
       case "failed":
         return t("Failed", "Lỗi");
       default:
@@ -113,6 +115,10 @@
     }
     if (st.notice) {
       main.appendChild(oinfLine(st.notice, "sn-err"));
+    }
+    if (st.update) {
+      // An install older than this Omnia's pin: Update installs over it, the models kept.
+      main.appendChild(oinfLine(st.update, "sn-err"));
     }
     if (st.address) {
       // Installed: what it serves on and its key, to add it in Keys like any server (ADR-068).
@@ -249,6 +255,7 @@
     const allowed = st.allowed || [];
     const buttons = [
       ["install", st.state === "failed" ? t("Install again", "Cài lại") : t("Install", "Cài"), true],
+      ["update", t("Update", "Cập nhật"), true],
       ["cancel", t("Cancel", "Hủy"), false],
       // "Restart" in every state, as the "press Restart" message a stopped runtime gives says.
       ["restart", t("Restart", "Khởi động lại"), st.state !== "running"],
@@ -276,7 +283,8 @@
 
   /**
    * A button of the row was pressed.
-   * @param {string} action install | cancel | restart | stop | new_key | show_log | uninstall.
+   * @param {string} action install | update | cancel | restart | stop | new_key | show_log |
+   *     uninstall.
    * @param {!HTMLElement} btn The button (disabled until the reply).
    */
   function oinfClick(action, btn) {
@@ -698,7 +706,9 @@
     const served = servedOf(res, select.dataset.kind);
     const value = select.value;
     const same = served ? served.model === value && served.mode === select._mode : !value;
-    select._pick = same ? null : {model: value, mode: select._mode};
+    // A cleared row names the model it showed: that one stops being served, whatever the
+    // server lists first by the time Save sends it.
+    select._pick = same ? null : {model: value, mode: select._mode, shown: served ? served.model : ""};
     drawPending(el);
   }
 
@@ -744,7 +754,9 @@
     let any = false;
     catalogRows(el).forEach(function (select) {
       if (select._pick) {
-        selection[select.dataset.kind] = {model: select._pick.model, mode: select._pick.mode};
+        selection[select.dataset.kind] = select._pick.model
+          ? {model: select._pick.model, mode: select._pick.mode}
+          : {model: "", mode: select._pick.mode, shown: select._pick.shown};
         any = true;
       }
     });

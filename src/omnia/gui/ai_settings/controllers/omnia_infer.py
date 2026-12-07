@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 logger = get_logger("ai_settings")
 
 #: The learner's actions the row may send, by the runtime method each one runs.
-_ACTIONS = ("install", "restart", "stop", "new_key", "uninstall")
+_ACTIONS = ("install", "update", "restart", "stop", "new_key", "uninstall")
 
 
 class OmniaInferController:

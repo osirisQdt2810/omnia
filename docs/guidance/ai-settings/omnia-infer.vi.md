@@ -103,6 +103,8 @@ Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ
 | **Model** ghi "Hãy chạy omnia-infer để chuẩn bị hoặc gỡ model" | Bấm **Chạy omnia-infer**. Danh sách đang hiện là danh sách lần trước, bị làm mờ. |
 | **Model** ghi "omnia-infer không đọc được máy tính này" | Bấm **Thử lại**; **Xem log** cho biết lý do. Chỉ có nhãn CPU cho tới khi đọc được. |
 | Chuẩn bị bị lỗi | Dòng nêu lý do (ổ đầy thì ghi cần bao nhiêu). Giải phóng dung lượng, rồi **Thử lại**. |
+| Dòng của một model ghi **Đang hủy…** | Bạn đã bấm Hủy: có thể mất nửa phút. Sau đó dòng ghi **Đã hủy** cho tới khi bạn chuẩn bị lại. |
+| Dòng ghi "omnia-infer này cũ hơn bản Omnia cần: hãy bấm Cập nhật" | Bấm **Cập nhật**. Các model đã chuẩn bị và dữ liệu đã tải vẫn được giữ. |
 | Danh sách trên thẻ trống, hoặc thiếu một model | Nó chưa được chuẩn bị cho chế độ đó: chuẩn bị nó ở **Model**, rồi quay lại. |
 | "… chưa được chuẩn bị trên máy tính này" sau khi **Lưu** | Chuẩn bị nó ở **Model** cho chế độ đó, rồi chọn lại. |
 | Tính năng báo chưa thiết lập model văn bản (hay giọng nói) | Thêm nó trong **🔑 Key** nếu chưa thêm, rồi chọn một model ở dòng model trên thẻ của nó và **Lưu**. |

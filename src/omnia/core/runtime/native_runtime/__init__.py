@@ -29,6 +29,8 @@ grouped by section.
 - ``standalone_python``: the pinned standalone CPython used when no host one fits (ADR-051).
 - ``servers``: :class:`RuntimeServers`, the sidecar servers a manager started.
 - ``manager``: :class:`NativeRuntimeManager` and the process-wide :func:`default_manager`.
+- ``install_marker``: :class:`InstallMarker`, what a venv was installed with (an update is due
+  when it is not the runtime's pins).
 
 Callers import from this package. A test that patches something the package uses internally
 patches the defining submodule.

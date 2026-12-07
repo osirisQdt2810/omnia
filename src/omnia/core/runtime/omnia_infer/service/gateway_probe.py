@@ -44,7 +44,8 @@ class GatewayProbe:
             health = self._http.get_json(f"{root}/health")
         except ProviderError:
             return OTHER
-        if not ServerHealth.read(health).is_infer:
+        if not ServerHealth.read(health).supported:
+            # Not ours, or an omnia-infer older than this Omnia speaks to: never "running".
             return OTHER
         try:
             self._http.get_json(

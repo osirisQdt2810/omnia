@@ -90,6 +90,8 @@ class ModelLibraryController:
         self._machine: Optional[MachineReport] = None
         # The last listing and selection, re-drawn with fresh jobs while a job runs.
         self._last: Optional[tuple[LibraryListing, Selection]] = None
+        # The jobs asked to cancel and still running: "Cancelling…", with no second Cancel.
+        self._cancelling: set[str] = set()
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
@@ -139,6 +141,7 @@ class ModelLibraryController:
         if not job_id:
             self._push(self._refused())
             return
+        self._cancelling.add(job_id)
         self._act(data, lambda admin, config: admin.cancel_job(config, job_id))
 
     # --- reading ----------------------------------------------------------------------------
@@ -183,6 +186,8 @@ class ModelLibraryController:
 
         admin, config = self._admin(), self._config(endpoint)
         jobs = tuple(admin.jobs(config))
+        self._cancelling &= {j.id for j in jobs if j.state in ("queued", "running")}
+        cancelling = frozenset(self._cancelling)
         if poll and self._last is not None and _running(jobs):
             listing, selection = self._last
         else:
@@ -202,6 +207,7 @@ class ModelLibraryController:
                     selection=selection,
                     reason=self._pair(exc),
                     filter=filters,
+                    cancelling=cancelling,
                 )
         return ModelLibraryView(
             "running",
@@ -210,6 +216,7 @@ class ModelLibraryController:
             jobs=jobs,
             selection=selection,
             filter=filters,
+            cancelling=cancelling,
         )
 
     @staticmethod

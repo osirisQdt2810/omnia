@@ -73,7 +73,7 @@ class _Runtime:
         self.calls.append(("cancel",))
 
     def __getattr__(self, name):
-        if name in ("install", "restart", "stop", "new_key", "uninstall"):
+        if name in ("install", "update", "restart", "stop", "new_key", "uninstall"):
             return lambda: self.calls.append((name,))
         raise AttributeError(name)
 
@@ -114,6 +114,15 @@ class TestTheOps:
 
         assert controller.runtime.calls == [(action,)]
         assert controller.ran == [f"omnia-infer {action}"]
+
+    def test_update_runs_off_the_qt_thread_when_offered(self, controller):
+        controller.runtime.current = _status(
+            SetupState.RUNNING, {"update"}, update_needed=True
+        )
+
+        controller.on_action({"action": "update"})
+
+        assert controller.runtime.calls == [("update",)]
 
     def test_an_action_the_row_does_not_offer_is_refused(self, controller):
         payload = controller.on_action({"action": "install"})
@@ -288,6 +297,25 @@ class TestTheRow:
         (shown,) = _run(run_in_page, script, status, "out.push(buttons());")
 
         assert shown == expected
+
+    def test_an_older_install_says_update_and_offers_it(self, run_in_page, script):
+        status = _status(
+            SetupState.RUNNING,
+            {"restart", "stop", "show_log", "uninstall", "update"},
+            update_needed=True,
+        )
+
+        shown, lines = _run(
+            run_in_page,
+            script,
+            status,
+            "out.push(buttons());"
+            "out.push(row().querySelectorAll('.sn-oinf-line')"
+            ".map(function (l) { return l.textContent; }));",
+        )
+
+        assert shown[0] == "update"
+        assert any("press Update" in line for line in lines)
 
     def test_restart_and_stop_sit_side_by_side(self, run_in_page, script):
         (shown,) = _run(run_in_page, script, _RUNNING, "out.push(buttons());")

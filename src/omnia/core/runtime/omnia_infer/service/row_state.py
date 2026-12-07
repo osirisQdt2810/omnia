@@ -43,7 +43,15 @@ BUSY = frozenset(
         SetupState.STOPPING,
         SetupState.RESTARTING,
         SetupState.UNINSTALLING,
+        SetupState.UPDATING,
     }
+)
+#: What the row says while the install is older than this Omnia's pin.
+UPDATE_NEEDED = Text(
+    "This omnia-infer is older than this Omnia needs: press Update. Your prepared models and "
+    "downloads are kept.",
+    "omnia-infer này cũ hơn bản Omnia cần: hãy bấm Cập nhật. Các model đã chuẩn bị và dữ "
+    "liệu đã tải vẫn được giữ.",
 )
 
 
@@ -61,6 +69,7 @@ class RuntimeStatus:
     address: str = ""
     key: str = ""
     platform: str = ""
+    update_needed: bool = False
 
     def payload(self) -> dict[str, Any]:
         """The page's view of it, every word in Omnia's current language."""
@@ -90,6 +99,7 @@ class RuntimeStatus:
             "progress": progress,
             "failure": failure,
             "notice": tr(self.notice),
+            "update": tr(UPDATE_NEEDED) if self.update_needed else "",
         }
 
 
