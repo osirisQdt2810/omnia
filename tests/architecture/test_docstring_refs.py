@@ -8,10 +8,10 @@ module's own package, two its parent, three its grandparent. A package move rewr
 silently. This walks every module/class/function docstring under ``src/omnia`` and checks two
 reference shapes:
 
-* A ``:class:``/``:func:``/``:mod:``/``:meth:`` role, target written with a full ``omnia.``
-  path — absolute, or relative with at least one leading dot — resolved the same way an import
-  would and checked by importing the module under the test stubs and checking the attribute
-  exists, reusing :class:`tests.architecture.test_import_paths._PathResolver`.
+* A ``:class:``/``:func:``/``:mod:``/``:meth:``/``:data:``/``:attr:`` role, target written with
+  a full ``omnia.`` path — absolute, or relative with at least one leading dot — resolved the
+  same way an import would and checked by importing the module under the test stubs and
+  checking the attribute exists, reusing :class:`tests.architecture.test_import_paths._PathResolver`.
 * A plain ``` ``literal`` ``` that reads as a dotted module (``core.``/``gui.``/``plugins.``) or
   a repo path to a module (at least three segments, so a bare filename mentioned in passing —
   ``` ``config.py`` ``` — is never mistaken for one): checked against the real tree the same
@@ -38,7 +38,7 @@ from tests.conftest import REPO_ROOT
 #: A role target: an optional ``~`` (display-shortening hint, ignored), then any run of
 #: non-backtick, non-space characters (dots and word characters in every target this repo
 #: writes).
-_ROLE = re.compile(r":(?:class|func|mod|meth):`~?([^`\s]+)`")
+_ROLE = re.compile(r":(?:class|func|mod|meth|data|attr):`~?([^`\s]+)`")
 #: A plain double-backtick literal, not preceded by a role (the role regex above already reads
 #: those as single-backtick targets).
 _LITERAL = re.compile(r"``([^`]+)``")
@@ -131,7 +131,7 @@ def _rel(module: ModuleFile) -> str:
 
 
 class TestEveryDocstringCrossReferenceResolves:
-    """A ``:class:``/``:func:``/``:mod:``/``:meth:`` target a move left behind fails here."""
+    """A ``:class:``/``:func:``/``:mod:``/``:meth:``/``:data:``/``:attr:`` target a move left behind fails here."""
 
     def test_every_reference_names_something_real(self, tree):
         resolver = _PathResolver(tree)

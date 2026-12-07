@@ -307,7 +307,13 @@ class TestTheLegacyPathTable:
     def test_nothing_shipped_still_spells_a_legacy_path(self):
         table = _legacy_table()
         skipped = {
-            "src/omnia/plugins/intelligence/smart_notes/toolbox/imports/table.py"
+            # The table itself, and the two places that document/pin it against the same
+            # legacy paths on purpose: the rewriter's own worked example, and the frozen
+            # ADR-078 allowlist surface its test resolves every name of.
+            "src/omnia/plugins/intelligence/smart_notes/toolbox/imports/table.py",
+            "src/omnia/plugins/intelligence/smart_notes/toolbox/imports/rewriter.py",
+            "tests/plugins/intelligence/smart_notes/toolbox/imports/old_surface.py",
+            "tests/plugins/intelligence/smart_notes/toolbox/imports/test_legacy_surface.py",
         }
         roots = [REPO_ROOT / "src", REPO_ROOT / "tests", REPO_ROOT / "scripts"]
         files = [p for root in roots for p in root.rglob("*.py")]

@@ -56,8 +56,9 @@ class ToolImportMigration:
         rewriter: The rewriter; the one built on ``LEGACY_PATHS`` by default.
     """
 
-    #: The marker's file name; a new move of the surface gets a new marker.
-    MARKER = "tool_imports_v3.json"
+    #: The marker's file name; a new move of the surface, or a rewriter rule fix that changes
+    #: what an already-marked tool was given, gets a new marker so that tool is tried again.
+    MARKER = "tool_imports_v4.json"
     #: Appended to a rewritten tool's name for the copy of its original text.
     BACKUP_SUFFIX = ".bak-imports"
 
