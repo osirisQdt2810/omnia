@@ -10,6 +10,7 @@ Run each from the repo root as a module, e.g. ``python -m scripts.packaging.buil
 - ``dev``: bring a fresh clone up to a working add-on, the one test-suite invocation CI runs
   (``dev/run_tests.sh``), and the guides' screenshot harness (``dev/guide_shots``).
 - ``evaluation``: the Assistant's evaluation tool.
+- ``ci``: helpers the CI workflows run (the Claude review's shards).
 
 Stdlib only at import time: CI runs some of these before anything is vendored.
 """
