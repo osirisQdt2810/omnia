@@ -1,29 +1,30 @@
 """The AI settings window's endpoint model rows controller: one path, local or remote.
 
-An omnia-infer server says what it can run (``GET /capabilities``) and lets an admin key change
-it (``PUT /setup``, ``GET /setup``, ``DELETE /setup/job``). Each model row of the endpoint's card
-in 🔑 Keys (Text, Image, Speech) is a model list beside a CPU | GPU control, drawn from the
-report (ADR-067), and this controller is its door to the server — for this computer's managed
-omnia-infer and for a remote one alike:
+An omnia-infer 0.6 endpoint says what it offers to pick (its prepared models, ``/admin/models``,
+with its modes and what it serves) and lets an admin key pick (``PUT /admin/selection``, which
+downloads missing weights, then loads). Each model row of the endpoint's card in 🔑 Keys (Text,
+Image, Speech, Sound, Sentence vectors) is a model list beside a CPU | GPU control, drawn from it
+(ADR-067), and this controller is its door to the server — for this computer's omnia-infer and a
+remote one alike:
 
-* ``endpoint_capabilities`` reads the report and pushes it to ``window.__snEndpointCapabilities``:
-  the models per kind and mode, what is served in which mode, whether this key may change them
-  (``control``), and ``{unsupported}`` for a server without ``/capabilities`` (the card keeps its
-  plain model lists);
+* ``endpoint_capabilities`` reads it and pushes it to ``window.__snEndpointCapabilities``: the
+  prepared models per kind and mode, each Ready or "downloads N MB", what is served in which
+  mode, and whether this key may pick (``control``); ``{unsupported}`` for a server that is not
+  an omnia-infer (the card keeps its plain model lists); an omnia-infer older than 0.6 is said;
 * ``endpoint_models`` lists an endpoint's models of a kind for the page's model pickers
   (:class:`~omnia.core.providers.views.ModelListRequest`, pushed to ``omniaModelSourceLoaded``);
-* ``endpoint_setup`` asks for models — each kind with its own mode (``selection``, 0.5+), or
-  the older server-wide ``mode`` — ``endpoint_setup_status`` follows the job (the card asks about
-  once a second) and ``endpoint_setup_cancel`` cancels its download; each pushes the job to
-  ``window.__snEndpointSetup``. When a job a pick in this Anki session started ends, the models
-  of the kinds it asked for, and their modes, are written onto the card (``text_model`` /
-  ``text_mode``, …), so every feature using the endpoint uses them; the payload's
-  ``remembered`` says which (the card's rows follow it). A finished job read merely by opening
-  the card changes nothing.
+* ``endpoint_pick`` is the card's Save of its picks: ONE ``PUT /admin/selection`` with every row
+  that changed (a pick that was not saved sends nothing); ``endpoint_job`` follows the job it
+  starts (the card asks about once a second) and ``endpoint_job_cancel`` cancels it; each pushes
+  the job to ``window.__snEndpointSetup``. When the job a pick in this Anki session started is
+  done, what the server now serves for the kinds it asked for, and their modes, are written
+  onto the card (``text_model`` / ``text_mode``, …), so every feature using the endpoint uses
+  them; the payload's ``remembered`` says which (the card's rows follow it). A finished job read
+  merely by opening the card changes nothing.
 
 The key: a remote card's optional admin key (``admin_token``) when it has one, else its API key;
-the managed endpoint's own key is already an admin one. Every refusal shows its code's words
-(:func:`~omnia.core.runtime.omnia_infer.report.setup_error_text`), never a bare status.
+the managed endpoint's own key is already an admin one. Every refusal shows Omnia's words for its
+code (``409 model_not_prepared`` says where the model is prepared), never a bare status.
 
 The managed server may not be running: a learner's pick starts it first (the runtime's waker,
 which refuses with "press Restart" when they stopped it); merely drawing the card never does.
@@ -40,40 +41,45 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import t, tr
+from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
-    from omnia.core.providers.endpoints.server_control import ServerControl
+    from omnia_infer_client.schemas.admin.selection import SelectionUpdate
+
+    from omnia.core.providers.infer import InferAdmin
     from omnia.core.runtime.omnia_infer import OmniaInferRuntime, ServedSelection
 
 logger = get_logger("ai_settings")
 
 _MODES = ("cpu", "gpu")
 #: The kinds a card's rows select a model for, and the card field each is written to.
-_KIND_FIELDS = {"text": "text_model", "image": "image_model", "stt": "stt_model"}
-
-#: The states a job ends in: only those settle the learner's pick.
-_ENDED = ("done", "failed", "cancelled")
+_KIND_FIELDS = {
+    "text": "text_model",
+    "image": "image_model",
+    "stt": "stt_model",
+    "tts": "tts_model",
+    "embeddings": "embedding_model",
+}
+#: The kinds a server serves as a list (``SelectionUpdate`` takes a tuple of them).
+_LIST_KINDS = frozenset({"stt", "tts"})
 
 
 class EndpointSetupController:
-    """An endpoint card's model rows: read the server, change it, follow the job.
+    """An endpoint card's model rows: read the server, pick on Save, follow the job.
 
     Args:
         ctx: The shared AI settings context (the page push, the repository).
         runtime: Returns the process-wide omnia-infer runtime; injected by tests.
-        control: Builds a :class:`ServerControl` for ``(base_url, key, auto)``; injected by
-            tests.
+        admin: Builds the :class:`InferAdmin` a call goes through, given whether the card just
+            drew (``auto``: gives up fast); injected by tests (a mocked ``Transport``).
     """
 
-    #: Per provider, the job a pick in this Anki session started: its id (``""`` when the
-    #: server sends none) and the kinds the pick asked for (``text``, ``image``, ``stt``). Only
-    #: that job
-    #: writes onto the card, only those kinds, once; any end of it (done, failed, cancelled)
-    #: forgets it. A reopened window still finishes it.
+    #: Per provider, the job a pick in this Anki session started: its id and the kinds the
+    #: pick asked for. Only that job writes onto the card, only those kinds, once; any end of
+    #: it (done, failed, cancelled) forgets it. A reopened window still finishes it.
     _asked: ClassVar[dict[str, tuple[str, frozenset[str]]]] = {}
     _asked_lock: ClassVar[threading.Lock] = threading.Lock()
 
@@ -81,19 +87,19 @@ class EndpointSetupController:
         self,
         ctx: AiSettingsContext,
         runtime: Optional[Callable[[], OmniaInferRuntime]] = None,
-        control: Optional[Callable[[str, str, bool], ServerControl]] = None,
+        admin: Optional[Callable[[bool], InferAdmin]] = None,
     ) -> None:
         self._ctx = ctx
         self._runtime_factory = runtime
-        self._control_factory = control
+        self._admin_factory = admin
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
         return {
             "endpoint_capabilities": self.on_endpoint_capabilities,
-            "endpoint_setup": self.on_endpoint_setup,
-            "endpoint_setup_status": self.on_endpoint_setup_status,
-            "endpoint_setup_cancel": self.on_endpoint_setup_cancel,
+            "endpoint_pick": self.on_endpoint_pick,
+            "endpoint_job": self.on_endpoint_job,
+            "endpoint_job_cancel": self.on_endpoint_job_cancel,
             "endpoint_models": self.on_endpoint_models,
         }
 
@@ -105,31 +111,29 @@ class EndpointSetupController:
 
     # --- reading ---------------------------------------------------------------------------
     def on_endpoint_capabilities(self, data: dict[str, Any]) -> None:
-        """Ask the card's server what it can run (off-thread; pushed back).
+        """Ask the card's server what it offers to pick (off-thread; pushed back).
 
         ``auto`` (the card just drew) gives up fast and never starts the managed server; its
         Try again (offered beside a failure) starts it when the learner left it running.
         """
+        from omnia.core.providers.infer import NotInferServerError
+
         provider = str(data.get("provider", ""))
-        base_url, key = self._address(provider, data)
-        if not base_url or not key:
+        config = self._config(provider, data)
+        if not config["base_url"] or not config["api_key"]:
             self._push("__snEndpointCapabilities", provider, {"unsupported": True})
             return
         auto = bool(data.get("auto"))
         managed = self._is_managed(provider)
 
         def ask() -> dict[str, Any]:
-            from omnia.core.runtime.omnia_infer import ServerCapabilities
-
             if managed and not self._woken(start=not auto):
                 return {"managed": True, "not_running": True}
-            report = self._control(base_url, key, auto).capabilities()
-            if report is None:
+            try:
+                caps = self._admin(auto).catalog(config)
+            except NotInferServerError:
                 return {"unsupported": True}
-            return {
-                **ServerCapabilities.parse(report).payload(),
-                "managed": managed,
-            }
+            return {**caps.payload(), "managed": managed}
 
         anki_compat.run_in_background(
             ask,
@@ -142,122 +146,122 @@ class EndpointSetupController:
             uses_collection=False,
         )
 
-    # --- changing --------------------------------------------------------------------------
-    def on_endpoint_setup(self, data: dict[str, Any]) -> None:
-        """Ask the server for models (and their modes); pushes the job it started.
+    # --- picking ---------------------------------------------------------------------------
+    def on_endpoint_pick(self, data: dict[str, Any]) -> None:
+        """Send the card's saved picks in ONE ``PUT /admin/selection``; pushes the job.
 
-        ``selection`` (0.5+): ``{kind: {model, mode}}``, speech a list of them — each kind in
-        its own mode. Otherwise the older form: ``mode`` for the whole server, ``text`` and
-        ``stt`` as ids.
+        ``selection``: ``{kind: {model, mode}}`` for each row the learner changed and saved
+        (``""`` as the model serves none of the kind). Nothing else is sent.
         """
         provider = str(data.get("provider", ""))
-        base_url, key = self._address(provider, data)
-        if not base_url:
+        config = self._config(provider, data)
+        if not config["base_url"]:
             self._push("__snEndpointSetup", provider, {"unsupported": True})
             return
-        selection = self._selection(data.get("selection"))
-        mode = data.get("mode")
-        if (mode is not None and mode not in _MODES) or selection == {}:
-            self._push("__snEndpointSetup", provider, self._refusal("bad_request"))
-            return
-        text = data.get("text")
-        stt = data.get("stt")
-        managed = self._is_managed(provider)
-        kinds = (
-            frozenset(selection)
-            if selection is not None
-            else frozenset(
-                kind
-                for kind, value in (("text", text), ("stt", stt))
-                if value is not None
+        update, kinds = self._update(data.get("selection"))
+        if update is None:
+            self._push(
+                "__snEndpointSetup",
+                provider,
+                {
+                    "error": t(
+                        "The server did not accept the request.",
+                        "Server không nhận yêu cầu.",
+                    ),
+                    "error_code": "bad_request",
+                },
             )
-        )
+            return
+        managed = self._is_managed(provider)
 
         def request() -> dict[str, Any]:
             from omnia.core.providers.endpoints import EndpointModelLister
+            from omnia.core.runtime.omnia_infer import JobStatus
 
             if managed:
                 self._woken(start=True)
-            control = self._control(base_url, key, False)
-            if selection is not None:
-                answer = control.select_models(selection)
-            else:
-                answer = control.request_setup(
-                    mode=mode if isinstance(mode, str) else None,
-                    text=str(text) if isinstance(text, str) else None,
-                    stt=[str(s) for s in stt if s] if isinstance(stt, list) else None,
-                )
-            if isinstance(answer, dict):
-                # A job started: what the server serves is changing, so a model list kept
-                # from before must not go on badging the old selection as served.
-                EndpointModelLister.forget()
-                job = answer.get("job")
-                job_id = job.get("id") if isinstance(job, dict) else ""
-                with type(self)._asked_lock:
-                    type(self)._asked[provider] = (str(job_id or ""), kinds)
-            return self._job(provider, answer)
+            job = self._admin(False).pick(config, update)
+            # What the server serves is changing: a model list kept from before must not go
+            # on badging the old selection as served.
+            EndpointModelLister.forget()
+            with type(self)._asked_lock:
+                type(self)._asked[provider] = (job.id, kinds)
+            return self._settled(provider, config, JobStatus.read(job))
 
         self._run(provider, request)
 
     @staticmethod
-    def _selection(raw: Any) -> Optional[dict[str, Any]]:
-        """A page's per-kind ``selection`` as the server takes it: None when it sent none,
-        ``{}`` when what it sent is not one (an unknown kind or mode, a blank model)."""
-        if raw is None:
-            return None
-        if not isinstance(raw, dict) or not raw:
-            return {}
+    def _update(raw: Any) -> tuple[Optional[SelectionUpdate], frozenset[str]]:
+        """A page's ``selection`` as the typed update, and the kinds it names; ``(None, ∅)``
+        when it is not one (empty, an unknown kind or mode, a model that is not a string).
+        """
+        from omnia_infer_client.schemas.admin.selection import (
+            ModelChoice,
+            SelectionUpdate,
+        )
 
-        def entry(value: Any) -> Optional[dict[str, str]]:
-            if not isinstance(value, dict):
-                return None
+        if not isinstance(raw, dict) or not raw:
+            return None, frozenset()
+        fields: dict[str, Any] = {}
+        for kind, value in raw.items():
+            if kind not in _KIND_FIELDS or not isinstance(value, dict):
+                return None, frozenset()
             model, mode = value.get("model"), value.get("mode")
             if not isinstance(model, str) or mode not in _MODES:
-                return None
-            return {"model": model, "mode": str(mode)}
-
-        clean: dict[str, Any] = {}
-        for kind, value in raw.items():
-            if kind not in _KIND_FIELDS:
-                return {}
-            if kind == "stt":
-                entries = (
-                    [entry(item) for item in value or []]
-                    if isinstance(value, list)
-                    else [None]
-                )
-                if any(item is None for item in entries):
-                    return {}
-                clean[kind] = [item for item in entries if item and item["model"]]
+                return None, frozenset()
+            choice = ModelChoice(model=model, mode=str(mode)) if model else None
+            if kind in _LIST_KINDS:
+                fields[kind] = (choice,) if choice is not None else ()
+            elif choice is not None:
+                fields[kind] = choice
             else:
-                single = entry(value)
-                if single is None:
-                    return {}
-                # A blank model serves none of the kind: the server clears it.
-                clean[kind] = single if single["model"] else ""
-        return clean
+                return (
+                    None,
+                    frozenset(),
+                )  # one model per kind: a 0.6 server has no "none"
+        return SelectionUpdate(**fields), frozenset(fields)
 
-    def on_endpoint_setup_status(self, data: dict[str, Any]) -> None:
-        """Read the running (or last) job; a finished one's models go onto the card."""
+    def on_endpoint_job(self, data: dict[str, Any]) -> None:
+        """Read the pick's job (``job_id``, else this session's, else the running one); a
+        finished pick's models go onto the card."""
         provider = str(data.get("provider", ""))
-        base_url, key = self._address(provider, data)
-        self._run(
-            provider,
-            lambda: self._job(
-                provider, self._control(base_url, key, True).setup_status()
-            ),
-        )
+        config = self._config(provider, data)
+        job_id = str(data.get("job_id") or "")
 
-    def on_endpoint_setup_cancel(self, data: dict[str, Any]) -> None:
-        """Cancel the job's download; the server keeps what it served."""
+        def read() -> dict[str, Any]:
+            from omnia.core.runtime.omnia_infer import JobStatus
+
+            admin = self._admin(True)
+            wanted = job_id or self._asked_id(provider)
+            if wanted:
+                return self._settled(
+                    provider, config, JobStatus.read(admin.job(config, wanted))
+                )
+            running = [
+                job
+                for job in admin.jobs(config)
+                if job.kind == "selection" and job.state in ("queued", "running")
+            ]
+            return JobStatus.read(running[-1] if running else None).payload()
+
+        self._run(provider, read)
+
+    def on_endpoint_job_cancel(self, data: dict[str, Any]) -> None:
+        """Cancel the pick's job; the server keeps what it served."""
         provider = str(data.get("provider", ""))
-        base_url, key = self._address(provider, data)
-        self._run(
-            provider,
-            lambda: self._job(
-                provider, self._control(base_url, key, False).cancel_setup()
-            ),
-        )
+        config = self._config(provider, data)
+        job_id = str(data.get("job_id") or "") or self._asked_id(provider)
+
+        def cancel() -> dict[str, Any]:
+            from omnia.core.runtime.omnia_infer import JobStatus
+
+            return self._settled(
+                provider,
+                config,
+                JobStatus.read(self._admin(False).cancel_job(config, job_id)),
+            )
+
+        self._run(provider, cancel)
 
     # --- helpers ---------------------------------------------------------------------------
     def _run(self, provider: str, action: Callable[[], dict[str, Any]]) -> None:
@@ -272,63 +276,48 @@ class EndpointSetupController:
             uses_collection=False,
         )
 
-    def _job(self, provider: str, answer: Optional[dict[str, Any]]) -> dict[str, Any]:
-        """The job as the card draws it; a finished job's models written onto the card."""
-        from omnia.core.runtime.omnia_infer import SetupJobStatus
+    def _asked_id(self, provider: str) -> str:
+        with type(self)._asked_lock:
+            asked = type(self)._asked.get(provider)
+        return asked[0] if asked else ""
 
-        if answer is None:
-            return {"unsupported": True}
+    def _settled(
+        self, provider: str, config: dict[str, str], status: Any
+    ) -> dict[str, Any]:
+        """The job as the card draws it; this session's finished pick written onto the card."""
         from omnia.core.providers.endpoints import EndpointModelLister
 
-        status = SetupJobStatus.parse(answer)
-        payload = status.payload()
-        if status.running:
-            return payload
-        if status.state == "done":
-            # The server serves other models now: every picker asks it again.
-            EndpointModelLister.forget()
-        if status.state not in _ENDED:
-            # ``idle`` (no job: a restarted server) cannot tell whether the pick ended.
+        payload: dict[str, Any] = status.payload()
+        if status.running or status.state not in ("done", "failed", "cancelled"):
             return payload
         # Polls, a Cancel and the pick run on threads of their own: the check and the take
         # are one step, so exactly one of them settles the pick it read.
         with type(self)._asked_lock:
             asked = type(self)._asked.get(provider)
-            if asked is None:
-                return payload
-            job_id, kinds = asked
-            if job_id and status.job_id and job_id != status.job_id:
-                # Another job's end (an earlier one, read by a poll still on its way): the
-                # learner's pick is still pending.
+            if asked is None or asked[0] != status.job_id:
                 return payload
             del type(self)._asked[provider]
         if status.state != "done":
             return payload
-        # Only kinds the server actually named: a malformed "done" must not clear the card's
-        # models. The values are the parsed ones (a model id is a string).
+        # The server serves other models now: every picker asks it again.
+        EndpointModelLister.forget()
         from omnia.core.runtime.omnia_infer import ServedSelection
 
-        sent = answer.get("selection")
-        if isinstance(sent, dict) and sent:
-            named = frozenset(k for k in kinds if ServedSelection.names(sent, k))
-            payload["remembered"] = self._remember(provider, status.selection, named)
+        served = ServedSelection.read(self._admin(True).selection(config))
+        payload["remembered"] = self._remember(provider, served, asked[1])
         return payload
 
     def _remember(
         self, provider: str, selection: ServedSelection, kinds: frozenset[str]
     ) -> dict[str, str]:
         """Point the card's models (and their modes) at what the server serves now — only
-        ``kinds``: those the pick asked for and the server's answer names (the server's whole
-        selection is sent: a speech model it serves from its own config never clears the
-        card's); the fields set.
-        """
+        ``kinds``, those the pick asked for; the fields set."""
         wanted: dict[str, str] = {}
         for kind in sorted(kinds & set(_KIND_FIELDS)):
             served = selection.first(kind)
             field = _KIND_FIELDS[kind]
             wanted[field] = served.model if served else ""
-            mode = (served.mode or selection.mode) if served else ""
-            wanted[field.replace("_model", "_mode")] = mode
+            wanted[field.replace("_model", "_mode")] = served.mode if served else ""
         repo = self._ctx.repo
         current = repo.llm_settings().subsection(provider)
         if current is None:
@@ -345,14 +334,14 @@ class EndpointSetupController:
             )
         return wanted
 
-    def _address(self, provider: str, data: dict[str, Any]) -> tuple[str, str]:
-        """The server's Base URL and the key to change it with: what the card holds now
-        (saved or not), else what is saved; the admin key over the API key."""
+    def _config(self, provider: str, data: dict[str, Any]) -> dict[str, str]:
+        """The endpoint as ``InferAdmin`` takes it: what the card holds now (saved or not),
+        else what is saved; the admin key over the API key."""
         sub = self._ctx.repo.llm_settings().subsection(provider)
         base_url = str(data.get("base_url") or getattr(sub, "base_url", "") or "")
         admin = str(data.get("admin_token") or getattr(sub, "admin_token", "") or "")
         api_key = str(data.get("api_key") or getattr(sub, "api_key", "") or "")
-        return base_url, admin or api_key
+        return {"base_url": base_url, "api_key": admin or api_key}
 
     def _is_managed(self, provider: str) -> bool:
         """Whether the card is this computer's omnia-infer (an endpoint at its address)."""
@@ -381,28 +370,27 @@ class EndpointSetupController:
 
         return default_runtime(self._ctx.repo)
 
-    def _control(self, base_url: str, key: str, auto: bool) -> ServerControl:
-        if self._control_factory is not None:
-            return self._control_factory(base_url, key, auto)
+    def _admin(self, auto: bool) -> InferAdmin:
+        """The admin calls, never waking a runtime (:meth:`_woken` does, when it may)."""
+        if self._admin_factory is not None:
+            return self._admin_factory(auto)
         from omnia.core.network.http import RetryPolicy, UrllibHttpClient
-        from omnia.core.providers.endpoints.server_control import ServerControl
+        from omnia.core.providers.infer import InferAdmin, InferClientFactory
 
         http = UrllibHttpClient(
             timeout=8 if auto else 30, retry=RetryPolicy(max_attempts=1)
         )
-        return ServerControl(base_url, key, http)
+        return InferAdmin(self._ctx.repo, factory=InferClientFactory(http, wake=False))
 
     def _error(self, exc: Exception) -> dict[str, Any]:
-        """A failure as the card shows it: a refusal's code in words, else the reason."""
-        from omnia.core.providers.endpoints.server_control import ServerRefusedError
-        from omnia.core.runtime.omnia_infer import setup_error_text
+        """A failure as the card shows it: a refusal in Omnia's words, else the reason."""
+        from omnia.core.providers.infer import InferRefusedError, ServerTooOldError
 
-        if isinstance(exc, ServerRefusedError):
+        if isinstance(exc, InferRefusedError):
             logger.info("ai_settings: the server refused [%s]: %s", exc.code, exc)
-            return {
-                "error": tr(setup_error_text(exc.code, str(exc))),
-                "error_code": exc.code,
-            }
+            return {"error": message_of(exc), "error_code": exc.code}
+        if isinstance(exc, ServerTooOldError):
+            return {"error": message_of(exc), "too_old": True}
         if not isinstance(exc, ProviderError):
             logger.exception("ai_settings: the endpoint call failed", exc_info=exc)
         return {
@@ -410,12 +398,6 @@ class EndpointSetupController:
                 exc, t("Could not reach the server", "Không kết nối được server")
             )
         }
-
-    @staticmethod
-    def _refusal(code: str) -> dict[str, Any]:
-        from omnia.core.runtime.omnia_infer import setup_error_text
-
-        return {"error": tr(setup_error_text(code, "")), "error_code": code}
 
     def _push(self, hook: str, provider: str, payload: dict[str, Any]) -> None:
         self._ctx.eval_js(

@@ -356,7 +356,7 @@
   /**
    * Receive a remote-control result: the idle timeout, a save, a stop, no support, or an error.
    * @param {string} provider The card's provider id.
-   * @param {!Object} res {idle_timeout_minutes, default_idle_timeout_minutes, saved?} |
+   * @param {!Object} res {idle_timeout_minutes, saved?} |
    *     {stopped} | {unsupported} | {error}.
    */
   window.__snEndpointServer = function (provider, res) {
@@ -389,7 +389,7 @@
       actions.hidden = !!res.unsupported;
     }
     if (res.unsupported) {
-      say(t("This server does not support remote GPU control.", "Server này không hỗ trợ điều khiển GPU từ xa."), "");
+      say(t("This server is not an omnia-infer: it has no GPU control.", "Server này không phải omnia-infer: không có điều khiển GPU."), "");
     } else if (res.error) {
       say(res.error, "sn-err");
     } else if (res.stopped) {
@@ -402,9 +402,8 @@
         say(t("Saved: models stop after {minutes} min idle", "Đã lưu: model sẽ dừng sau {minutes} phút không dùng",
               {minutes: res.idle_timeout_minutes}), "sn-key-ok");
       } else {
-        say(t("Idle models stop after {minutes} min (server default {default}).",
-              "Model không dùng sẽ dừng sau {minutes} phút (mặc định của server: {default}).",
-              {minutes: res.idle_timeout_minutes, default: res.default_idle_timeout_minutes}), "");
+        say(t("Idle models stop after {minutes} min.", "Model không dùng sẽ dừng sau {minutes} phút.",
+              {minutes: res.idle_timeout_minutes}), "");
       }
     }
   };
@@ -517,7 +516,11 @@
       plain.forEach(function (select) { fillModelSelect(select, {error: res.error}); });
       return;
     }
-    const found = {text: (res && res.text) || [], image: (res && res.image) || [], stt: (res && res.stt) || []};
+    const found = {};
+    Object.keys(MODEL_KINDS).forEach(function (key) {
+      const kind = MODEL_KINDS[key];
+      found[kind] = (res && res[kind]) || [];
+    });
     const unlisted = [];
     modelSelects(el).forEach(function (select) {
       const ids = found[select.dataset.kind] || [];
@@ -525,9 +528,9 @@
       if (select._catalog) {
         return;  // kept for when the row goes back to its plain list
       }
-      // A speech model is never picked for the learner (it is the server's choice, made on
-      // its row); an empty text or image field starts on the first one listed.
-      if (!select._current && ids.length && select.dataset.kind !== "stt") {
+      // Only an empty text or image field starts on the first one listed: a speech, sound or
+      // sentence-vectors model is never picked for the learner.
+      if (!select._current && ids.length && ["text", "image"].indexOf(select.dataset.kind) >= 0) {
         select._current = ids[0];
       } else if (select._current && ids.length && ids.indexOf(select._current) < 0) {
         unlisted.push(select._current);
@@ -655,6 +658,10 @@
     return row;
   }
 
+  // A model field's key → the kind of model its list holds.
+  const MODEL_KINDS = {text_model: "text", image_model: "image", stt_model: "stt",
+    tts_model: "tts", embedding_model: "embeddings"};
+
   /**
    * A model field of an endpoint card: a list of what the endpoint serves for its kind (never a
    * box to type into). It carries the field's key like every card input, so Save collects it.
@@ -667,7 +674,7 @@
     select.className = "sn-select sn-key-input sn-key-model";
     select.dataset.key = f.key;
     select.dataset.ftype = f.type;
-    select.dataset.kind = f.key === "image_model" ? "image" : f.key === "stt_model" ? "stt" : "text";
+    select.dataset.kind = MODEL_KINDS[f.key] || "text";
     select.setAttribute("aria-label", f.label);
     select._ids = [];
     select._current = f.value || "";
@@ -676,7 +683,7 @@
     fillModelSelect(select, null);
     select.addEventListener("change", function () {
       if (select._catalog) {
-        select._onPick();  // a pick on an omnia-infer asks its server (04-omnia-infer.js)
+        select._onPick();  // a pick on an omnia-infer waits for Save (04-omnia-infer.js)
         return;
       }
       if (select.value === ":retry") {
@@ -700,7 +707,10 @@
   function saveKeyCard(card, el, status) {
     const fields = [];
     Array.prototype.forEach.call(el.querySelectorAll(".sn-key-input"), function (inp) {
-      fields.push({key: inp.dataset.key, type: inp.dataset.ftype, value: inp.value});
+      // A row an admin key picks on an omnia-infer is written once the server serves it.
+      if (savedByCard(el, inp)) {
+        fields.push({key: inp.dataset.key, type: inp.dataset.ftype, value: inp.value});
+      }
     });
     status.className = "sn-key-status";
     status.textContent = t("Saving…", "Đang lưu…");
@@ -725,6 +735,8 @@
         if (card.credit === "live") {
           send("account_keys_credit", {}, null);
         }
+        // The rows' picks go to the server now, in one request (04-omnia-infer.js).
+        savePicks(card.id, el);
         if (el.querySelector(".sn-key-models")) {
           loadEndpointModels(card.id, el);
         }
