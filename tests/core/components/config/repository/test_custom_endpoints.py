@@ -915,7 +915,7 @@ class TestANewEndpointClaimsNoModel:
 
     def test_a_runtime_served_endpoint_needs_no_admin_key_box(self, repo):
         from omnia.core.providers.views.accounts import key_cards
-        from omnia.core.runtime import wakers
+        from omnia.core.system.native_runtimes import wakers
 
         class _Waker:  # omnia-infer runs on this computer (ADR-068: the registry says so)
             def wake(self) -> None: ...

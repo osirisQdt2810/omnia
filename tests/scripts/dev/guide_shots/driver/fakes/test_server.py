@@ -20,7 +20,7 @@ from omnia.core.providers.infer.contract import (
     MachineReport,
     Selection,
 )
-from omnia.core.runtime.omnia_infer import JobStatus, ServerCapabilities
+from omnia.core.system.native_runtimes.omnia_infer import JobStatus, ServerCapabilities
 from scripts.dev.guide_shots.driver.fakes import CannedServer
 
 

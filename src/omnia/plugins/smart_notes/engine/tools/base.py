@@ -29,8 +29,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, Final, Optional
 
-from omnia.core.audio.sidecar import AudioSidecar
 from omnia.core.providers.errors import ProviderError
+from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioSidecar
 
 if TYPE_CHECKING:
     import logging

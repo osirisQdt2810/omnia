@@ -18,7 +18,7 @@ from omnia.core.assistant import (
 from omnia.core.components.config.repository import ConfigRepository
 from omnia.core.components.config.storage.loader import TomlConfigLoader
 from omnia.core.providers.presets import AIChoice
-from omnia.core.runtime.omnia_infer import SetupState
+from omnia.core.system.native_runtimes.omnia_infer import SetupState
 
 
 @pytest.fixture

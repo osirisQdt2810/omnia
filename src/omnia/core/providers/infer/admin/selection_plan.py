@@ -7,7 +7,7 @@ with one, Voice Answer listening with another), so a pick there must keep every 
 server serves rather than unload it. The Keys card's Save and a feature pane's mode switch both
 plan their picks here, so the two can never disagree about what a pick keeps.
 
-Pure: no I/O; it reads a :class:`~omnia.core.runtime.omnia_infer.report.ServedSelection`.
+Pure: no I/O; it reads a :class:`~omnia.core.system.native_runtimes.omnia_infer.report.ServedSelection`.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from omnia.core.providers.infer.contract import SelectionUpdate
-    from omnia.core.runtime.omnia_infer.report import ServedSelection
+    from omnia.core.system.native_runtimes.omnia_infer.report import ServedSelection
 
 #: The kinds a server serves several models of at once.
 LIST_KINDS = frozenset({"stt", "tts"})

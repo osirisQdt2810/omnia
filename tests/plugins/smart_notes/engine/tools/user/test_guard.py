@@ -122,16 +122,16 @@ class TestRiskyOperations:
 
     def test_a_dotted_import_matches_by_longest_prefix(self):
         # Both directions: `import os.path` must find the `os` entry, and
-        # `from omnia.core.audio.sidecar import ...` must find `omnia.core.audio` rather than
-        # filing every omnia import under a bare first segment.
+        # `from ...audio_codec.transcoder import ...` must find the `audio_codec` entry rather
+        # than filing every omnia import under a bare first segment.
         assert risky_operations("import os.path\n") == [
             "reads and changes files and folders, and can run other programs"
         ]
         assert (
             "audio"
-            in risky_operations("from omnia.core.audio.sidecar import AudioSidecar\n")[
-                0
-            ]
+            in risky_operations(
+                "from omnia.core.system.native_runtimes.audio_codec.transcoder import AudioSidecar\n"
+            )[0]
         )
         # …and an omnia helper that touches nothing still reports nothing.
         assert (

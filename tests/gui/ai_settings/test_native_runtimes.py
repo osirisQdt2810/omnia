@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core.runtime.native_runtime import (
+from omnia.core.system.native_runtimes.venvs import (
     NativeRuntimeSpec,
     native_runtimes_by_section,
 )
@@ -87,7 +87,7 @@ class TestNativeRuntimesPayload:
         # native_runtimes_payload imports the symbol lazily from the source module, so patch
         # there too.
         monkeypatch.setattr(
-            "omnia.core.runtime.native_runtime.native_runtimes_by_section",
+            "omnia.core.system.native_runtimes.venvs.native_runtimes_by_section",
             lambda: grouped,
         )
         manager = _FakeManager(installed={"beta"})

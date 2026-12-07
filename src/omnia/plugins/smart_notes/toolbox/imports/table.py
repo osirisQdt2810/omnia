@@ -17,6 +17,8 @@ from __future__ import annotations
 LEGACY_PATHS: dict[str, str] = {
     "omnia.core.config": "omnia.core.components.config",
     "omnia.core.lang": "omnia.core.language.notes",
+    "omnia.core.audio.sidecar": "omnia.core.system.native_runtimes.audio_codec",
+    "omnia.core.audio.sidecar_cli": "omnia.core.system.native_runtimes.audio_codec.cli",
 }
 
 #: ``{(legacy module, old name): (new module, new name)}``: names renamed as they moved. A tool

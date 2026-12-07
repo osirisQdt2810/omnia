@@ -20,7 +20,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "extra:audio",
             "extra:pronunciation",
             "extra:providers",
-            "extra:runtime",
             "extra:speech_input",
             "missing:intelligence",
         }
@@ -94,8 +93,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.core.reviewer.bottom_bar.bottom_bar",
             "omnia.core.reviewer.placement.placements",
             "omnia.core.reviewer.voice_input.voice_input",
-            "omnia.core.runtime.native_runtime",
-            "omnia.core.runtime.omnia_infer.service.runtime",
             "omnia.gui.settings.category_settings",
             "omnia.gui.settings.form.config_panel.panel",
             "omnia.gui.settings.page.overview.overview",
@@ -123,11 +120,6 @@ RATCHET: dict[str, frozenset[str]] = {
             "omnia.core.reviewer.voice_input:first:spoken",
             "omnia.gui.settings.controllers:last:ops",
             "omnia.gui.settings.controls:last:choice",
-        }
-    ),
-    "R10": frozenset(
-        {
-            "omnia.core.runtime.native_runtime.install_marker",
         }
     ),
     "R11": frozenset(

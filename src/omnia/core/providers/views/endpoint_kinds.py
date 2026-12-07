@@ -3,7 +3,7 @@
 The one fact :class:`~omnia.core.providers.views.provider_labels.ProviderLabels` needs beyond an
 endpoint's own label: is it THIS computer's own omnia-infer (ADR-068), an omnia-infer-compatible
 server elsewhere, or any other OpenAI-compatible endpoint? Composes
-:class:`~omnia.core.runtime.omnia_infer.served_endpoints.ServedEndpoints` (the address check) with
+:class:`~omnia.core.system.native_runtimes.omnia_infer.served_endpoints.ServedEndpoints` (the address check) with
 the endpoint's own card (whether it has ever reported per-model modes — D6/ADR-067's
 ``text_mode``/``stt_mode``/``tts_mode``/``image_mode``, which only an omnia-infer answers with),
 so neither needs a repo of their own at the labelling layer.
@@ -39,7 +39,9 @@ class EndpointKinds:
     def of(self, provider: str) -> EndpointKind:
         """``provider``'s kind, or the "not an endpoint" default for anything else."""
         from omnia.core.components.config.models import custom_provider_label
-        from omnia.core.runtime.omnia_infer.served_endpoints import ServedEndpoints
+        from omnia.core.system.native_runtimes.omnia_infer.served_endpoints import (
+            ServedEndpoints,
+        )
 
         label = custom_provider_label(provider)
         if not label:

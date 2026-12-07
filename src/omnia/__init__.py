@@ -236,7 +236,7 @@ def _restore_omnia_infer(repository: Any) -> None:
     press Stop; a failure is the row's to show, never a dialog in the middle of startup.
     """
     try:
-        from omnia.core.runtime.omnia_infer import activate
+        from omnia.core.system.native_runtimes.omnia_infer import activate
 
         activate(repository)
     except Exception:

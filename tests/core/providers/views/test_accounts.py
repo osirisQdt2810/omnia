@@ -27,7 +27,7 @@ from omnia.core.providers.views.accounts import (
     merge_usage,
     stt_options,
 )
-from omnia.core.runtime import wakers
+from omnia.core.system.native_runtimes import wakers
 from tests.conftest import REPO_ROOT, FakeHttpClient
 
 

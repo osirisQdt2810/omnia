@@ -28,7 +28,7 @@ from omnia.core.providers.llm.registry import LLM_REGISTRY, register_llm
 from omnia.core.providers.presets import AIChoice
 from omnia.core.providers.stt.registry import STT_REGISTRY, register_stt
 from omnia.core.providers.tts.registry import TTS_REGISTRY, register_tts
-from omnia.core.runtime.wakers import RUNTIME_WAKERS
+from omnia.core.system.native_runtimes.wakers import RUNTIME_WAKERS
 from scripts.dev.guide_shots.driver.fakes.audio import CannedLiveInput, CannedRecorder
 from scripts.dev.guide_shots.driver.fakes.providers import (
     CANNED,

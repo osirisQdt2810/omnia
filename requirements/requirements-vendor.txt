@@ -27,6 +27,6 @@ pyasn1>=0.6            # unwrap the PKCS#8 service-account private key to PKCS#1
 # Not listed here: from 0.7 it is `omnia_infer/__init__.py` + `omnia_infer/client/` inside the
 # server's own distribution (pip would pull the whole gateway). `vendor_deps` copies exactly those
 # files out of the pinned tag archive (`scripts/packaging/contract_vendor.py`, sha256-checked,
-# the same tag as 3rdparty/omnia-infer and core/runtime/omnia_infer/spec.py, ADR-072).
+# the same tag as 3rdparty/omnia-infer and core/system/native_runtimes/omnia_infer/spec.py, ADR-072).
 
 # After editing this file run:  python -m scripts.packaging.vendor_deps

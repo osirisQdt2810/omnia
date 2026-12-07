@@ -48,7 +48,9 @@ class LegacyChoiceTranslator:
 
     def local_endpoint(self) -> str:
         """``custom:<label>`` of THIS computer's own omnia-infer endpoint, or ``""`` (D2)."""
-        from omnia.core.runtime.omnia_infer.served_endpoints import ServedEndpoints
+        from omnia.core.system.native_runtimes.omnia_infer.served_endpoints import (
+            ServedEndpoints,
+        )
 
         served = ServedEndpoints(self._repo).providers()
         return served[0] if served else ""

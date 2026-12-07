@@ -66,7 +66,7 @@ class ReviewShards:
         (
             "core-runtime",
             (
-                "src/omnia/core/runtime/",
+                "src/omnia/core/system/native_runtimes/",
                 "src/omnia/core/audio/",
                 "src/omnia/core/system/network/",
                 "src/omnia/core/components/config/",

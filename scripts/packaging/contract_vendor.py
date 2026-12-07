@@ -4,7 +4,7 @@
 From 0.7 the client is a package inside the server's own distribution (``omnia_infer.client``,
 stdlib only), not a distribution of its own: ``pip install`` would pull the whole gateway and
 FastAPI. So this copies exactly those files out of the tagged source archive, after checking the
-archive's digest, the same pin :mod:`omnia.core.runtime.omnia_infer.spec` installs the runtime
+archive's digest, the same pin :mod:`omnia.core.system.native_runtimes.omnia_infer.spec` installs the runtime
 from (a test keeps the two in step).
 
 **It can never be taken for a server install:** no ``*.dist-info`` is written (``pip`` and
@@ -45,7 +45,7 @@ MANIFEST_NAME = "omnia_infer.manifest.json"
 class ContractVendor:
     """Copies ``omnia_infer/__init__.py`` + ``omnia_infer/client/**`` out of the pinned tag."""
 
-    #: The omnia-infer tag; :data:`omnia.core.runtime.omnia_infer.spec.VERSION` names the same.
+    #: The omnia-infer tag; :data:`omnia.core.system.native_runtimes.omnia_infer.spec.VERSION` names the same.
     VERSION = "0.7.2"
     ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
     SHA256 = "cc57914b645b07434b5e203427b4a7ed130c72ac48fd2c194c85c510e5db2a1e"

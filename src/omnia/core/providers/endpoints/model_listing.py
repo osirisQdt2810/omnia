@@ -42,8 +42,8 @@ from omnia.core.system.network.transport import (
 )
 
 if TYPE_CHECKING:
-    from omnia.core.runtime.omnia_infer.report import ServerCapabilities
-    from omnia.core.runtime.wakers import RuntimeWaker
+    from omnia.core.system.native_runtimes.omnia_infer.report import ServerCapabilities
+    from omnia.core.system.native_runtimes.wakers import RuntimeWaker
 
 _logger = get_logger("providers")
 
@@ -253,7 +253,7 @@ class EndpointModelLister:
     @staticmethod
     def _waker(settings: object, base_url: str) -> Optional[RuntimeWaker]:
         """The waker of the runtime on this computer that serves the endpoint, or None."""
-        from omnia.core.runtime.wakers import endpoint_waker
+        from omnia.core.system.native_runtimes.wakers import endpoint_waker
 
         return endpoint_waker(str(getattr(settings, "runtime", "") or ""), base_url)
 
@@ -331,7 +331,7 @@ class EndpointModelLister:
     def _from_catalog(caps: ServerCapabilities, kind: str) -> ModelList:
         """omnia-infer's prepared models of ``kind`` in each mode: served, then recommended,
         first; a use-only key's list holds only what is served."""
-        from omnia.core.runtime.omnia_infer.report import MODES
+        from omnia.core.system.native_runtimes.omnia_infer.report import MODES
 
         rows: list[tuple[tuple[bool, bool], str, ModelFacts]] = []
         for mode in MODES:

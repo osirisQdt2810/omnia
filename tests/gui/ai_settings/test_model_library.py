@@ -10,10 +10,14 @@ import pytest
 
 from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
-from omnia.core.runtime.omnia_infer import ModelLibraryView, RuntimeStatus, SetupState
+from omnia.core.system.native_runtimes.omnia_infer import (
+    ModelLibraryView,
+    RuntimeStatus,
+    SetupState,
+)
 from omnia.gui.ai_settings.html import build_ai_settings_html
 from tests.core.providers.infer.fake_server import FakeInferServer, job, refusal
-from tests.core.runtime.omnia_infer.report import samples
+from tests.core.system.native_runtimes.omnia_infer.report import samples
 from tests.gui.ai_settings.test_default_save_bar import _PAGE
 from tests.gui.aqt_stubs import install_gui_stubs
 
@@ -196,7 +200,7 @@ class TestReadingThePage:
         assert library.runtime.wakes == 0
 
     def test_a_failed_runtime_says_its_own_reason(self, library):
-        from omnia.core.runtime.omnia_infer import Failure
+        from omnia.core.system.native_runtimes.omnia_infer import Failure
 
         library.runtime.state = SetupState.FAILED
         library.runtime.failure = Failure("start", "starting", Text("port in use", "x"))

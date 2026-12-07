@@ -1,7 +1,7 @@
 """The omnia-infer row on Native runtimes: the controller's ops, and the row the page draws.
 
 The controller half runs over a fake runtime (the real one is tested in
-``tests/core/runtime/omnia_infer``); the page half runs the assembled page script in node over the
+``tests/core/system/native_runtimes/omnia_infer``); the page half runs the assembled page script in node over the
 fake DOM, answering ``omnia_infer_status`` with a scripted payload.
 """
 
@@ -14,8 +14,8 @@ import types
 import pytest
 
 from omnia.core.language.i18n import Text
-from omnia.core.runtime.omnia_infer import RuntimeStatus, SetupState
-from omnia.core.runtime.omnia_infer.setup_state import Failure
+from omnia.core.system.native_runtimes.omnia_infer import RuntimeStatus, SetupState
+from omnia.core.system.native_runtimes.omnia_infer.setup_state import Failure
 from omnia.gui.ai_settings.html import (
     OWN_ROWS,
     build_ai_settings_html,
@@ -80,7 +80,7 @@ class _Runtime:
 
 @pytest.fixture
 def controller(monkeypatch):
-    from omnia.core.runtime.omnia_infer.service import runtime as service
+    from omnia.core.system.native_runtimes.omnia_infer.control import facade as service
     from omnia.gui.ai_settings.controllers.omnia_infer import OmniaInferController
 
     ran: list[str] = []
@@ -90,7 +90,7 @@ def controller(monkeypatch):
         action()
 
     monkeypatch.setattr(service, "in_background", run_now)
-    import omnia.core.runtime.omnia_infer as package
+    import omnia.core.system.native_runtimes.omnia_infer as package
 
     monkeypatch.setattr(package, "in_background", run_now)
     runtime = _Runtime()
@@ -190,7 +190,7 @@ class TestTheOps:
 
 class TestTheGenericListLeavesItOut:
     def test_the_omnia_infer_row_is_not_a_generic_switch(self):
-        import omnia.core.runtime.omnia_infer  # noqa: F401  (registers the runtime)
+        import omnia.core.system.native_runtimes.omnia_infer  # noqa: F401  (registers the runtime)
 
         class _Manager:
             def is_installed(self, spec):
@@ -206,7 +206,7 @@ class TestTheGenericListLeavesItOut:
         assert "omnia_infer" not in names
 
     def test_the_generic_switch_cannot_install_it(self):
-        import omnia.core.runtime.omnia_infer  # noqa: F401
+        import omnia.core.system.native_runtimes.omnia_infer  # noqa: F401
 
         done: list[tuple] = []
 
@@ -374,7 +374,9 @@ class TestTheRow:
         assert count == 0
 
     def test_progress_shows_the_step_and_cancel(self, run_in_page, script):
-        from omnia.core.runtime.omnia_infer.tools import InstallProgress
+        from omnia.core.system.native_runtimes.omnia_infer.install import (
+            InstallProgress,
+        )
 
         status = _status(
             SetupState.INSTALLING,

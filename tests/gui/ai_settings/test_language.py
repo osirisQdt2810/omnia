@@ -165,9 +165,9 @@ class TestCoreErrorsCarryTheirVietnamese:
     """Errors raised in core log English and read in Vietnamese at a window (message_of)."""
 
     def test_a_runtime_that_is_not_installed_names_the_vietnamese_path(self, tmp_path):
-        from omnia.core.audio.sidecar import SPEC
         from omnia.core.language.i18n import message_of
-        from omnia.core.runtime.native_runtime import NativeRuntimeManager
+        from omnia.core.system.native_runtimes.audio_codec.transcoder import SPEC
+        from omnia.core.system.native_runtimes.venvs import NativeRuntimeManager
 
         manager = NativeRuntimeManager(tmp_path)
         # Raised while Omnia speaks Vietnamese: the runtime's label is filled in as it reads
@@ -187,8 +187,8 @@ class TestCoreErrorsCarryTheirVietnamese:
     def test_install_progress_is_reported_in_the_language_and_logged_in_english(
         self, tmp_path, monkeypatch
     ):
-        from omnia.core.audio.sidecar import SPEC
-        from omnia.core.runtime import native_runtime
+        from omnia.core.system.native_runtimes import venvs as native_runtime
+        from omnia.core.system.native_runtimes.audio_codec.transcoder import SPEC
 
         # The explicit interpreter, so no host's PATH is probed (a CI image's may list one that
         # does not run).

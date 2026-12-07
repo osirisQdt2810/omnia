@@ -35,7 +35,7 @@ from omnia.core.system.network.transport import (
 
 if TYPE_CHECKING:
     from omnia.core.providers.infer import InferAdmin
-    from omnia.core.runtime.omnia_infer.report import ServerCapabilities
+    from omnia.core.system.native_runtimes.omnia_infer.report import ServerCapabilities
 
 _logger = get_logger("providers")
 
@@ -108,7 +108,7 @@ class EndpointModeSwitch:
     def ensure(self, provider: str, kind: str, model: str, mode: str) -> ModeAnswer:
         """Make ``provider`` serve ``model`` as ``kind`` in ``mode``, or say why it cannot."""
         from omnia.core.providers.infer import NotInferServerError, ServerTooOldError
-        from omnia.core.runtime.omnia_infer.report import MODES
+        from omnia.core.system.native_runtimes.omnia_infer.report import MODES
 
         settings = self._llm.subsection(provider) if self._llm is not None else None
         base_url = str(getattr(settings, "base_url", "") or "").strip()

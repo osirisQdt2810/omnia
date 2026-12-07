@@ -181,7 +181,7 @@ class AssistantSession:
         if self._runtime is not None:
             return self._runtime
         try:
-            from omnia.core.runtime.omnia_infer import default_runtime
+            from omnia.core.system.native_runtimes.omnia_infer import default_runtime
 
             return default_runtime(repo)
         # Boundary: without the runtime the chooser skips the local model, nothing else.
@@ -194,7 +194,7 @@ class AssistantSession:
     ) -> None:
         """Index the guides and the code off the main thread, if they changed (the pane just
         opened)."""
-        from omnia.core.runtime.omnia_infer import in_background
+        from omnia.core.system.native_runtimes.omnia_infer import in_background
 
         def build() -> None:
             try:

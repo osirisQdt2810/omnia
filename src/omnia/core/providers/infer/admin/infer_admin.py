@@ -40,7 +40,7 @@ if TYPE_CHECKING:
         SelectionUpdate,
         ServerSettings,
     )
-    from omnia.core.runtime.omnia_infer.report import ServerCapabilities
+    from omnia.core.system.native_runtimes.omnia_infer.report import ServerCapabilities
     from omnia.core.system.network.transport import HttpClient
 
 _T = TypeVar("_T")
@@ -80,7 +80,7 @@ class InferAdmin:
 
     Args:
         repo: A :class:`~omnia.core.components.config.repository.ConfigRepository`-like object, used only
-            to recognise THIS computer's own runtime (:class:`~omnia.core.runtime.omnia_infer.
+            to recognise THIS computer's own runtime (:class:`~omnia.core.system.native_runtimes.omnia_infer.
             served_endpoints.ServedEndpoints`); ``None`` (a snapshot hub, a test) means no
             endpoint is ever recognised as local, so :meth:`prepare` always refuses. Typed
             ``Any`` to avoid a hard import cycle with ``omnia.core.components.config``.
@@ -171,7 +171,9 @@ class InferAdmin:
         diagnostics, which nothing reads): refused ``forbidden``, the key may only use the
         server, and the same listing is asked again without it.
         """
-        from omnia.core.runtime.omnia_infer.report import ServerCapabilities
+        from omnia.core.system.native_runtimes.omnia_infer.report import (
+            ServerCapabilities,
+        )
 
         machine = self.machine(config)
         try:
@@ -256,9 +258,11 @@ class InferAdmin:
         Its ``runtime`` mark, else its address: :class:`ServedEndpoints` with a repository,
         else the runtime's registered waker (which serves at that address).
         """
-        from omnia.core.runtime.omnia_infer.served_endpoints import ServedEndpoints
-        from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, NAME
-        from omnia.core.runtime.wakers import endpoint_waker
+        from omnia.core.system.native_runtimes.omnia_infer.served_endpoints import (
+            ServedEndpoints,
+        )
+        from omnia.core.system.native_runtimes.omnia_infer.spec import LEGACY_NAME, NAME
+        from omnia.core.system.native_runtimes.wakers import endpoint_waker
 
         runtime = str(config.get("runtime", "") or "")
         if runtime in (NAME, LEGACY_NAME):
@@ -295,7 +299,7 @@ class InferAdmin:
 
     def _refused(self, exc: InferError, config: Mapping[str, Any]) -> InferRefusedError:
         """``exc`` in Omnia's words for its code (see :func:`refusal_text`)."""
-        from omnia.core.runtime.omnia_infer.report import refusal_text
+        from omnia.core.system.native_runtimes.omnia_infer.report import refusal_text
 
         if exc.code == "model_not_prepared":
             words = _NOT_PREPARED_HERE if self.is_local(config) else _NOT_PREPARED_THERE

@@ -20,7 +20,7 @@ from aqt.theme import theme_manager
 
 from omnia import active_voice_cache
 from omnia.core.components.logs import get_logger
-from omnia.core.runtime.native_runtime import default_manager
+from omnia.core.system.native_runtimes.venvs import default_manager
 from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 from omnia.gui.ai_settings.context import AiSettingsContext
 from omnia.gui.ai_settings.controllers import (

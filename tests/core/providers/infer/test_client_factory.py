@@ -6,7 +6,10 @@ import pytest
 
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.infer.client_factory import InferClientFactory
-from omnia.core.runtime.wakers import register_runtime_waker, unregister_runtime_waker
+from omnia.core.system.native_runtimes.wakers import (
+    register_runtime_waker,
+    unregister_runtime_waker,
+)
 
 
 class _Waker:
