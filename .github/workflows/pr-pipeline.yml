@@ -208,7 +208,7 @@ jobs:
     name: Claude review (${{ matrix.shard }})
     needs: review-scope
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75 # a ~60-file shard read file by file ran past 45 min on #276
     if: github.event.pull_request.draft == false
     strategy:
       # Every shard runs to the end: one shard's failure must not hide another's blockers.
