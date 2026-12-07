@@ -18,6 +18,7 @@ from scripts.ci.review_shards import ReviewShards, main
 #: path that merely starts like an area, and top-level files.
 SAMPLE = (
     "src/omnia/core/providers/llm/base.py",
+    "src/omnia/core/providers/tts/local/piper.py",
     "src/omnia/core/assistant/retrieval.py",
     "src/omnia/core/agent/loop.py",
     "src/omnia/core/runtime/speech/worker.py",
@@ -69,8 +70,12 @@ class TestTheAreas:
         ("path", "shard"),
         [
             ("src/omnia/core/providers/llm/base.py", "core-providers"),
-            ("src/omnia/core/assistant/retrieval.py", "core-providers"),
-            ("src/omnia/core/agent/loop.py", "core-providers"),
+            ("src/omnia/core/providers/tts/local/piper.py", "core-speech-providers"),
+            ("src/omnia/core/providers/stt/whisper.py", "core-speech-providers"),
+            ("tests/core/providers/tts/test_piper.py", "core-speech-providers"),
+            ("src/omnia/core/assistant/retrieval.py", "core-assistant"),
+            ("src/omnia/core/agent/loop.py", "core-assistant"),
+            ("tests/core/assistant/test_guard.py", "core-assistant"),
             ("src/omnia/core/runtime/speech/worker.py", "core-runtime"),
             ("src/omnia/core/config/models.py", "core-runtime"),
             ("src/omnia/core/reviewer/ease_pipeline.py", "core-runtime"),

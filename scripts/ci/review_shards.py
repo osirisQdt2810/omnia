@@ -40,13 +40,23 @@ class ReviewShards:
     #: not claimed earlier (the rest of core, the package root) lands in ``core-runtime``, and
     #: so does every ``tests/core`` path not claimed earlier.
     AREAS: tuple[tuple[str, tuple[str, ...]], ...] = (
+        # The speech providers get their own shard so core-providers stays under ~80 files on a
+        # PR as large as #272 (302 files).
         (
-            "core-providers",
+            "core-speech-providers",
             (
-                "src/omnia/core/providers/",
+                "src/omnia/core/providers/tts/",
+                "src/omnia/core/providers/stt/",
+                "tests/core/providers/tts/",
+                "tests/core/providers/stt/",
+            ),
+        ),
+        ("core-providers", ("src/omnia/core/providers/", "tests/core/providers/")),
+        (
+            "core-assistant",
+            (
                 "src/omnia/core/assistant/",
                 "src/omnia/core/agent/",
-                "tests/core/providers/",
                 "tests/core/assistant/",
                 "tests/core/agent/",
             ),
