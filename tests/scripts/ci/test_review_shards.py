@@ -78,9 +78,16 @@ class TestTheAreas:
             ("src/omnia/__init__.py", "core-runtime"),
             ("src/omnia/plugins/grading/typed_accuracy/plugin.py", "plugins"),
             ("src/omnia/gui/settings/page/overview/page.py", "gui"),
-            ("tests/core/test_registry.py", "tests-scripts-docs"),
-            (".github/workflows/pr-pipeline.yml", "tests-scripts-docs"),
-            ("src/omnia_other/x.py", "tests-scripts-docs"),
+            ("tests/core/test_registry.py", "core-runtime"),
+            ("tests/core/runtime/test_venv.py", "core-runtime"),
+            ("tests/core/providers/llm/test_base.py", "core-providers"),
+            ("tests/plugins/grading/test_x.py", "plugins"),
+            ("tests/gui/settings/test_window.py", "gui"),
+            ("tests/architecture/test_layers.py", "scripts-tests-rest"),
+            ("vendor/universal/tomli_w/__init__.py", "vendor-docs"),
+            ("docs/guidance/README.md", "vendor-docs"),
+            (".github/workflows/pr-pipeline.yml", "scripts-tests-rest"),
+            ("src/omnia_other/x.py", "scripts-tests-rest"),
         ],
     )
     def test_a_path_lands_in_its_area(self, path, shard):
@@ -98,7 +105,7 @@ class TestTheAreas:
         paths.append("src/omnia/gui/window.py")
         assert ReviewShards.partition(paths) == {
             "gui": ["src/omnia/gui/window.py"],
-            "tests-scripts-docs": paths[:-1],
+            "scripts-tests-rest": paths[:-1],
         }
 
     def test_shards_keep_table_order(self):

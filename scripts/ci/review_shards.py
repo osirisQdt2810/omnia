@@ -34,9 +34,11 @@ class ReviewShards:
     #: The one shard a small PR gets.
     SINGLE = "all"
 
-    #: (shard, path prefixes). FIRST match wins, so the order matters: the specific core
-    #: areas come before the ``src/omnia/core/`` catch-all, and every ``src/omnia`` path not
-    #: claimed earlier (the rest of core, the package root) lands in ``core-runtime``.
+    #: (shard, path prefixes). FIRST match wins, so the order matters. A source area takes its
+    #: mirrored tests too (tests/ mirrors src/omnia/): code and its tests are reviewed together.
+    #: The specific core areas come before the ``core/`` catch-alls, so every ``src/omnia`` path
+    #: not claimed earlier (the rest of core, the package root) lands in ``core-runtime``, and
+    #: so does every ``tests/core`` path not claimed earlier.
     AREAS: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "core-providers",
@@ -44,10 +46,13 @@ class ReviewShards:
                 "src/omnia/core/providers/",
                 "src/omnia/core/assistant/",
                 "src/omnia/core/agent/",
+                "tests/core/providers/",
+                "tests/core/assistant/",
+                "tests/core/agent/",
             ),
         ),
-        ("plugins", ("src/omnia/plugins/",)),
-        ("gui", ("src/omnia/gui/",)),
+        ("plugins", ("src/omnia/plugins/", "tests/plugins/")),
+        ("gui", ("src/omnia/gui/", "tests/gui/")),
         (
             "core-runtime",
             (
@@ -57,12 +62,16 @@ class ReviewShards:
                 "src/omnia/core/config/",
                 "src/omnia/core/",
                 "src/omnia/",
+                "tests/core/",
             ),
         ),
+        # Bulky and rarely subtle: kept apart so they do not crowd the scripts and tests below.
+        ("vendor-docs", ("vendor/", "docs/")),
     )
 
-    #: Everything no area claims: tests/, scripts/, docs/, vendor/, .claude/, .github/, ...
-    REST = "tests-scripts-docs"
+    #: Everything no area claims: scripts/, the repo-level tests (architecture, scripts, smoke,
+    #: ...), .claude/, .github/, config/, models/, ...
+    REST = "scripts-tests-rest"
 
     @classmethod
     def names(cls) -> tuple[str, ...]:
