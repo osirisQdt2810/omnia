@@ -118,7 +118,7 @@ class TestTheList:
         assert models["learning-quiz"].action is None
 
     def test_every_status_has_a_tone_from_the_token_table(self):
-        from omnia.gui import assets
+        from omnia.gui.shell.kit import assets
 
         tokens = assets.read_asset(assets.__file__, "web", "tokens.css")
         assert set(TONES) == set(SampleStatus)

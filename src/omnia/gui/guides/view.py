@@ -35,7 +35,7 @@ from omnia.core.language import i18n
 from omnia.core.language.guides import EXTERNAL_SCHEMES
 from omnia.core.language.i18n import DEFAULT_LANGUAGE, t
 from omnia.core.system import anki_compat
-from omnia.gui.widgets import hint_label
+from omnia.gui.shell.kit.widgets import hint_label
 
 #: Pixels kept free beside a fitted image, so rounding never brings back the scroll bar.
 _IMAGE_GUTTER = 4

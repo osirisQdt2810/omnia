@@ -1220,7 +1220,7 @@ class TestEveryOfferedPaceComesBackSelected:
     @staticmethod
     def _render_js() -> str:
         import omnia.gui.smart_notes.html as html_module
-        from omnia.gui.assets import read_asset
+        from omnia.gui.shell.kit.assets import read_asset
 
         return read_asset(html_module.__file__, "web", "03-render.js")
 
@@ -1254,7 +1254,7 @@ class TestEveryOfferedPaceComesBackSelected:
             ]
         )
         # The labels are `t(en, vi)` pairs: the page's own translator answers them, in English.
-        from omnia.gui import assets
+        from omnia.gui.shell.kit import assets
 
         translator = assets.read_asset(assets.__file__, "web", "i18n.js")
         script = f"""
@@ -1334,7 +1334,7 @@ class TestThePacePickerIsOnlyOnSoundRows:
 
     def _render_source(self) -> str:
         import omnia.gui.smart_notes.html as html_module
-        from omnia.gui.assets import read_asset
+        from omnia.gui.shell.kit.assets import read_asset
 
         return read_asset(html_module.__file__, "web", "03-render.js")
 
@@ -1376,7 +1376,7 @@ class TestTheSpeedPickerIsOnThePage:
 
     def _js(self) -> str:
         import omnia.gui.smart_notes.html as html_module
-        from omnia.gui.assets import read_asset
+        from omnia.gui.shell.kit.assets import read_asset
 
         return read_asset(html_module.__file__, "web", "03-render.js")
 

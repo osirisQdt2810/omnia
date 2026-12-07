@@ -1,7 +1,7 @@
 """Which note types a settings dialog has chosen, and which it can still offer — Qt-free.
 
 The settings dialogs used to list EVERY note type in the collection with a checkbox, so choosing
-two of forty meant scrolling and hunting. :class:`~omnia.gui.note_type_picker.NoteTypePicker`
+two of forty meant scrolling and hunting. :class:`~omnia.gui.shell.kit.note_type_picker.NoteTypePicker`
 replaces that with a search box over the note types NOT yet chosen and a list of only the chosen
 ones. Everything it decides — what the search offers, what a typed name resolves to, the order
 the list shows, which chosen names the collection no longer has — lives here, so it is tested

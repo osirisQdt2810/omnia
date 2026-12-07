@@ -22,7 +22,7 @@ from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.side import ANSWER, QUESTION
 from omnia.core.reviewer.web_injector import WebAsset, WebInjector
 from omnia.core.system import anki_compat
-from omnia.gui.assets import read_asset
+from omnia.gui.shell.kit.assets import read_asset
 from omnia.plugins.samples.sample_library.features.scope import FeatureScope
 from omnia.plugins.samples.sample_library.features.thread_view.button import (
     LABELS,

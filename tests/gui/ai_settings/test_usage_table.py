@@ -3,7 +3,7 @@
 Its headers were left-aligned over right-aligned figures, and the table spread every column over
 the window, so "Calls" sat far from its 4 and drifted further as the window grew. A figure
 column now wears ``omnia-num`` on its header AND its cells, and the date ``omnia-fit``; the
-shared data table (``gui/web/tokens.css``, pinned in ``tests/gui/test_assets.py``) aligns and
+shared data table (``gui/shell/kit/web/tokens.css``, pinned in ``tests/gui/shell/kit/test_assets.py``) aligns and
 sizes them. The shipped ``renderUsageTable``, run in node.
 """
 

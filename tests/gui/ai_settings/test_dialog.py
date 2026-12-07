@@ -14,7 +14,7 @@ install_gui_stubs()
 
 import omnia.gui.ai_settings.dialog as dialog_module  # noqa: E402
 import omnia.gui.ai_settings.page as page_module  # noqa: E402
-from omnia.gui.web_dialog import WebDialog  # noqa: E402
+from omnia.gui.shell.kit.web_dialog import WebDialog  # noqa: E402
 
 
 class _VoiceCache:

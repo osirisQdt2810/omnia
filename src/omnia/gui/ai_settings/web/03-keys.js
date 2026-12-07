@@ -561,7 +561,7 @@
 
   /**
    * A card row's name, with an ⓘ saying what it means when there is more to say than its
-   * name (gui/web/info-marker.js).
+   * name (gui/shell/kit/web/info-marker.js).
    * @param {string} name The row's name.
    * @param {string=} info What it means ("" or absent: no ⓘ).
    * @return {!HTMLElement}

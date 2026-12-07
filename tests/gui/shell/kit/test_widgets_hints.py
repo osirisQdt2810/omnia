@@ -1,4 +1,4 @@
-"""Tests for the shared hint widgets (``omnia.gui.widgets``).
+"""Tests for the shared hint widgets (``omnia.gui.shell.kit.widgets``).
 
 Real Qt is not available headless, so ``QLabel``/``QFont``/``QPalette`` are stubbed with just
 the surface these helpers touch. What is actually asserted is the decisions: that a hint reads
@@ -92,8 +92,8 @@ def widgets(monkeypatch):
         raising=False,
     )
     monkeypatch.setattr(_qt, "QWidget", _FakeWidget, raising=False)
-    sys.modules.pop("omnia.gui.widgets", None)
-    import omnia.gui.widgets as module
+    sys.modules.pop("omnia.gui.shell.kit.widgets", None)
+    import omnia.gui.shell.kit.widgets as module
 
     return module
 

@@ -13,7 +13,7 @@ from typing import Any
 import omnia.gui.voice_answer as _gui
 from omnia.core.language.i18n import Text, tr
 from omnia.core.reviewer.placement.corner import corner_css
-from omnia.gui.assets import ScriptSections, read_asset
+from omnia.gui.shell.kit.assets import ScriptSections, read_asset
 
 #: The answer panel's headings. Here rather than in the script so all wording stays in Python;
 #: :meth:`VoiceView.render_js` hands the script each one in the interface language.

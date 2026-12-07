@@ -42,7 +42,7 @@ from omnia.core.sync import (
 )
 from omnia.core.sync.tailscale import TailscaleStatus
 from omnia.core.system import anki_compat
-from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.sync.html import PanelState, build_sync_html
 from omnia.gui.sync.offer.html import machine_name
 from omnia.gui.sync.offer.page import OfferPage

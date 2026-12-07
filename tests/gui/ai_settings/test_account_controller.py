@@ -106,7 +106,7 @@ class TestTheKeysPageOffersTheAddRow:
 
     def _js(self) -> str:
         import omnia.gui.ai_settings.html as html_module
-        from omnia.gui.assets import read_asset
+        from omnia.gui.shell.kit.assets import read_asset
 
         return read_asset(html_module.__file__, "web", "03-keys.js")
 

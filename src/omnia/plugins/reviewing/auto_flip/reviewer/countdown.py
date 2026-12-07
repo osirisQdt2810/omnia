@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 
 import omnia.gui.auto_flip as _autoflip_gui
-from omnia.gui.assets import ScriptSections
+from omnia.gui.shell.kit.assets import ScriptSections
 
 _DEFAULT_ELEMENT_ID = "omnia-autoflip-timer"
 

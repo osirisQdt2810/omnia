@@ -1,13 +1,13 @@
 """The note-type picker's decisions, headless: what it offers, adds, lists and marks missing.
 
-:class:`~omnia.gui.note_type_picker.NoteTypePicker` only draws what
-:class:`~omnia.gui.note_type_selection.NoteTypeSelection` decides, so these pin the picker's
+:class:`~omnia.gui.shell.kit.note_type_picker.NoteTypePicker` only draws what
+:class:`~omnia.gui.shell.kit.note_type_selection.NoteTypeSelection` decides, so these pin the picker's
 behaviour without Qt.
 """
 
 from __future__ import annotations
 
-from omnia.gui.note_type_selection import NoteTypeSelection, PickerTexts
+from omnia.gui.shell.kit.note_type_selection import NoteTypeSelection, PickerTexts
 
 _COLLECTION = ["Basic", "AnkiVocabulary", "Phrasal Verbs", "Basic (and reversed card)"]
 

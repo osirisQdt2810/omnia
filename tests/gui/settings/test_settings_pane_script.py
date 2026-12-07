@@ -13,9 +13,9 @@ import json
 
 import pytest
 
-from omnia.gui.assets import with_i18n
 from omnia.gui.settings import html as settings_html
 from omnia.gui.settings.category_settings import CategorySettings
+from omnia.gui.shell.kit.assets import with_i18n
 from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
 from omnia.plugins.grading.settings.grading_status import GradingStatusSetting
 

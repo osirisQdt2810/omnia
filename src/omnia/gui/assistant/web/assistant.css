@@ -1,6 +1,6 @@
 /* ==========================================================================================
    The Assistant's pane: a thread, a composer, and a reader for the cited guides. Drawn on
-   Omnia's tokens (gui/web/tokens.css); the reader's tabs are the shared guide renderer's
+   Omnia's tokens (gui/shell/kit/web/tokens.css); the reader's tabs are the shared guide renderer's
    (gui/guides/web/guide_tabs.css). The reader sits beside the thread when the frame is at least
    1000 px wide, and over it otherwise.
    ========================================================================================== */

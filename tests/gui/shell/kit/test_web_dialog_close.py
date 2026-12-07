@@ -14,8 +14,8 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.gui import web_dialog  # noqa: E402
-from omnia.gui.web_dialog import WebDialog  # noqa: E402
+from omnia.gui.shell.kit import web_dialog  # noqa: E402
+from omnia.gui.shell.kit.web_dialog import WebDialog  # noqa: E402
 
 
 class _Timer:

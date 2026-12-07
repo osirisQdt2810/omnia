@@ -12,7 +12,12 @@ import types
 
 import pytest
 
-from omnia.gui.assets import note_type_list, read_asset, with_i18n, with_sender
+from omnia.gui.shell.kit.assets import (
+    note_type_list,
+    read_asset,
+    with_i18n,
+    with_sender,
+)
 from omnia.gui.word_mastery import page as page_module
 from omnia.gui.word_mastery.form import MemoryStagesForm
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning

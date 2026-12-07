@@ -1,4 +1,4 @@
-/* The AI settings window, drawn on Omnia's design tokens (gui/web/tokens.css, prepended by
+/* The AI settings window, drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
    gui/assets.with_tokens): the settings page's canvas, surfaces, type and one accent. The rules
    below the page-specific block are the Smart Notes page's own, moved or copied with the markup
    they style (gui/smart_notes/web/page.css).
@@ -19,7 +19,7 @@ html, body { min-height: 100%; }
 .sn-head-ico svg { width: 21px; height: 21px; }
 .sn-title { font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
 .sn-subtitle { color: var(--fg-muted); margin-top: 2px; }
-/* Drawn in the AI settings pane of the settings window (gui/embedded): the pane's own
+/* Drawn in the AI settings pane of the settings window (gui/shell/kit/embedded): the pane's own
    header names it, and the pane's margins frame it. */
 .omnia-embedded .sn-header { display: none; }
 .omnia-embedded .sn-shell { padding: 0 0 16px; }

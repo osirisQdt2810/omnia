@@ -15,10 +15,10 @@ import pytest
 
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text
-from omnia.gui.embedded import EmbeddedFrames
 from omnia.gui.settings.categories import CATEGORY_STYLES
 from omnia.gui.settings.html import build_settings_html
 from omnia.gui.settings.page import SYNC
+from omnia.gui.shell.kit.embedded import EmbeddedFrames
 from tests.gui.settings.page.fixtures import feature
 
 

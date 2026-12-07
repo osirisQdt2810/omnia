@@ -8,7 +8,7 @@ and run on the shared fake DOM with the page's note type picker stood in for.
 from __future__ import annotations
 
 import omnia.gui.smart_notes.html as html_module
-from omnia.gui.assets import read_asset
+from omnia.gui.shell.kit.assets import read_asset
 
 _START = 'document.getElementById("sn-cancel")'
 

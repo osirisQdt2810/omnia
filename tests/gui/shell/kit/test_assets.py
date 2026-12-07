@@ -1,4 +1,4 @@
-"""Tests for gui/assets.py's design tokens: the sheet every Omnia page is drawn with."""
+"""Tests for gui/shell/kit/assets.py's design tokens: the sheet every Omnia page is drawn with."""
 
 from __future__ import annotations
 
@@ -6,8 +6,9 @@ import re
 
 import pytest
 
-from omnia.gui import assets
-from omnia.gui.assets import read_asset, with_tokens
+from omnia.gui.shell.kit import assets
+from omnia.gui.shell.kit.assets import read_asset, with_tokens
+from tests.conftest import SRC_ROOT
 
 _COMMENT = re.compile(r"/\*.*?\*/", re.S)
 
@@ -83,9 +84,7 @@ _WINDOW_SHEETS = [
 
 
 def _sheet(package: str, rel: str) -> str:
-    from pathlib import Path
-
-    gui = Path(assets.__file__).resolve().parent
+    gui = SRC_ROOT / "omnia" / "gui"
     return _COMMENT.sub("", (gui / package / rel).read_text(encoding="utf-8"))
 
 

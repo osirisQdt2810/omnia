@@ -13,7 +13,7 @@ import json
 import pytest
 
 import omnia.gui.smart_notes.html as html_module
-from omnia.gui.assets import read_asset
+from omnia.gui.shell.kit.assets import read_asset
 from tests.conftest import REPO_ROOT
 
 _START = "  function promptRefIssues("

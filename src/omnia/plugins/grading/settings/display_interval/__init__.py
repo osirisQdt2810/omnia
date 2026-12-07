@@ -57,7 +57,7 @@ from omnia.core.plugin import PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES
 from omnia.core.system import anki_compat
-from omnia.gui.assets import ScriptSections
+from omnia.gui.shell.kit.assets import ScriptSections
 from omnia.plugins.grading.settings.display_interval.config import (
     DisplayIntervalSettings,
 )

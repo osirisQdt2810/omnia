@@ -1076,7 +1076,7 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         # Cultivation's pane draws its page while it is off too (its settings can be set up
         # then), and its page builds on real Qt from the registered plugin.
         from omnia.gui.cultivation.page import CultivationPage
-        from omnia.gui.embedded import FrameHost
+        from omnia.gui.shell.kit.embedded import FrameHost
 
         if not smoke.manager.is_active("cultivation"):
             off = window._on_open_pane({"id": "cultivation"})

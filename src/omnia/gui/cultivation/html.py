@@ -13,7 +13,8 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from omnia.gui.assets import (
+from omnia.gui.settings.categories import feature_style
+from omnia.gui.shell.kit.assets import (
     info_marker,
     read_asset,
     script_safe,
@@ -21,14 +22,13 @@ from omnia.gui.assets import (
     with_sender,
     with_tokens,
 )
-from omnia.gui.settings.categories import feature_style
 
 
 def build_cultivation_html(*, dark: bool, settings: Mapping[str, Any]) -> str:
     """Build the complete Cultivation page, on Omnia's tokens and in Cultivation's own hue.
 
     ``settings`` is what its *How it counts* tab sets (``CultivationPage.settings_payload``),
-    baked in as ``window.__CV``. The ⓘ a setting's name carries (``gui/web/info-marker.*``)
+    baked in as ``window.__CV``. The ⓘ a setting's name carries (``gui/shell/kit/web/info-marker.*``)
     comes before the page's own sheet and script.
     """
     info_css, info_js = info_marker()

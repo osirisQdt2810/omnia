@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnia.gui.embedded import FrameHost
+from omnia.gui.shell.kit.embedded import FrameHost
 from tests.core.intelligence.assistant.corpus import write_guides
 from tests.gui.aqt_stubs import install_gui_stubs
 

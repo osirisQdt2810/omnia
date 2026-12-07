@@ -12,15 +12,15 @@ import types
 
 import pytest
 
-from omnia.gui.assets import (
+from omnia.gui.note_maintenance import page as page_module
+from omnia.gui.note_maintenance.form import NoteMaintenanceForm
+from omnia.gui.shell.kit.assets import (
     info_marker,
     note_type_list,
     read_asset,
     with_i18n,
     with_sender,
 )
-from omnia.gui.note_maintenance import page as page_module
-from omnia.gui.note_maintenance.form import NoteMaintenanceForm
 
 
 class _Reader:

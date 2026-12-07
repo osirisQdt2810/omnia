@@ -29,7 +29,7 @@ from typing import Any, Optional, Union
 
 from omnia.core.components.logs import get_logger
 from omnia.core.reviewer.web_injector import parse_message
-from omnia.gui.embedded.page import EmbeddedPage, FrameHost
+from omnia.gui.shell.kit.embedded.page import EmbeddedPage, FrameHost
 
 logger = get_logger()
 

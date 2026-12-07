@@ -1,6 +1,6 @@
 """The AI settings as a window of its own, for the callers that still open it as one.
 
-A thin :class:`~omnia.gui.web_dialog.WebDialog` shell around
+A thin :class:`~omnia.gui.shell.kit.web_dialog.WebDialog` shell around
 :class:`~omnia.gui.ai_settings.page.AiSettingsPage`, which is also what the AI category's
 settings pane draws inside the settings window. Not a FeaturePlugin: it is reached from Smart
 Notes' links to a subtab, and it works whichever AI features are switched on. Only loaded inside
@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING, Any
 
 from omnia.core.language.i18n import t
 from omnia.gui.ai_settings.page import AiSettingsPage
-from omnia.gui.embedded import FrameHost
-from omnia.gui.web_dialog import WebDialog
+from omnia.gui.shell.kit.embedded import FrameHost
+from omnia.gui.shell.kit.web_dialog import WebDialog
 
 if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository

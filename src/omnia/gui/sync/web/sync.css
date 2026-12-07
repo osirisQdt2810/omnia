@@ -1,9 +1,9 @@
-/* The Sync panel, drawn on Omnia's design tokens (gui/web/tokens.css, prepended by
+/* The Sync panel, drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
    gui/assets.with_tokens): the same canvas, surfaces, type and one accent as the settings page.
    Deliberately plain: this page is a form someone uses once per machine, and animation here
    would be decoration on a thing that has to be read carefully. */
 .sync-page { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
-/* Drawn in the Sync pane of the settings window (gui/embedded): the pane's margins frame it. */
+/* Drawn in the Sync pane of the settings window (gui/shell/kit/embedded): the pane's margins frame it. */
 .omnia-embedded .sync-page { padding: 0 0 18px; }
 .sync-card {
   background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);

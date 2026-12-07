@@ -3,7 +3,7 @@
 :class:`CheckState` is what is known about a take: what the grading model heard (:class:`Heard`),
 the synthetic voice's probe and a bigger model's re-check, and the step under way.
 :class:`CheckReport` turns it into the panel's payload, every sentence in the interface language,
-for the shared drawing (``gui/web/pronunciation-panel.js``). Nothing here grades anything.
+for the shared drawing (``gui/shell/kit/web/pronunciation-panel.js``). Nothing here grades anything.
 """
 
 from __future__ import annotations
@@ -143,7 +143,7 @@ class CheckState:
 
 
 class CheckReport:
-    """Builds the panel's payload from a :class:`CheckState` (``gui/web/pronunciation-panel.js``).
+    """Builds the panel's payload from a :class:`CheckState` (``gui/shell/kit/web/pronunciation-panel.js``).
 
     Args:
         judge: Turns the evidence into a verdict per mismatched word.

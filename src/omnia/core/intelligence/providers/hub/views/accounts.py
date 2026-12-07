@@ -326,7 +326,7 @@ KEY_CARD_SPECS: list[Row] = [
 ]
 
 
-#: What a card's field means, for the ⓘ after its name (``gui/web/info-marker.js``), by field
+#: What a card's field means, for the ⓘ after its name (``gui/shell/kit/web/info-marker.js``), by field
 #: key; a field whose name says it all (an API key) has none.
 FIELD_INFO: dict[str, Text] = {
     "project": Text(

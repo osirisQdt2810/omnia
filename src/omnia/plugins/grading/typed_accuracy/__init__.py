@@ -40,7 +40,7 @@ from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
-from omnia.gui.assets import read_asset
+from omnia.gui.shell.kit.assets import read_asset
 from omnia.gui.typed_accuracy.stats_injector import StatsInjector
 from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 from omnia.plugins.grading.typed_accuracy.scoring.comparison import (

@@ -52,7 +52,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 logger = get_logger("sample_library")
 
-#: The hue each status is drawn in (a name from ``gui/web/tokens.css``).
+#: The hue each status is drawn in (a name from ``gui/shell/kit/web/tokens.css``).
 TONES: dict[SampleStatus, str] = {
     SampleStatus.INSTALLED: "green",
     SampleStatus.OUTDATED: "amber",

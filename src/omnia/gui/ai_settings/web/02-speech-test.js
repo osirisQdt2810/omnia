@@ -2,12 +2,12 @@
    * AI settings page — the Speech recognition playground (after part 2 of the page IIFE).
    * One take, recorded with Anki's recorder or picked from a file, transcribed by the provider
    * and model the tab's default picker shows above it (saved or not: `shownDefault`, part 2);
-   * each word tinted by how sure the model was (omniaSpeechWords, gui/web/speech-words.js).
+   * each word tinted by how sure the model was (omniaSpeechWords, gui/shell/kit/web/speech-words.js).
    * "Compare with", the playground's only picker (the shared two-source control,
-   * omniaModelSource, gui/web/model-source.js), runs another model, from either source, on the
+   * omniaModelSource, gui/shell/kit/web/model-source.js), runs another model, from either source, on the
    * same take and puts the two side by side, the words they heard differently marked.
    * With an Expected text typed in, each result also carries the Pronunciation check against it,
-   * drawn by the reviewer's panel (omniaPronunciationPanel, gui/web/pronunciation-panel.js):
+   * drawn by the reviewer's panel (omniaPronunciationPanel, gui/shell/kit/web/pronunciation-panel.js):
    * the alignment and its score, 🔊 per word, "Is it me or the model?", and "Compare with"'s
    * model counted as the re-check.
    */

@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import json
 
-from omnia.gui.assets import info_marker, read_assets, with_i18n, with_sender
 from omnia.gui.settings import html as settings_html
+from omnia.gui.shell.kit.assets import info_marker, read_assets, with_i18n, with_sender
 
 #: Two features (a: off, b: on) in the sidebar, the overview and their panes; Sync; search.
 _PAGE = """

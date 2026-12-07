@@ -2,7 +2,7 @@
    selected one's tasks and the selected task's options, and a Save bar at the foot. Drawn on
    Omnia's design tokens (prepended by gui/assets.with_tokens), in its hue (data-hue). */
 .nm-page { padding: 18px 20px 0; display: flex; flex-direction: column; gap: 14px; }
-/* Drawn in Note Maintenance's pane of the settings window (gui/embedded): the pane's header
+/* Drawn in Note Maintenance's pane of the settings window (gui/shell/kit/embedded): the pane's header
    names it and its margins frame it. */
 .omnia-embedded .nm-page { padding: 0; }
 .nm-intro { margin: 0; max-width: 80ch; color: var(--fg-muted); }

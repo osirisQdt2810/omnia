@@ -1,6 +1,6 @@
 """The page op every model picker asks through: list an endpoint's models, answer by push.
 
-The shared model picker (``gui/web/model-source.js``) asks a page's ``window.omniaModelLoader``
+The shared model picker (``gui/shell/kit/web/model-source.js``) asks a page's ``window.omniaModelLoader``
 for the models of the endpoint just chosen; each page sends that to Python under its own op
 name (``endpoint_models`` or ``endpoint-models``) and hands the op to :class:`ModelListRequest`.
 It answers at once, lists the models off the Qt thread

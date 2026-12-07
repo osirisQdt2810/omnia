@@ -1,5 +1,5 @@
   /**
-   * The Assistant's pane — its Model section (gui/web/feature-models.js), opened by Model in the
+   * The Assistant's pane — its Model section (gui/shell/kit/web/feature-models.js), opened by Model in the
    * header and by Choose a model under an answer that needs one: the text model that answers and
    * the speech recognition the microphone uses, each saved as it is picked (`save-ai-choice`).
    * Read afresh each time it opens (`models`): "Omnia's default" names what AI settings say now.

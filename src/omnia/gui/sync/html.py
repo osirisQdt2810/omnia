@@ -25,7 +25,7 @@ import html
 from dataclasses import dataclass
 
 from omnia.core.language.i18n import t, tr
-from omnia.gui.assets import read_asset, with_i18n, with_tokens
+from omnia.gui.shell.kit.assets import read_asset, with_i18n, with_tokens
 
 
 @dataclass(frozen=True)

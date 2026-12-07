@@ -184,7 +184,7 @@ class TestEveryPaneIsWiredToSomething:
         )
 
     def test_every_window_and_pane_has_a_hue_from_the_token_table(self):
-        from omnia.gui import assets
+        from omnia.gui.shell.kit import assets
 
         tokens = assets.read_asset(assets.__file__, "web", "tokens.css")
         for thing in (

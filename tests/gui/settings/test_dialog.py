@@ -16,10 +16,10 @@ install_gui_stubs()
 
 from omnia.core.components.config.fields import ConfigField  # noqa: E402
 from omnia.core.plugin import FeaturePlugin  # noqa: E402
-from omnia.gui.embedded import EmbeddedFrames  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings.controllers.pane_ops import LastPane  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
+from omnia.gui.shell.kit.embedded import EmbeddedFrames  # noqa: E402
 from tests.conftest import FakeHost  # noqa: E402
 
 

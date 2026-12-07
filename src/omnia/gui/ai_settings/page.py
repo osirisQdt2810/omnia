@@ -6,7 +6,7 @@ defaults and keys, native runtimes, the omnia-infer runtime row, ADR-049, its mo
 endpoint card's model rows and their modes, and the speech-recognition playground), draws the
 page, and names the ops it answers. A feature's own model is chosen in its own pane, not here. Everything that
 decides anything lives in the controllers and in ``html.py``. Drawn in the AI category's
-settings pane of the settings window (``gui/embedded``), and by
+settings pane of the settings window (``gui/shell/kit/embedded``), and by
 :class:`~omnia.gui.ai_settings.dialog.AiSettingsDialog` for a caller that still opens it as a
 window. Only loaded inside Anki.
 """
@@ -34,7 +34,7 @@ from omnia.gui.ai_settings.controllers import (
     SpeechTestController,
 )
 from omnia.gui.ai_settings.html import build_ai_settings_html
-from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 
 if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository

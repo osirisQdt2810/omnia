@@ -379,7 +379,9 @@ class TestTheCardShowsTheServer:
         )
         assert receiver, "__snEndpointServer moved"
         # The page's translator, as every page builder prepends it (gui/assets.with_i18n).
-        i18n_js = (SRC_ROOT / "omnia/gui/web/i18n.js").read_text(encoding="utf-8")
+        i18n_js = (SRC_ROOT / "omnia/gui/shell/kit/web/i18n.js").read_text(
+            encoding="utf-8"
+        )
         script = f"""
 {i18n_js}
 function node(props) {{ return Object.assign({{className: "", textContent: "", value: "",

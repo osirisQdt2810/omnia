@@ -12,7 +12,8 @@ from __future__ import annotations
 import json
 from typing import Any, ClassVar
 
-from omnia.gui.assets import (
+from omnia.gui.guides.tabs import GuideTabs
+from omnia.gui.shell.kit.assets import (
     feature_models,
     model_source,
     read_asset,
@@ -22,7 +23,6 @@ from omnia.gui.assets import (
     with_sender,
     with_tokens,
 )
-from omnia.gui.guides.tabs import GuideTabs
 
 
 class AssistantHtml:

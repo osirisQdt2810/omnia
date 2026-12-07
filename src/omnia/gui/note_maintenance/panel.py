@@ -1,6 +1,6 @@
 """Note Maintenance's settings as a window of its own, for a caller that still opens it as one.
 
-A thin :class:`~omnia.gui.web_dialog.WebDialog` shell around
+A thin :class:`~omnia.gui.shell.kit.web_dialog.WebDialog` shell around
 :class:`~omnia.gui.note_maintenance.page.NoteMaintenancePage`, which is what Note Maintenance's
 pane draws inside the settings window. A save closes the window as accepted, so the caller
 re-applies the feature as it did after the old dialog's Save. Only loaded inside Anki.
@@ -11,9 +11,9 @@ from __future__ import annotations
 from typing import Any
 
 from omnia.core.language.i18n import t
-from omnia.gui.embedded import FrameHost
 from omnia.gui.note_maintenance.page import NoteMaintenancePage
-from omnia.gui.web_dialog import WebDialog
+from omnia.gui.shell.kit.embedded import FrameHost
+from omnia.gui.shell.kit.web_dialog import WebDialog
 
 
 class NoteMaintenanceSettingsDialog(WebDialog):

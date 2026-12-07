@@ -27,7 +27,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
 
 from omnia.core.language.i18n import ShortcutLabel, t
 from omnia.core.system.anki_compat import shortcut_already_taken
-from omnia.gui.widgets import hint_label, localize_buttons
+from omnia.gui.shell.kit.widgets import hint_label, localize_buttons
 
 #: The keys the dialog answers instead of recording, alone and unmodified.
 _CANCEL = "Esc"

@@ -1,12 +1,12 @@
 """The Omnia settings window: a sidebar of every feature beside its overview or its pane.
 
-Built on the reusable :class:`~omnia.gui.web_dialog.WebDialog` seam: the whole UI is HTML/CSS/
+Built on the reusable :class:`~omnia.gui.shell.kit.web_dialog.WebDialog` seam: the whole UI is HTML/CSS/
 JS rendered inside an ``AnkiWebView``. The page is built by the pure ``html`` module; this class
 is the thin Qt glue that supplies the view-models, answers the ``pycmd`` ops in
 :data:`HANDLERS`, titles the window after the pane on screen and reopens it on the pane it was
 last on. A category's settings are a pane too: Grading's settings sections, one tab each
 (ADR-041), and the AI settings, a page of their own drawn in the pane's frame and answered
-through ``embed`` (``gui/embedded``). Each sample is a pane as well (``sample:<id>``), drawn
+through ``embed`` (``gui/shell/kit/embedded``). Each sample is a pane as well (``sample:<id>``), drawn
 and answered by :class:`~omnia.gui.sample_library.pane.SamplePanes`; its buttons ask their
 questions in Qt dialogs (:class:`~omnia.gui.sample_library.actions.SampleActions`). So are the
 Samples category's own two: the list of samples, and the Features pane, every sample feature
@@ -28,7 +28,6 @@ from omnia.core.language import i18n
 from omnia.core.language.guides import GuideCatalog
 from omnia.core.language.i18n import UiLanguage, t
 from omnia.core.manager import grouped_plugins
-from omnia.gui.embedded import EmbeddedFrames
 from omnia.gui.sample_library.pane import SamplePanes
 from omnia.gui.settings.categories import (
     category_order,
@@ -62,7 +61,8 @@ from omnia.gui.settings.page import (
     StatusLines,
     status_text,
 )
-from omnia.gui.web_dialog import WebDialog
+from omnia.gui.shell.kit.embedded import EmbeddedFrames
+from omnia.gui.shell.kit.web_dialog import WebDialog
 
 if TYPE_CHECKING:
     from omnia.core.manager import PluginManager
@@ -74,7 +74,7 @@ logger = get_logger()
 #: written inline so the page and the router can be checked against each other: the sidebar and
 #: the overview render one entry per window (:mod:`omnia.gui.settings.page.entries`), and an
 #: entry whose op has no handler here is an advertised control that silently does nothing —
-#: :class:`~omnia.gui.web_dialog.WebDialog` drops an unrouted message without a word. The Sync
+#: :class:`~omnia.gui.shell.kit.web_dialog.WebDialog` drops an unrouted message without a word. The Sync
 #: tile shipped exactly that way, which is why this is a map a test can read.
 HANDLERS = {
     "open-pane": "_on_open_pane",

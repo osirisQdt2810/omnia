@@ -10,7 +10,7 @@ What follows depends on the feature:
 
 * declared settings (``config_schema``): an empty form the page fills from the panel payload
   when the pane opens, saved as it changes, and a callout for a change that was refused;
-* a page of its own, drawn in a frame of the pane (Cultivation, ``gui/embedded``);
+* a page of its own, drawn in a frame of the pane (Cultivation, ``gui/shell/kit/embedded``);
 * a window of its own (Smart Notes, Note Maintenance, Memory Stages…): one row with a button
   that opens it;
 * nothing to set: one line saying so.
@@ -18,7 +18,7 @@ What follows depends on the feature:
 A category's settings pane (``SettingsPane``) has the same header without a switch, and either
 its settings sections, one tab each, whose forms the page fills when the pane opens (Grading,
 ADR-041), or a frame in which the page that holds them is drawn (the AI settings,
-``gui/embedded``). A pane of the whole add-on (Sync) is drawn the same way, with "Omnia" above
+``gui/shell/kit/embedded``). A pane of the whole add-on (Sync) is drawn the same way, with "Omnia" above
 its title.
 
 A sample's pane has the same header, with its Guide (its study guide, read in place) and its
@@ -373,7 +373,7 @@ class Panes:
 
     @staticmethod
     def _frame_html(pane_id: str, title: str) -> str:
-        """The frame a page of its own is drawn in (``gui/embedded``), named for a reader."""
+        """The frame a page of its own is drawn in (``gui/shell/kit/embedded``), named for a reader."""
         return (
             f'<iframe class="omnia-embed-frame" data-embed="{html.escape(pane_id)}" '
             f'aria-label="{html.escape(title)}"></iframe>'

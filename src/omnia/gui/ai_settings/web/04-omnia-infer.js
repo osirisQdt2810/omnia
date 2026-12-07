@@ -157,7 +157,7 @@
   }
 
   /**
-   * "Add it in 🔑 Keys as an endpoint to use it", with an ⓘ saying how (gui/web/info-marker.js).
+   * "Add it in 🔑 Keys as an endpoint to use it", with an ⓘ saying how (gui/shell/kit/web/info-marker.js).
    * @return {!HTMLElement}
    */
   function oinfAddHint() {

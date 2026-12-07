@@ -7,7 +7,7 @@ The *How it counts* tab sets what Cultivation declares in its settings model (th
 the suspended cards): each a control, saved to its own key as it changes, with the words the
 model declares for it, baked into the page (``window.__CV``).
 
-Drawn in the settings window, in Cultivation's own pane (``gui/embedded``), and by
+Drawn in the settings window, in Cultivation's own pane (``gui/shell/kit/embedded``), and by
 :class:`~omnia.gui.cultivation.window.CultivationWindow` for a caller that still opens it as a
 window. Only loaded inside Anki.
 
@@ -27,8 +27,8 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import t, tr
 from omnia.gui.cultivation.html import build_cultivation_html
-from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.settings.form.config_panel import HelpText
+from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 
 if TYPE_CHECKING:
     from omnia.plugins.progress.cultivation import CultivationPlugin

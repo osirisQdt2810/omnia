@@ -1,4 +1,4 @@
-"""The cascading model menu (gui/web/model-menu.js), run in node on the fake DOM.
+"""The cascading model menu (gui/shell/kit/web/model-menu.js), run in node on the fake DOM.
 
 One button saying the choice; a menu of Omnia's default / provider (+ its hint) ▸ (CPU | GPU ▸)
 model (ADR-073: no more Builtin/Remote level — a provider is a direct entry of the top level,
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 
-from omnia.gui.assets import model_source
+from omnia.gui.shell.kit.assets import model_source
 
 _SOURCES = {
     "kind": "stt",

@@ -744,9 +744,9 @@ def _extract(*names: str) -> str:
     """
     import re
 
-    import omnia.gui.assets as assets
     import omnia.gui.settings.html as settings_html
-    from omnia.gui.assets import read_asset, read_assets
+    import omnia.gui.shell.kit.assets as assets
+    from omnia.gui.shell.kit.assets import read_asset, read_assets
 
     source = read_assets(
         settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
@@ -1541,7 +1541,7 @@ class TestATrackWhoseTopBandCannotClose:
 class TestTheBandsControlIsWiredIn:
     def _js(self) -> str:
         import omnia.gui.settings.html as settings_html
-        from omnia.gui.assets import read_assets
+        from omnia.gui.shell.kit.assets import read_assets
 
         return read_assets(
             settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS

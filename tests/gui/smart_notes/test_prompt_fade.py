@@ -18,7 +18,7 @@ import json
 import pytest
 
 import omnia.gui.smart_notes.html as html_module
-from omnia.gui.assets import read_asset
+from omnia.gui.shell.kit.assets import read_asset
 from omnia.gui.smart_notes.payload import FieldRowCodec
 from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldConfig
 from omnia.plugins.intelligence.smart_notes.engine.tools import (

@@ -1,7 +1,7 @@
 /**
  * @fileoverview The Model section of a page that draws itself: one model choice per kind of AI
  * work its owner declares, each in the shared two-source control (`omniaModelSource`,
- * gui/web/model-source.js and model-menu.js, which must come before this on the page) as its
+ * gui/shell/kit/web/model-source.js and model-menu.js, which must come before this on the page) as its
  * cascading menu on its row's line, "Omnia's default" first.
  *
  * Smart Notes' page and the Assistant's pane draw it; a feature's settings form places each

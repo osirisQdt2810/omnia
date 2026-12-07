@@ -2,7 +2,7 @@
 
 A feature declares the AI work it does (``FeaturePlugin.ai_needs``; the Assistant, which is no
 plugin, in ``OMNIA_AI_CONSUMERS``), and its own pane shows one model choice per declared kind, in
-the shared two-source control (``gui/web/model-source.js``) with "Omnia's default" first. The
+the shared two-source control (``gui/shell/kit/web/model-source.js``) with "Omnia's default" first. The
 choice is stored where it always was: ``[ai_presets].<owner>.<kind>`` = ``{provider, model}``
 (ADR-034, ADR-048), the blank pair being Omnia's default; nothing about the storage changed when
 the choice moved from AI settings into each pane.
@@ -15,7 +15,7 @@ Two shapes, one save:
   group of the field it follows. There is no section of its own, which repeated what the
   form's own rows already said.
 * Smart Notes' page and the Assistant's pane, which draw themselves, show
-  :meth:`FeatureModels.payload` with ``gui/web/feature-models.js``.
+  :meth:`FeatureModels.payload` with ``gui/shell/kit/web/feature-models.js``.
 
 Both send one choice back to :meth:`FeatureModels.save`.
 
@@ -114,7 +114,7 @@ class FeatureModels:
     def payload(
         self, repo: ConfigRepository, models: Optional[ModelChoices] = None
     ) -> dict[str, Any]:
-        """The section as ``gui/web/feature-models.js`` draws it, in the current language.
+        """The section as ``gui/shell/kit/web/feature-models.js`` draws it, in the current language.
 
         Each need starts on the feature's effective choice: the stored one, else its older
         setting translated on read (ADR-024), else the blank pair, Omnia's default. Nothing is

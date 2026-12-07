@@ -6,7 +6,7 @@ substituted words, and a score), speaks a word or the whole text in the configur
 (🔊), runs "is it me or the model?" (a synthetic voice reading the text, heard by the same
 model) and counts "Compare with"'s model as the re-check. It is the reviewer's check on another
 page: the state, the verdicts and the panel's payload are
-:mod:`omnia.core.intelligence.speech.pronunciation.check`'s, the panel ``gui/web/pronunciation-panel.js``.
+:mod:`omnia.core.intelligence.speech.pronunciation.check`'s, the panel ``gui/shell/kit/web/pronunciation-panel.js``.
 
 Slow steps run off the Qt thread; a result for a take that was replaced meanwhile is dropped.
 Diagnostic only, and nothing is written to the collection.
