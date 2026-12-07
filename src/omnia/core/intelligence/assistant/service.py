@@ -1,6 +1,6 @@
 """One question → one guarded, cited answer, streamed as events (the Assistant's service).
 
-:meth:`AssistantService.answer_stream` runs on the answer's own worker thread (``gui/assistant``'s
+:meth:`AssistantService.answer_stream` runs on the answer's own worker thread (``gui/shell/assistant``'s
 ``AnswerWorker``; a ``QueryOp`` would pause the Browser's table for as long, ADR-045) and yields
 :class:`~..reply.Begin` once a model is called, :class:`~..reply.Step` while the agent's tools
 run, :class:`~..reply.Chunk` pieces as the model writes, and always one :class:`~..reply.Final`,

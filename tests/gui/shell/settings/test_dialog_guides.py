@@ -70,7 +70,7 @@ class TestTheGuideOp:
         self, dialog, monkeypatch
     ):
         opened: list = []
-        import omnia.gui.guides.dialog as guide_window
+        import omnia.gui.shell.guides.dialog as guide_window
 
         monkeypatch.setattr(
             guide_window, "open_plugin_guide", lambda *a, **k: opened.append(a)

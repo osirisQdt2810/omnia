@@ -309,7 +309,7 @@ class TestTheSyncPane:
         assert profile == {"omnia.settings.pane": "omnia:sync"}
 
     def test_its_page_is_the_sync_page(self, dialog, monkeypatch):
-        import omnia.gui.sync.page as sync_page
+        import omnia.gui.shell.sync.page as sync_page
 
         monkeypatch.setattr(
             sync_page, "SyncPage", lambda repo, host: ("the page", repo, host)
@@ -576,7 +576,7 @@ class TestTheAssistantPane:
     def test_its_conversation_outlives_its_page_and_ends_with_the_window(
         self, dialog, monkeypatch
     ):
-        import omnia.gui.assistant as assistant
+        import omnia.gui.shell.assistant as assistant
 
         sessions: list = []
 

@@ -2,7 +2,7 @@
 
 Every method is a short read-only query. It runs on Anki's collection thread: the Assistant's
 answer worker asks for it with ``anki_compat.query_collection_and_wait`` and waits, so the Qt main
-thread never runs a query (``gui/assistant/session.py``).
+thread never runs a query (``gui/shell/assistant/session.py``).
 
 No ``aqt``/``anki`` at import: ``anki_compat`` imports them lazily.
 """

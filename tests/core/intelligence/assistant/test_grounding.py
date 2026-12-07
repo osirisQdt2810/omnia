@@ -119,7 +119,7 @@ class TestTheGradingOrder:
         assert not [
             p
             for p in paths
-            if p.startswith(("core/intelligence/assistant", "gui/assistant"))
+            if p.startswith(("core/intelligence/assistant", "gui/shell/assistant"))
         ]
 
 

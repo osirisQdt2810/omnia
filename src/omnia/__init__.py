@@ -205,8 +205,8 @@ def _restore_sharing(repository: Any) -> None:
     panel, never as a dialog in the middle of startup.
     """
     try:
-        from omnia.gui.sync.sharing.collect import inventory_reader
-        from omnia.gui.sync.sharing.session import start_if_enabled
+        from omnia.gui.shell.sync.sharing.collect import inventory_reader
+        from omnia.gui.shell.sync.sharing.session import start_if_enabled
 
         start_if_enabled(repository, inventory_reader(repository))
     except Exception:
@@ -283,8 +283,8 @@ def _teardown() -> None:
     usage.flush_default_recorder()
     # The sharing socket is the one thing Omnia opens that the OS would happily keep alive past
     # the profile it belongs to.
-    from omnia.gui.sync.pull.job import forget as forget_pull
-    from omnia.gui.sync.sharing.session import stop as stop_sharing
+    from omnia.gui.shell.sync.pull.job import forget as forget_pull
+    from omnia.gui.shell.sync.sharing.session import stop as stop_sharing
 
     stop_sharing()
     # A half-finished pull belongs to the profile that started it: its temp file goes, and the

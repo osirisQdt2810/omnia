@@ -276,8 +276,8 @@ class TestHubSTT:
 class TestProviderSections:
     def test_one_constant_names_every_provider_section(self):
         from omnia.core.components.config.models import PROVIDER_SECTIONS
-        from omnia.gui.sync.pull import apply
-        from omnia.gui.sync.sharing import collect, export
+        from omnia.gui.shell.sync.pull import apply
+        from omnia.gui.shell.sync.sharing import collect, export
 
         assert {"llm", "tts", "stt", "embeddings"} == PROVIDER_SECTIONS
         for never in (collect._NEVER_OFFERED, export._NEVER_SENT, apply._NEVER_APPLIED):

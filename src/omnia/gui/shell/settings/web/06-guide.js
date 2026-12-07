@@ -1,7 +1,7 @@
   /**
    * Settings page — a feature's guide, read inside its pane (decision items 14 and 15). Its pane's
    * Guide button (or a settings tab's) asks Python for the guide (`guide`), which answers it as
-   * tabs, one per top-level section, in Omnia's language (gui/guides/tabs.py). The guide takes
+   * tabs, one per top-level section, in Omnia's language (gui/shell/guides/tabs.py). The guide takes
    * the place of the pane's settings, the first tab on screen, with the way back above it; the
    * header's Guide button stays pressed while its own guide is open (and the pages it links to),
    * not while another one is (a sample feature's Details). A link to another guide page is
@@ -59,7 +59,7 @@
     }
 
     const stem = "omnia-guide-" + (pane.getAttribute("data-pane") || "").replace(/[^\w-]/g, "_");
-    // The tabs are the shared renderer's (gui/guides/web/guide_tabs.js), as in the Assistant.
+    // The tabs are the shared renderer's (gui/shell/guides/web/tabs.js), as in the Assistant.
     OmniaGuideTabs.draw(view, guide, {
       stem: stem,
       onPick: function () { main.scrollTop = 0; },

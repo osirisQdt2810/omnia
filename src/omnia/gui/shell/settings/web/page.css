@@ -471,7 +471,7 @@
 .omnia-guide-back:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px;
 }
-/* The tabs and the page in them: the shared renderer's sheet (gui/guides/web/guide_tabs.css). */
+/* The tabs and the page in them: the shared renderer's sheet (gui/shell/guides/web/tabs.css). */
 
 /* A pane that draws another page (the AI settings) in a frame: the frame takes the rest of the
    window under the pane's header, and the page in it scrolls on its own. */

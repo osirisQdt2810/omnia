@@ -61,7 +61,7 @@ class CodeSource:
     #: Folders of the add-on not read as its code (see the module docstring).
     OMNIA_SKIPPED: ClassVar[tuple[str, ...]] = (
         "core/intelligence/assistant",
-        "gui/assistant",
+        "gui/shell/assistant",
     )
     #: Folders never read: caches, tests, dependencies.
     SKIP_DIRS: ClassVar[frozenset[str]] = frozenset(

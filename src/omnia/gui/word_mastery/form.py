@@ -34,7 +34,7 @@ from typing import Any, Optional
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, t
-from omnia.gui.guides.markdown import GuideMarkdown
+from omnia.gui.shell.guides.markdown import GuideMarkdown
 from omnia.gui.shell.settings.form.choices.field import FieldChoices
 from omnia.gui.word_mastery.fields import SECTIONS, SettingRow, ShownValue, Unit
 from omnia.gui.word_mastery.help import (
