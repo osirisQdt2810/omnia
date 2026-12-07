@@ -240,8 +240,9 @@ jobs:
             If neither the marker nor the file exists, the pipeline treats the review as BLOCKING.
           # Opus 5 explicitly: the action's default tier is weaker than what this
           # gate needs — the reviewer is the only thing standing between a bad diff
-          # and an automatic merge.
-          claude_args: '--model claude-opus-5 --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(echo:*)"'
+          # and an automatic merge. Effort is medium, not the default high: the maintainer
+          # chose it to cut tokens per review; the model (and so the gate) stays Opus.
+          claude_args: '--model claude-opus-5 --effort medium --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(echo:*)"'
       - name: Publish verdict
         id: verdict
         env:
