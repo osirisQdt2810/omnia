@@ -438,6 +438,12 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                         "model",
                         "",
                     ),
+                    (
+                        "tts_model",
+                        Text("Sound model", "Model âm thanh"),
+                        "model",
+                        "",
+                    ),
                     *_admin_field(endpoint),
                 ],
                 # Marks it removable: a shipped provider cannot be deleted, one you added can.

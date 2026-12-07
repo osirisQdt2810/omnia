@@ -1,0 +1,71 @@
+"""``InferVoiceCatalog``: voices cached per (endpoint, model), with a curated fallback."""
+
+from __future__ import annotations
+
+from omnia.core.providers.infer.client_factory import InferClientFactory
+from omnia.core.providers.infer.voices import InferVoiceCatalog
+from omnia.core.providers.tts.remote.openai_compatible import OpenAICompatibleTTS
+
+_CONFIG = {"base_url": "http://127.0.0.1:8771/v1", "api_key": "tok"}
+_ANSWER = {
+    "model": "kokoro-82m",
+    "voices": [
+        {"id": "af_heart", "language": "en", "gender": "Female", "name": "Heart"}
+    ],
+}
+
+
+class TestCaching:
+    def test_one_request_per_model_unless_refreshed(self, fake_transport):
+        transport = fake_transport([(200, _ANSWER)])
+        catalog = InferVoiceCatalog(InferClientFactory(transport=transport))
+
+        first = catalog.voices(_CONFIG, "kokoro-82m")
+        second = catalog.voices(_CONFIG, "kokoro-82m")
+
+        assert first == second
+        assert len(transport.calls) == 1
+
+    def test_refresh_asks_again(self, fake_transport):
+        transport = fake_transport([(200, _ANSWER), (200, _ANSWER)])
+        catalog = InferVoiceCatalog(InferClientFactory(transport=transport))
+
+        catalog.voices(_CONFIG, "kokoro-82m")
+        catalog.voices(_CONFIG, "kokoro-82m", refresh=True)
+
+        assert len(transport.calls) == 2
+
+    def test_a_non_omnia_infer_endpoint_falls_back_to_the_curated_seed(
+        self, fake_transport
+    ):
+        transport = fake_transport(
+            [(404, {"error": {"message": "no voices", "type": "not_found"}})]
+        )
+        catalog = InferVoiceCatalog(InferClientFactory(transport=transport))
+
+        voices = catalog.voices(_CONFIG, "gpt-4o-mini-tts")
+
+        assert voices == list(OpenAICompatibleTTS.CURATED_VOICES)
+
+    def test_forget_drops_everything_without_a_config(self, fake_transport):
+        transport = fake_transport([(200, _ANSWER), (200, _ANSWER)])
+        catalog = InferVoiceCatalog(InferClientFactory(transport=transport))
+
+        catalog.voices(_CONFIG, "kokoro-82m")
+        catalog.forget()
+        catalog.voices(_CONFIG, "kokoro-82m")
+
+        assert len(transport.calls) == 2
+
+    def test_forget_one_endpoint_leaves_another(self, fake_transport):
+        transport = fake_transport([(200, _ANSWER), (200, _ANSWER), (200, _ANSWER)])
+        catalog = InferVoiceCatalog(InferClientFactory(transport=transport))
+        other = {"base_url": "http://elsewhere:9/v1"}
+
+        catalog.voices(_CONFIG, "kokoro-82m")
+        catalog.voices(other, "kokoro-82m")
+        catalog.forget(_CONFIG)
+        catalog.voices(_CONFIG, "kokoro-82m")
+        catalog.voices(other, "kokoro-82m")
+
+        assert len(transport.calls) == 3

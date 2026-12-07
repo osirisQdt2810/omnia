@@ -1,0 +1,116 @@
+"""``InferTTSProvider``: text-to-speech over an omnia-infer-compatible endpoint's ``/v1/audio/speech``.
+
+Replaces the 0.5 local engines (piper/kokoro/viet-tts, §5.1) for every endpoint of the user's own
+(``custom:<label>``): the model that used to run inside Omnia now runs in omnia-infer, reached
+over HTTP like any other endpoint (D1-D3). Registered as ``"infer"``
+(:func:`~omnia.core.providers.tts.registry.register_tts`); :meth:`~omnia.core.providers.hub.
+provider_configs.ProviderConfigs.tts_config` builds this config for any ``custom:<label>`` TTS
+choice (ADR-071).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, ClassVar, Optional
+
+from omnia.core.i18n import Text
+from omnia.core.network.http import HttpClient
+from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.infer.client_factory import InferClientFactory
+from omnia.core.providers.tts import speed as tts_speed
+from omnia.core.providers.tts.base import TTSProvider, TTSVoice
+from omnia.core.providers.tts.registry import register_tts
+from omnia.core.providers.tts.speed import NORMAL
+
+#: Said when the endpoint's card names no TTS model (omnia-infer installs with none chosen).
+_NO_MODEL = Text(
+    "This endpoint has no sound (TTS) model chosen: pick one in AI settings → 🔑 Keys → its "
+    "card → Sound model.",
+    "Endpoint này chưa chọn model giọng đọc (TTS): hãy chọn trong Cài đặt AI → 🔑 Key → thẻ của "
+    "nó → Model âm thanh.",
+)
+
+
+@register_tts("infer")
+class InferTTSProvider(TTSProvider):
+    """Synthesises through an endpoint's ``/v1/audio/speech``; voices from ``/v1/audio/voices``."""
+
+    name = "infer"
+    audio_ext = "mp3"
+    #: Never shown bare (a stored choice always names an endpoint, ``custom:<label>``): kept
+    #: so the registry's own name resolves to something readable, same as every other provider.
+    display_names: ClassVar[Mapping[str, str]] = {
+        "infer": "omnia-infer"
+    }  # i18n: keep (a name)
+    #: OpenAI's own curated voices, offered for a non-omnia-infer OpenAI-compatible endpoint
+    #: that has not answered its own ``/v1/audio/voices`` yet (§5.2: "a non-omnia OpenAI-
+    #: compatible endpoint gets OpenAI's curated voices").
+    CURATED_VOICES: ClassVar[list[TTSVoice]] = []
+
+    def __init__(
+        self, config: Mapping[str, Any], factory: Optional[InferClientFactory] = None
+    ) -> None:
+        self._config = dict(config)
+        self._factory = factory or InferClientFactory()
+
+    @classmethod
+    def from_config(
+        cls, config: dict[str, Any], http: Optional[HttpClient] = None
+    ) -> InferTTSProvider:
+        return cls(config, InferClientFactory(http))
+
+    def synthesize(
+        self,
+        text: str,
+        *,
+        lang: Optional[str] = None,
+        voice: Optional[str] = None,
+        speed: float = NORMAL,
+    ) -> bytes:
+        from omnia_infer_client.errors import InferError
+        from omnia_infer_client.schemas.openai.speech import SpeechRequest
+
+        model = str(self._config.get("model", "") or "")
+        if not model:
+            raise ProviderError(_NO_MODEL)
+        request = SpeechRequest(
+            model=model,
+            input=text,
+            voice=voice or "",
+            response_format=self.audio_ext,
+            speed=NORMAL if tts_speed.is_normal(speed) else tts_speed.clamp(speed),
+        )
+        client = self._factory.client(self._config)
+        try:
+            return client.speak(request)
+        except InferError as exc:
+            raise ProviderError(exc.message, status_code=exc.status) from exc
+
+    def voices(self) -> list[TTSVoice]:
+        """This endpoint's voices for its configured model, from ``/v1/audio/voices``.
+
+        A model the endpoint has not answered for yet (not chosen, or it cannot be reached)
+        gives an empty list rather than raising — a voice picker then falls back to its own
+        curated seed (:meth:`TTSProvider.list_voices`).
+        """
+        from omnia_infer_client.errors import InferError
+
+        model = str(self._config.get("model", "") or "")
+        if not model:
+            return []
+        try:
+            listed = self._factory.client(self._config).voices(model)
+        except (InferError, ProviderError):
+            return []
+        return [
+            TTSVoice(
+                "infer",
+                voice.id,
+                voice.language,
+                voice.name or voice.id,
+                voice.gender,
+                listed.model,
+                voice.language,
+            )
+            for voice in listed.voices
+        ]

@@ -97,6 +97,14 @@ _TTS_BUILD_CONFIGS = {
     "piper": {"provider": "piper", "model": "voice.onnx"},
     # A base_url so the sweep posts to "a server elsewhere" instead of starting the runtime.
     "kokoro": {"provider": "kokoro", "base_url": "http://127.0.0.1:9/v1"},
+    # An omnia-infer-compatible endpoint (ADR-071): the same /v1/audio/speech shape, reached
+    # through the vendored client rather than the HTTP client directly.
+    "infer": {
+        "provider": "infer",
+        "base_url": "http://127.0.0.1:9/v1",
+        "api_key": "k",
+        "model": "kokoro-82m",
+    },
 }
 # The subset whose transport is HTTP (driven through the routing fake). viettts POSTs the same
 # OpenAI-compatible /audio/speech as the openai family, so it sweeps through the routing fake
@@ -109,6 +117,7 @@ _TTS_HTTP = (
     "google_cloud",
     "viettts",
     "kokoro",
+    "infer",
 )
 
 

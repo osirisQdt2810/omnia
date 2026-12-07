@@ -1,0 +1,36 @@
+"""omnia-infer endpoints: Omnia's one provider family for every model that used to run inside
+the add-on (§5.1-§5.2, ADR-071). Every model-running algorithm now lives in omnia-infer, local or
+remote; Omnia only calls providers over HTTP, through the vendored ``omnia_infer_client``.
+
+- ``transport``: :class:`OmniaHttpTransport`, adapting :class:`~omnia.core.network.http.
+  HttpClient` to the client's ``Transport`` protocol.
+- ``client_factory``: :class:`InferClientFactory`, one endpoint's config → a built
+  ``InferClient``/``AdminClient``, woken first (ADR-068).
+- ``tts``: :class:`InferTTSProvider`, TTS over ``/v1/audio/speech`` for any endpoint of the
+  user's own.
+- ``embedder``: :class:`InferEmbedder`, sentence vectors over ``/v1/embeddings``.
+- ``voices``: :class:`InferVoiceCatalog`, one endpoint's voices for pickers and Auto-detect.
+- ``admin``: :class:`InferAdmin`, typed ``/admin`` calls with a 0.5-server fallback.
+- ``legacy_choices``: :class:`LegacyChoiceTranslator`, a stored choice naming a deleted 0.5
+  local engine, read as the local endpoint's 0.6 model (§5.4).
+"""
+
+from __future__ import annotations
+
+from omnia.core.providers.infer.admin import InferAdmin
+from omnia.core.providers.infer.client_factory import InferClientFactory
+from omnia.core.providers.infer.embedder import InferEmbedder
+from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
+from omnia.core.providers.infer.transport import OmniaHttpTransport
+from omnia.core.providers.infer.tts import InferTTSProvider
+from omnia.core.providers.infer.voices import InferVoiceCatalog
+
+__all__ = [
+    "InferAdmin",
+    "InferClientFactory",
+    "InferEmbedder",
+    "InferTTSProvider",
+    "InferVoiceCatalog",
+    "LegacyChoiceTranslator",
+    "OmniaHttpTransport",
+]

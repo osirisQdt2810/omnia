@@ -1,0 +1,98 @@
+"""``InferClientFactory``: one endpoint's flattened config → a built ``InferClient``/``AdminClient``.
+
+The one place that turns a provider config dict (``base_url``, ``api_key``, ``runtime``) into a
+vendored ``omnia_infer_client`` client, wired to Omnia's own HTTP transport
+(:class:`~omnia.core.providers.infer.transport.OmniaHttpTransport`) and woken before every call
+through the waker registry (ADR-068) when its endpoint is a local runtime's. Every public client
+class forwards each call to a freshly resolved client rather than holding one across calls, so a
+cached, long-lived caller (:class:`~omnia.core.providers.infer.tts.InferTTSProvider`, built once
+per profile by :class:`~omnia.core.providers.hub.ProviderHub`) still wakes the runtime on EVERY
+call, not just when it was first built.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Optional
+
+from omnia.core.i18n import Text
+from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.infer.transport import OmniaHttpTransport
+from omnia.core.runtime.wakers import endpoint_waker
+
+if TYPE_CHECKING:
+    from omnia_infer_client import AdminClient, InferClient
+    from omnia_infer_client.transport import Transport
+
+    from omnia.core.network.http import HttpClient
+
+#: Said when a config names no endpoint to talk to (an empty ``base_url``): the caller asked
+#: for a client before anything was configured.
+_NO_ENDPOINT = Text(
+    "No endpoint is configured for this.",
+    "Chưa có endpoint nào được cấu hình cho việc này.",
+)
+
+
+class InferClientFactory:
+    """Builds ``InferClient``/``AdminClient`` for one endpoint's flattened config.
+
+    Args:
+        http: The HTTP client :class:`~omnia.core.providers.infer.transport.OmniaHttpTransport`
+            goes through (DIP), used when ``transport`` is not given.
+        transport: The client's own ``Transport`` directly — a test's fake, bypassing
+            ``OmniaHttpTransport``/``HttpClient`` entirely (the acceptance tests' "HTTP mocked
+            through Transport" pattern).
+    """
+
+    def __init__(
+        self, http: Optional[HttpClient] = None, transport: Optional[Transport] = None
+    ) -> None:
+        self._http = http
+        self._transport = transport
+
+    def wake(self, config: Mapping[str, Any]) -> None:
+        """Make sure a local runtime serving this endpoint is up, before a call reaches it.
+
+        A no-op for any endpoint not served by a runtime Omnia manages (every remote server,
+        and a local one the learner started by hand): see
+        :func:`omnia.core.runtime.wakers.endpoint_waker`.
+        """
+        waker = endpoint_waker(
+            str(config.get("runtime", "") or ""), str(config.get("base_url", "") or "")
+        )
+        if waker is not None:
+            waker.wake()
+
+    def client(self, config: Mapping[str, Any]) -> InferClient:
+        """This endpoint's ``/v1`` client, woken first."""
+        from omnia_infer_client import InferClient
+
+        self.wake(config)
+        base_url, api_key = self._address(config)
+        return InferClient(base_url, api_key, transport=self._transport_for())
+
+    def admin(self, config: Mapping[str, Any]) -> AdminClient:
+        """This endpoint's ``/admin`` client, woken first."""
+        from omnia_infer_client import AdminClient
+
+        self.wake(config)
+        base_url, api_key = self._address(config)
+        return AdminClient(base_url, api_key, transport=self._transport_for())
+
+    def _transport_for(self) -> Transport:
+        return self._transport or OmniaHttpTransport(self._http)
+
+    @staticmethod
+    def _address(config: Mapping[str, Any]) -> tuple[str, str]:
+        """``(server root, api key)``: strips the OpenAI-family ``/v1`` suffix an endpoint's
+        Base URL carries, since ``ApiPaths`` already includes ``/v1``/``/admin`` in every path.
+        """
+        base_url = str(config.get("base_url", "") or "").strip()
+        if not base_url:
+            raise ProviderError(_NO_ENDPOINT)
+        root = base_url.rstrip("/")
+        if root.endswith("/v1"):
+            root = root[: -len("/v1")]
+        api_key = str(config.get("api_key", "") or "")
+        return root, api_key

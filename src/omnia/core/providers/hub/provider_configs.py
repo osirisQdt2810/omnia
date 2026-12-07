@@ -10,7 +10,12 @@ from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 
 if TYPE_CHECKING:
-    from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
+    from omnia.core.config.models import (
+        EmbeddingSettings,
+        LLMSettings,
+        STTSettings,
+        TTSSettings,
+    )
 
 #: What a use of the retired ``openai_compatible`` slot is told when the slot had no address,
 #: so there was nothing to move into a named endpoint (ADR-022).
@@ -92,6 +97,12 @@ class ProviderConfigs:
             return None
         return cast("STTSettings", self._repo.stt_settings())
 
+    def embeddings_settings(self) -> Optional[EmbeddingSettings]:
+        """The sentence-vectors settings (ADR-071), or None for a snapshot hub without them."""
+        if self._repo is None or not hasattr(self._repo, "embeddings_settings"):
+            return None
+        return cast("EmbeddingSettings", self._repo.embeddings_settings())
+
     def llm_config(self, provider: str = "") -> dict[str, Any]:
         """Flatten the active (or named ``provider``) ``[llm.<provider>]`` subsection.
 
@@ -149,17 +160,30 @@ class ProviderConfigs:
             return {}
         return self.llm_settings.gemini_vertex.google_auth()
 
+    #: 0.5 local engines, deleted in 0.6 (§5.1): a choice naming one is translated (§5.4).
+    _LEGACY_TTS_ENGINES = ("piper", "kokoro", "viettts")
+
     def tts_config(self, provider: str = "") -> dict[str, Any]:
         """Flatten the active (or named ``provider``) ``[tts.<provider>]`` subsection.
 
         ``provider`` selects a non-active subsection (e.g. an Auto-detect voice's provider, or a
-        per-field override); empty = the configured active provider. Keeps the google_cloud
-        vertex-auth bridge for whichever provider is google_cloud.
+        per-field override); empty = the configured active provider. One of the user's own
+        endpoints (``custom:<label>``) is built as :class:`~omnia.core.providers.infer.tts.
+        InferTTSProvider` from its card's ``tts_model``/``tts_mode`` (:meth:`endpoint_tts_config`,
+        ADR-071); a deleted 0.5 local engine (``piper``/``kokoro``/``viettts``) is translated
+        first (:meth:`_legacy_tts_config`, §5.4). Keeps the google_cloud vertex-auth bridge for
+        whichever provider is google_cloud.
         """
+        from omnia.core.config.models import custom_provider_label
+
         settings = self.tts_settings
         if settings is None:
             return {"provider": provider} if provider else {}
         name = provider or settings.provider
+        if name in self._LEGACY_TTS_ENGINES and self._repo is not None:
+            return self._legacy_tts_config(name)
+        if custom_provider_label(name):
+            return self.endpoint_tts_config(name)
         config: dict[str, Any] = {"provider": name}
         sub = getattr(settings, name, None)
         if isinstance(sub, BaseModel):
@@ -167,6 +191,86 @@ class ProviderConfigs:
         # google_cloud authenticates with the same Google service account as gemini_vertex.
         if name == "google_cloud":
             config = {**self.vertex_auth(), **config}
+        return config
+
+    def _legacy_tts_config(self, name: str) -> dict[str, Any]:
+        """``piper``/``kokoro``/``viettts`` → the local endpoint's 0.6 model (D2, §5.4).
+
+        A remote Kokoro server (``[tts.kokoro].base_url`` set) is the one case the translation
+        leaves OUTSIDE omnia-infer: it was never the managed runtime's, so it stays an ordinary
+        ``openai_compatible`` endpoint, read straight from its old fields.
+        """
+        from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
+        from omnia.core.providers.presets import AIChoice
+
+        translator = LegacyChoiceTranslator(self._repo)
+        if name == "kokoro":
+            raw = self._raw_tts("kokoro")
+            if str(raw.get("base_url", "") or ""):
+                return {
+                    "provider": "openai_compatible",
+                    "base_url": str(raw["base_url"]),
+                    "model": "kokoro",
+                    "voice": str(raw.get("voice", "") or ""),
+                }
+        translated = translator.tts(AIChoice(name, ""))
+        config = self.endpoint_tts_config(translated.provider)
+        if not config.get("model"):
+            config["model"] = translated.model
+        if not config.get("mode"):
+            config["mode"] = translated.mode
+        return config
+
+    def _raw_tts(self, provider: str) -> dict[str, Any]:
+        """The OLD, untyped ``[tts.<provider>]`` table (its settings model is gone, §5.1)."""
+        section = self._repo.raw_section("tts") if self._repo is not None else {}
+        sub = section.get(provider, {}) if isinstance(section, dict) else {}
+        return sub if isinstance(sub, dict) else {}
+
+    def endpoint_tts_config(self, provider: str) -> dict[str, Any]:
+        """An endpoint of the user's own as an ``infer`` TTS config (ADR-071).
+
+        Its model is the endpoint's own ``tts_model`` (chosen on its card in Keys — picking it
+        there is what made the server fetch and load it); its ``mode`` the card's ``tts_mode``.
+        An endpoint that no longer exists is left as its own name, read the same way
+        :meth:`llm_config` leaves a removed endpoint's id for the registry to report unknown.
+        """
+        settings = self.llm_settings
+        sub = settings.subsection(provider) if settings is not None else None
+        if not isinstance(sub, BaseModel):
+            return {"provider": provider}
+        data = sub.dict()
+        config: dict[str, Any] = {
+            "provider": "infer",
+            "base_url": str(data.get("base_url") or ""),
+            # A server of the user's own may check no key; the protocol still sends one.
+            "api_key": str(data.get("api_key") or "none"),
+            "runtime": str(data.get("runtime") or ""),
+            "mode": str(data.get("tts_mode") or ""),
+        }
+        if data.get("tts_model"):
+            config["model"] = str(data["tts_model"])
+        return config
+
+    def embeddings_config(self) -> dict[str, Any]:
+        """Flatten ``[embeddings]`` into an ``infer`` config, or ``{}`` with nothing chosen yet.
+
+        There is no shipped embeddings provider (D2): the only ``provider`` ``[embeddings]`` can
+        name is one of the user's own endpoints. The empty-dict case (no provider configured, or
+        no repo to read one from) is resolved by
+        :class:`~omnia.core.providers.infer.legacy_choices.LegacyChoiceTranslator`, which falls
+        back to this computer's omnia-infer endpoint when the learner has added one.
+        """
+        settings = self.embeddings_settings()
+        if settings is None or not settings.provider:
+            return {}
+        config = self.endpoint_tts_config(settings.provider)
+        config["provider"] = "infer"
+        config["mode"] = settings.mode
+        if settings.model:
+            config["model"] = settings.model
+        else:
+            config.pop("model", None)
         return config
 
     def stt_config(self, provider: str = "") -> dict[str, Any]:
