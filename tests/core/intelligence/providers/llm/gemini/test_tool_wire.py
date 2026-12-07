@@ -1,4 +1,4 @@
-"""Gemini function calling (``gemini_tool_wire.py``, ADR-070): request and answer shapes."""
+"""Gemini function calling (``tool_wire.py``, ADR-070): request and answer shapes."""
 
 from __future__ import annotations
 
