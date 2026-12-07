@@ -22,7 +22,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import t, tr
+from omnia.core.language.i18n import t, tr
 from omnia.gui.smart_notes.dependency_graph import DependencyGraphPayload
 from omnia.gui.smart_notes.dialogs.context import (
     SmartNotesContext,

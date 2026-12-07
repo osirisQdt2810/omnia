@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.core.assistant.reply import ReplyKind
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.runtime.omnia_infer import STOPPED_MESSAGE
 
 _MESSAGES: dict[ReplyKind, Text] = {

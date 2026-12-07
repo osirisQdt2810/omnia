@@ -9,7 +9,7 @@ import urllib.request
 from collections.abc import Callable, Iterator
 from typing import Any, Optional, TypeVar
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.network.http.client import DEFAULT_TIMEOUT, HttpClient
 from omnia.core.network.http.multipart import MultipartFile, encode_multipart
 from omnia.core.network.http.retry import RetryPolicy, parse_retry_after

@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import omnia.gui.typed_accuracy as _ta_gui
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.gui.typed_accuracy.stats_injector import StatsInjector
 
 _WEB_DIR = Path(_ta_gui.__file__).resolve().parent / "web"

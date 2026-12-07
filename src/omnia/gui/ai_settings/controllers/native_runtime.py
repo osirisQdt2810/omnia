@@ -17,7 +17,7 @@ from typing import Any
 
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.gui.ai_settings.context import AiSettingsContext
 from omnia.gui.ai_settings.html import native_runtimes_payload, set_native_runtime
 

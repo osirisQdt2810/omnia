@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.i18n import tr
+from omnia.core.language.i18n import tr
 from omnia.core.plugin import FeaturePlugin
 from omnia.gui.settings.page import StatusLines
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin

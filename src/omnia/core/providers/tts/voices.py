@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.tts.base import TTSVoice
 from omnia.core.providers.tts.registry import TTS_REGISTRY
 
@@ -35,7 +35,7 @@ _LANGUAGE_ONLY_TTS_PROVIDERS: tuple[str, ...] = ("google_translate",)
 # ``code`` is the ISO 639-1 code. A broad set so a detected language usually has a row to map;
 # there is no per-field Language picker (a voice fixes the language, else the engine
 # auto-detects and resolves through [tts.auto_voices]). Each ``label`` is a
-# :class:`~omnia.core.i18n.Text`: the English name, carrying its Vietnamese.
+# :class:`~omnia.core.language.i18n.Text`: the English name, carrying its Vietnamese.
 LANGUAGES: list[dict[str, str]] = [
     {"code": "ar", "label": Text("Arabic", "Tiếng Ả Rập")},
     {"code": "bn", "label": Text("Bengali", "Tiếng Bengal")},

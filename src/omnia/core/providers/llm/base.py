@@ -11,7 +11,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, ClassVar, Optional, Union
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.base import ProviderBase
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec

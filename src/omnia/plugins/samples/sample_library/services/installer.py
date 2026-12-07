@@ -28,7 +28,7 @@ import enum
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.i18n import Text, join, t
+from omnia.core.language.i18n import Text, join, t
 from omnia.plugins.samples.sample_library.domain.catalog import Sample
 from omnia.plugins.samples.sample_library.domain.note_type import (
     NoteTypeDiff,

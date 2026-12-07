@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from omnia.core.i18n import t, tr
+from omnia.core.language.i18n import t, tr
 
 if TYPE_CHECKING:
     pass

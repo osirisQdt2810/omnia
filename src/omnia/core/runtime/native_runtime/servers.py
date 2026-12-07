@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime.process import ProcessRunner, SubprocessRunner
 from omnia.core.runtime.native_runtime.spec import NativeRuntimeSpec

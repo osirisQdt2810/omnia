@@ -6,7 +6,7 @@ import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.i18n import tr
+from omnia.core.language.i18n import tr
 from omnia.gui.settings.controls.field_choices import FieldChoice, FieldChoices
 from omnia.gui.settings.controls.model_choices import ModelChoices
 from omnia.gui.settings.controls.note_type_map import NoteTypeMap

@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from typing import Optional
 
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 
 #: *omnia-infer · this computer*: the learner's own runtime, recognised by address (ADR-068).
 _HINT_THIS_COMPUTER = Text("omnia-infer · this computer", "omnia-infer · máy này")

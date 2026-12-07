@@ -6,7 +6,7 @@ import json
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.gui.settings.controls.feature_models import FeatureModels
 from omnia.gui.settings.controls.model_choices import ModelChoices

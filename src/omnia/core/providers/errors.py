@@ -51,7 +51,7 @@ def readable(exc: ProviderError) -> ProviderError:
     """``exc`` with its message replaced by the server's own, status code kept.
 
     A message with no server words in it is kept as it was raised — a
-    :class:`~omnia.core.i18n.Text` keeps its Vietnamese.
+    :class:`~omnia.core.language.i18n.Text` keeps its Vietnamese.
     """
     message = exc.args[0] if exc.args else ""
     said = server_message(str(message))

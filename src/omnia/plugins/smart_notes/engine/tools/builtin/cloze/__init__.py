@@ -34,7 +34,7 @@ replaced by a letter hint — and they answer different needs:
 The two shapes are genuinely different things, which is why this is one choice rather than two
 switches. Anki's markup makes a cloze CARD — the note type has to have a cloze template, the
 answer stays in the text, and anything that unwraps the markup can read it
-(:func:`omnia.core.lang.text.strip_markup` does exactly that, which is why speaking such a
+(:func:`omnia.core.language.notes.text.strip_markup` does exactly that, which is why speaking such a
 field needs the ``cloze_audio`` tool). The letter formats make ordinary text: no template
 requirement, nothing to unwrap, and no answer in the field at all.
 

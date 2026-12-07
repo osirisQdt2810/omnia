@@ -18,7 +18,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import message_of, t
+from omnia.core.language.i18n import message_of, t
 from omnia.core.pronunciation.check import CheckReport, CheckState, CheckVoice, Heard
 from omnia.core.providers.stt.base import DetailedTranscript, audio_mime
 

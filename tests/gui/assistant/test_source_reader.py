@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.guides import GuideCatalog, GuideDocument, TitledGuide
+from omnia.core.language.guides import GuideCatalog, GuideDocument, TitledGuide
 from omnia.gui.assistant import SourceReader
 
 _EN = (

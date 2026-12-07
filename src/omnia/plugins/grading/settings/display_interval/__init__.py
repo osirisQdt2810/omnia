@@ -53,7 +53,7 @@ import omnia.gui.display_interval as _di_gui
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.components.sections import SectionSetting
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.plugin import PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES

@@ -8,7 +8,7 @@ from typing import Optional, Union
 
 from omnia.core.assistant.knowledge.manual_links import ManualLink
 from omnia.core.assistant.knowledge.passage import SourceRef
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 
 class ReplyKind(Enum):

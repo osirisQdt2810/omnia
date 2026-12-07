@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.guides import TitledGuide
+from omnia.core.language.guides import TitledGuide
 from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.services import SampleGuideShelf
 

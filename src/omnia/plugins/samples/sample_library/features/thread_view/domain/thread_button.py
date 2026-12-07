@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.core.reviewer.placement.card_slot import CARD_SLOT, CardSlot
 from omnia.core.reviewer.side import normalize_side
 

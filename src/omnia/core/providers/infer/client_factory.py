@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.infer.transport import OmniaHttpTransport
 from omnia.core.runtime.wakers import endpoint_waker

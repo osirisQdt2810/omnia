@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.gui.embedded import FrameHost
 from omnia.gui.note_maintenance.page import NoteMaintenancePage
 from omnia.gui.web_dialog import WebDialog

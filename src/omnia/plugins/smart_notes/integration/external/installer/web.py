@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Optional
 from urllib.parse import quote
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, t
+from omnia.core.language.i18n import Text, t
 from omnia.plugins.smart_notes.integration.external.installer.commands import (
     CommandRunner,
     InstallError,

@@ -12,8 +12,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import ClassVar, Optional
 
-from omnia.core.guides import GuideDocument, TitledGuide
-from omnia.core.i18n import DEFAULT_LANGUAGE
+from omnia.core.language.guides import GuideDocument, TitledGuide
+from omnia.core.language.i18n import DEFAULT_LANGUAGE
 from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
 
 

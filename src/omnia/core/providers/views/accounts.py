@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 
 if TYPE_CHECKING:
     from omnia.core.components.config import LLMSettings, TTSSettings
@@ -258,7 +258,7 @@ def stt_options() -> Row:
 #: OpenRouter exposes a live balance to an API key (``credit="live"`` → a real quota bar);
 #: everyone else keeps quota in their own console (``credit="note"`` → an honest note, never a
 #: fabricated bar). ``console`` is a [label, url] pair the page opens via the ``open_url`` op.
-#: Every word a card shows is a :class:`~omnia.core.i18n.Text`; :func:`key_cards` resolves them.
+#: Every word a card shows is a :class:`~omnia.core.language.i18n.Text`; :func:`key_cards` resolves them.
 KEY_CARD_SPECS: list[Row] = [
     {
         "id": "gemini",

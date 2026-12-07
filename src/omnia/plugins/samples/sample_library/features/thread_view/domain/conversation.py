@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.core.reviewer.side import ANSWER
 from omnia.plugins.samples.sample_library.features.thread_view.domain.thread_spec import (
     ThreadNote,

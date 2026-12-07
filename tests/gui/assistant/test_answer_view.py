@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
 from omnia.core.assistant import AssistantReply, Citation, ReplyKind
 from omnia.core.assistant.knowledge import ManualLink, SourceRef
+from omnia.core.language import i18n
 from omnia.gui.assistant import AnswerView
 
 _REF = SourceRef(

@@ -44,7 +44,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: The empty pair: no reason, no notice, no detail.
 NO_TEXT = Text("", "")  # i18n: keep (empty)

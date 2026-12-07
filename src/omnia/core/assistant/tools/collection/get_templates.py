@@ -21,7 +21,7 @@ from omnia.core.assistant.collection.snapshot import quoted
 from omnia.core.assistant.prompting.source_ledger import SourceLedger
 from omnia.core.assistant.retrieval.tokenizer import fold
 from omnia.core.assistant.tools.assistant_tool import AssistantTool
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 
 class GetTemplatesTool(AssistantTool):

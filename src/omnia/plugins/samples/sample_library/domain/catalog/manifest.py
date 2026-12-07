@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.samples.sample_library.domain.catalog.changes import ChangeLog
 from omnia.plugins.samples.sample_library.domain.catalog.declarations import (
     RecommendedSetting,
@@ -41,7 +41,7 @@ class SampleManifest:
     manifest written before translations names); the optional ``guides`` map adds the other
     languages and may restate or replace the English one.
 
-    ``summary`` is a :class:`~omnia.core.i18n.Text`: the manifest's English ``summary`` with the
+    ``summary`` is a :class:`~omnia.core.language.i18n.Text`: the manifest's English ``summary`` with the
     optional ``summaries`` map's Vietnamese (``{"vi": "…"}``); a manifest without one reads
     English in both languages, as every manifest did before.
 

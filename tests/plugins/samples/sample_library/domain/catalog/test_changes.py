@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core import i18n
-from omnia.core.i18n import tr
+from omnia.core.language import i18n
+from omnia.core.language.i18n import tr
 from omnia.plugins.samples.sample_library.domain.catalog import (
     ChangeLog,
     ManifestError,

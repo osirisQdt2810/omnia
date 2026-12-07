@@ -19,7 +19,7 @@ from omnia.core.assistant.collection.collection_context import CollectionContext
 from omnia.core.assistant.prompting.source_ledger import SourceLedger
 from omnia.core.assistant.tools.assistant_tool import AssistantTool
 from omnia.core.assistant.tools.collection.note_text import NoteText
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 
 class GetNoteTool(AssistantTool):

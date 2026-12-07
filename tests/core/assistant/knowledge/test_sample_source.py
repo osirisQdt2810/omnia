@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.core.assistant.knowledge import SampleGuideSource
-from omnia.core.guides import GuideDocument, TitledGuide
+from omnia.core.language.guides import GuideDocument, TitledGuide
 
 
 class _Shelf:

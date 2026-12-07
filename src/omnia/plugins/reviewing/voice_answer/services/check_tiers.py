@@ -7,7 +7,7 @@ from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.check.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.domain.check.coverage import CoverageReport

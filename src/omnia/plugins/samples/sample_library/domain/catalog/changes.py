@@ -16,7 +16,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.samples.sample_library.domain.catalog.validation import (
     ManifestError,
     parse_version,

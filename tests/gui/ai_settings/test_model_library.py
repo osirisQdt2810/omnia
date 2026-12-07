@@ -8,7 +8,7 @@ import types
 
 import pytest
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.omnia_infer import ModelLibraryView, RuntimeStatus, SetupState
 from omnia.gui.ai_settings.html import build_ai_settings_html
@@ -929,7 +929,7 @@ class TestThePage:
         assert text == "That is not possible right now" and after == before + 1
 
     def test_the_vietnamese_page_draws_its_own_words(self, run_in_page, script):
-        from omnia.core.i18n import set_language
+        from omnia.core.language.i18n import set_language
 
         set_language("vi")
         payload = _page_payload()

@@ -74,7 +74,7 @@ def note_type_typed_template_names(
     model = col.models.by_name(note_type)
     if model is None:
         return []
-    from omnia.core.lang.card_template import asks_typing
+    from omnia.core.language.notes.card_template import asks_typing
 
     return [t["name"] for t in model["tmpls"] if asks_typing(str(t.get("qfmt", "")))]
 
@@ -401,7 +401,7 @@ def note_type_rows(col: Optional[Any] = None) -> list[dict[str, Any]]:
     """Every note type: ``{name, fields, templates: [(name, asks typing)], cloze, notes}``."""
     if col is None:
         col = anki_compat.main_window().col
-    from omnia.core.lang.card_template import asks_typing
+    from omnia.core.language.notes.card_template import asks_typing
 
     counts = {
         int(mid): int(n)

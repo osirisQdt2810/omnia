@@ -22,7 +22,7 @@ from omnia.core.components.config.repository.provider_writer import (
 from omnia.core.components.config.storage.loader import BaseConfigLoader
 from omnia.core.components.config.storage.secrets_store import SecretsStore
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 _logger = get_logger("config")
 

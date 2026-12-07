@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.gui.settings.page import Overview, category_models
 from tests.gui.settings.page.fixtures import feature, sample, section_tab
 

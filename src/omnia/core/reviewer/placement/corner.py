@@ -24,14 +24,14 @@ Two widgets moved to the same corner overlap: the guides say to keep them apart.
 
 A bottom corner stacks its children upwards, so a panel opens above its button.
 
-Pure: only :mod:`omnia.core.i18n`.
+Pure: only :mod:`omnia.core.language.i18n`.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: The corners of the card area a widget may sit in, as stored in settings.
 CORNERS: tuple[str, ...] = ("top_right", "top_left", "bottom_right", "bottom_left")

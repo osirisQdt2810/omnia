@@ -13,7 +13,7 @@ import html
 import re
 from itertools import groupby
 
-from omnia.core.i18n import ShortcutLabel, t
+from omnia.core.language.i18n import ShortcutLabel, t
 
 #: The page's own glyphs (24x24, stroked), beside the features' and panes' icons.
 ICONS = {

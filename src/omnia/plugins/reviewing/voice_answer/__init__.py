@@ -51,12 +51,13 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional, cast
 
-from omnia.core import anki_compat, i18n
+from omnia.core import anki_compat
 from omnia.core.audio.live_input import LiveMicInput
 from omnia.core.audio.recorder import MicRecorder
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, tr
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, tr
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.providers.presets import AIChoice, AINeed
 from omnia.core.registry import register

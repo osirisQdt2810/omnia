@@ -23,7 +23,7 @@ import this one (the dependency runs one way).
 
 from __future__ import annotations
 
-from omnia.core.i18n import t, tr
+from omnia.core.language.i18n import t, tr
 from omnia.core.providers.llm import (
     _IMAGE_MODELS,
     _TEXT_MODELS,

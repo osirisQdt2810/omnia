@@ -1,10 +1,10 @@
-"""English or Vietnamese, from a short text (``core/lang/language_guess.py``, ADR-070)."""
+"""English or Vietnamese, from a short text (``core/language/notes/language_guess.py``, ADR-070)."""
 
 from __future__ import annotations
 
 import pytest
 
-from omnia.core.lang import LanguageGuess
+from omnia.core.language.notes import LanguageGuess
 
 
 class TestLanguageGuess:

@@ -23,7 +23,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.i18n import Text, join, tr
+from omnia.core.language.i18n import Text, join, tr
 from omnia.core.runtime.omnia_infer.report.job import JobStatus
 from omnia.core.runtime.omnia_infer.report.reasons import (
     reason_text,

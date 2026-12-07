@@ -32,7 +32,7 @@ from omnia.core.assistant.collection.snapshot import quoted
 from omnia.core.assistant.knowledge.passage import Passage, SourceRef
 from omnia.core.assistant.prompting.source_ledger import SourceLedger
 from omnia.core.assistant.tools.assistant_tool import AssistantTool
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 
 @dataclass(frozen=True)

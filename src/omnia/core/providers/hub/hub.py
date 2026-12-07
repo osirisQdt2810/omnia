@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Optional, cast
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.endpoints.waking import RuntimeWakingLLMProvider
 from omnia.core.providers.endpoints.waking_stt import RuntimeWakingSTTProvider
 from omnia.core.providers.errors import ProviderError

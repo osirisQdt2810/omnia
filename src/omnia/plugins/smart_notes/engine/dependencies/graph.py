@@ -26,7 +26,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.smart_notes.engine.dependencies.ordering import SmartNotesCycleError
 from omnia.plugins.smart_notes.engine.rules import (
     blocking_prerequisites,

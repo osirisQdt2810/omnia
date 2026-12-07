@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import Any, Optional, TypeVar
 
 from omnia.core import anki_compat
-from omnia.core.i18n import tr
+from omnia.core.language.i18n import tr
 
 T = TypeVar("T")
 
@@ -33,7 +33,7 @@ def run_in_background(
         on_success: Main-thread callback receiving the result.
         on_failure: Optional main-thread callback receiving an exception.
         parent: Qt parent for the operation (defaults to ``mw``).
-        label: Optional progress-dialog label (a :class:`~omnia.core.i18n.Text` is shown in
+        label: Optional progress-dialog label (a :class:`~omnia.core.language.i18n.Text` is shown in
             Omnia's current language).
         uses_collection: Whether ``op`` touches the collection. **False takes Anki's word for
             it**: ``TaskManager`` owns exactly one collection thread

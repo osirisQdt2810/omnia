@@ -145,7 +145,7 @@ def _run(run_in_page, *steps: str, sample: dict = _SAMPLE) -> list:
 
 def _shipped(tmp_path) -> dict:
     """What Python sends for the shipped Interview Speaking sample, its note type here."""
-    from omnia.core.guides import GuideCatalog
+    from omnia.core.language.guides import GuideCatalog
     from omnia.gui.sample_library.pane import SamplePanes
     from omnia.gui.settings.controls.collection_choices import CollectionChoices
     from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
@@ -180,7 +180,7 @@ def _shipped(tmp_path) -> dict:
 
 def _outdated(tmp_path) -> dict:
     """What Python sends for the shipped Learning Quiz installed at 1.1.0, its note type here."""
-    from omnia.core.guides import GuideCatalog
+    from omnia.core.language.guides import GuideCatalog
     from omnia.gui.sample_library.pane import SamplePanes
     from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
     from tests.conftest import REPO_ROOT

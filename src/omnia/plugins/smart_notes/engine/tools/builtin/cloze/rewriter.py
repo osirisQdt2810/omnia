@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Optional
 
-from omnia.core.lang.word_forms import (
+from omnia.core.language.notes.word_forms import (
     UNAMBIGUOUS_IRREGULAR,
     Deinflector,
     word_variants,

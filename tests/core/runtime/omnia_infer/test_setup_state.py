@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.runtime.omnia_infer.setup_state import (
     InvalidTransition,
     OmniaInferSetup,

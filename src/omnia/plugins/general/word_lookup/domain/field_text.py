@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from omnia.core.lang.text import strip_markup
+from omnia.core.language.notes.text import strip_markup
 
 # Anki's media/markup syntaxes that must never reach the UI as raw text.
 _SOUND_RE = re.compile(r"\[sound:([^\]]+)\]", re.IGNORECASE)
@@ -33,7 +33,7 @@ class FieldText:
     def strip_html(value: str) -> str:
         """Return ``value`` as plain readable text, KEEPING the author's line breaks.
 
-        A thin alias over the shared :func:`omnia.core.lang.text.strip_markup`. The lookup panel and
+        A thin alias over the shared :func:`omnia.core.language.notes.text.strip_markup`. The lookup panel and
         text-to-speech need exactly the same cleaning, and two copies would drift — a fix applied to
         one (media refs, cloze, entities) would silently miss the other.
         """

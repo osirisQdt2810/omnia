@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: Reports one human-readable progress line (shown next to the install button).
 Progress = Callable[[str], None]

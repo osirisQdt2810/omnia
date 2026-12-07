@@ -27,7 +27,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, shortcut_label, t
+from omnia.core.language.i18n import Text, shortcut_label, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.web_injector import WebAsset

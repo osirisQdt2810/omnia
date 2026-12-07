@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import omnia.plugins  # noqa: F401  (registration side effect)
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.registry import registered_features
 
 

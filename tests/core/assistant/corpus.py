@@ -7,7 +7,7 @@ from pathlib import Path
 
 from omnia.core.assistant.knowledge import SampleGuideSource
 from omnia.core.assistant.knowledge_base import KnowledgeBase
-from omnia.core.guides import GuideCatalog
+from omnia.core.language.guides import GuideCatalog
 from tests.conftest import SRC_ROOT
 
 AUTO_FLIP = """# Auto Flip

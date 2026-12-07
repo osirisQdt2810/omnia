@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.guides import GuideSections
+from omnia.core.language.guides import GuideSections
 
 
 class TestSplit:

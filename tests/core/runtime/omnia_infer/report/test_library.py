@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from omnia.core.i18n import Text, set_language
+from omnia.core.language.i18n import Text, set_language
 from omnia.core.runtime.omnia_infer.report import (
     PAGES,
     LibraryFilter,

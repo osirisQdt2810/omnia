@@ -31,7 +31,7 @@ from pydantic import ValidationError
 
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.config.schema import schema_from_model
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.settings.controls.note_type_map import KIND, NoteTypeMap
 from omnia.gui.settings.form.config_panel import (
     ShortcutDescriber,

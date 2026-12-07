@@ -23,7 +23,7 @@ import re
 from typing import TYPE_CHECKING
 
 from omnia import envs
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.tools import GENERATION_KINDS
 from omnia.plugins.smart_notes.engine.tools.base import INPUT_KINDS

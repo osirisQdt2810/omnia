@@ -18,8 +18,8 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-# The dialog speaks Omnia's one interface language (core/i18n); English is the fallback.
-from omnia.core.i18n import DEFAULT_LANGUAGE
+# The dialog speaks Omnia's one interface language (core/language/i18n); English is the fallback.
+from omnia.core.language.i18n import DEFAULT_LANGUAGE
 
 TERM_SCHEME = "term"
 SETTING_SCHEME = "setting"

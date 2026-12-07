@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR, ButtonLook
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, EaseDecision, GraderStatus
 from omnia.core.reviewer.side import ANSWER, QUESTION

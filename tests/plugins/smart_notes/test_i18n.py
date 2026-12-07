@@ -14,8 +14,8 @@ import logging
 
 import pytest
 
-from omnia.core import i18n
-from omnia.core.i18n import Text, tr
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, tr
 from omnia.gui.smart_notes.html import build_smart_notes_html
 from omnia.plugins.smart_notes.engine.tools import ToolContext, risky_operations
 from omnia.plugins.smart_notes.engine.tools.builtin.cloze import FORMATS
@@ -119,7 +119,7 @@ class TestMessagesKeepEnglishUnderneath:
         )
 
     def test_an_exhausted_chain_logs_english_and_shows_vietnamese(self, vietnamese):
-        from omnia.core.i18n import message_of, text_of
+        from omnia.core.language.i18n import message_of, text_of
         from omnia.core.providers import ProviderError
         from omnia.plugins.smart_notes.engine.tools.pipeline import (
             ToolAttempt,
@@ -150,7 +150,7 @@ class TestMessagesKeepEnglishUnderneath:
         )
 
     def test_a_transfer_error_logs_english_and_shows_vietnamese(self, vietnamese):
-        from omnia.core.i18n import message_of
+        from omnia.core.language.i18n import message_of
         from omnia.plugins.smart_notes.transfer.bundle import BundleError, parse_bundle
 
         with pytest.raises(BundleError) as caught:
@@ -162,7 +162,7 @@ class TestMessagesKeepEnglishUnderneath:
     def test_a_prompt_syntax_error_reads_in_vietnamese_only_at_the_page(
         self, vietnamese
     ):
-        from omnia.core.i18n import tr
+        from omnia.core.language.i18n import tr
         from omnia.plugins.smart_notes.engine.interpolation import validate_brace_syntax
 
         (error,) = validate_brace_syntax("{{Word")

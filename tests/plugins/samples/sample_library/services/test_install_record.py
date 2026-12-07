@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.plugins.samples.sample_library.domain.catalog import (
     SampleCatalog,
     VoiceAnswerFields,
@@ -178,7 +178,7 @@ class TestInstallLedger:
 
 
 class TestGuideLanguage:
-    """The library's guides are read in Omnia's one language (``core/i18n``)."""
+    """The library's guides are read in Omnia's one language (``core/language/i18n``)."""
 
     def test_the_guides_follow_omnias_language(self, catalog, tmp_path):
         library = SampleLibrary.build(

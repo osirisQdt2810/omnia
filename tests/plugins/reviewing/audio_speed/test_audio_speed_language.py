@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.plugins.reviewing.audio_speed.logic import (
     ANSWER,
     BOTH,

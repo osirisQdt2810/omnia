@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.core.components.config.fields import Band, Bands, ConfigField
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.gui.settings.page import SampleModel, SearchIndex, category_models
 from tests.gui.settings.page.fixtures import (
     feature,
@@ -173,7 +173,7 @@ class TestTheIndex:
         ]
 
     def test_it_holds_the_current_language_and_never_help_text(self):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         i18n.set_language("vi")
         fields = {

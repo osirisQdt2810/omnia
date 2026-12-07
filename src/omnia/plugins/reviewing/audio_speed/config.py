@@ -15,7 +15,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 # The headings the settings panel groups the fields under, in order.
 _SPEED = Text("Speed", "Tốc độ")

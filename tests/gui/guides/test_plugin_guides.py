@@ -2,7 +2,7 @@
 
 Registry-wide, so a new plugin cannot land without its ``usage`` line and its guide: the card's
 (i) popover shows ``usage`` under "How to use", and "Details →" opens ``docs/guidance/<guide>``
-through :class:`~omnia.core.guides.catalog.GuideCatalog`. The guides themselves are read from the
+through :class:`~omnia.core.language.guides.catalog.GuideCatalog`. The guides themselves are read from the
 repo's real ``docs/guidance`` (the folder the add-on ships as ``guidance/``), so a broken link or
 a translation that dropped a section fails here rather than in the reader's window.
 """
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core.guides import EXTERNAL_SCHEMES, GuideCatalog, GuideSections
-from omnia.core.i18n import Text
+from omnia.core.language.guides import EXTERNAL_SCHEMES, GuideCatalog, GuideSections
+from omnia.core.language.i18n import Text
 
 #: The longest a usage line may be, in either language: it is one line in a small popover.
 MAX_USAGE = 120

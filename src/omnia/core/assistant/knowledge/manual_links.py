@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from omnia.core.assistant.retrieval.tokenizer import Tokenizer, fold
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: Where Anki's manual lives (every address in the table starts with it). Checked 2026-12-05:
 #: every page answers 200 there (the old ``/<page>.html`` addresses redirect to it).

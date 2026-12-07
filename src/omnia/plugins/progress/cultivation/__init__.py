@@ -30,7 +30,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, message_of
+from omnia.core.language.i18n import Text, message_of
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.plugins.progress.cultivation.config import CultivationSettings

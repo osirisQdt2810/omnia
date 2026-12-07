@@ -324,12 +324,12 @@ def _clean_service_registry():
 
 @pytest.fixture(autouse=True)
 def _english_interface():
-    """Start and end every test in English (``core/i18n``'s language is process state).
+    """Start and end every test in English (``core/language/i18n``'s language is process state).
 
     A test that switches Omnia to Vietnamese — the settings switch, a VI render test — would
     otherwise leave every test after it asserting English against Vietnamese text.
     """
-    from omnia.core import i18n
+    from omnia.core.language import i18n
 
     i18n.set_language(i18n.DEFAULT_LANGUAGE)
     yield
@@ -344,7 +344,7 @@ def _portable_shortcuts(monkeypatch):
     says would pass on two legs and fail on the third. A test about the macOS glyphs names the
     platform itself (``ShortcutLabel("darwin")``) or patches this back.
     """
-    from omnia.core.i18n import shortcuts
+    from omnia.core.language.i18n import shortcuts
 
     monkeypatch.setattr(shortcuts, "this_platform", lambda: "linux")
 

@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 
 
 def _key(name: str) -> str:

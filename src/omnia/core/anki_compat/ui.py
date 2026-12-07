@@ -7,14 +7,14 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 
 
 def show_tooltip(text: str, period_ms: Optional[int] = None) -> None:
     """Show Anki's transient tooltip; a no-op outside Anki or if Qt is not up yet.
 
     ``period_ms`` is how long it stays up; ``None`` keeps Anki's own default (about 3 s), which
-    is too short for a summary that names fields and reasons. A :class:`~omnia.core.i18n.Text`
+    is too short for a summary that names fields and reasons. A :class:`~omnia.core.language.i18n.Text`
     is shown in Omnia's current language.
     """
     with contextlib.suppress(Exception):

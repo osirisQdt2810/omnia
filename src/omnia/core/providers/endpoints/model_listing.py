@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.providers.errors import ProviderError
 
@@ -422,7 +422,7 @@ def _kind_words(kind: str) -> Text:
 
 def _reason_of(exc: ProviderError) -> Text:
     """``exc``'s own words as a pair (a :class:`Text` keeps its Vietnamese)."""
-    from omnia.core.i18n import text_of
+    from omnia.core.language.i18n import text_of
 
     reason = text_of(exc)
     if isinstance(reason, Text):

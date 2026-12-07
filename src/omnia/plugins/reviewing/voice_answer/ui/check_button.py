@@ -9,7 +9,7 @@ shortcut does.
 
 from __future__ import annotations
 
-from omnia.core.i18n import shortcut_label, t
+from omnia.core.language.i18n import shortcut_label, t
 from omnia.core.reviewer.bottom_bar import BarButton, BottomBar, ButtonLook
 
 #: Its symbol.

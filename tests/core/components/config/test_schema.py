@@ -259,7 +259,7 @@ class TestPresentationExtras:
         assert (field.section, field.requires) == ("", "")
 
     def test_a_section_keeps_its_text_pair(self):
-        from omnia.core.i18n import Text
+        from omnia.core.language.i18n import Text
 
         class _Model(BaseModel):
             x: bool = Field(True, section=Text("Recording", "Ghi âm"))
@@ -425,7 +425,7 @@ class TestUiHints:
         )
 
     def test_a_unit_keeps_its_text_pair(self):
-        from omnia.core.i18n import Text
+        from omnia.core.language.i18n import Text
 
         class _Model(BaseModel):
             x: int = Field(2, unit=Text("days", "ngày"))

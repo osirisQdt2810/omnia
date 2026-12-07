@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.endpoints.openai_family import (
     openai_family_base_url,

@@ -26,7 +26,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 _NO_PACKAGE = Text(
     "the other machine did not answer with a package",

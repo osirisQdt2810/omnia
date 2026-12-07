@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.smart_notes.config import DEFAULT_TOOL_NAME
 from omnia.plugins.smart_notes.engine.generators import (
     ImageGenerator,

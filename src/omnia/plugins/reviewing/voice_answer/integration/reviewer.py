@@ -12,7 +12,7 @@ from typing import Any, Optional
 from omnia.core import anki_compat
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
-from omnia.core.lang.card_template import type_answer_fields
+from omnia.core.language.notes.card_template import type_answer_fields
 from omnia.plugins.reviewing.voice_answer.domain.answer import field_text
 from omnia.plugins.reviewing.voice_answer.domain.answer_source import CardView
 

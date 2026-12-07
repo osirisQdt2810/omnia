@@ -11,7 +11,7 @@ data at the repo root (``vendor/``, ``config/``) and under ``docs/`` (``docs/sam
 * ``docs/samples/**`` under ``samples/`` (the Sample Library's note types, Smart Notes setups,
   user tools and study guides), and
 * ``docs/guidance/**`` under ``guidance/`` (the user guides a settings card's Details button
-  opens; ``core/guides/catalog.py``), and
+  opens; ``core/language/guides/catalog.py``), and
 * ``knowledge/subrepos.json.gz``: the companion repositories' source and documents, packed from
   the ``3rdparty/`` submodules for the Assistant (``scripts/packaging/knowledge_bundle.py``,
   ADR-069; about 320 KB). Left out, with a warning, when no submodule is checked out.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.plugins.smart_notes.integration.external.installer.commands import (
     CommandRunner,
     InstallError,

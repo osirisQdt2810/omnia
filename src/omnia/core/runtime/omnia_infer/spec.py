@@ -14,7 +14,7 @@ points at the same tag, for reading the contract this code is written against.
 
 from __future__ import annotations
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.runtime.native_runtime import (
     NativeRuntimeSpec,
     register_native_runtime,

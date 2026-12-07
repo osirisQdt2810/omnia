@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.core.plugin import PluginContext
 from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 from omnia.plugins.reviewing.word_mastery.domain.memory import MasteryPolicy

@@ -31,7 +31,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.lang.card_template import (
+from omnia.core.language.notes.card_template import (
     answer_only_fields,
     cloze_answers,
     cloze_fields,

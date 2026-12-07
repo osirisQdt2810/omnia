@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.core.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
 from omnia.core.providers.views import ModelSources
 

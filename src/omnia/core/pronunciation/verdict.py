@@ -19,7 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.core.pronunciation.alignment import MATCH, Alignment
 
 #: The model hears a clear voice right but not the learner: practise the word.

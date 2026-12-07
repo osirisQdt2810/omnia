@@ -2,7 +2,7 @@
 
 No ``aqt``/``anki`` imports. The overlay (:mod:`..builder`) asks any note type a question built
 from three of its fields, so everything here works on the PLAIN text of a field
-(:func:`omnia.core.lang.strip_markup` has already run) and never on markup.
+(:func:`omnia.core.language.notes.strip_markup` has already run) and never on markup.
 
 * :class:`AnswerText` — the answer a learner must recall: how a typed attempt is compared with
   it, which other spellings count as "the answer", and its letter hint (``g___ u_``).

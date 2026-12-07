@@ -33,7 +33,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Optional, Protocol
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.settings.controls.field_choices import FieldChoices
 from omnia.gui.settings.form.config_panel import HelpText, field_payload
 from omnia.plugins.editing.note_maintenance.domain.note_types import NoteTypeScope

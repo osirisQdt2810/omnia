@@ -15,8 +15,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from omnia.core.lang.card_template import asks_typing
-from omnia.core.lang.text import strip_markup
+from omnia.core.language.notes.card_template import asks_typing
+from omnia.core.language.notes.text import strip_markup
 from omnia.plugins.reviewing.word_mastery.domain.grading import TemplateScore
 from omnia.plugins.reviewing.word_mastery.domain.overlay.quiz import (
     AnswerText,

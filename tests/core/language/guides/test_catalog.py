@@ -1,4 +1,4 @@
-"""Tests for ``omnia.core.guides.catalog``: reading guide pages and following their links.
+"""Tests for ``omnia.core.language.guides.catalog``: reading guide pages and following their links.
 
 Every tree is built under ``tmp_path``; one test also reads the repo's real ``docs/guidance``
 through :meth:`GuideCatalog.default_root`, because a root that resolves to the wrong folder
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core.guides import GuideCatalog, GuideDocument
+from omnia.core.language.guides import GuideCatalog, GuideDocument
 
 
 def _write(path: Path, text: str) -> Path:

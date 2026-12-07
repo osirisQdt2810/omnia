@@ -24,7 +24,7 @@ import json
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.gui.assets import (
     note_type_list,
     read_asset,

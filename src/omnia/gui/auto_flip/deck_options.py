@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 from aqt.qt import QDialog
 
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 
 if TYPE_CHECKING:
     from omnia.core.plugin import PluginContext

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
 
 EASE_AGAIN = 1

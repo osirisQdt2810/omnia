@@ -32,7 +32,7 @@ from __future__ import annotations
 from typing import Any
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import shortcut_label, t
+from omnia.core.language.i18n import shortcut_label, t
 from omnia.core.speech_input.endpointing import Endpointing
 from omnia.core.speech_input.turn_detector import (
     NO_SPEECH,

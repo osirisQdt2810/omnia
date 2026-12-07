@@ -9,9 +9,9 @@ conversion between a note field's stored markup and the words a person actually 
 
 from __future__ import annotations
 
-from omnia.core.lang.language_guess import LanguageGuess
-from omnia.core.lang.text import as_field_html, strip_markup
-from omnia.core.lang.word_forms import (
+from omnia.core.language.notes.language_guess import LanguageGuess
+from omnia.core.language.notes.text import as_field_html, strip_markup
+from omnia.core.language.notes.word_forms import (
     DEFAULT_DEINFLECTOR,
     UNAMBIGUOUS_IRREGULAR,
     Deinflector,

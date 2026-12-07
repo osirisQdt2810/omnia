@@ -2,7 +2,7 @@
 
 ``core`` may not import a plugin, and the guides of the samples are the Sample Library's to
 read. The library publishes ``"sample_library.guides"`` (an object whose ``guides()`` returns
-:class:`~omnia.core.guides.TitledGuide` pages) while it runs; this asks for it by name on every
+:class:`~omnia.core.language.guides.TitledGuide` pages) while it runs; this asks for it by name on every
 read, and reads nothing when nobody offers it. The name is pinned by a test on each side
 (``plugins/samples/sample_library/services/guide_shelf.py`` is the other).
 """
@@ -16,7 +16,7 @@ from typing import Any, ClassVar
 from omnia.core.assistant.knowledge.guide_source import GuideSource
 from omnia.core.assistant.knowledge.passage import Passage
 from omnia.core.components.logs import get_logger
-from omnia.core.guides import TitledGuide
+from omnia.core.language.guides import TitledGuide
 
 logger = get_logger("assistant")
 

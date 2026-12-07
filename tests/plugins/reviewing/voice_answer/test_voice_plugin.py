@@ -185,7 +185,7 @@ class TestPlacement:
         self, env, monkeypatch
     ):
         """Its name (the tip and the aria-label) said Ctrl+Shift+R where the Mac shows ⇧⌘R."""
-        from omnia.core.i18n import shortcuts
+        from omnia.core.language.i18n import shortcuts
 
         monkeypatch.setattr(shortcuts, "this_platform", lambda: "darwin")
         env.enable()._controller.question_js(FakeCard())

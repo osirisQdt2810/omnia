@@ -23,7 +23,7 @@ from aqt.qt import (
 )
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.widgets import localize_buttons
 
 if TYPE_CHECKING:

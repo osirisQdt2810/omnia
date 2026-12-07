@@ -12,7 +12,7 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.smart_notes.engine.tools.base import Tool
 from omnia.plugins.smart_notes.engine.tools.registry import (
     TOOL_REGISTRY,

@@ -48,7 +48,7 @@ class TestBuild:
         assert hits and knowledge.passage(hits[0].passage.id) == hits[0].passage
 
     def test_no_guides_is_empty(self, tmp_path):
-        from omnia.core.guides import GuideCatalog
+        from omnia.core.language.guides import GuideCatalog
 
         knowledge = KnowledgeBase(
             [GuideSource(GuideCatalog(tmp_path / "none"))], Tokenizer()

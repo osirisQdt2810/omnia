@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, t, text_of, tr
+from omnia.core.language.i18n import Text, t, text_of, tr
 from omnia.core.providers.errors import ProviderError
 from omnia.gui.ai_settings.context import AiSettingsContext
 

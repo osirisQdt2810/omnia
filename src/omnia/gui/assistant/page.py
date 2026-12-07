@@ -22,11 +22,11 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from omnia.core import i18n
 from omnia.core.assistant import CONSUMER
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
-from omnia.core.guides import GuideCatalog
+from omnia.core.language import i18n
+from omnia.core.language.guides import GuideCatalog
 from omnia.core.registry import get_registered
 from omnia.gui.assistant.composer_mic import ComposerMic
 from omnia.gui.assistant.html import AssistantHtml

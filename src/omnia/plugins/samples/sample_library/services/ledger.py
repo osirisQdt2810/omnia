@@ -26,7 +26,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Protocol
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.samples.sample_library.domain.catalog import Sample
 from omnia.plugins.samples.sample_library.domain.note_type import NoteTypeNames
 

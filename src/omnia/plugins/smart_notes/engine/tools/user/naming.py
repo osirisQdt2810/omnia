@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from omnia.core.i18n import Text, text_of
+from omnia.core.language.i18n import Text, text_of
 from omnia.plugins.smart_notes.engine.tools.base import ToolError
 
 #: The namespace every user-authored tool lives in. A builtin is a bare slug (``"cloze"``), so

@@ -12,7 +12,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 
 if TYPE_CHECKING:
     from omnia.core.plugin import PluginContext

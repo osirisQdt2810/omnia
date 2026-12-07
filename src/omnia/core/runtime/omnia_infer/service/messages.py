@@ -6,7 +6,7 @@ waker) and the row's failure line both show them through ``tr()``.
 
 from __future__ import annotations
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: What a request to a runtime the learner stopped is told (ADR-049).
 STOPPED_MESSAGE = Text(

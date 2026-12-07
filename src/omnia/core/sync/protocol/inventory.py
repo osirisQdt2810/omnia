@@ -27,7 +27,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: Bumped when a field changes meaning or disappears. The target refuses an inventory it cannot
 #: read rather than guessing, and says WHICH SIDE is behind — a sync that half-understands the

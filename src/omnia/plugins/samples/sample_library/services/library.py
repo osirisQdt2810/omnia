@@ -18,7 +18,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.plugins.samples.sample_library.domain.catalog import Sample, SampleCatalog
 from omnia.plugins.samples.sample_library.domain.note_type import NoteTypeNames
 from omnia.plugins.samples.sample_library.services.installer import (

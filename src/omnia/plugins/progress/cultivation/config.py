@@ -21,7 +21,7 @@ from typing import Optional
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.progress.cultivation.domain.realms import (
     ENGLISH_LABELS,
     ENGLISH_THRESHOLDS,

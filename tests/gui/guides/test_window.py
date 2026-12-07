@@ -1,4 +1,4 @@
-"""The guide window follows Omnia's one language (``core/i18n``) and has no switch of its own.
+"""The guide window follows Omnia's one language (``core/language/i18n``) and has no switch of its own.
 
 Built through ``__new__`` with the fields Qt would set: there is no Qt here to build widgets
 with, and what is under test — which language is shown, what is written, who is told — never
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core import i18n
-from omnia.core.i18n import Text
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text
 
 
 class _Repo:
@@ -76,7 +76,7 @@ def window(monkeypatch):
     monkeypatch.setattr(
         sys.modules["aqt.qt"], "QDialogButtonBox", _ButtonBox, raising=False
     )
-    from omnia.core.guides import GuideDocument
+    from omnia.core.language.guides import GuideDocument
     from omnia.gui.guides.dialog import GuideDialog
 
     def build(repo: _Repo, told: list[str]) -> GuideDialog:

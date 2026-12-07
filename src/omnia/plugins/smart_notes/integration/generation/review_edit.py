@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.plugins.smart_notes.engine import compile_note_type_rules, in_deck_scope
 from omnia.plugins.smart_notes.engine.dependencies.staleness import FieldEdit
 from omnia.plugins.smart_notes.integration.generation.regen import (

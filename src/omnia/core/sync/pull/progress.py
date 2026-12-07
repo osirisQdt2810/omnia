@@ -30,7 +30,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 
 #: What a pull is doing. Ordered, and the order is what the UI shows as "step 2 of 4".
 PREPARING = "preparing"
@@ -70,7 +70,7 @@ class Progress:
     done_bytes: int = 0
     total_bytes: Optional[int] = None
     eta_seconds: Optional[float] = None
-    #: A closing sentence; may be a :class:`~omnia.core.i18n.Text`, resolved when shown.
+    #: A closing sentence; may be a :class:`~omnia.core.language.i18n.Text`, resolved when shown.
     detail: str = ""
 
     @property

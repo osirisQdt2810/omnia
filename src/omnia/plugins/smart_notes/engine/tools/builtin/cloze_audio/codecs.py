@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from omnia.core.audio.sidecar import AudioSidecar
 from omnia.core.audio.wav import WavClip, WavFormatError
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.tools.base import (
     ToolError,

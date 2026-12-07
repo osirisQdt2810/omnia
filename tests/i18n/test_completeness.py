@@ -45,10 +45,10 @@ class TestNothingIsBare:
 
 class TestThePendingFiles:
     def test_an_exclusion_takes_a_file_back(self):
-        pending = Pending({"l4": ["core/**", "!core/i18n.py"]})
+        pending = Pending({"l4": ["core/**", "!core/language/i18n.py"]})
 
         assert pending.owner("core/manager.py") == "l4"
-        assert pending.owner("core/i18n.py") == ""
+        assert pending.owner("core/language/i18n.py") == ""
 
     def test_pending_only_hides_its_own_area(self):
         pending = Pending({"l3": ["plugins/smart_notes/**"]})

@@ -32,9 +32,10 @@ from pathlib import Path
 from typing import Any, Optional
 
 import omnia.gui.typed_accuracy.stats_injector as _ta_gui
-from omnia.core import anki_compat, i18n
+from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, t
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase

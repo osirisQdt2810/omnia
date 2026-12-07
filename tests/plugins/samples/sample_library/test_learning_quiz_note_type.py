@@ -13,7 +13,7 @@ import re
 
 import pytest
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.plugins.reviewing.word_mastery.domain.grading import (
     ScoreGrader,
     TemplateScore,

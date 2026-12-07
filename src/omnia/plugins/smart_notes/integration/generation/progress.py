@@ -26,7 +26,7 @@ from typing import Optional
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.concurrency.progress import JobTracker
-from omnia.core.i18n import t, tr
+from omnia.core.language.i18n import t, tr
 
 logger = get_logger("smart_notes")
 

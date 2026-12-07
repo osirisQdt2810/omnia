@@ -24,7 +24,7 @@ from __future__ import annotations
 import html
 from dataclasses import dataclass
 
-from omnia.core.i18n import t, tr
+from omnia.core.language.i18n import t, tr
 from omnia.gui.assets import read_asset, with_i18n, with_tokens
 
 
@@ -37,7 +37,7 @@ class PanelState:
         machine_id: The number to show for this machine, or "" when nothing could dial it.
         access_code: The code to show beneath it.
         local_status: A sentence about THIS machine — sharing would not start, the code was
-            replaced. Like ``status``, it may be a :class:`~omnia.core.i18n.Text`, resolved
+            replaced. Like ``status``, it may be a :class:`~omnia.core.language.i18n.Text`, resolved
             when the page is drawn, so a redraw after a language switch rewords it. Its own field rather than sharing ``status``: that one is rendered inside
             the other machine's card, so a local port conflict appeared under "The other
             computer" in the same orange used for "could not reach that ID", and read as a

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 from omnia.core.reviewer.side import ANSWER, QUESTION
 
 #: The speed every reset returns to. Not configurable: "reset" that lands somewhere other than

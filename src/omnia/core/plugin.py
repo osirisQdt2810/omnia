@@ -113,7 +113,7 @@ class Component:
     id: str = ""
     # The name stays English in every language (a protected term). Everything below that is
     # shown — description, usage, and a feature's tooltip — is a ``Text(en, vi)`` pair
-    # (core/i18n).
+    # (core/language/i18n).
     name: str = ""
     description: str = ""
     # Which settings-UI section this belongs to (e.g. "Reviewing", "Grading", "AI"); the folder

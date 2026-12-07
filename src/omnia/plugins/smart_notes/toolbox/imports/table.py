@@ -16,6 +16,7 @@ from __future__ import annotations
 #: ``{legacy module path: new module path}``.
 LEGACY_PATHS: dict[str, str] = {
     "omnia.core.config": "omnia.core.components.config",
+    "omnia.core.lang": "omnia.core.language.notes",
 }
 
 #: ``{(legacy module, old name): (new module, new name)}``: names renamed as they moved. A tool

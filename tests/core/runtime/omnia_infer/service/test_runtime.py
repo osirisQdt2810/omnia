@@ -15,7 +15,7 @@ import pytest
 
 from omnia.core.components.config.repository import ConfigRepository
 from omnia.core.components.config.storage.loader import TomlConfigLoader
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime import wakers
 from omnia.core.runtime.omnia_infer import service as service_module

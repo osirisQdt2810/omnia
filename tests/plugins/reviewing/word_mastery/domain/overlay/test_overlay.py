@@ -444,7 +444,7 @@ class TestPayload:
 
     @pytest.mark.parametrize("language", ["en", "vi"])
     def test_every_label_is_resolved_into_the_language(self, language):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         i18n.set_language(language)
         labels = self._rendered(_build(CUED, _SPOKEN, _SPOKEN_FIELDS))["labels"]

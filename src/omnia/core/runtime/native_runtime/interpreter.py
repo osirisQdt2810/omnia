@@ -7,7 +7,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.core.network.pinned_download import DownloadFeedback
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime.process import ProcessRunner

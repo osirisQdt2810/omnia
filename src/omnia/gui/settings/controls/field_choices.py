@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 
 #: Appended to a stored value the note type does not have, so the row reads as a warning.
 STALE_SUFFIX = Text(" — not in this note type", " — không có trong note type này")

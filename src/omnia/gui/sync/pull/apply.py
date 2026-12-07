@@ -28,7 +28,7 @@ from typing import Any
 
 from omnia.core.components.config.models import PROVIDER_SECTIONS
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 
 logger = get_logger("sync")
 

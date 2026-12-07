@@ -21,8 +21,8 @@ from __future__ import annotations
 import html
 from collections.abc import Sequence
 
-from omnia.core import i18n
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.settings.page.entries import (
     FEATURES_BUTTON,
     OMNIA_PANES,

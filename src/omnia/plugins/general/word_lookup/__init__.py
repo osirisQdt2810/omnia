@@ -36,7 +36,7 @@ from omnia.core.components.sections import SectionFacility
 # Not ``from omnia.core import services``: this package's own ``services`` subpackage would
 # shadow it the moment it is imported below.
 from omnia.core.components.services import provide, revoke
-from omnia.core.i18n import Text, t
+from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import PluginContext
 from omnia.core.registry import register
 from omnia.plugins.general.word_lookup.config import WordLookupSettings

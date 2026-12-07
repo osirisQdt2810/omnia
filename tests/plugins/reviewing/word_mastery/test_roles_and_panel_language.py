@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.gui.word_mastery.help import HelpBook
 from omnia.plugins.reviewing.word_mastery.config import TemplateRole
 from omnia.plugins.reviewing.word_mastery.domain.formats import RecallFormat

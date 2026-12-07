@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
-from omnia.core.i18n import Text, tr
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, tr
 from omnia.plugins.samples.sample_library.services.ledger import SampleStatus
 
 
