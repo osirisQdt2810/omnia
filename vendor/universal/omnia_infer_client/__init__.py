@@ -21,7 +21,7 @@ from omnia_infer_client.client import InferClient
 from omnia_infer_client.errors import ErrorBody, ErrorCode, InferError
 from omnia_infer_client.transport import Transport, TransportResponse, UrllibTransport
 
-__version__ = "0.6.1"
+__version__ = "0.6.2"
 
 __all__ = ["AdminClient", "ErrorBody", "ErrorCode", "InferClient", "InferError", "Transport",
            "TransportResponse", "UrllibTransport", "__version__"]
