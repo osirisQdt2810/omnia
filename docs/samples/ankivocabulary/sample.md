@@ -3002,7 +3002,16 @@ from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.intelligence.smart_notes.engine.tools import Empty, NotApplicable, Produced, Tool, ToolContext, ToolOutcome, ToolRequest, register_tool
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
+    Empty,
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
 
 
 class ExtractAudioFileNameParams(PersistedModel):
@@ -3095,7 +3104,16 @@ from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.intelligence.smart_notes.engine.tools import Empty, NotApplicable, Produced, Tool, ToolContext, ToolOutcome, ToolRequest, register_tool
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
+    Empty,
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
 
 # The primary meaning is the text that is BOTH bold and underlined, nested either way round.
 _PRIMARY = re.compile(
@@ -3179,7 +3197,16 @@ from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.intelligence.smart_notes.engine.tools import Empty, NotApplicable, Produced, Tool, ToolContext, ToolOutcome, ToolRequest, register_tool
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
+    Empty,
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
 
 
 class FormatPrimaryMeaningParams(PersistedModel):
@@ -3246,7 +3273,16 @@ from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.intelligence.smart_notes.engine.tools import Empty, NotApplicable, Produced, Tool, ToolContext, ToolOutcome, ToolRequest, register_tool
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
+    Empty,
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
 
 _POS = ("noun", "verb", "adjective", "adverb")
 
@@ -3345,7 +3381,16 @@ from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.intelligence.smart_notes.engine.tools import Empty, NotApplicable, Produced, Tool, ToolContext, ToolOutcome, ToolRequest, register_tool
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
+    Empty,
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
 
 # The same voices and file names the card templates and the one-off batch use.
 _VOICES = ["en-US-AndrewNeural", "en-US-BrianNeural", "en-US-EmmaNeural", "en-US-AvaNeural",

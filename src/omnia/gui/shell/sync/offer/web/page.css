@@ -2,7 +2,7 @@
    page somebody comes back to, so it earns its motion: rows slide open, the tick draws itself,
    a picked row lights up. Everything is a transform or an opacity, which the compositor handles
    without touching layout. Drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
-   gui/assets.with_tokens), so it reads as part of the same add-on as the settings page; nothing
+   gui/shell/kit/assets.with_tokens), so it reads as part of the same add-on as the settings page; nothing
    lifts on hover. */
 .offer-page { display: flex; flex-direction: column; height: 100vh; padding: 18px 20px; gap: 12px; }
 .offer-head h1 { margin: 0; font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em; }

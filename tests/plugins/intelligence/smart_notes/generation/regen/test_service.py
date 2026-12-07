@@ -843,7 +843,8 @@ class TestPluginPublishesTheCapability:
 
     def test_and_the_next_test_finds_the_registry_clean(self):
         # ADR-019 promised "a fixture that clears it"; the only one lived in
-        # tests/core/test_services.py, i.e. the single file no other test could dirty. Without
+        # tests/core/components/services/test_registry.py, i.e. the single file no other test
+        # could dirty. Without
         # the autouse fixture in tests/conftest.py the publication above is still resolvable
         # here — and in every later test asserting a consumer degrades when NOBODY provides.
         from omnia.core.components import services

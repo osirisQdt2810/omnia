@@ -49,6 +49,11 @@ class TestImportGuard:
         with pytest.raises(UserToolError, match=r"urllib\.request"):
             ImportGuard().check("from urllib.request import urlopen\n")
 
+    def test_a_module_outside_the_allowlist_lists_what_is_allowed(self):
+        """ADR-078: no old-path policy of any kind — the same refusal every module gets."""
+        with pytest.raises(UserToolError, match="allowed:"):
+            ImportGuard().check("import omnia.core.audio\n")
+
     def test_urllib_parse_is_allowed_but_not_its_siblings(self):
         ImportGuard().check("from urllib.parse import quote\n")
         with pytest.raises(UserToolError):

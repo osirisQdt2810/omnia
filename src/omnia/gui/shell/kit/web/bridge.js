@@ -1,7 +1,7 @@
 /**
  * @fileoverview The one way an Omnia page sends an op to Python: `omniaSend`.
  *
- * Prepended to a page bundle by `gui/assets.with_sender`. Every page used to carry its own copy
+ * Prepended to a page bundle by `gui/shell/kit/assets.with_sender`. Every page used to carry its own copy
  * of "wait for the bridge"; one of them (Smart Notes) had none and threw on an early send.
  *
  * Anki injects `pycmd` at DocumentReady and defines it only once its QWebChannel connects,

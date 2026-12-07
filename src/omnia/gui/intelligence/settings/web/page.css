@@ -1,5 +1,5 @@
 /* The AI settings window, drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
-   gui/assets.with_tokens): the settings page's canvas, surfaces, type and one accent. The rules
+   gui/shell/kit/assets.with_tokens): the settings page's canvas, surfaces, type and one accent. The rules
    below the page-specific block are the Smart Notes page's own, moved or copied with the markup
    they style (gui/intelligence/smart_notes/web/page.css).
    ponytail: the buttons, fields and modal rules are COPIES of that sheet -- when a third page

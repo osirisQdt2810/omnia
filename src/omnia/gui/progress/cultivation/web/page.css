@@ -1,7 +1,7 @@
 /* Cultivation. The status card is the point of the window, so it gets the room and the
    colour — the feature's own hue (data-hue on the page, from gui/shell/kit/web/tokens.css), the one place
    it wears one; everything else (the setup) is quieter and one tab away. Drawn on Omnia's
-   design tokens (prepended by gui/assets.with_tokens). */
+   design tokens (prepended by gui/shell/kit/assets.with_tokens). */
 .cv-page { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; min-height: 100vh; }
 /* Drawn in Cultivation's pane of the settings window (gui/shell/kit/embedded): the pane's header names it
    and its margins frame it, so only the tabs and Refresh stay above the cards. */

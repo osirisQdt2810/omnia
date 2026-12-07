@@ -2,7 +2,7 @@
 //
 // Injected by the web injector on both sides, before the per-card statement that calls
 // render(payload) (a card whose note is in a thread) or clear() (any other card). The payload
-// and every word come from plugins/samples/sample_library/features/thread_view/domain; none is written
+// and every word come from plugins/samples/sample_library/features/thread_view; none is written
 // here. Every string reaches the page through textContent, never innerHTML: the conversation is
 // note content.
 //

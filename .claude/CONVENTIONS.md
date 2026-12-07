@@ -362,10 +362,10 @@ setting (`UiLanguage(repo).choose(code)`), never settings of their own.
 - **Not translated:** anything sent to a model (prompts, auto-smart instructions), op names, CSS
   classes, config keys, pydantic validation text, provider HTTP error bodies, Anki's own dialogs,
   log lines, the word_lookup loopback responses. Long-form guides stay `README.vi.md` /
-  `guide.vi.md` files and Memory Stages help stays `help_en.py` / `help_vi.py`.
+  `guide.vi.md` files and Memory Stages help stays `help/en.py` / `help/vi.py`.
 
 **Vietnamese style:** natural and concise, written for a Vietnamese learner rather than word for
-word (the register of `gui/word_mastery/help_vi.py`). **Protected terms stay English verbatim**,
+word (the register of `gui/reviewing/word_mastery/help/vi.py`). **Protected terms stay English verbatim**,
 optionally glossed once in parentheses after the term — `Hard (khó)`: plugin names, provider and
 model names, Omnia, Anki and its buttons and menus (Again, Hard, Good, Easy, Browse, Tools), note
 type, card template, deck, field, FSRS, stability, retrievability, the Memory Stages formats and

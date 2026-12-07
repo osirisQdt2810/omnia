@@ -30,13 +30,12 @@ def window(monkeypatch):
     return window
 
 
-def _ctx(repo: FakeRepo, web: WebInjector, user_files=None):
+def _ctx(repo: FakeRepo, web: WebInjector):
     return types.SimpleNamespace(
         plugin_id="sample_library",
         config=repo,
         web=web,
         reload_self=lambda: None,
-        paths=types.SimpleNamespace(user_files_dir=user_files),
         log=logging.getLogger("tests.sample_library"),
     )
 
@@ -132,28 +131,3 @@ class TestTheStudyGuidesAreOffered:
         plugin.on_disable(_ctx(FakeRepo(), WebInjector()))
 
         assert services.lookup("sample_library.guides") is None
-
-
-class TestTheToolRecordsAreReconciledOnStart:
-    def test_a_tool_equal_to_the_shipped_text_is_recorded(
-        self, window, interview_installed, tmp_path
-    ):
-        from omnia.plugins.samples.sample_library.catalog import SampleCatalog
-        from omnia.plugins.samples.sample_library.install.ledger import (
-            InstalledRecord,
-            InstallLedger,
-        )
-        from omnia.plugins.samples.sample_library.install.tools import fingerprint
-
-        sample = SampleCatalog(SampleCatalog.default_root()).get("ankivocabulary")
-        slug, text = next(iter(sample.tools.items()))
-        repo = FakeRepo()
-        stale = InstalledRecord("0.1", "AnkiVocabulary", {slug: "stale"})
-        InstallLedger(repo).save("ankivocabulary", stale)
-        (tmp_path / "tools").mkdir()
-        (tmp_path / "tools" / f"{slug}.py").write_text(text, encoding="utf-8")
-
-        SampleLibraryFacility().on_enable(_ctx(repo, WebInjector(), tmp_path))
-
-        record = InstallLedger(repo).record("ankivocabulary")
-        assert record.tools[slug] == fingerprint(text)

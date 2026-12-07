@@ -4714,30 +4714,31 @@ once, and one refactor PR.
 
 ---
 
-## ADR-078: The user-tool import surface moves once, and a one-time rewrite carries saved tools along (amends ADR-039)
+## ADR-078: The user-tool import surface moves once; nothing rewrites a saved tool (amends ADR-039)
 **Date:** 2026-12-07
 **Status:** Accepted
 
 ### Context
-ADR-039 froze the module paths a user tool may import, so that a tool saved on a learner's computer, a tool shipped in a sample and a tool carried in a transfer bundle keep loading. The package layout regroup (ADR-077) moves most of those paths: `core/config` into `core/components/`, `core/lang` into `core/language/notes`, `core/audio` into `core/intelligence/speech/audio` with its codec into `core/system/native_runtimes/audio_codec`, and Smart Notes into `plugins/intelligence/smart_notes`. Keeping the old paths alive would take either a shim package per old path (scattered, against CONVENTIONS) or an import hook that aliases them (a second module system to maintain). The project is experimental and has few installed tools, so moving the surface once and fixing the tools that exist is cheaper than carrying either forever.
+ADR-039 froze the module paths a user tool may import, so that a tool saved on a learner's computer, a tool shipped in a sample and a tool carried in a transfer bundle keep loading. The package layout regroup (ADR-077) moves most of those paths: `core/config` into `core/components/`, `core/lang` into `core/language/notes`, `core/audio` into `core/intelligence/speech/audio` with its codec into `core/system/native_runtimes/audio_codec`, and Smart Notes into `plugins/intelligence/smart_notes`. An earlier draft of this ADR added a one-time import rewriter (`LEGACY_PATHS`/`RENAMED_NAMES`, run at profile open) to carry a saved tool across the move automatically. The maintainer rejected it: the project is experimental with few installed tools, and a rewriter that edits a learner's own file unattended is a bigger risk than the small, loud failure it was built to avoid — two review rounds already found it rewriting a working import to one that does not run. Moving the surface once and fixing the few tools that exist, by hand, is cheaper and safer than maintaining a second code-editing mechanism forever.
 
 ### Decision
-- The surface moves to the new paths, once. `ImportGuard.ALLOWED_MODULES` admits only the new prefixes; `USER_TOOL_SURFACE` in `tests/architecture/test_import_paths.py` pins them. There is no alias finder and no shim.
-- `smart_notes/toolbox/imports/table.py` holds `LEGACY_PATHS` (old path → new path; a path below a key moves with it, the longest key wins) and `RENAMED_NAMES` (a name renamed as it moved, such as `AudioSidecar` → `AudioCodecRuntime`). No new path starts with a legacy one, so the rewrite is idempotent. The table only grows by an ADR.
-- `ImportRewriter` rewrites only the source spans of `import` and `from … import` statements, and dotted chains in the body that spell a legacy module. A renamed name is imported under its old local name (`import … as`), so the rest of a tool stays byte for byte the same. A tool that does not parse is left untouched and reported.
-- `ToolImportMigration` runs once at profile open, from `omnia/__init__.py`, before any component starts and whether Smart Notes is on or not. Each changed file is copied to `<slug>.py.bak-imports` (never overwriting an older backup), then replaced atomically. The marker `user_files/migrations/tool_imports_v3.json` is written last; while it is missing (a file was locked), the step runs again.
-- The sample tools in `docs/samples/*/sample.md` and the tool author's example are rewritten in the same change by the same rewriter. `SampleLibrary.reconcile_tool_records()` runs when the library starts and records the fingerprint of every installed sample tool whose file now equals the shipped text, so the next sample update does not report the rewritten file as the learner's own.
-- A transfer bundle's tools are rewritten as they are imported, so a bundle exported by an older Omnia still installs working tools.
+- The surface moves to the new paths, once. `ImportGuard.ALLOWED_MODULES` admits only the new prefixes; `USER_TOOL_SURFACE` in `tests/architecture/test_import_paths.py` pins them. There is no alias finder, no shim, and no rewrite of any kind.
+- A tool that imports a path outside the new allowlist — whether it never moved, or it is exactly where ADR-077 moved something from — gets the same refusal every disallowed import gets: `UserToolError` naming the module and listing `ALLOWED_MODULES`. No special wording for an old path and no hint map: a refactor keeps no policy for the layout it replaced.
+- The sample tools in `docs/samples/*/sample.md` and the tool author's example are edited by hand to the new paths in the same change that moves the surface, in plain, normal Python formatting — there is nothing left to regenerate them from.
+- A transfer bundle's tools are carried verbatim, as any other field of the bundle; one written against an old path fails `ImportGuard` on import, same as a saved tool would, with the same message.
+- The maintainer's own saved tools (`user_files/tools/`) are updated by hand after this lands.
 
 ### Consequences
-- (+) One surface, at paths that match the layout; no shim modules and no import hook.
-- (+) A learner's saved tools, the sample tools they installed, and bundles from older versions keep loading.
-- (−) A tool written for this layout does not load on an older Omnia.
-- (−) A tool written by hand against an old path after the migration ran is not rewritten; it fails to load with an import error naming the old path, as any wrong import would.
+- (+) One surface, at paths that match the layout; no shim modules, no import hook, and no code that edits a learner's file unattended.
+- (+) One failure mode for every disallowed import, old path or new: load the tool, read the message, fix the import. Nothing is rewritten wrong behind the learner's back.
+- (−) A tool written against an old path does not load after the move; the learner (or the maintainer, for their own saved tools) fixes the import by hand, same as fixing any other wrong import.
+- (−) A bundle exported by an older Omnia whose tools use old paths needs those tools fixed by hand after import, same as any other saved tool.
 
 ### Alternatives considered
 - **Keep the old paths through a `sys.meta_path` alias finder**: rejected; a second import mechanism every reader of the code has to know, kept forever for a handful of tools.
 - **Shim packages at the old paths**: rejected; ADR-039 already rejected scattered shims, and they would break the layout rules they sit in.
+- **A one-time `ImportRewriter` + `ToolImportMigration`, run automatically at profile open** (this ADR's own first draft): rejected by the maintainer after it shipped two more bugs than it fixed — a renamed name reached through a module alias rewritten to an unbound name (`NameError`), and a redirect that pointed a `from … import` at a module the guard itself refuses. A mechanism that edits a learner's saved file without being asked, silently, is the wrong shape for an experimental add-on with few installed tools.
+- **A static old→new hint in the refusal message** (wording only, no rewrite): rejected; the maintainer wants no policy for the old layout at all, not even a worded one — the same refusal every disallowed import gets is simpler and cannot drift out of date with the next move.
 
 ## ADR-079: A native runtime is a class registered by name; venv runtimes share one base (amends ADR-005, ADR-049)
 **Date:** 2026-12-07

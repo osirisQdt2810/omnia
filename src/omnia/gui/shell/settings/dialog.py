@@ -1,7 +1,7 @@
 """The Omnia settings window: a sidebar of every feature beside its overview or its pane.
 
 Built on the reusable :class:`~omnia.gui.shell.kit.web_dialog.WebDialog` seam: the whole UI is HTML/CSS/
-JS rendered inside an ``AnkiWebView``. The page is built by the pure ``html`` module; this class
+JS rendered inside an ``AnkiWebView``. The page is built by the pure ``document`` module; this class
 is the thin Qt glue that supplies the view-models, answers the ``pycmd`` ops in
 :data:`HANDLERS`, titles the window after the pane on screen and reopens it on the pane it was
 last on. A category's settings are a pane too: Grading's settings sections, one tab each

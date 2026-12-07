@@ -1,7 +1,7 @@
 /**
  * @fileoverview Omnia's interface language inside a page: `t()` and the static-text pass.
  *
- * Prepended to every page bundle by `gui/assets.with_i18n`, right after
+ * Prepended to every page bundle by `gui/shell/kit/assets.with_i18n`, right after
  * `window.__OMNIA_LANG = "en" | "vi"` (the language Python rendered the page in), and followed
  * by one `applyStaticText(document.body)` over the static template. Both names are globals on
  * purpose: every bundle reads them, so a bundle must never declare a local `t` of its own —
