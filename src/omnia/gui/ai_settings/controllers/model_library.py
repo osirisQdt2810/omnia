@@ -114,14 +114,19 @@ class ModelLibraryController:
         # instead of discarding the whole page (see _MISS_BUDGET).
         self._last_jobs: tuple[Job, ...] = ()
         self._jobs_misses = 0
-        # The last listing and selection, re-drawn with fresh jobs while a job runs.
+        # The last listing and selection, re-drawn with fresh jobs while a job runs. Same
+        # miss budget as the machine and the jobs read (see _MISS_BUDGET).
         self._last: Optional[tuple[LibraryListing, Selection]] = None
+        self._listing_misses = 0
         # The running/queued job ids as of that listing: a poll refetches once this set
         # changes, not only once it empties (a second queued job would else hide a first
         # job's completion until it, too, is done).
         self._last_running_ids: frozenset[str] = frozenset()
         # The jobs asked to cancel and still running: "Cancelling…", with no second Cancel.
         self._cancelling: set[str] = set()
+        # The modes submitted with a Prepare, by its job id (the Job payload carries none of
+        # its own): lets Retry retry what the learner actually chose rather than guessing.
+        self._job_modes: dict[str, tuple[str, ...]] = {}
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
@@ -148,7 +153,13 @@ class ModelLibraryController:
         if not model or not modes:
             self._push(self._refused())
             return
-        self._act(data, lambda admin, config: admin.prepare(config, model, modes))
+
+        def prepare(admin: InferAdmin, config: dict[str, str]) -> None:
+            job = admin.prepare(config, model, modes)
+            with self._lock:
+                self._job_modes[job.id] = modes
+
+        self._act(data, prepare)
 
     def on_remove(self, data: dict[str, Any]) -> None:
         """Remove a model's ``part`` (``weights``, ``env``, ``all``) for ``mode`` (``""``: all)."""
@@ -223,11 +234,12 @@ class ModelLibraryController:
     def _from_server(
         self, endpoint: tuple[str, str], filters: LibraryFilter, *, poll: bool = False
     ) -> ModelLibraryView:
-        """Read the running server: a machine or a jobs read that misses too many times in
-        a row (:data:`_MISS_BUDGET`) is ``probe_failed``, its list still shown with CPU
-        chips only then. One blip alone is tolerated quietly — the once-a-second jobs read
-        degrades onto the last jobs known instead, so the list and the poll both survive it.
-        A ``poll`` while a job runs otherwise reads the jobs alone.
+        """Read the running server: a machine, jobs or listing read that misses too many
+        times in a row (:data:`_MISS_BUDGET`) is ``probe_failed``, its list still shown with
+        CPU chips only then. One blip alone is tolerated quietly — degrading onto the last
+        jobs/listing known instead, so the list and the poll both survive it (the listing
+        is refetched only when a poll's own reuse does not already apply). A ``poll`` while
+        a job runs otherwise reads the jobs alone.
         """
         from omnia.core.runtime.omnia_infer import ModelLibraryView
 
@@ -250,6 +262,7 @@ class ModelLibraryController:
                         reason=self._pair(exc),
                         filter=filters,
                         cancelling=frozenset(self._cancelling),
+                        job_modes=dict(self._job_modes),
                     )
                 logger.info(
                     "ai_settings: omnia-infer did not answer /admin/jobs "
@@ -274,8 +287,38 @@ class ModelLibraryController:
             ):
                 listing, selection = self._last
             else:
-                listing, selection = admin.models(config), admin.selection(config)
-                self._last = (listing, selection)
+                try:
+                    listing, selection = admin.models(config), admin.selection(config)
+                except ProviderError as exc:
+                    self._listing_misses += 1
+                    if self._listing_misses < _MISS_BUDGET and self._last is not None:
+                        logger.info(
+                            "ai_settings: omnia-infer did not answer /admin/models "
+                            "(miss %d/%d): %s",
+                            self._listing_misses,
+                            _MISS_BUDGET,
+                            exc,
+                        )
+                        listing, selection = self._last
+                    else:
+                        logger.info(
+                            "ai_settings: omnia-infer did not answer /admin/models: %s",
+                            exc,
+                        )
+                        cached = self._last
+                        return ModelLibraryView(
+                            "probe_failed",
+                            listing=cached[0] if cached else None,
+                            jobs=jobs,
+                            selection=cached[1] if cached else None,
+                            reason=self._pair(exc),
+                            filter=filters,
+                            cancelling=cancelling,
+                            job_modes=dict(self._job_modes),
+                        )
+                else:
+                    self._listing_misses = 0
+                    self._last = (listing, selection)
             self._last_running_ids = running_ids
             if self._machine is None:
                 try:
@@ -295,6 +338,7 @@ class ModelLibraryController:
                             reason=self._pair(exc),
                             filter=filters,
                             cancelling=cancelling,
+                            job_modes=dict(self._job_modes),
                         )
                     logger.info(
                         "ai_settings: omnia-infer did not answer /admin/machine "
@@ -314,6 +358,7 @@ class ModelLibraryController:
                 selection=selection,
                 filter=filters,
                 cancelling=cancelling,
+                job_modes=dict(self._job_modes),
             )
 
     # --- helpers ----------------------------------------------------------------------------

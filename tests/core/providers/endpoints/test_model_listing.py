@@ -390,6 +390,22 @@ class TestFailures:
 
         assert found.models == (("qwen", "qwen"),)
 
+    def test_a_stock_servers_generic_health_is_still_listed(self):
+        # llama.cpp's own GET /health answers exactly {"status": "ok"}, no version: that must
+        # never read as an outdated omnia-infer (ServerTooOldError, listed from nowhere) —
+        # NotInferServerError instead, falling through to the plain OpenAI listing.
+        http = _Http(
+            {
+                "/health": {"status": "ok"},
+                "/v1/models": {"data": [{"id": "llama-3"}]},
+            }
+        )
+
+        found = _lister(http).fetch("custom:gpu", "text")
+
+        assert found.models == (("llama-3", "llama-3"),)
+        assert not found.error
+
     def test_an_unreachable_server_is_asked_once(self):
         http = _Http({"/health": ProviderError("Network error: timed out")})
 

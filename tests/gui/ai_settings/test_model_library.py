@@ -236,6 +236,35 @@ class TestReadingThePage:
         payload = _pushed(library.evals)
         assert payload["page"] == "probe_failed"
 
+    def test_a_transient_listing_miss_keeps_the_last_list(self, library):
+        # The job flips running -> done (running_ids changes, forcing a fresh listing)
+        # exactly when the server hiccups on /admin/models: the page must keep showing the
+        # last list, not flip to probe_failed on the very first miss.
+        library.controller.on_library({})
+        library.server.routes["GET /admin/jobs"] = (200, [])
+        library.server.routes["GET /admin/models"] = (502, refusal("engine_error"))
+
+        library.controller.on_library({"poll": True})
+
+        payload = _pushed(library.evals)
+        assert payload["page"] == "running" and payload["groups"]
+
+    def test_a_listing_miss_budget_exceeded_gives_up(self, library):
+        library.controller.on_library({})
+        library.server.routes["GET /admin/models"] = (502, refusal("engine_error"))
+
+        for i in range(5):  # _MISS_BUDGET: the fifth consecutive miss gives up
+            # A different running job id each time, so the cache reuse never shortcuts the
+            # refetch attempt (the miss must come from /admin/models, not be skipped).
+            library.server.routes["GET /admin/jobs"] = (
+                200,
+                [job(f"j-{i}", "prepare", "running")],
+            )
+            library.controller.on_library({"poll": True})
+
+        payload = _pushed(library.evals)
+        assert payload["page"] == "probe_failed"
+
     def test_a_second_queued_job_finishing_also_refetches_the_list(self, library):
         # Prepare A running, Prepare B queued: A completes but B still runs — the set of
         # running ids changed (not emptied), and the listing must still be refetched so A's
@@ -384,6 +413,32 @@ class TestActions:
         assert payload["notice"].startswith("Not enough free disk space")
         assert "870 MB, 100 MB" not in payload["notice"]  # never the server's sentence
         assert payload["groups"]
+
+    def test_a_failed_prepare_is_retried_with_the_mode_the_learner_chose(self, library):
+        # qwen3-1.7b: neither mode prepared, neither recommended, so the old main-mode
+        # guess defaults to GPU. The learner explicitly asked for CPU; the controller must
+        # remember that so Retry retries CPU, not a multi-gigabyte GPU download nobody
+        # asked for (§3 of the review).
+        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["cpu"]})
+        library.server.routes["GET /admin/jobs"] = (
+            200,
+            [
+                job(
+                    "p1",
+                    "prepare",
+                    "failed",
+                    target="qwen3-1.7b",
+                    error_code="disk_full",
+                )
+            ],
+        )
+
+        library.controller.on_library({})
+
+        rows = [r for g in _pushed(library.evals)["groups"] for r in g["rows"]]
+        (row,) = [r for r in rows if r["id"] == "qwen3-1.7b"]
+        assert row["retry"]["modes"] == ["cpu"]
+        assert row["prepare"] == []
 
     def test_remove_sends_the_part_and_the_mode(self, library):
         library.controller.on_remove(

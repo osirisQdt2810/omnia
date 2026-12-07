@@ -19,7 +19,8 @@ Prepare or Remove of a model came last.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import Text, join, tr
@@ -61,6 +62,10 @@ class LibraryRow:
         gpu_unread: The machine's report could not be read: only CPU chips are shown.
         cancelling: The jobs Omnia asked the server to cancel that may still be running (a
             cancel can take half a minute; the server's job says nothing of it).
+        job_modes: The modes a Prepare job was submitted for, by its job id (the server's
+            own ``Job`` carries no mode of its own) — the controller's memory of what the
+            learner actually chose, so Retry retries that rather than guessing; empty once
+            it no longer knows (e.g. after a restart).
     """
 
     model: LibraryModel
@@ -68,6 +73,7 @@ class LibraryRow:
     in_use: bool = False
     gpu_unread: bool = False
     cancelling: frozenset[str] = frozenset()
+    job_modes: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     # --- reading --------------------------------------------------------------------------
     def chips(self) -> list[tuple[str, ModelModeState]]:
@@ -127,6 +133,20 @@ class LibraryRow:
         return next(
             (j for j in self._mine() if j.kind in _ROW_JOBS and j.state in _ENDED), None
         )
+
+    def _submitted_modes(self) -> Optional[tuple[str, ...]]:
+        """The modes :meth:`last_ended`'s Prepare was actually submitted for, when the
+        controller still remembers them (:attr:`job_modes`, keyed by job id); ``None`` once
+        it does not — a restart forgets, and a stored mode no longer offered or built here
+        is not trusted either.
+        """
+        last = self.last_ended()
+        if last is None or last.kind != "prepare":
+            return None
+        modes = self.job_modes.get(last.id)
+        if modes is None or any(m not in self.model.modes for m in modes):
+            return None
+        return modes
 
     def _raw_failure(self) -> Optional[Text]:
         """The Prepare that ended last having failed — unless the mode it targeted is now
@@ -409,6 +429,12 @@ class LibraryRow:
         job_payload = JobStatus.read(job).payload() if running else None
         if job_payload is not None and state == "cancelling":
             job_payload["cancellable"] = False  # asked once; the server is stopping it
+        retry: Optional[dict[str, Any]] = None
+        if not running:
+            if state == "failed":
+                retry = self._retry()
+            elif failed_mode is not None:
+                retry = self._retry_mode(failed_mode[0])
         return {
             "id": self.model.id,
             "kind": self.model.kind,
@@ -429,27 +455,17 @@ class LibraryRow:
             "prepared": self.prepared,
             "in_use": self.in_use,
             "job": job_payload,
-            # A failed Prepare is offered again as Retry, not as a second Prepare — the one
-            # mode it failed for while another is already prepared, same as the whole row
-            # once nothing is.
+            # A failed Prepare is offered again as Retry, not as a second Prepare — UNLESS
+            # Retry itself has nothing to offer (the modes it was submitted for are not, or
+            # no longer, known): then the full Prepare menu is what is shown, rather than
+            # leaving neither on the row.
             "prepare": (
                 []
-                if running
-                or self.blocked
-                or state == "failed"
-                or failed_mode is not None
+                if running or self.blocked or retry is not None
                 else self.prepare_options()
             ),
             "update": None if running else self.update_option(),
-            "retry": (
-                self._retry()
-                if state == "failed"
-                else (
-                    self._retry_mode(failed_mode[0])
-                    if failed_mode is not None
-                    else None
-                )
-            ),
+            "retry": retry,
             "remove": [] if running else self.remove_options(),
         }
 
@@ -477,9 +493,20 @@ class LibraryRow:
         return int(max(sizes) if sizes else self.model.size_mib)
 
     def _retry(self) -> Optional[dict[str, Any]]:
-        """Retry a failed Prepare: the modes still missing (the main one when none is known)."""
+        """Retry the whole row's own failed Prepare — the modes it was actually submitted
+        for, when the controller still remembers them (:meth:`_submitted_modes`); the one
+        missing mode when there is only one to choose from anyway (no guess needed); else
+        ``None``, so :meth:`payload` offers the full Prepare menu instead of a single button
+        that would otherwise guess the recommended mode — never necessarily the one the
+        learner chose: on a GPU machine with nothing prepared, that could start an unwanted
+        multi-gigabyte CUDA download for a plain "Prepare for CPU" the learner asked for.
+        """
+        modes = self._submitted_modes()
+        if modes is not None:
+            mib = sum(self._state(m).env_mib for m in modes)
+            return self._option(modes, Text("Retry", "Thử lại"), mib)
         options = self.prepare_options()
-        if not options:
+        if len(options) != 1:
             return None
         return {**options[0], "label": tr(Text("Retry", "Thử lại"))}
 

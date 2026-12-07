@@ -15,22 +15,28 @@ class TestRead:
         assert health.is_infer and health.supported
         assert health.version == version
 
-    @pytest.mark.parametrize(
-        "body",
-        [
-            {"ok": True, "version": "0.6.4"},
-            {"ok": True},
-            {"status": "ok"},
-            {"status": "ok", "version": "dev"},
-        ],
-    )
+    @pytest.mark.parametrize("body", [{"ok": True, "version": "0.6.4"}, {"ok": True}])
     def test_an_older_omnia_infer_is_one_but_not_supported(self, body):
         health = ServerHealth.read(body)
 
         assert health.is_infer and not health.supported
 
     @pytest.mark.parametrize(
-        "body", [None, "", [], {}, {"ok": False}, {"status": "error"}, {"detail": "x"}]
+        "body",
+        [
+            None,
+            "",
+            [],
+            {},
+            {"ok": False},
+            {"status": "error"},
+            {"detail": "x"},
+            # A stock OpenAI-compatible server's own generic health (llama.cpp answers
+            # exactly this at its open GET /health): status == "ok" alone, with no
+            # parseable version, must never read as an omnia-infer (§1 of the review).
+            {"status": "ok"},
+            {"status": "ok", "version": "dev"},
+        ],
     )
     def test_anything_else_is_not_an_omnia_infer(self, body):
         health = ServerHealth.read(body)
