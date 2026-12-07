@@ -29,6 +29,6 @@ pyasn1>=0.6            # unwrap the PKCS#8 service-account private key to PKCS#1
 # the GitHub tag's source zip, with `subdirectory=client` selecting the client distribution
 # (pip supports the subdirectory fragment for a plain archive URL, not only VCS ones) and
 # `#sha256=` pinning the digest the same way as omnia-infer's own `spec.py` pin.
-omnia-infer-client @ https://github.com/osirisQdt2810/omnia-infer/archive/v0.6.2.zip#sha256=83ea3cbce7165d2a5c8ab589231d8799c05d4bc40f1c2110ce8684270ce7f92c&subdirectory=client
+omnia-infer-client @ https://github.com/osirisQdt2810/omnia-infer/archive/v0.6.3.zip#sha256=cf140ba1560c282aac4d83799e8a475cfa9dfe4136ca487eeb9a6c2785f578a4&subdirectory=client
 
 # After editing this file run:  python -m scripts.packaging.vendor_deps
