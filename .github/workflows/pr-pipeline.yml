@@ -5,7 +5,8 @@
 #   1b. the PR description carries every section of the PR template,
 #   2. the Claude review job produced an explicit APPROVE verdict for this run, which
 #      it does only when EVERY review shard approved (a missing/garbled/failed shard
-#      verdict counts as BLOCKING — the gate fails closed),
+#      verdict counts as BLOCKING — the gate fails closed; a shard "carried" from an
+#      earlier APPROVE with none of its files changed since counts as that APPROVE),
 #   3. the PR carries the `automerge` label at merge time (the human/author
 #      intent switch: omit it and the pipeline is review-only, merge manually),
 #   4. the head commit at merge time is exactly the one this run reviewed
@@ -172,6 +173,14 @@ jobs:
   #   review-shard  one Claude review per shard, each writing its verdict to an artifact,
   #   review        ("Claude review", the check name the merge gate has always read)
   #                 combines them: APPROVE only when EVERY shard said APPROVE.
+  # The review is INCREMENTAL. Each shard comment ends with a hidden marker naming the head
+  # commit it reviewed and its verdict (appended by review-shard, not by the reviewer). On the
+  # next push review-scope reads each shard's newest marker (scripts/ci/review_plan.py):
+  #   carried  the marker APPROVED and none of the shard's files changed since: no Claude run,
+  #            APPROVE carried from that commit (straight from review-scope's outputs),
+  #   delta    files changed since, or the marker was BLOCKING (a blocked shard always reruns):
+  #            Claude reviews the changed files and re-checks the previous findings,
+  #   full     no marker, or its commit is no longer in the branch (force-push, rebase).
   review-scope:
     name: Review scope
     runs-on: ubuntu-latest
@@ -181,9 +190,18 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
+      # Every shard (the aggregate's list), the ones Claude reviews (the matrix: delta + full),
+      # and {shard: {mode, files, sha, previous, reason}}.
       shards: ${{ steps.split.outputs.shards }}
+      review: ${{ steps.split.outputs.review }}
+      modes: ${{ steps.split.outputs.modes }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The PR head with its whole history, not the merge commit: a marker names the head
+          # commit it reviewed, and what changed since is `git diff <that commit> HEAD`.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
       - name: Split the changed files into review shards
         id: split
         env:
@@ -196,8 +214,16 @@ jobs:
           gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' \
             > "$RUNNER_TEMP/changed-files.txt"
           echo "$(grep -c . "$RUNNER_TEMP/changed-files.txt" || true) changed files"
-          shards=$(python3 -m scripts.ci.review_shards "$RUNNER_TEMP/changed-files.txt" review-shards)
-          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          # Every comment on the PR: each shard's newest review marker decides its mode. The
+          # shards themselves are always split from the WHOLE file list, so they stay stable.
+          gh api --paginate "repos/$REPO/issues/$PR/comments" > "$RUNNER_TEMP/comments.json"
+          plan=$(python3 -m scripts.ci.review_shards "$RUNNER_TEMP/changed-files.txt" review-shards \
+                   "$RUNNER_TEMP/comments.json")
+          {
+            echo "shards=$(jq -c .shards <<< "$plan")"
+            echo "review=$(jq -c .review <<< "$plan")"
+            echo "modes=$(jq -c .modes <<< "$plan")"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: review-shard-files
@@ -209,12 +235,14 @@ jobs:
     needs: review-scope
     runs-on: ubuntu-latest
     timeout-minutes: 75 # a ~60-file shard read file by file ran past 45 min on #276
-    if: github.event.pull_request.draft == false
+    # Only the delta and full shards; when every shard is carried there is nothing to run
+    # (and an empty matrix is an error, so the job is skipped instead).
+    if: github.event.pull_request.draft == false && needs.review-scope.outputs.review != '[]'
     strategy:
       # Every shard runs to the end: one shard's failure must not hide another's blockers.
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.review-scope.outputs.shards) }}
+        shard: ${{ fromJSON(needs.review-scope.outputs.review) }}
     permissions:
       contents: read
       pull-requests: write
@@ -241,13 +269,21 @@ jobs:
           name: review-shard-files
           # Inside the checkout so the reviewer's Read tool can open it; not part of the PR.
           path: .review-shard
-      - name: Note the shard size and the review start
+      - name: Note the shard size, its mode and the review start
         id: shard
         env:
           SHARD: ${{ matrix.shard }}
+          MODES: ${{ needs.review-scope.outputs.modes }}
         run: |
-          echo "count=$(grep -c . ".review-shard/$SHARD.txt" || true)" >> "$GITHUB_OUTPUT"
-          echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          mode() { jq -r --arg s "$SHARD" ".[\$s].$1 // \"$2\"" <<< "$MODES"; }
+          {
+            echo "count=$(grep -c . ".review-shard/$SHARD.txt" || true)"
+            echo "mode=$(mode mode full)"
+            echo "previous_sha=$(mode sha none)"
+            echo "previous=$(mode previous none)"
+            echo "delta_count=$(grep -c . ".review-shard/$SHARD.delta.txt" 2>/dev/null || true)"
+            echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
       - name: Review the shard
         uses: anthropics/claude-code-action@c3d45e8e941e1b2ad7b278c57482d9c5bf1f35b3 # v1.0.99
         env:
@@ -279,6 +315,24 @@ jobs:
             file in the checkout and any part of the diff for context, but judge ONLY the
             files in your shard: the other shards are reviewed in parallel by other runs.
 
+            REVIEW MODE: `${{ steps.shard.outputs.mode }}`.
+            - `full`: no earlier review of this shard can be built on. Review the whole shard
+              as described under "How to review".
+            - `delta`: this shard was already reviewed at commit
+              ${{ steps.shard.outputs.previous_sha }} (verdict: ${{ steps.shard.outputs.previous }}).
+              That review's comment, with its findings, is in
+              `.review-shard/${{ matrix.shard }}.previous.md`. Since then only the shard files
+              listed in `.review-shard/${{ matrix.shard }}.delta.txt`
+              (${{ steps.shard.outputs.delta_count }} files, possibly none) changed. Review
+              EVERY one of those files exhaustively: its change since that commit
+              (`git diff ${{ steps.shard.outputs.previous_sha }} ${{ github.event.pull_request.head.sha }} -- <path>`),
+              its whole change in the PR, and the surrounding code it touches or relies on,
+              including unchanged shard files it affects. If the previous verdict was
+              BLOCKING, go through EVERY previous finding one by one and verify in the current
+              code that it is really fixed; each one that is not is still a blocker: report
+              it again and say so. Unchanged shard files were reviewed at that commit: read
+              them for context, do not re-review them.
+
             House rules to enforce (this is an Anki add-on with a pluginized architecture):
             - plugins/* may import core/*; core/* must NEVER import plugins/*; plugins must
               NEVER import each other. Shared logic goes into core/.
@@ -294,7 +348,8 @@ jobs:
                re-raise anything that has since been fixed. For every blocker raised earlier
                against a file in your shard, verify in the current code that it is actually
                fixed; one that is not is still a blocker — raise it again and say so.
-            2. Review EVERY file in your shard systematically, one by one. Per file, read its
+            2. Review EVERY file in your shard (in `delta` mode: every file in the delta list)
+               systematically, one by one. Per file, read its
                change (`git diff ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }} -- <path>`,
                or `gh pr diff ${{ github.event.pull_request.number }}`) and the surrounding
                code in the checkout. Do not stop after the first findings: report ALL
@@ -307,7 +362,8 @@ jobs:
               ## Claude review: ${{ matrix.shard }}
             For a clean shard, a short summary of what you checked; for a defective one, each
             blocking issue with file:line, the concrete failure scenario, and a suggested fix.
-            Then a "Files reviewed" section listing every file of your shard, then the
+            Then a "Files reviewed" section listing every file you reviewed (in `delta` mode,
+            the delta files, and say the review was a delta from which commit), then the
             VERDICT line.
 
             MANDATORY: the comment's LAST line must be exactly one of
@@ -329,6 +385,7 @@ jobs:
           REPO: ${{ github.repository }}
           SHARD: ${{ matrix.shard }}
           SINCE: ${{ steps.shard.outputs.since }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           v=$(cat "$RUNNER_TEMP/verdict" 2>/dev/null || true)
           if [ -z "$v" ]; then
@@ -348,6 +405,27 @@ jobs:
           mkdir -p "$RUNNER_TEMP/shard-verdict"
           echo "$v" > "$RUNNER_TEMP/shard-verdict/$SHARD"
           echo "Shard $SHARD verdict: $v"
+
+          # End this run's shard comment with the hidden marker the next run's review-scope
+          # reads (scripts/ci/review_marker.py): the head commit reviewed and the verdict. Here,
+          # not in the prompt, so it never depends on the reviewer remembering. Only a bot's
+          # comment from THIS run under this shard's heading is edited. Best effort: a comment
+          # left unmarked only means the next run reviews this shard in full.
+          id=$(TITLE="## Claude review: $SHARD" gh api --paginate "repos/$REPO/issues/$PR/comments" \
+                 --jq '.[] | select(.user.login == "claude[bot]" or .user.login == "github-actions[bot]")
+                           | select(.created_at >= env.SINCE)
+                           | select((.body | split("\n")[0] | rtrimstr("\r") | rtrimstr(" ")) == env.TITLE)
+                           | .id' | tail -1 || true)
+          marker=$(printf '<!-- omnia-review shard=%s sha=%s verdict=%s -->' "$SHARD" "$HEAD_SHA" "$v")
+          if [ -z "$id" ]; then
+            echo "::warning::No shard comment from this run to mark; the next run reviews $SHARD in full."
+          elif body=$(gh api "repos/$REPO/issues/comments/$id" --jq .body) \
+               && gh api -X PATCH "repos/$REPO/issues/comments/$id" \
+                    -f body="$(printf '%s\n\n%s' "$body" "$marker")" > /dev/null; then
+            echo "Marked comment $id: $marker"
+          else
+            echo "::warning::Could not mark comment $id; the next run reviews $SHARD in full."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: review-verdict-${{ matrix.shard }}
@@ -379,21 +457,45 @@ jobs:
         id: verdict
         env:
           SHARDS: ${{ needs.review-scope.outputs.shards }}
+          REVIEW: ${{ needs.review-scope.outputs.review }}
+          MODES: ${{ needs.review-scope.outputs.modes }}
           SCOPE_RESULT: ${{ needs.review-scope.result }}
           SHARD_RESULT: ${{ needs.review-shard.result }}
         run: |
           # Fails closed: APPROVE only when the scope and every shard job succeeded AND every
-          # listed shard left an APPROVE. Missing, failed or garbled counts as BLOCKING.
+          # listed shard left an APPROVE (a carried shard's APPROVE comes from the scope's
+          # outputs). Missing, failed or garbled counts as BLOCKING.
           v=APPROVE
           problems=()
           [ "$SCOPE_RESULT" = success ] || problems+=("review scope: $SCOPE_RESULT")
-          [ "$SHARD_RESULT" = success ] || problems+=("review shards: $SHARD_RESULT")
+          if [ "$SCOPE_RESULT" = success ] && [ "$REVIEW" = "[]" ]; then
+            # Every shard was carried: the shard job is skipped, by design.
+            [ "$SHARD_RESULT" = skipped ] || [ "$SHARD_RESULT" = success ] \
+              || problems+=("review shards: $SHARD_RESULT")
+          else
+            [ "$SHARD_RESULT" = success ] || problems+=("review shards: $SHARD_RESULT")
+          fi
+          modes=$MODES
+          [ -n "$modes" ] || modes='{}'
           names=$(jq -r '.[]' <<< "${SHARDS:-[]}" 2>/dev/null || true)
           [ -n "$names" ] || problems+=("no review shards were listed")
+          {
+            echo "### Claude review"
+            echo
+            echo "| Shard | Mode | Verdict | Note |"
+            echo "| --- | --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
           while IFS= read -r name; do
             [ -z "$name" ] && continue
-            got=$(tr -d '[:space:]' < "verdicts/$name" 2>/dev/null || true)
-            echo "Shard $name: ${got:-missing}"
+            mode=$(jq -r --arg s "$name" '.[$s].mode // "unknown"' <<< "$modes" 2>/dev/null || echo unknown)
+            note=$(jq -r --arg s "$name" '.[$s].reason // ""' <<< "$modes" 2>/dev/null || true)
+            if [ "$mode" = carried ]; then
+              got=APPROVE
+            else
+              got=$(tr -d '[:space:]' < "verdicts/$name" 2>/dev/null || true)
+            fi
+            echo "Shard $name ($mode): ${got:-missing}${note:+ ($note)}"
+            echo "| $name | $mode | ${got:-missing} | $note |" >> "$GITHUB_STEP_SUMMARY"
             case "$got" in
               APPROVE) ;;
               BLOCKING) v=BLOCKING ;;

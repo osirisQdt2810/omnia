@@ -6,11 +6,19 @@ one is split by area so each reviewer has a slice it can read file by file.
 
 Usage::
 
-    python -m scripts.ci.review_shards changed-files.txt shard-dir/
+    python -m scripts.ci.review_shards changed-files.txt shard-dir/ [comments.json]
 
 Reads one path per line, writes ``shard-dir/<shard>.txt`` (one path per line) for every
-non-empty shard, prints the shard names as a JSON list on stdout (the workflow's matrix) and
-the shard sizes on stderr.
+non-empty shard, and prints on stdout the JSON the workflow reads::
+
+    {"shards": [every shard], "review": [the shards Claude reviews], "modes": {shard: mode}}
+
+Given the PR's comments (``gh api --paginate`` output), each shard's newest review marker decides
+whether it is ``carried``, ``delta`` or ``full`` (:class:`ReviewPlan`, which reads the git history
+of the current directory); a delta shard also gets ``<shard>.delta.txt`` and
+``<shard>.previous.md``. Without comments every shard is ``full``. The shards are always
+computed from the WHOLE PR file list, so the set stays stable from push to push. Shard sizes
+and modes go to stderr.
 
 Stdlib only: CI runs it straight after checkout, before anything is installed.
 """
@@ -22,6 +30,8 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+from scripts.ci.review_marker import ReviewMarker
+from scripts.ci.review_plan import GitHistory, ReviewPlan
 from scripts.console import Utf8Console
 
 
@@ -122,17 +132,37 @@ class ReviewShards:
 
 
 def main(argv: list[str]) -> int:
-    """Partition the file list in ``argv[1]`` into ``argv[2]``; print the shard names."""
+    """Split the file list in ``argv[1]`` into ``argv[2]``; print the shards and their modes."""
     Utf8Console.enable()
-    if len(argv) != 3:
+    if len(argv) not in (3, 4):
         print(__doc__, file=sys.stderr)
         return 2
     paths = Path(argv[1]).read_text(encoding="utf-8").splitlines()
     shards = ReviewShards.partition(paths)
-    ReviewShards.write(shards, Path(argv[2]))
-    for name, members in shards.items():
-        print(f"{name}: {len(members)} files", file=sys.stderr)
-    print(json.dumps(list(shards)))
+    directory = Path(argv[2])
+    ReviewShards.write(shards, directory)
+    markers: dict[str, ReviewMarker] = {}
+    if len(argv) == 4:
+        markers = ReviewMarker.newest(
+            ReviewMarker.load_comments(Path(argv[3]).read_text(encoding="utf-8"))
+        )
+    reviews = ReviewPlan(GitHistory(Path.cwd())).plan(shards, markers)
+    for name, review in reviews.items():
+        review.write(directory)
+        print(
+            f"{name}: {len(shards[name])} files, {review.mode} ({len(review.files)} to review)",
+            file=sys.stderr,
+        )
+    plan = {
+        "shards": list(reviews),
+        "review": [
+            name
+            for name, review in reviews.items()
+            if review.mode != ReviewPlan.CARRIED
+        ],
+        "modes": {name: review.as_json() for name, review in reviews.items()},
+    }
+    print(json.dumps(plan))
     return 0
 
 
