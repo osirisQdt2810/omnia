@@ -47,53 +47,39 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 ├── __init__.py             # Anki entry point: vendor sys.path, build PluginManager, run enabled plugins
 ├── manifest.json           # Anki add-on manifest
 ├── envs.py                 # environment/runtime helpers
-├── core/                   # SHARED SEAMS — reused by every feature; never imports plugins
-│   ├── __init__.py         # the root holds ONLY the plugin framework (pinned by tests/architecture/test_core_root.py)
+├── core/                   # SHARED SEAMS — reused by every feature; never imports plugins or gui
+│   ├── __init__.py         # root = exactly __init__/plugin/manager/registry + 6 groups (pinned by tests/architecture/test_core_root.py)
 │   ├── registry.py         # COMPONENT_REGISTRY + @register: one id namespace, one activation order (ADR-063)
 │   ├── plugin.py           # Component, FeaturePlugin(Component) + PluginContext (handed to each component)
 │   ├── manager.py          # PluginManager: instantiates every component, enable/disable lifecycle
-│   ├── anki_compat/        # Anki version shims: host, tasks, cards, collection, media, reviewer, ui
-│   ├── i18n/               # interface language + the EN/VI Text pairs (text, labels, ui_language)
-│   ├── sections/           # Section + @register_section, SectionSetting, SectionFacility (ADR-063)
-│   ├── services/           # process-wide registry of capabilities one plugin publishes for another
-│   ├── config/             # typed config: models, schema, fields (form descriptors), repository/ (ConfigRepository), storage/
-│   ├── providers/          # LLM + TTS + STT provider abstraction
-│   │   ├── base.py            # ProviderBase: name / requires_api / from_config (kind-agnostic)
-│   │   ├── registry.py        # ProviderRegistry: ONE registration+build mechanism, per kind
-│   │   ├── llm/   (base, registry, + concrete providers)
-│   │   ├── tts/   (base, registry, local/ + remote/ concrete providers)
-│   │   ├── stt/, endpoints/, usage/
-│   │   ├── hub/               # ProviderHub: builds configured providers (ProviderConfigs, ProviderCache, AutoVoiceMap)
-│   │   ├── presets.py         # per-feature AI presets (AINeed, which model a feature uses per kind)
-│   │   └── views/             # provider data for the settings pages (accounts.py: KEY_CARD_SPECS, catalog, labels)
-│   ├── reviewer/
-│   │   ├── ease_pipeline.py   # ONE wrap of Reviewer._answerCard; ordered ease transformers
-│   │   ├── web_injector.py    # inject JS/CSS into the reviewer webview; route pycmd messages
-│   │   └── bottom_bar/, placement/, voice_input/   # where reviewer widgets sit; spoken answers
-│   ├── runtime/            # code that cannot run in Anki's interpreter: native_runtime/ (sidecar venvs, ADR-005),
-│   │                       #   speech/, omnia_infer/ (the managed local omnia-infer runtime, ADR-049, ADR-061)
-│   ├── agent/              # a generic tool-calling agent: Tool, ToolRegistry (read-only policy), AgentPolicy, AgentTrace, AgentLoop (ADR-070)
-│   ├── assistant/          # the Omnia Assistant: knowledge, retrieval, guard, prompting, collection, tools/, service/ (ADR-047, ADR-058, ADR-070)
-│   ├── guides/             # guides read purely (GuideCatalog, GuideSections) — one ## splitter for reader + indexer
-│   ├── speech_input/       # one spoken turn → text: VAD, listener, SpokenTurn (ADR-055)
-│   ├── pronunciation/      # what a speech model heard, word by word, against what was meant (pure)
-│   ├── sync/               # pulling part of one machine's Omnia setup onto another (ADR-020)
-│   ├── network/            # http/ (client, retry, multipart, throttled), websocket, pinned downloads
-│   ├── logging/            # add-on logger + crash diagnostics + run-capture session
-│   └── audio/, concurrency/, lang/   # shared PCM/WAV, batch runners + progress, text transforms
-├── plugins/                # plugins/<section>/<plugin>/ — one package per settings section (ADR-062, ADR-063)
-│   ├── __init__.py         # imports every component so its @register runs at load time (order = registration order)
-│   ├── reviewing/          # audio_speed, auto_flip, voice_answer, word_mastery
-│   ├── grading/            # typed_accuracy, overdue_guard, settings/{display_interval, grading_status} (section settings)
+│   ├── components/         # what every component is built with: sections/ (Section, SectionSetting, SectionFacility),
+│   │                       #   services/ (cross-plugin capabilities), config/ (typed config, repository/, storage/), logs/
+│   ├── language/           # words Omnia reads and shows: i18n/ (EN/VI Text pairs), notes/ (field text, language guess,
+│   │                       #   word forms — the user-tool surface), guides/ (GuideCatalog, GuideSections)
+│   ├── system/             # Anki and the machine: anki_compat/ (version shims), concurrency/, network/ (transport/, limiter),
+│   │                       #   native_runtimes/ (NativeRuntime base + registry; venvs/, audio_codec/, omnia_infer/ — ADR-079)
+│   ├── intelligence/       # models and what Omnia builds on them
+│   │   ├── providers/      #   ProviderRegistry; llm/ tts/ stt/ infer/ (omnia-infer client), endpoints/, hub/ (ProviderHub,
+│   │   │                   #   usage/, views/), presets.py (per-feature AI presets)
+│   │   ├── assistant/      #   the Omnia Assistant: agent/ (tool-calling loop, ADR-070), answering/, knowledge/, guard/,
+│   │   │                   #   collection/, tools/, service.py (ADR-047, ADR-058)
+│   │   └── speech/         #   audio/ (PCM/WAV, recorder), listening/ (one spoken turn, ADR-055), pronunciation/
+│   ├── reviewer/           # ease_pipeline.py (ONE wrap of _answerCard), web_injector.py (JS/CSS + pycmd router),
+│   │                       #   bottom_bar/, placement/, voice_input/
+│   └── sync/               # pulling part of one machine's Omnia setup onto another (ADR-020)
+├── plugins/                # plugins/<section>/<plugin>/ (ADR-062, ADR-063); every plugin root = __init__.py + config.py
+│   ├── __init__.py         #   only; the rest are subpackages named for what the code does (no fixed template)
+│   ├── reviewing/          # audio_speed, auto_flip, voice_answer/{listening,matching,feedback,panel,reviewer}, word_mastery
+│   ├── grading/            # typed_accuracy/{scoring,stats}, overdue_guard, settings/{display_interval, grading_status}
 │   ├── editing/            # note_maintenance
-│   ├── intelligence/       # phrase_check (the AI section)
+│   ├── intelligence/       # phrase_check, smart_notes/{engine,toolbox,authoring,generation,clippers,transfer}
 │   ├── progress/           # cultivation
 │   ├── samples/            # sample_library (a section facility)
-│   ├── general/            # word_lookup (a section facility)
-│   └── smart_notes/        # AI section by its group; path kept for the user-tool import surface (ADR-039)
-└── gui/                    # settings window (panes for every plugin, sample and Omnia surface)
-    ├── settings/           # the window: form/ (config_panel), controllers/ (op handlers), page/ (incl. overview/)
-    └── assistant/          # the Assistant pane (opened beside Sync)
+│   └── general/            # word_lookup (a section facility)
+└── gui/                    # mirrors plugins/ by section: gui/<section>/<feature>/ (+ web/ assets beside their Python)
+    ├── shell/              # the settings window (settings/), shared widgets (kit/), guides/, assistant/, sync/
+    ├── intelligence/settings/  # the AI settings (Keys, models, Native runtimes → Models)
+    └── reviewing/ grading/ editing/ intelligence/ progress/ samples/ general/
 
 # Non-source data lives at the repo ROOT (not under src/omnia, which is source-only). The
 # install/build scripts assemble these in next to the package as siblings:
@@ -225,7 +211,7 @@ of a private server, user name or token: placeholders only (this repository is p
 **Code organisation is OOP and hierarchical (MANDATORY, the maintainer has asked for it many
 times).** Classes that own their data and behaviour, not loose functions; nested packages by
 responsibility, never a flat folder of 10+ sibling modules; a feature plugin is layered
-(`domain/` pure logic, `services/`, `integration/` Anki glue, `ui/`); one primary class per module;
+(subpackages named for what the code does; only `__init__.py` + `config.py` at a plugin's root; pure modules marked `Pure:`); one primary class per module;
 tests mirror the source tree; split a package BEFORE adding its 8th module. Details and the move
 rules (what must never be renamed): CONVENTIONS.md → "Package structure".
 

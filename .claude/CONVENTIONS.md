@@ -208,7 +208,7 @@ never `black .` / `ruff check .` at the repo root.
 
 ## Package structure — nested packages by responsibility, never flat folders
 The codebase grew by dropping one more module into the nearest folder, until folders held 10–16
-sibling files (`smart_notes/integration/`, `core/intelligence/providers/tts/`, `voice_answer/`, `core/sync/`…).
+sibling files (the old `smart_notes/integration/`, `providers/tts/`, `voice_answer/`, `sync/`…).
 That is the shape to avoid. When you write or move code:
 - **A package holds at most ~7 modules of its own.** Past that, split it into subpackages named
   after a responsibility (a noun: `generation/`, `graph/`, `tools/`, `transport/`, `ui/`), not
@@ -218,14 +218,18 @@ That is the shape to avoid. When you write or move code:
   `progress`, `general`) whose `__init__.py` declares its `Section` with `@register_section`,
   and every component sits at `plugins/<section>/<plugin>/` under the section its `group`
   names (`tests/architecture/test_sections.py`). Grading's section settings sit under
-  `plugins/grading/settings/`. The one exception is `plugins/intelligence/smart_notes`, kept on the
-  ADR-039 import surface. A plugin imports neither another plugin nor its own section package.
-- **A feature plugin is layered**, using only the layers it needs:
-  `plugins/<section>/<name>/__init__.py` (the component + `@register`, nothing else — pinned by
-  `test_plugin_init`; module-level constants that configure it may stay),
-  `config.py` (its settings model), `domain/` (pure logic classes, no `aqt`/`anki` at import),
-  `services/` (stateful orchestration that owns the domain objects), `integration/` (Anki hooks,
-  reviewer/editor/browser glue), `ui/` or `gui/<name>/` (dialogs, web assets).
+  `plugins/grading/settings/`. Smart Notes sits in `plugins/intelligence/smart_notes` like any other
+  plugin (ADR-078 moved the user-tool surface there). A plugin imports neither another plugin nor
+  its own section package. `gui/` mirrors the same sections (`gui/<section>/<feature>/`), plus
+  `gui/shell/` for the window, the shared `kit/`, guides, the Assistant and Sync.
+- **A plugin's root holds exactly `__init__.py` and `config.py`** (ADR-077): `__init__.py` is the
+  component + `@register` and nothing else (pinned by `test_plugin_init`; module-level constants
+  that configure it may stay), `config.py` its settings model. Everything else lives in
+  subpackages **named for what that plugin's code does** — `voice_answer/{listening, matching,
+  feedback, panel, reviewer}`, `typed_accuracy/{scoring, stats}` — never a shared template
+  (`domain/`, `integration/`, `ui/`, `logic`, `utils`, `helpers`, `misc`, `common` are banned
+  names). A subpackage or module that loads without `aqt`/`anki` says so with a `Pure:` line in
+  its docstring (`test_layering` checks it). Dialogs and web assets sit in `gui/<section>/<name>/`.
 - **One primary public class per module**, the module named after it in snake_case
   (`thread_builder.py` → `ThreadBuilder`). Small value objects may sit beside the class that
   uses them.
@@ -235,10 +239,16 @@ That is the shape to avoid. When you write or move code:
   docstring as an RST literal (`` ``stem`` ``, `` ``stem.py`` `` or `` ``stem.Class`` ``),
   so a module cannot join a crowded package without a line saying what it is for
   (`test_package_size.TestWidePackagesListTheirModules`).
-- **The `core` root holds only the plugin framework**: `__init__`, `manager`, `plugin`,
-  `registry`. Everything else in `core` lives in a subpackage named after its responsibility
-  (`anki_compat/`, `i18n/`, `sections/`, `services/`, `config/`, `providers/`…). The allowlist
-  is `CORE_ROOT_MODULES` in `tests/architecture/test_core_root.py`; adding to it needs an ADR.
+- **The `core` root holds only the plugin framework** (`__init__`, `manager`, `plugin`,
+  `registry`) **and six groups** (ADR-077): `components/` (sections, services, config, logs),
+  `language/` (i18n, notes, guides), `system/` (anki_compat, concurrency, network,
+  native_runtimes), `intelligence/` (providers, assistant, speech), `reviewer/`, `sync/`. Both
+  sets are pinned in `tests/architecture/test_core_root.py`; changing either needs an ADR.
+- **Names say what a module does, once.** No module or package name ends with a word its package
+  path already says (`openai/audio.py`, not `openai/audio_router.py`); at most 2 siblings share a
+  first or last word; no name shadows a stdlib module; a module under ~40 lines imported by only
+  one sibling is merged into it. At most 6 subpackages per package (the pinned roots excepted) and
+  at most 5 package levels below `omnia` (`test_names.py`, `test_package_shape.py`).
 - **The package-size limit is enforced with no exceptions**: `OVER_LIMIT` in
   `tests/architecture/test_package_size.py` is empty (package layout v2 emptied it) and must stay
   so — split before you add the 8th module.
@@ -257,7 +267,7 @@ That is the shape to avoid. When you write or move code:
   own attribute, as `anki_compat` does). This is not a compatibility shim: the module path and
   the package path are the same path, and no old path survives a move — a module that moves
   elsewhere is `git mv`ed and its importers rewritten (`test_import_paths` catches a missed one).
-- **Tests mirror the source tree** (`tests/plugins/<section>/<name>/domain/test_<module>.py`, …),
+- **Tests mirror the source tree** (`tests/plugins/<section>/<name>/<subpackage>/test_<module>.py`, …),
   not one flat `tests/<area>/` folder: every folder under `tests/core`, `tests/plugins` and
   `tests/gui` is a package at the same path under `src/omnia`, and `tests/scripts/` mirrors
   `scripts/` (`test_test_tree`).
@@ -341,8 +351,8 @@ setting (`UiLanguage(repo).choose(code)`), never settings of their own.
 - **Stored values never change.** A choice shown as words gets a label:
   `Field("semi_auto", choices=(...), choice_labels={"semi_auto": Text("Semi-auto", "Bán tự động")})`.
   A generic-form field always declares `title=Text(...)` (the humanised key has no Vietnamese).
-- **Pages (JS):** every page builder wraps its script with `gui/assets.with_i18n(js)`, which
-  defines the global `t(en, vi, params)` (`gui/web/i18n.js`) and bakes the language in when the
+- **Pages (JS):** every page builder wraps its script with `gui/shell/kit/assets.with_i18n(js)`, which
+  defines the global `t(en, vi, params)` (`gui/shell/kit/web/i18n.js`) and bakes the language in when the
   page is built — a switch re-renders. Static template text carries `data-vi` (text; it REPLACES
   the element's content, so put it on the innermost element), `data-vi-html`, `data-vi-title`,
   `data-vi-placeholder`, `data-vi-aria-label`, `data-vi-alt`. Never name a local `t` in a
