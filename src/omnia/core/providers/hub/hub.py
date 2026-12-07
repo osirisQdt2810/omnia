@@ -200,12 +200,16 @@ class ProviderHub:
 
         return self._cache.get_or_build("llm", self._configs.llm_settings, key, build)
 
-    def tts(self, *, provider: str = "") -> TTSProvider:
+    def tts(self, *, provider: str = "", voice: str = "") -> TTSProvider:
         """Build a TTS provider, optionally pinned to a different ``provider``.
 
         Empty ``provider`` builds the configured active provider; a named one builds that
         provider (e.g. a sound field's pinned provider, or an Auto-detect voice's provider).
         Wrapped so each synthesis records usage.
+
+        ``voice`` is the voice the caller will speak with (a sound field's, an Auto-detect
+        entry's). Only a deleted 0.5 engine needs it here: a piper voice IS a model in
+        omnia-infer (``piper-<voice>``), so the voice decides which model is built (§5.4).
 
         Cached, under the same lock and for the same measured reason as :meth:`llm`: this is
         called once per audio field of every note, and a google_cloud rebuild mints a fresh
@@ -220,12 +224,17 @@ class ProviderHub:
 
         # Keyed on the provider name alone: unlike llm(), a TTS provider carries no per-rule
         # model/voice on the instance (the voice is a per-call argument), so one instance serves
-        # every rule that names that provider.
+        # every rule that names that provider — except a deleted 0.5 engine, whose voice picks
+        # the model it is translated to.
+        name = provider or self._configs.active_tts_name()
+        legacy = self._configs.is_legacy_tts(name)
+
         def build() -> TTSProvider:
-            built = create_tts_provider(self._configs.tts_config(provider), self._http)
+            config = self._configs.tts_config(name, voice=voice if legacy else "")
+            built = create_tts_provider(config, self._http)
             return RecordingTTSProvider(built, self._recorder)
 
-        key = provider or self._configs.active_tts_name()
+        key = f"{name}:{voice}" if legacy else name
         return self._cache.get_or_build("tts", self._configs.tts_settings, key, build)
 
     def stt(self, *, provider: str = "", model: str = "") -> STTProvider:
@@ -261,33 +270,36 @@ class ProviderHub:
     def _translate_legacy_stt(self, choice: AIChoice) -> AIChoice:
         """``faster_whisper`` (deleted, §5.1) → the local endpoint's ``whisper-<size>`` (§5.4).
 
-        Any other choice is returned unchanged. A snapshot hub (no ``config`` repo injected)
-        cannot resolve the local endpoint, so it leaves the choice for the registry to report
-        as an unknown provider, same as before this translation existed.
+        The RESOLVED name is translated: an unpinned call (no pin, no preset) falls back to
+        ``[stt].provider``, which may itself be the deleted engine. Any other choice is returned
+        unchanged. A snapshot hub (no ``config`` repo injected) cannot resolve the local
+        endpoint, so it leaves the choice for the registry to report as an unknown provider.
         """
         repo = self._configs.repo
-        if repo is None or choice.provider != "faster_whisper":
+        settings = self._configs.stt_settings()
+        name = choice.provider or (settings.provider if settings is not None else "")
+        if repo is None or name != "faster_whisper":
             return choice
         from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
 
-        return LegacyChoiceTranslator(repo).stt(choice)
+        model = choice.model or (
+            settings.endpoint_model
+            if settings is not None and not choice.provider
+            else ""
+        )
+        return LegacyChoiceTranslator(repo).stt(AIChoice(name, model))
 
     def embedder(self) -> Embedder:
-        """Sentence vectors over the configured endpoint's ``/v1/embeddings`` (ADR-071).
+        """Sentence vectors over an endpoint's ``/v1/embeddings`` (ADR-071).
 
-        ``[embeddings]`` names the endpoint and model; with none chosen yet, falls back to THIS
-        computer's own omnia-infer endpoint and its ``all-minilm-l6-v2`` (D2, D5-like rule:
-        :class:`~omnia.core.providers.infer.legacy_choices.LegacyChoiceTranslator`). Raises
-        nothing here: a model or endpoint that cannot answer is reported by the first ``embed``.
+        ``[embeddings]`` names the endpoint and model; with none chosen, THIS computer's own
+        omnia-infer endpoint and the model picked on its card's Sentence vectors row
+        (:meth:`ProviderConfigs.embeddings_config`). Raises nothing here: an endpoint with no
+        model picked, or one that cannot answer, is reported by the first ``embed``.
         """
         from omnia.core.providers.infer.embedder import InferEmbedder
 
-        config = self._configs.embeddings_config()
-        if not config.get("provider") and self._configs.repo is not None:
-            from omnia.core.providers.infer.legacy_choices import LegacyChoiceTranslator
-
-            config = LegacyChoiceTranslator(self._configs.repo).embedder_config()
-        return InferEmbedder(config, http=self._http)
+        return InferEmbedder(self._configs.embeddings_config(), http=self._http)
 
     def endpoints(self) -> list[str]:
         """The provider ids of the user's own endpoints (``custom:<label>``), in their order.

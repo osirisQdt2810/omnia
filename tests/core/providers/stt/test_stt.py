@@ -49,6 +49,13 @@ class TestRegistration:
         with pytest.raises(ProviderError, match="Unknown STT provider"):
             STT_REGISTRY.create({"provider": "nope"})
 
+    def test_a_config_naming_no_provider_never_runs_the_deleted_local_engine(self):
+        # D5: no default; the 0.5 local engine is gone (§5.1).
+        with pytest.raises(ProviderError) as raised:
+            STT_REGISTRY.create({})
+
+        assert "faster_whisper" not in str(raised.value).split(";")[0]
+
 
 class TestMultipartEncoding:
     def test_body_frames_fields_then_files_with_crlf(self):

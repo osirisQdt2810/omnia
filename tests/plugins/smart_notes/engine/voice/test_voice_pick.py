@@ -353,7 +353,7 @@ class _Hub:
         self._tts = tts
         self.tts_providers: list[str] = []
 
-    def tts(self, *, provider: str = ""):
+    def tts(self, *, provider: str = "", voice: str = ""):
         self.tts_providers.append(provider)
         return self._tts
 

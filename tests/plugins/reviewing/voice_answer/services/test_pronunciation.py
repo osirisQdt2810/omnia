@@ -82,7 +82,7 @@ class _Hub:
             _Stt(provider, model, {b"RIFF-take": EXPECTED}),
         )
 
-    def tts(self, *, provider=""):
+    def tts(self, *, provider="", voice=""):
         return self.tts_provider
 
     def endpoints(self):

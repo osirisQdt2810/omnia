@@ -29,7 +29,7 @@ class _Hub:
             return "edge_tts", "en-US-AriaNeural"
         raise ProviderError("no voice for " + lang)
 
-    def tts(self, *, provider=""):
+    def tts(self, *, provider="", voice=""):
         return self.voices.setdefault(provider, _Tts(provider or "default"))
 
 
@@ -51,7 +51,7 @@ class TestCheckVoice:
 
     def test_a_tts_failure_reaches_the_caller(self):
         class _Broken(_Hub):
-            def tts(self, *, provider=""):
+            def tts(self, *, provider="", voice=""):
                 raise ProviderError("no TTS set up")
 
         with pytest.raises(ProviderError):

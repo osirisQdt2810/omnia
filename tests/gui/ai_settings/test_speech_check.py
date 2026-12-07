@@ -51,7 +51,7 @@ class _Hub:
     def resolve_auto_voice(self, lang, *, reason=""):
         raise ProviderError("no Auto-detect voice")
 
-    def tts(self, *, provider=""):
+    def tts(self, *, provider="", voice=""):
         return _Tts(self.spoken)
 
 

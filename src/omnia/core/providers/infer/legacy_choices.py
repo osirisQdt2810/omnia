@@ -67,28 +67,6 @@ class LegacyChoiceTranslator:
             return self._resolved("viet-tts", "cpu", engine="viet-tts")
         return choice
 
-    def embedder_config(self) -> dict[str, Any]:
-        """``[embeddings]``'s own endpoint if chosen, else THIS computer's own, D2.
-
-        Empty when neither exists: :meth:`~omnia.core.providers.hub.ProviderHub.embedder`'s
-        caller then sees the same "no sentence-vectors model" message
-        :class:`~omnia.core.providers.infer.embedder.InferEmbedder` raises for any endpoint with
-        no model chosen — there being no endpoint at all is the same fact as one with nothing
-        picked on it.
-        """
-        endpoint = self.local_endpoint()
-        if not endpoint:
-            return {}
-        settings = self._repo.llm_settings().subsection(endpoint)
-        return {
-            "provider": "infer",
-            "base_url": str(getattr(settings, "base_url", "") or ""),
-            "api_key": str(getattr(settings, "api_key", "") or "none"),
-            "runtime": str(getattr(settings, "runtime", "") or ""),
-            "model": "all-minilm-l6-v2",
-            "mode": "cpu",
-        }
-
     # --- TTS engines ----------------------------------------------------------------------
     def _piper(self, choice: AIChoice) -> AIChoice:
         raw = self._raw("tts", "piper")

@@ -16,12 +16,10 @@ from omnia.core.providers.stt.base import STTProvider
 if TYPE_CHECKING:
     from omnia.core.network.http import HttpClient
 
-# name -> provider class; the openai family shares one class across two names. The default is
-# the local engine: a recording of the learner's voice should not leave the machine unless they
-# chose a cloud provider.
-STT_REGISTRY: ProviderRegistry[STTProvider] = ProviderRegistry(
-    "STT", default="faster_whisper"
-)
+# name -> provider class; the openai family shares one class across several names. No default
+# (D5): speech recognition starts unset, and a config that names no provider is said to be one
+# the registry does not know rather than run on a provider the learner never chose.
+STT_REGISTRY: ProviderRegistry[STTProvider] = ProviderRegistry("STT", default="")
 
 
 def register_stt(
