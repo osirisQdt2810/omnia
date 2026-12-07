@@ -12,8 +12,8 @@ try:  # stdlib on Python 3.11+; the vendored tomli covers 3.10 (same fallback as
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
     import tomli as tomllib  # type: ignore[no-redef]
 
-from omnia.core.config import ConfigLoader, ConfigRepository
-from omnia.core.sections import SectionSetting
+from omnia.core.components.config import ConfigLoader, ConfigRepository
+from omnia.core.components.sections import SectionSetting
 from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
 from omnia.plugins.grading.settings.display_interval.config import (
     DisplayIntervalSettings,

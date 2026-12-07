@@ -28,7 +28,7 @@ if str(SRC_ROOT) not in sys.path:
 # deployed add-on does at startup — means a test that imports a runtime dep (pydantic, tomli_w,
 # rsa, pyasn1) uses the VENDORED copy, so the suite can't falsely pass on a pip package that
 # wouldn't exist in Anki. Only the test RUNNER (pytest) need be installed in the host
-# interpreter. See also the hermetic guard in tests/core/providers/test_anki_runtime.py,
+# interpreter. See also the hermetic guard in tests/core/intelligence/providers/test_anki_runtime.py,
 # which proves this with site-packages stripped.
 _VENDOR = REPO_ROOT / "vendor" / "universal"
 if _VENDOR.is_dir() and str(_VENDOR) not in sys.path:
@@ -303,18 +303,18 @@ _install_anki_stubs()
 # --- shared fixtures ----------------------------------------------------------------
 @pytest.fixture(autouse=True)
 def _clean_service_registry():
-    """Leave ``core/services``' cross-plugin registry exactly as it was found (ADR-019).
+    """Leave ``core/components/services``' cross-plugin registry exactly as it was found (ADR-019).
 
     It is process-global mutable state, so any test that runs a real ``on_enable`` — enabling
     smart_notes publishes ``smart_notes.regeneration`` — leaves that capability resolvable for
     every test that follows, including the ones asserting a consumer degrades when NOBODY
     provides. ADR-019 promised "a fixture that clears it"; the only one lived in
-    ``tests/core/test_services.py``, which is the single file no other test could dirty.
+    ``tests/core/components/services/test_registry.py``, which is the single file no other test could dirty.
 
     Captures the module OBJECT before yielding, so a test that swaps ``sys.modules`` entry for a
     stub (``publish_regeneration`` / ``hide_regeneration``) still gets the real dict restored.
     """
-    from omnia.core.services import registry as services
+    from omnia.core.components.services import registry as services
 
     before = dict(services._SERVICES)
     yield
@@ -324,12 +324,12 @@ def _clean_service_registry():
 
 @pytest.fixture(autouse=True)
 def _english_interface():
-    """Start and end every test in English (``core/i18n``'s language is process state).
+    """Start and end every test in English (``core/language/i18n``'s language is process state).
 
     A test that switches Omnia to Vietnamese — the settings switch, a VI render test — would
     otherwise leave every test after it asserting English against Vietnamese text.
     """
-    from omnia.core import i18n
+    from omnia.core.language import i18n
 
     i18n.set_language(i18n.DEFAULT_LANGUAGE)
     yield
@@ -344,7 +344,7 @@ def _portable_shortcuts(monkeypatch):
     says would pass on two legs and fail on the third. A test about the macOS glyphs names the
     platform itself (``ShortcutLabel("darwin")``) or patches this back.
     """
-    from omnia.core.i18n import shortcuts
+    from omnia.core.language.i18n import shortcuts
 
     monkeypatch.setattr(shortcuts, "this_platform", lambda: "linux")
 
@@ -378,7 +378,7 @@ def _seed_config_dir(dest: Path) -> Path:
 @pytest.fixture
 def config_repo(tmp_path):
     """A ConfigRepository over an isolated config dir seeded from the bundled templates."""
-    from omnia.core.config import ConfigLoader, ConfigRepository
+    from omnia.core.components.config import ConfigLoader, ConfigRepository
 
     return ConfigRepository(ConfigLoader(_seed_config_dir(tmp_path)))
 
@@ -554,12 +554,14 @@ def run_in_page():
 
 
 # --- LLM provider test support ------------------------------------------------------
-# The provider "contract" tests (tests/providers/test_llm_contract.py) run the SAME
+# The provider "contract" tests (tests/core/intelligence/providers/llm/test_llm.py) run the SAME
 # functional assertions against two providers: a FakeLLMProvider (always, free) and the
 # REAL configured provider (marked `llm`, auto-skipped without credentials). No flags — both
 # subclasses are always collected, so the suite covers every case it can in the current env.
 # Imported here (not at top) so the Anki stubs are installed first; base.py is a pure module.
-from omnia.core.providers.llm.base import LLMProvider as _LLMProvider  # noqa: E402
+from omnia.core.intelligence.providers.llm.base import (  # noqa: E402
+    LLMProvider as _LLMProvider,
+)
 
 
 class FakeLLMProvider(_LLMProvider):
@@ -587,7 +589,9 @@ class FakeLLMProvider(_LLMProvider):
 
 
 # Imported here (after the stubs) for the same reason as _LLMProvider; base.py is pure.
-from omnia.core.providers.tts.base import TTSProvider as _TTSProvider  # noqa: E402
+from omnia.core.intelligence.providers.tts.base import (  # noqa: E402
+    TTSProvider as _TTSProvider,
+)
 
 
 class FakeTTSProvider(_TTSProvider):
@@ -642,7 +646,7 @@ def _real_repo_and_override():
     so secrets are never sourced from a committable file. The returned path is the live
     ``providers.toml`` so callers can gate on its existence.
     """
-    from omnia.core.config import ConfigLoader, ConfigRepository
+    from omnia.core.components.config import ConfigLoader, ConfigRepository
 
     config_dir = (
         Path(os.environ["OMNIA_TEST_CONFIG"])
@@ -668,7 +672,7 @@ def real_llm_provider_or_skip():
     The tracked ``providers.example.toml`` still supplies non-secret defaults (provider, model
     ids); only the live credential file decides whether this runs or skips.
     """
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
 
     repo, user_file = _real_repo_and_override()
     llm = repo.llm_settings()
@@ -702,7 +706,7 @@ def real_llm_provider_for_or_skip(provider: str, *, http=None):
     skip individually). Pass ``http`` to inject a (fake) HTTP client for an OFFLINE wiring
     test that still uses the real configured model/credentials but makes no network call.
     """
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
 
     repo, user_file = _real_repo_and_override()
     llm = repo.llm_settings()
@@ -767,7 +771,7 @@ def _tts_unavailable_reason(provider: str, repo, user_file) -> Optional[str]:
 
 def llm_provider_params():
     """Parametrize cases, one per LLM provider (every LLM provider needs an API today)."""
-    from omnia.core.providers import available_llm_providers
+    from omnia.core.intelligence.providers import available_llm_providers
 
     return [pytest.param(name) for name in available_llm_providers()]
 
@@ -780,7 +784,7 @@ def tts_provider_params():
     403s from them (Edge TTS refuses every datacenter connection), and that marker is how CI
     leaves such tests out. Offline ones (piper) stay unmarked and always run.
     """
-    from omnia.core.providers import (
+    from omnia.core.intelligence.providers import (
         available_tts_providers,
         available_tts_providers_requiring_api,
     )
@@ -828,7 +832,7 @@ def real_tts_provider_for_or_skip(provider: str, *, http=None):
     Pass ``http`` to inject a (fake) client for an OFFLINE wiring test that uses the real
     configured values/credentials but makes no network call.
     """
-    from omnia.core.providers import ProviderHub
+    from omnia.core.intelligence.providers import ProviderHub
 
     repo, user_file = _real_repo_and_override()
     reason = _tts_unavailable_reason(provider, repo, user_file)
@@ -888,7 +892,7 @@ def call_or_xfail(fn, *args, **kwargs):
     expected case — record it as ``xfail`` (the test still exists and ran) rather than failing
     the suite. Genuine errors (bad payload, auth bug, malformed response) still raise → fail.
     """
-    from omnia.core.providers import ProviderError
+    from omnia.core.intelligence.providers import ProviderError
 
     try:
         return fn(*args, **kwargs)

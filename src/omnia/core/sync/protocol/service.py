@@ -46,7 +46,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Optional
 from urllib.parse import parse_qs, urlparse
 
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
 from omnia.core.sync.protocol.inventory import PROTOCOL, Inventory
 from omnia.core.sync.protocol.package import PackageError, PackageRequest
 

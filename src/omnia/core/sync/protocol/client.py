@@ -27,8 +27,8 @@ from collections.abc import Callable
 from typing import Any, Optional
 from urllib.parse import quote
 
-from omnia.core.i18n import Text
-from omnia.core.logging import get_logger
+from omnia.core.components.logs import get_logger
+from omnia.core.language.i18n import Text
 from omnia.core.sync.identity.pairing import PairingAddress
 from omnia.core.sync.protocol.inventory import (
     NEWER_OMNIA,
@@ -88,8 +88,8 @@ _STOPPED_PART_WAY = Text(
 class SyncError(RuntimeError):
     """A pull that did not happen, carrying the sentence to show.
 
-    The sentence is usually a :class:`~omnia.core.i18n.Text`; a window shows it with
-    :func:`~omnia.core.i18n.message_of`.
+    The sentence is usually a :class:`~omnia.core.language.i18n.Text`; a window shows it with
+    :func:`~omnia.core.language.i18n.message_of`.
     """
 
 

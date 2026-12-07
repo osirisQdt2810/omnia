@@ -34,7 +34,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 
 # An ease transformer: ``(card, ease) -> int | None`` (return None to pass the current ease
 # through unchanged). A transformer may optionally declare an ``apply`` keyword to distinguish
@@ -328,7 +328,7 @@ class EasePipeline:
             try:
                 status = describer.fn(card)
             except Exception:
-                from omnia.core.logging import get_logger
+                from omnia.core.components.logs import get_logger
 
                 get_logger().exception(
                     "ease pipeline: %s describer failed", describer.plugin_id
@@ -357,7 +357,7 @@ class EasePipeline:
             try:
                 fn()
             except Exception:
-                from omnia.core.logging import get_logger
+                from omnia.core.components.logs import get_logger
 
                 get_logger().exception(
                     "ease pipeline: %s status listener failed", plugin_id
@@ -442,7 +442,7 @@ class EasePipeline:
                     # question-side display reports this decision.
                     pipeline._last_decision = decision
                 except Exception:
-                    from omnia.core.logging import get_logger
+                    from omnia.core.components.logs import get_logger
 
                     get_logger().exception("ease pipeline: compute_ease failed")
             return orig(reviewer, ease)

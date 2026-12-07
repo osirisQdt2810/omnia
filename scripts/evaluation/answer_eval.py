@@ -16,9 +16,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.core.assistant import AssistantService, Begin, Chunk, Final, ReplyKind
-from omnia.core.assistant.guard import SupportCheck
-from omnia.core.assistant.prompting import ReplyParser
+from omnia.core.intelligence.assistant import (
+    AssistantService,
+    Begin,
+    Chunk,
+    Final,
+    ReplyKind,
+)
+from omnia.core.intelligence.assistant.answering.prompting import ReplyParser
+from omnia.core.intelligence.assistant.guard import SupportCheck
 from scripts.evaluation.eval_set import EvalItem
 from scripts.evaluation.harness import RecordingProvider
 

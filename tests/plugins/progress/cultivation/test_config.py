@@ -12,7 +12,7 @@ import types
 from datetime import date
 
 import omnia.plugins  # noqa: F401 — registers cultivation so feature_settings finds its model
-from omnia.core.config import ConfigLoader, ConfigRepository
+from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.plugins.progress.cultivation import CultivationPlugin
 from omnia.plugins.progress.cultivation.config import CultivationSettings
 

@@ -31,26 +31,33 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Optional
 
-import omnia.gui.typed_accuracy.stats_injector as _ta_gui
-from omnia.core import anki_compat, i18n
-from omnia.core.i18n import Text, t
-from omnia.core.logging import get_logger
+import omnia.gui.grading.typed_accuracy.stats_injector as _ta_gui
+from omnia.core.components.logs import get_logger
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.gui.assets import read_asset
-from omnia.gui.typed_accuracy.stats_injector import StatsInjector
+from omnia.core.system import anki_compat
+from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
+from omnia.gui.shell.kit.assets import read_asset
 from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
-from omnia.plugins.grading.typed_accuracy.logic import GradingBands, result_code
-from omnia.plugins.grading.typed_accuracy.store import SessionTracker, TypedAnswerLog
+from omnia.plugins.grading.typed_accuracy.scoring.comparison import (
+    GradingBands,
+    result_code,
+)
+from omnia.plugins.grading.typed_accuracy.stats.store import (
+    SessionTracker,
+    TypedAnswerLog,
+)
 
 logger = get_logger()
 
 _PRIORITY = 100  # before overdue_guard (200), which steps aside for this measured grade
 
 # The panel's web assets now live in the feature GUI package's ``web/`` folder
-# (``gui/typed_accuracy/web/``) and are read directly off disk (module-relative paths, not
+# (``gui/grading/typed_accuracy/web/``) and are read directly off disk (module-relative paths, not
 # web-export), so they resolve in both the dev symlink and the packaged zip.
 _WEB_DIR = Path(_ta_gui.__file__).resolve().parent / "web"
 
@@ -320,7 +327,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
 
     def _on_dbg(self, data: dict[str, Any], _context: Any) -> dict[str, Any]:
         """Forward a JS debug message to the Omnia logger."""
-        from omnia.core.logging import get_logger
+        from omnia.core.components.logs import get_logger
 
         get_logger().debug("typed_accuracy[JS] %s", data.get("msg", ""))
         return {"ok": True}

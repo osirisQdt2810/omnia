@@ -9,7 +9,15 @@ from typing import Any
 
 from scripts import REPO_ROOT
 
-EVAL_SET = REPO_ROOT / "tests" / "core" / "assistant" / "guard" / "eval_set.json"
+EVAL_SET = (
+    REPO_ROOT
+    / "tests"
+    / "core"
+    / "intelligence"
+    / "assistant"
+    / "guard"
+    / "eval_set.json"
+)
 
 
 @dataclass(frozen=True)

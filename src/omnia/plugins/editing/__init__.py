@@ -1,6 +1,6 @@
 """The Editing section's plugins: keeping notes and fields tidy (Note Maintenance)."""
 
-from omnia.core.sections import Section, register_section
+from omnia.core.components.sections import Section, register_section
 
 
 @register_section

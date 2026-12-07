@@ -12,10 +12,12 @@ from __future__ import annotations
 import pytest
 
 from tests.i18n.i18n_collect import (
+    SRC,
     Finding,
     Inventory,
     Pair,
     Pending,
+    PythonScanner,
     coverage,
     coverage_table,
 )
@@ -43,26 +45,47 @@ class TestNothingIsBare:
         )
 
 
+class TestTheScannerStaysWired:
+    """A module move that breaks the import match empties the scan rather than failing it."""
+
+    def test_a_file_that_imports_the_i18n_module_yields_pairs(self):
+        path = (
+            SRC
+            / "plugins"
+            / "samples"
+            / "sample_library"
+            / "install"
+            / "coordinator.py"
+        )
+
+        found = PythonScanner(path).scan()
+
+        assert found.pairs, f"{path} imports the i18n module but yielded no pairs"
+
+    def test_the_tree_wide_pair_count_has_not_collapsed(self, inventory):
+        assert len(inventory.pairs) >= 1700
+
+
 class TestThePendingFiles:
     def test_an_exclusion_takes_a_file_back(self):
-        pending = Pending({"l4": ["core/**", "!core/i18n.py"]})
+        pending = Pending({"l4": ["core/**", "!core/language/i18n.py"]})
 
         assert pending.owner("core/manager.py") == "l4"
-        assert pending.owner("core/i18n.py") == ""
+        assert pending.owner("core/language/i18n.py") == ""
 
     def test_pending_only_hides_its_own_area(self):
-        pending = Pending({"l3": ["plugins/smart_notes/**"]})
+        pending = Pending({"l3": ["plugins/intelligence/smart_notes/**"]})
         inventory = Inventory(
             pairs=[Pair("gui/x.py", 1, "Save", "Lưu")],
             findings=[
-                Finding("plugins/smart_notes/a.py", 2, "bare"),
-                Finding("gui/settings/html.py", 3, "bare"),
+                Finding("plugins/intelligence/smart_notes/a.py", 2, "bare"),
+                Finding("gui/shell/settings/document.py", 3, "bare"),
             ],
         )
 
         left = pending.without(inventory)
 
-        assert [f.file for f in left.findings] == ["gui/settings/html.py"]
+        assert [f.file for f in left.findings] == ["gui/shell/settings/document.py"]
         assert len(left.pairs) == 1
 
 

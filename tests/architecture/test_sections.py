@@ -2,22 +2,26 @@
 
 Each direct child of ``omnia.plugins`` is a section package that registers its ``Section``, and
 every component sits under the package of the section its ``group`` names — the folder and the
-declaration say the same thing, and this keeps them in step. Smart Notes is the one exception:
-it stays at ``plugins/smart_notes`` because its config and engine are the user-tool import
-surface (ADR-039), and belongs to the AI section by its ``group`` alone.
+declaration say the same thing, and this keeps them in step. There is no exception: Smart
+Notes, which once stayed at ``plugins/smart_notes`` for the user-tool import surface (ADR-039),
+moved into ``plugins/intelligence`` with that surface (ADR-078).
 """
 
 from __future__ import annotations
 
 import pytest
 
+from omnia.core.components.sections import (
+    SectionFacility,
+    SectionSetting,
+    registered_sections,
+)
 from omnia.core.registry import get_registered
-from omnia.core.sections import SectionFacility, SectionSetting, registered_sections
 from tests.architecture.source_tree import SourceTree
 from tests.conftest import REPO_ROOT
 
-#: Components that stay outside their section's folder, and why.
-OUTSIDE_THEIR_SECTION = {"smart_notes": "ADR-039: the user-tool import surface"}
+#: Components that stay outside their section's folder, and why (none).
+OUTSIDE_THEIR_SECTION: dict[str, str] = {}
 
 
 @pytest.fixture(scope="module")

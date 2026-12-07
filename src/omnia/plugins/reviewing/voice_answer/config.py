@@ -8,7 +8,7 @@ Choice-like fields are ``str`` with ``choices`` rather than ``Literal``, so a va
 newer build still loads (ADR-010).
 
 Which fields a card's answer is read from is set per note type (``note_types``) and otherwise
-worked out from the card (``domain.answer_source``). The global ``answer_fields`` and
+worked out from the card (``matching.answer_source``). The global ``answer_fields`` and
 ``key_phrases_field`` left the form; a section that stores them is still read, for the note
 types that have no entry of their own.
 """
@@ -19,18 +19,18 @@ from typing import Any
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.i18n import LEGACY_FIELD_NOTE, Text
-from omnia.core.providers.stt import available_stt_providers
-from omnia.core.providers.tts import LANGUAGES
-from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
-from omnia.core.speech_input.endpointing import (
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.intelligence.providers.stt import available_stt_providers
+from omnia.core.intelligence.providers.tts import LANGUAGES
+from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
     MEDIUM,
     SENSITIVITIES,
 )
-from omnia.plugins.reviewing.voice_answer.domain.answer_source import (
+from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
+from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
+from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     MANUAL,
     MODES,
@@ -417,7 +417,7 @@ class VoiceAnswerSettings(PersistedModel):
     # control, stored as a provider id and a model id (ADR-010: new keys an older build
     # ignores). ``recheck_model`` came first, holding a builtin size or "" (the next size up);
     # an older build still reads it as a size. A section that stores no provider is translated
-    # on read into an explicit builtin model (``domain.recheck_choice.RecheckChoice``).
+    # on read into an explicit builtin model (``feedback.recheck_choice.RecheckChoice``).
     recheck_provider: str = Field(
         "",
         title=Text("Re-check provider", "Nhà cung cấp kiểm tra lại"),

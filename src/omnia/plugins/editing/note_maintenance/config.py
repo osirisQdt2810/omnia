@@ -2,7 +2,7 @@
 
 Co-located with the plugin, like every other feature. Task options are stored PER NOTE TYPE
 (``note_types``) because a task option that names a field can only mean something inside one
-note type — see :mod:`~omnia.plugins.editing.note_maintenance.domain.note_types` for the shape and for what
+note type — see :mod:`~omnia.plugins.editing.note_maintenance.planning.note_types` for the shape and for what
 an OLDER Omnia does with it.
 
 Both maps are deliberately kept RAW (``dict[str, Any]``): each task owns its own
@@ -17,7 +17,7 @@ from typing import Any
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
+from omnia.core.components.config.base import PersistedModel
 
 
 class NoteMaintenanceSettings(PersistedModel):

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.gui.settings.form.config_panel import panel_payload
+from omnia.gui.shell.settings.form import panel_payload
 from omnia.plugins.grading.settings.grading_status import GradingStatusSetting
 
 

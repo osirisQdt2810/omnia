@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.1.3",
+  "version": "1.1.4",
   "changes": [
+    {
+      "version": "1.1.4",
+      "en": [
+        "The five bundled tools import Omnia's new module paths; update to replace your copies."
+      ],
+      "vi": [
+        "Năm công cụ đi kèm dùng đường dẫn module mới của Omnia; hãy cập nhật để thay thế bản trên máy bạn."
+      ]
+    },
     {
       "version": "1.1.3",
       "en": [
@@ -3000,9 +3009,9 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import (
+from omnia.core.components.config.base import PersistedModel
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
     Empty,
     NotApplicable,
     Produced,
@@ -3082,7 +3091,7 @@ def _field_value(fields, name):
 
 def _first_value(request):
     """Fall back to the field this rule's prompt references first, else the base field."""
-    from omnia.plugins.smart_notes.engine.rules import rule_source_fields
+    from omnia.plugins.intelligence.smart_notes.engine.rules import rule_source_fields
 
     sources = rule_source_fields(request.rule)
     fallback = sources[0] if sources else request.rule.base_field
@@ -3102,9 +3111,9 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import (
+from omnia.core.components.config.base import PersistedModel
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
     Empty,
     NotApplicable,
     Produced,
@@ -3195,9 +3204,9 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import (
+from omnia.core.components.config.base import PersistedModel
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
     Empty,
     NotApplicable,
     Produced,
@@ -3271,9 +3280,9 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import (
+from omnia.core.components.config.base import PersistedModel
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
     Empty,
     NotApplicable,
     Produced,
@@ -3379,9 +3388,9 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.plugins.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.smart_notes.engine.tools import (
+from omnia.core.components.config.base import PersistedModel
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
     Empty,
     NotApplicable,
     Produced,

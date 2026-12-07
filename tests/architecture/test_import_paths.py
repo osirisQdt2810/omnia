@@ -24,20 +24,22 @@ from tests.conftest import REPO_ROOT
 
 #: The user-tool import surface (ADR-039). These paths never move.
 USER_TOOL_SURFACE = (
-    "omnia.core.config.base",
-    "omnia.core.audio",
-    "omnia.core.lang",
-    "omnia.core.lang.text",
-    "omnia.plugins.smart_notes.config",
-    "omnia.plugins.smart_notes.engine",
-    "omnia.plugins.smart_notes.engine.generators",
-    "omnia.plugins.smart_notes.engine.rules",
-    "omnia.plugins.smart_notes.engine.interpolation",
-    "omnia.plugins.smart_notes.engine.markdown",
-    "omnia.plugins.smart_notes.engine.tools",
-    "omnia.plugins.smart_notes.engine.tools.base",
-    "omnia.plugins.smart_notes.engine.tools.registry",
-    "omnia.plugins.smart_notes.engine.tools.pipeline",
+    "omnia.core.components.config.base",
+    "omnia.core.intelligence.speech.audio",
+    "omnia.core.system.native_runtimes.audio_codec",
+    "omnia.core.language.notes",
+    "omnia.core.language.notes.text",
+    "omnia.plugins.intelligence.smart_notes.config",
+    "omnia.plugins.intelligence.smart_notes.engine",
+    "omnia.plugins.intelligence.smart_notes.engine.generators",
+    "omnia.plugins.intelligence.smart_notes.engine.rules",
+    "omnia.plugins.intelligence.smart_notes.engine.interpolation",
+    "omnia.plugins.intelligence.smart_notes.engine.markdown",
+    "omnia.plugins.intelligence.smart_notes.engine.tools",
+    "omnia.plugins.intelligence.smart_notes.engine.tools.base",
+    "omnia.plugins.intelligence.smart_notes.engine.tools.registry",
+    "omnia.plugins.intelligence.smart_notes.engine.tools.pipeline",
+    "omnia.plugins.intelligence.smart_notes.toolbox",
 )
 
 #: Calls whose string arguments name an object by dotted path: ``monkeypatch.setattr``,
@@ -133,7 +135,7 @@ def _omnia_refs(module: ModuleFile) -> list[ImportRef]:
     return [
         ref
         for ref in module.imports()
-        if ref.module.partition(".")[0] in ("omnia", "tests")
+        if ref.module.partition(".")[0] in ("omnia", "tests", "scripts")
     ]
 
 
@@ -217,7 +219,9 @@ class TestEveryOmniaPathResolves:
         assert moved == [], f"user tools import these paths (ADR-039): {moved}"
 
     def test_every_omnia_module_a_user_tool_may_import_exists(self, tree):
-        from omnia.plugins.smart_notes.engine.tools.user.guard import ImportGuard
+        from omnia.plugins.intelligence.smart_notes.toolbox.user.guard import (
+            ImportGuard,
+        )
 
         allowed = sorted(
             m for m in ImportGuard.ALLOWED_MODULES if m.startswith("omnia")
@@ -228,7 +232,7 @@ class TestEveryOmniaPathResolves:
         assert missing == []
 
     def test_the_tool_authors_example_imports_resolve(self, tree):
-        from omnia.plugins.smart_notes.authoring import tool_author
+        from omnia.plugins.intelligence.smart_notes.authoring import tool_author
 
         example = ModuleFile(
             "example", Path(tool_author.__file__), tool_author._EXAMPLE

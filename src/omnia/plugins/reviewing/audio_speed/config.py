@@ -1,7 +1,7 @@
 """Audio-speed settings model (the plugin's own Pydantic v1 config).
 
 Co-located with the plugin so the feature owns its schema; the generic settings form is
-derived from it via :func:`omnia.core.config.schema.schema_from_model`. Field descriptions
+derived from it via :func:`omnia.core.components.config.schema.schema_from_model`. Field descriptions
 become GUI tooltips and ``ge``/``le`` bounds drive the numeric widgets.
 
 ``rate`` is both a setting and live state: the shortcuts change it during review and, with
@@ -14,8 +14,8 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.i18n import Text
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.language.i18n import Text
 
 # The headings the settings panel groups the fields under, in order.
 _SPEED = Text("Speed", "Tốc độ")

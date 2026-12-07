@@ -3,7 +3,7 @@
 omnia-infer, the web clipper and the desktop clipper are git submodules under ``3rdparty/``; their
 code does not ship in the add-on, yet the Assistant answers questions about them (ADR-069). The
 build packs their readable files into one compressed JSON file, ``knowledge/subrepos.json.gz``
-beside the package, which the add-on reads (``core/assistant/knowledge/code/bundle_source.py``)::
+beside the package, which the add-on reads (``core/intelligence/assistant/knowledge/sources/bundle.py``)::
 
     {"format": 1,
      "repos": {"omnia-infer": {"commit": "<sha>", "files": {"src/x.py": "<text>", ...}}, ...}}

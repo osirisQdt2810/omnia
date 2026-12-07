@@ -28,14 +28,18 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Optional
 
-from omnia.core.providers.llm.base import LLMProvider, PromptParts, StreamChunk
-from omnia.core.providers.stt.base import (
+from omnia.core.intelligence.providers.llm.base import (
+    LLMProvider,
+    PromptParts,
+    StreamChunk,
+)
+from omnia.core.intelligence.providers.stt.base import (
     DetailedTranscript,
     STTProvider,
     TimedWord,
     Transcript,
 )
-from omnia.core.providers.tts.base import TTSProvider
+from omnia.core.intelligence.providers.tts.base import TTSProvider
 from scripts.dev.guide_shots.image import PngEncoder
 
 #: The registry name the canned providers answer to.

@@ -1,0 +1,14 @@
+/* Voice Answer's Pronunciation check: its box (inside #qa, so the next card's render removes it)
+ * with the button that opens the check, then the panel. The panel's own look is
+ * gui/shell/kit/web/pronunciation-panel.css, its words gui/shell/kit/web/speech-words.css. */
+#omnia-pron { margin: 0.8em auto 0; max-width: 42em; text-align: left; font-size: 0.85em; }
+#omnia-pron-open {
+  padding: 4px 10px;
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  border-radius: 14px;
+  background: rgba(127, 127, 127, 0.12);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#omnia-pron-panel { margin-top: 0.6em; }

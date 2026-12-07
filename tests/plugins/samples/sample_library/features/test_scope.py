@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from omnia.plugins.samples.sample_library.domain.catalog import SampleFeatureDecl
+from omnia.plugins.samples.sample_library.catalog import SampleFeatureDecl
 from omnia.plugins.samples.sample_library.features.scope import (
     FeatureScope,
     FeatureScopeResolver,

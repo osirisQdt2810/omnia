@@ -1,7 +1,7 @@
 """Overdue-guard settings model (the plugin's own Pydantic v1 config).
 
 Co-located with the plugin; the generic settings form is derived from it via
-:func:`omnia.core.config.schema.schema_from_model`. Field descriptions become GUI tooltips
+:func:`omnia.core.components.config.schema.schema_from_model`. Field descriptions become GUI tooltips
 and ``ge``/``le`` bounds drive the numeric widgets.
 """
 
@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.i18n import Text
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.language.i18n import Text
 
 _DAYS = Text("days", "ngày")
 _OVERDUE = Text("When a card counts as overdue", "Khi nào thẻ tính là quá hạn")

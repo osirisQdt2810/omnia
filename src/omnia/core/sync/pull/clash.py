@@ -27,7 +27,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 
 #: Leave what is here alone; an arriving note that already exists is skipped. The default,
 #: because a copy that silently replaced an edit made on this machine is the one outcome nobody

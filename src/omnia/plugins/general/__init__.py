@@ -2,7 +2,7 @@
 loopback service, which has no card.
 """
 
-from omnia.core.sections import Section, register_section
+from omnia.core.components.sections import Section, register_section
 
 
 @register_section

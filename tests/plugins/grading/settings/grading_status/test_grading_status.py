@@ -13,7 +13,6 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.reviewer.bottom_bar import BottomBar, ButtonLook
 from omnia.core.reviewer.ease_pipeline import (
     EaseDecision,
@@ -22,13 +21,14 @@ from omnia.core.reviewer.ease_pipeline import (
     GraderStatus,
 )
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
+from omnia.core.system import anki_compat
 from omnia.plugins.grading.settings.grading_status import (
     _CLEAR_JS,
     _REMOVE_JS,
     GradingStatusSetting,
 )
 from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
-from omnia.plugins.grading.settings.grading_status.logic import (
+from omnia.plugins.grading.settings.grading_status.pill.label import (
     ANSWER,
     DEFAULT_POSITION,
     POSITIONS,
@@ -305,8 +305,8 @@ def _drawn(web: WebInjector, side: str, card) -> dict:
 class TestGradingStatusPlugin:
     def test_is_always_on_with_no_card_in_the_grading_category(self):
         # It explains how the grading features combine; it is not one of them to turn on.
+        from omnia.core.components.sections import SectionSetting
         from omnia.core.registry import get_registered, registered_features
-        from omnia.core.sections import SectionSetting
 
         cls = get_registered()["grading_status"]
         assert cls is GradingStatusSetting
@@ -625,7 +625,7 @@ def _write_switch(config_dir, enabled: bool) -> None:
 
 
 def _repo(config_dir):
-    from omnia.core.config import ConfigLoader, ConfigRepository
+    from omnia.core.components.config import ConfigLoader, ConfigRepository
 
     return ConfigRepository(ConfigLoader(config_dir))
 

@@ -2,15 +2,15 @@
 
 A shortcut (default Ctrl+Shift+R) or the 🎤 button (in Anki's bottom bar after Edit by default,
 through ``ctx.bar``; or a corner of the card) records with Anki's own recorder; the
-recording is transcribed off the main thread by a speech-to-text provider (``core/providers/
+recording is transcribed off the main thread by a speech-to-text provider (``core/intelligence/providers/
 stt`` — a cloud model or one of the learner's own endpoints, chosen once); then:
 
 * **a typing card** (``{{type:…}}``): the transcript goes into the answer box and the card is
   answered as Enter would — Typing Accuracy grades it exactly as if it had been typed;
 * **a speaking card**: the answer side shows what was said next to the model answer, with a
-  check of the key phrases it covered (:mod:`.domain.check.coverage`, offline), optionally a
-  meaning check (:mod:`.domain.check.semantic`, the hub's sentence-vectors model) and AI feedback
-  (:mod:`.domain.check.feedback`, the Smart Notes LLM).
+  check of the key phrases it covered (:mod:`.matching.coverage`, offline), optionally a
+  meaning check (:mod:`.matching.semantic`, the hub's sentence-vectors model) and AI feedback
+  (:mod:`.matching.llm_feedback`, the Smart Notes LLM).
 
 In **Auto mode** (hands-free) nothing is pressed: on the note types it applies to, the
 question's own audio is waited for (the signals Auto Flip waits on, and the shared HTML5 media
@@ -19,7 +19,7 @@ empty answer. Auto Flip's question timer is held meanwhile, through the capabili
 (ADR-019).
 
 After a spoken answer, the answer side offers a **Pronunciation check**
-(:mod:`.services.pronunciation`): the take replayed, heard word by word with the model's
+(:mod:`.feedback.pronunciation`): the take replayed, heard word by word with the model's
 confidence, lined up against the expected answer, re-checked by a bigger model, and the "is it
 me or the model?" probe. Its button sits in the card under what was heard; the 🗣 in the bottom
 bar (Voice Answer's second bar button) and a shortcut open it from anywhere. Diagnostic only: it
@@ -35,13 +35,14 @@ The template contract (ADR-026): on the answer side ``window.omniaVoice`` holds 
 an ``omnia:voice`` event (cancelable) carries it; a template that draws it itself calls
 ``preventDefault()`` and Omnia's panel is not drawn. Its keys are append-only.
 
-Layered: :mod:`.domain` (pure: the model answer, the transcript, the three check tiers, the
-coverage grade, the record key), :mod:`.services` (the record → transcribe → deliver
-controller and its hands-free turns, whose voice activity detector and turn listener are the
-speech input seam's, ``core/speech_input``),
-:mod:`.integration` (the reviewer bridge over ``anki_compat``, the question-audio gate),
-:mod:`.ui` (the card scripts and the 🎤 button), :mod:`.config` (the settings model),
-``gui/voice_answer/web`` (the script and stylesheet). This module is the plugin and nothing
+It follows one take: :mod:`.listening` (the record → transcribe → deliver controller, its
+hands-free turns, whose voice activity detector and turn listener are the speech input seam's,
+``core/intelligence/speech/listening``, the question-audio gate, the transcript typed into the
+card), :mod:`.matching` (pure: the model answer and the three check tiers, the coverage grade),
+:mod:`.feedback` (what the learner is told about the take, and the pronunciation check),
+:mod:`.panel` (the card scripts and the 🎤 button), :mod:`.reviewer` (the reviewer bridge over
+``anki_compat``, the record key), :mod:`.config` (the settings model),
+``gui/reviewing/voice_answer/web`` (the script and stylesheet). This module is the plugin and nothing
 else; ``MicRecorder`` and ``LiveMicInput`` are bound here because tests replace them on this
 module.
 """
@@ -51,57 +52,60 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional, cast
 
-from omnia.core import anki_compat, i18n
-from omnia.core.audio.live_input import LiveMicInput
-from omnia.core.audio.recorder import MicRecorder
-from omnia.core.config.fields import ConfigField
-from omnia.core.i18n import Text, tr
-from omnia.core.logging import get_logger
+from omnia.core.components.config.fields import ConfigField
+from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.presets import AIChoice, AINeed
+from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
+from omnia.core.intelligence.speech.audio.recorder import MicRecorder
+from omnia.core.intelligence.speech.listening import TurnListener
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, tr
 from omnia.core.plugin import FeaturePlugin, PluginContext
-from omnia.core.providers.presets import AIChoice, AINeed
 from omnia.core.registry import register
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BarButton
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.core.speech_input import TurnListener
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.reviewing.voice_answer.domain.answer_source import (
+from omnia.plugins.reviewing.voice_answer.feedback.pronunciation import (
+    PronunciationCheck,
+)
+from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import RecheckChoice
+from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
+    QuestionAudioGate,
+)
+from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
+    HandsFreeController,
+)
+from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     ModelAnswerResolver,
 )
-from omnia.plugins.reviewing.voice_answer.domain.check.checker import AnswerChecker
-from omnia.plugins.reviewing.voice_answer.domain.grading import (
+from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.matching.grading import (
     EASE_AGAIN,
     CoverageGrader,
 )
-from omnia.plugins.reviewing.voice_answer.domain.recheck_choice import RecheckChoice
-from omnia.plugins.reviewing.voice_answer.integration.audio_gate import (
-    QuestionAudioGate,
+from omnia.plugins.reviewing.voice_answer.panel import (
+    DEFAULT_CORNER,
+    BarRecordButton,
+    CardRecordButton,
+    CheckBarButton,
+    PronunciationView,
+    RecordButton,
+    VoiceView,
 )
-from omnia.plugins.reviewing.voice_answer.integration.reviewer import ReviewerBridge
-from omnia.plugins.reviewing.voice_answer.integration.shortcuts import (
+from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
+    CSS as PRONUNCIATION_CSS,
+)
+from omnia.plugins.reviewing.voice_answer.panel.view import CSS
+from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
+from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
     ReviewerKey,
     ReviewerKeys,
 )
-from omnia.plugins.reviewing.voice_answer.services.hands_free import HandsFreeController
-from omnia.plugins.reviewing.voice_answer.services.pronunciation import (
-    PronunciationCheck,
-)
-from omnia.plugins.reviewing.voice_answer.ui.check_button import CheckBarButton
-from omnia.plugins.reviewing.voice_answer.ui.pronunciation_view import (
-    CSS as PRONUNCIATION_CSS,
-)
-from omnia.plugins.reviewing.voice_answer.ui.pronunciation_view import (
-    PronunciationView,
-)
-from omnia.plugins.reviewing.voice_answer.ui.record_button import (
-    BarRecordButton,
-    CardRecordButton,
-    RecordButton,
-)
-from omnia.plugins.reviewing.voice_answer.ui.view import CSS, DEFAULT_CORNER, VoiceView
 
 logger = get_logger("voice_answer")
 

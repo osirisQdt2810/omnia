@@ -8,8 +8,8 @@ from collections.abc import Iterator
 from typing import Any, Optional
 
 import omnia.plugins  # noqa: F401  (runs every @register: the facts and the lexicon)
-from omnia.core.assistant import READY, AssistantService, ModelPick
-from omnia.core.assistant.prompting import ContextBudget
+from omnia.core.intelligence.assistant import READY, AssistantService, ModelPick
+from omnia.core.intelligence.assistant.answering.prompting import ContextBudget
 from omnia.core.registry import get_registered
 
 
@@ -46,8 +46,10 @@ class AssistantHarness:
     ) -> AssistantService:
         """The Assistant as the add-on wires it, over the shipped guides and sample guides
         (and Omnia's own code with ``code``: the agent's ``search_code`` reads it)."""
-        from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
-        from omnia.plugins.samples.sample_library.services import SampleGuideShelf
+        from omnia.plugins.samples.sample_library.catalog import SampleCatalog
+        from omnia.plugins.samples.sample_library.publishing.guide_shelf import (
+            SampleGuideShelf,
+        )
 
         shelf = SampleGuideShelf(lambda: SampleCatalog(SampleCatalog.default_root()))
 
@@ -68,8 +70,8 @@ class AssistantHarness:
     @staticmethod
     def endpoint(args: argparse.Namespace) -> tuple[RecordingProvider, str, bool]:
         """The recording provider for ``--base-url``, its label, and whether it is local."""
-        from omnia.core.network.http import RetryPolicy, UrllibHttpClient
-        from omnia.core.providers.llm import create_llm_provider
+        from omnia.core.intelligence.providers.llm import create_llm_provider
+        from omnia.core.system.network.transport import RetryPolicy, UrllibHttpClient
 
         key = os.environ.get(args.api_key_env, "") if args.api_key_env else ""
         config = {

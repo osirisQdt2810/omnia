@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:
-    from omnia.core.providers.tts.voice_cache import VoiceCache
+    from omnia.core.intelligence.providers.tts.voice_cache import VoiceCache
 
 # Resolve the DIRECTORY, not the file: with the per-item-symlink deploy, ``__init__.py`` is a
 # symlink back into the repo's ``src/omnia``. Resolving the file would follow it there (where
@@ -68,8 +68,8 @@ _add_vendor_paths()
 
 # Importing the plugins package runs each plugin's @register at load time.
 from omnia import plugins  # noqa: E402  (import for side effects: registration)
-from omnia.core.config import ConfigRepository, SecretsStore  # noqa: E402
-from omnia.core.logging import get_logger, setup_logging  # noqa: E402
+from omnia.core.components.config import ConfigRepository, SecretsStore  # noqa: E402
+from omnia.core.components.logs import get_logger, setup_logging  # noqa: E402
 from omnia.core.manager import PluginManager  # noqa: E402
 from omnia.core.plugin import AddonPaths  # noqa: E402
 
@@ -110,7 +110,7 @@ def active_voice_cache() -> VoiceCache:
     """
     if _voice_cache is not None:
         return _voice_cache
-    from omnia.core.providers.tts.voice_cache import CollectionVoiceCache
+    from omnia.core.intelligence.providers.tts.voice_cache import CollectionVoiceCache
 
     return CollectionVoiceCache()
 
@@ -127,8 +127,8 @@ def _bootstrap() -> None:
     # concern's data from the previous backend into the new one before returning it. Built after
     # user_files is known and while col is available (profile_did_open). Imported locally so this
     # module stays import-safe headless.
-    from omnia.core.config.storage.dispatch import PersistenceDispatcher
-    from omnia.core.providers import usage
+    from omnia.core.components.config.storage.dispatch import PersistenceDispatcher
+    from omnia.core.intelligence.providers.hub import usage
 
     dispatcher = PersistenceDispatcher(user_files)
     # Usage records LLM/TTS calls; the DB backend BUFFERS in memory and flushes on the Qt main
@@ -151,7 +151,7 @@ def _bootstrap() -> None:
     # Tee any displayed/uncaught exception's full traceback into omnia.log — Anki's error
     # dialog only exposes the version + add-on list, not the traceback, so this is what makes
     # a user-reported crash diagnosable from the log alone.
-    from omnia.core.logging import install_crash_logger
+    from omnia.core.components.logs import install_crash_logger
 
     install_crash_logger(logger)
     # Build the repository AFTER logging is up: it eager-loads + validates the config (extra
@@ -176,7 +176,8 @@ def _bootstrap() -> None:
     # Before any window renders: the one interface language, from the synced [ui] language (or
     # the first guess UiLanguage derives). Never fatal — a failure leaves Omnia in English.
     try:
-        from omnia.core import anki_compat, i18n
+        from omnia.core.language import i18n
+        from omnia.core.system import anki_compat
 
         i18n.set_language(
             i18n.UiLanguage(repository, fallback=anki_compat.anki_ui_language).get()
@@ -201,8 +202,8 @@ def _restore_sharing(repository: Any) -> None:
     panel, never as a dialog in the middle of startup.
     """
     try:
-        from omnia.gui.sync.sharing.collect import inventory_reader
-        from omnia.gui.sync.sharing.session import start_if_enabled
+        from omnia.gui.shell.sync.sharing.collect import inventory_reader
+        from omnia.gui.shell.sync.sharing.session import start_if_enabled
 
         start_if_enabled(repository, inventory_reader(repository))
     except Exception:
@@ -217,7 +218,7 @@ def _restore_omnia_infer(repository: Any) -> None:
     press Stop; a failure is the row's to show, never a dialog in the middle of startup.
     """
     try:
-        from omnia.core.runtime.omnia_infer import activate
+        from omnia.core.system.native_runtimes.omnia_infer import activate
 
         activate(repository)
     except Exception:
@@ -247,7 +248,7 @@ def _install_menu() -> None:
 def _open_settings() -> None:
     from aqt import mw
 
-    from omnia.gui.settings.dialog import SettingsDialog
+    from omnia.gui.shell.settings.dialog import SettingsDialog
 
     assert _manager is not None
     SettingsDialog(_manager, mw).exec()
@@ -257,13 +258,13 @@ def _teardown() -> None:
     global _manager, _menu_action
     # Flush any buffered usage synchronously before we tear down — the coalesced main-thread
     # flush may still be pending, and this is the last safe point on the main thread.
-    from omnia.core.providers import usage
+    from omnia.core.intelligence.providers.hub import usage
 
     usage.flush_default_recorder()
     # The sharing socket is the one thing Omnia opens that the OS would happily keep alive past
     # the profile it belongs to.
-    from omnia.gui.sync.pull.job import forget as forget_pull
-    from omnia.gui.sync.sharing.session import stop as stop_sharing
+    from omnia.gui.shell.sync.pull.job import forget as forget_pull
+    from omnia.gui.shell.sync.sharing.session import stop as stop_sharing
 
     stop_sharing()
     # A half-finished pull belongs to the profile that started it: its temp file goes, and the

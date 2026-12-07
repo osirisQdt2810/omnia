@@ -9,7 +9,7 @@ in any one plugin (``plugins/*`` may not import each other, ADR-019).
 
 A corner is no widget's usual place any more: each has a home of its own (Anki's bottom bar,
 or a slot its card template keeps for it, ADR-038) and keeps the corners for a learner who
-prefers them (:mod:`omnia.core.reviewer.placement.placements`).
+prefers them (:mod:`omnia.core.reviewer.placement.places`).
 
 :func:`corner_css` is the placement: a widget's stylesheet prepends it and keeps only its own
 look. The corners, and what else lives in them:
@@ -24,14 +24,14 @@ Two widgets moved to the same corner overlap: the guides say to keep them apart.
 
 A bottom corner stacks its children upwards, so a panel opens above its button.
 
-Pure: only :mod:`omnia.core.i18n`.
+Pure: only :mod:`omnia.core.language.i18n`.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: The corners of the card area a widget may sit in, as stored in settings.
 CORNERS: tuple[str, ...] = ("top_right", "top_left", "bottom_right", "bottom_left")

@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.reviewer.web_injector import WebAsset
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.audio_speed import (
     AudioSpeedPlugin,
 )

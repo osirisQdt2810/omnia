@@ -19,10 +19,10 @@ which reads as the tool being unreliable rather than as sampling.
 reached from a selection in a browser or on the desktop, through the same loopback service
 ``word_lookup`` already runs — one socket, one place a clipper has to be told about.
 
-Layered: :mod:`.domain` (pure: the correction, the prompt, the saved card, the payload a clipper
-renders), :mod:`.services` (the checker and its cache), :mod:`.integration` (saving a correction
-into the collection), :mod:`.config` (the settings model). This module is the plugin and the two
-services it publishes.
+Its parts: :mod:`.checking` (the checker and its cache), :mod:`.wording` (pure: the prompt, the
+correction read back, the payload a clipper renders), :mod:`.saving` (the saved card, pure, and
+putting it into the collection), :mod:`.config` (the settings model). This module is the plugin
+and the two services it publishes.
 """
 
 from __future__ import annotations
@@ -30,34 +30,33 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-# Aliased: importing this plugin's own ``services`` subpackage sets the package attribute
-# ``services`` to it, which would replace a plain ``services`` name bound here.
-from omnia.core import services as core_services
-from omnia.core.config.fields import ConfigField
-from omnia.core.i18n import Text, join
-from omnia.core.logging import get_logger
+# Aliased: ``services`` alone would read as a part of this plugin.
+from omnia.core.components import services as core_services
+from omnia.core.components.config.fields import ConfigField
+from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.presets import AIChoice, AINeed
+from omnia.core.language.i18n import Text, join
 from omnia.core.plugin import FeaturePlugin, PluginContext
-from omnia.core.providers.presets import AIChoice, AINeed
 from omnia.core.registry import register
+from omnia.plugins.intelligence.phrase_check.checking.cache import (
+    STORE_FILENAME,
+    CorrectionCache,
+    file_store,
+)
+from omnia.plugins.intelligence.phrase_check.checking.checker import (
+    PhraseChecker,
+    PhraseCheckError,
+)
 from omnia.plugins.intelligence.phrase_check.config import PhraseCheckSettings
-from omnia.plugins.intelligence.phrase_check.domain.correction import (
+from omnia.plugins.intelligence.phrase_check.saving import library
+from omnia.plugins.intelligence.phrase_check.wording.correction import (
     DEFAULT_FIXES_SHOWN,
     MAX_FIXES_SHOWN,
     MODES,
     WRITTEN,
 )
-from omnia.plugins.intelligence.phrase_check.domain.payload import as_payload
-from omnia.plugins.intelligence.phrase_check.domain.prompt import language_name
-from omnia.plugins.intelligence.phrase_check.integration import library
-from omnia.plugins.intelligence.phrase_check.services.cache import (
-    STORE_FILENAME,
-    CorrectionCache,
-    file_store,
-)
-from omnia.plugins.intelligence.phrase_check.services.phrase_checker import (
-    PhraseChecker,
-    PhraseCheckError,
-)
+from omnia.plugins.intelligence.phrase_check.wording.payload import as_payload
+from omnia.plugins.intelligence.phrase_check.wording.prompt import language_name
 
 logger = get_logger("phrase_check")
 
@@ -287,7 +286,7 @@ class PhraseCheckPlugin(FeaturePlugin):
                 )
             target = col
             if target is None:
-                from omnia.core import anki_compat
+                from omnia.core.system import anki_compat
 
                 target = anki_compat.main_window().col
             return library.save_correction(
@@ -319,7 +318,7 @@ class PhraseCheckPlugin(FeaturePlugin):
         # A file under user_files/, NOT the config: a check runs on the HTTP worker thread and
         # col.db must not be written from one, the config blob is also rewritten by the settings
         # dialog, and the feature domain SYNCS -- five hundred cached corrections have no
-        # business riding to AnkiWeb. See services/cache.py.
+        # business riding to AnkiWeb. See checking/cache.py.
         read, write = file_store(ctx.paths.user_files_dir / STORE_FILENAME)
         return PhraseChecker(
             ctx.providers,

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
-from omnia.plugins.grading.overdue_guard.logic import OverdueRule
+from omnia.core.language import i18n
+from omnia.plugins.grading.overdue_guard.detection.rule import OverdueRule
 
 _RULE = OverdueRule(ratio=0.8, min_days=2, force_again_after_days=7)
 

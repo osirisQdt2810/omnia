@@ -1,0 +1,93 @@
+"""A job on an omnia-infer server, as a page follows it (``GET /admin/jobs/{id}``).
+
+Long work on the server is a typed ``Job``: a **pick** (``selection``: fetch the missing weights,
+then load), a **prepare** (a model's runtime for a mode), a **remove**, a **fetch**. The page asks
+about it once a second while it runs and draws :meth:`JobStatus.payload`: what it is doing, the
+percent, and Cancel (``DELETE /admin/jobs/{id}``). A failure's ``error_code`` is shown in
+Omnia's own words (:func:`~omnia.core.system.native_runtimes.omnia_infer.report.reasons.refusal_text`).
+
+Pure: no ``aqt``/``anki``, no I/O.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Optional
+
+from omnia.core.language.i18n import Text, tr
+from omnia.core.system.native_runtimes.omnia_infer.report.reasons import refusal_text
+
+if TYPE_CHECKING:
+    from omnia.core.intelligence.providers.infer.contract import Job
+
+#: No error: the empty pair.
+_EMPTY = Text("", "")  # i18n: keep (empty)
+
+#: The states a job is in while it works; the page polls while it shows one.
+RUNNING_STATES = frozenset({"queued", "running"})
+#: The states a job ends in.
+ENDED_STATES = frozenset({"done", "failed", "cancelled"})
+
+#: What each kind of job is doing, under its progress bar.
+STEP_LABELS: dict[str, Text] = {
+    "selection": Text(
+        "Downloading the weights, then loading the model",
+        "Đang tải trọng số, rồi nạp model",
+    ),
+    "fetch": Text("Downloading the weights", "Đang tải trọng số"),
+    "prepare": Text("Preparing the runtime", "Đang chuẩn bị runtime"),
+    "remove": Text("Removing", "Đang gỡ"),
+    "migrate": Text("Moving the older setup over", "Đang chuyển thiết lập cũ sang"),
+}
+_QUEUED = Text("Waiting for an earlier job", "Đang chờ một việc trước đó")
+
+
+@dataclass(frozen=True)
+class JobStatus:
+    """One reading of a typed ``Job``."""
+
+    job_id: str = ""
+    kind: str = ""
+    target: str = ""
+    state: str = "idle"
+    percent: int = -1
+    error: Text = _EMPTY
+    error_code: str = ""
+
+    @classmethod
+    def read(cls, job: Optional[Job]) -> JobStatus:
+        """Read a ``Job`` (None: no job, an idle reading)."""
+        if job is None:
+            return cls()
+        code = str(job.error_code or "")
+        failed = job.state == "failed"
+        return cls(
+            job_id=job.id,
+            kind=job.kind,
+            target=job.target,
+            state=job.state,
+            percent=int(job.percent) if job.state == "running" else -1,
+            error=refusal_text(code) if failed else _EMPTY,
+            error_code=code,
+        )
+
+    @property
+    def running(self) -> bool:
+        """Whether the job is still working (the page keeps polling)."""
+        return self.state in RUNNING_STATES
+
+    def payload(self) -> dict[str, Any]:
+        """The job as a page draws it, its words in Omnia's current language."""
+        label = _QUEUED if self.state == "queued" else STEP_LABELS.get(self.kind)
+        return {
+            "job_id": self.job_id,
+            "kind": self.kind,
+            "target": self.target,
+            "state": self.state,
+            "running": self.running,
+            "step_label": tr(label) if label is not None else "",
+            "percent": self.percent,
+            "cancellable": self.running,
+            "error": tr(self.error),
+            "error_code": self.error_code,
+        }

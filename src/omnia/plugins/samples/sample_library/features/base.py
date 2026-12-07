@@ -15,7 +15,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, ClassVar
 
 if TYPE_CHECKING:
-    from omnia.core.config.base import PersistedModel
+    from omnia.core.components.config.base import PersistedModel
     from omnia.core.plugin import PluginContext
     from omnia.plugins.samples.sample_library.features.scope import FeatureScope
 

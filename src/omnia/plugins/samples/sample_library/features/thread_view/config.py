@@ -13,14 +13,16 @@ from typing import Any
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.i18n import Text
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.language.i18n import Text
 from omnia.core.reviewer.placement.card_slot import SLOT_PLACEMENTS
-from omnia.plugins.samples.sample_library.features.thread_view.domain import (
+from omnia.plugins.samples.sample_library.features.thread_view.button import (
+    DEFAULT_POSITION,
+)
+from omnia.plugins.samples.sample_library.features.thread_view.spec import (
     DEFAULT_ANSWER_FIELD,
     DEFAULT_FALLBACK_FIELD,
     DEFAULT_PART_PREFIX,
-    DEFAULT_POSITION,
     DEFAULT_QUESTION_FIELD,
     DEFAULT_STEP_PREFIX,
     DEFAULT_THREAD_PREFIX,
@@ -31,7 +33,7 @@ class ThreadViewNoteType(PersistedModel):
     """One entry of ``[thread_view] note_types``: Conversation View on ONE note type.
 
     The field names are plain strings, picked from the note type's fields; a blank one reads
-    as its default (``domain.ThreadSpec.with_fields``).
+    as its default (``spec.ThreadSpec.with_fields``).
     """
 
     enabled: bool = Field(
@@ -75,7 +77,7 @@ class ThreadViewSettings(PersistedModel):
     """Settings for the reviewer's conversation button and panel, on every note type.
 
     The prefixes are plain strings: a blank one reads as its default
-    (``domain.ThreadSpec.from_settings``), never as "match everything".
+    (``spec.ThreadSpec.from_settings``), never as "match everything".
 
     The three flat ``*_field`` keys are what Conversation View read before it had entries per
     note type. They are kept and still read, as the fields of a note type without an entry of

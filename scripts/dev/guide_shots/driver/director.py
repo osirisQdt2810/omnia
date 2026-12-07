@@ -218,7 +218,7 @@ class ShotDirector:
         """
         from aqt.qt import QLocale
 
-        from omnia.core.i18n import UiLanguage
+        from omnia.core.language.i18n import UiLanguage
 
         UiLanguage(self._manager.config).choose(lang)
         QLocale.setDefault(

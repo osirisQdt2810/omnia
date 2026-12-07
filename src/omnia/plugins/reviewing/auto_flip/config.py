@@ -1,7 +1,7 @@
 """Auto-flip settings model (the plugin's own Pydantic v1 config).
 
 Co-located with the plugin so the feature owns its schema; the generic settings form is
-derived from it via :func:`omnia.core.config.schema.schema_from_model`. Field descriptions
+derived from it via :func:`omnia.core.components.config.schema.schema_from_model`. Field descriptions
 become GUI tooltips and ``ge``/``le`` bounds drive the numeric widgets. The ``per_deck``
 override map is edited by the bespoke deck-options dialog, not the generic form, so it is
 skipped by the schema deriver.
@@ -13,8 +13,8 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from omnia.core.config.base import PersistedModel
-from omnia.core.i18n import Text
+from omnia.core.components.config.base import PersistedModel
+from omnia.core.language.i18n import Text
 
 
 class AutoFlipDeckOverride(PersistedModel):
