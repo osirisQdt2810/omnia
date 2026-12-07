@@ -413,6 +413,12 @@ class TestPerPluginViews:
             "gpt-image",
         )
 
+    def test_speech_to_text_with_nothing_chosen_says_where_to_choose(self):
+        # A fresh profile's [stt].provider is "" (D5): never the registry's developer string.
+        with pytest.raises(ProviderError, match="Speech recognition") as caught:
+            self._hub().stt()
+        assert "Unknown" not in str(caught.value)
+
     def test_speech_to_text_follows_its_choice_through_legacy_translation(self):
         """``faster_whisper`` (deleted, §5.1) is translated by the hub before it ever reaches
         the registry (ADR-071); with no local omnia-infer endpoint to point at (D2), both the

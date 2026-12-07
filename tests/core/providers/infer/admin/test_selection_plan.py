@@ -44,6 +44,48 @@ class TestAListKindKeepsTheOthers:
 
         assert _pairs(update.tts) == [("kokoro-82m", "cpu")]
 
+    def test_a_drop_then_a_pick_keeps_the_drop(self):
+        update = (
+            SelectionPlan(_SERVED)
+            .drop("tts", "piper-vi")
+            .choose("tts", "vits-vi", "cpu")
+            .update()
+        )
+
+        assert _pairs(update.tts) == [("vits-vi", "cpu"), ("kokoro-82m", "cpu")]
+
+    def test_two_picks_of_one_kind_keep_both(self):
+        update = (
+            SelectionPlan(_SERVED)
+            .choose("stt", "whisper-large", "gpu")
+            .choose("stt", "whisper-base", "cpu")
+            .update()
+        )
+
+        assert _pairs(update.stt) == [
+            ("whisper-base", "cpu"),
+            ("whisper-large", "gpu"),
+            ("whisper-small.en", "cpu"),
+        ]
+
+    def test_a_model_the_server_no_longer_offers_is_not_named_again(self):
+        # Re-sending a `filtered` choice is refused 400 model_not_offered, the whole update
+        # with it: the new pick would never land.
+        served = ServedSelection.read(
+            samples.selection(
+                {
+                    "tts": [
+                        {"model": "piper-vi", "mode": "cpu", "filtered": True},
+                        {"model": "kokoro-82m", "mode": "cpu"},
+                    ]
+                }
+            )
+        )
+
+        update = SelectionPlan(served).choose("tts", "vits-vi", "cpu").update()
+
+        assert _pairs(update.tts) == [("vits-vi", "cpu"), ("kokoro-82m", "cpu")]
+
 
 class TestASingleKind:
     def test_text_is_replaced(self):

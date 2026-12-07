@@ -57,7 +57,8 @@ class InferVoiceCatalog:
                 # being stuck on the seed until an explicit :meth:`forget`.
                 return list(OpenAICompatibleTTS.CURATED_VOICES)
             self._cache[key] = found
-        return self._cache[key]
+        # A copy: a caller that sorts or trims its list never changes the one kept here.
+        return list(self._cache[key])
 
     def endpoint_voices(
         self, provider: str, config: Mapping[str, Any]

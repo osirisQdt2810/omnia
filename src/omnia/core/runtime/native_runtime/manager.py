@@ -204,10 +204,10 @@ class NativeRuntimeManager:
     ) -> None:
         """Idempotently create the venv and pip-install ``spec``'s packages.
 
-        No-op if installed with ``spec``'s packages; with others (an older pin), they are
-        installed over in the same venv, its ``home`` kept. Otherwise: find the interpreter to
-        build from (:meth:`bootstrap_python`), create the venv, ``pip install`` the declared
-        packages, and write the install marker on success.
+        No-op if installed with ``spec``'s packages; with others (an older pin, or a same-version
+        re-pin ``--upgrade`` alone calls "already satisfied"), they are force-reinstalled in the
+        same venv, its ``home`` kept. Otherwise: find the interpreter (:meth:`bootstrap_python`),
+        create the venv, ``pip install`` the packages, and write the install marker on success.
         ``on_progress`` (if given) receives short human-readable status strings, in Omnia's
         current language (the log keeps them as they were said).
 
@@ -269,7 +269,7 @@ class NativeRuntimeManager:
                 self._runner.run(
                     [venv_python, "-m", "pip", "install", "--upgrade", "pip"]
                 )
-            upgrade = ["--upgrade"] if updating else []
+            upgrade = ["--upgrade", "--force-reinstall"] if updating else []
             _progress(
                 Text(
                     "installing {packages} (this may take a while)",

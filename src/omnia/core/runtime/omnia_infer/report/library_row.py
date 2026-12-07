@@ -66,6 +66,8 @@ class LibraryRow:
             own ``Job`` carries no mode of its own) — the controller's memory of what the
             learner actually chose, so Retry retries that rather than guessing; empty once
             it no longer knows (e.g. after a restart).
+        pending: A Prepare or Remove was clicked for it and has not reached the server yet:
+            no button is offered, so a second click cannot send it twice.
     """
 
     model: LibraryModel
@@ -74,6 +76,7 @@ class LibraryRow:
     gpu_unread: bool = False
     cancelling: frozenset[str] = frozenset()
     job_modes: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    pending: bool = False
 
     # --- reading --------------------------------------------------------------------------
     def chips(self) -> list[tuple[str, ModelModeState]]:
@@ -237,9 +240,30 @@ class LibraryRow:
                 return state
         return "absent"
 
+    def remove_failure(self) -> Optional[Text]:
+        """Why this model's Remove failed, while it is what ended last and no job works on
+        the model now; else None. The row keeps what the Remove could not take away, so it
+        is said beside the row's own state rather than as a state of its own."""
+        if self.job() is not None:
+            return None
+        last = self.last_ended()
+        if last is None or last.kind != "remove" or last.state != "failed":
+            return None
+        return JobStatus.read(last).error
+
     # --- words ------------------------------------------------------------------------------
     def status(self) -> Text:
-        """The runtime's line: "Ready · GPU (runtime 45 MB)", "Preparing · 42%"…"""
+        """The runtime's line (:meth:`_state_line`), and a failed Remove after it."""
+        line = self._state_line()
+        reason = self.remove_failure()
+        if reason is None:
+            return line
+        return Text(
+            "{line} · Remove failed: {reason}", "{line} · Gỡ không thành công: {reason}"
+        ).format(line=line, reason=reason)
+
+    def _state_line(self) -> Text:
+        """The runtime's state: "Ready · GPU (runtime 45 MB)", "Preparing · 42%"…"""
         state = self.state()
         if state == "queued":
             return Text("Waiting for an earlier job", "Đang chờ một việc trước đó")
@@ -424,13 +448,15 @@ class LibraryRow:
         """The row as the page draws it, in Omnia's current language."""
         job = self.job()
         running = job is not None and job.state in ("queued", "running")
+        # A click on its way offers nothing more, as a running job does.
+        idle = not running and not self.pending
         state = self.state()
         failed_mode = None if running else self.mode_failure()
         job_payload = JobStatus.read(job).payload() if running else None
         if job_payload is not None and state == "cancelling":
             job_payload["cancellable"] = False  # asked once; the server is stopping it
         retry: Optional[dict[str, Any]] = None
-        if not running:
+        if idle:
             if state == "failed":
                 retry = self._retry()
             elif failed_mode is not None:
@@ -461,12 +487,12 @@ class LibraryRow:
             # leaving neither on the row.
             "prepare": (
                 []
-                if running or self.blocked or retry is not None
+                if not idle or self.blocked or retry is not None
                 else self.prepare_options()
             ),
-            "update": None if running else self.update_option(),
+            "update": self.update_option() if idle else None,
             "retry": retry,
-            "remove": [] if running else self.remove_options(),
+            "remove": self.remove_options() if idle else [],
         }
 
     # --- helpers ----------------------------------------------------------------------------

@@ -268,6 +268,27 @@ class TestWhichJobCounts:
         assert str(row.status()).startswith("Not enough free disk space")
         assert row.payload()["retry"] is not None
 
+    def test_a_failed_removal_is_said_beside_what_it_left(self):
+        jobs = [
+            self._job("b", "failed", kind="remove", error_code="disk_full"),
+            self._job("a", "done"),
+        ]
+        row = self._row(jobs, env="prepared")
+
+        assert row.state() == "prepared"
+        status = str(row.status())
+        assert status.startswith("Ready") and "Remove failed" in status
+        assert "Not enough free disk space" in status
+        assert row.payload()["remove"]  # Remove is offered again
+
+    def test_a_prepare_since_a_failed_removal_says_nothing_of_it(self):
+        jobs = [
+            self._job("c", "done"),
+            self._job("b", "failed", kind="remove", error_code="disk_full"),
+        ]
+
+        assert "Remove failed" not in str(self._row(jobs, env="prepared").status())
+
     def test_the_servers_own_failed_state_is_said(self):
         row = self._row([], env="failed")
 
