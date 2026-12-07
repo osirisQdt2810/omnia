@@ -2,21 +2,16 @@
 
 ## How to use
 
-Voice Answer lets you say your answer instead of typing it. By default your speech is recognised
-on your own computer.
+Voice Answer lets you say your answer instead of typing it. Speech recognition is reached over the
+network — a cloud key or one of your own endpoints — and has no default until you pick one.
 
 You study a speaking card:
 
-1. **Install the speech engine, once per computer.** *Tools → Omnia* → the ⚙ at the left of **AI**
-   (**AI settings**) → **Native runtimes** → switch on **Speech recognition (faster-whisper,
-   local)**.
-   - It downloads about 250 MB. Without Python 3.10 or newer, Omnia also downloads its own Python
-     (25–70 MB).
-
-   ![AI settings, Native runtimes: the Speech recognition (faster-whisper, local) row](images/01-runtime.png)
-2. **Switch Voice Answer on.** **Speech recognition model** stays on **Omnia’s default**: each
-   computer's own size, `small.en` out of the box.
-   - A cloud service or omnia-infer is picked here too: see [AI settings](../ai-settings/README.md).
+1. **Set up speech recognition, once.** *Tools → Omnia* → the ⚙ at the left of **AI** (**AI
+   settings**) → **Speech recognition** → pick a **Provider** (OpenAI, Groq, or your own
+   omnia-infer) and enter its key on **🔑 Keys**: see [AI settings](../ai-settings/README.md).
+2. **Switch Voice Answer on.** **Speech recognition model** stays on **Omnia’s default** unless you
+   give it its own under **Model**.
 
    ![Voice Answer's page: Record shortcut, Speech recognition model and Mode](images/02-pane.png)
 3. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** field lists the

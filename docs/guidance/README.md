@@ -38,7 +38,6 @@ How to use each Omnia feature, one worked example at a time.
 |---|---|
 | [AI settings](ai-settings/README.md) | Sets the models, voices and keys every AI feature uses |
 | [Assistant](assistant/README.md) | Answers your questions about Omnia, Anki and your decks |
-| [Kokoro voices](kokoro/README.md) | Natural English voices for Smart Notes audio, on your computer |
 | [Note clippers](clippers/README.md) | Send a word to Anki from any page or app in one click |
 | [Self-hosted models](local-server/README.md) | Use models on a machine you run instead of a paid service |
 | [Sync](sync/README.md) | Copies decks and Omnia settings from your other computer |

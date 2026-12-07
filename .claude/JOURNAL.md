@@ -24,6 +24,53 @@ Format for each entry:
 
 ---
 
+## 2026-12-07 (Monday)
+
+### Done today
+- `feat/infer-switch-over` (PR B of the omnia-infer 0.6 switch-over, per the private
+  `archive/plans/OMNIA_INFER_V06_ARCH.md`): vendored `omnia_infer_client` (pinned by sha256,
+  bumped live 0.6.0 → 0.6.1 → 0.6.2 as the maintainer tagged proxy/unpack fixes mid-task — one
+  constant change each time, as designed); `core/providers/infer/` (transport, client factory,
+  TTS, embedder, voices, admin, legacy-choice translation); `ModelSources`/`ProviderLabels`/
+  `EndpointKinds` rewritten around one ordered provider list, no more Builtin/Remote split
+  (ADR-073); the three 0.5 local engines (`faster_whisper`, piper/Kokoro/viet-tts, the speech
+  sidecar) deleted, ~3,700 lines; Speech recognition starts with no default (D5,
+  `STTSettings.provider = ""`, Groq added); an endpoint's missing model now says "downloads N MB"
+  when the server knows the size. ADR-071 to ADR-076 written; `FEATURE_LOG.md` entry added.
+- Full suite green (`scripts/dev/run_tests.sh` style run): 11,281 passed, 40 skipped, 0 failed
+  (the architecture test guarding against `builtin::`/`remote::`/`locality` resurfacing passes
+  for `src/omnia`; the guides half of it goes green once the guide rewrite lands).
+
+### In progress
+- The in-app guides (EN+VI) still carry the retired `builtin::`/`remote::` wording
+  (`docs/guidance/ai-settings/`, `docs/guidance/local-server/`,
+  `docs/guidance/voice-answer/pronunciation-check.md` + their `.vi.md` siblings) — rewrite is
+  the last step before opening the PR.
+- File: `tests/architecture/test_no_locality.py`
+- Status: `src/omnia` is clean; the six guide files above still need their Builtin/Remote
+  passages rewritten to the new one-provider-list design, both languages.
+
+### Decisions made
+- ADR-071 (every model runs in omnia-infer; supersedes ADR-005 for providers), ADR-072 (the
+  omnia-infer contract is a vendored stdlib client), ADR-073 (a provider is shown by its own
+  name; no Builtin/Remote level), ADR-074 (prepare vs. pick — an environment vs. its weights),
+  ADR-075 (speech recognition has no default until chosen), ADR-076 (omnia-infer chooses the
+  engine; the operator prepares; a server narrows its offer).
+- Scoped the full "Native runtimes → Models" page (`ModelLibraryController`,
+  `04-model-library.js`, `ModelLibraryView` — Prepare/Remove/Cancel UI) out of this PR into a
+  follow-up: the data layer (`InferAdmin`) already ships; a pick still works end to end today
+  through the 0.5-compatible `/setup` path every 0.6 server keeps for one release. Recorded in
+  ADR-074's Consequences and the PR body, not silently dropped.
+
+### Next up
+- Rewrite the six guide files (EN+VI) to drop `builtin::`/`remote::` wording and the local
+  engine's size ladder; re-shoot affected screenshots if the guide-shots harness runs headless.
+- Validate with `pre-commit run --files <changed>`, push, open the PR (`automerge` label).
+- Follow-up PR: the Model Library page + migrating the endpoint-card pick flow from the legacy
+  `ServerControl`/`/setup` path onto the typed `InferAdmin.pick()`/`/admin/selection`.
+
+---
+
 ## 2026-12-03 (Thursday)
 
 ### Done today

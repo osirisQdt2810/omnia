@@ -4515,3 +4515,153 @@ The model, not a lexical ranker, is best placed to decide what a question needs;
 - **Letting the model answer from tool results without the audit:** rejected; it would end ADR-047's grounding guarantee.
 - **Tools that write (suspend, edit):** rejected for now; the Assistant tells the learner where to change things (rule 7). A read-only registry enforces it.
 - **The agent inside `core/assistant`:** rejected; it is a seam other AI features should reuse, so it knows nothing of the Assistant.
+
+---
+
+## ADR-071: Every model runs in omnia-infer; Omnia only calls providers (supersedes ADR-005 for providers; amends ADR-049, -057, -061, -067, -068)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+Through 0.5, three local engines ran inside Omnia's own process or its own venv sidecars (`faster_whisper.py`, `tts/local/` — piper, Kokoro, viet-tts — and the speech sidecar's server), each with its own download, device-detection and process-management code, duplicating what omnia-infer 0.6 now does once, properly, for every engine (ADR-061's own history: 0.3 `omnia-llm`, 0.4 renamed and hardened, 0.5 per-model modes). Keeping both meant two places a model could be "installed", two ways a mode could be chosen, and a steadily growing `tts/local/` package that was never going to stay within the package-size ratchet. omnia-infer 0.6 is the single place models run, period: one typed `/admin` + `/v1` API, engines in their own environments it owns (§2 of the switch-over design).
+
+### Decision
+- **Every model Omnia can use runs in omnia-infer**, reached over HTTP like any other endpoint. Omnia keeps no model-running code of its own: no local STT/TTS engine, no device detection, no size ladder, no per-engine sidecar process.
+- **ADR-005 (the venv-sidecar mechanism) is superseded for providers**: no feature plugin spins up its own venv runtime anymore. The mechanism itself stays for exactly two tenants that are not AI providers — the managed omnia-infer runtime (ADR-049, ADR-061) and the audio codec (`core/audio/sidecar.py`, PyAV; it cuts cloud voices for cloze audio, never runs a model).
+- **ADR-015/ADR-029's data rules move to the server**: what used to be "where Omnia keeps a downloaded local model's weights, and that uninstalling frees them" is now omnia-infer's own `{home}` contract (ADR-029 already pointed there for the managed runtime; this closes the same question for every OTHER model too, since there is no other model left).
+- **D2 — no implicit local provider**: Omnia never assumes a local engine exists or is reachable. A picker that offered "the builtin engine" automatically before now offers nothing until the learner sets up a provider — a cloud key or an endpoint (ADR-075 records the speech-recognition instance of this).
+- **D3 — engine environments are owned by omnia-infer only**: Omnia never creates, inspects or removes an engine's environment directly; that is `prepare`/`remove`'s job inside omnia-infer (ADR-074), on this computer's own runtime only (D7, ADR-076).
+- Amends ADR-049 (the managed runtime is now the ONLY local model runtime, not one of several), ADR-057 (its `builtin`/`remote` locality split is retired by ADR-073), ADR-061 (the model-free-runtime principle now covers every kind, not just the ones 0.4 already reached over HTTP), ADR-067 (per-model modes apply uniformly, with no separate "builtin device, read-only" case) and ADR-068 (unchanged in substance: installing omnia-infer still adds no endpoint by itself).
+
+### Consequences
+- (+) One download path, one device/mode story, one failure vocabulary (`setup_error_text`) for every model, cloud or local.
+- (+) `tts/local/` (piper, kokoro, kokoro_server, managed_server, voice_models — six modules, at its package-size ceiling) and `stt/faster_whisper.py` are deleted outright; ~3,700 lines of engine-lifecycle code leave Omnia.
+- (+) The dev `models/piper/` voice and its Git LFS rule go with it: nothing to package, nothing to keep current with a new build.
+- (−) Every local model now needs omnia-infer installed and a key added in 🔑 Keys (two steps instead of "it just works"); ADR-068 and the Native runtimes page's own install card carry that cost.
+
+### Alternatives considered
+- **Keep the local engines beside omnia-infer, as a fallback**: rejected; two ways to run the same model is the duplication this ADR removes, and a fallback nobody exercises rots silently.
+- **Move the engines into omnia-infer but keep Omnia's own device-detection as a sanity check**: rejected; omnia-infer's own catalog (`/v1/models`, `/admin/models`) already reports what a mode can run and why not — a second opinion in Omnia would drift from it.
+
+---
+
+## ADR-072: The omnia-infer contract is a vendored stdlib client
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+Every `core/providers/infer/` class needs to build requests and parse responses for omnia-infer's typed `/admin` + `/v1` API — dataclasses, error codes, a codec, a transport. Hand-rolling this a second time in Omnia (after it is already written and tested in the omnia-infer repository itself) would drift the moment either side changed a field name. Omnia vendors third-party deps (CLAUDE.md: pure-Python, cross-platform, no compiled wheels); the omnia-infer project already publishes a `client/` subdirectory built to exactly that constraint for this purpose.
+
+### Decision
+- **`omnia_infer_client` is vendored** into `vendor/universal/`, pinned by the tagged source archive's URL **and** its SHA-256 digest (`requirements/requirements-vendor.txt`, `#sha256=…&subdirectory=client` selecting the client distribution out of the omnia-infer monorepo) — pip refuses to install a re-tagged or tampered archive under that name.
+- **The pin is one set of constants** (`core/runtime/omnia_infer/spec.py`: `VERSION`, `_ARCHIVE`, `_SHA256`, `PACKAGE`), read by both the vendoring step and the managed runtime's own install, so bumping to the next omnia-infer release is a one-place change (confirmed in practice: 0.6.0 → 0.6.1 → 0.6.2 during this same migration, each a change to these three lines plus a re-vendor that touched only the client's own `__version__` string).
+- **The client is stdlib-only** (dataclasses, no pydantic, no `requests`): pydantic v1 is already a vendored, patched dependency for Omnia's OWN config models (ADR-006), and a second, different-major-version pydantic inside the client package would either conflict or silently shadow it. A `Transport` protocol (`request`/`stream`) is injected rather than importing an HTTP library, so `core/providers/infer/transport.py` adapts Omnia's own `HttpClient` to it — one HTTP stack in the add-on, not two.
+- **`InferClientFactory`** (`core/providers/infer/client_factory.py`) is the one place that builds `InferClient`/`AdminClient` instances from an endpoint's config dict (`base_url`, `api_key`, `runtime`); every `core/providers/infer/*` class takes the factory, never the vendored package directly, so a test injects a fake one with no network.
+
+### Consequences
+- (+) The request/response shapes are the SAME code on both ends of the wire; a 0.6.x contract change that the client package picks up reaches Omnia by re-vendoring, not by hand-editing dataclasses to match a changelog.
+- (+) No new runtime dependency conflict: nothing beyond the stdlib ships inside the client.
+- (−) A contract change that is NOT yet in a tagged omnia-infer release cannot be vendored early; Omnia's pin always trails the server by at least one release (by design — ADR-068/ADR-074's "0.5 fallback for one release" relies on this lag being short and visible, not on Omnia tracking `main`).
+
+### Alternatives considered
+- **Hand-written request/response dataclasses in Omnia**: rejected; exactly the duplication this ADR avoids, and the first thing to drift.
+- **A `requests`-based client**: rejected; `requests` is not vendorable under Omnia's pure-Python/no-compiled-wheel rule in every case, and Omnia already owns a retry-aware `HttpClient`.
+
+---
+
+## ADR-073: A provider is shown by its own name; the menu is Provider ▸ (mode) ▸ model (amends ADR-057, ADR-060, ADR-065, ADR-067)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+ADR-057 drew every model choice from two sources, "Builtin" (Omnia's own engines) and "Remote" (a cloud API or any endpoint), labelling each `builtin::<name>` / `remote::<name>`. Once no model runs inside Omnia (ADR-071), "builtin" is empty by construction and the whole two-source split, its menu level and its label prefix mean nothing — they only ever existed to tell "runs on this computer" apart from "reached over the network", and every provider is reached over the network now. The maintainer's instruction (D-decisions in the switch-over design): a provider is named by itself; the learner tells "my own omnia-infer" from "a cloud API" by a quiet hint, not a prefix glued onto the label.
+
+### Decision
+- **One ordered provider list, no Builtin/Remote level.** `ModelSources.payload()` (`core/providers/views/model_sources.py`) returns `{"kind", "providers": [...], "inherit"?}` — `providers` already ordered (the learner's own endpoints first, this computer's own ahead of any other; then cloud providers by display name) and labelled; no more `{"builtin": [...], "remote": [...]}` split.
+- **`ProviderLabels`** (`core/providers/views/provider_labels.py`) names a provider by its own display name (a cloud provider's registered name, or an endpoint's own label) and gives it a quiet kind hint, never a prefix: *"omnia-infer · this computer"* for the learner's own managed runtime, *"omnia-infer"* for another omnia-infer-compatible endpoint, *"OpenAI-compatible"* for any other endpoint. `.ordered()` places endpoints first (this computer's own first among them), then cloud providers alphabetically by label; `.needs_hint()` says when two providers' labels collide, so the closed control's own line carries the hint too, not only the open menu.
+- **`EndpointKinds`** (new, `core/providers/views/endpoint_kinds.py` — **a placement deviation from the design's suggested `core/providers/endpoints/`**: that package was already at the 7-module package-size ceiling, and `core/providers/views/` already owns every other label/ordering concern `ModelSources`/`ProviderLabels` need) says what kind of endpoint a `custom:<label>` id is (`EndpointKind.omnia_infer`, `.this_computer`), feeding both the hint and whether the picker opens a CPU | GPU level for it.
+- **The shared JS controls drop the level accordingly** (`gui/web/model-source.js`, `gui/web/model-menu.js`, `gui/web/feature-models.js`): a provider is a direct entry of the picker's Provider select / the menu's top level, with its own submenu only when it has models, a CPU | GPU level, or is a live endpoint. A provider with neither is one pick, same as "Omnia's default" always was.
+- **The layout is Provider | Model | Mode** (ADR-067's Mode column unchanged in meaning): Mode only for a provider that opens a CPU | GPU level (an omnia-infer endpoint); no more "a builtin engine shows its device, read-only" case, since no provider is builtin anymore.
+- **A new architecture test** (`tests/architecture/test_no_locality.py`) fails if `builtin::`, `remote::` or `locality` (the retired source attribute) appears anywhere in `src/omnia` or the in-app guides — guarding against the old design creeping back in, in code or in words a learner would read.
+
+### Consequences
+- (+) One ordered list is simpler to reason about and to test than two parallel ones with a merge rule; the shared controls lost a whole menu level.
+- (+) A learner no longer has to learn what "Builtin" and "Remote" meant; every provider just has a name, like any provider elsewhere in the window (Keys, the catalog).
+- (−) A provider whose label collides with another's (two endpoints both labelled by a generic name) now relies entirely on the hint to tell them apart; `needs_hint()` exists specifically to make that case never silent.
+- (−) Every consumer of the old `{"builtin", "remote"}` shape — about a dozen test files across `tests/gui/` and `tests/core/providers/views/` — needed rewriting to the new shape in the same change; done in this PR.
+
+### Alternatives considered
+- **Keep the two-source label, drop only the now-always-empty Builtin group**: rejected; a "Remote" label on every provider says nothing once there is no Builtin to distinguish it from — the word becomes noise, not information.
+- **A per-provider icon instead of a hint string**: rejected for now; hints are already bilingual `Text` pairs the i18n glossary enforces, and an icon set is a larger, separate piece of work with no behavioural upside yet.
+
+---
+
+## ADR-074: A model's environment is prepared in Native runtimes; its weights download at the pick (amends ADR-061, ADR-067)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+omnia-infer 0.6 splits "can this engine run at all" (its environment: the engine's own venv, a GPU runtime like CUDA, a llama.cpp build) from "which model, with its weights" (D4 in the switch-over design). Conflating the two — as implicitly happened when picking a model locally used to mean "download and run it" in one step — means a pick in 🔑 Keys could silently start installing hundreds of megabytes of engine runtime the learner did not expect from a settings-form save.
+
+### Decision
+- **Native runtimes → prepare.** Installing an engine's environment (and, for a GPU mode, its GPU runtime) happens on the **Native runtimes** page, on THIS computer, by the learner's own action (`InferAdmin.prepare()`, local-only — D7, enforced by `ServedEndpoints`). It never downloads a model's weights.
+- **🔑 Keys and every model picker → pick.** Choosing a model on an endpoint's card or in any feature's model row downloads ONLY that model's weights if missing, then loads it (`InferAdmin.pick()` → `PUT /admin/selection`, falling back to 0.5's `PUT /setup` for one release when the endpoint has not been upgraded yet — `exc.status == 404` on the typed call). A pick never prepares an environment.
+- **Inference never downloads.** A request for a model that is not ready answers `model_not_served` (ADR-061/-067's existing contract), never an implicit background fetch mid-request.
+- **ADR-067's rule stands**: only a SAVED choice asks the server to serve something; an Undo in the form never leaves a download running on either side of this split.
+- **D7, carried forward in ADR-076**: a pick (weights) is the one Omnia action that may touch a REMOTE server too (its operator chose to let keys pick what is already prepared there); prepare (environment) never is.
+
+### Consequences
+- (+) A learner changing a model choice in a settings form gets exactly what the form promises: a model switch, at most a weights download — never an unexpected multi-hundred-megabyte environment install.
+- (+) The existing `EndpointModelLister`/`ModelList`/`ModelFacts` pipeline (`core/providers/endpoints/model_listing.py`) already reads omnia-infer's "served / downloaded / recommended" facts through the server's own 0.5-compatibility `/capabilities` report (kept "for one release" on every 0.6 server, built from the same services `/admin` uses) and needed only one surgical addition in this PR: a missing model's own reported size now reads **"downloads N MB"** rather than the bare "not downloaded yet", matching this design's wording, wherever the server knows the size.
+- (−) **Not yet done in this PR** (see the PR body): the full **Native runtimes → Models** page (`ModelLibraryController`, `04-model-library.js`, `ModelLibraryView` — the Prepare/Remove/Cancel UI, per-mode environment state, filters and search over `GET /admin/models`) is deferred to a follow-up PR. The data layer this page needs (`InferAdmin.machine/models/model/prepare/remove_model/jobs/job/cancel_job`) already exists from step 2 of this migration; today a learner can still pick and run a model end to end (the 0.5-compatible `/setup` path, kept live on every 0.6 server), but cannot yet PREPARE an environment from inside Omnia's own UI — only by installing omnia-infer and letting a pick trigger the 0.5-style combined fetch-and-load, which still works but does not yet show the split this ADR describes.
+
+### Alternatives considered
+- **Keep prepare and pick as one action, always on the card**: rejected; it is exactly the "settings-form save starts a hidden multi-hundred-MB install" problem this ADR exists to end.
+- **Ship the Model Library page in this PR regardless of size**: rejected (a scope decision, not a design one); the architecture migration (vendoring, the provider family, legacy-choice translation, deleting the old local engines) is the foundational, riskier half of this switch-over and stands on its own fully tested; bolting on a large, mostly-additive new settings page in the same PR would make an already large diff harder to review and risk shipping it half-tested. Recorded here, not silently dropped.
+
+---
+
+## ADR-075: Speech recognition has no default until the learner chooses (D5)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+Through 0.5, `STTSettings.provider` defaulted to `"faster_whisper"`, Omnia's own bundled local engine, so a fresh profile already had a working (if middling) speech-recognition default with nothing set up. With `faster_whisper.py` deleted (ADR-071 — the engine now runs in omnia-infer, reachable only once a key or an endpoint exists), defaulting to its old name would point at a provider Omnia no longer knows how to build, silently.
+
+### Decision
+- **`STTSettings.provider` now defaults to `""`.** A fresh profile offers no speech-recognition engine until the learner sets one up — the first genuinely "no implicit local provider" case (ADR-071's D2) a learner meets directly, since Speech recognition used to be the one kind that worked out of the box.
+- **Cloud options are offered from the first screen**: OpenAI (`whisper-1`, `gpt-4o-mini-transcribe`, `gpt-4o-transcribe`) and Groq (`whisper-large-v3-turbo`, `whisper-large-v3`, `GroqSTTSettings` — new, added in this PR since it was trivial beside the existing OpenAI-compatible STT family) are both listed, each erroring with "a key is needed" until one is set, same as every other provider a learner has not set up yet (`ProviderOffer`'s existing rule, unchanged).
+- **A machine with the old local `speech` venv reads as the legacy `faster_whisper` id on read** (ADR-022/ADR-024's per-machine translation pattern, applied here through the same `LegacyChoiceTranslator` step 3 of this migration introduced): a stored choice naming the retired engine is not silently dropped, it is read as what it always meant, and translated to a real provider only when the learner picks one and saves.
+- Amends nothing structurally; it is the STT-specific instance of ADR-071's D2, recorded on its own because it is the one user-visible regression in "it just works" this migration causes, and worth being explicit about.
+
+### Consequences
+- (+) No learner is quietly pointed at a provider that no longer exists; the picker is honest about there being nothing configured yet, the same as every other kind already was.
+- (+) Groq joins the cloud STT family with almost no new code (it reuses `OpenAICompatibleSTT`), giving a second no-local-setup option beside OpenAI.
+- (−) A fresh install's Speech recognition tab, Pronunciation check and Voice Answer's re-check all show "nothing set up" until a key or endpoint exists, where 0.5 worked immediately with the bundled engine. The in-app guides (step 6) are the mitigation: they now lead with "add a key or omnia-infer endpoint" rather than describing a bundled model size ladder that no longer exists.
+
+### Alternatives considered
+- **Default to `"openai"` instead of blank**: rejected; defaulting to a SPECIFIC cloud provider the learner has not configured is no better than defaulting to a local engine that does not exist — either way the default is unusable until a key is added, so the honest default is "none", not a guess at which cloud provider they will pick.
+
+---
+
+## ADR-076: omnia-infer chooses the engine; the operator prepares; a server narrows its offer (D6, D7, D8)
+**Date:** 2026-12-07
+**Status:** Accepted
+
+### Context
+0.6's models have engine variants (a text model might run on `llama.cpp` or, on Linux with CUDA, `vLLM`); someone has to pick which engine runs a given model on a given machine, and someone has to decide which models a shared server bothers to carry at all. Neither decision belongs to the learner picking a model in Omnia's UI, nor to Omnia reaching into a server it does not operate.
+
+### Decision
+- **D6 — no engine name anywhere a learner reads.** omnia-infer's own `BackendResolver` (reading `[backends]` in its config) picks the engine for a model on a machine; Omnia's UI (Native runtimes, every model picker, the endpoint card) names only the MODEL, never the engine behind it. `InferAdmin.engines()` exists purely for diagnostics and is never rendered to the learner (checked by the no-engine-names tests: a snapshot of every payload's strings).
+- **D7 — the operator prepares; Omnia never prepares a remote server's environments.** `InferAdmin.prepare()` raises unless `ServedEndpoints` recognises the config as THIS computer's own managed runtime; a remote server's environments are its own operator's responsibility, prepared however they choose (by hand, by their own tooling) — Omnia only ever PICKS what a remote server already offers (ADR-074's split).
+- **D8 — a server narrows its offer with `OMNIA_INFER_MODELS`.** An operator may set this environment variable on their own omnia-infer process to restrict which models it reports through `/admin/models`/`/v1/models` at all; Omnia's pickers only ever show what the server itself reports (`prepared=true` filtering on the card, per ADR-074) — Omnia never widens a server's offer by asking for a model it did not list.
+- Together with ADR-071's D1-D3 and ADR-074's D4, this closes the full D1-D8 decision set the switch-over design opened with.
+
+### Consequences
+- (+) A shared server's operator keeps full control of both WHICH models they run (D8) and HOW they run (engine choice, D6) without Omnia's UI needing to know or show either; a learner using someone else's server only ever sees "what can I pick", never "how is this built".
+- (+) `InferAdmin.prepare()`'s local-only guard is enforced once, centrally, rather than trusted to every call site that might reach for it.
+- (−) A learner curious about WHY a model runs the way it does (engine, backend) has no in-app answer; that is deliberate (D6) but is a real loss of visibility for a power user, left to the server's own (admin-only) diagnostics.
+
+### Alternatives considered
+- **Let Omnia show the engine as a secondary detail ("llama.cpp", "vLLM")**: rejected; D6 is explicit that engine choice is omnia-infer's own internal concern, and surfacing it invites a learner to form opinions about something they cannot change from Omnia anyway.
+- **Let a picker widen a server's offer with a typed model id the operator did not list**: rejected; `OMNIA_INFER_MODELS` exists so an operator can bound what a shared server is asked to run (cost, memory); Omnia honouring only the reported list is what makes that bound meaningful.

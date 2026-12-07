@@ -111,6 +111,19 @@ class TestOmniaInfer:
             ),
         )
 
+    def test_a_missing_models_own_size_is_said(self):
+        # "Ready" / "downloads N MB" (§5.5): the server's own size stands in for the plain
+        # "not downloaded yet" once it is known.
+        report = {
+            **_CAPABILITIES,
+            "selection": {"mode": "cpu", "text": "", "stt": []},
+            "models": {"text": {"cpu": [_entry("qwen3", size_mb=2500)], "gpu": []}},
+        }
+
+        found = _lister(_Http({"/capabilities": report})).fetch("custom:gpu", "text")
+
+        assert found.models == (("qwen3", "qwen3 · CPU · downloads 2500 MB"),)
+
     def test_nothing_of_the_kind_says_so_and_where_to_pick_one(self):
         report = {**_CAPABILITIES, "models": {"stt": {"cpu": [], "gpu": []}}}
 

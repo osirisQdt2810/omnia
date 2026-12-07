@@ -21,8 +21,9 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 
 3. **Chọn Mặc định của Omnia.** Ở **Văn bản**, chọn **Nhà cung cấp**, **Model**, và **Chế độ** của nó
    nếu có.
-   - `builtin::…` là engine Omnia chạy trên máy này; **Chế độ** cho biết nó chạy ở đâu (**CPU**).
-   - `remote::…` là dịch vụ trên mạng hoặc endpoint của riêng bạn; endpoint được hỏi danh sách model.
+   - **Nhà cung cấp** liệt kê endpoint của bạn trước, rồi mọi dịch vụ trên mạng, mỗi cái bằng tên
+     riêng của nó; endpoint của bạn có ghi chú nhỏ bên tên cho biết nó là gì (*máy này*, hay
+     *omnia-infer*).
    - **Chế độ** (**CPU** hay **GPU**) dành cho endpoint omnia-infer: mỗi chế độ có danh sách model
      riêng. Chế độ server không chạy được thì bị mờ, kèm lý do. Dịch vụ trên mạng không có **Chế độ**.
    - Chúng được lưu cùng nhau: bấm **Lưu** trên thanh bên dưới (hoặc **Hoàn lại**).
@@ -35,27 +36,28 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
    ![Tab Văn bản: Khu chạy thử, một prompt và câu trả lời của model](images/04-test.vi.png)
 
 5. **Cho một tính năng model riêng.** Trong trang của tính năng đó, bấm nút ở dòng **Model**. Trỏ vào
-   **Remote (một endpoint)**, rồi một nhà cung cấp, rồi một model. Lựa chọn được lưu ngay.
-   - **Builtin (trên máy này)** liệt kê engine chạy trên máy, nếu loại việc đó có engine như vậy.
+   một nhà cung cấp — endpoint của bạn cũng đứng đầu trong menu — rồi một model. Lựa chọn được lưu
+   ngay.
    - Endpoint omnia-infer hỏi **CPU** hay **GPU** trước, rồi liệt kê model của chế độ đó.
    - Mỗi model ghi **CPU** hay **GPU**, và cảnh báo khi nó sẽ chạy chậm.
-   - Nút khi đó ghi dạng `remote::<endpoint của bạn> · <model> · GPU`.
+   - Nút khi đó ghi dạng `<endpoint của bạn> · <model> · GPU`.
 
-   ![Phrase Check: menu Model, Remote, rồi một endpoint, rồi GPU và các model của nó](images/05-cascade.vi.png)
+   ![Phrase Check: menu Model, một endpoint, rồi GPU và các model của nó](images/05-cascade.vi.png)
 
-6. **Cài một engine chạy trên máy (không bắt buộc).** Ở **Runtime cục bộ**, bật một công tắc: engine
-   được tải và cài, dung lượng ghi bên cạnh. Tắt công tắc để gỡ nó.
-   - **omnia-infer (chạy trên máy)** chạy model ngôn ngữ và nhận dạng giọng nói trên máy này. Cài
-     xong nó hiện địa chỉ và key, bạn thêm chúng làm endpoint trong **🔑 Key**: xem
-     [omnia-infer](omnia-infer.md).
-   - **Nhận dạng giọng nói (faster-whisper, chạy trên máy)** khoảng 250 MB, cộng mỗi cỡ model ở lần dùng
-     đầu (80 MB tới 3,1 GB).
+6. **Cài omnia-infer (không bắt buộc).** Ở **Runtime cục bộ**, cài nó để chạy model trên máy này: nó
+   được tải và cài, dung lượng ghi bên cạnh. Cài xong nó hiện địa chỉ và key, bạn thêm chúng làm
+   endpoint trong **🔑 Key**: xem [omnia-infer](omnia-infer.md). Mọi model nó chạy — văn bản, nhận
+   dạng giọng nói, giọng đọc — khi đó được chọn như của bất kỳ nhà cung cấp nào khác, như ở trên.
 
-   ![Runtime cục bộ: omnia-infer (chạy trên máy), rồi mỗi engine một công tắc](images/06-native.vi.png)
+   ![Runtime cục bộ: omnia-infer, đã cài, với địa chỉ và key](images/06-native.vi.png)
 
 ### Thử nhận dạng giọng nói
 
-1. **Chọn engine.** Ở **Nhận dạng giọng nói**, chọn **Nhà cung cấp** và **Model** như bước 3.
+Nhận dạng giọng nói bắt đầu chưa có nhà cung cấp nào: lần đầu bạn phải chọn một, như mọi loại việc
+khác.
+
+1. **Chọn engine.** Ở **Nhận dạng giọng nói**, chọn **Nhà cung cấp** và **Model** như bước 3 — một
+   key trên mạng (OpenAI, Groq) hoặc một endpoint của riêng bạn.
 2. **Gõ câu bạn định nói** vào **Câu bạn định nói (không bắt buộc)**, ở **Khu chạy thử**.
 
 3. **Ghi âm.** Bấm **🎤 Ghi âm**, nói, rồi **■ Dừng**. Hoặc bấm **📂 Chọn tệp…**.
@@ -75,10 +77,10 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 - **Mỗi tính năng chọn model trong trang của nó.** Cài đặt: AI chỉ đặt Mặc định của Omnia.
 - **Field Smart Notes có Nhà cung cấp riêng thì giữ nguyên.** Chỉ field để *(kế thừa)* theo mặc định.
 - **Nhà cung cấp trả phí tính tiền mỗi yêu cầu.** Bảng mức dùng đếm chúng.
-- **Engine nhận dạng trên mạng hoặc tự host nhận bản ghi âm.** Engine builtin giữ nó trên máy này.
+- **Mọi engine nhận dạng giọng nói đều ở trên mạng.** Bản ghi âm được gửi tới dịch vụ trên mạng hay
+  server của riêng bạn, kể cả khi server đó chạy ngay trên máy này.
 - **omnia-infer chạy mỗi model ở nơi đã chọn cho nó.** Chọn **GPU** cho một model là nạp nó lên GPU
   cho mọi tính năng dùng nó; key trên thẻ phải được phép đổi server.
-- **Tắt một runtime là gỡ nó,** cùng các model nó đã tải.
 
 ## Khi có gì đó không đúng
 
@@ -95,7 +97,7 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 | Một nhà cung cấp trong danh sách ghi "(đã lưu)" | Nó chưa được thiết lập trên máy này. Chọn cái khác, hoặc thêm nó ở **🔑 Key**. |
 | Dưới một dòng **Model**: "Server này chạy … trên CPU; hãy nhờ admin của nó hoặc chọn CPU" | Key của bạn chỉ dùng được server đó. Chọn **CPU**, hoặc dán một admin key trên thẻ của nó ở **🔑 Key**. |
 | **GPU** bị mờ trong danh sách model | Server đó không dùng được GPU; trỏ vào để xem lý do. Chọn **CPU**. |
-| Trong khu chạy thử giọng nói, mọi từ đều không tô | Engine đó không báo độ tin cậy cho từng từ. Engine builtin thì có. |
+| Trong khu chạy thử giọng nói, mọi từ đều không tô | Engine đó không báo độ tin cậy cho từng từ; endpoint omnia-infer thì có. |
 | "Server này không chạy … (nó đang chạy …)" | Server chạy một model giọng nói khác với model bạn chọn. Chọn model server đang chạy, hoặc bấm **Lưu** để yêu cầu server tải model của bạn (thẻ của nó ở **🔑 Key** cần admin key). |
 
 ## Ở đâu
