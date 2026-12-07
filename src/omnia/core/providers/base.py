@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
+    from omnia.core.system.network.transport import HttpClient
 
 
 # B024: no abstract methods here on purpose — ``from_config`` must stay concrete (see below).

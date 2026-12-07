@@ -122,7 +122,9 @@ class TestALinkInAGuide:
 
     def test_a_web_link_opens_in_the_browser(self, dialog, monkeypatch):
         opened: list = []
-        monkeypatch.setattr("omnia.core.anki_compat.open_external_url", opened.append)
+        monkeypatch.setattr(
+            "omnia.core.system.anki_compat.open_external_url", opened.append
+        )
 
         # The root conftest's QTimer runs its closure inline.
         answer = dialog._on_guide_link(

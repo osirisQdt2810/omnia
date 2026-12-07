@@ -124,7 +124,7 @@ class CollectionUsageStore(UsageStore):
                 return self._col_provider()
             except Exception:
                 return None
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         try:
             return anki_compat.main_window().col

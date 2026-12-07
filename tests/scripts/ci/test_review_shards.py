@@ -23,7 +23,7 @@ SAMPLE = (
     "src/omnia/core/agent/loop.py",
     "src/omnia/core/runtime/speech/worker.py",
     "src/omnia/core/audio/pcm.py",
-    "src/omnia/core/network/http/client.py",
+    "src/omnia/core/system/network/transport/client.py",
     "src/omnia/core/components/config/models.py",
     "src/omnia/core/reviewer/ease_pipeline.py",
     "src/omnia/core/registry.py",

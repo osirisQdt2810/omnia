@@ -16,7 +16,7 @@ from omnia.core.providers.base import ProviderBase
 from omnia.core.providers.tts.speed import NORMAL
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
+    from omnia.core.system.network.transport import HttpClient
 
 
 @dataclass(frozen=True)

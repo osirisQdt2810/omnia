@@ -40,10 +40,10 @@ import threading
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, t
 from omnia.core.providers.errors import ProviderError
+from omnia.core.system import anki_compat
 from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:

@@ -124,7 +124,7 @@ environment_variables: dict[str, Callable[[], Any]] = {
     # SmartNotesSettings.max_concurrent_generations.
     "OMNIA_SMART_NOTES_BATCHING": lambda: _int("OMNIA_SMART_NOTES_BATCHING", 10),
     # ── provider request bound ── how many provider HTTP requests may be in flight at once
-    # while a generation fan-out is running (see core/network/limiter.py). 0 = size the bound
+    # while a generation fan-out is running (see core/system/network/limiter.py). 0 = size the bound
     # to the fan-out itself, which is the default and changes nothing. Set it BELOW the worker
     # count to express "run 8 fields at once but keep at most 3 requests in flight" — the case
     # a bound derived from the pool width cannot express, and the reason the limiter is a

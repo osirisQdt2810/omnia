@@ -7,14 +7,14 @@ The row (:mod:`.row`) only draws; this owns what it shows and the three ops its 
   the official install page instead;
 * ``mesh-open`` — open the Tailscale app, so the user can sign in.
 
-Detection and the download run through :func:`~omnia.core.anki_compat.run_in_background` with
+Detection and the download run through :func:`~omnia.core.system.anki_compat.run_in_background` with
 ``uses_collection=False``: neither touches the collection, and the download takes long enough
 that holding Anki's one collection thread for it would put "Processing…" over the whole app.
 The download runs under a progress dialog whose label counts the megabytes and whose Cancel
-stops it; the file is opened only once :class:`~omnia.core.network.pinned_download.PinnedDownloader`
+stops it; the file is opened only once :class:`~omnia.core.system.network.pinned_download.PinnedDownloader`
 has verified it.
 
-Opening goes through the OS (:func:`~omnia.core.anki_compat.open_local_path`): the installer is
+Opening goes through the OS (:func:`~omnia.core.system.anki_compat.open_local_path`): the installer is
 then the OS's, and so are the approvals it asks for — nothing is installed silently.
 """
 
@@ -24,10 +24,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, t, text_of
-from omnia.core.network.progress_feedback import AnkiProgressFeedback
 from omnia.core.providers.errors import ProviderError
 from omnia.core.sync.tailscale import (
     LINUX_INSTALL_PAGE,
@@ -36,6 +34,8 @@ from omnia.core.sync.tailscale import (
     TailscaleInstaller,
     TailscaleStatus,
 )
+from omnia.core.system import anki_compat
+from omnia.core.system.network.progress_feedback import AnkiProgressFeedback
 from omnia.gui.embedded import PageOp
 from omnia.gui.sync.tailscale.row import TailscaleRow
 

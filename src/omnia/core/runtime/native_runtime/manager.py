@@ -18,7 +18,6 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, tr
-from omnia.core.network.pinned_download import DownloadFeedback, PinnedDownloader
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.folder_remover import FolderRemover
 from omnia.core.runtime.native_runtime.install_marker import InstallMarker
@@ -35,6 +34,7 @@ from omnia.core.runtime.native_runtime.servers import RuntimeServers
 from omnia.core.runtime.native_runtime.spec import NativeRuntimeSpec
 from omnia.core.runtime.native_runtime.standalone_python import StandalonePython
 from omnia.core.runtime.runtime_log import RuntimeLog
+from omnia.core.system.network.pinned_download import DownloadFeedback, PinnedDownloader
 
 _logger = get_logger("native_runtime")
 

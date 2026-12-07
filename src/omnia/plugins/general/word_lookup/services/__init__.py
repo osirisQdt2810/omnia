@@ -14,7 +14,7 @@ Three hard constraints shape this module:
 * **Anki's collection is main-thread-only.** The HTTP handler runs on a worker thread, so it
   must NOT touch ``mw.col`` directly (doing so corrupts state / crashes Qt). Every request
   marshals its collection read onto the Qt main thread via
-  :func:`~omnia.core.anki_compat.run_on_main` and waits for the answer with a timeout, so a
+  :func:`~omnia.core.system.anki_compat.run_on_main` and waits for the answer with a timeout, so a
   wedged main thread degrades to an error response instead of hanging the clipper.
 * **One endpoint WRITES.** ``POST /generate`` re-generates note fields through smart_notes:
   it overwrites the user's note content and spends their LLM/TTS credits. The reads

@@ -21,8 +21,8 @@ from omnia.core.providers.infer.transport import OmniaHttpTransport
 from omnia.core.runtime.wakers import endpoint_waker
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
     from omnia.core.providers.infer.contract import AdminClient, InferClient, Transport
+    from omnia.core.system.network.transport import HttpClient
 
 #: Said when a config names no endpoint to talk to (an empty ``base_url``): the caller asked
 #: for a client before anything was configured.

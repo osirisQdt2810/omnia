@@ -1166,7 +1166,7 @@ def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
     That note's card gets the 💬 button; the Basic card, tagged as the same thread, does not —
     until Basic is switched on for it, through the library's own settings model.
     """
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
     from omnia.gui.sample_library.feature_settings import FeatureSettings
     from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
     from omnia.plugins.samples.sample_library.features import (

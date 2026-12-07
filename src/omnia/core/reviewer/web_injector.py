@@ -180,7 +180,7 @@ class WebInjector:
         """Attach the reviewer show hooks and the bridge hook. Idempotent."""
         if self._installed:
             return
-        from omnia.core.anki_compat import gui_hooks
+        from omnia.core.system.anki_compat import gui_hooks
 
         hooks = gui_hooks()
         hooks.reviewer_did_show_question.append(self._on_show_question)
@@ -192,7 +192,7 @@ class WebInjector:
         """Detach the reviewer hooks (on add-on teardown / profile close). Idempotent."""
         if not self._installed:
             return
-        from omnia.core.anki_compat import gui_hooks
+        from omnia.core.system.anki_compat import gui_hooks
 
         hooks = gui_hooks()
         hooks.reviewer_did_show_question.remove(self._on_show_question)
@@ -233,7 +233,7 @@ class WebInjector:
             )
             if not js:
                 return
-            from omnia.core.anki_compat import main_window
+            from omnia.core.system.anki_compat import main_window
 
             web = getattr(main_window().reviewer, "web", None)
             if web is not None:

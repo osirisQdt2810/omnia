@@ -23,8 +23,8 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.language.i18n import Text
-from omnia.core.network.http import HttpClient
 from omnia.core.providers.errors import ProviderError
+from omnia.core.system.network.transport import HttpClient
 
 _SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 _TOKEN_SKEW_S = 60  # refresh this many seconds before actual expiry

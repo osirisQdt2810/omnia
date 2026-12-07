@@ -12,7 +12,6 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.reviewer.bottom_bar import (
     BAR_PLACEMENTS,
     BOTTOM_BAR,
@@ -25,6 +24,7 @@ from omnia.core.reviewer.bottom_bar.bar_page import BarPage
 from omnia.core.reviewer.bottom_bar.popover import Popover
 from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebInjector
+from omnia.core.system import anki_compat
 
 _VOICE = BarButton(order=10, click_op="toggle")
 _STATUS = BarButton(order=20, panel=True)

@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 import types
 
-from omnia.core import anki_compat
 from omnia.core.registry import get_registered
 from omnia.core.reviewer.web_injector import WebInjector
+from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample_library.features import SAMPLE_FEATURE_REGISTRY
 from omnia.plugins.samples.sample_library.features.scope import FeatureScope
 from omnia.plugins.samples.sample_library.features.thread_view import (

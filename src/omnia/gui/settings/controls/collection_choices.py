@@ -41,7 +41,7 @@ class CollectionChoices:
         Never raises: a panel that cannot list the collection still opens, its pickers show the
         stored names (marked as not in the collection), and Save still works.
         """
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         try:
             decks = [name for _deck_id, name in anki_compat.deck_names()]

@@ -11,10 +11,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import t
 from omnia.core.providers import available_llm_providers
+from omnia.core.system import anki_compat
 from omnia.gui.smart_notes.dependency_graph import DependencyGraphPayload
 from omnia.gui.smart_notes.dialogs.context import (
     SmartNotesContext,

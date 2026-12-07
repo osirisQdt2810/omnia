@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.concurrency.pool import pooled_dispatch
+from omnia.core.system.concurrency.pool import pooled_dispatch
 from omnia.plugins.smart_notes.engine import (
     compile_note_type_rules,
 )

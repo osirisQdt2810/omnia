@@ -224,7 +224,7 @@ class TestCoreErrorsCarryTheirVietnamese:
         assert message_of(error) == "Hãy đặt tên cho endpoint."
 
     def test_a_job_summary_is_worded_in_the_language(self):
-        from omnia.core.concurrency.progress import JobProgress
+        from omnia.core.system.concurrency.progress import JobProgress
 
         progress = JobProgress(
             done=2, total=5, label=Text("Filling", "Đang điền"), active=True

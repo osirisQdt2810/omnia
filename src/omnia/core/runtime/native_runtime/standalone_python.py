@@ -10,7 +10,7 @@ platform and unpacks it under ``user_files/native_envs/_python/<version>/``.
 Three guarantees, each one the reason a piece of this module exists:
 
 * **Pinned.** One CPython release, one archive per platform, each pinned by exact byte count
-  and SHA-256 and fetched through :class:`~omnia.core.network.pinned_download.PinnedDownloader`,
+  and SHA-256 and fetched through :class:`~omnia.core.system.network.pinned_download.PinnedDownloader`,
   so a truncated or substituted archive is refused before a single byte of it is unpacked.
 * **Unpacked safely.** Every archive member is checked before anything is written: no absolute
   path, no ``..``, no device or FIFO, and no symlink or hard link whose target leaves the
@@ -41,13 +41,13 @@ from typing import ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, text_of
-from omnia.core.network.pinned_download import (
+from omnia.core.providers.errors import ProviderError
+from omnia.core.system.network.pinned_download import (
     DownloadFailedError,
     DownloadFeedback,
     PinnedDownloader,
     RemoteAsset,
 )
-from omnia.core.providers.errors import ProviderError
 
 _logger = get_logger("standalone_python")
 

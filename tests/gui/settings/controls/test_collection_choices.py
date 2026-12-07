@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
 
 

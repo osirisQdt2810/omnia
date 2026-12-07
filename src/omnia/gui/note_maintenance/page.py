@@ -11,7 +11,7 @@ A note type's tasks, their order and their options are one setup, saved together
 keeps a Save bar rather than saving each change as it is made.
 
 Imports no ``aqt`` at load: the document is pure string building, and the collection is read
-through :mod:`omnia.core.anki_compat`, lazily.
+through :mod:`omnia.core.system.anki_compat`, lazily.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ import json
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
+from omnia.core.system import anki_compat
 from omnia.gui.assets import (
     info_marker,
     note_type_list,

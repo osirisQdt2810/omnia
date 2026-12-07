@@ -119,7 +119,9 @@ class TestItsGuides:
 
     def test_a_web_link_in_a_study_guide_opens_the_browser(self, dialog, monkeypatch):
         opened: list[str] = []
-        monkeypatch.setattr("omnia.core.anki_compat.open_external_url", opened.append)
+        monkeypatch.setattr(
+            "omnia.core.system.anki_compat.open_external_url", opened.append
+        )
 
         answer = dialog._on_guide_link(
             {"path": "learning-quiz/guide.md", "href": "https://example.com/x"}

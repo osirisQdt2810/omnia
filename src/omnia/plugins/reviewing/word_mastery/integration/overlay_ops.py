@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.plugin import PluginContext
 from omnia.core.reviewer.web_injector import WebAsset
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.domain.grading import TemplateScore
 from omnia.plugins.reviewing.word_mastery.integration.answer_overlay import (
     CLEAR_JS,

@@ -155,7 +155,7 @@ class ReviewerSurface:
         The English label and the shortcut name it in every language, so one list serves the
         EN and the VI pictures.
         """
-        from omnia.core.anki_compat import ui as anki_ui
+        from omnia.core.system.anki_compat import ui as anki_ui
 
         wanted = str(step.arg("action"))
         for action in self._mw.form.menuTools.actions():

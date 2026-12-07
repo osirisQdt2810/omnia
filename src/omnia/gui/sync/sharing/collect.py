@@ -14,7 +14,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, TypeVar
 
-from omnia.core import anki_compat
 from omnia.core.components.config.models import PROVIDER_SECTIONS
 from omnia.core.components.logs import get_logger
 from omnia.core.sync.protocol.inventory import (
@@ -24,6 +23,7 @@ from omnia.core.sync.protocol.inventory import (
     NoteTypeEntry,
 )
 from omnia.core.sync.protocol.service import MAIN_THREAD_TIMEOUT_SECONDS
+from omnia.core.system import anki_compat
 
 logger = get_logger("sync")
 

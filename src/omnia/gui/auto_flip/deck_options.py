@@ -181,7 +181,7 @@ def add_deck_menu_action(menu: Any, deck_id: int, ctx: PluginContext) -> None:
 
 def _open_deck_dialog(deck_id: int, ctx: PluginContext) -> None:
     """Open the per-deck dialog; on accept, merge the override and reload the plugin."""
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
     from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 
     settings = ctx.config.feature_settings("auto_flip")

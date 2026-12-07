@@ -12,9 +12,9 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text
-from omnia.core.network.http import HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.infer.client_factory import InferClientFactory
+from omnia.core.system.network.transport import HttpClient
 
 logger = get_logger(__name__)
 

@@ -15,13 +15,13 @@ import json
 from typing import Any, Optional, cast
 
 import omnia.gui.thread_view as _tv_gui
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, tr
 from omnia.core.reviewer.placement.card_slot import SLOT_JS
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.side import ANSWER, QUESTION
 from omnia.core.reviewer.web_injector import WebAsset, WebInjector
+from omnia.core.system import anki_compat
 from omnia.gui.assets import read_asset
 from omnia.plugins.samples.sample_library.features.scope import FeatureScope
 from omnia.plugins.samples.sample_library.features.thread_view.config import (

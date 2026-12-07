@@ -107,7 +107,7 @@ def resolve_media_dir() -> str:
     collection is touched only when a tool actually asks — on the worker thread, after Anki
     exists.
     """
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     try:
         return anki_compat.media_dir()

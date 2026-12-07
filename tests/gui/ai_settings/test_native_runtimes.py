@@ -260,7 +260,7 @@ class TestTheController:
 
     @pytest.fixture
     def world(self, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         world = types.SimpleNamespace(jobs=[], pushed=[])
 

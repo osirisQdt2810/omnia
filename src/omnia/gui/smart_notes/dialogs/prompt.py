@@ -22,8 +22,8 @@ from aqt.qt import (
     QVBoxLayout,
 )
 
-from omnia.core import anki_compat
 from omnia.core.language.i18n import Text, t, tr
+from omnia.core.system import anki_compat
 from omnia.gui.widgets import localize_buttons
 
 if TYPE_CHECKING:

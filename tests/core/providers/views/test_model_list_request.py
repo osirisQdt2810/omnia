@@ -23,7 +23,7 @@ class _Lister:
 
 @pytest.fixture
 def now(monkeypatch):
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     def run_now(fn, on_success=None, on_failure=None, label="", uses_collection=True):
         assert uses_collection is False

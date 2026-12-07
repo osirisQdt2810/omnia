@@ -14,9 +14,9 @@ import aqt
 import pytest
 from anki.errors import NotFoundError
 
-from omnia.core import anki_compat
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
+from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample_library.features.scope import FeatureScope
 from omnia.plugins.samples.sample_library.features.thread_view.config import (
     ThreadViewNoteType,

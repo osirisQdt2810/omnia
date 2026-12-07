@@ -51,7 +51,6 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional, cast
 
-from omnia.core import anki_compat
 from omnia.core.audio.live_input import LiveMicInput
 from omnia.core.audio.recorder import MicRecorder
 from omnia.core.components.config.fields import ConfigField
@@ -67,6 +66,7 @@ from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.speech_input import TurnListener
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.answer_source import (
     AUTO,

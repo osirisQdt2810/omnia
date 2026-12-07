@@ -107,7 +107,7 @@ class NullUsageRecorder(UsageRecorder):
 
 def _default_schedule_main(callback: Callable[[], None]) -> None:
     """Schedule ``callback`` on the Qt main thread (lazy import keeps this module headless)."""
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     anki_compat.run_on_main(callback)
 

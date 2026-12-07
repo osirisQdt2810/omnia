@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.integration.reviewer import ReviewerBridge
 from tests.plugins.reviewing.voice_answer.voice_fakes import FakeCard
 

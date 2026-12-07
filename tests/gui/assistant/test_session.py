@@ -277,7 +277,7 @@ class TestTheCollection:
         assert context.mentions("my Longman Picture deck") == 1
 
     def test_browse_opens_only_a_deck_an_answer_described(self, rig, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         opened = []
         monkeypatch.setattr(anki_compat, "open_browser", opened.append)
@@ -300,9 +300,9 @@ class TestTheCollection:
         assert opened == ['deck:"Spanish \\"Verbs\\""']
 
     def test_browse_note_opens_only_a_note_an_answer_cited(self, rig, monkeypatch):
-        from omnia.core import anki_compat
         from omnia.core.assistant import Citation
         from omnia.core.assistant.knowledge import SourceRef
+        from omnia.core.system import anki_compat
 
         opened = []
         monkeypatch.setattr(anki_compat, "open_browser", opened.append)

@@ -21,14 +21,6 @@ from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
 from omnia.core.language.i18n import Text
-from omnia.core.network.http import (
-    HttpClient,
-    MultipartFile,
-    RetryPolicy,
-    ThrottledHttpClient,
-    UrllibHttpClient,
-)
-from omnia.core.network.limiter import PROVIDER_LIMITER
 from omnia.core.providers.endpoints.openai_family import (
     openai_family_base_url,
     require_base_url,
@@ -42,6 +34,14 @@ from omnia.core.providers.stt.base import (
     audio_filename,
 )
 from omnia.core.providers.stt.registry import register_stt
+from omnia.core.system.network.limiter import PROVIDER_LIMITER
+from omnia.core.system.network.transport import (
+    HttpClient,
+    MultipartFile,
+    RetryPolicy,
+    ThrottledHttpClient,
+    UrllibHttpClient,
+)
 
 _DEFAULT_MODEL = "whisper-1"
 #: OpenAI's own speech-recognition models, offered for the ``openai`` name only: under

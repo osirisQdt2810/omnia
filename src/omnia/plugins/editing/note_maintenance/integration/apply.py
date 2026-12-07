@@ -5,7 +5,7 @@ A maintenance run can rewrite thousands of notes at once, so the write goes thro
 puts it all back) and the UI stays responsive. Nothing else in the plugin touches the
 collection.
 
-Collection access goes through :mod:`omnia.core.anki_compat` (the shared shim, whose Anki
+Collection access goes through :mod:`omnia.core.system.anki_compat` (the shared shim, whose Anki
 imports are lazy) and ``aqt.operations`` is imported INSIDE :meth:`ChangeApplier.run`, so this
 module imports headless and :meth:`ChangeApplier.write` can be unit-tested against a fake
 collection.
@@ -17,9 +17,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import shortcut_label, t
+from omnia.core.system import anki_compat
 from omnia.plugins.editing.note_maintenance.domain.runner import ChangePlan
 
 logger = get_logger("note_maintenance")

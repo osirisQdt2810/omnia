@@ -37,7 +37,7 @@ def smart_note_type_fields(note_type: str) -> list[str]:
     known fields, the prompt helpers), so Omnia's bookkeeping field cannot become an input or
     a target through any of them.
     """
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     return smart_field_names(anki_compat.note_type_field_names(note_type))
 
@@ -165,7 +165,7 @@ class SmartNotesContext(AiSettingsContext):
     @staticmethod
     def all_decks() -> list[dict[str, Any]]:
         """The full deck list for the picker as ``[{id, name}, ...]`` objects for the JS."""
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         return [
             {"id": deck_id, "name": name} for deck_id, name in anki_compat.deck_names()

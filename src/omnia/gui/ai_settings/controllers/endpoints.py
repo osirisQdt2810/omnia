@@ -6,17 +6,17 @@ import json
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, t
 from omnia.core.providers.endpoints import EndpointModelLister
+from omnia.core.system import anki_compat
 from omnia.gui.ai_settings.context import AiSettingsContext, save_failed_message
 from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
     from omnia.core.providers.infer import InferAdmin
     from omnia.core.providers.infer.contract import ServerSettings
+    from omnia.core.system.network.transport import HttpClient
 
 logger = get_logger("ai_settings")
 
@@ -203,7 +203,7 @@ class EndpointController:
         opening a tab must never wait out a dead tunnel. A click is patient, because the user
         asked and the server may be waking up.
         """
-        from omnia.core.network.http import RetryPolicy, UrllibHttpClient
+        from omnia.core.system.network.transport import RetryPolicy, UrllibHttpClient
 
         if auto:
             return UrllibHttpClient(timeout=8, retry=RetryPolicy(max_attempts=1))

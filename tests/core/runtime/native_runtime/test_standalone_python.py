@@ -16,18 +16,18 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core.network.pinned_download import (
-    DownloadCancelledError,
-    DownloadFeedback,
-    PinnedDownloader,
-    RemoteAsset,
-)
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime import native_runtime
 from omnia.core.runtime.native_runtime import NativeRuntimeManager, standalone_python
 from omnia.core.runtime.native_runtime.standalone_python import (
     PINNED_BUILDS,
     StandalonePython,
+)
+from omnia.core.system.network.pinned_download import (
+    DownloadCancelledError,
+    DownloadFeedback,
+    PinnedDownloader,
+    RemoteAsset,
 )
 from tests.core.runtime.native_runtime.test_manager import (
     _FakeProcessRunner,

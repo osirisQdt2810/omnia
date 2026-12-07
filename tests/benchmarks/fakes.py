@@ -18,14 +18,14 @@ import time
 import urllib.error
 from typing import Any, Optional
 
-from omnia.core.network.http import (
+from omnia.core.providers.llm.base import PromptParts
+from omnia.core.system.network.limiter import PROVIDER_LIMITER
+from omnia.core.system.network.transport import (
     HttpClient,
     RetryPolicy,
     ThrottledHttpClient,
     UrllibHttpClient,
 )
-from omnia.core.network.limiter import PROVIDER_LIMITER
-from omnia.core.providers.llm.base import PromptParts
 from omnia.plugins.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.smart_notes.engine.tools.base import Produced, Tool, ToolContext
 from omnia.plugins.smart_notes.engine.tools.base import ToolRequest as _ToolRequest
@@ -103,9 +103,9 @@ OUTPUT_ITEMS_KEY = "__bench_output_items__"
 class SleepingHttpClient(UrllibHttpClient):
     """A transport whose every request is a sleep — under the REAL retry loop and limiter.
 
-    Subclasses :class:`~omnia.core.network.http.UrllibHttpClient` and overrides only
+    Subclasses :class:`~omnia.core.system.network.transport.UrllibHttpClient` and overrides only
     :meth:`_open`, the one method that touches a socket. Everything above it is production
-    code: :class:`~omnia.core.network.http.RetryPolicy`'s backoff, its 429/5xx narrowing, its
+    code: :class:`~omnia.core.system.network.transport.RetryPolicy`'s backoff, its 429/5xx narrowing, its
     ``Retry-After`` handling. An earlier version of this file subclassed ``HttpClient``
     directly, which removed the retry loop from the rig entirely — and the rate-limit rows were
     then used to argue about the division of labour between the limiter and retry, one half of

@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.core.concurrency.progress import JobTracker
 from omnia.core.language.i18n import Text, t
+from omnia.core.system.concurrency.progress import JobTracker
 from omnia.plugins.smart_notes.engine import GenerationService
 from omnia.plugins.smart_notes.integration.editing.browser_menu import (
     branded_gen_action,

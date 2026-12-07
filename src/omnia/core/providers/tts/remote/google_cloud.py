@@ -12,7 +12,6 @@ import base64
 from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
-from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.endpoints.token_source import (
     TokenSource,
     resolve_token_source,
@@ -22,6 +21,7 @@ from omnia.core.providers.tts import speed as tts_speed
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
 from omnia.core.providers.tts.registry import register_tts
 from omnia.core.providers.tts.speed import NORMAL
+from omnia.core.system.network.transport import DEFAULT_HTTP_CLIENT, HttpClient
 
 _ENDPOINT = "https://texttospeech.googleapis.com/v1/text:synthesize"
 # Logical language -> BCP-47 code used by Cloud TTS.

@@ -137,7 +137,7 @@ class TestTheTake:
         assert page.pushed[-1] == ("__sttTake", {"error": "too short"})
 
     def test_a_picked_file_is_the_take(self, tmp_path, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         song = tmp_path / "hello.mp3"
         song.write_bytes(b"ID3data")
@@ -148,7 +148,7 @@ class TestTheTake:
         assert (page.take.audio, page.take.mime) == (b"ID3data", "audio/mpeg")
 
     def test_cancelling_the_picker_keeps_what_was_there(self, tmp_path, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         monkeypatch.setattr(anki_compat, "pick_file", lambda **_k: "")
         assert _Page(tmp_path).controller.on_pick({}) == {"ok": False}
@@ -174,7 +174,7 @@ class TestTheTake:
         assert page.pushed == []
 
     def test_a_file_over_the_cap_is_refused(self, tmp_path, monkeypatch):
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
         from omnia.gui.ai_settings.controllers.speech import speech_test
 
         big = tmp_path / "long.wav"

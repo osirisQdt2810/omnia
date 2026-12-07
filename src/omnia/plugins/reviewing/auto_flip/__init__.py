@@ -44,7 +44,6 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components import services
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text
@@ -52,6 +51,7 @@ from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
 from omnia.core.reviewer.web_injector import WebAsset
+from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 from omnia.plugins.reviewing.auto_flip.integration.audio_wait import AudioWait
 from omnia.plugins.reviewing.auto_flip.integration.controls import (

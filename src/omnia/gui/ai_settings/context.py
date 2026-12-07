@@ -119,7 +119,7 @@ class AiSettingsContext:
         actually show it; audio is played here, remembered for replay (``last_audio_path``), and
         reported as a note. Nothing is inserted into a note — this is only a preview/test.
         """
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         if result.kind == "text":
             return {"kind": "text", "text": result.text or ""}

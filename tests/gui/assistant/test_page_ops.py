@@ -81,7 +81,7 @@ def rig(tmp_path, monkeypatch, config_dir):
 
     monkeypatch.setattr(page_module, "get_registered", lambda: {"auto_flip": _AutoFlip})
     opened: list = []
-    from omnia.core import anki_compat
+    from omnia.core.system import anki_compat
 
     monkeypatch.setattr(anki_compat, "open_external_url", opened.append)
     pushed: list[str] = []

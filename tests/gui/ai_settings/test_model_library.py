@@ -72,10 +72,10 @@ class _Runtime:
 
 @pytest.fixture
 def library(config_dir, monkeypatch):
-    from omnia.core import anki_compat
     from omnia.core.components.config.repository import ConfigRepository
     from omnia.core.components.config.storage.loader import ConfigLoader
     from omnia.core.providers.infer import InferAdmin, InferClientFactory
+    from omnia.core.system import anki_compat
     from omnia.gui.ai_settings.controllers import ModelLibraryController
 
     runs: list[bool] = []
@@ -449,7 +449,7 @@ class TestActions:
         import threading
         import time
 
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         monkeypatch.setattr(anki_compat, "run_in_background", lambda *a, **k: None)
         held, release = threading.Event(), threading.Event()

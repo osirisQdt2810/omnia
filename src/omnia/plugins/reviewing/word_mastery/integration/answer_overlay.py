@@ -18,10 +18,10 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 import omnia.gui.word_mastery as _wm_gui
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.notes.card_template import type_answer_fields
 from omnia.core.language.notes.text import strip_markup
+from omnia.core.system import anki_compat
 from omnia.gui.assets import read_asset
 from omnia.plugins.reviewing.word_mastery.domain.formats import (
     RecallFormat,

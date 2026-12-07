@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional, TypeVar
 
-from omnia.core import anki_compat
+from omnia.core.system import anki_compat
 from omnia.plugins.smart_notes.gen_status import (
     GenerationStatus,
     NoteMarks,

@@ -144,8 +144,8 @@ class AgentEval:
     @staticmethod
     def live(base_url: str, model: str, key_env: str = "") -> Callable[[EvalItem], Any]:
         """The endpoint's provider, for every item (the key from ``key_env``, never printed)."""
-        from omnia.core.network.http import RetryPolicy, UrllibHttpClient
         from omnia.core.providers.llm import create_llm_provider
+        from omnia.core.system.network.transport import RetryPolicy, UrllibHttpClient
 
         key = os.environ.get(key_env, "") if key_env else ""
         provider = create_llm_provider(

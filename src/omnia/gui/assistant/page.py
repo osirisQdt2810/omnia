@@ -203,6 +203,6 @@ class AssistantPage(EmbeddedPage):
 
     @staticmethod
     def _open_url(url: str) -> None:
-        from omnia.core import anki_compat
+        from omnia.core.system import anki_compat
 
         anki_compat.open_external_url(url)

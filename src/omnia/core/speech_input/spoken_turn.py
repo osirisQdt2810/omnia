@@ -136,10 +136,10 @@ class SpokenTurn:
         cls, transcriber: Callable[[], Any], language: Callable[[], str] = lambda: ""
     ) -> SpokenTurn:
         """A turn on Anki's own recorder and the default microphone."""
-        from omnia.core import anki_compat
         from omnia.core.audio.live_input import LiveMicInput
         from omnia.core.audio.recorder import MicRecorder
         from omnia.core.speech_input.turn_listener import TurnListener
+        from omnia.core.system import anki_compat
 
         def background(op: Any, on_done: Any, on_failed: Any, label: Any) -> None:
             anki_compat.run_in_background(

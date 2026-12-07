@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language import i18n
 from omnia.core.language.guides import GuideCatalog
+from omnia.core.system import anki_compat
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.settings.page import pane_guide
 

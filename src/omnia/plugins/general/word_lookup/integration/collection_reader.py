@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
+from omnia.core.system import anki_compat
 from omnia.plugins.general.word_lookup.config import LookupProfile, WordLookupSettings
 from omnia.plugins.general.word_lookup.domain import (
     CardRanking,

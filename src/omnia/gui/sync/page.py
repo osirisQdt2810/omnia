@@ -12,7 +12,7 @@ Two things are deliberate about the shape:
   addresses, ports and keys are folded into the ID by :mod:`omnia.core.sync.identity.pairing`.
 * **Nothing here blocks the Qt thread on the network.** Checking another machine dials a host
   that may be asleep, which costs the full timeout, so it goes through
-  :func:`~omnia.core.anki_compat.run_in_background` and the answer is rendered when it lands.
+  :func:`~omnia.core.system.anki_compat.run_in_background` and the answer is rendered when it lands.
 
 The Tailscale row in this computer's half is :mod:`omnia.gui.sync.tailscale`'s: it detects off
 the Qt thread each time the pane opens, and the one thing it changes HERE is the ID — an ID
@@ -27,7 +27,6 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, message_of, t
 from omnia.core.sync import (
@@ -42,6 +41,7 @@ from omnia.core.sync import (
     parse_passcode,
 )
 from omnia.core.sync.tailscale import TailscaleStatus
+from omnia.core.system import anki_compat
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.sync.html import PanelState, build_sync_html
 from omnia.gui.sync.offer.html import machine_name

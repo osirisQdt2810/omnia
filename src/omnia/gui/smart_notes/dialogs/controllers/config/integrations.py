@@ -7,9 +7,9 @@ from collections.abc import Callable
 from typing import Any
 
 from omnia import addon_user_files_dir
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, t, tr
+from omnia.core.system import anki_compat
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 from omnia.plugins.smart_notes.integration.external.installer import (
     ClipperInstaller,

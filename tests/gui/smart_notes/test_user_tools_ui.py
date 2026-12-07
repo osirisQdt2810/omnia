@@ -57,7 +57,7 @@ _webview_mod.AnkiWebView = type("AnkiWebView", (), {})
 sys.modules.setdefault("aqt.webview", _webview_mod)
 aqt.webview = _webview_mod
 
-from omnia.core import anki_compat  # noqa: E402
+from omnia.core.system import anki_compat  # noqa: E402
 from omnia.gui.smart_notes.dialogs.controllers.user_tools import (  # noqa: E402
     UserToolsController,
 )
@@ -592,7 +592,8 @@ class TestTheTestRunIsRepresentative:
         """
         ctrl, _ctx, _pushed = controller
         monkeypatch.setattr(
-            "omnia.core.anki_compat.media_dir", lambda col=None: "/collection/media"
+            "omnia.core.system.anki_compat.media_dir",
+            lambda col=None: "/collection/media",
         )
 
         assert ctrl._tool_context().media_dir() != "/collection/media"
@@ -601,7 +602,7 @@ class TestTheTestRunIsRepresentative:
         chosen = tmp_path / "clip.mp4"
         chosen.write_bytes(b"x")
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **_k: str(chosen)
+            "omnia.core.system.anki_compat.pick_file", lambda **_k: str(chosen)
         )
         ctrl._media.on_pick_sample({"field": "Clip", "kind": "video"})
 
@@ -615,7 +616,8 @@ class TestTheTestRunIsRepresentative:
         from omnia.plugins.smart_notes.engine.tools import resolve_media_dir
 
         monkeypatch.setattr(
-            "omnia.core.anki_compat.media_dir", lambda col=None: "/collection/media"
+            "omnia.core.system.anki_compat.media_dir",
+            lambda col=None: "/collection/media",
         )
 
         assert resolve_media_dir() == "/collection/media"
@@ -766,7 +768,7 @@ class TestTheMediaSample:
         chosen = tmp_path / "clip.mp4"
         chosen.write_bytes(b"data")
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **_k: str(chosen)
+            "omnia.core.system.anki_compat.pick_file", lambda **_k: str(chosen)
         )
 
         result = ctrl._media.on_pick_sample({"field": "Clip", "kind": "video"})
@@ -783,7 +785,8 @@ class TestTheMediaSample:
         ctrl, _ctx, _pushed = controller
         seen: dict = {}
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **kw: seen.update(kw) or ""
+            "omnia.core.system.anki_compat.pick_file",
+            lambda **kw: seen.update(kw) or "",
         )
 
         ctrl._media.on_pick_sample(_AUDIO_PICK)
@@ -807,7 +810,8 @@ class TestTheMediaSample:
         ctrl, _ctx, _pushed = controller
         seen: dict = {}
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **kw: seen.update(kw) or ""
+            "omnia.core.system.anki_compat.pick_file",
+            lambda **kw: seen.update(kw) or "",
         )
 
         ctrl._media.on_pick_sample({"field": "Scan", "kind": "image"})
@@ -820,7 +824,8 @@ class TestTheMediaSample:
         ctrl, _ctx, _pushed = controller
         seen: dict = {}
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **kw: seen.update(kw) or ""
+            "omnia.core.system.anki_compat.pick_file",
+            lambda **kw: seen.update(kw) or "",
         )
 
         ctrl._media.on_pick_sample({"field": "Any", "kind": "file"})
@@ -843,7 +848,7 @@ class TestTheMediaSample:
         chosen = tmp_path / "take.wav"
         chosen.write_bytes(b"data")
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **_k: str(chosen)
+            "omnia.core.system.anki_compat.pick_file", lambda **_k: str(chosen)
         )
 
         result = ctrl._media.on_pick_sample({"field": "Sample", "kind": "file"})
@@ -856,7 +861,8 @@ class TestTheMediaSample:
         ctrl, _ctx, _pushed = controller
         seen: dict = {}
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **kw: seen.update(kw) or ""
+            "omnia.core.system.anki_compat.pick_file",
+            lambda **kw: seen.update(kw) or "",
         )
 
         ctrl._media.on_pick_sample({"field": "Any", "kind": "hologram"})
@@ -867,7 +873,7 @@ class TestTheMediaSample:
         # A staged file needs a slot to live in and an input to be read as.
         ctrl, _ctx, _pushed = controller
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file",
+            "omnia.core.system.anki_compat.pick_file",
             lambda **_k: pytest.fail("the picker must not open"),
         )
 
@@ -881,10 +887,11 @@ class TestTheMediaSample:
         ctrl, _ctx, _pushed = controller
         seen: dict = {}
         monkeypatch.setattr(
-            "omnia.core.anki_compat.media_dir", lambda col=None: "/collection/media"
+            "omnia.core.system.anki_compat.media_dir",
+            lambda col=None: "/collection/media",
         )
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file",
+            "omnia.core.system.anki_compat.pick_file",
             lambda **kw: seen.update(kw) or "",
         )
 
@@ -903,10 +910,10 @@ class TestTheMediaSample:
         chosen = tmp_path / "outside.mp4"
         chosen.write_bytes(b"data")
         monkeypatch.setattr(
-            "omnia.core.anki_compat.media_dir", lambda col=None: str(collection)
+            "omnia.core.system.anki_compat.media_dir", lambda col=None: str(collection)
         )
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **_k: str(chosen)
+            "omnia.core.system.anki_compat.pick_file", lambda **_k: str(chosen)
         )
 
         ctrl._media.on_pick_sample({"field": "Clip", "kind": "video"})
@@ -922,13 +929,15 @@ class TestTheMediaSample:
         first.write_bytes(b"1")
         second.write_bytes(b"2")
 
-        monkeypatch.setattr("omnia.core.anki_compat.pick_file", lambda **_k: str(first))
+        monkeypatch.setattr(
+            "omnia.core.system.anki_compat.pick_file", lambda **_k: str(first)
+        )
         ctrl._media.on_pick_sample(_AUDIO_PICK)
         staged_first = pathlib.Path(ctrl._tool_context().media_dir()) / "a.mp3"
         assert staged_first.exists()
 
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **_k: str(second)
+            "omnia.core.system.anki_compat.pick_file", lambda **_k: str(second)
         )
         ctrl._media.on_pick_sample(_AUDIO_PICK)
 
@@ -946,10 +955,12 @@ class TestTheMediaSample:
         clip.write_bytes(b"1")
         picture.write_bytes(b"2")
 
-        monkeypatch.setattr("omnia.core.anki_compat.pick_file", lambda **_k: str(clip))
+        monkeypatch.setattr(
+            "omnia.core.system.anki_compat.pick_file", lambda **_k: str(clip)
+        )
         ctrl._media.on_pick_sample(_AUDIO_PICK)
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **_k: str(picture)
+            "omnia.core.system.anki_compat.pick_file", lambda **_k: str(picture)
         )
         ctrl._media.on_pick_sample({"field": "Picture", "kind": "image"})
 
@@ -959,7 +970,7 @@ class TestTheMediaSample:
 
     def test_cancelling_changes_nothing(self, controller, monkeypatch):
         ctrl, _ctx, _pushed = controller
-        monkeypatch.setattr("omnia.core.anki_compat.pick_file", lambda **_k: "")
+        monkeypatch.setattr("omnia.core.system.anki_compat.pick_file", lambda **_k: "")
 
         assert ctrl._media.on_pick_sample(_AUDIO_PICK) == {}
 
@@ -968,7 +979,8 @@ class TestTheMediaSample:
     ):
         ctrl, _ctx, _pushed = controller
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **_k: str(tmp_path / "gone.mp4")
+            "omnia.core.system.anki_compat.pick_file",
+            lambda **_k: str(tmp_path / "gone.mp4"),
         )
 
         assert "error" in ctrl._media.on_pick_sample({"field": "Clip", "kind": "video"})
@@ -981,7 +993,7 @@ class TestTheMediaSample:
         chosen = tmp_path / "c.mp3"
         chosen.write_bytes(b"x")
         monkeypatch.setattr(
-            "omnia.core.anki_compat.pick_file", lambda **_k: str(chosen)
+            "omnia.core.system.anki_compat.pick_file", lambda **_k: str(chosen)
         )
         ctrl._media.on_pick_sample(_AUDIO_PICK)
         stage = pathlib.Path(ctrl._tool_context().media_dir())
@@ -1065,7 +1077,7 @@ class TestTypedOutput:
         ctrl, _ctx, _pushed = controller
         played: list = []
         monkeypatch.setattr(
-            "omnia.core.anki_compat.play_audio",
+            "omnia.core.system.anki_compat.play_audio",
             lambda data, ext: played.append((data, ext)) or "",
         )
         _test_run(controller, _media_tool("tts", "mp3"))
@@ -1079,7 +1091,7 @@ class TestTypedOutput:
         ctrl, _ctx, _pushed = controller
         played: list = []
         monkeypatch.setattr(
-            "omnia.core.anki_compat.play_audio",
+            "omnia.core.system.anki_compat.play_audio",
             lambda data, ext: played.append(ext) or "",
         )
         _test_run(controller, _media_tool("tts", "mp4"))
@@ -1095,7 +1107,9 @@ class TestTypedOutput:
     def test_a_text_run_clears_a_previous_media_output(self, controller, monkeypatch):
         # Otherwise Play replays a run the user has already moved on from.
         ctrl, _ctx, _pushed = controller
-        monkeypatch.setattr("omnia.core.anki_compat.play_audio", lambda data, ext: "")
+        monkeypatch.setattr(
+            "omnia.core.system.anki_compat.play_audio", lambda data, ext: ""
+        )
         _test_run(controller, _media_tool("tts", "mp3"))
         _test_run(controller)
 
@@ -1217,7 +1231,8 @@ class TestTheToolsFolderIsNeverHardcoded:
         ctrl, _ctx, _pushed = controller
         opened: list[Any] = []
         monkeypatch.setattr(
-            "omnia.core.anki_compat.open_local_path", lambda path: opened.append(path)
+            "omnia.core.system.anki_compat.open_local_path",
+            lambda path: opened.append(path),
         )
 
         result = ctrl.on_open_dir({})
@@ -1236,7 +1251,7 @@ class TestTheToolsFolderIsNeverHardcoded:
         def boom(_path):
             raise RuntimeError("no file manager")
 
-        monkeypatch.setattr("omnia.core.anki_compat.open_local_path", boom)
+        monkeypatch.setattr("omnia.core.system.anki_compat.open_local_path", boom)
 
         result = ctrl.on_open_dir({})
 

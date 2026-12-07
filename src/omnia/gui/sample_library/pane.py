@@ -21,10 +21,10 @@ from copy import deepcopy
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.language.guides import GuideCatalog, GuideDocument
 from omnia.core.language.i18n import DEFAULT_LANGUAGE, Text, t, tr
+from omnia.core.system import anki_compat
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.feature_settings import FeatureSettings
 from omnia.gui.sample_library.features_pane import FeaturesPane

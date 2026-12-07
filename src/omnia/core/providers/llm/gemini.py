@@ -18,12 +18,12 @@ from typing import Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text
-from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.base import LLMProvider, PromptParts
 from omnia.core.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
 from omnia.core.providers.llm.gemini_tool_wire import GeminiToolWire
 from omnia.core.providers.llm.registry import register_llm
+from omnia.core.system.network.transport import DEFAULT_HTTP_CLIENT, HttpClient
 
 _BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 

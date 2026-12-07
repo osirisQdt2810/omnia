@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.audio.recorder import MicRecorder
+from omnia.core.system import anki_compat
 
 
 class _FakeAnkiRecorder:

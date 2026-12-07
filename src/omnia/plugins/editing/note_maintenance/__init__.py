@@ -38,10 +38,10 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.language.i18n import Text, t, tr
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
+from omnia.core.system import anki_compat
 
 # Importing the task package runs every task's @register_task decorator (registration side
 # effect only — the pyproject per-file-ignore for __init__.py allows the "unused" import).

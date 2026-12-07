@@ -14,18 +14,18 @@ from typing import Any, Optional
 
 import pytest
 
-from omnia.core.network.pinned_download import (
-    DownloadCancelledError,
-    DownloadFailedError,
-    DownloadFeedback,
-    PinnedDownloader,
-)
 from omnia.core.providers.errors import ProviderError
 from omnia.core.sync.tailscale import (
     INDEX_URL,
     STABLE_CHANNEL,
     InstallerError,
     TailscaleInstaller,
+)
+from omnia.core.system.network.pinned_download import (
+    DownloadCancelledError,
+    DownloadFailedError,
+    DownloadFeedback,
+    PinnedDownloader,
 )
 
 _VERSION = "1.106.4"

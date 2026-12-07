@@ -82,7 +82,9 @@ def inline(monkeypatch):
             return
         on_success(value)
 
-    monkeypatch.setattr("omnia.core.anki_compat.run_in_background", run_in_background)
+    monkeypatch.setattr(
+        "omnia.core.system.anki_compat.run_in_background", run_in_background
+    )
     yield calls
     job_module.forget()
 
@@ -175,7 +177,7 @@ class TestWhatItProtects:
         # obvious afterwards. Refused with a sentence, never queued.
         started: list[object] = []
         monkeypatch.setattr(
-            "omnia.core.anki_compat.run_in_background",
+            "omnia.core.system.anki_compat.run_in_background",
             lambda op, **kw: started.append(op),  # never completes
         )
         try:
@@ -348,7 +350,7 @@ class TestFindingItAgain:
     ):
         # This is the feature: close the picker, keep studying, and the Sync button still knows.
         monkeypatch.setattr(
-            "omnia.core.anki_compat.run_in_background", lambda op, **kw: None
+            "omnia.core.system.anki_compat.run_in_background", lambda op, **kw: None
         )
         try:
             job = job_module.start_pull(_Client(), _request(), repo=None)

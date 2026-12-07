@@ -17,7 +17,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.core import anki_compat  # noqa: E402
+from omnia.core.system import anki_compat  # noqa: E402
 from omnia.gui.smart_notes.dialogs.controllers.config import (  # noqa: E402
     ConfigController,
 )

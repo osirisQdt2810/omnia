@@ -14,13 +14,13 @@ from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
 from omnia.core.language.i18n import Text
-from omnia.core.network.http import HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.infer.client_factory import InferClientFactory
 from omnia.core.providers.tts import speed as tts_speed
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
 from omnia.core.providers.tts.registry import register_tts
 from omnia.core.providers.tts.speed import NORMAL
+from omnia.core.system.network.transport import HttpClient
 
 #: Said when the endpoint's card names no TTS model (omnia-infer installs with none chosen).
 _NO_MODEL = Text(

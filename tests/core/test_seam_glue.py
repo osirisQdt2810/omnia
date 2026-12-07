@@ -10,8 +10,8 @@ import types
 
 import pytest
 
-from omnia.core import anki_compat
 from omnia.core.reviewer.web_injector import WebAsset, WebInjector
+from omnia.core.system import anki_compat
 
 
 class _FakeWeb:
