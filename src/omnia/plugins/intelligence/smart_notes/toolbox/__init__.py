@@ -2,8 +2,7 @@
 
 * :mod:`.ai` — ``ai``, the provider-backed default tool;
 * :mod:`.cloze` and :mod:`.cloze_audio` — ``cloze`` and ``cloze_audio``;
-* :mod:`.user` — the user's own tools: their store, loader, import guard and test harness;
-* :mod:`.imports` — rewriting user tools written against the old module paths (ADR-078).
+* :mod:`.user` — the user's own tools: their store, loader, import guard and test harness.
 
 Each shipped tool registers itself with ``@register_tool`` when its module is imported.
 :mod:`omnia.plugins.intelligence.smart_notes.engine.tools` imports them, in that order (the

@@ -1,5 +1,5 @@
 /* The Sync panel, drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
-   gui/assets.with_tokens): the same canvas, surfaces, type and one accent as the settings page.
+   gui/shell/kit/assets.with_tokens): the same canvas, surfaces, type and one accent as the settings page.
    Deliberately plain: this page is a form someone uses once per machine, and animation here
    would be decoration on a thing that has to be read carefully. */
 .sync-page { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }

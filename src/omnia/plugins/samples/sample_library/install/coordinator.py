@@ -300,32 +300,6 @@ class SampleLibrary:
         self._ledger.save(sample.id, record)
         return record
 
-    def reconcile_tool_records(self) -> list[str]:
-        """Record as the library's every installed sample tool whose file is the shipped text.
-
-        A tool's file can come to hold exactly what a sample ships without the library writing
-        it: the one-time import rewrite (ADR-078) turns an untouched copy of an older sample's
-        tool into the text the sample now ships. Recording its fingerprint keeps the next update
-        from reading that file as the learner's own and asking about a conflict. A file that
-        differs from the shipped text keeps the record it had.
-
-        Returns:
-            The ids of the samples whose record changed.
-        """
-        changed = []
-        for sample in self.samples(include_hidden=True):
-            record = self._ledger.record(sample.id)
-            if record is None:
-                continue
-            tools = dict(record.tools)
-            for slug, text in sample.tools.items():
-                if self._tools.read(slug) == text:
-                    tools[slug] = fingerprint(text)
-            if tools != record.tools:
-                self._ledger.save_tools(sample.id, tools)
-                changed.append(sample.id)
-        return changed
-
     def install_tools(
         self,
         sample: Sample,

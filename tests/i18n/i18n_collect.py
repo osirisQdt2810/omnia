@@ -376,7 +376,7 @@ class Pending:
     """The areas a lane has not finished yet: ``tests/i18n/pending/*.txt``, one glob per line.
 
     A glob is relative to ``src/omnia`` (``plugins/intelligence/smart_notes/**``); ``#`` starts a comment;
-    a line starting ``!`` takes files back out (``!core/language/i18n.py`` after ``core/**``). ``*``
+    a line starting ``!`` takes files back out (``!core/language/i18n/text.py`` after ``core/**``). ``*``
     crosses folders (``fnmatch``), so ``gui/shell/sync/**`` covers everything below it.
     """
 
@@ -627,7 +627,7 @@ class PythonScanner(ast.NodeVisitor):
         """A Qt standard button is labelled in ANKI's language unless Omnia relabels it.
 
         ``QDialogButtonBox(<StandardButton…>)`` must be wrapped in ``localize_buttons(…)``
-        (``gui/widgets``); ``QMessageBox.addButton(<StandardButton>)`` must be followed by
+        (``gui/shell/kit/widgets.py``); ``QMessageBox.addButton(<StandardButton>)`` must be followed by
         ``.setText(…)``. The wrapper and the setter are visited first, so each marks the call
         it covers.
         """

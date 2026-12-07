@@ -44,8 +44,6 @@ from omnia.plugins.samples.sample_library.features import (
     SampleFeatureHost,
     registered_sample_features,
 )
-from omnia.plugins.samples.sample_library.install.coordinator import SampleLibrary
-from omnia.plugins.samples.sample_library.install.tools import UserToolFolder
 from omnia.plugins.samples.sample_library.publishing.guide_shelf import SampleGuideShelf
 
 
@@ -84,28 +82,14 @@ class SampleLibraryFacility(SectionFacility):
         return declarations.describe(target.note_type)
 
     def on_enable(self, ctx: PluginContext) -> None:
-        """Start every sample feature, offer the study guides to the Assistant, and bring the
-        install records in step with the tools on this computer."""
+        """Start every sample feature, and offer the study guides to the Assistant."""
         SampleFeatureHost(self._catalog, anki_compat.note_type_names).start(ctx)
         provide(SampleGuideShelf.CAPABILITY, SampleGuideShelf(self._catalog))
-        self._reconcile_tool_records(ctx)
 
     def on_disable(self, ctx: PluginContext) -> None:
         """Stop every sample feature, and withdraw the study guides."""
         revoke(SampleGuideShelf.CAPABILITY)
         SampleFeatureHost.stop(ctx)
-
-    def _reconcile_tool_records(self, ctx: PluginContext) -> None:
-        """Re-record the sample tools a startup rewrite left equal to the shipped text."""
-        try:
-            tools = UserToolFolder(ctx.paths.user_files_dir / "tools")
-            SampleLibrary.build(
-                ctx.config, self._catalog(), tools
-            ).reconcile_tool_records()
-        except (
-            Exception
-        ):  # boundary: a record left as it was costs one conflict question
-            ctx.log.exception("sample_library: could not reconcile the tool records")
 
     @staticmethod
     def _catalog() -> SampleCatalog:

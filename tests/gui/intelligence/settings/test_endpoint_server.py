@@ -378,7 +378,7 @@ class TestTheCardShowsTheServer:
             r"  window\.__snEndpointServer = function.*?\n  \};", source, re.S
         )
         assert receiver, "__snEndpointServer moved"
-        # The page's translator, as every page builder prepends it (gui/assets.with_i18n).
+        # The page's translator, as every page builder prepends it (gui/shell/kit/assets.with_i18n).
         i18n_js = (SRC_ROOT / "omnia/gui/shell/kit/web/i18n.js").read_text(
             encoding="utf-8"
         )

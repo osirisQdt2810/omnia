@@ -1,7 +1,7 @@
 /* ==========================================================================================
    Omnia design tokens — the one palette, type scale and spacing every Omnia web page is drawn
    with (archive/plans/ui-design/UI_DESIGN.md §4.1). A page prepends this sheet to its own
-   (gui/assets.with_tokens) and uses the tokens; it never names a colour of its own.
+   (gui/shell/kit/assets.with_tokens) and uses the tokens; it never names a colour of its own.
 
    * Both themes are anchored on Anki's own tokens (canvas #f5f5f5 / #2c2c2c, elevated white /
      #363636, primary #306bec), so a page reads as part of Anki in either theme.

@@ -1,6 +1,6 @@
 /* ======================================================================================
    The settings page, drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
-   gui/assets.with_tokens). Quiet by design: one accent (Anki's blue) on every control, no
+   gui/shell/kit/assets.with_tokens). Quiet by design: one accent (Anki's blue) on every control, no
    gradients, nothing lifts on hover, motion only for state. A feature's hue (data-hue, from
    gui/shell/settings/categories.FEATURE_STYLES) marks its identity — its icon tile — and nothing else.
 

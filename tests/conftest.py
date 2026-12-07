@@ -309,7 +309,7 @@ def _clean_service_registry():
     smart_notes publishes ``smart_notes.regeneration`` — leaves that capability resolvable for
     every test that follows, including the ones asserting a consumer degrades when NOBODY
     provides. ADR-019 promised "a fixture that clears it"; the only one lived in
-    ``tests/core/test_services.py``, which is the single file no other test could dirty.
+    ``tests/core/components/services/test_registry.py``, which is the single file no other test could dirty.
 
     Captures the module OBJECT before yielding, so a test that swaps ``sys.modules`` entry for a
     stub (``publish_regeneration`` / ``hide_regeneration``) still gets the real dict restored.
@@ -554,7 +554,7 @@ def run_in_page():
 
 
 # --- LLM provider test support ------------------------------------------------------
-# The provider "contract" tests (tests/providers/test_llm_contract.py) run the SAME
+# The provider "contract" tests (tests/core/intelligence/providers/llm/test_llm.py) run the SAME
 # functional assertions against two providers: a FakeLLMProvider (always, free) and the
 # REAL configured provider (marked `llm`, auto-skipped without credentials). No flags — both
 # subclasses are always collected, so the suite covers every case it can in the current env.
