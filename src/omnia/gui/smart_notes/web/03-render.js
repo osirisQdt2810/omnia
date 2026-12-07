@@ -504,10 +504,10 @@
     // row would preview/generate with an incompatible model. Provider already resets (preset "").
     tr.dataset.model = "";
     tr.dataset.voice = "";
-    // Same reasoning for the tool chain: a tool serves specific KINDS (cloze is text-only), so a
-    // chain configured for the old kind can't run under the new one — reset it to the AI default
-    // rather than leave the row pointing at tools the pipeline would skip as wrong_kind.
-    writeTools(tr, []);
+    // The tool chain keeps the tools that serve the new kind (cloze is text-only); with none
+    // left it falls back to the AI tool, never to an empty chain, which would generate nothing
+    // ("no tools configured").
+    writeTools(tr, toolsForKind(readTools(tr), kind));
     rebuildProvider(tr, kind, "");
     applyKindState(tr, kind);
     updateSoundColumns();
