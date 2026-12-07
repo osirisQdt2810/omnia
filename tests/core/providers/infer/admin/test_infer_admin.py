@@ -156,6 +156,16 @@ class TestAnOlderServer:
 
         assert not isinstance(raised.value, (NotInferServerError, ServerTooOldError))
 
+    def test_a_5xx_health_is_unreachable_not_another_server(self):
+        server = FakeInferServer({"GET /health": (503, {"detail": "starting"})})
+
+        with pytest.raises(ProviderError) as raised:
+            _admin(server).machine(_REMOTE)
+
+        assert not isinstance(raised.value, (NotInferServerError, ServerTooOldError))
+        assert raised.value.status_code is None
+        assert "HTTP 503" in str(raised.value)
+
     def test_health_is_read_once_per_endpoint(self):
         server = FakeInferServer({"GET /admin/machine": (200, samples.MACHINE)})
         admin = _admin(server)

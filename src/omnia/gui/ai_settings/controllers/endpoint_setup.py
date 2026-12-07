@@ -147,7 +147,8 @@ class EndpointSetupController:
         """Send the card's saved picks in ONE ``PUT /admin/selection``; pushes the job.
 
         ``selection``: ``{kind: {model, mode}}`` for each row the learner changed and saved
-        (``""`` as a speech or voice row's model stops serving the row's model). Each pick is
+        (``""`` as a speech or voice row's model stops serving the model the row showed,
+        ``shown``). Each pick is
         merged into what the server serves now (:class:`SelectionPlan`): a speech or voice
         pick keeps every other model the server serves for that kind. Nothing else is sent.
         """
@@ -182,12 +183,11 @@ class EndpointSetupController:
             admin = self._admin(False)
             served = ServedSelection.read(admin.selection(config))
             plan = SelectionPlan(served)
-            for kind, model, mode in picks:
+            for kind, model, mode, shown in picks:
                 if model:
                     plan.choose(kind, model, mode)
                 else:
-                    shown = served.first(kind)
-                    plan.drop(kind, shown.model if shown else "")
+                    plan.drop(kind, shown)
             job = admin.pick(config, plan.update())
             # What the server serves is changing: a model list kept from before must not go
             # on badging the old selection as served.
@@ -199,24 +199,27 @@ class EndpointSetupController:
         self._run(provider, request)
 
     @staticmethod
-    def _picks(raw: Any) -> list[tuple[str, str, str]]:
-        """A page's ``selection`` as ``(kind, model, mode)`` picks; ``[]`` when it is not one
-        (empty, an unknown kind or mode, a model that is not a string, or "none" for a kind
-        served as one model)."""
+    def _picks(raw: Any) -> list[tuple[str, str, str, str]]:
+        """A page's ``selection`` as ``(kind, model, mode, shown)`` picks; ``[]`` when it is
+        not one (empty, an unknown kind or mode, a model that is not a string, or "none" for a
+        kind served as one model). ``shown``: the model a cleared row showed."""
         from omnia.core.providers.infer.admin import LIST_KINDS
 
         if not isinstance(raw, dict) or not raw:
             return []
-        picks: list[tuple[str, str, str]] = []
+        picks: list[tuple[str, str, str, str]] = []
         for kind, value in raw.items():
             if kind not in _KIND_FIELDS or not isinstance(value, dict):
                 return []
             model, mode = value.get("model"), value.get("mode")
+            shown = value.get("shown", "")
             if not isinstance(model, str) or mode not in _MODES:
                 return []
-            if not model and kind not in LIST_KINDS:
-                return []  # one model per kind: a 0.6 server has no "none" for it
-            picks.append((kind, model, str(mode)))
+            if not model and (kind not in LIST_KINDS or not shown):
+                return (
+                    []
+                )  # one model per kind has no "none"; a cleared row names its model
+            picks.append((kind, model, str(mode), str(shown)))
         return picks
 
     def on_endpoint_job(self, data: dict[str, Any]) -> None:

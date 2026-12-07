@@ -1,7 +1,7 @@
 """What an omnia-infer endpoint offers to pick, and whether the asking key may pick (pure).
 
 One reading, for the endpoint card in 🔑 Keys and every model picker, of three typed answers of
-omnia-infer 0.6:
+omnia-infer 0.7:
 
 * ``GET /admin/machine``: the server's modes (CPU, GPU), each supported or not, with why;
 * ``GET /admin/models?prepared=true``: per kind, the models the server **offers and has

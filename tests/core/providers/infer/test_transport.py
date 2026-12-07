@@ -156,3 +156,19 @@ class TestErrors:
             transport.request(
                 "GET", "http://x/health", headers={}, body=None, timeout=1
             )
+
+
+class TestTheCallsTimeout:
+    def test_the_clients_bound_for_the_call_is_the_one_used(self):
+        class _Recording(FakeHttpClient):
+            def with_timeout(self, seconds):
+                self.calls.append(("with_timeout", seconds))
+                return self
+
+        http = _Recording(data=b'{"status": "ok"}')
+
+        OmniaHttpTransport(http).request(
+            "GET", "http://x/health", headers={}, body=None, timeout=8.0
+        )
+
+        assert http.calls[0] == ("with_timeout", 8.0)
