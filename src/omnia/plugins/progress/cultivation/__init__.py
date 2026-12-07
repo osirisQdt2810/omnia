@@ -11,11 +11,10 @@ card per word, summed. Unit: word-equivalents, which is what the CEFR bands are 
 
 Layout:
 
-* pure logic — :mod:`.domain.realms` (the ladder), :mod:`.domain.memory`, :mod:`.domain.vocab`,
-  :mod:`.domain.streak` (unit-tested headless);
-* :mod:`.services.store` — the plugin's own SQLite file in ``user_files/cultivation/``;
-* :mod:`.integration.reader` + :mod:`.services.cultivation_service` — the daily run
-  (collection passed in);
+* :mod:`.scoring` — pure: the ladder (:mod:`.scoring.realms`), card memory, words and the
+  streak (unit-tested headless);
+* :mod:`.tracking` — the daily run (:mod:`.tracking.service`, the collection passed in), its
+  collection reader, and the plugin's own SQLite file in ``user_files/cultivation/``;
 * this module — the only part that touches Anki: the window opened from Omnia's settings, the start day, the
   refresh triggers and the window (:mod:`omnia.gui.cultivation`).
 """
@@ -34,10 +33,10 @@ from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.system import anki_compat
 from omnia.plugins.progress.cultivation.config import CultivationSettings
-from omnia.plugins.progress.cultivation.services.cultivation_service import (
+from omnia.plugins.progress.cultivation.tracking.service import (
     CultivationService,
 )
-from omnia.plugins.progress.cultivation.services.store import CultivationStore
+from omnia.plugins.progress.cultivation.tracking.store import CultivationStore
 
 logger = get_logger("cultivation")
 

@@ -14,7 +14,7 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     CardView,
     ModelAnswerResolver,
 )
-from omnia.plugins.samples.sample_library.domain.document import SampleDocument
+from omnia.plugins.samples.sample_library.catalog.document import SampleDocument
 from tests.conftest import REPO_ROOT
 
 _BASIC_FRONT = "{{Front}}"

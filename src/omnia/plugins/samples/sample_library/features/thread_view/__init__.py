@@ -11,9 +11,18 @@ A sample feature (ADR-040), not a plugin: the Interview Speaking sample declares
 for that sample's note type unless the learner turns it off, and the learner can turn it on for
 any other note type in the Sample Library, with the fields that note type reads.
 
-Layered: :mod:`.domain` (pure: tags, turns, spoilers, wording), :mod:`.integration` (the reviewer
-glue on the web injector), :mod:`.config` (the settings models), ``gui/thread_view/web`` (the
-script and stylesheet). This module is the feature and nothing else.
+This module is the feature and nothing else; ``gui/thread_view/web`` holds its script and
+stylesheet.
+
+Modules:
+
+- ``spec``: How a collection writes its interview threads (:class:`ThreadSpec`), and the panel's
+  ``load`` message, validated (pure).
+- ``conversation``: A thread's turns in order, and what the panel draws of them (pure).
+- ``button``: The button of one card, with the panel's fixed words (pure).
+- ``reviewer``: The reviewer glue on the web injector: the button per card and the ``load``
+  handler.
+- ``config``: The settings models, the feature's and each note type's.
 """
 
 from __future__ import annotations
@@ -29,7 +38,7 @@ from omnia.plugins.samples.sample_library.features.thread_view.config import (
     ThreadViewNoteType,
     ThreadViewSettings,
 )
-from omnia.plugins.samples.sample_library.features.thread_view.integration import (
+from omnia.plugins.samples.sample_library.features.thread_view.reviewer import (
     ThreadReviewer,
 )
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from omnia.core.language import i18n
 from omnia.gui.sample_library.update_notes import FULL_SYNC, REASSURANCE, UpdateNotes
-from omnia.plugins.samples.sample_library.domain.catalog import ChangeLog
+from omnia.plugins.samples.sample_library.catalog import ChangeLog
 
 
 def _changes(*versions: str):

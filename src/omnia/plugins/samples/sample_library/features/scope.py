@@ -12,6 +12,8 @@ An entry's values come, lowest first, from the entry model's defaults, the secti
 keys of the same names (what the feature read before it had entries: only when they are
 stored), the declaration's ``note_type`` defaults (on the sample's own note type) and the stored
 entry. Nothing is written: the stored keys are read as they are, whoever wrote them (ADR-010).
+
+Pure: no ``aqt``/``anki`` import.
 """
 
 from __future__ import annotations
@@ -26,7 +28,7 @@ from omnia.core.components.logs import get_logger
 
 if TYPE_CHECKING:
     from omnia.core.components.config.base import PersistedModel
-    from omnia.plugins.samples.sample_library.domain.catalog import SampleFeatureDecl
+    from omnia.plugins.samples.sample_library.catalog import SampleFeatureDecl
     from omnia.plugins.samples.sample_library.features.base import SampleFeature
 
 logger = get_logger("sample_library")

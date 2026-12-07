@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.features import ConversationViewFeature
 from omnia.plugins.samples.sample_library.features.declarations import (
     FeatureDeclarations,

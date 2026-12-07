@@ -18,7 +18,7 @@ from omnia.core.language.guides import GuideCatalog  # noqa: E402
 from omnia.gui.sample_library import actions as sample_actions  # noqa: E402
 from omnia.gui.sample_library.pane import SamplePanes  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
-from omnia.plugins.samples.sample_library.domain.catalog import (  # noqa: E402
+from omnia.plugins.samples.sample_library.catalog import (  # noqa: E402
     SampleCatalog,
 )
 from tests.conftest import REPO_ROOT, FakeHost  # noqa: E402

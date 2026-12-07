@@ -18,7 +18,7 @@ from omnia.plugins.reviewing.word_mastery.overlay.answer import (
     CLEAR_JS,
     REMOVE_JS,
 )
-from omnia.plugins.samples.sample_library.domain.document import (
+from omnia.plugins.samples.sample_library.catalog.document import (
     DOCUMENT_FILE,
     SampleDocument,
 )

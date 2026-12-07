@@ -4,7 +4,6 @@
 - A plugin never imports another plugin (ADR-019): a capability is offered through a core
   registry. Nor does it import the section package it sits in, and a section package imports
   nothing but what sits below it: a section is a folder of plugins, not a shared library.
-- A ``domain`` package is pure logic: it imports no ``aqt``/``anki`` when it loads.
 - Pure code is marked, not foldered (R13): a package whose ``__init__`` docstring has a line
   starting ``Pure:`` (covering every module below it), or a module whose own docstring has one,
   imports no ``aqt``/``anki`` when it loads.
@@ -23,7 +22,7 @@ from tests.conftest import REPO_ROOT
 #: The docstring line that marks a package or module as pure.
 PURE_MARK = "Pure:"
 #: How many marks the tree carries at least, so the check cannot pass on an unmarked tree.
-MIN_PURE_MARKS = 0
+MIN_PURE_MARKS = 25
 
 
 @pytest.fixture(scope="module")
@@ -140,22 +139,6 @@ class TestLayering:
             and not ref.module.startswith(module.name + ".")
         ]
 
-        assert found == []
-
-    def test_a_domain_package_loads_without_anki(self, tree):
-        domain = [
-            module
-            for module in tree.under("omnia")
-            if "domain" in module.name.split(".")
-        ]
-        found = [
-            _where(module, ref)
-            for module in domain
-            for ref in module.imports()
-            if ref.runs_at_load and _top(ref.module) in ("aqt", "anki")
-        ]
-
-        assert domain, "no domain package found; is this test reading the tree?"
         assert found == []
 
     def test_pure_code_loads_without_anki(self, tree):

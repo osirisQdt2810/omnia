@@ -25,13 +25,13 @@ from omnia.gui.sample_library.feature_settings import FeatureSettings
 from omnia.gui.settings.categories import FeatureStyle
 from omnia.gui.settings.form.config_panel import ShortcutDescriber
 from omnia.gui.settings.page.entries import SAMPLE_FEATURES_PANE, SectionTab
-from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.features import (
     FeatureDeclarations,
     registered_sample_features,
 )
 from omnia.plugins.samples.sample_library.features.declarations import FeatureConfig
-from omnia.plugins.samples.sample_library.services.library import SampleLibrary
+from omnia.plugins.samples.sample_library.install.coordinator import SampleLibrary
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.gui.settings.controls.collection_choices import CollectionChoices

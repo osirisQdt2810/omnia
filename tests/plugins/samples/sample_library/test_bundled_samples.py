@@ -14,8 +14,8 @@ import re
 
 import pytest
 
-from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
-from omnia.plugins.samples.sample_library.domain.document import (
+from omnia.plugins.samples.sample_library.catalog import SampleCatalog
+from omnia.plugins.samples.sample_library.catalog.document import (
     DOCUMENT_FILE,
     SampleDocument,
 )
@@ -407,7 +407,7 @@ class TestNothingPrivateShips:
 
     @pytest.fixture(scope="class")
     def public(self):
-        from omnia.plugins.samples.sample_library.services.exporter import (
+        from omnia.plugins.samples.sample_library.publishing.exporter import (
             public_provider_names,
         )
 
@@ -489,7 +489,7 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
             ModelAnswerResolver,
         )
         from omnia.plugins.reviewing.voice_answer.matching.reference import AnswerFields
-        from omnia.plugins.samples.sample_library.services.ledger import (
+        from omnia.plugins.samples.sample_library.install.ledger import (
             NoteTypeEntryLink,
         )
         from tests.plugins.samples.sample_library.library_fakes import FakeRepo
@@ -528,7 +528,7 @@ class TestTheRolesParseWithWordMasterysOwnModel:
 
     def test_written_roles_read_back_as_the_shipped_card_types(self, catalog):
         from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
-        from omnia.plugins.samples.sample_library.services.ledger import (
+        from omnia.plugins.samples.sample_library.install.ledger import (
             NoteTypeEntryLink,
         )
         from tests.plugins.samples.sample_library.library_fakes import FakeRepo
@@ -559,7 +559,7 @@ class TestInterviewSpeakingSetsUpMemoryStages:
             SetupChecks,
             TemplateFront,
         )
-        from omnia.plugins.samples.sample_library.services.ledger import (
+        from omnia.plugins.samples.sample_library.install.ledger import (
             NoteTypeEntryLink,
         )
         from tests.plugins.samples.sample_library.library_fakes import FakeRepo
@@ -712,7 +712,7 @@ class TestInterviewSpeakingFigure:
             CardView,
             ModelAnswerResolver,
         )
-        from omnia.plugins.samples.sample_library.features.thread_view.domain import (
+        from omnia.plugins.samples.sample_library.features.thread_view.spec import (
             ThreadSpec,
         )
 
@@ -733,7 +733,7 @@ class TestInterviewSpeakingFigure:
                 assert not ("tts" in tag and "Figure" in tag), (template.name, tag)
 
     def test_an_update_adds_the_figure_and_writes_no_note(self, sample):
-        from omnia.plugins.samples.sample_library.services.installer import (
+        from omnia.plugins.samples.sample_library.install.installer import (
             InstallMode,
             SampleInstaller,
         )

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.gui.sample_library.feature_settings import FeatureSettings
-from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.features import (
     ConversationViewFeature,
     FeatureDeclarations,

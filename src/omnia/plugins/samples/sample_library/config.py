@@ -1,7 +1,7 @@
 """Sample-library settings (the plugin's own Pydantic v1 config).
 
 The library has nothing for a user to tune; its section holds the install record
-(:class:`~omnia.plugins.samples.sample_library.services.ledger.InstallLedger`), written when a sample is
+(:class:`~omnia.plugins.samples.sample_library.install.ledger.InstallLedger`), written when a sample is
 installed from its pane — the library is never listed as a feature, so no form shows it — and
 the legacy ``guide_language`` (now Omnia's ``[ui] language``,
 :class:`~omnia.core.language.i18n.UiLanguage`).

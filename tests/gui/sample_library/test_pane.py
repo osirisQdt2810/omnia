@@ -12,9 +12,9 @@ import pytest
 from omnia.core.language.guides import GuideCatalog
 from omnia.gui.sample_library.pane import TONES, SamplePanes
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
-from omnia.plugins.samples.sample_library.domain.catalog import Sample, SampleCatalog
-from omnia.plugins.samples.sample_library.domain.note_type import NoteTypeNames
-from omnia.plugins.samples.sample_library.services.ledger import SampleStatus
+from omnia.plugins.samples.sample_library.catalog import Sample, SampleCatalog
+from omnia.plugins.samples.sample_library.install.ledger import SampleStatus
+from omnia.plugins.samples.sample_library.install.note_type import NoteTypeNames
 from tests.conftest import REPO_ROOT
 from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 

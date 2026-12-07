@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from omnia.plugins.samples.sample_library.domain.document import (
+from omnia.plugins.samples.sample_library.catalog.document import (
     DOCUMENT_FILE,
     SampleDocument,
 )

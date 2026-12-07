@@ -22,12 +22,12 @@ from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.language.i18n import Text
-from omnia.plugins.progress.cultivation.domain.realms import (
+from omnia.plugins.progress.cultivation.scoring.realms import (
     ENGLISH_LABELS,
     ENGLISH_THRESHOLDS,
     Ladder,
 )
-from omnia.plugins.progress.cultivation.domain.vocab import (
+from omnia.plugins.progress.cultivation.scoring.vocab import (
     ACTIVE_RECALL,
     ACTIVE_RECALL_TYPED,
     PASSIVE_RECALL,

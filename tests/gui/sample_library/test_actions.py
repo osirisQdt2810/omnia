@@ -146,7 +146,7 @@ class TestTheUpdateConfirmation:
 
     def test_update_opens_with_what_is_new_and_what_is_kept(self, asked):
         from omnia.gui.sample_library.update_notes import REASSURANCE, UpdateNotes
-        from omnia.plugins.samples.sample_library.domain.catalog import ChangeLog
+        from omnia.plugins.samples.sample_library.catalog import ChangeLog
 
         changes = ChangeLog.from_value(
             [{"version": "1.1.2", "en": ["A pause before the audio."], "vi": ["Dừng."]}]

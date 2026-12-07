@@ -9,16 +9,13 @@ deleting a field, a template or a note on the way.
 The moving parts, all unit-testable headless (each sample's pane in Omnia's settings window is
 ``gui/sample_library``):
 
-* :mod:`.domain.catalog` — reading and validating ``samples/<id>/``;
-* :mod:`.domain.document` — ``sample.md``, one sample as one readable document;
-* :mod:`.domain.note_type` — a note type's shape (fields, templates, CSS, sort field);
-* :mod:`.services.installer` — the collection half: plan, then apply as ONE undo step;
-* :mod:`.domain.smart_notes_entry` — merging the Smart Notes rules into ``omnia:smart_notes``;
-* :mod:`.services.tools` — copying user tools without clobbering an edited one;
-* :mod:`.services.ledger` — the install record, and what Word Mastery and Voice Answer get;
-* :mod:`.services.library` — the facade the samples' panes drive;
-* :mod:`.services.exporter` — the developer aid that refreshes a sample from a real collection;
-* :mod:`.services.guide_shelf` — the study guides, offered to the Assistant while the library runs;
+* :mod:`.catalog` — reading and validating ``samples/<id>/``, and ``sample.md``, one sample as
+  one readable document (pure);
+* :mod:`.install` — the facade the samples' panes drive (:class:`SampleLibrary`), the collection
+  half (plan, then apply as ONE undo step), a note type's shape, the Smart Notes merge, the tool
+  copy and the install record;
+* :mod:`.publishing` — the developer aid that refreshes a sample from a real collection, and the
+  study guides, offered to the Assistant while the library runs;
 * :mod:`.features` — the sample features it hosts (ADR-040), Conversation View the first.
 
 The library is not a feature one switches on: it is the collection of note types Omnia designs,
@@ -35,23 +32,21 @@ from __future__ import annotations
 from typing import Any
 
 from omnia.core.components.sections import SectionFacility
-
-# Not ``core.services`` as a module: this package's own ``services`` subpackage shadows it.
 from omnia.core.components.services import provide, revoke
 from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.system import anki_compat
+from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.config import SampleLibrarySettings
-from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.features import (
     FeatureDeclarations,
     SampleFeatureHost,
     registered_sample_features,
 )
-from omnia.plugins.samples.sample_library.services.guide_shelf import SampleGuideShelf
-from omnia.plugins.samples.sample_library.services.library import SampleLibrary
-from omnia.plugins.samples.sample_library.services.tools import UserToolFolder
+from omnia.plugins.samples.sample_library.install.coordinator import SampleLibrary
+from omnia.plugins.samples.sample_library.install.tools import UserToolFolder
+from omnia.plugins.samples.sample_library.publishing.guide_shelf import SampleGuideShelf
 
 
 @register("sample_library")

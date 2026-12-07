@@ -15,14 +15,14 @@ from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
-from omnia.plugins.intelligence.phrase_check.domain.card import NOTE_TYPE_NAME
-from omnia.plugins.intelligence.phrase_check.domain.correction import (
+from omnia.plugins.intelligence.phrase_check.saving.card import NOTE_TYPE_NAME
+from omnia.plugins.intelligence.phrase_check.saving.library import DEFAULT_DECK
+from omnia.plugins.intelligence.phrase_check.wording.correction import (
     DEFAULT_FIXES_SHOWN,
     MAX_FIXES_SHOWN,
     WRITTEN,
 )
-from omnia.plugins.intelligence.phrase_check.domain.prompt import LANGUAGE_CHOICES
-from omnia.plugins.intelligence.phrase_check.integration.library import DEFAULT_DECK
+from omnia.plugins.intelligence.phrase_check.wording.prompt import LANGUAGE_CHOICES
 
 #: What each language choice reads as. The stored value (and what reaches the prompt) stays
 #: the English name.

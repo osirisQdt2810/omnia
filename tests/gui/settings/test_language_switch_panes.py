@@ -43,7 +43,7 @@ from omnia.gui.settings import html as settings_html  # noqa: E402
 from omnia.gui.settings.dialog import SettingsDialog  # noqa: E402
 from omnia.gui.settings.form.undo import SettingsUndo  # noqa: E402
 from omnia.gui.settings.page.overview.status_lines import StatusLines  # noqa: E402
-from omnia.plugins.samples.sample_library.domain.catalog import (  # noqa: E402
+from omnia.plugins.samples.sample_library.catalog import (  # noqa: E402
     SampleCatalog,
 )
 from tests.conftest import REPO_ROOT, FakeHost  # noqa: E402

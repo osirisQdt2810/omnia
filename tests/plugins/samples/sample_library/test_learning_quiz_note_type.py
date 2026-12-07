@@ -18,7 +18,7 @@ from omnia.plugins.reviewing.word_mastery.stages.grading import (
     ScoreGrader,
     TemplateScore,
 )
-from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from tests.plugins.samples.sample_library.learning_quiz_page import (
     SAMPLE_DIR,
     CardTemplate,
