@@ -19,7 +19,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.core.speech_input import SpokenTurn, TurnUpdate
 from omnia.core.speech_input.spoken_turn import LISTENING, RECORDING, TRANSCRIBING
 

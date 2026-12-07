@@ -172,7 +172,7 @@ class TestApplyOutcomeMessage:
         assert message == "Omnia: 3 note(s) updated — Ctrl+Z undoes the batch."
 
     def test_on_a_mac_the_undo_is_the_command_key(self, monkeypatch):
-        from omnia.core.i18n import shortcuts
+        from omnia.core.language.i18n import shortcuts
 
         monkeypatch.setattr(shortcuts, "this_platform", lambda: "darwin")
 

@@ -15,8 +15,8 @@ install_gui_stubs()
 
 import omnia.gui.ai_settings.dialog as dialog_module  # noqa: E402
 import omnia.gui.ai_settings.page as page_module  # noqa: E402
-from omnia.core import i18n  # noqa: E402
-from omnia.core.i18n import Text  # noqa: E402
+from omnia.core.language import i18n  # noqa: E402
+from omnia.core.language.i18n import Text  # noqa: E402
 from omnia.core.providers.errors import ProviderError  # noqa: E402
 from omnia.gui.web_dialog import WebDialog  # noqa: E402
 
@@ -166,7 +166,7 @@ class TestCoreErrorsCarryTheirVietnamese:
 
     def test_a_runtime_that_is_not_installed_names_the_vietnamese_path(self, tmp_path):
         from omnia.core.audio.sidecar import SPEC
-        from omnia.core.i18n import message_of
+        from omnia.core.language.i18n import message_of
         from omnia.core.runtime.native_runtime import NativeRuntimeManager
 
         manager = NativeRuntimeManager(tmp_path)
@@ -212,7 +212,7 @@ class TestCoreErrorsCarryTheirVietnamese:
     def test_a_missing_endpoint_is_said_in_vietnamese(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
         from omnia.core.components.config.storage.loader import ConfigLoader
-        from omnia.core.i18n import message_of
+        from omnia.core.language.i18n import message_of
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         try:

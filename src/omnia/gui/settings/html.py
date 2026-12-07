@@ -15,7 +15,7 @@ form, a settings pane's tabs, a sample's state and features, or the page a pane 
 frame. The ops the page
 sends are the ones ``SettingsDialog.HANDLERS`` answers.
 
-Everything on the page is in Omnia's current language (``core/i18n``): plugin text and the
+Everything on the page is in Omnia's current language (``core/language/i18n``): plugin text and the
 tables are ``Text`` pairs resolved with ``tr()``, the page's own words are ``t()`` pairs, and
 the sidebar's foot carries the EN | VI switch (``set-language``), which re-renders the page on
 the view it was on.
@@ -30,8 +30,8 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Optional
 
-from omnia.core import i18n
 from omnia.core.components.config.fields import ConfigField
+from omnia.core.language import i18n
 from omnia.gui.assets import (
     info_marker,
     model_source,

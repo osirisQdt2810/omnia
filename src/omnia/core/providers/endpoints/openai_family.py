@@ -19,7 +19,7 @@ import urllib.parse
 from collections.abc import Mapping
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 
 #: Config name -> API base URL. Only for the names that HAVE one: a vendor's endpoint is a fact

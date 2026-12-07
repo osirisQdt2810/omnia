@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.lang.text import as_field_html, strip_markup
+from omnia.core.language.notes.text import as_field_html, strip_markup
 
 
 class TestTagsAndEntities:

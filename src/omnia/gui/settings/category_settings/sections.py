@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import tr
+from omnia.core.language.i18n import tr
 from omnia.gui.settings.categories import feature_style
 from omnia.gui.settings.form.config_panel import ShortcutDescriber, panel_payload
 from omnia.gui.settings.page.entries import SectionTab

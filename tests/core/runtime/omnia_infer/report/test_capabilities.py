@@ -4,7 +4,7 @@ PREPARED models per kind and mode, each Ready or "downloads N MB", and what it s
 
 from __future__ import annotations
 
-from omnia.core.i18n import set_language
+from omnia.core.language.i18n import set_language
 from omnia.core.runtime.omnia_infer.report import ServerCapabilities
 from tests.core.runtime.omnia_infer.report import samples
 

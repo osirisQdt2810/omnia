@@ -13,7 +13,7 @@ import types
 
 import pytest
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.runtime.omnia_infer import RuntimeStatus, SetupState
 from omnia.core.runtime.omnia_infer.setup_state import Failure
 from omnia.gui.ai_settings.html import (

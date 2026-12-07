@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
 from omnia.plugins.reviewing.voice_answer.domain.check.coverage import CoverageReport
 

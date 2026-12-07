@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.i18n import shortcut_label, t
+from omnia.core.language.i18n import shortcut_label, t
 from omnia.core.reviewer.voice_input import NUMBER, ORDER
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.integration.reviewer import ReviewerBridge

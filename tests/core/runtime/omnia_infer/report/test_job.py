@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.i18n import set_language
+from omnia.core.language.i18n import set_language
 from omnia.core.runtime.omnia_infer.report import JobStatus
 from tests.core.runtime.omnia_infer.report import samples
 

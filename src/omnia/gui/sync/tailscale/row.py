@@ -28,7 +28,7 @@ import html
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.core.i18n import t, tr
+from omnia.core.language.i18n import t, tr
 from omnia.core.sync.tailscale import (
     CONNECTED,
     LINUX,
@@ -45,7 +45,7 @@ class TailscaleRow:
 
     Attributes:
         status: The detector's answer, or None while it has not answered yet.
-        note: The last action's result (a :class:`~omnia.core.i18n.Text`, resolved when drawn):
+        note: The last action's result (a :class:`~omnia.core.language.i18n.Text`, resolved when drawn):
             the installer opened, the download failed. "" when there is none.
         failed: Whether ``note`` reports a failure (orange) rather than a step done (green).
         busy: Whether the installer is downloading — its button stays disabled until it lands.

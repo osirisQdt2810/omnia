@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.lang.card_template import (
+from omnia.core.language.notes.card_template import (
     answer_only_fields,
     asks_typing,
     cloze_answers,

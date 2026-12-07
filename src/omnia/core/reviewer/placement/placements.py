@@ -6,7 +6,7 @@ it (:data:`omnia.core.reviewer.placement.card_slot.SLOT_PLACEMENTS`). It still o
 :mod:`omnia.core.reviewer.placement.corner` for a learner who prefers them. A widget's ``position`` setting
 is that choice, stored as a plain string (ADR-010).
 
-Pure: only :mod:`omnia.core.i18n` and the corner vocabulary.
+Pure: only :mod:`omnia.core.language.i18n` and the corner vocabulary.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.reviewer.placement.corner import CORNER_LABELS, CORNERS
 
 

@@ -13,7 +13,7 @@ from pydantic import Field, root_validator
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.components.config.fields import Band, Bands
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.grading.typed_accuracy.logic import BAND_OFF
 
 # Omitted from the serialized form while never set — see TypedAccuracySettings.dict. Listed

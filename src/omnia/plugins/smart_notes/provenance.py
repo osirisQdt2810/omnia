@@ -33,7 +33,7 @@ from __future__ import annotations
 import hashlib
 import re
 
-from omnia.core.lang.text import strip_markup
+from omnia.core.language.notes.text import strip_markup
 
 #: How much of the digest to keep. Six hex characters is 16.7M buckets — far past what is needed
 #: to notice a human edit, and short enough that the mark stays unobtrusive in the HTML editor.

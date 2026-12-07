@@ -18,7 +18,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any, Optional
 
-from omnia.core.lang.text import strip_markup
+from omnia.core.language.notes.text import strip_markup
 
 DEFAULT_THREAD_PREFIX = "thread::"
 DEFAULT_STEP_PREFIX = "thread-step::"

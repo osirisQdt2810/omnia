@@ -17,7 +17,7 @@ single-process runtime reload its model between them. The one exception is an en
 per-model modes (omnia-infer, ADR-067): there the mode is the server's own selection for that
 model, which a choice names (``mode``) so the picker can ask the server for it.
 
-Pure: stdlib and :mod:`omnia.core.i18n` only — no ``aqt``/``anki`` and no provider package, so
+Pure: stdlib and :mod:`omnia.core.language.i18n` only — no ``aqt``/``anki`` and no provider package, so
 the config repository and the provider hub can both import it without closing a cycle.
 """
 
@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Optional
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: The kinds of AI work a feature can be given its own provider for. Sound is not one: Smart
 #: Notes' inherited voice is the per-language Auto-detect map, which a per-feature choice would
@@ -61,7 +61,7 @@ class AINeed:
     Attributes:
         kind: One of :data:`AI_KINDS`.
         purpose: What the feature does with it, shown with its model choice — a
-            :class:`~omnia.core.i18n.Text` pair.
+            :class:`~omnia.core.language.i18n.Text` pair.
         after: The key of the form field its model row follows; ``""``: ``requires``, or the
             end of the form when that is ``""`` too.
         requires: The key of the ``bool`` field it is only used under; ``""``: always used.
@@ -93,7 +93,7 @@ class AIConsumer:
 
     Attributes:
         id: The stored key and the provider view's scope; persisted, never renamed (ADR-010).
-        name: Its name (a :class:`~omnia.core.i18n.Text` pair).
+        name: Its name (a :class:`~omnia.core.language.i18n.Text` pair).
         needs: The kinds of AI work it does, like ``FeaturePlugin.ai_needs``.
         guide: Its guide folder under the guidance root, ``""`` for none.
     """

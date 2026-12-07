@@ -28,7 +28,7 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 from omnia.core.providers.presets import (
     AI_PRESETS_SECTION,
     AIChoice,

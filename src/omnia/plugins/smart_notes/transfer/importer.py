@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from typing import Any, Optional
 
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.plugins.smart_notes.config import (
     SmartNotesNoteTypeConfig,
 )

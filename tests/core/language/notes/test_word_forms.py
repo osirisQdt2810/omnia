@@ -1,6 +1,6 @@
 """Tests for the promoted word-form seam (de-inflection + whole-word regex building).
 
-These cases were ported from the word-lookup suite when the helpers moved to ``core/lang``;
+These cases were ported from the word-lookup suite when the helpers moved to ``core/language/notes``;
 that suite still exercises them through its re-export, which is what proves the promotion did
 not change behaviour.
 """
@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from omnia.core.lang.word_forms import (
+from omnia.core.language.notes.word_forms import (
     DEFAULT_DEINFLECTOR,
     Deinflector,
     word_boundary_pattern,
@@ -207,13 +207,13 @@ class TestIrregularForms:
         assert "leaf" in variants and "leave" in variants
 
     def test_the_table_is_read_only(self):
-        from omnia.core.lang.word_forms import DEFAULT_DEINFLECTOR
+        from omnia.core.language.notes.word_forms import DEFAULT_DEINFLECTOR
 
         with pytest.raises(TypeError):
             DEFAULT_DEINFLECTOR.irregular["ran"] = ("walk",)  # type: ignore[index]
 
     def test_every_entry_maps_to_a_plausible_base(self):
-        from omnia.core.lang.word_forms import _IRREGULAR
+        from omnia.core.language.notes.word_forms import _IRREGULAR
 
         for inflected, bases in _IRREGULAR.items():
             assert inflected == inflected.lower().strip(), inflected

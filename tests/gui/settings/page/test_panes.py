@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.gui.settings.page import Panes, SampleAction, category_models
 from tests.gui.settings.page.fixtures import (
     feature,
@@ -311,7 +311,7 @@ class TestTheSamplesCategorysPanes:
 
     def test_a_samples_summary_reads_vietnamese_in_vietnamese(self):
         """The list and the sample's own pane read it in English whatever the language."""
-        from omnia.core.i18n import Text
+        from omnia.core.language.i18n import Text
 
         i18n.set_language("vi")
         summary = Text("A note type.", "Một note type.")

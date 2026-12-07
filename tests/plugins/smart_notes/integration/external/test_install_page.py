@@ -155,7 +155,7 @@ class TestInVietnamese:
     """The page speaks Omnia's interface language; the two things it carries stay exact."""
 
     def test_the_steps_read_in_vietnamese_and_keep_chromes_own_labels(self):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         i18n.set_language("vi")
         html = render_install_page("/tmp/web_clipper", "Work", platform="linux")

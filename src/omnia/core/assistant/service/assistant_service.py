@@ -12,7 +12,7 @@ The flow (ADR-047, ADR-070):
 2. The scope guard decides locally: empty, too long, an injection, small talk, out of scope —
    each a ``Final`` with no model call and no cost. When the learner shares their collection,
    the names of their decks and note types count as Anki's words (read on this computer only).
-3. The answer's language is the QUESTION's (:class:`~omnia.core.lang.LanguageGuess`): a
+3. The answer's language is the QUESTION's (:class:`~omnia.core.language.notes.LanguageGuess`): a
    Vietnamese question gets a Vietnamese answer whatever the interface language; a question
    with no letters keeps the interface's.
 4. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-infer stopped
@@ -77,9 +77,9 @@ from omnia.core.assistant.service.small_talk import SmallTalk
 from omnia.core.assistant.service.workflow_turn import WorkflowTurn
 from omnia.core.assistant.tools import AssistantToolbox
 from omnia.core.components.logs import get_logger
-from omnia.core.guides import GuideCatalog
-from omnia.core.i18n import message_of
-from omnia.core.lang import LanguageGuess
+from omnia.core.language.guides import GuideCatalog
+from omnia.core.language.i18n import message_of
+from omnia.core.language.notes import LanguageGuess
 from omnia.core.providers.errors import ProviderError
 
 logger = get_logger("assistant")

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 
 from omnia.core.assistant.knowledge import GuideSource
-from omnia.core.guides import GuideCatalog, GuideDocument, GuideSections
+from omnia.core.language.guides import GuideCatalog, GuideDocument, GuideSections
 from tests.core.assistant.corpus import write_guides
 
 

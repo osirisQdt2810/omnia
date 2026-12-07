@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from omnia.core.i18n import ShortcutLabel, Text, tr
+from omnia.core.language.i18n import ShortcutLabel, Text, tr
 
 _BUTTON_LABEL = "✨"
 _BUTTON_TIP = Text(

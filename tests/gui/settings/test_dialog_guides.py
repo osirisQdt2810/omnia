@@ -15,7 +15,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.core.guides import GuideCatalog  # noqa: E402
+from omnia.core.language.guides import GuideCatalog  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
 from tests.conftest import FakeHost  # noqa: E402
 
@@ -85,7 +85,7 @@ class TestTheGuideOp:
         assert not hasattr(dialog, "_guides")
 
     def test_it_is_in_omnias_language(self, dialog):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         i18n.set_language("vi")
 

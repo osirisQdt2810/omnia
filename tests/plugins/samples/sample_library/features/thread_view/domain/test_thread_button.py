@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.core.reviewer.side import ANSWER, QUESTION
 from omnia.plugins.samples.sample_library.features.thread_view.domain import (
     LABELS,

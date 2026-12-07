@@ -20,7 +20,7 @@ import math
 from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.network.http import (
     HttpClient,
     MultipartFile,

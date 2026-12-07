@@ -7,7 +7,7 @@ landed at index 0 — the silent data loss this plugin has already shipped three
 
 from __future__ import annotations
 
-from omnia.core.i18n import tr
+from omnia.core.language.i18n import tr
 from omnia.gui.settings.controls.field_choices import (
     STALE_SUFFIX,
     UNSET_LABEL,

@@ -14,7 +14,7 @@ Pure: no ``aqt``/``anki``.
 
 from __future__ import annotations
 
-from omnia.core.guides.catalog import (
+from omnia.core.language.guides.catalog import (
     EXTERNAL_SCHEMES,
     IMAGE_TYPES,
     GuideCatalog,
@@ -22,7 +22,7 @@ from omnia.core.guides.catalog import (
     GuideLink,
     TitledGuide,
 )
-from omnia.core.guides.sections import GuideSection, GuideSections
+from omnia.core.language.guides.sections import GuideSection, GuideSections
 
 __all__ = [
     "EXTERNAL_SCHEMES",

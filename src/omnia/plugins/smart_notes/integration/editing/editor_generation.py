@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.concurrency.pool import pooled_dispatch
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.core.plugin import PluginContext
 from omnia.plugins.smart_notes.engine import GenerationResult, GenerationService
 from omnia.plugins.smart_notes.gen_status import (

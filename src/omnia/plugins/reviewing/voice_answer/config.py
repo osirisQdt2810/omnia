@@ -20,7 +20,7 @@ from typing import Any
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.i18n import LEGACY_FIELD_NOTE, Text
+from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
 from omnia.core.providers.stt import available_stt_providers
 from omnia.core.providers.tts import LANGUAGES
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR

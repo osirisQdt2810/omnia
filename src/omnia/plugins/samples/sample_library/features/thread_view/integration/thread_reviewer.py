@@ -17,7 +17,7 @@ from typing import Any, Optional, cast
 import omnia.gui.thread_view as _tv_gui
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.core.reviewer.placement.card_slot import SLOT_JS
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.side import ANSWER, QUESTION

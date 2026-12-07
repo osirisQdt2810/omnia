@@ -9,8 +9,8 @@ from typing import ClassVar
 
 from omnia.core.assistant.knowledge.passage import Passage, SourceKind, SourceRef
 from omnia.core.components.logs import get_logger
-from omnia.core.guides import GuideCatalog, GuideDocument, GuideSections
-from omnia.core.i18n import LANGUAGE_CODES
+from omnia.core.language.guides import GuideCatalog, GuideDocument, GuideSections
+from omnia.core.language.i18n import LANGUAGE_CODES
 
 logger = get_logger("assistant")
 
@@ -18,7 +18,7 @@ logger = get_logger("assistant")
 class GuideSource:
     """Every guide page under the guidance root, cut into passages.
 
-    A page is cut by :class:`~omnia.core.guides.GuideSections`, the splitter the guide reader
+    A page is cut by :class:`~omnia.core.language.guides.GuideSections`, the splitter the guide reader
     draws its tabs with, so a passage's section index is the tab a citation opens. A section
     longer than :attr:`MAX_CHARS` is cut again at paragraph boundaries into passages that keep
     its reference. Both languages are indexed, so a Vietnamese question finds a page that only

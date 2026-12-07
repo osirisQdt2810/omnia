@@ -37,7 +37,7 @@ import omnia.gui.grading_status as _gs_gui
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
 from omnia.core.components.sections import SectionSetting
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.core.plugin import PluginContext
 from omnia.core.registry import get_registered, register
 from omnia.core.reviewer.bottom_bar import (

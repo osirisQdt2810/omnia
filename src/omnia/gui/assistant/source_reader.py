@@ -1,7 +1,7 @@
 """A cited section, opened in the pane's reader on its tab, and where its links and pane lead.
 
 A chip under an answer names a guide page and a section index: the index
-:class:`~omnia.core.guides.GuideSections` gave it, so it is the tab the reader opens. The page
+:class:`~omnia.core.language.guides.GuideSections` gave it, so it is the tab the reader opens. The page
 is shown in Omnia's language, unless that translation has a different number of sections, in
 which case the index would land on another section: then it is shown in the language of the
 passage the model read.
@@ -19,8 +19,13 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core.assistant.knowledge import SampleGuideSource
-from omnia.core.guides import GuideCatalog, GuideDocument, GuideSections, TitledGuide
-from omnia.core.i18n import DEFAULT_LANGUAGE
+from omnia.core.language.guides import (
+    GuideCatalog,
+    GuideDocument,
+    GuideSections,
+    TitledGuide,
+)
+from omnia.core.language.i18n import DEFAULT_LANGUAGE
 from omnia.gui.guides.tabs import GuideTabs
 
 #: Guides of Omnia's own panes, by guide folder: ``(pane id, script for its page)``.

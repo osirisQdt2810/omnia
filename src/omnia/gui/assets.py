@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 
 
 def read_asset(module_file: str, *parts: str) -> str:

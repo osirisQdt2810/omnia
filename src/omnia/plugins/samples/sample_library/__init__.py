@@ -39,7 +39,7 @@ from omnia.core.components.sections import SectionFacility
 
 # Not ``core.services`` as a module: this package's own ``services`` subpackage shadows it.
 from omnia.core.components.services import provide, revoke
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.plugins.samples.sample_library.config import SampleLibrarySettings

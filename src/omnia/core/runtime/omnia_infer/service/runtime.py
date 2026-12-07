@@ -40,7 +40,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.network.pinned_download import DownloadCancelledError
 from omnia.core.providers.errors import ProviderError

@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 import omnia.plugins  # noqa: F401  (registration side effect)
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.presets import AIChoice
 from omnia.gui.settings.controls.feature_models import FeatureModels
 
@@ -93,7 +93,7 @@ class TestWhatItDraws:
         assert "openrouter" not in [p["id"] for p in image["providers"]]
 
     def test_its_words_follow_omnias_language(self, repo):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         i18n.set_language("vi")
 
@@ -375,7 +375,7 @@ class TestPlacingTheRowsInAForm:
         ]
 
     def test_the_rows_speak_omnias_language(self, repo):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         i18n.set_language("vi")
 

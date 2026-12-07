@@ -20,7 +20,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, Optional
 
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 from omnia.core.providers.views.provider_labels import ProviderLabels
 
 #: The control's words (``gui/web/model-source.js`` holds none of its own).

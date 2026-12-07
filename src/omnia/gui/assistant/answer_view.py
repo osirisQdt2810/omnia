@@ -36,7 +36,7 @@ from omnia.core.assistant.guard import (
     Refusals,
 )
 from omnia.core.assistant.knowledge import SourceRef
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.guides.markdown import GuideMarkdown
 
 _MARKER = re.compile(r"\[(S\d+|F|C)\]")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
 from omnia.plugins.grading.overdue_guard.preview import ExampleCard, GradePath

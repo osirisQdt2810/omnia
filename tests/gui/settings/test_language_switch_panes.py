@@ -31,9 +31,9 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.core import i18n  # noqa: E402
 from omnia.core.components.config import ConfigLoader, ConfigRepository  # noqa: E402
-from omnia.core.guides import GuideCatalog  # noqa: E402
+from omnia.core.language import i18n  # noqa: E402
+from omnia.core.language.guides import GuideCatalog  # noqa: E402
 from omnia.core.registry import COMPONENT_REGISTRY  # noqa: E402
 from omnia.gui.assets import with_i18n  # noqa: E402
 from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E402

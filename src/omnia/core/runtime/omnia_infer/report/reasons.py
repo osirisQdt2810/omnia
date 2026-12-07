@@ -17,7 +17,7 @@ the engine behind a model, which the learner never sees (D6), and it is English 
 
 from __future__ import annotations
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: The words for each reason code (``{needs}``: the MB a model needs, where the code has it).
 _REASONS: dict[str, Text] = {

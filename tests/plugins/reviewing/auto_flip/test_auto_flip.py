@@ -1408,7 +1408,7 @@ class TestFlipState:
         )
 
     def test_paused_names_the_command_key_on_a_mac(self, monkeypatch):
-        from omnia.core.i18n import shortcuts
+        from omnia.core.language.i18n import shortcuts
 
         monkeypatch.setattr(shortcuts, "this_platform", lambda: "darwin")
 

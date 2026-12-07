@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.presets import AIChoice
 

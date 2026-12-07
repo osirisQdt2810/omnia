@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.gui.settings.controls.field_choices import FieldChoices
 from omnia.plugins.editing.note_maintenance.domain.runner import (
     ChangePlan,

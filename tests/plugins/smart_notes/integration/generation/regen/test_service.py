@@ -996,8 +996,8 @@ class TestAClipperReplyStaysEnglish:
     def test_a_failed_field_reads_english_while_omnia_speaks_vietnamese(
         self, monkeypatch
     ):
-        from omnia.core import i18n
-        from omnia.core.i18n import Text
+        from omnia.core.language import i18n
+        from omnia.core.language.i18n import Text
 
         i18n.set_language("vi")
         config = _config(base_field="Base", fields=[_row("Word", prompt="the word")])
@@ -1584,8 +1584,8 @@ class TestADetectionFailureStaysEnglishUnderneath:
     """The auto-voice detection reason travels as a pair, so the clipper reply reads English."""
 
     def test_the_reason_keeps_both_halves(self):
-        from omnia.core import i18n
-        from omnia.core.i18n import Text
+        from omnia.core.language import i18n
+        from omnia.core.language.i18n import Text
         from omnia.plugins.smart_notes.engine.voice.language import LanguageDetector
 
         class _NoLLM:

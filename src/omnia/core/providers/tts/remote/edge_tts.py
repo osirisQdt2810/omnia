@@ -26,7 +26,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 from xml.sax.saxutils import escape
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.network.http import RetryPolicy
 from omnia.core.network.limiter import PROVIDER_LIMITER
 from omnia.core.network.websocket import (

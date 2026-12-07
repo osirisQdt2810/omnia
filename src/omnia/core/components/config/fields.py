@@ -61,7 +61,7 @@ class Band:
     free choice: a free choice per band lets one segment say what its neighbour says, and the
     picture of the track then stops being the rule.
 
-    Every string here is shown, so it is a :class:`~omnia.core.i18n.Text` pair.
+    Every string here is shown, so it is a :class:`~omnia.core.language.i18n.Text` pair.
 
     Attributes:
         key: The toggle field this segment reads and writes, e.g. ``"fail_ease"``.
@@ -94,7 +94,7 @@ class Bands:
     The settings page falls back to one row per field if the declaration does not resolve
     against the model, so a mistake here costs a nicer control, never an option.
 
-    ``title`` and ``off_label`` are shown, so they are :class:`~omnia.core.i18n.Text` pairs.
+    ``title`` and ``off_label`` are shown, so they are :class:`~omnia.core.language.i18n.Text` pairs.
 
     Attributes:
         title: The row's label.
@@ -129,7 +129,7 @@ class ConfigField:
     """Declarative description of one configurable option, rendered by the settings GUI.
 
     ``label``, ``help`` and the ``choice_labels`` values are shown, so they are
-    :class:`~omnia.core.i18n.Text` pairs (``Field(title=Text(...), description=Text(...))``);
+    :class:`~omnia.core.language.i18n.Text` pairs (``Field(title=Text(...), description=Text(...))``);
     the renderers resolve them with ``tr()``.
 
     Attributes:

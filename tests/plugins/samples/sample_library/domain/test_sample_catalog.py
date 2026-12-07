@@ -169,7 +169,7 @@ class TestSummaryLanguages:
     """``summary`` is English; ``summaries`` adds its Vietnamese, shown in the Samples list."""
 
     def test_the_vietnamese_summary_is_carried_beside_the_english(self, tmp_path):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         write_sample(
             tmp_path,
@@ -182,7 +182,7 @@ class TestSummaryLanguages:
         assert i18n.tr(summary) == "Một note type."
 
     def test_an_older_manifest_reads_english_in_both(self, tmp_path):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         write_sample(tmp_path, manifest={"summary": "A note type."})
         i18n.set_language("vi")

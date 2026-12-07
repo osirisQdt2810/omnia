@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 
 from pydantic import BaseModel
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.errors import ProviderError
 
 if TYPE_CHECKING:

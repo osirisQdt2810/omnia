@@ -555,7 +555,7 @@ def _check_typed_accuracy_composes_with_overdue_guard(smoke: OmniaSmoke) -> None
 
 def _check_auto_flip_surfaces(smoke: OmniaSmoke) -> None:
     """auto_flip's Tools action, its per-deck gear entry, and its HTML5-media bridge."""
-    from omnia.core.i18n import ShortcutLabel
+    from omnia.core.language.i18n import ShortcutLabel
 
     tools = [action.text() for action in smoke.anki.form.menuTools.actions()]
     # Named with the key this computer's keyboard shows: ⌘J on macOS.

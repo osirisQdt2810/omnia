@@ -21,7 +21,7 @@ import json
 import sys
 from pathlib import Path
 
-from omnia.core.i18n import Text, language, t, tr
+from omnia.core.language.i18n import Text, language, t, tr
 
 #: What the user must paste into the address bar. Chrome blocks a LINK to it from a page just
 #: as it blocks the command line, so this is text with a copy button, not an ``<a href>``.

@@ -314,7 +314,7 @@ That is the shape to avoid. When you write or move code:
 
 ## Interface language (i18n) — every user-visible string carries its Vietnamese
 Omnia speaks ONE language at a time, English or Vietnamese: the synced `[ui] language`
-(`core/i18n.UiLanguage`), switched by EN | VI beside Sync on the settings header. The EN / VI
+(`core/language/i18n.UiLanguage`), switched by EN | VI beside Sync on the settings header. The EN / VI
 buttons inside the guide window, the Sample Library and Memory Stages are mirrors of that one
 setting (`UiLanguage(repo).choose(code)`), never settings of their own.
 

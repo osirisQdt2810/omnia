@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.gui.sample_library.update_notes import FULL_SYNC, REASSURANCE, UpdateNotes
 from omnia.plugins.samples.sample_library.domain.catalog import ChangeLog
 

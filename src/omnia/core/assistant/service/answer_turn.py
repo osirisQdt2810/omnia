@@ -30,7 +30,7 @@ from omnia.core.assistant.prompting import (
     Turn,
 )
 from omnia.core.assistant.reply import AnswerEvent, AssistantReply, Final, ReplyKind
-from omnia.core.i18n import message_of
+from omnia.core.language.i18n import message_of
 from omnia.core.providers.errors import ProviderError
 
 #: Sections offered when there is no answer.

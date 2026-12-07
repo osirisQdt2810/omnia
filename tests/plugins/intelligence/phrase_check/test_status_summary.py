@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.i18n import tr
+from omnia.core.language.i18n import tr
 from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin
 
 

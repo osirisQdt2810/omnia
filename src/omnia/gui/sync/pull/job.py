@@ -32,7 +32,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, message_of, tr
+from omnia.core.language.i18n import Text, message_of, tr
 from omnia.core.sync.protocol.package import PackageOffer, PackageRequest
 from omnia.core.sync.pull.progress import (
     DONE,
@@ -97,7 +97,7 @@ class PullJob:
     def result(self) -> str:
         """The closing sentence, once there is one, in Omnia's current language.
 
-        Kept as a :class:`~omnia.core.i18n.Text` where it is one and resolved on every read:
+        Kept as a :class:`~omnia.core.language.i18n.Text` where it is one and resolved on every read:
         the Sync button shows it long after the pull, and a language switch in between must
         reword it.
         """

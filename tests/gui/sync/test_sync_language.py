@@ -10,8 +10,8 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.core import i18n  # noqa: E402
-from omnia.core.i18n import Text  # noqa: E402
+from omnia.core.language import i18n  # noqa: E402
+from omnia.core.language.i18n import Text  # noqa: E402
 from omnia.gui.sync.html import PanelState, build_sync_html  # noqa: E402
 from omnia.gui.sync.page import SyncPage  # noqa: E402
 
@@ -128,7 +128,7 @@ class TestWhyAConnectionFailed:
         )
 
     def test_a_mistyped_id_is_said_in_vietnamese(self):
-        from omnia.core.i18n import message_of
+        from omnia.core.language.i18n import message_of
         from omnia.core.sync import PairingError, parse_machine_id
 
         try:
@@ -141,7 +141,7 @@ class TestWhyAConnectionFailed:
         assert message_of(error) == "chưa nhập ID"
 
     def test_the_inventorys_own_sentence_survives_the_client(self):
-        from omnia.core.i18n import message_of
+        from omnia.core.language.i18n import message_of
         from omnia.core.sync.protocol.client import SyncError
         from omnia.core.sync.protocol.inventory import OLDER_OMNIA, InventoryError
 

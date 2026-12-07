@@ -11,7 +11,7 @@ from omnia.core.assistant.retrieval import (
     Pool,
     Tokenizer,
 )
-from omnia.core.guides import GuideCatalog
+from omnia.core.language.guides import GuideCatalog
 from tests.core.assistant.corpus import write_guides
 
 #: A long page that mentions every grader, and outranks the guides that explain them.

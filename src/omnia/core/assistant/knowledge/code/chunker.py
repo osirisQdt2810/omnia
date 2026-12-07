@@ -30,7 +30,7 @@ from pathlib import PurePosixPath
 from typing import ClassVar
 
 from omnia.core.assistant.knowledge.guide_source import GuideSource
-from omnia.core.guides import GuideSections
+from omnia.core.language.guides import GuideSections
 
 #: Where a JavaScript function starts (at most four spaces in: nested code stays inside).
 _JS_START = re.compile(

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.i18n import DEFAULT_LANGUAGE
-from omnia.core.i18n import LANGUAGE_CODES as LANGUAGES
+from omnia.core.language.i18n import DEFAULT_LANGUAGE
+from omnia.core.language.i18n import LANGUAGE_CODES as LANGUAGES
 from omnia.gui.word_mastery.fields import NOTE_TYPE_SETTINGS, SECTIONS, Unit
 from omnia.gui.word_mastery.help import SETTING_SCHEME, TERM_SCHEME, HelpBook
 

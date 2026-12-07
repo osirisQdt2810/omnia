@@ -172,7 +172,7 @@ function saved() {
 
 def _features(tmp_path, installed: tuple[str, ...] = ("ankivocabulary",)) -> dict:
     """What Python sends for the Features pane: the shipped feature, real forms."""
-    from omnia.core.guides import GuideCatalog
+    from omnia.core.language.guides import GuideCatalog
     from omnia.gui.sample_library.pane import SamplePanes
     from omnia.gui.settings.controls.collection_choices import CollectionChoices
     from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog

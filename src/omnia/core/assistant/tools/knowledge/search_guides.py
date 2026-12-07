@@ -18,7 +18,7 @@ from omnia.core.assistant.knowledge_base import KnowledgeBase
 from omnia.core.assistant.prompting.source_ledger import SourceLedger
 from omnia.core.assistant.retrieval.picker import PassagePicker
 from omnia.core.assistant.tools.assistant_tool import AssistantTool
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 
 class SearchGuidesTool(AssistantTool):

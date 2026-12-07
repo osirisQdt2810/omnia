@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.smart_notes.integration.external.installer.commands import (
     CommandRunner,
     InstallError,

@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language.i18n import Text, t, tr
 from omnia.core.pronunciation.alignment import Alignment
 from omnia.core.pronunciation.payload import SpeechPayload
 from omnia.core.pronunciation.verdict import PronunciationJudge

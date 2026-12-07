@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Optional
 
 from omnia import envs
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import text_of
+from omnia.core.language.i18n import text_of
 
 if TYPE_CHECKING:
     from omnia.core.providers import ProviderHub

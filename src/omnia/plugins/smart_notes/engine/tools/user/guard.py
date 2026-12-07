@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import ast
 
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.plugins.smart_notes.engine.tools.user.naming import UserToolError
 
 
@@ -82,8 +82,8 @@ class ImportGuard:
             "omnia.core.audio",
             "pydantic",
             "omnia.core.components.config.base",
-            "omnia.core.lang",
-            "omnia.core.lang.text",
+            "omnia.core.language.notes",
+            "omnia.core.language.notes.text",
             "omnia.plugins.smart_notes.config",
             # The whole ENGINE package: the Tool contract, the outcome types, the result
             # dataclass and the pure helpers a tool defaults its params from

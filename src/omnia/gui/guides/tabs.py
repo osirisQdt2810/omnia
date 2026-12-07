@@ -6,7 +6,7 @@ EN | VI switch. The first tab is the one shown. A ``###`` stays inside its secti
 heading of its own. The page's title (``#``) is not drawn: the pane already names the feature.
 What comes before the first section — a guide's lead line and its picture — opens the first
 tab. A page with no ``##`` at all is one tab, named after its title. The page is cut by
-:class:`~omnia.core.guides.GuideSections`, the splitter the Assistant indexes with, so a tab and
+:class:`~omnia.core.language.guides.GuideSections`, the splitter the Assistant indexes with, so a tab and
 a cited section are the same thing.
 
 The page's images are drawn from the guide's own files (``data:`` URIs), under the catalog's
@@ -24,8 +24,13 @@ import base64
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.guides import IMAGE_TYPES, GuideCatalog, GuideDocument, GuideSections
-from omnia.core.i18n import t
+from omnia.core.language.guides import (
+    IMAGE_TYPES,
+    GuideCatalog,
+    GuideDocument,
+    GuideSections,
+)
+from omnia.core.language.i18n import t
 from omnia.gui.assets import read_asset
 from omnia.gui.guides.markdown import GuideMarkdown
 

@@ -39,7 +39,7 @@ from dataclasses import field as dataclass_field
 from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Optional
 
-from omnia.core.i18n import Text, join, text_of
+from omnia.core.language.i18n import Text, join, text_of
 from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.tools.base import (
     Empty,
@@ -127,7 +127,7 @@ def summarize_attempts(attempts: tuple[ToolAttempt, ...]) -> str:
     An attempt with no detail of its own falls back to a sentence rather than to its status
     token (see :attr:`ToolAttempt.text`).
 
-    A :class:`~omnia.core.i18n.Text` pair, never resolved here: the trace reaches the log and
+    A :class:`~omnia.core.language.i18n.Text` pair, never resolved here: the trace reaches the log and
     the clippers' loopback replies (English, ``str``) as well as Omnia's own windows (``tr``).
     """
     if not attempts:

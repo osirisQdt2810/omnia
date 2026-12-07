@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING, ClassVar, Optional
 
 from pydantic import BaseModel
 
-from omnia.core.i18n import Text
-from omnia.core.lang.text import strip_markup
+from omnia.core.language.i18n import Text
+from omnia.core.language.notes.text import strip_markup
 from omnia.plugins.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.smart_notes.engine.rules import rule_source_fields
 from omnia.plugins.smart_notes.engine.tools.base import (

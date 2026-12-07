@@ -140,7 +140,7 @@ class TestATabsPayload:
         assert rows["expose_to_templates"]["requires"] == "show_interval"
 
     def test_the_words_follow_the_language(self):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         i18n.set_language("vi")
 

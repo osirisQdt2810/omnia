@@ -19,7 +19,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import shortcut_label, t
+from omnia.core.language.i18n import shortcut_label, t
 from omnia.plugins.editing.note_maintenance.domain.runner import ChangePlan
 
 logger = get_logger("note_maintenance")

@@ -35,7 +35,7 @@ from typing import Any, Optional
 from omnia.core.components import services as core_services
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, join
+from omnia.core.language.i18n import Text, join
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.providers.presets import AIChoice, AINeed
 from omnia.core.registry import register

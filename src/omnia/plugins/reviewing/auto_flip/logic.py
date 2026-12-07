@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from omnia.core.i18n import shortcut_label, t
+from omnia.core.language.i18n import shortcut_label, t
 from omnia.core.reviewer.ease_pipeline import GraderStatus
 
 if TYPE_CHECKING:

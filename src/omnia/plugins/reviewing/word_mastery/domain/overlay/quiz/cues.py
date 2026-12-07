@@ -7,7 +7,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Optional
 
-from omnia.core.lang.word_forms import (
+from omnia.core.language.notes.word_forms import (
     DEFAULT_DEINFLECTOR,
     UNAMBIGUOUS_IRREGULAR,
     Deinflector,

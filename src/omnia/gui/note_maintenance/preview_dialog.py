@@ -47,7 +47,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
 )
 from aqt.theme import theme_manager
 
-from omnia.core.i18n import shortcut_label, t
+from omnia.core.language.i18n import shortcut_label, t
 from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.editing.note_maintenance.domain.preview import (
     NotePreview,

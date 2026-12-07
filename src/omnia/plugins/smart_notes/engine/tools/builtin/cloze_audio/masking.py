@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional
 
-from omnia.core.lang.text import CLOZE_RE, strip_markup
+from omnia.core.language.notes.text import CLOZE_RE, strip_markup
 from omnia.plugins.smart_notes.engine.tools.builtin.cloze import (
     ClozeRewriter,
 )
@@ -130,7 +130,7 @@ class ClozeMaskPlanner:
 
         Args:
             value: The RAW field value — markup and cloze markers included. Never pass a
-                stripped copy: :func:`omnia.core.lang.text.strip_markup` unwraps a cloze to its
+                stripped copy: :func:`omnia.core.language.notes.text.strip_markup` unwraps a cloze to its
                 answer, which destroys the very positions this needs.
 
         Returns:

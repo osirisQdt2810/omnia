@@ -11,7 +11,7 @@ import json
 import re
 
 import omnia.gui.smart_notes.html as html_module
-from omnia.core import i18n
+from omnia.core.language import i18n
 from omnia.gui.assets import feature_models, model_source, read_asset, with_i18n
 from tests.gui.model_menu_page import MENU_STEPS
 

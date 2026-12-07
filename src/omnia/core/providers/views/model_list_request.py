@@ -26,7 +26,7 @@ from collections.abc import Callable
 from typing import Any
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.providers.endpoints.mode_switch import EndpointModeSwitch, ModeAnswer
 from omnia.core.providers.endpoints.model_listing import EndpointModelLister, ModelList
 
@@ -130,7 +130,7 @@ class ModelListRequest:
 
     @staticmethod
     def _failed(exc: Exception) -> ModelList:
-        from omnia.core.i18n import Text, text_of
+        from omnia.core.language.i18n import Text, text_of
 
         _logger.exception(
             "providers: listing an endpoint's models failed", exc_info=exc

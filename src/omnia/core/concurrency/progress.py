@@ -34,7 +34,7 @@ import threading
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.core.i18n import t, tr
+from omnia.core.language.i18n import t, tr
 
 #: How a plugin's progress is found in the service registry. A convention rather than a
 #: registration API: the settings page asks for it by name for every plugin it draws, and a
@@ -96,7 +96,7 @@ class JobProgress:
         outcome is already reported where a finished job belongs, in Anki's own summary tooltip.
 
         The counts stay on the tracker either way; only the presentation goes quiet. In Omnia's
-        current language: ``label`` and ``held`` may be :class:`~omnia.core.i18n.Text`.
+        current language: ``label`` and ``held`` may be :class:`~omnia.core.language.i18n.Text`.
         """
         if not self.active:
             return ""

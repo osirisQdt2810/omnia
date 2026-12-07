@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from omnia.core.i18n import tr
+from omnia.core.language.i18n import tr
 from omnia.plugins.reviewing.voice_answer.domain.answer import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.domain.check.coverage import CoverageReport
 

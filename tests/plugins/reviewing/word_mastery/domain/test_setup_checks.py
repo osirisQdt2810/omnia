@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.i18n import LANGUAGE_CODES as LANGUAGES
+from omnia.core.language.i18n import LANGUAGE_CODES as LANGUAGES
 from omnia.gui.word_mastery.help import HelpBook
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 from omnia.plugins.reviewing.auto_flip.logic import effective_delays

@@ -10,7 +10,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 
 class DisplayIntervalSettings(PersistedModel):

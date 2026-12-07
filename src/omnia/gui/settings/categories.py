@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 
 @dataclass(frozen=True)

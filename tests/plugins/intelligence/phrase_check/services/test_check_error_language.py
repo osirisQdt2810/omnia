@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.core import i18n
-from omnia.core.i18n import Text, message_of
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, message_of
 from omnia.plugins.intelligence.phrase_check.services.phrase_checker import (
     PhraseCheckError,
     _provider_failure,

@@ -30,7 +30,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import message_of, shortcut_label, t
+from omnia.core.language.i18n import message_of, shortcut_label, t
 from omnia.core.reviewer.voice_input import Resolution, VoiceInput
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.answer import ModelAnswer

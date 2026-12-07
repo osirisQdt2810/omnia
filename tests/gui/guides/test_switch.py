@@ -60,7 +60,7 @@ def _view():
 
 class TestTheViewFollowsOmniasLanguage:
     def test_an_english_only_page_in_vietnamese_says_so(self):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         i18n.set_language("vi")
         view = _view()
@@ -72,7 +72,7 @@ class TestTheViewFollowsOmniasLanguage:
         assert view._browser.markdown == "# Page"
 
     def test_a_page_in_omnias_language_shows_no_note(self):
-        from omnia.core import i18n
+        from omnia.core.language import i18n
 
         i18n.set_language("vi")
         view = _view()

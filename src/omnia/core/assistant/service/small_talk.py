@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 
 from omnia.core.assistant.reply import AssistantReply, ReplyKind
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 _HELLO = Text(
     "Hi! I'm the Omnia Assistant. Ask me what an Omnia feature does or how two of them "

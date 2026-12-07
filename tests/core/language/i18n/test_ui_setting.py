@@ -1,11 +1,11 @@
-"""The synced ``[ui] language`` setting (``core/i18n/ui_language``)."""
+"""The synced ``[ui] language`` setting (``core/language/i18n/ui_setting``)."""
 
 from __future__ import annotations
 
 import pytest
 
-from omnia.core import i18n
-from omnia.core.i18n import UiLanguage
+from omnia.core.language import i18n
+from omnia.core.language.i18n import UiLanguage
 from tests.conftest import REPO_ROOT
 
 

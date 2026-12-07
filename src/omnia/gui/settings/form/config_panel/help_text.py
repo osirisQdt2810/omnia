@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from omnia.core.i18n import ShortcutLabel
+from omnia.core.language.i18n import ShortcutLabel
 
 #: A sentence ends at ``.``, ``!`` or ``?`` followed by a space and then a capital, a digit or an
 #: opening quote or bracket — so "e.g. a hidden player" and "0.6" do not end one.

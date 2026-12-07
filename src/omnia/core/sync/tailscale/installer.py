@@ -47,7 +47,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.i18n import Text, text_of
+from omnia.core.language.i18n import Text, text_of
 from omnia.core.sync.tailscale.detector import MACOS, WINDOWS, platform_family
 
 if TYPE_CHECKING:  # typing only — the network modules load the provider package

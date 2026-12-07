@@ -67,8 +67,9 @@ class TestTheToolsMenuSeam:
     def test_the_menu_relabels_its_actions_in_the_current_language(self, monkeypatch):
         # A language switch reaches the Tools menu without reloading the plugins that own
         # its actions (which would reset Auto Flip's session toggle): it relabels on open.
-        from omnia.core import anki_compat, i18n
-        from omnia.core.i18n import Text
+        from omnia.core import anki_compat
+        from omnia.core.language import i18n
+        from omnia.core.language.i18n import Text
 
         window = self._window(monkeypatch)
         shown: list = []

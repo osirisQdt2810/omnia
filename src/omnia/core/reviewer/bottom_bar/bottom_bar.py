@@ -34,7 +34,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.reviewer.bottom_bar.bar_button import (
     BarButton,
     ButtonLook,

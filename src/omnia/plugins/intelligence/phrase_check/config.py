@@ -14,7 +14,7 @@ from typing import Literal
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.i18n import LEGACY_FIELD_NOTE, Text
+from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
 from omnia.plugins.intelligence.phrase_check.domain.card import NOTE_TYPE_NAME
 from omnia.plugins.intelligence.phrase_check.domain.correction import (
     DEFAULT_FIXES_SHOWN,

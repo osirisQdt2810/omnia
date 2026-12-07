@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core import i18n
-from omnia.core.i18n import Text
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text
 from omnia.core.sync.tailscale import (
     CONNECTED,
     NOT_CONNECTED,

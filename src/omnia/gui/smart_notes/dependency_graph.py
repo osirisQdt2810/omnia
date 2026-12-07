@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.i18n import message_of, t
+from omnia.core.language.i18n import message_of, t
 from omnia.plugins.smart_notes.config import (
     SmartNotesNoteTypeConfig,
 )

@@ -32,7 +32,7 @@ import unicodedata
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.plugins.reviewing.voice_answer.domain.answer import ModelAnswer
 
 #: A word in any script; English keeps an inner apostrophe so a contraction stays one word.

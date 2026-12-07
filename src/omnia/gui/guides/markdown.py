@@ -23,8 +23,8 @@ import re
 from collections.abc import Callable
 from typing import Optional
 
-from omnia.core.guides.sections import CODE as _CODE
-from omnia.core.guides.sections import LINK as _LINK
+from omnia.core.language.guides.sections import CODE as _CODE
+from omnia.core.language.guides.sections import LINK as _LINK
 
 _FENCE = re.compile(r"^ {0,3}(```|~~~)")
 _HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$")

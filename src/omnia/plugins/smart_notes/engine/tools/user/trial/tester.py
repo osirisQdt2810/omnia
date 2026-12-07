@@ -11,7 +11,7 @@ import ast
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final, Optional
 
-from omnia.core.i18n import Text, join
+from omnia.core.language.i18n import Text, join
 from omnia.plugins.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.smart_notes.engine.tools.base import (
     INPUT_KINDS,

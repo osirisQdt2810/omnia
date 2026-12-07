@@ -46,8 +46,8 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar
 
-from omnia.core.i18n import t, tr
-from omnia.core.lang.text import strip_markup
+from omnia.core.language.i18n import t, tr
+from omnia.core.language.notes.text import strip_markup
 from omnia.core.providers.tts import LANGUAGES, TTSVoice, voices_for
 
 if TYPE_CHECKING:

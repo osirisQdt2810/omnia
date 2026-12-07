@@ -14,7 +14,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.core.guides import GuideCatalog  # noqa: E402
+from omnia.core.language.guides import GuideCatalog  # noqa: E402
 from omnia.gui.sample_library import actions as sample_actions  # noqa: E402
 from omnia.gui.sample_library.pane import SamplePanes  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402

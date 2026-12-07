@@ -19,7 +19,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 from omnia.gui.smart_notes.dialogs.context import (
     SmartNotesContext,
     smart_note_type_fields,

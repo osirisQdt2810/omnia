@@ -34,7 +34,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
     pyqtSignal,
 )
 
-from omnia.core.i18n import tr
+from omnia.core.language.i18n import tr
 from omnia.gui.note_type_selection import NoteTypeSelection, PickerTexts
 from omnia.gui.widgets import hint_label
 

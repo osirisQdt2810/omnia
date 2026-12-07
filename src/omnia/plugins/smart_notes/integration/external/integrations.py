@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 # Caller guard: every auto-generatable note an integration creates carries this tag (the clipper
 # adds it when its "Auto-generate" option is on). Its presence is the CHEAP first gate — without

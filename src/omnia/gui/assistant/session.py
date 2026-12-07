@@ -26,7 +26,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from omnia.core import i18n
 from omnia.core.assistant import (
     AssistantModelChooser,
     AssistantReply,
@@ -46,7 +45,8 @@ from omnia.core.assistant.prompting import Conversation, SetupSnapshot
 from omnia.core.assistant.retrieval import Tokenizer
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text, t, tr
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, t, tr
 from omnia.core.registry import get_registered, registered_features
 from omnia.gui.assistant.answer_view import AnswerView
 from omnia.gui.assistant.answer_worker import AnswerWorker

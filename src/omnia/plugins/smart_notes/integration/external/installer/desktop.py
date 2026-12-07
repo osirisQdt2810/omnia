@@ -15,7 +15,7 @@ import shutil
 from pathlib import Path
 from uuid import uuid4
 
-from omnia.core.i18n import Text, t
+from omnia.core.language.i18n import Text, t
 from omnia.plugins.smart_notes.integration.external.installer.commands import (
     CommandRunner,
     InstallError,

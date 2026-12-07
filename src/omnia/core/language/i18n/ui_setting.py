@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from omnia.core.i18n.text import DEFAULT_LANGUAGE, LANGUAGE_CODES, set_language
+from omnia.core.language.i18n.text import DEFAULT_LANGUAGE, LANGUAGE_CODES, set_language
 
 
 class _Sections(Protocol):

@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 
 from omnia.core.components.config.fields import ConfigField
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.gui.settings.page.entries import (
     OMNIA_PANES,
     SAMPLE_FEATURES_PANE,

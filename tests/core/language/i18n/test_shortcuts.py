@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.i18n import ShortcutLabel
+from omnia.core.language.i18n import ShortcutLabel
 
 _MAC = ShortcutLabel("darwin")
 _WINDOWS = ShortcutLabel("win32")

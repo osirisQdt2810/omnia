@@ -20,7 +20,7 @@ from typing import Any, ClassVar
 from omnia.core.agent import Tool, ToolResult
 from omnia.core.assistant.knowledge.passage import Passage
 from omnia.core.assistant.prompting.source_ledger import SourceLedger
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: The longest argument value a step line repeats.
 _LABEL_CHARS = 40

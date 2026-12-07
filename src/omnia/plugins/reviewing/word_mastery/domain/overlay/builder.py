@@ -31,7 +31,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.core.reviewer.voice_input import CHOICE, TEXT, Expectation
 from omnia.plugins.reviewing.word_mastery.domain.formats import (
     RecallFormat,

@@ -1,4 +1,4 @@
-"""``core/i18n/text``: the Text pair, the resolvers and the language state."""
+"""``core/language/i18n/text``: the Text pair, the resolvers and the language state."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import subprocess
 
 import pytest
 
-from omnia.core import i18n
-from omnia.core.i18n import Text, message_of, t, tr
+from omnia.core.language import i18n
+from omnia.core.language.i18n import Text, message_of, t, tr
 
 
 class TestText:
@@ -260,8 +260,8 @@ class TestErrorDetailsStayPairs:
     """An error folded into another error's message keeps both halves (logs read English)."""
 
     def test_a_piper_download_reason_keeps_its_english_half_in_vietnamese(self):
-        from omnia.core import i18n
-        from omnia.core.i18n import Text
+        from omnia.core.language import i18n
+        from omnia.core.language.i18n import Text
         from omnia.core.network.pinned_download import _reason
 
         i18n.set_language("vi")

@@ -185,7 +185,7 @@ class TestTheGuidesShipBesideThePackage:
         )
 
     def test_the_catalog_finds_it_where_the_install_puts_it(self, assembled):
-        from omnia.core.guides import GuideCatalog
+        from omnia.core.language.guides import GuideCatalog
 
         guidance = GuideCatalog.default_root()
 

@@ -13,7 +13,7 @@ from typing import Any
 
 from aqt.qt import QLabel, QPalette, QWidget  # type: ignore[attr-defined]
 
-from omnia.core.i18n import t
+from omnia.core.language.i18n import t
 
 # How much of the window's text colour a hint keeps (0-255) — enough to read, clearly
 # secondary next to the surrounding labels.

@@ -31,11 +31,11 @@ from typing import Optional
 from urllib.parse import unquote, urlsplit
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import DEFAULT_LANGUAGE, LANGUAGE_CODES
+from omnia.core.language.i18n import DEFAULT_LANGUAGE, LANGUAGE_CODES
 
 logger = get_logger()
 
-# A guide is read in Omnia's one interface language (core/i18n): English is the source every
+# A guide is read in Omnia's one interface language (core/language/i18n): English is the source every
 # translation is made from, and what a page with no version in the reader's language shows.
 _LANGUAGE_CODES = LANGUAGE_CODES
 
@@ -71,7 +71,7 @@ class GuideDocument:
 
     @property
     def languages(self) -> tuple[str, ...]:
-        """The languages the page can be read in, in :data:`~omnia.core.i18n.LANGUAGES` order."""
+        """The languages the page can be read in, in :data:`~omnia.core.language.i18n.LANGUAGES` order."""
         return tuple(code for code in _LANGUAGE_CODES if code in self.texts)
 
     def text_in(self, language: str) -> str:

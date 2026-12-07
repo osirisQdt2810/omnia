@@ -376,7 +376,7 @@ class Pending:
     """The areas a lane has not finished yet: ``tests/i18n/pending/*.txt``, one glob per line.
 
     A glob is relative to ``src/omnia`` (``plugins/smart_notes/**``); ``#`` starts a comment;
-    a line starting ``!`` takes files back out (``!core/i18n.py`` after ``core/**``). ``*``
+    a line starting ``!`` takes files back out (``!core/language/i18n.py`` after ``core/**``). ``*``
     crosses folders (``fnmatch``), so ``gui/sync/**`` covers everything below it.
     """
 
@@ -574,7 +574,10 @@ class PythonScanner(ast.NodeVisitor):
     def _read_imports(self, tree: ast.AST) -> None:
         """Which local names are ``Text``/``t``/``tr``, and which are the i18n module."""
         for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and node.module == "omnia.core.i18n":
+            if (
+                isinstance(node, ast.ImportFrom)
+                and node.module == "omnia.core.language.i18n"
+            ):
                 for alias in node.names:
                     self._aliases[alias.asname or alias.name] = alias.name
             elif isinstance(node, ast.ImportFrom) and node.module == "omnia.core":
@@ -583,7 +586,7 @@ class PythonScanner(ast.NodeVisitor):
                         self._modules.add(alias.asname or alias.name)
             elif isinstance(node, ast.Import):
                 for alias in node.names:
-                    if alias.name == "omnia.core.i18n" and alias.asname:
+                    if alias.name == "omnia.core.language.i18n" and alias.asname:
                         self._modules.add(alias.asname)
 
     def _i18n_name(self, func: ast.expr) -> str:
@@ -1431,7 +1434,7 @@ class RegistryScanner:
         ``always``: a label is shown whatever it looks like, so a plain one-word label still
         needs its pair (``is_human`` would let ``"ratio"`` through as a code).
         """
-        from omnia.core.i18n import Text
+        from omnia.core.language.i18n import Text
 
         if not isinstance(value, str) or not value.strip():
             return

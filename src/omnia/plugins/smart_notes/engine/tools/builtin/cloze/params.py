@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 if TYPE_CHECKING:
 

@@ -6,7 +6,7 @@ import platform
 import time
 from typing import Any
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.plugins.smart_notes.config import (
     SmartNotesNoteTypeConfig,
 )

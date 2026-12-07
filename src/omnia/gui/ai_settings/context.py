@@ -18,7 +18,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import message_of, t, tr
+from omnia.core.language.i18n import message_of, t, tr
 from omnia.core.providers import ProviderError, ProviderHub
 
 if TYPE_CHECKING:
@@ -91,7 +91,7 @@ class AiSettingsContext:
     def friendly(self, exc: Exception, prefix: str) -> str:
         """A short user-facing message for ``exc`` (ProviderError verbatim; else log + generic).
 
-        In Omnia's current language: ``prefix`` may be a :class:`~omnia.core.i18n.Text` (or an
+        In Omnia's current language: ``prefix`` may be a :class:`~omnia.core.language.i18n.Text` (or an
         already-resolved string), and a ProviderError raised with a ``Text`` shows its own
         Vietnamese.
         """

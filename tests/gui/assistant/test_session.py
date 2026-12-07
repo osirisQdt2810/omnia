@@ -18,7 +18,7 @@ from omnia.core.assistant import (
 from omnia.core.assistant.knowledge import SourceRef
 from omnia.core.components.config.repository import ConfigRepository
 from omnia.core.components.config.storage.loader import TomlConfigLoader
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.gui.assistant import AnswerWorker, AssistantSession
 
 _REF = SourceRef(

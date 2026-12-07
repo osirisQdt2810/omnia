@@ -19,7 +19,7 @@ import json
 from typing import Any
 
 import omnia.gui.voice_answer as _gui
-from omnia.core.i18n import Text, tr
+from omnia.core.language.i18n import Text, tr
 from omnia.gui.assets import (
     ScriptSections,
     model_source,

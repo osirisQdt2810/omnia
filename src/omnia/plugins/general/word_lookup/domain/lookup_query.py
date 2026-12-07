@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from omnia.core.lang.word_forms import word_variants, words_boundary_pattern
+from omnia.core.language.notes.word_forms import word_variants, words_boundary_pattern
 
 # Anki search syntax characters that must be escaped inside a quoted term.
 _SEARCH_ESCAPE_RE = re.compile(r'(["\\*_])')
@@ -40,7 +40,7 @@ class LookupQuery:
         Each note type becomes one OR-ed clause. A note type with configured ``search_fields`` is
         matched only inside those fields, and the term must appear there as a WHOLE WORD
         (``note:"T" ("F1:re:…" OR "F2:re:…")``) — so "port" finds "port" and "port of call" but not
-        "important" (see :func:`~omnia.core.lang.word_forms.word_boundary_pattern`). A note type without configured fields is
+        "important" (see :func:`~omnia.core.language.notes.word_forms.word_boundary_pattern`). A note type without configured fields is
         matched across all its fields. With no note types at all, the term is searched
         collection-wide.
 

@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 from omnia.core.runtime.native_runtime import NativeRuntimeManager
 from omnia.core.runtime.omnia_infer.setup_state import NO_TEXT
 from omnia.core.runtime.omnia_infer.spec import SPEC

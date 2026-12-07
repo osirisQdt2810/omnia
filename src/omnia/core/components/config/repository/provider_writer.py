@@ -15,7 +15,7 @@ from omnia.core.components.config.models import (
 )
 from omnia.core.components.config.storage.loader import BaseConfigLoader
 from omnia.core.components.config.storage.secrets_store import SecretsStore
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 #: Said by every writer that is handed an endpoint the config no longer has: the AI settings
 #: window shows it as the answer to the click (``message_of``).

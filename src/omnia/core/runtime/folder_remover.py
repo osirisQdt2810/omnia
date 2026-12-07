@@ -24,7 +24,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from omnia.core.components.logs import get_logger
-from omnia.core.i18n import Text
+from omnia.core.language.i18n import Text
 
 _logger = get_logger("native_runtime")
 

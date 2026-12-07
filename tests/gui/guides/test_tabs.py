@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core.guides import GuideCatalog
-from omnia.core.i18n import LANGUAGE_CODES
+from omnia.core.language.guides import GuideCatalog
+from omnia.core.language.i18n import LANGUAGE_CODES
 from omnia.gui.guides.tabs import GuideTabs
 
 _EN = """# Auto Flip
