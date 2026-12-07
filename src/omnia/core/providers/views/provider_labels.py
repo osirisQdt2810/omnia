@@ -88,7 +88,8 @@ class ProviderLabels:
 
     def ordered(self, names: Iterable[str]) -> list[str]:
         """``names`` in the picker order (§5.4): the learner's endpoints (this computer's
-        first, Keys order kept within each group), then cloud providers by display name."""
+        first, Keys order kept within each group), then cloud providers by display name.
+        """
         listed = list(names)
         endpoints = [n for n in listed if _endpoint_label(n)]
         shipped = [n for n in listed if not _endpoint_label(n)]

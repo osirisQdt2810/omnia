@@ -129,7 +129,9 @@ class ModelSources:
         models = (
             [{"value": model, "label": model} for model in self._endpoint_models(name)]
             if live
-            else [{"value": model, "label": model} for model in self._remote_models(name)]
+            else [
+                {"value": model, "label": model} for model in self._remote_models(name)
+            ]
         )
         kind = self._endpoint_kinds(name)
         entry: dict[str, Any] = {

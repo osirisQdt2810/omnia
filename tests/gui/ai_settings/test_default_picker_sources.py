@@ -140,7 +140,11 @@ class TestTheProvidersWearTheirHint:
         self, run_in_page, script
     ):
         (offered_,) = _run(run_in_page, script, "out.push(offered(0));")
-        assert offered_ == ["infer · omnia-infer · this computer", "Gemini (AI Studio)", "OpenAI"]
+        assert offered_ == [
+            "infer · omnia-infer · this computer",
+            "Gemini (AI Studio)",
+            "OpenAI",
+        ]
 
     def test_a_voice_less_engine_says_so_instead_of_an_empty_list(
         self, run_in_page, script
@@ -273,7 +277,9 @@ class TestWhatIsSavedIsUnchanged:
         )
         assert envelopes == [{"kind": "text", "provider": "custom:infer", "model": ""}]
 
-    def test_a_voiceless_provider_is_saved_with_a_blank_model(self, run_in_page, script):
+    def test_a_voiceless_provider_is_saved_with_a_blank_model(
+        self, run_in_page, script
+    ):
         (envelopes,) = _run(
             run_in_page,
             script,
