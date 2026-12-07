@@ -16,7 +16,7 @@ So a bundle carries the note type schema, the config, the tool sources, and deck
 plain JSON: reviewable before import, diffable, and safe to send through any channel.
 
 Pure logic — no ``aqt``/``anki`` — so the format unit-tests headless; reading a collection to
-build one, and writing one into a collection, live in :mod:`.collection`.
+build one lives in :mod:`.exporter`, and writing one into a collection lives in :mod:`.target`.
 """
 
 from __future__ import annotations

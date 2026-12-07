@@ -1,6 +1,6 @@
 """The omnia-infer row's live state: the tracker that keeps it, and what the row shows.
 
-:class:`SetupTracker` owns the one :class:`~.setup_state.OmniaInferSetup` of a process's runtime,
+:class:`SetupTracker` owns the one :class:`~..setup_state.OmniaInferSetup` of a process's runtime,
 the install progress, and the lock that guards both — held only for an instant, so reading the
 row never waits on an operation. :class:`RuntimeStatus` is one read of it, for the page.
 """

@@ -9,7 +9,7 @@
 
 Templates and notes are the learner's data, and may have come from anyone (a shared deck): a
 template or a field that reads as an instruction to a model is withheld, as the collection
-facts withhold such a name (:data:`~..snapshot.WITHHELD`).
+facts withhold such a name (:data:`~...collection.snapshot.WITHHELD`).
 
 Pure: no ``aqt``/``anki``.
 """

@@ -114,8 +114,9 @@ class CatalogInputs:
         """The full provider catalog a page bakes in.
 
         Provider-level only. Smart Notes adds its "Random voice" options on top
-        (:func:`~omnia.gui.intelligence.smart_notes.document.smart_notes_catalog`), because what a random choice
-        means belongs to that feature and this window must not depend on it. ``stt`` carries the
+        (:func:`~omnia.gui.intelligence.smart_notes.payload.PagePayload.smart_notes_catalog`),
+        because what a random choice means belongs to that feature and this window must not
+        depend on it. ``stt`` carries the
         speech-to-text engines and the local model sizes, for the Speech recognition default;
         ``stt_sources`` what the playground's two-source pickers offer.
         """

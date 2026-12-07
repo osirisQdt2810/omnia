@@ -5,22 +5,23 @@ ADR-069). In order:
 
 1. **What the question names** (:class:`~.knowledge.TopicResolver`): the features and samples,
    their guides and their code.
-2. **The passages, pool by pool** (:class:`~.retrieval.PassagePicker`), each with its quota:
-   the guides (each named guide's best piece first, then the guides they link to); Omnia's code
-   and its companion repositories' (each named feature's package first; searched with the
-   code's words for the learner's, :class:`~.knowledge.code.CodeGlossary`); and, when the
-   learner shares their collection, their card templates and notes
+2. **The passages, pool by pool** (:class:`~.knowledge.retrieval.PassagePicker`), each with its
+   quota: the guides (each named guide's best piece first, then the guides they link to);
+   Omnia's code and its companion repositories' (each named feature's package first; searched
+   with the code's words for the learner's, :class:`~.knowledge.sources.CodeGlossary`); and,
+   when the learner shares their collection, their card templates and notes
    (:meth:`~.collection.CollectionContext.pools`).
 3. **The collection facts**, the **facts sheet** trimmed to the features the passages and
    the facts are about, and the **setup**.
 4. **The prompt**, trimmed to the budget (a pool's fill goes before any reserved passage).
-5. **What may be cited, and against what** (:class:`~.prompting.SourceLedger`): each source by
-   its marker; a guide's citation is checked against its whole section in every language, code
-   against its piece, a template or a note against its own text; ``[F]`` against the facts,
-   ``[C]`` against the collection facts. The agent's tools (ADR-070) add to the same ledger.
+5. **What may be cited, and against what** (:class:`~.answering.prompting.SourceLedger`): each
+   source by its marker; a guide's citation is checked against its whole section in every
+   language, code against its piece, a template or a note against its own text; ``[F]`` against
+   the facts, ``[C]`` against the collection facts. The agent's tools (ADR-070) add to the same
+   ledger.
 
 The budget decides what is picked: the one-call answer gets every pool; the agent's small pack
-(:meth:`~.prompting.ContextBudget.agent`) only the guides, the rest left to its tools.
+(:meth:`~.answering.prompting.ContextBudget.agent`) only the guides, the rest left to its tools.
 
 Pure: no ``aqt``/``anki``.
 """

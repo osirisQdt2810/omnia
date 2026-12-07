@@ -1,6 +1,6 @@
 """Pure text logic of the answer overlay: what the answer is, its hint, its options.
 
-No ``aqt``/``anki`` imports. The overlay (:mod:`..builder`) asks any note type a question built
+No ``aqt``/``anki`` imports. The overlay (:mod:`..overlay.builder`) asks any note type a question built
 from three of its fields, so everything here works on the PLAIN text of a field
 (:func:`omnia.core.language.notes.strip_markup` has already run) and never on markup.
 
@@ -27,6 +27,7 @@ same order, however often it is redrawn, while the next review changes them.
 - ``distractors``: :class:`DistractorPool` and :class:`ScopedPool`, wrong options picked from
   the other notes.
 
+Pure: no ``aqt``/``anki`` imports anywhere in this package.
 """
 
 from __future__ import annotations

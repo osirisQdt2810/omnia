@@ -1,8 +1,9 @@
 """A read-only tool of the Assistant's agent: what it reads becomes cited sources (ADR-070).
 
 Every Assistant tool reads (a guide, the code, the learner's decks, templates or notes) and
-answers with ``<source>`` blocks entered in the question's :class:`~..prompting.SourceLedger`,
-and a last line naming their markers: the model cites them ``[S7]`` like the prompt's own sources, and the audit checks each paragraph
+answers with ``<source>`` blocks entered in the question's
+:class:`~..answering.prompting.SourceLedger`, and a last line naming their markers: the model
+cites them ``[S7]`` like the prompt's own sources, and the audit checks each paragraph
 against what it cites. A tool never writes: :attr:`Tool.read_only` is True for all of them, and
 the agent's registry refuses any other.
 

@@ -4,6 +4,8 @@ The shortcut is added to the reviewer's key list (``state_shortcuts_will_change`
 does not resolve a duplicate: two bindings of one sequence make it ambiguous and NEITHER fires,
 so a clash with one of Anki's keys would silently kill both. It is therefore checked here and,
 on a clash, not bound — and the learner is told which key to change.
+
+Pure: no ``aqt``/``anki`` imports.
 """
 
 from __future__ import annotations

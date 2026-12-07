@@ -371,9 +371,10 @@ class FieldGraph:
         prompts that reference each other). A back-edge — a prerequisite still on the current DFS
         stack — is skipped for the depth, so layering always terminates and every node gets a
         column. Generation ordering
-        (:func:`~omnia.plugins.intelligence.smart_notes.engine.dependencies.ordering.order_rules`) and the save
-        backstop (:func:`~omnia.gui.intelligence.smart_notes.document.cycle_error_for_config` →
-        :meth:`validate_acyclic`) reject cycles separately, so correctness never relies on this.
+        (:func:`~omnia.plugins.intelligence.smart_notes.engine.dependencies.ordering.order_rules`)
+        and the save backstop
+        (:func:`~omnia.gui.intelligence.smart_notes.dependency_graph.DependencyGraphPayload.cycle_error_for_config`
+        → :meth:`validate_acyclic`) reject cycles separately, so correctness never relies on this.
 
         Returns:
             ``name_lower -> column`` for every node, in no particular dict order.
@@ -412,8 +413,9 @@ class FieldGraph:
         """Return ``(src_lower, dst_lower)`` for every HARD edge on a cycle in the HARD subgraph.
 
         Only a HARD cycle is a real problem (a deadlock): the display payload
-        (:func:`~omnia.gui.intelligence.smart_notes.document.graph_payload`) flags exactly these so the canvas
-        highlights the edges the user must break, and save rejects them. A SOFT edge is optional
+        (:func:`~omnia.gui.intelligence.smart_notes.dependency_graph.DependencyGraphPayload.graph_payload`)
+        flags exactly these so the canvas highlights the edges the user must break, and save
+        rejects them. A SOFT edge is optional
         metadata the ordering can break, so a soft/mixed cycle is generatable and is NOT flagged
         (two fields that softly reference each other render as ordinary green edges). A hard edge
         ``s -> d`` is on a cycle when ``d`` can already reach ``s`` along HARD edges, or it is a

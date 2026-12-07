@@ -27,7 +27,7 @@ instant; ``_op_lock`` serialises all that touches the process or the home (a sta
 install). :class:`~.gateway_probe.GatewayProbe` says whose a port is.
 
 **The key** (``secrets.token_urlsafe``) reaches omnia-infer on stdin only and is kept only in
-the secrets store (:class:`~.runtime_key.RuntimeKey`; an Uninstall leaves it), never logged or
+the secrets store (:class:`~..runtime_key.RuntimeKey`; an Uninstall leaves it), never logged or
 on a command line, masked in the row's log. After every start and New key, the endpoints holding
 it follow where it serves (:meth:`ServedEndpoints.follow`).
 """

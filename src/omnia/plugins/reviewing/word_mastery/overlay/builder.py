@@ -1,7 +1,7 @@
 """The answer overlay: Memory Stages asks the question itself, for any note type.
 
-Pure (no ``aqt``/``anki`` imports, no web assets): what to ask is decided here; the reviewer
-glue (:mod:`.answer_overlay`) reads the note's fields and hands the result to the web injector.
+Pure: no ``aqt``/``anki`` imports, no web assets; what to ask is decided here; the reviewer
+glue (:mod:`.answer`) reads the note's fields and hands the result to the web injector.
 The settings it reads are :class:`~.spec.OverlaySpec`.
 
 A note type opts in by naming its **answer field** (what the learner must recall); a **cue
@@ -17,7 +17,7 @@ own HTML, in the format Memory Stages chose:
   Auto Flip) grades as usual — except for a spoken answer (``answer_mode = "say"``) while Auto
   Flip is not grading the card: the learner says the whole answer, shows the missing parts,
   unticks the ones they missed, and ticked/total is reported as a score.
-* **produce** — a text box; Enter checks the attempt (:meth:`.quiz.AnswerText.matches`, an
+* **produce** — a text box; Enter checks the attempt (:meth:`..quiz.text.AnswerText.matches`, an
   exact match after normalising: a typo is wrong), the score is staged and the card flips.
   Enter on an empty box is "I don't know". A card whose own front already has Anki's
   ``{{type:...}}`` box gets no second box: Typing Accuracy measures that one. A spoken answer

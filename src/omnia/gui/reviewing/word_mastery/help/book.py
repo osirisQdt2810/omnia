@@ -71,7 +71,7 @@ class HelpText:
         settings: Setting key -> its help.
         glossary: Term id -> its entry, in the order the glossary lists them.
         sections: Section id -> ``(title, one-line blurb)``.
-        units: :class:`~.fields.Unit` value -> the suffix after a number (``" days"``).
+        units: :class:`~..fields.Unit` value -> the suffix after a number (``" days"``).
         ui: Every other string the dialog shows, by key.
     """
 

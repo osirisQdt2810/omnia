@@ -66,7 +66,7 @@ class HandsFreeController(VoiceController):
 
     Args:
         *args: As :class:`VoiceController`.
-        listener: Endpoints a turn (:class:`~.turn_listener.TurnListener`).
+        listener: Endpoints a turn (:class:`~omnia.core.intelligence.speech.listening.TurnListener`).
         gate: Says when the question's own audio has ended
             (:class:`~omnia.plugins.reviewing.voice_answer.listening.audio_gate.QuestionAudioGate`).
         **kwargs: As :class:`VoiceController`.

@@ -1,6 +1,6 @@
 """What the omnia-infer runtime tells the learner: its refusals and failures, EN and VI.
 
-Kept apart from :mod:`.runtime`, which decides when each is said; a request's error (the hub's
+Kept apart from :mod:`.facade`, which decides when each is said; a request's error (the hub's
 waker) and the row's failure line both show them through ``tr()``.
 """
 

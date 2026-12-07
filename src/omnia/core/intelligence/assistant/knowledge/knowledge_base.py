@@ -40,7 +40,7 @@ logger = get_logger("assistant")
 
 
 class KnowledgeSource(Protocol):
-    """Where passages come from (:class:`~.knowledge.GuideSource`, the sample guides, code)."""
+    """Where passages come from (:class:`~.sources.guides.GuideSource`, the sample guides, code)."""
 
     def passages(self) -> list[Passage]:
         """Every passage it has now."""

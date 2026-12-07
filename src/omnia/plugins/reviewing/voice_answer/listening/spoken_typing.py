@@ -6,6 +6,8 @@ card's answer is a number, :class:`SpokenTyping` writes a spoken number the way 
 it: the card's own text when the two are the same value ("one quarter" for a card that says
 "1/4"), otherwise the value in digits, with the card's decimal mark. Any other answer is typed as
 it was said: a word that happens to be a number ("one" for "one") stays a word.
+
+Pure: no ``aqt``/``anki`` imports.
 """
 
 from __future__ import annotations

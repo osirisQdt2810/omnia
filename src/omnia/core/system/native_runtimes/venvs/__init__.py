@@ -14,7 +14,7 @@ subprocess/socket work lives behind the injectable :class:`ProcessRunner`, so th
 is fully unit-testable with a fake runner — no real venv, pip, or network in tests.
 
 A venv is built from a host interpreter when one fits the runtime's bounds; when none does, the
-manager given a :class:`~omnia.core.system.native_runtimes.standalone_python.StandalonePython` (the default one
+manager given a :class:`~omnia.core.system.native_runtimes.venvs.standalone_python.StandalonePython` (the default one
 is) downloads a pinned standalone CPython on the install click and builds from that (ADR-051).
 
 omnia-infer (ADR-049, ADR-061) runs through this manager. Installing is an **explicit,

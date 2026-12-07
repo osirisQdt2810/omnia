@@ -3,7 +3,7 @@
 Three signals, all from the knowledge base and the lexicon, none from a model:
 
 * ``coverage``: the idf-weighted share of the question's content words that the guides use;
-  a word they never use counts at the maximum idf (:class:`~..knowledge_base.QueryStats`);
+  a word they never use counts at the maximum idf (:class:`~..knowledge.knowledge_base.QueryStats`);
 * ``top``: the best BM25 score, normalised to 0..1 as ``s / (s + TOP_NORM_K)``;
 * ``omnia_hits`` / ``anki_hits``: Omnia's and Anki's own terms in the question
   (:class:`~.lexicon.ScopeLexicon`). A name of one of the learner's own decks or note types

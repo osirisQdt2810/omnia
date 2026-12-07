@@ -3,7 +3,7 @@
 No ``aqt``/``anki`` imports — the glue (:mod:`~omnia.plugins.reviewing.word_mastery.relations.sweeper`)
 reads the collection into the value objects here, so every rule unit-tests headless. What the
 memory decides is in the sibling modules: how a card is asked (:mod:`.formats`), when relation
-cards unlock (:mod:`.relations`), and which template plays which role (:mod:`.roles`).
+cards unlock (:mod:`..relations`), and which template plays which role (:mod:`.roles`).
 
 **Why "now", and not the interval.** A template that switches emphasis on ``ivl >= 4`` treats a
 word studied a year ago and then abandoned exactly like a word reviewed yesterday: the interval

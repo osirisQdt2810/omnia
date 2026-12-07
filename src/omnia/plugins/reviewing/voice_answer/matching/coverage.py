@@ -264,7 +264,7 @@ class CoverageReport:
         answer_overlap: Share of the model answer's content words used, or None with no
             model answer text.
         similarity: Tier 2's meaning similarity to the model answer, once it ran.
-        feedback: Tier 3's verdict, once it ran (see :class:`.feedback.Feedback`).
+        feedback: Tier 3's verdict, once it ran (see :class:`.llm_feedback.Feedback`).
         unsupported: The language code when the language cannot be split into words (then
             there is no score of any kind), else ``""``.
     """

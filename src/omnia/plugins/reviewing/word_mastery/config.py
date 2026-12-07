@@ -429,7 +429,7 @@ class TemplateRole(enum.Enum):
 
     @property
     def key(self) -> str:
-        """The role key :data:`~.overlay_settings.OVERLAY_DEFAULT_ROLES` is written in."""
+        """The role key :data:`~.overlay.spec.OVERLAY_DEFAULT_ROLES` is written in."""
         return self.name.lower()
 
     @property

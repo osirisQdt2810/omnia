@@ -10,7 +10,7 @@ Layout:
 * ``anki`` — a nested tuning table, edited in ``features.toml``; it has no control on purpose.
 
 There is no deck, field or card-type setting on purpose: every deck counts, and the plugin works
-out each note's word field and each card type's weight by itself (see :mod:`.integration.reader`).
+out each note's word field and each card type's weight by itself (see :mod:`.tracking.reader`).
 """
 
 from __future__ import annotations

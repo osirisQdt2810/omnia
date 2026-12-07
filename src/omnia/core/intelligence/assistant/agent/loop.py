@@ -303,7 +303,7 @@ class AgentLoop:
         ``tail`` — ``content``'s own closing part (a tool's trailer line, e.g. naming the
         markers to cite) — is reserved first and never touched: cutting the *body* instead of
         slicing the whole string is what keeps it, whatever the body's size. A ``<source>``
-        block (:mod:`..assistant.tools`'s own frame) whose close falls past the cut is
+        block (:mod:`..tools`'s own frame) whose close falls past the cut is
         dropped whole rather than left open.
         """
         tail = tail if tail and content.endswith(tail) else ""

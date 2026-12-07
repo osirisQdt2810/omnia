@@ -2,7 +2,7 @@
 
 Used to REFRESH a shipped sample after its note type was improved in a real collection: the
 note type's shape, templates and CSS and the user tools its Smart Notes rules call are written
-into ``samples/<id>/sample.md`` (see :mod:`..domain.document`), and the rules themselves into
+into ``samples/<id>/sample.md`` (see :mod:`..catalog.document`), and the rules themselves into
 ``smart_notes.json``, exactly as an install would read them back. Everything in the document's
 manifest but ``smart_notes`` — title, summary, version, roles, recommendations — is a human's
 and is left alone; bump ``version`` by hand so installed copies show "Update available".

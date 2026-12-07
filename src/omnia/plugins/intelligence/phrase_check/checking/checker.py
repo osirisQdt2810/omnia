@@ -1,9 +1,9 @@
 """Turning "check this phrase" into a correction, with the model asked at most once.
 
-The three pure pieces meet here: :mod:`.prompt` decides what to ask, :mod:`.correction` decides
-what an answer is, and :mod:`.cache` decides when not to ask at all. This module is the order they
-go in, and nothing else — no HTTP of its own, no ``aqt``, and the provider arrives as an argument
-so a test drives the whole path with a fake.
+The three pure pieces meet here: :mod:`..wording.prompt` decides what to ask,
+:mod:`..wording.correction` decides what an answer is, and :mod:`.cache` decides when not to
+ask at all. This module is the order they go in, and nothing else — no HTTP of its own, no
+``aqt``, and the provider arrives as an argument so a test drives the whole path with a fake.
 
 Two things it will not do, both of which look like helpfulness:
 
