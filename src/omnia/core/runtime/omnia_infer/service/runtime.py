@@ -1,17 +1,10 @@
 """The omnia-infer runtime facade: its status, every action of its row (Update too), wake.
 
-One :class:`OmniaInferRuntime` per Anki process (:func:`default_runtime`), shared by the AI
-settings row, the endpoint's card in Keys, the provider hub's waker and the profile-open hook, so
-an install in flight, the row's state and a request's start are one story, not four.
+One :class:`OmniaInferRuntime` per Anki process (:func:`default_runtime`), shared by the AI settings row, the endpoint's card in Keys, the provider hub's waker and the profile-open hook, so an install in flight, the row's state and a request's start are one story, not four.
 
-**Install fetches no model and adds no endpoint (ADR-061, ADR-068).** It builds the venv, writes a
-home with no model, adopts the key and serves. The row shows its address and key; the learner
-prepares models on Native runtimes, adds an endpoint with them in Keys and picks its models
-there (the server's ``/admin`` API), as for a remote omnia-infer. An endpoint at that address is woken before each call (:meth:`serves`).
+**Install fetches no model and adds no endpoint (ADR-061, ADR-068).** It builds the venv, writes a home with no model, adopts the key and serves. The row shows its address and key; the learner prepares models on Native runtimes, adds an endpoint with them in Keys and picks its models there (the server's ``/admin`` API), as for a remote omnia-infer. An endpoint at that address is woken before each call (:meth:`serves`).
 
-**omnia-llm 0.3 (ADR-010).** An install left by omnia-llm is moved over by Install, or by itself
-at profile open when the learner had it running or stopped (:meth:`migrate`): its downloads,
-key and port are kept (:class:`~.tools.LegacyOmniaLlmMigration`).
+**omnia-llm 0.3 (ADR-010).** An install left by omnia-llm is moved over by Install, or by itself at profile open when the learner had it running or stopped (:meth:`migrate`): its downloads, key and port are kept (:class:`~.tools.LegacyOmniaLlmMigration`).
 
 **The lifecycle rule (ADR-049) is enforced here, nowhere else:**
 
@@ -32,11 +25,7 @@ machine for an instant, so :meth:`status` never waits; ``_op_lock`` serialises e
 touches the process or the home, so a request's start waits for an install's instead of racing
 it. Whether a port's gateway is ours is the :class:`~.gateway_probe.GatewayProbe`'s question.
 
-**The key.** Generated here (``secrets.token_urlsafe``), handed to omnia-infer on stdin only, and
-stored only in the secrets store (:class:`~.runtime_key.RuntimeKey`), where an Uninstall leaves
-it for the next install. It is never logged, never on a command line, and masked in the log the
-row shows. After every start, and on New key, the endpoints holding its key are pointed at where
-it serves (:meth:`ServedEndpoints.follow`).
+**The key.** Generated here (``secrets.token_urlsafe``), handed to omnia-infer on stdin only, and stored only in the secrets store (:class:`~.runtime_key.RuntimeKey`), where an Uninstall leaves it for the next install. It is never logged, never on a command line, and masked in the log the row shows. After every start, and on New key, the endpoints holding its key are pointed at where it serves (:meth:`ServedEndpoints.follow`).
 
 Pure, apart from the repository, manager and HTTP client it is handed: no ``aqt``/``anki``.
 """
@@ -80,6 +69,7 @@ from omnia.core.runtime.omnia_infer.service.row_state import (
     UPDATE_NEEDED,
     RuntimeStatus,
     SetupTracker,
+    allowed_while_stale,
     resolved_state,
 )
 from omnia.core.runtime.omnia_infer.settings import (
@@ -213,7 +203,7 @@ class OmniaInferRuntime:
             progress = self._state.progress if state in BUSY else None
         stale = state not in _UNADDRESSED and not self._manager.is_current(SPEC)
         failed_update = failure is not None and failure.phase == "update"
-        allowed = allowed if stale or failed_update else allowed - {"update"}
+        allowed = allowed_while_stale(allowed, stale=stale, failed_update=failed_update)
         # Installed: the address it serves on and its key, to add it in Keys (ADR-068).
         address = "" if state in _UNADDRESSED else self._served().address()
         return RuntimeStatus(
@@ -343,8 +333,14 @@ class OmniaInferRuntime:
         """Install this Omnia's omnia-infer over an older one, its home (models) kept."""
         self._apply("update")
         with self._op_lock:
+            self._manager.stop(SPEC)
+            if self._listening(self._settings().read().port):
+                # Not ours: a no-op stop() for a gateway this manager never tracked (another Anki, or one a crash left) — rewriting its files under it is unsafe.
+                self._fail("update_failed", "setup", ProviderError(OLD_STILL_RUNNING))
+                return self.status()
+            if not self._leftover.released(within=_ENGINE_EXIT_SECONDS):
+                _logger.warning("omnia_infer: still held; updating anyway")
             try:
-                self._manager.stop(SPEC)
                 self._installer.setup(self._set_progress, lambda: False)
                 self._installer.reinit(port=self._settings().read().port)
             # Boundary: this runs on a thread of its own; any failure becomes the row's.
@@ -361,6 +357,8 @@ class OmniaInferRuntime:
 
     def restart(self) -> RuntimeStatus:
         """Start the gateway again (or for the first time since a Stop); ``desired = running``."""
+        if not self._manager.is_current(SPEC):
+            raise ProviderError(UPDATE_NEEDED)
         target = self._apply("restart")
         self._write_desired(RUNNING)
         with self._op_lock:

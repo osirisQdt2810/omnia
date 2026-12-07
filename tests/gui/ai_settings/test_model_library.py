@@ -210,6 +210,32 @@ class TestReadingThePage:
         polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
         assert polled == {"/health", "/admin/jobs", "/admin/models", "/admin/selection"}
 
+    def test_a_transient_jobs_miss_keeps_the_list_and_keeps_polling(self, library):
+        # A prepare runs at 42% (samples.JOBS); the server hiccups once on /admin/jobs. The
+        # page must not vanish (groups stay) nor stop polling (busy stays true) — the next
+        # poll would have answered fine.
+        library.controller.on_library({})
+        library.server.routes["GET /admin/jobs"] = (502, refusal("engine_error"))
+        first = len(library.server.calls)
+
+        library.controller.on_library({"poll": True})
+
+        payload = _pushed(library.evals)
+        assert payload["page"] == "running" and payload["groups"]
+        assert payload["busy"] is True
+        polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
+        assert "/admin/models" not in polled and "/admin/selection" not in polled
+
+    def test_a_jobs_miss_budget_exceeded_gives_up(self, library):
+        library.controller.on_library({})
+        library.server.routes["GET /admin/jobs"] = (502, refusal("engine_error"))
+
+        for _ in range(5):  # _MISS_BUDGET: the fifth consecutive miss gives up
+            library.controller.on_library({"poll": True})
+
+        payload = _pushed(library.evals)
+        assert payload["page"] == "probe_failed"
+
     def test_a_second_queued_job_finishing_also_refetches_the_list(self, library):
         # Prepare A running, Prepare B queued: A completes but B still runs — the set of
         # running ids changed (not emptied), and the listing must still be refetched so A's
@@ -267,7 +293,7 @@ class TestReadingThePage:
     def test_a_machine_it_cannot_read_is_probe_failed_with_cpu_chips(self, library):
         library.server.routes["GET /admin/machine"] = (502, refusal("engine_error"))
 
-        for _ in range(5):  # _MACHINE_MISS_BUDGET: a single miss is tolerated quietly
+        for _ in range(5):  # _MISS_BUDGET: a single miss is tolerated quietly
             library.controller.on_library({})
 
         payload = _pushed(library.evals)
