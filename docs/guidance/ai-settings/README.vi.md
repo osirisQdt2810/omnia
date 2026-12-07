@@ -5,7 +5,7 @@
 Một chỗ cho model, giọng và key mà mọi tính năng AI dùng.
 
 - Mọi tính năng dùng **Mặc định của Omnia**, trừ khi bạn cho nó model riêng trong trang của nó.
-- Engine chạy ngay trên máy tính của bạn cũng được cài ở đây.
+- Model chạy ngay trên máy tính của bạn cũng được cài và chuẩn bị ở đây.
 
 Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model riêng.
 
@@ -44,10 +44,14 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 
    ![Phrase Check: menu Model, một endpoint, rồi GPU và các model của nó](images/05-cascade.vi.png)
 
-6. **Cài omnia-infer (không bắt buộc).** Ở **Runtime cục bộ**, cài nó để chạy model trên máy này: nó
-   được tải và cài, dung lượng ghi bên cạnh. Cài xong nó hiện địa chỉ và key, bạn thêm chúng làm
-   endpoint trong **🔑 Key**: xem [omnia-infer](omnia-infer.md). Mọi model nó chạy — văn bản, nhận
-   dạng giọng nói, giọng đọc — khi đó được chọn như của bất kỳ nhà cung cấp nào khác, như ở trên.
+6. **Chạy model trên máy này (không bắt buộc).** Ở **Runtime cục bộ**, bấm **Cài omnia-infer**.
+   - Danh sách **Model** của nó khi đó hiện mọi model máy này chạy được, theo loại (**Văn bản**,
+     **Hình ảnh**, **Nhận dạng giọng nói**, **Giọng đọc**, **Vector câu**), mỗi model có một nhãn
+     **CPU** / **GPU** cho mỗi chế độ; nhãn bị mờ cho biết vì sao chế độ đó không chạy được ở đây.
+   - **Chuẩn bị** các model bạn sẽ dùng (nút ghi phần sẽ tải).
+   - Rồi thêm omnia-infer trong **🔑 Key** bằng địa chỉ và key của nó, chọn model trên thẻ đó và
+     **Lưu**: lúc đó trọng số mới được tải. Xem [omnia-infer](omnia-infer.md).
+   - **Runtime khác** bên dưới có bộ mã hóa âm thanh Omnia dùng để cắt âm thanh cloze.
 
    ![Runtime cục bộ: omnia-infer, đã cài, với địa chỉ và key](images/06-native.vi.png)
 
@@ -89,7 +93,8 @@ khác.
 | Tính năng báo nhà cung cấp chưa có key, hoặc "HTTP 401" | Ở **🔑 Key**, nhập key trên thẻ của nó rồi bấm **Lưu**. |
 | "Nhà cung cấp này chưa có Base URL" | Điền **Base URL** trên thẻ endpoint ở **🔑 Key**, rồi **Lưu**. |
 | Endpoint mới không có trong danh sách chọn của Smart Notes | Đóng cửa sổ cài đặt: Smart Notes làm mới danh sách lúc đó. |
-| "… chưa được cài — hãy bật nó trong … Runtime cục bộ" | Bật runtime đó ở **Runtime cục bộ**. |
+| "… chưa được cài — hãy bật nó trong … Runtime cục bộ" | Bật runtime đó ở **Runtime cục bộ** → **Runtime khác**. |
+| Một model không có trong danh sách của omnia-infer | Nó chưa được chuẩn bị: **Runtime cục bộ** → **Model** → **Chuẩn bị** nó, rồi chọn nó trên thẻ. |
 | Cài xong báo lỗi | Kiểm tra máy có mạng, rồi bật lại công tắc. |
 | Danh sách model báo không kết nối được endpoint | Kiểm tra **Base URL** và **API key** ở **🔑 Key**, rồi chọn **Thử lại** trong danh sách. |
 | "omnia-infer đang dừng — hãy bấm Khởi động lại" | Bấm **Khởi động lại** trên dòng của nó ở **Runtime cục bộ**. |
@@ -99,6 +104,7 @@ khác.
 | **GPU** bị mờ trong danh sách model | Server đó không dùng được GPU; trỏ vào để xem lý do. Chọn **CPU**. |
 | Trong khu chạy thử giọng nói, mọi từ đều không tô | Engine đó không báo độ tin cậy cho từng từ; endpoint omnia-infer thì có. |
 | "Server này không chạy … (nó đang chạy …)" | Server chạy một model giọng nói khác với model bạn chọn. Chọn model server đang chạy, hoặc bấm **Lưu** để yêu cầu server tải model của bạn (thẻ của nó ở **🔑 Key** cần admin key). |
+| "Server này chạy omnia-infer 0.5…; Omnia cần bản 0.6 trở lên" | Server đó quá cũ với bản Omnia này: hãy nhờ người quản trị nó cập nhật. |
 
 ## Ở đâu
 
