@@ -71,6 +71,13 @@ class TestImportStatements:
             "from omnia.new.intelligence import notes\n"
         )
 
+    def test_a_renamed_name_moves_when_a_dotted_chain_spells_it(self, rewriter):
+        source = "import omnia.old.audio\n\nomnia.old.audio.Sidecar()\n"
+
+        assert rewriter.rewrite(source).text == (
+            "import omnia.new.speech.audio\n\nomnia.new.runtimes.codec.CodecRuntime()\n"
+        )
+
     def test_a_plain_import_and_its_dotted_uses_move_together(self, rewriter):
         source = (
             "import omnia.old.audio.wav\n" "clip = omnia.old.audio.wav.WavClip(b'')\n"

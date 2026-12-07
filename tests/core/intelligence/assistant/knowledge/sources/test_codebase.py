@@ -1,4 +1,4 @@
-"""Omnia's own code as passages: its source items only, never tests nor the Assistant itself."""
+"""Omnia's own code as passages: its source items only, never tests nor the Assistant's vocabulary."""
 
 from __future__ import annotations
 
@@ -9,7 +9,12 @@ def _tree(root):
     files = {
         "__init__.py": '"""The add-on."""\n',
         "core/reviewer/ease_pipeline.py": "def trace_ease():\n    return 1\n",
-        "core/intelligence/assistant/topics.py": "def named():\n    return 'Typing Accuracy'\n",
+        "core/intelligence/assistant/knowledge/topics.py": (
+            "def named():\n    return 'Typing Accuracy'\n"
+        ),
+        "core/intelligence/assistant/agent/loop.py": (
+            "def run_loop():\n    return 'agent'\n"
+        ),
         "plugins/grading/og/__init__.py": "class OverdueGuard:\n    priority = 40\n",
         "plugins/grading/og/tests/test_og.py": "def test_x():\n    pass\n",
         "gui/shell/kit/web/a.js": "function draw() {}\n",
@@ -22,7 +27,9 @@ def _tree(root):
 
 
 class TestOmnia:
-    def test_only_its_source_items_are_read_and_never_the_assistant(self, tmp_path):
+    def test_only_its_source_items_are_read_and_the_assistant_s_vocabulary_is_skipped(
+        self, tmp_path
+    ):
         _tree(tmp_path)
 
         paths = {p.ref.path for p in CodeSource.omnia(tmp_path).passages()}
@@ -30,6 +37,7 @@ class TestOmnia:
         assert paths == {
             "__init__.py",
             "core/reviewer/ease_pipeline.py",
+            "core/intelligence/assistant/agent/loop.py",
             "plugins/grading/og/__init__.py",
             "gui/shell/kit/web/a.js",
         }
@@ -59,7 +67,10 @@ class TestOmnia:
 
         paths = {p.ref.path for p in CodeSource.omnia(addon).passages()}
 
-        assert paths == {"core/reviewer/ease_pipeline.py"}
+        assert paths == {
+            "core/reviewer/ease_pipeline.py",
+            "core/intelligence/assistant/agent/loop.py",
+        }
 
     def test_the_fingerprint_changes_with_a_file(self, tmp_path):
         _tree(tmp_path)
@@ -74,6 +85,21 @@ class TestOmnia:
 
     def test_no_root_no_passages(self, tmp_path):
         assert CodeSource.omnia(tmp_path / "missing").passages() == []
+
+    def test_the_agent_is_not_swallowed_by_the_assistant_s_own_skip(self):
+        """ADR-070's agent names no feature, so it is readable like any other code.
+
+        Regression: the agent moved under ``assistant/agent/`` and the skip was still the
+        whole ``assistant`` package root, so a package-level prefix match silently dropped all
+        seven of its modules from the corpus with no test failing.
+        """
+        paths = {rel for rel, _ in CodeSource.omnia().files()}
+
+        assert "core/intelligence/assistant/agent/loop.py" in paths
+        assert "core/intelligence/assistant/agent/registry.py" in paths
+        assert not any(
+            p.startswith("core/intelligence/assistant/knowledge/") for p in paths
+        )
 
 
 class TestInjection:

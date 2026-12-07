@@ -580,7 +580,10 @@ class PythonScanner(ast.NodeVisitor):
             ):
                 for alias in node.names:
                     self._aliases[alias.asname or alias.name] = alias.name
-            elif isinstance(node, ast.ImportFrom) and node.module == "omnia.core":
+            elif (
+                isinstance(node, ast.ImportFrom)
+                and node.module == "omnia.core.language"
+            ):
                 for alias in node.names:
                     if alias.name == "i18n":
                         self._modules.add(alias.asname or alias.name)

@@ -36,8 +36,8 @@ class CueMasker:
     word with an elided article or pronoun in front (``l'homme``, ``d'accord``) also matches
     by what follows the apostrophe, and only that part is masked: ``l'h____``.
 
-    Inflection is the shared de-inflector's (``core.lang.word_forms``), used in both directions
-    as smart-notes' cloze tool does: the answer's words through the table WITHOUT the
+    Inflection is the shared de-inflector's (``core.language.notes.word_forms``), used in both
+    directions as smart-notes' cloze tool does: the answer's words through the table WITHOUT the
     ambiguous irregulars (an answer "left" must not hide every "leave"), the hint's words
     through the full one (a "leave" answer still hides "left").
     """

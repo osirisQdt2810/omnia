@@ -2,7 +2,7 @@
 
 * ``share_setup`` — the pane's "Use my collection" switch (its key keeps the name it had as
   "Use my setup", ADR-010). On by default (an opt-out): with it on, a question goes out with the
-  switched-on features and their simple settings (``prompting/setup_snapshot.py``) and the
+  switched-on features and their simple settings (``answering/prompting/setup_snapshot.py``) and the
   facts of the learner's collection it needs — deck and note type names, counts, deck options,
   the features acting on them (``core/intelligence/assistant/collection``). Off: nothing about the setup or
   the collection is sent.

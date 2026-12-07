@@ -40,7 +40,7 @@ class SourceReader:
 
     Args:
         catalog: The bundled guides.
-        lookup: ``core.services.lookup`` (the sample guides' capability).
+        lookup: ``core.components.services.lookup`` (the sample guides' capability).
         registry: The registered plugins by id (which feature a guide belongs to).
     """
 

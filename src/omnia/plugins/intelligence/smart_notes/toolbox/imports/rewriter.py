@@ -187,17 +187,19 @@ class ImportRewriter:
                 plan.edits.append(_Edit(*offsets.span(node), new))
 
     def _new_chain(self, dotted: str) -> str | None:
+        """Where ``dotted`` (``a.b.Name`` or deeper) lives now: a renamed name first.
+
+        Tried longest legacy module first (``cut`` from the end): a rename only ever moves a
+        name one level below its legacy module, so this must win before :meth:`new_path`'s
+        prefix match — that one matches the whole chain (the legacy module is a dotted prefix
+        of ``dotted`` too) and would otherwise always return first, leaving the rename dead.
+        """
         parts = dotted.split(".")
-        for cut in range(len(parts), 0, -1):
-            legacy = ".".join(parts[:cut])
-            rest = parts[cut:]
-            renamed = self._renamed.get((legacy, rest[0])) if rest else None
+        for cut in range(len(parts) - 1, 0, -1):
+            renamed = self._renamed.get((".".join(parts[:cut]), parts[cut]))
             if renamed is not None:
-                return ".".join([*renamed, *rest[1:]])
-            new = self.new_path(legacy)
-            if new is not None:
-                return ".".join([new, *rest])
-        return None
+                return ".".join([*renamed, *parts[cut + 1 :]])
+        return self.new_path(dotted)
 
 
 def _dotted(node: ast.expr) -> str | None:

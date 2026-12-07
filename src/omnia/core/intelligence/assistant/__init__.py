@@ -2,7 +2,7 @@
 
 Pure logic and services (ADR-047); the pane is ``gui/shell/assistant``. Nothing here imports
 ``aqt``/``anki``, nor a plugin: plugin facts come from the registry, sample guides through a
-``core.services`` capability, guides through ``core/language/guides``.
+``core.components.services`` capability, guides through ``core/language/guides``.
 
 * :mod:`.knowledge` — the guides, the samples and the code as passages, the facts sheet, the
   Anki manual's links, what a question names, the indexes over them (:class:`KnowledgeBase`)
