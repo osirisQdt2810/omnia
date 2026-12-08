@@ -39,16 +39,7 @@ jobs:
   test:
     name: Tests (${{ matrix.os }}, py${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
-    # GitHub's hosted macOS (arm64) runner pool is intermittently capacity-constrained
-    # (its own annotation: "The job was not acquired by Runner of type hosted even after
-    # multiple attempts" / "Due to capacity constraints, jobs targeting macOS arm64
-    # runners may experience longer queue times") -- seen on plain `main` pushes too, not
-    # just this file's PRs, so it is a scheduling issue, not a test hang. The job's own
-    # timeout-minutes governs how long it waits to be scheduled as well as how long it
-    # runs, and it was failing at EXACTLY 15 minutes with no runner ever acquired (so no
-    # test even started) -- the suite itself finishes in ~9 minutes once a runner starts.
-    # A longer budget on the macOS leg only gives the scheduler room to retry.
-    timeout-minutes: ${{ matrix.os == 'macos-latest' && 30 || 15 }}
+    timeout-minutes: 15
     permissions:
       contents: read
     defaults:
