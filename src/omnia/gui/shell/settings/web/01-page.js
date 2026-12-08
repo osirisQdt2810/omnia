@@ -118,8 +118,12 @@
       openedSample = current;
     }
     document.body.dataset.view = pane ? "pane" : "overview";
-    // A pane that draws another page in a frame lays the frame over the rest of the window.
-    document.body.dataset.kind = pane ? pane.getAttribute("data-kind") || "feature" : "";
+    // A pane that draws another page in a frame lays the frame over the rest of the window —
+    // except while its guide is read: that is plain content, and `.omnia-main` must scroll it
+    // (06-guide's `drawGuide`/`closeGuide` keep this attribute in step the rest of the time,
+    // the paths that do not come back through `show`: opening/closing the guide, going back).
+    const framed = pane && pane.getAttribute("data-mode") !== "guide";
+    document.body.dataset.kind = framed ? pane.getAttribute("data-kind") || "feature" : "";
     markCurrent();
     main.scrollTop = 0;
     // The heading, not the view: it names where you have arrived.
