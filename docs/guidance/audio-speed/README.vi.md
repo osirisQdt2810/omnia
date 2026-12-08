@@ -38,7 +38,7 @@ Bạn ôn một deck luyện nghe có câu ví dụ đọc quá nhanh:
 - **Một add-on khác dùng cùng phím** (thường là add-on chỉnh tốc độ âm thanh cũ): Omnia báo tên phím
   khi bật Audio Speed, và phím đó không có tác dụng. Gỡ add-on kia, hoặc nhấn **Đổi…** bên cạnh phím
   tắt trên trang của Audio Speed.
-- **Đoạn `[sound:]`** chỉ đổi tốc độ khi Anki phát âm thanh qua mpv. Audio do template tự phát thì
+- **Đoạn `[sound:]`** chỉ đổi tốc độ khi Anki phát âm thanh qua mpv. Audio do [template](../glossary/README.vi.md#card-template) tự phát thì
   luôn đổi được.
 - **Nhớ tốc độ** tắt: mỗi lần mở Anki đều bắt đầu ở `1×`.
 - **Video trên Windows** giữ ở `1×`: nó được phát bằng một chương trình riêng.
@@ -49,7 +49,7 @@ Bạn ôn một deck luyện nghe có câu ví dụ đọc quá nhanh:
 |---|---|
 | *"… đã được dùng cho …"* khi bật Audio Speed, và phím đó không có tác dụng | Một add-on khác đang giữ phím đó. Gỡ nó (*Tools → Add-ons*) hoặc chọn phím khác trên trang của Audio Speed. |
 | `Alt+]` hoặc `Alt+[` không có tác dụng | Bố cục bàn phím của bạn không gửi được tổ hợp đó. Chọn phím khác cho hai phím tắt chỉ đổi mặt trước. |
-| Thông báo có thêm *(chỉ âm thanh HTML — mpv không phải trình phát đang dùng)* | Ở máy này Anki không phát âm thanh qua mpv. Audio của template vẫn đổi tốc độ; đoạn `[sound:]` giữ ở `1×`. |
+| Thông báo có thêm *(chỉ âm thanh HTML — mpv không phải trình phát đang dùng)* | Ở máy này Anki không phát âm thanh qua mpv. Audio của [template](../glossary/README.vi.md#card-template) vẫn đổi tốc độ; đoạn `[sound:]` giữ ở `1×`. |
 | Video vẫn ở `1×` trên Windows | Bình thường: tốc độ không với tới trình phát video. Audio không bị ảnh hưởng. |
 | Nhấn phím tắt mà không nghe khác gì | Phím đó đổi mặt còn lại (thông báo ghi *(mặt trước)* hoặc *(mặt sau)*). Bạn nghe thấy sau khi thẻ lật. |
 | Về lại `1×` sau khi khởi động lại Anki | **Nhớ tốc độ** đang tắt. |

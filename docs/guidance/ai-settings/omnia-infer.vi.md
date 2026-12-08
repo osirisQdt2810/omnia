@@ -6,10 +6,10 @@ Chạy model AI ngay trên máy tính này — văn bản, nhận dạng giọng
 embedding) — không
 cần tài khoản trên mạng hay key trả phí.
 
-Bạn cài nó, chuẩn bị các model sẽ dùng, thêm nó làm endpoint trong **🔑 Key**, chọn model ở đó, rồi
-dùng như mọi nhà cung cấp khác.
+Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model sẽ dùng, thêm nó làm [endpoint](../glossary/README.vi.md#endpoint) trong **🔑 Key**, chọn model ở đó, rồi
+dùng như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác.
 
-1. **Cài.** *Cài đặt: AI* → **Runtime cục bộ**. Khi chưa cài, trang chỉ có một thẻ, **Chạy model AI
+1. **Cài.** *Cài đặt: AI* → **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**. Khi chưa cài, trang chỉ có một thẻ, **Chạy model AI
    ngay trên máy tính này**: bấm **Cài omnia-infer**.
    - Khoảng 200 MB. Chưa tải model nào.
    - Dòng hiện ra cho thấy từng bước; **Hủy** dừng việc cài và xóa những gì đã tải.
@@ -19,7 +19,7 @@ dùng như mọi nhà cung cấp khác.
 2. **Đọc danh sách model.** Khi nó chạy, **Model** liệt kê mọi model máy này chạy được, từng loại
    một: chọn một tab, **Văn bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc** hoặc **Nhúng
    câu (sentence embedding)** (chỉ loại máy này chạy được mới có tab). Trang mở ở **Văn bản**.
-   - Các dòng đầu cho biết máy này là gì (số nhân, bộ nhớ, GPU) và dung lượng đĩa runtime và trọng số
+   - Các dòng đầu cho biết máy này là gì (số nhân, bộ nhớ, GPU) và dung lượng đĩa runtime và [trọng số](../glossary/README.vi.md#trọng-số)
      model đang dùng.
    - Mỗi model ghi dung lượng, giấy phép và ngôn ngữ, cùng một nhãn cho mỗi chế độ: **CPU ✓**,
      **GPU ✓**.
@@ -40,8 +40,8 @@ dùng như mọi nhà cung cấp khác.
 
    ![Model: một model đã chuẩn bị, một model đang chuẩn bị có nút Hủy, và nút Chuẩn bị ở model thứ ba](images/o03-models.vi.png)
 
-4. **Sao chép địa chỉ và key.** Dòng omnia-infer phía trên danh sách ghi **Đang chạy**, kèm
-   **Địa chỉ** và **API key** (bấm **Hiện** để xem key). Mỗi mục có nút **Sao chép**.
+4. **Sao chép địa chỉ và key.** Dòng [omnia-infer](../glossary/README.vi.md#omnia-infer) phía trên danh sách ghi **Đang chạy**, kèm
+   **Địa chỉ** và **[API key](../glossary/README.vi.md#api-key)** (bấm **Hiện** để xem key). Mỗi mục có nút **Sao chép**.
    - Dòng ghi **Thêm nó làm endpoint trong 🔑 Key để dùng**: không có gì được thêm sẵn cho bạn.
 
    ![omnia-infer (chạy trên máy) đang chạy: Địa chỉ, API key, dòng nhắc về 🔑 Key và các nút của nó](images/o02-running.vi.png)
@@ -94,14 +94,14 @@ Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ
 
 ## Lưu ý
 
-- **Chuẩn bị ở đây, chọn trong 🔑 Key.** Chuẩn bị là cài những gì model cần để chạy; trọng số của
+- **Chuẩn bị ở đây, chọn trong 🔑 Key.** [Chuẩn bị](../glossary/README.vi.md#chuẩn-bị) là cài những gì model cần để chạy; [trọng số](../glossary/README.vi.md#trọng-số) của
   nó chỉ được tải khi bạn chọn nó trên thẻ và bấm **Lưu**. Model chưa chuẩn bị thì không có trong
   danh sách của thẻ.
 - **Nó chạy cùng Anki.** Nó tự khởi động ở chế độ nền khi Anki mở và dừng khi Anki đóng. **Dừng** giữ
   nó dừng cho tới khi bạn bấm **Khởi động lại** (hoặc **Chạy omnia-infer** trong danh sách).
 - **Chỉ máy này kết nối được tới nó,** và mỗi yêu cầu cần key của nó.
-- **Chương trình khác cũng dùng được** với **Địa chỉ** và **API key** đang hiện.
-- **Key mới thay key cũ.** Các endpoint của bạn trong **🔑 Key** đang dùng key cũ được đổi sang key
+- **Chương trình khác cũng dùng được** với **Địa chỉ** và **[API key](../glossary/README.vi.md#api-key)** đang hiện.
+- **Key mới thay key cũ.** Các [endpoint](../glossary/README.vi.md#endpoint) của bạn trong **🔑 Key** đang dùng key cũ được đổi sang key
   mới; chương trình khác thì cần dán lại key mới.
 - **Trọng số model đã tải được giữ trong thư mục `user_files/models` của add-on,** nên các bản cập
   nhật Omnia và **Cập nhật** đều giữ nguyên chúng.
@@ -119,7 +119,7 @@ Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ
 |---|---|
 | Việc cài dừng giữa chừng với một lỗi | Dòng của nó nêu bước và lý do. Kiểm tra có mạng và còn khoảng 1 GB trống, rồi **Cài** lại. |
 | Dòng ghi **Lỗi** | **Xem log** cho biết lý do. Trên Windows, phần mềm diệt virus có thể chặn nó: cho phép nó, rồi **Khởi động lại**. |
-| **Model** ghi "Hãy chạy omnia-infer để chuẩn bị hoặc gỡ model" | Bấm **Chạy omnia-infer**. Danh sách đang hiện là danh sách lần trước, bị làm mờ. |
+| **Model** ghi "Hãy chạy [omnia-infer](../glossary/README.vi.md#omnia-infer) để [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) hoặc gỡ model" | Bấm **Chạy omnia-infer**. Danh sách đang hiện là danh sách lần trước, bị làm mờ. |
 | **Model** ghi "omnia-infer không đọc được máy tính này" | Bấm **Thử lại**; **Xem log** cho biết lý do. Chỉ có nhãn CPU cho tới khi đọc được. |
 | Chuẩn bị bị lỗi | Dòng nêu lý do (ổ đầy thì ghi cần bao nhiêu). Giải phóng dung lượng, rồi **Thử lại**. |
 | Dòng của một model ghi **Đang hủy…** | Bạn đã bấm Hủy: có thể mất nửa phút. Sau đó dòng ghi **Đã hủy** cho tới khi bạn chuẩn bị lại. |
@@ -128,15 +128,15 @@ Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ
 | "… chưa được chuẩn bị trên máy tính này" sau khi **Lưu** | Chuẩn bị nó ở **Model** cho chế độ đó, rồi chọn lại. |
 | Tính năng báo chưa thiết lập model văn bản (hay giọng nói) | Thêm nó trong **🔑 Key** nếu chưa thêm, rồi chọn một model ở dòng model trên thẻ của nó và **Lưu**. |
 | Thẻ báo omnia-infer chưa chạy | Bấm **Thử lại**. Nếu bạn đã bấm **Dừng**, bấm **Khởi động lại** trước. |
-| Tải trọng số lỗi hoặc dừng | Dòng dưới các dòng model nêu lý do. Chưa có gì thay đổi: chọn lại và **Lưu**. |
+| Tải [trọng số](../glossary/README.vi.md#trọng-số) lỗi hoặc dừng | Dòng dưới các dòng model nêu lý do. Chưa có gì thay đổi: chọn lại và **Lưu**. |
 | Dòng **GPU** bị làm mờ | Không model nào của thẻ chạy trên GPU: không có gì để dừng. |
 | Một chương trình khác hỏng sau khi bấm **Key mới** | Đưa cho nó key mới. |
 
 ## Ở đâu
 
-- *Cài đặt: AI* → **Runtime cục bộ** → **omnia-infer (chạy trên máy)**: **Cài**, **Địa chỉ** và
-  **API key** kèm **Sao chép**, **Khởi động lại**, **Dừng**, **Key mới**, **Xem log**, **Gỡ cài đặt**.
-- *Cài đặt: AI* → **Runtime cục bộ** → **Model**: **Chuẩn bị**, **Hủy**, **Thử lại**, **Cập nhật**,
+- *Cài đặt: AI* → **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)** → **omnia-infer (chạy trên máy)**: **Cài**, **Địa chỉ** và
+  **[API key](../glossary/README.vi.md#api-key)** kèm **Sao chép**, **Khởi động lại**, **Dừng**, **Key mới**, **Xem log**, **Gỡ cài đặt**.
+- *Cài đặt: AI* → **Runtime cục bộ** → **Model**: **[Chuẩn bị](../glossary/README.vi.md#chuẩn-bị)**, **Hủy**, **Thử lại**, **Cập nhật**,
   **⋯** (Gỡ), các tab loại và các cỡ trên mỗi thẻ.
-- *Cài đặt: AI* → **🔑 Key** → endpoint bạn thêm cho nó → các dòng model, mỗi dòng có **CPU | GPU**,
+- *Cài đặt: AI* → **🔑 Key** → [endpoint](../glossary/README.vi.md#endpoint) bạn thêm cho nó → các dòng model, mỗi dòng có **CPU | GPU**,
   rồi **Lưu**.

@@ -46,7 +46,7 @@ In the Desktop Clipper you can also press:
 - **Smart Notes fills only note types it is set up for.** See the
   [Smart Notes guide](../smart-notes/README.md).
 - **Regenerating from the lookup panel** needs **Regenerate from clippers** on, in Smart Notes'
-  options. It replaces what the field holds, your own edits too.
+  options. It replaces what the [field](../glossary/README.md#field) holds, your own edits too.
 
 ## When something looks wrong
 
@@ -55,7 +55,7 @@ In the Desktop Clipper you can also press:
 | **(+)** adds nothing | Check that Anki is open and AnkiConnect installed (code 2055492159); for the Web Clipper, that AnkiConnect allows it |
 | No 🔍 and no 🪄 beside the selection | Word lookup is off in that clipper, or the clipper is out of date: update it from **Integrations** |
 | *Phrase Check is switched off in Omnia* | Switch Phrase Check on: Tools → Omnia → **Phrase Check** |
-| A new note has only the word and its sentence | Tick the clipper's box in **Integrations**; check that Smart Notes is on and set up for that note type |
+| A new note has only the word and its sentence | Tick the clipper's box in **Integrations**; check that Smart Notes is on and set up for that [note type](../glossary/README.md#note-type) |
 | The lookup panel's regenerate buttons are dimmed | Switch **Regenerate from clippers** on in Smart Notes' options |
 | *Word Lookup could not start: port 8766 is in use…* | Another program holds that port. Open **Lookup…** on a clipper's row in **Integrations**, pick another **Service port** and press **Save** |
 

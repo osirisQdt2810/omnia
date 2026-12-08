@@ -3,7 +3,7 @@
 ## How to use
 
 Conversation View shows the whole interview conversation around a card, turn by turn.
-It comes with the **Interview Speaking** sample, and it is on for that sample's note type.
+It comes with the **Interview Speaking** sample, and it is on for that sample's [note type](../glossary/README.md#note-type).
 
 You practise a mock interview whose answers are split over several cards.
 
@@ -53,12 +53,12 @@ You practise a mock interview whose answers are split over several cards.
 
 | You see | What to do |
 |---|---|
-| No 💬 button | Check it is on for the note type, and the note has a `thread::` tag. Then show the next card |
+| No 💬 button | Check it is on for the [note type](../glossary/README.md#note-type), and the note has a `thread::` tag. Then show the next card |
 | The button is gone from your own note type after an update | It now runs per note type. Add your note type on **Features** |
 | The button is gone from Interview Speaking cards | An earlier version switched it off. Tick **Show the button** |
 | *Nothing to show yet…* | No note has both a turn tag and a part tag. Add them to the answer notes |
 | A note is missing from the panel | It has no part tag, no turn tag, or a turn that is not a number |
-| The question or answer is empty | The note type uses other field names. Pick its **Question field** and **Answer field** |
+| The question or answer is empty | The note type uses other [field](../glossary/README.md#field) names. Pick its **Question field** and **Answer field** |
 | Notes of another conversation appear | They share the thread tag. Give each conversation its own name |
 | The button covers part of your card | Set **Position** to **In the card (else top left)**, or another corner |
 | *This note no longer exists.* | The note was deleted. Show the next card |

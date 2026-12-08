@@ -6,7 +6,7 @@ Omnia's only addition. [omnia-infer](https://github.com/osirisQdt2810/omnia-infe
 of it; this page matches its 0.7.0 release, whose whole API is described by its own OpenAPI
 document (`GET /openapi.json` on a running server, `docs/openapi.json` in its repository).
 
-A server may start with no model at all: omnia-infer installed from Omnia does. It then lists no
+A server may start with no model at all: [omnia-infer](../glossary/README.md#omnia-infer) installed from Omnia does. It then lists no
 model of that kind, answers a text or speech request with `501` (`not_configured`), and is given
 its models through the `/admin` API below.
 
@@ -23,7 +23,7 @@ Every request carries `Authorization: Bearer <token>`. Refuse a missing or wrong
 ```
 
 Omnia shows `error.message` to the user, so write it as a sentence. A server that has no tokens
-accepts any value, and its users type anything as the API key.
+accepts any value, and its users type anything as the [API key](../glossary/README.md#api-key).
 
 A server may give some tokens an **admin** scope: only those may change the server (its models
 and their modes, `PUT /admin/selection` below). A valid token without it is refused with `403` and
@@ -152,7 +152,7 @@ playground, Voice Answer's Pronunciation check) Omnia sends `response_format=ver
 `json`, and its words are shown without timing.
 
 `model` is the model to answer with, never a hint. A server that does not serve it refuses the
-request instead of answering with another speech model; omnia-infer answers `404`
+request instead of answering with another speech model; [omnia-infer](../glossary/README.md#omnia-infer) answers `404`
 with `{"error": {"message": "…", "type": "model_not_served"}}`, its message naming the models it
 serves, and Omnia shows that message. A reply whose `model` names another model than the one
 sent is not shown: Omnia says the server isn't serving the model picked, and which one it serves.
@@ -167,11 +167,11 @@ OpenAI-compatible server, and its card keeps its plain lists, with no mode. An o
 than 0.7 (its `/health` names an older version, or none) is said to be too old, and none of its
 `/admin` routes is asked.
 
-A model is **prepared** on a server before it can be picked there: its runtime (the environment
+A model is **[prepared](../glossary/README.md#prepare)** on a server before it can be picked there: its runtime (the environment
 it needs) is installed for a mode. Preparing is the operator's: on a learner's own computer,
-Omnia's **Native runtimes**; on any other server, its operator, with omnia-infer's own command line.
+Omnia's **[Native runtimes](../glossary/README.md#native-runtimes)**; on any other server, its operator, with omnia-infer's own command line.
 Omnia never prepares a model on a remote server, and a pick never prepares one. A pick downloads
-the model's missing weights, then loads it.
+the model's missing [weights](../glossary/README.md#weights), then loads it.
 
 | Request | Token | Answer |
 |---|---|---|
@@ -212,4 +212,4 @@ Add an endpoint for it in Omnia ([how](README.md)), then:
   image models under **Image model**, speech models under **Speech model**.
 - **Run test** on the **Text** tab answers, and so does the **Image** tab if you serve images, and
   the **Speech** playground if you serve speech.
-- The same card with a wrong **API key** is refused with your server's message.
+- The same card with a wrong **[API key](../glossary/README.md#api-key)** is refused with your server's message.

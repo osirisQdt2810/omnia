@@ -1,0 +1,121 @@
+{
+  "guide": "glossary",
+  "note_types": [
+    {
+      "name": "Speaking (demo)",
+      "fields": ["Front", "Back", "KeyPhrases"],
+      "templates": [
+        {
+          "name": "Speak",
+          "front": "<div class=prompt>{{Front}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Back}}"
+        }
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    },
+    {
+      "name": "Phrasal Verbs (demo)",
+      "fields": ["Meaning", "Phrasal"],
+      "templates": [
+        {
+          "name": "Meaning → Phrasal",
+          "front": "<div class=prompt>{{Meaning}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Phrasal}}"
+        }
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    }
+  ],
+  "notes": [
+    {
+      "key": "typed",
+      "note_type": "Basic (type in the answer)",
+      "fields": {"Front": "to make someone extremely interested", "Back": "fascinate"}
+    },
+    {
+      "key": "routine",
+      "note_type": "Speaking (demo)",
+      "fields": {
+        "Front": "Describe your morning routine.",
+        "Back": "I wake up at seven, have breakfast, take the bus to work and listen to a podcast on the way.",
+        "KeyPhrases": "wake up || have breakfast || take the bus || listen to a podcast"
+      }
+    },
+    {
+      "key": "give_up",
+      "note_type": "Phrasal Verbs (demo)",
+      "fields": {"Meaning": "to stop trying to do something", "Phrasal": "give up"}
+    },
+    {
+      "key": "give_in",
+      "note_type": "Phrasal Verbs (demo)",
+      "fields": {
+        "Meaning": "to finally agree to something you refused before",
+        "Phrasal": "give in"
+      }
+    },
+    {
+      "key": "take_up",
+      "note_type": "Phrasal Verbs (demo)",
+      "fields": {"Meaning": "to start a new hobby or activity", "Phrasal": "take up"}
+    },
+    {
+      "key": "find_out",
+      "note_type": "Phrasal Verbs (demo)",
+      "fields": {"Meaning": "to learn a fact you did not know", "Phrasal": "find out"}
+    }
+  ],
+  "enable": ["voice_answer", "word_mastery"],
+  "config": {
+    "voice_answer": {
+      "language": "en",
+      "grade_from_coverage": true,
+      "note_types": {
+        "Speaking (demo)": {"answer_fields": "Back", "key_phrases_field": "KeyPhrases"}
+      }
+    },
+    "word_mastery": {
+      "note_types": {
+        "Phrasal Verbs (demo)": {
+          "enabled": true,
+          "truth_templates": ["Meaning → Phrasal"],
+          "core_templates": [],
+          "relation_templates": [],
+          "answer_field": "Phrasal"
+        }
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "01-typing-box",
+      "surface": "reviewer",
+      "cards": ["typed"],
+      "langs": ["en"],
+      "steps": [{"do": "type", "text": "fasci"}],
+      "crop": {"selector": "#qa", "pad": 16}
+    },
+    {
+      "id": "02-key-phrases",
+      "surface": "reviewer",
+      "cards": ["routine"],
+      "steps": [
+        {
+          "do": "speak",
+          "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work."
+        }
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "03-quiz",
+      "surface": "reviewer",
+      "cards": ["give_up", "give_in", "take_up", "find_out"],
+      "steps": [
+        {"do": "wait_for", "js": "document.querySelectorAll('.omw-ov__option').length >= 4"},
+        {"do": "wait", "ms": 300}
+      ],
+      "crop": "card"
+    }
+  ]
+}

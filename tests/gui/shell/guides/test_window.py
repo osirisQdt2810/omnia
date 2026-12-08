@@ -36,7 +36,12 @@ class _View:
 
     def show_texts(self, texts, language, *, base_dir=None, suffix="") -> str:
         self.shown.append(texts.get(language, texts["en"]))
+        self.scrolled_to = ""
         return language
+
+    def scroll_to_heading(self, words: str) -> bool:
+        self.scrolled_to = words
+        return True
 
     def relanguage(self) -> None:
         self.relanguaged += 1
@@ -113,3 +118,39 @@ class TestTheGuideWindowMirrorsOmniasLanguage:
         dialog = window(_Repo(), [])
 
         assert not hasattr(dialog, "_on_language")
+
+
+class TestALinkToATerm:
+    """The Sample Library's guide window opens a glossary term at the term, in its language."""
+
+    @pytest.mark.parametrize(
+        "language,href,heading",
+        [
+            ("en", "../glossary/README.md#typing-box", "Typing box"),
+            ("vi", "../glossary/README.vi.md#ô-gõ", "Ô gõ"),
+        ],
+    )
+    def test_the_page_opens_scrolled_to_the_term(
+        self, window, tmp_path, language, href, heading
+    ):
+        from omnia.core.language.guides import GuideCatalog
+
+        (tmp_path / "glossary").mkdir()
+        (tmp_path / "glossary" / "README.md").write_text(
+            "# Terms\n\n## Anki · Notes and cards\n\n### Typing box\n\nA box.\n",
+            encoding="utf-8",
+        )
+        (tmp_path / "glossary" / "README.vi.md").write_text(
+            "# Thuật ngữ\n\n## Anki · Note và thẻ\n\n### Ô gõ\n\nMột ô.\n",
+            encoding="utf-8",
+        )
+        (tmp_path / "x").mkdir()
+        (tmp_path / "x" / "README.md").write_text("# Guide\n", encoding="utf-8")
+        i18n.set_language(language)
+        dialog = window(_Repo(), [])
+        dialog._catalog = GuideCatalog(tmp_path)
+
+        dialog._on_link(href)
+
+        assert dialog._document.path == "glossary/README.md"
+        assert dialog._view.scrolled_to == heading

@@ -38,10 +38,10 @@ The levels, by words you can recall now:
 
 ## Watch out
 
-- **Vocabulary only.** Grammar, listening and speaking are not measured.
+- **Vocabulary only.** Grammar, listening and speaking are not [measured](../glossary/README.md#measured-grade).
 - **Every deck counts.** A non-English deck moves the number too.
-- **FSRS works best.** Without it, Cultivation guesses memory from the interval, which is rougher.
-  The page warns when cards have no FSRS memory state.
+- **FSRS works best.** Without it, Cultivation guesses memory from the [interval](../glossary/README.md#interval), which is rougher.
+  The page warns when cards have no [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) memory state.
 - **Nothing before the start day counts** until you review it again.
 - **It only reads.** Cultivation never changes a card, a note or a deck.
 - **Off, you can still set it up.** Its page opens on **How it counts**: set **Counting since**
@@ -53,7 +53,7 @@ The levels, by words you can recall now:
 |---|---|
 | 0 words right after switching on | Expected: nothing counts before your first review on the start day. Review some cards |
 | The level moves when you study a non-English deck | Expected: every deck counts |
-| *…cards have no FSRS memory state…* | Deck options → FSRS → switch it on, then Optimize |
+| *…cards have no FSRS memory state…* | Deck options → [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) → switch it on, then Optimize |
 | **Today** shows a dash | The first recorded day. It fills in tomorrow |
 | **Counting since** jumps back to the old day | You picked a day after today. Pick today or earlier |
 | The page shows "undefined" after an update | Restart Anki |

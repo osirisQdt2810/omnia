@@ -56,3 +56,62 @@ class TestHeadingWords:
 
     def test_plain_words_are_kept(self):
         assert GuideSections.heading_words("  How to use ") == "How to use"
+
+
+_GLOSSARY = """# Terms
+
+Lead.
+
+## Anki · Notes and cards
+
+### Note type
+
+The kind of note.
+
+### Typing box
+
+`{{type:Back}}`.
+
+```
+### not a heading
+```
+
+## Omnia · Grading
+
+### Measured grade
+
+From your answer.
+"""
+
+
+class TestAnchors:
+    def test_a_slug_is_githubs(self):
+        assert GuideSections.slug("Ease / grade buttons") == "ease--grade-buttons"
+        assert GuideSections.slug("Omnia's **default**") == "omnias-default"
+        assert GuideSections.slug("Anki · Notes and cards") == "anki--notes-and-cards"
+        assert GuideSections.slug("Ô gõ") == "ô-gõ"
+
+    def test_a_term_is_found_as_its_section_and_its_heading_in_it(self):
+        assert GuideSections.find(_GLOSSARY, "note-type") == (0, 0)
+        assert GuideSections.find(_GLOSSARY, "typing-box") == (0, 1)
+        assert GuideSections.find(_GLOSSARY, "measured-grade") == (1, 0)
+
+    def test_a_section_heading_is_found_as_the_section_itself(self):
+        assert GuideSections.find(_GLOSSARY, "omnia--grading") == (1, -1)
+
+    def test_no_such_heading_and_a_heading_in_code_are_not_found(self):
+        assert GuideSections.find(_GLOSSARY, "nowhere") is None
+        assert GuideSections.find(_GLOSSARY, "not-a-heading") is None
+        assert GuideSections.find(_GLOSSARY, "") is None
+
+    def test_a_place_is_named_back_on_another_version_of_the_page(self):
+        vietnamese = _GLOSSARY.replace("### Typing box", "### Ô gõ")
+
+        assert GuideSections.anchor(vietnamese, 0, 1) == "ô-gõ"
+        assert GuideSections.heading_at(vietnamese, 0, 1) == "Ô gõ"
+        assert GuideSections.heading_at(vietnamese, 1, -1) == "Omnia · Grading"
+
+    def test_a_place_that_is_not_there_has_no_anchor(self):
+        assert GuideSections.anchor(_GLOSSARY, 0, -1) == ""
+        assert GuideSections.anchor(_GLOSSARY, 0, 7) == ""
+        assert GuideSections.anchor(_GLOSSARY, 5, 0) == ""

@@ -9,7 +9,8 @@ pipe tables, fenced code, rules, and inline code, bold, italic, links and images
 
 EVERYTHING is escaped before any of it becomes markup: raw HTML in a guide is shown as text,
 never let in. A link is drawn without a target the page would follow; the page sends where it
-points to Python, which decides (``catalog.GuideCatalog.follow``). An image is drawn only from
+points to Python, which decides (``catalog.GuideCatalog.follow``). A heading carries its anchor
+(``data-anchor``, :meth:`GuideSections.slug`), which a link to it scrolls to. An image is drawn only from
 what :class:`GuideMarkdown`'s owner resolves it to (a ``data:`` URI of a file inside the
 guides), else its words are shown.
 
@@ -24,10 +25,11 @@ from collections.abc import Callable
 from typing import Optional
 
 from omnia.core.language.guides.sections import CODE as _CODE
+from omnia.core.language.guides.sections import HEADING as _HEADING
 from omnia.core.language.guides.sections import LINK as _LINK
+from omnia.core.language.guides.sections import GuideSections
 
 _FENCE = re.compile(r"^ {0,3}(```|~~~)")
-_HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$")
 _RULE = re.compile(r"^ {0,3}([-*_])(?:\s*\1){2,}\s*$")
 _QUOTE = re.compile(r"^ {0,3}>\s?(.*)$")
 _ITEM = re.compile(r"^( *)([-*+]|\d{1,9}[.)])\s+(.*)$")
@@ -69,8 +71,11 @@ class GuideMarkdown:
                 i = self._fence(lines, i, out)
             elif _HEADING.match(line):
                 match = _HEADING.match(line)
-                level = len(match.group(1))
-                out.append(f"<h{level}>{self.inline(match.group(2))}</h{level}>")
+                level, words = len(match.group(1)), match.group(2)
+                anchor = html.escape(GuideSections.slug(words))
+                out.append(
+                    f'<h{level} data-anchor="{anchor}">{self.inline(words)}</h{level}>'
+                )
                 i += 1
             elif _RULE.match(line):
                 out.append("<hr>")

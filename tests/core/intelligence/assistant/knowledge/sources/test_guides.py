@@ -49,6 +49,23 @@ class TestPassages:
         assert all(len(p.text) <= GuideSource.MAX_CHARS for p in passages)
         assert len({p.id for p in passages}) == len(passages)
 
+    def test_a_link_to_a_glossary_term_is_read_as_its_words(self):
+        text = (
+            "# Typing\n\n## Watch out\n\n"
+            "`Alt+[` does nothing. A [typing box](../glossary/README.md#typing-box) and "
+            "[ô gõ](../glossary/README.vi.md#ô-gõ); a [card](#card) here.\n"
+            "See [Grading Status](../grading-status/README.md).\n"
+        )
+        document = GuideDocument("t/README.md", None, {"en": text})  # type: ignore[arg-type]
+
+        [passage] = GuideSource.cut(document, kind="guide", key="t")
+
+        assert passage.text == (
+            "`Alt+[` does nothing. A typing box and ô gõ; a card here.\n"
+            # A link to another guide stays: the picker follows it (Grading order: see …).
+            "See [Grading Status](../grading-status/README.md)."
+        )
+
     def test_a_missing_root_has_no_passages(self, tmp_path):
         source = GuideSource(GuideCatalog(tmp_path / "missing"))
 

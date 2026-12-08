@@ -20,7 +20,7 @@ from aqt.qt import QDialog, QDialogButtonBox, QLabel, Qt, QVBoxLayout, QWidget
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language import i18n
-from omnia.core.language.guides import GuideCatalog, GuideDocument
+from omnia.core.language.guides import GuideCatalog, GuideDocument, GuideSections
 from omnia.core.language.i18n import t, tr
 from omnia.core.system import anki_compat
 from omnia.gui.shell.guides.view import GuideView
@@ -110,12 +110,19 @@ class GuideDialog(QDialog):
         self._view.relanguage()
         self._show()
 
-    def _show(self) -> None:
-        self._view.show_texts(
+    def _show(self, section: int = 0, heading: int = -1) -> None:
+        """Show the page; scrolled to a heading when a link named one (a glossary term)."""
+        shown = self._view.show_texts(
             self._document.texts,
             i18n.language(),
             base_dir=self._document.directory,
         )
+        if section > 0 or heading >= 0:
+            words = GuideSections.heading_at(
+                self._document.text_in(shown), section, heading
+            )
+            if words:
+                self._view.scroll_to_heading(words)
 
     def _on_link(self, href: str) -> None:
         link = self._catalog.follow(self._document, href)
@@ -123,7 +130,7 @@ class GuideDialog(QDialog):
             anki_compat.open_external_url(link.external)
         elif link.document is not None:
             self._document = link.document
-            self._show()
+            self._show(link.section, link.heading)
 
 
 def open_plugin_guide(

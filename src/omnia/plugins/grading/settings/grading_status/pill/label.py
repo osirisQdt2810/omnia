@@ -31,11 +31,13 @@ _NO_GRADERS = Text(
     "Không có tính năng chấm điểm nào đang bật, nên không gì đổi điểm của bạn: "
     "nút bạn nhấn được giữ nguyên.",
 )
-_STEPS_ASIDE_STATE = Text("steps aside", "nhường lại")
+_STEPS_ASIDE_STATE = Text("steps aside: measured grade", "nhường: đã có điểm đo được")
 _STEPS_ASIDE = Text(
     "A measured grade decides this card; this rule only caps grades nothing measured.",
     "Điểm đã đo quyết định thẻ này; quy tắc này chỉ hạ những điểm không do đo đạc.",
 )
+#: The tip of a dimmed row: a feature that is on but does nothing to this card.
+_NOT_ACTING = Text("Not acting on this card.", "Không tác động lên thẻ này.")
 _VERDICT = Text("→ {grade} by {name}", "→ {grade} do {name}")
 _LAST_CARD = Text("Last card: {grade} by {name}", "Thẻ trước: {grade} do {name}")
 
@@ -94,6 +96,7 @@ class GradingReport:
                     "state": tr(s.state),
                     "reason": tr(s.reason),
                     "applies": s.applies,
+                    "tip": "" if s.applies else tr(_NOT_ACTING),
                 }
                 for s in self.shown_statuses()
             ],

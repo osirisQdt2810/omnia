@@ -70,10 +70,13 @@
   width: 290px;
   max-width: 100%;
   padding: 8px 10px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  /* Opaque, so the card never shows through it: Omnia's popover tokens where the page has
+   * them, the system's own popover colours in Anki's reviewer, which has none. */
+  border: 1px solid var(--hairline-strong, ButtonBorder);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  background: var(--popover, Canvas);
+  color: var(--fg, CanvasText);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   white-space: normal;
 }
 #omnia-grading-status:hover .omnia-gs__panel,
@@ -130,8 +133,9 @@
 .nightMode #omnia-grading-status .omnia-gs__panel,
 .night_mode #omnia-grading-status .omnia-gs__panel,
 .night-mode #omnia-grading-status .omnia-gs__panel {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(32, 33, 38, 0.97);
+  border-color: var(--hairline-strong, rgba(255, 255, 255, 0.16));
+  background: var(--popover, #202126);
+  color: var(--fg, #e5e7eb);
 }
 .nightMode #omnia-grading-status .omnia-gs__last,
 .nightMode #omnia-grading-status .omnia-gs__reason,
