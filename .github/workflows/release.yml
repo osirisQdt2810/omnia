@@ -1,166 +1,154 @@
-# Publish the built `.ankiaddon` for a main commit whose CI went green — the FAST lane.
+# Cut a release from a version tag: build the `.ankiaddon`, publish ONE GitHub release for the
+# tag, then upload that same file to the AnkiWeb listing.
 #
-# These are builds, not releases: one per merge, tagged `build-YY.MM.<run>` and marked
-# pre-release so "latest" keeps pointing at something a person chose to publish. The slow lane is
-# ankiweb.yml, which fires on a `v*` tag and updates the public listing; keeping the two tag
-# namespaces apart is what stops a merge from ever looking like a release.
+# A release is a deliberate act, not a side effect of merging: a person picks the version, tags
+# `v<x.y.z>` on main and pushes the tag (.claude/WORKFLOW.md → "How to cut a release"). One
+# release bundles every PR merged since the previous `v*` tag, and its notes list them.
 #
-# The artifact is the same one `scripts/packaging/build_addon.py` produces locally — source package +
-# vendor + config templates, minus the TTS weights — so what a machine installs is what this
-# repo builds, not a hand-assembled folder someone copied over.
+# The artifact is the same one `scripts/packaging/build_addon.py` produces locally — source
+# package + vendor + config templates, minus the TTS weights — so what a machine installs is what
+# this repo builds, not a hand-assembled folder someone copied over.
 #
-# **Why it is also dispatchable.** A PR merged by the auto-merge job is pushed with the
-# repository's own `GITHUB_TOKEN`, and GitHub deliberately does not start workflow runs for
-# events that token causes — the recursion guard. So `push: main` fires for a human's merge and
-# never for the bot's, which is why `ci.yml` had not run on main since 2026-08-24 while a dozen
-# PRs went in. The auto-merge job therefore calls this workflow itself with the commit it just
-# created; see `pr-pipeline.yml`.
+# **AnkiWeb gets the release's own asset.** The `ankiweb` job downloads `omnia.ankiaddon` from
+# the release the `release` job just made, rather than building again, so the file on AnkiWeb and
+# the file on GitHub are byte-for-byte the same package. AnkiWeb keeps exactly one published build
+# per branch, so this upload replaces what every existing user gets on their next update check —
+# which is why it hangs off a tag a person pushes and nothing else.
 #
-# **Why `workflow_run` and not `push`.** A `push: main` trigger would start this alongside the
-# suite and finish first (zip + upload is about a minute; the Windows leg of CI is five), so a
-# one-liner pushed straight to main — which CLAUDE.md allows for small edits, bypassing the PR
-# pipeline — could be the newest Release before its own test run went red. The machine that then
-# installs it is the test box this exists for.
+# **AnkiWeb has no public upload API.** Its own docs say to use the Upload button on the site, and
+# an Anki maintainer has stated on the official forum that the Terms do not currently permit
+# third-party API access. The owner of the account chose to automate it anyway, which is theirs to
+# choose — but the right shape for that choice is a handful of deliberate publishes.
 #
-# **Why not a job inside ci.yml behind `needs: test`.** That orders it correctly and still leaves
-# it killable: ci.yml's workflow-level `cancel-in-progress: true` cancels the ENTIRE in-flight
-# run when a newer push arrives, every job included, and a job-level concurrency group does not
-# exempt it — it only gives that job its own queue. A cancellation landing between
-# `gh release create` and the asset upload leaves a tag with nothing on it, and the retry path
-# below lives inside the job that just got killed. Here the publish gets a run of its own that
-# `ci-main` cannot reach.
-#
-# **Why this lane never touches AnkiWeb.** That listing keeps exactly one published build per
-# branch, so an upload replaces what every existing user gets on their next update check — which
-# is a decision, not a consequence of merging. It happens in `ankiweb.yml`, on a `v*` tag that a
-# person pushes. A Release here is additive instead: the previous build stays downloadable and
-# the tag records which commit it came from.
-#
-# Docs-only and test-only commits publish nothing: there is no new add-on in them, and a release
-# per README typo trains everyone to ignore the release list.
+# **The session is a credential in a PUBLIC repository whose action logs anyone can read.** It
+# reaches the script through the environment only — never a command line, which shows up in logs
+# and in `ps` — is never echoed, and is never transformed, because GitHub masks a secret by
+# matching it exactly and a base64 or a split defeats that. This workflow cannot run on
+# `pull_request`, so no PR can reach the secret at all.
 
 name: Release
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-  # Called by the auto-merge job with the merge commit it just made, because a bot merge starts
-  # no push-triggered run of its own.
+  push:
+    tags: ["v*"]
+  # A manual re-run for a tag that already exists — after a transient failure, or to publish a tag
+  # pushed while this workflow was disabled. It rebuilds, re-uploads the asset and re-publishes to
+  # AnkiWeb, so dispatching it for an OLD tag puts that old build back on AnkiWeb.
   workflow_dispatch:
     inputs:
-      sha:
-        description: The commit to build and tag (defaults to this branch's tip)
-        required: false
+      tag:
+        description: The existing v<x.y.z> tag to build, release and publish
+        required: true
         type: string
 
 concurrency:
-  group: release-main
-  cancel-in-progress: false # a release half-created is worse than one that waits
+  group: release
+  cancel-in-progress: false # a release or an upload half-sent is not something to race
 
 permissions:
-  contents: write # creates the release and uploads the asset
+  contents: read
+
+env:
+  # The tag being released: the pushed one, or the dispatch input.
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
-  publish:
-    name: Build and publish
-    # Only for a green CI run on main. A red run means the commit is not shippable, and a green
-    # one on a branch is not what anyone installs.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main')
+  release:
+    name: Build and release
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      # The commit that was actually tested — the input when dispatched, the run's head
-      # otherwise. NOT `github.sha`: in a workflow_run that is the default branch's tip at
-      # dispatch time, which drifts the moment another merge lands, and the asset and the tag
-      # would then describe different code.
-      BUILT_SHA: ${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
+    permissions:
+      contents: write # creates the release and uploads the asset
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
-          # Two commits, so the push can be diffed against what it replaced. LFS is deliberately
-          # OFF: the only LFS files are the `.onnx` voice weights, which the build excludes —
-          # pulling 60 MB to throw it away would cost every run.
-          fetch-depth: 2
+          ref: refs/tags/${{ env.TAG }}
+          # Full history and every tag: the notes are "what changed since the previous v* tag",
+          # and the guard below needs origin/main. LFS is deliberately OFF: the only LFS files are
+          # the `.onnx` voice weights, which the build excludes.
+          fetch-depth: 0
           lfs: false
           # The companion repositories (public): the build packs their source into the
           # Assistant's knowledge bundle (scripts/packaging/knowledge_bundle.py, ADR-069).
           submodules: true
 
-      - name: Decide whether there is anything to publish
-        id: scope
+      - name: Refuse a tag that is not a version on main
         run: |
-          changed=$(git diff --name-only HEAD~1 HEAD)
-          echo "Changed files:"; echo "$changed"
-          # Anything outside these paths ends up in the add-on a user runs. The `.md` rule is
-          # deliberately TOP-LEVEL only (`^[^/]*\.md$`): `models/piper/README.md` and
-          # `vendor/README.md` are packaged, and the first is where the hand-drop-an-`.onnx`
-          # workaround is written down — a build that shipped a stale copy of that would be a
-          # build that lies about how to fix a broken voice.
-          # `docs/samples/` and `docs/guidance/` are the exceptions to `docs/`: the Sample Library's
-          # samples and the in-app guides ship as the add-on's `samples/` and `guidance/`, so an
-          # edit to either is an add-on change.
-          shipped=$( { printf '%s\n' "$changed" | grep -vE '^(tests/|docs/|\.claude/|\.github/|requirements/|deploy/)|^[^/]*\.md$'; printf '%s\n' "$changed" | grep -E '^docs/(samples|guidance)/'; } || true)
-          if [ -z "$shipped" ]; then
-            echo "Only docs/tests changed — nothing to publish."
-            echo "ship=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ship=true" >> "$GITHUB_OUTPUT"
+          # The tag becomes the `human_version` Anki shows beside the add-on, and this run replaces
+          # the build EVERY AnkiWeb user gets — so "I tagged the wrong thing" has to stop here.
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG is not a v<x.y.z> version tag."
+            exit 1
+          fi
+          # Everything on main went through the PR pipeline (matrix + review) to get there; a
+          # commit on a branch did not.
+          if ! git merge-base --is-ancestor "$TAG^{commit}" origin/main; then
+            echo "::error::$TAG points at a commit that is not on main. Tag a commit on main."
+            exit 1
           fi
 
       - uses: actions/setup-python@v5
-        if: steps.scope.outputs.ship == 'true'
         with:
           python-version: "3.13"
 
-      - name: Name the release
-        if: steps.scope.outputs.ship == 'true'
-        id: name
-        run: |
-          # `build-` so these can never be mistaken for the `v*` tags that publish to AnkiWeb —
-          # a tag push is the deliberate act, and this one happens on every merge. Calendar
-          # dated like Anki itself, with the run number as the serial so two merges in one month
-          # cannot collide.
-          echo "tag=build-$(date -u +%y.%m).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-
       - name: Build the add-on
-        if: steps.scope.outputs.ship == 'true'
         env:
           # Stamped into the shipped manifest as `human_version`, which is what Anki shows beside
-          # the add-on — the only way someone at another machine can tell which build they have.
-          OMNIA_BUILD_VERSION: ${{ steps.name.outputs.tag }}
+          # the add-on. The tag IS the version a user sees.
+          OMNIA_BUILD_VERSION: ${{ env.TAG }}
         run: python -m scripts.packaging.build_addon
 
       - name: Publish the release
-        if: steps.scope.outputs.ship == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.name.outputs.tag }}
         run: |
-          notes="An automatic build of every merge — not a published release. The AnkiWeb
-          listing is updated from a \`v*\` tag instead.
-
-          Built from ${BUILT_SHA}.
-
-          $(git log -1 --pretty=%s "${BUILT_SHA}")
-
-          Install: Anki → Tools → Add-ons → Install from file… and pick \`omnia.ankiaddon\`."
-          # --target pins the tag to the commit this job BUILT. Without it `gh` creates the tag
-          # from whatever main points at when the call lands, so a merge that arrived while this
-          # run was working would leave the tag resolving to code the asset does not contain —
-          # and the next person bisecting a bad build reads the wrong diff.
+          # The previous version tag on this tag's history; the notes list every PR merged since
+          # it. GitHub's generated notes give each PR's title and number from the PRs themselves,
+          # which a merge commit's message does not reliably carry.
+          since=()
+          if previous=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null); then
+            echo "Previous release tag: $previous"
+            since=(--notes-start-tag "$previous")
+          fi
+          notes="Install: Anki → Tools → Add-ons → Install from file… and pick \`omnia.ankiaddon\`,
+          or get it from AnkiWeb with the code \`726991726\`."
+          # --verify-tag: the tag must already exist — this never creates one, so the release can
+          # only ever describe the commit a person tagged.
           #
-          # The `||` branch makes a re-run idempotent. `run_number` is fixed across re-runs, so
-          # "Re-run failed jobs" after a transient upload failure would otherwise hit
-          # "release already exists" forever, and the only way out would be deleting the release
-          # by hand — exactly the manual step this exists to remove.
+          # The `||` branch makes a re-run idempotent: "Re-run failed jobs" after a transient
+          # upload failure would otherwise hit "release already exists" forever.
           gh release create "$TAG" dist/omnia.ankiaddon \
-            --target "${BUILT_SHA}" \
+            --verify-tag \
             --title "$TAG" \
-            --prerelease \
             --notes "$notes" \
+            --generate-notes "${since[@]}" \
           || gh release upload "$TAG" dist/omnia.ankiaddon --clobber
+
+  ankiweb:
+    name: Upload to AnkiWeb
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # downloads the release asset; the listing text comes from the tagged tree
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # docs/ankiweb.md — the listing's description, sent with every upload — as it was at the
+          # tag. No submodules and no LFS: nothing is built here.
+          ref: refs/tags/${{ env.TAG }}
+          lfs: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Download the release's package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --pattern omnia.ankiaddon --dir dist
+
+      - name: Upload
+        env:
+          OMNIA_ANKIWEB_COOKIE: ${{ secrets.ANKIWEB_COOKIE }}
+        run: python -m scripts.release.publish_ankiweb dist/omnia.ankiaddon "$TAG"
