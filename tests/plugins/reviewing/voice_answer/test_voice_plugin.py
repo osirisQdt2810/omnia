@@ -133,7 +133,8 @@ class TestWhatItSays:
         for half in (str(tooltip), tooltip.vi):
             assert "speech runtime" not in half
             assert "Native runtimes" not in half and "Runtime cục bộ" not in half
-        assert "Speech recognition" in str(tooltip)
+        assert "AI → Settings → Speech (" in str(tooltip)
+        assert "AI → Cài đặt → Giọng nói (" in tooltip.vi
         assert "Sentence vectors" in str(tooltip)
         assert "vector câu" in tooltip.vi
         assert "offline and free" not in str(tooltip)

@@ -35,8 +35,8 @@ lockout of the address.
 
 ### `GET BASE/models`: what the model pickers offer
 
-Omnia asks for this when a Keys card with a Base URL opens, after **Save**, and when the user
-picks **Retry** in one of the card's model lists.
+Omnia asks for this when a Keys card with a Base URL opens, after **Save**, and each time the
+user opens one of the card's model lists.
 
 ```json
 {"object": "list", "data": [

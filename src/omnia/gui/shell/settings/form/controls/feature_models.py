@@ -54,11 +54,12 @@ INTRO = Text(
 )
 #: Said once a choice is stored.
 SAVED = Text("Saved", "Đã lưu")
-#: Each kind of AI work as AI settings' own tabs name it.
+#: Each kind of AI work as AI settings' own tabs and the 🔑 Keys cards name it: Text, Image,
+#: Sound (text-to-speech) and Speech (speech recognition), the same everywhere.
 KIND_LABELS = {
     "text": Text("Text", "Văn bản"),
     "image": Text("Image", "Hình ảnh"),
-    "stt": Text("Speech recognition", "Nhận dạng giọng nói"),
+    "stt": Text("Speech", "Giọng nói"),
 }
 
 #: The control a model row of a settings form is drawn with (``gui/shell/settings/web/05-form.js``):
@@ -70,7 +71,7 @@ ROW_LABEL = Text("Model", "Model")
 ROW_LABELS = {
     "text": Text("Text model", "Model văn bản"),
     "image": Text("Image model", "Model ảnh"),
-    "stt": Text("Speech recognition model", "Model nhận dạng giọng nói"),
+    "stt": Text("Speech model", "Model giọng nói"),
 }
 #: The rest of a model row's help, after what the feature does with it (behind its ⓘ).
 ROW_NOTE = Text(
@@ -145,8 +146,11 @@ class FeatureModels:
                     "label": tr(KIND_LABELS.get(need.kind, need.kind)),
                     "purpose": tr(need.purpose),
                     # A renamed endpoint's former id (custom:omnia-llm (local)) is shown as the
-                    # endpoint it now is, so the picker finds it among this computer's.
-                    "value": canonical(preset.choice(need.kind).to_raw()),
+                    # endpoint it now is, so the picker finds it among this computer's; a
+                    # deleted engine's as what runs it now, else as Omnia's default.
+                    "value": models.shown(
+                        need.kind, canonical(preset.choice(need.kind).to_raw())
+                    ),
                     "sources": models.sources(need.kind, offers_default=True).payload(),
                 }
                 for need in self.needs
@@ -184,7 +188,10 @@ class FeatureModels:
         canonical = _canonical(repo)
         rows = [dict(field) for field in fields]
         for need in self.needs:
-            row = self._row(need, canonical(preset.choice(need.kind).to_raw()), models)
+            value = models.shown(
+                need.kind, canonical(preset.choice(need.kind).to_raw())
+            )
+            row = self._row(need, value, models)
             at = _index_of(rows, need.after or need.requires)
             if at is None:
                 rows.append(row)

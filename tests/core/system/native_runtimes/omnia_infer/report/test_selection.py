@@ -41,20 +41,43 @@ class TestReading:
         assert selection.uses("qwen3-4b")
         assert not selection.uses("qwen3-1.7b")
 
-    def test_the_gpu_is_in_use_only_while_a_model_runs_there(self):
-        on_gpu = ServedSelection.read(samples.selection())
+    def test_the_gpu_is_in_use_only_while_a_model_is_loaded_there(self):
+        # Selected is not loaded: a GPU model the server stopped when idle holds no memory.
+        selected = ServedSelection.read(samples.selection())
+        loaded = ServedSelection.read(
+            samples.selection(
+                {
+                    "text": {"model": "qwen3-4b", "mode": "gpu", "loaded": True},
+                    "image": {"model": "sdxl-turbo", "mode": "gpu", "loaded": True},
+                    "stt": [{"model": "w", "mode": "cpu", "loaded": True}],
+                }
+            )
+        )
         on_cpu = ServedSelection.read(
-            samples.selection({"stt": [{"model": "w", "mode": "cpu"}]})
+            samples.selection({"stt": [{"model": "w", "mode": "cpu", "loaded": True}]})
         )
 
-        assert on_gpu.gpu_in_use
+        assert not selected.gpu_in_use and selected.gpu_loaded == ()
+        assert loaded.gpu_in_use
+        assert loaded.gpu_loaded == ("qwen3-4b", "sdxl-turbo")
         assert not on_cpu.gpu_in_use
+
+    def test_the_servers_on_gpu_counts_with_whatever_mode(self):
+        loaded = ServedSelection.read(
+            samples.selection(
+                {"tts": [{"model": "k", "mode": "cpu", "loaded": True, "on_gpu": True}]}
+            )
+        )
+
+        assert loaded.gpu_loaded == ("k",)
 
 
 class TestPayload:
     def test_every_kind_is_listed_with_its_models(self):
         payload = ServedSelection.read(samples.selection()).payload()
 
-        assert payload["models"]["text"] == [{"model": "qwen3-4b", "mode": "gpu"}]
+        assert payload["models"]["text"] == [
+            {"model": "qwen3-4b", "mode": "gpu", "loaded": False}
+        ]
         assert payload["models"]["stt"] == []
         assert set(payload["models"]) == {"text", "image", "stt", "tts", "embeddings"}

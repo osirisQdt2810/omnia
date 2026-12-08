@@ -66,7 +66,6 @@ def script() -> str:
             "provider": "Provider",
             "model": "Model",
             "model_default": "(default)",
-            "kept": "{model} (saved)",
             "loading": "Loading models…",
             "retry": "Retry",
             "mode": "Mode",
@@ -253,9 +252,11 @@ class TestAnEndpointsModeOnTheDefaultCard:
 
 
 class TestWhatIsSavedIsUnchanged:
-    def test_a_saved_model_the_list_does_not_offer_is_kept(self, run_in_page, script):
+    def test_a_saved_model_the_list_does_not_offer_is_shown_plainly(
+        self, run_in_page, script
+    ):
         (shown,) = _run(run_in_page, script, "out.push(picked());")
-        assert shown == ["Gemini (AI Studio)", "my-tuned-model (saved)"]
+        assert shown == ["Gemini (AI Studio)", "my-tuned-model"]
 
     def test_looking_at_every_tab_drafts_nothing(self, run_in_page, script):
         (state,) = _run(
@@ -313,7 +314,8 @@ class TestTheCatalogTagsEveryProvider:
 
     def test_the_control_gets_its_words_in_the_interface_language(self):
         labels = CatalogInputs([], {}, {}).catalog()["model_source_labels"]
-        assert labels["kept"] == "{model} (saved)"
+        assert labels["loading"] == "Loading models…"
+        assert "kept" not in labels and "retry" not in labels
         assert labels["provider"] == "Provider"
 
 
@@ -335,7 +337,7 @@ class TestTheSoundTabsVoiceList:
             "loading": ["Aria (en-US)", "Loading voices…"],
         }
 
-    def test_a_failure_is_said_in_the_list_and_retry_asks_again(
+    def test_a_failure_is_said_in_the_list_and_opening_it_asks_again(
         self, run_in_page, script
     ):
         (state,) = _run(
@@ -344,7 +346,7 @@ class TestTheSoundTabsVoiceList:
             "tab('sound');"
             "window.__snVoicesRefreshed({error: 'Could not load the full voice list'});"
             "const failed = offered(1);"
-            "selects()[1].value = ':retry'; fire(selects()[1], 'change');"
+            "fire(selects()[1], 'mousedown');"
             "const again = offered(1);"
             "window.__snVoicesRefreshed({voices: {edge_tts: [{voice: 'en-US-AriaNeural',"
             " label: 'Aria (en-US)'}, {voice: 'en-US-JennyNeural', label: 'Jenny (en-US)'}]}});"
@@ -352,11 +354,7 @@ class TestTheSoundTabsVoiceList:
             " done: offered(1), unsaved: window.omniaUnsaved()});",
         )
         assert state == {
-            "failed": [
-                "Aria (en-US)",
-                "Could not load the full voice list",
-                "Retry",
-            ],
+            "failed": ["Aria (en-US)", "Could not load the full voice list"],
             "again": ["Aria (en-US)", "Loading voices…"],
             "asked": 2,
             "done": ["Aria (en-US)", "Jenny (en-US)"],

@@ -8,9 +8,9 @@ learner's own endpoints. Anything else — the bare ``openai`` and ``openai_comp
 which no card exists — is a dead end: choosing it fails with "requires an api_key" and nothing
 on screen says where a key would go. So it is not offered.
 
-Display only (ADR-010): a choice already stored on a provider this hides stays as it is, and the
-picker keeps showing it as "(saved)". What a posted choice is checked against is still the whole
-registry.
+Display only (ADR-010): a choice already stored on a provider this hides stays as it is in the
+settings; the picker, which never offers it, reads it as Omnia's default. What a posted choice is
+checked against is still the whole registry.
 """
 
 from __future__ import annotations

@@ -219,7 +219,7 @@
 
     // An endpoint whose ids belong to its operator lists them itself (GET /models): its model
     // fields are lists of what it serves, asked for when the card is drawn (and again after a
-    // Save, or from the Retry entry a failed list offers). Nothing is typed; the model a card
+    // Save, or each time the learner opens one of the lists). Nothing is typed; the model a card
     // already holds stays on offer, marked, when the server does not list it.
     if ((card.fields || []).some(function (f) { return f.type === "model"; })) {
       el.appendChild(modelsRow(card, el));
@@ -315,7 +315,11 @@
       sendEndpointServer("endpoint_server_settings", card.id, el,
                          {minutes: idle.value.trim()}, t("Saving…", "Đang lưu…"));
     });
-    [stop, after, idle, unit, apply].forEach(function (part) {
+    // What is LOADED on the GPU now (not merely selected): filled from the server's catalog
+    // (04-omnia-infer.js, gpuRowFollows).
+    const state = document.createElement("span");
+    state.className = "sn-key-server-text sn-key-gpu-state";
+    [stop, state, after, idle, unit, apply].forEach(function (part) {
       actions.appendChild(part);
     });
     const note = document.createElement("span");
@@ -423,6 +427,7 @@
       return;  // one load at a time per card
     }
     modelsLoading[provider] = true;
+    modelsAskedAt[provider] = Date.now();
     const note = el.querySelector(".sn-key-models-count");
     if (note && !el._caps) {
       note.className = "sn-key-models-note sn-key-models-count";
@@ -438,6 +443,25 @@
 
   // The cards whose model list is on its way, by provider id.
   const modelsLoading = {};
+  // When each card last asked for its model list (ms), and the least time between two asks
+  // that the learner's opening a list makes.
+  const modelsAskedAt = {};
+  const MODELS_GAP = 2000;
+
+  /**
+   * The learner opened one of a card's model lists: the endpoint is asked for them again, not
+   * while a list is on its way nor sooner than MODELS_GAP after the last ask. A row showing an
+   * omnia-infer's catalog follows the server instead (04-omnia-infer.js).
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} select The list opened.
+   */
+  function modelListOpened(provider, select) {
+    const el = endpointCard(provider);
+    if (!el || select._catalog || Date.now() - (modelsAskedAt[provider] || 0) < MODELS_GAP) {
+      return;
+    }
+    loadEndpointModels(provider, el);
+  }
 
   /**
    * The model fields of an endpoint card (Text, Image, Speech model), each a list.
@@ -451,7 +475,7 @@
   /**
    * Fill a model field: "(not set)", the models the endpoint lists for its kind, the one it
    * holds when the list does not name it ("… (saved)"), and, while the list is coming or after
-   * it failed, a line saying so — with a Retry entry that asks again.
+   * it failed, a muted line saying so that cannot be picked (opening the list asks again).
    * @param {!HTMLElement} select The field's select.
    * @param {?Object} status {loading} | {error} | null once listed.
    */
@@ -464,6 +488,9 @@
       option.value = value;
       option.textContent = label;
       option.disabled = !!disabled;
+      if (disabled) {
+        option.className = "sn-key-model-note";
+      }
       select.appendChild(option);
     };
     add("", t("(not set)", "(chưa đặt)"));
@@ -475,7 +502,6 @@
       add(":loading", t("Loading models…", "Đang tải danh sách model…"), true);
     } else if (status && status.error) {
       add(":failed", t("Could not load the list", "Không tải được danh sách"), true);
-      add(":retry", t("Retry", "Thử lại"));
     }
     select.value = current;
   }
@@ -686,13 +712,15 @@
         select._onPick();  // a pick on an omnia-infer waits for Save (04-omnia-infer.js)
         return;
       }
-      if (select.value === ":retry") {
-        const el = endpointCard(provider);
-        select.value = select._current;
-        if (el) { loadEndpointModels(provider, el); }
-        return;
-      }
       select._current = select.value;
+    });
+    // A native select opens on the pointer, on the focus and on its keys: each asks again
+    // (modelListOpened lets one through).
+    const opened = function () { modelListOpened(provider, select); };
+    select.addEventListener("mousedown", opened);
+    select.addEventListener("focus", opened);
+    select.addEventListener("keydown", function (event) {
+      if (["ArrowDown", "ArrowUp", "Enter", " ", "F4"].indexOf(event.key) >= 0) { opened(); }  // i18n: keep (key names)
     });
     return select;
   }

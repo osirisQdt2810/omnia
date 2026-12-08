@@ -42,8 +42,8 @@ if TYPE_CHECKING:
 #: What a transcription through one of the user's endpoints is told when neither the endpoint
 #: nor the choice names a speech model (omnia-infer installs with none).
 _NO_SPEECH_PROVIDER = Text(
-    "No speech recognition is chosen yet: pick one in AI settings → Speech recognition.",
-    "Chưa chọn nhận dạng giọng nói: hãy chọn trong Cài đặt AI → Nhận dạng giọng nói.",
+    "No speech recognition is chosen yet: pick one in AI settings → Speech.",
+    "Chưa chọn nhận dạng giọng nói: hãy chọn trong Cài đặt AI → Giọng nói.",
 )
 _NO_ENDPOINT_SPEECH_MODEL = Text(
     "This endpoint has no speech model chosen: pick one in AI settings → 🔑 Keys → its card → "

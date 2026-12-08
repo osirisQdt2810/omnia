@@ -23,15 +23,24 @@ LIST_KINDS = frozenset({"stt", "tts"})
 
 @dataclass(frozen=True)
 class ServedModel:
-    """One model a server serves, and the mode it runs it in.
+    """One model a server serves (selected), and the mode it runs it in.
 
     ``filtered``: still served, but the server's own filter no longer offers it, so a
-    selection that names it again is refused whole (``400 model_not_offered``).
+    selection that names it again is refused whole (``400 model_not_offered``). ``loaded``:
+    in memory now (a selected model is loaded on first use and stopped when idle);
+    ``on_gpu``: it runs on the GPU when loaded.
     """
 
     model: str
     mode: str = ""
     filtered: bool = False
+    loaded: bool = False
+    on_gpu: bool = False
+
+    @property
+    def holds_gpu(self) -> bool:
+        """Whether it is loaded on the GPU now (what Stop GPU would free)."""
+        return self.loaded and (self.on_gpu or self.mode == "gpu")
 
 
 @dataclass(frozen=True)
@@ -51,7 +60,13 @@ class ServedSelection:
             raw = getattr(selection, kind, None)
             choices = raw if isinstance(raw, tuple) else (raw,)
             found = tuple(
-                ServedModel(choice.model, choice.mode, choice.filtered)
+                ServedModel(
+                    choice.model,
+                    choice.mode,
+                    choice.filtered,
+                    loaded=bool(getattr(choice, "loaded", False)),
+                    on_gpu=bool(getattr(choice, "on_gpu", False)),
+                )
                 for choice in choices
                 if choice is not None and choice.model
             )
@@ -86,18 +101,35 @@ class ServedSelection:
         )
 
     @property
+    def gpu_loaded(self) -> tuple[str, ...]:
+        """The models loaded on the GPU now, once each, in the server's order.
+
+        What is LOADED, not what is selected: a selected GPU model the server stopped when
+        it sat idle holds no GPU memory until its next use.
+        """
+        found: list[str] = []
+        for kinds in self.models.values():
+            for served in kinds:
+                if served.holds_gpu and served.model not in found:
+                    found.append(served.model)
+        return tuple(found)
+
+    @property
     def gpu_in_use(self) -> bool:
-        """Whether any model the server serves runs on its GPU (what Stop GPU would free)."""
-        return any(
-            served.mode == "gpu" for kinds in self.models.values() for served in kinds
-        )
+        """Whether any model is loaded on the GPU now (what Stop GPU would free)."""
+        return bool(self.gpu_loaded)
 
     def payload(self) -> dict[str, Any]:
-        """The selection as a page reads it: every kind's models with their modes."""
+        """The selection as a page reads it: every kind's models with their modes, and
+        whether each is loaded now."""
         return {
             "models": {
                 kind: [
-                    {"model": served.model, "mode": served.mode}
+                    {
+                        "model": served.model,
+                        "mode": served.mode,
+                        "loaded": served.loaded,
+                    }
                     for served in self.served(kind)
                 ]
                 for kind in SELECTED_KINDS

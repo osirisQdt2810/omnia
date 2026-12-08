@@ -68,7 +68,7 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 | *too many wrong tokens* (429) | Có quá nhiều key sai từ địa chỉ của bạn. Đợi 15 phút. |
 | *no device has … free* (503) | Mọi GPU trên server đang bận. Thử lại sau. |
 | Câu trả lời đầu mất một hai phút | Model đang khởi động. Các câu sau sẽ nhanh. |
-| Danh sách model báo không tải được | Kiểm tra **Base URL** và **API key**, bấm **Lưu**, hoặc chọn **Thử lại** trong danh sách. |
+| Danh sách model báo không tải được | Kiểm tra **Base URL** và **API key**, bấm **Lưu**, hoặc mở lại danh sách (mỗi lần mở, danh sách hỏi lại). |
 | Field ảnh lỗi nhưng văn bản vẫn chạy | Server không có model ảnh. Chọn một model ở **Model ảnh**, hoặc dùng nhà cung cấp khác. |
 | *no text model is set up on this server yet* (501) | Với omnia-infer, chọn model ở dòng **Model văn bản** trên thẻ (cần admin key) rồi **Lưu**, hoặc hỏi người chạy server. |
 | "… chưa được chuẩn bị trên server này: người quản trị server sẽ chuẩn bị model ở phía server" | Nhờ người chạy server chuẩn bị model đó, hoặc chọn một model danh sách có sẵn. |

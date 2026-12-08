@@ -70,7 +70,7 @@ You connect to a server someone gave you an address and a key for.
 | *too many wrong tokens* (429) | Too many wrong keys came from your address. Wait 15 minutes. |
 | *no device has … free* (503) | Every GPU on the server is busy. Try again later. |
 | The first answer takes a minute or two | The model was starting. The next answers are fast. |
-| The model lists say they could not load the list | Check **Base URL** and **API key**, press **Save**, or pick **Retry** in a list. |
+| The model lists say they could not load the list | Check **Base URL** and **API key**, press **Save**, or open the list again (each time it opens, it asks afresh). |
 | An image field fails but text works | The server has no image model. Pick one under **Image model**, or use another provider. |
 | *no text model is set up on this server yet* (501) | On an omnia-infer, pick one on the card's **Text model** row (admin key) and **Save**, or ask whoever runs it. |
 | "… is not prepared on this server: its operator prepares models on the server" | Ask whoever runs the server to prepare that model, or pick one its list offers. |

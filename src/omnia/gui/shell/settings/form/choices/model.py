@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.hub.views import ModelSources, ProviderOffer
+from omnia.core.intelligence.providers.presets import AIChoice
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.components.config import ConfigRepository
@@ -49,6 +50,9 @@ class ModelChoices:
     offer: Optional[ProviderOffer] = None
     #: What kind of endpoint each id is (§5.4), for the picker's hint and its CPU | GPU level.
     endpoint_kinds: Optional[Callable[[str], Any]] = None
+    #: Reads a stored ``(kind, choice)`` as the hub does: a deleted local engine's choice as
+    #: the endpoint that runs it now (``LegacyChoiceTranslator.of_kind``). None: as stored.
+    translate: Optional[Callable[[str, AIChoice], AIChoice]] = None
 
     @classmethod
     def read(cls, repo: ConfigRepository) -> ModelChoices:
@@ -59,6 +63,9 @@ class ModelChoices:
         """
         from omnia.core.intelligence.providers.hub.views import endpoint_kinds_reader
         from omnia.core.intelligence.providers.hub.views.accounts import default_models
+        from omnia.core.intelligence.providers.infer.legacy_choices import (
+            LegacyChoiceTranslator,
+        )
 
         try:
             llm = repo.llm_settings()
@@ -80,6 +87,7 @@ class ModelChoices:
             served=served,
             offer=ProviderOffer(llm, tts, stt),
             endpoint_kinds=endpoint_kinds_reader(repo),
+            translate=LegacyChoiceTranslator(repo).of_kind,
         )
 
     def sources(self, kind: str, *, offers_default: bool = False) -> ModelSources:
@@ -104,6 +112,27 @@ class ModelChoices:
             kind=kind,
             remote_models=_curated(kind),
         )
+
+    def shown(self, kind: str, raw: Mapping[str, Any]) -> dict[str, str]:
+        """The stored ``{provider, model, mode?}`` a ``kind`` picker starts on: as the hub reads it.
+
+        A provider this field does not offer is never shown as an entry of its own: a deleted
+        local engine's choice (``faster_whisper``) is read as the endpoint and model that run it
+        now, and one that cannot be (no local endpoint added, a removed endpoint) reads as
+        Omnia's default, the blank pair. Nothing is written: the choice is stored again only
+        when the learner picks.
+        """
+        choice = AIChoice.from_raw(raw) or AIChoice()
+        if not choice.provider or self.offers(kind, choice.provider):
+            return choice.to_raw()
+        try:
+            translated = self.translate(kind, choice) if self.translate else choice
+        # Boundary: no local endpoint to translate it to (ProviderError), or a broken section.
+        except Exception:
+            translated = choice
+        if translated.provider and self.offers(kind, translated.provider):
+            return translated.to_raw()
+        return AIChoice().to_raw()
 
     def offers(self, kind: str, provider: str) -> bool:
         """Whether a ``kind`` field offers ``provider``: one of the kind's, or an endpoint.

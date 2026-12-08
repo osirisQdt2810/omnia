@@ -586,17 +586,18 @@
   }
 
   /**
-   * What the server serves as `kind`, first one: {model, mode}, or null.
+   * What the server serves as `kind`, first one: {model, mode, loaded}, or null. Selected is
+   * not loaded: a selected model loads on first use, and the server stops it when idle.
    * @param {!Object} res The catalog payload.
    * @param {string} kind text | image | stt | tts | embeddings
-   * @return {?{model: string, mode: string}}
+   * @return {?{model: string, mode: string, loaded: boolean}}
    */
   function servedOf(res, kind) {
     const served = (((res.selection || {}).models || {})[kind] || [])[0];
     if (!served || !served.model) {
       return null;
     }
-    return {model: served.model, mode: served.mode || "cpu"};
+    return {model: served.model, mode: served.mode || "cpu", loaded: !!served.loaded};
   }
 
   /**
@@ -668,7 +669,7 @@
       group[1].forEach(function (m) {
         const option = document.createElement("option");
         option.value = m.id;
-        option.textContent = modelLabel(m, mode, m.id === here);
+        option.textContent = modelLabel(m, mode, m.id === here, m.id === here && served.loaded);
         optgroup.appendChild(option);
       });
       select.appendChild(optgroup);
@@ -677,7 +678,7 @@
       // A model the server serves from its own config: shown as it is.
       const option = document.createElement("option");
       option.value = here;
-      option.textContent = t("{model} (served)", "{model} (đang phục vụ)", {model: here});
+      option.textContent = t("{model} (selected)", "{model} (đã chọn)", {model: here});
       select.appendChild(option);
     }
     select.value = models.some(function (m) { return m.id === value; }) || value === here ? value : "";
@@ -912,7 +913,8 @@
   }
 
   /**
-   * The models line of an omnia-infer card: what the server serves, each with its mode, or that
+   * The models line of an omnia-infer card: the models selected, each with its mode, and which
+   * of them are loaded now (a selected model loads on first use and stops when idle); or that
    * nothing is chosen yet and how to choose — never a bare "0 models".
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The catalog payload.
@@ -923,15 +925,20 @@
       return;
     }
     const served = [];
+    const loaded = [];
     Object.keys((res.selection || {}).models || {}).forEach(function (kind) {
       (res.selection.models[kind] || []).forEach(function (entry) {
         served.push(t("{model} ({mode})", "{model} ({mode})", {model: entry.model, mode: (entry.mode || "cpu").toUpperCase()}));
+        if (entry.loaded && loaded.indexOf(entry.model) < 0) {
+          loaded.push(entry.model);
+        }
       });
     });
     const offered = (res.kinds || []).length > 0;
     note.className = "sn-key-models-note sn-key-models-count" + (served.length ? " sn-key-ok" : "");
     if (served.length) {
-      note.textContent = t("Serving: {models}.", "Đang phục vụ: {models}.", {models: served.join(" · ")});
+      note.textContent = t("Selected: {models} · loaded now: {loaded}.", "Đã chọn: {models} · đang nạp: {loaded}.",
+        {models: served.join(" · "), loaded: loaded.length ? loaded.join(", ") : t("none", "không có")});
     } else if (!offered) {
       note.textContent = el.querySelector(".sn-key-local")
         ? t("Nothing prepared on this server yet: prepare models in AI settings → Native runtimes.",
@@ -948,9 +955,11 @@
   }
 
   /**
-   * The GPU row follows the card's models: usable (Stop frees only the GPU's models) while one
-   * of them runs on the GPU; blurred and not clickable while none does. A server without a
-   * catalog leaves it as it is.
+   * The GPU row follows what is LOADED on the server's GPU now, never what is merely selected
+   * (a selected GPU model the server stopped when idle holds no GPU memory): usable (Stop frees
+   * only the GPU's models) while a model is loaded there, with a muted line naming them;
+   * blurred and not clickable while none is ("GPU idle — nothing loaded"). A server without a
+   * catalog leaves it as it is, and says nothing.
    * @param {!HTMLElement} el The card element.
    * @param {?Object} res The catalog payload, or null for a server without one.
    */
@@ -963,7 +972,14 @@
     el._gpuOnly = !!res;
     row.classList.toggle("sn-key-server-off", off);
     row.setAttribute("aria-disabled", off ? "true" : "false");
-    row.title = off ? t("No model on this card runs on the GPU.", "Không model nào của thẻ này chạy trên GPU.") : "";
+    row.title = off ? t("Nothing is loaded on the GPU now.", "Hiện không có gì được nạp trên GPU.") : "";
+    const state = row.querySelector(".sn-key-gpu-state");
+    if (state) {
+      const loaded = (res && res.gpu_loaded) || [];
+      state.textContent = !res ? "" : loaded.length
+        ? t("On GPU now: {models}", "Đang trên GPU: {models}", {models: loaded.join(", ")})
+        : t("GPU idle — nothing loaded", "GPU rảnh — không có gì được nạp");
+    }
     [".sn-key-stop-gpu", ".sn-key-idle", ".sn-key-idle-apply"].forEach(function (selector) {
       const node = row.querySelector(selector);
       if (node) {
@@ -973,16 +989,19 @@
   }
 
   /**
-   * "Qwen3 1.7B — CPU · Ready · served" / "… — GPU · Downloads 1.1 GB".
+   * "Qwen3 1.7B — CPU · Ready · selected" / "… · Ready · loaded" / "… — GPU · Downloads 1.1 GB".
+   * "Ready" is that its weights are there (it loads on first use); only a model in memory now
+   * says "loaded".
    * @param {!Object} m A model entry (its `mark`: Python's Ready / Downloads N wording).
    * @param {string} mode The mode it is listed for.
-   * @param {boolean} served Whether the server serves it in that mode now.
+   * @param {boolean} served Whether the server has it selected in that mode.
+   * @param {boolean} loaded Whether it is loaded now.
    * @return {string}
    */
-  function modelLabel(m, mode, served) {
+  function modelLabel(m, mode, served, loaded) {
     const facts = [mode.toUpperCase(), m.mark];
     if (served) {
-      facts.push(t("served", "đang phục vụ"));
+      facts.push(loaded ? t("loaded", "đã nạp") : t("selected", "đã chọn"));
     }
     if (m.viable === false) {
       facts.push(mode === "cpu" ? t("not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)")
