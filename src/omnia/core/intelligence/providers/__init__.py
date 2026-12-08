@@ -15,16 +15,13 @@ the ``PluginContext``.
   before each call;
 * :mod:`.openai_family`, :mod:`.token_source` — the OpenAI-family base URLs, and the Vertex
   token sources, shared by every vendor that needs them;
-* :mod:`.embedding` — the embedder interface;
 * :mod:`.presets` — the AI presets: the kinds of AI work a feature declares, Omnia's own AI
   consumers, and the model choices stored per feature (ADR-034, ADR-048).
 
 Modules:
 
 - ``base``: Kind-agnostic provider interface — what an LLM, a TTS engine (and a future kind)
-  share.
-- ``embedding``: Sentence embedding: the one interface a feature needs to compare texts by
-  meaning.
+  share — and the ``Embedder`` interface (sentence embedding).
 - ``errors``: Provider error type.
 - ``openai_family``: Base URLs for the OpenAI-compatible family — one table, shared by every
   provider kind.

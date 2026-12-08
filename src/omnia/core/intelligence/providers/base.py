@@ -4,14 +4,16 @@ The root of ``core/intelligence/providers`` holds only the pieces that do NOT be
 provider has a name, may or may not need credentials, and knows how to build itself from a
 config dict. Each kind's ``base.py`` subclasses :class:`ProviderBase` and adds what is
 specific to it (``generate_text`` for LLM; ``synthesize``/``audio_ext``/voices for TTS).
-Pure module — stdlib only, no Anki imports.
+:class:`Embedder` is the interface a feature needs to compare texts by meaning (sentence
+embedding); it is not a provider kind with a registry, so it is a Protocol here rather than a
+``ProviderBase`` subclass. Pure module — stdlib only, no Anki imports.
 """
 
 from __future__ import annotations
 
 from abc import ABC
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, ClassVar, Optional
+from typing import TYPE_CHECKING, Any, ClassVar, Optional, Protocol
 
 if TYPE_CHECKING:
     from omnia.core.system.network.transport import HttpClient
@@ -61,3 +63,25 @@ class ProviderBase(ABC):  # noqa: B024
             NotImplementedError: If the subclass does not override this.
         """
         raise NotImplementedError(f"{cls.__name__} must implement from_config()")
+
+
+class Embedder(Protocol):
+    """Turns texts into vectors, one per text, in order (sentence embedding).
+
+    One implementation today, an omnia-infer-compatible endpoint's ``/v1/embeddings``
+    (:class:`~omnia.core.intelligence.providers.infer.embedder.InferEmbedder`, ADR-071), handed
+    out by :meth:`omnia.core.intelligence.providers.ProviderHub.embedder`. A feature depends on
+    this Protocol, so a test passes a fake and a second implementation changes no feature code.
+    """
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        """Return one vector per text.
+
+        Raises:
+            ProviderError: When the engine is unavailable.
+        """
+        ...
+
+    def pending_download(self) -> str:
+        """What the next call downloads before it can answer, or ``""``."""
+        ...

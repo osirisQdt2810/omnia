@@ -51,9 +51,9 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **0.7.3** names each model's ``family`` and ``size_label`` in ``/admin/models`` (two
 #: defaulted fields on ``LibraryModel``): Native runtimes → Models draws a family as one card
 #: with a size control. An older server's models read as families of their own.
-VERSION = "0.7.3"
+VERSION = "0.7.4"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "1ff67c4feae557eda781015f97efbc7f176a9c2279fe8ce4bec00a326153af60"
+_SHA256 = "d772a330b5b3dbbcb14684135828858c4957fa45cf68fd93257f2650bfd3f0e5"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
