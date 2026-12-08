@@ -47,8 +47,9 @@ You add your first key, try it, and give one feature a model of its own.
    - Its **Models** list then shows every model this computer can run, a tab per kind (**Text**,
      **Image**, **Speech recognition**, **Voices**, **Sentence embedding**), each with a **CPU** /
      **GPU** chip per mode; a greyed chip says why that mode cannot run here. Sizes of one model
-     (such as Whisper's) share one card: pick the size on it.
-   - **Prepare** the ones you will use (the button says what it downloads).
+     (such as Whisper's) share one card and one runtime.
+   - **Prepare** the ones you will use (the button says what it downloads): once per card and
+     mode, for every size.
    - Then add omnia-infer in **🔑 Keys** with its address and key, pick its models on that card and
      **Save**: their weights download then. See [omnia-infer](omnia-infer.md).
    - **Other runtimes** below it holds the audio codec Omnia uses to cut cloze audio.

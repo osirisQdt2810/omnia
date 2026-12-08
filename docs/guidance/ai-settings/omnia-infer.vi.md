@@ -25,16 +25,18 @@ dùng như mọi nhà cung cấp khác.
      **GPU ✓**.
    - Các cỡ của cùng một model nằm chung một thẻ: **Qwen3 Instruct** có **1.7B** và **4B**,
      **Whisper** có từ **tiny** đến **large-v3-turbo**. Bấm một cỡ (hoặc dùng phím mũi tên) để xem
-     dung lượng, nhãn chế độ, trạng thái và các nút của cỡ đó. Chấm xanh đánh dấu cỡ bạn đã chuẩn
-     bị; thẻ mở ở cỡ đó (nếu không thì ở cỡ khuyên dùng, rồi đến cỡ nhỏ nhất).
+     dung lượng, nhãn chế độ, và trọng số của cỡ đó đã tải hay sẽ tải bao nhiêu khi chọn nó. Thẻ mở
+     ở cỡ đang dùng (nếu không thì ở cỡ đã tải, rồi cỡ khuyên dùng, rồi cỡ nhỏ nhất).
    - Nhãn bị mờ là chế độ máy này không chạy được model đó: trỏ vào ⓘ của nó để xem lý do (quá chậm,
      không đủ bộ nhớ…). Model mờ ở mọi chế độ thì không chạy được trên máy này.
-3. **Chuẩn bị một model.** Chọn cỡ bạn muốn trên thẻ của nó, rồi bấm **Chuẩn bị cho GPU · 870 MB**
-   (hoặc CPU). Nút ghi phần sẽ tải ngay: runtime mà model cần, không phải chính model.
+3. **Chuẩn bị một model.** Trên thẻ của nó, bấm **Chuẩn bị cho GPU · 870 MB** (hoặc CPU). Nút ghi
+   phần sẽ tải ngay: runtime mà model cần, không phải chính model.
+   - Runtime được dùng chung: chuẩn bị một lần là mọi cỡ trên thẻ đều được chuẩn bị cho chế độ đó,
+     cùng mọi model khác chạy trên cùng runtime. Sau đó chọn cỡ nào cũng được trong **🔑 Key**.
    - **▾** bên cạnh có chế độ còn lại, hoặc cả hai.
-   - Dòng hiện **Đang chuẩn bị runtime · 42%** kèm **Hủy**. Xong thì ghi
-     **Sẵn sàng · GPU (runtime 45 MB)**.
-   - Nếu lỗi, dòng nêu lý do, kèm **Thử lại** và **Xem log**.
+   - Thẻ hiện **Đang chuẩn bị runtime · 42%** kèm **Hủy**. Xong thì ghi
+     **Sẵn sàng · GPU (runtime 45 MB)**, dù đang xem cỡ nào.
+   - Nếu lỗi, thẻ nêu lý do, kèm **Thử lại** và **Xem log**.
 
    ![Model: một model đã chuẩn bị, một model đang chuẩn bị có nút Hủy, và nút Chuẩn bị ở model thứ ba](images/o03-models.vi.png)
 
@@ -53,9 +55,11 @@ dùng như mọi nhà cung cấp khác.
    **Model giọng nói**, **Model âm thanh**, **Model nhúng câu (sentence embedding)**) là một danh
    sách, có **CPU | GPU**
    bên cạnh.
-   - Danh sách chỉ có các model bạn đã chuẩn bị cho chế độ đó. Mỗi model ghi **Sẵn sàng** (trọng số
-     đã có trên máy; nạp khi dùng lần đầu) hoặc **Tải 1.1 GB** (phần sẽ tải khi chọn nó). Model đã
+   - Danh sách có mọi model đã được chuẩn bị runtime cho chế độ đó, kể cả mọi cỡ của một thẻ; các
+     cỡ của một model nằm chung dưới tên của nó, nhỏ trước. Mỗi model ghi **Sẵn sàng** (trọng số đã
+     có trên máy; nạp khi dùng lần đầu) hoặc **Tải 1.1 GB** (phần sẽ tải khi chọn nó). Model đã
      chọn ghi **đã chọn**, hoặc **đã nạp** khi nó đang ở trong bộ nhớ.
+   - Mở danh sách là đọc lại server, nên model bạn vừa chuẩn bị ở **Model** có ngay trong đó.
    - Dòng phía trên dòng GPU ghi **Đã chọn: …** và model nào **đang nạp**: model đã chọn được nạp
      khi dùng lần đầu và dừng sau một thời gian không dùng.
    - Chọn thì chưa làm gì: thẻ ghi **Chưa lưu** và phần **Lưu** sẽ tải.
@@ -80,10 +84,11 @@ dùng như mọi nhà cung cấp khác.
 
 ### Giải phóng dung lượng
 
-Trên dòng của một model, **⋯** có:
-- **Gỡ trọng số (vẫn giữ phần đã chuẩn bị)**: lần sau bạn chọn nó, trọng số được tải lại.
-- **Gỡ runtime GPU** (hoặc CPU), khi nó được chuẩn bị cho cả hai.
-- **Gỡ hết (runtime và trọng số)**.
+Trên thẻ của một model, **⋯** có:
+- **Gỡ trọng số (vẫn giữ phần đã chuẩn bị)**, của cỡ đang xem: lần sau bạn chọn nó, trọng số được
+  tải lại.
+- **Gỡ runtime GPU** (hoặc CPU): mọi cỡ trên thẻ, và mọi model khác dùng cùng runtime, sẽ cần được
+  chuẩn bị lại.
 
 Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ ngừng chạy cho đến khi bạn chọn lại.
 
@@ -98,8 +103,11 @@ Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ
 - **Chương trình khác cũng dùng được** với **Địa chỉ** và **API key** đang hiện.
 - **Key mới thay key cũ.** Các endpoint của bạn trong **🔑 Key** đang dùng key cũ được đổi sang key
   mới; chương trình khác thì cần dán lại key mới.
-- **Gỡ cài đặt là xóa nó,** cùng runtime và model. Key của nó được giữ cho lần cài sau, và endpoint
-  của bạn vẫn ở **🔑 Key**. Khi cài lại, endpoint dùng key đó tự được trỏ tới **Địa chỉ** mới.
+- **Trọng số model đã tải được giữ trong thư mục `user_files/models` của add-on,** nên các bản cập
+  nhật Omnia và **Cập nhật** đều giữ nguyên chúng.
+- **Gỡ cài đặt là xóa nó,** cùng runtime. Trọng số đã tải vẫn còn trong `user_files/models`: xóa thư
+  mục đó để lấy lại dung lượng. Key của nó được giữ cho lần cài sau, và endpoint của bạn vẫn ở
+  **🔑 Key**. Khi cài lại, endpoint dùng key đó tự được trỏ tới **Địa chỉ** mới.
 - **Nâng cấp từ bản trước?** Hãy chọn lại từng model trên thẻ của nó: trọng số vẫn còn, nên không
   phải tải lại.
 - **omnia-infer trên máy khác** là một endpoint bạn tự thêm: người quản trị máy đó chuẩn bị model ở
@@ -116,7 +124,7 @@ Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ
 | Chuẩn bị bị lỗi | Dòng nêu lý do (ổ đầy thì ghi cần bao nhiêu). Giải phóng dung lượng, rồi **Thử lại**. |
 | Dòng của một model ghi **Đang hủy…** | Bạn đã bấm Hủy: có thể mất nửa phút. Sau đó dòng ghi **Đã hủy** cho tới khi bạn chuẩn bị lại. |
 | Dòng ghi "omnia-infer này cũ hơn bản Omnia cần: hãy bấm Cập nhật" | Bấm **Cập nhật**. Các model đã chuẩn bị và dữ liệu đã tải vẫn được giữ. |
-| Danh sách trên thẻ trống, hoặc thiếu một model | Nó chưa được chuẩn bị cho chế độ đó: chuẩn bị nó ở **Model**, rồi quay lại. |
+| Danh sách trên thẻ trống, hoặc thiếu một model | Runtime của nó chưa được chuẩn bị cho chế độ đó: chuẩn bị nó ở **Model**, rồi mở lại danh sách. |
 | "… chưa được chuẩn bị trên máy tính này" sau khi **Lưu** | Chuẩn bị nó ở **Model** cho chế độ đó, rồi chọn lại. |
 | Tính năng báo chưa thiết lập model văn bản (hay giọng nói) | Thêm nó trong **🔑 Key** nếu chưa thêm, rồi chọn một model ở dòng model trên thẻ của nó và **Lưu**. |
 | Thẻ báo omnia-infer chưa chạy | Bấm **Thử lại**. Nếu bạn đã bấm **Dừng**, bấm **Khởi động lại** trước. |

@@ -534,7 +534,7 @@ class OmniaInferRuntime(NativeRuntime):
         if leftover.present() and not leftover.clear():
             # An engine we may not stop holds its port: init hands the engine a new one.
             self._tools.installer.reinit(port=port)
-        self._tools.manager.ensure_running(SPEC, port=port)
+        self._tools.manager.ensure_running(SPEC, port=port, extra=self._tools.extra)
         if not self._probe.answers(port, token):
             raise ProviderError(NOT_ANSWERING)
         self._register(port, token)

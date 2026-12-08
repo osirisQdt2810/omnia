@@ -4,8 +4,11 @@ One reading, for the endpoint card in 🔑 Keys and every model picker, of three
 omnia-infer 0.7:
 
 * ``GET /admin/machine``: the server's modes (CPU, GPU), each supported or not, with why;
-* ``GET /admin/models?prepared=true``: per kind, the models the server **offers and has
-  prepared**, each with its weights' state (present: "Ready"; absent: what its pick downloads);
+* ``GET /admin/models``: per kind, the models the server **offers and has prepared** (its
+  runtime ready, or with an update out: the old one still serves), each with its weights' state
+  (present: "Ready"; absent: what its pick downloads). A runtime is its engine's (omnia-infer
+  0.7.5), so every size of a family on it is listed once one is prepared; the sizes of a family
+  are listed together, smallest first;
 * ``GET /admin/selection``: what it serves now, each model with its mode.
 
 Omnia never widens that list (D7, D8): a model the server has not prepared in a mode is not
@@ -17,7 +20,7 @@ Pure: no ``aqt``/``anki``, no I/O.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -79,6 +82,9 @@ class CatalogModel:
     recommended: bool = False
     default: bool = False
     language: str = ""
+    #: Its family ("Whisper"), ``""`` for a model with none: a picker lists a family's sizes
+    #: together.
+    family: str = ""
 
     def mark(self) -> Text:
         """ "Ready", "Downloading", or "Downloads 1.1 GB" (:func:`weights_text`)."""
@@ -125,7 +131,7 @@ class ServerCapabilities:
                 reason=reason_text(code) if info is not None and code else _EMPTY,
             )
         by_kind: dict[str, dict[str, list[CatalogModel]]] = {}
-        for model in listing.models:
+        for model in cls._by_family(listing.models):
             if model.kind not in KINDS:
                 continue
             for mode in MODES:
@@ -143,6 +149,18 @@ class ServerCapabilities:
             },
             selection=ServedSelection.read(selection),
             can_setup=can_setup,
+        )
+
+    @staticmethod
+    def _by_family(models: Sequence[LibraryModel]) -> list[LibraryModel]:
+        """``models`` with each family's sizes together where the family first appears,
+        smallest first; a model with no family keeps its place."""
+        first: dict[str, int] = {}
+        for index, model in enumerate(models):
+            first.setdefault(model.family or f"model:{model.id}", index)
+        return sorted(
+            models,
+            key=lambda m: (first[m.family or f"model:{m.id}"], m.size_mib),
         )
 
     @staticmethod
@@ -166,6 +184,7 @@ class ServerCapabilities:
             recommended=state.recommended,
             default=state.default,
             language=model.language,
+            family=model.family,
         )
 
     def mode(self, name: str) -> ModeSupport:
@@ -226,4 +245,5 @@ class ServerCapabilities:
             "recommended": model.recommended,
             "default": model.default,
             "language": model.language,
+            "family": model.family,
         }

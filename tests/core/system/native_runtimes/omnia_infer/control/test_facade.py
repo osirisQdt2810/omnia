@@ -256,7 +256,11 @@ class _World:
 
 
 @pytest.fixture
-def world(tmp_path) -> _World:
+def world(tmp_path, monkeypatch) -> _World:
+    import omnia
+
+    # The add-on's user_files, where the gateway keeps downloaded weights (``--models-dir``).
+    monkeypatch.setattr(omnia, "addon_user_files_dir", lambda: tmp_path / "user_files")
     return _World(tmp_path)
 
 
@@ -281,7 +285,11 @@ class TestInstall:
         assert status.state is S.RUNNING
         assert world.desired() == "running"
         port = OmniaInferSettings(world.repo).read().port
-        assert world.manager.process_calls() == [("ensure_running", {}, port)]
+        # Its weights in the add-on's user_files/models, which AnkiWeb updates keep.
+        models = str(world.tmp / "user_files" / "models")
+        assert world.manager.process_calls() == [
+            ("ensure_running", {"models": models}, port)
+        ]
         assert status.address == f"http://127.0.0.1:{port}/v1"
         assert RuntimeKey(world.repo).read() == status.key
         assert status.key == world.installer.adopted[-1]
