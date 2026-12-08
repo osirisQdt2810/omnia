@@ -65,8 +65,9 @@ Bạn học một thẻ luyện nói:
   không có điểm.
 - **Bản ghi âm được gửi tới nhà cung cấp nhận dạng giọng nói bạn chọn:** dịch vụ trên mạng, hoặc
   [endpoint](../glossary/README.vi.md#endpoint) của riêng bạn (trên máy này, [omnia-infer](../glossary/README.vi.md#omnia-infer) giữ nó ở đây).
-- **Kiểm tra nghĩa cần một model nhúng câu (sentence embedding):** cài và chọn nó trên thẻ endpoint omnia-infer của bạn trong
-  **🔑 Key** (**Model nhúng câu (sentence embedding)**), sau khi chuẩn bị nó ở **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**.
+- **Kiểm tra nghĩa cần một model nhúng câu (sentence embedding):** bật **Kiểm tra cả nghĩa**, rồi chọn
+  model ở **Model nhúng câu (sentence embedding)** ngay bên dưới ([mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia) cho tới khi bạn chọn). Danh
+  sách gồm các model đã cài trên [endpoint](../glossary/README.vi.md#endpoint) của bạn: hãy cài một model trên thẻ của endpoint trong **🔑 Key** trước.
 - **Endpoint và key thuộc từng máy.** Thêm chúng trên mỗi máy bạn ôn bài.
 - **Cửa sổ hẹp** hoặc **Hide bottom bar during review** của Anki làm ẩn nút 🎤. Chọn một góc ở
   **Vị trí**. Nút 🗣 chỉ nằm trên thanh khi nút 🎤 cũng ở đó.
@@ -77,7 +78,7 @@ Bạn học một thẻ luyện nói:
 | Bạn thấy | Nên làm gì |
 |---|---|
 | *"… giờ chạy trong omnia-infer: hãy cài nó …"* | Một lựa chọn từ bản cũ trỏ tới engine cục bộ đã bị xóa. Hãy chọn một model nhận dạng giọng nói (bước 1). |
-| *"Chưa chọn model nhúng câu (sentence embedding)"* | Chọn **Model nhúng câu (sentence embedding)** trên thẻ [endpoint](../glossary/README.vi.md#endpoint) [omnia-infer](../glossary/README.vi.md#omnia-infer) của bạn trong **🔑 Key**, hoặc tắt kiểm tra nghĩa. |
+| *"Chưa chọn model nhúng câu (sentence embedding)"* | Chọn một model ở **Model nhúng câu (sentence embedding)**, ngay bên dưới **Kiểm tra cả nghĩa** trong trang Voice Answer. Danh sách trống? Hãy cài một model trên thẻ [endpoint](../glossary/README.vi.md#endpoint) [omnia-infer](../glossary/README.vi.md#omnia-infer) của bạn trong **🔑 Key**. Hoặc tắt kiểm tra nghĩa. |
 | *"Không mở được micro"* | Kiểm tra quyền dùng micro của Anki trong hệ điều hành, và micro đã được cắm. |
 | *"Không nghe thấy gì"* | Bản ghi âm im lặng hoặc quá nhỏ. Nói gần micro hơn. |
 | Không có 🎤 sau **Edit** | Cửa sổ quá hẹp, hoặc thanh đang bị ẩn. Mở rộng cửa sổ, hoặc chọn một góc ở **Vị trí**. Phím tắt vẫn dùng được. |

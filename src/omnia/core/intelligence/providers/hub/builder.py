@@ -366,14 +366,18 @@ class ProviderHub:
     def embedder(self) -> Embedder:
         """Sentence embeddings over an endpoint's ``/v1/embeddings`` (ADR-071).
 
-        ``[embeddings]`` names the endpoint and model; with none chosen, THIS computer's own
-        omnia-infer endpoint and the model picked on its card's Sentence embedding row
-        (:meth:`ProviderConfigs.embeddings_config`). Raises nothing here: an endpoint with no
-        model picked, or one that cannot answer, is reported by the first ``embed``.
+        A plugin's view follows that plugin's own sentence-embedding choice (ADR-034): its
+        endpoint, model and mode, the mode sent as each request's ``X-Omnia-Mode``. Otherwise
+        Omnia's default: ``[embeddings]`` names the endpoint and model; with none chosen, THIS
+        computer's own omnia-infer endpoint and the model picked on its card's Sentence
+        embedding row (:meth:`ProviderConfigs.embeddings_config`). Built per call, so a changed
+        choice applies to the next one. Raises nothing here: an endpoint with no model picked,
+        or one that cannot answer, is reported by the first ``embed``.
         """
         from omnia.core.intelligence.providers.infer.embedder import InferEmbedder
 
-        return InferEmbedder(self._configs.embeddings_config(), http=self._http)
+        config = self._configs.embeddings_config(self.preset_choice("embeddings"))
+        return InferEmbedder(config, http=self._http)
 
     def endpoints(self) -> list[str]:
         """The provider ids of the user's own endpoints (``custom:<label>``), in their order.

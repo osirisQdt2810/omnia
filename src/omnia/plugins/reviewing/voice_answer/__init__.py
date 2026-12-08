@@ -168,8 +168,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "**Tips**\n"
         "- Pick a speech-recognition model once: AI → Settings → Speech (a "
         "cloud key or your own endpoint in 🔑 Keys), or this pane's Model.\n"
-        "- The meaning check needs a Sentence embedding model, picked on your omnia-infer "
-        "endpoint's card in 🔑 Keys.\n"
+        "- Meaning check: pick its Sentence embedding model under its switch.\n"
         "- Mode → Auto (hands-free): it listens by itself once the question's audio ends, "
         "and stops when you pause. Use headphones.\n"
         "- On a quiz card, say the option's number, letter or words, or the order (“three, "
@@ -199,8 +198,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "**Mẹo**\n"
         "- Chọn model nhận dạng giọng nói một lần: AI → Cài đặt → Giọng nói (một "
         "key trên mạng hoặc endpoint của bạn trong 🔑 Key), hoặc mục Model của trang này.\n"
-        "- Kiểm tra nghĩa cần một model nhúng câu (sentence embedding), chọn trên thẻ endpoint omnia-infer của "
-        "bạn trong 🔑 Key.\n"
+        "- Kiểm tra nghĩa: chọn model nhúng câu (sentence embedding) dưới công tắc của nó.\n"
         "- Chế độ → Tự động (rảnh tay): tự nghe khi audio của câu hỏi phát xong, và dừng "
         "khi bạn ngừng nói. Hãy dùng tai nghe.\n"
         "- Ở thẻ kiểm tra, hãy nói số, chữ cái hoặc nội dung của lựa chọn, hoặc thứ tự (“ba, "
@@ -217,9 +215,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
     guide = "voice-answer"
     order = 45
     config_model = VoiceAnswerSettings
-    # Chosen on its form beside what uses each (ADR-034): the speech model under the record
-    # shortcut, the text model as "Ask the AI for feedback"'s dependent row, shown only while
-    # that is on.
+    # Chosen on its form beside what uses each (ADR-034): speech under the record shortcut;
+    # text and sentence embedding as the dependent rows of the switches that use them.
     ai_needs = (
         AINeed(
             "stt",
@@ -231,11 +228,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ),
         AINeed(
             "text",
-            Text(
-                "Writes the AI feedback.",
-                "Viết nhận xét của AI.",
-            ),
+            Text("Writes the AI feedback.", "Viết nhận xét của AI."),
             requires="llm_feedback",
+        ),
+        AINeed(
+            "embeddings",
+            Text("Checks your answer by meaning.", "Kiểm tra câu trả lời theo nghĩa."),
+            requires="semantic_check",
         ),
     )
 

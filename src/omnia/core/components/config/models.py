@@ -332,6 +332,7 @@ class LLMSettings(PersistedModel):
         "image": "image_model",
         "stt": "stt_model",
         "tts": "tts_model",
+        "embeddings": "embedding_model",
     }
 
     def endpoint_models(self, provider: str, kind: str) -> list[str]:
