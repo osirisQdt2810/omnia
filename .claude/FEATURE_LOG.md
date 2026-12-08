@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-08 — LLM answer budgets from each model's real context window (PR #302, omnia-infer 0.8.2 + pin #303; ADR-083)
+
+**What:** `LLMProvider.context_window(model)` reads the model's window (omnia-infer `context_tokens`, vLLM `max_model_len`, llama.cpp `/props`, OpenRouter, Gemini limits, a published table for OpenAI/Vertex), cached per process; the Assistant's answer budget is `min(window − prompt − 1000, max output, 8192)` (floor 500) and its passage budgets scale with the window.
+**Why:** a flat assumed 8192 window starved large-window models and overflowed small ones.
+**Files:** `core/intelligence/providers/llm/{context_window,window_cache,base}.py`, `core/intelligence/providers/llm/openai_compatible/{served_window,api}.py`, `core/intelligence/providers/llm/gemini/{api,vertex}.py`, `core/intelligence/assistant/agent/{policy,loop}.py`, `core/intelligence/assistant/answering/{agentic,one_call,turn}.py`, `core/intelligence/assistant/answering/prompting/budget.py`.
+**How to verify:** `pytest tests/core/intelligence/providers/llm tests/core/intelligence/assistant -q`.
+**Notes / rollback:** unknown windows keep ADR-081's 8192 assumption; the one-call answer stays at 500 tokens.
+
+---
+
 ## 2026-12-08 — Voice Answer's meaning check chooses its own Sentence embedding model (PR #300; ADR-082)
 
 **What:** `"embeddings"` is a feature AI kind; Voice Answer shows an embeddings picker under "Also check meaning" (retitled, "(local model)" dropped), installed endpoint models only, defaulting to `[embeddings]`; the hub's embedder follows the choice and its mode header; removal in 🔑 Keys falls it back.
