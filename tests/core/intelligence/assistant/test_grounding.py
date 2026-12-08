@@ -283,9 +283,10 @@ class TestTemplateSources:
 
 class TestSuggestions:
     def test_two_pieces_of_one_section_are_offered_once(self):
+        # Two pieces of Voice Answer's How-to-use section rank for it.
         question = (
-            "Voice Answer hoạt động như thế nào? Phương pháp chấm điểm là gì, các key "
-            "phrase được so sánh như thế nào?"
+            "Voice Answer hoạt động như thế nào? Ghi âm, so sánh với đáp án mẫu và chấm "
+            "điểm ra sao?"
         )
         service = shipped_service()
         grounded = service.grounding.ground(

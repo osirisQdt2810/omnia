@@ -356,6 +356,30 @@ class TestTheAnkiWindows:
         assert [step.action for step in shot.steps] == ["select", "context_menu"]
         assert shot.crop.region is Region.OPENED
 
+    def test_a_script_runs_in_the_page_of_the_window_a_step_opened(self):
+        shot = _shot(
+            id="01-a",
+            surface="main",
+            screen="overview",
+            steps=[
+                {"do": "js", "code": "pycmd('opts')"},
+                {
+                    "do": "opened_js",
+                    "wait_for": "document.body",
+                    "code": "window.scrollTo(0, 400)",
+                },
+            ],
+            crop="opened",
+        )
+
+        assert shot.steps[1].arg("code") == "window.scrollTo(0, 400)"
+        _refused_shot(
+            r"missing \['code'\]",
+            id="01-b",
+            surface="main",
+            steps=[{"do": "opened_js"}],
+        )
+
     def test_the_browser_table_can_be_widened(self):
         shot = _shot(
             id="01-a",

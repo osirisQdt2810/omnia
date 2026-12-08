@@ -26,7 +26,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    | The label reads | Meaning |
    |---|---|
    | *→ Good by Typing Accuracy* | Your typed answer was [measured](../glossary/README.md#measured-grade); it replaces your button. |
-   | *→ Hard by Overdue Guard* | The card is [overdue](../glossary/README.md#due-and-overdue), so Good is lowered to Hard (or Again with [Force Again](../glossary/README.md#force-again) on). |
+   | *→ Hard by Overdue Guard* | The card is [overdue](../glossary/README.md#due-and-overdue), so Good is lowered to Hard (or Again with [Force Again](../overdue-guard/terms.md#force-again) on). |
    | *→ Good by Auto Flip* | Auto Flip will press Good when its timer runs out. |
    | *→ your press stands* | Nothing will change the button you press. |
 
@@ -50,8 +50,8 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
   |---|---|---|---|
   | 0 | **Your button** | Every card: your press, or Auto Flip's Good | The starting grade |
   | 1 | **Typing Accuracy** | Cards with a [typing box](../glossary/README.md#typing-box) | [Measured](../glossary/README.md#measured-grade) |
-  | 2 | **Voice Answer** | [Speaking cards](../glossary/README.md#speaking-card) that list [key phrases](../glossary/README.md#key-phrases), with **Grade speaking cards from coverage** on | [Measured](../glossary/README.md#measured-grade) |
-  | 3 | **Memory Stages** | Cards that report a [quiz score](../glossary/README.md#quiz-score) | [Measured](../glossary/README.md#measured-grade) |
+  | 2 | **Voice Answer** | [Speaking cards](../voice-answer/terms.md#speaking-card) that list [key phrases](../glossary/README.md#key-phrases), with **Grade speaking cards from coverage** on | [Measured](../glossary/README.md#measured-grade) |
+  | 3 | **Memory Stages** | Cards that report a [quiz score](../memory-stages/terms.md#quiz-score) | [Measured](../glossary/README.md#measured-grade) |
   | 4 | **Overdue Guard** | [Overdue](../glossary/README.md#due-and-overdue) cards, unless a [measured grade](../glossary/README.md#measured-grade) reaches its [trust mark](../glossary/README.md#trust-mark) | A rule of thumb |
 
   Two rules settle every case:

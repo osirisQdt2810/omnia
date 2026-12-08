@@ -24,6 +24,23 @@
         }
       ],
       "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    },
+    {
+      "name": "Vocab (demo)",
+      "fields": ["Word", "Meaning", "Synonym"],
+      "templates": [
+        {
+          "name": "Meaning → Word",
+          "front": "<div class=prompt>{{Meaning}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Word}}"
+        },
+        {
+          "name": "Synonym",
+          "front": "<div class=prompt>{{Word}} ≈ ?</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Synonym}}"
+        }
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
     }
   ],
   "collection_config": {"activeCols": ["noteFld", "cardDue", "cardIvl"]},
@@ -82,6 +99,22 @@
       "key": "find_out",
       "note_type": "Phrasal Verbs (demo)",
       "fields": {"Meaning": "to learn a fact you did not know", "Phrasal": "find out"}
+    },
+    {
+      "key": "resilient",
+      "note_type": "Vocab (demo)",
+      "templates": ["Meaning → Word"],
+      "fields": {
+        "Word": "resilient",
+        "Meaning": "able to recover quickly after something difficult",
+        "Synonym": "hardy"
+      }
+    },
+    {
+      "key": "candid",
+      "note_type": "Vocab (demo)",
+      "templates": ["Meaning → Word"],
+      "fields": {"Word": "candid", "Meaning": "honest and direct", "Synonym": "frank"}
     }
   ],
   "enable": ["voice_answer", "word_mastery"],
@@ -213,6 +246,64 @@
       "surface": "add",
       "note": "routine",
       "langs": ["en"]
+    },
+    {
+      "id": "12-card-template",
+      "surface": "add",
+      "note": "late",
+      "langs": ["en"],
+      "steps": [{"do": "js", "code": "pycmd('cards')"}, {"do": "wait", "ms": 2500}],
+      "crop": "opened"
+    },
+    {
+      "id": "13-forgetting-curve",
+      "surface": "browser",
+      "cards": ["late"],
+      "langs": ["en"],
+      "steps": [
+        {"do": "select", "cards": ["late"], "current": true},
+        {"do": "context_menu", "action": ["Info...", "Info…", "Info"]},
+        {"do": "wait", "ms": 1500},
+        {
+          "do": "opened_js",
+          "wait_for": "Array.from(document.querySelectorAll('h1')).some(function (h) { return /Forgetting/.test(h.textContent); })",
+          "code": "Array.from(document.querySelectorAll('h1')).filter(function (h) { return /Forgetting/.test(h.textContent); })[0].scrollIntoView({block: 'start'})"
+        }
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "14-desired-retention",
+      "surface": "main",
+      "screen": "overview",
+      "cards": ["late"],
+      "langs": ["en"],
+      "steps": [
+        {"do": "js", "code": "pycmd('opts')"},
+        {"do": "wait", "ms": 2500},
+        {
+          "do": "opened_js",
+          "wait_for": "Array.from(document.querySelectorAll('*')).some(function (e) { return e.children.length === 0 && e.getClientRects().length > 0 && /^\\s*Desired retention\\s*$/.test(e.textContent); })",
+          "code": "Array.from(document.querySelectorAll('*')).filter(function (e) { return e.children.length === 0 && e.getClientRects().length > 0 && /^\\s*Desired retention\\s*$/.test(e.textContent); })[0].scrollIntoView({block: 'center'})"
+        }
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "15-custom-study",
+      "surface": "main",
+      "screen": "overview",
+      "cards": ["late"],
+      "langs": ["en"],
+      "steps": [{"do": "js", "code": "pycmd('studymore')"}, {"do": "wait", "ms": 2500}],
+      "crop": "opened"
+    },
+    {
+      "id": "16-suspended",
+      "surface": "browser",
+      "cards": ["resilient", "candid"],
+      "langs": ["en"],
+      "steps": [{"do": "table_width", "px": 420}]
     }
   ]
 }

@@ -9,8 +9,8 @@ answers the page's ops:
 * ``note_type`` — one note type's editor, when the page first shows it;
 * ``checks`` — its setup check, on the page's edit of it, as the learner changes it;
 * ``help`` — a setting's explanation, read in the page;
-* ``guide-link`` — a term's link, or the Terms button: the shared glossary, read in the guide
-  viewer at the term, with the way back (over this pane in the settings window, in a guide
+* ``guide-link`` — a term's link, or the Terms button: its terms page or the shared glossary,
+  read in the guide viewer at the term, with the way back (over this pane in the settings window, in a guide
   window of its own beside a page that is a window itself);
 * ``save`` — the check, then the write, sent as each change is made;
 * ``revert`` — the page drawn anew from what is stored (after the settings window's Undo put
@@ -123,7 +123,7 @@ class MemoryStagesPage(EmbeddedPage):
         )
 
     def _on_guide_link(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Open the shared glossary where a term's link points, as a guide's link opens it.
+        """Open the guide page a term's link points at, as a guide's own link opens it.
 
         The link is read from Memory Stages' guide page (``HELP_PAGE``), so it is checked and
         placed (tab, heading) by the guide catalog like any guide's. In the settings window the

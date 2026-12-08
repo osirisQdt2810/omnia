@@ -80,6 +80,6 @@ thẻ:
 | Bạn thấy | Nên làm gì |
 |---|---|
 | [Template](../glossary/README.vi.md#card-template) lúc nào cũng hiện giống nhau | Bật **Báo giai đoạn cho card template**, và thử trong màn hình ôn, không phải bản xem trước. |
-| [Điểm bài kiểm tra](../glossary/README.vi.md#điểm-bài-kiểm-tra) của bạn không được dùng | Gửi kèm `card_id` của thẻ, từ màn hình ôn. Điểm bị quên ở thẻ tiếp theo. |
+| [Điểm bài kiểm tra](terms.vi.md#điểm-bài-kiểm-tra) của bạn không được dùng | Gửi kèm `card_id` của thẻ, từ màn hình ôn. Điểm bị quên ở thẻ tiếp theo. |
 | Grading Status không liệt kê Memory Stages cho bài kiểm tra của bạn | Nó được liệt kê khi template của bạn báo điểm. |
 | Grading Status báo đang chờ bài kiểm tra ở thẻ không hỏi gì | Gửi `0:0` khi lượt hiện này không hỏi gì để chấm. |
