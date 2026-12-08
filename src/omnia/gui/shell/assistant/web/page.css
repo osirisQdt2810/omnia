@@ -86,6 +86,16 @@ html, body { height: 100%; }
    draft, then by the answer. */
 .as-step { margin: 0 0 4px; font-size: var(--t-help); color: var(--fg-muted); font-style: italic; }
 .as-step[hidden] { display: none; }
+.as-typing { margin: 0; display: flex; gap: 5px; padding: 4px 0; }
+.as-typing[hidden] { display: none; }
+.as-typing-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--fg-muted);
+  animation: as-typing 1.2s infinite ease-in-out both;
+}
+.as-typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.as-typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes as-typing { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .as-typing-dot { animation: none; opacity: 0.6; } }
 .as-a-msg { margin: 0; }
 .as-a-body + .as-a-msg:not(:empty) { margin-top: var(--s2); }
 .as-general {

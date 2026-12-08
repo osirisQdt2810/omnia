@@ -205,6 +205,14 @@
     const turn = newTurn(question);
     const answer = el("div", "as-a as-pending");
     answer.setAttribute("data-kind", "pending");
+    // Until the model writes or looks something up, three pulsing dots, never an empty box.
+    const typing = el("p", "as-typing");
+    typing.setAttribute("role", "status");
+    typing.setAttribute("aria-label", t("Thinking…", "Đang suy nghĩ…"));
+    for (let i = 0; i < 3; i++) {
+      typing.appendChild(el("span", "as-typing-dot"));
+    }
+    answer.appendChild(typing);
     const step = el("p", "as-step");
     step.hidden = true;
     answer.appendChild(step);
@@ -217,7 +225,7 @@
     answer.appendChild(body);
     turn.appendChild(answer);
     pending = {request: request, answer: answer, body: body, label: label, step: step,
-               text: "", citations: []};
+               typing: typing, text: "", citations: []};
     composerBusy(true);
     setStatus(t("Reading the guides…", "Đang đọc hướng dẫn…"));
     scrollDown();
@@ -279,6 +287,7 @@
     pending.label.hidden = true;
     pending.step.textContent = payload.label || "";
     pending.step.hidden = !payload.label;
+    pending.typing.hidden = !!payload.label;
     pending.citations = payload.citations || pending.citations;
     pending.answer._citations = pending.citations;
     setStatus(t("Looking things up… Esc stops.", "Đang tra cứu… Esc để dừng."));
@@ -294,6 +303,7 @@
     pending.body.textContent = pending.text;
     pending.label.hidden = false;
     pending.step.hidden = true;
+    pending.typing.hidden = true;
     streamedChips();
     setStatus(t("Writing a draft… Esc stops.", "Đang viết bản nháp… Esc để dừng."));
     scrollDown();
