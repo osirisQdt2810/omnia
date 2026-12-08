@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-08 — Overdue Guard: trust mark for measured grades, Hard cap instead of a faked lapse (PR #305; ADR-084)
+
+**What:** measured grades carry their score; on an overdue card a measured Good/Easy below the trust mark (default 100%) becomes Hard, never Again; Hard on an overdue card is capped to old interval × 1.2 (optional day ceiling) via Set due date ("N!"), keeping the review log's grade; Force Again is off by default (on → 7 days); Display Interval shows "1mo → 12d" / "→ Hard 12d"; Grading Status reports the real outcome; the settings grade path gains a Measured example; `yields_to_measured` removed; guide + glossary (old/new interval, late review bonus, trust mark, Hard cap, Force Again).
+**Why:** FSRS's late-review bonus inflated intervals of overdue cards graded Good by a lenient measurement or a press, and Force Again wrote false lapses.
+**Files:** `core/reviewer/ease_pipeline.py`, `core/system/anki_compat/cards.py` (`reschedule_answered_card`), `plugins/grading/overdue_guard/{config.py,__init__.py,detection/,scheduling/}`, `plugins/grading/settings/display_interval/`, `plugins/grading/typed_accuracy/`, `plugins/reviewing/voice_answer/`, Memory Stages' grader, `gui/grading/overdue_guard/web/preview.js`, `docs/guidance/{overdue-guard,glossary,grading-status}/`.
+**How to verify:** `pytest tests/plugins/grading tests/core/reviewer -q`; in Anki, an overdue card shows "→ Hard 12d" on Good and the Hard button's capped wait; after answering Hard, Card info shows the capped due date and the review log keeps Hard.
+**Notes / rollback:** retake screenshots (overdue-guard, grading-status 04-panel, display-interval 03-overdue). Follow-ups: GraderStatus hashability, credit when a transformer passes a measured grade through, reuse the undo helper and note the filtered-deck effect.
+
+---
+
 ## 2026-12-08 — LLM answer budgets from each model's real context window (PR #302, omnia-infer 0.8.2 + pin #303; ADR-083)
 
 **What:** `LLMProvider.context_window(model)` reads the model's window (omnia-infer `context_tokens`, vLLM `max_model_len`, llama.cpp `/props`, OpenRouter, Gemini limits, a published table for OpenAI/Vertex), cached per process; the Assistant's answer budget is `min(window − prompt − 1000, max output, 8192)` (floor 500) and its passage budgets scale with the window.
