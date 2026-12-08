@@ -263,8 +263,8 @@ applies to a [measured grade](#measured-grade).
 
 **Example**
 
-Set to 7 days: on Dec 31 a pressed Good would be Hard for 12 days, more than 7, so it becomes
-Again.
+Set to 7 days: on Dec 31 Hard would wait *1mo*, more than 7, so a pressed Good becomes Again.
+The limit is read against Anki's Hard, before the [Hard cap](#hard-cap).
 
 ### Grading order
 

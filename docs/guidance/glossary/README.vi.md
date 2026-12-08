@@ -261,7 +261,8 @@ Bước cuối tùy chọn của Overdue Guard (**Again khi Hard vẫn chờ qu�
 
 **Ví dụ**
 
-Đặt 7 ngày: ngày 31/12 một lần nhấn Good sẽ thành Hard chờ 12 ngày, hơn 7, nên nó thành Again.
+Đặt 7 ngày: ngày 31/12 Hard sẽ chờ *1mo*, hơn 7, nên một lần nhấn Good thành Again. Mức này so
+với Hard của Anki, trước [giới hạn Hard](#giới-hạn-hard).
 
 ### Thứ tự chấm điểm
 
