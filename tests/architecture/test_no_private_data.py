@@ -1,24 +1,22 @@
 """No tracked file names a real person, machine or employer (CLAUDE.md, privacy rule).
 
-Every file git tracks is public. Two guards read all of them (vendored code, the read-only
+Every file git tracks is public. One guard reads all of them (vendored code, the read-only
 reference snapshots and third-party license texts aside):
 
 - :class:`GenericPatterns`: home folders, IPv4 addresses, e-mail addresses and tunnel hosts that
   point at a real user or machine, whatever its name. Stand-ins pass: ``/Users/learner``, the
   documentation, private and loopback address ranges (plus ``100.64.0.x`` for a mesh address),
   ``@example.com`` and the GitHub noreply address.
-- :class:`HashedDenylist`: specific private words, listed in :data:`HASHES` only as the sha256
-  of the lowercased word, so the list names nobody. A hit reports the file and line, never the
-  word.
 
 A value that must stay (a public resolver a probe dials, a fabricated mesh address outside the
 stand-in range) is listed in :data:`ALLOWLIST` with its reason. The local half of the guard is
-the ``private-denylist`` pre-commit hook (:mod:`scripts.dev.private_denylist`).
+the ``private-denylist`` pre-commit hook (:mod:`scripts.dev.private_denylist`), which reads the
+specific private words from a list that never leaves this machine: a published list of them, even
+hashed, would name them (short words fall to a brute-force search in seconds).
 """
 
 from __future__ import annotations
 
-import hashlib
 import ipaddress
 import re
 import shutil
@@ -30,8 +28,6 @@ import pytest
 
 from tests.conftest import REPO_ROOT
 
-#: The sha256 of every private word, one per line.
-HASHES = REPO_ROOT / "tests" / "architecture" / "private_terms.sha256"
 #: The address-shaped values allowed to stay, each with its reason.
 ALLOWLIST = REPO_ROOT / "tests" / "architecture" / "private_data_allowlist.txt"
 
@@ -57,7 +53,7 @@ class TrackedText:
         )
         if done.returncode != 0:
             return []
-        own = {HASHES, ALLOWLIST}
+        own = {ALLOWLIST}
         return [
             path
             for path in done.stdout.decode("utf-8").split("\0")
@@ -183,42 +179,6 @@ class GenericPatterns:
         return host in self._allowed or "example" in host.lower()
 
 
-class HashedDenylist:
-    """Private words known only by their sha256, matched against every word of a line."""
-
-    TOKEN = re.compile(r"[a-z0-9]+(?:[._-][a-z0-9]+)*")
-
-    def __init__(self, hashes: frozenset[str]) -> None:
-        self.digests = hashes
-        self._seen: dict[str, bool] = {}
-
-    @classmethod
-    def load(cls, path: Path) -> HashedDenylist:
-        """Read one lowercase hex digest per line; ``#`` starts a comment."""
-        lines = path.read_text(encoding="utf-8").splitlines()
-        return cls(frozenset(line.split("#")[0].strip() for line in lines) - {""})
-
-    @staticmethod
-    def candidates(token: str) -> set[str]:
-        """The token, each of its words, and each dotted suffix (from its second label on)."""
-        found = {token, *filter(None, re.split(r"[._-]", token))}
-        labels = token.split(".")
-        found.update(".".join(labels[i:]) for i in range(1, len(labels)))
-        return found
-
-    def hits(self, line: str) -> bool:
-        """Whether any word of ``line`` (lowercased) is on the list."""
-        for match in self.TOKEN.finditer(line.lower()):
-            for candidate in self.candidates(match.group(0)):
-                hit = self._seen.get(candidate)
-                if hit is None:
-                    digest = hashlib.sha256(candidate.encode("utf-8")).hexdigest()
-                    hit = self._seen[candidate] = digest in self.digests
-                if hit:
-                    return True
-        return False
-
-
 def _allowlist() -> frozenset[str]:
     lines = ALLOWLIST.read_text(encoding="utf-8").splitlines()
     return frozenset(line.split("#")[0].strip() for line in lines) - {""}
@@ -252,18 +212,6 @@ class TestTheRepoHoldsNoPrivateData:
             f"stay in {ALLOWLIST.name} with its reason:\n  {_at(found)}"
         )
 
-    def test_no_tracked_line_has_a_denylisted_word(self, tracked):
-        denylist = HashedDenylist.load(HASHES)
-        found = [
-            f"{path}:{number}" for path, number, line in tracked if denylist.hits(line)
-        ]
-
-        # The word itself is never printed: the point of hashing it is that nothing names it.
-        assert found == [], (
-            f"a private word listed in {HASHES.name} (by its hash) is on these lines; replace it "
-            f"with a neutral stand-in:\n  {_at(found)}"
-        )
-
     def test_every_allowlisted_value_is_still_used(self, tracked):
         text = "\n".join(line for _, _, line in tracked)
         stale = sorted(value for value in _allowlist() if value not in text)
@@ -271,11 +219,6 @@ class TestTheRepoHoldsNoPrivateData:
         assert (
             stale == []
         ), f"drop these {ALLOWLIST.name} entries, nothing uses them: {stale}"
-
-    def test_the_hash_list_holds_only_sha256_digests(self):
-        digests = HashedDenylist.load(HASHES).digests
-
-        assert digests and all(re.fullmatch(r"[0-9a-f]{64}", d) for d in digests)
 
 
 def _join(*parts: str) -> str:
@@ -321,30 +264,3 @@ class TestGenericPatterns:
         address = _join("8.8", ".8.8")
 
         assert GenericPatterns(frozenset({address})).findings(address) == []
-
-
-class TestHashedDenylist:
-    _WORD = "zebracorn"
-
-    @pytest.fixture
-    def denylist(self) -> HashedDenylist:
-        return HashedDenylist(
-            frozenset({hashlib.sha256(self._WORD.encode()).hexdigest()})
-        )
-
-    @pytest.mark.parametrize(
-        "line",
-        [
-            "Zebracorn wrote this",
-            "profile name='zebracorn'",
-            "custom:zebracorn-server",
-            "mail.zebracorn.example",
-            "ZEBRACORN_HOME=1",
-        ],
-    )
-    def test_the_word_is_found_however_it_is_written(self, denylist, line):
-        assert denylist.hits(line)
-
-    @pytest.mark.parametrize("line", ["zebracorns", "a zebra corn", "unzebracorn"])
-    def test_a_longer_or_split_word_is_not_the_word(self, denylist, line):
-        assert not denylist.hits(line)
