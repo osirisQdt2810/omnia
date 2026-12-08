@@ -19,11 +19,16 @@ import math
 import struct
 import time
 import wave
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from scripts.dev.guide_shots.shot_list import MemorySpec, NoteTypeSpec, ShotList
+from scripts.dev.guide_shots.shot_list import (
+    MemorySpec,
+    NoteSpec,
+    NoteTypeSpec,
+    ShotList,
+)
 
 #: Every synthetic deck sits under this one.
 DECK_ROOT = "Omnia demo"
@@ -206,7 +211,29 @@ class SyntheticCollection:
                     self.forge_memory(card, spec.memory)
             if spec.suspended:
                 self._col.sched.suspend_cards(stable_ids)
+            else:
+                set_aside = self.set_aside(spec, self._template_names(stable_ids))
+                if set_aside:
+                    self._col.sched.suspend_cards(set_aside)
         return deck_id
+
+    @staticmethod
+    def set_aside(spec: NoteSpec, cards: Mapping[int, str]) -> list[int]:
+        """The cards of ``cards`` (id -> template name) that ``spec`` does not study.
+
+        None when the note is studied whole (no ``templates``) or names every template its
+        cards have.
+        """
+        if not spec.templates:
+            return []
+        return [card for card, name in cards.items() if name not in spec.templates]
+
+    def _template_names(self, card_ids: Sequence[int]) -> dict[int, str]:
+        """Each card's template name, by card id."""
+        return {
+            card_id: str(self._col.get_card(card_id).template()["name"])
+            for card_id in card_ids
+        }
 
     def _stable_id(self, card_id: int, serial: int) -> None:
         """Give a dealt card the same id in every shot.

@@ -51,6 +51,28 @@ python -m scripts.packaging.build_addon     # -> dist/omnia.ankiaddon
 
 ---
 
+## How to cut a release
+
+Merging a PR releases nothing. A release is cut from a version tag and bundles every PR merged
+since the previous `v*` tag.
+
+1. **Pick the version** `x.y.z`, higher than the newest `v*` tag (`git tag -l 'v*' --sort=-v:refname | head -1`).
+2. **Update the release notes.** There is no CHANGELOG; the user-facing notes are the
+   "New in x.y.z" section of `docs/ankiweb.md`, which is the AnkiWeb listing text sent with every
+   upload. Land that through a normal PR first.
+3. **Tag `v<x.y.z>` on main**, on a commit that is already on `origin/main`:
+   `git fetch origin && git tag vX.Y.Z origin/main`.
+4. **Push the tag** from your machine: `git push origin vX.Y.Z`. The Release workflow
+   (`.github/workflows/release.yml`) then builds `omnia.ankiaddon` from the tagged commit
+   (stamping the tag as the version Anki shows), creates one GitHub release named after the tag
+   whose notes list the PRs merged since the previous tag, and uploads that same file to AnkiWeb.
+
+The workflow refuses a tag that is not `v<x.y.z>` or not on main. To re-run it for a tag that
+already exists, use **Run workflow** on the Release workflow with the tag as input — that also
+re-publishes to AnkiWeb, so do not run it for an older tag by mistake.
+
+---
+
 ## Guide screenshots (`scripts/dev/guide_shots`)
 
 The pictures in `docs/guidance/<slug>/images/` and `docs/samples/<id>/images/` come from a real
@@ -166,6 +188,10 @@ Skip the flow for small tasks (<~20 lines) or obvious fixes — do them directly
 `.pre-commit-config.yaml` runs on **staged files only**:
 - trailing-whitespace, check-yaml, check-json, check-added-large-files (>5MB)
 - isort (profile=black) → Black → Ruff (`--fix`)
+- private-denylist (local): blocks a commit whose added lines or message hold a word from the
+  git-ignored `archive/private-denylist.txt` (absent elsewhere, so it passes there). It reads the
+  message at the commit-msg stage, which `pre-commit install` sets up from the config's
+  `default_install_hook_types`; re-run `pre-commit install` once on an existing clone.
 
 mypy is intentionally **not** a commit gate yet (the package is not fully typed for
 `strict`); run it manually / in CI as typing is filled in.

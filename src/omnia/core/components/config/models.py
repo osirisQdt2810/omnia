@@ -32,10 +32,10 @@ from omnia.core.intelligence.providers.tts.speed import NORMAL as TTS_NORMAL_SPE
 
 
 # --- LLM provider settings ------------------------------------------------------------
-# One subsection per provider: the top-level ``provider``
-# selects which subsection is active, so only the active provider's credentials need filling
-# in. The model ids (text/image/embedding) are common to every provider, so they live on a
-# shared base; each provider subclass adds only its own API auth and tweaks model defaults.
+# One subsection per provider: the top-level ``provider`` selects which subsection is
+# active, so only the active provider's credentials need filling in. The model ids
+# (text/image/embedding) are common to every provider, so they live on a shared base; each
+# provider subclass adds only its own API auth and tweaks model defaults.
 class LLMModelSettings(PersistedModel):
     """Model ids + sampling shared by every LLM provider subsection.
 

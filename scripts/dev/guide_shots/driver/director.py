@@ -144,7 +144,11 @@ class ShotDirector:
             self._fake(shots, shot)
             surface = self._open(shots, shot, deck_id)
             runner = surface.steps().extend(
-                {"llm_reply": self._llm_reply, "heard": self._canned.hear_step}
+                {
+                    "llm_reply": self._llm_reply,
+                    "heard": self._canned.hear_step,
+                    "opened_js": self._windows.run_js,
+                }
             )
             with self._windows.catching():
                 for step in shot.steps:

@@ -46,8 +46,8 @@ class TestTheBuildStampsItsVersion:
     def test_a_blank_version_falls_back_rather_than_shipping_empty(
         self, monkeypatch, tmp_path
     ):
-        # Exactly how this happens: `${{ steps.name.outputs.tag }}` from a step that was skipped
-        # expands to an empty string, and the env var arrives set-but-blank.
+        # Exactly how this happens: a workflow expression that resolves to nothing expands to an
+        # empty string, and the env var arrives set-but-blank.
         monkeypatch.setenv("OMNIA_BUILD_VERSION", "   ")
         assert _built_version(monkeypatch, tmp_path) == "dev"
 

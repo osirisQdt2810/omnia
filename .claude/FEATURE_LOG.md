@@ -21,6 +21,54 @@ Format for each entry:
 
 ---
 
+## 2026-12-09 — Every card a guide lists is shown and taught; defaults name their setting (PR #322)
+
+**What:** Interview Speaking, Learning Quiz, AnkiVocabulary and Memory Stages guides give every card type its own picture and study step (EN+VI), and each timeline covers all cards. A number that comes from a setting reads "**Setting** (N by default)" followed by a hidden `<!-- setting: <component>.<field> -->` marker. The in-app guide reader and the Assistant's guide index drop HTML comments (one `COMMENT` pattern in `core/language/guides/sections.py`).
+**Why:** the guides only walked through one card of a multi-card note, and quoted defaults as if they were fixed.
+**Files:** `docs/samples/*/guide(.vi).md`, `docs/guidance/memory-stages/README(.vi).md`, `gui/shell/guides/markdown.py`, `core/intelligence/assistant/knowledge/sources/guides.py`, `tests/docs/test_setting_markers.py`.
+**How to verify:** `pytest tests/docs/test_setting_markers.py`; open Interview Speaking's guide → nine steps cover Ask, Order, Shadow and Run.
+**Notes / rollback:** follow-ups — show "(yours: X)" from the markers; mark the defaults in `memory-stages/{terms,templates}.md`; `setup_checks.relation_cards` flags a Relation front `{{Word}}` beside a Core Word → Meaning card (likely false positive).
+
+---
+
+## 2026-12-09 — Privacy guards for public repos (PRs #321, #323)
+
+**What:** fixtures and examples use neutral stand-ins; `tests/architecture/test_no_private_data.py` scans every tracked text file for home folders, IPv4 addresses, e-mail addresses and tunnel hosts that are not stand-ins (exceptions in `private_data_allowlist.txt`, with a ratchet); the local `private-denylist` pre-commit hook (`scripts/dev/private_denylist.py`) checks added lines and the commit message against the git-ignored `archive/private-denylist.txt`. #323 removed the published hash list of private words (unsalted hashes of short words are reversible).
+**Why:** every repo is public; the privacy rule in CLAUDE.md needs a guard.
+**Files:** `tests/architecture/test_no_private_data.py`, `tests/architecture/private_data_allowlist.txt`, `scripts/dev/private_denylist.py`, `.pre-commit-config.yaml`, `.claude/WORKFLOW.md`.
+**How to verify:** `pytest tests/architecture/test_no_private_data.py`; `pre-commit install` then commit a line with a listed word → blocked.
+**Notes / rollback:** the hook passes when the local list is missing (CI, other machines). omnia-infer carries the same guard (its PR #37).
+
+---
+
+## 2026-12-08 — One feature's terms on its own page (PRs #318, #319)
+
+**What:** terms used by one feature only live in that feature's `terms.md` (opened from its guide's Terms link); shared terms stay in the glossary; every term is three blocks (What it is / picture / Example) and hard terms have pictures; one viewer with a back stack; term links resolve across pages (`FrameHost.show_guide_link`, `GuideSource.key_of`).
+**Why:** two different terms panels confused the learner; one feature's terms buried in a long shared glossary.
+**Files:** `docs/guidance/*/terms(.vi).md`, `docs/guidance/glossary/`, `gui/shell/guides/`, `core/language/guides/`.
+**How to verify:** Memory Stages → Guide → Terms → its own page; a link to a shared term opens the glossary entry; Back returns.
+
+---
+
+## 2026-12-08 — omnia-infer v0.8.3 pinned: per-model context window, slots, KV cache type (PR #320)
+
+**What:** Omnia pins omnia-infer 0.8.3, whose `[context."<id>"]` table sets `ctx_size`, `parallel` and `kv_cache_type` per model, with KV-aware placement from the GGUF header; `/v1/models` reports the per-request window Omnia budgets against (ADR-083).
+**Why:** the default 8K window truncated the Assistant's context.
+**Files:** `core/system/native_runtimes/omnia_infer/` (pin + sha256), vendored client.
+**How to verify:** Keys & models → the model's row shows its real window.
+**Notes / rollback:** a hand `[[models]]` entry shadows the catalog entry and its `[context]` table; remove legacy hand entries.
+
+---
+
+## 2026-12-08 — Sample and Memory Stages guides rewritten around cards and their mechanism; study-guide links work (PR #316)
+
+**What:** each sample guide has a cards-per-note table (Card | asks | you do | needs fields), one step + picture per card, and a timeline; Memory Stages' README separates template roles from the overlay's field mapping with a worked *Vocab* setup, and a new `setup.md` lists what each role needs, the smallest passing note type and all 17 setup findings (8 block a save); the page intro says a role is not a field; links from a sample guide to feature guides/glossary open (`GuideCatalog.follow_beside`); guide-shots can study named templates and un-dims the reviewer before a shot.
+**Why:** the maintainer could not tell from the guides how many cards a note makes, what each needs, or how to set up a new note type.
+**Files:** `docs/samples/*/guide(.vi).md`, `docs/guidance/memory-stages/{README,setup}(.vi).md`, `core/language/guides/` (catalog), `gui/shell/settings/ops/guides.py`, `scripts/dev/guide_shots/`, `gui/reviewing/word_mastery/help/{en,vi}.py`, `plugins/reviewing/word_mastery/__init__.py`.
+**How to verify:** open a sample's guide, click a glossary term → it opens; Memory Stages → Guide → Set up a note type.
+
+---
+
 ## 2026-12-08 — Framed panes save like every other pane: auto-save + Undo (PR #315)
 
 **What:** Memory Stages and Note Maintenance drop their Save/Revert bar: `kit/web/auto-save.js` (`omniaAutoSave`) saves the page's whole edit on change (text debounced 500 ms, flushed on blur/Ctrl+S/close); the frame bridge's `omniaHost.saved/refused` drive the window's "Saved · Undo" toast and refusal callout; Undo goes through the shared `undo-config` (`before_write` remembers what a save replaced). Memory Stages' setup check blocks a save only for `no_main`, the `*_missing` field codes and `group_is_distinct` (`SetupWarning.blocks`); other findings save with a warning. The unsaved-page guard no longer holds these panes.
@@ -1204,7 +1252,7 @@ its marker's section so a note makes exactly one card. Quiz draws its widget fro
 (fields read through `textContent`, so HTML-escaped JSON decodes; `||` lists for notes typed by
 hand): choice (options shuffled with the seed `card_id:reps` from `window.omniaMastery`, keys 1–n,
 0 = I don't know, the right option marked and the picked option's why shown), typed (one value
-read as Python prints it, `tensor(...)` unwrapped, `a/b`, True/False, scientific notation, compared
+read as Python prints it, `Fraction(a, b)` read as `a/b`, `a/b`, True/False, scientific notation, compared
 like `math.isclose` with `abs_tol`/`rel_tol`, or an `also` spelling) and order (never shown in the
 right order; all in place or wrong). It reports `omnia:word_mastery:score:<1|0>:1:<ms>:<card_id>`
 and flips after 0.9 s or 2.2 s, only while its widget is still on screen. The back reads the

@@ -269,6 +269,27 @@
     openGuide(paneOf(id), id);
   }
 
+  /**
+   * Follow a framed page's guide link over its pane (Memory Stages' terms, and its Terms
+   * button): Python decides where it goes, as for a guide's own link (`guide-link`), and the
+   * page it answers is drawn in place of the pane's settings, on the tab and heading the link
+   * names. Its way back returns to the framed page, as it was left.
+   * @param {string} id The pane's id.
+   * @param {string} path The guide page the link is read from.
+   * @param {string} href The link.
+   */
+  function showGuideLink(id, path, href) {
+    const pane = paneOf(id);
+    if (!pane) {
+      return;
+    }
+    send("guide-link", {path: path, href: href}, function (page) {
+      if (page && page.tabs && page.tabs.length) {
+        drawGuide(pane, page);
+      }
+    });
+  }
+
   /** Close any guide that is open, so a pane opens on its settings next time. */
   function leaveGuides() {
     document.querySelectorAll(".omnia-pane").forEach(function (pane) { closeGuide(pane); });

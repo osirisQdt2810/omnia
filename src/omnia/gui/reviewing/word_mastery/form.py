@@ -2,7 +2,9 @@
 
 The page (:mod:`.page`) shows the note types Memory Stages manages, each with its card templates'
 roles, the question formats they can show and its answer overlay, the thresholds grouped into
-titled sections, and an explanation for every setting and term. This module decides all of it:
+titled sections, and an explanation for every setting (its terms are entries of Memory Stages'
+terms page and the shared glossary, which the page opens in the guide viewer). This module decides
+all of it:
 
 * what the page draws (:meth:`MemoryStagesForm.payload`, :meth:`MemoryStagesForm.note_type`),
   in the learner's units (85 %, 12 s) and Omnia's language;
@@ -42,8 +44,9 @@ from omnia.gui.reviewing.word_mastery.fields import (
     Unit,
 )
 from omnia.gui.reviewing.word_mastery.help import (
+    FORMATS_TERM,
     SETTING_SCHEME,
-    TERM_SCHEME,
+    TERMS_PAGE,
     HelpBook,
     HelpText,
 )
@@ -83,10 +86,6 @@ COLUMNS = (("stages", "format"), ("relations", "grading", "templates"))
 MODES = ((MODE_TYPE, "mode_type"), (MODE_SAY, "mode_say"))
 
 
-#: The glossary page's kind in a ``help`` request (the other two are the link schemes).
-GLOSSARY = "glossary"
-
-
 class MemoryStagesForm:
     """Memory Stages' settings as one page edits them, read from what is stored now.
 
@@ -120,11 +119,12 @@ class MemoryStagesForm:
 
         Returns:
             ``{"language", "ui", "roles", "rolesHtml", "formats", "modes", "noteTypes",
-            "sections", "columns"}``: the page's words; each role (its key, words and whether a
-            card type with it gets the overlay unless switched); the roles' explanation; every
-            question format; the answer modes; the note types (the collection's, the chosen
-            ones, those it lacks); and the thresholds' sections, each row in the learner's
-            units.
+            "sections", "columns", "overlayLabels", "terms"}``: the page's words; each role
+            (its key, words and whether a card type with it gets the overlay unless switched);
+            the roles' explanation; every question format; the answer modes; the note types
+            (the collection's, the chosen ones, those it lacks); the thresholds' sections, each
+            row in the learner's units; the overlay rows' names; and the term links of the
+            Terms button and the formats row (``page``, ``formats``).
         """
         text = self._book.text(language)
         ui = text.ui
@@ -155,6 +155,7 @@ class MemoryStagesForm:
                 key: text.settings[key].label
                 for key in (OVERLAY, ANSWER_MODE, OVERLAY_TEMPLATES)
             },
+            "terms": {"page": TERMS_PAGE, "formats": FORMATS_TERM},
         }
 
     def chosen_on_open(self) -> list[str]:
@@ -268,26 +269,23 @@ class MemoryStagesForm:
     def help(
         self, kind: str, target: str, language: str, shown: Any = None
     ) -> dict[str, Any]:
-        """A setting's, a term's or the glossary's page, as HTML, or ``{}`` for none.
+        """A setting's page, as HTML, or ``{}`` for none.
+
+        A term is not explained here: its link opens its guide page (``guide-link``).
 
         Args:
-            kind: ``setting``, ``term`` or ``glossary``.
-            target: The setting key or term id ("" for the glossary).
+            kind: ``setting`` (the link scheme the page read off the setting's name).
+            target: The setting key.
             language: The language to read it in.
             shown: The setting's value on the page now (its learner's units), for the line
                 under the title: now, default, and how it is stored.
         """
         text = self._book.text(language)
-        if kind == SETTING_SCHEME and target in text.settings:
-            markdown = self._book.setting_markdown(
-                target, language, self._facts(target, text, shown)
-            )
-        elif kind == TERM_SCHEME and target in text.glossary:
-            markdown = self._book.term_markdown(target, language)
-        elif kind == GLOSSARY:
-            markdown = self._book.glossary_markdown(language)
-        else:
+        if kind != SETTING_SCHEME or target not in text.settings:
             return {}
+        markdown = self._book.setting_markdown(
+            target, language, self._facts(target, text, shown)
+        )
         return {"kind": kind, "target": target, "html": GuideMarkdown().html(markdown)}
 
     def _facts(self, key: str, text: HelpText, shown: Any) -> str:

@@ -477,20 +477,35 @@ class TestTheExplanations:
             "Now: 90 %" in page["html"] and "usage_retrievability = 0.9" in page["html"]
         )
 
-    def test_a_term_and_the_glossary_have_pages(self, repo):
+    def test_a_settings_terms_link_to_their_guide_pages(self, repo):
         form, _ = _form(repo, {}, [])
 
-        term = form.help("term", "stability", "en")
-        glossary = form.help("glossary", "", "en")
+        page = form.help("setting", "usage_stability_days", "en")["html"]
 
-        assert 'data-href="term:retrievability"' in term["html"]
-        assert 'data-href="term:stability"' in glossary["html"]
+        assert (
+            'data-href="../glossary/README.md#fsrs-stability-and-retrievability"'
+            in page
+        )
+        assert 'data-href="terms.md#stage"' in page
+        assert "term:" not in page
 
-    def test_an_unknown_page_is_none(self, repo):
+    def test_there_are_no_term_or_glossary_pages_of_its_own(self, repo):
         form, _ = _form(repo, {}, [])
 
-        assert form.help("term", "nope", "en") == {}
+        assert form.help("term", "stability", "en") == {}
+        assert form.help("glossary", "", "en") == {}
+        assert form.help("setting", "nope", "en") == {}
         assert form.help("javascript", "x", "en") == {}
+
+    def test_the_page_is_told_where_its_terms_are(self, repo):
+        form, _ = _form(repo, {}, [])
+
+        links = form.payload("en")["terms"]
+
+        assert links == {
+            "page": "terms.md",
+            "formats": "terms.md#formats-these-cards-can-show",
+        }
 
     def test_the_vietnamese_page_is_in_vietnamese(self, repo):
         form, _ = _form(repo, {}, [])

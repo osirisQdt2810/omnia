@@ -10,6 +10,7 @@ import types
 from pathlib import Path
 
 import pytest
+from pydantic import BaseModel
 
 from tests.gui.aqt_stubs import install_gui_stubs
 
@@ -32,6 +33,15 @@ class _NoGuide:
     guide = ""
 
 
+class _AutoFlipSettings(BaseModel):
+    delay_seconds: float = 5.0
+
+
+def _stored_settings(plugin_id: str):
+    """The learner's settings: Auto Flip's delay changed to 8 s."""
+    return _AutoFlipSettings(delay_seconds=8) if plugin_id == "auto_flip" else None
+
+
 @pytest.fixture
 def dialog(tmp_path: Path):
     folder = tmp_path / "auto-flip"
@@ -49,7 +59,10 @@ def dialog(tmp_path: Path):
         "# AI settings\n\n## Keys\n\nK.\n"
     )
     window = SettingsDialog.__new__(SettingsDialog)
-    window._manager = FakeHost(lambda: [_Plugin(), _NoGuide()])
+    window._manager = FakeHost(
+        lambda: [_Plugin(), _NoGuide()],
+        config=types.SimpleNamespace(feature_settings=_stored_settings),
+    )
     window._guide_catalog = GuideCatalog(tmp_path)
     window._samples = types.SimpleNamespace(
         sample=lambda _id: None,
@@ -167,3 +180,26 @@ class TestAFramedPagesGuideLink:
         dialog._guide_ops.show_guide("phrase_check")
 
         assert dialog.pushed == ['window.omniaSettings.showGuide("phrase_check");']
+
+    def test_a_framed_pages_term_is_read_over_its_pane(self, dialog):
+        dialog._guide_ops.show_guide_link(
+            "word_mastery", "memory-stages/README.md", "../glossary/README.md#stage"
+        )
+
+        assert dialog.pushed == [
+            'window.omniaSettings.showGuideLink("word_mastery", '
+            '"memory-stages/README.md", "../glossary/README.md#stage");'
+        ]
+
+
+class TestYourValueInAGuide:
+    def test_a_default_the_learner_changed_shows_their_value(self, dialog, tmp_path):
+        (tmp_path / "auto-flip" / "README.md").write_text(
+            "# Auto Flip\n\n## What it does\n\nFlips after **Delay** (5 s by default)"
+            "<!-- setting: auto_flip.delay_seconds -->.\n",
+            encoding="utf-8",
+        )
+
+        guide = dialog._on_guide({"id": "auto_flip"})
+
+        assert "(5 s by default) (yours: 8 s)." in guide["tabs"][0]["html"]

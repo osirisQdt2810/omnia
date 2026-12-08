@@ -144,6 +144,7 @@ class SettingsDialog(WebDialog):
             parent_widget=lambda: self,
             show_guide=self._guide_ops.show_guide,
             open_pane=self._panes.open_with,
+            show_guide_link=self._guide_ops.show_guide_link,
         )
         #: A script for the page a pane draws, waiting for that pane to open (a page's link to
         #: another pane: Smart Notes' to a subtab of the AI settings).

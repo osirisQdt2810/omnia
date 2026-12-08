@@ -124,7 +124,9 @@ class TestTheModelsInUse:
             "custom:home-server",
             [("text_model", "text", "qwen3-4b"), ("text_mode", "text", "gpu")],
         )
-        config_repo.set_ai_choice("smart_notes", "text", AIChoice("custom:home-server", ""))
+        config_repo.set_ai_choice(
+            "smart_notes", "text", AIChoice("custom:home-server", "")
+        )
 
         assert context.models_in_use()["text"] == {
             "provider": "custom:home-server",

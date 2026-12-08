@@ -181,6 +181,9 @@ STEP_SPECS: Mapping[str, StepSpec] = {
     "table_width": _spec(("px",), surfaces=(Surface.BROWSER,)),
     "context_menu": _spec(optional=("action",), surfaces=(Surface.BROWSER,)),
     "wait_filled": _spec(("field",), ("timeout_ms",), (Surface.ADD,)),
+    # A script in the page of the window a step opened (Anki's Card Info, Deck Options): it
+    # scrolls that page to the part a picture shows, once ``wait_for`` holds there.
+    "opened_js": _spec(("code",), ("wait_for", "timeout_ms")),
 }
 
 
@@ -361,6 +364,9 @@ class NoteSpec:
             recall, or None.
         suspended: Its cards are suspended: in the collection (a choice's wrong options are
             drawn from the note type's notes), never studied.
+        templates: The card templates whose cards are studied; the note's other cards are
+            suspended, so a shot opens on the card it pictures whatever order Anki deals them
+            in. Empty: every card.
     """
 
     key: str
@@ -370,6 +376,7 @@ class NoteSpec:
     overdue: tuple[int, int] | None = None
     memory: MemorySpec | None = None
     suspended: bool = False
+    templates: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

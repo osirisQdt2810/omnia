@@ -295,9 +295,9 @@ class WebExtensionInstaller:
         Chrome has since forgotten.
         """
         # Display names collide routinely (Chrome's own defaults are "Person 1", "Person 2",
-        # and users rename by account — three of the reporting machine's profiles are
-        # "personal"), so a bare name list cannot tell the user WHICH one Chrome forgot. The
-        # directory is the disambiguator, shown only when it adds information.
+        # and users rename by account — three profiles can all be called "personal"), so a
+        # bare name list cannot tell the user WHICH one Chrome forgot. The directory is the
+        # disambiguator, shown only when it adds information.
         checked = ", ".join(
             f"{p.name} ({p.directory})" if p.name != p.directory else p.directory
             for p in profiles
