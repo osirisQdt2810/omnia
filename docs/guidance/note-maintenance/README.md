@@ -10,7 +10,7 @@ paired with its own IPA, and a copy without IPA in **SynonymsNoIPA**.
 
 1. **Add your note type.** On Note Maintenance's page, type its name under **[Note types](../glossary/README.md#note-type)** and
    press **Add**.
-   ![Note Maintenance: the note type added on the left, its tasks on the right](images/01-note-type.png)
+   ![Note Maintenance: the note type added under Note types, its tasks below](images/01-note-type.png)
 2. **Tick the tasks and pick their fields.** Tick **Reformat synonyms** and set its **[Field](../glossary/README.md#field)** to
    Synonyms. Tick **Strip IPA**: under **Fields to strip**, read Synonyms and write to
    SynonymsNoIPA. Tasks run top to bottom; **▲** / **▼** change the order. Each change saves as

@@ -25,14 +25,15 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 
 1. **Mở nó.** *Tools → Omnia* → nút bong bóng hội thoại cạnh Sync, ở đầu thanh bên.
 
-   ![Trợ lý: các tùy chọn và câu hỏi gợi ý](images/01-open.vi.png)
+   ![Trợ lý: các tùy chọn, Các cuộc hội thoại và Cuộc hội thoại mới, và câu hỏi gợi ý](images/01-open.vi.png)
 
 2. **Hỏi.** Gõ câu hỏi, hoặc bấm một câu gợi ý. **Enter** để gửi; **Shift+Enter** để xuống dòng.
 
    ![Một câu hỏi gõ trong ô của Trợ lý](images/02-question.vi.png)
 
-3. **Đọc câu trả lời.** Trong lúc model viết, một bản nháp mờ hiện ra. Bản nháp được đối chiếu với nguồn,
-   rồi câu trả lời thay chỗ nó. Mỗi phần có một nguồn đánh số. **Esc** (hoặc **Dừng**) dừng câu trả lời.
+3. **Đọc câu trả lời.** Ba chấm nhấp nháy cho tới khi model bắt đầu. Trong lúc model viết, một bản
+   nháp mờ hiện ra. Bản nháp được đối chiếu với nguồn, rồi câu trả lời thay chỗ nó. Mỗi phần có một
+   nguồn đánh số. **Esc** (hoặc **Dừng**) dừng câu trả lời.
 
    ![Câu trả lời: mỗi phần có nguồn đánh số, các nguồn liệt kê bên dưới](images/03-answer.vi.png)
 
@@ -62,7 +63,10 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 2. **Bắt đầu cuộc mới.** **Cuộc hội thoại mới** làm trống trang cho một chủ đề mới. Cuộc đang dở vẫn
    được giữ.
 3. **Quay lại một cuộc cũ.** **Các cuộc hội thoại** liệt kê những cuộc đã giữ, mới nhất trước, mỗi
-   cuộc theo câu hỏi đầu tiên và ngày. Bấm vào một cuộc để đọc lại và hỏi tiếp; **×** để xóa nó.
+   cuộc theo câu hỏi đầu tiên và ngày. Cuộc đang mở được tô sáng. Bấm vào một cuộc để đọc lại và hỏi
+   tiếp; **×** để xóa nó.
+
+   ![Các cuộc hội thoại đang mở: hai cuộc đã lưu, mới nhất trước, cuộc đang mở được tô sáng](images/06-conversations.vi.png)
 
 - Các cuộc hội thoại được lưu **chỉ trên máy tính này**, trong thư mục riêng của Omnia. Chúng không được
   đồng bộ sang các máy tính khác của bạn.
