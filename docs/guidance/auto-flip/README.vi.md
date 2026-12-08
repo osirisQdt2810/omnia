@@ -43,7 +43,7 @@ Bạn ôn một deck luyện nghe, rảnh tay:
   chấm điểm: xem [Grading Status](../grading-status/README.md).
 - **Thẻ gõ:** ở chế độ *Tự động*, đồng hồ lật thẻ trong lúc bạn đang gõ. Dùng *Bán tự động*, hoặc
   bỏ chọn **Tự lật trong deck này** cho deck đó.
-- **Bảng trả lời của Memory Stages:** lựa chọn hoặc ô gõ giữ câu hỏi lại cho tới khi bạn trả lời.
+- **Bảng trả lời của Memory Stages:** lựa chọn hoặc [ô gõ](../glossary/README.vi.md#ô-gõ) giữ câu hỏi lại cho tới khi bạn trả lời.
   Gợi ý (cued) thì không chờ. Câu nói cued bạn tự đánh dấu cần chế độ *Bán tự động*.
 - **Bài kiểm tra riêng của template** (Learning Quiz, thẻ Order của Interview Speaking) không được
   chờ: đồng hồ lật nó khi chưa làm xong. Tắt Auto Flip cho các deck đó.

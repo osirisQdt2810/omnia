@@ -4,7 +4,7 @@
 
 The Pronunciation check shows whether a misheard word was you or the speech model.
 
-You answered a speaking card by voice, and a word you said is marked wrong:
+You answered a [speaking card](../glossary/README.md#speaking-card) by voice, and a word you said is marked wrong:
 
 1. **Open the panel.** On the back, press **🗣 Pronunciation check** under what you said. The 🗣 in
    the bottom bar, or `Ctrl+Shift+K` (**Pronunciation check shortcut**), does the same.
@@ -26,11 +26,11 @@ You answered a speaking card by voice, and a word you said is marked wrong:
    | hears the word right | The model can hear it, but not the way you said it: practise it. |
 
    ![What it means: one verdict line per misheard word](images/p02-verdict.png)
-3. **Re-check with another engine.** Pick a provider and model in **Re-check with** and press
+3. **Re-check with another engine.** Pick a [provider](../glossary/README.md#provider) and model in **Re-check with** and press
    **Re-check**: your same recording is heard again. If the other one hears you right, the first
    was the weak link.
    - **Re-check with** starts on Voice Answer's own speech-to-text choice until you pick another;
-     an engine you have not set up yet errors until you add its key or endpoint.
+     an engine you have not set up yet errors until you add its key or [endpoint](../glossary/README.md#endpoint).
 
    ![Re-check with: a Provider, a Model, and the Re-check button](images/p03-recheck.png)
 

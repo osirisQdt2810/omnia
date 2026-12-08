@@ -37,7 +37,7 @@ You review a listening deck whose example sentences are too fast:
 - **Another add-on on the same key** (often an older audio-speed add-on): Omnia names the key when
   Audio Speed is switched on, and that key does nothing. Remove the other add-on, or press
   **Change…** beside the shortcut on Audio Speed's page.
-- **`[sound:]` clips** change speed only when Anki plays sound through mpv. Audio the template
+- **`[sound:]` clips** change speed only when Anki plays sound through mpv. Audio the [template](../glossary/README.md#card-template)
   plays itself always does.
 - **Remember rate** off: every Anki launch starts at `1×`.
 - **Video on Windows** stays at `1×`: a separate program plays it.
@@ -48,7 +48,7 @@ You review a listening deck whose example sentences are too fast:
 |---|---|
 | *"… is already used by …"* when Audio Speed is switched on, and that key does nothing | Another add-on holds the key. Remove it (*Tools → Add-ons*) or choose another key on Audio Speed's page. |
 | `Alt+]` or `Alt+[` does nothing | Your keyboard layout does not send it. Pick another key for the front-only shortcuts. |
-| The tooltip adds *(HTML audio only — mpv is not the active player)* | Anki does not play sound through mpv here. Template audio changes speed; `[sound:]` clips stay at `1×`. |
+| The tooltip adds *(HTML audio only — mpv is not the active player)* | Anki does not play sound through mpv here. [Template](../glossary/README.md#card-template) audio changes speed; `[sound:]` clips stay at `1×`. |
 | A video stays at `1×` on Windows | Expected: the speed does not reach the video player. Audio is not affected. |
 | A shortcut changed nothing you can hear | It moved the other side (the tooltip says *(front)* or *(back)*). You hear it after the card turns over. |
 | Back to `1×` after restarting Anki | **Remember rate** is off. |

@@ -236,3 +236,92 @@ class TestTheGradingOrder:
         assert set(priorities) <= set(steps), steps
         by_step = sorted(priorities, key=steps.__getitem__)
         assert by_step == sorted(priorities, key=priorities.__getitem__)
+
+
+_GLOSSARY = _ROOT / "glossary"
+#: Every link to a heading of another page (``page.md#anchor``), outside code.
+_ANCHORED = [
+    (page, href)
+    for page in _PAGES
+    for href in _links(page.read_text(encoding="utf-8"))
+    if "#" in href and ":" not in href.split("#", 1)[0]
+]
+
+
+def _terms(text: str) -> list[list[str]]:
+    """The glossary's terms (its ``###`` headings), per topic (its ``##`` tabs)."""
+    _title, sections = GuideSections.split(text)
+    return [GuideSections.headings(section.markdown) for section in sections]
+
+
+class TestTheGlossary:
+    """One shared glossary: a tab per topic, a heading per term, reached from every guide."""
+
+    @pytest.mark.parametrize("name", ["README.md", "README.vi.md"])
+    def test_every_topic_is_a_tab_named_by_its_origin(self, name):
+        _title, sections = GuideSections.split(
+            (_GLOSSARY / name).read_text(encoding="utf-8")
+        )
+
+        assert len(sections) >= 4
+        assert all(s.title.startswith(("Anki · ", "Omnia · ")) for s in sections)
+        assert all(GuideSections.headings(s.markdown) for s in sections)
+
+    def test_the_translation_has_the_same_terms_in_the_same_places(self):
+        english = _terms((_GLOSSARY / "README.md").read_text(encoding="utf-8"))
+        vietnamese = _terms((_GLOSSARY / "README.vi.md").read_text(encoding="utf-8"))
+
+        assert [len(topic) for topic in vietnamese] == [len(t) for t in english]
+
+    def test_it_ships_and_is_listed_with_the_guides(self):
+        assert _CATALOG.has("glossary")
+        assert _CATALOG.for_plugin("glossary").languages == ("en", "vi")
+        index = (_ROOT / "README.md").read_text(encoding="utf-8")
+        assert "(glossary/README.md)" in index
+
+    def test_every_guide_links_to_it(self):
+        guides = sorted({page.parent.name for page in _GUIDE_PAGES} - {"glossary"})
+        unlinked = [
+            slug
+            for slug in guides
+            for name in ("README.md", "README.vi.md")
+            if "glossary/README"
+            not in (_ROOT / slug / name).read_text(encoding="utf-8")
+        ]
+
+        assert not unlinked, unlinked
+
+    @pytest.mark.parametrize(
+        "page,href", _ANCHORED, ids=[f"{_rel(p)}->{h}" for p, h in _ANCHORED]
+    )
+    def test_every_anchor_names_a_heading_of_its_page(self, page, href):
+        current = _CATALOG.document(_rel(page))
+        link = _CATALOG.follow(current, href)
+        anchor = href.split("#", 1)[1]
+        target = link.document
+
+        assert target is not None, f"{_rel(page)}: {href} goes nowhere"
+        found = [
+            GuideSections.find(target.texts[language], anchor)
+            for language in target.languages
+        ]
+        assert any(found), f"{_rel(page)}: {href} names no heading"
+        assert (link.section, link.heading) in found
+
+    def test_a_term_linked_from_another_guide_opens_on_its_tab_at_the_term(self):
+        from omnia.gui.shell.guides.tabs import GuideTabs
+
+        grading = _CATALOG.for_plugin("grading-status")
+        for href, language in (
+            ("../glossary/README.md#measured-grade", "en"),
+            ("../glossary/README.vi.md#điểm-đã-đo", "vi"),
+        ):
+            link = _CATALOG.follow(grading, href)
+            guide = GuideTabs(_CATALOG, link.document, dark=False).payload(
+                language, section=link.section, heading=link.heading
+            )
+
+            tab = guide["tabs"][guide["initialTab"]]
+            assert tab["title"] in ("Omnia · Grading", "Omnia · Chấm điểm")
+            assert f'data-anchor="{guide["anchor"]}"' in tab["html"]
+            assert guide["anchor"] == href.split("#", 1)[1]

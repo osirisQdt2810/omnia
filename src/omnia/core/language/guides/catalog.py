@@ -11,7 +11,8 @@ A guide is a Markdown page under ``docs/guidance`` in the repo, shipped beside t
 
 A feature names its guide with :attr:`~omnia.core.plugin.FeaturePlugin.guide` (the slug). The
 catalog reads a page with every translation it has, and decides where a link in it goes: a web
-link leaves for the browser, a relative ``.md`` link opens another page of the catalog, and
+link leaves for the browser, a relative ``.md`` link opens another page of the catalog (on the
+heading its ``#anchor`` names, if any: ``../glossary/README.md#typing-box``), and
 anything else — an absolute path, ``file:``, ``javascript:``, a path that climbs out of the
 root, a symlink that points out of it — goes nowhere. The pages ship with the add-on, but the
 rule is enforced here rather than trusted, because the reader never sees the target before it
@@ -31,6 +32,7 @@ from typing import Optional
 from urllib.parse import unquote, urlsplit
 
 from omnia.core.components.logs import get_logger
+from omnia.core.language.guides.sections import GuideSections
 from omnia.core.language.i18n import DEFAULT_LANGUAGE, LANGUAGE_CODES
 
 logger = get_logger()
@@ -99,10 +101,21 @@ class TitledGuide:
 
 @dataclass(frozen=True)
 class GuideLink:
-    """Where a clicked link goes: the browser, another page, or (both empty) nowhere."""
+    """Where a clicked link goes: the browser, another page, or (both empty) nowhere.
+
+    Attributes:
+        external: The web address the browser opens.
+        document: The guide page it opens.
+        section: The section (``##``, a tab) of ``document`` it opens on.
+        heading: The heading inside that section it scrolls to, by its index among the
+            section's headings; ``-1``: the section's top. Both come from the link's
+            ``#anchor`` (:meth:`GuideSections.find`), and are the same in every language.
+    """
 
     external: str = ""
     document: Optional[GuideDocument] = None
+    section: int = 0
+    heading: int = -1
 
 
 class GuideCatalog:
@@ -110,6 +123,9 @@ class GuideCatalog:
 
     #: The page a guide folder opens on, and the name a folder link resolves to.
     INDEX = "README.md"
+    #: The shared glossary's slug: one page of terms, each a heading the other guides link to
+    #: where they use it (``../glossary/README.md#typing-box``).
+    GLOSSARY = "glossary"
 
     def __init__(self, root: Path) -> None:
         self._root = Path(root)
@@ -194,14 +210,23 @@ class GuideCatalog:
         if parts.scheme or parts.netloc:
             return GuideLink()
         path = unquote(parts.path)
+        same_page = not path and bool(parts.fragment)
+        if same_page:
+            # "#anchor" alone: a heading on this same page (none there: the link goes nowhere).
+            path = PurePosixPath(current.path).name
         if path.endswith("/"):
             path += self.INDEX
-        # ponytail: a "#fragment" is dropped and the page opens at its top -- the guide pane
-        # names no heading anchors; scroll to the heading by its text if guides need it.
         target = _relative(current, path)
         if target is None:
             return GuideLink()
-        return GuideLink(document=self.document(target))
+        document = self.document(target)
+        if document is None:
+            return GuideLink()
+        place = _place(document, PurePosixPath(path).name, unquote(parts.fragment))
+        if place is None:
+            # No such heading: another page opens at its top.
+            return GuideLink() if same_page else GuideLink(document=document)
+        return GuideLink(document=document, section=place[0], heading=place[1])
 
     def image(self, current: GuideDocument, source: str) -> Optional[Path]:
         """The image file ``source`` names on the page ``current``, or None.
@@ -257,6 +282,31 @@ def _relative(current: GuideDocument, path: str) -> Optional[str]:
     if target == ".." or target.startswith("../"):
         return None
     return target
+
+
+def _place(
+    document: GuideDocument, name: str, anchor: str
+) -> Optional[tuple[int, int]]:
+    """Where ``anchor`` is on ``document``, read in the language of the file ``name`` first.
+
+    A Vietnamese page links to ``README.vi.md#<its own heading's anchor>``; an English one, to
+    the English anchor. Any other version that has the heading is asked next.
+    """
+    if not anchor:
+        return None
+    named = _language_of(name)
+    for language in (named, *document.languages):
+        place = GuideSections.find(document.texts.get(language, ""), anchor)
+        if place is not None:
+            return place
+    return None
+
+
+def _language_of(name: str) -> str:
+    """``README.vi.md`` → ``vi``; an English file name → the default language."""
+    stem, _dot, _suffix = name.rpartition(".")
+    _base, dot, code = stem.rpartition(".")
+    return code if dot and code in _LANGUAGE_CODES else DEFAULT_LANGUAGE
 
 
 def _english_name(name: str) -> str:

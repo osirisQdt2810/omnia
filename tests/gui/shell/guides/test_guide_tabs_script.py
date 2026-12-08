@@ -7,10 +7,19 @@ from omnia.gui.shell.guides.tabs import GuideTabs
 _DOM = """
 const _create = document.createElement;
 document.createElement = function (tag) { return _create(tag); };
+// Kept as the text it was given; each anchored heading in it is made a node, as a browser would.
 Object.defineProperty(Node.prototype, "innerHTML", {
-  set: function (v) { this.children = []; this._text = String(v); },
+  set: function (v) {
+    this.children = [];
+    this._text = String(v);
+    const found = /<h3 data-anchor="([^"]*)">/g;
+    let match;
+    while ((match = found.exec(this._text))) { make(this, "h3", {"data-anchor": match[1]}); }
+  },
   get: function () { return this._text; },
 });
+let scrolled = null;
+Node.prototype.scrollIntoView = function () { scrolled = this; };
 Node.prototype.focus = function () { document.activeElement = this; };
 Node.prototype.closest = function (selector) {
   for (let node = this; node && node.classList; node = node.parentNode) {
@@ -22,6 +31,10 @@ const box = make(document.body, "div", {id: "box"});
 const PAYLOAD = {tabs: [{title: "What it does", html: "<p>A</p>"},
                         {title: "Watch out", html: "<p>B</p>"},
                         {title: "Settings", html: "<p>C</p>"}]};
+const TERMS = {anchor: "measured-grade",
+               tabs: [{title: "Anki · Notes and cards", html: '<h3 data-anchor="note-type">N</h3>'},
+                      {title: "Omnia · Grading", html: '<h3 data-anchor="coverage">C</h3>' +
+                                                       '<h3 data-anchor="measured-grade">M</h3>'}]};
 function shown() {
   return box.querySelectorAll(".omnia-guide-panel").map(function (p) { return !p.hidden; });
 }
@@ -85,3 +98,40 @@ class TestDraw:
         )
 
         assert hrefs == ["../sync/README.md"]
+
+
+class TestReveal:
+    """A link to a glossary term: its tab on screen, the term scrolled into view."""
+
+    def test_the_anchored_heading_is_put_on_screen(self, run_in_page):
+        found, on_screen, anchor = _run(
+            run_in_page,
+            "const drawn = OmniaGuideTabs.draw(box, TERMS, {initialTab: 1});"
+            "out.push(drawn.reveal()); out.push(shown());"
+            "out.push(scrolled && scrolled.getAttribute('data-anchor'));",
+        )
+
+        assert found is True
+        assert on_screen == [False, True]
+        assert anchor == "measured-grade"
+
+    def test_its_tab_is_picked_even_when_another_was_opened(self, run_in_page):
+        on_screen, picked = _run(
+            run_in_page,
+            "const picks = [];"
+            "const drawn = OmniaGuideTabs.draw(box, TERMS, {onPick: function (i) "
+            "{ picks.push(i); }});"
+            "drawn.reveal(); out.push(shown()); out.push(picks);",
+        )
+
+        assert on_screen == [False, True]
+        assert picked == [0, 1]
+
+    def test_nothing_to_reveal_without_an_anchor(self, run_in_page):
+        found, nothing = _run(
+            run_in_page,
+            "const drawn = OmniaGuideTabs.draw(box, PAYLOAD, {});"
+            "out.push(drawn.reveal()); out.push(scrolled === null);",
+        )
+
+        assert (found, nothing) == (False, True)

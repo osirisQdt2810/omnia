@@ -2,7 +2,7 @@
 
 ## Cách dùng
 
-Sync chép deck, note type và cài đặt Omnia từ máy tính này sang máy tính kia của bạn.
+Sync chép deck, [note type](../glossary/README.vi.md#note-type) và cài đặt Omnia từ máy tính này sang máy tính kia của bạn.
 Nó đi thẳng giữa hai máy: không qua AnkiWeb, không cần file export.
 
 Bạn đồng bộ bộ thẻ từ máy bàn sang laptop. Hai máy dùng chung Wi-Fi ở nhà.
@@ -74,7 +74,7 @@ Chỉ riêng việc hai máy có internet là chưa đủ.
 - **Sao lưu trước.** Thư mục sao lưu của Anki nhận một bản sao trước khi có gì được thêm.
   Muốn hoàn tác, mở lại bản đó bằng Open Backup… trong trình quản lý profile của Anki.
 - **Note có ở cả hai máy** giữ bản của máy này, trừ khi bạn chọn **Thay bằng note vừa tới**.
-  Note type chỉ bị thay bởi bản mới hơn.
+  [Note type](../glossary/README.vi.md#note-type) chỉ bị thay bởi bản mới hơn.
 - **API key không bao giờ được chép đi.** Thiết lập lại chúng trên laptop.
 - **Sai mã năm lần** liên tiếp thì máy chia sẻ khóa trong một phút.
 - **Mã mới** vô hiệu mã cũ ngay lập tức. Tắt chia sẻ là đóng cửa.

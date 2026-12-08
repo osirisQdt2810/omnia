@@ -24,12 +24,21 @@ document.createTextNode = function (text) {
   return node;
 };
 // innerHTML is only ever set to Python's drawn guide here: kept as the text it was given.
+// Each anchored heading in it is made a node, as a browser would.
 Object.defineProperty(Node.prototype, "innerHTML", {
-  set: function (v) { this.children = []; this._text = String(v); },
+  set: function (v) {
+    this.children = [];
+    this._text = String(v);
+    const found = /<h3 data-anchor="([^"]*)">/g;
+    let match;
+    while ((match = found.exec(this._text))) { make(this, "h3", {"data-anchor": match[1]}); }
+  },
   get: function () { return this._text; },
 });
 Node.prototype.focus = function () { focused = this; document.activeElement = this; };
 let focused = null;
+let scrolled = null;
+Node.prototype.scrollIntoView = function () { scrolled = this; };
 Node.prototype.closest = function (selector) {
   for (let node = this; node && node.classList; node = node.parentNode) {
     if (matches(node, selector)) { return node; }
@@ -65,6 +74,12 @@ const GUIDE = {id: "auto_flip", name: "Auto Flip", path: "auto-flip/README.md", 
                           {title: "Where", html: "<p>Here.</p>"}]};
 const OTHER = {path: "ai-settings/README.md", title: "AI settings", fallback: true,
   tabs: [{title: "Keys", html: "<p>K.</p>"}]};
+// A glossary term, as GuideOps.on_guide_link answers it: on the term's tab, at the term.
+const TERM = {path: "glossary/README.md", title: "Terms", fallback: false, initialTab: 1,
+  anchor: "measured-grade",
+  tabs: [{title: "Anki · Notes and cards", html: '<h3 data-anchor="note-type">Note type</h3>'},
+         {title: "Omnia · Grading", html: '<h3 data-anchor="coverage">Coverage</h3>' +
+                                          '<h3 data-anchor="measured-grade">Measured grade</h3>'}]};
 const replies = {"guide": GUIDE, "guide-link": OTHER};
 pycmd = function (msg, cb) {
   const env = JSON.parse(msg.slice("omnia:".length));
@@ -235,3 +250,22 @@ class TestTheGuideInItsPane:
         )
 
         assert gone is True
+
+    def test_a_link_to_a_term_opens_the_glossary_on_its_tab_at_the_term(
+        self, run_in_page
+    ):
+        titles, on_screen, anchor = _run(
+            run_in_page,
+            "replies['guide-link'] = TERM;"
+            "fire(navA, 'click'); fire(guideButton, 'click');"
+            "const link = make(view().querySelectorAll('.omnia-guide-panel')[0], 'a',"
+            " {class: 'omnia-guide-link',"
+            " 'data-href': '../glossary/README.md#measured-grade'});"
+            "fire(link, 'click');"
+            "out.push(tabTitles()); out.push(shown());"
+            "out.push(scrolled && scrolled.getAttribute('data-anchor'));",
+        )
+
+        assert titles == ["Anki · Notes and cards", "Omnia · Grading"]
+        assert on_screen == [False, True]
+        assert anchor == "measured-grade"

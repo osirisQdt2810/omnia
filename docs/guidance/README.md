@@ -21,13 +21,13 @@ How to use each Omnia feature, one worked example at a time.
 | [Auto Flip](auto-flip/README.md) | Turns the card over and presses Good for you, on a timer |
 | [Conversation View](thread-view/README.md) | Shows the whole interview conversation around a card |
 | [Cultivation](cultivation/README.md) | Turns your reviews into a vocabulary level you can watch grow |
-| [Display Interval](display-interval/README.md) | Shows the real next interval on the answer side |
+| [Display Interval](display-interval/README.md) | Shows the real next [interval](glossary/README.md#interval) on the answer side |
 | [Grading Status](grading-status/README.md) | Tells you which feature will grade this card, and why |
 | [Memory Stages](memory-stages/README.md) | Asks a card as choice, hint or free recall, by how well you know it now |
 | [Note Maintenance](note-maintenance/README.md) | Cleans up text in many notes at once, with a preview |
 | [Overdue Guard](overdue-guard/README.md) | Lowers Good or Easy to Hard on a card you left too long |
 | [Phrase Check](phrase-check/README.md) | Fixes a sentence you select on any page, and says why |
-| [Sample Library](sample-library/README.md) | Installs a ready-made note type with its study guide |
+| [Sample Library](sample-library/README.md) | Installs a ready-made [note type](glossary/README.md#note-type) with its study guide |
 | [Smart Notes](smart-notes/README.md) | Type the word; Omnia writes the rest of the note |
 | [Typing Accuracy](typed-accuracy/README.md) | Grades a typed answer by how much of it was right |
 | [Voice Answer](voice-answer/README.md) | Say your answer instead of typing it |
@@ -41,3 +41,4 @@ How to use each Omnia feature, one worked example at a time.
 | [Note clippers](clippers/README.md) | Send a word to Anki from any page or app in one click |
 | [Self-hosted models](local-server/README.md) | Use models on a machine you run instead of a paid service |
 | [Sync](sync/README.md) | Copies decks and Omnia settings from your other computer |
+| [Terms](glossary/README.md) | What the words these guides use mean, Anki's and Omnia's |

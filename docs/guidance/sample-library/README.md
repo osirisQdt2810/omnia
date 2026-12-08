@@ -2,8 +2,8 @@
 
 ## How to use
 
-The Sample Library installs a ready-made note type, with its study guide.
-A sample brings the fields, card templates, styling and Smart Notes rules, ready to use.
+The Sample Library installs a ready-made [note type](../glossary/README.md#note-type), with its study guide.
+A sample brings the [fields](../glossary/README.md#field), [card templates](../glossary/README.md#card-template), styling and Smart Notes rules, ready to use.
 
 You want to practise job-interview answers with the Interview Speaking sample.
 
@@ -49,13 +49,13 @@ What a sample's status asks of you:
 - **Before you update, the pane says what changed** since your version, under **What's new**,
   and what the update keeps. The Samples list shows the newest change too.
 - **Update replaces the note type's styling (CSS)** with the sample's. Your own styling is not kept.
-- **Nothing is deleted.** Fields, card types and notes stay. Missing fields are added.
-- **Your choices are kept:** the provider, model and voice of each Smart Notes field, your
+- **Nothing is deleted.** [Fields](../glossary/README.md#field), card types and notes stay. Missing fields are added.
+- **Your choices are kept:** the [provider](../glossary/README.md#provider), model and voice of each Smart Notes field, your
   Memory Stages roles and your Voice Answer fields.
 - **A name that differs only in capitals** (*word* and *Word*) makes an update refuse. Rename it in
   Tools → Manage Note Types, or install a copy.
 - **A new field or card type** makes Anki ask for a one-way (full) sync next time. The summary says so.
-- **Edit → Undo** takes back the note type change only, not the tools.
+- **Edit → Undo** takes back the [note type](../glossary/README.md#note-type) change only, not the tools.
 - **On your other computers,** AnkiWeb brings the note type. Press **Install tools** there, never
   **Install**. Tools never sync.
 - **An edited tool** asks first: **Replace (keep a backup)** or **Keep mine**.
@@ -67,10 +67,10 @@ What a sample's status asks of you:
 | You see | What to do |
 |---|---|
 | No **Samples** under **Samples & study** | The samples did not ship with your copy. Reinstall Omnia |
-| **Add a note type…** on **Features** offers nothing | Install a sample first, or add the feature from a sample's pane, which offers every note type |
+| **Add a note type…** on **Features** offers nothing | Install a sample first, or add the feature from a sample's pane, which offers every [note type](../glossary/README.md#note-type) |
 | A sample you opened is gone from the sidebar | Only the last one opened stays listed. Open **Samples** again |
-| Your own copy shows **Another note type uses this name** | A field or card type is missing or named differently. Press **Install** and choose update or copy |
-| A sample's fields stay empty | Switch Smart Notes on with a provider. If the pane says **Tools missing on this computer**, press **Install tools** |
+| Your own copy shows **Another note type uses this name** | A [field](../glossary/README.md#field) or card type is missing or named differently. Press **Install** and choose update or copy |
+| A sample's fields stay empty | Switch Smart Notes on with a [provider](../glossary/README.md#provider). If the pane says **Tools missing on this computer**, press **Install tools** |
 | You pressed **Update** by mistake | Edit → Undo right away. Old tool versions are kept as .bak files |
 
 ## Where

@@ -3,35 +3,35 @@
 ## How to use
 
 Voice Answer lets you say your answer instead of typing it. Speech recognition is reached over the
-network — a cloud key or one of your own endpoints — and has no default until you pick one.
+network — a cloud key or one of your own [endpoints](../glossary/README.md#endpoint) — and has no default until you pick one.
 
-You study a speaking card:
+You study a [speaking card](../glossary/README.md#speaking-card):
 
 1. **Set up speech recognition, once.** *Tools → Omnia* → the ⚙ at the left of **AI** (**AI
-   settings**) → **Speech** → pick a **Provider** (OpenAI, Groq, or your own
-   omnia-infer) and enter its key on **🔑 Keys**: see [AI settings](../ai-settings/README.md).
-2. **Switch Voice Answer on.** **Speech model** stays on **Omnia’s default** unless you
+   settings**) → **Speech** → pick a **[Provider](../glossary/README.md#provider)** (OpenAI, Groq, or your own
+   [omnia-infer](../glossary/README.md#omnia-infer)) and enter its key on **🔑 Keys**: see [AI settings](../ai-settings/README.md).
+2. **Switch Voice Answer on.** **Speech model** stays on **[Omnia’s default](../glossary/README.md#omnias-default)** unless you
    give it its own under **Model**.
 
    ![Voice Answer's page: Record shortcut, Speech model and Mode](images/02-pane.png)
-3. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** field lists the
+3. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** [field](../glossary/README.md#field) lists the
    points to cover, separated by `||`: *wake up || have breakfast || take the bus || listen to a
    podcast*.
-   - Another field name? Add the note type under **Fields per note type** and pick its **Key
+   - Another field name? Add the [note type](../glossary/README.md#note-type) under **Fields per note type** and pick its **Key
      phrases field**, **Model answer fields** and **Language**.
 
    ![The question side: the bar reads Edit, 🎤, 🗣 and the Grading Status label](images/03-question.png)
 4. **Speak.** Press `Ctrl+Shift+R` (`Cmd+Shift+R` on macOS), or the 🎤 after **Edit**. The button
    turns red: **Recording…**. Say your answer.
    - The first time, your system may ask whether Anki may use the microphone: allow it.
-   - On your own omnia-infer, pick the speech model on its card in **🔑 Keys** first (its weights
+   - On your own omnia-infer, pick the speech model on its card in **🔑 Keys** first (its [weights](../glossary/README.md#weights)
      download then), so the first answer does not wait for it.
 
    ![The 🎤 button reads "Recording…" in red](images/04-recording.png)
 5. **Stop and read the result.** Press the shortcut again. The card turns over: **You said:**,
    *3/4 key phrases (75%)*, and the missed phrase with ✗.
    - With **Grade speaking cards from coverage** on, the **Grade bands** track sets the grade from
-     the share of key phrases you said, not an AI model: Again below **Hard from** (50%), Hard
+     the share of [key phrases](../glossary/README.md#key-phrases) you said, not an AI model: Again below **Hard from** (50%), Hard
      from there, Good from **Good from** (80%), Easy from **Easy from** (95%). Every band always
      grades; drag a mark to move it. 75% is in the Hard band: the label reads *→ Hard by Voice
      Answer*.
@@ -62,12 +62,12 @@ You study a speaking card:
 - **Typing cards** are never graded by Voice Answer: your words go into the box, and Typing
   Accuracy grades them.
 - **Memory Stages** comes later: a spoken cue you mark yourself replaces this grade. Overdue Guard
-  leaves a coverage grade alone. Grading order: see [Grading Status](../grading-status/README.md).
+  leaves a [coverage](../glossary/README.md#coverage) grade alone. [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Without key phrases** nothing is graded. Japanese, Chinese or Thai answers get no score.
 - **Your recording goes to the speech-recognition provider you picked:** a cloud one, or your
-  own endpoint (on this computer, omnia-infer keeps it here).
+  own [endpoint](../glossary/README.md#endpoint) (on this computer, [omnia-infer](../glossary/README.md#omnia-infer) keeps it here).
 - **The meaning check needs a Sentence embedding model:** pick one on your omnia-infer endpoint's
-  card in **🔑 Keys** (**Sentence embedding model**), after preparing it under **Native runtimes**.
+  card in **🔑 Keys** (**Sentence embedding model**), after preparing it under **[Native runtimes](../glossary/README.md#native-runtimes)**.
 - **Endpoints and keys are per computer.** Add them on each computer you review on.
 - **A narrow window** or Anki's **Hide bottom bar during review** hides the 🎤. Pick a corner in
   **Position**. The 🗣 is in the bar only while the 🎤 is.
@@ -78,19 +78,19 @@ You study a speaking card:
 | You see | What to do |
 |---|---|
 | *"… now runs in omnia-infer: install it …"* | A choice from an older version named the deleted local engine. Pick a speech-recognition model (step 1). |
-| *"No sentence-embedding model is chosen"* | Pick a **Sentence embedding model** on your omnia-infer endpoint's card in **🔑 Keys**, or turn the meaning check off. |
+| *"No sentence-embedding model is chosen"* | Pick a **Sentence embedding model** on your [omnia-infer](../glossary/README.md#omnia-infer) [endpoint](../glossary/README.md#endpoint)'s card in **🔑 Keys**, or turn the meaning check off. |
 | *"Could not open the microphone"* | Check the system's microphone permission for Anki, and that a microphone is connected. |
 | *"Nothing was heard"* | The recording was silent or too quiet. Move closer to the microphone. |
 | No 🎤 after **Edit** | The window is too narrow, or the bar is hidden. Widen it, or pick a corner in **Position**. The shortcut works either way. |
 | The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Record shortcut**. |
 | The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **Mode** to *Auto (hands-free)*. |
 | *No answer* although you spoke | It did not hear you start. Set **Sensitivity** to *High*, or raise **Wait for you to speak**. |
-| What you said is compared with the wrong text | Add the note type under **Fields per note type** and choose its **Model answer fields**. |
-| A key phrase you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
+| What you said is compared with the wrong text | Add the [note type](../glossary/README.md#note-type) under **Fields per note type** and choose its **Model answer fields**. |
+| A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
 | The first transcription takes long | Your own server is loading the model. Later ones take seconds. |
 
 ## Where
 
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings.
-- *Tools → Omnia* → ⚙ **AI settings** → **Speech**: Omnia's default speech model; **🔑 Keys**: your endpoints and their models.
+- *Tools → Omnia* → ⚙ **AI settings** → **Speech**: [Omnia's default](../glossary/README.md#omnias-default) speech model; **🔑 Keys**: your [endpoints](../glossary/README.md#endpoint) and their models.
 - In the reviewer: `Ctrl+Shift+R`, or the 🎤 after **Edit**.

@@ -2,7 +2,7 @@
 
 ## Cách dùng
 
-Memory Stages cho card template của riêng bạn đi theo giai đoạn của thẻ, và chấm theo bài kiểm tra
+Memory Stages cho [card template](../glossary/README.vi.md#card-template) của riêng bạn đi theo giai đoạn của thẻ, và chấm theo bài kiểm tra
 của riêng bạn.
 
 Bạn viết một card template hiện các lựa chọn, chữ cái đầu hoặc không gì cả, theo dạng câu hỏi của
@@ -19,7 +19,7 @@ thẻ:
    | `card_id` | id của thẻ đang hiện; gửi lại cùng điểm số |
    | `stage` / `stage_index` | `"meaning"`, `"usage"` hoặc `"transfer"` / `0`, `1` hoặc `2` |
    | `retrievability` | khả năng nhớ thẻ lúc này, từ 0 tới 1 |
-   | `stability_days` | stability của thẻ, tính bằng ngày |
+   | `stability_days` | [stability](../glossary/README.vi.md#fsrs-stability-và-retrievability) của thẻ, tính bằng ngày |
    | `format` | `"choice"`, `"cued"` hoặc `"produce"`: luôn là một dạng được chọn ở **Dạng câu hỏi thẻ hiển thị được** |
    | `format_wanted` | dạng mà riêng khả năng nhớ gợi ý |
    | `word_stage` / `word_retrievability` | giai đoạn và khả năng nhớ của note, đọc từ thẻ Truth |
@@ -63,7 +63,7 @@ thẻ:
 
 ## Lưu ý
 
-- **Các tên không bao giờ đổi.** Mọi thứ template đọc vẫn mang tên *word_mastery* hoặc *mastery*:
+- **Các tên không bao giờ đổi.** Mọi thứ [template](../glossary/README.vi.md#card-template) đọc vẫn mang tên *word_mastery* hoặc *mastery*:
   `window.omniaMastery`, sự kiện `omnia:mastery`, tiền tố `omnia:word_mastery:`. Có thể có thêm
   khóa mới; không khóa nào bị đổi tên hay bị bỏ.
 - **Điểm được báo thay cho mọi nút**, kể cả Again, Easy và Good của Auto Flip. Nó thắng điểm của
@@ -78,7 +78,7 @@ thẻ:
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Template lúc nào cũng hiện giống nhau | Bật **Báo giai đoạn cho card template**, và thử trong màn hình ôn, không phải bản xem trước. |
-| Điểm bài kiểm tra của bạn không được dùng | Gửi kèm `card_id` của thẻ, từ màn hình ôn. Điểm bị quên ở thẻ tiếp theo. |
+| [Template](../glossary/README.vi.md#card-template) lúc nào cũng hiện giống nhau | Bật **Báo giai đoạn cho card template**, và thử trong màn hình ôn, không phải bản xem trước. |
+| [Điểm bài kiểm tra](../glossary/README.vi.md#điểm-bài-kiểm-tra) của bạn không được dùng | Gửi kèm `card_id` của thẻ, từ màn hình ôn. Điểm bị quên ở thẻ tiếp theo. |
 | Grading Status không liệt kê Memory Stages cho bài kiểm tra của bạn | Nó được liệt kê khi template của bạn báo điểm. |
 | Grading Status báo đang chờ bài kiểm tra ở thẻ không hỏi gì | Gửi `0:0` khi lượt hiện này không hỏi gì để chấm. |

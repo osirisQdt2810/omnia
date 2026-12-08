@@ -65,7 +65,8 @@ class TestInVietnamese:
         [grader] = _payload(GradingReport(ANSWER, (_OVERDUE,), preview=measured))[
             "graders"
         ]
-        assert grader["state"] == "nhường lại"
+        assert grader["state"] == "nhường: đã có điểm đo được"
+        assert grader["tip"] == "Không tác động lên thẻ này."
 
 
 class TestInEnglish:

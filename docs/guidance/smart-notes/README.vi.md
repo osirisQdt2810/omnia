@@ -4,7 +4,7 @@
 
 Bạn gõ từ; Omnia viết phần còn lại của note: chữ, ảnh và audio.
 
-- Bạn mô tả mỗi field một lần, cho từng note type.
+- Bạn mô tả mỗi [field](../glossary/README.vi.md#field) một lần, cho từng [note type](../glossary/README.vi.md#note-type).
 - Các field dựa vào nhau: audio đọc câu ví dụ, câu ví dụ dùng từ gốc.
 
 Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
@@ -20,7 +20,7 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
    - bật **Tạo** và chọn **Kiểu**: văn bản, ảnh hoặc âm thanh;
    - viết **Prompt**, chẳng hạn `One natural example sentence using {{Word}}.`; `{{Word}}` được thay bằng
      field đó của note;
-   - để **Nhà cung cấp** và **Model** ở *(kế thừa)* để dùng model riêng của Smart Notes (**Đổi**, cạnh
+   - để **[Nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp)** và **Model** ở *[(kế thừa)](../glossary/README.vi.md#kế-thừa)* để dùng model riêng của Smart Notes (**Đổi**, cạnh
      **Model mà các field này dùng**: **Văn bản**, **Hình ảnh** và **Âm thanh**) hoặc Mặc định của
      Omnia; dòng âm thanh còn chọn **Giọng**.
    - dòng âm thanh ở *(kế thừa)* với **Giọng** là *Tự nhận diện* đọc bằng model **Âm thanh**: Mặc định
@@ -52,14 +52,14 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 
 ## Lưu ý
 
-- **Mỗi yêu cầu đều tốn tiền.** Mỗi field gửi tới AI là một yêu cầu tới nhà cung cấp của bạn.
+- **Mỗi yêu cầu đều tốn tiền.** Mỗi [field](../glossary/README.vi.md#field) gửi tới AI là một yêu cầu tới [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) của bạn.
 - **Tạo lại sẽ thay chữ bạn đã gõ** khi **Khi ghi đè, thay thế** để ở *Mọi thứ* (mặc định). Chọn
   *Chỉ thứ Omnia đã tạo (và bạn chưa sửa)* để giữ phần bạn viết.
 - **Chỗ đã sửa được tính là của bạn.** Field do bạn hoặc Note Maintenance sửa không còn là của Omnia,
   nên *Chỉ thứ Omnia đã tạo* bảo vệ nó.
 - **Làm mới sau khi sửa lúc ôn** tạo lại các field làm từ field bạn đã sửa, sau khi bạn trả lời. Thay
   đổi đó là một bước undo riêng.
-- **Ghi trạng thái tạo vào một field** thêm một field vào note type: lần đồng bộ sau là đồng bộ toàn bộ.
+- **Ghi trạng thái tạo vào một field** thêm một field vào [note type](../glossary/README.vi.md#note-type): lần đồng bộ sau là đồng bộ toàn bộ.
 - **Giọng `google_cloud` cần bật thanh toán** trên project Google Cloud của bạn.
 - **Một field chờ đầu vào của nó.** Nó *bị chặn*, và không tốn gì, cho tới khi các field mà prompt của
   nó đọc đã có nội dung.
@@ -68,8 +68,8 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Bấm ✨ mà không có gì xảy ra | Thiết lập note type trong Smart Notes, với ít nhất một dòng bật **Tạo**. |
-| Mọi field của một lần chạy hàng loạt đều lỗi | Kiểm tra nhà cung cấp bằng **Chạy thử** trong *Cài đặt: AI*. |
+| Bấm ✨ mà không có gì xảy ra | Thiết lập [note type](../glossary/README.vi.md#note-type) trong Smart Notes, với ít nhất một dòng bật **Tạo**. |
+| Mọi [field](../glossary/README.vi.md#field) của một lần chạy hàng loạt đều lỗi | Kiểm tra [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) bằng **Chạy thử** trong *Cài đặt: AI*. |
 | Một field bị chặn | Thông báo nêu field mà prompt của nó đọc. Điền field đó trước. |
 | Lưu bị từ chối: "Có chỗ {{ }} bị hỏng" | Một `{{` chưa được đóng, hoặc không có tên field. Sửa lại dấu ngoặc. |
 | Audio đọc mọi ngôn ngữ bằng một giọng | **Đổi** → **Âm thanh** → **Tự nhận diện (theo ngôn ngữ)**, hoặc chọn **Giọng** của dòng đó. |
@@ -82,7 +82,7 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Smart Notes**: các note type và field của chúng.
+- *Tools → Omnia* → **Smart Notes**: các [note type](../glossary/README.vi.md#note-type) và [field](../glossary/README.vi.md#field) của chúng.
 - Tùy chọn cho mọi note type: **⚙ Tùy chọn** → **Chung**.
 - Một note: **✨** trong trình sửa của Add hoặc Browse, hoặc `Ctrl+Shift+G`.
 - Một field: nhấp phải trong field → **✨ Omnia · Tạo field này**.

@@ -6,14 +6,14 @@ Answers your questions about Omnia, Anki, your decks and your words, and says wh
 from. It looks things up itself before it answers:
 
 - **Omnia's guides**: what each feature does and how features work together.
-- **Omnia's code**, and that of omnia-infer and the clippers, when only the code says exactly how
+- **Omnia's code**, and that of [omnia-infer](../glossary/README.md#omnia-infer) and the clippers, when only the code says exactly how
   something works (the order graders decide in). The answer says it in plain words; ask for code to
   see it.
 - **Your decks**, while **Use my collection** is on: today's counts, cards by state, retention, the
-  options preset, and the card templates (front, back, styling) of a note type or card you name.
+  options preset, and the [card templates](../glossary/README.md#card-template) (front, back, styling) of a [note type](../glossary/README.md#note-type) or card you name.
 - **Your notes and cards**, while **Let the Assistant read my cards** is also on (it is on by
-  default): it searches your notes and reads a note's fields and each card's schedule (due, interval,
-  stability, recall, lapses).
+  default): it searches your notes and reads a note's [fields](../glossary/README.md#field) and each card's schedule (due, [interval](../glossary/README.md#interval),
+  [stability](../glossary/README.md#fsrs-stability-and-retrievability), recall, lapses).
 - **General Anki knowledge**, marked as such, with links to Anki's manual.
 
 While it looks things up, a dimmed line says what it is doing (*Searching your notes for resilient…*).
@@ -52,8 +52,8 @@ You ask how two features work together, then about one of your decks.
    Browse** to see the note in Anki.
 
 - **Model** chooses the text model that answers and the speech recognition the microphone uses.
-- Never chosen, it uses this computer's omnia-infer (the endpoint you added for it in **🔑 Keys**) when it has a text model and is not stopped;
-  otherwise Omnia’s default text model.
+- Never chosen, it uses this computer's omnia-infer (the [endpoint](../glossary/README.md#endpoint) you added for it in **🔑 Keys**) when it has a text model and is not stopped;
+  otherwise [Omnia’s default](../glossary/README.md#omnias-default) text model.
 - A short follow-up ("and in Auto mode?") is read with your previous question. **Clear the thread**
   starts over.
 
@@ -74,11 +74,11 @@ You ask how two features work together, then about one of your decks.
 - **Off-topic questions are refused** before any model is asked, so they cost nothing.
 - **It reads your cards only with Let the Assistant read my cards on.** Then the notes it looks up are
   sent to the model you chose. Pictures and sounds read as *(picture)* and *(sound)*. Turn it off and
-  it no longer searches or reads your notes; your decks and templates still need **Use my
+  it no longer searches or reads your notes; your decks and [templates](../glossary/README.md#card-template) still need **Use my
   collection**.
 - **A model that cannot look things up** (some local servers) answers in one go from the guides and
   the parts of your collection a question names, as before.
-- **Never sent:** media files, review history beyond counts, keys, endpoint addresses.
+- **Never sent:** media files, review history beyond counts, keys, [endpoint](../glossary/README.md#endpoint) addresses.
 - **A deck name that reads like an instruction** is not sent: it shows as
   *[withheld: reads like an instruction]*.
 - **The conversation lasts while the Omnia window is open.** Closing it forgets the thread.
@@ -87,8 +87,8 @@ You ask how two features work together, then about one of your decks.
 
 | You see | What to do |
 |---|---|
-| *Set up a model in AI settings …* | Press **Open AI settings**: install omnia-infer (local) and add it in **🔑 Keys**, or add a provider key. Then **Choose a model**. |
-| *omnia-infer is stopped — press Restart …* | Press **Restart** in *AI settings* → **Native runtimes**, or pick another **Model**. |
+| *Set up a model in AI settings …* | Press **Open AI settings**: install [omnia-infer](../glossary/README.md#omnia-infer) (local) and add it in **🔑 Keys**, or add a [provider](../glossary/README.md#provider) key. Then **Choose a model**. |
+| *omnia-infer is stopped — press Restart …* | Press **Restart** in *AI settings* → **[Native runtimes](../glossary/README.md#native-runtimes)**, or pick another **Model**. |
 | *The model could not be reached* | No internet, an expired key, or a busy server. Try again later. |
 | *I can only help with Omnia and Anki* for a real Omnia question | Name the feature ("in Auto Flip, …") or ask more fully. |
 | *Omnia's guides don't say* | Open the sections offered under it, or ask about the feature's settings. |

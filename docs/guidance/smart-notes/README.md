@@ -4,7 +4,7 @@
 
 Type the word; Omnia writes the rest of the note: text, pictures and audio.
 
-- You describe each field once, per note type.
+- You describe each [field](../glossary/README.md#field) once, per [note type](../glossary/README.md#note-type).
 - Fields build on each other: the audio reads the example, which uses the word.
 
 You set up a vocabulary note type, then add *resilient*.
@@ -20,8 +20,8 @@ You set up a vocabulary note type, then add *resilient*.
    - turn **Generate** on and pick its **Type**: text, image or sound;
    - write its **Prompt**, such as `One natural example sentence using {{Word}}.`; `{{Word}}` is
      replaced by the note's field;
-   - leave **Provider** and **Model** on *(inherit)* to use Smart Notes' own model (**Change**, beside
-     **Models these fields use**: **Text**, **Image** and **Sound**) or Omnia’s default; a sound row
+   - leave **[Provider](../glossary/README.md#provider)** and **Model** on *[(inherit)](../glossary/README.md#inherit)* to use Smart Notes' own model (**Change**, beside
+     **Models these fields use**: **Text**, **Image** and **Sound**) or [Omnia’s default](../glossary/README.md#omnias-default); a sound row
      also picks its **Voice**.
    - a sound row on *(inherit)* with **Voice** on *Auto-detect* speaks with the **Sound** model:
      Omnia’s default, one provider and its voice model, or **Auto-detect (per language)**, the voice
@@ -52,14 +52,14 @@ You set up a vocabulary note type, then add *resilient*.
 
 ## Watch out
 
-- **Every request costs.** Each field that reaches the AI is a request to your provider.
+- **Every request costs.** Each [field](../glossary/README.md#field) that reaches the AI is a request to your [provider](../glossary/README.md#provider).
 - **A regeneration replaces what you typed** when **When overwriting, replace** is on *Anything* (the
   default). Choose *Only what Omnia generated (and you have not edited)* to keep your writing.
 - **Edits count as yours.** A field changed by you or by Note Maintenance is no longer Omnia's, so
   *Only what Omnia generated* protects it.
 - **Refresh after a review edit** remakes the fields made from one you edited, after you answer.
   Its change is its own undo step.
-- **Record generation status in a field** adds a field to the note type: the next sync is a full sync.
+- **Record generation status in a field** adds a field to the [note type](../glossary/README.md#note-type): the next sync is a full sync.
 - **`google_cloud` voices need billing** on your Google Cloud project.
 - **A field waits for its inputs.** It is *blocked*, and costs nothing, until the fields its prompt
   reads have content.
@@ -68,8 +68,8 @@ You set up a vocabulary note type, then add *resilient*.
 
 | You see | What to do |
 |---|---|
-| Nothing happens on ✨ | Set the note type up in Smart Notes, with **Generate** on in at least one row. |
-| Every field of a batch failed | Check the provider with **Run test** in *AI settings*. |
+| Nothing happens on ✨ | Set the [note type](../glossary/README.md#note-type) up in Smart Notes, with **Generate** on in at least one row. |
+| Every [field](../glossary/README.md#field) of a batch failed | Check the [provider](../glossary/README.md#provider) with **Run test** in *AI settings*. |
 | A field is blocked | The message names the field its prompt reads. Fill that field first. |
 | Save refuses a prompt: "A {{ }} placeholder is broken" | A `{{` is never closed, or holds no field name. Fix the braces. |
 | Audio speaks every language in one voice | **Change** → **Sound** → **Auto-detect (per language)**, or pick the row's **Voice**. |
@@ -82,7 +82,7 @@ You set up a vocabulary note type, then add *resilient*.
 
 ## Where
 
-- *Tools → Omnia* → **Smart Notes**: the note types and their fields.
+- *Tools → Omnia* → **Smart Notes**: the [note types](../glossary/README.md#note-type) and their [fields](../glossary/README.md#field).
 - Options for every note type: **⚙ Options** → **General**.
 - One note: **✨** in the Add or Browse editor, or `Ctrl+Shift+G`.
 - One field: right-click in it → **✨ Omnia · Generate this field**.

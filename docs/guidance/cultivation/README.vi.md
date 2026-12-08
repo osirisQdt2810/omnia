@@ -40,7 +40,7 @@ Các cấp, theo số từ bạn nhớ được lúc này:
 
 - **Chỉ từ vựng.** Ngữ pháp, nghe và nói không được đo.
 - **Deck nào cũng được tính.** Một deck không phải tiếng Anh cũng làm con số thay đổi.
-- **Tốt nhất là dùng FSRS.** Không có FSRS, Cultivation đoán trí nhớ từ interval, kém chính xác
+- **Tốt nhất là dùng FSRS.** Không có [FSRS](../glossary/README.vi.md#fsrs-stability-và-retrievability), Cultivation đoán trí nhớ từ [interval](../glossary/README.vi.md#interval), kém chính xác
   hơn. Trang sẽ cảnh báo khi có thẻ chưa có trạng thái trí nhớ FSRS.
 - **Không gì trước ngày bắt đầu được tính** cho tới khi bạn ôn lại nó.
 - **Nó chỉ đọc.** Cultivation không bao giờ đổi thẻ, note hay deck nào.
@@ -53,7 +53,7 @@ Các cấp, theo số từ bạn nhớ được lúc này:
 |---|---|
 | 0 từ ngay sau khi bật | Bình thường: chưa có gì được tính trước lượt ôn đầu tiên trong ngày bắt đầu. Ôn vài thẻ |
 | Cấp độ đổi khi bạn học một deck không phải tiếng Anh | Bình thường: deck nào cũng được tính |
-| *…thẻ đã ôn chưa có trạng thái trí nhớ FSRS…* | Deck options → FSRS → bật lên, rồi bấm Optimize |
+| *…thẻ đã ôn chưa có trạng thái trí nhớ FSRS…* | Deck options → [FSRS](../glossary/README.vi.md#fsrs-stability-và-retrievability) → bật lên, rồi bấm Optimize |
 | **Hôm nay** hiện một gạch ngang | Ngày đầu tiên được ghi. Ngày mai nó sẽ có số |
 | **Tính từ ngày** quay về ngày cũ | Bạn chọn một ngày sau hôm nay. Chọn hôm nay hoặc sớm hơn |
 | Trang hiện "undefined" sau khi cập nhật | Khởi động lại Anki |
