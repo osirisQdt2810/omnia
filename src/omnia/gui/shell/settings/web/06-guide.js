@@ -83,6 +83,9 @@
     view._shown = {page: guide, title: title, drawn: drawn};
 
     pane.setAttribute("data-mode", "guide");
+    // A framed pane's frame fills the window to its edge (page.css); its guide is plain
+    // content in the same pane instead, read by `.omnia-main` scrolling as any other pane's.
+    document.body.dataset.kind = "";
     // Pressed only for its own guide: after a feature's Details, the header's Guide opens the
     // pane's own guide rather than closing the one on screen.
     headGuides(pane).forEach(function (button) {
@@ -196,6 +199,8 @@
     const hadFocus = view.contains(document.activeElement);
     view.parentNode.removeChild(view);
     pane.removeAttribute("data-mode");
+    // Its settings are back: a framed pane's frame fills the window to its edge again.
+    document.body.dataset.kind = pane.getAttribute("data-kind") || "feature";
     const toggles = headGuides(pane);
     toggles.forEach(function (button) { button.setAttribute("aria-pressed", "false"); });
     if (hadFocus && toggles[0]) {
