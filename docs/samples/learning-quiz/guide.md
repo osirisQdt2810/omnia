@@ -84,7 +84,7 @@ it shuffles the options and grades from your answer.
 
 ## Watch out
 
-- **Quiz grades** are a [quiz score](../../guidance/glossary/README.md#quiz-score): right within
+- **Quiz grades** are a [quiz score](../../guidance/memory-stages/terms.md#quiz-score): right within
   60 seconds is Good, slower is Hard, wrong or *I don't know* is Again. Never Easy. The 60 seconds
   is Memory Stages' **Slow answer after**.
 - **Self grades:** every point ticked is Good (Hard over 60 seconds), some is Hard, none is Again.
