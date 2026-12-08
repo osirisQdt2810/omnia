@@ -77,7 +77,9 @@ window.omniaForgetModelLists = omniaForgetModelLists;
  *     Omnia's default, when offered). Python hands the choice as the hub reads it (a deleted
  *     engine's choice translated to the endpoint that runs it now); a provider the source still
  *     does not list (a removed endpoint) is never offered as an entry of its own: the choice
- *     then reads as Omnia's default (else the first provider), as a blank one does.
+ *     then reads as Omnia's default (else the first provider), as a blank one does — on screen
+ *     only. Until the learner picks, `value()` hands back the stored choice untouched, so a
+ *     page that saves every picker's value never rewrites it (ADR-010).
  * @param {!Object} labels The control's words (`ModelSources.labels()`).
  * @param {?function(!Object)} onChange Called with the new value after each change made in it.
  * @param {!Object} options {refresh: function(string)} for a page's own `status` lists.
@@ -99,8 +101,11 @@ function OmniaModelChoice(sources, value, labels, onChange, options) {
   // "inherit" (Omnia's default) or "chosen" (a real provider is picked).
   this.state = {source: "chosen", provider: start.provider || "", model: start.model || "",
     mode: start.mode || ""};
+  // A stored provider the source does not list: shown as no choice, but kept as what
+  // `value()` answers until a pick (null when the stored choice is listed).
+  this.unlisted = null;
   if (this.state.provider && !this.find(this.state.provider)) {
-    // A provider that is no longer one: read as no choice (nothing is told or saved for it).
+    this.unlisted = {provider: this.state.provider, model: this.state.model, mode: this.state.mode};
     this.state = {source: "chosen", provider: "", model: "", mode: ""};
   }
   // The stored model of the provider it was stored for (see `models`).
@@ -144,8 +149,9 @@ OmniaModelChoice.prototype.find = function (id) {
 /** The plain pair the provider hub is asked with, and `mode` where an endpoint runs the model
  * (only when one is said: any provider without modes gives the pair alone). */
 OmniaModelChoice.prototype.value = function () {
-  var value = {provider: this.state.provider, model: this.state.model};
-  if (this.state.mode) { value.mode = this.state.mode; }
+  var shown = this.unlisted && !this.picked ? this.unlisted : this.state;
+  var value = {provider: shown.provider, model: shown.model};
+  if (shown.mode) { value.mode = shown.mode; }
   return value;
 };
 

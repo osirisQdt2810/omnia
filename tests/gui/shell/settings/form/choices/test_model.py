@@ -199,27 +199,21 @@ class TestWhatAStoredChoiceIsShownAs:
             "mode": "cpu",
         }
 
-    def test_one_that_cannot_be_translated_reads_as_omnias_default(self):
+    def test_one_that_cannot_be_translated_is_handed_on_as_stored(self):
+        # Never blanked here: a form saves what its pickers hand back, so a blank would
+        # overwrite the stored pair. The picker shows it as Omnia's default instead.
         from omnia.core.intelligence.providers.errors import ProviderError
 
         def no_local_endpoint(kind, choice):
             raise ProviderError("install omnia-infer first")
 
         choices = ModelChoices(translate=no_local_endpoint)
+        stored = {"provider": "faster_whisper", "model": "tiny"}
 
-        assert choices.shown(
-            "stt", {"provider": "faster_whisper", "model": "tiny"}
-        ) == {
-            "provider": "",
-            "model": "",
-        }
+        assert choices.shown("stt", stored) == stored
         # A removed endpoint, or a build without the translator: the same.
-        assert ModelChoices().shown(
-            "text", {"provider": "custom:gone", "model": "x"}
-        ) == {
-            "provider": "",
-            "model": "",
-        }
+        gone = {"provider": "custom:gone", "model": "x"}
+        assert ModelChoices().shown("text", gone) == gone
 
     def test_read_translates_through_the_hubs_translator(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository

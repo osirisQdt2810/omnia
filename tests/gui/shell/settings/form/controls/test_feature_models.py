@@ -475,7 +475,8 @@ class TestAStoredChoiceOfADeletedEngine:
         assert need["value"]["model"] == "whisper-tiny"
         assert endpoint in [p["id"] for p in need["sources"]["providers"]]
 
-    def test_without_a_local_endpoint_it_reads_as_omnias_default(self, repo):
+    def test_without_a_local_endpoint_it_is_handed_on_as_stored(self, repo):
+        # The picker shows it as Omnia's default; the stored pair is never rewritten by it.
         repo.set_ai_choice("voice_answer", "stt", AIChoice("faster_whisper", "tiny"))
 
         need = _need(_section("voice_answer").payload(repo), "stt")
@@ -485,6 +486,6 @@ class TestAStoredChoiceOfADeletedEngine:
             if row.get("kind") == "stt"
         ]
 
-        assert need["value"] == {"provider": "", "model": ""}
-        assert row["value"] == {"provider": "", "model": ""}
+        assert need["value"] == {"provider": "faster_whisper", "model": "tiny"}
+        assert row["value"] == {"provider": "faster_whisper", "model": "tiny"}
         assert "faster_whisper" not in [p["id"] for p in need["sources"]["providers"]]

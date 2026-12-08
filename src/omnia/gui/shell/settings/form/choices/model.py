@@ -116,11 +116,11 @@ class ModelChoices:
     def shown(self, kind: str, raw: Mapping[str, Any]) -> dict[str, str]:
         """The stored ``{provider, model, mode?}`` a ``kind`` picker starts on: as the hub reads it.
 
-        A provider this field does not offer is never shown as an entry of its own: a deleted
-        local engine's choice (``faster_whisper``) is read as the endpoint and model that run it
-        now, and one that cannot be (no local endpoint added, a removed endpoint) reads as
-        Omnia's default, the blank pair. Nothing is written: the choice is stored again only
-        when the learner picks.
+        A deleted local engine's choice (``faster_whisper``) is read as the endpoint and model
+        that run it now. One that cannot be (no local endpoint added yet, a removed endpoint) is
+        handed on as stored: the picker shows it as Omnia's default without ever offering it,
+        and hands the stored pair back until the learner picks, so saving the form beside it
+        never rewrites it (ADR-010). Nothing is written here.
         """
         choice = AIChoice.from_raw(raw) or AIChoice()
         if not choice.provider or self.offers(kind, choice.provider):
@@ -132,7 +132,7 @@ class ModelChoices:
             translated = choice
         if translated.provider and self.offers(kind, translated.provider):
             return translated.to_raw()
-        return AIChoice().to_raw()
+        return choice.to_raw()
 
     def offers(self, kind: str, provider: str) -> bool:
         """Whether a ``kind`` field offers ``provider``: one of the kind's, or an endpoint.

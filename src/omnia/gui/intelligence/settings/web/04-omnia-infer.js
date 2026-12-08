@@ -955,11 +955,13 @@
   }
 
   /**
-   * The GPU row follows what is LOADED on the server's GPU now, never what is merely selected
-   * (a selected GPU model the server stopped when idle holds no GPU memory): usable (Stop frees
-   * only the GPU's models) while a model is loaded there, with a muted line naming them;
-   * blurred and not clickable while none is ("GPU idle — nothing loaded"). A server without a
-   * catalog leaves it as it is, and says nothing.
+   * The GPU row: **Stop GPU now** follows what is LOADED on the server's GPU now, never what is
+   * merely selected (a selected GPU model the server stopped when idle holds no GPU memory),
+   * with a muted line naming them or "GPU idle — nothing loaded"; it is blurred and not
+   * clickable while nothing is. **Auto-stop after** and its Apply do not depend on that (idle
+   * is the ordinary state): usable whenever the card may change the server's settings (an
+   * admin key, or this computer's own runtime). A server without a catalog leaves the row as
+   * it is, and says nothing.
    * @param {!HTMLElement} el The card element.
    * @param {?Object} res The catalog payload, or null for a server without one.
    */
@@ -970,9 +972,17 @@
     }
     const off = !!res && !res.gpu_in_use;
     el._gpuOnly = !!res;
+    // Read again when a remote-control answer comes back (03-keys.js, __snEndpointServer).
+    el._gpuStopOff = off;
+    el._serverSettingsOff = !!res && !canChange(res) && !el.querySelector(".sn-key-local");
     row.classList.toggle("sn-key-server-off", off);
-    row.setAttribute("aria-disabled", off ? "true" : "false");
-    row.title = off ? t("Nothing is loaded on the GPU now.", "Hiện không có gì được nạp trên GPU.") : "";
+    const stop = row.querySelector(".sn-key-stop-gpu");
+    if (stop) {
+      stop.disabled = off;
+      stop.title = off ? t("Nothing is loaded on the GPU now.", "Hiện không có gì được nạp trên GPU.")
+        : t("Stop the models running on this server now, freeing its GPU",
+          "Dừng ngay các model đang chạy trên server này để giải phóng GPU");
+    }
     const state = row.querySelector(".sn-key-gpu-state");
     if (state) {
       const loaded = (res && res.gpu_loaded) || [];
@@ -980,10 +990,10 @@
         ? t("On GPU now: {models}", "Đang trên GPU: {models}", {models: loaded.join(", ")})
         : t("GPU idle — nothing loaded", "GPU rảnh — không có gì được nạp");
     }
-    [".sn-key-stop-gpu", ".sn-key-idle", ".sn-key-idle-apply"].forEach(function (selector) {
+    [".sn-key-idle", ".sn-key-idle-apply"].forEach(function (selector) {
       const node = row.querySelector(selector);
       if (node) {
-        node.disabled = off;
+        node.disabled = el._serverSettingsOff;
       }
     });
   }

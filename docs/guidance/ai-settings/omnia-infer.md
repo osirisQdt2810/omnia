@@ -72,9 +72,10 @@ models there, and use it like any other provider.
    downloads the GPU libraries, once.
 2. **Press GPU** on the model's row of the card in **🔑 Keys**, pick it, and **Save**.
    - The other rows keep their mode: text on the GPU and speech on the CPU run side by side.
-   - The **GPU** row (**■ Stop GPU now**, **Auto-stop after**) works only while a model is loaded
-     on the GPU, and says which (**On GPU now: …**). Otherwise it is blurred and says **GPU idle —
-     nothing loaded**. **■ Stop GPU now** stops only the GPU's models.
+   - On the **GPU** row, **■ Stop GPU now** works only while a model is loaded on the GPU, and the
+     row says which (**On GPU now: …**); otherwise the button is blurred and the row says **GPU
+     idle — nothing loaded**. It stops only the GPU's models. **Auto-stop after** can be changed
+     at any time with an admin key, or on this computer's own omnia-infer.
 
 ### Free disk space
 
