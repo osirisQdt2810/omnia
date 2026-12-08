@@ -276,6 +276,20 @@ class TestTemplateScore:
         )
         assert isinstance(plugin._transform(card, 3), MeasuredEase)
 
+    @pytest.mark.parametrize(
+        ("message", "score"),
+        [
+            ("omnia:word_mastery:score:2:4:3000", 0.5),
+            ("omnia:word_mastery:score:1:1:900", 1.0),
+            ("omnia:word_mastery:score:0:3:900", 0.0),
+        ],
+    )
+    def test_the_measurement_carries_the_share_right(
+        self, plugin, col, monkeypatch, message, score
+    ):
+        card, _ = self._staged(plugin, col, monkeypatch, message)
+        assert plugin._transform(card, 3, apply=False).score == score
+
     def test_measured_grade_beats_overdue_guards_rule_of_thumb(
         self, plugin, col, monkeypatch
     ):

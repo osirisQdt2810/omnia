@@ -60,7 +60,7 @@ class TestMeasuredGrades:
 
     def test_a_rule_of_thumb_leaves_a_measured_grade_alone(self):
         entries = sorted(
-            [_Entry(100, "typed", lambda c, e: MeasuredEase(4)), self._guard()]
+            [_Entry(100, "typed", lambda c, e: MeasuredEase(4, 1.0)), self._guard()]
         )
         assert fold_ease(object(), 3, entries) == 4
 
@@ -76,7 +76,7 @@ class TestMeasuredGrades:
     def test_a_transformer_that_does_not_yield_still_runs(self):
         entries = sorted(
             [
-                _Entry(100, "typed", lambda c, e: MeasuredEase(4)),
+                _Entry(100, "typed", lambda c, e: MeasuredEase(4, 1.0)),
                 _Entry(200, "other", lambda c, e: 3),
             ]
         )
@@ -86,7 +86,7 @@ class TestMeasuredGrades:
         # Overridden by a non-yielding transformer, the answer was still measured.
         entries = sorted(
             [
-                _Entry(100, "typed", lambda c, e: MeasuredEase(4)),
+                _Entry(100, "typed", lambda c, e: MeasuredEase(4, 1.0)),
                 _Entry(150, "other", lambda c, e: 3),
                 self._guard(),
             ]
@@ -94,18 +94,93 @@ class TestMeasuredGrades:
         assert fold_ease(object(), 1, entries) == 3
 
     def test_a_measured_grade_is_still_clamped(self):
-        entries = [_Entry(100, "typed", lambda c, e: MeasuredEase(4))]
+        entries = [_Entry(100, "typed", lambda c, e: MeasuredEase(4, 1.0))]
         assert fold_ease(object(), 1, entries, ease_max=3) == 3
 
     def test_registration_marks_the_rule_and_defaults_to_not_yielding(self):
         p = EasePipeline()
-        p.add_transformer("typed", lambda c, e: MeasuredEase(4), priority=100)
+        p.add_transformer("typed", lambda c, e: MeasuredEase(4, 1.0), priority=100)
         p.add_transformer(
             "guard", lambda c, e: 2, priority=200, yields_to_measured=True
         )
         assert p.compute_ease(object(), 3) == 4
         p.add_transformer("guard", lambda c, e: 2, priority=200)
         assert p.compute_ease(object(), 3) == 2
+
+
+class TestMeasuredEaseIsAnInt:
+    """The score rides along; everything else still sees the ease."""
+
+    def test_it_compares_hashes_and_formats_as_its_ease(self):
+        measured = MeasuredEase(3, 0.85)
+
+        assert isinstance(measured, int)
+        assert measured == 3 and hash(measured) == hash(3)
+        assert {measured: "x"}[3] == "x"
+        assert f"{measured}" == "3" and int(measured) == 3
+
+    def test_arithmetic_gives_a_plain_int(self):
+        assert type(MeasuredEase(3, 0.85) - 1) is int
+
+    def test_it_carries_its_score_clamped_to_0_1(self):
+        assert MeasuredEase(3, 0.85).score == 0.85
+        assert MeasuredEase(3, 1.7).score == 1.0
+        assert MeasuredEase(1, -2).score == 0.0
+
+    def test_a_copy_and_a_pickle_keep_the_score(self):
+        import copy
+        import pickle
+
+        measured = MeasuredEase(2, 0.5)
+
+        assert copy.copy(measured).score == 0.5
+        assert pickle.loads(pickle.dumps(measured)).score == 0.5
+
+
+class TestTheFoldHandsTheMeasurementOn:
+    def test_a_later_transformer_sees_the_measured_ease_and_its_score(self):
+        seen: list = []
+
+        def later(card, ease):
+            seen.append(ease)
+
+        trace_ease(
+            object(),
+            3,
+            sorted(
+                [
+                    _Entry(100, "typed", lambda c, e: MeasuredEase(4, 0.9)),
+                    _Entry(200, "rule", later),
+                ]
+            ),
+            ease_max=3,
+        )
+
+        [ease] = seen
+        assert isinstance(ease, MeasuredEase)
+        assert (int(ease), ease.score) == (3, 0.9)  # clamped, score kept
+
+    def test_a_plain_int_after_it_replaces_the_measurement(self):
+        seen: list = []
+        entries = sorted(
+            [
+                _Entry(100, "typed", lambda c, e: MeasuredEase(4, 0.9)),
+                _Entry(150, "other", lambda c, e: 2),
+                _Entry(200, "rule", lambda c, e: seen.append(e)),
+            ]
+        )
+
+        trace_ease(object(), 3, entries)
+
+        assert seen == [2] and not isinstance(seen[0], MeasuredEase)
+
+    def test_the_step_records_the_score_and_the_decision_is_a_plain_int(self):
+        decision = trace_ease(
+            object(), 3, [_Entry(100, "typed", lambda c, e: MeasuredEase(2, 0.4))]
+        )
+
+        assert decision.steps == (EaseStep("typed", 3, 2, True, 0.4),)
+        assert type(decision.final) is int
 
 
 class TestEasePipeline:
@@ -169,7 +244,7 @@ class TestEasePipeline:
         # must not use up the score: the real answer after the flip is the one it grades.
         from aqt.reviewer import Reviewer
 
-        staged = {"score": MeasuredEase(1)}
+        staged = {"score": MeasuredEase(1, 0.0)}
 
         def consume(card, ease, *, apply=True):
             return staged.pop("score", None) if apply else staged.get("score")
@@ -230,9 +305,9 @@ class TestTraceEase:
 
     def test_a_measurement_that_agrees_with_the_press_still_decided(self):
         decision = trace_ease(
-            object(), 3, [_Entry(100, "typed", lambda c, e: MeasuredEase(3))]
+            object(), 3, [_Entry(100, "typed", lambda c, e: MeasuredEase(3, 1.0))]
         )
-        assert decision.decided_by == EaseStep("typed", 3, 3, True)
+        assert decision.decided_by == EaseStep("typed", 3, 3, True, 1.0)
 
     def test_the_last_step_that_changed_the_ease_decided(self):
         entries = sorted(
@@ -252,12 +327,12 @@ class TestTraceEase:
     def test_marks_a_measurement_and_the_rules_that_yielded_to_it(self):
         entries = sorted(
             [
-                _Entry(100, "typed", lambda c, e: MeasuredEase(3)),
+                _Entry(100, "typed", lambda c, e: MeasuredEase(3, 1.0)),
                 _Entry(200, "guard", lambda c, e: 2, yields_to_measured=True),
             ]
         )
         decision = trace_ease(object(), 3, entries)
-        assert decision.steps == (EaseStep("typed", 3, 3, True),)
+        assert decision.steps == (EaseStep("typed", 3, 3, True, 1.0),)
         assert decision.yielded == ("guard",)
         assert decision.final == 3
 
