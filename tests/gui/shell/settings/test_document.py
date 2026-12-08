@@ -1091,8 +1091,10 @@ console.log(JSON.stringify({{
     .map((m) => m.children[0].attrs["aria-label"]),
   chipItems: NODES.filter((n) => n.className === "omnia-bands-chip-item")
     .map((n) => ({{hidden: n.hidden, info: n.children.length > 1}})),
-  marks: NODES.filter((n) => n.className === "omnia-bands-mark")
-    .map((n) => ({{name: n.textContent, children: n.children.map((c) => c.className)}})),
+  marks: NODES.filter((n) => n.className === "omnia-bands-mark").length,
+  legends: NODES.filter((n) => n.className === "omnia-bands-legend").length,
+  described: NODES.filter((n) => n.className === "omnia-bands-handle")
+    .map((n) => n.attrs["aria-description"] || ""),
 }}));
 """
     return _run_js(script)
@@ -1453,25 +1455,24 @@ class TestWhatABandMeansIsBehindAnInfoMarker:
             else:
                 assert cutoff["help"] and cutoff["help"] in handle["title"]
 
-    def test_every_band_and_every_cutoff_but_the_lead_has_a_marker(self):
+    def test_every_band_has_a_marker_and_no_legend_repeats_the_cutoffs(self):
         read = _drive(_LIVE)
 
         assert sorted(read["markers"]) == sorted(
-            [
-                "About “Again”",
-                "About “Hard”",
-                "About “Good”",
-                "About “Easy”",
-                "About “Again below”",  # the lead (Pass mark) prints its help on its row
-                "About “Easy from”",
-            ]
+            ["About “Again”", "About “Hard”", "About “Good”", "About “Easy”"]
         )
-        # The legend names each cutoff in track order; its ⓘ follows the name.
-        assert read["marks"] == [
-            {"name": "Again below", "children": ["omnia-im"]},
-            {"name": "Pass mark", "children": []},
-            {"name": "Easy from", "children": ["omnia-im"]},
-        ]
+        # The cutoffs are named by their handles' tooltips; no row under the chips repeats them.
+        assert read["marks"] == 0 and read["legends"] == 0
+
+    def test_a_cutoffs_help_is_its_handles_description_but_the_leads(self):
+        (track,) = [r for r in _typed_accuracy_rows(_LIVE) if r["control"] == "bands"]
+        described = _drive(_LIVE)["described"]
+
+        for text, cutoff in zip(described, track["cutoffs"], strict=True):
+            if cutoff["label"] == "Pass mark":
+                assert text == ""  # printed under the row already
+            else:
+                assert cutoff["help"] and text == cutoff["help"]
 
     def test_a_hidden_band_hides_its_marker_with_its_chip(self):
         items = _drive({})["chipItems"]  # no Again band, no Easy band

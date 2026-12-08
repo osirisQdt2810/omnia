@@ -1149,14 +1149,6 @@ body {
   left: calc(100% + 14px); background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--fg-muted);
 }
-.omnia-bands-legend {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-  gap: 8px 12px; font-size: var(--t-help); color: var(--fg-muted);
-}
-/* Each cutoff's name, in track order, with the ⓘ saying what it means. */
-.omnia-bands-mark { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
-/* The flex gap already parts a cutoff's ⓘ from its name. */
-.omnia-bands-mark .omnia-im { margin-left: 0; }
 
 /* ======================================================================================
    A feature's live preview (05-preview.js; each feature's own in gui/<feature>/web/preview.*):
