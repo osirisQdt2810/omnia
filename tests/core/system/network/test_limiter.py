@@ -347,14 +347,15 @@ class TestImportOrderCannotDeadlockTheImportSystem:
 
     def test_importing_the_limiter_does_not_drag_in_the_provider_package(self):
         """The cycle this pins: ``http`` raises a ``ProviderError``, so it imports
-        ``core.providers`` — whose concrete providers import ``core.network.http`` right back.
+        ``core.intelligence.providers`` — whose concrete providers import
+        ``core.system.network.transport`` right back.
 
         While ``core/system/network/__init__`` imported its submodules eagerly, ``import
         omnia.core.system.network.limiter`` — a module with no dependencies whatsoever — ran that whole
         loop and died with a bare ``ImportError`` on whichever half was still half-built. It only
-        stayed hidden because every import in the tree happened to reach ``core.providers``
-        first. Asserted in a COLD interpreter, because in this one everything is already
-        imported and nothing can fail.
+        stayed hidden because every import in the tree happened to reach
+        ``core.intelligence.providers`` first. Asserted in a COLD interpreter, because in this
+        one everything is already imported and nothing can fail.
         """
         script = (
             "import omnia.core.system.network.limiter as m; print(m.DEFAULT_CAPACITY)"
