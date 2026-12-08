@@ -1213,7 +1213,7 @@ its marker's section so a note makes exactly one card. Quiz draws its widget fro
 (fields read through `textContent`, so HTML-escaped JSON decodes; `||` lists for notes typed by
 hand): choice (options shuffled with the seed `card_id:reps` from `window.omniaMastery`, keys 1–n,
 0 = I don't know, the right option marked and the picked option's why shown), typed (one value
-read as Python prints it, `tensor(...)` unwrapped, `a/b`, True/False, scientific notation, compared
+read as Python prints it, `Fraction(a, b)` read as `a/b`, `a/b`, True/False, scientific notation, compared
 like `math.isclose` with `abs_tol`/`rel_tol`, or an `also` spelling) and order (never shown in the
 right order; all in place or wrong). It reports `omnia:word_mastery:score:<1|0>:1:<ms>:<card_id>`
 and flips after 0.9 s or 2.2 s, only while its widget is still on screen. The back reads the

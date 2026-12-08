@@ -30,9 +30,8 @@ def parse_retry_after(headers: Any) -> Optional[float]:
 class RetryPolicy:
     """Exponential-backoff-with-jitter retry on transient HTTP failures.
 
-    Retries 429 + 5xx responses and network
-    errors. Collaborators (``sleep``, ``jitter``) are injected so it's testable without
-    real delays.
+    Retries 429 + 5xx responses and network errors. Collaborators (``sleep``, ``jitter``)
+    are injected so it's testable without real delays.
     """
 
     max_attempts: int = 3

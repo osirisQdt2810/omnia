@@ -116,7 +116,11 @@ class TestTheModelsHero:
     def test_an_endpoints_model_says_where_it_runs(self, run_in_page):
         in_use = {
             **_IN_USE,
-            "text": {"provider": "custom:home-server", "model": "qwen3-4b", "mode": "gpu"},
+            "text": {
+                "provider": "custom:home-server",
+                "model": "qwen3-4b",
+                "mode": "gpu",
+            },
         }
 
         (chips,) = run_in_page(_STAGE, _chunk({"in_use": in_use}, _CHIPS))
