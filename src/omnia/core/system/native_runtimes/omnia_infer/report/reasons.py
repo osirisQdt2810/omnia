@@ -207,3 +207,14 @@ def weights_text(state: str, mib: int) -> Text:
     if state == "downloading":
         return _DOWNLOADING
     return _DOWNLOADS.format(size=size_text(mib))
+
+
+_ON_THIS_COMPUTER = Text(
+    "Weights on this computer ({size})", "Trọng số đã có trên máy ({size})"
+)
+
+
+def weights_present_text(mib: int) -> Text:
+    """ "Weights on this computer (148 MB)": the model list's own line for a size already
+    downloaded (unlike :func:`weights_text`'s bare "Ready", the size stays in view)."""
+    return _ON_THIS_COMPUTER.format(size=size_text(mib))

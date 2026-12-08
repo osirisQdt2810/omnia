@@ -1073,7 +1073,11 @@ class TestThePage:
         )
 
         runtime = ["Ready · CPU (runtime 150 MB)"]
-        assert before == [runtime, ["Prepare for GPU · 900 MB"], "Weights downloaded"]
+        assert before == [
+            runtime,
+            ["Prepare for GPU · 900 MB"],
+            "Weights on this computer (145 MB)",
+        ]
         # Another size: the same runtime and Prepare, only the weights line follows the size.
         assert after == [
             runtime,
