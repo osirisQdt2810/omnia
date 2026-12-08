@@ -29,8 +29,10 @@ Bạn học một thẻ luyện nói:
    ![Nút 🎤 ghi "Đang ghi âm…" màu đỏ](images/04-recording.vi.png)
 5. **Dừng và xem kết quả.** Nhấn phím tắt lần nữa. Thẻ lật sang: **Bạn đã nói:**,
    *3/4 cụm từ khóa (75%)*, và cụm bị thiếu có dấu ✗.
-   - Khi bật **Chấm thẻ nói theo độ bao phủ**, 75% dưới **Good từ** (`0.8`) nhưng trên **Hard từ**
-     (`0.5`): nhãn ghi *→ Hard do Voice Answer*.
+   - Khi bật **Chấm thẻ nói theo độ bao phủ**, thanh **Các dải điểm** chấm điểm theo tỷ lệ cụm từ
+     khóa bạn đã nói, không phải một model AI: Again dưới **Hard từ** (50%), Hard từ mốc đó, Good
+     từ **Good từ** (80%), Easy từ **Easy từ** (95%). Dải nào cũng luôn chấm điểm; kéo một mốc để
+     dời nó. 75% nằm trong dải Hard: nhãn ghi *→ Hard do Voice Answer*.
    - Tắt **Hiện đáp án sau khi chép lời** để xem lại lời của bạn trước khi thẻ lật.
 
    ![Mặt sau: Bạn đã nói, 3/4 cụm từ khóa (75%), "listen to a podcast" bị thiếu](images/05-result.vi.png)
