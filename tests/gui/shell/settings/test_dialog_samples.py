@@ -89,7 +89,7 @@ class TestOpeningASample:
         assert answer["sample"]["id"] == "interview-speaking"
         # A note type of its name that is not the sample: Install asks what to do.
         assert answer["sample"]["status"]["label"] == "Another note type uses this name"
-        assert [a["op"] for a in answer["sample"]["actions"]] == ["install", "update"]
+        assert [a["op"] for a in answer["sample"]["actions"]] == ["install"]
         assert answer["sample"]["features"][0]["id"] == "thread_view"
         assert dialog.titles == ["Omnia — Interview Speaking"]
         assert profile["omnia.settings.pane"] == "sample:interview-speaking"
