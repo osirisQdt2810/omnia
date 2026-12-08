@@ -15,7 +15,7 @@ provider = "gemini_vertex"
 # Gemini via Vertex AI (GCP project + a service account) — the provider used in production.
 # Also supplies the Google auth reused by the google_cloud TTS provider below.
 [llm.gemini_vertex]
-project = ""                # GCP project id, e.g. "vio-ai-500116"
+project = ""                # GCP project id, e.g. "my-gcp-project"
 location = "global"         # "global" for Gemini 3.x; a region like "us-central1" otherwise
 # Auth — set exactly ONE of these two (the add-on never shells out to the gcloud CLI):
 credentials_path = ""       # e.g. "secret-file:llm.gemini_vertex.credentials_path.json" (JSON in .secrets/)

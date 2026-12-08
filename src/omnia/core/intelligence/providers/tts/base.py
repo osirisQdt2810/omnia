@@ -1,4 +1,4 @@
-"""TTS provider interface (adapted from vio-ai's ``BaseTTSProvider``).
+"""TTS provider interface.
 
 Pure module — no Anki imports. ``synthesize`` returns the audio bytes; the caller writes
 them into the collection's media folder. :class:`TTSVoice` lives here (next to the provider
