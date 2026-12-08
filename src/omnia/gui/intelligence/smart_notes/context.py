@@ -115,7 +115,7 @@ class SmartNotesContext(AiSettingsContext):
         """What each kind of Smart Notes work reaches when a field's row names nothing.
 
         Smart Notes' own choice in its Model section (ADR-034), else Omnia's default. Sound's
-        choice may be Auto-detect (each note in the voice ``[tts.auto_voices]`` maps its
+        voice may be Auto-detect (each note in the voice ``[tts.auto_voices]`` maps its
         language to, ``ProviderHub.sound_choice``), only while that map gives a language a
         voice. Shown at the top of the window, and refreshed with the catalog when the AI
         settings window it opened closes.
@@ -124,9 +124,9 @@ class SmartNotesContext(AiSettingsContext):
             ``{"text" | "image" | "sound": {"provider", "model", "mode", "own"}}`` — ``own``
             when it is Smart Notes' own choice rather than Omnia's default; ``model`` the one
             the provider uses, its configured one read when the choice names none (``""`` only
-            when it has none either). Sound also has its ``voice`` (Provider → Model → Voice).
-            Sound on Auto-detect is ``{"auto": True, "langs": [...], "own": False}`` instead,
-            the languages that have a voice.
+            when it has none either). Sound also has its ``voice`` (Provider → Model → Voice);
+            with the Auto-detect voice, also ``"auto": True`` and ``"langs"``, the languages
+            that have a voice.
         """
         from omnia.core.intelligence.providers.hub.views.accounts import default_models
 
@@ -156,22 +156,34 @@ class SmartNotesContext(AiSettingsContext):
     def _sound_in_use(
         choice: Any, default: Mapping[str, str], mapping: Mapping[str, str]
     ) -> dict[str, Any]:
-        """The Sound tile's entry (:meth:`models_in_use`) for Smart Notes' sound ``choice``."""
+        """The Sound tile's entry (:meth:`models_in_use`) for Smart Notes' sound ``choice``.
+
+        Its provider and model, else Omnia's default's; its voice, else (on Omnia's default)
+        the one Omnia's default speaks in. Auto-detect with no language mapped speaks in the
+        model's own voice, as ``ProviderHub.sound_choice`` does.
+        """
         from omnia.core.intelligence.providers.hub.auto_voice import AutoVoiceMap
         from omnia.core.intelligence.providers.presets import AUTO_VOICES
 
-        langs = AutoVoiceMap(mapping).languages()
-        if choice.provider == AUTO_VOICES and langs:
-            return {"auto": True, "langs": langs, "own": False}
-        if choice.provider and choice.provider != AUTO_VOICES:
-            return {
+        if choice.provider:
+            used: dict[str, Any] = {
                 "provider": choice.provider,
                 "model": choice.model,
                 "mode": choice.mode if choice.model else "",
                 "voice": choice.voice,
                 "own": True,
             }
-        return {**default, "own": False}
+        else:
+            used = {**default, "own": False}
+            if choice.auto_voice:
+                used["voice"] = AUTO_VOICES
+        if used.get("voice") == AUTO_VOICES:
+            langs = AutoVoiceMap(mapping).languages()
+            if langs:
+                used.update(auto=True, langs=langs)
+            else:
+                used["voice"] = ""
+        return used
 
     @staticmethod
     def _with_model(llm: Any, kind: str, used: dict[str, Any]) -> dict[str, Any]:

@@ -406,6 +406,21 @@ class TestProviderConfigWrites:
             "",
         )
 
+    def test_set_active_tts_keeps_auto_detect_beside_the_providers_own_voice(
+        self, config_dir
+    ):
+        # Auto-detect is no voice of any provider: a flag of its own, the provider's voice kept.
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.set_active_tts("edge_tts", voice="vi-VN-HoaiMyNeural")
+
+        repo.set_active_tts("edge_tts", voice="auto_voices")
+        auto = repo.config.tts
+        repo.set_active_tts("edge_tts", voice="")
+
+        assert auto.auto_detect_voice is True
+        assert auto.edge_tts.voice == "vi-VN-HoaiMyNeural"
+        assert repo.config.tts.auto_detect_voice is False
+
     def test_set_active_tts_writes_a_cloud_voices_model(self, config_dir):
         repo = ConfigRepository(ConfigLoader(config_dir))
 

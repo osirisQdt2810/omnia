@@ -1,8 +1,9 @@
 """A sound field's voice (``ResolvedVoice.for_rule``): Smart Notes' Sound choice (ADR-034).
 
 A sound field left on "(inherit)" with no voice of its own speaks with the Sound row of the
-page's Model section: one provider (Omnia's default when blank) and its model, or Auto-detect.
-A field that names a voice, or a provider, decides for itself as it always did.
+page's Model section: one provider (Omnia's default when blank), its model and its voice, which
+may be Auto-detect. A field that names a voice (Auto-detect among them), or a provider, decides
+for itself as it always did.
 """
 
 from __future__ import annotations
@@ -83,15 +84,42 @@ class TestASoundFieldOnInherit:
         assert hub.voice.calls == [("xin chào", "vi", None)]  # its Language still said
 
     def test_on_auto_detect_speaks_in_the_voice_its_language_is_mapped_to(self):
-        hub = _Hub(AIChoice(AUTO_VOICES))
+        hub = _Hub(AIChoice(voice=AUTO_VOICES))
 
         _speak(hub, language="vi")
 
         assert hub.auto == ["vi"]
         assert hub.built == [("edge_tts", "vi-VN-HoaiMyNeural", "", "")]
 
+    def test_auto_detect_under_a_chosen_model_speaks_per_language_too(self):
+        # Auto-detect is the choice's voice: each language's mapped voice speaks, never the
+        # model's own.
+        hub = _Hub(AIChoice("custom:box", "kokoro-82m", "gpu", AUTO_VOICES))
+
+        _speak(hub, language="vi")
+
+        assert hub.auto == ["vi"]
+        assert hub.built == [("edge_tts", "vi-VN-HoaiMyNeural", "", "")]
+        assert hub.voice.calls == [("xin chào", "vi", "vi-VN-HoaiMyNeural")]
+
 
 class TestAFieldThatDecidesForItself:
+    def test_its_auto_detect_voice_wins_over_the_sound_row(self):
+        hub = _Hub(AIChoice("custom:box", "kokoro-82m"))
+
+        _speak(hub, voice=AUTO_VOICES, language="vi")
+
+        assert hub.auto == ["vi"]
+        assert hub.built == [("edge_tts", "vi-VN-HoaiMyNeural", "", "")]
+
+    def test_its_auto_detect_voice_is_never_sent_as_a_voice_id(self):
+        hub = _Hub(AIChoice())
+
+        _speak(hub, provider="edge_tts", voice=AUTO_VOICES, language="vi")
+
+        assert hub.built == [("edge_tts", "vi-VN-HoaiMyNeural", "", "")]
+        assert AUTO_VOICES not in [call[2] for call in hub.voice.calls]
+
     def test_a_pinned_voice_ignores_the_sound_row(self):
         hub = _Hub(AIChoice("custom:box", "kokoro-82m"))
 

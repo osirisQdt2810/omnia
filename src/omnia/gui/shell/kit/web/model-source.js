@@ -17,7 +17,9 @@
  * reason, never swapped for the other. Sound (`kind` "tts") is always three levels, for every
  * provider — Provider → Model → Voice: a cloud provider brings its models and voices with it
  * (`voices`, each naming the model it speaks with), an endpoint is asked for the voices of the
- * model chosen (`voices_of`); the value then carries `voice` too ("" the model's own).
+ * model chosen (`voices_of`); the value then carries `voice` too ("" the model's own). Sound's
+ * `auto_voice` ({value, label, offered}) is Auto-detect: one more voice of every model, after
+ * the model's own, while `offered` (or while it is the voice chosen).
  *
  * Two layouts of the same choice, both drawn from one {@link OmniaModelChoice}:
  * - the selects (`OmniaModelSelects`): **Provider** (Omnia's default where offered, then every
@@ -72,10 +74,10 @@ window.omniaForgetModelLists = omniaForgetModelLists;
  * One model choice and what it may be chosen from: the providers, in order, the stored
  * value, and each endpoint's answer (shared by every picker on the page). Both layouts draw it.
  * @param {!Object} sources {kind, providers: [{id, label, hint, modes, live?, models, voices?,
- *     note?, status?, alone?}], inherit: {label}}; each model {value, label, name?, note?,
- *     warn?}, each voice {value, label, model}. A
+ *     note?, status?}], inherit: {label}, auto_voice?: {value, label, offered}}; each model
+ *     {value, label, name?, note?, warn?}, each voice {value, label, model}. A
  *     provider with no models offers its own default, or shows its `note` when it has one (a
- *     voice-less provider); one that is `alone` (Auto-detect) is a choice read as its label. `status` ({loading, error, hint}) is what a page says of a list it fetches
+ *     voice-less provider). `status` ({loading, error, hint}) is what a page says of a list it fetches
  *     itself; opening that list after it failed calls `options.refresh(id)`.
  * @param {?Object} value {provider, model, mode?, voice?} to start on ("" model: the provider's own; both "":
  *     Omnia's default, when offered). Python hands the choice as the hub reads it (a deleted
@@ -95,6 +97,8 @@ function OmniaModelChoice(sources, value, labels, onChange, options) {
   this.kind = (sources && sources.kind) || "";
   this.inherit = (sources && sources.inherit) || null;
   this.list = (sources && sources.providers) || [];
+  // Sound's Auto-detect voice ({value, label, offered}), or null.
+  this.autoVoice = (sources && sources.auto_voice) || null;
   this.onChange = onChange || null;
   this.refreshList = (options && options.refresh) || null;
   // This picker's request on its way (its token), and when it last asked: an opened list is
@@ -321,9 +325,18 @@ OmniaModelChoice.prototype.voices = function (provider, model, refresh) {
     error: (entry && this.failed(entry)) ? [entry.error, entry.hint].filter(Boolean).join(" ") : ""};
 };
 
+/** The voices every model offers ahead of its own: Auto-detect, while it is offered or is the
+ * voice chosen. */
+OmniaModelChoice.prototype.sharedVoices = function () {
+  var auto = this.autoVoice;
+  if (!auto || !auto.value || !(auto.offered || this.state.voice === auto.value)) { return []; }
+  return [{value: auto.value, label: auto.label}];
+};
+
 /** The words of `voice` among `provider`'s voices of `model` known now (never asks), else the
  * id itself. */
 OmniaModelChoice.prototype.voiceName = function (provider, model, voice) {
+  if (this.autoVoice && voice === this.autoVoice.value) { return this.autoVoice.label; }
   var known = provider.live ? ((this.asked[this.keyOf(provider, model)] || {}).models || [])
     : (provider.voices || []);
   var found = known.filter(function (v) { return v.value === voice; })[0];
@@ -388,7 +401,6 @@ OmniaModelChoice.prototype.summary = function () {
   }
   var provider = this.find(this.state.provider);
   if (!provider) { return this.labels.no_endpoint || ""; }
-  if (provider.alone) { return provider.label; }  // a choice of its own, with no model
   var model = this.state.model;
   var shown = this.models(provider).filter(function (m) { return m.value === model; })[0];
   var name = model ? ((shown && shown.name) || model) : (provider.live ? this.labels.pick_model : this.labels.model_default);
@@ -516,7 +528,7 @@ OmniaModelSelects.prototype.draw = function () {
   if (provider) {
     this.drawModel(provider);
     this.drawMode(provider);
-    if (choice.speaks() && !provider.alone) { this.drawVoice(provider); }
+    if (choice.speaks()) { this.drawVoice(provider); }
   }
 };
 
@@ -526,7 +538,7 @@ OmniaModelSelects.prototype.voiceEntries = function (provider, refresh) {
   var choice = this.choice;
   var labels = choice.labels;
   var found = choice.voices(provider, choice.state.model, refresh);
-  var entries = [{value: "", label: labels.voice_default || ""}].concat(
+  var entries = [{value: "", label: labels.voice_default || ""}].concat(choice.sharedVoices(),
     found.voices.map(function (v) { return {value: v.value, label: v.label}; }));
   if (found.loading) {
     entries.push({value: ":loading", label: labels.loading_voices || "", disabled: true});

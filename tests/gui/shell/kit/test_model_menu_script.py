@@ -1003,3 +1003,50 @@ class TestSoundHasThreeLevels:
             "out.push(told);",
         )
         assert told_ == [{"provider": "openai", "model": "gpt-4o-mini-tts"}]
+
+
+class TestAutoDetectIsAVoiceInTheMenu:
+    """Auto-detect is one of each model's voices (▸ Voice), never a top-level entry."""
+
+    def _run(self, run_in_page, *steps):
+        sound = {
+            **_SOUND,
+            "auto_voice": {
+                "value": "auto_voices",
+                "label": "Auto-detect (en, vi)",
+                "offered": True,
+            },
+        }
+        return _run(
+            run_in_page, _SOUND_LABELS, f"const SOUND = {json.dumps(sound)};", *steps
+        )
+
+    def test_it_is_a_voice_after_the_models_own_and_the_button_says_it(
+        self, run_in_page
+    ):
+        (state,) = self._run(
+            run_in_page,
+            "const p = menu({provider: '', model: ''}, SOUND);"
+            "open(p); const top = names(levels(p)[0]); open(p);"
+            "walk(p, ['OpenAI', 'gpt-4o-mini-tts']);"
+            "const voices = names(last(p));"
+            "fire(entry(p, 'Auto-detect (en, vi)'), 'click');"
+            "out.push({top: top, voices: voices, told: told, shown: shown(p)});",
+        )
+        assert state == {
+            "top": ["Omnia’s default — Edge · (default)", "OpenAI", "Edge", "box"],
+            "voices": [
+                "(model’s own voice)",
+                "Auto-detect (en, vi)",
+                "English · Nova",
+                "English · Onyx",
+            ],
+            "told": [
+                {
+                    "provider": "openai",
+                    "model": "gpt-4o-mini-tts",
+                    "voice": "auto_voices",
+                }
+            ],
+            "shown": "OpenAI · gpt-4o-mini-tts · Auto-detect (en, vi)",
+        }

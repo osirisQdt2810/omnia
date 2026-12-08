@@ -428,6 +428,9 @@ class TTSSettings(PersistedModel):
     #: Where that endpoint runs ``endpoint_model`` (``cpu`` / ``gpu``; ``""``: the server's own
     #: choice), sent as each request's ``X-Omnia-Mode``. Additive (ADR-010, ADR-067).
     endpoint_mode: str = ""
+    #: Omnia's default voice is Auto-detect: each text in the voice ``auto_voices`` maps its
+    #: language to, whatever voice the provider keeps. Additive (ADR-010).
+    auto_detect_voice: bool = False
     google_translate: GoogleTranslateTTSSettings = Field(
         default_factory=GoogleTranslateTTSSettings
     )

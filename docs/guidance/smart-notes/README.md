@@ -23,10 +23,12 @@ You set up a vocabulary note type, then add *resilient*.
    - leave **[Provider](../glossary/README.md#provider)** and **Model** on *[(inherit)](../glossary/README.md#inherit)* to use Smart Notes' own model (**Change**, beside
      **Models these fields use**: **Text**, **Image** and **Sound**) or [Omnia’s default](../glossary/README.md#omnias-default); a sound row
      picks its **Provider**, then its **Model**, then its **Voice**, for every provider.
-   - a sound row on *(inherit)* with **Voice** on *Auto-detect* speaks with the **Sound** model:
-     Omnia’s default, one provider with its model and voice, or **Auto-detect (per language)**, the voice
-     set for each language in *AI settings* → **Sound** (offered once a language has a voice). Until
-     you pick, it is *Auto-detect*.
+   - a sound row's **Voice** can be **Auto-detect (per language)**: each note is read in the voice
+     set for its language in *AI settings* → **Sound** → **Choose voices…**. On a row whose
+     **Provider** is *(inherit)*, **Voice** offers *(inherit)* and **Auto-detect (per language)**;
+     *(inherit)* speaks with the **Sound** model, a provider with its model and its voice, and that
+     voice can be **Auto-detect** too (offered once a language has a voice). Until you pick, it is
+     Omnia’s default with the **Auto-detect** voice.
    - Not sure what to write? **✨ Auto-prompt** drafts the prompts.
 
    ![The Fields table: Definition, Example, Example audio and Picture, each with Generate, Type and Prompt](images/02-fields.png)
@@ -72,7 +74,7 @@ You set up a vocabulary note type, then add *resilient*.
 | Every [field](../glossary/README.md#field) of a batch failed | Check the [provider](../glossary/README.md#provider) with **Run test** in *AI settings*. |
 | A field is blocked | The message names the field its prompt reads. Fill that field first. |
 | Save refuses a prompt: "A {{ }} placeholder is broken" | A `{{` is never closed, or holds no field name. Fix the braces. |
-| Audio speaks every language in one voice | **Change** → **Sound** → **Auto-detect (per language)**, or pick the row's **Voice**. |
+| Audio speaks every language in one voice | Set the row's **Voice** to **Auto-detect (per language)**, or **Change** → **Sound** → a model → **Auto-detect**. |
 | Audio fails with `403 … billing` | Enable billing for `google_cloud`, or switch the row to `edge_tts`. |
 | An image field fails but text works | The provider has no image model. Set **Image model** on its card in **🔑 Keys**. |
 | A regeneration kept an old value | Tick **Overwrite**, or turn on **Regenerate when batching**; check **When overwriting, replace**. |

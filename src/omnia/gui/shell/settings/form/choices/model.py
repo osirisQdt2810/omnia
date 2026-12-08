@@ -54,8 +54,8 @@ class ModelChoices:
     #: Reads a stored ``(kind, choice)`` as the hub does: a deleted local engine's choice as
     #: the endpoint that runs it now (``LegacyChoiceTranslator.of_kind``). None: as stored.
     translate: Optional[Callable[[str, AIChoice], AIChoice]] = None
-    #: The languages ``[tts.auto_voices]`` gives a voice: Auto-detect is a feature's sound
-    #: choice only while there is one (:meth:`preset_sources`).
+    #: The languages ``[tts.auto_voices]`` gives a voice: Auto-detect is one of a feature's
+    #: sound voices only while there is one (:meth:`preset_sources`).
     auto_voices: tuple[str, ...] = ()
 
     @classmethod
@@ -103,9 +103,11 @@ class ModelChoices:
         *,
         offers_default: bool = False,
         auto_voices: tuple[str, ...] = (),
+        inherit_voice: str = "",
     ) -> ModelSources:
-        """What a field choosing a ``kind`` model offers (Omnia's default only if asked, and
-        Auto-detect for ``auto_voices``' languages)."""
+        """What a field choosing a ``kind`` model offers (Omnia's default only if asked, said
+        with ``inherit_voice`` when one is kept with it, else with its own voice; and the
+        Auto-detect voice for ``auto_voices``' languages)."""
         inherited = None
         if offers_default:
             default = self.defaults.get(kind, {})
@@ -113,7 +115,7 @@ class ModelChoices:
                 str(default.get("provider", "") or ""),
                 str(default.get("model", "") or ""),
                 str(default.get("mode", "") or ""),
-                str(default.get("voice", "") or ""),
+                inherit_voice or str(default.get("voice", "") or ""),
             )
         registry = _registry(kind)
         if self.offer is not None:
@@ -129,14 +131,22 @@ class ModelChoices:
             auto_voices=auto_voices,
         )
 
-    def preset_sources(self, kind: str) -> ModelSources:
+    def preset_sources(
+        self, kind: str, choice: Optional[AIChoice] = None
+    ) -> ModelSources:
         """What a feature's own ``kind`` choice offers (ADR-034): Omnia's default first, and
-        for sound (``tts``) Auto-detect while ``[tts.auto_voices]`` gives a language a voice.
-        """
+        for sound (``tts``) the Auto-detect voice while ``[tts.auto_voices]`` gives a language
+        a voice. Omnia's default is said with Auto-detect when ``choice`` keeps that voice with
+        it (an older Sound choice, read as one)."""
+        sound = kind == "tts"
+        keeps_auto = (
+            sound and choice is not None and not choice.provider and choice.auto_voice
+        )
         return self.sources(
             kind,
             offers_default=True,
-            auto_voices=self.auto_voices if kind == "tts" else (),
+            auto_voices=self.auto_voices if sound else (),
+            inherit_voice=AUTO_VOICES if keeps_auto else "",
         )
 
     def shown(self, kind: str, raw: Mapping[str, Any]) -> dict[str, str]:
@@ -166,8 +176,6 @@ class ModelChoices:
         What a posted choice is checked against: a name the control never offered here (a
         removed endpoint, a payload made up) would only fail later, when a call builds it.
         """
-        if kind == "tts" and provider == AUTO_VOICES:
-            return bool(self.auto_voices)
         return provider in _registry(kind) or provider in self.endpoints
 
 
