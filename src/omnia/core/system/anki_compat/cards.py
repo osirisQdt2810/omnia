@@ -40,7 +40,8 @@ def reschedule_answered_card(
     interval becomes ``days`` too, so the next review grows from the shortened interval
     rather than from the one Anki first scheduled (plain ``"N"`` would keep that one, and
     SM-2's next Hard would restore it). The review log keeps the answer's grade; Set Due Date
-    adds its own manual entry, as it does from the Browser.
+    adds its own manual entry, as it does from the Browser. Set Due Date also takes a card
+    out of a filtered deck: one answered in a filtered deck goes back to its home deck.
 
     Call it on the main thread right after the answer is recorded (a reviewer did-answer
     hook): the answer's undo step is then on top of the stack, and the reschedule is merged
@@ -54,7 +55,7 @@ def reschedule_answered_card(
     """
     if col is None:
         col = anki_compat.main_window().col
-    step = int(col.undo_status().last_step or 0)
+    step = undo_last_step(col)
     col.sched.set_due_date([int(card_id)], f"{max(1, int(days))}!")
     if step:
         col.merge_undo_entries(step)

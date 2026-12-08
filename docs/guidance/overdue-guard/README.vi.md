@@ -71,6 +71,8 @@ trễ 50 ngày.
   [Force Again](../glossary/README.vi.md#force-again) (**Again khi Hard vẫn chờ quá**) ở *Không bao giờ*, mặc định của nó.
 - **Giới hạn Hard là một lần xếp lịch lại sau khi trả lời.** Lịch sử ôn vẫn ghi Hard; *Set Due
   Date* của Anki dời thẻ tới giới hạn. Một lần hoàn tác lấy lại cả hai.
+- **Trong filtered deck** (như Custom Study), thẻ quá hạn được trả lời Hard sẽ về lại deck gốc
+  khi thời gian chờ của nó bị rút ngắn: *Set Due Date* đưa thẻ ra khỏi filtered deck.
 - **Thời gian Anki ghi trên các nút** không biết tới Overdue Guard. Bật **Display Interval** để
   xem thời gian thật.
 
