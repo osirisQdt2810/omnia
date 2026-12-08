@@ -77,9 +77,10 @@ class ModelSources:
             endpoint_kinds.EndpointKind`) — an omnia-infer endpoint opens a CPU | GPU level
             (ADR-067); any other provider opens its models directly. ``None``: no endpoint here
             ever offers modes (a bare registry, a snapshot hub).
-        inherited: What Omnia's default for the kind resolves to now, ``(provider, model)``
-            or ``(provider, model, mode)``, for a choice that may be left to it; None (the
-            default) offers no such source.
+        inherited: What Omnia's default for the kind resolves to now, ``(provider, model)``,
+            ``(provider, model, mode)`` or, for sound, ``(provider, model, mode, voice)``
+            (:meth:`inherit_label`'s arguments), for a choice that may be left to it; None
+            (the default) offers no such source.
         endpoint_models: The models an endpoint is known to serve for this kind (its card's,
             ``LLMSettings.endpoint_models``), offered until the control has asked the endpoint.
         kind: The kind of AI work (``text``, ``image``, ``stt``, ``tts``, ``embeddings``): what

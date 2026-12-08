@@ -66,7 +66,6 @@ models on that card, and use it like any other [provider](../glossary/README.md#
    - The line above the GPU row says what is **Installed** (each with its modes) and what is
      **loaded now**. An installed model loads when a request first needs it and stops after it
      sits idle.
-
 7. **Use it.** On **Text** (or **Speech**, **Sound**), pick your endpoint as
    **Provider**, then its model, and **Save**. Or pick it for one feature in that feature's
    **Model** row. Every picker lists only the models installed on the endpoint.

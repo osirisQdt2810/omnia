@@ -296,12 +296,12 @@ class PronunciationCheck:
         check = self._live()
         if check is None or check.busy:
             return
-        provider = str(provider or "").strip()
-        if provider:
-            chosen = str(model or "").strip()[:200]
-        else:
-            stored = self._stored_choice()
-            provider, chosen, mode = stored.provider, stored.model, stored.mode
+        # The webview's pick, read as a stored one is (a mode Omnia does not know is the
+        # server's own choice), so the panel never echoes back what it was sent.
+        picked = RecheckChoice.of(provider, model, mode)
+        if not picked.provider:
+            picked = self._stored_choice()
+        provider, chosen, mode = picked.provider, picked.model, picked.mode
         check.selected = {"provider": provider, "model": chosen, "mode": mode}
         try:
             stt = self._providers().stt(provider=provider, model=chosen, mode=mode)

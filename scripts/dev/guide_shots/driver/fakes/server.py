@@ -120,7 +120,7 @@ class CannedServer:
         self._saved: list[tuple[str, Any]] = []
 
     def apply(self, job: str) -> None:
-        """Answer every request from the canned server, its pick job at ``job``."""
+        """Answer every request from the canned server, its install job at ``job``."""
         from omnia.core.system.network.transport.urllib_client import UrllibHttpClient
 
         self._job = job
