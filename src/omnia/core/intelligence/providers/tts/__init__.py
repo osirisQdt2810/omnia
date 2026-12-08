@@ -52,6 +52,7 @@ from omnia.core.intelligence.providers.tts.voices import (
     TTS_PROVIDERS,
     aggregated_voices,
     refresh_voices,
+    tts_models,
     voices_for,
 )
 
@@ -66,5 +67,6 @@ __all__ = [
     "available_tts_providers_requiring_api",
     "create_tts_provider",
     "refresh_voices",
+    "tts_models",
     "voices_for",
 ]

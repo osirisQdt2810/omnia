@@ -1,10 +1,14 @@
-"""``GET /admin/models[/{id}]``, ``POST .../prepare``, ``DELETE /admin/models/{id}``.
+"""``GET /admin/models[/{id}]``, ``POST .../prepare``, ``POST .../fetch``,
+``DELETE /admin/models/{id}``.
 
 No ``engine`` field (D6): the learner and Omnia name a model and a mode, never an engine.
 ``diagnostics=true`` (admin only) adds ``backend`` to :class:`ModelModeState`.
 
+Any token may list; a token without the ``admin`` scope sees only what it can use: each model's
+modes that are installed and supported, and no model left with none (``can_manage`` false).
+
 Holds ``BackendInfo``, ``ModelModeState``, ``LibraryModel``, ``DiskUsage``, ``LibraryListing``,
-``PrepareRequest``.
+``PrepareRequest``, ``FetchRequest``.
 """
 
 from __future__ import annotations
@@ -35,13 +39,23 @@ class ModelModeState:
     #: ``failed``. The ENGINE's env for this mode, the same for every model on that engine.
     env: str = "not_prepared"
     env_mib: int = 0
+    #: Whether this server can run it in this mode: offered, available here, and its engine's
+    #: env prepared. What an admin may download it for.
+    supported: bool = False
+    #: Whether its weights for this mode are on disk. ``supported`` and ``installed``: a request
+    #: naming it in this mode loads it.
+    installed: bool = False
     #: ``absent`` | ``downloading`` | ``present``.
     weights: str = "absent"
+    #: What a download of its weights for this mode takes.
     weights_mib: int = 0
-    disk_mib: int = 0
     job_id: Optional[str] = None
-    served: bool = False
+    #: Running in this mode right now.
     loaded: bool = False
+    #: Where it runs while loaded ("nvidia:0", "cpu:0"); "" when not loaded.
+    device: str = ""
+    #: The share of its weights kept in system RAM instead of on its GPU, 0..1, while loaded.
+    offload: float = 0.0
     filtered: bool = False
     backend: Optional[BackendInfo] = None
 
@@ -61,6 +75,8 @@ class LibraryModel:
     family: str = ""
     #: This model's size within its family ("small.en"); "" when it is alone in it.
     size_label: str = ""
+    #: What its weights folder holds on disk right now: what removing its weights frees.
+    installed_mib: int = 0
 
 
 @dataclasses.dataclass(frozen=True)
@@ -75,8 +91,18 @@ class LibraryListing:
     models: tuple[LibraryModel, ...]
     disk: DiskUsage
     model_filter: str = ""
+    #: Whether the asking token may download, prepare and remove (its ``admin`` scope).
+    can_manage: bool = False
 
 
 @dataclasses.dataclass(frozen=True)
 class PrepareRequest:
     modes: tuple[str, ...]
+
+
+@dataclasses.dataclass(frozen=True)
+class FetchRequest:
+    """``POST /admin/models/{id}/fetch``: download its weights for ``mode`` (``cpu``/``gpu``).
+    Its engine's env must be prepared for that mode first (``409 model_not_prepared``)."""
+
+    mode: str

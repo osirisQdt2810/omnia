@@ -146,18 +146,35 @@ def speech_words() -> tuple[str, str]:
 def model_source() -> tuple[str, str]:
     """The shared two-source model picker (``web/model-source.*``, ``web/model-menu.*``).
 
-    A builtin engine's model or a remote endpoint's, as two selects (Provider, Model) or as the
-    cascading menu of a feature's row; what it offers is
-    :class:`~omnia.core.intelligence.providers.hub.views.ModelSources`' payload. Sheet and script, each both
-    files in order: the menu draws the choice the picker's script defines.
+    A builtin engine's model or a remote endpoint's, as the selects (Provider, Model, Mode, and
+    Voice for sound) or as the cascading menu of a feature's row; what it offers is
+    :class:`~omnia.core.intelligence.providers.hub.views.ModelSources`' payload. Sheet and
+    script, each its files in order: the popup layer (``web/popup-layer.js``) the menu draws its
+    levels in, then the picker, then the menu that draws the choice the picker defines.
     """
     return (
         read_asset(__file__, "web", "model-source.css")
         + "\n"
         + read_asset(__file__, "web", "model-menu.css"),
-        read_asset(__file__, "web", "model-source.js")
+        read_asset(__file__, "web", "popup-layer.js")
+        + "\n"
+        + read_asset(__file__, "web", "model-source.js")
         + "\n"
         + read_asset(__file__, "web", "model-menu.js"),
+    )
+
+
+def model_list() -> tuple[str, str]:
+    """The model list (``web/model-list.*``): sheet and script.
+
+    An endpoint card's model row in 🔑 Keys: one button that opens the endpoint's models as a
+    list (a WAI-ARIA grid), each row its model and what it is ("Installed · 1.5 GB", "⬇
+    Download · 1.5 GB"), an installed one with its own 🗑. Its script needs
+    :func:`model_source`'s before it (the popup layer).
+    """
+    return (
+        read_asset(__file__, "web", "model-list.css"),
+        read_asset(__file__, "web", "model-list.js"),
     )
 
 

@@ -286,11 +286,16 @@ class TestTheShippedAiSettingsPage:
         monkeypatch.setattr(
             ai_page,
             "AiSettingsPage",
-            lambda repo, host: built.append((repo, host)) or "the page",
+            lambda repo, host, components: built.append((repo, host, components))
+            or "the page",
         )
 
         assert dialog._embedded_pages()["AI"]("the host") == "the page"
-        assert built == [(dialog._manager.config, "the host")]
+        # The hosted components too: a model removed from an endpoint falls their own
+        # settings back.
+        assert built == [
+            (dialog._manager.config, "the host", dialog._manager.components)
+        ]
 
 
 class TestTheSyncPane:

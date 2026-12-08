@@ -1,6 +1,6 @@
 """``ServerHealth``: what a server's open ``GET /health`` says about it (pure).
 
-omnia-infer 0.7 answers ``{"status": "ok", "version": "0.7.0"}``; 0.6 and older answered
+omnia-infer 0.7 and newer answer ``{"status": "ok", "version": "0.8.0"}``; 0.6 and older answered
 ``{"ok": true}`` (some with a ``version``). ``status == "ok"`` alone is NOT enough to call a
 server omnia-infer: a stock OpenAI-compatible server (llama.cpp's own ``GET /health``, hit
 directly since :func:`~..client_factory.InferClientFactory._address` strips the ``/v1`` suffix)
@@ -27,7 +27,7 @@ class ServerHealth:
     """
 
     #: The oldest omnia-infer release Omnia speaks to.
-    MINIMUM: ClassVar[tuple[int, int]] = (0, 7)
+    MINIMUM: ClassVar[tuple[int, int]] = (0, 8)
 
     is_infer: bool
     version: str = ""

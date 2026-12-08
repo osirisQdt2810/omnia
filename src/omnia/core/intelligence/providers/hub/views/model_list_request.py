@@ -8,10 +8,10 @@ It answers at once, lists the models off the Qt thread
 answer back as ``omniaModelSourceLoaded(token, payload)``, which the picker matches to the
 request by its token.
 
-The same op carries a picker's other question to an endpoint: a request with ``ensure:
-{model, mode}`` (a model just chosen in a mode, ADR-067) asks
-:class:`~omnia.core.intelligence.providers.endpoints.mode_switch.EndpointModeSwitch` to have the server run
-it there, and answers ``{ensured, message}`` the same way, by its token.
+The same op carries a Sound picker's third level (Provider → Model → Voice): a request with
+``voices_of: <model>`` lists the voices of that TTS model on the endpoint
+(:class:`~omnia.core.intelligence.providers.infer.voices.InferVoiceCatalog`), each voice id as a
+model entry's ``value``.
 
 One class for the AI settings page, the settings window's forms and Model sections, Smart
 Notes, the Assistant and the reviewer's Pronunciation check: a page differs only in how it
@@ -26,10 +26,6 @@ from collections.abc import Callable
 from typing import Any
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.providers.endpoints.mode_switch import (
-    EndpointModeSwitch,
-    ModeAnswer,
-)
 from omnia.core.intelligence.providers.endpoints.model_listing import (
     EndpointModelLister,
     ModelList,
@@ -45,6 +41,10 @@ _CANNOT_ASK = Text(
     "Omnia cannot ask for this list (no endpoint or kind of model was named).",
     "Omnia không hỏi được danh sách này (chưa nêu endpoint hay loại model).",
 )
+_NO_VOICES = Text(
+    "This model lists no voice.",
+    "Model này không có giọng nào.",
+)
 
 
 class ModelListRequest:
@@ -54,7 +54,8 @@ class ModelListRequest:
         llm: Returns the current LLM settings (where the endpoints live), read per request.
         push: Runs a script in the page's own webview.
         lister: Builds the lister for those settings; injected by tests.
-        switch: Builds the mode switch for those settings; injected by tests.
+        voices: Lists one endpoint model's voices, ``(config, model, refresh)``; injected by
+            tests.
     """
 
     def __init__(
@@ -62,12 +63,12 @@ class ModelListRequest:
         llm: Callable[[], Any],
         push: Callable[[str], None],
         lister: Callable[[Any], EndpointModelLister] = EndpointModelLister,
-        switch: Callable[[Any], EndpointModeSwitch] = EndpointModeSwitch,
+        voices: Callable[[dict[str, str], str, bool], list[Any]] | None = None,
     ) -> None:
         self._llm = llm
         self._push = push
         self._lister = lister
-        self._switch = switch
+        self._voices = voices or _endpoint_voices
 
     def __call__(self, data: Any) -> dict[str, Any]:
         """Start listing; the answer arrives later in ``omniaModelSourceLoaded``."""
@@ -85,46 +86,41 @@ class ModelListRequest:
             self._push(self.script(token, ModelList(error=_CANNOT_ASK).payload()))
             return {"ok": False}
 
-        ensure = data.get("ensure")
-        if isinstance(ensure, dict):
-            self._ensure(token, provider, kind, ensure)
-            return {"ok": True}
-
         def answer(found: ModelList) -> None:
             self._push(self.script(token, found.payload()))
 
+        voices_of = data.get("voices_of")
+        if kind == "tts" and isinstance(voices_of, str) and voices_of:
+
+            def work() -> ModelList:
+                return self._list_voices(provider, voices_of, refresh)
+
+        else:
+
+            def work() -> ModelList:
+                return self._lister(self._llm()).fetch(provider, kind, refresh=refresh)
+
         anki_compat.run_in_background(
-            lambda: self._lister(self._llm()).fetch(provider, kind, refresh=refresh),
+            work,
             on_success=answer,
             on_failure=lambda exc: answer(self._failed(exc)),
             uses_collection=False,
         )
         return {"ok": True}
 
-    def _ensure(
-        self, token: str, provider: str, kind: str, ensure: dict[str, Any]
-    ) -> None:
-        """Have ``provider`` serve ``ensure``'s model in its mode (off the Qt thread)."""
-        from omnia.core.system import anki_compat
-
-        model = str(ensure.get("model", ""))
-        mode = str(ensure.get("mode", ""))
-
-        def failed(exc: Exception) -> ModeAnswer:
-            _logger.exception(
-                "providers: asking for a model's mode failed", exc_info=exc
-            )
-            words = str(exc)
-            return ModeAnswer("refused", Text(words, words))  # i18n: keep
-
-        anki_compat.run_in_background(
-            lambda: self._switch(self._llm()).ensure(provider, kind, model, mode),
-            on_success=lambda done: self._push(self.script(token, done.payload())),
-            on_failure=lambda exc: self._push(
-                self.script(token, failed(exc).payload())
-            ),
-            uses_collection=False,
-        )
+    def _list_voices(self, provider: str, model: str, refresh: bool) -> ModelList:
+        """The voices of ``model`` on endpoint ``provider`` (off the Qt thread)."""
+        settings = self._llm()
+        sub = settings.subsection(provider) if settings is not None else None
+        config = {
+            "base_url": str(getattr(sub, "base_url", "") or ""),
+            "api_key": str(getattr(sub, "api_key", "") or "none"),
+            "runtime": str(getattr(sub, "runtime", "") or ""),
+        }
+        found = self._voices(config, model, refresh)
+        if not found:
+            return ModelList(error=_NO_VOICES)
+        return ModelList(models=tuple((voice.voice, voice.label) for voice in found))
 
     @staticmethod
     def script(token: str, payload: dict[str, Any]) -> str:
@@ -147,3 +143,15 @@ class ModelListRequest:
         words = str(reason)
         # The failure's own words, the same in both languages.
         return ModelList(error=Text(words, words))  # i18n: keep
+
+
+def _endpoint_voices(config: dict[str, str], model: str, refresh: bool) -> list[Any]:
+    """``model``'s voices on the endpoint ``config`` names; opening the list (``refresh``) may
+    start this computer's runtime, merely drawing a picker never does."""
+    from omnia.core.intelligence.providers.infer import (
+        InferClientFactory,
+        InferVoiceCatalog,
+    )
+
+    catalog = InferVoiceCatalog(InferClientFactory(wake=refresh))
+    return catalog.voices(config, model, refresh=refresh)

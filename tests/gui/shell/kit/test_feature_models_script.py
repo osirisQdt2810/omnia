@@ -179,7 +179,7 @@ class TestSaving:
             " {id: 'gpu', label: 'GPU', supported: true, reason: ''}]});"
             "fire(menuEntry(row(s, 'stt'), 'GPU'), 'click');"
             "fire(menuEntry(row(s, 'stt'), 'w'), 'click');"
-            "out.push({sent: sent, shown: shown(row(s, 'stt')), ensure: asked[1].ensure});",
+            "out.push({sent: sent, shown: shown(row(s, 'stt')), asked: asked.length});",
         )
 
         assert result == {
@@ -187,7 +187,7 @@ class TestSaving:
                 {"kind": "stt", "provider": "custom:gpu", "model": "w", "mode": "gpu"}
             ],
             "shown": ["gpu · w · GPU"],
-            "ensure": {"model": "w", "mode": "gpu"},
+            "asked": 1,  # its list only: a request names its mode itself
         }
 
     def test_no_endpoint_yet_offers_the_reason_not_a_choice(self, run_in_page):

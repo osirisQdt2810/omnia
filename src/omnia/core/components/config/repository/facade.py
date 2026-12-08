@@ -284,12 +284,19 @@ class ConfigRepository:
             provider, text_model=text_model, image_model=image_model, mode=mode
         )
 
-    def set_active_tts(self, provider: str, *, voice: Optional[str] = None) -> None:
-        """Set the active TTS provider (and optionally its voice, where the provider has one).
+    def set_active_tts(
+        self,
+        provider: str,
+        *,
+        model: Optional[str] = None,
+        mode: Optional[str] = None,
+        voice: Optional[str] = None,
+    ) -> None:
+        """Set the active TTS provider, its model and its voice (Provider → Model → Voice).
 
         See :meth:`ProviderSettingsWriter.set_active_tts`.
         """
-        self._providers.set_active_tts(provider, voice=voice)
+        self._providers.set_active_tts(provider, model=model, mode=mode, voice=voice)
 
     def set_active_stt(
         self, provider: str, *, model: Optional[str] = None, mode: Optional[str] = None

@@ -20,7 +20,12 @@ from typing import Any, Optional
 
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice, AINeed
+from omnia.core.intelligence.providers.presets import (
+    AUTO_VOICES,
+    AIChoice,
+    AINeed,
+    ModelPlace,
+)
 from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -29,6 +34,7 @@ from omnia.core.system.concurrency.progress import progress_service
 from omnia.plugins.intelligence.smart_notes.clippers.gateway import IntegrationGateway
 from omnia.plugins.intelligence.smart_notes.config import SmartNotesSettings
 from omnia.plugins.intelligence.smart_notes.engine import GenerationService
+from omnia.plugins.intelligence.smart_notes.engine.models import ModelPins
 from omnia.plugins.intelligence.smart_notes.engine.tools import (
     UserToolLoader,
     UserToolStore,
@@ -299,6 +305,17 @@ class SmartNotesPlugin(FeaturePlugin):
         from omnia.gui.intelligence.smart_notes.dialog import SmartNotesDialog
 
         return SmartNotesDialog(repo, parent)
+
+    # --- the models its fields pin ----------------------------------------------------
+    def model_places(self, repo: Any) -> list[ModelPlace]:
+        """Its fields that pin a provider's model (``ModelPins``): kept in the collection,
+        not in its config section, so the default reading finds none of them."""
+        return ModelPins(SmartNotesStore().load()).places()
+
+    def without_model(self, repo: Any, place: ModelPlace) -> None:
+        """Clear ``place``'s pin in the collection: the field follows Smart Notes' choice."""
+        store = SmartNotesStore()
+        store.save(ModelPins(store.load()).without(place))
 
     # --- review-time pre-generation --------------------------------------------------
     def _on_review_question(self, card: Any) -> None:

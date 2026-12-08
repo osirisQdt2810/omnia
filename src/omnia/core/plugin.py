@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository
     from omnia.core.components.config.fields import ConfigField
     from omnia.core.intelligence.providers import ProviderHub
-    from omnia.core.intelligence.providers.presets import AIChoice, AINeed
+    from omnia.core.intelligence.providers.presets import AIChoice, AINeed, ModelPlace
     from omnia.core.reviewer.bottom_bar import BottomBar
     from omnia.core.reviewer.ease_pipeline import EasePipeline
     from omnia.core.reviewer.voice_input import VoiceInput
@@ -325,6 +325,65 @@ class Component:
             A JSON-ready dict in the interface language, or ``{}`` (the default) for nothing.
         """
         return {}
+
+    def model_places(self, repo: ConfigRepository) -> list[ModelPlace]:
+        """Every model this component's own settings name, for removing a model (🔑 Keys → 🗑).
+
+        Core asks each component without knowing which features exist (as it asks
+        :meth:`describe_target`), so the confirm can list every place a removed model is used
+        and :meth:`without_model` can fall each one back. The default reads each
+        ``model_source`` field of :meth:`config_schema` from the component's raw section: its
+        provider, model and mode, labelled "<name> · <field>". A component that keeps model
+        choices elsewhere (Smart Notes' per-field pins, in the collection) overrides both.
+
+        Must be cheap and read config only; runs on the main thread.
+        """
+        from omnia.core.intelligence.providers.presets import AIChoice, ModelPlace
+        from omnia.core.language.i18n import Text
+
+        section = repo.raw_section(self.id)
+        places = []
+        for field in self.config_schema(repo):
+            if field.kind != "model_source":
+                continue
+            model = str(section.get(field.key, "") or "")
+            provider = str(section.get(field.provider_key, "") or "")
+            if not model or not provider:
+                continue
+            mode = str(section.get(field.mode_key, "") or "") if field.mode_key else ""
+            places.append(
+                ModelPlace(
+                    source="component",
+                    owner=self.id,
+                    key=field.key,
+                    kind=field.model_kind,
+                    choice=AIChoice(provider, model, mode),
+                    label=Text("{feature} · {setting}", "{feature} · {setting}").format(
+                        feature=self.name, setting=field.label
+                    ),
+                    after=(
+                        ModelPlace.TO_DEFAULT
+                        if field.offers_default
+                        else ModelPlace.TO_NOT_SET
+                    ),
+                )
+            )
+        return places
+
+    def without_model(self, repo: ConfigRepository, place: ModelPlace) -> None:
+        """Fall ``place`` (one of :meth:`model_places`) back: its model is being removed.
+
+        The default blanks the ``model_source`` field's provider, model and mode, merged onto
+        the stored section (``update_section``), so every other key survives: a field that
+        offers Omnia's default now follows it, any other names no model.
+        """
+        for field in self.config_schema(repo):
+            if field.kind == "model_source" and field.key == place.key:
+                blank = {field.provider_key: "", field.key: ""}
+                if field.mode_key:
+                    blank[field.mode_key] = ""
+                repo.update_section(self.id, blank)
+                return
 
 
 class FeaturePlugin(Component):

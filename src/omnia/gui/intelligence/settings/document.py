@@ -24,6 +24,7 @@ from omnia.core.intelligence.providers.hub.views.catalog import catalog_payload
 from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.shell.kit.assets import (
     info_marker,
+    model_list,
     model_source,
     pronunciation_panel,
     read_asset,
@@ -56,6 +57,7 @@ _PAGE_JS_PARTS = [
     "04-runtimes.js",
     "04-omnia-infer.js",
     "04-model-library.js",
+    "05-installed-models.js",
     "06-init.js",
 ]
 
@@ -79,13 +81,14 @@ def page_script() -> str:
 
     The shared sender (:func:`~omnia.gui.shell.kit.assets.with_sender`), then the shared word drawing,
     the two-source model picker and the Pronunciation check's panel, for the speech playground,
-    and the ⓘ a Keys row's name carries. Without the interface language:
+    the model list of an endpoint card's rows, and the ⓘ a Keys row's name carries. Without the interface language:
     :func:`build_ai_settings_html` (and the bundle lint) wrap it with
     :func:`~omnia.gui.shell.kit.assets.with_i18n`.
     """
     shared = [
         speech_words()[1],
         model_source()[1],
+        model_list()[1],
         pronunciation_panel()[1],
         info_marker()[1],
     ]
@@ -130,6 +133,7 @@ def build_ai_settings_html(
                     read_asset(__file__, "web", "page.css"),
                     speech_words()[0],
                     model_source()[0],
+                    model_list()[0],
                     pronunciation_panel()[0],
                     info_marker()[0],
                 ]

@@ -441,8 +441,8 @@ class VoiceAnswerSettings(PersistedModel):
         section=_CHECKING,
     )
     # Where an endpoint runs the re-check model (``cpu`` / ``gpu``; "" not said), ADR-067. Shown
-    # and kept with the choice, and asked of the server when the form saves it; a request names
-    # only the model (the mode is the server's selection), so nothing reads it at runtime.
+    # and kept with the choice; the panel's picker starts on it, and a re-check names it in its
+    # request's ``X-Omnia-Mode`` header.
     recheck_mode: str = Field(
         "",
         title=Text("Re-check mode", "Chế độ kiểm tra lại"),
@@ -457,16 +457,12 @@ class VoiceAnswerSettings(PersistedModel):
         mode_key="recheck_mode",
         section=_CHECKING,
         description=Text(
-            "The model the Pronunciation check offers first to hear your answer again.\n"
-            "• Builtin: a size Omnia runs on this computer; one used for the first time "
-            "downloads once (medium.en ~1.5 GB, large-v3 ~3.1 GB).\n"
-            "• Remote: a cloud service or one of your own endpoints (AI settings → 🔑 Keys), "
-            "and the model it serves.",
-            "Model mà phần Kiểm tra phát âm đề xuất trước để nghe lại câu trả lời của bạn.\n"
-            "• Builtin: một cỡ model Omnia chạy trên máy này; cỡ nào dùng lần đầu sẽ được tải "
-            "về một lần (medium.en ~1,5 GB, large-v3 ~3,1 GB).\n"
-            "• Remote: một dịch vụ trên mạng hoặc một endpoint của riêng bạn (Cài đặt: AI → "
-            "🔑 Key), và model nó cung cấp.",
+            "The model the Pronunciation check offers first to hear your answer again: a "
+            "cloud service's, or one installed on one of your own endpoints (AI settings → "
+            "🔑 Keys).",
+            "Model mà phần Kiểm tra phát âm đề xuất trước để nghe lại câu trả lời của bạn: "
+            "của một dịch vụ trên mạng, hoặc một model đã cài trên một endpoint của riêng bạn "
+            "(Cài đặt AI → 🔑 Key).",
         ),
     )
     # A new key (ADR-010): an older build ignores it.

@@ -139,9 +139,11 @@ class ProviderHub:
                 return AIChoice()
         return choice
 
-    def _request(self, kind: str, provider: str, model: str) -> AIChoice:
+    def _request(
+        self, kind: str, provider: str, model: str, mode: str = ""
+    ) -> AIChoice:
         """What to build for a ``kind`` call: the caller's pin as a pair, else the preset."""
-        return self._preset().request(kind, provider, model)
+        return self._preset().request(kind, provider, model, mode)
 
     def _preset(self) -> AIPreset:
         """This hub's plugin's AI preset, read fresh so an edit applies to the next call.
@@ -160,6 +162,7 @@ class ProviderHub:
         model: str = "",
         image_model: Optional[str] = None,
         provider: str = "",
+        mode: str = "",
     ) -> LLMProvider:
         """Build an LLM provider, optionally pinned to a different ``provider``/model.
 
@@ -181,24 +184,47 @@ class ProviderHub:
             model: Override the text model id (empty = the subsection's configured model).
             image_model: Ask for an image provider; its id overrides the image model (empty =
                 the image choice's, else the subsection's configured one). ``None``: text.
+            mode: Where an endpoint runs a pinned model (``cpu``/``gpu``; "" the server's).
         """
         if image_model is not None:
-            return self.image_llm(provider=provider, model=image_model)
-        choice = self._request("text", provider, model)
-        return self._build_llm(choice.provider, choice.model, "")
+            return self.image_llm(provider=provider, model=image_model, mode=mode)
+        choice = self._request("text", provider, model, mode)
+        return self._build_llm(
+            choice.provider, choice.model, "", self._mode_of(choice, "text_mode")
+        )
 
-    def image_llm(self, *, provider: str = "", model: str = "") -> LLMProvider:
+    def image_llm(
+        self, *, provider: str = "", model: str = "", mode: str = ""
+    ) -> LLMProvider:
         """Build the LLM provider an image is generated with.
 
         ``provider``/``model`` pin it (``model`` is the IMAGE model); unpinned, a plugin's view
         follows that plugin's image choice, and otherwise the configured active provider with
         its configured image model — the text choice is never used for an image.
         """
-        choice = self._request("image", provider, model)
-        return self._build_llm(choice.provider, "", choice.model)
+        choice = self._request("image", provider, model, mode)
+        return self._build_llm(
+            choice.provider, "", choice.model, self._mode_of(choice, "image_mode")
+        )
 
-    def _build_llm(self, provider: str, model: str, image_model: str) -> LLMProvider:
-        """The cached LLM provider for exactly this request (no preset is consulted here)."""
+    def _mode_of(self, choice: AIChoice, card_field: str) -> str:
+        """Where an endpoint runs ``choice``'s model, sent as each request's ``X-Omnia-Mode``:
+        the choice's mode; else, for the card's own model (no model named), the mode the card
+        keeps for it (``card_field``); a model named without a mode leaves it to the server.
+        """
+        if choice.mode or choice.model:
+            return choice.mode
+        settings = self._configs.llm_settings
+        if settings is None:
+            return ""
+        name = settings.canonical_provider(choice.provider or settings.provider)
+        return str(getattr(settings.subsection(name), card_field, "") or "")
+
+    def _build_llm(
+        self, provider: str, model: str, image_model: str, mode: str = ""
+    ) -> LLMProvider:
+        """The cached LLM provider for exactly this request (no preset is consulted here);
+        ``mode`` goes with every request it makes (:meth:`_mode_of`)."""
         # Construction is CHEAP but not always network-free: a gemini_vertex provider resolves a
         # service-account token source, whose first use signs an RS256 JWT and POSTs for an
         # access token. That is exactly why the unpinned path is cached too — see the key below.
@@ -209,10 +235,11 @@ class ProviderHub:
         # — and with it a token source holding an EMPTY token cache — for every single field of
         # every single note, turning one JWT sign + OAuth round trip per generation into the
         # dominant cost of a batch.
-        key = (provider or self._configs.active_llm_name(), model, image_model)
+        key = (provider or self._configs.active_llm_name(), model, image_model, mode)
 
         def build() -> LLMProvider:
             config = self._configs.llm_config(provider)
+            config["mode"] = mode
             if model:
                 config["model"] = model
             if image_model:
@@ -247,8 +274,8 @@ class ProviderHub:
             voice: The voice the caller will speak with (see above).
             model: The voice model an endpoint of the learner's own speaks with (a sound
                 choice's, ADR-034); empty = the one its card names.
-            mode: Where that endpoint runs ``model`` (``cpu`` / ``gpu``, ADR-067); empty = the
-                card's, else the server's own choice.
+            mode: Where that endpoint runs ``model`` (``cpu`` / ``gpu``, ADR-067), sent as
+                each request's ``X-Omnia-Mode``; empty = the server's own choice.
         """
 
         # Keyed on the provider name alone: unlike llm(), a TTS provider carries no per-rule
@@ -261,9 +288,9 @@ class ProviderHub:
         def build() -> TTSProvider:
             config = self._configs.tts_config(name, voice=voice if legacy else "")
             if model:
+                # Another model than the card's: its own mode, never the card's model's.
                 config["model"] = model
-                if mode:
-                    config["mode"] = mode
+                config["mode"] = mode
             built = create_tts_provider(config, self._http)
             return RecordingTTSProvider(built, self._recorder)
 
@@ -273,7 +300,9 @@ class ProviderHub:
             key = f"{key}|{model}|{mode}"
         return self._cache.get_or_build("tts", self._configs.tts_settings, key, build)
 
-    def stt(self, *, provider: str = "", model: str = "") -> STTProvider:
+    def stt(
+        self, *, provider: str = "", model: str = "", mode: str = ""
+    ) -> STTProvider:
         """Build a speech-to-text provider, optionally pinned to a ``provider``/``model``.
 
         Unpinned, a plugin's view follows that plugin's speech-to-text choice and otherwise the
@@ -286,11 +315,12 @@ class ProviderHub:
         Args:
             provider: Override the active provider name (empty = the configured one).
             model: Override the provider's configured model (empty = its own).
+            mode: Where an endpoint runs that model (``cpu``/``gpu``; empty = the server's).
 
         Raises:
             ProviderError: If the provider name is unknown or its config cannot build it.
         """
-        choice = self._translate_legacy_stt(self._request("stt", provider, model))
+        choice = self._translate_legacy_stt(self._request("stt", provider, model, mode))
         config = self._configs.stt_config(choice.provider)
         if not config.get("provider"):
             # A fresh profile has none (ADR-075, D5): say where to choose, not the registry's
@@ -298,7 +328,9 @@ class ProviderHub:
             raise ProviderError(_NO_SPEECH_PROVIDER)
         unset = config.pop("endpoint_without_model", False)
         if choice.model:
+            # A model of the choice's own: its mode, never the card's model's.
             config["model"] = choice.model
+            config["mode"] = choice.mode
         elif unset:
             # The protocol's own default (``whisper-1``) is not a model a server of the
             # learner's own serves: say where to choose one instead of sending it.

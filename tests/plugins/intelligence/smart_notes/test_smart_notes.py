@@ -1938,7 +1938,7 @@ class _StubHub:
         self.image_requests.append((provider, model))
         return self._llm
 
-    def tts(self, *, provider: str = "", voice: str = ""):
+    def tts(self, *, provider: str = "", voice: str = "", model: str = ""):
         self.tts_providers.append(provider)
         return self._tts
 

@@ -98,6 +98,30 @@ class TestSynthesize:
         assert raised.value.args[0].vi.startswith("Không đủ dung lượng")
 
 
+class TestInstalledModelsAndModes:
+    @pytest.mark.parametrize("code", ["model_not_installed", "unknown_model"])
+    def test_a_model_not_installed_says_where_to_install_it(self, fake_transport, code):
+        body = {"error": {"message": "nope", "type": code, "code": code}}
+        transport = fake_transport([(404, body)])
+
+        with pytest.raises(ProviderError) as raised:
+            _provider(transport).synthesize("hi")
+
+        assert str(raised.value) == (
+            "This endpoint has not installed kokoro-82m: install it in AI settings → "
+            "🔑 Keys."
+        )
+        assert raised.value.args[0].vi.startswith("Endpoint này chưa cài kokoro-82m")
+
+    def test_its_mode_goes_in_the_header_the_model_stays_bare(self, fake_transport):
+        transport = fake_transport([(200, b"WAV")])
+
+        _provider(transport, {**_CONFIG, "mode": "gpu"}).synthesize("hi")
+
+        assert transport.headers[0]["X-Omnia-Mode"] == "gpu"
+        assert json.loads(transport.calls[0][2])["model"] == "kokoro-82m"
+
+
 class TestVoices:
     def test_reads_the_endpoints_own_voices(self, fake_transport):
         answer = {

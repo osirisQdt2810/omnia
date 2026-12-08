@@ -24,8 +24,8 @@ You study a [speaking card](../glossary/README.md#speaking-card):
 4. **Speak.** Press `Ctrl+Shift+R` (`Cmd+Shift+R` on macOS), or the 🎤 after **Edit**. The button
    turns red: **Recording…**. Say your answer.
    - The first time, your system may ask whether Anki may use the microphone: allow it.
-   - On your own omnia-infer, pick the speech model on its card in **🔑 Keys** first (its [weights](../glossary/README.md#weights)
-     download then), so the first answer does not wait for it.
+   - On your own omnia-infer, install the speech model on its card in **🔑 Keys** first (its [weights](../glossary/README.md#weights)
+     download then), so the first answer does not wait for the download.
 
    ![The 🎤 button reads "Recording…" in red](images/04-recording.png)
 5. **Stop and read the result.** Press the shortcut again. The card turns over: **You said:**,
@@ -66,8 +66,8 @@ You study a [speaking card](../glossary/README.md#speaking-card):
 - **Without key phrases** nothing is graded. Japanese, Chinese or Thai answers get no score.
 - **Your recording goes to the speech-recognition provider you picked:** a cloud one, or your
   own [endpoint](../glossary/README.md#endpoint) (on this computer, [omnia-infer](../glossary/README.md#omnia-infer) keeps it here).
-- **The meaning check needs a Sentence embedding model:** pick one on your omnia-infer endpoint's
-  card in **🔑 Keys** (**Sentence embedding model**), after preparing it under **[Native runtimes](../glossary/README.md#native-runtimes)**.
+- **The meaning check needs a Sentence embedding model:** install and pick one on your omnia-infer
+  endpoint's card in **🔑 Keys** (**Sentence embedding model**), after preparing it under **[Native runtimes](../glossary/README.md#native-runtimes)**.
 - **Endpoints and keys are per computer.** Add them on each computer you review on.
 - **A narrow window** or Anki's **Hide bottom bar during review** hides the 🎤. Pick a corner in
   **Position**. The 🗣 is in the bar only while the 🎤 is.

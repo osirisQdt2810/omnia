@@ -125,9 +125,10 @@ class ResolvedVoice:
     ) -> ResolvedVoice:
         """Resolve the voice ``rule`` should be spoken with.
 
-        A pinned voice speaks on the rule's provider. A field left on "(inherit)" with no voice
-        follows Smart Notes' Sound choice (``ProviderHub.sound_choice``): one provider (Omnia's
-        default when blank) and its model, in that provider's own voice, or Auto-detect. A
+        A pinned voice speaks on the rule's provider (and its model, when the rule names one).
+        A field left on "(inherit)" with no voice follows Smart Notes' Sound choice
+        (``ProviderHub.sound_choice``): one provider (Omnia's default when blank), its model
+        and its voice (Provider → Model → Voice; no voice: the model's own), or Auto-detect. A
         field that names a provider but no voice is Auto-detect, as it always was.
 
         Args:
@@ -152,7 +153,9 @@ class ResolvedVoice:
         if rule.voice:
             # A pinned voice fixes the language; synthesize on the rule's provider directly.
             return cls(
-                providers.tts(provider=rule.provider, voice=rule.voice),
+                providers.tts(
+                    provider=rule.provider, voice=rule.voice, model=rule.model
+                ),
                 None,
                 rule.voice,
                 speed,
@@ -165,7 +168,7 @@ class ResolvedVoice:
                         provider=choice.provider, model=choice.model, mode=choice.mode
                     ),
                     rule.language or None,
-                    None,
+                    choice.voice or None,
                     speed,
                 )
         # Auto-detect: find the language, then the global map's (provider, voice) for it.

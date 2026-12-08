@@ -12,6 +12,7 @@ than its submodules. No Anki imports — the whole engine unit-tests headless.
 * :mod:`.batching` — running one field across many notes in batched calls;
 * :mod:`.account` — which model and keys a run's generators are built with;
 * :mod:`.voice` — the language of a text and the voice it is read in;
+* :mod:`.models` — the models the fields pin, and the settings with one pin cleared;
 * :mod:`.tools` — the per-field tool chain; the tools themselves are ``toolbox``.
 
 Modules:

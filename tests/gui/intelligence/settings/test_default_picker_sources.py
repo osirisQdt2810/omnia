@@ -1,7 +1,8 @@
 """The Text, Image, Sound and Speech recognition defaults, drawn by the shared model picker.
 
-Exactly two selects: Provider (the learner's own endpoints, then the cloud providers, each
-wearing its own name and quiet hint, ADR-073) and Model; no Source select and no reload button.
+Provider (the learner's own endpoints, then the cloud providers, each wearing its own name and
+quiet hint, ADR-073) and Model — and, for Sound, Voice (Provider → Model → Voice); no Source
+select and no reload button.
 What is saved is still the plain provider id and model the hub reads (ADR-010). The shipped
 page script runs whole on the shared fake DOM, with the elements the save-bar test lays out.
 """
@@ -22,7 +23,7 @@ def _tag(label: str, hint: str = "", endpoint: bool = False) -> dict:
 _DEFAULTS = {
     "text": {"provider": "gemini", "model": "my-tuned-model"},
     "image": {"provider": "gemini", "model": ""},
-    "sound": {"provider": "edge_tts", "model": "en-US-AriaNeural"},
+    "sound": {"provider": "edge_tts", "model": "", "voice": "en-US-AriaNeural"},
     "stt": {"provider": "openai", "model": "whisper-1"},
 }
 
@@ -70,6 +71,9 @@ def script() -> str:
             "retry": "Retry",
             "mode": "Mode",
             "mode_unsupported": "{mode} — not supported: {reason}",
+            "voice": "Voice",
+            "voice_default": "(model’s own voice)",
+            "loading_voices": "Loading voices…",
         },
     }
     account = {"models": {"text": [], "image": [], "sound": []}, "defaults": _DEFAULTS}
@@ -101,9 +105,7 @@ def _run(run_in_page, script: str, *checks: str) -> list:
 
 
 class TestTheProvidersWearTheirHint:
-    def test_each_tab_has_exactly_two_selects_and_no_reload_button(
-        self, run_in_page, script
-    ):
+    def test_each_tab_has_its_selects_and_no_reload_button(self, run_in_page, script):
         (counts,) = _run(
             run_in_page,
             script,
@@ -117,13 +119,13 @@ class TestTheProvidersWearTheirHint:
         assert counts == [
             [2, ["Provider", "Model"], 0],
             [2, ["Provider", "Model"], 0],
-            [2, ["Provider", "Voice"], 0],
+            [3, ["Provider", "Model", "Voice"], 0],
             [2, ["Provider", "Model"], 0],
         ]
 
     def test_sound_starts_on_its_saved_voice(self, run_in_page, script):
         (shown,) = _run(run_in_page, script, "tab('sound'); out.push(picked());")
-        assert shown == ["Edge TTS", "Aria (en-US)"]
+        assert shown == ["Edge TTS", "(default)", "Aria (en-US)"]
 
     def test_this_computers_endpoint_comes_before_the_cloud_providers(
         self, run_in_page, script
@@ -145,22 +147,23 @@ class TestTheProvidersWearTheirHint:
             "OpenAI",
         ]
 
-    def test_a_voice_less_engine_says_so_instead_of_an_empty_list(
+    def test_a_voice_less_engine_offers_its_one_model_and_its_own_voice(
         self, run_in_page, script
     ):
         (state,) = _run(
             run_in_page,
             script,
-            "tab('sound');"
+            "tab('sound'); window.__snVoicesRefreshed({voices: {}});"
             "selects()[0].value = 'google_translate'; fire(selects()[0], 'change');"
             "out.push({selects: box().querySelectorAll('select').length,"
             " inputs: box().querySelectorAll('input').length,"
-            " note: box().querySelector('.omnia-ms-note').textContent});",
+            " models: offered(1), voices: offered(2)});",
         )
         assert state == {
-            "selects": 1,
+            "selects": 3,
             "inputs": 0,
-            "note": "— this provider has no selectable voice —",
+            "models": ["(default)"],
+            "voices": ["(model’s own voice)"],
         }
 
     def test_speech_recognition_starts_on_its_saved_cloud_choice(
@@ -191,7 +194,7 @@ class TestSpeechRecognitionOffersTheUsersEndpoints:
             "out.push({provider: request.provider, kind: request.kind});"
             "out.push(picked()[1]);"
             "omniaModelSourceLoaded(request.token, {models: [{value: 'whisper-large-v3',"
-            " label: 'whisper-large-v3 · GPU · served'}], error: '', hint: ''});"
+            " label: 'whisper-large-v3 · GPU · 3.1 GB'}], error: '', hint: ''});"
             "reply = {defaults: {}};"
             "fire(bar().querySelector('.sn-savebar-save'), 'click');"
             "out.push(sent('set_default_model').map(function (e) { return e.data; }));",
@@ -204,21 +207,21 @@ class TestSpeechRecognitionOffersTheUsersEndpoints:
 
 
 class TestAnEndpointsModeOnTheDefaultCard:
-    """Provider | Model | Mode (ADR-067): an omnia-infer's mode is saved with its model, and the
-    endpoint is then asked to serve it there."""
+    """Provider | Model | Mode (ADR-067): an omnia-infer's mode is saved with its model, and
+    nothing more is asked of the endpoint: every request names its mode itself."""
 
     _MODAL = (
-        "{models: [{value: 'whisper-small.en', label: 'whisper-small.en · CPU · served',"
-        " mode: 'cpu', served: true}, {value: 'whisper-large-v3',"
-        " label: 'whisper-large-v3 · GPU · recommended', mode: 'gpu'}], error: '', hint: '',"
-        " modes: [{id: 'cpu', label: 'CPU', supported: true, reason: ''},"
+        "{models: [{value: 'whisper-small.en', label: 'whisper-small.en · CPU · 480 MB',"
+        " mode: 'cpu', loaded: true}, {value: 'whisper-large-v3',"
+        " label: 'whisper-large-v3 · GPU · 3.1 GB · recommended', mode: 'gpu'}], error: '',"
+        " hint: '', modes: [{id: 'cpu', label: 'CPU', supported: true, reason: ''},"
         " {id: 'gpu', label: 'GPU', supported: true, reason: ''}]}"
     )
 
     def test_the_mode_is_a_third_column_and_saved_with_the_model(
         self, run_in_page, script
     ):
-        captions, envelopes, ensure, message = _run(
+        captions, envelopes, asked = _run(
             run_in_page,
             script,
             "tab('stt');"
@@ -231,11 +234,7 @@ class TestAnEndpointsModeOnTheDefaultCard:
             "reply = {defaults: {}};"
             "fire(bar().querySelector('.sn-savebar-save'), 'click');"
             "out.push(sent('set_default_model').map(function (e) { return e.data; }));"
-            "const ensure = sent('endpoint_models')[1].data;"
-            "out.push(ensure.ensure);"
-            "omniaModelSourceLoaded(ensure.token, {ensured: 'refused',"
-            " message: 'This server runs whisper-large-v3 on CPU; ask its admin or pick CPU.'});"
-            "out.push(document.getElementById('sn-acct-msg').textContent);",
+            "out.push(sent('endpoint_models').length);",
         )
 
         assert captions == ["Provider", "Model", "Mode"]
@@ -247,8 +246,41 @@ class TestAnEndpointsModeOnTheDefaultCard:
                 "mode": "gpu",
             }
         ]
-        assert ensure == {"model": "whisper-large-v3", "mode": "gpu"}
-        assert message.startswith("This server runs whisper-large-v3 on CPU")
+        assert asked == 1  # its list; the save asks the endpoint nothing
+
+
+class TestTheSoundDefaultHasThreeLevels:
+    def test_an_endpoints_model_and_voice_are_saved_together(self, run_in_page, script):
+        (envelopes,) = _run(
+            run_in_page,
+            script,
+            "tab('sound');"
+            "selects()[0].value = 'custom:infer'; fire(selects()[0], 'change');"
+            "const models = sent('endpoint_models')[0].data;"
+            "omniaModelSourceLoaded(models.token, {models: [{value: 'kokoro-82m',"
+            " label: 'kokoro-82m', mode: 'cpu'}], error: '', hint: '',"
+            " modes: [{id: 'cpu', label: 'CPU', supported: true, reason: ''}]});"
+            "const voices = sent('endpoint_models')[1].data;"
+            "omniaModelSourceLoaded(voices.token, {models: [{value: 'af_heart',"
+            " label: 'Heart'}], error: '', hint: ''});"
+            "selects()[3].value = 'af_heart'; fire(selects()[3], 'change');"
+            "reply = {defaults: {}};"
+            "fire(bar().querySelector('.sn-savebar-save'), 'click');"
+            "out.push([voices.voices_of, sent('set_default_model').map(function (e) {"
+            " return e.data; })]);",
+        )
+        assert envelopes == [
+            "kokoro-82m",
+            [
+                {
+                    "kind": "sound",
+                    "provider": "custom:infer",
+                    "model": "kokoro-82m",
+                    "mode": "cpu",
+                    "voice": "af_heart",
+                }
+            ],
+        ]
 
 
 class TestWhatIsSavedIsUnchanged:
@@ -328,13 +360,13 @@ class TestTheSoundTabsVoiceList:
         (state,) = _run(
             run_in_page,
             script,
-            "tab('sound'); const loading = offered(1);"
+            "tab('sound'); const loading = offered(2);"
             "tab('text'); tab('sound');"
             "out.push({asked: sent('refresh_voices').length, loading: loading});",
         )
         assert state == {
             "asked": 1,
-            "loading": ["Aria (en-US)", "Loading voices…"],
+            "loading": ["(model’s own voice)", "Aria (en-US)", "Loading voices…"],
         }
 
     def test_a_failure_is_said_in_the_list_and_opening_it_asks_again(
@@ -345,18 +377,22 @@ class TestTheSoundTabsVoiceList:
             script,
             "tab('sound');"
             "window.__snVoicesRefreshed({error: 'Could not load the full voice list'});"
-            "const failed = offered(1);"
-            "fire(selects()[1], 'mousedown');"
-            "const again = offered(1);"
+            "const failed = offered(2);"
+            "fire(selects()[2], 'mousedown');"
+            "const again = offered(2);"
             "window.__snVoicesRefreshed({voices: {edge_tts: [{voice: 'en-US-AriaNeural',"
             " label: 'Aria (en-US)'}, {voice: 'en-US-JennyNeural', label: 'Jenny (en-US)'}]}});"
             "out.push({failed: failed, again: again, asked: sent('refresh_voices').length,"
-            " done: offered(1), unsaved: window.omniaUnsaved()});",
+            " done: offered(2), unsaved: window.omniaUnsaved()});",
         )
         assert state == {
-            "failed": ["Aria (en-US)", "Could not load the full voice list"],
-            "again": ["Aria (en-US)", "Loading voices…"],
+            "failed": [
+                "(model’s own voice)",
+                "Aria (en-US)",
+                "Could not load the full voice list",
+            ],
+            "again": ["(model’s own voice)", "Aria (en-US)", "Loading voices…"],
             "asked": 2,
-            "done": ["Aria (en-US)", "Jenny (en-US)"],
+            "done": ["(model’s own voice)", "Aria (en-US)", "Jenny (en-US)"],
             "unsaved": False,
         }

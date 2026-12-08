@@ -421,6 +421,12 @@ class TTSSettings(PersistedModel):
     #: its Sound model, so the default's voice is kept beside the choice, as ``[stt]
     #: endpoint_model`` is. Additive (ADR-010).
     endpoint_voice: str = ""
+    #: The TTS model of that default (Provider → Model → Voice), ``""``: the card's own Sound
+    #: model. Additive (ADR-010).
+    endpoint_model: str = ""
+    #: Where that endpoint runs ``endpoint_model`` (``cpu`` / ``gpu``; ``""``: the server's own
+    #: choice), sent as each request's ``X-Omnia-Mode``. Additive (ADR-010, ADR-067).
+    endpoint_mode: str = ""
     google_translate: GoogleTranslateTTSSettings = Field(
         default_factory=GoogleTranslateTTSSettings
     )

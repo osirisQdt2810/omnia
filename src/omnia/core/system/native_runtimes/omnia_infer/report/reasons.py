@@ -1,14 +1,14 @@
 """The words for every code an omnia-infer server answers with, in both languages (pure).
 
-Two families of stable codes come back from omnia-infer 0.7:
+Two families of stable codes come back from omnia-infer 0.8:
 
 * a **reason** (``reason_code``): why a mode cannot run on the machine (``/admin/machine``) or
   why a model is greyed in a mode (``/admin/models``): :func:`reason_text`;
 * a **refusal or failure** (``ErrorCode``): why a request was refused, a job failed, or a
   ``/v1`` call (speech, vectors) was answered with an error: :func:`refusal_text`;
-* a model's **weights** state (``absent`` | ``downloading`` | ``present``): "Ready" or what its
-  pick downloads, the ONE mark the card, every picker and the model list show
-  (:func:`weights_text`, sizes by :func:`size_text`).
+* a model's **install** state: "Installed · 1.5 GB", "Downloading" or "Download · 1.5 GB",
+  the ONE mark the card and every picker show (:func:`weights_text`, sizes by
+  :func:`size_text`).
 
 Omnia shows its own sentence for each code, never the server's: the server's English may name
 the engine behind a model, which the learner never sees (D6), and it is English only. A code this build does not know
@@ -77,8 +77,9 @@ _REFUSALS: dict[str, Text] = {
         "The server did not accept this key.", "Server không nhận key này."
     ),
     "forbidden": Text(
-        "This key can only use the server: paste an admin key to choose its models.",
-        "Key này chỉ dùng được server: hãy dán một admin key để chọn model cho nó.",
+        "This key can only use the server: paste an admin key to install or remove its "
+        "models.",
+        "Key này chỉ dùng được server: hãy dán một admin key để cài hoặc gỡ model của nó.",
     ),
     "locked": Text(
         "Too many wrong keys: the server waits a moment before it listens again.",
@@ -94,8 +95,9 @@ _REFUSALS: dict[str, Text] = {
         "The server does not know this model.", "Server không biết model này."
     ),
     "model_not_ready": Text(
-        "The model is still loading; try again in a moment.",
-        "Model vẫn đang nạp; hãy thử lại sau giây lát.",
+        "The model is still loading (the first use of a model takes a while); try again in "
+        "a moment.",
+        "Model vẫn đang nạp (lần đầu dùng một model sẽ mất một lúc); hãy thử lại sau giây lát.",
     ),
     "model_not_offered": Text(
         "This server does not offer this model.", "Server này không cung cấp model này."
@@ -128,9 +130,9 @@ _REFUSALS: dict[str, Text] = {
         "The server has too many requests waiting; try again later.",
         "Server đang có quá nhiều yêu cầu chờ; hãy thử lại sau.",
     ),
-    "model_not_served": Text(
-        "The server does not serve this model now.",
-        "Server hiện không phục vụ model này.",
+    "model_not_installed": Text(
+        "This endpoint has not installed this model: install it in AI settings → 🔑 Keys.",
+        "Endpoint này chưa cài model này: hãy cài nó trong Cài đặt AI → 🔑 Key.",
     ),
     "cancelled": Text(
         "Cancelled; nothing was changed.", "Đã hủy; chưa có gì thay đổi."
@@ -140,10 +142,10 @@ _REFUSALS: dict[str, Text] = {
         "Thiết bị của model đang bận; hãy thử lại sau giây lát.",
     ),
     "not_configured": Text(
-        "This server has no model of this kind chosen yet: pick one on its card in AI "
-        "settings → 🔑 Keys, then Save.",
-        "Server này chưa chọn model loại này: hãy chọn một model trên thẻ của nó ở Cài đặt "
-        "AI → 🔑 Key, rồi Lưu.",
+        "This server has no model of this kind installed yet: install one on its card in AI "
+        "settings → 🔑 Keys.",
+        "Server này chưa cài model loại này: hãy cài một model trên thẻ của nó ở Cài đặt "
+        "AI → 🔑 Key.",
     ),
     "model_not_prepared": Text(
         "This model is not prepared on the server yet.",
@@ -187,9 +189,21 @@ def refusal_text(code: str) -> Text:
     return _REFUSALS.get(code, _FAILED)
 
 
-_READY = Text("Ready", "Sẵn sàng")
+_NOT_INSTALLED_MODEL = Text(
+    "This endpoint has not installed {model}: install it in AI settings → 🔑 Keys.",
+    "Endpoint này chưa cài {model}: hãy cài nó trong Cài đặt AI → 🔑 Key.",
+)
+
+
+def not_installed_text(model: str) -> Text:
+    """``404 model_not_installed`` (or ``unknown_model``) for a call naming ``model``: it was
+    removed, or never installed there."""
+    return _NOT_INSTALLED_MODEL.format(model=model)
+
+
+_INSTALLED = Text("Installed · {size}", "Đã cài · {size}")
 _DOWNLOADING = Text("Downloading", "Đang tải")
-_DOWNLOADS = Text("Downloads {size}", "Tải {size}")
+_DOWNLOAD = Text("Download · {size}", "Tải về · {size}")
 
 
 def size_text(mib: int) -> str:
@@ -200,21 +214,11 @@ def size_text(mib: int) -> str:
 
 
 def weights_text(state: str, mib: int) -> Text:
-    """ "Ready" (the weights are there), "Downloading", or "Downloads 1.1 GB" (what a pick
-    fetches) for a model's ``weights`` state."""
+    """ "Installed · 1.5 GB" (its weights are there), "Downloading", or "Download · 1.5 GB"
+    (what installing it fetches) for a model's ``weights`` state. The ⬇ a page draws before
+    "Download" is its own element, never part of these words."""
     if state == "present":
-        return _READY
+        return _INSTALLED.format(size=size_text(mib))
     if state == "downloading":
         return _DOWNLOADING
-    return _DOWNLOADS.format(size=size_text(mib))
-
-
-_ON_THIS_COMPUTER = Text(
-    "Weights on this computer ({size})", "Trọng số đã có trên máy ({size})"
-)
-
-
-def weights_present_text(mib: int) -> Text:
-    """ "Weights on this computer (148 MB)": the model list's own line for a size already
-    downloaded (unlike :func:`weights_text`'s bare "Ready", the size stays in view)."""
-    return _ON_THIS_COMPUTER.format(size=size_text(mib))
+    return _DOWNLOAD.format(size=size_text(mib))

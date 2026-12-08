@@ -133,12 +133,52 @@ class TestDefaultModels:
     def test_sound_reads_active_tts_voice(self):
         tts = TTSSettings(provider="edge_tts", edge_tts=EdgeTTSSettings(voice="v-id"))
         defaults = default_models(_llm(), tts, STTSettings())
-        assert defaults["sound"] == {"provider": "edge_tts", "model": "v-id"}
+        assert defaults["sound"] == {
+            "provider": "edge_tts",
+            "model": "",
+            "mode": "",
+            "voice": "v-id",
+        }
+
+    def test_sound_reads_a_cloud_voices_own_model(self):
+        tts = TTSSettings(provider="openai")
+        tts.openai.voice, tts.openai.model = "nova", "gpt-4o-mini-tts"
+
+        defaults = default_models(_llm(), tts, STTSettings())
+
+        assert defaults["sound"] == {
+            "provider": "openai",
+            "model": "gpt-4o-mini-tts",
+            "mode": "",
+            "voice": "nova",
+        }
+
+    def test_sound_on_an_endpoint_is_its_model_mode_and_voice(self):
+        tts = TTSSettings(
+            provider="custom:box",
+            endpoint_model="kokoro-82m",
+            endpoint_mode="gpu",
+            endpoint_voice="af_heart",
+        )
+
+        defaults = default_models(_llm(), tts, STTSettings())
+
+        assert defaults["sound"] == {
+            "provider": "custom:box",
+            "model": "kokoro-82m",
+            "mode": "gpu",
+            "voice": "af_heart",
+        }
 
     def test_sound_voiceless_provider_has_blank_model(self):
         # google_translate has no voice field, so the sound default model is blank.
         defaults = default_models(_llm(), TTSSettings(), STTSettings())
-        assert defaults["sound"] == {"provider": "google_translate", "model": ""}
+        assert defaults["sound"] == {
+            "provider": "google_translate",
+            "model": "",
+            "mode": "",
+            "voice": "",
+        }
 
     def test_speech_to_text_is_unset_on_a_fresh_install(self):
         # D5/ADR-075: no implicit provider until the learner chooses one.

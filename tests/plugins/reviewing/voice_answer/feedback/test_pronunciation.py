@@ -72,9 +72,12 @@ class _Hub:
         )
         self.bigger: dict[str, _Stt] = {}
         self.stt_calls: list[tuple[str, str]] = []
+        #: The mode each call named (``X-Omnia-Mode``), in the order of :attr:`stt_calls`.
+        self.stt_modes: list[str] = []
 
-    def stt(self, *, provider="", model=""):
+    def stt(self, *, provider="", model="", mode=""):
         self.stt_calls.append((provider, model))
+        self.stt_modes.append(mode)
         if not provider and not model:
             return self.grading
         return self.bigger.setdefault(
@@ -260,6 +263,7 @@ class TestTheSteps:
         assert payload["recheck"]["selected"] == {
             "provider": "openai",
             "model": "whisper-1",
+            "mode": "",
         }
 
     def test_the_picker_starts_on_the_model_chosen_in_the_settings(self, tmp_path):
@@ -274,6 +278,7 @@ class TestTheSteps:
         assert environment.payload()["recheck"]["selected"] == {
             "provider": "custom:infer",
             "model": "whisper-large-v3",
+            "mode": "",
         }
 
     def test_an_old_section_with_a_model_but_no_provider_is_discarded(self, tmp_path):
@@ -288,6 +293,7 @@ class TestTheSteps:
         assert environment.payload()["recheck"]["selected"] == {
             "provider": "openai",
             "model": "whisper-1",
+            "mode": "",
         }
 
     def test_the_setting_chooses_the_recheck_model(self, tmp_path):
@@ -329,6 +335,38 @@ class TestTheSteps:
         assert env.hub.stt_calls[-1] == ("custom:infer", "whisper-large-v3")
         payload = env.payload()
         assert payload["recheck"]["title"] == "What whisper-large-v3 heard:"
+
+    def test_a_recheck_names_the_mode_its_picker_chose(self, env):
+        env.check.open()
+        env.check.recheck("custom:infer", "whisper-large-v3", "gpu")
+        assert env.hub.stt_modes[-1] == "gpu"
+
+    def test_an_untouched_picker_rechecks_in_the_stored_mode(self, tmp_path):
+        environment = _Env(
+            tmp_path,
+            settings=VoiceAnswerSettings(
+                recheck_provider="custom:infer",
+                recheck_model="whisper-large-v3",
+                recheck_mode="cpu",
+            ),
+        )
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        starts_on = environment.payload()["recheck"]["selected"]
+        environment.check.recheck("", "")
+
+        assert starts_on["mode"] == "cpu"
+        assert environment.hub.stt_modes[-1] == "cpu"
+
+    def test_the_mode_picked_in_the_panel_stays_after_the_recheck(self, env):
+        env.check.open()
+        env.check.recheck("custom:infer", "whisper-large-v3", "gpu")
+
+        assert env.payload()["recheck"]["selected"] == {
+            "provider": "custom:infer",
+            "model": "whisper-large-v3",
+            "mode": "gpu",
+        }
 
     def test_the_probe_hearing_the_synthetic_voice_right_says_practise(self, env):
         env.check.open()
@@ -394,6 +432,7 @@ class TestTheSteps:
         assert payload["recheck"]["selected"] == {
             "provider": "faster_whisper",
             "model": "medium.en",
+            "mode": "",
         }
         assert payload["recheck"]["title"] == "What small heard:"
         (verdict,) = payload["verdicts"]

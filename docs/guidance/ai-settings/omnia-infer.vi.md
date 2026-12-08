@@ -6,8 +6,8 @@ Chạy model AI ngay trên máy tính này — văn bản, nhận dạng giọng
 embedding) — không
 cần tài khoản trên mạng hay key trả phí.
 
-Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model sẽ dùng, thêm nó làm [endpoint](../glossary/README.vi.md#endpoint) trong **🔑 Key**, chọn model ở đó, rồi
-dùng như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác.
+Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model sẽ dùng, thêm nó làm [endpoint](../glossary/README.vi.md#endpoint) trong **🔑 Key**, cài các model trên thẻ
+đó, rồi dùng như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác.
 
 1. **Cài.** *Cài đặt: AI* → **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**. Khi chưa cài, trang chỉ có một thẻ, **Chạy model AI
    ngay trên máy tính này**: bấm **Cài omnia-infer**.
@@ -25,14 +25,16 @@ dùng như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) kh�
      **GPU ✓**.
    - Các cỡ của cùng một model nằm chung một thẻ: **Qwen3 Instruct** có **1.7B** và **4B**,
      **Whisper** có từ **tiny** đến **large-v3-turbo**. Bấm một cỡ (hoặc dùng phím mũi tên) để xem
-     dung lượng, nhãn chế độ, và trọng số của cỡ đó đã tải hay sẽ tải bao nhiêu khi chọn nó. Thẻ mở
-     ở cỡ đang dùng (nếu không thì ở cỡ đã tải, rồi cỡ khuyên dùng, rồi cỡ nhỏ nhất).
+     dung lượng, giấy phép và nhãn chế độ của cỡ đó. Thẻ mở ở cỡ đang nạp (nếu không thì ở cỡ đã
+     cài, rồi cỡ khuyên dùng, rồi cỡ nhỏ nhất).
+   - Trang này chỉ quản lý runtime. Chính các model được cài và gỡ trên thẻ của endpoint trong
+     **🔑 Key** (bước 6).
    - Nhãn bị mờ là chế độ máy này không chạy được model đó: trỏ vào ⓘ của nó để xem lý do (quá chậm,
      không đủ bộ nhớ…). Model mờ ở mọi chế độ thì không chạy được trên máy này.
 3. **Chuẩn bị một model.** Trên thẻ của nó, bấm **Chuẩn bị cho GPU · 870 MB** (hoặc CPU). Nút ghi
    phần sẽ tải ngay: runtime mà model cần, không phải chính model.
    - Runtime được dùng chung: chuẩn bị một lần là mọi cỡ trên thẻ đều được chuẩn bị cho chế độ đó,
-     cùng mọi model khác chạy trên cùng runtime. Sau đó chọn cỡ nào cũng được trong **🔑 Key**.
+     cùng mọi model khác chạy trên cùng runtime. Sau đó cài cỡ nào cũng được trong **🔑 Key**.
    - **▾** bên cạnh có chế độ còn lại, hoặc cả hai.
    - Thẻ hiện **Đang chuẩn bị runtime · 42%** kèm **Hủy**. Xong thì ghi
      **Sẵn sàng · GPU (runtime 45 MB)**, dù đang xem cỡ nào.
@@ -51,32 +53,34 @@ dùng như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) kh�
    **API key**, rồi bấm **Lưu**.
    - Thẻ khi đó ghi **Đây là omnia-infer trên máy tính này**.
    - Thêm endpoint thì như nhau với mọi server: xem [Model tự host](../local-server/README.md).
-6. **Chọn model, rồi Lưu.** Trên thẻ đó, mỗi dòng model (**Model văn bản**, **Model ảnh**,
+6. **Cài các model.** Trên thẻ đó, mỗi dòng model (**Model văn bản**, **Model ảnh**,
    **Model giọng nói**, **Model âm thanh**, **Model nhúng câu (sentence embedding)**) là một danh
-   sách, có **CPU | GPU**
-   bên cạnh.
-   - Danh sách có mọi model đã được chuẩn bị runtime cho chế độ đó, kể cả mọi cỡ của một thẻ; các
-     cỡ của một model nằm chung dưới tên của nó, nhỏ trước. Mỗi model ghi **Sẵn sàng** (trọng số đã
-     có trên máy; nạp khi dùng lần đầu) hoặc **Tải 1.1 GB** (phần sẽ tải khi chọn nó). Model đã
-     chọn ghi **đã chọn**, hoặc **đã nạp** khi nó đang ở trong bộ nhớ.
+   sách model, có **CPU | GPU** bên cạnh. Mở một danh sách: trong đó có mọi model endpoint chạy
+   được ở chế độ đó, các cỡ của một model nằm chung dưới tên của nó, nhỏ trước.
+   - Model đã cài ghi **Đã cài · 2.5 GB** (và **Đang nạp** khi nó đang ở trong bộ nhớ). Chọn nó,
+     rồi **Lưu**: dòng đó dùng model này.
+   - Model chưa cài ghi **⬇ Tải về · 1.1 GB**. Chọn nó: thẻ ghi **Chưa lưu** và phần nó sẽ tải. Bấm
+     **Lưu**: nó được tải về, có phần trăm và **Hủy**, và khi cài xong thì dòng đó dùng nó.
    - Mở danh sách là đọc lại server, nên model bạn vừa chuẩn bị ở **Model** có ngay trong đó.
-   - Dòng phía trên dòng GPU ghi **Đã chọn: …** và model nào **đang nạp**: model đã chọn được nạp
-     khi dùng lần đầu và dừng sau một thời gian không dùng.
-   - Chọn thì chưa làm gì: thẻ ghi **Chưa lưu** và phần **Lưu** sẽ tải.
-   - Bấm **Lưu**. Trọng số được tải, có phần trăm và **Hủy**, rồi model được nạp.
-   - Trong lúc đó, danh sách **Model** ghi **Đang tải trọng số 37% (đã chọn trong 🔑 Key)**.
+   - Dòng phía trên dòng GPU ghi các model **Đã cài** (kèm chế độ của từng model) và model nào
+     **đang nạp**. Model đã cài được nạp khi có yêu cầu đầu tiên cần nó, và dừng sau một thời gian
+     không dùng.
 7. **Dùng nó.** Ở **Văn bản** (hoặc **Giọng nói**, **Âm thanh**), chọn endpoint của bạn
    làm **Nhà cung cấp**, rồi model của nó, và **Lưu**. Hoặc chọn nó cho một tính năng ở dòng
-   **Model** của tính năng đó.
-8. **Chạy thử.** Bấm **Chạy thử**. Câu trả lời đầu mất vài giây trong lúc model được nạp.
+   **Model** của tính năng đó. Mọi ô chọn model chỉ liệt kê các model đã cài trên endpoint.
+8. **Chạy thử.** Bấm **Chạy thử**. Câu trả lời đầu tiên sau một lúc không dùng sẽ lâu hơn: model
+   được nạp trước.
 
 ### Chạy một model trên GPU
 
 1. **Chuẩn bị nó cho GPU** ở **Runtime cục bộ** (nút **▾** có GPU khi CPU là lựa chọn chính). Nhãn
    **GPU** bị mờ cho biết vì sao máy này không chạy được. Với GPU NVIDIA, runtime GPU đầu tiên tải
    thêm thư viện GPU, một lần.
-2. **Bấm GPU** trên dòng của model trong thẻ ở **🔑 Key**, chọn nó, rồi **Lưu**.
+2. **Bấm GPU** trên dòng của model trong thẻ ở **🔑 Key**, chọn model (cài nó ở đó trước nếu nó ghi
+   **⬇ Tải về**), rồi **Lưu**.
    - Các dòng khác giữ chế độ của chúng: văn bản trên GPU và giọng nói trên CPU chạy song song.
+   - Một model có thể được cài cho cả hai chế độ: tính năng chọn nó trên CPU và tính năng khác
+     chọn nó trên GPU đều có bản của mình.
    - Trên dòng **GPU**, **■ Dừng GPU ngay** chỉ dùng được khi có model đang được nạp trên GPU, và dòng
      ghi đó là model nào (**Đang trên GPU: …**); nếu không, nút bị làm mờ và dòng ghi **GPU rảnh —
      không có gì được nạp**. Nút chỉ dừng các model trên GPU. **Tự dừng sau** đổi được bất cứ lúc nào
@@ -84,19 +88,23 @@ dùng như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) kh�
 
 ### Giải phóng dung lượng
 
-Trên thẻ của một model, **⋯** có:
-- **Gỡ trọng số (vẫn giữ phần đã chuẩn bị)**, của cỡ đang xem: lần sau bạn chọn nó, trọng số được
-  tải lại.
-- **Gỡ runtime GPU** (hoặc CPU): mọi cỡ trên thẻ, và mọi model khác dùng cùng runtime, sẽ cần được
-  chuẩn bị lại.
-
-Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ ngừng chạy cho đến khi bạn chọn lại.
+- **Gỡ một model:** trong **🔑 Key**, mở danh sách model ở dòng của nó trên thẻ endpoint. Model đã
+  cài có **🗑 Gỡ** ở bên phải dòng của nó: bấm vào đó (không phải tên model). Câu hỏi cho biết nó
+  giải phóng bao nhiêu và mọi chỗ đang dùng nó, kèm chỗ đó sẽ chuyển về đâu (**Mặc định của Omnia**,
+  hoặc **(chưa đặt)**). Đồng ý thì nó được gỡ; các chỗ đó chuyển về như đã nói, và thẻ báo lại.
+- **Gỡ một runtime:** trên thẻ của một model ở **Model**, **⋯** có **Gỡ runtime GPU** (hoặc CPU):
+  mọi cỡ trên thẻ, và mọi model khác dùng cùng runtime, sẽ cần được chuẩn bị lại.
 
 ## Lưu ý
 
-- **Chuẩn bị ở đây, chọn trong 🔑 Key.** [Chuẩn bị](../glossary/README.vi.md#chuẩn-bị) là cài những gì model cần để chạy; [trọng số](../glossary/README.vi.md#trọng-số) của
-  nó chỉ được tải khi bạn chọn nó trên thẻ và bấm **Lưu**. Model chưa chuẩn bị thì không có trong
-  danh sách của thẻ.
+- **Chuẩn bị ở đây, cài trong 🔑 Key.** [Chuẩn bị](../glossary/README.vi.md#chuẩn-bị) là dựng những gì model cần để chạy; chính model được
+  [cài](../glossary/README.vi.md#đã-cài-model) ([trọng số](../glossary/README.vi.md#trọng-số) được tải về) khi bạn chọn nó với **⬇ Tải về** trên thẻ và bấm **Lưu**. Model
+  chưa chuẩn bị thì không có trong danh sách của thẻ.
+- **Gỡ một model là gỡ nó cho cả CPU và GPU.** Trọng số của nó là cùng các tệp cho cả hai.
+- **Lần dùng đầu sẽ chậm.** Model đã cài được nạp khi có yêu cầu đầu tiên cần nó, và dừng sau một
+  thời gian không dùng: yêu cầu kế tiếp phải đợi trong lúc nó được nạp lại.
+- **Key chỉ được dùng server** liệt kê các model đã cài trên đó, không có **⬇ Tải về** và không có
+  **🗑**: người quản trị của nó cài và gỡ model.
 - **Nó chạy cùng Anki.** Nó tự khởi động ở chế độ nền khi Anki mở và dừng khi Anki đóng. **Dừng** giữ
   nó dừng cho tới khi bạn bấm **Khởi động lại** (hoặc **Chạy omnia-infer** trong danh sách).
 - **Chỉ máy này kết nối được tới nó,** và mỗi yêu cầu cần key của nó.
@@ -108,8 +116,8 @@ Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ
 - **Gỡ cài đặt là xóa nó,** cùng runtime. Trọng số đã tải vẫn còn trong `user_files/models`: xóa thư
   mục đó để lấy lại dung lượng. Key của nó được giữ cho lần cài sau, và endpoint của bạn vẫn ở
   **🔑 Key**. Khi cài lại, endpoint dùng key đó tự được trỏ tới **Địa chỉ** mới.
-- **Nâng cấp từ bản trước?** Hãy chọn lại từng model trên thẻ của nó: trọng số vẫn còn, nên không
-  phải tải lại.
+- **Nâng cấp từ bản trước?** Các model bạn đã chọn trước đây đều đã được cài: chúng ghi **Đã cài**,
+  và không phải tải lại.
 - **omnia-infer trên máy khác** là một endpoint bạn tự thêm: người quản trị máy đó chuẩn bị model ở
   phía họ. Xem [Model tự host](../local-server/README.md).
 
@@ -125,10 +133,12 @@ Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ
 | Dòng của một model ghi **Đang hủy…** | Bạn đã bấm Hủy: có thể mất nửa phút. Sau đó dòng ghi **Đã hủy** cho tới khi bạn chuẩn bị lại. |
 | Dòng ghi "omnia-infer này cũ hơn bản Omnia cần: hãy bấm Cập nhật" | Bấm **Cập nhật**. Các model đã chuẩn bị và dữ liệu đã tải vẫn được giữ. |
 | Danh sách trên thẻ trống, hoặc thiếu một model | Runtime của nó chưa được chuẩn bị cho chế độ đó: chuẩn bị nó ở **Model**, rồi mở lại danh sách. |
-| "… chưa được chuẩn bị trên máy tính này" sau khi **Lưu** | Chuẩn bị nó ở **Model** cho chế độ đó, rồi chọn lại. |
-| Tính năng báo chưa thiết lập model văn bản (hay giọng nói) | Thêm nó trong **🔑 Key** nếu chưa thêm, rồi chọn một model ở dòng model trên thẻ của nó và **Lưu**. |
+| "… chưa được chuẩn bị trên máy tính này" sau khi **Lưu** | Chuẩn bị nó ở **Model** cho chế độ đó, rồi tải lại. |
+| Tính năng báo chưa thiết lập model văn bản (hay giọng nói) | Thêm nó trong **🔑 Key** nếu chưa thêm, rồi cài một model ở dòng model trên thẻ của nó và **Lưu**. |
+| "Endpoint này chưa cài …" | Model đó đã bị gỡ, hoặc chưa từng được cài: cài nó trên thẻ của endpoint, hoặc chọn model khác. |
+| "Model vẫn đang nạp" | Lần dùng đầu sau một lúc không dùng: nó vẫn đang được nạp. Hãy thử lại sau giây lát. |
 | Thẻ báo omnia-infer chưa chạy | Bấm **Thử lại**. Nếu bạn đã bấm **Dừng**, bấm **Khởi động lại** trước. |
-| Tải [trọng số](../glossary/README.vi.md#trọng-số) lỗi hoặc dừng | Dòng dưới các dòng model nêu lý do. Chưa có gì thay đổi: chọn lại và **Lưu**. |
+| Tải về lỗi hoặc dừng | Dòng dưới các dòng model nêu lý do. Chưa có gì thay đổi: chọn lại và **Lưu**. |
 | Dòng **GPU** bị làm mờ | Không model nào của thẻ chạy trên GPU: không có gì để dừng. |
 | Một chương trình khác hỏng sau khi bấm **Key mới** | Đưa cho nó key mới. |
 
@@ -138,5 +148,5 @@ Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ
   **[API key](../glossary/README.vi.md#api-key)** kèm **Sao chép**, **Khởi động lại**, **Dừng**, **Key mới**, **Xem log**, **Gỡ cài đặt**.
 - *Cài đặt: AI* → **Runtime cục bộ** → **Model**: **[Chuẩn bị](../glossary/README.vi.md#chuẩn-bị)**, **Hủy**, **Thử lại**, **Cập nhật**,
   **⋯** (Gỡ), các tab loại và các cỡ trên mỗi thẻ.
-- *Cài đặt: AI* → **🔑 Key** → [endpoint](../glossary/README.vi.md#endpoint) bạn thêm cho nó → các dòng model, mỗi dòng có **CPU | GPU**,
-  rồi **Lưu**.
+- *Cài đặt: AI* → **🔑 Key** → [endpoint](../glossary/README.vi.md#endpoint) bạn thêm cho nó → các dòng model, mỗi dòng có **CPU | GPU**:
+  **⬇ Tải về** một model, **🗑 Gỡ** một model đã cài, rồi **Lưu**.

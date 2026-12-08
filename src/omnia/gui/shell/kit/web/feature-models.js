@@ -16,9 +16,9 @@
  * @param {!Object} payload {heading, intro, saved, labels, needs: [{kind, label, purpose,
  *     value: {provider, model}, sources}]}.
  * @param {function(!Object, function(?Object))} save Sends one choice, `{kind, provider,
- *     model, mode?}` (`mode`: where an endpoint runs it, only when said), and calls back with
- *     the answer, `{models, error}`: on an error the section is
- *     drawn again from `models` (what is stored) and says why.
+ *     model, mode?, voice?}` (`mode`: where an endpoint runs it, only when said; `voice`: a
+ *     sound choice's voice of that model), and calls back with the answer, `{models, error}`:
+ *     on an error the section is drawn again from `models` (what is stored) and says why.
  * @return {{element: !Element, update: function(!Object)}} `update` draws it again from a
  *     payload read anew (Omnia's default may have changed in another pane).
  */
@@ -68,11 +68,8 @@ function omniaFeatureModels(payload, save) {
       say("", false);
       var choice = {kind: need.kind, provider: value.provider, model: value.model};
       if (value.mode) { choice.mode = value.mode; }
-      save(choice, function (answer) {
-        answered(answer);
-        // Saved in a mode: the endpoint is asked to serve it there (ADR-067).
-        if (!(answer && answer.error)) { picker.ensure(); }
-      });
+      if (value.voice) { choice.voice = value.voice; }
+      save(choice, answered);
     }, {compact: true});
     wrap.appendChild(picker.element);
     return wrap;

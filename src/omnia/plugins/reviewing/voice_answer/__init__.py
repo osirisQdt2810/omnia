@@ -282,16 +282,16 @@ class VoiceAnswerPlugin(FeaturePlugin):
     ) -> dict[str, Any]:
         """The stored values, with the re-check choice made explicit (``RecheckChoice``).
 
-        A section written before the two-source control (or by an older build) names no
-        provider; the form shows Voice Answer's own speech-to-text choice instead, saved when
-        the learner saves the form.
+        A section naming no provider (an older build's) shows Voice Answer's own speech
+        choice instead, its mode included, saved when the learner saves the form.
         """
         provider = str(values.get("recheck_provider", "") or "")
         model = str(values.get("recheck_model", "") or "")
+        mode = str(values.get("recheck_mode", "") or "")
         choice = (
-            RecheckChoice.stored(provider, model, providers)
+            RecheckChoice.stored(provider, model, providers, mode)
             if providers is not None
-            else RecheckChoice.of(provider, model)
+            else RecheckChoice.of(provider, model, mode)
         )
         return {**values, **choice.to_values()}
 
@@ -547,7 +547,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ),
             "pron_recheck": guarded(
                 lambda check, data: check.recheck(
-                    str(data.get("provider", "")), str(data.get("model", ""))
+                    *(str(data.get(key, "")) for key in ("provider", "model", "mode"))
                 )
             ),
             "pron_probe": guarded(lambda check, _data: check.probe()),

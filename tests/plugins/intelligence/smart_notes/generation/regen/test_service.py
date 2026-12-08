@@ -129,7 +129,7 @@ class _StubHub:
             raise AssertionError("no LLM in this test")
         return self._llm
 
-    def tts(self, *, provider="", voice=""):
+    def tts(self, *, provider="", voice="", model=""):
         if self._tts is None:
             raise AssertionError("no TTS in this test")
         return self._tts

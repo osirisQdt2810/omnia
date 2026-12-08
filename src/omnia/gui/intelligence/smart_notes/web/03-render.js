@@ -261,14 +261,16 @@
   }
 
   /**
-   * Rebuild the Model picker (text/image models for the provider; inherit when blank).
+   * Rebuild the Model picker: text/image models for the provider, its TTS models for sound
+   * (Provider → Model → Voice); inherit when blank.
    * @param {!HTMLTableRowElement} tr The row.
    * @param {string} kind text | image | tts
    * @param {string} provider The selected provider.
    */
   function rebuildModel(tr, kind, provider) {
+    const values = isTts(kind) ? ttsModels(provider) : modelValues(kind, provider);
     const options = [{value: "", label: t("(inherit)", "(kế thừa)")}].concat(
-      modelValues(kind, provider).map(function (m) {
+      values.map(function (m) {
         return {value: m, label: m};
       })
     );
@@ -279,6 +281,10 @@
       tr.dataset.model || "",
       function (value) {
         tr.dataset.model = value;
+        // A voice is its model's: another model offers its own voices.
+        if (isTts(tr.querySelector(".sn-type").value)) {
+          rebuildVoice(tr, tr.querySelector(".sn-provider").value, true);
+        }
       }
     );
   }
@@ -304,12 +310,16 @@
   }
 
   /**
-   * Rebuild the Voice picker for a TTS provider: Auto-detect, its Random choices, its voices.
+   * Rebuild the Voice picker for a TTS provider: Auto-detect, its Random choices, its voices —
+   * those of the row's model when it names one.
    * @param {!HTMLTableRowElement} tr The row.
    * @param {string} provider The selected TTS provider.
    */
   function rebuildVoice(tr, provider, providerChanged) {
-    const entries = voiceEntries(provider);
+    const model = tr.dataset.model || "";
+    const entries = voiceEntries(provider).filter(function (v) {
+      return !model || !v.model || v.model === model;
+    });
     const randoms = randomVoiceEntries(provider);
     if (providerChanged) {
       // The previously saved voice belongs to the PREVIOUS provider. fillCellSelect keeps an
@@ -440,9 +450,9 @@
   }
 
   /**
-   * Mark the cells that don't apply to a row's kind: Model is n/a for sound; Voice is n/a for
-   * text/image; Provider/Model/Voice for a chain that calls no provider; the Prompt for a chain
-   * that never reads it (faded via .sn-na).
+   * Mark the cells that don't apply to a row's kind: Voice is n/a for text/image (sound is
+   * Provider → Model → Voice); Provider/Model/Voice for a chain that calls no provider; the
+   * Prompt for a chain that never reads it (faded via .sn-na).
    * @param {!HTMLTableRowElement} tr The row.
    * @param {string} kind text | image | tts
    */
@@ -453,7 +463,7 @@
     // set to `cloze` alone, say — does not call one, so offering those three implies a choice
     // that changes nothing. They fade together with the kind-specific rule below.
     tr.querySelector(".sn-provider-cell").classList.toggle("sn-na", !usesAi);
-    tr.querySelector(".sn-model-cell").classList.toggle("sn-na", sound || !usesAi);
+    tr.querySelector(".sn-model-cell").classList.toggle("sn-na", !usesAi);
     tr.querySelector(".sn-voice-cell").classList.toggle("sn-na", !sound || !usesAi);
     // The PROMPT fades on its own question: does any tool in the chain READ it? Not the same
     // as reaching a provider — a tool can speak a field its params name through the row's
@@ -863,7 +873,7 @@
         prompt: tr.dataset.prompt || "",
         prompt_locked: tr.querySelector(".sn-lock").classList.contains("sn-locked"),
         provider: tr.querySelector(".sn-provider").value,
-        model: sound ? "" : tr.dataset.model || "",
+        model: tr.dataset.model || "",
         voice: sound ? tr.dataset.voice || "" : "",
         language: sound ? tr.dataset.language || "" : "",
         // 0 is "inherit the central rate", and is also what a text/image row posts — pace is

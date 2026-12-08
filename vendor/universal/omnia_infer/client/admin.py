@@ -10,17 +10,21 @@ from omnia_infer.client.api_paths import ApiPaths
 from omnia_infer.client.codec import Codec
 from omnia_infer.client.schemas.admin.engines import EngineInfo
 from omnia_infer.client.schemas.admin.jobs import Job
-from omnia_infer.client.schemas.admin.library import LibraryListing, LibraryModel, PrepareRequest
+from omnia_infer.client.schemas.admin.library import (
+    FetchRequest,
+    LibraryListing,
+    LibraryModel,
+    PrepareRequest,
+)
 from omnia_infer.client.schemas.admin.machine import MachineReport
-from omnia_infer.client.schemas.admin.selection import Selection, SelectionUpdate
 from omnia_infer.client.schemas.admin.settings import ServerSettings
 from omnia_infer.client.schemas.admin.status import ServerStatus, StopRequest, WarmRequest
 from omnia_infer.client.transport import JsonExchange, Transport, UrllibTransport
 
 
 class AdminClient:
-    """One endpoint's ``/admin`` surface: machine, the model library, engines, selection, jobs,
-    settings and status."""
+    """One endpoint's ``/admin`` surface: machine, the model library, engines, jobs, settings
+    and status."""
 
     def __init__(self, base_url: str, api_key: str = "", *,
                 transport: Optional[Transport] = None, timeout: float = 60.0) -> None:
@@ -46,6 +50,12 @@ class AdminClient:
         return Codec.decode(Job, self._http.post(ApiPaths.admin_model_prepare(model_id),
                                                  PrepareRequest(modes)))
 
+    def fetch_model(self, model_id: str, mode: str) -> Job:
+        """Download ``model_id``'s weights for ``mode``: once done, a request naming it in that
+        mode loads it. Needs an admin token, and its engine's env prepared for ``mode``."""
+        return Codec.decode(Job, self._http.post(ApiPaths.admin_model_fetch(model_id),
+                                                 FetchRequest(mode)))
+
     def remove_model(self, model_id: str, *, mode: str = "", part: str = "all") -> Job:
         query = self._query({"mode": mode, "part": part})
         return Codec.decode(Job, self._http.delete(ApiPaths.admin_model(model_id) + query))
@@ -54,13 +64,6 @@ class AdminClient:
     def engines(self) -> list[EngineInfo]:
         data = self._http.get(ApiPaths.ADMIN_ENGINES)
         return [Codec.decode(EngineInfo, item) for item in data]
-
-    # --- selection -----------------------------------------------------------------------------
-    def selection(self) -> Selection:
-        return Codec.decode(Selection, self._http.get(ApiPaths.ADMIN_SELECTION))
-
-    def update_selection(self, update: SelectionUpdate) -> Job:
-        return Codec.decode(Job, self._http.put(ApiPaths.ADMIN_SELECTION, update))
 
     # --- jobs ------------------------------------------------------------------------------------
     def jobs(self) -> list[Job]:

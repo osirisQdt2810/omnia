@@ -107,7 +107,8 @@ class PanePages:
     def ai_settings(self, host: FrameHost) -> EmbeddedPage:
         from omnia.gui.intelligence.settings.page import AiSettingsPage
 
-        return AiSettingsPage(self._window._manager.config, host)
+        manager = self._window._manager
+        return AiSettingsPage(manager.config, host, components=manager.components)
 
     def sync(self, host: FrameHost) -> EmbeddedPage:
         from omnia.gui.shell.sync.page import SyncPage

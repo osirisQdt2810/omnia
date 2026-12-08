@@ -13,17 +13,22 @@ from omnia_infer.client.schemas.openai.images import ImageList, ImageRequest
 from omnia_infer.client.schemas.openai.models import ModelList, ModelObject
 from omnia_infer.client.schemas.openai.speech import SpeechRequest, VoiceList
 from omnia_infer.client.schemas.openai.transcription import Transcription, VerboseTranscription
-from omnia_infer.client.schemas.values import Health
+from omnia_infer.client.schemas.values import MODE_HEADER, Health
 from omnia_infer.client.transport import JsonExchange, Transport, UrllibTransport
 
 
 class InferClient:
     """Talks one omnia-infer endpoint's ``/v1`` surface: chat, completions, embeddings, audio,
-    images, and the model listing. Construction does no I/O."""
+    images, and the model listing. Construction does no I/O.
+
+    ``mode`` (``cpu``/``gpu``) goes with every request as the ``X-Omnia-Mode`` header; "" lets
+    the server choose (the mode the model is loaded in, else GPU, else CPU)."""
 
     def __init__(self, base_url: str, api_key: str = "", *,
-                transport: Optional[Transport] = None, timeout: float = 60.0) -> None:
-        self._http = JsonExchange(base_url, api_key, transport or UrllibTransport(), timeout)
+                transport: Optional[Transport] = None, timeout: float = 60.0,
+                mode: str = "") -> None:
+        self._http = JsonExchange(base_url, api_key, transport or UrllibTransport(), timeout,
+                                  {MODE_HEADER: mode} if mode else None)
 
     # --- text ------------------------------------------------------------------------------------
     def chat(self, request: ChatCompletionRequest) -> ChatCompletion:

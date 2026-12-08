@@ -90,26 +90,45 @@ class ProviderSettingsWriter:
         self._loader.write_file("providers.toml", data)
         self._reload()
 
-    def set_active_tts(self, provider: str, *, voice: Optional[str] = None) -> None:
-        """Set the active TTS provider (and optionally its voice, where the provider has one).
+    def set_active_tts(
+        self,
+        provider: str,
+        *,
+        model: Optional[str] = None,
+        mode: Optional[str] = None,
+        voice: Optional[str] = None,
+    ) -> None:
+        """Set the active TTS provider, its model and its voice (Provider → Model → Voice).
 
-        A blank/None ``voice`` only switches the provider. A non-empty value is written to the
-        provider's voice field — ``voice`` for most, but ``model`` for piper (whose selectable
-        "voice" is its ``.onnx`` model, not a named voice) — and skipped for a voice-less
-        provider like google_translate, which has no voice field for the value to land in.
+        A blank/None ``voice`` keeps the provider's stored voice. A non-empty value is written
+        to the provider's voice field — ``voice`` for most, but ``model`` for piper (whose
+        selectable "voice" is its ``.onnx`` model, not a named voice) — and skipped for a
+        voice-less provider like google_translate. A non-empty ``model`` goes to the
+        provider's ``model`` field where it has one (an OpenAI-family voice's TTS model).
+
+        An endpoint of the user's own (``custom:<label>``) keeps its section under
+        ``[llm.custom.<label>]``: its model, mode and voice are ``[tts].endpoint_model`` /
+        ``endpoint_mode`` / ``endpoint_voice``, always written with it (blank: the card's own
+        Sound model, the server's choice of mode, the model's own voice), so one endpoint's
+        choice never carries over to another.
         """
         data = self._loader.read_file("providers.toml")
         from omnia.core.components.config.models import custom_provider_label
 
         tts = data.setdefault("tts", {})
         tts["provider"] = provider
-        # An endpoint's own section is under [llm.custom]: its voice sits beside the choice.
-        # Cleared when switching away from one, so a later custom default never speaks with a
-        # voice saved for a DIFFERENT endpoint it never named.
-        tts["endpoint_voice"] = voice or "" if custom_provider_label(provider) else ""
-        field = self._tts_voice_field(provider)
-        if voice and field:
-            tts.setdefault(provider, {})[field] = voice
+        endpoint = bool(custom_provider_label(provider))
+        # Cleared when switching away from an endpoint, so a later custom default never
+        # speaks with a model or voice saved for a DIFFERENT endpoint it never named.
+        tts["endpoint_voice"] = voice or "" if endpoint else ""
+        tts["endpoint_model"] = model or "" if endpoint else ""
+        tts["endpoint_mode"] = mode or "" if endpoint else ""
+        if not endpoint:
+            field = self._tts_voice_field(provider)
+            if voice and field:
+                tts.setdefault(provider, {})[field] = voice
+            if model and self._tts_has_model(provider):
+                tts.setdefault(provider, {})["model"] = model
         self._loader.write_file("providers.toml", data)
         self._reload()
 
@@ -321,6 +340,13 @@ class ProviderSettingsWriter:
         for char in cls._UNSAFE_IN_FILENAMES:
             safe = safe.replace(char, f"%{ord(char):02X}")
         return f"{domain}.{safe}.{field}"
+
+    @staticmethod
+    def _tts_has_model(provider: str) -> bool:
+        """Whether a TTS provider's settings name a model beside its voice (OpenAI's)."""
+        sub = getattr(TTSSettings(), provider, None)
+        fields = type(sub).__fields__ if sub is not None else {}
+        return "model" in fields and "voice" in fields
 
     @staticmethod
     def _tts_voice_field(provider: str) -> Optional[str]:

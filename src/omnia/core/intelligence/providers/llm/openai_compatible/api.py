@@ -69,6 +69,7 @@ class OpenAICompatibleProvider(LLMProvider):
         http: Optional[HttpClient] = None,
         prompt_cache_control: bool = False,
         json_output: bool = False,
+        mode: str = "",
     ) -> None:
         if not api_key:
             raise ProviderError(
@@ -85,6 +86,9 @@ class OpenAICompatibleProvider(LLMProvider):
         self._http = http or DEFAULT_HTTP_CLIENT
         self._prompt_cache_control = prompt_cache_control
         self._json_output = json_output
+        # Where an omnia-infer endpoint runs the model (``cpu``/``gpu``; "" lets it choose),
+        # sent with every request as its ``X-Omnia-Mode`` header.
+        self._mode = mode
 
     @classmethod
     def from_config(
@@ -111,10 +115,13 @@ class OpenAICompatibleProvider(LLMProvider):
             http=http,
             prompt_cache_control=bool(config.get("prompt_cache_control", False)),
             json_output=bool(config.get("json_output", False)),
+            mode=str(config.get("mode", "") or ""),
         )
 
     def _headers(self) -> dict[str, str]:
-        return {"Authorization": f"Bearer {self._api_key}"}
+        from omnia.core.intelligence.providers.endpoints.mode_header import ModeHeader
+
+        return {"Authorization": f"Bearer {self._api_key}", **ModeHeader.of(self._mode)}
 
     def generate_text(
         self,

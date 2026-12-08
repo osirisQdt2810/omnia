@@ -374,6 +374,46 @@ class TestProviderConfigWrites:
         # A later custom default must never speak with a voice saved for another endpoint.
         assert repo.config.tts.endpoint_voice == ""
 
+    def test_set_active_tts_keeps_an_endpoints_model_mode_and_voice(self, config_dir):
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.add_custom_provider("llm", "my-mac")
+
+        repo.set_active_tts(
+            "custom:my-mac", model="kokoro-82m", mode="gpu", voice="af_heart"
+        )
+
+        tts = ConfigRepository(ConfigLoader(config_dir)).config.tts
+        assert (tts.provider, tts.endpoint_model, tts.endpoint_mode) == (
+            "custom:my-mac",
+            "kokoro-82m",
+            "gpu",
+        )
+        assert tts.endpoint_voice == "af_heart"
+
+    def test_set_active_tts_clears_the_endpoints_model_when_switching_away(
+        self, config_dir
+    ):
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.add_custom_provider("llm", "my-mac")
+        repo.set_active_tts("custom:my-mac", model="kokoro-82m", mode="gpu")
+
+        repo.set_active_tts("edge_tts")
+
+        tts = repo.config.tts
+        assert (tts.endpoint_model, tts.endpoint_mode, tts.endpoint_voice) == (
+            "",
+            "",
+            "",
+        )
+
+    def test_set_active_tts_writes_a_cloud_voices_model(self, config_dir):
+        repo = ConfigRepository(ConfigLoader(config_dir))
+
+        repo.set_active_tts("openai", model="gpt-4o-mini-tts", voice="nova")
+
+        assert repo.config.tts.openai.model == "gpt-4o-mini-tts"
+        assert repo.config.tts.openai.voice == "nova"
+
     def test_set_auto_voice_writes_language_mapping(self, config_dir):
         tmp_cfg = config_dir
         repo = ConfigRepository(ConfigLoader(tmp_cfg))
