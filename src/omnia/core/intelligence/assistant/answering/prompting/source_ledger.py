@@ -96,7 +96,11 @@ class SourceLedger:
         own = passage.ref.kind in OWN_TEXT
         self._markers[passage.id] = marker
         self._allowed[marker] = Citation(
-            marker, passage.ref, passage.language, text=read if own else ""
+            marker,
+            passage.ref,
+            passage.language,
+            text=read if own else "",
+            passage=passage.id,
         )
         if own:
             self._support[marker] = [read]

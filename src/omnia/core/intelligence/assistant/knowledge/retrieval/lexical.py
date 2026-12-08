@@ -60,11 +60,20 @@ class LexicalRetriever(Retriever):
         """How many passages are indexed."""
         return len(self._passages)
 
-    def scored(self, query: str) -> list[Hit]:
-        """Every passage that shares a term with ``query``, best first (no section merged)."""
+    def scored(
+        self, query: str, *, context: str = "", weight: float = 1.0
+    ) -> list[Hit]:
+        """Every passage that shares a term with ``query``, best first (no section merged).
+
+        ``context``'s terms count too, each at ``weight`` of a query term's (a follow-up's
+        thread, :class:`~.picker.Pool`); a term in both counts as the query's.
+        """
+        terms = self._tokenizer.terms(query)
+        extra = [t for t in self._tokenizer.terms(context) if t not in set(terms)]
+        weights = dict.fromkeys(extra, weight) if extra else None
         return [
             Hit(self._passages[index], score)
-            for index, score in self._index.scores(self._tokenizer.terms(query))
+            for index, score in self._index.scores(terms + extra, weights)
         ]
 
     def variant(self, passage: Passage, language: str) -> Optional[Passage]:

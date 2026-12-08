@@ -5,6 +5,9 @@
   ``deck_stats`` and ``get_templates``;
 * and while they let the Assistant read their cards: ``search_notes`` and ``get_note``.
 
+A follow-up's searches lean on its thread (:class:`~..answering.follow_up.ThreadFocus`): a
+query that names no feature searches the thread's, its words weighing less.
+
 Built per question, into a READ-ONLY :class:`~omnia.core.intelligence.assistant.agent.ToolRegistry`: a tool that could
 write is refused at registration, whatever is added here later.
 
@@ -16,6 +19,7 @@ from __future__ import annotations
 from typing import Optional
 
 from omnia.core.intelligence.assistant.agent import ToolRegistry
+from omnia.core.intelligence.assistant.answering.follow_up import ThreadFocus
 from omnia.core.intelligence.assistant.answering.prompting.source_ledger import (
     SourceLedger,
 )
@@ -65,15 +69,24 @@ class AssistantToolbox:
         *,
         collection: Optional[CollectionContext],
         language: str,
+        thread: Optional[ThreadFocus] = None,
     ) -> ToolRegistry:
-        """The read-only tools for one question, their results joining ``ledger``."""
+        """The read-only tools for one question, their results joining ``ledger`` (a
+        follow-up's searches leaning on its ``thread``)."""
+        thread = thread or ThreadFocus()
         registry = ToolRegistry(read_only=True)
         registry.register(
             SearchGuidesTool(
-                ledger, self._knowledge, topics=self._topics, language=language
+                ledger,
+                self._knowledge,
+                topics=self._topics,
+                language=language,
+                thread=thread,
             )
         )
-        registry.register(SearchCodeTool(ledger, self._knowledge, topics=self._topics))
+        registry.register(
+            SearchCodeTool(ledger, self._knowledge, topics=self._topics, thread=thread)
+        )
         if collection is None:
             return registry
         registry.register(ListDecksTool(ledger, collection))

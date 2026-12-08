@@ -74,3 +74,24 @@ class TestStats:
         mixed = knowledge.stats("Auto Flip lasagna")
 
         assert 0.0 < mixed.coverage < 2 / 3
+
+
+class TestPassages:
+    def test_a_passage_is_given_in_the_language_asked_when_its_page_has_it(
+        self, tmp_path
+    ):
+        knowledge = KnowledgeBase([GuideSource(write_guides(tmp_path))], Tokenizer())
+        english = knowledge.search("question timer Ctrl+J", k=1)[0].passage
+
+        vietnamese = knowledge.passage(english.id, "vi")
+        overdue = knowledge.search("Overdue Guard caps", k=1)[0].passage
+
+        assert vietnamese is not None and vietnamese.language == "vi"
+        assert vietnamese.chunk == english.chunk
+        assert knowledge.passage(overdue.id, "vi") == overdue  # no translation
+        assert knowledge.passage("nowhere", "vi") is None
+
+    def test_a_word_the_guides_never_use_is_the_rarest(self, tmp_path):
+        knowledge = KnowledgeBase([GuideSource(write_guides(tmp_path))], Tokenizer())
+
+        assert knowledge.rarity("lasagna") > knowledge.rarity("timer") > 0

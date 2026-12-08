@@ -17,7 +17,8 @@ let the question through, and the audit still runs last — the middle is a ReAc
    result is screened (:class:`~..tools.ObservationScreen`) and enters the question's
    :class:`~.prompting.SourceLedger`: the model cites it ``[S7]`` like the pack's sources.
 3. **The answer streams** as a dimmed draft; a step line replaces the draft while a tool runs
-   (:class:`~..reply.Step`).
+   (:class:`~..reply.Step`). A follow-up's pack and searches lean on its thread
+   (:class:`~.follow_up.ThreadFocus`).
 4. **The audit** checks every paragraph against what it cites — the pack's sources and every
    tool result alike — and nothing uncited survives. An answer with no marker at all (qwen3-4b
    sometimes forgets them after reading tool results) is sent back ONCE, with no tool, to be
@@ -130,7 +131,10 @@ class AgentTurn(AnswerTurn):
         )
         ledger = grounded.ledger
         registry = self._toolbox.registry(
-            ledger, collection=request.collection, language=request.language
+            ledger,
+            collection=request.collection,
+            language=request.language,
+            thread=grounded.focus,
         )
         prompt = grounded.prompt
         loop = AgentLoop(
@@ -204,12 +208,21 @@ class AgentTurn(AnswerTurn):
                 if isinstance(exc, AgentStoppedError):
                     yield self._cancelled(request, grounded)
                     return
-        reply = self._audited(text, request, ledger, grounded)
         trace = outcome.trace if outcome is not None else None
+        if self._empty(text):
+            logger.warning(
+                "assistant: the model wrote no answer (%d chars, all thinking); %s",
+                len(text),
+                trace.summary() if trace is not None else "no trace",
+            )
+            yield self._wrote_nothing(request, grounded)
+            return
+        reply = self._audited(text, request, ledger, grounded)
         logger.info(
-            "assistant: agent reply %s, %d chars, %d citations, trimmed=%s; %s",
+            "assistant: agent reply %s, %d chars (%d written), %d citations, trimmed=%s; %s",
             reply.kind.value,
             len(reply.markdown),
+            len(text),
             len(reply.citations),
             reply.trimmed,
             trace.summary() if trace is not None else "no trace",
