@@ -4814,3 +4814,22 @@ Asked how Voice Answer works, the agent searched the guides and the code, then a
 ### Alternatives considered
 - **A fixed larger `max_tokens` (e.g. 16K):** rejected; servers that check `prompt + max_tokens <= window` (vLLM, OpenAI, Gemini output limits) refuse it on small windows, and a looping model would run minutes (and cost) before the cap stops it.
 - **Writing every "how it works" answer into the guides:** rejected by the maintainer; the Assistant must reason from the code it can search.
+
+## ADR-082: "embeddings" is a kind a feature chooses a model for (amends ADR-034)
+**Date:** 2026-12-08
+**Status:** Accepted
+
+### Context
+ADR-034 listed the AI kinds a feature declares needs for (text, image, stt, tts) and noted there was no embedding kind yet. Voice Answer's meaning check used the global `[embeddings]` choice (or this computer's omnia-infer card) with no way to pick its own model, though the model may change.
+
+### Decision
+- `"embeddings"` joins `AI_KINDS`. A feature declares `AINeed("embeddings", …)`; its picker lists installed embedding models on endpoints (with CPU | GPU) and defaults to Omnia's default, `[embeddings]`.
+- `ProviderConfigs.embeddings_config(choice)` resolves a feature's choice (its endpoint, model and that model's own mode); `ProviderHub.embedder()` passes the scoped plugin's choice, so `ctx.providers.embedder` sends that model with its `X-Omnia-Mode`.
+- Voice Answer declares it under "Also check meaning" (`requires="semantic_check"`). `ModelUsages` already reads every `[ai_presets]` kind, so removing the model falls the choice back to Omnia's default.
+
+### Consequences
+- (+) Any feature needing embeddings chooses its model like any other kind.
+- (−) An older Omnia ignores the new preset kind (ADR-010: additive) and keeps using `[embeddings]`.
+
+### Alternatives considered
+- **A Voice Answer-only field**: rejected; the preset machinery already gives the picker, the fallback and the usage lookup.
