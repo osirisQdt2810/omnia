@@ -115,6 +115,11 @@ class TemplateFront:
             found.setdefault(name.strip(), set()).add(kind)
         return {name: frozenset(kinds) for name, kinds in found.items()}
 
+    def revealed(self) -> frozenset[str]:
+        """The fields the back puts on the card beyond the front (``{{FrontSide}}`` aside)."""
+        back = TemplateFront(self.name, self.back).uses()
+        return frozenset(back) - {"FrontSide"}
+
     @property
     def asks_typing(self) -> bool:
         """The front has Anki's ``{{type:...}}`` box."""
@@ -276,9 +281,11 @@ class SetupChecks:
         """A Relation card type that asks for the answer exactly as a main card type does.
 
         "Exactly as" means: its front uses the answer field the same way (typed, shown or
-        behind a hint) as a Truth/Core front, and puts no field on the card that front does
-        not. Such a card asks the main question again, so it is a main card, and locking it
-        until the note is secure would hide the very card that makes it secure.
+        behind a hint) as a Truth/Core front, puts no field on the card that front does not,
+        and its back reveals no field that card type's back does not. Such a card asks the
+        main question again, so it is a main card, and locking it until the note is secure
+        would hide the very card that makes it secure. A back that reveals another field
+        (``{{Word}}`` asking for its synonym) asks something else, however alike the fronts.
         """
         answer = self.spec.answer_field
         if not answer:
@@ -297,6 +304,7 @@ class SetupChecks:
                     for main in mains
                     if main.uses().get(answer) == uses[answer]
                     and set(uses) <= set(main.uses())
+                    and front.revealed() <= main.revealed()
                 ),
                 None,
             )
