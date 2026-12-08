@@ -38,17 +38,36 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
 
    ![Bảng chi tiết: Auto Flip sẽ chấm Good, Typing Accuracy đã đo Good với 89%, Overdue Guard nhường lại](images/04-panel.vi.png)
 
+## Tính năng nào thắng
+
+Nhiều tính năng có thể đổi điểm của cùng một thẻ. Chúng chạy **theo một thứ tự cố định**, mỗi tính
+năng bắt đầu từ điểm mà tính năng trước để lại, nên **tính năng cuối cùng có tác động sẽ quyết định**.
+
+| Thứ tự | Tính năng | Tác động khi | Loại điểm |
+|---|---|---|---|
+| 0 | **Nút bạn bấm** | Luôn luôn: nút bạn nhấn, hoặc Good của Auto Flip | Điểm ban đầu |
+| 1 | **Typing Accuracy** | Thẻ có ô gõ của Anki | Đo được |
+| 2 | **Voice Answer** | Thẻ nói, khi bật **Chấm thẻ nói theo độ bao phủ** | Đo được |
+| 3 | **Memory Stages** | Template hoặc bảng trả lời báo điểm bài kiểm tra | Đo được |
+| 4 | **Overdue Guard** | Thẻ đã trễ hạn | Quy tắc ước lượng |
+
+Hai quy tắc giải quyết mọi trường hợp:
+
+- **Tính năng sau thắng tính năng trước.** Bài kiểm tra của Memory Stages trên thẻ gõ có tiếng nói
+  cuối cùng so với Typing Accuracy.
+- **Overdue Guard không bao giờ hạ một điểm đo được.** Gõ, nói và bài kiểm tra đo điều bạn biết;
+  Overdue Guard chỉ đoán theo độ trễ, nên nó nhường.
+
+| Bạn ôn | Điểm cuối cùng |
+|---|---|
+| Thẻ gõ, đúng 89%, trễ ba tháng, bạn nhấn Good | **Good** (Typing Accuracy; Overdue Guard nhường) |
+| Thẻ không có ô gõ, trễ ba tháng, bạn nhấn Good | **Hard** (Overdue Guard) |
+| Thẻ gõ mà template còn báo điểm bài kiểm tra | **Điểm của bài kiểm tra** (Memory Stages chạy sau cùng) |
+| Thẻ không tính năng nào áp dụng | **Nút bạn nhấn** |
+
+Nhãn hiển thị kết quả của thứ tự này trên mọi thẻ: *→ Good by Typing Accuracy*.
+
 ## Lưu ý
-
-- **Ai quyết định điểm.** Các tính năng chấm điểm chạy theo thứ tự này, và tính năng sau thắng:
-
-  | Bước | Tính năng | Làm gì |
-  |---|---|---|
-  | 0 | **Nút bạn bấm** | Nút bạn nhấn, hoặc Good của Auto Flip: điểm ban đầu. |
-  | 1 | **Typing Accuracy** | Chấm thẻ có ô gõ của Anki theo những gì bạn gõ. |
-  | 2 | **Voice Answer** | Chấm thẻ nói theo cụm từ khóa, khi bật **Chấm thẻ nói theo độ bao phủ**. |
-  | 3 | **Memory Stages** | Chấm theo bài kiểm tra: của riêng template, hoặc của bảng trả lời. |
-  | 4 | **Overdue Guard** | Hạ điểm của thẻ trễ hạn, chỉ khi không gì phía trên đã đo nó. |
 
 - **Cửa sổ hẹp:** nhãn thu lại còn ⚖, rồi rời khỏi thanh. Dưới khoảng 580 pixel, Anki ẩn cả nút
   Edit. Mở rộng cửa sổ, hoặc chọn một góc.

@@ -37,17 +37,36 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
 
    ![The panel: Auto Flip will grade Good, Typing Accuracy measured Good at 89%, Overdue Guard steps aside](images/04-panel.png)
 
+## Which feature wins
+
+Several features can change the grade of one card. They act **in a fixed order**, each starting
+from the grade the one before it left, so **the last one that acts decides**.
+
+| Priority | Feature | Acts when | Kind of grade |
+|---|---|---|---|
+| 0 | **Your button** | Always: your press, or Auto Flip's Good | The starting grade |
+| 1 | **Typing Accuracy** | The card has Anki's typing box | Measured |
+| 2 | **Voice Answer** | A speaking card, with **Grade speaking cards from coverage** on | Measured |
+| 3 | **Memory Stages** | The template or the answer panel reports a quiz score | Measured |
+| 4 | **Overdue Guard** | The card is overdue | A rule of thumb |
+
+Two rules settle every case:
+
+- **A later feature wins over an earlier one.** A Memory Stages quiz on a typed card has the last
+  word over Typing Accuracy.
+- **A measured grade is never lowered by Overdue Guard.** Typing, speaking and quizzes measure what
+  you know; Overdue Guard only guesses from the delay, so it steps aside.
+
+| You review | Final grade |
+|---|---|
+| A typed card answered at 89%, three months overdue, you press Good | **Good** (Typing Accuracy; Overdue Guard steps aside) |
+| A card with no typing box, three months overdue, you press Good | **Hard** (Overdue Guard) |
+| A typed card whose template also reports a quiz score | **The quiz's grade** (Memory Stages acts last) |
+| A card none of these apply to | **Your press** |
+
+The label shows the result of this order on every card: *→ Good by Typing Accuracy*.
+
 ## Watch out
-
-- **Who decides the grade.** The graders act in this order, and a later one wins:
-
-  | Step | Feature | What it does |
-  |---|---|---|
-  | 0 | **Your button** | Your press, or Auto Flip's Good: the starting grade. |
-  | 1 | **Typing Accuracy** | Grades a card with Anki's typing box from what you typed. |
-  | 2 | **Voice Answer** | Grades a speaking card from its key phrases, with **Grade speaking cards from coverage** on. |
-  | 3 | **Memory Stages** | Grades from a quiz: a template's own, or the answer panel's. |
-  | 4 | **Overdue Guard** | Lowers a late card's grade, only when nothing above measured it. |
 
 - **A narrow window:** the label shrinks to ⚖, then leaves the bar. Below about 580 pixels Anki
   hides Edit too. Widen the window, or pick a corner.
