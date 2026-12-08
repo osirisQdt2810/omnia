@@ -66,10 +66,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: home with an OS file lock, so a lock left by a gateway that died never blocks a new one.
 #: **0.8.2** reports each text model's context window (``context_tokens``) in ``/v1/models``.
 #: **0.8.3** lets a server set each text model's window, parallel slots and KV-cache type
-#: (``[context."<id>"]``), and placement counts the KV cache.
-VERSION = "0.8.3"
+#: (``[context."<id>"]``), and placement counts the KV cache. **0.8.4** starts a model on the
+#: managed llama.cpp build where the install unpacked it (and installs it on Windows).
+VERSION = "0.8.4"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "f9fd15edae02852de38ff4c0f97c2ffdaa418e6b405920f13f02054d4690ef59"
+_SHA256 = "9e07b442d701220f142332cb8c8c6585f0ece1cd801c2fae5f5b8a2e3e98fce2"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
