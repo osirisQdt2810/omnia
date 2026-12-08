@@ -64,7 +64,8 @@ You write a card template that shows options, a first letter or nothing, by the 
   `window.omniaMastery`, the `omnia:mastery` event, the `omnia:word_mastery:` prefix. Keys may be
   added; none is renamed or removed.
 - **A reported score replaces any button**, Again, Easy and Auto Flip's Good included. It wins over
-  a Typing Accuracy score on the same card, and Overdue Guard leaves it alone.
+  a Typing Accuracy score on the same card. On an overdue card, Overdue Guard keeps it only when
+  the share right reaches its [trust mark](../glossary/README.md#trust-mark) (100% by default), and never turns it into Again.
 - **A score sent from the previewer or Card Layout is ignored.** Only the reviewer's card is graded.
 - **A report is forgotten** when the next card appears. An answer key pressed on the question side
   grades nothing and keeps the report.

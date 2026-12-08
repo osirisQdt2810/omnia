@@ -25,10 +25,11 @@ You review as usual and want to know when a card returns:
 
    ![The answer bar: "interval: 11d" at the bottom right](images/02-label.png)
 3. **Meet an overdue card.** With Overdue Guard on, a late card will be graded Hard. The label reads
-   *interval: 6d*, while Anki's time above Good still says *17d*. The label is right: the card gets
-   6 days whichever button you press.
+   *interval: 6d*, and the times on the buttons say what each one really does: Good and Easy read
+   *→ Hard 6d*. When Overdue Guard's [Hard cap](../glossary/README.md#hard-cap) shortens Hard, Hard reads Anki's
+   [new interval](../glossary/README.md#new-interval), then the capped one: *1mo → 12d*.
 
-   ![An overdue card's answer bar: Good says 17d, the label says "interval: 6d"](images/03-overdue.png)
+   ![An overdue card's answer bar: Good and Easy read "→ Hard 6d", the label says "interval: 6d"](images/03-overdue.png)
 
 ## Watch out
 
@@ -47,6 +48,8 @@ You review as usual and want to know when a card returns:
 |---|---|
 | No label | It shows only on the answer side. Check **Show the interval** (⚙ Grading settings → Display Interval), then show the next card. |
 | The label disagrees with the time above Good | Expected when an Omnia feature will change the grade. The label after **Edit** says which. |
+| A button's time reads *1mo → 12d* or *→ Hard 12d* | Overdue Guard will lower that grade, or cap Hard's wait, on this late card. |
+| A button's time goes back to Anki's own a moment after the answer appears | Typing Accuracy, Voice Answer or a quiz measured the answer: every button now gives that grade, and the label after **Edit** says what Overdue Guard does with it. |
 | The label changes a moment after the answer appears | Typing Accuracy or Voice Answer finished scoring, and the label now shows that grade's [interval](../glossary/README.md#interval). |
 | Hard to read on your theme | Pick another **Text color**: the preview says *readable* for each theme it reads well on. |
 

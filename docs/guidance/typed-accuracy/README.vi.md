@@ -38,7 +38,8 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 - **Nút bạn bấm không được tính** trên thẻ [đã đo](../glossary/README.vi.md#điểm-đã-đo): điểm của dải thay cho nó, kể cả Good của Auto
   Flip. Easy sau một câu gõ đúng hoàn toàn vẫn là Good khi chưa có dải Easy.
 - **Các tính năng chấm điểm khác:** bài kiểm tra của [template](../glossary/README.vi.md#card-template) do Memory Stages chấm đến sau và
-  thắng. Overdue Guard nhường lại. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
+  thắng. Trên thẻ quá hạn, Overdue Guard chỉ giữ điểm của bạn từ [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) (100%); dưới mức
+  đó, Good hay Easy thành Hard. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
 - **Chỉ ô gõ của chính Anki được tính.** [Ô gõ](../glossary/README.vi.md#ô-gõ) riêng của template, và ô gõ trong bảng của Memory
   Stages, đều không được thấy.
 - **Voice Answer:** những gì bạn nói vào một thẻ gõ được chấm ở đây, như khi gõ.
