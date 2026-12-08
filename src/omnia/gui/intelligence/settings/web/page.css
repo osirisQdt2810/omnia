@@ -331,17 +331,46 @@ select:disabled { opacity: 0.7; }
   font-family: var(--mono); background: var(--surface); padding: 10px;
   border-radius: var(--r-group); border: 1px solid var(--group-line);
 }
-/* Native runtimes → Models (§5.5): the model list of this computer's omnia-infer. A row is
-   a card: name, size and a chip per mode on top; licence and language, the runtime's and the
-   weights' lines under it; its actions last. One column, 16 px gutters. */
+/* Native runtimes → Models (§5.5): the model list of this computer's omnia-infer, one kind at
+   a time. A family is a card: name, size and a chip per mode on top; its sizes (when it has
+   several) under them; licence and language, the runtime's and the weights' lines; its
+   actions last. One column, 16 px gutters. */
 .sn-mlib { margin-bottom: 8px; }
 .sn-mlib-head { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px; }
 .sn-mlib-notice:empty { display: none; }
 .sn-mlib-list { display: flex; flex-direction: column; gap: 8px; }
 .sn-mlib-frozen { opacity: 0.55; pointer-events: none; }
-.sn-mlib-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0; }
-.sn-mlib-kinds .sn-seg-btn { padding: 4px 10px; }
-.sn-mlib-prepared { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
+/* The kind tabs: spaced pills that wrap at narrow widths; the kind shown is filled. */
+.sn-mlib-kinds { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s1) 0 var(--s2); }
+.sn-mlib-kind {
+  padding: 5px 12px; font: inherit; font-size: var(--t-help); font-weight: 500; line-height: 1.2;
+  color: var(--fg-muted); background: var(--control-bg); border: 1px solid var(--control-border);
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.sn-mlib-kind:hover { color: var(--fg); border-color: var(--hairline-strong); }
+.sn-mlib-kind.sn-mlib-kind-on {
+  color: var(--on-accent); background: var(--accent); border-color: transparent; font-weight: 600;
+}
+.sn-mlib-kind:focus-visible, .sn-mlib-size-btn:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+/* A family's sizes: a segmented control on its track, the size shown raised; a dot marks a
+   prepared size. It wraps when a family has more sizes than the card is wide. */
+.sn-mlib-sizes {
+  display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; padding: 2px;
+  margin: 2px 0; border-radius: var(--r-ctl); background: var(--seg-bg);
+}
+.sn-mlib-size-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; font: inherit;
+  font-size: var(--t-help); font-variant-numeric: tabular-nums; line-height: 1.3;
+  color: var(--fg-muted); background: transparent; border: 0; border-radius: 5px; cursor: pointer;
+}
+.sn-mlib-size-btn:hover { color: var(--fg); }
+.sn-mlib-size-btn.sn-mlib-size-on {
+  color: var(--fg); font-weight: 600; background: var(--control-bg); box-shadow: var(--control-shadow);
+}
+.sn-mlib-size-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .sn-mlib-row { cursor: default; align-items: flex-start; padding: 12px 16px; }
 .sn-mlib-row:hover { background: var(--surface); }
 .sn-mlib-main { flex: 1; gap: 4px; }

@@ -8,7 +8,7 @@ saved at install (ADR-068); the words are
 :class:`~omnia.core.system.native_runtimes.omnia_infer.report.ModelLibraryView`'s:
 
 * ``model_library`` reads the page: the runtime's state, then — when it runs — the machine, the
-  models, the jobs and what is served; the filters ride along (``kind``, ``prepared_only``);
+  models, the jobs and what is served; the kind shown rides along (``kind``);
 * ``prepare_model`` (``model``, ``modes``), ``remove_model`` (``model``, ``mode``, ``part``) and
   ``cancel_model_job`` (``job_id``) start or stop a job, then read the page again;
 * the page asks again every second while a job runs, and not at all otherwise.

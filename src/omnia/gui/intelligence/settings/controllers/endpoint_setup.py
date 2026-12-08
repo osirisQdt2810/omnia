@@ -3,7 +3,7 @@
 An omnia-infer 0.6 endpoint says what it offers to pick (its prepared models, ``/admin/models``,
 with its modes and what it serves) and lets an admin key pick (``PUT /admin/selection``, which
 downloads missing weights, then loads). Each model row of the endpoint's card in 🔑 Keys (Text,
-Image, Speech, Sound, Sentence vectors) is a model list beside a CPU | GPU control, drawn from it
+Image, Speech, Sound, Sentence embedding) is a model list beside a CPU | GPU control, drawn from it
 (ADR-067), and this controller is its door to the server — for this computer's omnia-infer and a
 remote one alike:
 

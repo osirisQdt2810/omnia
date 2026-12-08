@@ -23,7 +23,7 @@ Modules:
 
 - ``base``: Kind-agnostic provider interface — what an LLM, a TTS engine (and a future kind)
   share.
-- ``embedding``: Sentence vectors: the one interface a feature needs to compare texts by
+- ``embedding``: Sentence embedding: the one interface a feature needs to compare texts by
   meaning.
 - ``errors``: Provider error type.
 - ``openai_family``: Base URLs for the OpenAI-compatible family — one table, shared by every
