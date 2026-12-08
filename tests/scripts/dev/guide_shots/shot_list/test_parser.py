@@ -515,6 +515,15 @@ class TestTheSyntheticWorld:
         notes[0]["suspended"] = "yes"
         _refused("true or false", notes=notes)
 
+    def test_a_note_may_name_the_card_templates_studied(self):
+        notes = [{"key": "a", "note_type": "Basic", "fields": {}}]
+
+        assert _parse(notes=notes).note("a").templates == ()
+        notes[0]["templates"] = ["mean2word"]
+        assert _parse(notes=notes).note("a").templates == ("mean2word",)
+        notes[0]["templates"] = "mean2word"
+        _refused("templates", notes=notes)
+
     def test_the_deck_and_the_collection_config_are_read(self):
         shots = _parse(
             deck={"name": "Python::01 Lists", "description": "<b>Goal</b>"},

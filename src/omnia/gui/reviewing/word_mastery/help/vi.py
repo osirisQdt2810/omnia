@@ -1084,9 +1084,10 @@ TEXT = HelpText(
         "heading": "Memory Stages",
         "intro": (
             "Card template và thẻ quan hệ đi theo việc bạn nhớ từng thẻ tới đâu ngay lúc này, không "
-            "theo interval dài bao nhiêu. Note type nào cũng dùng được, không cần field đặc "
-            "biệt nào: thêm nó vào danh sách và gán vai trò cho từng card template. Bấm vào tên một "
-            "cài đặt để xem giải thích đầy đủ."
+            "theo interval dài bao nhiêu. Dùng được với mọi note type: thêm nó, rồi chọn mỗi card "
+            "template của nó dùng để làm gì (vai trò của nó; vai trò không phải là field). Muốn "
+            "Memory Stages tự hỏi trong một khung, chọn field nào của bạn chứa đáp án ở Khung hỏi "
+            "đáp. Bấm vào tên một cài đặt để xem giải thích đầy đủ."
         ),
         "language": "Ngôn ngữ:",
         "glossary_button": "Thuật ngữ",

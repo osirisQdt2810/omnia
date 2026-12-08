@@ -129,6 +129,27 @@ class TestItsGuides:
 
         assert answer == {} and opened == ["https://example.com/x"]
 
+    def test_a_link_in_a_study_guide_opens_that_guide_page_in_place(self, dialog):
+        page = dialog._on_guide_link(
+            {
+                "path": "ankivocabulary/guide.md",
+                "href": "../../guidance/glossary/README.md#suspended",
+            }
+        )
+
+        assert page["path"] == "glossary/README.md"
+        assert page["anchor"] == "suspended"
+
+    @pytest.mark.parametrize(
+        "path", ["nope/guide.md", "ankivocabulary/../../secret.md", ""]
+    )
+    def test_a_link_on_a_page_that_is_no_guide_goes_nowhere(self, dialog, path):
+        answer = dialog._on_guide_link(
+            {"path": path, "href": "../../guidance/glossary/README.md"}
+        )
+
+        assert answer == {}
+
 
 class TestItsFeatures:
     def test_a_save_is_kept_restarts_the_features_and_can_be_undone(self, dialog):

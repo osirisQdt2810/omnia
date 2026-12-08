@@ -19,10 +19,12 @@ from omnia.core.language.i18n import LANGUAGE_CODES
 
 logger = get_logger("assistant")
 
-#: A link to a glossary term (``[typing box](../glossary/README.md#typing-box)``), or to a
-#: heading of the same page (the glossary's own ``[card](#card)``): read as its words.
+#: A link to a glossary term (``[typing box](../glossary/README.md#typing-box)``; from a
+#: sample's study guide, ``../../guidance/glossary/…``), or to a heading of the same page (the
+#: glossary's own ``[card](#card)``): read as its words.
 _TERM_LINK = re.compile(
-    rf"(?<!!)\[([^\[\]]*)\]\((?:(?:\.\./)*{GuideCatalog.GLOSSARY}/[^)\s]*|#[^)\s]*)\)"
+    rf"(?<!!)\[([^\[\]]*)\]\((?:(?:\.\./)*(?:guidance/)?{GuideCatalog.GLOSSARY}/[^)\s]*"
+    r"|#[^)\s]*)\)"
 )
 #: Where a ``###`` entry starts (a glossary term, a sub-step): a passage keeps one together.
 _ENTRY = re.compile(r"\n(?=### )")

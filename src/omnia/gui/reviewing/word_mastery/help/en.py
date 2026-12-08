@@ -1106,9 +1106,10 @@ TEXT = HelpText(
         "heading": "Memory Stages",
         "intro": (
             "Card templates and relation cards follow how well you remember each card right "
-            "now, not how long its interval is. Any note type works, with no special field: "
-            "add it and give each card template a role. Click a setting's name for a full "
-            "explanation."
+            "now, not how long its interval is. Works with any note type: add it, then choose "
+            "what each of its card templates is for (its role; a role is not a field). To have "
+            "Memory Stages ask the question in a panel, pick which of your fields holds the "
+            "answer under Answer overlay. Click a setting's name for a full explanation."
         ),
         "language": "Language:",
         "glossary_button": "Glossary",
