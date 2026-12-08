@@ -24,6 +24,8 @@ logger = get_logger("assistant")
 _TERM_LINK = re.compile(
     rf"(?<!!)\[([^\[\]]*)\]\((?:(?:\.\./)*{GuideCatalog.GLOSSARY}/[^)\s]*|#[^)\s]*)\)"
 )
+#: Where a ``###`` entry starts (a glossary term, a sub-step): a passage keeps one together.
+_ENTRY = re.compile(r"\n(?=### )")
 
 
 class GuideSource:
@@ -122,18 +124,44 @@ class GuideSource:
     def paragraphs(cls, markdown: str) -> list[str]:
         """``markdown`` in pieces of at most :attr:`MAX_CHARS`, cut between paragraphs.
 
-        A paragraph longer than that is a piece of its own (never cut inside). The code
-        chunker cuts a repository's Markdown with it too.
+        A ``###`` entry (a glossary term: its explanation, picture and example) stays in one
+        piece when it fits; one that does not is cut between its paragraphs, and every piece
+        after the first starts with its heading again, so a part is never found without the
+        term it explains. A paragraph longer than the limit is a piece of its own (never cut
+        inside). The code chunker cuts a repository's Markdown with it too.
         """
         if len(markdown) <= cls.MAX_CHARS:
             return [markdown] if markdown.strip() else []
         chunks: list[str] = []
         current = ""
-        for paragraph in markdown.split("\n\n"):
-            if current and len(current) + len(paragraph) + 2 > cls.MAX_CHARS:
-                chunks.append(current)
-                current = ""
-            current = f"{current}\n\n{paragraph}" if current else paragraph
+        for entry in _ENTRY.split(markdown):
+            for piece in cls._entry_pieces(entry.strip("\n")):
+                if current and len(current) + len(piece) + 2 > cls.MAX_CHARS:
+                    chunks.append(current)
+                    current = ""
+                current = f"{current}\n\n{piece}" if current else piece
         if current.strip():
             chunks.append(current)
         return chunks
+
+    @classmethod
+    def _entry_pieces(cls, entry: str) -> list[str]:
+        """One ``###`` entry (or the text before the first) as pieces: whole when it fits,
+        else cut between paragraphs, each later piece led by the entry's heading."""
+        if not entry.strip():
+            return []
+        if len(entry) <= cls.MAX_CHARS:
+            return [entry]
+        heading = entry.split("\n", 1)[0] if entry.startswith("### ") else ""
+        pieces: list[str] = []
+        current = ""
+        for paragraph in entry.split("\n\n"):
+            if current and len(current) + len(paragraph) + 2 > cls.MAX_CHARS:
+                pieces.append(current)
+                # Led by the heading again, unless that alone would overflow the piece.
+                fits = len(heading) + len(paragraph) + 2 <= cls.MAX_CHARS
+                current = heading if heading and fits else ""
+            current = f"{current}\n\n{paragraph}" if current else paragraph
+        if current.strip():
+            pieces.append(current)
+        return pieces

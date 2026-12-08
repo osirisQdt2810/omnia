@@ -26,7 +26,26 @@
       "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
     }
   ],
+  "collection_config": {"activeCols": ["noteFld", "cardDue", "cardIvl"]},
   "notes": [
+    {
+      "key": "late",
+      "note_type": "Basic",
+      "fields": {"Front": "reluctant", "Back": "unwilling and hesitant"},
+      "memory": {"stability": 10, "recall": 0.6445, "difficulty": 8}
+    },
+    {
+      "key": "late_due",
+      "note_type": "Basic",
+      "fields": {"Front": "reluctant", "Back": "unwilling and hesitant"},
+      "overdue": [10, 50]
+    },
+    {
+      "key": "today",
+      "note_type": "Basic",
+      "fields": {"Front": "meticulous", "Back": "showing great attention to detail"},
+      "memory": {"stability": 10, "recall": 0.9, "difficulty": 8}
+    },
     {
       "key": "typed",
       "note_type": "Basic (type in the answer)",
@@ -116,6 +135,84 @@
         {"do": "wait", "ms": 300}
       ],
       "crop": "card"
+    },
+    {
+      "id": "04-browser",
+      "surface": "browser",
+      "cards": ["typed", "today", "late_due"],
+      "langs": ["en"],
+      "steps": [{"do": "table_width", "px": 420}]
+    },
+    {
+      "id": "05-card-info",
+      "surface": "browser",
+      "cards": ["late"],
+      "langs": ["en"],
+      "steps": [
+        {"do": "select", "cards": ["late"], "current": true},
+        {"do": "context_menu", "action": ["Info...", "Info…", "Info"]},
+        {"do": "wait", "ms": 1500}
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "06-new-interval",
+      "surface": "reviewer",
+      "cards": ["today"],
+      "langs": ["en"],
+      "steps": [{"do": "show_answer"}],
+      "crop": "bar"
+    },
+    {
+      "id": "07-late-bonus",
+      "surface": "reviewer",
+      "cards": ["late"],
+      "langs": ["en"],
+      "steps": [{"do": "show_answer"}],
+      "crop": "bar"
+    },
+    {
+      "id": "08-hard-cap",
+      "surface": "reviewer",
+      "cards": ["late"],
+      "langs": ["en"],
+      "enable": ["overdue_guard"],
+      "config": {"display_interval": {"show_interval": true}},
+      "steps": [{"do": "show_answer"}],
+      "crop": "bar"
+    },
+    {
+      "id": "09-trust-mark",
+      "surface": "settings",
+      "pane": "overdue_guard",
+      "enable": ["overdue_guard"],
+      "steps": [
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-field[data-key=trust_measured_from]').scrollIntoView({block: 'center'})"
+        },
+        {"do": "wait", "ms": 400}
+      ],
+      "crop": {"selector": ".omnia-field[data-key=trust_measured_from]", "pad": 8}
+    },
+    {
+      "id": "10-measured",
+      "surface": "reviewer",
+      "cards": ["typed"],
+      "enable": ["typed_accuracy"],
+      "steps": [
+        {"do": "type", "text": "fasinate"},
+        {"do": "enter"},
+        {"do": "wait", "ms": 600},
+        {"do": "click", "in": "bar", "selector": "button[data-plugin=grading_status]"},
+        {"do": "wait", "ms": 600}
+      ]
+    },
+    {
+      "id": "11-key-phrases-field",
+      "surface": "add",
+      "note": "routine",
+      "langs": ["en"]
     }
   ]
 }

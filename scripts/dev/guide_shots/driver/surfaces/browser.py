@@ -1,7 +1,8 @@
 """Anki's Browser on the shot's deck (:class:`BrowserSurface`).
 
 Opened as Browse opens it, searching the deck the shot's notes were dealt into. ``select`` picks
-rows (all of them, or the notes named), and ``context_menu`` opens the rows' right-click menu
+rows (all of them, or the notes named), ``table_width`` drags the splitter so the table is ``px``
+wide (its columns shown, the editor narrower), and ``context_menu`` opens the rows' right-click menu
 the way a right-click does, at the first selected row: Omnia's entries are added to it by their
 own hooks. With ``action`` (a name, or a list of names: the entry's words in each language) the
 entry is chosen from it, and the step waits until
@@ -61,7 +62,11 @@ class BrowserSurface:
         assert self._editor is not None
         return StepRunner(
             {PAGE: self._editor},
-            {"select": self._select, "context_menu": self._context_menu},
+            {
+                "select": self._select,
+                "table_width": self._table_width,
+                "context_menu": self._context_menu,
+            },
         )
 
     def framing(self, crop: Crop) -> Framing:
@@ -82,15 +87,17 @@ class BrowserSurface:
 
     # --- steps ------------------------------------------------------------------------
     def _select(self, step: Step) -> None:
-        """Select the rows of the notes ``cards`` names, or every row."""
+        """Select the rows of the notes ``cards`` names, or every row; with ``current``, the
+        first of them is also the current row, as a click makes it (the editor shows its note,
+        and the Cards menu's entries that need one, such as Info, are enabled)."""
         table = self._browser.table
+        model, view = table._model, table._view
         keys = list(step.arg("cards", []))
         if not keys:
             table.select_all()
         else:
             wanted = {self._notes[key] for key in keys}
             table.clear_selection()
-            model, view = table._model, table._view
             flags = (
                 QItemSelectionModel.SelectionFlag.Select
                 | QItemSelectionModel.SelectionFlag.Rows
@@ -99,7 +106,19 @@ class BrowserSurface:
                 index = model.index(row, 0)
                 if model.get_note_id(index) in wanted:
                     view.selectionModel().select(index, flags)
+        rows = view.selectionModel().selectedRows() if step.arg("current") else []
+        if rows:
+            view.selectionModel().setCurrentIndex(
+                rows[0], QItemSelectionModel.SelectionFlag.NoUpdate
+            )
         pump(800)
+
+    def _table_width(self, step: Step) -> None:
+        """Make the table ``px`` wide, the editor the rest, as dragging the splitter does."""
+        splitter = self._browser.form.splitter
+        width = int(step.arg("px"))
+        splitter.setSizes([width, max(0, sum(splitter.sizes()) - width)])
+        pump(300)
 
     def _context_menu(self, step: Step) -> None:
         """Right-click the first selected row; choose ``action`` from the menu, if named."""

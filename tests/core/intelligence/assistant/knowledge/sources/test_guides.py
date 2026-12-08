@@ -49,6 +49,32 @@ class TestPassages:
         assert all(len(p.text) <= GuideSource.MAX_CHARS for p in passages)
         assert len({p.id for p in passages}) == len(passages)
 
+    def test_a_term_s_parts_stay_in_one_passage(self):
+        # A glossary tab: each term's explanation, picture and example are read together.
+        term = (
+            "### {name}\n\n**What it is**\n\n{name} means " + "this " * 40 + "\n\n"
+            "![{name}](images/x.png)\n\n**Example**\n\nAn example of {name}."
+        )
+        text = "\n\n".join(term.format(name=f"Term{n}") for n in range(8))
+
+        passages = GuideSource.paragraphs(text)
+
+        assert len(passages) > 1
+        assert all(len(p) <= GuideSource.MAX_CHARS for p in passages)
+        for n in range(8):
+            [holder] = [p for p in passages if f"### Term{n}\n" in p]
+            assert f"An example of Term{n}." in holder and f"Term{n} means" in holder
+
+    def test_a_term_too_long_for_one_passage_leads_each_piece_with_its_name(self):
+        parts = [f"Part {n} " + "word " * 90 for n in range(6)]
+        text = "### Long term\n\n" + "\n\n".join(parts)
+
+        passages = GuideSource.paragraphs(text)
+
+        assert len(passages) > 1
+        assert all(p.startswith("### Long term\n\n") for p in passages)
+        assert all(len(p) <= GuideSource.MAX_CHARS for p in passages)
+
     def test_a_link_to_a_glossary_term_is_read_as_its_words(self):
         text = (
             "# Typing\n\n## Watch out\n\n"

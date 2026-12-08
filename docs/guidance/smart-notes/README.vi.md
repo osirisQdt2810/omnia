@@ -31,7 +31,7 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
      nó là Mặc định của Omnia với giọng **Tự nhận diện**.
    - Chưa biết viết gì? **✨ Auto-prompt** soạn sẵn các prompt.
 
-   ![Bảng Field: Definition, Example, Example audio và Picture, mỗi dòng có Tạo, Kiểu và Prompt](images/02-fields.vi.png)
+   ![Bảng Field cuộn sang phải: Kiểu, Prompt, Nhà cung cấp và Model của mỗi dòng, và Giọng của dòng âm thanh](images/02-fields.vi.png)
 
 4. **Lưu.** *Có thay đổi chưa lưu* hiện cạnh **Lưu** cho tới khi bạn lưu (`Ctrl+S`, `⌘S` trên macOS).
 5. **Thêm một note.** Trong cửa sổ Add của Anki, gõ `resilient` vào **Word** rồi bấm **✨** (hoặc

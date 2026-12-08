@@ -31,7 +31,7 @@ You set up a vocabulary note type, then add *resilient*.
      Omnia’s default with the **Auto-detect** voice.
    - Not sure what to write? **✨ Auto-prompt** drafts the prompts.
 
-   ![The Fields table: Definition, Example, Example audio and Picture, each with Generate, Type and Prompt](images/02-fields.png)
+   ![The Fields table scrolled right: each row's Type, Prompt, Provider and Model, and the sound row's Voice](images/02-fields.png)
 
 4. **Save.** *Unsaved changes* shows beside **Save** until you do (`Ctrl+S`, `⌘S` on macOS).
 5. **Add a note.** In Anki's Add window, type `resilient` in **Word** and press **✨** (or
