@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.intelligence.assistant.answering.prompting import ContextBudget
+from omnia.core.intelligence.providers.llm import ContextWindow
 
 
 class TestTheBudget:
@@ -29,6 +30,28 @@ class TestTheBudget:
         fields = set(ContextBudget.__dataclass_fields__)
 
         assert not fields & {"local", "general_anki"}
+
+
+class TestFittedToTheWindow:
+    def test_an_unknown_or_assumed_window_keeps_the_budget(self):
+        budget = ContextBudget()
+
+        assert budget.within(ContextWindow()) is budget
+        assert budget.within(ContextWindow(8192)) is budget
+
+    @pytest.mark.parametrize("budget", [ContextBudget(), ContextBudget.agent()])
+    def test_a_4096_window_shrinks_the_input_so_the_answer_still_fits(self, budget):
+        fitted = budget.within(ContextWindow(4096))
+
+        assert fitted.input_tokens < budget.input_tokens
+        assert fitted.input_tokens + fitted.reserve_tokens + 500 <= 4096
+        assert fitted.passages == budget.passages
+
+    def test_a_larger_window_grows_the_input_at_most_twice(self):
+        budget = ContextBudget.agent()
+
+        assert budget.within(ContextWindow(16384)).input_tokens == 6400
+        assert budget.within(ContextWindow(1_048_576)).input_tokens == 6400
 
 
 class TestLocal:

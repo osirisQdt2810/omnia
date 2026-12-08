@@ -7,7 +7,9 @@ let the question through, and the audit still runs last — the middle is a ReAc
 1. **A small pack** (:meth:`~.prompting.ContextBudget.agent`): the rules (with what each tool
    is for), the facts, the guides the question names (4 passages), the setup when shared, the
    thread, the question — and, last, to call the tools the question needs. No collection facts:
-   shown them, a small model answered a question about one word from its deck's counts.
+   shown them, a small model answered a question about one word from its deck's counts. The
+   pack, the loop's sizes and every answer's ``max_tokens`` are fitted to the model's context
+   window (``LLMProvider.context_window``; 8,192 tokens assumed when it is unknown).
 2. **The loop**: the model calls the tools the question needs (:class:`~..tools.AssistantToolbox`
    — read-only; which ones depends on what the learner lets it read), at most
    :attr:`~omnia.core.intelligence.assistant.agent.AgentPolicy.max_rounds` model calls, the last with no tool. Each tool
@@ -55,6 +57,7 @@ from omnia.core.intelligence.assistant.reply import AnswerEvent, Begin, Chunk, S
 from omnia.core.intelligence.assistant.tools import AssistantToolbox, ObservationScreen
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.language.i18n import Text
 
 logger = get_logger("assistant")
@@ -112,6 +115,7 @@ class AgentTurn(AnswerTurn):
     def run(self, request: TurnRequest, llm: Any) -> Iterator[AnswerEvent]:
         """Pack, loop, audit (see the module docstring)."""
         reach = AssistantToolbox.reach(request.collection)
+        window = self._window(llm)
         grounded = self._grounding.ground(
             request.text,
             verdict=request.verdict,
@@ -121,7 +125,7 @@ class AgentTurn(AnswerTurn):
             collection=request.collection,
             language=request.language,
             canary=self._canary,
-            budget=ContextBudget.agent(),
+            budget=ContextBudget.agent().within(window),
             tools=reach,
         )
         ledger = grounded.ledger
@@ -133,17 +137,19 @@ class AgentTurn(AnswerTurn):
             llm,
             registry,
             self._policy,
+            window=window,
             estimate=ContextBudget.tokens,
             screen=self._screen,
         )
         logger.info(
             "assistant: asking %s (local=%s) as an agent with %s and tools %s, about %d "
-            "tokens",
+            "tokens of a %s-token window",
             request.pick.label or "the default provider",
             request.pick.local,
             [slot.passage.id for slot in prompt.sources],
             list(registry.names),
             ContextBudget.tokens(prompt.text()),
+            window.context_tokens or "an unknown",
         )
         yield Begin(
             tuple(ledger.allowed().values()),
@@ -189,7 +195,9 @@ class AgentTurn(AnswerTurn):
             try:
                 draft.reset()
                 yield Step(_CITING, tool="", citations=tuple(ledger.allowed().values()))
-                text = yield from self._recite(llm, outcome, text, draft, request)
+                text = yield from self._recite(
+                    llm, outcome, text, draft, request, window
+                )
             except (ProviderError, AgentStoppedError) as exc:
                 # The first answer stands (the audit says what it lacks); a Stop ends here.
                 logger.info("assistant: the rewrite with markers failed: %s", exc)
@@ -235,6 +243,7 @@ class AgentTurn(AnswerTurn):
         text: str,
         draft: DraftStream,
         request: TurnRequest,
+        window: ContextWindow,
     ) -> Generator[AnswerEvent, None, str]:
         """Ask once more, with no tool, for the answer with its sources' markers."""
         messages = [
@@ -247,7 +256,7 @@ class AgentTurn(AnswerTurn):
             [],
             temperature=self._policy.temperature,
             max_tokens=self._policy.answer_tokens(
-                ContextBudget.tokens("\n".join(m.content for m in messages))
+                ContextBudget.tokens("\n".join(m.content for m in messages)), window
             ),
         )
         rewritten = ""

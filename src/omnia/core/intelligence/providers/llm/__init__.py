@@ -9,11 +9,13 @@ Modules:
 - ``base``: LLM provider interface (adapted from vio-ai's ``LLMProvider``).
 - ``chat``: Chat with tools: the messages, the tools a model may call, the turn it answers with
   (ADR-070).
+- ``context_window``: :class:`ContextWindow`, how many tokens one request to a model may hold.
 - ``gemini``: Google Gemini, a package: the AI Studio provider (``api``), the Vertex AI one
   (``vertex``, the provider vio-ai uses in production) and their tool wire.
 - ``openai_compatible``: OpenAI-compatible LLM provider (OpenAI, OpenRouter, or any compatible
   endpoint), a package: the provider, its stream decoder and its tool wire.
 - ``registry``: The LLM binding of the generic provider registry.
+- ``window_cache``: :class:`WindowCache`, each model's window, read once per process.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from omnia.core.intelligence.providers.llm.chat import (
     ToolCall,
     ToolSpec,
 )
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.intelligence.providers.llm.registry import (
     available_keyless_llm_providers,
     available_llm_providers,
@@ -127,6 +130,7 @@ __all__ = [
     "ChatMessage",
     "ChatStreamItem",
     "ChatTurn",
+    "ContextWindow",
     "LLMProvider",
     "StreamChunk",
     "ToolCall",

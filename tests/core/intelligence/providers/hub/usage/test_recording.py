@@ -19,6 +19,7 @@ from omnia.core.intelligence.providers.llm.base import (
     StreamChunk,
 )
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from tests.conftest import FakeHttpClient, FakeLLMProvider, FakeTTSProvider
 
 
@@ -45,6 +46,10 @@ class _TracingLLM(FakeLLMProvider):
     def __init__(self) -> None:
         super().__init__(text="out", image=b"PNG")
         self.entered: list[str] = []
+
+    def context_window(self, model=""):
+        self.entered.append("context_window")
+        return ContextWindow(16384, 0)
 
     def generate_text(self, prompt, *, system=None, temperature=None, max_tokens=None):
         self.entered.append("generate_text")
@@ -404,6 +409,7 @@ class TestRecordingProviderForwardsEveryPublicMethod:
     # One call per public method. A new interface method with no entry here fails the first
     # test below — deliberately: adding a method is the moment to decide how it is forwarded.
     _CALLS = {
+        "context_window": lambda p: p.context_window("m"),
         "generate_text": lambda p: p.generate_text("hi"),
         "generate_text_with_usage": lambda p: p.generate_text_with_usage("hi"),
         "generate_cached_text": lambda p: p.generate_cached_text(
@@ -427,6 +433,7 @@ class TestRecordingProviderForwardsEveryPublicMethod:
     # usage from the call's return value instead of the racy shared ``last_usage``. Everything
     # else must land in its own name — anything landing somewhere else is a bypassed override.
     _ENTRY_POINT = {
+        "context_window": "context_window",
         "generate_text": "generate_text_with_usage",
         "generate_text_with_usage": "generate_text_with_usage",
         "generate_cached_text": "generate_cached_text",
@@ -466,11 +473,20 @@ class TestRecordingProviderForwardsEveryPublicMethod:
                 "(or the provider is being called twice)"
             )
 
+    #: Public methods that read rather than generate: they record nothing.
+    _READS = frozenset({"context_window"})
+
     def test_each_one_records_exactly_one_usage_row(self):
         for name in self._public_methods():
             rec = _FakeRecorder()
             self._CALLS[name](RecordingLLMProvider(_TracingLLM(), rec, model="m"))
-            assert len(rec.calls) == 1, f"{name} recorded {len(rec.calls)} rows"
+            rows = 0 if name in self._READS else 1
+            assert len(rec.calls) == rows, f"{name} recorded {len(rec.calls)} rows"
+
+    def test_the_window_is_the_wrapped_providers(self):
+        wrapper = RecordingLLMProvider(_TracingLLM(), _FakeRecorder(), model="m")
+
+        assert wrapper.context_window() == ContextWindow(16384, 0)
 
 
 class TestRecordsCachedPrompts:

@@ -4,7 +4,9 @@
 the model:
 
 1. The model is asked with the conversation and the tools it may call; it may write
-   :meth:`~.policy.AgentPolicy.answer_tokens`, what the conversation leaves of the context.
+   :meth:`~.policy.AgentPolicy.answer_tokens`, what the conversation leaves of the model's
+   window (the policy's sizes fitted to that window first, :meth:`~.policy.AgentPolicy.within`;
+   an unknown window is assumed to be 8,192 tokens).
 2. When it asks for tools, each call is checked (:meth:`~.registry.ToolRegistry.check`) and run,
    in order; several in one turn are all answered. An unknown tool, unreadable or wrong
    arguments, a refused tool or one more than :attr:`~.policy.AgentPolicy.max_calls` is
@@ -54,6 +56,7 @@ from omnia.core.intelligence.providers.llm.chat import (
     ToolCall,
     ToolSpec,
 )
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 
 logger = get_logger("agent")
 
@@ -94,7 +97,8 @@ class AgentLoop:
     Args:
         model: The chat model.
         registry: The tools it may call.
-        policy: The run's limits (the defaults when None).
+        policy: The run's limits (the defaults when None), fitted to ``window``.
+        window: The model's context window (unknown when None: 8,192 tokens are assumed).
         clock: Seconds, monotonic (the time limit, the trace).
         estimate: How many tokens a text is, about (characters / 3.5 by default).
         screen: Applied to every observation before the model reads it (none by default).
@@ -106,20 +110,22 @@ class AgentLoop:
         registry: ToolRegistry,
         policy: Optional[AgentPolicy] = None,
         *,
+        window: Optional[ContextWindow] = None,
         clock: Callable[[], float] = time.monotonic,
         estimate: Optional[Callable[[str], int]] = None,
         screen: Optional[Callable[[str], str]] = None,
     ) -> None:
         self._model = model
         self._registry = registry
-        self._policy = policy or AgentPolicy()
+        self._window = window or ContextWindow()
+        self._policy = (policy or AgentPolicy()).within(self._window)
         self._clock = clock
         self._estimate = estimate or (lambda text: int(len(text) / 3.5) + 1)
         self._screen = screen
 
     @property
     def policy(self) -> AgentPolicy:
-        """The run's limits."""
+        """The run's limits, fitted to the model's window."""
         return self._policy
 
     def run(
@@ -216,7 +222,7 @@ class AgentLoop:
             list(transcript),
             list(specs),
             temperature=self._policy.temperature,
-            max_tokens=self._policy.answer_tokens(self._size(transcript)),
+            max_tokens=self._policy.answer_tokens(self._size(transcript), self._window),
         )
         try:
             for item in stream:
