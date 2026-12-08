@@ -4878,3 +4878,19 @@ ADR-023 made a rule of thumb (`yields_to_measured=True`) step aside for any meas
 - **Force Again for long Hards (the old default)**: rejected; it records lapses that may not have happened.
 - **Treating measured grades like presses**: rejected; a perfect typed answer after 60 days would be punished.
 - **A fixed N-day cap**: rejected for a dynamic `old × factor`, which scales with how well the card was known.
+
+## ADR-085: An endpoint card holds one API key; the server says what it may do (supersedes the optional admin key of ADR-075/ADR-076)
+**Date:** 2026-12-08
+**Status:** Accepted
+
+### Context
+ADR-075/076 gave a remote endpoint card an optional second field, "Admin key", used for downloads and removals while the API key served requests. An endpoint already knows what each key may do: omnia-infer 0.8 reports `can_manage` for the key it receives, and an admin key also serves `/v1`. The second field only duplicated that.
+
+### Decision
+- One key field per card ("API key"); every call (server check, listing, download, removal, requests) sends it. Download and 🗑 appear only when the server reports `can_manage` for that key; the card says "This key can download and remove models." or "This key can use installed models only."
+- `admin_token` is no longer written. Synced config read-time fallback: a card with only an `admin_token` reads it as its API key; with both, `api_key` wins (ADR-024 style, never written back).
+- This computer's own omnia-infer card keeps the managed key as its API key.
+
+### Consequences
+- (+) One concept for the learner; the server, not the card, decides permissions.
+- (−) A server owner who wants a card to manage models must paste an admin-scoped key as the card's only key.
