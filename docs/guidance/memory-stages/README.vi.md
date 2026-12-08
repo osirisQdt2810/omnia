@@ -3,8 +3,9 @@
 ## Cách dùng
 
 Memory Stages hỏi mỗi thẻ bằng trắc nghiệm, gợi ý hay tự nhớ, theo mức bạn nhớ nó ngay lúc này:
-bốn lựa chọn khi khả năng nhớ dưới 75%, một gợi ý tới 90%, một ô gõ từ 90%. Thẻ bắt đầu lung lay sẽ
-tự quay về câu hỏi dễ hơn. Nó dùng được với mọi [note type](../glossary/README.vi.md#note-type) bạn thêm vào.
+bốn lựa chọn khi khả năng nhớ dưới **Hỏi có gợi ý từ khả năng nhớ** (mặc định 75%)<!-- setting: word_mastery.cued_from -->,
+một gợi ý tới **Tự nhớ ra từ khả năng nhớ** (mặc định 90%)<!-- setting: word_mastery.produce_from -->, một ô gõ từ mức đó.
+Thẻ bắt đầu lung lay sẽ tự quay về câu hỏi dễ hơn. Nó dùng được với mọi [note type](../glossary/README.vi.md#note-type) bạn thêm vào.
 
 Với mỗi note type, bạn đặt hai thứ riêng biệt:
 
@@ -13,64 +14,86 @@ Với mỗi note type, bạn đặt hai thứ riêng biệt:
 | **Một vai trò cho mỗi card template** | [card template](../glossary/README.vi.md#card-template) đó dùng để làm gì. Vai trò không phải là field: note type của bạn không cần field nào tên Core hay Truth. | *Meaning → Word* là **Truth** |
 | **Các field của khung hỏi đáp** (không bắt buộc) | [field](../glossary/README.vi.md#field) nào **của bạn** chứa đáp án, và gợi ý hay đáp án sai nếu bạn có. Khi đó Memory Stages tự hỏi trong một khung dưới thẻ. | **Field đáp án**: *Word* |
 
-Bạn thiết lập một note type từ vựng đơn giản, *Vocab*, có các field *Word*, *Meaning* và *Synonym*,
-và hai card template: *Meaning → Word* (mặt trước `{{Meaning}}`) và *Synonym*. Bạn theo dõi từ
-*resilient*:
+Bạn thiết lập một note type từ vựng đơn giản, *Vocab*, có các field *Word*, *Meaning* và *Synonym*.
+Mỗi note tạo ba thẻ:
+
+| Thẻ | Vai trò | Hỏi gì | Ai chấm |
+|---|---|---|---|
+| *Meaning → Word* (mặt trước `{{Meaning}}`) | **Truth** | chính từ đó, trong khung: bốn lựa chọn, gợi ý, rồi ô gõ | lựa chọn hoặc chữ bạn gõ |
+| *Word → Meaning* (mặt trước `{{Word}}`) | **Core** | nghĩa của từ, do template của nó hỏi | nút bạn bấm |
+| *Synonym* (mặt trước: từ và nghĩa của nó) | **Relation** | một từ cùng nghĩa | nút bạn bấm |
+
+Bạn theo dõi từ *resilient*:
 
 1. **Thêm note type.** *Tools → Omnia* → **Memory Stages**. Gõ một phần tên của nó vào **Tìm note
    type…** rồi nhấn **Thêm**. Bấm vào tên của bất kỳ cài đặt nào trên trang để mở phần trợ giúp.
 
    ![Trang của Memory Stages: ô tìm note type và nút Thêm](images/01-add.vi.png)
-2. **Gán vai trò cho từng card template.** *Meaning → Word* hỏi chính từ đó: đặt nó là **Truth
-   (thẻ gõ)**, thẻ mà mức bạn nhớ note được đọc từ đó. *Synonym* hỏi về các từ liên quan: đặt nó là
-   **Relation**. Mỗi vai trò cần gì: [Thiết lập một note type](setup.vi.md).
+2. **Gán vai trò cho từng card template.** *Meaning → Word* hỏi chính từ đó: **Truth (thẻ gõ)**,
+   thẻ mà mức bạn nhớ note được đọc từ đó. *Word → Meaning* là **Core**: bỏ chọn **Khung** của nó,
+   vì mặt trước đã hiện từ. *Synonym* là **Relation**. Mỗi vai trò cần gì:
+   [Thiết lập một note type](setup.vi.md).
 
-   ![Card template và vai trò: Meaning → Word là Truth, Synonym là Relation](images/02-roles.vi.png)
+   ![Card template và vai trò: Truth, Core đã tắt Khung, và Relation](images/02-roles.vi.png)
 3. **Chọn field đáp án.** Trong **Khung hỏi đáp**, đặt **Field đáp án** là *Word*. Tạm để các ô
    khác ở *(không chọn…)*: mỗi ô ghi trong ngoặc nó làm gì khi không có field.
 
    ![Khung hỏi đáp với Field đáp án là Word, các ô khác ở (không chọn…)](images/03-overlay.vi.png)
 4. **Đọc phần kiểm tra.** Mỗi thay đổi được lưu ngay khi bạn làm, kèm **Hoàn tác** trong thông báo
    cho biết đã lưu. **Kiểm tra note type này** cho biết những gì trông chưa đúng; ở đây nó ghi
-   *Không thấy vấn đề nào.*
-   - Thiết lập không chạy được thì không được lưu: ghi chú dưới phần đầu trang nói vì sao
-     (*Chưa lưu — …*). Sửa lại, nó sẽ được lưu.
-   - Thiết lập chỉ trông chưa ổn thì vẫn được lưu, và ghi chú nói cần xem gì.
+   *Không thấy vấn đề nào.* Thiết lập không chạy được thì không được lưu: ghi chú dưới phần đầu
+   trang nói vì sao (*Chưa lưu — …*). Thiết lập chỉ trông chưa ổn thì vẫn được lưu, kèm điều cần xem.
 
    ![Kiểm tra note type này: Không thấy vấn đề nào](images/04-check.vi.png)
-5. **Ngày đầu: chọn một trong bốn.** Thẻ mới hỏi bằng trắc nghiệm: *Word* và từ của ba note khác.
-   Chọn sai thì nút chuyển đỏ, đáp án đúng chuyển xanh; khoảng một giây sau thẻ lật. Đúng là Good
-   (Hard nếu quá **Trả lời chậm khi quá**, 60 giây), sai là Again.
+5. **Truth, ngày đầu: chọn một trong bốn.** Thẻ *Meaning → Word* mới hỏi bằng trắc nghiệm: *Word*
+   và từ của ba note khác. Chọn sai thì nút chuyển đỏ, đáp án đúng chuyển xanh; khoảng một giây sau
+   thẻ lật. Đúng là Good (Hard sau **Trả lời chậm khi quá**, mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->, sai là Again.
 
    ![Câu hỏi với bốn nút: lựa chọn sai màu đỏ, "resilient" màu xanh](images/05-choice.vi.png)
-6. **Vài lần ôn sau: có gợi ý.** Khả năng nhớ của bạn từ 75% tới 90% (**Hỏi có gợi ý từ khả năng
-   nhớ**): khung hiện các chữ cái đầu, *r________*. Nhớ lại, nhấn **Xem đáp án**, rồi tự chấm.
+6. **Truth, vài lần ôn sau: có gợi ý.** Giữa hai mốc ở phần mở đầu, khả năng nhớ đủ cao cho một
+   gợi ý: khung hiện các chữ cái đầu, *r________*. Nhớ lại, nhấn **Xem đáp án**, rồi tự chấm.
 
    ![Câu hỏi với gợi ý "r________" và nút Xem đáp án](images/06-cued.vi.png)
-7. **Khi đã thuộc: tự gõ.** Từ 90% (**Tự nhớ ra từ khả năng nhớ**), khung chỉ còn một ô trống. Gõ
-   từ rồi nhấn `Enter`. Chữ hoa và dấu câu không quan trọng; chính tả thì có. `Enter` ở ô trống
-   nghĩa là "tôi không biết": Again.
+7. **Truth, khi đã thuộc: tự gõ.** Từ mốc thứ hai, khung chỉ còn một ô trống. Gõ từ rồi nhấn
+   `Enter`. Chữ hoa và dấu câu không quan trọng; chính tả thì có. `Enter` ở ô trống nghĩa là "tôi
+   không biết": Again.
 
    ![Câu hỏi với một ô gõ trống và nút Kiểm tra](images/07-produce.vi.png)
+8. **Core: nhớ lại nghĩa.** *Word → Meaning* đến như một thẻ mới từ ngày đầu, như mọi thẻ. Template
+   của nó hỏi: mặt trước hiện *resilient*. Nhớ lại nghĩa, nhấn **Show Answer**, rồi tự chấm. Khi
+   chưa thẻ Truth nào được ôn, thẻ Core yếu nhất đại diện cho note.
 
-### Một thẻ qua các tuần
+   ![Mặt sau Word → Meaning: resilient và nghĩa của nó](images/08-core.vi.png)
+9. **Relation: nêu một từ đồng nghĩa, khi từ đã vững.** *Synonym* bị
+   [tạm hoãn](../glossary/README.vi.md#tạm-hoãn) tới khi thẻ Truth đạt
+   **Mở khóa thẻ quan hệ: stability của từ tối thiểu** (mặc định 21 ngày)<!-- setting: word_mastery.unlock_stability_days --> và
+   **Mở khóa thẻ quan hệ: khả năng nhớ của từ tối thiểu** (mặc định 85%)<!-- setting: word_mastery.unlock_retrievability -->. Sau đó nó
+   đến cùng các thẻ mới kế tiếp. Template của nó hỏi; nói một từ đồng nghĩa, xem đáp án, tự chấm.
 
-| Khi nào (lần nào cũng Good) | Khả năng nhớ | Khung hỏi | Bạn |
+   ![Mặt sau thẻ Synonym: resilient, nghĩa của nó, và tough](images/09-relation.vi.png)
+
+### Mọi thẻ của note qua các tuần
+
+| Khi nào (lần nào cũng Good) | *Meaning → Word* (Truth) | *Word → Meaning* (Core) | *Synonym* (Relation) |
 |---|---|---|---|
-| Ngày 1, và khi đang học | thẻ mới | bốn lựa chọn | bấm một |
-| Các lần ôn đầu | 75% tới 90% | một gợi ý | nhớ lại, **Xem đáp án**, tự chấm |
-| Các lần ôn sau | từ 90% | một ô gõ | gõ từ, `Enter` |
-| Sau kỳ nghỉ | dưới 75% | lại bốn lựa chọn | bấm một |
+| Ngày 1, và khi đang học | bốn lựa chọn: bấm một | template của nó hỏi; bạn chấm | bị khóa |
+| Các lần ôn đầu | một gợi ý: nhớ lại, tự chấm | như trên | bị khóa |
+| Các lần ôn sau | một ô gõ: gõ từ | như trên | mở khóa khi thẻ Truth đã vững |
+| Sau kỳ nghỉ | lại bốn lựa chọn | như trên | chờ trong lúc note còn lung lay |
 
 Vào ngày đến hạn, thẻ ở quanh 90%. Một lần Again đưa các lựa chọn trở lại tới khi học lại xong.
-Memory Stages còn báo cho card template một [giai đoạn](terms.vi.md#giai-đoạn): *meaning* lúc đầu, *usage* từ khi
-[stability](../glossary/README.vi.md#fsrs-stability-và-retrievability) đạt 4 ngày và 80%, *transfer*
-từ 21 ngày và 85%. Template của riêng bạn có thể đi theo nó ([Cho người viết template](templates.vi.md)).
+Memory Stages còn báo cho mọi card template một [giai đoạn](terms.vi.md#giai-đoạn): *meaning* lúc đầu,
+*usage* từ **Giai đoạn usage: stability tối thiểu** (mặc định 4 ngày)<!-- setting: word_mastery.usage_stability_days --> của
+[stability](../glossary/README.vi.md#fsrs-stability-và-retrievability) và
+**Giai đoạn usage: khả năng nhớ tối thiểu** (mặc định 80%)<!-- setting: word_mastery.usage_retrievability -->, *transfer* từ
+**Giai đoạn transfer: stability tối thiểu** (mặc định 21 ngày)<!-- setting: word_mastery.transfer_stability_days --> và
+**Giai đoạn transfer: khả năng nhớ tối thiểu** (mặc định 85%)<!-- setting: word_mastery.transfer_retrievability -->. Template
+của riêng bạn có thể đi theo nó ([Cho người viết template](templates.vi.md)).
 
-Thẻ **Relation** của note bị [tạm hoãn](../glossary/README.vi.md#tạm-hoãn) tới khi thẻ Truth đạt 21
-ngày và 85%. Sau đó mỗi ngày vài note được mở khóa (**Số từ mở khóa mỗi ngày**, 10), và **Card vừa
-mở được học trước** trong thẻ mới. Vào ngày note lung lay (dưới 80%, hoặc vừa sai hôm nay), các thẻ
-quan hệ của nó chờ tới ngày mai.
+Mỗi ngày vài note được mở khóa (**Số từ mở khóa mỗi ngày**, mặc định 10)<!-- setting: word_mastery.daily_unlock_cap -->, và
+**Card vừa mở được học trước** trong thẻ mới. Vào ngày note lung lay (dưới
+**Tạm giữ thẻ quan hệ khi khả năng nhớ dưới**, mặc định 80%)<!-- setting: word_mastery.hold_below -->, hoặc vừa sai hôm nay, các
+thẻ quan hệ của nó chờ tới ngày mai.
 
 ## Lưu ý
 

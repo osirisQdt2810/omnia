@@ -5,7 +5,8 @@ everything else, so it is drawn as HTML on Omnia's tokens rather than by ``QText
 Markdown library ships with the add-on and none may be pip-installed (vendored deps are
 pure-Python and few), so this draws exactly the subset the guides use, and nothing it does
 not know: headings, paragraphs, bullet and numbered lists (nested by indentation), quotes,
-pipe tables, fenced code, rules, and inline code, bold, italic, links and images.
+pipe tables, fenced code, rules, and inline code, bold, italic, links and images. A hidden
+note (``<!-- … -->``) in prose is dropped.
 
 EVERYTHING is escaped before any of it becomes markup: raw HTML in a guide is shown as text,
 never let in. A link is drawn without a target the page would follow; the page sends where it
@@ -25,6 +26,7 @@ from collections.abc import Callable
 from typing import Optional
 
 from omnia.core.language.guides.sections import CODE as _CODE
+from omnia.core.language.guides.sections import COMMENT as _COMMENT
 from omnia.core.language.guides.sections import HEADING as _HEADING
 from omnia.core.language.guides.sections import LINK as _LINK
 from omnia.core.language.guides.sections import GuideSections
@@ -239,7 +241,9 @@ class GuideMarkdown:
         return _HELD.sub(lambda m: held[int(m.group(1))], _emphasis("".join(parts)))
 
     def _links(self, text: str, hold: Callable[[str], str]) -> str:
-        """``text`` escaped, each link and image drawn and held by ``hold``."""
+        """``text`` escaped, each link and image drawn and held by ``hold``; a hidden note
+        (``<!-- … -->``) is dropped."""
+        text = _COMMENT.sub("", text)
         parts: list[str] = []
         at = 0
         for match in _LINK.finditer(text):
