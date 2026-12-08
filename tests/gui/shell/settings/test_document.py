@@ -140,6 +140,19 @@ class TestThePage:
 
         assert 'data-view="overview" data-pane=""' in html
 
+    def test_the_place_a_language_switch_hands_over_is_in_the_page(self):
+        place = {"tab": "", "scroll": 40, "guide": {"id": "auto_flip", "pages": []}}
+
+        html = build_settings_html(_groups(), dark=False, view="auto_flip", place=place)
+
+        assert (
+            'window.__OMNIA_PLACE = {"tab": "", "scroll": 40, "guide": '
+            '{"id": "auto_flip", "pages": []}};' in html
+        )
+
+    def test_without_a_place_the_page_opens_at_the_top(self):
+        assert "window.__OMNIA_PLACE = null;" in build_settings_html([], dark=False)
+
     def test_dark_flag_selects_dark_body_class(self):
         assert '<body class="omnia-dark"' in build_settings_html([], dark=True)
         assert '<body class="omnia-light"' in build_settings_html([], dark=False)

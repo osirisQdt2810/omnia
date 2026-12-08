@@ -6,9 +6,15 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 
 - **Mở một hướng dẫn trong Omnia:** Tools → Omnia → tính năng trên thanh bên → **Hướng dẫn** ở
   góc trên bên phải trang của nó. **← Cài đặt** đưa phần cài đặt trở lại.
+- **Một thuật ngữ có liên kết mở trang của nó ngay tại chỗ.** Nút quay lại khi đó ghi nơi nó đưa
+  bạn về (ví dụ **← Hướng dẫn Grading Status**) và trả bạn về đúng tab, đúng chỗ đang đọc.
 - **Cài đặt có ⓘ còn nhiều điều để nói.** Rê chuột lên ⓘ, hoặc bấm vào nó. Esc để đóng.
 - **Tiếng Anh hay tiếng Việt:** công tắc **EN | VI** ở cuối thanh bên đổi ngôn ngữ của Omnia ở
-  mọi nơi, kể cả các hướng dẫn này.
+  mọi nơi, kể cả các hướng dẫn này. Bạn vẫn ở nguyên chỗ cũ: cùng trang, cùng tab, cùng hướng
+  dẫn.
+- **Thay đổi chưa lưu giữ bạn lại trang của nó.** Khi một trang còn thay đổi chưa lưu, Omnia nhắc
+  bạn lưu hoặc hoàn lại trước khi sang trang khác. Hướng dẫn và thuật ngữ vẫn mở được, và thay
+  đổi của bạn vẫn còn khi bạn quay lại.
 - **Thử điều mới trên một profile phụ trước:** File → Switch Profile → Add.
 
 ![Hướng dẫn của Cultivation đọc ngay trên trang của nó: mỗi phần một tab, và nút quay lại cài đặt](images/guide-pane.vi.png)
