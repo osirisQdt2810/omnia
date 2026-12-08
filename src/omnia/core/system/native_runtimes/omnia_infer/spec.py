@@ -62,10 +62,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: while the body's ``model`` stays the bare id. An admin key downloads a model's weights with
 #: ``POST /admin/models/{id}/fetch`` and removes them with ``DELETE ?part=weights``; any key
 #: lists ``/admin/models`` (a use-only key sees what is installed, ``can_manage`` false), and
-#: a model not installed in the mode asked for is ``404 model_not_installed``.
-VERSION = "0.8.0"
+#: a model not installed in the mode asked for is ``404 model_not_installed``. **0.8.1** holds the
+#: home with an OS file lock, so a lock left by a gateway that died never blocks a new one.
+VERSION = "0.8.1"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "89f71753aad434e0156dd531339236083d7280b8141a47f3e11711b812867b3a"
+_SHA256 = "703646e986c39402f944c05a6019f9755a1c29c3443265971863d1664132460e"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
