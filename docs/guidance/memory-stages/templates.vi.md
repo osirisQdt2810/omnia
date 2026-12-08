@@ -56,7 +56,7 @@ thẻ:
 
    | Kết quả | Điểm |
    |---|---|
-   | đúng hết | Good, hoặc Hard nếu quá **Trả lời chậm khi quá** (60 giây) |
+   | đúng hết | Good, hoặc Hard nếu quá **Trả lời chậm khi quá** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms --> |
    | đúng một phần | Hard |
    | không đúng câu nào | Again |
    | không hỏi gì: `0:0` (lần này chỉ có gợi ý) | nút bạn bấm |
@@ -68,7 +68,7 @@ thẻ:
   khóa mới; không khóa nào bị đổi tên hay bị bỏ.
 - **Điểm được báo thay cho mọi nút**, kể cả Again, Easy và Good của Auto Flip. Nó thắng điểm của
   Typing Accuracy trên cùng thẻ. Trên thẻ quá hạn, Overdue Guard chỉ giữ nó khi tỉ lệ đúng đạt
-  [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) (mặc định 100%), và không bao giờ đổi nó thành Again.
+  [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) (mặc định 100%)<!-- setting: overdue_guard.trust_measured_from -->, và không bao giờ đổi nó thành Again.
 - **Điểm gửi từ bản xem trước hay Card Layout bị bỏ qua.** Chỉ thẻ trong màn hình ôn được chấm.
 - **Điểm được báo bị quên** khi thẻ tiếp theo hiện ra. Nhấn nút trả lời khi câu hỏi còn hiện thì
   không chấm gì và vẫn giữ điểm đó.

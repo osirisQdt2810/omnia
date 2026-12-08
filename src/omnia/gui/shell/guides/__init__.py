@@ -10,4 +10,6 @@ Modules:
 - ``view``: One guide page drawn natively: a Markdown page, in Omnia's one interface language.
 - ``windows``: The guide windows one window has opened: one per feature, raised when asked for
   again.
+- ``your_values``: The learner's settings, as a guide page shown in the settings window reads
+  them.
 """
