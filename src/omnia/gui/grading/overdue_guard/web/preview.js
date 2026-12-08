@@ -123,6 +123,10 @@
         out.appendChild(el("span", "omnia-og-out-k", t("Anki receives", "Anki nhận")));
         out.appendChild(gradeChip(answer.final, true));
         out.appendChild(el("span", "omnia-og-out-n", answer.outcome || ""));
+        if (answer.estimate) {
+          out.appendChild(omniaInfoMarker(t("How the days are estimated", "Cách ước lượng số ngày"),
+            answer.estimate));
+        }
       }
 
       function ask() {

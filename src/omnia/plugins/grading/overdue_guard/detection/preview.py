@@ -120,6 +120,7 @@ class GradePath:
             },
             "final": _grade(final),
             "outcome": self._outcome(final),
+            "estimate": self._estimate_help(),
         }
 
     def _cap_note(self) -> str:
@@ -194,6 +195,55 @@ class GradePath:
             hard=day_count(round(card.hard_days())),
             days=pressed_days,
         )
+
+    def _estimate_help(self) -> str:
+        """How the days the page shows are estimated, worked through for this example card.
+
+        The ⓘ after the outcome line: the same SM-2 sums :meth:`ExampleCard.days_after` makes,
+        with the card's own numbers, so the reader can check every "about".
+        """
+        card = self._card
+        interval, late = _plain(card.interval), _plain(card.late)
+        return "\n\n".join(
+            (
+                t(
+                    "This page has no real card, so the days are estimated with Anki's default "
+                    "SM-2 deck options: Starting ease 2.5, Hard interval 1.2, Easy bonus 1.3.",
+                    "Trang này không có thẻ thật, nên số ngày được ước lượng theo tuỳ chọn deck "
+                    "SM-2 mặc định của Anki: Starting ease 2.5, Hard interval 1.2, Easy bonus 1.3.",
+                ),
+                t(
+                    "• Good: (interval + half the days late) × 2.5 = ({interval} + {late} / 2) × "
+                    "2.5 ≈ {good}. Remembering a late card earns half the delay.\n"
+                    "• Hard: interval × 1.2, at least one day more = {hard}. Days late do not "
+                    "count.\n"
+                    "• Easy: (interval + days late) × 2.5 × 1.3 = ({interval} + {late}) × 2.5 × "
+                    "1.3 ≈ {easy}.",
+                    "• Good: (interval + một nửa số ngày trễ) × 2.5 = ({interval} + {late} / 2) × "
+                    "2.5 ≈ {good}. Nhớ được một thẻ trễ thì được cộng một nửa số ngày trễ.\n"
+                    "• Hard: interval × 1.2, ít nhất thêm một ngày = {hard}. Ngày trễ không được "
+                    "tính.\n"
+                    "• Easy: (interval + số ngày trễ) × 2.5 × 1.3 = ({interval} + {late}) × 2.5 × "
+                    "1.3 ≈ {easy}.",
+                    interval=interval,
+                    late=late,
+                    good=day_count(round(card.days_after(3))),
+                    hard=day_count(round(card.hard_days())),
+                    easy=day_count(round(card.days_after(_EASE_EASY))),
+                ),
+                t(
+                    "Other deck options, or FSRS, give other days. Whether the card is overdue, "
+                    "and whether Hard would wait too long, follow the real rule.",
+                    "Tuỳ chọn deck khác, hoặc FSRS, sẽ cho số ngày khác. Việc thẻ có bị coi là "
+                    "quá hạn không, và Hard có chờ quá lâu không, vẫn theo đúng quy tắc thật.",
+                ),
+            )
+        )
+
+
+def _plain(days: float) -> str:
+    """A day count as the sums show it: ``10`` for a whole number, else ``12.5``."""
+    return str(int(days)) if float(days).is_integer() else f"{days:g}"
 
 
 def _grade(ease: int) -> dict[str, Any]:
