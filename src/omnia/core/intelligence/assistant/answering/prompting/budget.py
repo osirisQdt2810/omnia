@@ -10,7 +10,9 @@ budget::
                       ≤ 16 sources in all (ADR-069)
     facts             the features the question or its collection facts are about
     collection        ≤ 2,000 chars of the learner's collection (when shared)
-    history           2 turns, ≤ 1,000 chars
+    history           2 turns, ≤ 1,000 chars (a long answer cut to the lines the next
+                      question is about, :mod:`..follow_up`)
+    carried           a follow-up shows again up to 3 passages the last answer cited
     input             ≈ 6,000 tokens
     answer            500 tokens at 0.2
     general Anki      a labelled [ANKI] paragraph, for a question about Anki
@@ -31,7 +33,7 @@ of a budget.
 
 **The agent's pack** (:meth:`ContextBudget.agent`, ADR-070) is smaller: 4 guide passages, no
 code, template or note passage and no collection facts (its tools read the decks), about 3,200
-tokens. The agent reads the rest with its tools, and
+tokens; a follow-up's carried passages and the history are the same as the one call's. The agent reads the rest with its tools, and
 their results share the request: 6,000 tokens in all (``AgentPolicy.input_tokens``) leave room
 for three rounds of results within omnia-infer's 8,192.
 
@@ -73,6 +75,8 @@ class ContextBudget:
     sources: int = 16
     history_turns: int = 2
     history_chars: int = 1000
+    #: The passages the last answer cited, shown again with a follow-up (:mod:`..follow_up`).
+    carried: int = 3
     collection_chars: int = 2000
     input_tokens: int = 6000
     max_tokens: int = 500
@@ -99,7 +103,6 @@ class ContextBudget:
             code_passages=0,
             max_code_passages=0,
             card_sources=False,
-            history_chars=600,
             collection_chars=0,
         )
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -113,6 +114,22 @@ class TestAsking:
         assert rig.service.asked[1]["previous"] == "How do I pause Auto Flip?"
         assert (
             rig.service.asked[1]["history"][0].question == "How do I pause Auto Flip?"
+        )
+
+    def test_the_next_question_carries_what_the_answer_cited(self, rig):
+        events = _answer()
+        reply = events[-1].reply
+        cited = Citation("S1", _REF, "en", passage="guide:auto-flip/README.md#1.0@en")
+        events[-1] = Final(replace(reply, citations=(cited, Citation("F", _REF, "en"))))
+        rig.service.events = events
+        rig.session.ask("How do I pause Auto Flip?")
+        rig.drain()
+
+        rig.session.ask("and the timer?")
+        rig.drain()
+
+        assert rig.service.asked[1]["history"][0].sources == (
+            "guide:auto-flip/README.md#1.0@en",
         )
 
     def test_a_refusal_seeds_nothing(self, rig):

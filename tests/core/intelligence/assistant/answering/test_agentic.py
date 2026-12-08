@@ -292,6 +292,37 @@ class TestFallingBack:
         assert provider.streams == []
 
 
+class TestAModelThatWritesNoAnswer:
+    """ADR-081: an empty reply is the model failing, never "the guides don't say"."""
+
+    @pytest.mark.parametrize(
+        "written",
+        ["", "<think>The timer… the guides say", "<think>planned it all</think>\n\n"],
+    )
+    def test_it_is_a_model_failure_said_so(self, tmp_path, written):
+        provider = _Agent(
+            ChatTurn("", (ToolCall.parse("c1", "search_guides", {"query": "x"}),)),
+            ChatTurn(written),
+        )
+
+        reply = _events(_service(tmp_path, provider), "How do I pause Auto Flip?")[
+            -1
+        ].reply
+
+        assert reply.kind is ReplyKind.OFFLINE
+        assert str(reply.detail).startswith("The model wrote no answer")
+        assert reply.suggestions  # sections to read instead
+
+    def test_no_answer_said_is_still_unknown(self, tmp_path):
+        provider = _Agent(ChatTurn("NO_ANSWER"))
+
+        reply = _events(_service(tmp_path, provider), "How do I pause Auto Flip?")[
+            -1
+        ].reply
+
+        assert reply.kind is ReplyKind.UNKNOWN
+
+
 class TestStopping:
     def test_stop_ends_the_agent_and_closes_its_stream(self, tmp_path):
         provider = _Agent(ChatTurn(_GOOD + " [S1]"))

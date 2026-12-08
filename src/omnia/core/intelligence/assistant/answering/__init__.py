@@ -14,6 +14,8 @@ Modules:
   audit.
 - ``draft_stream``: :class:`DraftStream`, what of a streaming answer may be shown yet.
 - ``small_talk``: :class:`SmallTalk`, a friendly reply to "hi", "ok" or "cảm ơn".
+- ``follow_up``: :class:`FollowUp`, how a question leans on the thread before it: its topics,
+  its words, the passages the last answer cited, the history the prompt shows.
 - ``prompting``: what the model is sent, and how its answer is read back.
 
 Callers import from the module that defines what they need: the ways of answering import

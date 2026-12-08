@@ -4,9 +4,11 @@ The service asks once per question, after the scope guard let it through (ADR-04
 ADR-069). In order:
 
 1. **What the question names** (:class:`~.knowledge.TopicResolver`): the features and samples,
-   their guides and their code.
+   their guides and their code; for a follow-up that names none, what the thread was about
+   (:class:`~.answering.follow_up.FollowUp`).
 2. **The passages, pool by pool** (:class:`~.knowledge.retrieval.PassagePicker`), each with its
-   quota: the guides (each named guide's best piece first, then the guides they link to);
+   quota, a follow-up's searched with its thread's words weighing less and led by the passages
+   the last answer cited: the guides (each named guide's best piece first, then the guides they link to);
    Omnia's code and its companion repositories' (each named feature's package first; searched
    with the code's words for the learner's, :class:`~.knowledge.sources.CodeGlossary`); and,
    when the learner shares their collection, their card templates and notes
@@ -33,6 +35,10 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.assistant.answering.follow_up import (
+    FollowUp,
+    ThreadFocus,
+)
 from omnia.core.intelligence.assistant.answering.prompting import (
     AssistantPrompt,
     ContextBudget,
@@ -49,6 +55,7 @@ from omnia.core.intelligence.assistant.guard import ScopeVerdict
 from omnia.core.intelligence.assistant.knowledge import (
     FactSheet,
     LiveFacts,
+    Passage,
     SourceRef,
     TopicResolver,
     Topics,
@@ -94,8 +101,9 @@ class Grounded:
         facts: The facts sheet as sent.
         collection: The collection facts as sent (``""``: none were).
         decks: The decks those facts describe.
-        named: What the question names.
+        named: What the question names (a follow-up naming none: what its thread was about).
         budget: The budget it was grounded within.
+        focus: How the question was read with its thread (the agent's searches lean on it).
     """
 
     prompt: AssistantPrompt
@@ -105,6 +113,7 @@ class Grounded:
     decks: tuple[str, ...] = ()
     named: Topics = field(default_factory=Topics)
     budget: ContextBudget = field(default_factory=ContextBudget)
+    focus: ThreadFocus = field(default_factory=ThreadFocus)
 
     @property
     def allowed(self) -> dict[str, Citation]:
@@ -153,6 +162,7 @@ class Grounding:
         self._topics = topics
         self._glossary = CodeGlossary(knowledge.tokenizer)
         self._picker = PassagePicker()
+        self._follow_up = FollowUp(knowledge, topics)
 
     @property
     def topics(self) -> Optional[TopicResolver]:
@@ -176,11 +186,17 @@ class Grounding:
         """Everything the answer to ``text`` is grounded in (within ``budget``, the one
         budget by default; ``tools`` says what the agent's tools may read, ADR-070)."""
         budget = budget or ContextBudget()
-        named = self._topics.named(verdict.query) if self._topics else Topics()
-        hits = self.passages(verdict.query, named, collection, language, budget)
+        # Searched with the question itself, never the guard's reading of a short question
+        # with the last one after it: a follow-up leans on its thread through ``focus``, its
+        # words weighing less; a new topic ("how do I sync…?") is not pulled back to the last.
+        focus = self._follow_up.read(text, history, language=language, budget=budget)
+        named = self._topics.named(text) if self._topics else Topics()
+        hits = self.passages(text, named, collection, language, budget, focus)
+        if focus.follows and not (named.guides or named.code):
+            named = focus.topics
         snapshot = self._snapshot(collection, text, budget)
         sent = snapshot.text() if snapshot is not None else ""
-        only = self._relevant(hits, verdict.query) | (
+        only = self._relevant(hits, text) | (
             snapshot.acting() if snapshot is not None else set()
         )
         facts = self._facts.text(live=live_facts, only=only)
@@ -189,7 +205,7 @@ class Grounding:
             hits=hits,
             facts=facts,
             setup=self._setup_text(setup, only),
-            history=history,
+            history=focus.history,
             language=language,
             general_anki=verdict.allows_general_anki,
             budget=budget,
@@ -205,6 +221,7 @@ class Grounding:
             decks=snapshot.deck_names() if snapshot is not None else (),
             named=named,
             budget=budget,
+            focus=focus,
         )
 
     def passages(
@@ -214,28 +231,47 @@ class Grounding:
         collection: Optional[CollectionContext],
         language: str,
         budget: ContextBudget,
+        focus: Optional[ThreadFocus] = None,
     ) -> list[Hit]:
-        """The passages of every kind the answer to ``query`` is shown (as ``budget`` says)."""
+        """The passages of every kind the answer to ``query`` is shown (as ``budget`` says);
+        a follow-up's (``focus``) searched on its thread, after what it carries."""
+        focus = focus or ThreadFocus()
         code_k = (
             min(budget.max_code_passages, len(named.code) + budget.code_passages)
             if named.code
             else budget.code_passages
         )
-        pools: list[Pool] = [self._knowledge.guide_pool(budget.passages, named.guides)]
+        pools: list[Pool] = [
+            focus.lean(self._knowledge.guide_pool(budget.passages), named)
+        ]
         if code_k > 0:
+            code = focus.lean(self._knowledge.code_pool(code_k), named, code=True)
             pools.append(
                 replace(
-                    self._knowledge.code_pool(code_k, named.code),
+                    code,
                     query=self._glossary.expand(query),
+                    context=self._glossary.expand(code.context) if code.context else "",
                 )
             )
         if collection is not None and budget.card_sources:
             pools += collection.pools(query)
         # Every pool's reserved passages come first: a prompt trimmed to its budget loses a
         # pool's fill before any passage the question asked for by name.
-        return self._picker.pick(query, pools, language=language)
+        hits = self._picker.pick(query, pools, language=language)
+        return self._carry(focus.carried[: budget.carried], hits)
 
     # --- helpers ------------------------------------------------------------------------
+    @staticmethod
+    def _carry(carried: Sequence[Passage], hits: Sequence[Hit]) -> list[Hit]:
+        """``carried`` first (a follow-up is most often about what the last answer cited),
+        then ``hits`` without the pieces they repeat."""
+        if not carried:
+            return list(hits)
+        chunks = {passage.chunk for passage in carried}
+        return [Hit(passage, 0.0) for passage in carried] + [
+            hit for hit in hits if hit.passage.chunk not in chunks
+        ]
+
     def _ledger(
         self, prompt: AssistantPrompt, facts: str, sent: str, cut: int
     ) -> SourceLedger:

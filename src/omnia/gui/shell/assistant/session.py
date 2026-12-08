@@ -454,7 +454,12 @@ class AssistantSession:
         self._pending = None
         question = self._redactor.redact(pending.question)[0]
         answered = reply.kind not in (ReplyKind.CANCELLED,) and not reply.kind.refused
-        self._thread.add(question, reply.markdown, in_scope=answered)
+        self._thread.add(
+            question,
+            reply.markdown,
+            in_scope=answered,
+            sources=[c.passage for c in reply.citations if c.passage],
+        )
         self._turns.append(_Turn(question, reply))
         self._push(
             "final",
