@@ -20,8 +20,10 @@ from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm.base import LLMProvider, PromptParts
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.intelligence.providers.llm.gemini.tool_wire import GeminiToolWire
 from omnia.core.intelligence.providers.llm.registry import register_llm
+from omnia.core.intelligence.providers.llm.window_cache import WindowCache
 from omnia.core.language.i18n import Text
 from omnia.core.system.network.transport import DEFAULT_HTTP_CLIENT, HttpClient
 
@@ -141,6 +143,13 @@ class GeminiProvider(LLMProvider):
     def _headers(self) -> dict[str, str]:
         """Return the auth headers for the request."""
         return {"x-goog-api-key": self._api_key}
+
+    def _model_url(self, model: str) -> str:
+        """Return the URL that describes ``model``, its token limits included.
+
+        ``""``: the host has no such URL (Vertex), and the published table answers.
+        """
+        return f"{_BASE_URL}/models/{model}"
 
     # --- shared wire format (inherited unchanged by the Vertex subclass) ------------
     def _build_payload(
@@ -371,6 +380,33 @@ class GeminiProvider(LLMProvider):
         usage = _usage_from_gemini(resp)
         self.last_usage = usage
         return GeminiToolWire.turn(resp, usage)
+
+    def context_window(self, model: str = "") -> ContextWindow:
+        """The model's ``inputTokenLimit`` and ``outputTokenLimit``, else the published ones.
+
+        Gemini checks the two separately, so the input limit stands for the window: a prompt
+        under it may still write up to the output limit. Read once per process; never raises.
+        """
+        model = model or self._model
+        window = self.windows.get((self.name, model), lambda: self._read_window(model))
+        return window if window.known else ContextWindow.published(model)
+
+    def _read_window(self, model: str) -> Optional[ContextWindow]:
+        """``model``'s limits from ``GET models/{model}`` (None: the host could not be reached)."""
+        url = self._model_url(model)
+        if not url:
+            return ContextWindow()
+        try:
+            resp = WindowCache.bounded(self._http).get_json(
+                url, headers=self._headers()
+            )
+        except ProviderError as exc:
+            return None if exc.status_code is None else ContextWindow()
+        if not isinstance(resp, dict):
+            return ContextWindow()
+        return ContextWindow.of(
+            resp.get("inputTokenLimit"), resp.get("outputTokenLimit")
+        )
 
     def generate_image(self, prompt: str, *, size: str = "1024x1024") -> bytes:
         data, _usage = self.generate_image_with_usage(prompt, size=size)

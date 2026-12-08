@@ -14,6 +14,7 @@ from omnia.core.intelligence.providers.llm.base import (
     StreamChunk,
 )
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.intelligence.providers.tts.base import TTSProvider
 from omnia.core.intelligence.providers.tts.speed import NORMAL
 
@@ -67,6 +68,10 @@ class RecordingLLMProvider(LLMProvider):
     @property
     def supports_tools(self) -> bool:  # type: ignore[override]
         return self._wrapped.supports_tools
+
+    def context_window(self, model: str = "") -> ContextWindow:
+        """The wrapped provider's window; a read, not a generation, so nothing is recorded."""
+        return self._wrapped.context_window(model)
 
     def generate_text(
         self,

@@ -8,6 +8,7 @@ Modules:
 - ``api``: :class:`OpenAICompatibleProvider`, the provider itself (registered as
   ``openai``, ``openrouter`` and ``openai_compatible``).
 - ``listed_model``: :class:`ListedModel`, one model ``GET /models`` lists, and its kind.
+- ``served_window``: :class:`ServedWindow`, the context window the server serves a model with.
 - ``stream_decoder``: :class:`ChatStreamDecoder`, a streamed answer's text, tool calls and usage.
 - ``tool_wire``: :class:`OpenAIToolWire`, a chat with tools on the OpenAI wire, both ways.
 """
@@ -20,6 +21,9 @@ from omnia.core.intelligence.providers.llm.openai_compatible.api import (
 from omnia.core.intelligence.providers.llm.openai_compatible.listed_model import (
     MODEL_KINDS,
     ListedModel,
+)
+from omnia.core.intelligence.providers.llm.openai_compatible.served_window import (
+    ServedWindow,
 )
 from omnia.core.intelligence.providers.llm.openai_compatible.stream_decoder import (
     ChatStreamDecoder,
@@ -35,5 +39,6 @@ __all__ = [
     "ListedModel",
     "OpenAICompatibleProvider",
     "OpenAIToolWire",
+    "ServedWindow",
     "StreamedToolCalls",
 ]

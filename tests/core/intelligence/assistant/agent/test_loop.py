@@ -21,6 +21,7 @@ from omnia.core.intelligence.assistant.agent import (
     ToolStarted,
 )
 from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.llm import ContextWindow
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn
 from tests.core.intelligence.assistant.agent.scripted import (
     EchoTool,
@@ -305,6 +306,41 @@ class TestTheAnswerBudget:
         )
 
         assert [asked["max_tokens"] for asked in model.asked] == [3000, 500]
+
+
+class TestTheModelsWindow:
+    def test_each_call_is_budgeted_from_the_window_given(self):
+        model = ScriptedModel(
+            ChatTurn("", (call("echo", {"word": "a"}),)), ChatTurn("answer")
+        )
+
+        _run(
+            model,
+            _registry(EchoTool(content="x" * 4000)),
+            window=ContextWindow(16384),
+            estimate=lambda text: len(text) * 3,
+        )
+
+        first, second = (asked["max_tokens"] for asked in model.asked)
+        assert first == 8192  # the soft ceiling: the window has far more room
+        read = 3 * len("\n".join(m.content for m in model.asked[1]["messages"]))
+        assert second == 16384 - read - 1000 < 8192
+
+    def test_the_policy_is_fitted_to_the_window(self):
+        window = ContextWindow(4096)
+
+        loop = AgentLoop(ScriptedModel(), _registry(), window=window)
+
+        assert loop.policy == AgentPolicy().within(window)
+
+    def test_no_window_is_the_assumed_one(self):
+        model = ScriptedModel(ChatTurn("answer"))
+
+        loop = AgentLoop(model, _registry())
+        list(loop.run(_START))
+
+        assert loop.policy == AgentPolicy()
+        assert model.asked[0]["max_tokens"] == 3000
 
 
 class TestInjectionInAToolResult:

@@ -36,7 +36,7 @@ class WorkflowTurn(AnswerTurn):
 
     def run(self, request: TurnRequest, llm: Any) -> Iterator[AnswerEvent]:
         """Ground, stream, audit."""
-        budget = ContextBudget()
+        budget = ContextBudget().within(self._window(llm))
         grounded = self._grounding.ground(
             request.text,
             verdict=request.verdict,

@@ -14,6 +14,11 @@ from typing import Any, ClassVar, Optional, Union
 from omnia.core.intelligence.providers.base import ProviderBase
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
+from omnia.core.intelligence.providers.llm.window_cache import (
+    CONTEXT_WINDOWS,
+    WindowCache,
+)
 from omnia.core.language.i18n import Text
 
 
@@ -97,6 +102,25 @@ class LLMProvider(ProviderBase):
     # ``--jinja`` refuses them) is only known by asking, so a caller still falls back on a
     # refusal.
     supports_tools: ClassVar[bool] = False
+
+    # Where a provider that reads its model's window over the network keeps what it read: the
+    # process's one cache by default; a test gives an instance its own.
+    windows: WindowCache = CONTEXT_WINDOWS
+
+    def context_window(self, model: str = "") -> ContextWindow:
+        """How many tokens one request to ``model`` may hold, and the most it may write.
+
+        A NEW method (ADR-016). This default knows only the windows hosted vendors publish
+        (:meth:`ContextWindow.published`); a provider whose server can say overrides it, reads
+        it once per process (:attr:`windows`) and falls back to the same table. Best effort:
+        it never raises; a window it cannot learn is ``ContextWindow()`` (0, unknown), and the
+        caller keeps its old assumption. An override may make a network call, so call it off
+        the Qt main thread.
+
+        Args:
+            model: The model; ``""`` is the one this provider was built with.
+        """
+        return ContextWindow.published(model)
 
     @abstractmethod
     def generate_text(
