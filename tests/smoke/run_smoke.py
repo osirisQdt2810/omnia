@@ -1025,7 +1025,7 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         sync = window._on_open_pane({"id": "omnia:sync"})["embed"]
         assert "sync-page" in sync and "parent.omniaEmbed.send" in sync, sync[:200]
         copy = "omnia:" + _json.dumps(
-            {"plugin": "sync", "op": "copy", "data": {"text": "168 604 419 56"}}
+            {"plugin": "sync", "op": "copy", "data": {"text": "168 191 591 45"}}
         )
         copied = window._on_embed({"id": "omnia:sync", "message": copy})
         assert copied == {"ok": True}, copied

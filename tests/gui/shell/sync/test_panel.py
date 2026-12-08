@@ -43,11 +43,11 @@ class TestWhatThisMachineSays:
     def test_sharing_on_shows_the_two_numbers_to_read_out(self):
         page = _page(
             PanelState(
-                sharing=True, machine_id="168 604 419 56", access_code="123 456 789"
+                sharing=True, machine_id="168 191 591 45", access_code="123 456 789"
             )
         )
 
-        assert "168 604 419 56" in page
+        assert "168 191 591 45" in page
         assert "123 456 789" in page
         assert "Type both of these into the other computer" in page
         assert 'id="sync-sharing" checked>' in page
@@ -56,7 +56,7 @@ class TestWhatThisMachineSays:
         # One handler, two buttons, each naming what it copies — a single Copy button beside two
         # numbers is a button whose meaning the reader has to guess.
         page = _page(
-            PanelState(sharing=True, machine_id="168 604 419 56", access_code="1 2 3")
+            PanelState(sharing=True, machine_id="168 191 591 45", access_code="1 2 3")
         )
 
         assert 'data-copy="sync-id"' in page
@@ -78,7 +78,7 @@ class TestWhatThisMachineSays:
         # of its card for when another program holds it (`TestThePortLine`).
         page = _page(
             PanelState(
-                sharing=True, machine_id="168 604 419 56", access_code="123 456 789"
+                sharing=True, machine_id="168 191 591 45", access_code="123 456 789"
             )
         )
 
@@ -192,13 +192,13 @@ class TestWhatTheOtherMachineSays:
         # people give up on.
         page = _page(
             PanelState(
-                peer_id="168 604 419 56",
+                peer_id="168 191 591 45",
                 peer_code="123 456 789",
                 status="Could not connect.",
             )
         )
 
-        assert 'value="168 604 419 56"' in page
+        assert 'value="168 191 591 45"' in page
         assert 'value="123 456 789"' in page
 
 
