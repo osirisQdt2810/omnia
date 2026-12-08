@@ -15,6 +15,7 @@ import json
 import pytest
 
 from omnia.core.components.config.fields import Band, Bands, ConfigField
+from omnia.core.components.config.schema import schema_from_model
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text
 from omnia.gui.shell.settings.form import (
@@ -985,6 +986,26 @@ class TestTheUiHints:
         )
 
         assert field_payload(field, 0)["onValue"] == 1
+
+    def test_a_declared_on_value_wins_over_the_default(self):
+        field = _field(
+            kind="int",
+            default=0,
+            minimum=0,
+            maximum=3650,
+            off_label="Never",
+            on_value=7.0,
+        )
+
+        assert field_payload(field, 0)["onValue"] == 7
+
+    def test_overdue_guards_switches_come_on_at_a_week_and_a_month(self):
+        from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
+
+        fields = {f.key: f for f in schema_from_model(OverdueGuardSettings)}
+
+        assert field_payload(fields["force_again_after_days"], 0)["onValue"] == 7
+        assert field_payload(fields["hard_cap_days"], 0)["onValue"] == 30
 
     def test_the_words_are_in_the_page_language(self):
         i18n.set_language("vi")

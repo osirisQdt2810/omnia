@@ -249,7 +249,13 @@ class TestTheShippedLibrary:
         watch_out = _section(guide, "## Watch out")
 
         # the numbers it quotes are the plugins' defaults: keep them in step
-        for fact in ("over 60 seconds", "at least **2 days**", "**0.8**", "**7 days**"):
+        for fact in (
+            "over 60 seconds",
+            "at least **2 days**",
+            "**0.8**",
+            "**100%**",
+            "**1.2×**",
+        ):
             assert fact in watch_out
         assert "70% or more is Good" in _section(guide, "## How to use")
         for plugin in (

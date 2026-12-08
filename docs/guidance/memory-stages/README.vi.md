@@ -51,7 +51,7 @@ mở khóa vài note (**Số từ mở khóa mỗi ngày**), và **Card vừa m�
   không chờ: đồng hồ của Auto Flip lật nó đi, và không có gì được đo. Câu nói cued bạn tự đánh dấu cần chế độ *Bán tự động*
   của Auto Flip.
 - **Các tính năng chấm điểm khác:** Memory Stages chấm sau Typing Accuracy và Voice Answer, còn
-  Overdue Guard nhường lại. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
+  trên thẻ quá hạn Overdue Guard chỉ giữ điểm của nó từ [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy). [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
 - **Note type có bài kiểm tra riêng** (AnkiVocabulary, Learning Quiz): để **Field đáp án** ở
   *(không chọn)*, nếu không thẻ bị hỏi hai lần.
 - [Note type](../glossary/README.vi.md#note-type) **cloze** không có khung hỏi đáp: mỗi thẻ cloze ẩn một phần khác nhau.

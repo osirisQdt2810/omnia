@@ -2,13 +2,14 @@
 
 ## Cách dùng
 
-Overdue Guard hạ Good hoặc Easy xuống Hard ở thẻ bạn để [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn) lâu. Một điểm bạn chưa thật sự đạt
-không đẩy thẻ đi xa thêm nữa.
+Overdue Guard dành cho những thẻ bạn để [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn) lâu. Trên thẻ như vậy, Good hay Easy mà bạn
+chưa thật sự đạt bị hạ xuống Hard, và Hard đưa thẻ quay lại sớm thay vì đẩy nó đi xa.
 
 Bạn quay lại một deck sau một thời gian nghỉ:
 
 1. **Bật tính năng.** **Đường đi của điểm** ở đầu trang thử với một thẻ ví dụ: chọn [interval](../glossary/README.vi.md#interval), số
-   ngày trễ và nút bạn nhấn, nó cho thấy Anki nhận điểm gì.
+   ngày trễ, nút bạn nhấn và điểm đó có **Đã đo** hay không. Nó cho thấy từng bước và Anki nhận
+   điểm gì.
    - Thẻ tính là quá hạn khi *số ngày trễ ÷ interval* đạt **Trễ ít nhất** (`0.8×`) và số ngày trễ
      đạt **Và trễ ít nhất** (`2 ngày`).
 
@@ -19,41 +20,72 @@ Bạn quay lại một deck sau một thời gian nghỉ:
    | 1 ngày | 1 | Không: dưới **Và trễ ít nhất** |
 
    ![Trang của Overdue Guard: Đường đi của điểm đưa một thẻ ví dụ tới "Anki nhận", rồi các cài đặt](images/01-grade-path.vi.png)
-2. **Gặp một thẻ trễ.** Một thẻ có interval 4 ngày hiện ra trễ 4 ngày. Nhãn sau nút **Edit** có
-   *Quá hạn*: nó sẽ tác động lên thẻ này.
+2. **Gặp một thẻ trễ.** Nhãn sau nút **Edit** có *Quá hạn*: nó sẽ tác động lên thẻ này.
 
    ![Thanh dưới cùng ở mặt câu hỏi: nhãn ghi "Quá hạn"](images/02-question.vi.png)
-3. **Hiện đáp án.** Nhãn ghi *→ Hard do Overdue Guard*. Bảng chi tiết của nó nêu lý do:
-   *Trễ 4 ngày với interval 4 ngày*. Khi **Display Interval** đang bật, *interval: 6d* là interval
-   thẻ thật sự nhận.
-   - Nhấn Good: Hard được ghi lại. Again không bao giờ bị đổi.
-   - Khi Hard vẫn chờ lâu hơn **Again khi Hard vẫn chờ quá** (`7 ngày`), điểm thành Again.
-     *Không bao giờ* giữ nó ở Hard.
+3. **Hiện đáp án.** Các nút của Anki hiện [interval mới](../glossary/README.vi.md#interval-mới) của từng điểm. Khi **Display Interval**
+   đang bật, chúng cho thấy Overdue Guard thật sự sẽ làm gì: Hard ghi *1mo → 12d*, Good và Easy
+   ghi *→ Hard 12d*. Nhãn sau nút **Edit** ghi *→ Hard do Overdue Guard*, và bảng chi tiết của nó
+   nêu lý do.
 
-   ![Mặt đáp án: "→ Hard do Overdue Guard", lý do trong bảng chi tiết, và "interval: 6d"](images/03-answer.vi.png)
+   ![Mặt đáp án: "→ Hard do Overdue Guard", lý do trong bảng chi tiết, và nhãn interval](images/03-answer.vi.png)
+4. **Trả lời.** Điều xảy ra tùy vào điểm đến từ đâu:
+
+   | Điểm của bạn trên thẻ quá hạn | Anki nhận |
+   |---|---|
+   | Again | Again. Không bao giờ bị đổi. |
+   | Một lần nhấn nút (của bạn, hay Good của Auto Flip): Hard, Good hoặc Easy | Hard, với [giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard). Chỉ thành Again khi [Force Again](../glossary/README.vi.md#force-again) đang bật. |
+   | Good hay Easy [đã đo](../glossary/README.vi.md#điểm-đã-đo) đạt [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) trở lên | Good hay Easy: bạn đã chứng tỏ là vẫn nhớ. |
+   | Good hay Easy đã đo dưới mức tin cậy | Hard, với giới hạn Hard. |
+   | Hard đã đo | Hard, với giới hạn Hard. Điểm đã đo không bao giờ thành Again. |
+
+   - [Giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard) là [interval cũ](../glossary/README.vi.md#interval-cũ) × **Hard khi trễ chờ tối đa** (`1.2×`), và tối đa
+     **…và tối đa** ngày khi bạn đặt mục đó. Nó chỉ rút ngắn: thẻ quay lại theo giới hạn hoặc theo
+     Hard của chính Anki, cái nào sớm hơn. Điểm được ghi vẫn là Hard.
+   - [Mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) là **Tin điểm đo được từ** (`100%`).
+
+### Ví dụ
+
+Bạn nhấn Good ngày 1/11, và FSRS xếp lịch 10 ngày: thẻ đến hạn ngày 11/11. Bạn mở nó ngày 31/12,
+trễ 50 ngày.
+
+1. Ở mặt sau, các nút hiện [interval mới](../glossary/README.vi.md#interval-mới): Again *10m*, Hard *1mo*, Good *2.5mo*, Easy *4mo*.
+   Chúng có tính 50 ngày trễ ([thưởng ôn trễ](../glossary/README.vi.md#thưởng-ôn-trễ)).
+2. Thẻ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn): trễ 50 ngày, ít nhất 0.8 × 10 ngày, và ít nhất 2 ngày.
+3. [Giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard) là [interval cũ](../glossary/README.vi.md#interval-cũ) × 1.2: 10 × 1.2 = 12 ngày.
+4. Khi Display Interval đang bật, Hard ghi *1mo → 12d*, còn Good và Easy ghi *→ Hard 12d*.
+5. Anki nhận:
+   - **Không đo**: bạn nhấn Good, hoặc Auto Flip nhấn. Hard, và thẻ quay lại sau 12 ngày. Chỉ khi
+     [Force Again](../glossary/README.vi.md#force-again) đang bật thì nó mới thành Again.
+   - **[Đã đo](../glossary/README.vi.md#điểm-đã-đo)**: bạn gõ đáp án, với Typing Accuracy đang bật. Đúng 100% giữ Good (quay lại sau
+     2.5 tháng). Đúng 85% là dưới [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy): Hard, quay lại sau 12 ngày. Overdue Guard
+     không bao giờ đổi điểm đã đo thành Again.
 
 ## Lưu ý
 
-- **[Điểm đã đo](../glossary/README.vi.md#điểm-đã-đo) được giữ nguyên.** Điểm của Typing Accuracy, Voice Answer hay bài kiểm tra của
-  Memory Stages được giữ, dù thẻ trễ bao lâu. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem
-  [Grading Status](../grading-status/README.md).
+- **[Điểm đã đo](../glossary/README.vi.md#điểm-đã-đo)** của Typing Accuracy, Voice Answer hay bài kiểm tra của Memory Stages chỉ được giữ
+  khi đạt [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) trở lên. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
 - **Good của Auto Flip** là một lần bấm nút: nó bị hạ như một lần bấm.
 - **Thẻ mới và thẻ đang học** không có [interval](../glossary/README.vi.md#interval) tính bằng ngày: chúng không bao giờ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn).
-- **Với FSRS:** [FSRS](../glossary/README.vi.md#fsrs-stability-và-retrievability) đã tính đến việc trễ hạn, và Again ghi thẻ là đã quên. Cân nhắc đặt **Again
-  khi Hard vẫn chờ quá** thành *Không bao giờ*.
-- **Thời gian Anki ghi trên nút Good** không biết tới Overdue Guard. **Display Interval** hiện
-  interval thật.
+- **Với FSRS:** [FSRS](../glossary/README.vi.md#fsrs-stability-và-retrievability) đã tính đến việc trễ hạn, và Again ghi thẻ là đã quên. Hãy giữ
+  [Force Again](../glossary/README.vi.md#force-again) (**Again khi Hard vẫn chờ quá**) ở *Không bao giờ*, mặc định của nó.
+- **Giới hạn Hard là một lần xếp lịch lại sau khi trả lời.** Lịch sử ôn vẫn ghi Hard; *Set Due
+  Date* của Anki dời thẻ tới giới hạn. Một lần hoàn tác lấy lại cả hai.
+- **Thời gian Anki ghi trên các nút** không biết tới Overdue Guard. Bật **Display Interval** để
+  xem thời gian thật.
 
 ## Khi có gì đó không đúng
 
 | Bạn thấy | Nên làm gì |
 |---|---|
 | Bạn nhấn Good mà thẻ bị chấm Hard hoặc Again | Overdue Guard coi thẻ là [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn). Bảng chi tiết của nhãn nêu lý do, ví dụ *Trễ 12 ngày với interval 10 ngày*. |
+| Câu trả lời gõ hoặc nói trên thẻ trễ thành Hard | Điểm số của nó dưới [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy): bảng chi tiết ghi, ví dụ, *đo được 85% < 100%*. Hạ **Tin điểm đo được từ** để giữ được nhiều hơn. |
 | Quá nhiều thẻ thành Again | Đặt **Again khi Hard vẫn chờ quá** thành *Không bao giờ*, hoặc tăng nó lên. |
+| Một Hard khi trễ quay lại sớm hơn thời gian Anki ghi trên nút Hard | Đó là [giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard). Tăng **Hard khi trễ chờ tối đa** để chờ lâu hơn. |
 | Thẻ chỉ trễ một hai ngày cũng bị bắt | Tăng **Và trễ ít nhất** hoặc **Trễ ít nhất**. |
 | Đường đi của điểm ghi [interval](../glossary/README.vi.md#interval) "khoảng" | Đó là ước tính theo tùy chọn deck mặc định của Anki. Các điểm nó hiện là của quy tắc thật. |
-| Một thẻ trễ rất lâu không bị hạ | Điểm của nó đã được đo (gõ, nói hoặc kiểm tra), hoặc đó là thẻ mới hay thẻ đang học. |
-| Display Interval và thời gian trên nút Good của Anki khác nhau | Bình thường với thẻ quá hạn: Display Interval hiện interval sau khi Overdue Guard tác động. |
+| Một thẻ trễ rất lâu không bị hạ | Điểm của nó đã được [đo](../glossary/README.vi.md#điểm-đã-đo) và đạt [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) trở lên, hoặc đó là thẻ mới hay thẻ đang học. |
+| Display Interval và thời gian Anki ghi trên một nút khác nhau | Bình thường với thẻ quá hạn: Display Interval hiện điều Overdue Guard sẽ làm. |
 
 ## Ở đâu
 

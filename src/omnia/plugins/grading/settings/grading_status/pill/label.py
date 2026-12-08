@@ -10,7 +10,7 @@ SAY it. :class:`GradingReport` turns those into the JSON payload the reviewer JS
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.language.i18n import Text, t, tr
@@ -30,11 +30,6 @@ _NO_GRADERS = Text(
     "the button you press stands.",
     "Không có tính năng chấm điểm nào đang bật, nên không gì đổi điểm của bạn: "
     "nút bạn nhấn được giữ nguyên.",
-)
-_STEPS_ASIDE_STATE = Text("steps aside: measured grade", "nhường: đã có điểm đo được")
-_STEPS_ASIDE = Text(
-    "A measured grade decides this card; this rule only caps grades nothing measured.",
-    "Điểm đã đo quyết định thẻ này; quy tắc này chỉ hạ những điểm không do đo đạc.",
 )
 #: The tip of a dimmed row: a feature that is on but does nothing to this card.
 _NOT_ACTING = Text("Not acting on this card.", "Không tác động lên thẻ này.")
@@ -98,7 +93,7 @@ class GradingReport:
                     "applies": s.applies,
                     "tip": "" if s.applies else tr(_NOT_ACTING),
                 }
-                for s in self.shown_statuses()
+                for s in self.statuses
             ],
             "note": "" if self.statuses else tr(_NO_GRADERS),
             "last": self.last_line(),
@@ -146,18 +141,6 @@ class GradingReport:
     def presser_of(statuses: Sequence[GraderStatus]) -> Optional[GraderStatus]:
         """The first of ``statuses`` that applies and presses a button for the learner."""
         return next((s for s in statuses if s.applies and s.presses is not None), None)
-
-    def shown_statuses(self) -> list[GraderStatus]:
-        """The statuses as listed: a rule the preview skipped for a measurement says so."""
-        yielded = set(self.preview.yielded) if self.preview is not None else set()
-        return [
-            (
-                replace(s, state=_STEPS_ASIDE_STATE, reason=_STEPS_ASIDE, applies=False)
-                if s.plugin_id in yielded
-                else s
-            )
-            for s in self.statuses
-        ]
 
     def last_line(self) -> Optional[dict[str, str]]:
         """``{"text", "reason"}`` for the previous card, when a grader decided its grade."""

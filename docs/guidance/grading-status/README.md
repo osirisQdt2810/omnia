@@ -26,17 +26,19 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    | The label reads | Meaning |
    |---|---|
    | *→ Good by Typing Accuracy* | Your typed answer was [measured](../glossary/README.md#measured-grade); it replaces your button. |
-   | *→ Hard by Overdue Guard* | The card is [overdue](../glossary/README.md#due-and-overdue), so Good is lowered to Hard (or Again). |
+   | *→ Hard by Overdue Guard* | The card is [overdue](../glossary/README.md#due-and-overdue), so Good is lowered to Hard (or Again with [Force Again](../glossary/README.md#force-again) on). |
    | *→ Good by Auto Flip* | Auto Flip will press Good when its timer runs out. |
    | *→ your press stands* | Nothing will change the button you press. |
 
    ![The answer side: "→ Good by Typing Accuracy" in the top right corner](images/03-answer.png)
 4. **Open the panel.** Hover the label, or click it to keep the panel open. Each feature shows its
-   state and a one-line reason. Overdue Guard *steps aside: [measured grade](../glossary/README.md#measured-grade)*: a [measured grade](../glossary/README.md#measured-grade)
-   decides this card. A dimmed feature is not acting on this card: hover it to read so.
+   state and a one-line reason. On a late typed card, Overdue Guard reads *keeps measured Good*
+   when the [measured grade](../glossary/README.md#measured-grade) reaches its [trust mark](../glossary/README.md#trust-mark), or *Hard: 32 days → 12 days* with
+   the score under it (*measured 85% < 100%*). A dimmed feature is not acting on this card: hover
+   it to read so.
    - Click again, press `Esc` or click the card to close it.
 
-   ![The panel: Auto Flip will grade Good, Typing Accuracy measured Good at 89%, Overdue Guard steps aside: measured grade](images/04-panel.png)
+   ![The panel: Auto Flip will grade Good, Typing Accuracy measured Good at 89%, and Overdue Guard's state](images/04-panel.png)
 
 ## Watch out
 
@@ -50,19 +52,19 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
   | 1 | **Typing Accuracy** | Cards with a [typing box](../glossary/README.md#typing-box) | [Measured](../glossary/README.md#measured-grade) |
   | 2 | **Voice Answer** | [Speaking cards](../glossary/README.md#speaking-card) that list [key phrases](../glossary/README.md#key-phrases), with **Grade speaking cards from coverage** on | [Measured](../glossary/README.md#measured-grade) |
   | 3 | **Memory Stages** | Cards that report a [quiz score](../glossary/README.md#quiz-score) | [Measured](../glossary/README.md#measured-grade) |
-  | 4 | **Overdue Guard** | [Overdue](../glossary/README.md#due-and-overdue) cards with no [measured grade](../glossary/README.md#measured-grade) | A rule of thumb |
+  | 4 | **Overdue Guard** | [Overdue](../glossary/README.md#due-and-overdue) cards, unless a [measured grade](../glossary/README.md#measured-grade) reaches its [trust mark](../glossary/README.md#trust-mark) | A rule of thumb |
 
   Two rules settle every case:
 
   - **A later feature wins over an earlier one.** A Memory Stages quiz on a typed card has the last
     word over Typing Accuracy.
-  - **A [measured grade](../glossary/README.md#measured-grade) is never lowered by Overdue Guard.** Typing, speaking and quizzes measure what
-    you know; Overdue Guard only guesses from the delay, so it steps aside.
+  - **A [measured grade](../glossary/README.md#measured-grade) reaching Overdue Guard's [trust mark](../glossary/README.md#trust-mark) stands.** Below it, Overdue Guard
+    lowers Good or Easy to Hard, never to Again.
 
   | You review | Final grade |
   |---|---|
-  | A typed card answered at 89%, three months overdue, you press Good | **Good**: [measured](../glossary/README.md#measured-grade), so the overdue rule steps aside |
-  | A card with no typing box, three months overdue, you press Good | **Hard**: lowered for being overdue |
+  | A typed card answered at 89%, three months overdue, you press Good | **Hard**: [measured](../glossary/README.md#measured-grade) under the [trust mark](../glossary/README.md#trust-mark) (100%), and its wait is capped ([Hard cap](../glossary/README.md#hard-cap)) |
+  | A card with no typing box, three months overdue, you press Good | **Hard**: lowered for being overdue, and its wait is capped |
   | A typed card whose [template](../glossary/README.md#card-template) also reports a quiz score | **The quiz's grade**: the quiz acts last |
   | A card none of these apply to | **Your press** |
 

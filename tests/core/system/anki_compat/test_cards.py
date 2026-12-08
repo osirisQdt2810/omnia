@@ -125,6 +125,7 @@ class _UndoCol:
             reposition_new_cards=lambda ids, **kw: self.calls.append(
                 ("reposition", ids, kw)
             ),
+            set_due_date=lambda ids, days: self.calls.append(("due", ids, days)),
         )
 
     def add_custom_undo_entry(self, name):
@@ -243,6 +244,27 @@ class TestApplyCardChanges:
         from omnia.core.system.anki_compat import undo_last_step
 
         assert undo_last_step(_UndoCol(last_step=17)) == 17
+
+
+class TestRescheduleAnsweredCard:
+    def test_due_and_interval_move_and_join_the_answers_undo_step(self):
+        from omnia.core.system.anki_compat import reschedule_answered_card
+
+        col = _UndoCol(last_step=7)  # the answer's step, on top of the stack
+
+        reschedule_answered_card(42, 12, col)
+
+        # "N!" sets the interval too, so the next review grows from the shortened one.
+        assert col.calls == [("due", [42], "12!"), ("merge", 7)]
+
+    def test_nothing_to_join_when_the_stack_is_empty(self):
+        from omnia.core.system.anki_compat import reschedule_answered_card
+
+        col = _UndoCol(last_step=0)
+
+        reschedule_answered_card(42, 0, col)
+
+        assert col.calls == [("due", [42], "1!")]  # at least one day
 
 
 class TestCardTemplateSources:

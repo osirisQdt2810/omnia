@@ -89,6 +89,15 @@ class TemplateScore:
         """Whether the template asked anything; ``0`` of ``0`` grades nothing."""
         return self.total > 0
 
+    @property
+    def share(self) -> float:
+        """The share answered right, 0..1 (1.0 for one choice picked right; 0.0 asked nothing).
+
+        The score a measured grade carries (``MeasuredEase.score``): Overdue Guard keeps the
+        grade of a late card only when it reaches its trust mark.
+        """
+        return self.correct / self.total if self.total > 0 else 0.0
+
     @staticmethod
     def reported_by(template_source: str) -> bool:
         """Whether a card template's source sends a score report."""

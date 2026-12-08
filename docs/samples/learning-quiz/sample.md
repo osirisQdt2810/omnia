@@ -78,7 +78,7 @@
       "card": "Self",
       "feature": "Overdue Guard",
       "setting": "On",
-      "why": "It lowers only grades nothing measured, after a break."
+      "why": "After a break it lowers a grade, unless the quiz measured it all right."
     },
     {
       "card": "All cards",

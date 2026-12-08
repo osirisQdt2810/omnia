@@ -1,36 +1,43 @@
-"""Overdue Guard feature: force very overdue cards to Hard/Again via an ease transformer."""
+"""Overdue Guard feature: lower very overdue cards' grades and cap a late Hard's wait."""
 
 from __future__ import annotations
 
-import time
 from collections.abc import Callable, Mapping
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
-from omnia.core.reviewer.ease_pipeline import GraderStatus
-from omnia.core.system import anki_compat
+from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
 from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
+from omnia.plugins.grading.overdue_guard.detection.late_card import LateCard
 from omnia.plugins.grading.overdue_guard.detection.preview import ExampleCard, GradePath
 from omnia.plugins.grading.overdue_guard.detection.rule import (
+    EASE_GOOD,
     OverdueRule,
     not_overdue_state,
     overdue_label,
 )
+from omnia.plugins.grading.overdue_guard.scheduling import HardCap, HardRescheduler
 
-# Runs after typed_accuracy (priority 100). Lateness only suggests a weaker memory, so this is
-# registered as a rule of thumb: it caps a grade nobody measured (a button press, an auto-flip
-# Good) and leaves a typed grade, which measured the recall, alone.
+# Runs after the measuring graders (Typing Accuracy 100, Voice Answer 105, Memory Stages 110),
+# so it sees their MeasuredEase and its score: lateness only suggests a weaker memory, so a
+# measurement reaching the trust mark stands, and a measured grade is never made Again.
 _PRIORITY = 200
-_MS_PER_DAY = 86_400_000
-_SECS_PER_DAY = 86_400
 
 # Its line on the settings overview (``status_summary``).
-_SUMMARY_CAPS = Text(
-    "Caps to Hard from {ratio}× the interval late",
+_SUMMARY_LOWERS = Text(
+    "Lowers to Hard from {ratio}× the interval late",
     "Hạ xuống Hard khi trễ từ {ratio}× interval",
+)
+_SUMMARY_CAP = Text(
+    "Hard waits at most {factor}× the interval",
+    "Hard chờ tối đa {factor}× interval",
+)
+_SUMMARY_CAP_DAYS = Text(
+    "Hard waits at most {factor}× the interval and {days} days",
+    "Hard chờ tối đa {factor}× interval và {days} ngày",
 )
 _SUMMARY_AGAIN = Text(
     "Again when Hard would wait over {days} days",
@@ -40,12 +47,12 @@ _SUMMARY_AGAIN = Text(
 
 @register("overdue_guard")
 class OverdueGuardPlugin(FeaturePlugin):
-    """Forces overdue cards to Hard/Again regardless of the pressed/decided ease."""
+    """Lowers overdue cards' grades to Hard (or Again) and caps how long a late Hard waits."""
 
     name = "Overdue Guard"
     description = Text(
-        "Force very overdue cards to Hard/Again regardless of the pressed button.",
-        "Ép thẻ quá hạn lâu về Hard/Again, bất kể bạn nhấn nút nào.",
+        "Lower very overdue cards to Hard and cap how long a late Hard waits.",
+        "Hạ thẻ quá hạn lâu xuống Hard và giới hạn thời gian chờ của Hard khi trễ.",
     )
     group = "Grading"
     tooltip = Text(
@@ -56,16 +63,17 @@ class OverdueGuardPlugin(FeaturePlugin):
         "**What it does on your cards**\n"
         "- An overdue card answered Hard, Good or Easy is graded Hard; Again stays "
         "Again.\n"
-        "- If Hard would still schedule it more than 7 days out, it is graded Again "
-        "(Never turns this off).\n"
-        "- A grade measured from your typing (Typing Accuracy) is left alone.\n"
+        "- A late Hard waits at most 1.2× the interval the card had (Late Hard waits at "
+        "most).\n"
+        "- A measured grade (Typing Accuracy, Voice Answer, a Memory Stages quiz) stands "
+        "when its score reaches Trust a measured grade from (100%); below it, Good or Easy "
+        "becomes Hard. A measured grade never becomes Again.\n"
         "\n"
         "**Example**\n"
-        "- Interval 2 days, reviewed 2 days late: 2 ÷ 2 = 1 reaches the ratio of 0.8, "
-        "and Hard schedules it a few days out, so Good becomes Hard.\n"
-        "- Interval 30 days, reviewed 30 days late: overdue too, but Hard would still "
-        "schedule it weeks out (more than 7 days), so Good becomes Again. On time: "
-        "0 ÷ 30 = 0, never overdue.\n"
+        "- Interval 10 days, reviewed 9 days late: 9 ÷ 10 = 0.9 reaches the ratio of 0.8, "
+        "so Good becomes Hard, and Hard comes back in 12 days at most.\n"
+        "- The same card typed 100% right: Good stands. Typed 85% right: Hard. On time: "
+        "0 ÷ 10 = 0, never overdue.\n"
         "\n"
         "**Terms**\n"
         "- **Days late** — how far past the due date you review it.\n"
@@ -78,16 +86,16 @@ class OverdueGuardPlugin(FeaturePlugin):
         "**Tác dụng trên thẻ của bạn**\n"
         "- Thẻ quá hạn được trả lời Hard, Good hoặc Easy sẽ bị chấm Hard; Again vẫn là "
         "Again.\n"
-        "- Nếu Hard vẫn xếp lịch thẻ xa hơn 7 ngày, thẻ bị chấm Again (chọn Không bao giờ "
-        "để tắt điều này).\n"
-        "- Điểm đo từ phần gõ của bạn (Typing Accuracy) được giữ nguyên.\n"
+        "- Hard khi trễ chờ tối đa 1.2× interval thẻ đã có (Hard khi trễ chờ tối đa).\n"
+        "- Điểm đo được (Typing Accuracy, Voice Answer, bài kiểm tra của Memory Stages) được "
+        "giữ khi điểm số đạt Tin điểm đo được từ (100%); dưới mức đó, Good hay Easy thành "
+        "Hard. Điểm đo được không bao giờ thành Again.\n"
         "\n"
         "**Ví dụ**\n"
-        "- Interval 2 ngày, ôn trễ 2 ngày: 2 ÷ 2 = 1 chạm tỉ lệ 0.8, và Hard xếp lịch "
-        "thẻ vài ngày sau, nên Good thành Hard.\n"
-        "- Interval 30 ngày, ôn trễ 30 ngày: cũng quá hạn, nhưng Hard vẫn xếp lịch thẻ "
-        "vài tuần sau (xa hơn 7 ngày), nên Good thành Again. Đúng hạn: 0 ÷ 30 = 0, không "
-        "bao giờ quá hạn.\n"
+        "- Interval 10 ngày, ôn trễ 9 ngày: 9 ÷ 10 = 0.9 chạm tỉ lệ 0.8, nên Good thành "
+        "Hard, và Hard quay lại sau tối đa 12 ngày.\n"
+        "- Cùng thẻ đó gõ đúng 100%: Good được giữ. Gõ đúng 85%: Hard. Đúng hạn: "
+        "0 ÷ 10 = 0, không bao giờ quá hạn.\n"
         "\n"
         "**Thuật ngữ**\n"
         "- **Số ngày trễ** — bạn ôn thẻ trễ bao nhiêu ngày so với ngày đến hạn.\n"
@@ -96,13 +104,16 @@ class OverdueGuardPlugin(FeaturePlugin):
     )
     usage = Text(
         "Turn it on and review as usual: Good or Easy on a long-overdue card becomes "
-        "Hard, or Again if very stale.",
+        "Hard, and Hard comes back soon.",
         "Bật tính năng rồi ôn như thường: Good hay Easy trên thẻ quá hạn lâu sẽ thành "
-        "Hard, hoặc Again nếu để quá lâu.",
+        "Hard, và Hard quay lại sớm.",
     )
     guide = "overdue-guard"
     order = 40
     config_model = OverdueGuardSettings
+
+    def __init__(self) -> None:
+        self._rescheduler: Optional[HardRescheduler] = None
 
     def status_summary(
         self,
@@ -112,7 +123,15 @@ class OverdueGuardPlugin(FeaturePlugin):
     ) -> str:
         """When it caps a grade and when it escalates, on the settings overview."""
         settings = OverdueGuardSettings.parse_obj(values)
-        parts = [_SUMMARY_CAPS.format(ratio=f"{settings.ratio:g}")]
+        factor = f"{settings.hard_cap_factor:g}"
+        parts = [
+            _SUMMARY_LOWERS.format(ratio=f"{settings.ratio:g}"),
+            (
+                _SUMMARY_CAP_DAYS.format(factor=factor, days=settings.hard_cap_days)
+                if settings.hard_cap_days > 0
+                else _SUMMARY_CAP.format(factor=factor)
+            ),
+        ]
         if settings.force_again_after_days > 0:
             parts.append(_SUMMARY_AGAIN.format(days=settings.force_again_after_days))
         return i18n.join(" · ", parts)
@@ -125,45 +144,71 @@ class OverdueGuardPlugin(FeaturePlugin):
         return GradePath(settings, ExampleCard.of(example)).payload()
 
     def on_enable(self, ctx: PluginContext) -> None:
-        settings = ctx.settings
+        settings = cast(OverdueGuardSettings, ctx.settings)
         rule = OverdueRule(
             ratio=settings.ratio,
             min_days=settings.min_days,
             force_again_after_days=settings.force_again_after_days,
+            trust_measured_from=settings.trust_measured_from,
         )
+        cap = HardCap(settings.hard_cap_factor, settings.hard_cap_days)
+        rescheduler = HardRescheduler(cap)
+        rescheduler.install()
+        self._rescheduler = rescheduler
+        pipeline = ctx.ease
 
-        def transform(card: Any, ease: int) -> Optional[int]:
-            return self._forced_ease(rule, card, ease)
+        def transform(card: Any, ease: int, *, apply: bool = True) -> Optional[int]:
+            return self._forced_ease(rule, rescheduler, card, ease, apply=apply)
 
-        ctx.ease.add_transformer(
-            self.id, transform, priority=_PRIORITY, yields_to_measured=True
-        )
+        ctx.ease.add_transformer(self.id, transform, priority=_PRIORITY)
         ctx.ease.add_describer(
-            self.id, lambda card: self._status(rule, card), priority=_PRIORITY
+            self.id,
+            lambda card: self._status(rule, cap, pipeline, card),
+            priority=_PRIORITY,
         )
 
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.ease.remove_transformer(self.id)
         ctx.ease.remove_describer(self.id)
+        if self._rescheduler is not None:
+            self._rescheduler.uninstall()
+            self._rescheduler = None
 
     @staticmethod
-    def _forced_ease(rule: OverdueRule, card: Any, ease: int) -> Optional[int]:
-        """Gather card timing from Anki and ask the pure rule for the forced ease."""
-        timing = OverdueGuardPlugin._timing(card)
-        if timing is None:
-            return None
-        ivl_days, late_days = timing
-        # The scheduler is asked for Hard's interval only when it matters.
-        if not rule.is_overdue(ivl_days, late_days):
-            return None
-        return rule.forced_ease(
-            ease, ivl_days, late_days, OverdueGuardPlugin._hard_ivl_days(card)
-        )
+    def _forced_ease(
+        rule: OverdueRule,
+        rescheduler: HardRescheduler,
+        card: Any,
+        ease: int,
+        *,
+        apply: bool = True,
+    ) -> Optional[int]:
+        """Gather card timing from Anki and ask the pure rule for the forced ease.
 
-    def _status(self, rule: OverdueRule, card: Any) -> GraderStatus:
-        """Whether ``card`` is overdue by the rule, and what that would do to its grade."""
-        timing = self._timing(card)
-        if timing is None:
+        A real answer (``apply``) also tells the rescheduler which overdue card is being
+        answered and its interval before the review, for the cap once Anki has scheduled it;
+        a preview never does.
+        """
+        late = LateCard.read(card)
+        overdue = late is not None and rule.is_overdue(late.ivl_days, late.late_days)
+        if apply:
+            rescheduler.expect(
+                getattr(card, "id", None) if overdue else None,
+                late.ivl_days if late is not None and overdue else None,
+            )
+        if late is None or not overdue:
+            return None
+        score = ease.score if isinstance(ease, MeasuredEase) else None
+        # The scheduler is asked for Hard's interval only when Force Again may read it.
+        hard = late.hard_days() if score is None else 0.0
+        return rule.forced_ease(ease, late.ivl_days, late.late_days, hard, score)
+
+    def _status(
+        self, rule: OverdueRule, cap: HardCap, pipeline: EasePipeline, card: Any
+    ) -> GraderStatus:
+        """Whether ``card`` is overdue by the rule, and what that does to its grade and wait."""
+        late = LateCard.read(card)
+        if late is None:
             return GraderStatus(
                 self.id,
                 self.name,
@@ -172,28 +217,30 @@ class OverdueGuardPlugin(FeaturePlugin):
                 t("Never reviewed yet.", "Thẻ chưa được ôn lần nào."),
                 applies=False,
             )
-        ivl_days, late_days = timing
-        # The scheduler is asked for Hard's interval only when it matters (an overdue card).
-        hard = (
-            self._hard_ivl_days(card) if rule.is_overdue(ivl_days, late_days) else 0.0
+        if not rule.is_overdue(late.ivl_days, late.late_days):
+            # The scheduler is asked for Hard's interval only when it matters.
+            return rule.status(self.id, self.name, late.ivl_days, late.late_days, 0.0)
+        hard = late.hard_days()
+        ease, score = self._graded(pipeline, card)
+        return rule.status(
+            self.id,
+            self.name,
+            late.ivl_days,
+            late.late_days,
+            hard,
+            ease=ease,
+            score=score,
+            capped_days=cap.shortened(late.ivl_days, hard),
         )
-        return rule.status(self.id, self.name, ivl_days, late_days, hard)
 
-    @staticmethod
-    def _timing(card: Any) -> Optional[tuple[float, float]]:
-        """``(interval days, days late)`` for ``card``, or None when it was never reviewed."""
-        last_review_ms = anki_compat.card_last_review_ms(card)
-        if last_review_ms is None:
-            return None
-        ivl_days = float(getattr(card, "ivl", 0))
-        # late_days is days PAST DUE = elapsed-since-last-review minus the scheduled interval.
-        # (Reviewing on time => ~0.) The rule's ratio/min_days are defined against days-past-due,
-        # matching the config tooltip ("0.8 ≈ 80% past due") and OverdueRule's docstring — not
-        # raw elapsed days, which would flag every on-time mature card.
-        elapsed_days = (time.time() * 1000 - last_review_ms) / _MS_PER_DAY
-        return ivl_days, elapsed_days - ivl_days
+    def _graded(self, pipeline: EasePipeline, card: Any) -> tuple[int, Optional[float]]:
+        """The grade reaching this rule on ``card`` now: a measured one, else a Good press.
 
-    @staticmethod
-    def _hard_ivl_days(card: Any) -> float:
-        """The interval, in days, a Hard press would give ``card``."""
-        return (anki_compat.next_interval_seconds(card, 2) or 0) / _SECS_PER_DAY
+        A preview fold (it consumes nothing): a grade measured after the card was drawn (a
+        typed answer, a quiz) is announced on the status bus, and this is asked again.
+        """
+        decision = pipeline.decide(card, EASE_GOOD, apply=False)
+        for step in reversed(decision.steps):
+            if step.measured and step.plugin_id != self.id:
+                return step.after, step.score
+        return EASE_GOOD, None

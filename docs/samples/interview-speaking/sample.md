@@ -110,7 +110,7 @@
       "card": "Shadow, Run, say",
       "feature": "Overdue Guard",
       "setting": "On",
-      "why": "It lowers only grades nothing measured: these cards, after a long break."
+      "why": "After a long break it lowers a grade unless it was measured at 100%: mostly these cards."
     },
     {
       "card": "All cards",

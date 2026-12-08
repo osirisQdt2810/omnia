@@ -14,7 +14,7 @@ You study the first module of a Python subject:
      into the grade.
    - **Auto Flip:** off for these decks. In the deck list, the deck's gear →
      **Omnia: Auto-Flip…**, untick **Auto-flip in this deck**.
-   - **Overdue Guard:** on. After a break it lowers only a grade nothing measured.
+   - **Overdue Guard:** on. After a break it lowers a grade, unless a quiz measured it all right.
    - **Grading Status:** label shown (**Show the label**). It names who will grade, and who did.
    - **Typing Accuracy:** no effect. These cards have their own answer box.
    - **Voice Answer:** optional, to answer a Quiz card aloud.
@@ -75,7 +75,8 @@ You study the first module of a Python subject:
   order. "Zero" or "I don't know" is 0. Each is measured as a tap. Answer a Self card aloud
   without recording: it is turned over before you tick.
 - **Who decides:** your button starts the grade, Memory Stages replaces it with the measured
-  grade, and Overdue Guard comes last. It lowers only a grade nothing measured.
+  grade, and Overdue Guard comes last. On a late card it keeps a measured grade only when the
+  quiz was all right.
 - **Without Omnia** (AnkiMobile, AnkiDroid, a preview): right and wrong still show, nothing is
   reported, and the card says "grade yourself". Use the buttons.
 

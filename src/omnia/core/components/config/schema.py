@@ -20,8 +20,9 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., step=, section=Text(...), requires="<bool key>")`` -> how far a numeric control
   moves, the heading the field is grouped under, and the switch it depends on,
 * ``Field(..., blank_label=Text(...))`` -> what an empty value means, for a field picker,
-* ``Field(..., unit=Text(...), format="percent" | "multiplier", off_label=Text(...))`` -> what a
-  number counts, how it reads, and what its 0 reads as when 0 means "never",
+* ``Field(..., unit=Text(...), format="percent" | "multiplier", off_label=Text(...),
+  on_value=7)`` -> what a number counts, how it reads, what its 0 reads as when 0 means
+  "never", and what it becomes when switched on from 0,
 * ``Field(..., choice_help={value: Text(...)})`` -> one line per choice saying what it does,
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
   ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema,
@@ -107,6 +108,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     number_format = field_info.extra.get("format")
     choice_help = field_info.extra.get("choice_help")
     off_label = field_info.extra.get("off_label")
+    on_value = field_info.extra.get("on_value")
     model_kind = field_info.extra.get("model_kind")
     provider_key = field_info.extra.get("provider_key")
     mode_key = field_info.extra.get("mode_key")
@@ -143,6 +145,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         format=number_format if number_format in NUMBER_FORMATS else "",
         choice_help=dict(choice_help) if isinstance(choice_help, Mapping) else None,
         off_label=off_label if isinstance(off_label, str) else "",
+        on_value=float(on_value) if _is_positive_number(on_value) else None,
         # Not presentation: a model choice without them cannot be drawn or saved, which
         # ConfigField refuses, so a wrong declaration fails loudly here.
         model_kind=model_kind if isinstance(model_kind, str) else "",

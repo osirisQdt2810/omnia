@@ -57,16 +57,10 @@ class TestInVietnamese:
             "reason": "Trễ 12 ngày",
         }
 
-    def test_no_grader_and_a_rule_that_steps_aside(self):
+    def test_no_grader(self):
         assert _payload(GradingReport(QUESTION, ()))["note"].startswith(
             "Không có tính năng chấm điểm nào"
         )
-        measured = EaseDecision(7, 3, 3, yielded=("overdue_guard",))
-        [grader] = _payload(GradingReport(ANSWER, (_OVERDUE,), preview=measured))[
-            "graders"
-        ]
-        assert grader["state"] == "nhường: đã có điểm đo được"
-        assert grader["tip"] == "Không tác động lên thẻ này."
 
 
 class TestInEnglish:

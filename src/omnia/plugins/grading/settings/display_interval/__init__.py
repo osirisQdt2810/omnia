@@ -62,6 +62,7 @@ from omnia.plugins.grading.settings.display_interval.config import (
     DisplayIntervalSettings,
 )
 from omnia.plugins.grading.settings.display_interval.formatting.interval_text import (
+    button_interval,
     format_interval,
     interval_label,
 )
@@ -84,6 +85,7 @@ _CARD_STATES = {0: "new", 1: "learning", 2: "review", 3: "relearning"}
 _OVERLAY = ScriptSections(_di_gui.__file__, "web", "overlay.js")
 _HIDE_JS = _OVERLAY["HIDE"]
 _REMOVE_JS = _OVERLAY["REMOVE"]
+_BUTTONS_JS = _OVERLAY["BUTTONS"]
 
 
 @register("display_interval")
@@ -184,15 +186,62 @@ class DisplayIntervalSetting(SectionSetting):
 
         Folds a Good press through the pipeline as a non-destructive PREVIEW (apply=False) so
         overdue_guard's adjustment — and typed_accuracy's staged ease, once there is one —
-        show WITHOUT consuming it before the card is actually answered.
+        show WITHOUT consuming it before the card is actually answered. The interval is the
+        one the card will really wait: a grader that reschedules after Anki (Overdue Guard's
+        cap on a late Hard) says so in its description. The answer buttons' own times are
+        corrected the same way (:meth:`_buttons_js`).
         """
         if self._ctx is None or card is None:
             return
+        intervals = self._rescheduled(card)
         effective = self._ctx.ease.compute_ease(card, _EASE_GOOD, apply=False)
-        seconds = anki_compat.next_interval_seconds(card, effective)
+        seconds = self._real_seconds(card, effective, intervals)
         if seconds is None:
             return
-        anki_compat.reviewer_bottom_eval(self._render_js(interval_label(seconds)))
+        anki_compat.reviewer_bottom_eval(
+            self._render_js(interval_label(seconds)) + self._buttons_js(card, intervals)
+        )
+
+    def _rescheduled(self, card: Any) -> dict[int, int]:
+        """The interval (seconds) by final ease, where a grader changes Anki's schedule."""
+        found: dict[int, int] = {}
+        if self._ctx is not None:
+            for status in self._ctx.ease.describe_all(card):
+                found.update(status.intervals)
+        return found
+
+    @staticmethod
+    def _real_seconds(
+        card: Any, ease: int, intervals: Mapping[int, int]
+    ) -> Optional[int]:
+        """How long ``card`` really waits when graded ``ease``: a grader's word, else Anki's."""
+        if ease in intervals:
+            return intervals[ease]
+        return anki_compat.next_interval_seconds(card, ease)
+
+    def _buttons_js(self, card: Any, intervals: Mapping[int, int]) -> str:
+        """The statement correcting each answer button's time to what pressing it really does.
+
+        A button whose press the graders lower reads ``→ Hard 12d``; one that keeps its grade
+        but waits another interval reads ``1mo → 12d``; the rest keep Anki's text (the snippet
+        puts it back, so a redraw undoes an earlier correction). A press a grader has MEASURED
+        is left alone: every button then gives the measured grade, which the grading-status
+        line explains.
+        """
+        texts: dict[str, str] = {}
+        if self._ctx is not None and self._ctx.ease.has_transformers():
+            for pressed in range(1, anki_compat.answer_button_count(card) + 1):
+                decision = self._ctx.ease.decide(card, pressed, apply=False)
+                if any(step.measured for step in decision.steps):
+                    continue
+                shown = anki_compat.next_interval_seconds(card, pressed)
+                real = self._real_seconds(card, decision.final, intervals)
+                if shown is None or real is None:
+                    continue
+                text = button_interval(pressed, decision.final, shown, real)
+                if text is not None:
+                    texts[str(pressed)] = text
+        return _BUTTONS_JS.replace("__BUTTONS__", json.dumps(texts))
 
     def _refresh(self) -> None:
         """Say the interval again for the card on screen — the status-bus listener.
@@ -253,7 +302,7 @@ class DisplayIntervalSetting(SectionSetting):
             # Same non-destructive pipeline preview as the grading-bar label (apply=False:
             # don't consume typed_accuracy's staged ease).
             effective = self._ctx.ease.compute_ease(card, _EASE_GOOD, apply=False)
-            seconds = anki_compat.next_interval_seconds(card, effective)
+            seconds = self._real_seconds(card, effective, self._rescheduled(card))
         except Exception:
             return None  # never break card rendering over a preview
         if seconds is None:
