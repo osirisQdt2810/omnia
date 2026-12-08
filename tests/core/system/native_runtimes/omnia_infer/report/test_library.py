@@ -1,5 +1,6 @@
 """The Native runtimes model list (``ModelLibraryView``): every page state in English and
-Vietnamese, the groups, the filters, and no engine name anywhere in its payload (D6)."""
+Vietnamese, the kind tabs (no "All"), the family cards, the filters, and no engine name anywhere
+in its payload (D6)."""
 
 from __future__ import annotations
 
@@ -41,6 +42,25 @@ def _running(**kwargs) -> ModelLibraryView:
         selection=samples.selection(),
         **kwargs,
     )
+
+
+def _rows(payload: dict) -> list[dict]:
+    """Every size's row payload on the page, card by card."""
+    return [
+        variant["row"]
+        for group in payload.get("groups", [])
+        for family in group["families"]
+        for variant in family["variants"]
+    ]
+
+
+def _every_row(**kwargs) -> list[dict]:
+    """Every row of every kind: the page shows one kind at a time."""
+    return [
+        row
+        for kind in ("text", "image", "stt", "tts", "embeddings")
+        for row in _rows(_running(filter=LibraryFilter(kind=kind), **kwargs).payload())
+    ]
 
 
 def _strings(value) -> list[str]:
@@ -119,7 +139,7 @@ class TestPageStates:
         assert install["bullets"][1].startswith("Riêng tư")
         assert install["how"].startswith("Bấm Cài omnia-infer")
 
-    def test_running_lists_the_machine_disk_and_groups(self):
+    def test_running_lists_the_machine_disk_and_a_tab_per_kind(self):
         payload = _running().payload()
 
         assert payload["machine"] == (
@@ -128,29 +148,29 @@ class TestPageStates:
         assert payload["disk"] == (
             "Runtimes 1.4 GB · model weights 3.1 GB · 112.0 GB free"
         )
-        assert [g["title"] for g in payload["groups"]] == [
+        assert [k["label"] for k in payload["filters"]["kinds"]] == [
             "Text",
             "Image",
             "Speech recognition",
             "Voices",
-            "Sentence vectors",
+            "Sentence embedding",
         ]
 
-    def test_the_groups_in_vietnamese(self):
+    def test_the_tabs_in_vietnamese(self):
         set_language("vi")
 
-        titles = [g["title"] for g in _running().payload()["groups"]]
+        labels = [k["label"] for k in _running().payload()["filters"]["kinds"]]
 
-        assert titles == [
+        assert labels == [
             "Văn bản",
             "Hình ảnh",
             "Nhận dạng giọng nói",
             "Giọng đọc",
-            "Vector câu",
+            "Nhúng câu (sentence embedding)",
         ]
 
     def test_a_model_with_no_build_here_is_hidden(self):
-        ids = [r["id"] for g in _running().payload()["groups"] for r in g["rows"]]
+        ids = [row["id"] for row in _every_row()]
 
         assert "vision-only-cuda" not in ids
         assert "gemma-4-26b" in ids  # blocked everywhere: listed, greyed
@@ -190,9 +210,9 @@ class TestPageStates:
             ]
         )
 
-        row = ModelLibraryView("running", listing=listing, jobs=jobs).payload()[
-            "groups"
-        ][0]["rows"][0]
+        (row,) = _rows(
+            ModelLibraryView("running", listing=listing, jobs=jobs).payload()
+        )
 
         assert row["weights_line"] == "Downloading weights 37% (picked in 🔑 Keys)"
 
@@ -207,9 +227,7 @@ class TestPageStates:
 
         assert payload["reason"] == "GPU probe crashed"
         assert payload["gpu_note"] == "The GPU could not be read."
-        chips = {
-            c["mode"] for g in payload["groups"] for r in g["rows"] for c in r["chips"]
-        }
+        chips = {c["mode"] for r in _rows(payload) for c in r["chips"]}
         assert chips == {"cpu"}
 
     def test_probe_failed_in_vietnamese(self):
@@ -233,44 +251,63 @@ class TestFilters:
         groups = view.payload()["groups"]
 
         assert [g["kind"] for g in groups] == ["stt"]
-        assert [r["id"] for r in groups[0]["rows"]] == ["whisper-small.en"]
+        assert [r["id"] for r in _rows(view.payload())] == ["whisper-small.en"]
 
-    def test_prepared_only(self):
-        view = _running(filter=LibraryFilter(prepared_only=True))
+    def test_there_is_no_all_tab_and_the_page_opens_on_the_first_kind(self):
+        payload = _running().payload()
 
-        rows = [r["id"] for g in view.payload()["groups"] for r in g["rows"]]
+        assert "" not in [k["id"] for k in payload["filters"]["kinds"]]
+        assert payload["filters"]["kind"] == "text"
+        assert [g["kind"] for g in payload["groups"]] == ["text"]
 
-        assert rows == ["qwen3-4b", "kokoro-82m"]
+    def test_there_is_no_prepared_only_filter(self):
+        payload = _running().payload()
 
-    def test_a_group_with_nothing_prepared_says_how_to_see_it_all(self):
-        view = _running(filter=LibraryFilter(kind="stt", prepared_only=True))
+        assert set(payload["filters"]) == {"kinds", "kind"}
+        assert set(payload["groups"][0]) == {"kind", "title", "families"}
 
-        (group,) = view.payload()["groups"]
+    def test_a_family_card_opens_on_its_prepared_size(self):
+        (group,) = _running().payload()["groups"]
 
-        assert group["rows"] == []
-        assert group["empty"].startswith("Nothing prepared yet")
+        family = group["families"][0]
+        assert family["title"] == "Qwen3 Instruct"
+        assert family["default"] == "qwen3-4b"
 
-    def test_the_kind_chips_list_only_kinds_this_computer_has(self):
+    def test_the_kind_tabs_list_only_kinds_this_computer_has(self):
         listing = samples.listing(samples.MODELS[:2])
 
         filters = ModelLibraryView("running", listing=listing).payload()["filters"]
 
-        assert [k["id"] for k in filters["kinds"]] == ["", "text"]
+        assert [k["id"] for k in filters["kinds"]] == ["text"]
 
-    def test_a_kind_with_no_model_here_says_so(self):
+    def test_a_kind_with_no_model_here_shows_the_first_kind_that_has_one(self):
         listing = samples.listing(samples.MODELS[:2])
         view = ModelLibraryView(
             "running", listing=listing, filter=LibraryFilter(kind="image")
         )
 
-        (group,) = view.payload()["groups"]
+        payload = view.payload()
 
-        assert group["empty"] == "No model of this kind runs on this computer."
+        assert payload["filters"]["kind"] == "text"
+        assert [g["kind"] for g in payload["groups"]] == ["text"]
+
+    def test_nothing_listed_has_no_tab_and_no_group(self):
+        payload = ModelLibraryView("running", listing=samples.listing([])).payload()
+
+        assert payload["filters"]["kinds"] == [] and payload["groups"] == []
+
+    def test_two_sizes_of_a_family_are_one_card(self):
+        (group,) = _running().payload()["groups"]
+
+        assert [f["title"] for f in group["families"]] == [
+            "Qwen3 Instruct",
+            "Gemma 4 26B A4B",
+        ]
+        sizes = [v["size_label"] for v in group["families"][0]["variants"]]
+        assert sizes == ["1.7B", "4B"]
 
     def test_a_page_sends_them_as_it_kept_them(self):
-        assert LibraryFilter.read({"kind": "tts", "prepared_only": 1}) == LibraryFilter(
-            "tts", True
-        )
+        assert LibraryFilter.read({"kind": "tts"}) == LibraryFilter("tts")
         assert LibraryFilter.read({"kind": "engines"}) == LibraryFilter()
         assert LibraryFilter.read(None) == LibraryFilter()
 
@@ -279,7 +316,7 @@ class TestFilters:
 
         labels = [k["label"] for k in _running().payload()["filters"]["kinds"]]
 
-        assert labels[0] == "Tất cả" and "Giọng đọc" in labels
+        assert labels[0] == "Văn bản" and "Giọng đọc" in labels
 
 
 class TestNoEngineNames:

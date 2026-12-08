@@ -63,8 +63,8 @@ Bạn học một thẻ luyện nói:
   không có điểm.
 - **Bản ghi âm được gửi tới nhà cung cấp nhận dạng giọng nói bạn chọn:** dịch vụ trên mạng, hoặc
   endpoint của riêng bạn (trên máy này, omnia-infer giữ nó ở đây).
-- **Kiểm tra nghĩa cần một model vector câu:** chọn nó trên thẻ endpoint omnia-infer của bạn trong
-  **🔑 Key** (**Model vector câu**), sau khi chuẩn bị nó ở **Runtime cục bộ**.
+- **Kiểm tra nghĩa cần một model nhúng câu (sentence embedding):** chọn nó trên thẻ endpoint omnia-infer của bạn trong
+  **🔑 Key** (**Model nhúng câu (sentence embedding)**), sau khi chuẩn bị nó ở **Runtime cục bộ**.
 - **Endpoint và key thuộc từng máy.** Thêm chúng trên mỗi máy bạn ôn bài.
 - **Cửa sổ hẹp** hoặc **Hide bottom bar during review** của Anki làm ẩn nút 🎤. Chọn một góc ở
   **Vị trí**. Nút 🗣 chỉ nằm trên thanh khi nút 🎤 cũng ở đó.
@@ -75,7 +75,7 @@ Bạn học một thẻ luyện nói:
 | Bạn thấy | Nên làm gì |
 |---|---|
 | *"… giờ chạy trong omnia-infer: hãy cài nó …"* | Một lựa chọn từ bản cũ trỏ tới engine cục bộ đã bị xóa. Hãy chọn một model nhận dạng giọng nói (bước 1). |
-| *"Chưa chọn model vector câu"* | Chọn **Model vector câu** trên thẻ endpoint omnia-infer của bạn trong **🔑 Key**, hoặc tắt kiểm tra nghĩa. |
+| *"Chưa chọn model nhúng câu (sentence embedding)"* | Chọn **Model nhúng câu (sentence embedding)** trên thẻ endpoint omnia-infer của bạn trong **🔑 Key**, hoặc tắt kiểm tra nghĩa. |
 | *"Không mở được micro"* | Kiểm tra quyền dùng micro của Anki trong hệ điều hành, và micro đã được cắm. |
 | *"Không nghe thấy gì"* | Bản ghi âm im lặng hoặc quá nhỏ. Nói gần micro hơn. |
 | Không có 🎤 sau **Edit** | Cửa sổ quá hẹp, hoặc thanh đang bị ẩn. Mở rộng cửa sổ, hoặc chọn một góc ở **Vị trí**. Phím tắt vẫn dùng được. |

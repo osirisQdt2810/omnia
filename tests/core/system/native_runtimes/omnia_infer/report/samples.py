@@ -1,10 +1,11 @@
-"""Typed omnia-infer 0.6 answers for the report tests: one Apple Silicon Mac (§1.5), read back
+"""Typed omnia-infer 0.7.3 answers for the report tests: one Apple Silicon Mac (§1.5), read back
 through the vendored client's own codec, so a shape the client would not decode cannot pass.
 
 The library holds a model in every state the model list draws: prepared for one mode and
 missing the other (Qwen3 4B), not prepared in two modes (Qwen3 1.7B), blocked in both (Gemma,
 SDXL), a CPU-only one (Whisper), one with a runtime update (Kokoro), one whose Prepare failed
-(Piper), one preparing (MiniLM), and one with no build here at all (hidden).
+(Piper), one preparing (MiniLM), and one with no build here at all (hidden). The two Qwen3
+sizes are one family ("Qwen3 Instruct"); Whisper is a family with one size on this computer.
 """
 
 from __future__ import annotations
@@ -81,6 +82,8 @@ MODELS: list[dict[str, Any]] = [
                 env="prepared", env_mib=45, weights="present", weights_mib=2500
             ),
         },
+        family="Qwen3 Instruct",
+        size_label="4B",
     ),
     model(
         "qwen3-1.7b",
@@ -91,6 +94,8 @@ MODELS: list[dict[str, Any]] = [
             "cpu": mode(env_mib=150, weights_mib=1100),
             "gpu": mode(env_mib=870, weights_mib=1100),
         },
+        family="Qwen3 Instruct",
+        size_label="1.7B",
     ),
     model(
         "gemma-4-26b",
@@ -118,6 +123,8 @@ MODELS: list[dict[str, Any]] = [
         },
         language="English",
         licence="MIT",
+        family="Whisper",
+        size_label="small.en",
     ),
     model(
         "kokoro-82m",
@@ -158,7 +165,7 @@ MODELS: list[dict[str, Any]] = [
     model(
         "all-minilm-l6-v2",
         "embeddings",
-        "Sentence vectors (MiniLM)",
+        "Sentence embedding (MiniLM)",
         90,
         {"cpu": mode(env_mib=40, weights_mib=90)},
     ),

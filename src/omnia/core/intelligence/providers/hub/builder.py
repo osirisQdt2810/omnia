@@ -36,7 +36,7 @@ from omnia.core.system.native_runtimes.wakers import RuntimeWaker, endpoint_wake
 
 if TYPE_CHECKING:
     from omnia.core.components.config.models import LLMSettings, TTSSettings
-    from omnia.core.intelligence.providers.embedding import Embedder
+    from omnia.core.intelligence.providers.base import Embedder
     from omnia.core.system.network.transport import HttpClient
 
 #: What a transcription through one of the user's endpoints is told when neither the endpoint
@@ -302,10 +302,10 @@ class ProviderHub:
         return LegacyChoiceTranslator(repo).stt(AIChoice(name, choice.model))
 
     def embedder(self) -> Embedder:
-        """Sentence vectors over an endpoint's ``/v1/embeddings`` (ADR-071).
+        """Sentence embeddings over an endpoint's ``/v1/embeddings`` (ADR-071).
 
         ``[embeddings]`` names the endpoint and model; with none chosen, THIS computer's own
-        omnia-infer endpoint and the model picked on its card's Sentence vectors row
+        omnia-infer endpoint and the model picked on its card's Sentence embedding row
         (:meth:`ProviderConfigs.embeddings_config`). Raises nothing here: an endpoint with no
         model picked, or one that cannot answer, is reported by the first ``embed``.
         """

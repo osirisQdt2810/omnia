@@ -48,9 +48,12 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **0.7.2** never starts a model on a GPU another user's process holds (``[devices] exclusive``)
 #: and makes vLLM's memory margin configurable; the client only gains two defaulted fields on
 #: ``GpuInfo`` (``eligible``, ``eligibility``), so nothing Omnia sends or reads changes.
-VERSION = "0.7.2"
+#: **0.7.3** names each model's ``family`` and ``size_label`` in ``/admin/models`` (two
+#: defaulted fields on ``LibraryModel``): Native runtimes → Models draws a family as one card
+#: with a size control. An older server's models read as families of their own.
+VERSION = "0.7.4"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "cc57914b645b07434b5e203427b4a7ed130c72ac48fd2c194c85c510e5db2a1e"
+_SHA256 = "d772a330b5b3dbbcb14684135828858c4957fa45cf68fd93257f2650bfd3f0e5"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

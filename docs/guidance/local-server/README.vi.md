@@ -16,8 +16,8 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 
 2. **Điền thẻ của nó.** **Base URL** là địa chỉ, kết thúc bằng `/v1` (chẳng hạn
    `http://<server>:8000/v1`). **API key** là key. Bấm **Lưu**.
-   - **Model văn bản**, **Model ảnh**, **Model giọng nói**, **Model âm thanh** và **Model vector
-     câu** sẽ liệt kê những gì server phục vụ.
+   - **Model văn bản**, **Model ảnh**, **Model giọng nói**, **Model âm thanh** và **Model nhúng
+     câu (sentence embedding)** sẽ liệt kê những gì server phục vụ.
    - Với omnia-infer, mỗi danh sách có các model mà người quản trị đã chuẩn bị cho một chế độ, có
      **CPU | GPU** bên cạnh; mỗi model ghi **Sẵn sàng** hoặc phần sẽ tải khi chọn nó.
    - Để danh sách ở **(chưa đặt)** khi server không có model loại đó.

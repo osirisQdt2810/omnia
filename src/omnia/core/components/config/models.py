@@ -516,13 +516,13 @@ class STTSettings(PersistedModel):
 
 
 class EmbeddingSettings(PersistedModel):
-    """Sentence vectors (ADR-071): which endpoint serves ``/v1/embeddings``, and its model.
+    """Sentence embedding (ADR-071): which endpoint serves ``/v1/embeddings``, and its model.
 
     There is no shipped embeddings provider (D2, "no implicit local provider"): the only valid
     ``provider`` is one of the user's own endpoints (``custom:<label>``), or ``""`` when none is
     chosen yet — a fresh install, or one with no omnia-infer endpoint added. With no provider
     chosen, :meth:`~omnia.core.intelligence.providers.hub.ProviderHub.embedder` falls back to THIS computer's
-    omnia-infer endpoint (when the learner has added one) and the Sentence vectors model picked
+    omnia-infer endpoint (when the learner has added one) and the Sentence embedding model picked
     on its card; an empty ``model`` (or ``mode``) is the endpoint card's own.
     """
 
@@ -568,5 +568,5 @@ class OmniaConfig(PersistedModel):
     llm: LLMSettings = Field(default_factory=LLMSettings)
     tts: TTSSettings = Field(default_factory=TTSSettings)
     stt: STTSettings = Field(default_factory=STTSettings)
-    #: Sentence vectors (ADR-071); additive (ADR-010), so an older Omnia syncing sees nothing new.
+    #: Sentence embedding (ADR-071); additive (ADR-010), so an older Omnia syncing sees nothing new.
     embeddings: EmbeddingSettings = Field(default_factory=EmbeddingSettings)

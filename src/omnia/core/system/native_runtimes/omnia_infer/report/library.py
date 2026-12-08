@@ -2,9 +2,12 @@
 
 :class:`ModelLibraryView` turns what the local server answered — ``/admin/machine``,
 ``/admin/models``, ``/admin/jobs``, ``/admin/selection`` — and the runtime's own state into the
-page's payload: the page state, the machine and disk lines, and the models grouped by kind
-(Text, Image, Speech recognition, Voices, Sentence vectors), each a
-:class:`~omnia.core.system.native_runtimes.omnia_infer.report.library_row.LibraryRow`.
+page's payload: the page state, the machine and disk lines, a tab per kind this computer lists
+a model of (Text, Image, Speech recognition, Voices, Sentence embedding), and the models of the
+kind shown, one card per
+:class:`~omnia.core.system.native_runtimes.omnia_infer.report.model_family.ModelFamily` (its
+sizes, each a
+:class:`~omnia.core.system.native_runtimes.omnia_infer.report.library_row.LibraryRow`).
 
 Page states:
 
@@ -15,8 +18,10 @@ Page states:
 * ``stopped``: the server is not running; the page keeps its last list, read-only, with Start;
 * ``probe_failed``: the machine could not be read: why, Retry, Show log, and CPU chips only.
 
-The filters (by kind, "prepared only") are the page's own state, applied here so they test
-headless. No engine name is read or shown anywhere (D6).
+The kind shown is the page's own state, applied here so it tests headless. There is no "all
+kinds" view: a page that names no kind, or one this computer lists no model of, shows the first
+kind that has one. There is no "prepared only" view either: each card's size control already
+marks its prepared sizes. No engine name is read or shown anywhere (D6).
 
 Pure: no ``aqt``/``anki``, no I/O.
 """
@@ -29,6 +34,9 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.language.i18n import Text, tr
 from omnia.core.system.native_runtimes.omnia_infer.report.library_row import LibraryRow
+from omnia.core.system.native_runtimes.omnia_infer.report.model_family import (
+    ModelFamily,
+)
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import size_text
 from omnia.core.system.native_runtimes.omnia_infer.report.selection import (
     ServedSelection,
@@ -45,13 +53,13 @@ if TYPE_CHECKING:
 #: The page states, in the order a fresh machine goes through them.
 PAGES = ("not_installed", "installing", "probing", "running", "stopped", "probe_failed")
 
-#: The groups of the list, in order, each a kind of model.
+#: The kinds of model, in the order their tabs show.
 GROUPS: tuple[tuple[str, Text], ...] = (
     ("text", Text("Text", "Văn bản")),
     ("image", Text("Image", "Hình ảnh")),
     ("stt", Text("Speech recognition", "Nhận dạng giọng nói")),
     ("tts", Text("Voices", "Giọng đọc")),
-    ("embeddings", Text("Sentence vectors", "Vector câu")),
+    ("embeddings", Text("Sentence embedding", "Nhúng câu (sentence embedding)")),
 )
 
 #: What the page says above the list, per page state.
@@ -101,38 +109,20 @@ _INSTALL_HOW = Text(
     "Bấm Cài omnia-infer. Sau đó chuẩn bị một model ở đây, thêm omnia-infer làm endpoint "
     "trong 🔑 Key, rồi chọn model trên thẻ của nó.",
 )
-_NOTHING = Text(
-    "No model of this kind runs on this computer.",
-    "Không có model loại này chạy được trên máy tính này.",
-)
-_NONE_PREPARED = Text(
-    "Nothing prepared yet: untick Prepared only to see every model.",
-    "Chưa chuẩn bị model nào: bỏ chọn Chỉ đã chuẩn bị để xem mọi model.",
-)
 
 
 @dataclass(frozen=True)
 class LibraryFilter:
-    """The page's filters: one kind (``""``: all), and only the prepared models."""
+    """The page's filter: one kind (``""``: the first one listed)."""
 
     kind: str = ""
-    prepared_only: bool = False
 
     @classmethod
     def read(cls, data: Any) -> LibraryFilter:
-        """The filters a page sent (anything unknown reads as no filter)."""
+        """The filter a page sent (anything unknown reads as no filter)."""
         data = data if isinstance(data, dict) else {}
         kind = str(data.get("kind") or "")
-        return cls(
-            kind=kind if kind in dict(GROUPS) else "",
-            prepared_only=bool(data.get("prepared_only")),
-        )
-
-    def keeps(self, row: LibraryRow) -> bool:
-        """Whether ``row`` is listed under these filters."""
-        if self.kind and row.model.kind != self.kind:
-            return False
-        return row.prepared or not self.prepared_only
+        return cls(kind=kind if kind in dict(GROUPS) else "")
 
 
 @dataclass(frozen=True)
@@ -147,7 +137,7 @@ class ModelLibraryView:
             ones newest first.
         selection: ``/admin/selection`` (None: not read).
         reason: Why the page is in ``probe_failed`` (the failure, in both languages).
-        filter: The page's filters.
+        filter: The page's filter (the kind shown).
         platform: This computer, as the runtime reads it before omnia-infer is installed.
         cancelling: The jobs Omnia asked the server to cancel (see :class:`LibraryRow`).
         job_modes: The modes a Prepare was submitted for, by its job id — the controller's
@@ -223,44 +213,40 @@ class ModelLibraryView:
         return payload
 
     # --- parts ------------------------------------------------------------------------------
+    def _kinds(self, rows: list[LibraryRow]) -> list[str]:
+        """The kinds this computer lists a model of, in :data:`GROUPS` order."""
+        listed = {row.model.kind for row in rows}
+        return [kind for kind, _ in GROUPS if kind in listed]
+
+    def _kind(self, rows: list[LibraryRow]) -> str:
+        """The kind shown: the page's own when this computer lists a model of it, else the
+        first kind that has one (``""``: none at all)."""
+        kinds = self._kinds(rows)
+        if self.filter.kind in kinds:
+            return self.filter.kind
+        return kinds[0] if kinds else ""
+
     def _groups(self, rows: list[LibraryRow]) -> list[dict[str, Any]]:
+        """The kind shown, its models one card per family (none when nothing is listed)."""
+        kind = self._kind(rows)
+        if not kind:
+            return []
         pick = self._pick_percent()
-        groups = []
-        for kind, title in GROUPS:
-            if self.filter.kind and kind != self.filter.kind:
-                continue
-            mine = [row for row in rows if row.model.kind == kind]
-            if not mine:
-                continue
-            kept = [row for row in mine if self.filter.keeps(row)]
-            groups.append(
-                {
-                    "kind": kind,
-                    "title": tr(title),
-                    "rows": [row.payload(pick) for row in kept],
-                    "empty": "" if kept else tr(_NONE_PREPARED),
-                }
-            )
-        if self.filter.kind and not groups:
-            title = dict(GROUPS)[self.filter.kind]
-            groups.append(
-                {
-                    "kind": self.filter.kind,
-                    "title": tr(title),
-                    "rows": [],
-                    "empty": tr(_NOTHING),
-                }
-            )
-        return groups
+        families = ModelFamily.group(row for row in rows if row.model.kind == kind)
+        return [
+            {
+                "kind": kind,
+                "title": tr(dict(GROUPS)[kind]),
+                "families": [family.payload(pick) for family in families],
+            }
+        ]
 
     def _filters(self, rows: list[LibraryRow]) -> dict[str, Any]:
-        """The kind chips (only kinds this computer lists a model of) and the filters on."""
-        kinds = {row.model.kind for row in rows}
+        """The kind tabs (only kinds this computer lists a model of) and the one shown."""
+        titles = dict(GROUPS)
         return {
-            "kinds": [{"id": "", "label": tr(Text("All", "Tất cả"))}]
-            + [{"id": k, "label": tr(title)} for k, title in GROUPS if k in kinds],
-            "kind": self.filter.kind,
-            "prepared_only": self.filter.prepared_only,
+            "kinds": [{"id": k, "label": tr(titles[k])} for k in self._kinds(rows)],
+            "kind": self._kind(rows),
         }
 
     def _pick_percent(self) -> int:

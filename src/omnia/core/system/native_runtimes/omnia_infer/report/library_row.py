@@ -110,6 +110,11 @@ class LibraryRow:
         """Its runtime is prepared for at least one mode."""
         return bool(self.prepared_modes())
 
+    @property
+    def recommended(self) -> bool:
+        """The server recommends it in a mode this computer can run."""
+        return any(s.recommended for _, s in self._available())
+
     def prepared_modes(self) -> list[str]:
         return [m for m, s in self.chips() if s.env in _PREPARED]
 
@@ -472,7 +477,7 @@ class LibraryRow:
             "size": size_text(self.model.size_mib),
             "licence": self.model.licence,
             "language": self.model.language,
-            "recommended": any(s.recommended for _, s in self._available()),
+            "recommended": self.recommended,
             "chips": [self._chip(mode, s) for mode, s in self.chips()],
             "blocked": self.blocked,
             "state": state,

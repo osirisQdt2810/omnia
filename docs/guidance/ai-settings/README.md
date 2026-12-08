@@ -44,9 +44,10 @@ You add your first key, try it, and give one feature a model of its own.
    ![Phrase Check: the Model menu, an endpoint, then GPU and its models](images/05-cascade.png)
 
 6. **Run models on this computer (optional).** On **Native runtimes**, press **Install omnia-infer**.
-   - Its **Models** list then shows every model this computer can run, by kind (**Text**,
-     **Image**, **Speech recognition**, **Voices**, **Sentence vectors**), each with a **CPU** /
-     **GPU** chip per mode; a greyed chip says why that mode cannot run here.
+   - Its **Models** list then shows every model this computer can run, a tab per kind (**Text**,
+     **Image**, **Speech recognition**, **Voices**, **Sentence embedding**), each with a **CPU** /
+     **GPU** chip per mode; a greyed chip says why that mode cannot run here. Sizes of one model
+     (such as Whisper's) share one card: pick the size on it.
    - **Prepare** the ones you will use (the button says what it downloads).
    - Then add omnia-infer in **🔑 Keys** with its address and key, pick its models on that card and
      **Save**: their weights download then. See [omnia-infer](omnia-infer.md).

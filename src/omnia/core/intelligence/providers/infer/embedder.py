@@ -1,7 +1,7 @@
-"""``InferEmbedder``: sentence vectors over an omnia-infer-compatible endpoint's ``/v1/embeddings``.
+"""``InferEmbedder``: sentence embeddings over an omnia-infer-compatible endpoint's ``/v1/embeddings``.
 
 Replaces the 0.5 local ``speech`` sidecar's embedder (§5.1: ``all-minilm-l6-v2`` now runs in
-omnia-infer). Implements the :class:`~omnia.core.intelligence.providers.embedding.Embedder` Protocol, built by
+omnia-infer). Implements the :class:`~omnia.core.intelligence.providers.base.Embedder` Protocol, built by
 :meth:`~omnia.core.intelligence.providers.hub.ProviderHub.embedder` from ``[embeddings]`` (ADR-071).
 """
 
@@ -18,12 +18,12 @@ from omnia.core.system.network.transport import HttpClient
 
 logger = get_logger(__name__)
 
-#: Said when the config names no sentence-vectors model (nothing chosen, D2: no implicit local
+#: Said when the config names no sentence-embedding model (nothing chosen, D2: no implicit local
 #: provider — there is no default to fall back to beyond this computer's own omnia-infer).
 _NO_MODEL = Text(
-    "No sentence-vectors model is chosen: pick one for the endpoint in AI settings → 🔑 Keys, "
+    "No sentence-embedding model is chosen: pick one for the endpoint in AI settings → 🔑 Keys, "
     "or install omnia-infer on this computer under AI settings → Native runtimes.",
-    "Chưa chọn model vector câu: hãy chọn cho endpoint trong Cài đặt AI → 🔑 Key, hoặc cài "
+    "Chưa chọn model nhúng câu (sentence embedding): hãy chọn cho endpoint trong Cài đặt AI → 🔑 Key, hoặc cài "
     "omnia-infer trên máy này trong Cài đặt AI → Runtime cục bộ.",
 )
 #: Said when the endpoint answers that it does not serve the configured model (it was removed,
@@ -35,8 +35,8 @@ _NOT_SERVED = Text(
 #: Said when the endpoint's answer has fewer vectors than texts sent: a missing one must never
 #: silently become a zero vector (indistinguishable downstream from a genuine embedding).
 _INCOMPLETE = Text(
-    "The endpoint answered with fewer sentence vectors than texts sent.",
-    "Endpoint trả về số vector câu ít hơn số văn bản đã gửi.",
+    "The endpoint answered with fewer sentence embeddings than texts sent.",
+    "Endpoint trả về ít embedding câu hơn số văn bản đã gửi.",
 )
 
 

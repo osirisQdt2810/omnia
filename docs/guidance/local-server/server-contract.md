@@ -211,5 +211,5 @@ Add an endpoint for it in Omnia ([how](README.md)), then:
 - The card's model lists offer your models, each in the right list: text models under **Text model**,
   image models under **Image model**, speech models under **Speech model**.
 - **Run test** on the **Text** tab answers, and so does the **Image** tab if you serve images, and
-  the **Speech recognition** playground if you serve speech.
+  the **Speech** playground if you serve speech.
 - The same card with a wrong **API key** is refused with your server's message.
