@@ -12,6 +12,11 @@ stay its own. Two things a frame cannot do for itself are done here:
 * **Its pushes.** A page's controllers push results it cannot receive through a callback
   (``eval_js``); here they are run inside its frame (``window.omniaEmbed.run``), where its hooks
   are.
+* **What it says to the window.** A page that saves as it changes (``kit/web/auto-save.js``) has
+  the window say how a save went, as it does for every other pane: the bridge gives it
+  ``window.omniaHost``, whose ``saved(summary, note)`` shows the toast with Undo (and ``note``,
+  a warning, in the callout under the pane's header) and ``refused(reason)`` says in that
+  callout why a change was not kept.
 
 A page is built the first time its pane opens and kept until the window closes or the settings
 page is drawn anew, so leaving a pane and coming back finds it as it was left.
@@ -58,8 +63,8 @@ PageFactory = Callable[[FrameHost], Union[EmbeddedPage, Declined]]
 
 #: The first thing a framed document runs. Its ``pycmd`` is the settings page's relay, with the
 #: answer copied into the frame's own objects: an object made in another document fails that
-#: document's ``instanceof Array``. The class lets a page drop what its pane's header already
-#: shows (its own title).
+#: document's ``instanceof Array``. ``omniaHost`` is how it tells the window a save was kept or
+#: refused. The class lets a page drop what its pane's header already shows (its own title).
 _BRIDGE = (
     "<script>(function () {{"
     "var id = {pane};"
@@ -68,6 +73,10 @@ _BRIDGE = (
     "return parent.omniaEmbed.send(id, message, cb ? function (res) {{"
     "cb(res === null || res === undefined ? res : JSON.parse(JSON.stringify(res)));"
     "}} : null);"
+    "}};"
+    "window.omniaHost = {{"
+    "saved: function (summary, note) {{ parent.omniaEmbed.saved(id, summary, note); }},"
+    "refused: function (reason) {{ parent.omniaEmbed.refused(id, reason); }}"
     "}};"
     "}})();</script>"
 )

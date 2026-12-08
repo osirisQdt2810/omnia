@@ -13,7 +13,8 @@ paired with its own IPA, and a copy without IPA in **SynonymsNoIPA**.
    ![Note Maintenance: the note type added on the left, its tasks on the right](images/01-note-type.png)
 2. **Tick the tasks and pick their fields.** Tick **Reformat synonyms** and set its **[Field](../glossary/README.md#field)** to
    Synonyms. Tick **Strip IPA**: under **Fields to strip**, read Synonyms and write to
-   SynonymsNoIPA. Tasks run top to bottom; **▲** / **▼** change the order. Press **Save**.
+   SynonymsNoIPA. Tasks run top to bottom; **▲** / **▼** change the order. Each change saves as
+   you make it: a message at the bottom says it was saved, with **Undo**.
    ![Strip IPA selected: read Synonyms, write to SynonymsNoIPA](images/02-tasks.png)
 3. **Select the notes in Browse.** Right-click them → **🧹 Omnia · Maintain Notes…**.
    A mix of note types is fine.
@@ -51,13 +52,13 @@ fields**. Select a task to see its options; hover ⓘ for what each one means.
 | You see | What to do |
 |---|---|
 | *Omnia: select the notes to maintain first.* | Select notes in Browse's note list |
-| *Omnia: no note type has a maintenance task switched on…* | Add a [note type](../glossary/README.md#note-type), tick a task, press **Save** |
+| *Omnia: no note type has a maintenance task switched on…* | Add a [note type](../glossary/README.md#note-type) and tick a task |
 | *Omnia: nothing to maintain.* with a list of note types | Those note types are not on your list. Add them |
 | *Omnia: the selected notes need no maintenance.* | The ticked tasks found nothing to change |
 | No **🧹 Omnia · Maintain Notes…** in the menu | Note Maintenance is off, or you right-clicked the sidebar |
 | *…note(s) changed since the preview — left alone.* | You edited them during the preview. Run it again |
 | **Replace text in all fields** did nothing | It is unticked, **Find** is empty, or the capitals differ |
-| **EN \| VI** takes you back to this page | Save or revert your changes first |
+| A note at the top of the page says *Not saved* | Your last change was not kept. Change it again, or check the field it names |
 
 ## Where
 
