@@ -64,11 +64,70 @@
     return wrap;
   }
 
+  // The few named entities a field or a model actually writes; numeric ones are decoded too.
+  // `&nbsp;` is a PLAIN space here, as in core/language/notes/text.py.
+  const NAMED_ENTITIES = {amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " "};
+
+  /**
+   * Turn a field value or a model's output into the readable text a person would see, for the
+   * preview only (the stored value is untouched). Comments go; `<br>` breaks the line; each
+   * `<li>` is a line of its own — "• " in a list, "1. ", "2. " in an ordered one; every other
+   * tag goes and entities are decoded. The ends of `<p>`, `<div>` and lists are BLOCK breaks,
+   * which, as in a browser, merge with a block break next to them (two lists in a row are not
+   * a blank line apart) — a `<br>` or a newline the text itself holds is kept. Whitespace
+   * around block tags is the source's layout, not text, so it is dropped first.
+   * Pure string work: nothing is parsed into the DOM, so no markup can create an element.
+   * @param {?string} markup The raw value.
+   * @return {string}
+   */
+  function readableText(markup) {
+    const BLOCK = "\u0001"; // a block break, until runs of them merge into one newline
+    let text = String(markup || "")
+      .replace(/\u0001/g, "")
+      .replace(/<!--[\s\S]*?(?:-->|$)/g, "")
+      // Bounded, not `\s*`: an unbounded run of whitespace with no tag nearby (a field or a
+      // model output that is mostly blank lines) made the global match retry its greedy scan
+      // at every one of those characters before failing, which is O(n^2) on the whitespace
+      // run's length — 200KB of blank text alone took ~16s. 200 spaces of real indentation
+      // around one tag does not happen; whatever runs longer than that is left as text.
+      .replace(/\s{0,200}(<\/?(?:br|p|div|ul|ol|li)\b[^>]*>)\s{0,200}/gi, "$1")
+      .replace(/<ol\b[^>]*>([\s\S]*?)(?:<\/ol\s*>|$)/gi, function (whole, items) {
+        let n = 0;
+        return (
+          items.replace(/<li\b[^>]*>/gi, function () {
+            n += 1;
+            return BLOCK + n + ". ";
+          }) + BLOCK
+        );
+      })
+      .replace(/<li\b[^>]*>/gi, BLOCK + "• ")
+      .replace(/<\/(?:p|div|ul)\s*>/gi, BLOCK)
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<[^>]*>/g, "")
+      .replace(/\u0001+/g, "\n")
+      .replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, function (whole, code) {
+        if (code.charAt(0) !== "#") {
+          const named = NAMED_ENTITIES[code.toLowerCase()];
+          return named === undefined ? whole : named;
+        }
+        const hex = code.charAt(1).toLowerCase() === "x";
+        const point = parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
+        return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : whole;
+      });
+    text = text
+      .split("\n")
+      .map(function (line) {
+        return line.trim();
+      })
+      .join("\n");
+    return text.replace(/\n{3,}/g, "\n\n").trim();
+  }
+
   /**
    * Build the "inputs" block for a preview result: the fields this generation READ ({{Field}}) and
    * the sample values it ran against — so the user sees the INPUT, not just the output. Values are
-   * user content, so they go in via textContent (never innerHTML). Returns null when there are no
-   * inputs (e.g. an empty-prompt field with no source) so callers can skip it.
+   * user content, so they go in as readable text via textContent (never innerHTML). Returns null
+   * when there are no inputs (e.g. an empty-prompt field with no source) so callers can skip it.
    * @param {?Array<!Object>} inputs [{field, value}] from the preview payload.
    * @return {?HTMLElement}
    */
@@ -90,10 +149,14 @@
       name.textContent = "{{" + inp.field + "}}";
       const val = document.createElement("span");
       val.className = "sn-preview-input-value";
-      if (inp.value) {
-        val.textContent = inp.value;
+      const text = readableText(inp.value);
+      if (text) {
+        val.textContent = text;
       } else {
-        val.textContent = t("(empty)", "(trống)");
+        // A value of markup alone (a picture, a sound) is not empty, it just has no words.
+        val.textContent = inp.value
+          ? t("(no text)", "(không có chữ)")
+          : t("(empty)", "(trống)");
         val.classList.add("sn-preview-input-empty");
       }
       row.appendChild(name);
@@ -346,7 +409,7 @@
   }
 
   /**
-   * Preview a row from its ▶ button (result shown on the footer line; audio is played).
+   * Preview a row from its ▶ button (result shown in its row under the toolbar; audio is played).
    * @param {!HTMLTableRowElement} tr The row to preview.
    */
   function previewRow(tr) {
@@ -498,7 +561,7 @@
 
   /**
    * Receive a Preview result (off-thread). Shows it in the editor when open for the field,
-   * otherwise on the footer line.
+   * otherwise in the footer's preview row under the toolbar (an error stays on the footer line).
    * @param {string} field The field the result is for.
    * @param {?Object} res {kind, text|message} on success, {error} on failure.
    */
@@ -520,15 +583,18 @@
       return;
     }
     // Success: render the INPUT fields it ran on (when present) ABOVE the generated output, as DOM
-    // nodes so user field values are safely escaped. Same layout in the modal and on the footer.
-    const container = inModal ? modalResult : msgEl;
+    // nodes so user field values are safely escaped. Same layout in the modal and in the footer,
+    // where it takes its own full-width row under the toolbar (never a flex sibling of the
+    // buttons, which a short result such as an audio line used to squeeze in beside).
+    const container = inModal ? modalResult : previewEl;
     if (inModal) {
       setModalMsg("", false);
       modalResult.className = "sn-modal-result";
     } else {
-      msgEl.className = "sn-msg";
+      setMsg("", false);
+      previewEl.hidden = false;
     }
-    container.innerHTML = "";
+    container.textContent = "";
     const inputsNode = inputsResultNode(res.inputs);
     if (inputsNode) {
       container.appendChild(inputsNode);
@@ -541,7 +607,8 @@
     const out = document.createElement("div");
     out.className = "sn-preview-output";
     if (res.kind === "text") {
-      out.textContent = res.text || t("(empty result)", "(kết quả trống)"); // model output as TEXT, not HTML (XSS guard)
+      // Model output as readable TEXT, never HTML (XSS guard).
+      out.textContent = readableText(res.text) || t("(empty result)", "(kết quả trống)");
     } else if (res.kind === "tts") {
       out.textContent = "🔊 " + (res.message || t("Audio preview played.", "Đã phát bản nghe thử."));
     } else {
