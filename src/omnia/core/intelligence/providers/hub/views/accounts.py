@@ -388,7 +388,7 @@ FIELD_INFO: dict[str, Text] = {
 }
 
 
-_VECTORS = Text("Sentence embedding model", "Model embedding câu")
+_VECTORS = Text("Sentence embedding model", "Model nhúng câu (sentence embedding)")
 
 
 def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:

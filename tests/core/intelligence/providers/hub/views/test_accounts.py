@@ -418,7 +418,7 @@ class TestASelfHostedModelIdCanBeEntered:
             vi = {f["key"]: f["label"] for f in self._card()["fields"]}
         finally:
             i18n.set_language("en")
-        assert vi["embedding_model"] == "Model embedding câu"
+        assert vi["embedding_model"] == "Model nhúng câu (sentence embedding)"
 
     def test_the_address_and_the_key_are_there_too(self):
         keys = {f["key"] for f in self._card()["fields"]}

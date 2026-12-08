@@ -2,7 +2,8 @@
 
 ## Cách dùng
 
-Chạy model AI ngay trên máy tính này — văn bản, nhận dạng giọng nói, giọng đọc, vector câu — không
+Chạy model AI ngay trên máy tính này — văn bản, nhận dạng giọng nói, giọng đọc, nhúng câu (sentence
+embedding) — không
 cần tài khoản trên mạng hay key trả phí.
 
 Bạn cài nó, chuẩn bị các model sẽ dùng, thêm nó làm endpoint trong **🔑 Key**, chọn model ở đó, rồi
@@ -15,17 +16,21 @@ dùng như mọi nhà cung cấp khác.
 
    ![Runtime cục bộ: thẻ Chạy model AI ngay trên máy tính này, có nút Cài omnia-infer](images/o01-install.vi.png)
 
-2. **Đọc danh sách model.** Khi nó chạy, **Model** liệt kê mọi model máy này chạy được, chia nhóm
-   **Văn bản**, **Hình ảnh**, **Nhận dạng giọng nói**, **Giọng đọc** và **Vector câu**.
+2. **Đọc danh sách model.** Khi nó chạy, **Model** liệt kê mọi model máy này chạy được, từng loại
+   một: chọn một tab, **Văn bản**, **Hình ảnh**, **Nhận dạng giọng nói**, **Giọng đọc** hoặc **Nhúng
+   câu (sentence embedding)** (chỉ loại máy này chạy được mới có tab). Trang mở ở **Văn bản**.
    - Các dòng đầu cho biết máy này là gì (số nhân, bộ nhớ, GPU) và dung lượng đĩa runtime và trọng số
      model đang dùng.
    - Mỗi model ghi dung lượng, giấy phép và ngôn ngữ, cùng một nhãn cho mỗi chế độ: **CPU ✓**,
      **GPU ✓**.
+   - Các cỡ của cùng một model nằm chung một thẻ: **Qwen3 Instruct** có **1.7B** và **4B**,
+     **Whisper** có từ **tiny** đến **large-v3-turbo**. Bấm một cỡ (hoặc dùng phím mũi tên) để xem
+     dung lượng, nhãn chế độ, trạng thái và các nút của cỡ đó. Chấm xanh đánh dấu cỡ bạn đã chuẩn
+     bị; thẻ mở ở cỡ đó (nếu không thì ở cỡ khuyên dùng, rồi đến cỡ nhỏ nhất).
    - Nhãn bị mờ là chế độ máy này không chạy được model đó: trỏ vào ⓘ của nó để xem lý do (quá chậm,
      không đủ bộ nhớ…). Model mờ ở mọi chế độ thì không chạy được trên máy này.
-   - Dùng các nút loại và **Chỉ đã chuẩn bị** để thu gọn danh sách.
-3. **Chuẩn bị một model.** Bấm **Chuẩn bị cho GPU · 870 MB** (hoặc CPU) trên dòng của nó. Nút ghi
-   phần sẽ tải ngay: runtime mà model cần, không phải chính model.
+3. **Chuẩn bị một model.** Chọn cỡ bạn muốn trên thẻ của nó, rồi bấm **Chuẩn bị cho GPU · 870 MB**
+   (hoặc CPU). Nút ghi phần sẽ tải ngay: runtime mà model cần, không phải chính model.
    - **▾** bên cạnh có chế độ còn lại, hoặc cả hai.
    - Dòng hiện **Đang chuẩn bị runtime · 42%** kèm **Hủy**. Xong thì ghi
      **Sẵn sàng · GPU (runtime 45 MB)**.
@@ -45,7 +50,8 @@ dùng như mọi nhà cung cấp khác.
    - Thẻ khi đó ghi **Đây là omnia-infer trên máy tính này**.
    - Thêm endpoint thì như nhau với mọi server: xem [Model tự host](../local-server/README.md).
 6. **Chọn model, rồi Lưu.** Trên thẻ đó, mỗi dòng model (**Model văn bản**, **Model ảnh**,
-   **Model giọng nói**, **Model âm thanh**, **Model embedding câu**) là một danh sách, có **CPU | GPU**
+   **Model giọng nói**, **Model âm thanh**, **Model nhúng câu (sentence embedding)**) là một danh
+   sách, có **CPU | GPU**
    bên cạnh.
    - Danh sách chỉ có các model bạn đã chuẩn bị cho chế độ đó. Mỗi model ghi **Sẵn sàng** (trọng số
      đã có trên máy; nạp khi dùng lần đầu) hoặc **Tải 1.1 GB** (phần sẽ tải khi chọn nó). Model đã
@@ -122,6 +128,6 @@ Model đang được dùng sẽ hỏi trước: những gì đang dùng nó sẽ
 - *Cài đặt: AI* → **Runtime cục bộ** → **omnia-infer (chạy trên máy)**: **Cài**, **Địa chỉ** và
   **API key** kèm **Sao chép**, **Khởi động lại**, **Dừng**, **Key mới**, **Xem log**, **Gỡ cài đặt**.
 - *Cài đặt: AI* → **Runtime cục bộ** → **Model**: **Chuẩn bị**, **Hủy**, **Thử lại**, **Cập nhật**,
-  **⋯** (Gỡ), các nút loại và **Chỉ đã chuẩn bị**.
+  **⋯** (Gỡ), các tab loại và các cỡ trên mỗi thẻ.
 - *Cài đặt: AI* → **🔑 Key** → endpoint bạn thêm cho nó → các dòng model, mỗi dòng có **CPU | GPU**,
   rồi **Lưu**.

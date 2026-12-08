@@ -56,6 +56,11 @@ class LibraryModel:
     modes: dict[str, ModelModeState]
     language: str = ""
     voices: tuple[str, ...] = ()
+    #: Models differing only by size share a family ("Whisper"); a client shows them as one,
+    #: with a size picker. "" from a server older than 0.7.3.
+    family: str = ""
+    #: This model's size within its family ("small.en"); "" when it is alone in it.
+    size_label: str = ""
 
 
 @dataclasses.dataclass(frozen=True)

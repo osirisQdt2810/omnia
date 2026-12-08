@@ -46,7 +46,7 @@ class TestEmbed:
 
     def test_no_model_chosen_raises_before_any_request(self, fake_transport):
         transport = fake_transport([])
-        with pytest.raises(ProviderError, match="vectors"):
+        with pytest.raises(ProviderError, match="sentence-embedding"):
             _embedder(transport, {**_CONFIG, "model": ""}).embed(["a"])
         assert transport.calls == []
 

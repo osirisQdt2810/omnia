@@ -11,6 +11,7 @@ import pytest
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
 from omnia.core.system.native_runtimes.omnia_infer import (
+    LibraryFilter,
     ModelLibraryView,
     RuntimeStatus,
     SetupState,
@@ -136,6 +137,20 @@ def _pushed(evals: list[str]) -> dict:
     found = [e for e in evals if e.startswith("window.__snModelLibrary(")]
     assert found, "nothing was pushed"
     return json.loads(found[-1][len("window.__snModelLibrary(") : -2])
+
+
+def _rows(payload: dict) -> list[dict]:
+    """Every size's row on the page (the kind shown), card by card."""
+    return [
+        variant["row"]
+        for group in payload["groups"]
+        for family in group["families"]
+        for variant in family["variants"]
+    ]
+
+
+#: The cancel tests' job prepares MiniLM: its kind's tab is the one shown.
+_EMBEDDINGS = {"job_id": "j-mini", "kind": "embeddings"}
 
 
 def test_the_endpoint_cards_poll_tolerates_the_same_misses():
@@ -323,7 +338,8 @@ class TestReadingThePage:
 
         payload = _pushed(library.evals)
         assert payload["page"] == "running" and payload["busy"] is True
-        assert [g["kind"] for g in payload["groups"]] == [
+        assert [g["kind"] for g in payload["groups"]] == ["text"]
+        assert [k["id"] for k in payload["filters"]["kinds"]] == [
             "text",
             "image",
             "stt",
@@ -340,7 +356,7 @@ class TestReadingThePage:
         }
 
     def test_the_filters_ride_along(self, library):
-        library.controller.on_library({"kind": "stt", "prepared_only": False})
+        library.controller.on_library({"kind": "stt"})
 
         assert [g["kind"] for g in _pushed(library.evals)["groups"]] == ["stt"]
 
@@ -443,8 +459,7 @@ class TestActions:
         library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["cpu"]})
 
         def row(payload):
-            rows = [r for g in payload["groups"] for r in g["rows"]]
-            return next(r for r in rows if r["id"] == "qwen3-1.7b")
+            return next(r for r in _rows(payload) if r["id"] == "qwen3-1.7b")
 
         assert row(during[0])["prepare"] == [] and row(during[0])["remove"] == []
         assert row(_pushed(library.evals))["prepare"]  # the mark ends with the action
@@ -542,8 +557,7 @@ class TestActions:
 
         library.controller.on_library({})
 
-        rows = [r for g in _pushed(library.evals)["groups"] for r in g["rows"]]
-        (row,) = [r for r in rows if r["id"] == "qwen3-1.7b"]
+        (row,) = [r for r in _rows(_pushed(library.evals)) if r["id"] == "qwen3-1.7b"]
         assert row["retry"]["modes"] == ["cpu"]
         assert row["prepare"] == []
 
@@ -569,24 +583,22 @@ class TestActions:
         assert library.server.calls == []
 
     def test_cancel_deletes_the_job(self, library):
-        library.controller.on_cancel({"job_id": "j-mini"})
+        library.controller.on_cancel(_EMBEDDINGS)
 
         assert library.server.asked("DELETE", "/admin/jobs/j-mini") == 1
 
     def test_a_cancel_in_flight_says_cancelling_until_the_job_ends(self, library):
-        library.controller.on_cancel({"job_id": "j-mini"})
+        library.controller.on_cancel(_EMBEDDINGS)
 
-        rows = [r for g in _pushed(library.evals)["groups"] for r in g["rows"]]
+        rows = _rows(_pushed(library.evals))
         (row,) = [r for r in rows if r["job"] and r["job"]["job_id"] == "j-mini"]
         assert row["state"] == "cancelling" and row["job"]["cancellable"] is False
 
         library.server.routes["GET /admin/jobs"] = (200, [])
-        library.controller.on_library({"poll": True})
+        library.controller.on_library({"poll": True, "kind": "embeddings"})
 
         assert not any(
-            r["state"] == "cancelling"
-            for g in _pushed(library.evals)["groups"]
-            for r in g["rows"]
+            r["state"] == "cancelling" for r in _rows(_pushed(library.evals))
         )
 
     def test_a_refused_cancel_restores_the_cancel_button(self, library):
@@ -595,9 +607,9 @@ class TestActions:
             refusal("engine_busy"),
         )
 
-        library.controller.on_cancel({"job_id": "j-mini"})
+        library.controller.on_cancel(_EMBEDDINGS)
 
-        rows = [r for g in _pushed(library.evals)["groups"] for r in g["rows"]]
+        rows = _rows(_pushed(library.evals))
         (row,) = [r for r in rows if r["job"] and r["job"]["job_id"] == "j-mini"]
         assert row["state"] != "cancelling"
         assert row["job"]["cancellable"] is True
@@ -634,6 +646,16 @@ function rowEl(id) {
 function rowIds() {
   return lib().querySelectorAll(".sn-mlib-row").map(function (r) { return r.dataset.model; });
 }
+function cardEl(key) {
+  return lib().querySelectorAll(".sn-mlib-row").filter(function (r) {
+    return r.dataset.family === key; })[0];
+}
+function sizeBtn(id) {
+  return lib().querySelectorAll(".sn-mlib-size-btn").filter(function (b) {
+    return b.dataset.model === id; })[0];
+}
+// Show a size on its family's card (the card opens on its prepared size).
+function pickSize(id) { fire(sizeBtn(id), "click"); }
 function asked(op) { return sent(op).map(function (e) { return e.data; }); }
 """
 
@@ -730,7 +752,7 @@ class TestThePage:
             f"draw({payload}); out.push(timers.length);",
         )
 
-        assert asks == [{"kind": "", "prepared_only": False, "poll": True}]
+        assert asks == [{"kind": "", "poll": True}]
         assert armed_before == 1 and armed_after == 2
 
     def test_the_poll_asks_nothing_while_the_runtimes_tab_is_hidden(
@@ -790,6 +812,7 @@ class TestThePage:
             run_in_page,
             script,
             _page_payload(),
+            "pickSize('qwen3-1.7b');"
             "const btn = rowEl('qwen3-1.7b').querySelector('.sn-mlib-prepare');"
             "out.push(btn.textContent); fire(btn, 'click');"
             "out.push(asked('prepare_model'));",
@@ -801,7 +824,6 @@ class TestThePage:
                 "model": "qwen3-1.7b",
                 "modes": ["gpu"],
                 "kind": "",
-                "prepared_only": False,
             }
         ]
 
@@ -810,6 +832,7 @@ class TestThePage:
             run_in_page,
             script,
             _page_payload(),
+            "pickSize('qwen3-1.7b');"
             "const menu = rowEl('qwen3-1.7b').querySelector('.sn-mlib-menu-prepare');"
             "fire(menu.querySelector('.sn-mlib-menu-btn'), 'click');"
             "const items = menu.querySelectorAll('.sn-mlib-menu-item');"
@@ -843,7 +866,7 @@ class TestThePage:
         width, sent = _run(
             run_in_page,
             script,
-            _page_payload(),
+            _page_payload(filter=LibraryFilter("embeddings")),
             "const row = rowEl('all-minilm-l6-v2');"
             "out.push(row.querySelector('.sn-oinf-bar-fill').style.width);"
             "fire(row.querySelector('.sn-mlib-cancel'), 'click');"
@@ -857,7 +880,7 @@ class TestThePage:
         (buttons,) = _run(
             run_in_page,
             script,
-            _page_payload(),
+            _page_payload(filter=LibraryFilter("tts")),
             "out.push(rowEl('piper-vi').querySelectorAll('button')"
             ".map(function (b) { return b.textContent; }));",
         )
@@ -869,24 +892,150 @@ class TestThePage:
             run_in_page,
             script,
             _page_payload(),
-            "fire(lib().querySelectorAll('.sn-seg-btn')"
+            "fire(lib().querySelectorAll('.sn-mlib-kind')"
             ".filter(function (b) { return b.dataset.kind === 'stt'; })[0], 'click');"
             "out.push(asked('model_library'));",
         )
 
-        assert sent[-1] == {"kind": "stt", "prepared_only": False}
+        assert sent[-1] == {"kind": "stt"}
 
-    def test_prepared_only_reads_the_list_again_with_it(self, run_in_page, script):
-        (sent,) = _run(
+    def test_the_kind_tabs_have_no_all_and_mark_the_kind_shown(
+        self, run_in_page, script
+    ):
+        labels, role, selected, focusable = _run(
             run_in_page,
             script,
             _page_payload(),
-            "const only = lib().querySelector('.sn-mlib-prepared-only');"
-            "only.checked = true; fire(only, 'change');"
-            "out.push(asked('model_library'));",
+            "const tabs = lib().querySelectorAll('.sn-mlib-kind');"
+            "out.push(tabs.map(function (b) { return b.textContent; }));"
+            "out.push(lib().querySelector('.sn-mlib-kinds').getAttribute('role'));"
+            "out.push(tabs.map(function (b) { return b.getAttribute('aria-selected'); }));"
+            "out.push(tabs.map(function (b) { return b.tabIndex; }));",
         )
 
-        assert sent[-1]["prepared_only"] is True
+        assert labels == [
+            "Text",
+            "Image",
+            "Speech recognition",
+            "Voices",
+            "Sentence embedding",
+        ]
+        assert role == "tablist"
+        assert selected == ["true", "false", "false", "false", "false"]
+        assert focusable == [0, -1, -1, -1, -1]
+
+    def test_arrow_keys_move_along_the_tabs_without_reading_the_list(
+        self, run_in_page, script
+    ):
+        focusable, asks = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "const before = asked('model_library').length;"
+            "fire(lib().querySelectorAll('.sn-mlib-kind')[0], 'keydown', {key: 'End'});"
+            "out.push(lib().querySelectorAll('.sn-mlib-kind')"
+            ".map(function (b) { return b.tabIndex; }));"
+            "out.push(asked('model_library').length - before);",
+        )
+
+        assert focusable == [-1, -1, -1, -1, 0] and asks == 0
+
+    def test_a_family_is_one_card_opened_on_its_prepared_size(
+        self, run_in_page, script
+    ):
+        title, sizes, checked, dots, shown = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "const card = cardEl('family:Qwen3 Instruct');"
+            "out.push(card.querySelector('.sn-mlib-name').textContent);"
+            "const btns = card.querySelectorAll('.sn-mlib-size-btn');"
+            "out.push(btns.map(function (b) { return b.textContent; }));"
+            "out.push(btns.map(function (b) { return b.getAttribute('aria-checked'); }));"
+            "out.push(btns.map(function (b) {"
+            " return b.querySelectorAll('.sn-mlib-size-dot').length; }));"
+            "out.push(card.dataset.model);",
+        )
+
+        assert title == "Qwen3 Instruct"
+        assert sizes == ["1.7B", "4B"]
+        assert checked == ["false", "true"]
+        assert dots == [0, 1]  # 4B is prepared
+        assert shown == "qwen3-4b"
+
+    def test_a_single_model_card_has_no_size_control(self, run_in_page, script):
+        (controls,) = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "out.push(rowEl('gemma-4-26b').querySelectorAll('.sn-mlib-sizes').length);",
+        )
+
+        assert controls == 0
+
+    def test_switching_the_size_swaps_the_details_and_the_actions(
+        self, run_in_page, script
+    ):
+        before, after, sizes, sent = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "function details() {"
+            " const card = cardEl('family:Qwen3 Instruct');"
+            " return [card.dataset.model, card.querySelector('.sn-mlib-size').textContent,"
+            "  card.querySelector('.sn-mlib-prepare').textContent,"
+            "  card.querySelectorAll('.sn-mlib-menu-remove').length];"
+            "}"
+            "out.push(details());"
+            "pickSize('qwen3-1.7b');"
+            "out.push(details());"
+            "out.push(lib().querySelectorAll('.sn-mlib-row').length);"
+            "fire(cardEl('family:Qwen3 Instruct').querySelector('.sn-mlib-prepare'),"
+            " 'click');"
+            "out.push(asked('prepare_model').map(function (d) { return d.model; }));",
+        )
+
+        # 4B is prepared for the GPU: the CPU is left to prepare, and it has a Remove.
+        assert before == ["qwen3-4b", "2.5 GB", "Prepare for CPU · 30 MB", 1]
+        # 1.7B is not prepared: its own Prepare, nothing to remove.
+        assert after == ["qwen3-1.7b", "1.1 GB", "Prepare for GPU · 870 MB", 0]
+        assert sizes == 2  # the card was swapped in place, not added
+        assert sent == ["qwen3-1.7b"]
+
+    def test_arrow_keys_pick_the_next_size(self, run_in_page, script):
+        shown, checked = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "fire(sizeBtn('qwen3-4b'), 'keydown', {key: 'ArrowLeft'});"
+            "out.push(cardEl('family:Qwen3 Instruct').dataset.model);"
+            "out.push(sizeBtn('qwen3-1.7b').getAttribute('aria-checked'));",
+        )
+
+        assert shown == "qwen3-1.7b" and checked == "true"
+
+    def test_a_picked_size_survives_the_next_poll(self, run_in_page, script):
+        payload = json.dumps(_page_payload())
+        (shown,) = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "pickSize('qwen3-1.7b');"
+            f"draw({payload});"
+            "out.push(cardEl('family:Qwen3 Instruct').dataset.model);",
+        )
+
+        assert shown == "qwen3-1.7b"
+
+    def test_there_is_no_prepared_only_checkbox(self, run_in_page, script):
+        (boxes,) = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "out.push(lib().querySelectorAll('input').length);",
+        )
+
+        assert boxes == 0
 
     def test_stopped_greys_the_last_list_and_offers_start(self, run_in_page, script):
         frozen, buttons, start = _run(
@@ -944,7 +1093,8 @@ class TestThePage:
 
         (text,) = _run(run_in_page, script, payload, "out.push(lib().textContent);")
 
-        assert "Chuẩn bị cho GPU · 870 MB" in text and "Văn bản".upper() in text
+        assert "Văn bản" in text and "Nhúng câu (sentence embedding)" in text
+        assert "Qwen3 Instruct" in text and "Sẵn sàng · GPU" in text
 
 
 def test_a_provider_error_reads_as_its_own_words():

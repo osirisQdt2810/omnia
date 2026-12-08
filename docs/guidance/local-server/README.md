@@ -16,8 +16,8 @@ You connect to a server someone gave you an address and a key for.
 
 2. **Fill in its card.** **Base URL** is the address, ending in `/v1` (such as
    `http://<server>:8000/v1`). **API key** is the key. Press **Save**.
-   - **Text model**, **Image model**, **Speech model**, **Sound model** and **Sentence vectors
-     model** then list what the server serves.
+   - **Text model**, **Image model**, **Speech model**, **Sound model** and **Sentence
+     embedding model** then list what the server serves.
    - On an omnia-infer, each list holds the models its operator prepared for one mode, with
      **CPU | GPU** beside it; each says **Ready** or what picking it downloads.
    - Leave a list on **(not set)** when the server has no model of that kind.
