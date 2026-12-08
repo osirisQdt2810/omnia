@@ -222,7 +222,7 @@ def parse_machine_id(text: str) -> tuple[str, int]:
 
 
 def _group(digits: str) -> str:
-    """``"16860441953"`` → ``"168 604 419 53"``."""
+    """``"16819159145"`` → ``"168 191 591 45"``."""
     return " ".join(
         digits[index : index + GROUP] for index in range(0, len(digits), GROUP)
     )

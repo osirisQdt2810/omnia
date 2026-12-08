@@ -121,14 +121,14 @@ class TestRegeneratingTheAccessCode:
 class TestTheSharingSwitch:
     def test_turning_it_off_leaves_the_other_machine_alone(self, dialog):
         dialog._state = PanelState(
-            sharing=True, peer_id="168 604 419 56", peer_code="123 456 789"
+            sharing=True, peer_id="168 191 591 45", peer_code="123 456 789"
         )
 
         dialog._on_sharing({"on": False})
 
         state = dialog.shown[-1]
         assert state.sharing is False
-        assert state.peer_id == "168 604 419 56"
+        assert state.peer_id == "168 191 591 45"
         assert state.peer_code == "123 456 789"
 
     def test_a_port_that_is_taken_reports_under_this_computer(
@@ -270,7 +270,7 @@ class TestCheckingTheOtherMachine:
             lambda *a, **k: called.append("dialled"),
         )
 
-        dialog._on_connect({"id": "168 604 419 57", "code": "123 456 789"})
+        dialog._on_connect({"id": "168 191 591 46", "code": "123 456 789"})
 
         assert called == []
         assert "mistyped" in dialog.shown[-1].status
@@ -282,7 +282,7 @@ class TestCheckingTheOtherMachine:
             lambda *a, **k: called.append("dialled"),
         )
 
-        dialog._on_connect({"id": "168 604 419 56", "code": "12"})
+        dialog._on_connect({"id": "168 191 591 45", "code": "12"})
 
         assert called == []
         assert "9 digits" in dialog.shown[-1].status
@@ -292,10 +292,10 @@ class TestCheckingTheOtherMachine:
             "omnia.core.system.anki_compat.run_in_background", lambda *a, **k: None
         )
 
-        dialog._on_connect({"id": "168 604 419 56", "code": "123 456 789"})
+        dialog._on_connect({"id": "168 191 591 45", "code": "123 456 789"})
 
         stored = dialog._repo.sections["sync"]
-        assert stored["peer_id"] == "168 604 419 56"
+        assert stored["peer_id"] == "168 191 591 45"
         assert stored["peer_code"] == "123 456 789"
 
 
@@ -351,7 +351,7 @@ class TestThePickerInThePane:
     """Once the other computer answers, the pane shows what it has, with the way back."""
 
     def test_it_is_drawn_in_place_of_this_page_and_its_ops_are_answered(self, pane):
-        pane._show_offer("168 604 419 56", "123 456 789", _Inventory())
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
 
         assert pane._host.drawn == ["<p>picker</p>"]
         assert pane.html() == "<p>picker</p>"
@@ -359,7 +359,7 @@ class TestThePickerInThePane:
         assert pane._state.connected and "the-mac" in pane._state.status
 
     def test_back_puts_this_page_back_saying_whom_it_is_connected_to(self, pane):
-        pane._show_offer("168 604 419 56", "123 456 789", _Inventory())
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
 
         pane.ops()["back"]({})
 
@@ -368,7 +368,7 @@ class TestThePickerInThePane:
         assert pane._state.connected
 
     def test_this_page_is_not_drawn_over_the_picker(self, pane):
-        pane._show_offer("168 604 419 56", "123 456 789", _Inventory())
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
 
         pane._show(PanelState(sharing=False))
 
@@ -381,7 +381,7 @@ class TestThePickerInThePane:
         assert pane._host.drawn == ["<p>pairing</p>"]
 
     def test_closing_the_pane_stops_the_picker_watching_a_pull(self, pane):
-        pane._show_offer("168 604 419 56", "123 456 789", _Inventory())
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
         stopped: list = []
         pane._offer._stop_watching = lambda: stopped.append(True)
 
@@ -392,7 +392,7 @@ class TestThePickerInThePane:
     def test_a_pulls_progress_is_pushed_into_the_pane(self, pane):
         from omnia.core.sync.pull.progress import DONE
 
-        pane._show_offer("168 604 419 56", "123 456 789", _Inventory())
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
         offer = pane._offer
 
         class _Job:
@@ -450,7 +450,7 @@ class TestTheTailscaleRow:
         dialog._state = PanelState(
             sharing=True,
             machine_id="1",
-            peer_id="168 604 419 56",
+            peer_id="168 191 591 45",
             status="Connected to the-mac.",
             connected=True,
         )
@@ -459,7 +459,7 @@ class TestTheTailscaleRow:
 
         state = dialog.shown[-1]
         assert (state.peer_id, state.status, state.connected) == (
-            "168 604 419 56",
+            "168 191 591 45",
             "Connected to the-mac.",
             True,
         )
@@ -584,7 +584,7 @@ class TestAReopenedPaneKeepsWhatWasTyped:
 
     def test_nothing_is_pushed_into_the_picker(self, pane):
         pane._tailscale._detected(self._status())
-        pane._show_offer("168 604 419 56", "123 456 789", _Inventory())
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
 
         pane._tailscale._detected(self._status())
 
