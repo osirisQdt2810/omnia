@@ -97,6 +97,28 @@ const featureFrame = make(featurePane, "iframe",
 featureFrame.srcdoc = "";
 featureFrame.contentWindow = {ran: [], eval: function (js) { this.ran.push(js); }};
 const navCultivation = make(side, "button", {class: "omnia-nav", "data-pane": "cultivation"});
+// A feature whose page saves as it changes (Memory Stages): its callout above its frame, and the
+// hooks its page answers the window with.
+const stagesPane = make(main, "section",
+  {class: "omnia-pane", "data-pane": "word_mastery", "data-kind": "embedded"});
+stagesPane.hidden = true;
+make(stagesPane, "h1", {});
+const stagesCallout = make(stagesPane, "div", {class: "omnia-callout omnia-pane-refused"});
+stagesCallout.hidden = true;
+make(stagesCallout, "span", {class: "omnia-callout-text"});
+const stagesFrame = make(stagesPane, "iframe",
+  {class: "omnia-embed-frame", "data-embed": "word_mastery"});
+stagesFrame.srcdoc = "";
+const stagesPage = {flushed: 0, restored: 0, eval: function () {},
+  omniaFlush: function (then) { this.flushed += 1; then(); },
+  omniaRestored: function () { this.restored += 1; }};
+stagesFrame.contentWindow = stagesPage;
+const navStages = make(side, "button", {class: "omnia-nav", "data-pane": "word_mastery"});
+function openStages() {
+  replies["open-pane"]["word_mastery"] = {embed: "<p>stages</p>"};
+  fire(navStages, "click"); fire(stagesFrame, "load");
+}
+function theToast() { return document.getElementById("omnia-toast"); }
 const results = make(main, "section", {id: "omnia-results"});
 results.hidden = true;
 make(results, "h1", {id: "omnia-results-title"});
@@ -376,3 +398,86 @@ class TestAFeaturesOwnPage:
         )
 
         assert doc == "<p>setup</p>"
+
+
+class TestAFramedPageThatSavesAsItChanges:
+    """Memory Stages and Note Maintenance save in their frame; the window says how it went."""
+
+    def test_a_save_is_said_in_the_toast_with_undo(self, run_in_page, page):
+        shown, words, undo, callout = _run(
+            run_in_page,
+            page,
+            "openStages();"
+            "window.omniaEmbed.saved('word_mastery', 'Vocab — saved', '');"
+            "out.push(!theToast().hidden);"
+            "out.push(theToast().querySelector('.omnia-toast-text').textContent);"
+            "out.push(!theToast().querySelector('.omnia-toast-undo').hidden);"
+            "out.push(stagesCallout.hidden);",
+        )
+
+        assert (shown, words, undo, callout) == (True, "Vocab — saved", True, True)
+
+    def test_undo_asks_python_and_has_the_page_drawn_anew(self, run_in_page, page):
+        sent, restored, said = _run(
+            run_in_page,
+            page,
+            "openStages();"
+            "window.omniaEmbed.saved('word_mastery', 'Vocab — saved', 'looks wrong');"
+            "replies['undo-config'] = {id: 'word_mastery'};"
+            "fire(theToast().querySelector('.omnia-toast-undo'), 'click');"
+            "out.push(ops().slice(-1)); out.push(stagesPage.restored);"
+            "out.push([theToast().querySelector('.omnia-toast-text').textContent,"
+            " stagesCallout.hidden]);",
+        )
+
+        assert sent == ["undo-config"] and restored == 1
+        assert said == ["Undone", True]  # the callout of the save taken back goes
+
+    def test_a_change_it_could_not_keep_is_said_in_the_callout(self, run_in_page, page):
+        shown, words, cleared = _run(
+            run_in_page,
+            page,
+            "openStages();"
+            "window.omniaEmbed.refused('word_mastery', 'Not saved — no main card type.');"
+            "out.push(!stagesCallout.hidden); out.push(stagesCallout.textContent);"
+            "window.omniaEmbed.refused('word_mastery', ''); out.push(stagesCallout.hidden);",
+        )
+
+        assert shown is True and words == "Not saved — no main card type."
+        assert cleared is True
+
+    def test_a_setup_that_only_looks_wrong_is_saved_and_said_in_the_callout(
+        self, run_in_page, page
+    ):
+        toast, callout = _run(
+            run_in_page,
+            page,
+            "openStages();"
+            "window.omniaEmbed.saved('word_mastery', 'Saved', 'Saved, but it looks wrong — x');"
+            "out.push(!theToast().hidden);"
+            "out.push([stagesCallout.hidden, stagesCallout.textContent]);",
+        )
+
+        assert toast is True
+        assert callout == [False, "Saved, but it looks wrong — x"]
+
+    def test_saving_everything_saves_what_it_still_waits_to_save(
+        self, run_in_page, page
+    ):
+        (flushed,) = _run(
+            run_in_page,
+            page,
+            "openStages(); saveNow(); out.push(stagesPage.flushed);",
+        )
+
+        assert flushed == 1
+
+    def test_it_never_holds_the_pane_nor_the_language(self, run_in_page, page):
+        sent, flushed = _run(
+            run_in_page,
+            page,
+            "openStages(); calls.length = 0;"
+            "fire(navOverview, 'click'); out.push(ops()); out.push(stagesPage.flushed);",
+        )
+
+        assert sent == ["open-pane"] and flushed == 0

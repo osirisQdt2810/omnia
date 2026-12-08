@@ -21,8 +21,11 @@ Bạn thêm một note type Phrasal Verbs và theo dõi *give up*:
      viết; nếu không, lấy đáp án của các note khác).
 
    ![Các vai trò (Truth, Relation), Dạng câu hỏi thẻ hiển thị được, và Khung hỏi đáp với Field đáp án là Phrasal](images/02-roles-overlay.vi.png)
-3. **Lưu.** **Kiểm tra note type này** liệt kê những gì trông chưa đúng. Nếu có, **Lưu** hỏi bạn
-   chọn **Vẫn lưu** hay **Quay lại sửa**.
+3. **Kiểm tra.** Mỗi thay đổi được lưu ngay khi bạn làm: một thông báo ở cuối cửa sổ cho biết đã
+   lưu, kèm **Hoàn tác**. **Kiểm tra note type này** liệt kê những gì trông chưa đúng.
+   - Cài đặt không thể chạy (không loại thẻ nào là Truth hay Core, một field mà note type không có)
+     sẽ không được lưu: một ghi chú ở đầu trang cho biết lý do. Sửa lại là nó được lưu.
+   - Cài đặt chỉ trông chưa ổn vẫn được lưu, và ghi chú đó cho biết cần xem lại gì.
 
    ![Kiểm tra note type này: Không thấy vấn đề nào](images/03-check.vi.png)
 4. **Ngày đầu: chọn một trong bốn.** Thẻ mới được hỏi bằng trắc nghiệm. Chọn sai thì nút chuyển

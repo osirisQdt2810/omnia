@@ -329,6 +329,11 @@ def saving(monkeypatch):
     )
     window._undo = SettingsUndo()
     window._push_card_state = lambda _id: None
+    # The panes that draw a page of their own (none here; a test names one).
+    window._framed = set()
+    window._frames = types.SimpleNamespace(
+        has=lambda pane_id: pane_id in window._framed
+    )
     window.reloaded = reloaded
     monkeypatch.setattr(
         "omnia.gui.shell.settings.form.choices.collection.CollectionChoices.read",
@@ -356,6 +361,22 @@ class TestUndoingTheLastSave:
         assert saving.reloaded == ["auto_flip", "auto_flip"]
         assert answer["id"] == "auto_flip"
         assert [field["key"] for field in answer["payload"]["fields"]] == ["delay"]
+
+    def test_a_save_made_by_a_page_in_its_pane_is_undone_the_same_way(self, saving):
+        from omnia.gui.shell.settings.ops import PanePages
+
+        saving._framed.add("auto_flip")
+        repo = saving._manager.config
+        # What the page does as it saves (MemoryStagesForm.save, NoteMaintenanceForm.save).
+        PanePages(saving).remember("auto_flip")({"delay": 8.0})
+        repo.update_section("auto_flip", {"delay": 8.0})
+
+        answer = saving._on_undo_config({})
+
+        assert repo.writes[-1] == ("auto_flip", {"delay": 5.0})
+        assert saving.reloaded == ["auto_flip"]
+        # The page draws itself anew (06-embed's frameRestored): no form to send it.
+        assert answer == {"id": "auto_flip"}
 
     def test_there_is_only_one_step_back(self, saving):
         saving._on_save_config({"id": "auto_flip", "values": {"delay": 8.0}})

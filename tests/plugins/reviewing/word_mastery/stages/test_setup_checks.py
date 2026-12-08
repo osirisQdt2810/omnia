@@ -11,6 +11,7 @@ from omnia.plugins.reviewing.auto_flip.timing.delays import effective_delays
 from omnia.plugins.reviewing.word_mastery.overlay.builder import OverlaySpec
 from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
+    BLOCKING,
     AutoFlipDecks,
     NoteTypeModel,
     SetupChecks,
@@ -396,3 +397,26 @@ class TestWarningText:
         assert {f"warn_{w.code}" for w in samples} == {
             key for key in ui if key.startswith("warn_")
         }
+
+
+class TestWhatBlocksASave:
+    """A setup that cannot work as written is not saved; one that only looks wrong is."""
+
+    def test_every_blocking_code_is_one_a_check_says(self):
+        ui = HelpBook.shipped().text("en").ui
+
+        assert {f"warn_{code}" for code in BLOCKING} <= set(ui)
+
+    @pytest.mark.parametrize(
+        ("code", "blocks"),
+        [
+            ("no_main", True),
+            ("answer_missing", True),
+            ("group_is_distinct", True),
+            ("cue_is_answer", False),
+            ("answer_empty", False),
+            ("spoken_auto_flip", False),
+        ],
+    )
+    def test_a_warning_says_whether_it_blocks(self, code, blocks):
+        assert SetupWarning.of(code).blocks is blocks

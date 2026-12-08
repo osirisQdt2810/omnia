@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from omnia.core.components.logs import get_logger
@@ -58,24 +59,42 @@ class PanePages:
         return SmartNotesPage(self._window._manager.config, host)
 
     def memory_stages(self, host: FrameHost) -> EmbeddedPage:
-        """Memory Stages' settings: set up whether it is on or off, re-applied once saved."""
+        """Memory Stages' settings: set up whether it is on or off, re-applied once saved.
+
+        Each save is remembered for the window's Undo, as a form's is.
+        """
         from omnia.gui.reviewing.word_mastery.page import MemoryStagesPage
 
         return MemoryStagesPage(
             self._window._manager.config,
             host,
             on_saved=lambda: self.reapply("word_mastery"),
+            before_write=self.remember("word_mastery"),
         )
 
     def note_maintenance(self, host: FrameHost) -> EmbeddedPage:
-        """Note Maintenance's settings: set up whether it is on or off, re-applied once saved."""
+        """Note Maintenance's settings: set up whether it is on or off, re-applied once saved.
+
+        Each save is remembered for the window's Undo, as a form's is.
+        """
         from omnia.gui.editing.note_maintenance.page import NoteMaintenancePage
 
         return NoteMaintenancePage(
             self._window._manager.config,
             host,
             on_saved=lambda: self.reapply("note_maintenance"),
+            before_write=self.remember("note_maintenance"),
         )
+
+    def remember(self, plugin_id: str) -> Callable[[Mapping[str, Any]], None]:
+        """What a page calls before it writes ``plugin_id``'s settings: the window's Undo then
+        takes that write back (``undo-config``), as it takes back a form's."""
+        window = self._window
+
+        def before_write(values: Mapping[str, Any]) -> None:
+            window._undo.remember(window._manager.config, {plugin_id: values})
+
+        return before_write
 
     def reapply(self, plugin_id: str) -> None:
         """A page saved ``plugin_id``'s settings: apply them, and re-state it in the page."""

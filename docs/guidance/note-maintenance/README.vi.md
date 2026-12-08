@@ -13,7 +13,8 @@ kèm IPA của chính nó, và một bản không có IPA trong **SynonymsNoIPA*
    ![Note Maintenance: note type đã thêm ở bên trái, các tác vụ của nó ở bên phải](images/01-note-type.vi.png)
 2. **Chọn tác vụ và field của chúng.** Chọn **Định dạng lại từ đồng nghĩa** và đặt **[Field](../glossary/README.vi.md#field)** là
    Synonyms. Chọn **Bỏ IPA**: trong **Field cần bỏ IPA**, đọc Synonyms và ghi vào SynonymsNoIPA.
-   Tác vụ chạy từ trên xuống; **▲** / **▼** đổi thứ tự. Bấm **Lưu**.
+   Tác vụ chạy từ trên xuống; **▲** / **▼** đổi thứ tự. Mỗi thay đổi được lưu ngay khi bạn làm:
+   một thông báo ở cuối cửa sổ cho biết đã lưu, kèm **Hoàn tác**.
    ![Đã chọn Bỏ IPA: đọc Synonyms, ghi vào SynonymsNoIPA](images/02-tasks.vi.png)
 3. **Chọn note trong Browse.** Chuột phải → **🧹 Omnia · Dọn dẹp note…**.
    Chọn lẫn nhiều note type cũng được.
@@ -51,13 +52,13 @@ field**. Chọn một tác vụ để xem tùy chọn của nó; rê chuột lê
 | Bạn thấy | Nên làm gì |
 |---|---|
 | *Omnia: hãy chọn các note cần dọn dẹp trước.* | Chọn note trong danh sách note của Browse |
-| *Omnia: chưa note type nào bật tác vụ dọn dẹp…* | Thêm một [note type](../glossary/README.vi.md#note-type), chọn một tác vụ, bấm **Lưu** |
+| *Omnia: chưa note type nào bật tác vụ dọn dẹp…* | Thêm một [note type](../glossary/README.vi.md#note-type) và chọn một tác vụ |
 | *Omnia: không có gì để dọn dẹp.* kèm danh sách note type | Các note type đó chưa có trong danh sách. Thêm chúng vào |
 | *Omnia: các note đang chọn không cần dọn dẹp.* | Các tác vụ đã chọn không tìm thấy gì để đổi |
 | Không có **🧹 Omnia · Dọn dẹp note…** trong menu | Note Maintenance đang tắt, hoặc bạn chuột phải vào thanh bên |
 | *…note đã thay đổi từ lúc xem trước — để nguyên.* | Bạn đã sửa chúng lúc xem trước. Chạy lại |
 | **Thay chữ trong mọi field** không làm gì | Nó chưa được chọn, **Tìm** đang trống, hoặc chữ hoa khác nhau |
-| **EN \| VI** đưa bạn về trang này | Lưu hoặc hoàn lại các thay đổi trước |
+| Một ghi chú ở đầu trang ghi *Chưa lưu* | Thay đổi vừa rồi chưa được giữ. Đổi lại lần nữa, hoặc xem lại field nó nêu |
 
 ## Ở đâu
 

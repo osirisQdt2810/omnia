@@ -8,6 +8,13 @@
    * document has loaded. A framed page may answer three questions of the window's, each a hook
    * of its own `window`, none required: `omniaUnsaved()` (it holds changes not saved yet),
    * `omniaPlace()` and `omniaRestorePlace(place)` (its inner tab, for a language switch to keep).
+   *
+   * A framed page that saves as it changes (Memory Stages, Note Maintenance; gui/shell/kit/web/
+   * auto-save.js) is said like any other pane: its save in the toast with Undo, a change it
+   * could not keep in the callout under its pane's header (`omniaEmbed.saved` / `refused`, called
+   * through its bridge's `omniaHost`). What it still waits to save is saved with the forms
+   * (`omniaFlush`, before the window closes or the language is switched), and an Undo of its save
+   * has it drawn anew from what is stored (`omniaRestored`).
    */
 
   // Scripts pushed for a frame whose document has not loaded yet, by pane id.
@@ -62,8 +69,8 @@
 
   /**
    * The pane whose framed page holds changes not saved yet, or "". A page with a Save bar of its
-   * own (Note Maintenance, Memory Stages, Smart Notes, the AI settings' default pickers) says so
-   * through `window.omniaUnsaved()`. A page that has none, or has not loaded, holds nothing.
+   * own (Smart Notes, the AI settings' default pickers) says so through `window.omniaUnsaved()`.
+   * A page that has none (one that saves as it changes), or has not loaded, holds nothing.
    * @return {string} The pane's id.
    */
   function unsavedPane() {
@@ -245,6 +252,64 @@
     }
   }
 
+  /**
+   * @param {!Element} frame
+   * @return {?Window} The framed page's window once its document has loaded, else null.
+   */
+  function loadedPage(frame) {
+    return frame.getAttribute("data-loaded") === "true" ? frame.contentWindow || null : null;
+  }
+
+  /**
+   * Save what every framed page that saves as it changes still waits to save (`omniaFlush`).
+   * @param {function()=} then Runs once each has answered.
+   */
+  function flushFrames(then) {
+    const pages = Array.prototype.map.call(
+      document.querySelectorAll(".omnia-embed-frame"), loadedPage
+    ).filter(function (page) {
+      return !!page && typeof page.omniaFlush === "function";
+    });
+    let left = pages.length;
+    const one = function () {
+      left -= 1;
+      if (left === 0 && then) { then(); }
+    };
+    if (!left) {
+      if (then) { then(); }
+      return;
+    }
+    pages.forEach(function (page) {
+      try {
+        page.omniaFlush(one);
+      } catch (err) {
+        // The page's own hook failed: its console says why, and the window goes on.
+        console.error(err);
+        one();
+      }
+    });
+  }
+
+  // The framed pages are kept saved with the forms (05-apply's `flushAll`): before the window
+  // closes, before a language switch, on Ctrl+S. Each page keeps itself saved as it changes, so
+  // there is nothing to poke.
+  appliers.push({poke: function () {}, flush: flushFrames});
+
+  /**
+   * The window's Undo put back what a save of pane `id`'s framed page replaced: the page is drawn
+   * anew from what is stored (`omniaRestored`), and the callout of its last save goes.
+   * @param {string} id The pane's id.
+   */
+  function frameRestored(id) {
+    const frame = frameOf(id);
+    const page = frame ? loadedPage(frame) : null;
+    if (!page || typeof page.omniaRestored !== "function") {
+      return;
+    }
+    refuse(paneOf(id), "");
+    page.omniaRestored();
+  }
+
   window.omniaEmbed = {
     /**
      * Draw a page anew in its pane's frame: one that redraws itself whole, or shows another of
@@ -261,6 +326,27 @@
     send: function (id, message, cb) {
       send("embed", {id: id, message: message}, cb);
       return false;
+    },
+    /**
+     * A framed page kept a change: the toast says so, with Undo, and the callout under its pane's
+     * header says what looks wrong in it ("": nothing, and the callout goes).
+     * @param {string} id The pane's id.
+     * @param {string} summary What was saved.
+     * @param {string} note What looks wrong, or "".
+     */
+    saved: function (id, summary, note) {
+      const pane = paneOf(id);
+      if (pane) { refuse(pane, note || ""); }
+      toast(summary, undoLastSave);
+    },
+    /**
+     * A framed page could not keep a change: the callout under its pane's header says why.
+     * @param {string} id The pane's id.
+     * @param {string} reason
+     */
+    refused: function (id, reason) {
+      const pane = paneOf(id);
+      if (pane) { refuse(pane, reason); }
     },
     /**
      * Run a script Python pushes into a framed page.

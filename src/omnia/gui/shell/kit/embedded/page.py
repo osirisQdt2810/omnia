@@ -56,9 +56,12 @@ class EmbeddedPage(ABC):
 
     Its document may answer the window through hooks on its own ``window``, each optional:
     ``omniaUnsaved()`` (it holds changes not saved yet: the pane is not left, nor the language
-    switched), and ``omniaPlace()`` / ``omniaRestorePlace(place)`` (where the reader is in it,
+    switched), ``omniaPlace()`` / ``omniaRestorePlace(place)`` (where the reader is in it,
     anything JSON carries: its inner tab, say; a language switch draws the page anew and hands
-    that back once it has loaded). A page without them is only scrolled back.
+    that back once it has loaded) — a page without them is only scrolled back — and, for a page
+    that saves as it changes, ``omniaFlush(then)`` (save what still waits, then call ``then``:
+    before the window closes or the language is switched) and ``omniaRestored()`` (the window's
+    Undo put back what a save of this page replaced: draw it anew from what is stored).
 
     Attributes:
         follows_feature: Whether the page shows what its running feature computes (Cultivation's

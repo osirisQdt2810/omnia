@@ -516,7 +516,10 @@ class TestMemoryStagesInItsPane:
         monkeypatch.setattr(
             memory_stages,
             "MemoryStagesPage",
-            lambda repo, host, on_saved: built.update(on_saved=on_saved) or "the page",
+            lambda repo, host, on_saved, before_write: built.update(
+                on_saved=on_saved, before_write=before_write
+            )
+            or "the page",
         )
         pushed: list[str] = []
         dialog._push_card_state = pushed.append
@@ -526,6 +529,27 @@ class TestMemoryStagesInItsPane:
         built["on_saved"]()
 
         assert dialog.reloaded == ["word_mastery"] and pushed == ["word_mastery"]
+
+    def test_what_its_page_writes_is_remembered_for_undo(self, dialog, monkeypatch):
+        import omnia.gui.reviewing.word_mastery.page as memory_stages
+
+        built: dict = {}
+        monkeypatch.setattr(
+            memory_stages,
+            "MemoryStagesPage",
+            lambda repo, host, on_saved, before_write: built.update(
+                before_write=before_write
+            ),
+        )
+        remembered: list = []
+        dialog._undo = types.SimpleNamespace(
+            remember=lambda repo, sections: remembered.append(sections)
+        )
+
+        dialog._pane_pages.memory_stages("host")
+        built["before_write"]({"daily_unlock_cap": 3})
+
+        assert remembered == [{"word_mastery": {"daily_unlock_cap": 3}}]
 
     def test_it_stays_when_memory_stages_is_switched_off(self):
         from omnia.gui.reviewing.word_mastery.page import MemoryStagesPage
@@ -545,7 +569,10 @@ class TestNoteMaintenanceInItsPane:
         monkeypatch.setattr(
             note_maintenance,
             "NoteMaintenancePage",
-            lambda repo, host, on_saved: built.update(on_saved=on_saved) or "the page",
+            lambda repo, host, on_saved, before_write: built.update(
+                on_saved=on_saved, before_write=before_write
+            )
+            or "the page",
         )
         pushed: list[str] = []
         dialog._push_card_state = pushed.append
