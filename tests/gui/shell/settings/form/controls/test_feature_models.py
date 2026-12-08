@@ -40,6 +40,7 @@ class TestWhoHasASection:
         assert [need.kind for need in _section("smart_notes").needs] == [
             "text",
             "image",
+            "tts",
         ]
         assert [need.kind for need in _section("phrase_check").needs] == ["text"]
 

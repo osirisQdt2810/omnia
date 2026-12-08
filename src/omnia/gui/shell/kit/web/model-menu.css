@@ -23,24 +23,24 @@
 .omnia-mm-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .omnia-mm-caret { flex: none; font-size: 11px; color: var(--fg-muted, GrayText); }
 
-/* A level: the first under the button, aligned to its right edge; each next one beside the
-   entry it opens from (to the left, or to the right where the left has no room). */
+/* The layer the open levels are drawn in: on <body>, above every sticky header, hero and
+   modal a page draws (--z-menu), so nothing paints over a level or clips it. It takes no room
+   and no clicks of its own; each level is placed in the window's coordinates by the script
+   (beside the entry it opens from, kept on screen). */
+.omnia-mm-layer {
+  position: fixed; top: 0; left: 0; width: 0; height: 0; z-index: var(--z-menu, 1000);
+}
 .omnia-mm-menu {
-  position: absolute; z-index: 60; top: calc(100% + 4px); right: 0;
+  position: fixed; top: 0; left: 0;
   min-width: 15em; max-width: 26em; padding: 5px; text-align: left;
   color: var(--fg, CanvasText); background: var(--popover, Canvas);
   border: 1px solid var(--hairline-strong, ButtonBorder); border-radius: var(--r-group, 8px);
   box-shadow: var(--shadow-pop, 0 8px 24px rgba(0, 0, 0, .2));
   animation: omnia-mm-fade var(--dur, 140ms) var(--ease, ease-out);
 }
-.omnia-mm-menu.omnia-mm-up { top: auto; bottom: calc(100% + 4px); }
-.omnia-mm-sub { top: -6px; right: calc(100% + 2px); }
-.omnia-mm-sub.omnia-mm-right { right: auto; left: calc(100% + 2px); }
-/* No room on either side: under the entry it opens from, over its siblings. */
-.omnia-mm-sub.omnia-mm-below { top: calc(100% + 2px); right: 0; }
-.omnia-mm-sub.omnia-mm-up { top: auto; bottom: -6px; }
-.omnia-mm-sub.omnia-mm-below.omnia-mm-up { bottom: calc(100% + 2px); }
-.omnia-mm-leaf { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
+.omnia-mm-leaf {
+  max-height: min(320px, calc(100vh - 16px)); overflow-y: auto; overscroll-behavior: contain;
+}
 @keyframes omnia-mm-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* An entry: a mark (✓ the choice, • the path to it), its name, a badge, ▸ for a level; a muted
@@ -68,7 +68,6 @@
 .omnia-mm-item:focus .omnia-mm-mark, .omnia-mm-item:focus .omnia-mm-arrow,
 .omnia-mm-item:focus .omnia-mm-note, .omnia-mm-item:focus .omnia-mm-warn,
 .omnia-mm-item:focus .omnia-mm-badge { color: inherit; border-color: currentColor; }
-.omnia-mm-item:focus > .omnia-mm-sub { color: var(--fg, CanvasText); }
 /* A line that only says something ("Loading models…", why there is no list): muted, never read
    as a choice, even under the keys. */
 .omnia-mm-item[aria-disabled="true"] { cursor: default; color: var(--fg-muted, GrayText); opacity: 0.8; }
@@ -76,9 +75,7 @@
 .omnia-mm-item.omnia-mm-error { white-space: normal; }
 .omnia-mm-item.omnia-mm-error .omnia-mm-name { white-space: normal; }
 
-/* Only where the window is too narrow does the button wrap under its row's label; its menu then
-   opens from its left edge. */
+/* Only where the window is too narrow does the button wrap under its row's label. */
 @media (max-width: 760px) {
   .omnia-mm { justify-content: flex-start; }
-  .omnia-mm > .omnia-mm-menu { right: auto; left: 0; }
 }

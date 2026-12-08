@@ -32,8 +32,8 @@
  * and kind for the page's life. Each time the learner OPENS an endpoint's model list (the Model
  * select, or the provider's submenu in the menu) it is asked afresh (`refresh`, past the list
  * Python keeps): one request of a picker on its way at a time, and none sooner than
- * `refreshGap` after its last. While it comes the list keeps the model on screen and says so in
- * a muted line ("Loading models…"); when the endpoint cannot be reached or lists nothing it
+ * `refreshGap` after its last. While it comes the list is a muted line alone ("Loading
+ * models…"), never what was listed before; when the endpoint cannot be reached or lists nothing it
  * says why in a muted line that cannot be picked. There is no Retry: opening the list again
  * asks again. The models the endpoint's card names stay on offer beside its list.
  */
@@ -69,9 +69,9 @@ window.omniaForgetModelLists = omniaForgetModelLists;
  * One model choice and what it may be chosen from: the providers, in order, the stored
  * value, and each endpoint's answer (shared by every picker on the page). Both layouts draw it.
  * @param {!Object} sources {kind, providers: [{id, label, hint, modes, live?, models, note?,
- *     status?}], inherit: {label}}; each model {value, label, name?, note?, warn?}. A provider
- *     with no models offers its own default, or shows its `note` when it has one (a voice-less
- *     provider). `status` ({loading, error, hint}) is what a page says of a list it fetches
+ *     status?, alone?}], inherit: {label}}; each model {value, label, name?, note?, warn?}. A
+ *     provider with no models offers its own default, or shows its `note` when it has one (a
+ *     voice-less provider); one that is `alone` (Auto-detect) is a choice read as its label. `status` ({loading, error, hint}) is what a page says of a list it fetches
  *     itself; opening that list after it failed calls `options.refresh(id)`.
  * @param {?Object} value {provider, model, mode?} to start on ("" model: the provider's own; both "":
  *     Omnia's default, when offered). Python hands the choice as the hub reads it (a deleted
@@ -330,6 +330,7 @@ OmniaModelChoice.prototype.summary = function () {
   }
   var provider = this.find(this.state.provider);
   if (!provider) { return this.labels.no_endpoint || ""; }
+  if (provider.alone) { return provider.label; }  // a choice of its own, with no model
   var model = this.state.model;
   var shown = this.models(provider).filter(function (m) { return m.value === model; })[0];
   var name = model ? ((shown && shown.name) || model) : (provider.live ? this.labels.pick_model : this.labels.model_default);
@@ -534,9 +535,10 @@ OmniaModelSelects.prototype.drawMode = function (provider) {
 };
 
 /**
- * The Model select's entries for `provider`: its models, and while a list is coming, or after
- * it failed or listed nothing, a muted line that says so. The model on screen stays while its
- * list comes, and after, when the list still has it.
+ * The Model select's entries for `provider`: its models, or while a list is coming the muted
+ * "Loading models…" line alone (a list kept from before may no longer be so), and after it
+ * failed or listed nothing, a muted line that says so. The choice is kept while its list comes,
+ * and on screen after, when the list still has it.
  * @return {?{entries: !Array<!Object>, at: number}} null for a provider with nothing to pick
  *     (its note is shown instead).
  */
@@ -544,6 +546,9 @@ OmniaModelSelects.prototype.modelEntries = function (provider) {
   var choice = this.choice;
   var labels = choice.labels;
   var answer = choice.load(provider);
+  if (provider.live && answer && answer.loading) {
+    return {entries: [{value: ":loading", label: labels.loading || "", disabled: true, wait: true}], at: 0};
+  }
   if (choice.modes(provider).length && !choice.state.mode) {
     choice.state.mode = choice.startMode(provider, choice.state.model);
   }
@@ -562,6 +567,7 @@ OmniaModelSelects.prototype.modelEntries = function (provider) {
     entries.push({label: labels.model_default || "", value: ""});
   }
   if (answer && answer.loading) {
+    // A page's own list on its way (an endpoint's says so alone, above): its seed stays.
     entries.push({value: ":loading", label: labels.loading || "", disabled: true, wait: true});
   } else if (choice.failed(answer)) {
     entries.push({value: ":failed", label: [answer.error, answer.hint].filter(Boolean).join(" "),

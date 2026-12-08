@@ -21,7 +21,12 @@ You set up a vocabulary note type, then add *resilient*.
    - write its **Prompt**, such as `One natural example sentence using {{Word}}.`; `{{Word}}` is
      replaced by the note's field;
    - leave **Provider** and **Model** on *(inherit)* to use Smart Notes' own model (**Change**, beside
-     **Models these fields use**) or Omnia’s default; a sound row also picks its **Voice**.
+     **Models these fields use**: **Text**, **Image** and **Sound**) or Omnia’s default; a sound row
+     also picks its **Voice**.
+   - a sound row on *(inherit)* with **Voice** on *Auto-detect* speaks with the **Sound** model:
+     Omnia’s default, one provider and its voice model, or **Auto-detect (per language)**, the voice
+     set for each language in *AI settings* → **Sound** (offered once a language has a voice). Until
+     you pick, it is *Auto-detect*.
    - Not sure what to write? **✨ Auto-prompt** drafts the prompts.
 
    ![The Fields table: Definition, Example, Example audio and Picture, each with Generate, Type and Prompt](images/02-fields.png)
@@ -67,6 +72,7 @@ You set up a vocabulary note type, then add *resilient*.
 | Every field of a batch failed | Check the provider with **Run test** in *AI settings*. |
 | A field is blocked | The message names the field its prompt reads. Fill that field first. |
 | Save refuses a prompt: "A {{ }} placeholder is broken" | A `{{` is never closed, or holds no field name. Fix the braces. |
+| Audio speaks every language in one voice | **Change** → **Sound** → **Auto-detect (per language)**, or pick the row's **Voice**. |
 | Audio fails with `403 … billing` | Enable billing for `google_cloud`, or switch the row to `edge_tts`. |
 | An image field fails but text works | The provider has no image model. Set **Image model** on its card in **🔑 Keys**. |
 | A regeneration kept an old value | Tick **Overwrite**, or turn on **Regenerate when batching**; check **When overwriting, replace**. |

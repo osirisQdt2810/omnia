@@ -31,10 +31,14 @@ from typing import Any, Optional
 
 from omnia.core.language.i18n import Text
 
-#: The kinds of AI work a feature can be given its own provider for. Sound is not one: Smart
-#: Notes' inherited voice is the per-language Auto-detect map, which a per-feature choice would
-#: only shadow.
-AI_KINDS = ("text", "image", "stt")
+#: The kinds of AI work a feature can be given its own provider for: text, image, speech
+#: recognition (``stt``) and sound (``tts``, text-to-speech).
+AI_KINDS = ("text", "image", "stt", "tts")
+
+#: The sound (``tts``) choice that speaks each text in the voice ``[tts.auto_voices]`` maps its
+#: language to (Auto-detect), rather than in one provider's voice. Stored as a choice's
+#: ``provider``; it names no provider of any registry, nor an endpoint (``custom:<label>``).
+AUTO_VOICES = "auto_voices"
 
 #: The ``features.toml`` section the choices are stored in (synced with the collection).
 AI_PRESETS_SECTION = "ai_presets"

@@ -83,7 +83,14 @@ function menu(value, sources) {
 }
 function button(p) { return p.element.querySelector(".omnia-mm-button"); }
 function shown(p) { return p.element.querySelector(".omnia-mm-value").textContent; }
-function levels(p) { return p.element.querySelectorAll(".omnia-mm-menu"); }
+// The open menu's layer, on <body> (one menu is open at a time), or null.
+function layer() {
+  return document.body.children.filter(function (n) {
+    return n.classList.contains("omnia-mm-layer");
+  })[0] || null;
+}
+function inMenu(selector) { const l = layer(); return l ? l.querySelectorAll(selector) : []; }
+function levels(p) { return inMenu(".omnia-mm-menu"); }
 function names(level) {
   return level.children.map(function (item) {
     return item.querySelector(".omnia-mm-name").textContent;
@@ -91,7 +98,7 @@ function names(level) {
 }
 function last(p) { const all = levels(p); return all[all.length - 1]; }
 function entry(p, words) {
-  return p.element.querySelectorAll(".omnia-mm-item").filter(function (item) {
+  return inMenu(".omnia-mm-item").filter(function (item) {
     return item.querySelector(".omnia-mm-name").textContent === words;
   })[0];
 }
@@ -165,7 +172,8 @@ class TestOpeningAndClosing:
             "out.push({expanded: button(p).getAttribute('aria-expanded'),"
             " role: levels(p)[0].getAttribute('role'), top: names(levels(p)[0]),"
             " roles: levels(p)[0].children.map(function (i) { return i.getAttribute('role'); }),"
-            " focused: focused(), raised: p.element.parentNode.classList.contains('omnia-raised-menu')});",
+            " focused: focused(), onBody: layer().parentNode === document.body,"
+            " inRow: p.element.querySelectorAll('.omnia-mm-menu').length});",
         )
         assert state == {
             "expanded": "true",
@@ -178,7 +186,8 @@ class TestOpeningAndClosing:
             ],
             "roles": ["menuitemradio", "menuitem", "menuitem", "menuitem"],
             "focused": "faster_whisper",
-            "raised": True,
+            "onBody": True,
+            "inRow": 0,
         }
 
     def test_a_click_outside_closes_it_and_a_second_click_on_the_button_too(
@@ -191,21 +200,21 @@ class TestOpeningAndClosing:
             "const outside = levels(p).length;"
             "open(p); open(p);"
             "out.push({outside: outside, again: levels(p).length,"
-            " expanded: button(p).getAttribute('aria-expanded'),"
-            " raised: p.element.parentNode.classList.contains('omnia-raised-menu')});",
+            " expanded: button(p).getAttribute('aria-expanded'), layer: !!layer()});",
         )
-        assert state == {"outside": 0, "again": 0, "expanded": "false", "raised": False}
+        assert state == {"outside": 0, "again": 0, "expanded": "false", "layer": False}
 
-    def test_closing_it_keeps_the_row_raised_for_another_overlay(self, run_in_page):
+    def test_opening_another_menu_closes_the_open_one(self, run_in_page):
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'faster_whisper', model: 'small.en'});"
-            "p.element.parentNode.classList.add('omnia-raised-info');"
-            "open(p); open(p);"
-            "out.push({menus: levels(p).length,"
-            " info: p.element.parentNode.classList.contains('omnia-raised-info')});",
+            "const q = menu({provider: 'openai', model: 'whisper-1'});"
+            "open(p); open(q);"
+            "out.push({layers: document.body.querySelectorAll('.omnia-mm-layer').length,"
+            " p: button(p).getAttribute('aria-expanded'),"
+            " q: button(q).getAttribute('aria-expanded'), top: names(levels(q)[0]).length});",
         )
-        assert state == {"menus": 0, "info": True}
+        assert state == {"layers": 1, "p": "false", "q": "true", "top": 4}
 
 
 class TestNestedLevels:
@@ -345,7 +354,7 @@ class TestNestedLevels:
             "const p = menu({provider: 'custom:gone', model: 'tiny'});"
             "open(p);"
             "out.push({shown: shown(p), top: names(levels(p)[0]), value: p.value(),"
-            " saved: p.element.querySelectorAll('.omnia-mm-name').filter(function (n) {"
+            " saved: inMenu('.omnia-mm-name').filter(function (n) {"
             "   return n.textContent.indexOf('(saved)') >= 0; }).length, told: told});",
         )
         assert state == {
@@ -424,7 +433,7 @@ class TestAnEndpointsModels:
             "out.push({failed: names(last(p)), disabled: said.getAttribute('aria-disabled'),"
             " hint: last(p).querySelector('.omnia-mm-note').textContent,"
             " buttons: p.element.querySelectorAll('button').length,"
-            " retry: p.element.querySelectorAll('.omnia-mm-item').filter(function (i) {"
+            " retry: inMenu('.omnia-mm-item').filter(function (i) {"
             "   return i.textContent.indexOf('Retry') >= 0; }).length,"
             " value: p.value(), told: told, open: levels(p).length});",
         )
@@ -459,8 +468,8 @@ class TestAnEndpointsModels:
         )
         assert state == {
             "within": 1,
-            # The list on screen stays while it comes again, with a muted line saying so.
-            "loading": ["a", "b", "Loading models…"],
+            # While it comes again, the muted line alone: never the list from before.
+            "loading": ["Loading models…"],
             "waiting": 2,  # one request of a picker on its way at a time
             "refresh": [True, True],
             "value": {"provider": "custom:gpu", "model": "a"},
@@ -808,3 +817,118 @@ class TestEnsuringOnlyWhatWasSaved:
         )
 
         assert level == {"names": ["No model for this in GPU mode"], "disabled": "true"}
+
+
+class TestWhileAListIsOnItsWay:
+    def test_the_level_holds_one_row_that_cannot_be_picked_then_the_fresh_list(
+        self, run_in_page
+    ):
+        # A list kept from before is never shown under "Loading models…": it may be stale.
+        (state,) = _run(
+            run_in_page,
+            "let clock = 0; OmniaModelChoice.prototype.now = function () { return clock; };"
+            "const p = menu({provider: 'custom:gpu', model: 'b'});"
+            "walk(p, ['gpu']);"
+            "answer(0, {models: [{value: 'stale', label: 'stale', name: 'stale'},"
+            " {value: 'b', label: 'b', name: 'b'}], error: '', hint: ''});"
+            "fire(document.body, 'mousedown'); clock = 5000; walk(p, ['gpu']);"
+            "const pending = last(p).children;"
+            "fire(pending[0], 'click');"
+            "const whilePending = {rows: pending.length, names: names(last(p)),"
+            " disabled: pending[0].getAttribute('aria-disabled'), open: levels(p).length,"
+            " told: told.length};"
+            "answer(1, {models: [{value: 'b', label: 'b', name: 'b'},"
+            " {value: 'c', label: 'c', name: 'c'}], error: '', hint: ''});"
+            "out.push({pending: whilePending, after: names(last(p)),"
+            " checked: last(p).children.map(function (i) { return i.getAttribute('aria-checked'); })});",
+        )
+        assert state == {
+            "pending": {
+                "rows": 1,
+                "names": ["Loading models…"],
+                "disabled": "true",
+                "open": 2,  # a click on it picks nothing and closes nothing
+                "told": 0,
+            },
+            "after": ["b", "c"],
+            "checked": ["true", "false"],
+        }
+
+
+class TestTheLayer:
+    def test_every_level_is_in_a_layer_on_the_body_never_in_the_row(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const p = menu({provider: '', model: ''});"
+            "walk(p, ['faster_whisper']);"
+            "const l = layer();"
+            "out.push({onBody: l.parentNode === document.body,"
+            " parents: levels(p).map(function (b) { return b.parentNode === l; }),"
+            " sub: last(p).classList.contains('omnia-mm-sub'),"
+            " inRow: p.element.querySelectorAll('.omnia-mm-menu').length});",
+        )
+        # The submenu is the layer's child, not the row's: nothing the row sits in (a sticky
+        # header, a hero that isolates, a pane that scrolls) can paint over it or clip it.
+        assert state == {
+            "onBody": True,
+            "parents": [True, True],
+            "sub": True,
+            "inRow": 0,
+        }
+
+    def test_it_closes_with_the_menu(self, run_in_page):
+        (closed,) = _run(
+            run_in_page,
+            "const p = menu({provider: '', model: ''});"
+            "walk(p, ['faster_whisper']);"
+            "fire(document.body, 'mousedown');"
+            "out.push({layer: !!layer(), expanded: button(p).getAttribute('aria-expanded')});",
+        )
+        assert closed == {"layer": False, "expanded": "false"}
+
+    def test_a_level_is_kept_on_screen_and_placed_again_when_the_window_moves(
+        self, run_in_page
+    ):
+        (state,) = _run(
+            run_in_page,
+            # The button at the window's right edge (the fake window is 1000 wide).
+            "const p = menu({provider: '', model: ''});"
+            "button(p)._left = 900; button(p)._width = 100;"
+            "open(p);"
+            "const top = levels(p)[0]; top._width = 200;"
+            "fireWindow('resize');"
+            "const kept = top.style.left;"
+            "button(p)._left = 500;"
+            "fire(document.body, 'scroll');"
+            "out.push({kept: kept, moved: top.style.left});",
+        )
+        # Right edge on the button's, but never past the window's edge (8px kept clear).
+        assert state == {"kept": "792px", "moved": "400px"}
+
+    def test_its_height_is_a_token_above_every_sticky_header_and_modal(self):
+        # The bug: Smart Notes' field table's sticky header painted over an open submenu.
+        import re
+        from pathlib import Path
+
+        import omnia
+
+        root = Path(omnia.__file__).resolve().parent / "gui"
+        menu_css = (root / "shell/kit/web/model-menu.css").read_text(encoding="utf-8")
+        tokens = (root / "shell/kit/web/tokens.css").read_text(encoding="utf-8")
+        layer = re.search(r"\.omnia-mm-layer\s*\{([^}]*)\}", menu_css).group(1)
+        assert "position: fixed" in layer
+        token = re.search(r"z-index:\s*var\((--[\w-]+),\s*(\d+)\)", layer)
+        height = int(re.search(rf"{token.group(1)}:\s*(\d+)", tokens).group(1))
+        assert height == int(token.group(2))  # one value, with or without the tokens
+        smart_notes = (root / "intelligence/smart_notes/web/page.css").read_text(
+            encoding="utf-8"
+        )
+        others = [
+            int(z)
+            for z in re.findall(r"z-index:\s*(\d+)", smart_notes)
+            + re.findall(
+                r"z-index:\s*(\d+)",
+                (root / "shell/settings/web/page.css").read_text(encoding="utf-8"),
+            )
+        ]
+        assert others and height > max(others)

@@ -9,6 +9,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.intelligence.providers import ProviderError
+from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice
 from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.intelligence.smart_notes.engine import GenerationService
 from omnia.plugins.intelligence.smart_notes.engine.voice.language import (
@@ -51,6 +52,10 @@ class _Hub:
     def tts_speed(self):
         """The central pace every field falls back to; 1.0 is the voice's own."""
         return 1.0
+
+    def sound_choice(self):
+        # Smart Notes' Sound row on Auto-detect, as before the row existed.
+        return AIChoice(AUTO_VOICES)
 
     def resolve_auto_voice(self, lang: str, *, reason: str = ""):
         if lang not in self._auto_voices:
@@ -269,6 +274,10 @@ class TestAnExplicitLanguageCostsNothing:
         picked: dict[str, object] = {}
 
         class _Hub:
+            def sound_choice(self):
+                # Smart Notes' Sound row on Auto-detect, as before the row existed.
+                return AIChoice(AUTO_VOICES)
+
             def resolve_auto_voice(self, lang, *, reason=""):
                 picked["lang"], picked["reason"] = lang, reason
                 return "google_translate", ""
@@ -311,6 +320,10 @@ class TestHowFastAFieldSpeaks:
 
             def tts_speed(self):
                 return central
+
+            def sound_choice(self):
+                # Smart Notes' Sound row on Auto-detect, as before the row existed.
+                return AIChoice(AUTO_VOICES)
 
             def resolve_auto_voice(self, lang, *, reason=""):
                 return "google_translate", ""

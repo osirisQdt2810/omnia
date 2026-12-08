@@ -27,6 +27,15 @@
  * the button), Enter/Space picks, a typed letter jumps to the next entry starting with what was
  * typed, Tab closes. The pointer opens a level by hovering it. A level opens beside its parent,
  * on the side with room.
+ *
+ * The levels are drawn in a layer of their own appended to `document.body` (`.omnia-mm-layer`,
+ * at the `--z-menu` token's height), never inside the row: a sticky table header, a hero that
+ * isolates, or a pane that scrolls would otherwise paint over them or clip them. Each level is
+ * placed in the window's coordinates and placed again when the window scrolls or resizes, so it
+ * stays on screen. One menu is open at a time.
+ *
+ * While an endpoint's list is on its way, its level holds the muted "Loading models…" line
+ * alone: a list kept from before is never shown as if it were the answer.
  */
 
 /**
@@ -58,14 +67,21 @@ function OmniaModelMenu(choice) {
   this.status.setAttribute("role", "status");
   this.status.hidden = true;
   this.element.appendChild(this.status);
+  // The layer the open levels are drawn in, on `document.body` while the menu is open.
+  this.layer = document.createElement("div");
+  this.layer.className = "omnia-mm-layer";
   this.root = null;
   // The open models level of each provider, by id: filled again when its list comes.
   this.levels = {};
   this.typed = "";
   this.typedAt = 0;
   this.outside = function (event) {
-    if (!self.element.contains(event.target)) { self.close(false); }
+    if (!self.element.contains(event.target) && !self.layer.contains(event.target)) {
+      self.close(false);
+    }
   };
+  // The window scrolled or resized: every open level is placed again, beside what it opens from.
+  this.moved = function () { self.placeAll(); };
   this.button.addEventListener("click", function (event) {
     event.preventDefault();
     if (self.root) { self.close(true); } else { self.open(false); }
@@ -76,15 +92,15 @@ function OmniaModelMenu(choice) {
       self.open(event.key === "ArrowUp");
     }
   });
-  this.element.addEventListener("keydown", function (event) { self.key(event); });
-  this.element.addEventListener("click", function (event) {
+  this.layer.addEventListener("keydown", function (event) { self.key(event); });
+  this.layer.addEventListener("click", function (event) {
     var item = self.itemOf(event.target);
     if (item) {
       event.preventDefault();
       self.activate(item, false);
     }
   });
-  this.element.addEventListener("mouseover", function (event) {
+  this.layer.addEventListener("mouseover", function (event) {
     var item = self.itemOf(event.target);
     if (item && !item.getAttribute("aria-disabled")) { self.hover(item); }
   });
@@ -99,9 +115,12 @@ OmniaModelMenu.prototype.update = function () {
   this.button.title = text;
 };
 
+/** The menu open on the page, if any: opening another closes it. */
+OmniaModelMenu.opened = null;
+
 /** The menu entry `node` is in (or is), or null. */
 OmniaModelMenu.prototype.itemOf = function (node) {
-  for (; node && node !== this.element; node = node.parentNode) {
+  for (; node && node !== this.layer; node = node.parentNode) {
     if (node.classList && node.classList.contains("omnia-mm-item")) { return node; }
   }
   return null;
@@ -110,10 +129,14 @@ OmniaModelMenu.prototype.itemOf = function (node) {
 /** Open the menu, the focus on the entry on the path to the choice (or the last, `atEnd`). */
 OmniaModelMenu.prototype.open = function (atEnd) {
   if (this.root) { return; }
-  this.root = this.level(this.element, null, this.rootEntries());
+  if (OmniaModelMenu.opened && OmniaModelMenu.opened !== this) { OmniaModelMenu.opened.close(false); }
+  OmniaModelMenu.opened = this;
+  document.body.appendChild(this.layer);
+  this.root = this.level(null, this.rootEntries());
   this.button.setAttribute("aria-expanded", "true");
-  this.raise(true);
   document.addEventListener("mousedown", this.outside, true);
+  document.addEventListener("scroll", this.moved, true);
+  window.addEventListener("resize", this.moved);
   var items = this.items(this.root);
   this.focus(atEnd ? items[items.length - 1] : (this.checkedIn(this.root) || items[0]));
 };
@@ -125,26 +148,16 @@ OmniaModelMenu.prototype.open = function (atEnd) {
  */
 OmniaModelMenu.prototype.close = function (refocus) {
   if (!this.root) { return; }
-  this.element.removeChild(this.root);
+  this.layer.textContent = "";
+  if (this.layer.parentNode) { this.layer.parentNode.removeChild(this.layer); }
+  if (OmniaModelMenu.opened === this) { OmniaModelMenu.opened = null; }
   this.root = null;
   this.levels = {};
   this.button.setAttribute("aria-expanded", "false");
-  this.raise(false);
   document.removeEventListener("mousedown", this.outside, true);
+  document.removeEventListener("scroll", this.moved, true);
+  window.removeEventListener("resize", this.moved);
   if (refocus && this.button.focus) { this.button.focus(); }
-};
-
-/**
- * Lift the settings row holding the open menu above the rows after it (each row isolates),
- * with a class of its own so the row's ⓘ closing cannot drop it under an open menu.
- */
-OmniaModelMenu.prototype.raise = function (on) {
-  for (var node = this.element.parentNode; node && node.classList; node = node.parentNode) {
-    if (node.classList.contains("omnia-field")) {
-      node.classList.toggle("omnia-raised-menu", on);
-      return;
-    }
-  }
 };
 
 /** The top level: Omnia's default, then every provider in order (ADR-073). */
@@ -194,18 +207,19 @@ OmniaModelMenu.prototype.modeEntries = function (provider) {
 };
 
 /** A provider's models (of `mode`, for an endpoint with modes); for an endpoint, its list
- * asked for now, and while it comes or after it failed or listed nothing, a muted entry that
- * says so. Once an endpoint has answered with modes, its level is CPU | GPU instead. */
+ * asked for now. While it comes the level is the muted "Loading models…" line alone; after it
+ * failed or listed nothing, a muted entry says so. Once an endpoint has answered with modes, its
+ * level is CPU | GPU instead. */
 OmniaModelMenu.prototype.modelEntries = function (provider, mode) {
   var choice = this.choice;
   var labels = choice.labels;
   var answer = choice.load(provider);
+  if (provider.live && answer && answer.loading) {
+    // On its way: the line that says so, alone; what was listed before may no longer be so.
+    return [{label: labels.loading, disabled: true, busy: true}];
+  }
   if (!mode && choice.modes(provider).length) {
-    var levels = this.modeEntries(provider);
-    if (answer && answer.loading) {
-      levels.push({label: labels.loading, disabled: true, busy: true});
-    }
-    return levels;
+    return this.modeEntries(provider);
   }
   var models = choice.models(provider, mode || "");
   var on = choice.state.source === "chosen" && choice.state.provider === provider.id &&
@@ -228,6 +242,7 @@ OmniaModelMenu.prototype.modelEntries = function (provider, mode) {
       : {label: labels.model_default, checked: on, pick: {source: "chosen", provider: provider.id, model: ""}});
   }
   if (answer && answer.loading) {
+    // A page's own list on its way (an endpoint's says so alone, above): its seed stays.
     entries.push({label: labels.loading, disabled: true, busy: true});
   } else if (choice.failed(answer)) {
     entries.push({label: answer.error || "", note: answer.hint || "", disabled: true, error: true});
@@ -238,11 +253,13 @@ OmniaModelMenu.prototype.modelEntries = function (provider, mode) {
 };
 
 /**
- * Draw one level of `entries` into `parent` (the menu box, or the entry it opens from).
+ * Draw one level of `entries` in the layer, opening from `from` (an entry; null: the button).
  * @return {!Element} The level.
  */
-OmniaModelMenu.prototype.level = function (parent, from, entries) {
+OmniaModelMenu.prototype.level = function (from, entries) {
   var box = document.createElement("div");
+  box._from = from;
+  if (from) { from._sub = box; }
   box.className = from ? "omnia-mm-menu omnia-mm-sub" : "omnia-mm-menu";
   if (!entries.some(function (entry) { return entry.sub; })) {
     // The last level (a provider's models) may be long: it scrolls. A level with levels inside
@@ -252,14 +269,15 @@ OmniaModelMenu.prototype.level = function (parent, from, entries) {
   box.setAttribute("role", "menu");
   if (from) { box.setAttribute("aria-label", from._label); }
   this.fillLevel(box, entries);
-  parent.appendChild(box);
-  this.place(box, from);
+  this.layer.appendChild(box);
+  this.place(box);
   return box;
 };
 
-/** Put `entries` in a level, replacing what it held. */
+/** Put `entries` in a level, replacing what it held (and closing the levels they had open). */
 OmniaModelMenu.prototype.fillLevel = function (box, entries) {
   var self = this;
+  this.items(box).forEach(function (item) { self.collapse(item); });
   box.textContent = "";
   entries.forEach(function (entry) { box.appendChild(self.entry(entry)); });
 };
@@ -321,43 +339,69 @@ OmniaModelMenu.prototype.entry = function (entry) {
   return item;
 };
 
+/** The space a level keeps from the window's edges, and from what it opens from, in pixels. */
+OmniaModelMenu.prototype.edge = 8;
+OmniaModelMenu.prototype.gap = 4;
+
 /**
- * Put a level where it can be read whole inside the area that would clip it (the page's
- * scrolling pane, else the window): beside the entry it opens from, to the left first (the
- * button sits at the right of its row), else to the right, else under that entry; upwards
- * when it would run past the area's foot. The first level opens under the button, or above it
- * near the foot.
+ * Put a level where it can be read whole in the window: the first under the button, its right
+ * edge on the button's (above the button near the window's foot); each next one beside the
+ * entry it opens from, to the left first (the button sits at the right of its row), else to the
+ * right, else under that entry, and upwards when it would run past the foot. Then kept inside
+ * the window, whatever it opens from.
  */
-OmniaModelMenu.prototype.place = function (box, from) {
+OmniaModelMenu.prototype.place = function (box) {
   if (!box.getBoundingClientRect) { return; }
-  var area = this.area();
-  var rect = box.getBoundingClientRect();
-  if (from && rect.left < area.left) {
-    box.classList.add("omnia-mm-right");
-    rect = box.getBoundingClientRect();
-    if (rect.right > area.right) {
-      box.classList.remove("omnia-mm-right");
-      box.classList.add("omnia-mm-below");
-      rect = box.getBoundingClientRect();
+  var from = box._from;
+  var anchor = this.rect(from || this.button);
+  var size = this.rect(box);
+  var viewWidth = window.innerWidth || 0;
+  var viewHeight = window.innerHeight || 0;
+  var edge = this.edge;
+  var gap = this.gap;
+  var left, top;
+  if (!from) {
+    left = anchor.right - size.width;
+    top = anchor.bottom + gap;
+    if (viewHeight && top + size.height > viewHeight - edge && anchor.top - gap - size.height >= edge) {
+      top = anchor.top - gap - size.height;
+    }
+  } else {
+    var below = false;
+    left = anchor.left - 2 - size.width;
+    if (left < edge) { left = anchor.right + 2; }
+    if (viewWidth && left + size.width > viewWidth - edge) {
+      // No room on either side: under the entry, over its siblings.
+      left = anchor.right - size.width;
+      below = true;
+    }
+    top = below ? anchor.bottom + 2 : anchor.top - 6;
+    if (viewHeight && top + size.height > viewHeight - edge) {
+      top = (below ? anchor.top - 2 : anchor.bottom + 6) - size.height;
     }
   }
-  if (area.bottom && rect.bottom > area.bottom && rect.top - rect.height > area.top) {
-    box.classList.add("omnia-mm-up");
-  }
+  if (viewWidth) { left = Math.min(left, viewWidth - edge - size.width); }
+  if (viewHeight) { top = Math.min(top, viewHeight - edge - size.height); }
+  box.style.left = Math.max(edge, left) + "px";
+  box.style.top = Math.max(edge, top) + "px";
 };
 
-/** The rectangle that clips the menu: the nearest scrolling ancestor's, inside the window. */
-OmniaModelMenu.prototype.area = function () {
-  var view = {left: 0, top: 0, right: window.innerWidth || 0, bottom: window.innerHeight || 0};
-  for (var node = this.element.parentNode; node && node.nodeType === 1; node = node.parentNode) {
-    var style = window.getComputedStyle ? window.getComputedStyle(node) : null;
-    if (style && style.overflowX !== "visible") {
-      var rect = node.getBoundingClientRect();
-      return {left: Math.max(view.left, rect.left), top: Math.max(view.top, rect.top),
-        right: Math.min(view.right, rect.right), bottom: Math.min(view.bottom, rect.bottom)};
-    }
-  }
-  return view;
+/** Every open level placed again, each after the one it opens from. */
+OmniaModelMenu.prototype.placeAll = function () {
+  var self = this;
+  this.childrenOf(this.layer, "omnia-mm-menu").forEach(function (box) { self.place(box); });
+};
+
+/** `node`'s box in the window, every side a number. */
+OmniaModelMenu.prototype.rect = function (node) {
+  var r = node.getBoundingClientRect();
+  var left = r.left || 0;
+  var top = r.top || 0;
+  var width = r.width || 0;
+  var height = r.height || 0;
+  return {left: left, top: top, width: width, height: height,
+    right: r.right === undefined ? left + width : r.right,
+    bottom: r.bottom === undefined ? top + height : r.bottom};
 };
 
 /** The children of `node` with class `cls`, in order. */
@@ -377,7 +421,7 @@ OmniaModelMenu.prototype.checkedIn = function (box) {
 
 /** The level an entry's own submenu is, or null when it is closed. */
 OmniaModelMenu.prototype.subOf = function (item) {
-  return this.childrenOf(item, "omnia-mm-sub")[0] || null;
+  return item._sub || null;
 };
 
 /** Focus an entry. */
@@ -393,7 +437,7 @@ OmniaModelMenu.prototype.expand = function (item, enter) {
   this.items(item.parentNode).forEach(function (other) { if (other !== item) { self.collapse(other); } });
   var box = this.subOf(item);
   if (!box) {
-    box = this.level(item, item, entry.sub());
+    box = this.level(item, entry.sub());
     item.setAttribute("aria-expanded", "true");
     if (entry.provider) { this.levels[entry.provider] = {box: box, item: item}; }
   }
@@ -403,11 +447,14 @@ OmniaModelMenu.prototype.expand = function (item, enter) {
   }
 };
 
-/** Close `item`'s level, if it is open. */
+/** Close `item`'s level, if it is open, and the levels open from it. */
 OmniaModelMenu.prototype.collapse = function (item) {
+  var self = this;
   var box = this.subOf(item);
   if (!box) { return; }
-  item.removeChild(box);
+  this.items(box).forEach(function (inner) { self.collapse(inner); });
+  item._sub = null;
+  if (box.parentNode) { box.parentNode.removeChild(box); }
   item.setAttribute("aria-expanded", "false");
   var entry = item._entry;
   if (entry.provider && this.levels[entry.provider] && this.levels[entry.provider].item === item) {
@@ -470,6 +517,7 @@ OmniaModelMenu.prototype.refill = function (id) {
   this.fillLevel(open.box, entries);
   // A level with levels inside must not scroll (it would clip them).
   open.box.classList.toggle("omnia-mm-leaf", !entries.some(function (entry) { return entry.sub; }));
+  this.place(open.box);  // its size changed with what it holds
   if (had) {
     var items = this.items(open.box);
     this.focus(this.checkedIn(open.box) || items.filter(function (n) {
@@ -491,7 +539,7 @@ OmniaModelMenu.prototype.key = function (event) {
   var box = item.parentNode;
   var items = this.items(box);
   var at = items.indexOf(item);
-  var parentItem = box === this.root ? null : box.parentNode;
+  var parentItem = box === this.root ? null : box._from;
   var key = event.key;
   var handled = true;
   if (key === "ArrowDown") {

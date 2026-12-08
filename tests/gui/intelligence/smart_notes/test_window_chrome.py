@@ -81,10 +81,7 @@ def _shipped(source: str, name: str) -> str:
 _IN_USE = {
     "text": {"provider": "gemini", "model": "gemini-2.5-flash", "own": False},
     "image": {"provider": "openai", "model": "", "own": True},
-    "sound": {
-        "voices": [{"lang": "en", "provider": "edge_tts", "voice": "en-GB-RyanNeural"}],
-        "own": False,
-    },
+    "sound": {"provider": "edge_tts", "model": "en-GB-RyanNeural", "own": False},
 }
 
 #: Reads each chip as ``[kind, provider, model, own]``.
@@ -96,14 +93,11 @@ _CHIPS = (
 )
 
 
-def _speech_chip(run_in_page, voices: list) -> list:
+def _sound_chip(run_in_page, sound: dict) -> list:
     (chips,) = run_in_page(
-        _STAGE,
-        _chunk(
-            {"in_use": {**_IN_USE, "sound": {"voices": voices, "own": False}}}, _CHIPS
-        ),
+        _STAGE, _chunk({"in_use": {**_IN_USE, "sound": sound}}, _CHIPS)
     )
-    return chips[2][1:3]
+    return chips[2]
 
 
 class TestTheModelsHero:
@@ -114,8 +108,9 @@ class TestTheModelsHero:
 
         assert chips == [
             ["Text", "gemini", "gemini-2.5-flash", "false"],
-            ["Image", "openai", "(not set)", "true"],
-            ["Sound", "edge_tts", "en-GB-RyanNeural · en", "false"],
+            # Its own choice says so after the kind; never a stray "Image ·".
+            ["Image · set for Smart Notes", "openai", "(not set)", "true"],
+            ["Sound", "edge_tts", "en-GB-RyanNeural", "false"],
         ]
 
     def test_an_endpoints_model_says_where_it_runs(self, run_in_page):
@@ -146,29 +141,32 @@ class TestTheModelsHero:
             "remote::Edge TTS",
         ]
 
-    def test_sound_with_a_voice_per_language_is_titled_by_its_provider(
+    def test_sound_on_auto_detect_is_titled_auto_detect_and_lists_its_languages(
         self, run_in_page
     ):
-        voices = [
-            {"lang": "ar", "provider": "custom:home-server", "voice": "a"},
-            {"lang": "en", "provider": "custom:home-server", "voice": "b"},
-            {"lang": "vi", "provider": "custom:home-server", "voice": "c"},
+        # One title, never the providers of every language's voice.
+        sound = {"auto": True, "langs": ["ar", "en", "vi"], "own": False}
+
+        assert _sound_chip(run_in_page, sound) == [
+            "Sound",
+            "Auto-detect",
+            "per language · ar, en, vi",
+            "false",
         ]
 
-        assert _speech_chip(run_in_page, voices) == [
+    def test_sound_on_one_provider_is_titled_by_it_alone(self, run_in_page):
+        sound = {
+            "provider": "custom:home-server",
+            "model": "kokoro-82m",
+            "mode": "gpu",
+            "own": True,
+        }
+
+        assert _sound_chip(run_in_page, sound) == [
+            "Sound · set for Smart Notes",
             "custom:home-server",
-            "Auto-detect · ar, en, vi",
-        ]
-
-    def test_sound_with_voices_of_two_providers_names_both(self, run_in_page):
-        voices = [
-            {"lang": "en", "provider": "edge_tts", "voice": "en-GB-RyanNeural"},
-            {"lang": "vi", "provider": "piper", "voice": "vi_VN-vais1000-medium"},
-        ]
-
-        assert _speech_chip(run_in_page, voices) == [
-            "edge_tts, piper",
-            "Auto-detect · en, vi",
+            "kokoro-82m · GPU",
+            "true",
         ]
 
     def test_the_footnote_is_one_short_line(self, run_in_page):
@@ -185,16 +183,28 @@ class TestTheModelsHero:
             note == "Fields on “(inherit)” use these; a field can pick its own model."
         )
 
-    def test_speech_with_no_auto_detect_voice_says_it_is_not_set(self, run_in_page):
-        assert _speech_chip(run_in_page, []) == [
-            "(not set)",
-            "no Auto-detect voice yet",
+    def test_a_voice_less_default_says_it_speaks_in_its_default_voice(
+        self, run_in_page
+    ):
+        sound = {"provider": "google_translate", "model": "", "own": False}
+
+        assert _sound_chip(run_in_page, sound)[1:3] == [
+            "google_translate",
+            "default voice",
         ]
 
-    def test_a_language_only_voice_names_its_language(self, run_in_page):
-        voices = [{"lang": "ja", "provider": "google_translate", "voice": ""}]
+    def test_no_label_or_subtitle_ends_in_a_separator(self, run_in_page):
+        in_use = {
+            "text": {"provider": "gemini", "model": "m", "mode": "", "own": True},
+            "image": {"provider": "openai", "model": "", "mode": "gpu", "own": True},
+            "sound": {"auto": True, "langs": [], "own": False},
+        }
 
-        assert _speech_chip(run_in_page, voices) == ["google_translate", "ja"]
+        (chips,) = run_in_page(_STAGE, _chunk({"in_use": in_use}, _CHIPS))
+
+        for chip in chips:
+            for words in chip[:3]:
+                assert words.strip() == words and not words.endswith("·"), chip
 
     def test_its_voices_link_opens_the_settings_on_sound(self, run_in_page):
         # Speech has no model of its own here: its voices are the Auto-detect map.
@@ -392,7 +402,7 @@ class TestItsModelSection:
             "op": "save_ai_choice",
             "data": {"kind": "text", "provider": "openai", "model": ""},
         }
-        assert result["chip"] == ["Text", "openai", "gpt-x"]
+        assert result["chip"] == ["Text · set for Smart Notes", "openai", "gpt-x"]
 
     def test_without_a_section_to_draw_there_is_no_change_button(self, run_in_page):
         (count,) = run_in_page(
