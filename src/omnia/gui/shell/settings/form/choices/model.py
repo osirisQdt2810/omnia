@@ -111,6 +111,7 @@ class ModelChoices:
                 str(default.get("provider", "") or ""),
                 str(default.get("model", "") or ""),
                 str(default.get("mode", "") or ""),
+                str(default.get("voice", "") or ""),
             )
         registry = _registry(kind)
         if self.offer is not None:

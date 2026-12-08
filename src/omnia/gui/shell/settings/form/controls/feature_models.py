@@ -244,8 +244,9 @@ class FeatureModels:
 
         Args:
             repo: The configuration the choice is written to.
-            data: ``{kind, provider, model, mode?}`` as the page sent it; ``mode`` is where an
-                endpoint runs the model (ADR-067), kept only beside a model.
+            data: ``{kind, provider, model, mode?, voice?}`` as the page sent it; ``mode`` is
+                where an endpoint runs the model (ADR-067), kept only beside a model; ``voice``
+                a sound choice's voice of that model (Provider → Model → Voice).
 
         Returns:
             ``{"models": <payload>}``, plus ``"error"`` when nothing was stored.
@@ -256,6 +257,7 @@ class FeatureModels:
         )["provider"]
         model = str(data.get("model") or "").strip() if provider else ""
         mode = str(data.get("mode") or "").strip() if model else ""
+        voice = str(data.get("voice") or "").strip() if provider else ""
         models = ModelChoices.read(repo)
         error = ""
         if provider and not models.offers(kind, provider):
@@ -267,7 +269,7 @@ class FeatureModels:
         else:
             try:
                 choice = AIChoice.from_raw(
-                    {"provider": provider, "model": model, "mode": mode}
+                    {"provider": provider, "model": model, "mode": mode, "voice": voice}
                 )
                 repo.set_ai_choice(
                     self.owner, kind, choice or AIChoice(provider, model)

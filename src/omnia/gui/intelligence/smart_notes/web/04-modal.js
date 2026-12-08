@@ -334,7 +334,7 @@
       type: type,
       prompt: promptOverride !== null ? promptOverride : tr.dataset.prompt || "",
       provider: tr.querySelector(".sn-provider").value,
-      model: sound ? "" : tr.dataset.model || "",
+      model: tr.dataset.model || "",
       voice: sound ? tr.dataset.voice || "" : "",
       language: sound ? tr.dataset.language || "" : "",
       // The row's tool chain, so a preview runs the SAME tools generation will: without it a

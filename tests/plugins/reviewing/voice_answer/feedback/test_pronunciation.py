@@ -72,9 +72,12 @@ class _Hub:
         )
         self.bigger: dict[str, _Stt] = {}
         self.stt_calls: list[tuple[str, str]] = []
+        #: The mode each call named (``X-Omnia-Mode``), in the order of :attr:`stt_calls`.
+        self.stt_modes: list[str] = []
 
-    def stt(self, *, provider="", model=""):
+    def stt(self, *, provider="", model="", mode=""):
         self.stt_calls.append((provider, model))
+        self.stt_modes.append(mode)
         if not provider and not model:
             return self.grading
         return self.bigger.setdefault(
@@ -329,6 +332,11 @@ class TestTheSteps:
         assert env.hub.stt_calls[-1] == ("custom:infer", "whisper-large-v3")
         payload = env.payload()
         assert payload["recheck"]["title"] == "What whisper-large-v3 heard:"
+
+    def test_a_recheck_names_the_mode_its_picker_chose(self, env):
+        env.check.open()
+        env.check.recheck("custom:infer", "whisper-large-v3", "gpu")
+        assert env.hub.stt_modes[-1] == "gpu"
 
     def test_the_probe_hearing_the_synthetic_voice_right_says_practise(self, env):
         env.check.open()

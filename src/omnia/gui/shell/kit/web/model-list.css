@@ -1,0 +1,71 @@
+/* The model list (web/model-list.js): an endpoint card's model row in 🔑 Keys — one button, and
+   the list it opens in a layer on <body>, on Omnia's tokens in both themes. */
+.omnia-ml { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
+.omnia-ml-button {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 14em; max-width: 30em;
+  height: 30px; padding: 0 8px 0 11px; font: inherit; text-align: left; cursor: pointer;
+  color: var(--fg, ButtonText); background: var(--control-bg, ButtonFace);
+  border: 1px solid var(--control-border, ButtonBorder); border-radius: var(--r-ctl, 6px);
+  box-shadow: var(--control-shadow, none);
+}
+.omnia-ml-button:focus-visible { outline: 2px solid var(--focus, Highlight); outline-offset: 1px; }
+.omnia-ml-button:disabled { cursor: default; opacity: 0.6; }
+.omnia-ml-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.omnia-ml-caret { flex: none; font-size: 11px; color: var(--fg-muted, GrayText); }
+
+/* The layer: on <body>, above every sticky header and hero (--z-menu); it takes no room and no
+   clicks of its own. The grid is placed in the window's coordinates by the script. */
+.omnia-ml-layer {
+  position: fixed; top: 0; left: 0; width: 0; height: 0; z-index: var(--z-menu, 1000);
+}
+.omnia-ml-grid {
+  position: fixed; top: 0; left: 0; display: flex; flex-direction: column; gap: 1px;
+  min-width: 18em; max-width: 34em; max-height: min(360px, calc(100vh - 16px));
+  overflow-y: auto; overscroll-behavior: contain; padding: 5px; text-align: left;
+  color: var(--fg, CanvasText); background: var(--popover, Canvas);
+  border: 1px solid var(--hairline-strong, ButtonBorder); border-radius: var(--r-group, 8px);
+  box-shadow: var(--shadow-pop, 0 8px 24px rgba(0, 0, 0, .2));
+}
+.omnia-ml-group-name {
+  padding: 6px 8px 2px; font-size: var(--t-cap, 11px); font-weight: 600;
+  color: var(--fg-muted, GrayText);
+}
+
+/* A row: its label (the model, what it is, a muted line) is one hit zone; the 🗑 at its right
+   edge is another, with its own hover, so removing can never be a pick. */
+.omnia-ml-row { display: flex; align-items: stretch; gap: 4px; border-radius: 6px; }
+.omnia-ml-label {
+  flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px;
+  padding: 4px 8px; border-radius: 6px; cursor: pointer; outline: none;
+}
+.omnia-ml-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.omnia-ml-on .omnia-ml-name { font-weight: 600; }
+.omnia-ml-mark, .omnia-ml-note, .omnia-ml-warn { font-size: var(--t-help, 12px); line-height: 1.35; }
+.omnia-ml-mark, .omnia-ml-note { color: var(--fg-muted, GrayText); }
+.omnia-ml-warn { color: var(--warn, #b45309); }
+.omnia-ml-note, .omnia-ml-warn { flex-basis: 100%; }
+.omnia-ml-label:hover, .omnia-ml-label:focus {
+  color: var(--on-accent, HighlightText); background: var(--accent, Highlight);
+}
+.omnia-ml-label:hover .omnia-ml-mark, .omnia-ml-label:focus .omnia-ml-mark,
+.omnia-ml-label:hover .omnia-ml-note, .omnia-ml-label:focus .omnia-ml-note,
+.omnia-ml-label:hover .omnia-ml-warn, .omnia-ml-label:focus .omnia-ml-warn { color: inherit; }
+.omnia-ml-label[aria-disabled="true"] { cursor: default; color: var(--fg-muted, GrayText); }
+.omnia-ml-label[aria-disabled="true"]:hover, .omnia-ml-label[aria-disabled="true"]:focus {
+  color: var(--fg-muted, GrayText); background: var(--hover, rgba(127, 127, 127, .12));
+}
+.omnia-ml-action-cell { flex: none; display: flex; align-items: center; }
+.omnia-ml-action {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 8px; font: inherit;
+  font-size: var(--t-help, 12px); white-space: nowrap; cursor: pointer;
+  color: var(--fg-muted, GrayText); background: none; border: 1px solid transparent;
+  border-radius: 6px; outline: none;
+}
+.omnia-ml-action:hover, .omnia-ml-action:focus {
+  color: var(--danger, #dc2626); border-color: currentColor;
+  background: var(--hover, rgba(127, 127, 127, .12));
+}
+/* Narrow: the 🗑 alone; its title and aria-label still say "Remove · 1.5 GB". */
+@media (max-width: 560px) {
+  .omnia-ml-action-word { display: none; }
+}

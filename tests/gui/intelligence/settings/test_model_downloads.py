@@ -1,0 +1,1145 @@
+"""An endpoint card's model rows on an omnia-infer 0.8 (each a model list beside CPU | GPU,
+ADR-067): the controller over a fake server behind the client's ``Transport``, and the rows the
+page draws.
+
+What the maintainer asked of the card: an admin key lists every model the endpoint supports,
+each "Installed · size" (with its 🗑 on the row in the open list) or "⬇ Download · size";
+picking an installed one is saved by the card's Save like any field, picking one not installed
+downloads it on Save (``POST /admin/models/{id}/fetch``, one per row) and writes it onto the card
+once installed; a use-only key lists what is installed and installs nothing; ``409
+model_not_prepared`` says where the model is prepared; an older server is said plainly.
+"""
+
+from __future__ import annotations
+
+import json
+import types
+
+import pytest
+
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.system.native_runtimes.omnia_infer import ServerCapabilities
+from omnia.gui.intelligence.settings.document import build_ai_settings_html
+from tests.core.intelligence.providers.infer.fake_server import (
+    NOT_A_ROUTE,
+    FakeInferServer,
+    job,
+    refusal,
+)
+from tests.core.system.native_runtimes.omnia_infer.report import samples
+from tests.gui.aqt_stubs import install_gui_stubs
+from tests.gui.intelligence.settings.test_default_save_bar import _PAGE
+
+install_gui_stubs()
+
+_INSTALLED = {"env": "prepared", "weights": "present"}
+_MISSING = {"env": "prepared", "weights": "absent"}
+
+#: What the server supports: Qwen3 4B installed for both modes (loaded on the CPU), Qwen3 1.7B
+#: on the GPU (not installed), and Whisper on the CPU (not installed).
+_SUPPORTED = [
+    samples.model(
+        "qwen3-4b",
+        "text",
+        "Qwen3 4B",
+        2500,
+        {
+            "cpu": samples.mode(**_INSTALLED, weights_mib=2500, loaded=True),
+            "gpu": samples.mode(**_INSTALLED, weights_mib=2500),
+        },
+        installed_mib=2500,
+    ),
+    samples.model(
+        "qwen3-1.7b",
+        "text",
+        "Qwen3 1.7B",
+        1100,
+        {"gpu": samples.mode(**_MISSING, weights_mib=1100)},
+    ),
+    samples.model(
+        "whisper-small.en",
+        "stt",
+        "Whisper small.en",
+        480,
+        {"cpu": samples.mode(**_MISSING, weights_mib=480)},
+    ),
+]
+
+
+def _listing(can_manage: bool = True) -> dict:
+    return {
+        "models": _SUPPORTED,
+        "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 0},
+        "can_manage": can_manage,
+    }
+
+
+def _routes(**changes) -> dict:
+    """An omnia-infer 0.8 with an admin key."""
+    return {
+        "GET /admin/machine": (200, samples.MACHINE),
+        "GET /admin/models": (200, _listing()),
+        "POST /admin/models/qwen3-1.7b/fetch": (
+            202,
+            job("j1", target="qwen3-1.7b"),
+        ),
+        "POST /admin/models/whisper-small.en/fetch": (
+            202,
+            job("j2", target="whisper-small.en"),
+        ),
+        "GET /admin/jobs/j1": (200, job("j1", target="qwen3-1.7b", percent=40.0)),
+        "GET /admin/jobs/j2": (200, job("j2", target="whisper-small.en", percent=5.0)),
+        "DELETE /admin/jobs/j1": (200, job("j1", state="cancelled")),
+        **changes,
+    }
+
+
+class _Runtime:
+    def __init__(self) -> None:
+        self.running = True
+        self.refuse = False
+        self.wakes = 0
+
+    def endpoint(self):
+        return ("http://127.0.0.1:8771/v1", "t" * 43) if self.running else None
+
+    def wake(self) -> None:
+        self.wakes += 1
+        if self.refuse:
+            raise ProviderError("omnia-infer is stopped — press Restart")
+        self.running = True
+
+
+@pytest.fixture
+def setup(config_dir, monkeypatch):
+    from omnia.core.components.config.repository import ConfigRepository
+    from omnia.core.components.config.storage.loader import ConfigLoader
+    from omnia.core.intelligence.providers.infer import InferAdmin, InferClientFactory
+    from omnia.core.system import anki_compat
+    from omnia.gui.intelligence.settings.controllers.installs.download import (
+        ModelDownloadController,
+    )
+
+    def run_now(fn, on_success=None, on_failure=None, label="", uses_collection=True):
+        try:
+            result = fn()
+        except Exception as exc:
+            on_failure(exc)
+        else:
+            on_success(result)
+
+    monkeypatch.setattr(anki_compat, "run_in_background", run_now)
+    monkeypatch.setattr(anki_compat, "call_on_main_and_wait", lambda work: work())
+    repo = ConfigRepository(ConfigLoader(config_dir))
+    # This computer's omnia-infer, installed on 8771, and the endpoint the learner added with
+    # the address and key its row showed (ADR-068).
+    repo.update_section("omnia_infer", {"port": 8771, "desired": "running"})
+    managed = repo.add_custom_provider("llm", "omnia-infer (local)")
+    repo.set_provider_fields(
+        "llm",
+        managed,
+        [
+            ("base_url", "text", "http://127.0.0.1:8771/v1"),
+            ("api_key", "secret", "t" * 43),
+        ],
+    )
+    repo.add_custom_provider("llm", "gpu")
+    repo.set_provider_fields(
+        "llm",
+        "custom:gpu",
+        [("base_url", "text", "https://gpu.example/v1"), ("api_key", "secret", "use")],
+    )
+    evals: list[str] = []
+    server, runtime = FakeInferServer(_routes()), _Runtime()
+    ctx = types.SimpleNamespace(
+        repo=repo, eval_js=evals.append, friendly=lambda exc, prefix: f"{prefix}: {exc}"
+    )
+    keys: list[str] = []
+
+    def admin(auto):
+        factory = InferClientFactory(transport=_KeyRecorder(server, keys), wake=False)
+        return InferAdmin(repo, factory=factory)
+
+    controller = ModelDownloadController(
+        ctx,  # type: ignore[arg-type]
+        runtime=lambda: runtime,  # type: ignore[arg-type,return-value]
+        admin=admin,  # type: ignore[arg-type]
+    )
+    return types.SimpleNamespace(
+        controller=controller,
+        evals=evals,
+        server=server,
+        runtime=runtime,
+        repo=repo,
+        managed=managed,
+        keys=keys,
+    )
+
+
+class _KeyRecorder:
+    """The server's transport, recording the key each keyed request carried (``/health`` is
+    open: it is asked with none)."""
+
+    def __init__(self, server: FakeInferServer, keys: list[str]) -> None:
+        self._server, self._keys = server, keys
+
+    def request(self, method, url, *, headers, body, timeout):
+        if not url.endswith("/health"):
+            self._keys.append(headers.get("Authorization", ""))
+        return self._server.request(
+            method, url, headers=headers, body=body, timeout=timeout
+        )
+
+    def stream(self, *args, **kwargs):
+        raise NotImplementedError
+
+
+def _pushed(evals: list[str], hook: str) -> dict:
+    found = [e for e in evals if e.startswith(f"window.{hook}(")]
+    assert found, f"nothing was pushed to {hook}"
+    args = found[-1][len(f"window.{hook}(") : -2]
+    provider, payload = json.loads(f"[{args}]")
+    return {"provider": provider, **payload}
+
+
+def _card_of(setup, provider: str):
+    return setup.repo.llm_settings().subsection(provider)
+
+
+class TestReadingTheServer:
+    def test_the_managed_endpoint_lists_every_model_it_supports(self, setup):
+        setup.controller.on_endpoint_capabilities({"provider": setup.managed})
+
+        payload = _pushed(setup.evals, "__snEndpointCapabilities")
+        text = payload["models"]["text"]
+        assert [(m["id"], m["installed"]) for m in text["gpu"]] == [
+            ("qwen3-4b", True),
+            ("qwen3-1.7b", False),
+        ]
+        assert text["gpu"][1]["mark"] == "Download · 1.1 GB"
+        assert payload["control"] == {"can_setup": True} and payload["managed"] is True
+        assert setup.server.asked("GET", "/admin/selection") == 0
+
+    def test_drawing_the_card_never_starts_the_managed_server(self, setup):
+        setup.runtime.running = False
+
+        setup.controller.on_endpoint_capabilities(
+            {"provider": setup.managed, "auto": True}
+        )
+
+        assert _pushed(setup.evals, "__snEndpointCapabilities")["not_running"] is True
+        assert setup.runtime.wakes == 0
+
+    def test_try_again_starts_it_when_the_learner_left_it_running(self, setup):
+        setup.runtime.running = False
+
+        setup.controller.on_endpoint_capabilities({"provider": setup.managed})
+
+        assert setup.runtime.wakes == 1
+        assert "models" in _pushed(setup.evals, "__snEndpointCapabilities")
+
+    def test_a_stopped_server_says_press_restart(self, setup):
+        setup.runtime.running, setup.runtime.refuse = False, True
+
+        setup.controller.on_endpoint_capabilities({"provider": setup.managed})
+
+        assert (
+            "press Restart" in _pushed(setup.evals, "__snEndpointCapabilities")["error"]
+        )
+
+    def test_a_remote_card_asks_with_its_admin_key_when_it_has_one(self, setup):
+        setup.repo.set_provider_fields(
+            "llm", "custom:gpu", [("admin_token", "secret", "adm")]
+        )
+
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        assert set(setup.keys) == {"Bearer adm"}
+
+    def test_without_an_admin_key_it_asks_with_the_api_key(self, setup):
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        assert set(setup.keys) == {"Bearer use"}
+
+    def test_a_use_only_key_lists_what_is_installed(self, setup):
+        setup.server.routes["GET /admin/models"] = (200, _listing(can_manage=False))
+
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        payload = _pushed(setup.evals, "__snEndpointCapabilities")
+        assert payload["control"] == {"can_setup": False}
+        assert [m["id"] for m in payload["models"]["text"]["gpu"]] == ["qwen3-4b"]
+        assert "stt" not in payload["models"]
+
+    def test_a_server_that_is_not_an_omnia_infer_keeps_todays_card(self, setup):
+        setup.server.routes["GET /health"] = NOT_A_ROUTE
+
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        assert _pushed(setup.evals, "__snEndpointCapabilities") == {
+            "provider": "custom:gpu",
+            "unsupported": True,
+        }
+
+    def test_an_omnia_infer_older_than_0_8_is_said_plainly(self, setup):
+        setup.server.routes["GET /health"] = (200, {"status": "ok", "version": "0.7.6"})
+
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        payload = _pushed(setup.evals, "__snEndpointCapabilities")
+        assert payload["too_old"] is True
+        assert payload["error"] == (
+            "This server's omnia-infer is too old: Omnia needs omnia-infer 0.8 or newer."
+        )
+
+    def test_a_card_with_no_address_asks_nothing(self, setup):
+        setup.repo.set_provider_fields("llm", "custom:gpu", [("base_url", "text", "")])
+
+        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
+
+        assert _pushed(setup.evals, "__snEndpointCapabilities")["unsupported"] is True
+        assert setup.server.calls == []
+
+
+def _install(setup, provider: str = "custom:gpu", **picks) -> None:
+    setup.controller.on_endpoint_install(
+        {
+            "provider": provider,
+            "picks": picks or {"text": {"model": "qwen3-1.7b", "mode": "gpu"}},
+        }
+    )
+
+
+class TestSaveDownloads:
+    def test_one_fetch_per_row_that_picked_a_model_not_installed(self, setup):
+        _install(
+            setup,
+            text={"model": "qwen3-1.7b", "mode": "gpu"},
+            stt={"model": "whisper-small.en", "mode": "cpu"},
+        )
+
+        assert setup.server.sent("POST", "/admin/models/qwen3-1.7b/fetch") == [
+            {"mode": "gpu"}
+        ]
+        assert setup.server.sent("POST", "/admin/models/whisper-small.en/fetch") == [
+            {"mode": "cpu"}
+        ]
+        assert _card_of(setup, "custom:gpu").pending_pick == (
+            "j1|text|qwen3-1.7b|gpu;j2|stt|whisper-small.en|cpu"
+        )
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert pushed["running"] is True and pushed["model"] == "qwen3-1.7b"
+        assert pushed["left"] == 2
+
+    @pytest.mark.parametrize(
+        "picks",
+        [
+            {},
+            {"video": {"model": "x", "mode": "cpu"}},
+            {"text": {"model": "", "mode": "cpu"}},
+            {"text": {"model": "q", "mode": "tpu"}},
+            {"text": "qwen3-1.7b"},
+            {"text": {"model": 3, "mode": "cpu"}},
+        ],
+    )
+    def test_picks_that_are_not_one_are_refused_before_anything_is_sent(
+        self, setup, picks
+    ):
+        setup.controller.on_endpoint_install({"provider": "custom:gpu", "picks": picks})
+
+        assert setup.server.calls == []
+        assert _pushed(setup.evals, "__snEndpointSetup")["error_code"] == "bad_request"
+
+    def test_a_managed_download_starts_the_server_first(self, setup):
+        setup.runtime.running = False
+
+        _install(setup, setup.managed)
+
+        assert setup.runtime.wakes == 1
+        assert setup.server.asked("POST", "/admin/models/qwen3-1.7b/fetch") == 1
+
+    def test_not_prepared_on_this_computer_points_to_native_runtimes(self, setup):
+        setup.server.routes["POST /admin/models/qwen3-1.7b/fetch"] = (
+            409,
+            refusal("model_not_prepared", "x", model="qwen3-1.7b", mode="gpu"),
+        )
+
+        _install(setup, setup.managed)
+
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert pushed["error_code"] == "model_not_prepared"
+        assert pushed["error"] == (
+            "qwen3-1.7b is not prepared on this computer yet: prepare it in AI settings → "
+            "Native runtimes, then download it again."
+        )
+        assert _card_of(setup, setup.managed).pending_pick == ""
+
+    def test_not_prepared_on_a_remote_server_points_to_its_operator(self, setup):
+        setup.server.routes["POST /admin/models/qwen3-1.7b/fetch"] = (
+            409,
+            refusal("model_not_prepared", "x", model="qwen3-1.7b"),
+        )
+
+        _install(setup)
+
+        assert (
+            "its operator prepares models"
+            in _pushed(setup.evals, "__snEndpointSetup")["error"]
+        )
+
+    def test_a_later_refusal_keeps_the_downloads_already_started(self, setup):
+        setup.server.routes["POST /admin/models/whisper-small.en/fetch"] = (
+            403,
+            refusal("forbidden", "x"),
+        )
+
+        _install(
+            setup,
+            text={"model": "qwen3-1.7b", "mode": "gpu"},
+            stt={"model": "whisper-small.en", "mode": "cpu"},
+        )
+
+        assert _card_of(setup, "custom:gpu").pending_pick == "j1|text|qwen3-1.7b|gpu"
+        assert (
+            "paste an admin key" in _pushed(setup.evals, "__snEndpointSetup")["error"]
+        )
+
+    def test_a_started_download_drops_the_model_lists_kept_from_before(
+        self, setup, monkeypatch
+    ):
+        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
+
+        forgot: list[bool] = []
+        monkeypatch.setattr(EndpointModelLister, "forget", lambda: forgot.append(True))
+
+        _install(setup)
+
+        assert forgot
+
+
+class TestFollowingTheDownloads:
+    def test_a_running_download_is_said_with_its_model(self, setup):
+        _install(setup)
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert (pushed["running"], pushed["percent"], pushed["job_id"]) == (
+            True,
+            40,
+            "j1",
+        )
+        assert pushed["model"] == "qwen3-1.7b" and pushed["step_label"] == "Downloading"
+
+    def test_a_finished_download_puts_its_model_and_mode_on_the_card(self, setup):
+        _install(setup)
+        setup.server.routes["GET /admin/jobs/j1"] = (
+            200,
+            job("j1", target="qwen3-1.7b", state="done", percent=100.0),
+        )
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert pushed["state"] == "done" and pushed["left"] == 0
+        assert pushed["remembered"] == {"text_model": "qwen3-1.7b", "text_mode": "gpu"}
+        card = _card_of(setup, "custom:gpu")
+        assert (card.text_model, card.text_mode, card.pending_pick) == (
+            "qwen3-1.7b",
+            "gpu",
+            "",
+        )
+
+    def test_reading_it_again_writes_nothing_more(self, setup):
+        _install(setup)
+        setup.server.routes["GET /admin/jobs/j1"] = (
+            200,
+            job("j1", target="qwen3-1.7b", state="done"),
+        )
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert "remembered" not in pushed and pushed["state"] == "idle"
+
+    def test_one_done_while_another_runs_is_written_and_the_other_said(self, setup):
+        _install(
+            setup,
+            text={"model": "qwen3-1.7b", "mode": "gpu"},
+            stt={"model": "whisper-small.en", "mode": "cpu"},
+        )
+        setup.server.routes["GET /admin/jobs/j1"] = (
+            200,
+            job("j1", target="qwen3-1.7b", state="done"),
+        )
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert pushed["running"] is True and pushed["model"] == "whisper-small.en"
+        assert pushed["remembered"] == {"text_model": "qwen3-1.7b", "text_mode": "gpu"}
+        assert pushed["left"] == 1
+
+    def test_a_download_still_running_when_anki_closed_is_finished_next_time(
+        self, setup
+    ):
+        setup.repo.set_provider_fields(
+            "llm", "custom:gpu", [("pending_pick", "text", "j1|text|qwen3-1.7b|gpu")]
+        )
+        setup.server.routes["GET /admin/jobs/j1"] = (
+            200,
+            job("j1", target="qwen3-1.7b", state="done"),
+        )
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        assert _card_of(setup, "custom:gpu").text_model == "qwen3-1.7b"
+
+    def test_a_download_the_server_no_longer_knows_is_forgotten(self, setup):
+        _install(setup)
+        setup.server.routes["GET /admin/jobs/j1"] = (404, refusal("not_found", "gone"))
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        card = _card_of(setup, "custom:gpu")
+        assert card.pending_pick == "" and card.text_model != "qwen3-1.7b"
+
+    def test_a_failed_download_says_why_and_changes_no_model(self, setup):
+        _install(setup)
+        setup.server.routes["GET /admin/jobs/j1"] = (
+            200,
+            job("j1", target="qwen3-1.7b", state="failed", error_code="fetch_failed"),
+        )
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert pushed["state"] == "failed"
+        assert pushed["error"].startswith("A download failed")
+        assert _card_of(setup, "custom:gpu").text_model != "qwen3-1.7b"
+
+    def test_with_no_download_it_is_idle(self, setup):
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert pushed["state"] == "idle" and pushed["left"] == 0
+
+    def test_cancel_deletes_the_job(self, setup):
+        _install(setup)
+        setup.server.routes["GET /admin/jobs/j1"] = (
+            200,
+            job("j1", target="qwen3-1.7b", state="cancelled"),
+        )
+
+        setup.controller.on_endpoint_job_cancel(
+            {"provider": "custom:gpu", "job_id": "j1"}
+        )
+
+        assert setup.server.asked("DELETE", "/admin/jobs/j1") == 1
+        assert _pushed(setup.evals, "__snEndpointSetup")["state"] == "cancelled"
+        assert _card_of(setup, "custom:gpu").pending_pick == ""
+
+
+# --- the page ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def script() -> str:
+    page = build_ai_settings_html(dark=False, catalog={}, tab="text", account={})
+    scripts = page.split("<script>")[1:]
+    return "\n".join(chunk.split("</script>", 1)[0] for chunk in scripts)
+
+
+_PROVIDER = "custom:omnia-infer (local)"
+
+
+def _card(admin: bool = False, local: bool = False, **models: str) -> dict:
+    """An endpoint card as Python sends it (``key_cards``): its address, key, model rows."""
+
+    def row(key: str, label: str) -> dict:
+        return {
+            "key": f"{key}_model",
+            "label": label,
+            "type": "model",
+            "value": models.get(key, ""),
+            "mode": models.get(f"{key}_mode", ""),
+        }
+
+    fields = [
+        {
+            "key": "base_url",
+            "label": "Base URL",
+            "type": "text",
+            "value": "http://h/v1",
+        },
+        {"key": "api_key", "label": "API key", "type": "secret", "value": "k"},
+        row("text", "Text model"),
+        row("image", "Image model"),
+        row("stt", "Speech model"),
+        row("tts", "Sound model"),
+        row("embedding", "Sentence embedding model"),
+    ]
+    if admin:
+        fields.append(
+            {"key": "admin_token", "label": "Admin key", "type": "secret", "value": ""}
+        )
+    return {
+        "id": _PROVIDER,
+        "label": "omnia-infer (local)",
+        "custom": True,
+        "local_runtime": local,
+        "fields": fields,
+    }
+
+
+#: Helpers over the drawn card: its rows (each a model list), their CPU | GPU, what it sent.
+_ROWS = """
+const timers = [];
+setTimeout = function (fn) { timers.push(fn); return timers.length; };
+const questions = [];
+let agree = true;
+window.confirm = function (q) { questions.push(q); return agree; };
+function row(kind) {
+  return card().querySelectorAll(".sn-key-model").filter(function (s) {
+    return s.dataset.kind === kind; })[0];
+}
+function list(kind) { return row(kind)._list; }
+function layer() {
+  return document.body.children.filter(function (n) {
+    return n.classList.contains('omnia-ml-layer'); })[0] || null;
+}
+function open(kind) { fire(list(kind).button, "click"); }
+function lines() {
+  return layer().querySelectorAll(".omnia-ml-row").map(function (r) { return r.textContent; });
+}
+function rowLabel(name) {
+  return layer().querySelectorAll(".omnia-ml-label").filter(function (l) {
+    return l.querySelector(".omnia-ml-name").textContent === name; })[0];
+}
+function trash(name) { return rowLabel(name).parentNode.querySelector(".omnia-ml-action"); }
+function pickRow(kind, name) { open(kind); fire(rowLabel(name), "click"); }
+function shownOn(kind) { return list(kind).shown.textContent; }
+function modes(kind) {
+  const seg = row(kind)._seg;
+  if (seg.hidden) { return null; }
+  return seg.querySelectorAll(".sn-seg-btn").map(function (b) {
+    return {mode: b.dataset.mode, on: b.className.indexOf("sn-seg-on") >= 0, disabled: b.disabled};
+  });
+}
+function press(kind, mode) {
+  fire(row(kind)._seg.querySelectorAll(".sn-seg-btn").filter(function (b) {
+    return b.dataset.mode === mode; })[0], "click");
+}
+function asked(op) { return sent(op).map(function (e) { return e.data; }); }
+function caps(payload) { window.__snEndpointCapabilities(PROVIDER, payload); }
+function job(payload) { window.__snEndpointSetup(PROVIDER, payload); }
+function said() { return card().querySelector(".sn-key-serving").textContent; }
+function pending() { return card().querySelector(".sn-key-pending").textContent; }
+function save() { reply = {ok: true}; fire(card().querySelector(".sn-key-save"), "click"); }
+function saved() {
+  const all = asked("set_secrets");
+  const fields = all[all.length - 1].fields;
+  const out = {};
+  fields.forEach(function (f) { out[f.key] = f.value; });
+  return out;
+}
+function gpuRow() { return card().querySelector(".sn-key-server"); }
+"""
+
+
+def _draw(run_in_page, script, card: dict, *steps: str) -> list:
+    from tests.gui.intelligence.settings.test_endpoint_models import _KEYS
+
+    return run_in_page(
+        _PAGE,
+        script,
+        _KEYS,
+        _ROWS,
+        f"const PROVIDER = {json.dumps(_PROVIDER)};",
+        f"drawKeys({json.dumps(card)});",
+        *steps,
+    )
+
+
+def _payload(can_setup: bool = True, models: list | None = None, **extra) -> dict:
+    """What ``endpoint_capabilities`` pushes for :data:`_SUPPORTED`."""
+    listing = samples.listing(
+        _SUPPORTED if models is None else models, can_manage=can_setup
+    )
+    caps = ServerCapabilities.read(samples.machine(), listing)
+    return {**caps.payload(), "managed": True, **extra}
+
+
+def _caps(**kwargs) -> str:
+    return f"caps({json.dumps(_payload(**kwargs))});"
+
+
+class TestTheRowsListWhatTheServerSupports:
+    def test_each_row_is_a_list_of_its_modes_models_beside_cpu_and_gpu(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="gpu"),
+            _caps(),
+            "open('text');"
+            "out.push({lines: lines(), shown: shownOn('text'), modes: modes('text'),"
+            " select: row('text').hidden, stt: modes('stt'), image: modes('image')});",
+        )
+
+        assert state == {
+            "lines": [
+                "Qwen3 4BInstalled · 2.5 GB🗑 Remove",
+                "Qwen3 1.7B⬇ Download · 1.1 GB",
+            ],
+            "shown": "Qwen3 4B · Installed · 2.5 GB",
+            "modes": [
+                {"mode": "cpu", "on": False, "disabled": False},
+                {"mode": "gpu", "on": True, "disabled": True},
+            ],
+            "select": True,
+            "stt": [
+                {"mode": "cpu", "on": True, "disabled": True},
+                {"mode": "gpu", "on": False, "disabled": True},
+            ],
+            "image": None,  # the server lists no image model: its plain list stays
+        }
+
+    def test_a_model_loaded_now_says_so(self, run_in_page, script):
+        (lines_,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="cpu"),
+            _caps(),
+            "open('text'); out.push(lines());",
+        )
+
+        assert lines_ == ["Qwen3 4BInstalled · 2.5 GBLoaded now🗑 Remove"]
+
+    def test_the_line_says_what_is_installed_and_loaded(self, run_in_page, script):
+        (line,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "out.push(card().querySelector('.sn-key-models-count').textContent);",
+        )
+
+        assert line == "Installed: qwen3-4b (CPU, GPU) · loaded now: qwen3-4b (CPU)."
+
+    def test_nothing_prepared_here_points_to_native_runtimes(self, run_in_page, script):
+        (line,) = _draw(
+            run_in_page,
+            script,
+            _card(local=True),
+            _caps(models=[]),
+            "out.push(card().querySelector('.sn-key-models-count').textContent);",
+        )
+
+        assert line.startswith("Nothing prepared on this server yet: prepare models")
+
+    def test_a_server_that_is_not_an_omnia_infer_keeps_plain_lists_and_no_mode(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "caps({unsupported: true});"
+            "out.push({hidden: row('text').hidden, mode: modes('text'),"
+            " modeField: !!card().querySelector('.sn-key-row-mode-value')});",
+        )
+
+        assert state == {"hidden": False, "mode": None, "modeField": False}
+
+    def test_an_older_server_is_said_with_no_try_again(self, run_in_page, script):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            "caps({error: 'Omnia needs omnia-infer 0.8 or newer', too_old: true});"
+            "out.push({said: said(),"
+            " retry: card().querySelectorAll('.sn-key-mode-retry').length});",
+        )
+
+        assert "Omnia needs omnia-infer 0.8 or newer" in state["said"]
+        assert state["retry"] == 0
+
+    def test_a_mode_the_server_cannot_run_is_disabled_with_its_reason(
+        self, run_in_page, script
+    ):
+        machine = {
+            **samples.MACHINE,
+            "mode_support": {
+                "cpu": {"supported": True},
+                "gpu": {"supported": False, "reason_code": "no_gpu"},
+            },
+        }
+        listing = samples.listing(_SUPPORTED)
+        payload = {
+            **ServerCapabilities.read(samples.machine(**machine), listing).payload(),
+            "managed": True,
+        }
+
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            f"caps({json.dumps(payload)});",
+            "const gpu = row('text')._seg.querySelectorAll('.sn-seg-btn')[1];"
+            "out.push({disabled: gpu.disabled, title: gpu.title, said: said()});",
+        )
+
+        assert state["disabled"] is True
+        assert state["title"] == "GPU: not supported — No GPU was found."
+        assert "GPU: not supported — No GPU was found." in state["said"]
+
+
+class TestPickingAModel:
+    def test_an_installed_model_is_saved_by_the_cards_own_save(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "press('text', 'gpu'); pickRow('text', 'Qwen3 4B'); save();"
+            "out.push({saved: saved(), installs: asked('endpoint_install').length,"
+            " pending: pending()});",
+        )
+
+        assert state["saved"]["text_model"] == "qwen3-4b"
+        assert state["saved"]["text_mode"] == "gpu"
+        assert state["installs"] == 0
+        assert state["pending"] == ""
+
+    def test_a_model_not_installed_waits_for_save_and_says_what_it_takes(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="cpu"),
+            _caps(),
+            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B');"
+            "const before = {pending: pending(), installs: asked('endpoint_install').length};"
+            "save();"
+            "out.push({before: before, picks: asked('endpoint_install')[0].picks,"
+            " saved: saved()});",
+        )
+
+        assert state["before"] == {
+            "pending": "Not saved yet: Qwen3 1.7B on GPU (Download · 1.1 GB). Press Save "
+            "to download it.",
+            "installs": 0,
+        }
+        assert state["picks"] == {"text": {"model": "qwen3-1.7b", "mode": "gpu"}}
+        # The card keeps its model until the download is done: on the GPU it was moved to
+        # (it is installed there too).
+        assert state["saved"]["text_model"] == "qwen3-4b"
+        assert state["saved"]["text_mode"] == "gpu"
+
+    def test_the_other_mode_keeps_the_rows_model_when_it_is_installed_there(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="cpu"),
+            _caps(),
+            "press('text', 'gpu'); save();"
+            "out.push({shown: shownOn('text'), saved: saved()});",
+        )
+
+        assert state["shown"] == "Qwen3 4B · Installed · 2.5 GB"
+        assert (state["saved"]["text_model"], state["saved"]["text_mode"]) == (
+            "qwen3-4b",
+            "gpu",
+        )
+
+    def test_save_with_no_download_sends_none(self, run_in_page, script):
+        (installs,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "save(); out.push(asked('endpoint_install').length);",
+        )
+
+        assert installs == 0
+
+
+class TestAUseOnlyKey:
+    def test_it_lists_what_is_installed_with_no_trash_and_says_why(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(can_setup=False),
+            "press('text', 'gpu'); open('text');"
+            "out.push({lines: lines(), said: said()});",
+        )
+
+        assert state["lines"] == ["Qwen3 4BInstalled · 2.5 GB"]
+        assert "Paste an admin key to install or remove models." in state["said"]
+
+    def test_save_sends_no_download(self, run_in_page, script):
+        (installs,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(can_setup=False),
+            "press('text', 'gpu'); pickRow('text', 'Qwen3 4B'); save();"
+            "out.push(asked('endpoint_install').length);",
+        )
+
+        assert installs == 0
+
+
+class TestTheDownloadLine:
+    _RUNNING = {
+        "job_id": "j1",
+        "state": "running",
+        "running": True,
+        "step_label": "Downloading",
+        "percent": 42,
+        "cancellable": True,
+        "model": "qwen3-1.7b",
+        "left": 1,
+    }
+    _DONE = {
+        "job_id": "j1",
+        "state": "done",
+        "running": False,
+        "model": "qwen3-1.7b",
+        "left": 0,
+        "remembered": {"text_model": "qwen3-1.7b", "text_mode": "gpu"},
+    }
+
+    def test_a_download_shows_its_progress_and_cancel_and_polls(
+        self, run_in_page, script
+    ):
+        text, polled, cancelled, locked = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "timers.splice(0).forEach(function (fn) { fn(); });"
+            f"job({json.dumps(self._RUNNING)});"
+            "out.push(card().querySelector('.sn-key-setup').textContent);"
+            "timers.splice(0).forEach(function (fn) { fn(); });"
+            "out.push(asked('endpoint_job').length);"
+            "fire(card().querySelector('.sn-key-setup-cancel'), 'click');"
+            "out.push(asked('endpoint_job_cancel').map(function (d) { return d.job_id; }));"
+            "out.push([list('text').button.disabled, modes('text').every(function (m) {"
+            " return m.disabled; })]);",
+        )
+
+        assert "qwen3-1.7b: Downloading · 42%" in text
+        assert polled >= 2
+        assert cancelled == ["j1"]
+        assert locked == [True, True]  # one change at a time
+
+    def test_a_finished_download_puts_the_model_and_mode_on_the_card(
+        self, run_in_page, script
+    ):
+        state = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            f"job({json.dumps(self._RUNNING)});"
+            f"job({json.dumps(self._DONE)});"
+            "out.push([row('text')._current, row('text')._modeInput.value]);"
+            "out.push(asked('endpoint_capabilities').length);",
+        )
+
+        assert state[0] == ["qwen3-1.7b", "gpu"]
+        assert state[1] == 2  # drawn, then asked again for the rows once it is done
+
+    def test_a_refused_download_gives_the_rows_back_and_says_why(
+        self, run_in_page, script
+    ):
+        refused = {
+            "error": "qwen3-1.7b is not prepared on this computer yet: prepare it in AI "
+            "settings → Native runtimes, then download it again.",
+            "error_code": "model_not_prepared",
+        }
+
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            f"job({json.dumps(refused)});"
+            "out.push({said: card().querySelector('.sn-key-setup').textContent,"
+            " again: asked('endpoint_capabilities').length});",
+        )
+
+        assert "then download it again" in state["said"]
+        assert state["again"] >= 2
+
+    def test_a_download_that_ended_before_the_card_opened_says_nothing(
+        self, run_in_page, script
+    ):
+        (text,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "job({state: 'done', running: false, left: 0});"
+            "out.push(card().querySelector('.sn-key-setup').textContent);",
+        )
+
+        assert text == ""
+
+
+class TestRemovingAModel:
+    def test_the_trash_asks_who_uses_it_then_removes_it_for_every_mode(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="gpu"),
+            _caps(),
+            "reply = {places: [{label: '🔑 Keys · omnia-infer (local) · Text',"
+            " after: '(not set)'}, {label: 'Phrase Check · Text', after: 'Omnia’s default'}],"
+            " more: 2};"
+            "open('text'); fire(trash('Qwen3 4B'), 'click');"
+            "out.push({preview: asked('endpoint_remove_preview'), question: questions[0],"
+            " removed: asked('endpoint_remove').map(function (d) { return d.model; }),"
+            " picked: shownOn('text'), open: !!layer()});",
+        )
+
+        assert state["preview"] == [{"provider": _PROVIDER, "model": "qwen3-4b"}]
+        assert state["question"] == (
+            "Remove Qwen3 4B? It frees 2.5 GB on the server.\n"
+            "It is removed for CPU and GPU.\n\n"
+            "These use it, and will change:\n"
+            "• 🔑 Keys · omnia-infer (local) · Text → (not set)\n"
+            "• Phrase Check · Text → Omnia’s default\n"
+            "and 2 more"
+        )
+        assert state["removed"] == ["qwen3-4b"]
+        assert (
+            state["picked"] == "Qwen3 4B · Installed · 2.5 GB"
+        )  # the trash never picks
+        assert state["open"] is False
+
+    def test_nothing_is_removed_when_the_learner_declines(self, run_in_page, script):
+        (removed,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "reply = {places: [], more: 0}; agree = false;"
+            "press('text', 'gpu'); open('text'); fire(trash('Qwen3 4B'), 'click');"
+            "out.push(asked('endpoint_remove').length);",
+        )
+
+        assert removed == 0
+
+    def test_once_removed_it_says_what_was_freed_and_the_rows_forget_it(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="gpu"),
+            _caps(),
+            "window.__snEndpointRemoved(PROVIDER, {model: 'qwen3-4b', freed: '2.5 GB',"
+            " fell_back: 3});"
+            "caps(" + json.dumps(_payload()) + ");"
+            "out.push({said: said(), current: row('text')._current,"
+            " mode: row('text')._modeInput.value, account: asked('account_data').length});",
+        )
+
+        assert (
+            "qwen3-4b was removed: 2.5 GB freed. 3 settings that used it now use Omnia’s "
+            "default or nothing." in state["said"]
+        )
+        assert (state["current"], state["mode"]) == ("", "")
+        assert state["account"] >= 1  # Omnia's defaults are read again
+
+
+class TestTheGpuRow:
+    def test_it_is_off_while_nothing_is_loaded_on_the_gpu(self, run_in_page, script):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "out.push({off: gpuRow().className.indexOf('sn-key-server-off') >= 0,"
+            " stop: card().querySelector('.sn-key-stop-gpu').disabled,"
+            " said: gpuRow().querySelector('.sn-key-gpu-state').textContent});",
+        )
+
+        assert state == {"off": True, "stop": True, "said": "GPU idle — nothing loaded"}
+
+    @pytest.mark.parametrize(("local", "admin"), [(False, True), (True, False)])
+    def test_the_idle_timeout_stays_usable_while_nothing_is_loaded(
+        self, run_in_page, script, local, admin
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(local=local),
+            _caps(can_setup=admin),
+            "const read = function () { return {"
+            " stop: card().querySelector('.sn-key-stop-gpu').disabled,"
+            " idle: card().querySelector('.sn-key-idle').disabled,"
+            " apply: card().querySelector('.sn-key-idle-apply').disabled}; };"
+            "const drawn = read();"
+            "window.__snEndpointServer(PROVIDER, {idle_timeout_minutes: 5});"
+            "out.push({drawn: drawn, answered: read()});",
+        )
+
+        settings = {"stop": True, "idle": False, "apply": False}
+        assert state == {"drawn": settings, "answered": settings}
+
+    def test_a_use_only_key_cannot_set_the_idle_timeout(self, run_in_page, script):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(can_setup=False),
+            "out.push([card().querySelector('.sn-key-idle').disabled,"
+            " card().querySelector('.sn-key-idle-apply').disabled]);",
+        )
+
+        assert state == [True, True]
+
+    def test_it_is_on_while_a_model_is_loaded_on_the_gpu(self, run_in_page, script):
+        loaded = [
+            samples.model(
+                "qwen3-4b",
+                "text",
+                "Qwen3 4B",
+                2500,
+                {"gpu": samples.mode(**_INSTALLED, loaded=True)},
+            )
+        ]
+
+        state, device = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(models=loaded),
+            "out.push({off: gpuRow().className.indexOf('sn-key-server-off') >= 0,"
+            " stop: card().querySelector('.sn-key-stop-gpu').disabled,"
+            " said: gpuRow().querySelector('.sn-key-gpu-state').textContent});"
+            "fire(card().querySelector('.sn-key-stop-gpu'), 'click');"
+            "out.push(asked('endpoint_stop_gpu')[0].device);",
+        )
+
+        assert state == {"off": False, "stop": False, "said": "On GPU now: qwen3-4b"}
+        assert device == "gpu"  # Stop frees only the GPU

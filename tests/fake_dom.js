@@ -120,6 +120,8 @@ var document = {
   head: new Node("head"),
   body: new Node("body"),
   createElement: function (t) { return new Node(t); },
+  // A text node: a node with words and no tag of its own (it matches no selector).
+  createTextNode: function (text) { var n = new Node("#text"); n.textContent = text; return n; },
   getElementById: function (id) {
     return documentElement.all().find(function (n) { return n.id === id; }) || null;
   },

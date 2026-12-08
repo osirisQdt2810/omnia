@@ -64,9 +64,9 @@ _WORD_TIMESTAMPS = {
 UPLOAD_TIMEOUT_SECONDS = 180
 #: A reply from another model than the one asked for (the server swapped it in).
 _ANOTHER_MODEL = Text(
-    "This server answered with {served} instead of {model}. Pick a model it has installed, "
+    "This server answered with {answered} instead of {model}. Pick a model it has installed, "
     "or install {model} on its card in AI settings → 🔑 Keys.",
-    "Server này trả lời bằng {served} thay vì {model}. Hãy chọn một model nó đã cài, hoặc "
+    "Server này trả lời bằng {answered} thay vì {model}. Hãy chọn một model nó đã cài, hoặc "
     "cài {model} trên thẻ của nó trong Cài đặt AI → 🔑 Key.",
 )
 
@@ -196,7 +196,7 @@ class OpenAICompatibleSTT(STTProvider):
         if isinstance(answered, str) and answered and answered != self._model:
             # Never another model's words under the learner's pick (no silent fallback).
             raise ProviderError(
-                _ANOTHER_MODEL.format(model=self._model, served=answered)
+                _ANOTHER_MODEL.format(model=self._model, answered=answered)
             )
         return response
 

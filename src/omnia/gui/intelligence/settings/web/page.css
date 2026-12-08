@@ -335,7 +335,7 @@ select:disabled { opacity: 0.7; }
 }
 /* Native runtimes → Models (§5.5): the model list of this computer's omnia-infer, one kind at
    a time. A family is a card: name, size and a chip per mode on top; its sizes (when it has
-   several) under them; licence and language, the runtime's and the weights' lines; its
+   several) under them; licence and language, the runtime's line; its
    actions last. One column, 16 px gutters. */
 .sn-mlib { margin-bottom: 8px; }
 .sn-mlib-head { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px; }
@@ -414,12 +414,17 @@ select:disabled { opacity: 0.7; }
 .sn-mlib-failed { display: flex; flex-direction: column; gap: 4px; }
 /* An endpoint card's picks not saved yet, said under its rows. */
 .sn-key-pending:empty { display: none; }
-/* An omnia-infer's model rows (ADR-067): each row's list, and CPU | GPU beside it. The block
-   under them holds the setup job and what the server says. */
+/* An omnia-infer's model rows (ADR-067): each row's model list, and CPU | GPU beside it. The
+   block under them holds the downloads and what the server says. */
 .sn-key-row-mode { flex: 0 0 auto; }
-/* The list and its CPU | GPU stay on one line: the list shrinks (its option text is clipped). */
+/* The list and its CPU | GPU stay on one line: the list shrinks (its text is clipped). */
 .sn-key-model-row .sn-key-controls { flex-wrap: nowrap; }
 .sn-key-model-row .sn-key-model { flex: 1 1 0; }
+/* A row showing the server's list keeps its select only as the field Save reads. */
+.sn-key-model-row .sn-key-model[hidden] { display: none; }
+.sn-key-model-row .omnia-ml { flex: 1 1 0; min-width: 0; }
+.sn-key-model-row .omnia-ml[hidden] { display: none; }
+.sn-key-model-row .omnia-ml-button { width: 100%; min-width: 0; max-width: none; }
 .sn-key-row-mode[hidden] { display: none; }
 .sn-key-row-mode .sn-seg-btn { padding: 5px 10px; }
 .sn-key-serving { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 2px; }
