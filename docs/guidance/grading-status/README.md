@@ -33,7 +33,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    ![The answer side: "→ Good by Typing Accuracy" in the top right corner](images/03-answer.png)
 4. **Open the panel.** Hover the label, or click it to keep the panel open. Each feature shows its
    state and a one-line reason. On a late typed card, Overdue Guard reads *keeps measured Good*
-   when the [measured grade](../glossary/README.md#measured-grade) reaches its [trust mark](../glossary/README.md#trust-mark), or *Hard: 32 days → 12 days* with
+   when the [measured grade](../glossary/README.md#measured-grade) reaches its [trust mark](../glossary/README.md#trust-mark), or *Hard: 31 days → 12 days* with
    the score under it (*measured 85% < 100%*). A dimmed feature is not acting on this card: hover
    it to read so.
    - Click again, press `Esc` or click the card to close it.

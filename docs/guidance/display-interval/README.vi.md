@@ -25,8 +25,8 @@ Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 
    ![Thanh trả lời: "interval: 11d" ở góc dưới bên phải](images/02-label.png)
 3. **Gặp một thẻ quá hạn.** Khi Overdue Guard đang bật, một thẻ trễ sẽ bị chấm Hard. Nhãn ghi
-   *interval: 6d*, và thời gian trên các nút cho biết mỗi nút thật sự làm gì: Good và Easy ghi
-   *→ Hard 6d*. Khi [giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard) của Overdue Guard rút ngắn Hard, nút Hard ghi
+   *interval: 12d*, và thời gian trên các nút cho biết mỗi nút thật sự làm gì: Good và Easy ghi
+   *→ Hard 12d*. [Giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard) của Overdue Guard cũng rút ngắn Hard, nên nút Hard ghi
    [interval mới](../glossary/README.vi.md#interval-mới) của Anki, rồi interval đã giới hạn: *1mo → 12d*.
 
    ![Thanh trả lời của một thẻ quá hạn: Hard ghi "1mo → 12d", Good và Easy ghi "→ Hard 12d", nhãn ghi "interval: 12d"](images/03-overdue.vi.png)

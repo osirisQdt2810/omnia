@@ -34,7 +34,7 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    ![Mặt đáp án: "→ Good do Typing Accuracy" ở góc trên bên phải](images/03-answer.vi.png)
 4. **Mở bảng chi tiết.** Đưa chuột lên nhãn, hoặc nhấn vào để giữ bảng mở. Mỗi tính năng hiện
    trạng thái và một dòng lý do. Trên một thẻ gõ bị trễ, Overdue Guard ghi *giữ điểm đo Good* khi
-   [điểm đã đo](../glossary/README.vi.md#điểm-đã-đo) đạt [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) của nó, hoặc *Hard: 32 ngày → 12 ngày* khi điểm số dưới
+   [điểm đã đo](../glossary/README.vi.md#điểm-đã-đo) đạt [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) của nó, hoặc *Hard: 31 ngày → 12 ngày* khi điểm số dưới
    mức đó (*đo được 85% < 100%*). Một tính năng bị làm mờ là không tác động lên thẻ này: rê chuột
    lên nó để xem.
    - Nhấn lần nữa, nhấn `Esc` hoặc nhấn vào thẻ để đóng.
