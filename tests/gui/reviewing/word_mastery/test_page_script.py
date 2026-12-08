@@ -536,13 +536,48 @@ class TestTheExplanations:
         assert asked == {"kind": "setting", "target": first, "shown": 25}
         assert shown is True
 
-    def test_a_term_in_a_text_opens_its_glossary_entry(self, run_in_page, payloads):
-        (asked,) = _run(
+    def test_a_term_in_a_text_opens_its_page(self, run_in_page, payloads):
+        asked, helped = _run(
             run_in_page,
             payloads,
             "const link = make(q('.ms-roles-aside'), 'a',"
-            " {class: 'omnia-guide-link', 'data-href': 'term:core_card'});"
-            "fire(link, 'click'); out.push(last('help').data);",
+            " {class: 'omnia-guide-link', 'data-href': 'terms.md#core-card'});"
+            "fire(link, 'click'); out.push(last('guide-link').data); out.push(!!last('help'));",
         )
 
-        assert asked == {"kind": "term", "target": "core_card", "shown": None}
+        assert asked == {"href": "terms.md#core-card"}
+        # No term page of its own: the panel is not asked for one.
+        assert helped is False
+
+    def test_the_terms_button_opens_memory_stages_terms_page(
+        self, run_in_page, payloads
+    ):
+        (asked,) = _run(
+            run_in_page,
+            payloads,
+            "fire(button('Terms'), 'click'); out.push(last('guide-link').data);",
+        )
+
+        assert asked == {"href": "terms.md"}
+
+    def test_the_formats_row_opens_its_glossary_entry(self, run_in_page, payloads):
+        (asked,) = _run(
+            run_in_page,
+            payloads,
+            "fire(qa('.ms-link').filter(function (link) {"
+            " return link.textContent.indexOf('Formats') === 0; })[0], 'click');"
+            "out.push(last('guide-link').data);",
+        )
+
+        assert asked == {"href": "terms.md#formats-these-cards-can-show"}
+
+    def test_its_explanation_panel_has_no_glossary_of_its_own(
+        self, run_in_page, payloads
+    ):
+        (words,) = _run(
+            run_in_page,
+            payloads,
+            "out.push(qa('.ms-help-bar button').map(function (b) { return b.textContent; }));",
+        )
+
+        assert "Terms" not in words and "Glossary" not in words

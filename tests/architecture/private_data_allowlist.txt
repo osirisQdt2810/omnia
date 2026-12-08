@@ -1,0 +1,8 @@
+# Values tests/architecture/test_no_private_data.py lets through although they have the shape of
+# a real address. One per line, then the reason. Never a real machine's or person's value.
+8.8.8.8                              # public resolver: the route probe's target, never dialled
+100.100.100.100                      # the mesh's fixed service address: the mesh route probe
+100.101.102.103                      # fabricated mesh address in the sync tests and guide shots
+100.64.12.34                         # fabricated mesh address in the sync tests
+169.254.10.1                         # link-local, the address the ranking must skip
+svc@project.iam.gserviceaccount.com  # fake service-account e-mail in a token-source test

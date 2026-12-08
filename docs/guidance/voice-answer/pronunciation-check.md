@@ -4,7 +4,7 @@
 
 The Pronunciation check shows whether a misheard word was you or the speech model.
 
-You answered a [speaking card](../glossary/README.md#speaking-card) by voice, and a word you said is marked wrong:
+You answered a [speaking card](terms.md#speaking-card) by voice, and a word you said is marked wrong:
 
 1. **Open the panel.** On the back, press **🗣 Pronunciation check** under what you said. The 🗣 in
    the bottom bar, or `Ctrl+Shift+K` (**Pronunciation check shortcut**), does the same.

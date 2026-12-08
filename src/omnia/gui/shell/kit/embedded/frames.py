@@ -102,6 +102,8 @@ class EmbeddedFrames:
         parent_widget: The settings window, to parent a page's native dialogs on.
         show_guide: Puts a feature's guide on screen in the settings window, by plugin id.
         open_pane: Puts another pane on screen, with a script for the page it draws.
+        show_guide_link: Reads the guide page a framed page's link leads to over that page's
+            pane: ``(pane id, the guide page the link is read from, the link)``.
     """
 
     def __init__(
@@ -112,12 +114,14 @@ class EmbeddedFrames:
         parent_widget: Callable[[], Any],
         show_guide: Optional[Callable[[str], None]] = None,
         open_pane: Optional[Callable[[str, str], None]] = None,
+        show_guide_link: Optional[Callable[[str, str, str], None]] = None,
     ) -> None:
         self._factories = dict(factories)
         self._eval_js = eval_js
         self._parent_widget = parent_widget
         self._show_guide = show_guide
         self._open_pane = open_pane
+        self._show_guide_link = show_guide_link
         self._pages: dict[str, EmbeddedPage] = {}
         #: The panes whose page comes and goes with its feature: one that declared it, or one
         #: whose factory declined to build it because its feature was off.
@@ -233,10 +237,16 @@ class EmbeddedFrames:
                 logger.exception("settings: closing the %s page failed", pane_id)
 
     def _host(self, pane_id: str) -> FrameHost:
+        follow = self._show_guide_link
         return FrameHost(
             eval_js=lambda js: self.run(pane_id, js),
             set_html=lambda html: self.redraw(pane_id, html),
             parent_widget=self._parent_widget,
             show_guide=self._show_guide,
             open_pane=self._open_pane,
+            show_guide_link=(
+                (lambda path, href: follow(pane_id, path, href))
+                if follow is not None
+                else None
+            ),
         )

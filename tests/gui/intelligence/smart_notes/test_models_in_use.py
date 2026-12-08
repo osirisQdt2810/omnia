@@ -85,15 +85,15 @@ class TestTheModelsInUse:
         self, context, config_repo
     ):
         config_repo.set_auto_voice("en", "edge_tts:en-GB-RyanNeural")
-        config_repo.add_custom_provider("llm", "phucnp")
+        config_repo.add_custom_provider("llm", "home-server")
         config_repo.set_ai_choice(
             "smart_notes",
             "tts",
-            AIChoice("custom:phucnp", "kokoro-82m", "gpu", "af_heart"),
+            AIChoice("custom:home-server", "kokoro-82m", "gpu", "af_heart"),
         )
 
         assert context.models_in_use()["sound"] == {
-            "provider": "custom:phucnp",
+            "provider": "custom:home-server",
             "model": "kokoro-82m",
             "mode": "gpu",
             "voice": "af_heart",
@@ -118,16 +118,18 @@ class TestTheModelsInUse:
         self, context, config_repo
     ):
         # Never "its default model": an endpoint's card row says which, and where it runs.
-        config_repo.add_custom_provider("llm", "phucnp")
+        config_repo.add_custom_provider("llm", "home-server")
         config_repo.set_provider_fields(
             "llm",
-            "custom:phucnp",
+            "custom:home-server",
             [("text_model", "text", "qwen3-4b"), ("text_mode", "text", "gpu")],
         )
-        config_repo.set_ai_choice("smart_notes", "text", AIChoice("custom:phucnp", ""))
+        config_repo.set_ai_choice(
+            "smart_notes", "text", AIChoice("custom:home-server", "")
+        )
 
         assert context.models_in_use()["text"] == {
-            "provider": "custom:phucnp",
+            "provider": "custom:home-server",
             "model": "qwen3-4b",
             "mode": "gpu",
             "own": True,

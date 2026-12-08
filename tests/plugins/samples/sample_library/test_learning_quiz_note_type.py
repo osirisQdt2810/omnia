@@ -87,11 +87,12 @@ class TestTheNoteType:
         # note type; configuring roles would also draw its answer overlay under the card.
         assert sample.manifest.word_mastery.is_empty
 
-    def test_version_1_2_0_offers_installed_copies_the_update(self, sample):
+    def test_version_1_2_1_offers_installed_copies_the_update(self, sample):
         # 1.1.0 added the What to do box; 1.1.1 corrects who it says grades the card; 1.2.0
-        # answers each widget aloud (Voice Answer): an installed 1.1.1 is offered Update.
-        assert sample.manifest.version == "1.2.0"
-        assert sample.manifest.is_newer_than("1.1.1")
+        # answers each widget aloud (Voice Answer); 1.2.1 reads a typed Fraction(a, b): an
+        # installed 1.2.0 is offered Update.
+        assert sample.manifest.version == "1.2.1"
+        assert sample.manifest.is_newer_than("1.2.0")
 
     def test_the_recommended_setup_switches_auto_flip_off_and_gathers_by_deck(
         self, sample

@@ -20,9 +20,9 @@ from omnia.plugins.intelligence.smart_notes.clippers.install_page import (
 
 class TestWhatThePageMustCarry:
     def test_it_names_the_folder_to_load(self):
-        html = render_install_page("/home/phuc/clippers/web_clipper")
+        html = render_install_page("/home/learner/clippers/web_clipper")
 
-        assert "/home/phuc/clippers/web_clipper" in html
+        assert "/home/learner/clippers/web_clipper" in html
 
     def test_it_names_the_address_the_user_has_to_paste(self):
         """Chrome blocks a LINK to chrome:// from a page as firmly as from the command line,
@@ -41,9 +41,9 @@ class TestWhatThePageMustCarry:
 
     def test_it_names_the_profile_it_opened_in(self):
         """A user with eight profiles has to see WHICH one is getting the extension."""
-        html = render_install_page("/tmp/web_clipper", "moreh.com.vn")
+        html = render_install_page("/tmp/web_clipper", "work.example.com")
 
-        assert "moreh.com.vn" in html
+        assert "work.example.com" in html
 
     def test_an_unknown_profile_does_not_leave_a_dangling_sentence(self):
         html = render_install_page("/tmp/web_clipper")
@@ -61,7 +61,7 @@ class TestPathsThatWouldOtherwiseBreakIt:
         whose paths contain backslashes. The page therefore reads what to copy back out of the
         DOM, and the path reaches the document only as text.
         """
-        path = r"C:\Users\PC\AppData\Roaming\clippers\web_clipper"
+        path = r"C:\Users\learner\AppData\Roaming\clippers\web_clipper"
 
         page = render_install_page(path)
 

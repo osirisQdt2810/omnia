@@ -98,6 +98,7 @@ class TestItsOps:
             "note_type",
             "checks",
             "help",
+            "guide-link",
             "save",
             "revert",
         }
@@ -107,7 +108,7 @@ class TestItsOps:
 
         assert ops["note_type"]({"name": "Vocab"}) == {"name": "Vocab"}
         assert ops["checks"]({"name": "Vocab", "state": {"roles": {}}}) == ["a warning"]
-        assert ops["help"]({"kind": "term", "target": "stability", "shown": 3}) == {
+        assert ops["help"]({"kind": "setting", "target": "hold_below", "shown": 3}) == {
             "html": "<p>x</p>"
         }
         assert built.forms[0].asked[1][2] == {"roles": {}}
@@ -147,6 +148,44 @@ class TestItsOps:
         built.page.ops()["revert"]({})
 
         assert [_baked(document)["shown"] for document in built.drawn] == ["Vocab", ""]
+
+
+class TestItsTermsAreTheSharedGlossarys:
+    """A term's link, and the Terms button, open the shared glossary in the guide viewer."""
+
+    _HREF = "../glossary/README.md#stage"
+
+    def test_in_the_settings_window_it_is_read_over_the_pane(self, monkeypatch):
+        monkeypatch.setattr(MemoryStagesPage, "_read", lambda _self: _Form({}))
+        followed: list = []
+        page = MemoryStagesPage(
+            types.SimpleNamespace(),
+            FrameHost(
+                eval_js=lambda _js: None,
+                set_html=lambda _html: None,
+                parent_widget=lambda: None,
+                show_guide_link=lambda path, href: followed.append((path, href)),
+            ),
+        )
+
+        assert page.ops()["guide-link"]({"href": self._HREF}) == {}
+        # Read from Memory Stages' guide page, as that guide's own links are.
+        assert followed == [("memory-stages/README.md", self._HREF)]
+
+    def test_in_a_window_of_its_own_a_guide_window_opens_beside_it(
+        self, built, monkeypatch
+    ):
+        from omnia.gui.shell.guides import dialog as guide_dialog
+
+        opened: list = []
+        monkeypatch.setattr(
+            guide_dialog,
+            "open_guide_link",
+            lambda path, href, parent: opened.append((path, href, parent)),
+        )
+
+        assert built.page.ops()["guide-link"]({"href": self._HREF}) == {}
+        assert opened == [("memory-stages/README.md", self._HREF, None)]
 
 
 class TestItsDocument:

@@ -59,6 +59,13 @@ class ModelModeState:
     #: The tokens one request may hold in this mode, prompt and output together (the same as
     #: ``/v1/models``' ``context_tokens``); 0 for a kind with none, or no engine for it here.
     context_tokens: int = 0
+    #: A text model's context as configured for this mode (``[context."<id>"]`` over the
+    #: catalog's): the tokens of the whole server process, shared out over ``parallel``
+    #: requests at once, and how its KV cache is stored (``f16``, ``q8_0``, ``q4_0``). 0 and ""
+    #: for a kind with none, or no engine for it here.
+    ctx_size: int = 0
+    parallel: int = 0
+    kv_cache_type: str = ""
     filtered: bool = False
     backend: Optional[BackendInfo] = None
 

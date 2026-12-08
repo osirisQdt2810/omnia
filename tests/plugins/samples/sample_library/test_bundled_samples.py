@@ -51,11 +51,15 @@ _SECTIONS = {
     ),
 }
 #: A tab is read without scrolling much: at most this many non-blank source lines (How to use,
-#: with its screenshots, gets more).
-_FLOW_LINES = 45
+#: with its screenshots, the table of the cards a note makes and a timeline, gets more).
+_FLOW_LINES = 75
+#: How to use walks through every card a note can make, one step (and one screenshot) each.
+_MAX_STEPS = 9
 _TAB_LINES = 30
 _STEP = re.compile(r"^\d+\. \*\*", re.M)
 _IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
+#: A link (not a picture) and its target.
+_LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 
 
 @pytest.fixture(scope="module")
@@ -231,7 +235,8 @@ class TestTheShippedLibrary:
         assert "**Interview Speaking**" in flow
 
     def test_the_memory_numbers_it_quotes_are_memory_stages_defaults(self, catalog):
-        # A weak word gets choices, wordweb opens at a stability and a recall, a few a day.
+        # A weak word gets choices, wordweb opens at a stability and a recall, a few a day:
+        # each number is named as the default of the setting that changes it.
         from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 
         defaults = WordMasterySettings()
@@ -239,25 +244,49 @@ class TestTheShippedLibrary:
             _section(catalog.get("ankivocabulary").guide, "## How to use").split()
         )
 
-        assert f"a recall below {defaults.cued_from:g}" in flow
-        assert f"a stability of {defaults.unlock_stability_days:g} days" in flow
-        assert f"recall of {defaults.unlock_retrievability:g}" in flow
-        assert f"at most {defaults.daily_unlock_cap} words a day" in flow
+        for quoted in (
+            f"**Cued question from recall** ({defaults.cued_from:g} by default)",
+            f"**Free recall from recall** ({defaults.produce_from:.2f} by default)",
+            f"**Usage stage: stability at least** "
+            f"({defaults.usage_stability_days:g} days by default)",
+            f"**Usage stage: recall at least** ({defaults.usage_retrievability:.2f} by default)",
+            f"**Transfer stage: stability at least** "
+            f"({defaults.transfer_stability_days:g} days by default)",
+            f"**Transfer stage: recall at least** "
+            f"({defaults.transfer_retrievability:g} by default)",
+            f"**Unlock relations: word stability at least** "
+            f"({defaults.unlock_stability_days:g} days by default)",
+            f"**Unlock relations: word recall at least** "
+            f"({defaults.unlock_retrievability:g} by default)",
+            f"**Words unlocked per day** ({defaults.daily_unlock_cap} by default)",
+            f"**Hold relations back below recall** ({defaults.hold_below:.2f} by default)",
+        ):
+            assert quoted in flow, quoted
 
     def test_the_guide_explains_how_answers_are_graded(self, catalog):
-        guide = catalog.get("ankivocabulary").guide
-        watch_out = _section(guide, "## Watch out")
+        from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 
-        # the numbers it quotes are the plugins' defaults: keep them in step
+        guide = catalog.get("ankivocabulary").guide
+        watch_out = " ".join(_section(guide, "## Watch out").split())
+        guard = OverdueGuardSettings()
+
+        # the numbers it quotes are the plugins' defaults, each named by its setting
         for fact in (
-            "over 60 seconds",
-            "at least **2 days**",
-            "**0.8**",
-            "**100%**",
-            "**1.2×**",
+            f"**Slow answer after** "
+            f"({WordMasterySettings().slow_answer_ms // 1000} s by default)",
+            f"**And at least** ({guard.min_days} days by default)",
+            f"**Late by at least** ({guard.ratio:g} of its interval by default)",
+            f"**Trust a measured grade from** "
+            f"({guard.trust_measured_from:.0%} by default)",
+            f"**Late Hard waits at most** ({guard.hard_cap_factor:g}× by default)",
         ):
-            assert fact in watch_out
-        assert "70% or more is Good" in _section(guide, "## How to use")
+            assert fact in watch_out, fact
+        pass_mark = (
+            f"**Pass mark** ({TypedAccuracySettings().threshold:.0%} by default)"
+        )
+        assert pass_mark in _section(guide, "## How to use")
         for plugin in (
             "Typing Accuracy",
             "Memory Stages",
@@ -303,7 +332,7 @@ class TestTheShippedLibrary:
 
         # How to use: numbered steps, one screenshot each, at most one second flow
         steps = _STEP.findall(flow)
-        assert 3 <= len(steps) <= 7, len(steps)
+        assert 3 <= len(steps) <= _MAX_STEPS, len(steps)
         assert len(_IMAGE.findall(flow)) == len(steps)
         assert flow.count("\n### ") <= 1
         assert _body_lines(flow) <= _FLOW_LINES, _body_lines(flow)
@@ -366,6 +395,29 @@ class TestTheShippedLibrary:
 
         for grader in _GRADERS:
             assert f"**{grader}" in first, grader
+
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_every_link_opens_a_guide_page_at_its_heading(
+        self, catalog, sample_id, language
+    ):
+        # The settings window reads a study guide's links from the samples' folder, beside the
+        # guides: a term or a feature guide opens in place, on the heading its anchor names.
+        from omnia.core.language.guides import GuideCatalog, GuideSections
+
+        guides = GuideCatalog(REPO_ROOT / "docs" / "guidance")
+        sample = catalog.get(sample_id)
+        page = f"{sample_id}/{sample.manifest.guide_files[language]}"
+        for href in _LINK.findall(sample.guide_in(language)):
+            link = guides.follow_beside(SHIPPED.name, page, href)
+            assert link.document is not None, (page, href)
+            anchor = href.partition("#")[2]
+            if anchor:
+                found = [
+                    GuideSections.find(link.document.texts[code], anchor)
+                    for code in link.document.languages
+                ]
+                assert (link.section, link.heading) in found, (page, href)
 
     def test_the_vietnamese_guide_keeps_the_card_names_and_the_numbers(self, catalog):
         guide = catalog.get("ankivocabulary").guide_in("vi")

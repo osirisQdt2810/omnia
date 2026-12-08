@@ -78,6 +78,21 @@ class TestInline:
         assert "<img" not in html
         assert "&lt;img src=x onerror=alert(1)&gt; &amp; &quot;quotes&quot;" in html
 
+    def test_a_hidden_note_is_not_drawn(self):
+        # A default names its setting for a later reader; today the learner sees only words.
+        html = _html(
+            "| Card | When |\n|---|---|\n"
+            "| x | **Pass mark** (70% by default)<!-- setting: typed_accuracy.threshold --> |"
+        )
+
+        assert "setting:" not in html and "&lt;!--" not in html
+        assert "<strong>Pass mark</strong> (70% by default)</td>" in html
+
+    def test_a_hidden_note_in_code_is_shown_as_code(self):
+        html = _html("Write `<!-- note -->` to hide a note.")
+
+        assert "<code>&lt;!-- note --&gt;</code>" in html
+
     def test_a_link_points_nowhere_the_page_would_follow_by_itself(self):
         html = _html("See [Settings](../ai-settings/README.md).")
 

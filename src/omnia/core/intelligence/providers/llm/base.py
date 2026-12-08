@@ -1,4 +1,4 @@
-"""LLM provider interface (adapted from vio-ai's ``LLMProvider``).
+"""LLM provider interface.
 
 Pure module — no Anki imports. Concrete providers live alongside and are built by their
 ``@register_llm`` registration (:mod:`omnia.core.intelligence.providers.llm.registry`).

@@ -34,7 +34,7 @@ Bạn quay lại một deck sau một thời gian nghỉ:
    | Điểm của bạn trên thẻ quá hạn | Anki nhận |
    |---|---|
    | Again | Again. Không bao giờ bị đổi. |
-   | Một lần nhấn nút (của bạn, hay Good của Auto Flip): Hard, Good hoặc Easy | Hard, với [giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard). Chỉ thành Again khi [Force Again](../glossary/README.vi.md#force-again) đang bật. |
+   | Một lần nhấn nút (của bạn, hay Good của Auto Flip): Hard, Good hoặc Easy | Hard, với [giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard). Chỉ thành Again khi [Force Again](terms.vi.md#force-again) đang bật. |
    | Good hay Easy [đã đo](../glossary/README.vi.md#điểm-đã-đo) đạt [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) trở lên | Good hay Easy: bạn đã chứng tỏ là vẫn nhớ. |
    | Good hay Easy đã đo dưới mức tin cậy | Hard, với giới hạn Hard. |
    | Hard đã đo | Hard, với giới hạn Hard. Điểm đã đo không bao giờ thành Again. |
@@ -56,7 +56,7 @@ trễ 50 ngày.
 4. Khi Display Interval đang bật, Hard ghi *1mo → 12d*, còn Good và Easy ghi *→ Hard 12d*.
 5. Anki nhận:
    - **Không đo**: bạn nhấn Good, hoặc Auto Flip nhấn. Hard, và thẻ quay lại sau 12 ngày. Chỉ khi
-     [Force Again](../glossary/README.vi.md#force-again) đang bật thì nó mới thành Again.
+     [Force Again](terms.vi.md#force-again) đang bật thì nó mới thành Again.
    - **[Đã đo](../glossary/README.vi.md#điểm-đã-đo)**: bạn gõ đáp án, với Typing Accuracy đang bật. Đúng 100% giữ Good (quay lại sau
      1.4 tháng). Đúng 85% là dưới [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy): Hard, quay lại sau 12 ngày. Overdue Guard
      không bao giờ đổi điểm đã đo thành Again.
@@ -68,7 +68,7 @@ trễ 50 ngày.
 - **Good của Auto Flip** là một lần bấm nút: nó bị hạ như một lần bấm.
 - **Thẻ mới và thẻ đang học** không có [interval](../glossary/README.vi.md#interval) tính bằng ngày: chúng không bao giờ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn).
 - **Với FSRS:** [FSRS](../glossary/README.vi.md#fsrs-stability-và-retrievability) đã tính đến việc trễ hạn, và Again ghi thẻ là đã quên. Hãy giữ
-  [Force Again](../glossary/README.vi.md#force-again) (**Again khi Hard vẫn chờ quá**) ở *Không bao giờ*, mặc định của nó.
+  [Force Again](terms.vi.md#force-again) (**Again khi Hard vẫn chờ quá**) ở *Không bao giờ*, mặc định của nó.
 - **Giới hạn Hard là một lần xếp lịch lại sau khi trả lời.** Lịch sử ôn vẫn ghi Hard; *Set Due
   Date* của Anki dời thẻ tới giới hạn. Một lần hoàn tác lấy lại cả hai.
 - **Trong filtered deck** (như Custom Study), thẻ quá hạn được trả lời Hard sẽ về lại deck gốc
@@ -93,3 +93,5 @@ trễ 50 ngày.
 
 - *Tools → Omnia* → **Overdue Guard**, trong mục **Chấm điểm**: công tắc, Đường đi của điểm và các
   cài đặt.
+- [Thuật ngữ của Overdue Guard](terms.vi.md): các từ chỉ nó dùng; các từ dùng chung nằm trong
+  [bảng thuật ngữ](../glossary/README.vi.md).

@@ -1,8 +1,10 @@
 # Terms
 
 The words Omnia's guides use, each explained once. The tabs that start with **Anki** hold Anki's
-own terms; the tabs that start with **Omnia** hold the ones Omnia adds. A linked word in any guide
-opens its entry here.
+own terms; the tabs that start with **Omnia** hold the ones several of Omnia's features share. A
+linked word in any guide opens its entry here. A word only one feature uses is on that feature's own
+terms page instead: [Memory Stages](../memory-stages/terms.md),
+[Overdue Guard](../overdue-guard/terms.md), [Voice Answer](../voice-answer/terms.md).
 
 Each term says **What it is**, shows it in a picture where one helps, and ends with an
 **Example**. Most examples follow one card: you press Good on Nov 1, FSRS schedules 10 days (due
@@ -27,7 +29,10 @@ The word *reluctant*, with its meaning *unwilling and hesitant*, is one note.
 
 The shape of a note: which [fields](#field) it has, and which [card templates](#card-template)
 turn it into cards. *Basic* and *Cloze* come with Anki; the Sample Library installs ready-made
-ones. Many Omnia settings are chosen per note type.
+ones. Many Omnia settings are chosen per note type: Memory Stages, for one, works only on the note
+types you add to its page.
+
+![The Add window: Type shows the note's note type, Speaking (demo), and its fields under it](images/11-key-phrases-field.png)
 
 **Example**
 
@@ -51,7 +56,10 @@ where its template names it.
 **What it is**
 
 The page Anki draws for a card, front and back: HTML with field names in double braces. Each
-template of a note type makes one card per note.
+template of a note type makes one card per note. On Memory Stages' page each template gets a
+[role](../memory-stages/terms.md#role).
+
+![Anki's Cards window: the front template {{Front}}, and its preview, reluctant](images/12-card-template.png)
 
 **Example**
 
@@ -89,8 +97,12 @@ The card asks *to make someone extremely interested*; you type *fasci…* into t
 **What it is**
 
 **Again**, **Hard**, **Good** and **Easy**: the four buttons under the back of a card. Again says
-you forgot; the other three that you remembered, with more or less effort. Anki calls the button a
-review ends on its *ease* (1 for Again up to 4 for Easy), and schedules the card from it.
+you forgot; Hard that you recalled it with real difficulty; Good that you recalled it; Easy that it
+took no effort. Anki calls the button a review ends on its *ease* (1 for Again up to 4 for Easy),
+and schedules the card from it: FSRS raises the card's
+[stability](#fsrs-stability-and-retrievability) more after Good than after Hard.
+
+![The four grade buttons under a card's back, each with what it would schedule](images/06-new-interval.png)
 
 **Example**
 
@@ -101,7 +113,10 @@ On Nov 1 you remember the card easily enough and press **Good**.
 **What it is**
 
 How long Anki waits before it shows a card again: the time from this review to the next. Good on a
-card you know well gives a long interval; Again a short one.
+card you know well gives a long interval; Again a short one. It is chosen at the review, and nothing
+lowers it while you are away, so it cannot say how well you know a card today: Memory Stages reads
+the card's [retrievability](#fsrs-stability-and-retrievability) instead, and the interval only
+without FSRS.
 
 ![The Browser: each card's Due date and Interval, 10 days for the two reviewed cards](images/04-browser.png)
 
@@ -171,9 +186,18 @@ late: Hard shows *1mo*.
 
 **What it is**
 
-FSRS is the scheduler Anki offers in *Deck options → FSRS*. It keeps two numbers per card:
-**stability**, how many days the memory lasts, and **retrievability**, the chance you recall the
-card today. Memory Stages and Cultivation read them.
+FSRS (Free Spaced Repetition Scheduler) is the scheduler Anki offers in *Deck options → FSRS*. It
+keeps two numbers per card and picks the next due date from them:
+
+- **Stability** (S): how many days the memory lasts, counted until your chance of recall falls to
+  90%. It grows each time you recall the card and shrinks when you forget it; time away does not
+  change it.
+- **Retrievability** (R): the chance you recall the card right now. Close to 100% just after a
+  review, it falls every day until the next one, so it notices a break. How fast is the
+  [forgetting curve](#forgetting-curve-and-decay).
+
+Memory Stages and Cultivation read them; neither changes how FSRS schedules. Without FSRS a card has
+no stability, and Memory Stages reads its [interval](#interval) instead.
 
 ![Card info: Stability 10 days and Retrievability 64%](images/05-card-info.png)
 
@@ -181,12 +205,87 @@ card today. Memory Stages and Cultivation read them.
 
 On Dec 31 the card's stability is 10 days, and its retrievability has fallen to 64%.
 
+### Forgetting curve and decay
+
+**What it is**
+
+The shape of how your chance of recall falls after a review. Its steepness is the **decay**, which
+FSRS learns per preset and Anki stores on each card: a small decay (about 0.15, typical of a trained
+preset) is a flat curve, a large one (0.5) a steep one. A card without one (an older Anki, or a
+card FSRS has not seen) is read with 0.5.
+
+The curve is R = (1 + f · t / S) ^ (−decay): t is the days since the review, and f makes R 90% when
+t is the [stability](#fsrs-stability-and-retrievability) S.
+
+![Card info's Forgetting Curve: recall falls from 100% past the 90% line, more slowly each week](images/13-forgetting-curve.png)
+
+**Example**
+
+The same card, S = 30 days, on the two curves:
+
+| Days since the review | R, decay 0.15 | R, decay 0.5 |
+|---|---|---|
+| 30 | 90.0% | 90.0% |
+| 60 | 84.7% | 82.5% |
+| 180 | 74.5% | 64.5% |
+
+### Desired retention
+
+**What it is**
+
+The chance of recall at which FSRS schedules the next review: *Deck options → FSRS*, 90% by default.
+A card reviewed on its due day is shown with a
+[retrievability](#fsrs-stability-and-retrievability) close to it. Memory Stages' recall bars are
+read against it: a bar above it is met only by cards reviewed early, one far below it only after a
+break.
+
+![Deck options, FSRS: Desired retention at 90%](images/14-desired-retention.png)
+
+**Example**
+
+With 90%, a card reviewed on its due day reads R ≈ 90%, so Memory Stages asks it with no help: its
+**Free recall from recall** is 90% too.
+
+### Card states
+
+**What it is**
+
+Where a card is in Anki's schedule. **New**: never studied. **Learning**: in its first short steps.
+**Review**: graduated, scheduled in days. **Relearning**: forgotten in review (a [lapse](#lapse)),
+back in short steps. Memory Stages counts new, learning and relearning cards, and cards failed
+today, as not known yet: they are at the meaning [stage](../memory-stages/terms.md#stage) and asked as a choice, whatever
+their numbers.
+
+![The Browser: Card State in the sidebar lists New, Learning, Review, Suspended and Buried](images/16-suspended.png)
+
+**Example**
+
+*resilient* is new on Nov 1, learning for its first steps that day, then review. Again on Nov 20
+makes it relearning until you recall it again.
+
+### Lapse
+
+**What it is**
+
+Pressing **Again** on a card in review: you forgot it. FSRS lowers its
+[stability](#fsrs-stability-and-retrievability), and the card goes to relearning
+([card states](#card-states)). Memory Stages counts a card failed today as shaky, whatever its
+numbers, until you recall it in a review or the day ends: it is at the meaning [stage](../memory-stages/terms.md#stage),
+asked as a choice, and its word's [relation cards](../memory-stages/terms.md#relation-card) are [held back](../memory-stages/terms.md#hold-back) for
+the day.
+
+**Example**
+
+On Dec 31 you press Again on *reluctant*: a lapse. Its synonym card due today waits until tomorrow.
+
 ### Filtered deck
 
 **What it is**
 
 A deck that borrows cards from your other decks for a while, by a search: *Custom Study* makes
 one. Each card goes back to its home deck when you answer it for good, or empty the deck.
+
+![Custom Study: Review forgotten cards, Review ahead, Preview new cards, Study by card state or tag](images/15-custom-study.png)
 
 **Example**
 
@@ -196,12 +295,27 @@ one. Each card goes back to its home deck when you answer it for good, or empty 
 
 **What it is**
 
-A suspended card is kept but never shown in reviews until you unsuspend it (**Browse** → the card →
-**Toggle Suspend**).
+A suspended card is kept, its schedule as it was, but never shown in reviews until you unsuspend it
+(**Browse** → the card → **Toggle Suspend**). The Browser shows it in yellow.
+
+![The Browser: two suspended cards in yellow, their due dates in brackets](images/16-suspended.png)
 
 **Example**
 
-Memory Stages keeps a word's relation cards suspended until the word is secure.
+Memory Stages keeps a word's relation cards suspended until the word is secure
+([lock and unlock](../memory-stages/terms.md#lock-and-unlock)).
+
+### Buried
+
+**What it is**
+
+A buried card is hidden until tomorrow: Anki brings it back the next day, its schedule untouched.
+Search *is:buried* in the Browser to list them.
+
+**Example**
+
+On a shaky day Memory Stages buries a word's relation cards due today ([hold back](../memory-stages/terms.md#hold-back)):
+they are back tomorrow, on the same due date.
 
 ## Omnia · Grading
 
@@ -253,19 +367,6 @@ stays Hard.
 Old interval 10 days × 1.2 = 12 days. On Dec 31 Hard would wait *1mo*; the button reads
 *1mo → 12d*, and the card comes back in 12 days.
 
-### Force Again
-
-**What it is**
-
-Overdue Guard's optional last step (**Again when Hard would wait over**, *Never* by default): a
-grade nothing measured becomes Again when Hard would still wait longer than that many days. It never
-applies to a [measured grade](#measured-grade).
-
-**Example**
-
-Set to 7 days: on Dec 31 Hard would wait *1mo*, more than 7, so a pressed Good becomes Again.
-The limit is read against Anki's Hard, before the [Hard cap](#hard-cap).
-
 ### Grading order
 
 **What it is**
@@ -275,21 +376,11 @@ Memory Stages and Overdue Guard. Each acts only on the cards it applies to, star
 the one before it left, so the last one that acts decides. The full table is under *Watch out* in
 [Grading Status](../grading-status/README.md#watch-out).
 
+![The panel: Auto Flip will grade Good, Typing Accuracy measured Good at 89%, and Overdue Guard's state](../grading-status/images/04-panel.png)
+
 **Example**
 
 A typed answer measured Good on an overdue card goes on to Overdue Guard, which acts last.
-
-### Speaking card
-
-**What it is**
-
-A card you answer aloud instead of typing: its front template has no [typing box](#typing-box).
-Voice Answer records what you say and compares it with the model answer on the back.
-
-**Example**
-
-*Describe your morning routine.* With **Grade speaking cards from coverage** on, it is graded
-only when its note lists [key phrases](#key-phrases); saying nothing is graded Again.
 
 ### Key phrases
 
@@ -303,19 +394,6 @@ default), separated by `||` or one per line. Voice Answer ticks the ones you sai
 **Example**
 
 *wake up || have breakfast || take the bus || listen to a podcast*: four phrases.
-
-### Coverage
-
-**What it is**
-
-The share of a speaking card's [key phrases](#key-phrases) you said. With **Grade speaking cards
-from coverage** on, Voice Answer turns it into a grade on its [grade bands](#grade-bands).
-
-![A speaking card's back: what you said, then 3/4 key phrases, each ticked or crossed](images/02-key-phrases.png)
-
-**Example**
-
-You say three of the four phrases: 3/4 is 75%, Hard on the default bands.
 
 ### Grade bands
 
@@ -332,20 +410,6 @@ have one in their pane.
 Voice Answer's default bands: Again below 50%, Hard from 50%, Good from 80%, Easy from 95%. 75%
 falls in Hard.
 
-### Quiz score
-
-**What it is**
-
-What a Memory Stages quiz reports when you answer it: how many parts you got right, out of how
-many, and how long you took. It comes from Memory Stages' answer panel, or from a card template
-that runs a quiz and sends its score ([Memory Stages for template authors](../memory-stages/templates.md)).
-
-![A Memory Stages quiz: the meaning, and four choices under it](images/03-quiz.png)
-
-**Example**
-
-All right → Good (Hard when slow), some right → Hard, none → Again.
-
 ## Omnia · AI models
 
 ### Provider
@@ -354,6 +418,8 @@ All right → Good (Hard when slow), some right → Hard, none → Again.
 
 Who runs a model for Omnia: a cloud service such as OpenAI or OpenRouter, or one of your own
 [endpoints](#endpoint). A paid provider bills each request.
+
+![🔑 Keys: the OpenRouter card, a provider waiting for its API key](../ai-settings/images/02-keys.png)
 
 **Example**
 
@@ -367,6 +433,8 @@ A server of your own that Omnia sends AI requests to: an address (its **Base URL
 models it has. It shows up as a provider under its own name. See
 [Self-hosted models](../local-server/README.md).
 
+![The endpoint's card: Base URL, API key and its model lists](../local-server/images/02-card.png)
+
 **Example**
 
 *AI settings* → **🔑 Keys** → a name such as `my-server` → **Add endpoint**, then its Base URL
@@ -378,6 +446,8 @@ models it has. It shows up as a provider under its own name. See
 
 The secret a provider gives you, so it knows who is asking and whom to bill. It stays on this
 computer and never syncs.
+
+![🔑 Keys: the OpenRouter card and its API key box](../ai-settings/images/02-keys.png)
 
 **Example**
 
@@ -391,6 +461,8 @@ The jobs a model does, one tab each in *AI settings*: **Text** writes and checks
 draws pictures for notes, **Sound** reads text aloud in a voice, **Speech** turns what you say into
 text. Each kind has its own default model.
 
+![AI settings: a tab per kind, Text, Image, Sound and Speech recognition](../ai-settings/images/01-open.png)
+
 **Example**
 
 Smart Notes' Definition field uses a Text model; its Example audio field a Sound model.
@@ -402,6 +474,8 @@ Smart Notes' Definition field uses a Text model; its Example audio field a Sound
 The model *AI settings* sets for each kind. Every feature uses it unless you give that feature a
 model of its own, on the **Model** row of its pane.
 
+![Text tab: Omnia’s default, a Provider, a Model and its Mode](../ai-settings/images/03-default.png)
+
 **Example**
 
 Phrase Check left on **Omnia’s default** uses the Text tab's model.
@@ -411,6 +485,8 @@ Phrase Check left on **Omnia’s default** uses the Text tab's model.
 **What it is**
 
 *(inherit)* on a Smart Notes field means "nothing of my own": the field uses Smart Notes' model.
+
+![Smart Notes' Fields table: each field's Provider and Model at (inherit)](../smart-notes/images/02-fields.png)
 
 **Example**
 
@@ -454,6 +530,8 @@ Omnia's own model server. Installed from **Native runtimes**, it runs text, spee
 sentence-embedding models on this computer, or on another machine you run, and Omnia reaches it as
 an [endpoint](#endpoint). See [omnia-infer](../ai-settings/omnia-infer.md).
 
+![omnia-infer (local), Running: its Address, its API key and its buttons](../ai-settings/images/o02-running.png)
+
 **Example**
 
 Once it runs, add it in **🔑 Keys** with the **Address** and **API key** its row shows.
@@ -479,6 +557,8 @@ can be [installed](#installed-model) on the omnia-infer card in **🔑 Keys**.
 A model whose [weights](#weights) are on the server for a mode: every request that names it in
 that mode can use it, and it loads when one first does. Every model picker lists only installed
 models.
+
+![The endpoint's card: each model row with CPU or GPU, the installed models, and a download in progress](../local-server/images/05-model-rows.png)
 
 **Example**
 

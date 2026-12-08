@@ -180,7 +180,7 @@ class GeminiProvider(LLMProvider):
     def _build_image_payload(self, prompt: str) -> dict[str, Any]:
         """Build a Gemini ``generateContent`` body that asks for an inline image.
 
-        Mirrors vio-ai's image call: the prompt rides the same ``contents`` envelope as text,
+        The prompt rides the same ``contents`` envelope as text,
         but ``generationConfig.responseModalities`` must include ``"IMAGE"`` or the model
         returns text only and emits no picture.
         """

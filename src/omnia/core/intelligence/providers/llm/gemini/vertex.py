@@ -1,4 +1,4 @@
-"""Gemini via Vertex AI — the provider vio-ai uses in production.
+"""Gemini via Vertex AI.
 
 A :class:`GeminiProvider` subclass: it inherits the entire ``generateContent`` flow
 (payload building, POST, response parsing) and overrides only the two hooks that differ —

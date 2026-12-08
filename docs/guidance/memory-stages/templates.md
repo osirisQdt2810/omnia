@@ -53,7 +53,7 @@ You write a card template that shows options, a first letter or nothing, by the 
 
    | Result | Grade |
    |---|---|
-   | all correct | Good, or Hard after **Slow answer after** (60 s) |
+   | all correct | Good, or Hard after **Slow answer after** (60 s by default)<!-- setting: word_mastery.slow_answer_ms --> |
    | some correct | Hard |
    | none correct | Again |
    | nothing asked: `0:0` (a hint only this time) | your button |
@@ -65,7 +65,7 @@ You write a card template that shows options, a first letter or nothing, by the 
   added; none is renamed or removed.
 - **A reported score replaces any button**, Again, Easy and Auto Flip's Good included. It wins over
   a Typing Accuracy score on the same card. On an overdue card, Overdue Guard keeps it only when
-  the share right reaches its [trust mark](../glossary/README.md#trust-mark) (100% by default), and never turns it into Again.
+  the share right reaches its [trust mark](../glossary/README.md#trust-mark) (100% by default)<!-- setting: overdue_guard.trust_measured_from -->, and never turns it into Again.
 - **A score sent from the previewer or Card Layout is ignored.** Only the reviewer's card is graded.
 - **A report is forgotten** when the next card appears. An answer key pressed on the question side
   grades nothing and keeps the report.

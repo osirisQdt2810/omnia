@@ -38,12 +38,12 @@ class TestPickingTheProfile:
                 "last_used": "Profile 1",
                 "info_cache": {
                     "Default": {"name": "old", "active_time": 9_999_999_999},
-                    "Profile 1": {"name": "phuc", "active_time": 1},
+                    "Profile 1": {"name": "personal", "active_time": 1},
                 },
             }
         }
 
-        assert pick_profile(state) == ChromeProfile("Profile 1", "phuc", 1.0)
+        assert pick_profile(state) == ChromeProfile("Profile 1", "personal", 1.0)
 
     def test_falls_back_to_the_most_recently_active(self):
         state = {
@@ -291,7 +291,7 @@ class TestTheSearchOrder:
         """A lookup that succeeded before must still resolve to the same profile."""
         state = _local_state(
             "Default",
-            **{"Default": ("moreh", 10), "Profile 3": ("phuc", 999)},
+            **{"Default": ("work", 10), "Profile 3": ("personal", 999)},
         )
         order = profile_search_order(state)
         assert [p.directory for p in order] == ["Default", "Profile 3"]
@@ -301,10 +301,10 @@ class TestTheSearchOrder:
         state = _local_state(
             "Default",
             **{
-                "Default": ("moreh", 10),
-                "Profile 3": ("phuc", 500),
-                "Profile 8": ("phuc", 900),
-                "Profile 5": ("moreh.io", 100),
+                "Default": ("work", 10),
+                "Profile 3": ("personal", 500),
+                "Profile 8": ("personal", 900),
+                "Profile 5": ("work.example.org", 100),
             },
         )
         order = profile_search_order(state)
@@ -329,7 +329,7 @@ class TestTheSearchOrder:
         """The preferred one is pulled to the front, not duplicated."""
         state = _local_state(
             "Profile 3",
-            **{"Default": ("moreh", 10), "Profile 3": ("phuc", 999)},
+            **{"Default": ("work", 10), "Profile 3": ("personal", 999)},
         )
         dirs = [p.directory for p in profile_search_order(state)]
         assert sorted(dirs) == ["Default", "Profile 3"]
@@ -371,8 +371,8 @@ class TestLocatingTheExtension:
             },
         )
         profiles = [
-            ChromeProfile("Default", "moreh", 10.0),
-            ChromeProfile("Profile 3", "phuc", 999.0),
+            ChromeProfile("Default", "work", 10.0),
+            ChromeProfile("Profile 3", "personal", 999.0),
         ]
         found = locate_extension(profiles, name="Omnia Web Clipper")
         assert found is not None
@@ -389,8 +389,8 @@ class TestLocatingTheExtension:
             },
         )
         profiles = [
-            ChromeProfile("Default", "moreh", 10.0),
-            ChromeProfile("Profile 3", "phuc", 999.0),
+            ChromeProfile("Default", "work", 10.0),
+            ChromeProfile("Profile 3", "personal", 999.0),
         ]
         found = locate_extension(profiles, name="Omnia Web Clipper")
         assert found is not None
@@ -426,8 +426,8 @@ class TestLocatingTheExtension:
             },
         )
         profiles = [
-            ChromeProfile("Default", "moreh", 10.0),
-            ChromeProfile("Profile 3", "phuc", 999.0),
+            ChromeProfile("Default", "work", 10.0),
+            ChromeProfile("Profile 3", "personal", 999.0),
         ]
         found = locate_extension(
             profiles,
@@ -442,8 +442,8 @@ class TestLocatingTheExtension:
             monkeypatch, {"Default": _prefs({}), "Profile 3": _prefs({})}
         )
         profiles = [
-            ChromeProfile("Default", "moreh", 10.0),
-            ChromeProfile("Profile 3", "phuc", 999.0),
+            ChromeProfile("Default", "work", 10.0),
+            ChromeProfile("Profile 3", "personal", 999.0),
         ]
         assert locate_extension(profiles, name="Omnia Web Clipper") is None
 

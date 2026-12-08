@@ -1,8 +1,10 @@
 # Thuật ngữ
 
 Các từ mà hướng dẫn của Omnia dùng, mỗi từ giải thích một lần. Các tab bắt đầu bằng **Anki** là
-thuật ngữ của chính Anki; các tab bắt đầu bằng **Omnia** là những gì Omnia thêm vào. Một từ có liên
-kết trong bất kỳ hướng dẫn nào sẽ mở mục của nó ở đây.
+thuật ngữ của chính Anki; các tab bắt đầu bằng **Omnia** là những từ nhiều tính năng của Omnia dùng
+chung. Một từ có liên kết trong bất kỳ hướng dẫn nào sẽ mở mục của nó ở đây. Từ chỉ một tính năng
+dùng thì nằm ở trang thuật ngữ riêng của tính năng đó: [Memory Stages](../memory-stages/terms.vi.md),
+[Overdue Guard](../overdue-guard/terms.vi.md), [Voice Answer](../voice-answer/terms.vi.md).
 
 Mỗi thuật ngữ nói **Là gì**, có hình minh họa khi hình giúp hiểu rõ hơn, và kết thúc bằng một
 **Ví dụ**. Phần lớn ví dụ theo cùng một thẻ: bạn nhấn Good ngày 1/11, FSRS xếp lịch 10 ngày (đến hạn
@@ -26,7 +28,10 @@ Từ *reluctant*, cùng nghĩa *unwilling and hesitant*, là một note.
 
 Khuôn của một note: nó có những [field](#field) nào, và những [card template](#card-template) nào
 biến nó thành thẻ. *Basic* và *Cloze* có sẵn trong Anki; Sample Library cài thêm các note type làm
-sẵn. Nhiều cài đặt của Omnia được chọn theo note type.
+sẵn. Nhiều cài đặt của Omnia được chọn theo note type: Memory Stages chẳng hạn chỉ làm việc với các
+note type bạn thêm vào trang của nó.
+
+![Cửa sổ Add: nút Type hiện note type của note, Speaking (demo), và các field của nó bên dưới](images/11-key-phrases-field.png)
 
 **Ví dụ**
 
@@ -50,7 +55,10 @@ template của nó gọi tên.
 **Là gì**
 
 Trang mà Anki vẽ cho một thẻ, cả mặt trước và mặt sau: HTML với tên field trong cặp ngoặc nhọn kép.
-Mỗi template của một note type tạo một thẻ cho mỗi note.
+Mỗi template của một note type tạo một thẻ cho mỗi note. Trên trang Memory Stages mỗi template được
+giao một [vai trò](../memory-stages/terms.vi.md#vai-trò).
+
+![Cửa sổ Cards của Anki: template mặt trước {{Front}}, và bản xem trước, reluctant](images/12-card-template.png)
 
 **Ví dụ**
 
@@ -88,8 +96,11 @@ Thẻ hỏi *to make someone extremely interested*; bạn gõ *fasci…* vào ô
 **Là gì**
 
 **Again**, **Hard**, **Good** và **Easy**: bốn nút dưới mặt sau của thẻ. Again nghĩa là bạn quên;
-ba nút còn lại là bạn nhớ, dễ hay khó tùy nút. Anki gọi nút kết thúc một lượt ôn là *ease* của nó
-(1 là Again, đến 4 là Easy), và xếp lịch cho thẻ theo đó.
+Hard là bạn nhớ ra nhưng rất vất vả; Good là bạn nhớ ra; Easy là nhớ ra không cần cố. Anki gọi nút
+kết thúc một lượt ôn là *ease* của nó (1 là Again, đến 4 là Easy), và xếp lịch cho thẻ theo đó:
+FSRS tăng [stability](#fsrs-stability-và-retrievability) của thẻ sau Good nhiều hơn sau Hard.
+
+![Bốn nút chấm điểm dưới mặt sau của thẻ, mỗi nút kèm thời gian nó sẽ xếp lịch](images/06-new-interval.png)
 
 **Ví dụ**
 
@@ -100,7 +111,10 @@ Ngày 1/11 bạn nhớ thẻ khá dễ và nhấn **Good**.
 **Là gì**
 
 Khoảng Anki chờ trước khi hiện lại một thẻ: thời gian từ lượt ôn này tới lượt sau. Good ở một thẻ
-bạn đã thuộc cho interval dài; Again cho interval ngắn.
+bạn đã thuộc cho interval dài; Again cho interval ngắn. Nó được chọn ở lượt ôn, và không có gì làm
+nó giảm khi bạn nghỉ, nên nó không nói được hôm nay bạn nhớ thẻ tới đâu: Memory Stages đọc
+[retrievability](#fsrs-stability-và-retrievability) của thẻ thay vào, và chỉ dùng interval khi không
+có FSRS.
 
 ![Browser: ngày Due và Interval của từng thẻ, 10 ngày cho hai thẻ đã ôn](images/04-browser.png)
 
@@ -170,15 +184,96 @@ Vào ngày đến hạn, thẻ 10 ngày sẽ hiện Hard *19d*. Bạn vẫn nh�
 
 **Là gì**
 
-FSRS là bộ xếp lịch Anki có trong *Deck options → FSRS*. Nó giữ hai con số cho mỗi thẻ:
-**stability**, trí nhớ giữ được bao nhiêu ngày, và **retrievability**, khả năng bạn nhớ ra thẻ hôm
-nay. Memory Stages và Cultivation đọc hai con số này.
+FSRS (Free Spaced Repetition Scheduler) là bộ xếp lịch Anki có trong *Deck options → FSRS*. Nó giữ
+hai con số cho mỗi thẻ và chọn ngày đến hạn tiếp theo từ đó:
+
+- **Stability** (S): trí nhớ giữ được bao nhiêu ngày, tính tới khi khả năng bạn nhớ ra giảm xuống
+  90%. Nó tăng mỗi lần bạn nhớ ra thẻ và giảm khi bạn quên; thời gian nghỉ không làm nó thay đổi.
+- **Retrievability** (R): khả năng bạn nhớ ra thẻ ngay lúc này. Gần 100% ngay sau khi ôn, nó giảm
+  dần mỗi ngày cho tới lần ôn sau, nên nó nhận ra bạn đã nghỉ. Giảm nhanh hay chậm là do
+  [đường cong quên](#đường-cong-quên-và-decay).
+
+Memory Stages và Cultivation đọc hai con số này; không tính năng nào thay đổi cách FSRS xếp lịch.
+Không có FSRS, thẻ không có stability, và Memory Stages đọc [interval](#interval) của nó thay vào.
 
 ![Card info: Stability 10 ngày và Retrievability 64%](images/05-card-info.png)
 
 **Ví dụ**
 
 Ngày 31/12, stability của thẻ là 10 ngày, và retrievability đã giảm còn 64%.
+
+### Đường cong quên và decay
+
+**Là gì**
+
+Hình dạng của việc khả năng nhớ giảm sau một lượt ôn. Độ dốc của nó là **decay**, FSRS học theo
+từng preset và Anki lưu trên từng thẻ: decay nhỏ (khoảng 0.15, thường gặp ở preset đã được tối ưu)
+là đường cong thoải, decay lớn (0.5) là đường cong dốc. Thẻ không có giá trị này (Anki đời cũ, hoặc
+thẻ FSRS chưa xử lý) được đọc với 0.5.
+
+Đường cong là R = (1 + f · t / S) ^ (−decay): t là số ngày từ lượt ôn, và f làm R bằng 90% khi t
+bằng [stability](#fsrs-stability-và-retrievability) S.
+
+![Đường cong quên trong Card info: khả năng nhớ giảm từ 100% qua vạch 90%, mỗi tuần một chậm hơn](images/13-forgetting-curve.png)
+
+**Ví dụ**
+
+Cùng một thẻ, S = 30 ngày, trên hai đường cong:
+
+| Số ngày từ lượt ôn | R, decay 0.15 | R, decay 0.5 |
+|---|---|---|
+| 30 | 90.0% | 90.0% |
+| 60 | 84.7% | 82.5% |
+| 180 | 74.5% | 64.5% |
+
+### Desired retention
+
+**Là gì**
+
+Khả năng nhớ mà tại đó FSRS xếp lượt ôn tiếp theo (tỉ lệ nhớ mong muốn): *Deck options → FSRS*, mặc
+định 90%. Thẻ ôn đúng ngày đến hạn hiện ra với [retrievability](#fsrs-stability-và-retrievability)
+xấp xỉ con số này. Các ngưỡng khả năng nhớ của Memory Stages được so với nó: ngưỡng cao hơn chỉ đạt
+được với thẻ ôn sớm, ngưỡng thấp hơn nhiều chỉ chạm tới sau một kỳ nghỉ.
+
+![Deck options, FSRS: Desired retention ở 90%](images/14-desired-retention.png)
+
+**Ví dụ**
+
+Với 90%, thẻ ôn đúng ngày đến hạn có R ≈ 90%, nên Memory Stages hỏi nó không gợi ý: mục **Tự nhớ ra
+từ khả năng nhớ** của nó cũng là 90%.
+
+### Trạng thái thẻ
+
+**Là gì**
+
+Vị trí của thẻ trong lịch của Anki. **New**: chưa học lần nào. **Learning**: đang ở các bước ngắn
+đầu tiên. **Review**: đã tốt nghiệp, xếp lịch theo ngày. **Relearning**: bị quên khi review (một
+[lapse](#lapse)), quay lại các bước ngắn. Memory Stages coi thẻ new, learning, relearning và thẻ
+quên hôm nay là chưa thuộc: chúng ở [giai đoạn](../memory-stages/terms.vi.md#giai-đoạn) meaning và được hỏi dạng choice, bất kể
+các con số.
+
+![Browser: mục Card State ở thanh bên liệt kê New, Learning, Review, Suspended và Buried](images/16-suspended.png)
+
+**Ví dụ**
+
+*resilient* là new ngày 1/11, learning qua các bước đầu trong ngày đó, rồi thành review. Again ngày
+20/11 đưa nó về relearning cho tới khi bạn nhớ ra lại.
+
+### Lapse
+
+**Là gì**
+
+Bấm **Again** ở một thẻ đang review: bạn đã quên nó. FSRS hạ
+[stability](#fsrs-stability-và-retrievability) của thẻ, và thẻ quay về relearning
+([trạng thái thẻ](#trạng-thái-thẻ)). Memory Stages coi thẻ quên hôm nay là lung lay, bất kể các con
+số, cho tới khi bạn nhớ ra nó trong một lượt review hoặc hết ngày: thẻ ở [giai đoạn](../memory-stages/terms.vi.md#giai-đoạn)
+meaning, được hỏi dạng choice, và các [thẻ quan hệ](../memory-stages/terms.vi.md#thẻ-quan-hệ) của từ đó bị
+[tạm giữ lại](../memory-stages/terms.vi.md#tạm-giữ-lại) trong ngày.
+
+**Ví dụ**
+
+Ngày 31/12 bạn bấm Again ở *reluctant*: một lapse. Thẻ đồng nghĩa đến hạn hôm nay của nó chờ tới
+ngày mai.
 
 ### Filtered deck
 
@@ -188,6 +283,8 @@ Một deck mượn thẻ từ các deck khác của bạn trong một thời gia
 Study* tạo ra một deck như vậy. Mỗi thẻ về lại deck gốc khi bạn trả lời xong hẳn, hoặc khi bạn làm
 trống deck đó.
 
+![Custom Study: Review forgotten cards, Review ahead, Preview new cards, Study by card state or tag](images/15-custom-study.png)
+
 **Ví dụ**
 
 *Custom Study* → *Review forgotten cards* gom các thẻ bạn đã nhấn Again hôm nay.
@@ -196,12 +293,27 @@ trống deck đó.
 
 **Là gì**
 
-Thẻ bị tạm hoãn (suspend) vẫn được giữ nhưng không bao giờ hiện khi ôn, cho tới khi bạn bỏ tạm hoãn
-(**Browse** → thẻ → **Toggle Suspend**).
+Thẻ bị tạm hoãn (suspend) vẫn được giữ, lịch ôn giữ nguyên, nhưng không bao giờ hiện khi ôn, cho tới
+khi bạn bỏ tạm hoãn (**Browse** → thẻ → **Toggle Suspend**). Browser hiện nó màu vàng.
+
+![Browser: hai thẻ bị tạm hoãn màu vàng, ngày đến hạn trong ngoặc](images/16-suspended.png)
 
 **Ví dụ**
 
-Memory Stages giữ các thẻ quan hệ của một từ ở trạng thái tạm hoãn cho tới khi từ đó đã vững.
+Memory Stages giữ các thẻ quan hệ của một từ ở trạng thái tạm hoãn cho tới khi từ đó đã vững
+([khóa và mở khóa](../memory-stages/terms.vi.md#khóa-và-mở-khóa)).
+
+### Ẩn tới ngày mai
+
+**Là gì**
+
+Thẻ bị ẩn (bury) được cất đi tới ngày mai: Anki đưa nó trở lại vào ngày hôm sau, lịch ôn không đổi.
+Tìm *is:buried* trong Browser để xem các thẻ này.
+
+**Ví dụ**
+
+Vào ngày từ lung lay, Memory Stages ẩn các thẻ quan hệ đến hạn hôm nay của nó
+([tạm giữ lại](../memory-stages/terms.vi.md#tạm-giữ-lại)): ngày mai chúng quay lại, ngày đến hạn giữ nguyên.
 
 ## Omnia · Chấm điểm
 
@@ -251,19 +363,6 @@ luôn ít nhất thêm một ngày so với interval cũ (kể cả khi vượt 
 Interval cũ 10 ngày × 1.2 = 12 ngày. Ngày 31/12 Hard sẽ chờ *1mo*; nút ghi *1mo → 12d*, và thẻ quay
 lại sau 12 ngày.
 
-### Force Again
-
-**Là gì**
-
-Bước cuối tùy chọn của Overdue Guard (**Again khi Hard vẫn chờ quá**, mặc định *Không bao giờ*):
-điểm không do đo đạc thành Again khi Hard vẫn chờ lâu hơn ngần ấy ngày. Nó không bao giờ áp dụng cho
-[điểm đã đo](#điểm-đã-đo).
-
-**Ví dụ**
-
-Đặt 7 ngày: ngày 31/12 Hard sẽ chờ *1mo*, hơn 7, nên một lần nhấn Good thành Again. Mức này so
-với Hard của Anki, trước [giới hạn Hard](#giới-hạn-hard).
-
 ### Thứ tự chấm điểm
 
 **Là gì**
@@ -273,22 +372,12 @@ Memory Stages và Overdue Guard. Mỗi tính năng chỉ tác động lên nhữ
 mà tính năng trước để lại, nên tính năng cuối cùng tác động là tính năng quyết định. Bảng đầy đủ ở
 mục *Lưu ý* của [Grading Status](../grading-status/README.vi.md#lưu-ý).
 
+![Bảng chi tiết: Auto Flip sẽ chấm Good, Typing Accuracy đã đo Good với 89%, và trạng thái của Overdue Guard](../grading-status/images/04-panel.vi.png)
+
 **Ví dụ**
 
 Một câu trả lời gõ được đo là Good trên thẻ quá hạn sẽ đi tiếp tới Overdue Guard, tính năng chạy
 cuối cùng.
-
-### Thẻ nói
-
-**Là gì**
-
-Thẻ bạn trả lời bằng cách nói thay vì gõ: template mặt trước của nó không có [ô gõ](#ô-gõ). Voice
-Answer ghi lại những gì bạn nói và so với đáp án mẫu ở mặt sau.
-
-**Ví dụ**
-
-*Describe your morning routine.* Khi bật **Chấm thẻ nói theo độ bao phủ**, thẻ chỉ được chấm khi
-note của nó liệt kê [cụm từ khóa](#cụm-từ-khóa); không nói gì thì bị chấm Again.
 
 ### Cụm từ khóa
 
@@ -303,19 +392,6 @@ nói.
 **Ví dụ**
 
 *wake up || have breakfast || take the bus || listen to a podcast*: bốn cụm.
-
-### Độ bao phủ
-
-**Là gì**
-
-Tỉ lệ [cụm từ khóa](#cụm-từ-khóa) của thẻ nói mà bạn đã nói. Khi bật **Chấm thẻ nói theo độ bao
-phủ**, Voice Answer đổi nó thành điểm trên [các dải điểm](#các-dải-điểm) của nó.
-
-![Mặt sau của một thẻ nói: những gì bạn đã nói, rồi 3/4 cụm từ khóa, mỗi cụm được đánh dấu đúng hoặc sai](images/02-key-phrases.vi.png)
-
-**Ví dụ**
-
-Bạn nói ba trong bốn cụm: 3/4 là 75%, Hard theo các dải mặc định.
 
 ### Các dải điểm
 
@@ -332,20 +408,6 @@ trang của nó.
 Các dải mặc định của Voice Answer: dưới 50% là Again, từ 50% là Hard, từ 80% là Good, từ 95% là
 Easy. 75% rơi vào Hard.
 
-### Điểm bài kiểm tra
-
-**Là gì**
-
-Thứ một bài kiểm tra của Memory Stages báo lại khi bạn trả lời: bạn đúng bao nhiêu phần, trên tổng
-bao nhiêu, và mất bao lâu. Nó đến từ bảng trả lời của Memory Stages, hoặc từ một card template tự
-chạy bài kiểm tra và gửi điểm ([Memory Stages cho người viết template](../memory-stages/templates.vi.md)).
-
-![Một bài kiểm tra của Memory Stages: nghĩa của từ, và bốn lựa chọn bên dưới](images/03-quiz.vi.png)
-
-**Ví dụ**
-
-Đúng hết → Good (Hard khi chậm), đúng một phần → Hard, sai hết → Again.
-
 ## Omnia · Model AI
 
 ### Nhà cung cấp
@@ -354,6 +416,8 @@ chạy bài kiểm tra và gửi điểm ([Memory Stages cho người viết tem
 
 Bên chạy model cho Omnia: một dịch vụ đám mây như OpenAI hay OpenRouter, hoặc một
 [endpoint](#endpoint) của riêng bạn. Nhà cung cấp trả phí tính tiền mỗi yêu cầu.
+
+![🔑 Key: thẻ OpenRouter, một nhà cung cấp đang chờ API key của nó](../ai-settings/images/02-keys.vi.png)
 
 **Ví dụ**
 
@@ -367,6 +431,8 @@ Một máy chủ của riêng bạn mà Omnia gửi yêu cầu AI tới: một �
 và các model nó có. Nó hiện như một nhà cung cấp, với tên riêng của nó. Xem
 [Model tự chạy](../local-server/README.vi.md).
 
+![Thẻ của endpoint: Base URL, API key và các danh sách model](../local-server/images/02-card.vi.png)
+
 **Ví dụ**
 
 *Cài đặt: AI* → **🔑 Key** → một cái tên như `my-server` → **Thêm endpoint**, rồi Base URL
@@ -378,6 +444,8 @@ và các model nó có. Nó hiện như một nhà cung cấp, với tên riêng
 
 Mã bí mật nhà cung cấp đưa cho bạn, để họ biết ai đang hỏi và tính tiền ai. Nó chỉ nằm trên máy
 tính này và không bao giờ được đồng bộ.
+
+![🔑 Key: thẻ OpenRouter và ô API key của nó](../ai-settings/images/02-keys.vi.png)
 
 **Ví dụ**
 
@@ -391,6 +459,8 @@ Việc mà một model làm, mỗi loại một tab trong *Cài đặt: AI*: **V
 **Hình ảnh** vẽ ảnh cho note, **Âm thanh** đọc chữ thành giọng, **Giọng nói** đổi lời bạn nói thành
 chữ. Mỗi loại có model mặc định riêng.
 
+![Cài đặt: AI, mỗi loại một tab: Văn bản, Hình ảnh, Âm thanh và Nhận dạng giọng nói](../ai-settings/images/01-open.vi.png)
+
 **Ví dụ**
 
 Field Definition của Smart Notes dùng một model Văn bản; field Example audio dùng một model Âm thanh.
@@ -402,6 +472,8 @@ Field Definition của Smart Notes dùng một model Văn bản; field Example a
 Model mà *Cài đặt: AI* đặt cho mỗi loại. Mọi tính năng dùng nó, trừ khi bạn cho tính năng đó model
 riêng ở dòng **Model** trong trang của nó.
 
+![Tab Văn bản: Mặc định của Omnia, một Nhà cung cấp, một Model và Chế độ của nó](../ai-settings/images/03-default.vi.png)
+
 **Ví dụ**
 
 Phrase Check để ở **Mặc định của Omnia** sẽ dùng model của tab Văn bản.
@@ -412,6 +484,8 @@ Phrase Check để ở **Mặc định của Omnia** sẽ dùng model của tab 
 
 *(kế thừa)* ở một field của Smart Notes nghĩa là "không có lựa chọn riêng": field dùng model của
 Smart Notes.
+
+![Bảng Field của Smart Notes: Nhà cung cấp và Model của mỗi field ở (kế thừa)](../smart-notes/images/02-fields.vi.png)
 
 **Ví dụ**
 
@@ -455,6 +529,8 @@ Máy chủ model của chính Omnia. Cài từ **Runtime cục bộ**, nó chạ
 nói, giọng đọc và nhúng câu trên máy tính này, hoặc trên một máy khác bạn tự chạy, và Omnia kết nối
 với nó như một [endpoint](#endpoint). Xem [omnia-infer](../ai-settings/omnia-infer.vi.md).
 
+![omnia-infer (chạy trên máy) đang chạy: Địa chỉ, API key và các nút của nó](../ai-settings/images/o02-running.vi.png)
+
 **Ví dụ**
 
 Khi nó chạy, thêm nó vào **🔑 Key** với **Địa chỉ** và **API key** mà dòng của nó hiện.
@@ -479,6 +555,8 @@ Cài runtime mà một model cần trên omnia-infer, cho CPU hoặc GPU: *Runti
 
 Model có [trọng số](#trọng-số) nằm trên máy chủ cho một chế độ: mọi yêu cầu gọi tới nó ở chế độ đó
 đều dùng được, và nó được nạp khi có yêu cầu đầu tiên. Mọi ô chọn model chỉ liệt kê model đã cài.
+
+![Thẻ của endpoint: mỗi dòng model có CPU hay GPU, các model đã cài, và một lượt tải đang chạy](../local-server/images/05-model-rows.vi.png)
 
 **Ví dụ**
 

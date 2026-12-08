@@ -5,7 +5,7 @@
 Voice Answer lets you say your answer instead of typing it. Speech recognition is reached over the
 network — a cloud key or one of your own [endpoints](../glossary/README.md#endpoint) — and has no default until you pick one.
 
-You study a [speaking card](../glossary/README.md#speaking-card):
+You study a [speaking card](terms.md#speaking-card):
 
 1. **Set up speech recognition, once.** *Tools → Omnia* → the ⚙ at the left of **AI** (**AI
    settings**) → **Speech** → pick a **[Provider](../glossary/README.md#provider)** (OpenAI, Groq, or your own
@@ -62,7 +62,7 @@ You study a [speaking card](../glossary/README.md#speaking-card):
 - **Typing cards** are never graded by Voice Answer: your words go into the box, and Typing
   Accuracy grades them.
 - **Memory Stages** comes later: a spoken cue you mark yourself replaces this grade. On an
-  overdue card, Overdue Guard keeps a [coverage](../glossary/README.md#coverage) grade only from its [trust mark](../glossary/README.md#trust-mark). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
+  overdue card, Overdue Guard keeps a [coverage](terms.md#coverage) grade only from its [trust mark](../glossary/README.md#trust-mark). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Without key phrases** nothing is graded. Japanese, Chinese or Thai answers get no score.
 - **Your recording goes to the speech-recognition provider you picked:** a cloud one, or your
   own [endpoint](../glossary/README.md#endpoint) (on this computer, [omnia-infer](../glossary/README.md#omnia-infer) keeps it here).
@@ -95,3 +95,5 @@ You study a [speaking card](../glossary/README.md#speaking-card):
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings.
 - *Tools → Omnia* → ⚙ **AI settings** → **Speech**: [Omnia's default](../glossary/README.md#omnias-default) speech model; **🔑 Keys**: your [endpoints](../glossary/README.md#endpoint) and their models.
 - In the reviewer: `Ctrl+Shift+R`, or the 🎤 after **Edit**.
+- [Voice Answer terms](terms.md): the words only it uses; the ones it shares are in the
+  [glossary](../glossary/README.md).

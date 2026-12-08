@@ -51,7 +51,7 @@ class TestSecretsStore:
     def test_non_ref_value_passes_through(self, tmp_path):
         store = SecretsStore(tmp_path / "secrets")
         # A literal (a non-secret field, or a pre-migration inline key) is returned as-is.
-        assert store.resolve("vio-ai-500116") == "vio-ai-500116"
+        assert store.resolve("my-gcp-project") == "my-gcp-project"
         assert store.resolve("") == ""
 
     def test_is_ref_detects_both_schemes(self, tmp_path):
