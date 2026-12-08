@@ -240,6 +240,14 @@ class GuideView(QWidget):
             block = block.next()
         return False
 
+    def scroll_position(self) -> int:
+        """How far the page is scrolled down, for :meth:`set_scroll_position` to return to."""
+        return int(self._browser.verticalScrollBar().value())
+
+    def set_scroll_position(self, value: int) -> None:
+        """Scroll the page to ``value`` (what :meth:`scroll_position` read)."""
+        self._browser.verticalScrollBar().setValue(int(value))
+
     def clear(self) -> None:
         """Show nothing."""
         self._fallback_note.setVisible(False)

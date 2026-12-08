@@ -6,7 +6,13 @@
    * header's Guide button stays pressed while its own guide is open (and the pages it links to),
    * not while another one is (a sample feature's Details). A link to another guide page is
    * followed in place (`guide-link`), on the tab and heading its anchor names (a glossary
-   * term); a web link opens in the browser. No window opens.
+   * term), titled with that page's own title; a web link opens in the browser. No window opens.
+   * The way back returns to the page the link was on, on the tab and at the scroll it was left
+   * at, and is labelled with it (the shared `OmniaGuideTabs.trail()`); with no page to return
+   * to, it goes back to the settings. A guide is read whatever the pane holds unsaved: the
+   * pane's settings stay under it, as they were. A language switch draws the page anew: the
+   * guide on screen, its tab, its scroll and its way back are handed over (`guidePlace`) and
+   * drawn again in the new language (`restoreGuide`).
    */
 
   /**
@@ -17,7 +23,7 @@
   function openGuide(pane, id) {
     send("guide", {id: id}, function (guide) {
       if (guide && guide.tabs && guide.tabs.length) {
-        drawGuide(pane, guide, id);
+        drawGuide(pane, guide, {id: id});
       }
     });
   }
@@ -26,31 +32,38 @@
    * Draw a guide (or another of its pages) in place of `pane`'s settings.
    * @param {!Element} pane
    * @param {!Object} guide What Python sent: name, path, title, fallback, tabs [{title, html}].
-   * @param {string=} id The plugin id whose guide was opened; none for a page a link in it led
-   *     to, which is still read under that guide.
+   *     A guide opened by its button has a `name` (its header reads "{name} guide"); a page a
+   *     link led to has none, and its header reads its own title.
+   * @param {{id: (string|undefined), trail: (!Array<!Object>|undefined),
+   *          back: (?Object|undefined)}=} how `id` the plugin id whose guide was opened, which
+   *     starts the way back afresh (with `trail`'s places, when a page is drawn anew); none
+   *     for a page a link led to, which is still read under that guide. `back` the place the
+   *     way back returns to: drawn on its tab, at its scroll.
    */
-  function drawGuide(pane, guide, id) {
+  function drawGuide(pane, guide, how) {
+    const opts = how || {};
     let view = pane.querySelector(".omnia-guide-view");
-    const name = guide.name || (view && view.getAttribute("data-name")) || guide.title || "";
     if (!view) {
       view = el("section", "omnia-guide-view");
+      view._trail = OmniaGuideTabs.trail();
       pane.appendChild(view);
     }
     view.textContent = "";
-    if (id !== undefined) {
-      view.setAttribute("data-id", id);
+    if (opts.id !== undefined) {
+      view.setAttribute("data-id", opts.id);
+      view._trail.reset(opts.trail);
     }
+    const title = guideTitle(guide);
     view.setAttribute("data-path", guide.path || "");
-    view.setAttribute("data-name", name);
-    view.setAttribute("aria-label", t("{name} guide", "Hướng dẫn {name}", {name: name}));
+    view.setAttribute("aria-label", title);
 
     const bar = el("div", "omnia-guide-bar");
-    const back = el("button", "omnia-btn omnia-guide-back", t("← Settings", "← Cài đặt"));
+    const back = el("button", "omnia-btn omnia-guide-back",
+      view._trail.label(t("← Settings", "← Cài đặt")));
     back.type = "button";
-    back.addEventListener("click", function () { closeGuide(pane); });
+    back.addEventListener("click", function () { goBack(pane); });
     bar.appendChild(back);
-    bar.appendChild(el("h2", "omnia-guide-title",
-      t("{name} guide", "Hướng dẫn {name}", {name: name})));
+    bar.appendChild(el("h2", "omnia-guide-title", title));
     view.appendChild(bar);
     if (guide.fallback) {
       view.appendChild(el("p", "omnia-guide-note", t(
@@ -63,9 +76,11 @@
     // The tabs are the shared renderer's (gui/shell/guides/web/tabs.js), as in the Assistant.
     const drawn = OmniaGuideTabs.draw(view, guide, {
       stem: stem,
-      initialTab: guide.initialTab || 0,
+      initialTab: opts.back ? opts.back.tab : guide.initialTab || 0,
       onPick: function () { main.scrollTop = 0; },
     });
+    // What a link leaves behind, for the way back to return to.
+    view._shown = {page: guide, title: title, drawn: drawn};
 
     pane.setAttribute("data-mode", "guide");
     // Pressed only for its own guide: after a feature's Details, the header's Guide opens the
@@ -74,10 +89,97 @@
       button.setAttribute("aria-pressed",
         String(button.getAttribute("data-id") === view.getAttribute("data-id")));
     });
-    main.scrollTop = 0;
     back.focus();
+    if (opts.back) {
+      main.scrollTop = opts.back.scroll;
+      return;
+    }
+    main.scrollTop = 0;
     // A link to a heading (a glossary term): on its tab, scrolled to it.
     drawn.reveal();
+  }
+
+  /**
+   * @param {!Object} guide A guide page, as Python sent it.
+   * @return {string} What its header reads: "{name} guide" for a guide opened by its button,
+   *     its own title for a page a link led to.
+   */
+  function guideTitle(guide) {
+    return guide.name
+      ? t("{name} guide", "Hướng dẫn {name}", {name: guide.name})
+      : guide.title || "";
+  }
+
+  /**
+   * The guide on screen in `pane`, for the page drawn anew in another language to open on.
+   * @param {?Element} pane
+   * @return {?{id: string, pages: !Array<{path: string, tab: number, scroll: number}>}} The
+   *     plugin id whose guide was opened, and each page from the first left to the one on
+   *     screen (the last); a page's `path` is "" for the guide the id opens. Null: none open.
+   */
+  function guidePlace(pane) {
+    const view = pane ? pane.querySelector(".omnia-guide-view") : null;
+    if (!view || !view._shown) {
+      return null;
+    }
+    const shown = view._shown;
+    const here = {page: shown.page, tab: shown.drawn.current(), scroll: main.scrollTop || 0};
+    return {
+      id: view.getAttribute("data-id") || "",
+      pages: view._trail.places().concat([here]).map(function (place) {
+        return {path: place.page.name ? "" : place.page.path || "", tab: place.tab,
+                scroll: place.scroll};
+      }),
+    };
+  }
+
+  /**
+   * Draw again, in the language now, the guide `guidePlace` handed over: each page asked for
+   * anew, the last on screen on its tab at its scroll, the others its way back. A page that
+   * cannot be read any more is left out.
+   * @param {!Element} pane
+   * @param {{id: string, pages: !Array<!Object>}} saved
+   */
+  function restoreGuide(pane, saved) {
+    const wanted = saved.pages || [];
+    const places = [];
+    function ask(index) {
+      if (index === wanted.length) {
+        const last = places.pop();
+        if (last) {
+          drawGuide(pane, last.page, {id: saved.id, trail: places, back: last});
+        }
+        return;
+      }
+      const each = wanted[index];
+      const answered = function (page) {
+        if (page && page.tabs && page.tabs.length) {
+          places.push({page: page, title: guideTitle(page), tab: each.tab || 0,
+                       scroll: each.scroll || 0});
+        }
+        ask(index + 1);
+      };
+      if (each.path) {
+        send("guide-page", {path: each.path}, answered);
+      } else {
+        send("guide", {id: saved.id}, answered);
+      }
+    }
+    ask(0);
+  }
+
+  /**
+   * The way back from `pane`'s guide: the page a link was followed from, else the settings.
+   * @param {!Element} pane
+   */
+  function goBack(pane) {
+    const view = pane.querySelector(".omnia-guide-view");
+    const place = view ? view._trail.back() : null;
+    if (place) {
+      drawGuide(pane, place.page, {back: place});
+    } else {
+      closeGuide(pane);
+    }
   }
 
   /**
@@ -142,6 +244,8 @@
     send("guide-link", {path: view.getAttribute("data-path"),
                         href: link.getAttribute("data-href")}, function (page) {
       if (page && page.tabs && page.tabs.length) {
+        const shown = view._shown;
+        view._trail.leave(shown.page, shown.title, shown.drawn, main);
         drawGuide(pane, page);
       }
     });
@@ -155,7 +259,8 @@
     if (!paneOf(id)) {
       return;
     }
-    goTo(id, "");
+    // A guide is always read, whatever the pane on screen holds unsaved (it keeps it).
+    enter(id, "");
     openGuide(paneOf(id), id);
   }
 

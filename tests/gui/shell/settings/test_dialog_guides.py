@@ -134,6 +134,21 @@ class TestALinkInAGuide:
         assert answer == {}
         assert opened == ["https://example.com"]
 
+    def test_a_page_is_read_again_by_its_path_in_the_language_now(self, dialog):
+        from omnia.core.language import i18n
+
+        assert HANDLERS["guide-page"] == "_on_guide_page"
+        i18n.set_language("vi")
+
+        page = dialog._on_guide_page({"path": "auto-flip/README.md"})
+
+        assert page["path"] == "auto-flip/README.md"
+        assert [tab["title"] for tab in page["tabs"]] == ["Tác dụng", "Ở đâu"]
+
+    @pytest.mark.parametrize("path", ["../outside.md", "gone/README.md", "", None])
+    def test_a_page_that_cannot_be_read_again_answers_nothing(self, dialog, path):
+        assert dialog._on_guide_page({"path": path}) == {}
+
     @pytest.mark.parametrize(
         "data",
         [

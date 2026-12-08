@@ -10,13 +10,26 @@ the Sample Library's study guides.
 
 Non-modal: a guide is read beside the thing it explains, so the settings page (and Anki behind
 it) stays usable while it is open.
+
+A page a link led to (a glossary term) is headed with its own title, and a way back returns to
+the page the link was on, at the scroll it was left at, as the guides read in a page do
+(``OmniaGuideTabs.trail``, ``web/tabs.js``).
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional, Union
 
-from aqt.qt import QDialog, QDialogButtonBox, QLabel, Qt, QVBoxLayout, QWidget
+from aqt.qt import (
+    QDialog,
+    QDialogButtonBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    Qt,
+    QVBoxLayout,
+    QWidget,
+)
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language import i18n
@@ -58,6 +71,10 @@ class GuideDialog(QDialog):
         self._document = document
         self._title = title
         self._usage = usage
+        # The page the window opened on, headed with the feature's name; and the pages links
+        # led away from (with how far each was scrolled), the last on top: the way back.
+        self._origin = document.path
+        self._trail: list[tuple[GuideDocument, int]] = []
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         self.setModal(False)
         self.setMinimumSize(720, 620)
@@ -69,13 +86,20 @@ class GuideDialog(QDialog):
         layout.setContentsMargins(16, 14, 16, 12)
         layout.setSpacing(8)
 
-        heading = QLabel(title, self)
-        font = heading.font()
+        bar = QHBoxLayout()
+        bar.setSpacing(12)
+        self._back = QPushButton(self)
+        self._back.clicked.connect(self._go_back)
+        self._back.setVisible(False)
+        bar.addWidget(self._back)
+        self._heading = QLabel(title, self)
+        font = self._heading.font()
         if font.pointSizeF() > 0:
             font.setPointSizeF(font.pointSizeF() * 1.45)
         font.setBold(True)
-        heading.setFont(font)
-        layout.addWidget(heading)
+        self._heading.setFont(font)
+        bar.addWidget(self._heading, 1)
+        layout.addLayout(bar)
         self._usage_label = hint_label(self, "")
         self._usage_label.setVisible(bool(str(self._usage).strip()))
         layout.addWidget(self._usage_label)
@@ -117,6 +141,12 @@ class GuideDialog(QDialog):
             i18n.language(),
             base_dir=self._document.directory,
         )
+        self._heading.setText(self._heading_of(self._document))
+        self._back.setVisible(bool(self._trail))
+        if self._trail:
+            self._back.setText(
+                "← " + self._heading_of(self._trail[-1][0])  # i18n: keep (an arrow)
+            )
         if section > 0 or heading >= 0:
             words = GuideSections.heading_at(
                 self._document.text_in(shown), section, heading
@@ -124,13 +154,30 @@ class GuideDialog(QDialog):
             if words:
                 self._view.scroll_to_heading(words)
 
+    def _heading_of(self, document: GuideDocument) -> str:
+        """What the window is headed with on ``document``: the feature's name on the page it
+        opened on, a page's own title (``#``) on a page a link led to."""
+        if document.path == self._origin:
+            return self._title
+        title, _sections = GuideSections.split(document.text_in(i18n.language()))
+        return title or self._title
+
     def _on_link(self, href: str) -> None:
         link = self._catalog.follow(self._document, href)
         if link.external:
             anki_compat.open_external_url(link.external)
         elif link.document is not None:
+            self._trail.append((self._document, self._view.scroll_position()))
             self._document = link.document
             self._show(link.section, link.heading)
+
+    def _go_back(self) -> None:
+        """Back to the page the last link was followed from, at the scroll it was left at."""
+        if not self._trail:
+            return
+        self._document, scroll = self._trail.pop()
+        self._show()
+        self._view.set_scroll_position(scroll)
 
 
 def open_plugin_guide(

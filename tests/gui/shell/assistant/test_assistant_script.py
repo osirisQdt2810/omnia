@@ -44,6 +44,8 @@ const sendButton = make(form, "button", {id: "as-send"});
 const foot = make(main, "footer", {id: "as-foot"});
 const reader = make(root, "aside", {id: "as-reader"});
 reader.hidden = true;
+const readerBack = make(reader, "button", {id: "as-reader-back"});
+readerBack.hidden = true;
 make(reader, "h2", {id: "as-reader-title"});
 const paneButton = make(reader, "button", {id: "as-reader-pane"});
 const closeButton = make(reader, "button", {id: "as-reader-close"});
@@ -397,6 +399,73 @@ class TestSources:
         assert sent["data"] == {
             "href": "https://docs.ankiweb.net/deck-options.html#fsrs"
         }
+
+
+class TestTheReadersWayBack:
+    """A link in the reader opens its page there; the way back returns to the page it was on."""
+
+    _TERMS = (
+        "const TERMS = {path: 'glossary/README.md', title: 'Terms', kind: 'guide',"
+        " key: 'glossary', fallback: false, pane: true, initialTab: 1, anchor: 'grade',"
+        " tabs: [{title: 'Anki', html: '<p>N</p>'}, {title: 'Omnia', html: '<p>G</p>'}]};"
+        "const MORE = {path: 'glossary/README.md', title: 'Terms', kind: 'guide',"
+        " key: 'glossary', fallback: false, pane: true, initialTab: 0,"
+        " tabs: [{title: 'Anki', html: '<p>N</p>'}, {title: 'Omnia', html: '<p>G</p>'}]};"
+        "replies['source-link'] = TERMS;"
+        "function title() { return document.getElementById('as-reader-title').textContent; }"
+        "function onScreen() { return readerBody.querySelectorAll('.omnia-guide-panel')"
+        ".map(function (p) { return !p.hidden; }); }"
+        "function follow(tab) { const link = make("
+        "readerBody.querySelectorAll('.omnia-guide-panel')[tab], 'a',"
+        " {class: 'omnia-guide-link', 'data-href': '../glossary/README.md#grade'});"
+        " fire(link, 'click'); }"
+    )
+
+    def test_a_link_titles_the_reader_with_its_page_and_back_returns(self, run_in_page):
+        linked, back_label, back_shown, title, tab, scroll, back_hidden = _run(
+            run_in_page,
+            self._TERMS,
+            "fire(guideButton, 'click'); readerBody.scrollTop = 140; follow(1);"
+            "out.push(title()); out.push(readerBack.textContent);"
+            "out.push(!readerBack.hidden);"
+            "fire(readerBack, 'click');"
+            "out.push(title()); out.push(onScreen()); out.push(readerBody.scrollTop);"
+            "out.push(readerBack.hidden);",
+        )
+
+        assert (linked, back_label, back_shown) == ("Terms", "← Auto Flip", True)
+        assert (title, tab, scroll) == ("Auto Flip", [False, True], 140)
+        assert back_hidden is True
+
+    def test_two_links_go_back_one_page_at_a_time(self, run_in_page):
+        labels, titles, tabs = _run(
+            run_in_page,
+            self._TERMS,
+            "fire(guideButton, 'click'); follow(1);"
+            "replies['source-link'] = MORE;"
+            "fire(readerBody.querySelectorAll('.omnia-guide-tab')[0], 'click');"
+            "readerBody.scrollTop = 60; follow(0);"
+            "const labels = [readerBack.textContent]; const titles = [title()];"
+            "const tabs = [];"
+            "fire(readerBack, 'click'); labels.push(readerBack.textContent);"
+            "titles.push(title()); tabs.push(onScreen()); tabs.push(readerBody.scrollTop);"
+            "fire(readerBack, 'click'); titles.push(title()); tabs.push(onScreen());"
+            "out.push(labels); out.push(titles); out.push(tabs);",
+        )
+
+        assert labels == ["← Terms", "← Auto Flip"]
+        assert titles == ["Terms", "Terms", "Auto Flip"]
+        assert tabs == [[True, False], 60, [False, True]]
+
+    def test_a_fresh_source_starts_without_a_way_back(self, run_in_page):
+        (hidden,) = _run(
+            run_in_page,
+            self._TERMS,
+            "fire(guideButton, 'click'); follow(1); fire(guideButton, 'click');"
+            "out.push(readerBack.hidden);",
+        )
+
+        assert hidden is True
 
 
 class TestTheCollectionSource:

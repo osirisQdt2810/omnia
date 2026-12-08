@@ -13,12 +13,29 @@
    * also titles the window and remembers the pane for next time): a feature's form, a settings
    * pane's tabs (06-sections), a sample's state and features (06-samples), the Features pane's
    * tabs (06-sample-features), or the page a pane draws in its frame (06-embed) — only the first
-   * time, as the frame keeps it. Leaving a pane saves what was still waiting to be saved.
+   * time, as the frame keeps it. Leaving a pane saves what was still waiting to be saved; a
+   * pane whose framed page holds unsaved changes is not left at all (`heldByUnsaved`).
    * @param {string} id
    * @param {string} key A setting to point at once the pane is drawn, or "".
    * @param {string=} tab The tab of a settings pane that setting is on.
+   * @param {function()=} then Runs once the pane is drawn.
    */
-  function goTo(id, key, tab) {
+  function goTo(id, key, tab, then) {
+    if (heldByUnsaved(id)) {
+      return;
+    }
+    enter(id, key, tab, then);
+  }
+
+  /**
+   * `goTo` without asking the pane on screen first: for what may always be opened over unsaved
+   * changes (a guide, which keeps them) and for the page opening.
+   * @param {string} id
+   * @param {string} key
+   * @param {string=} tab
+   * @param {function()=} then
+   */
+  function enter(id, key, tab, then) {
     // Any way into a pane — its sidebar item, a search hit — puts its settings back on screen,
     // the pane it is already on included: a guide left open would hide what was asked for.
     leaveGuides();
@@ -28,6 +45,7 @@
     if (id && open) {
       show(id);
       flash(key, tab);
+      if (then) { then(); }
       return;
     }
     leaveForm();
@@ -51,6 +69,7 @@
         mountEmbed(id, payload.embed);
       }
       flash(key, tab);
+      if (then) { then(); }
     });
   }
 
@@ -159,12 +178,50 @@
     dropForms();
   }
 
+  /**
+   * Where the reader is, for the page drawn anew in another language to open on (`returnTo`).
+   * @return {{tab: string, scroll: number, guide: ?Object}} The settings tab on screen in the
+   *     pane ("" for none), how far the view is scrolled, and the guide read in it
+   *     (`guidePlace`, 06-guide), or null.
+   */
+  function placeHere() {
+    const pane = current ? paneOf(current) : null;
+    const tab = pane ? pane.querySelector('.omnia-tab[aria-selected="true"]') : null;
+    return {
+      tab: tab ? tab.getAttribute("data-tab") || "" : "",
+      scroll: main.scrollTop || 0,
+      guide: guidePlace(pane),
+    };
+  }
+
+  /**
+   * Put the reader back where `placeHere` found them, once the view is drawn: the guide they
+   * were reading (with its way back), else the view at its scroll.
+   * @param {!Object} place
+   */
+  function returnTo(place) {
+    const pane = current ? paneOf(current) : null;
+    if (pane && place.guide) {
+      restoreGuide(pane, place.guide);
+      return;
+    }
+    main.scrollTop = place.scroll || 0;
+  }
+
   // Open on the view the page was built for: the pane the window was last on, or the one the
-  // language was switched on.
+  // language was switched on, at the place the reader was (`window.__OMNIA_PLACE`).
   const startPane = document.body.getAttribute("data-pane") || "";
+  const startPlace = window.__OMNIA_PLACE || null;
   if (startPane) {
-    goTo(startPane, "");
+    enter(startPane, "", startPlace ? startPlace.tab : "", function () {
+      if (startPlace) {
+        returnTo(startPlace);
+      }
+    });
   } else {
     markCurrent();
+    if (startPlace) {
+      returnTo(startPlace);
+    }
   }
 })();

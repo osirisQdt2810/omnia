@@ -135,3 +135,75 @@ class TestReveal:
         )
 
         assert (found, nothing) == (False, True)
+
+
+class TestOneListenerPerContainer:
+    def test_a_container_drawn_again_follows_a_link_once_for_its_last_page(
+        self, run_in_page
+    ):
+        (hrefs,) = _run(
+            run_in_page,
+            "const hrefs = [];"
+            "OmniaGuideTabs.draw(box, PAYLOAD, {onLink: function (h) { hrefs.push('old'); }});"
+            "box.textContent = '';"
+            "const drawn = OmniaGuideTabs.draw(box, PAYLOAD, {onLink: function (h) "
+            "{ hrefs.push(h); }});"
+            "const link = make(drawn.panels[0], 'a', {class: 'omnia-guide-link', "
+            "'data-href': '../glossary/README.md'}, 'Term');"
+            "fire(link, 'click'); out.push(hrefs);",
+        )
+
+        assert hrefs == ["../glossary/README.md"]
+
+
+class TestTheTrail:
+    """The way back: the places links left, the last on top, each labelled with its title."""
+
+    def test_back_returns_the_last_place_left_with_its_tab_and_scroll(
+        self, run_in_page
+    ):
+        empty, first, second, after, last, none = _run(
+            run_in_page,
+            "const trail = OmniaGuideTabs.trail(); const scroller = {scrollTop: 0};"
+            "out.push(trail.label('← Settings'));"
+            "const drawn = OmniaGuideTabs.draw(box, PAYLOAD, {initialTab: 2});"
+            "scroller.scrollTop = 310; trail.leave({path: 'a'}, 'Auto Flip guide', drawn,"
+            " scroller);"
+            "out.push(trail.label('← Settings'));"
+            "drawn.pick(1); scroller.scrollTop = 20;"
+            "trail.leave({path: 'g'}, 'Terms', drawn, scroller);"
+            "out.push(trail.label('← Settings'));"
+            "const back = trail.back();"
+            "out.push([back.page.path, back.tab, back.scroll, trail.label('← Settings')]);"
+            "out.push(trail.back());"
+            "out.push(trail.back());",
+        )
+
+        assert empty == "← Settings"
+        assert first == "← Auto Flip guide"
+        assert second == "← Terms"
+        assert after == ["g", 1, 20, "← Auto Flip guide"]
+        assert last == {
+            "page": {"path": "a"},
+            "title": "Auto Flip guide",
+            "tab": 2,
+            "scroll": 310,
+        }
+        assert none is None
+
+    def test_its_places_can_be_handed_out_and_put_back(self, run_in_page):
+        handed, size, label = _run(
+            run_in_page,
+            "const trail = OmniaGuideTabs.trail();"
+            "const drawn = OmniaGuideTabs.draw(box, PAYLOAD, {});"
+            "trail.leave({path: 'a'}, 'A', drawn, {scrollTop: 5});"
+            "const places = trail.places(); places.push('not kept');"
+            "out.push(trail.places());"
+            "trail.reset(); out.push(trail.size());"
+            "trail.reset([{page: {}, title: 'Thuật ngữ', tab: 0, scroll: 0}]);"
+            "out.push(trail.label(''));",
+        )
+
+        assert handed == [{"page": {"path": "a"}, "title": "A", "tab": 0, "scroll": 5}]
+        assert size == 0
+        assert label == "← Thuật ngữ"
