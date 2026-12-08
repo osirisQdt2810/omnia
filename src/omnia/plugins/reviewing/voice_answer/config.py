@@ -375,11 +375,11 @@ class VoiceAnswerSettings(PersistedModel):
             "Also counts a key phrase said in other words. For example “over time” for "
             "“in the long run”; it also shows how close your answer's meaning is to the model "
             "answer.\n"
-            "• Needs sentence vectors from omnia-infer (AI settings → Native runtimes), or an "
+            "• Needs sentence embeddings from omnia-infer (AI settings → Native runtimes), or an "
             "endpoint with them chosen in 🔑 Keys.",
             "Tính cả cụm từ khóa được nói theo cách khác. Ví dụ “over time” cho “in the long "
             "run”; nó cũng cho thấy nghĩa câu trả lời của bạn gần với đáp án mẫu tới đâu.\n"
-            "• Cần vector câu từ omnia-infer (Cài đặt AI → Runtime cục bộ), hoặc một endpoint "
+            "• Cần nhúng câu (sentence embedding) từ omnia-infer (Cài đặt AI → Runtime cục bộ), hoặc một endpoint "
             "đã chọn nó trong 🔑 Key.",
         ),
     )

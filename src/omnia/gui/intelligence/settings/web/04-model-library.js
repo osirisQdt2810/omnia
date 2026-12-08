@@ -1,15 +1,16 @@
   /**
    * AI settings page — the model list part of the page IIFE (after 04-omnia-infer).
-   * Native runtimes → Models (§5.5): every model this computer's omnia-infer can run, grouped
-   * by kind, each with a CPU / GPU chip per mode this machine has, its runtime's state (Prepare,
-   * progress, Cancel, Retry, Update, Remove) and its weights' state (they download when the
-   * model is picked in 🔑 Keys). The words are Python's (ModelLibraryView); this part only
-   * draws them and sends the clicks.
+   * Native runtimes → Models (§5.5): every model this computer's omnia-infer can run, one kind
+   * at a time (a tab per kind), one card per family with a size control when it has several
+   * sizes. The size shown has a CPU / GPU chip per mode this machine has, its runtime's state
+   * (Prepare, progress, Cancel, Retry, Update, Remove) and its weights' state (they download
+   * when the model is picked in 🔑 Keys). The words are Python's (ModelLibraryView); this part
+   * only draws them, swaps a card's size, and sends the clicks.
    */
 
   // --- the model list ------------------------------------------------------------------
   const mlibEl = document.getElementById("sn-model-library");
-  // The page's filters: its own state, kept in localStorage (never config).
+  // The page's filter (the kind shown): its own state, kept in localStorage (never config).
   const MLIB_FILTERS_KEY = "omnia.ai.modelLibrary.filters";
   let mlibFilters = mlibReadFilters();
   // The last list drawn while the server ran: shown greyed, read-only, while it is stopped.
@@ -20,23 +21,26 @@
   let mlibRuntimeState = null;
   // Which row's menu (Prepare ▾ or ⋯) is open, by "model:menu".
   let mlibOpenMenu = "";
+  // The size picked on each family's card, by its key, for as long as the page is open (a
+  // card opens on the size the payload names until one is picked).
+  let mlibSizes = {};
 
-  /** @return {!Object} {kind, prepared_only} as last chosen. */
+  /** @return {!Object} {kind} as last chosen ("": the first kind listed). */
   function mlibReadFilters() {
     try {
       const saved = JSON.parse(window.localStorage.getItem(MLIB_FILTERS_KEY) || "{}");
-      return {kind: String(saved.kind || ""), prepared_only: !!saved.prepared_only};
+      return {kind: String(saved.kind || "")};
     } catch (err) {
-      return {kind: "", prepared_only: false};
+      return {kind: ""};
     }
   }
 
-  /** Keep the filters for the next time the page opens. */
+  /** Keep the filter for the next time the page opens. */
   function mlibKeepFilters() {
     try {
       window.localStorage.setItem(MLIB_FILTERS_KEY, JSON.stringify(mlibFilters));
     } catch (err) {
-      // No storage in this webview: the filters last as long as the page.
+      // No storage in this webview: the filter lasts as long as the page.
     }
   }
 
@@ -45,7 +49,7 @@
    * @param {boolean=} poll The once-a-second ask while a job runs: the server's jobs only.
    */
   function loadModelLibrary(poll) {
-    const data = {kind: mlibFilters.kind, prepared_only: mlibFilters.prepared_only};
+    const data = {kind: mlibFilters.kind};
     if (poll) {
       data.poll = true;
     }
@@ -275,9 +279,9 @@
   }
 
   /**
-   * The machine and disk lines, the filters, then each kind's models.
-   * @param {!Object} res A payload with groups.
-   * @param {boolean} frozen Read-only (the server is stopped): greyed, no button.
+   * The machine and disk lines, the kind tabs, then the shown kind's cards.
+   * @param {!Object} res A payload with groups (the one kind shown).
+   * @param {boolean} frozen Read-only (the server is stopped): greyed, no button, no tab.
    * @return {!HTMLElement}
    */
   function mlibList(res, frozen) {
@@ -285,67 +289,164 @@
     box.className = "sn-mlib-list" + (frozen ? " sn-mlib-frozen" : "");
     if (res.machine) { box.appendChild(mlibLine(res.machine, "sn-mlib-machine")); }
     if (res.disk) { box.appendChild(mlibLine(res.disk, "sn-mlib-disk")); }
-    if (!frozen) { box.appendChild(mlibFilterBar(res.filters || {})); }
+    if (!frozen) { box.appendChild(mlibKindTabs(res.filters || {})); }
     (res.groups || []).forEach(function (group) {
-      const head = document.createElement("div");
-      head.className = "sn-native-section sn-mlib-group";
-      head.dataset.kind = group.kind;
-      head.textContent = (group.title || "").toUpperCase();
-      box.appendChild(head);
-      if (!group.rows.length && group.empty) {
-        box.appendChild(mlibLine(group.empty));
+      if (frozen) {
+        // No tab bar on a read-only list: its kind is said above it instead.
+        const head = document.createElement("div");
+        head.className = "sn-native-section sn-mlib-group";
+        head.dataset.kind = group.kind;
+        head.textContent = group.title || "";
+        box.appendChild(head);
       }
-      group.rows.forEach(function (row) {
-        box.appendChild(mlibRow(row, frozen));
+      (group.families || []).forEach(function (family) {
+        box.appendChild(mlibCard(family, frozen));
       });
     });
     return box;
   }
 
   /**
-   * The filters: one kind (or all), and "Prepared only".
-   * @param {!Object} filters {kinds: [{id, label}], kind, prepared_only}.
+   * Arrow keys, Home and End move the focus along a row of buttons (roving focus).
+   * @param {!Object} ev The keydown event.
+   * @param {!Array<!HTMLElement>} buttons The row, in order.
+   * @param {number} index The focused button's place in it.
+   * @return {number} The place the focus moved to, or -1 for any other key.
+   */
+  function mlibRove(ev, buttons, index) {
+    const last = buttons.length - 1;
+    let next = -1;
+    if (ev.key === "ArrowRight" || ev.key === "ArrowDown") {
+      next = index === last ? 0 : index + 1;
+    } else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") {
+      next = index === 0 ? last : index - 1;
+    } else if (ev.key === "Home") {
+      next = 0;
+    } else if (ev.key === "End") {
+      next = last;
+    }
+    if (next < 0) {
+      return -1;
+    }
+    ev.preventDefault();
+    buttons.forEach(function (btn, i) { btn.tabIndex = i === next ? 0 : -1; });
+    buttons[next].focus();
+    return next;
+  }
+
+  /**
+   * A tab per kind this computer has a model of (one is always shown), as a tablist: arrows
+   * move between them, Enter or Space opens one.
+   * @param {!Object} filters {kinds: [{id, label}], kind}.
    * @return {!HTMLElement}
    */
-  function mlibFilterBar(filters) {
-    const bar = document.createElement("div");
-    bar.className = "sn-mlib-filters";
-    const seg = document.createElement("span");
-    seg.className = "sn-seg sn-mlib-kinds";
-    seg.setAttribute("role", "group");
-    (filters.kinds || []).forEach(function (kind) {
-      const on = kind.id === (filters.kind || "");
+  function mlibKindTabs(filters) {
+    const tabs = document.createElement("div");
+    tabs.className = "sn-mlib-kinds";
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", t("Kind of model", "Loại model"));
+    const buttons = [];
+    (filters.kinds || []).forEach(function (kind, index) {
+      const on = kind.id === filters.kind;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "sn-btn sn-seg-btn" + (on ? " sn-seg-on" : "");
+      btn.className = "sn-mlib-kind" + (on ? " sn-mlib-kind-on" : "");
       btn.dataset.kind = kind.id;
       btn.textContent = kind.label;
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+      btn.tabIndex = on ? 0 : -1;
       btn.addEventListener("click", function () {
+        if (on) { return; }
         mlibFilters.kind = kind.id;
         mlibKeepFilters();
         loadModelLibrary();
       });
-      seg.appendChild(btn);
+      btn.addEventListener("keydown", function (ev) { mlibRove(ev, buttons, index); });
+      buttons.push(btn);
+      tabs.appendChild(btn);
     });
-    bar.appendChild(seg);
-    const label = document.createElement("label");
-    label.className = "sn-mlib-prepared";
-    const check = document.createElement("input");
-    check.type = "checkbox";
-    check.className = "sn-mlib-prepared-only";
-    check.checked = !!filters.prepared_only;
-    check.addEventListener("change", function () {
-      mlibFilters.prepared_only = check.checked;
-      mlibKeepFilters();
-      loadModelLibrary();
+    return tabs;
+  }
+
+  /**
+   * One family's card: the size picked (else the payload's default) drawn as a row, with the
+   * family's size control under its name when it has several sizes.
+   * @param {!Object} family A ModelFamily payload {key, title, variants: [{id, size_label,
+   *     row}], default}.
+   * @param {boolean} frozen Read-only.
+   * @return {!HTMLElement}
+   */
+  function mlibCard(family, frozen) {
+    const variants = family.variants || [];
+    const byId = function (id) {
+      return variants.filter(function (v) { return v.id === id; })[0];
+    };
+    const chosen = byId(mlibSizes[family.key]) || byId(family.default) || variants[0];
+    const card = mlibRow(chosen.row, frozen, family.title);
+    card.dataset.family = family.key;
+    if (variants.length > 1) {
+      const top = card.querySelector(".sn-mlib-top");
+      top.parentNode.insertBefore(mlibSizeControl(family, chosen, function (id) {
+        mlibSizes[family.key] = id;
+        const fresh = mlibCard(family, frozen);
+        card.parentNode.insertBefore(fresh, card);
+        card.parentNode.removeChild(card);
+        const picked = fresh.querySelector(".sn-mlib-size-on");
+        if (picked) { picked.focus(); }
+      }), top.nextSibling);
+    }
+    return card;
+  }
+
+  /**
+   * A family's sizes as a segmented control (a radio group): the size shown is raised, and a
+   * dot marks each prepared size. A click, or an arrow key, shows that size's details.
+   * @param {!Object} family A ModelFamily payload.
+   * @param {!Object} chosen The variant shown.
+   * @param {function(string)} pick Shows the variant of this id.
+   * @return {!HTMLElement}
+   */
+  function mlibSizeControl(family, chosen, pick) {
+    const group = document.createElement("div");
+    group.className = "sn-mlib-sizes";
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-label", t("Size", "Kích cỡ"));
+    const buttons = [];
+    family.variants.forEach(function (variant, index) {
+      const on = variant === chosen;
+      const ready = !!variant.row.prepared;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sn-mlib-size-btn" + (on ? " sn-mlib-size-on" : "") +
+        (ready ? " sn-mlib-size-ready" : "");
+      btn.dataset.model = variant.id;
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", on ? "true" : "false");
+      btn.tabIndex = on ? 0 : -1;
+      if (ready) {
+        const dot = document.createElement("span");
+        dot.className = "sn-mlib-size-dot";
+        dot.setAttribute("aria-hidden", "true");
+        btn.appendChild(dot);
+        btn.title = t("Prepared", "Đã chuẩn bị");
+        btn.setAttribute("aria-label", t("{size}, prepared", "{size}, đã chuẩn bị",
+          {size: variant.size_label}));
+      }
+      const label = document.createElement("span");
+      label.textContent = variant.size_label;
+      btn.appendChild(label);
+      btn.addEventListener("click", function () {
+        if (!on) { pick(variant.id); }
+      });
+      btn.addEventListener("keydown", function (ev) {
+        const next = mlibRove(ev, buttons, index);
+        if (next >= 0 && next !== index) { pick(family.variants[next].id); }
+      });
+      buttons.push(btn);
+      group.appendChild(btn);
     });
-    const words = document.createElement("span");
-    words.textContent = t("Prepared only", "Chỉ đã chuẩn bị");
-    label.appendChild(check);
-    label.appendChild(words);
-    bar.appendChild(label);
-    return bar;
+    return group;
   }
 
   /**
@@ -353,9 +454,10 @@
    * and what may be done now.
    * @param {!Object} row A LibraryRow payload.
    * @param {boolean} frozen Read-only.
+   * @param {string=} title The card's name (its family's), else the model's own.
    * @return {!HTMLElement}
    */
-  function mlibRow(row, frozen) {
+  function mlibRow(row, frozen, title) {
     const el = document.createElement("div");
     el.className = "sn-native-row sn-mlib-row" + (row.blocked ? " sn-mlib-blocked" : "");
     el.dataset.model = row.id;
@@ -367,7 +469,7 @@
     top.className = "sn-mlib-top";
     const name = document.createElement("span");
     name.className = "sn-native-label sn-mlib-name";
-    name.textContent = row.name;
+    name.textContent = title || row.name;
     top.appendChild(name);
     if (row.recommended) {
       const star = document.createElement("span");
@@ -574,12 +676,11 @@
   }
 
   /**
-   * Send one of the list's actions, with the filters, and follow it (the answer is the page).
+   * Send one of the list's actions, with the kind shown, and follow it (the answer is the page).
    * @param {string} op prepare_model | remove_model | cancel_model_job.
    * @param {!Object} data Its fields.
    */
   function mlibSend(op, data) {
     data.kind = mlibFilters.kind;
-    data.prepared_only = mlibFilters.prepared_only;
     send(op, data, null);
   }

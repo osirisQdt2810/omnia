@@ -606,7 +606,7 @@ def _card(admin: bool = False, local: bool = False, **models: str) -> dict:
         row("image", "Image model"),
         row("stt", "Speech model"),
         row("tts", "Sound model"),
-        row("embedding", "Sentence vectors model"),
+        row("embedding", "Sentence embedding model"),
     ]
     if admin:
         fields.append(

@@ -2,7 +2,7 @@
 
 ## How to use
 
-Runs AI models on this computer — text, speech recognition, voices, sentence vectors — with no
+Runs AI models on this computer — text, speech recognition, voices, sentence embedding — with no
 cloud account and no paid key.
 
 You install it, prepare the models you will use, add it in **🔑 Keys** as an endpoint, pick its
@@ -17,15 +17,20 @@ models there, and use it like any other provider.
    ![Native runtimes: the Run AI models on this computer card, with Install omnia-infer](images/o01-install.png)
 
 2. **Read the model list.** Once it runs, **Models** lists every model this computer can run,
-   grouped as **Text**, **Image**, **Speech recognition**, **Voices** and **Sentence vectors**.
+   one kind at a time: pick a tab, **Text**, **Image**, **Speech recognition**, **Voices** or
+   **Sentence embedding** (only kinds this computer can run have a tab). It opens on **Text**.
    - The first lines say what this computer is (its cores, memory and GPU) and the disk used by
      runtimes and model weights.
    - Each model shows its size, its licence and language, and a chip per mode: **CPU ✓**, **GPU ✓**.
+   - Sizes of one model share one card: **Qwen3 Instruct** has **1.7B** and **4B**, **Whisper** has
+     **tiny** to **large-v3-turbo**. Click a size (or use the arrow keys) to see its size on disk,
+     its chips, its state and its buttons. A green dot marks a size you already prepared; the card
+     opens on it (else on the recommended size, else the smallest).
    - A greyed chip is a mode this computer cannot run the model in: point at its ⓘ for why (too
      slow, not enough memory…). A model greyed in every mode cannot run here at all.
-   - Use the kind buttons and **Prepared only** to narrow the list.
-3. **Prepare a model.** Press **Prepare for GPU · 870 MB** (or CPU) on its row. The button says what
-   it downloads now: the runtime the model needs, not the model itself.
+3. **Prepare a model.** Pick the size you want on its card, then press **Prepare for GPU · 870 MB**
+   (or CPU). The button says what it downloads now: the runtime the model needs, not the model
+   itself.
    - **▾** beside it offers the other mode, or both.
    - The row shows **Preparing the runtime · 42%** with **Cancel**. When it is done it reads
      **Ready · GPU (runtime 45 MB)**.
@@ -45,7 +50,7 @@ models there, and use it like any other provider.
    - The card then says **This is this computer's omnia-infer**.
    - Adding endpoints is the same for any server: see [Self-hosted models](../local-server/README.md).
 6. **Pick its models, then Save.** On that card, each model row (**Text model**, **Image model**,
-   **Speech model**, **Sound model**, **Sentence vectors model**) is a list with **CPU | GPU**
+   **Speech model**, **Sound model**, **Sentence embedding model**) is a list with **CPU | GPU**
    beside it.
    - A list holds only the models you prepared for that mode. Each says **Ready** (its weights are
      here) or **Downloads 1.1 GB** (what picking it downloads).
@@ -119,6 +124,6 @@ A model in use asks first: what uses it stops working until you pick it again.
 - *AI settings* → **Native runtimes** → **omnia-infer (local)**: **Install**, its **Address** and
   **API key** with **Copy**, **Restart**, **Stop**, **New key**, **Show log**, **Uninstall**.
 - *AI settings* → **Native runtimes** → **Models**: **Prepare**, **Cancel**, **Retry**, **Update**,
-  **⋯** (Remove), the kind buttons and **Prepared only**.
+  **⋯** (Remove), the kind tabs and each card's sizes.
 - *AI settings* → **🔑 Keys** → the endpoint you added for it → its model rows, each with
   **CPU | GPU**, then **Save**.

@@ -56,7 +56,7 @@ _KIND_WORDS = {
     "image": Text("image", "hình ảnh"),
     "stt": Text("speech-recognition", "nhận dạng giọng nói"),
     "tts": Text("voice", "giọng đọc"),
-    "embeddings": Text("sentence-vector", "vector câu"),
+    "embeddings": Text("sentence-embedding", "nhúng câu"),
 }
 
 #: A model id that names its kind, for a server whose listing says no kind at all.
