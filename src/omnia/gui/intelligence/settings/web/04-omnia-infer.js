@@ -345,7 +345,7 @@
 
 
   // --- an omnia-infer's model rows on an endpoint's card --------------------------------
-  // An omnia-infer 0.6 server says what it offers to pick (GET /admin/models?prepared=true with
+  // An omnia-infer 0.6 server says what it offers to pick (GET /admin/models with
   // its machine and its selection): per kind (text, image, speech, sound, sentence embedding) and
   // per mode, every model whose runtime the server has prepared, each "Ready" (its weights are
   // there) or "Downloads N" (what its pick fetches). Each model row of the card is a list of
@@ -370,6 +370,12 @@
   // a few of them, more slowly, before the card gives up on it).
   const setupMisses = {};
   const SETUP_MISSES_MAX = 5;
+  // When each card last asked its server what it offers, by provider id: an opened list asks
+  // again only CAPS_GAP after that (the same gap the shared model picker keeps).
+  const capsAskedAt = {};
+  const CAPS_GAP = 2000;
+  // The cards asking again with their unsaved picks kept (see refreshEndpointCapabilities).
+  const capsKeepPicks = {};
   // The two modes, CPU first: CPU always works.
   const MODES = ["cpu", "gpu"];
   // The kinds served as a list: "(none)" clears them. One model of the others is always
@@ -444,7 +450,38 @@
     const data = endpointAccess(el);
     data.provider = provider;
     data.auto = !!auto;
+    capsAskedAt[provider] = Date.now();
     send("endpoint_capabilities", data, null);
+  }
+
+  /**
+   * Ask a card's server again what it offers, keeping the card's unsaved picks: one of its
+   * lists opened (not within CAPS_GAP of its last ask), or a job on Native runtimes → Models
+   * ended (`force`). Never while a pick's job runs on it (its rows are locked until it ends,
+   * and the end reads the server again anyway), and never starting the server (`auto`).
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} el The card element.
+   * @param {boolean=} force Ask even within CAPS_GAP of the last ask.
+   */
+  function refreshEndpointCapabilities(provider, el, force) {
+    if (!el._caps || setupFollowing[provider] || setupTimers[provider]) {
+      return;
+    }
+    if (!force && Date.now() - (capsAskedAt[provider] || 0) < CAPS_GAP) {
+      return;
+    }
+    capsKeepPicks[provider] = true;
+    loadEndpointCapabilities(provider, el, true);
+  }
+
+  /**
+   * A Prepare, Remove or Update on Native runtimes → Models ended: every omnia-infer card on
+   * the page asks its server again, so its lists offer what is ready now.
+   */
+  function endpointModelsChanged() {
+    Array.prototype.forEach.call(document.querySelectorAll(".sn-key-card"), function (el) {
+      refreshEndpointCapabilities(el.dataset.provider, el, true);
+    });
   }
 
   /**
@@ -524,7 +561,9 @@
       return;
     }
     el._caps = res;
-    drawServerRows(provider, el, res);
+    const keep = !!capsKeepPicks[provider];
+    delete capsKeepPicks[provider];
+    drawServerRows(provider, el, res, keep);
     gpuRowFollows(el, res);
     if (setupSaid[provider]) {
       job.appendChild(modeNote(setupSaid[provider].text, setupSaid[provider].isErr));
@@ -606,8 +645,10 @@
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The catalog payload.
+   * @param {boolean=} keep A refresh (see refreshEndpointCapabilities): a row's unsaved pick,
+   *     and its mode, stay while the server still offers what it picked.
    */
-  function drawServerRows(provider, el, res) {
+  function drawServerRows(provider, el, res, keep) {
     modelSelects(el).forEach(function (select) {
       if ((res.kinds || []).indexOf(select.dataset.kind) < 0) {
         plainRow(el, select);
@@ -617,18 +658,25 @@
       // The row's mode: where the server runs its model, else the one the card keeps, else
       // the first the server can run.
       const supported = MODES.filter(function (m) { return ((res.modes || {})[m] || {}).supported; });
+      const pick = keep && select._catalog ? select._pick : null;
       select._pick = null;
-      select._mode = (served && served.mode) || (supported.indexOf(select._savedMode) >= 0 && select._savedMode) ||
+      select._mode = (pick && supported.indexOf(pick.mode) >= 0 && pick.mode) ||
+        (served && served.mode) || (supported.indexOf(select._savedMode) >= 0 && select._savedMode) ||
         supported[0] || "cpu";
-      drawRow(provider, el, res, select, served ? served.model : "");
+      drawRow(provider, el, res, select, pick ? pick.model : served ? served.model : "");
+      if (pick && pick.mode === select._mode && select.value === pick.model) {
+        select._pick = pick;
+      }
     });
     servedLine(el, res);
     drawPending(el);
   }
 
   /**
-   * One row: its mode's prepared models in the list (Recommended first, then what also runs
-   * there), each Ready or "Downloads N", and CPU | GPU beside it. `value` is selected.
+   * One row: its mode's prepared models in the list, each Ready or "Downloads N", and CPU | GPU
+   * beside it. The sizes of a family (two or more listed) are grouped under its name, smallest
+   * first; the other models come under Recommended, then Prepared on this server. `value` is
+   * selected.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The catalog payload.
@@ -655,11 +703,23 @@
     // "none" to pick instead.
     none.disabled = !!served && LIST_KINDS.indexOf(kind) < 0;
     select.appendChild(none);
-    const groups = [
-      [t("Recommended", "Khuyên dùng"), models.filter(function (m) { return m.recommended; })],
-      [t("Prepared on this server", "Đã chuẩn bị trên server này"),
-        models.filter(function (m) { return !m.recommended; })],
-    ];
+    const sizes = {};
+    models.forEach(function (m) {
+      if (m.family) { sizes[m.family] = (sizes[m.family] || 0) + 1; }
+    });
+    const inFamily = function (m) { return !!m.family && sizes[m.family] > 1; };
+    const singles = models.filter(function (m) { return !inFamily(m); });
+    // [label, models, whether its label is a family's]: Python already lists a family's sizes
+    // together, smallest first.
+    const groups = [[t("Recommended", "Khuyên dùng"), singles.filter(function (m) { return m.recommended; }), false]];
+    models.forEach(function (m, index) {
+      const first = models.map(function (x) { return x.family; }).indexOf(m.family) === index;
+      if (inFamily(m) && first) {
+        groups.push([m.family, models.filter(function (x) { return x.family === m.family; }), true]);
+      }
+    });
+    groups.push([t("Prepared on this server", "Đã chuẩn bị trên server này"),
+      singles.filter(function (m) { return !m.recommended; }), false]);
     groups.forEach(function (group) {
       if (!group[1].length) {
         return;
@@ -669,7 +729,8 @@
       group[1].forEach(function (m) {
         const option = document.createElement("option");
         option.value = m.id;
-        option.textContent = modelLabel(m, mode, m.id === here, m.id === here && served.loaded);
+        option.textContent = modelLabel(m, mode, m.id === here, m.id === here && served.loaded,
+          group[2] && m.recommended);
         optgroup.appendChild(option);
       });
       select.appendChild(optgroup);
@@ -1006,10 +1067,15 @@
    * @param {string} mode The mode it is listed for.
    * @param {boolean} served Whether the server has it selected in that mode.
    * @param {boolean} loaded Whether it is loaded now.
+   * @param {boolean=} recommended Say it is recommended (a family's size: its group is the
+   *     family's, not Recommended).
    * @return {string}
    */
-  function modelLabel(m, mode, served, loaded) {
+  function modelLabel(m, mode, served, loaded, recommended) {
     const facts = [mode.toUpperCase(), m.mark];
+    if (recommended) {
+      facts.push(t("recommended", "khuyên dùng"));
+    }
     if (served) {
       facts.push(loaded ? t("loaded", "đã nạp") : t("selected", "đã chọn"));
     }

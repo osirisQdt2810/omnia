@@ -8,7 +8,11 @@ it (``GET /admin/jobs``) and whether it is served now, into what its row shows:
 * its **runtime** state (D4: the environment a model needs, prepared per mode) and its
   **weights** state (downloaded when the model is picked on its endpoint in 🔑 Keys);
 * what may be done now: Prepare (each mode with what it downloads), Update, Cancel, Retry,
-  Remove (the weights, one mode, or everything).
+  Remove (the weights, or one mode's runtime).
+
+A runtime is its ENGINE's (omnia-infer 0.7.5), shared per mode by every model on it: a row's
+runtime part (:meth:`~LibraryRow.runtime_payload`, its :attr:`~LibraryRow.modes`) is drawn per
+family (``ModelFamily``); its size part (:meth:`~LibraryRow.size_payload`) is the model's own.
 
 The jobs are read as ``/admin/jobs`` lists them: the running and queued ones first, then the
 finished ones, newest first. A finished job carries no time, so that order is what says which
@@ -52,6 +56,15 @@ _ENDED = frozenset({"done", "failed", "cancelled"})
 _RUNNING_STATE = {"remove": "removing", "fetch": "downloading"}
 
 _GPU_UNREAD = Text("The GPU could not be read.", "Không đọc được GPU.")
+_REMOVE_WEIGHTS = Text(
+    "Remove the weights (keeps it prepared)", "Gỡ trọng số (vẫn giữ phần đã chuẩn bị)"
+)
+_REMOVE_RUNTIME = Text("Remove the {mode} runtime", "Gỡ runtime {mode}")
+#: What a runtime's Remove also does: the runtime is its engine's, shared by other models.
+_SHARED_RUNTIME = Text(
+    "Every model that uses this runtime will need preparing again.",
+    "Mọi model dùng runtime này sẽ cần được chuẩn bị lại.",
+)
 
 
 @dataclass(frozen=True)
@@ -72,6 +85,8 @@ class LibraryRow:
             it no longer knows (e.g. after a restart).
         pending: A Prepare or Remove was clicked for it and has not reached the server yet:
             no button is offered, so a second click cannot send it twice.
+        modes: The modes whose runtime this row reads and acts on (chips show every mode).
+        family_ids: The models sharing that runtime, whose Prepare and Remove are its own.
     """
 
     model: LibraryModel
@@ -81,6 +96,8 @@ class LibraryRow:
     cancelling: frozenset[str] = frozenset()
     job_modes: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     pending: bool = False
+    modes: tuple[str, ...] = MODES
+    family_ids: frozenset[str] = frozenset()
 
     # --- reading --------------------------------------------------------------------------
     def chips(self) -> list[tuple[str, ModelModeState]]:
@@ -115,11 +132,17 @@ class LibraryRow:
         """The server recommends it in a mode this computer can run."""
         return any(s.recommended for _, s in self._available())
 
+    def runtime_chips(self) -> list[tuple[str, ModelModeState]]:
+        """:meth:`chips` of the modes whose runtime this row reads (:attr:`modes`)."""
+        return [(m, s) for m, s in self.chips() if m in self.modes]
+
     def prepared_modes(self) -> list[str]:
-        return [m for m, s in self.chips() if s.env in _PREPARED]
+        return [m for m, s in self.runtime_chips() if s.env in _PREPARED]
 
     def _available(self) -> list[tuple[str, ModelModeState]]:
-        return [(m, s) for m, s in self.chips() if s.availability == "available"]
+        return [
+            (m, s) for m, s in self.runtime_chips() if s.availability == "available"
+        ]
 
     def _missing_modes(self) -> list[tuple[str, ModelModeState]]:
         """Available modes not prepared yet, each with its state (what Prepare offers, and
@@ -175,7 +198,7 @@ class LibraryRow:
             and self._missing_modes()
         ):
             return JobStatus.read(last).error
-        if any(s.env == "failed" for _, s in self.chips()):
+        if any(s.env == "failed" for _, s in self.runtime_chips()):
             return refusal_text("engine_error")
         return None
 
@@ -235,7 +258,7 @@ class LibraryRow:
             return "failed"
         if self.cancelled():
             return "cancelled"
-        envs = {s.env for _, s in self.chips()}
+        envs = {s.env for _, s in self.runtime_chips()}
         if "update_available" in envs:
             return "update_available"
         return "prepared" if envs & _PREPARED else "not_prepared"
@@ -338,7 +361,7 @@ class LibraryRow:
                             state.reason_code, needs_mib=state.needs_mib
                         ),
                     )
-                    for mode, state in self.chips()
+                    for mode, state in self.runtime_chips()
                 ),
             )
         return Text(
@@ -398,7 +421,7 @@ class LibraryRow:
 
     def update_option(self) -> Optional[dict[str, Any]]:
         """Update the modes with a newer runtime out (prepares them again), or None."""
-        stale = [(m, s) for m, s in self.chips() if s.env == "update_available"]
+        stale = [(m, s) for m, s in self.runtime_chips() if s.env == "update_available"]
         if not stale:
             return None
         return self._option(
@@ -407,54 +430,52 @@ class LibraryRow:
             sum(s.env_mib for _, s in stale),
         )
 
-    def remove_options(self) -> list[dict[str, Any]]:
-        """``[{mode, part, label}]``: the weights alone, one prepared mode, or everything."""
-        options: list[dict[str, Any]] = []
-        if self.weights == "present":
-            options.append(
-                {
-                    "mode": "",
-                    "part": "weights",
-                    "label": tr(
-                        Text(
-                            "Remove the weights (keeps it prepared)",
-                            "Gỡ trọng số (vẫn giữ phần đã chuẩn bị)",
-                        )
-                    ),
-                }
-            )
-        modes = self.prepared_modes()
-        if len(modes) > 1:
-            options += [
-                {
-                    "mode": mode,
-                    "part": "env",
-                    "label": tr(
-                        Text("Remove the {mode} runtime", "Gỡ runtime {mode}").format(
-                            mode=mode.upper()
-                        )
-                    ),
-                }
-                for mode in modes
-            ]
-        if modes or self.weights == "present":
-            options.append(
-                {
-                    "mode": "",
-                    "part": "all",
-                    "label": tr(
-                        Text(
-                            "Remove everything (runtime and weights)",
-                            "Gỡ hết (runtime và trọng số)",
-                        )
-                    ),
-                }
-            )
-        return options
+    def remove_weights_option(self) -> Optional[dict[str, Any]]:
+        """Remove this model's own weights, while they are downloaded; else None."""
+        if self.weights != "present":
+            return None
+        return {"mode": "", "part": "weights", "label": tr(_REMOVE_WEIGHTS)}
+
+    def remove_runtime_options(self) -> list[dict[str, Any]]:
+        """Each prepared mode's runtime to remove; ``note`` says every model sharing it
+        needs preparing again."""
+        note = tr(_SHARED_RUNTIME)
+        return [
+            {
+                "mode": m,
+                "part": "env",
+                "label": tr(_REMOVE_RUNTIME.format(mode=m.upper())),
+                "note": note,
+            }
+            for m in self.prepared_modes()
+        ]
 
     # --- the payload ------------------------------------------------------------------------
-    def payload(self, pick_percent: int = -1) -> dict[str, Any]:
-        """The row as the page draws it, in Omnia's current language."""
+    def size_payload(self, pick_percent: int = -1) -> dict[str, Any]:
+        """This size's own part: name, size, chips, weights, and Remove the weights."""
+        idle = self.job() is None and not self.pending
+        return {
+            "id": self.model.id,
+            "kind": self.model.kind,
+            "name": self.model.name or self.model.id,
+            "size": size_text(self.model.size_mib),
+            "licence": self.model.licence,
+            "language": self.model.language,
+            "recommended": self.recommended,
+            "chips": [self._chip(mode, s) for mode, s in self.chips()],
+            "blocked": self.blocked,
+            "weights": self.weights,
+            "weights_line": tr(self.weights_line(pick_percent)),
+            "weights_size": (
+                size_text(self._weights_mib()) if self.weights == "present" else ""
+            ),
+            "in_use": self.in_use,
+            "remove_weights": self.remove_weights_option() if idle else None,
+        }
+
+    def runtime_payload(self) -> dict[str, Any]:
+        """The runtime of :attr:`modes`: state, line, job and actions. ``model`` is the id
+        they are sent for (any model on a runtime acts on all of them)."""
         job = self.job()
         running = job is not None and job.state in ("queued", "running")
         # A click on its way offers nothing more, as a running job does.
@@ -471,22 +492,10 @@ class LibraryRow:
             elif failed_mode is not None:
                 retry = self._retry_mode(failed_mode[0])
         return {
-            "id": self.model.id,
-            "kind": self.model.kind,
-            "name": self.model.name or self.model.id,
-            "size": size_text(self.model.size_mib),
-            "licence": self.model.licence,
-            "language": self.model.language,
-            "recommended": self.recommended,
-            "chips": [self._chip(mode, s) for mode, s in self.chips()],
-            "blocked": self.blocked,
+            "model": self.model.id,
+            "modes": [m for m, _ in self.runtime_chips()],
             "state": state,
             "status": tr(self.status()),
-            "weights": self.weights,
-            "weights_line": tr(self.weights_line(pick_percent)),
-            "weights_size": (
-                size_text(self._weights_mib()) if self.weights == "present" else ""
-            ),
             "prepared": self.prepared,
             "in_use": self.in_use,
             "job": job_payload,
@@ -501,12 +510,18 @@ class LibraryRow:
             ),
             "update": self.update_option() if idle else None,
             "retry": retry,
-            "remove": self.remove_options() if idle else [],
+            "remove": self.remove_runtime_options() if idle else [],
         }
 
     # --- helpers ----------------------------------------------------------------------------
     def _mine(self) -> list[Job]:
-        return [job for job in self.jobs if job.target == self.model.id]
+        """Its own jobs, and the Prepare and Remove jobs of the models sharing its runtime."""
+        shared = self.family_ids
+        return [
+            j
+            for j in self.jobs
+            if j.target == self.model.id or (j.kind in _ROW_JOBS and j.target in shared)
+        ]
 
     def _state(self, mode: str) -> ModelModeState:
         return self.model.modes[mode]

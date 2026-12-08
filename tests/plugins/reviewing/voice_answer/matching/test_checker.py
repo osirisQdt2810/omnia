@@ -259,15 +259,41 @@ class TestLLMFeedback:
 
 class TestCoverageGrader:
     @pytest.mark.parametrize(
-        ("score", "ease"), [(1.0, 3), (0.8, 3), (0.79, 2), (0.5, 2), (0.49, 1), (0, 1)]
+        ("score", "ease"),
+        [
+            (1.0, 4),
+            (0.95, 4),
+            (0.94, 3),
+            (0.8, 3),
+            (0.79, 2),
+            (0.5, 2),
+            (0.49, 1),
+            (0, 1),
+        ],
     )
-    def test_marks(self, score, ease):
-        assert CoverageGrader(0.8, 0.5).ease_for(score) == ease
+    def test_the_default_marks_make_four_bands(self, score, ease):
+        assert CoverageGrader().ease_for(score) == ease
+
+    @pytest.mark.parametrize(
+        ("score", "ease"), [(0.3, 1), (0.4, 2), (0.6, 3), (0.9, 4)]
+    )
+    def test_each_mark_starts_its_band(self, score, ease):
+        assert CoverageGrader(0.4, 0.6, 0.9).ease_for(score) == ease
 
     def test_a_hard_mark_above_good_means_no_hard_band(self):
-        grader = CoverageGrader(0.6, 0.9)
+        grader = CoverageGrader(hard_from=0.9, good_from=0.6)
         assert grader.ease_for(0.7) == 3
         assert grader.ease_for(0.5) == 1
+
+    def test_an_easy_mark_below_good_means_no_good_band(self):
+        grader = CoverageGrader(good_from=0.8, easy_from=0.6)
+        assert grader.ease_for(0.8) == 4
+        assert grader.ease_for(0.7) == 2
+
+    def test_an_easy_mark_at_the_top_keeps_easy_for_full_coverage(self):
+        grader = CoverageGrader(easy_from=1.0)
+        assert grader.ease_for(1.0) == 4
+        assert grader.ease_for(0.99) == 3
 
     def test_status_waits_then_reports_the_measured_grade(self):
         grader = CoverageGrader()

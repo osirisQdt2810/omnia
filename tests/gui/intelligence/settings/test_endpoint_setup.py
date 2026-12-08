@@ -1240,3 +1240,134 @@ class TestTheGpuRow:
         )
 
         assert stops[0]["device"] == "gpu"
+
+
+def _whisper(size: str, mib: int, weights: str = "absent") -> dict:
+    """A Whisper size on faster_whisper's CPU runtime, prepared once for every size."""
+    return samples.model(
+        f"whisper-{size}",
+        "stt",
+        f"Whisper {size}",
+        mib,
+        {
+            "cpu": samples.mode(
+                env="prepared", env_mib=150, weights=weights, weights_mib=mib
+            )
+        },
+        family="Whisper",
+        size_label=size,
+    )
+
+
+#: faster_whisper's CPU runtime prepared (through Whisper base), only base's weights here.
+_WHISPERS = [
+    _whisper("large-v3", 3100),
+    _whisper("base", 145, weights="present"),
+    _whisper("small", 480),
+    _whisper("tiny", 75),
+]
+
+
+def _whisper_caps(models: list[dict]) -> str:
+    caps = ServerCapabilities.read(
+        samples.machine(),
+        samples.listing([_PREPARED[0], *models]),
+        samples.selection(_SERVED),
+        can_setup=True,
+    )
+    return f"caps({json.dumps({**caps.payload(), 'managed': True})});"
+
+
+#: Run the card's pending timers (its first job poll) and move the clock past the ask gap.
+_SETTLE = (
+    "timers.splice(0).forEach(function (fn) { fn(); });"
+    "const _now = Date.now; let _shift = 0; Date.now = function () { return _now() + _shift; };"
+    "function later(ms) { _shift += ms; }"
+)
+
+
+class TestEveryReadySizeIsOffered:
+    def test_a_prepared_runtime_lists_every_whisper_size_by_size(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _whisper_caps(_WHISPERS),
+            "out.push({stt: rowOf('stt'), groups: row('stt').querySelectorAll('optgroup')"
+            ".map(function (g) { return g.label; })});",
+        )
+
+        assert state["stt"]["options"] == [
+            "",
+            "whisper-tiny",
+            "whisper-base",
+            "whisper-small",
+            "whisper-large-v3",
+        ]
+        assert state["stt"]["labels"][1:] == [
+            "Whisper tiny — CPU · Downloads 75 MB",
+            "Whisper base — CPU · Ready",
+            "Whisper small — CPU · Downloads 480 MB",
+            "Whisper large-v3 — CPU · Downloads 3.1 GB",
+        ]
+        assert state["groups"] == ["Whisper"]
+
+
+class TestTheRowsFollowTheServer:
+    def test_opening_a_row_asks_again_and_keeps_an_unsaved_pick(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            _SETTLE,
+            "press('text', 'gpu'); choose('text', 'qwen3-1.7b');"
+            "later(5000);"
+            "const before = asked('endpoint_capabilities').length;"
+            "fire(row('text'), 'mousedown');"
+            "const asks = asked('endpoint_capabilities').length - before;"
+            # A second open right away asks nothing more.
+            "fire(row('text'), 'focus');"
+            "const again = asked('endpoint_capabilities').length - before;"
+            f"{_caps()}"
+            "out.push({asks: asks, again: again, value: rowOf('text').value,"
+            " pending: pending()});",
+        )
+
+        assert state["asks"] == 1 and state["again"] == 1
+        assert state["value"] == "qwen3-1.7b"
+        assert state["pending"].startswith("Not saved yet: qwen3-1.7b on GPU")
+
+    def test_a_finished_job_on_the_models_page_reads_the_card_again(
+        self, run_in_page, script
+    ):
+        # Only Whisper base prepared at first; the Models page then prepares the engine
+        # (a job), and once it ends the card's next read offers every size.
+        before, asks, after = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _whisper_caps([_whisper("base", 145, weights="present")]),
+            _SETTLE,
+            "out.push(rowOf('stt').options);"
+            "const n = asked('endpoint_capabilities').length;"
+            "window.__snModelLibrary({page: 'running', headline: '', busy: true});"
+            "window.__snModelLibrary({page: 'running', headline: '', busy: false});"
+            "out.push(asked('endpoint_capabilities').length - n);"
+            f"{_whisper_caps(_WHISPERS)}"
+            "out.push(rowOf('stt').options);",
+        )
+
+        assert before == ["", "whisper-base"]
+        assert asks == 1
+        assert after == [
+            "",
+            "whisper-tiny",
+            "whisper-base",
+            "whisper-small",
+            "whisper-large-v3",
+        ]

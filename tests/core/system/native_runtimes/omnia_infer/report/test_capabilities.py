@@ -1,5 +1,6 @@
 """What an omnia-infer 0.6 endpoint offers to pick (``ServerCapabilities``): its modes, its
-PREPARED models per kind and mode, each Ready or "downloads N MB", and what it serves.
+PREPARED models per kind and mode, each Ready or "downloads N MB", and what it serves. Under
+0.7.5 a runtime is its engine's: every size of a family on a prepared engine is offered.
 """
 
 from __future__ import annotations
@@ -8,7 +9,7 @@ from omnia.core.language.i18n import set_language
 from omnia.core.system.native_runtimes.omnia_infer.report import ServerCapabilities
 from tests.core.system.native_runtimes.omnia_infer.report import samples
 
-#: ``/admin/models?prepared=true`` as the server answers it: per mode, only what is prepared.
+#: ``/admin/models`` as the server answers it, trimmed to what each test reads.
 _PREPARED = [
     samples.model(
         "qwen3-4b",
@@ -111,6 +112,72 @@ class TestOffered:
         assert set(_caps().models) == {"text", "stt"}
 
 
+def _whisper(
+    size: str, mib: int, weights: str = "absent", env: str = "prepared"
+) -> dict:
+    """One Whisper size on faster_whisper's CPU runtime (the same for every size)."""
+    return samples.model(
+        f"whisper-{size}",
+        "stt",
+        f"Whisper {size}",
+        mib,
+        {"cpu": samples.mode(env=env, env_mib=150, weights=weights, weights_mib=mib)},
+        family="Whisper",
+        size_label=size,
+    )
+
+
+class TestAFamilyOnAPreparedRuntime:
+    """Prepared once (Whisper base, say), the engine's CPU runtime serves every size: each is
+    offered, Ready when its weights are here, else what its pick downloads."""
+
+    def _caps(self) -> ServerCapabilities:
+        listing = samples.listing(
+            [
+                _whisper("large-v3", 3100),
+                _whisper("base", 145, weights="present"),
+                samples.MODELS[5],  # Piper: another kind, not prepared
+                _whisper("small", 480),
+                _whisper("tiny", 75),
+            ]
+        )
+        return ServerCapabilities.read(
+            samples.machine(), listing, samples.selection(), can_setup=True
+        )
+
+    def test_every_size_is_listed_together_smallest_first(self):
+        offered = self._caps().offered("cpu", "stt")
+
+        assert [m.id for m in offered] == [
+            "whisper-tiny",
+            "whisper-base",
+            "whisper-small",
+            "whisper-large-v3",
+        ]
+        assert {m.family for m in offered} == {"Whisper"}
+
+    def test_base_is_ready_and_the_others_say_what_they_download(self):
+        marks = {
+            m["id"]: m["mark"] for m in self._caps().payload()["models"]["stt"]["cpu"]
+        }
+
+        assert marks == {
+            "whisper-tiny": "Downloads 75 MB",
+            "whisper-base": "Ready",
+            "whisper-small": "Downloads 480 MB",
+            "whisper-large-v3": "Downloads 3.1 GB",
+        }
+
+    def test_a_runtime_not_prepared_offers_none_of_them(self):
+        listing = samples.listing([_whisper("tiny", 75, env="not_prepared")])
+
+        caps = ServerCapabilities.read(
+            samples.machine(), listing, samples.selection(), can_setup=True
+        )
+
+        assert caps.offered("cpu", "stt") == ()
+
+
 class TestPayload:
     def test_the_card_reads_models_per_kind_and_mode(self):
         payload = _caps().payload()
@@ -128,6 +195,7 @@ class TestPayload:
             "recommended": False,
             "default": False,
             "language": "",
+            "family": "",
         }
         assert payload["selection"]["models"]["text"] == [
             {"model": "qwen3-4b", "mode": "gpu", "loaded": False}

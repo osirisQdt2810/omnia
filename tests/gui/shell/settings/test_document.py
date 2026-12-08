@@ -917,6 +917,41 @@ class TestBandsPayload:
         with pytest.raises(ValueError, match=message):
             Bands(title="t", cutoffs=kwargs["cutoffs"], bands=bands)
 
+    def test_a_toggled_band_needs_its_on_value(self):
+        with pytest.raises(ValueError, match="on value"):
+            Band("a", "A")
+
+    def test_fixed_bands_need_no_fields_and_carry_none(self):
+        spec = Bands(
+            title="Track",
+            cutoffs=("low", "mid"),
+            bands=(Band("", "A", tone="danger"), Band("", "B"), Band("", "C")),
+        )
+        fields = [
+            ConfigField("low", "Low", "float", 0.2, "", (), 0.0, 1.0),
+            ConfigField("mid", "Mid", "float", 0.5, "", (), 0.0, 1.0, bands=spec),
+        ]
+        (track,) = self._payloads(fields)
+
+        assert all(band.fixed for band in spec.bands)
+        assert track["control"] == "bands"
+        assert [
+            (b["key"], b["label"], b["fixed"], b["help"], b["tone"])
+            for b in track["bands"]
+        ] == [
+            ("", "A", True, "", "danger"),
+            ("", "B", True, "", ""),
+            ("", "C", True, "", ""),
+        ]
+
+
+def _voice_answer_rows(values):
+    from omnia.core.components.config.schema import schema_from_model
+    from omnia.gui.shell.settings.form.fields import field_payloads
+    from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+
+    return field_payloads(schema_from_model(VoiceAnswerSettings), values)
+
 
 #: The values the settings track was designed against: Again below 0.4, pass at 0.9, Easy only
 #: for a perfect answer.
@@ -958,6 +993,9 @@ class TestTypedAccuracyDrawsOneBandsTrack:
             "success",
             "info",
         ]
+        # Every band keeps its switch to "No" (Voice Answer's bands are fixed; these are not).
+        assert [b["fixed"] for b in track["bands"]] == [False] * 4
+        assert track["offLabel"] == "No"
 
     def test_the_stored_values_reach_the_payload(self):
         track = _typed_accuracy_rows({**_LIVE, "pass_ease": "no"})[0]
@@ -972,7 +1010,7 @@ _NEEDS_NODE = pytest.mark.skipif(
 )
 
 
-def _drive(values, steps=(), closable=True):
+def _drive(values, steps=(), closable=True, rows_of=None):
     """Open the shipped `bandsControl` on Typing Accuracy's real payload and apply `steps`.
 
     The payload is built by Python from the real model, so a test cannot pass against a shape
@@ -989,10 +1027,12 @@ def _drive(values, steps=(), closable=True):
       track's resize observer, as a real layout would.
 
     ``closable=False`` clears ``topClosedValue``, giving a track whose top band cannot close.
+    ``rows_of`` builds the payload from another real model (Typing Accuracy's by default).
 
     Returns what Save would write (``values``), plus each handle, box and segment as drawn.
     """
-    (track,) = [r for r in _typed_accuracy_rows(values) if r["control"] == "bands"]
+    rows = (rows_of or _typed_accuracy_rows)(values)
+    (track,) = [r for r in rows if r["control"] == "bands"]
     if not closable:
         track["topClosedValue"] = None
     script = _DOM_STUB + _extract("bandsControl") + f"""
@@ -1018,9 +1058,9 @@ for (const step of {json.dumps(list(steps))}) {{
   }} else if (kind === "blur") {{
     boxes[i]._on.blur();
   }} else if (kind === "click") {{
-    segs[i]._on.click();
+    segs[i]._on.click && segs[i]._on.click();
   }} else if (kind === "chip") {{
-    chips[i]._on.click();
+    chips[i]._on.click && chips[i]._on.click();
   }} else if (kind === "overflow") {{
     segs[i].scrollWidth = 40;
     segs[i].clientWidth = 20;
@@ -1035,7 +1075,7 @@ console.log(JSON.stringify({{
   handles: handles.map((h) => ({{left: h.style.left, text: h.attrs["aria-valuetext"],
                                   label: h.attrs["aria-label"]}})),
   boxes: boxes.map((b) => ({{value: b.value, placeholder: b.placeholder || ""}})),
-  segs: segs.map((s) => ({{text: textOf(s), hidden: s.hidden, type: s.type,
+  segs: segs.map((s) => ({{text: textOf(s), hidden: s.hidden, type: s.type, tag: s.tag,
                            pressed: s.attrs["aria-pressed"], label: s.attrs["aria-label"],
                            left: s.style.left, width: s.style.width,
                            tone: s.attrs["data-tone"] || "", fit: s.attrs["data-fit"]}})),
@@ -1057,6 +1097,37 @@ console.log(JSON.stringify({{
 def _cutoffs(read):
     v = read["values"]
     return (v["again_threshold"], v["threshold"], v["high_threshold"])
+
+
+@_NEEDS_NODE
+class TestAFixedBandTrack:
+    """Voice Answer's bands always grade: nothing on the track switches one to "No"."""
+
+    _STORED = {"hard_from": 0.5, "good_from": 0.8, "easy_from": 0.95}
+
+    def _drive(self, steps=()):
+        return _drive(self._STORED, steps, rows_of=_voice_answer_rows)
+
+    def test_the_bands_are_drawn_without_a_switch(self):
+        read = self._drive()
+
+        assert [s["text"] for s in read["segs"]] == ["Again", "Hard", "Good", "Easy"]
+        # Not buttons, and nothing pressed or unpressed (JSON drops what the page never set).
+        assert {(s["tag"], s.get("pressed")) for s in read["segs"]} == {("div", None)}
+        assert {(c.get("type"), c.get("pressed")) for c in read["chips"]} == {
+            (None, None)
+        }
+
+    def test_a_click_changes_nothing_and_only_the_cutoffs_are_saved(self):
+        read = self._drive([["click", 1], ["chip", 2]])
+
+        assert read["values"] == self._STORED
+        assert [s["text"] for s in read["segs"]] == ["Again", "Hard", "Good", "Easy"]
+
+    def test_its_handles_still_drag(self):
+        read = self._drive([["drag", 2, 95, [90]]])
+
+        assert read["values"]["easy_from"] == 0.9
 
 
 @_NEEDS_NODE

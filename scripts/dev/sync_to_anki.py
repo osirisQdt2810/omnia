@@ -13,7 +13,8 @@ What it does, in order:
 2. **Checks the clone is complete** — ``vendor/universal`` (committed) must be there, because
    the add-on's third-party deps come from it at runtime and Anki never pip-installs. If it is
    missing (a sparse or partial clone), it re-vendors via ``scripts.packaging.vendor_deps``.
-3. **Assembles the add-on** into ``addons21/omnia`` via :mod:`scripts.packaging.install_addon` —
+3. **Assembles the add-on** into ``addons21/omnia`` via :mod:`scripts.packaging.install_addon`
+   (its ``user_files/models`` a link to the repo's ``models/``, where omnia-infer's weights go) —
    links where the OS allows (edits are live), junctions + copies on a Windows box without
    Developer Mode.
 4. **Tells you whether Anki is running**, since add-ons are only (re)loaded at startup.

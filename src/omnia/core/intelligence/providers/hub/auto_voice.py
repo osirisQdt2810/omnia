@@ -42,6 +42,14 @@ class AutoVoiceMap:
     def __init__(self, mapping: Mapping[str, str]) -> None:
         self._mapping = mapping
 
+    def languages(self) -> list[str]:
+        """The languages that have a voice, sorted: a mapping with no provider speaks none."""
+        return sorted(
+            lang
+            for lang, value in self._mapping.items()
+            if split_provider_voice(value)[0]
+        )
+
     def resolve(self, lang: str, *, reason: object = "") -> tuple[str, str]:
         """Resolve the Auto-detect ``(provider, voice)`` for a language code.
 

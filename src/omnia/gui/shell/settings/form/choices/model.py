@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.hub.views import ModelSources, ProviderOffer
-from omnia.core.intelligence.providers.presets import AIChoice
+from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.components.config import ConfigRepository
@@ -53,6 +53,9 @@ class ModelChoices:
     #: Reads a stored ``(kind, choice)`` as the hub does: a deleted local engine's choice as
     #: the endpoint that runs it now (``LegacyChoiceTranslator.of_kind``). None: as stored.
     translate: Optional[Callable[[str, AIChoice], AIChoice]] = None
+    #: The languages ``[tts.auto_voices]`` gives a voice: Auto-detect is a feature's sound
+    #: choice only while there is one (:meth:`preset_sources`).
+    auto_voices: tuple[str, ...] = ()
 
     @classmethod
     def read(cls, repo: ConfigRepository) -> ModelChoices:
@@ -61,6 +64,7 @@ class ModelChoices:
         Never raises: a form that cannot list them still opens, its model fields offering the
         shipped providers, and Save still works.
         """
+        from omnia.core.intelligence.providers.hub.auto_voice import AutoVoiceMap
         from omnia.core.intelligence.providers.hub.views import endpoint_kinds_reader
         from omnia.core.intelligence.providers.hub.views.accounts import default_models
         from omnia.core.intelligence.providers.infer.legacy_choices import (
@@ -79,7 +83,7 @@ class ModelChoices:
         served = {
             (endpoint, kind): tuple(llm.endpoint_models(endpoint, kind))
             for endpoint in endpoints
-            for kind in ("text", "image", "stt")
+            for kind in ("text", "image", "stt", "tts")
         }
         return cls(
             endpoints=endpoints,
@@ -88,10 +92,18 @@ class ModelChoices:
             offer=ProviderOffer(llm, tts, stt),
             endpoint_kinds=endpoint_kinds_reader(repo),
             translate=LegacyChoiceTranslator(repo).of_kind,
+            auto_voices=tuple(AutoVoiceMap(tts.auto_voices).languages()),
         )
 
-    def sources(self, kind: str, *, offers_default: bool = False) -> ModelSources:
-        """What a field choosing a ``kind`` model offers (Omnia's default only if asked)."""
+    def sources(
+        self,
+        kind: str,
+        *,
+        offers_default: bool = False,
+        auto_voices: tuple[str, ...] = (),
+    ) -> ModelSources:
+        """What a field choosing a ``kind`` model offers (Omnia's default only if asked, and
+        Auto-detect for ``auto_voices``' languages)."""
         inherited = None
         if offers_default:
             default = self.defaults.get(kind, {})
@@ -111,6 +123,17 @@ class ModelChoices:
             endpoint_models=lambda endpoint: self.served.get((endpoint, kind), ()),
             kind=kind,
             remote_models=_curated(kind),
+            auto_voices=auto_voices,
+        )
+
+    def preset_sources(self, kind: str) -> ModelSources:
+        """What a feature's own ``kind`` choice offers (ADR-034): Omnia's default first, and
+        for sound (``tts``) Auto-detect while ``[tts.auto_voices]`` gives a language a voice.
+        """
+        return self.sources(
+            kind,
+            offers_default=True,
+            auto_voices=self.auto_voices if kind == "tts" else (),
         )
 
     def shown(self, kind: str, raw: Mapping[str, Any]) -> dict[str, str]:
@@ -140,6 +163,8 @@ class ModelChoices:
         What a posted choice is checked against: a name the control never offered here (a
         removed endpoint, a payload made up) would only fail later, when a call builds it.
         """
+        if kind == "tts" and provider == AUTO_VOICES:
+            return bool(self.auto_voices)
         return provider in _registry(kind) or provider in self.endpoints
 
 

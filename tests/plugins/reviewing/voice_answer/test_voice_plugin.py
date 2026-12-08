@@ -17,6 +17,7 @@ from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
 from omnia.plugins.reviewing.voice_answer.reviewer.shortcut import (
     ReviewerShortcut,
     normalise_shortcut,
@@ -138,6 +139,14 @@ class TestWhatItSays:
         assert "Sentence embedding" in str(tooltip)
         assert "nhúng câu (sentence embedding)" in tooltip.vi
         assert "offline and free" not in str(tooltip)
+
+    def test_the_usage_line_says_to_pick_a_speech_model(self):
+        usage = VoiceAnswerPlugin.usage
+
+        for half in (str(usage), usage.vi):
+            assert "Native runtimes" not in half and "Runtime cục bộ" not in half
+        assert "AI → Settings → Speech" in str(usage)
+        assert "AI → Cài đặt → Giọng nói" in usage.vi
 
 
 class TestLifecycle:
@@ -403,11 +412,17 @@ class TestGrading:
         assert real.final == 2
         assert ease.decide(card, 3, ease_max=4).final == 3  # consumed
 
-    def test_full_coverage_is_good_never_easy(self, env):
+    def test_full_coverage_is_easy(self, env):
         env.enable(grade_from_coverage=True)
         env.stt.text = "It will pay off in the long run."
         self._speak(env)
-        assert env.ctx.ease.decide(env.bridge.card, 4, ease_max=4).final == 3
+        assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).final == 4
+
+    def test_the_three_marks_reach_the_grader(self, env):
+        env.enable(
+            grade_from_coverage=True, hard_from=0.4, good_from=0.6, easy_from=0.9
+        )
+        assert env.plugin._grader == CoverageGrader(0.4, 0.6, 0.9)
 
     def test_an_answer_side_re_record_on_a_typing_card_is_never_graded(self, env):
         bridge = FakeBridge(box=True, side="answer")

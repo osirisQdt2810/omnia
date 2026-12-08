@@ -1,6 +1,7 @@
 """Tier 2 of the spoken-answer check: similarity of MEANING, from sentence embeddings (pure).
 
-Optional and off by default, because it needs the local ``speech`` runtime and a ~90 MB model.
+Optional and off by default, because it needs a Sentence embedding model ("MiniLM") served by
+an endpoint: omnia-infer, or another one with embeddings, chosen in 🔑 Keys.
 What it adds over Tier 1 is paraphrase: "over time" for "in the long run", "it pays for itself"
 for "pay off". Two numbers come out of one embedding call:
 
@@ -9,7 +10,7 @@ for "pay off". Two numbers come out of one embedding call:
   at or above ``threshold`` the phrase is counted as covered "by meaning".
 
 The embedder is injected (:class:`omnia.core.intelligence.providers.base.Embedder`, handed out by
-the provider hub), so this module never imports the runtime and tests pass a fake. The model
+the provider hub), so this module never calls the endpoint itself and tests pass a fake. The model
 (all-MiniLM-L6-v2) is English, so the check runs for English answers only.
 """
 

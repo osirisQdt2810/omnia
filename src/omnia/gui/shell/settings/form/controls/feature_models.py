@@ -59,6 +59,7 @@ SAVED = Text("Saved", "Đã lưu")
 KIND_LABELS = {
     "text": Text("Text", "Văn bản"),
     "image": Text("Image", "Hình ảnh"),
+    "tts": Text("Sound", "Âm thanh"),
     "stt": Text("Speech", "Giọng nói"),
 }
 
@@ -71,6 +72,7 @@ ROW_LABEL = Text("Model", "Model")
 ROW_LABELS = {
     "text": Text("Text model", "Model văn bản"),
     "image": Text("Image model", "Model ảnh"),
+    "tts": Text("Sound model", "Model âm thanh"),
     "stt": Text("Speech model", "Model giọng nói"),
 }
 #: The rest of a model row's help, after what the feature does with it (behind its ⓘ).
@@ -151,7 +153,7 @@ class FeatureModels:
                     "value": models.shown(
                         need.kind, canonical(preset.choice(need.kind).to_raw())
                     ),
-                    "sources": models.sources(need.kind, offers_default=True).payload(),
+                    "sources": models.preset_sources(need.kind).payload(),
                 }
                 for need in self.needs
             ],
@@ -227,7 +229,7 @@ class FeatureModels:
             "section": "",
             "owner": self.owner,
             "value": dict(value),
-            "sources": models.sources(need.kind, offers_default=True).payload(),
+            "sources": models.preset_sources(need.kind).payload(),
             "labels": ModelSources.labels(),
         }
 

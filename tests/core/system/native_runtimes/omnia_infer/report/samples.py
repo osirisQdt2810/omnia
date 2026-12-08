@@ -5,7 +5,9 @@ The library holds a model in every state the model list draws: prepared for one 
 missing the other (Qwen3 4B), not prepared in two modes (Qwen3 1.7B), blocked in both (Gemma,
 SDXL), a CPU-only one (Whisper), one with a runtime update (Kokoro), one whose Prepare failed
 (Piper), one preparing (MiniLM), and one with no build here at all (hidden). The two Qwen3
-sizes are one family ("Qwen3 Instruct"); Whisper is a family with one size on this computer.
+sizes are one family ("Qwen3 Instruct") whose sizes report different runtimes in both modes, as
+sizes on two engines would (a ``[backends]`` choice): each keeps its own Prepare. Whisper is a
+family with one size on this computer.
 """
 
 from __future__ import annotations

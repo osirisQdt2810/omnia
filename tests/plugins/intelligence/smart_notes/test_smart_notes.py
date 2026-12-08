@@ -16,6 +16,7 @@ from omnia.core.components.config.models import (
     TTSSettings,
 )
 from omnia.core.intelligence.providers import ProviderError, ProviderHub
+from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice
 from omnia.plugins.intelligence.smart_notes.authoring import (
     AutoSmartDep,
     AutoSmartField,
@@ -1944,6 +1945,10 @@ class _StubHub:
     def tts_speed(self):
         """The central pace every field falls back to; 1.0 is the voice's own."""
         return 1.0
+
+    def sound_choice(self):
+        # Smart Notes' Sound row on Auto-detect, as before the row existed.
+        return AIChoice(AUTO_VOICES)
 
     def resolve_auto_voice(self, lang: str, *, reason: str = ""):
         if lang not in self._auto_voices:

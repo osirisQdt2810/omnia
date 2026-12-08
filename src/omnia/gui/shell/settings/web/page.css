@@ -701,9 +701,10 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field:not(:last-child):not(.omnia-field-end) { border-bottom: 0; }
 /* The row holding an open dropdown lifts above the rows after it. Each field isolates, so
    without this the list is painted over by whatever comes next in the column. Each overlay
-   that can open in a row (a dropdown, the model menu, an ⓘ) owns its own class, so one
-   closing never lowers the row under another that is still open. */
-.omnia-field.omnia-raised, .omnia-field.omnia-raised-menu, .omnia-field.omnia-raised-info {
+   that can open in a row (a dropdown, an ⓘ) owns its own class, so one closing never lowers
+   the row under another that is still open. The model menu needs none: its levels are drawn in
+   a layer on <body> (web/model-menu.css). */
+.omnia-field.omnia-raised, .omnia-field.omnia-raised-info {
   z-index: 40;
 }
 /* Kept in the markup, drawn by nothing: rows do not light up on hover. */
@@ -1115,6 +1116,8 @@ body {
   content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
 }
 .omnia-bands-chip[hidden] { display: none; }
+/* A fixed band always acts: no switch, so no pointer promising one. */
+.omnia-bands-seg[data-fixed], .omnia-bands-chip[data-fixed] { cursor: default; }
 /* A chip and the ⓘ saying what its band means, hidden together with the band. */
 .omnia-bands-chip-item { display: inline-flex; align-items: center; }
 .omnia-bands-chip-item[hidden] { display: none; }
