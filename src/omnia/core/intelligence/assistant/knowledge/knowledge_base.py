@@ -229,13 +229,22 @@ class KnowledgeBase:
             top=scores[0][1] if scores else 0.0,
         )
 
-    def passage(self, passage_id: str) -> Optional[Passage]:
-        """The guide or code passage with ``passage_id``, or None."""
+    def passage(self, passage_id: str, language: str = "") -> Optional[Passage]:
+        """The guide or code passage with ``passage_id``, or None; in ``language`` when its
+        page has that translation (a follow-up asked in the other language)."""
         for corpus in (self._guides, self._code):
-            found = corpus.state().passages.get(passage_id)
+            state = corpus.state()
+            found = state.passages.get(passage_id)
             if found is not None:
-                return found
+                shown = state.retriever.variant(found, language) if language else None
+                return shown or found
         return None
+
+    def rarity(self, word: str) -> float:
+        """How rare ``word`` (as :meth:`Tokenizer.words` gives it) is in the guides: its idf,
+        the most a word can weigh when no guide uses it (how much sharing a word says,
+        :mod:`..answering.follow_up`)."""
+        return self._guides.state().retriever.index.idf(word)
 
     def section(self, ref: SourceRef) -> list[Passage]:
         """Every passage of ``ref``'s section, in every language (what a citation covers)."""

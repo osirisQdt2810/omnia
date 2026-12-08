@@ -34,6 +34,16 @@ class TestScores:
 
         assert [doc for doc, _score in ranked] == [1, 2]
 
+    def test_a_weight_scales_its_terms_part_of_the_score(self):
+        index = Bm25Index([["a", "b"], ["b", "c", "c"]])
+        b_part = dict(index.scores(["b"]))
+        c_part = dict(index.scores(["c"]))
+
+        scores = dict(index.scores(["b", "c"], {"c": 0.5}))
+
+        assert scores[0] == pytest.approx(b_part[0])
+        assert scores[1] == pytest.approx(b_part[1] + 0.5 * c_part[1])
+
     def test_a_repeated_query_term_counts_once(self):
         index = Bm25Index([["a"], ["b"]])
 

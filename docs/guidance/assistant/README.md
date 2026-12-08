@@ -54,8 +54,10 @@ You ask how two features work together, then about one of your decks.
 - **Model** chooses the text model that answers and the speech recognition the microphone uses.
 - Never chosen, it uses this computer's omnia-infer (the [endpoint](../glossary/README.md#endpoint) you added for it in **🔑 Keys**) when it has a text model and is not stopped;
   otherwise [Omnia’s default](../glossary/README.md#omnias-default) text model.
-- A short follow-up ("and in Auto mode?") is read with your previous question. **Clear the thread**
-  starts over.
+- A follow-up keeps the conversation's topic: a question that names no feature ("what is that step
+  for?", "and in Auto mode?") is answered about what your previous questions were about, and the
+  sources of the last answer are read again. Name another feature to change topic; **Clear the
+  thread** starts over.
 
 ### Ask by voice
 
@@ -90,6 +92,7 @@ You ask how two features work together, then about one of your decks.
 | *Set up a model in AI settings …* | Press **Open AI settings**: install [omnia-infer](../glossary/README.md#omnia-infer) (local) and add it in **🔑 Keys**, or add a [provider](../glossary/README.md#provider) key. Then **Choose a model**. |
 | *omnia-infer is stopped — press Restart …* | Press **Restart** in *AI settings* → **[Native runtimes](../glossary/README.md#native-runtimes)**, or pick another **Model**. |
 | *The model could not be reached* | No internet, an expired key, or a busy server. Try again later. |
+| *… The model wrote no answer* | The model spent its whole reply thinking. Ask again, or choose another **Model**. |
 | *I can only help with Omnia and Anki* for a real Omnia question | Name the feature ("in Auto Flip, …") or ask more fully. |
 | *Omnia's guides don't say* | Open the sections offered under it, or ask about the feature's settings. |
 | *The answer couldn't be matched to its sources* | Ask again, naming each feature. Or open the sections offered under it. |

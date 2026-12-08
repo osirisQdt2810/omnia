@@ -156,6 +156,14 @@ class TestStreaming:
         assert not [e for e in events if isinstance(e, Chunk)]
         assert events[-1].reply.kind is ReplyKind.UNKNOWN
 
+    def test_a_reply_of_thinking_only_is_a_model_failure(self, tmp_path):
+        service, _hub = _service(tmp_path, _Stream(["<think>", "the timer is…"]))
+
+        reply = _events(service, "How do I pause Auto Flip?")[-1].reply
+
+        assert reply.kind is ReplyKind.OFFLINE
+        assert str(reply.detail).startswith("The model wrote no answer")
+
     def test_a_scratchpad_is_never_streamed(self, tmp_path):
         pieces = ["<think>", "plan the answer", "</think>\n\n", _GOOD]
         service, _hub = _service(tmp_path, _Stream(pieces))
