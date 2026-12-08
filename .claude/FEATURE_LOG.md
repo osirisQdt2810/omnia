@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-08 — The Assistant explains how things work from code; answer budget; thinking-only replies fail loudly (PR #298; ADR-081)
+
+**What:** the agent's answer budget follows the conversation (500..3000 tokens of an assumed 8192 window) instead of a flat 500; a length-stopped stream with only reasoning raises `ProviderError`; the support check reads a cited text as Vietnamese only at ≥10% accented words; a tool result that repeats a section already in the prompt is sent as a reference; the prompt answers what the sources cover and explains "how it works" from code and guides with citations; fallback suggestions are de-duplicated.
+**Why:** a reasoning model spent the whole 500-token cap thinking and the Assistant answered "Omnia's guides don't say" to a question its code answers.
+**Files:** `core/intelligence/assistant/agent/{policy,loop}.py`, `core/intelligence/assistant/answering/{agentic,grounding}.py`, `core/intelligence/assistant/answering/prompting/{builder,source_ledger}.py`, `core/intelligence/assistant/guard/support_check.py`, `core/intelligence/assistant/service.py`, `core/intelligence/providers/llm/openai_compatible/stream_decoder.py`.
+**How to verify:** `pytest tests/core/intelligence/assistant/answering/test_how_it_works.py -q`; in Anki ask the Assistant how Voice Answer grades: a cited answer, not "the guides don't say".
+**Notes / rollback:** the 8192 window is an assumption until each model's real context window is read (follow-up).
+
+---
+
 ## 2026-12-08 — Installed models: omnia-infer 0.8 (no selection, on-demand loading, GPU packing) + Omnia Keys download/remove (infer PR #33, Omnia PR #294; ADR-080)
 
 **What:** omnia-infer 0.8.0 serves every installed model on demand (no selection), mode by the `X-Omnia-Mode` header, packing models onto at most `max_gpus` GPUs with bounded offload and FIFO draining waits. Omnia's 🔑 Keys card downloads ("⬇ Download · size") and removes (a 🗑 on each installed row of the open list) models; every other picker lists installed models only; Sound is Provider → Model → Voice; removal falls back every place that used the model (`ModelUsages` + `Component.model_places`/`without_model`).
