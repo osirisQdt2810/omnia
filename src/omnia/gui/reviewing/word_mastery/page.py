@@ -8,7 +8,10 @@ answers the page's ops:
 
 * ``note_type`` — one note type's editor, when the page first shows it;
 * ``checks`` — its setup check, on the page's edit of it, as the learner changes it;
-* ``help`` — a setting's, a term's or the glossary's explanation, read in the page;
+* ``help`` — a setting's explanation, read in the page;
+* ``guide-link`` — a term's link, or the Terms button: the shared glossary, read in the guide
+  viewer at the term, with the way back (over this pane in the settings window, in a guide
+  window of its own beside a page that is a window itself);
 * ``save`` — the check, then the write, sent as each change is made;
 * ``revert`` — the page drawn anew from what is stored (after the settings window's Undo put
   back what a save replaced).
@@ -28,6 +31,7 @@ from typing import Any, Optional
 
 from omnia.core.language import i18n
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
+from omnia.gui.reviewing.word_mastery.help import HELP_PAGE
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
 from omnia.gui.shell.kit.assets import (
     auto_save,
@@ -89,11 +93,12 @@ class MemoryStagesPage(EmbeddedPage):
         )
 
     def ops(self) -> Mapping[str, PageOp]:
-        """A note type's editor, its check, an explanation, a save, and a redraw."""
+        """A note type's editor, its check, an explanation, a term, a save, and a redraw."""
         return {
             "note_type": self._on_note_type,
             "checks": self._on_checks,
             "help": self._on_help,
+            "guide-link": self._on_guide_link,
             "save": self._on_save,
             "revert": self._on_revert,
         }
@@ -116,6 +121,26 @@ class MemoryStagesPage(EmbeddedPage):
             i18n.language(),
             data.get("shown"),
         )
+
+    def _on_guide_link(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Open the shared glossary where a term's link points, as a guide's link opens it.
+
+        The link is read from Memory Stages' guide page (``HELP_PAGE``), so it is checked and
+        placed (tab, heading) by the guide catalog like any guide's. In the settings window the
+        page it leads to is read over this pane, with the way back to it; in a window of its
+        own, a guide window opens beside it, deferred off this bridge callback.
+        """
+        href = str(data.get("href", ""))[:500]
+        if self._host.show_guide_link is not None:
+            self._host.show_guide_link(HELP_PAGE, href)
+            return {}
+        from aqt.qt import QTimer
+
+        from omnia.gui.shell.guides.dialog import open_guide_link
+
+        parent = self._host.parent_widget()
+        QTimer.singleShot(0, lambda: open_guide_link(HELP_PAGE, href, parent))
+        return {}
 
     def _on_save(self, data: dict[str, Any]) -> dict[str, Any]:
         """Check, then write; what is stored is read again once it is written.

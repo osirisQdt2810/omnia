@@ -237,3 +237,76 @@ class TestTheWayBack:
 
         assert opened._back.visible is False
         assert opened._document.path == "x/README.md"
+
+
+class TestALinkFromAPageThatIsAWindow:
+    """Memory Stages' settings opened as a window: a term opens the glossary in a guide window."""
+
+    @pytest.fixture
+    def opener(self, monkeypatch, tmp_path: Path):
+        from tests.gui.aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        from omnia.core.language.guides import GuideCatalog
+        from omnia.gui.shell.guides import dialog as module
+
+        opened: list = []
+        browsed: list = []
+
+        class _Window:
+            def __init__(self, catalog, document, *, title, parent=None) -> None:
+                self.document, self.title, self.parent = document, title, parent
+                self.place = None
+                self.shown = False
+                opened.append(self)
+
+            def show_place(self, section: int, heading: int) -> None:
+                self.place = (section, heading)
+
+            def show(self) -> None:
+                self.shown = True
+
+        monkeypatch.setattr(module, "GuideDialog", _Window)
+        monkeypatch.setattr(module.anki_compat, "open_external_url", browsed.append)
+        (tmp_path / "glossary").mkdir()
+        (tmp_path / "glossary" / "README.md").write_text(
+            "# Terms\n\n## Anki\n\n### Note\n\nN.\n\n## Omnia · Memory Stages\n\n"
+            "### Role\n\nR.\n\n### Stage\n\nS.\n",
+            encoding="utf-8",
+        )
+        (tmp_path / "memory-stages").mkdir()
+        (tmp_path / "memory-stages" / "README.md").write_text(
+            "# Memory Stages\n", encoding="utf-8"
+        )
+        catalog = GuideCatalog(tmp_path)
+
+        def open_link(href: str):
+            return module.open_guide_link(
+                "memory-stages/README.md", href, "the window", catalog=catalog
+            )
+
+        return open_link, opened, browsed
+
+    def test_a_term_opens_the_glossary_on_its_tab_at_the_term(self, opener):
+        open_link, opened, _browsed = opener
+        i18n.set_language("en")
+
+        window = open_link("../glossary/README.md#stage")
+
+        assert opened == [window]
+        assert window.document.path == "glossary/README.md"
+        assert window.title == "Terms" and window.parent == "the window"
+        assert window.place == (1, 1) and window.shown is True
+
+    def test_a_web_link_opens_the_browser_instead(self, opener):
+        open_link, opened, browsed = opener
+
+        assert open_link("https://example.com") is None
+        assert opened == [] and browsed == ["https://example.com"]
+
+    @pytest.mark.parametrize("href", ["../../secret.md", "javascript:x", "nope.md"])
+    def test_a_link_that_goes_nowhere_opens_nothing(self, opener, href):
+        open_link, opened, browsed = opener
+
+        assert open_link(href) is None
+        assert opened == [] and browsed == []

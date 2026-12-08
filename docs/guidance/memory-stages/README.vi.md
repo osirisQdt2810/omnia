@@ -63,7 +63,7 @@ và hai card template: *Meaning → Word* (mặt trước `{{Meaning}}`) và *Sy
 | Sau kỳ nghỉ | dưới 75% | lại bốn lựa chọn | bấm một |
 
 Vào ngày đến hạn, thẻ ở quanh 90%. Một lần Again đưa các lựa chọn trở lại tới khi học lại xong.
-Memory Stages còn báo cho card template một giai đoạn: *meaning* lúc đầu, *usage* từ khi
+Memory Stages còn báo cho card template một [giai đoạn](../glossary/README.vi.md#giai-đoạn): *meaning* lúc đầu, *usage* từ khi
 [stability](../glossary/README.vi.md#fsrs-stability-và-retrievability) đạt 4 ngày và 80%, *transfer*
 từ 21 ngày và 85%. Template của riêng bạn có thể đi theo nó ([Cho người viết template](templates.vi.md)).
 
@@ -113,4 +113,5 @@ quan hệ của nó chờ tới ngày mai.
 - *Tools → Omnia* → **Memory Stages**, trong mục **Reviewing**: công tắc, [note type](../glossary/README.vi.md#note-type), vai trò và
   các ngưỡng.
 - [Thiết lập một note type](setup.vi.md): mỗi vai trò và field cần gì, và phần kiểm tra nói gì.
-- **Thuật ngữ**, ở góc trên bên phải trang của nó: mọi thuật ngữ trang dùng.
+- **Thuật ngữ**, ở góc trên bên phải trang của nó: các thuật ngữ của nó trong
+  [bảng thuật ngữ](../glossary/README.vi.md#omnia--memory-stages) chung, có nút quay lại trang.

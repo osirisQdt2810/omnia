@@ -123,3 +123,13 @@ class GuideOps:
         self._window.eval_js(
             f"window.omniaSettings.showGuide({json.dumps(plugin_id)});"
         )
+
+    def show_guide_link(self, pane_id: str, path: str, href: str) -> None:
+        """Follow a framed page's guide link over its pane ``pane_id`` (Memory Stages' terms).
+
+        The page asks for it as a guide's own link does (``guide-link``, :meth:`on_guide_link`),
+        read from the guide page at ``path``: the page it leads to is drawn over the pane, on
+        the tab and heading the link names, and its way back returns to the framed page.
+        """
+        args = ", ".join(json.dumps(value) for value in (pane_id, path, href))
+        self._window.eval_js(f"window.omniaSettings.showGuideLink({args});")
