@@ -410,6 +410,8 @@
     setCardProgress: setCardProgress,
     // A framed page's Details link: a feature's guide, read on its pane (06-guide).
     showGuide: showGuide,
+    // A framed page's guide link (Memory Stages' terms): read over its pane (06-guide).
+    showGuideLink: showGuideLink,
     // A framed page's link to another pane (Smart Notes' to the AI settings).
     openPane: function (id) { goTo(id, ""); },
     // A shortcut recorded by the Qt side for the open pane's form.

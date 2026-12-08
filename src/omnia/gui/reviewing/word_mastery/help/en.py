@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from textwrap import dedent
 
-from omnia.gui.reviewing.word_mastery.help.book import HelpText, SettingHelp, TermHelp
+from omnia.gui.reviewing.word_mastery.help.book import HelpText, SettingHelp
 
 
 def _md(text: str) -> str:
@@ -21,17 +21,17 @@ _SETTINGS = {
     "usage_stability_days": SettingHelp(
         label="Usage stage: stability at least",
         what=_md("""
-            The smallest memory [stability](term:stability) a card needs before it can move from
-            the **meaning** [stage](term:stage) up to the **usage** stage.
+            The smallest memory [stability](../glossary/README.md#fsrs-stability-and-retrievability) a card needs before it can move from
+            the **meaning** [stage](../glossary/README.md#stage) up to the **usage** stage.
 
-            Stability is the number of days [FSRS](term:fsrs) expects it takes until your chance
+            Stability is the number of days [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) expects it takes until your chance
             of recalling the card falls to 90 %. It is one of two conditions for usage: the card
-            also needs enough [chance of recall](term:retrievability) right now, set in
+            also needs enough [chance of recall](../glossary/README.md#fsrs-stability-and-retrievability) right now, set in
             [Usage stage: recall at least](setting:usage_retrievability).
             """),
         effect=_md("""
             While a card's stability is below this value it stays at **meaning**, and a
-            [card template](term:card_template) that follows Memory Stages shows the
+            [card template](../glossary/README.md#card-template) that follows Memory Stages shows the
             definition. Once stability reaches it (and recall is high enough), the card is at
             **usage** and the template shows the word in an example sentence instead.
 
@@ -41,7 +41,7 @@ _SETTINGS = {
 
             It changes what the template shows, never when the card is due. New, learning and
             relearning cards and cards you failed today are at meaning whatever their numbers
-            (see [card states](term:card_states)).
+            (see [card states](../glossary/README.md#card-states)).
             """),
         example=_md("""
             With the default **4 days**: you learn a new word and after the first reviews FSRS
@@ -58,8 +58,8 @@ _SETTINGS = {
         label="Usage stage: recall at least",
         what=_md("""
             The smallest chance of recalling the card **right now**
-            ([retrievability](term:retrievability), R) a card needs to be at the **usage**
-            [stage](term:stage). The other condition is
+            ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability), R) a card needs to be at the **usage**
+            [stage](../glossary/README.md#stage). The other condition is
             [Usage stage: stability at least](setting:usage_stability_days).
 
             Stability only changes when you review; R falls every day you do not. This is the
@@ -75,7 +75,7 @@ _SETTINGS = {
             [stage change margin](setting:hysteresis_margin): a card that showed usage or
             transfer last time keeps usage down to 77 %, one coming up from meaning needs 83 %.
 
-            Keep it **below your [desired retention](term:desired_retention)** (90 % by
+            Keep it **below your [desired retention](../glossary/README.md#desired-retention)** (90 % by
             default): a card reviewed on its due day has R close to that value, so a higher bar
             would only ever be met by cards reviewed early.
             """),
@@ -97,8 +97,8 @@ _SETTINGS = {
     "transfer_stability_days": SettingHelp(
         label="Transfer stage: stability at least",
         what=_md("""
-            The smallest [stability](term:stability) a card needs for the **transfer**
-            [stage](term:stage), the highest one: the word is well known, and a template may
+            The smallest [stability](../glossary/README.md#fsrs-stability-and-retrievability) a card needs for the **transfer**
+            [stage](../glossary/README.md#stage), the highest one: the word is well known, and a template may
             use its hardest prompts (a new context, the word's relations, producing it in a
             sentence). The other condition is
             [Transfer stage: recall at least](setting:transfer_retrievability).
@@ -125,8 +125,8 @@ _SETTINGS = {
         label="Transfer stage: recall at least",
         what=_md("""
             The smallest chance of recalling the card right now
-            ([retrievability](term:retrievability)) for the **transfer**
-            [stage](term:stage), together with
+            ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) for the **transfer**
+            [stage](../glossary/README.md#stage), together with
             [Transfer stage: stability at least](setting:transfer_stability_days).
             """),
         effect=_md("""
@@ -137,7 +137,7 @@ _SETTINGS = {
             usage needs 88 %.
 
             Keep it **at or above** [Usage stage: recall at least](setting:usage_retrievability)
-            and below your [desired retention](term:desired_retention).
+            and below your [desired retention](../glossary/README.md#desired-retention).
             """),
         example=_md("""
             Your truth card with S = 30 days, FSRS decay ≈ 0.15:
@@ -154,8 +154,8 @@ _SETTINGS = {
     "hysteresis_margin": SettingHelp(
         label="Stage change margin",
         what=_md("""
-            A small buffer around the two recall bars ([hysteresis](term:hysteresis)), so a card
-            hovering near a bar does not switch its [stage](term:stage) back and forth on
+            A small buffer around the two recall bars ([hysteresis](../glossary/README.md#stage-change-margin)), so a card
+            hovering near a bar does not switch its [stage](../glossary/README.md#stage) back and forth on
             alternate days. It is measured from the stage the card showed **the last time you
             answered it**:
 
@@ -169,10 +169,10 @@ _SETTINGS = {
             the definition and the example sentence every other day. 0 turns the buffer off.
 
             The last stage is stored on the card itself (so it syncs) and only for the
-            [note types](term:note_type) you add, and only while
+            [note types](../glossary/README.md#note-type) you add, and only while
             [Tell card templates the stage](setting:expose_to_templates) is on. Other cards
             always meet the plain bars. It does not affect the stability conditions or the
-            [question format](term:question_format).
+            [question format](../glossary/README.md#question-format).
             """),
         example=_md("""
             With the defaults (usage 80 %, transfer 85 %, margin 3 points):
@@ -192,8 +192,8 @@ _SETTINGS = {
     "demote_below": SettingHelp(
         label="Drop one stage below recall",
         what=_md("""
-            A safety net on the chance of recall ([retrievability](term:retrievability)): when
-            R falls below this value, the card drops **one** [stage](term:stage) below the one
+            A safety net on the chance of recall ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)): when
+            R falls below this value, the card drops **one** [stage](../glossary/README.md#stage) below the one
             it would otherwise earn (transfer → usage, usage → meaning).
             """),
         effect=_md("""
@@ -217,15 +217,15 @@ _SETTINGS = {
         label="Back to meaning below recall",
         what=_md("""
             The last safety net: when the chance of recall
-            ([retrievability](term:retrievability)) falls below this value, the card goes
-            straight back to the **meaning** [stage](term:stage), whatever its stability.
+            ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) falls below this value, the card goes
+            straight back to the **meaning** [stage](../glossary/README.md#stage), whatever its stability.
             """),
         effect=_md("""
             With the shipped values the usage bar already sends such cards to meaning, so this
             matters only if you lower the recall bars a long way.
 
             How soon a card gets this low depends on your
-            [forgetting curve](term:forgetting_curve). On a flat FSRS-6 curve (decay about
+            [forgetting curve](../glossary/README.md#forgetting-curve-and-decay). On a flat FSRS-6 curve (decay about
             0.15) R falls slowly: a card with S = 4 days takes about 13 months to reach 50 %,
             one with S = 30 days about 8 years. On a steep curve (decay 0.5: the older FSRS, or
             a card without a decay value) it comes much sooner.
@@ -239,8 +239,8 @@ _SETTINGS = {
     "cued_from": SettingHelp(
         label="Cued question from recall",
         what=_md("""
-            The first of the two [question format](term:question_format) bars, read from the
-            chance of recall ([retrievability](term:retrievability)) of the card on screen:
+            The first of the two [question format](../glossary/README.md#question-format) bars, read from the
+            chance of recall ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) of the card on screen:
 
             - below this value: **choice**, pick the answer from a few options (one click, with
               immediate feedback);
@@ -249,11 +249,11 @@ _SETTINGS = {
               then the answer).
 
             The template decides what each format looks like; Memory Stages only tells it which
-            one ([window.omniaMastery](term:omnia_mastery)).
+            one ([window.omniaMastery](../glossary/README.md#windowomniamastery)).
             """),
         effect=_md("""
             New, learning and relearning cards and cards failed today are always asked as
-            choice: there is nothing reliable to recall yet ([card states](term:card_states)).
+            choice: there is nothing reliable to recall yet ([card states](../glossary/README.md#card-states)).
 
             - **Lower it** to get hints instead of multiple choice sooner.
             - **Raise it** to keep multiple choice for longer.
@@ -271,13 +271,13 @@ _SETTINGS = {
     "produce_from": SettingHelp(
         label="Free recall from recall",
         what=_md("""
-            The second [question format](term:question_format) bar: from this chance of recall
-            ([retrievability](term:retrievability)) up, the card is asked as **produce**, typed
+            The second [question format](../glossary/README.md#question-format) bar: from this chance of recall
+            ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) up, the card is asked as **produce**, typed
             or said with no help.
             """),
         effect=_md("""
             A card reviewed exactly on its due day has R close to your
-            [desired retention](term:desired_retention) (90 % by default). So with the default
+            [desired retention](../glossary/README.md#desired-retention) (90 % by default). So with the default
             90 %, cards reviewed on time or early are asked as produce and overdue cards get a
             hint.
 
@@ -299,27 +299,27 @@ _SETTINGS = {
     "unlock_stability_days": SettingHelp(
         label="Unlock relations: word stability at least",
         what=_md("""
-            A word's [relation cards](term:relation_card) (synonyms, antonyms, word family,
-            phrasal verbs) stay [locked](term:unlock) until the word is secure. Secure means
+            A word's [relation cards](../glossary/README.md#relation-card) (synonyms, antonyms, word family,
+            phrasal verbs) stay [locked](../glossary/README.md#lock-and-unlock) until the word is secure. Secure means
             all three:
 
-            - the [word's strength](term:word_strength) has a [stability](term:stability) of
+            - the [word's strength](../glossary/README.md#word-strength) has a [stability](../glossary/README.md#fsrs-stability-and-retrievability) of
               at least this many days;
             - its chance of recall is at least
               [Unlock relations: word recall at least](setting:unlock_retrievability);
             - none of its cards read is in learning or relearning or was failed today.
 
-            The word is judged by its [truth card](term:truth_card) once that has been
-            reviewed, before that by its weakest [core card](term:core_card).
+            The word is judged by its [truth card](../glossary/README.md#truth-card) once that has been
+            reviewed, before that by its weakest [core card](../glossary/README.md#core-card).
             """),
         effect=_md("""
             - **Higher**: relation cards arrive later, only for words you know well.
             - **Lower**: they arrive sooner.
 
-            This only affects the [note types](term:note_type) you add that have a template
+            This only affects the [note types](../glossary/README.md#note-type) you add that have a template
             set to Relation. Once a word's relation cards are released they are never locked
-            again; on a shaky day they are [held back](term:hold_back) instead. Unlocking
-            happens during a [check](term:check), within the
+            again; on a shaky day they are [held back](../glossary/README.md#hold-back) instead. Unlocking
+            happens during a [check](../glossary/README.md#relation-check), within the
             [daily limit](setting:daily_unlock_cap).
             """),
         example=_md("""
@@ -333,9 +333,9 @@ _SETTINGS = {
     "unlock_retrievability": SettingHelp(
         label="Unlock relations: word recall at least",
         what=_md("""
-            The chance of recall ([retrievability](term:retrievability)) the
-            [word's strength](term:word_strength) must reach before its
-            [relation cards](term:relation_card) are [unlocked](term:unlock), together with
+            The chance of recall ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) the
+            [word's strength](../glossary/README.md#word-strength) must reach before its
+            [relation cards](../glossary/README.md#relation-card) are [unlocked](../glossary/README.md#lock-and-unlock), together with
             [Unlock relations: word stability at least](setting:unlock_stability_days).
             """),
         effect=_md("""
@@ -357,7 +357,7 @@ _SETTINGS = {
     "release_to_front": SettingHelp(
         label="Unlocked cards go first",
         what=_md("""
-            When a word's [relation cards](term:relation_card) are [unlocked](term:unlock), they
+            When a word's [relation cards](../glossary/README.md#relation-card) are [unlocked](../glossary/README.md#lock-and-unlock), they
             move to the front of the new-card queue instead of waiting at its end.
             """),
         effect=_md("""
@@ -375,14 +375,14 @@ _SETTINGS = {
     "daily_unlock_cap": SettingHelp(
         label="Words unlocked per day",
         what=_md("""
-            At most this many words have their [relation cards](term:relation_card)
-            [unlocked](term:unlock) per day, the strongest words first (highest
-            [stability](term:stability), then highest chance of recall). The day is Anki's
+            At most this many words have their [relation cards](../glossary/README.md#relation-card)
+            [unlocked](../glossary/README.md#lock-and-unlock) per day, the strongest words first (highest
+            [stability](../glossary/README.md#fsrs-stability-and-retrievability), then highest chance of recall). The day is Anki's
             collection day, the same on every synced device, and the count survives a restart.
             0 unlocks nothing new.
             """),
         effect=_md("""
-            It stops the first [check](term:check) on a large collection from flooding your
+            It stops the first [check](../glossary/README.md#relation-check) on a large collection from flooding your
             new-card queue: every unlocked card arrives as a new card, on top of your usual new
             words (your deck's new cards/day limit still applies). Words that are ready but over
             the limit stay locked and wait for a later day.
@@ -400,12 +400,12 @@ _SETTINGS = {
     "hold_below": SettingHelp(
         label="Hold relations back below recall",
         what=_md("""
-            For a word whose [relation cards](term:relation_card) were already released: on a
+            For a word whose [relation cards](../glossary/README.md#relation-card) were already released: on a
             day the word is shaky, its relation cards due today are
-            [held back](term:hold_back), [buried](term:bury) until tomorrow. Shaky means the
-            [word's](term:word_strength) chance of recall
-            ([retrievability](term:retrievability)) is below this value, or one of its cards is
-            in learning or relearning, or you failed one today ([lapse](term:lapse)).
+            [held back](../glossary/README.md#hold-back), [buried](../glossary/README.md#buried) until tomorrow. Shaky means the
+            [word's](../glossary/README.md#word-strength) chance of recall
+            ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) is below this value, or one of its cards is
+            in learning or relearning, or you failed one today ([lapse](../glossary/README.md#lapse)).
             """),
         effect=_md("""
             A question about a word's neighbours is noise while you are losing the word itself,
@@ -427,13 +427,13 @@ _SETTINGS = {
     "slow_answer_ms": SettingHelp(
         label="Slow answer after",
         what=_md("""
-            For [card templates](term:card_template) that run their own quiz and report the
-            result ([template score](term:template_score)): an answer that is all correct but
+            For [card templates](../glossary/README.md#card-template) that run their own quiz and report the
+            result ([template score](../glossary/README.md#quiz-score)): an answer that is all correct but
             took longer than this is graded **Hard** instead of **Good**. 0: speed never
             matters.
             """),
         effect=_md("""
-            A reported score is turned into a [grade](term:grade):
+            A reported score is turned into a [grade](../glossary/README.md#grade-buttons):
 
             | Result | Grade |
             |---|---|
@@ -442,8 +442,8 @@ _SETTINGS = {
             | none correct | Again |
 
             Never Easy: a quiz in a template is a recognition test at best. The grade replaces
-            the next answer button pressed, including the Good [Auto Flip](term:auto_flip)
-            presses on a timer, and FSRS learns from it ([stability](term:stability) grows less
+            the next answer button pressed, including the Good [Auto Flip](../glossary/README.md#auto-flip)
+            presses on a timer, and FSRS learns from it ([stability](../glossary/README.md#fsrs-stability-and-retrievability) grows less
             after Hard than after Good). Cards whose template reports nothing are graded as
             usual.
             """),
@@ -457,9 +457,9 @@ _SETTINGS = {
     "expose_to_templates": SettingHelp(
         label="Tell card templates the stage",
         what=_md("""
-            Gives your [card templates](term:card_template)
-            [window.omniaMastery](term:omnia_mastery) on both sides of the card: its
-            [stage](term:stage), [question format](term:question_format), chance of recall and
+            Gives your [card templates](../glossary/README.md#card-template)
+            [window.omniaMastery](../glossary/README.md#windowomniamastery) on both sides of the card: its
+            [stage](../glossary/README.md#stage), [question format](../glossary/README.md#question-format), chance of recall and
             stability, and the word's stage and recall.
             """),
         effect=_md("""
@@ -481,15 +481,15 @@ _SETTINGS = {
     "answer_field": SettingHelp(
         label="Answer field",
         what=_md("""
-            The field of this [note type](term:note_type) that holds what you must recall:
+            The field of this [note type](../glossary/README.md#note-type) that holds what you must recall:
             the word, the phrasal verb, the formula. Choosing it switches on the
-            [answer overlay](term:answer_overlay) for this note type, so Memory Stages asks the
-            question itself and your [card templates](term:card_template) need no change.
+            [answer overlay](../glossary/README.md#answer-overlay) for this note type, so Memory Stages asks the
+            question itself and your [card templates](../glossary/README.md#card-template) need no change.
             """),
         effect=_md("""
-            On the question side of the note type's [core](term:core_card) and
-            [truth](term:truth_card) cards a panel appears under the card, in the
-            [question format](term:question_format) the card is due for:
+            On the question side of the note type's [core](../glossary/README.md#core-card) and
+            [truth](../glossary/README.md#truth-card) cards a panel appears under the card, in the
+            [question format](../glossary/README.md#question-format) the card is due for:
 
             - **choice**: this field's text and three wrong options as buttons;
             - **cued**: a hint, then a button that turns the card over;
@@ -512,7 +512,7 @@ _SETTINGS = {
         label="Cue field",
         what=_md("""
             Optional. The field shown as the hint when a card is asked
-            [cued](term:question_format): a translation, a definition, the first letter.
+            [cued](../glossary/README.md#question-format): a translation, a definition, the first letter.
             """),
         effect=_md("""
             **(none)**, or an empty field on a note: the hint is the answer's first letters,
@@ -529,14 +529,14 @@ _SETTINGS = {
         example=_md("""
             Phrasal Verbs: choose **Meaning (vi)**. The *give up* card asked cued shows
             *Hint: từ bỏ* under the card; you recall *give up*, press **Show answer** and
-            grade yourself (or [Auto Flip](term:auto_flip) does).
+            grade yourself (or [Auto Flip](../glossary/README.md#auto-flip) does).
             """),
     ),
     "choices_field": SettingHelp(
         label="Choices field",
         what=_md("""
             Optional. A field holding wrong options for the **choice**
-            [question format](term:question_format), written in one of three ways:
+            [question format](../glossary/README.md#question-format), written in one of three ways:
 
             - on one line, separated by two bars: `give in || give out || take up`;
             - one option per line;
@@ -564,19 +564,19 @@ _SETTINGS = {
     "answer_mode": SettingHelp(
         label="Answer mode",
         what=_md("""
-            How you answer this [note type](term:note_type)'s cards: **Type** the answer
+            How you answer this [note type](../glossary/README.md#note-type)'s cards: **Type** the answer
             (the default), or **Say** it aloud. Choose Say for answers that are sentences you
             practise speaking, such as interview answers.
             """),
         effect=_md("""
-            With **Say**, the [answer overlay](term:answer_overlay) changes two formats:
+            With **Say**, the [answer overlay](../glossary/README.md#answer-overlay) changes two formats:
 
             - **produce**: no typing box. The panel asks you to say the answer aloud, then to
               show it. Nothing is measured: your own button grades the card, or
-              [Auto Flip](term:auto_flip)'s Good.
+              [Auto Flip](../glossary/README.md#auto-flip)'s Good.
             - **cued**: you say the whole answer from the hint, press **Show the missing
               parts**, untick the parts you did not say and press **Done**. The share you
-              ticked grades the card, like a [template score](term:template_score): all of them
+              ticked grades the card, like a [template score](../glossary/README.md#quiz-score): all of them
               is Good (Hard when slow), some is Hard, none is Again. When Auto Flip turns the
               card's question over by itself (its Auto mode), the cued card is asked hands-free
               instead: the hint, a pause, the answer, and nothing is measured. In Semi-auto
@@ -601,7 +601,7 @@ _SETTINGS = {
             per line, or JSON.
             """),
         effect=_md("""
-            On a [cued](term:question_format) card, the hint becomes the answer itself with
+            On a [cued](../glossary/README.md#question-format) card, the hint becomes the answer itself with
             those phrases masked, so you recall the missing words while saying the whole
             answer. A phrase is found in any form (*gave up* for *give up*); a phrase the answer
             does not contain is skipped. A note where none is found uses the
@@ -622,7 +622,7 @@ _SETTINGS = {
             lesson.
             """),
         effect=_md("""
-            When the wrong options of a **choice** [question](term:question_format) come from
+            When the wrong options of a **choice** [question](../glossary/README.md#question-format) come from
             other notes, the notes of the same group are used first, so the options look like the answer; other notes fill in
             when the group has too few. Notes with this field empty form no group.
             """),
@@ -639,7 +639,7 @@ _SETTINGS = {
             question itself.
             """),
         effect=_md("""
-            A **choice** [question](term:question_format) never offers, as a wrong option, the
+            A **choice** [question](../glossary/README.md#question-format) never offers, as a wrong option, the
             answer of another note with the same value in this field. Use it when several notes answer the same question, so
             their answers are all right. Notes with this field empty keep nothing out. It
             cannot be the same field as the [group field](setting:group_field).
@@ -653,15 +653,15 @@ _SETTINGS = {
     "overlay": SettingHelp(
         label="Draw the overlay",
         what=_md("""
-            Switches the [answer overlay](term:answer_overlay) on or off for this
-            [note type](term:note_type), keeping the fields you chose.
+            Switches the [answer overlay](../glossary/README.md#answer-overlay) on or off for this
+            [note type](../glossary/README.md#note-type), keeping the fields you chose.
             """),
         effect=_md("""
             On by default as soon as an [answer field](setting:answer_field) is chosen.
-            Switch it off for a note type whose own [card templates](term:card_template)
-            already ask in the right [question format](term:question_format), so the question
+            Switch it off for a note type whose own [card templates](../glossary/README.md#card-template)
+            already ask in the right [question format](../glossary/README.md#question-format), so the question
             is not asked twice. Stages, relation cards and grading from a template's own
-            [score](term:template_score) keep working either way.
+            [score](../glossary/README.md#quiz-score) keep working either way.
             """),
         example=_md("""
             The AnkiVocabulary sample's templates read the format themselves and draw their own
@@ -672,12 +672,12 @@ _SETTINGS = {
     "overlay_templates": SettingHelp(
         label="Overlay on this card type",
         what=_md("""
-            One switch per [card template](term:card_template), beside its role: whether the
-            [answer overlay](term:answer_overlay) is drawn on that card type's cards.
+            One switch per [card template](../glossary/README.md#card-template), beside its role: whether the
+            [answer overlay](../glossary/README.md#answer-overlay) is drawn on that card type's cards.
             """),
         effect=_md("""
-            By default it is on for [core](term:core_card) and [truth](term:truth_card) card
-            types and off for [relation](term:relation_card) and Not used ones, and it follows
+            By default it is on for [core](../glossary/README.md#core-card) and [truth](../glossary/README.md#truth-card) card
+            types and off for [relation](../glossary/README.md#relation-card) and Not used ones, and it follows
             a role you change until you switch it yourself. A card whose front already has
             Anki's typing box gets no second box: when it is due for produce,
             Typing Accuracy measures that box and no panel is drawn.
@@ -690,384 +690,9 @@ _SETTINGS = {
     ),
 }
 
-_GLOSSARY = {
-    "fsrs": TermHelp(
-        title="FSRS",
-        definition=(
-            "The Free Spaced Repetition Scheduler, built into Anki (Deck options → Advanced → "
-            "FSRS). It models your memory of each card with two numbers, "
-            "[stability](term:stability) and [retrievability](term:retrievability), and picks "
-            "the next due date from them."
-        ),
-        more=_md("""
-            Memory Stages reads those two numbers; it does not change how FSRS schedules.
-
-            FSRS-6 (current Anki) also learns how steep your
-            [forgetting curve](term:forgetting_curve) is, per preset. Without FSRS (Anki's
-            older SM-2 scheduler) a card has no stability, so the card's
-            [interval](term:interval) stands in for it and the results are rougher.
-            """),
-    ),
-    "stability": TermHelp(
-        title="Stability (S)",
-        definition=(
-            "How long a memory lasts: the number of days after a review until your chance of "
-            "recalling the card falls to 90 %. It grows each time you recall the card and "
-            "shrinks when you forget it. Time away does not change it."
-        ),
-        more=_md("""
-            S = 30 days means: 30 days after the last review, your
-            [chance of recall](term:retrievability) is about 90 %. Anki shows it in the
-            Browser's Card Info. A [lapse](term:lapse) lowers it; a Good or Easy
-            [grade](term:grade) raises it.
-            """),
-    ),
-    "retrievability": TermHelp(
-        title="Retrievability (R), the chance of recall",
-        definition=(
-            "The chance that you would recall the card right now, from 0 to 1 (this window "
-            "shows it as a percentage: 0.85 = 85 %). Close to 100 % just after a review, then "
-            "falling every day until the next one."
-        ),
-        more=_md("""
-            Every "recall" setting in this window is a bar on R. How fast R falls is set by
-            the card's [stability](term:stability) and your
-            [forgetting curve](term:forgetting_curve). A card with S = 30 days, decay 0.15:
-
-            | Days since the last review | R |
-            |---|---|
-            | 1 | 99.5 % |
-            | 30 | 90.0 % |
-            | 60 | 84.7 % |
-            | 180 | 74.5 % |
-
-            Unlike the [interval](term:interval), R notices a break.
-            """),
-    ),
-    "forgetting_curve": TermHelp(
-        title="Forgetting curve and decay",
-        definition=(
-            "The shape of how your chance of recall falls over time. Its steepness is the "
-            "decay: a small decay (about 0.15, typical of a trained FSRS-6 preset) is a flat "
-            "curve, a large one (0.5) a steep one."
-        ),
-        more=_md("""
-            Memory Stages uses the FSRS-6 curve: R = (1 + f · t / S) ^ (−decay), where t is the
-            days since the last review and f is chosen so that R = 90 % when t = S. Anki stores
-            the decay on each card. For a card without one (an older Anki, or a card FSRS has
-            not seen), Memory Stages assumes 0.5, the FSRS-4.5 curve.
-
-            The same card (S = 30 days) on the two curves:
-
-            | Days away | R, decay 0.15 | R, decay 0.5 |
-            |---|---|---|
-            | 60 | 84.7 % | 82.5 % |
-            | 180 | 74.5 % | 64.5 % |
-            """),
-    ),
-    "desired_retention": TermHelp(
-        title="Desired retention",
-        definition=(
-            "The chance of recall at which FSRS schedules the next review (Deck options; 90 % "
-            "by default). A card reviewed on its due day therefore has R close to this value "
-            "when it is shown."
-        ),
-        more=_md("""
-            Compare Memory Stages's recall bars with it: a bar above your desired retention is
-            met only by cards you review early, and a bar far below it only after you fall
-            behind or take a break.
-            """),
-    ),
-    "interval": TermHelp(
-        title="Interval",
-        definition=(
-            "The number of days between a review and the next due date, chosen at the last "
-            "review. Nothing lowers it while you are away, which is why Memory Stages does not "
-            "use it to judge how well you know a word today."
-        ),
-    ),
-    "lapse": TermHelp(
-        title="Lapse (Again)",
-        definition=(
-            "Answering Again on a card in review: you forgot it. FSRS lowers its "
-            "[stability](term:stability) and the card goes back to relearning "
-            "([card states](term:card_states))."
-        ),
-        more=_md("""
-            Memory Stages counts a card you failed today as shaky, whatever its numbers, until
-            you recall it in a review or the day ends: it is at the meaning stage, asked as
-            choice, and its word's relation cards are held back for the day.
-            """),
-    ),
-    "card_states": TermHelp(
-        title="Card states: new, learning, review, relearning",
-        definition=(
-            "Anki's card states. New: never studied. Learning: in its first short steps. "
-            "Review: graduated, scheduled in days. Relearning: failed in review, back in short "
-            "steps."
-        ),
-        more=_md("""
-            Memory Stages treats new, learning and relearning cards, and cards you failed today,
-            as not known yet: they are at the meaning [stage](term:stage) and asked as choice
-            ([question format](term:question_format)), whatever their numbers.
-            """),
-    ),
-    "grade": TermHelp(
-        title="Grades: Again, Hard, Good, Easy",
-        definition=(
-            "The four answer buttons. Again: forgotten. Hard: recalled with real difficulty. "
-            "Good: recalled. Easy: recalled without effort. FSRS updates the card's "
-            "[stability](term:stability) from the grade."
-        ),
-    ),
-    "stage": TermHelp(
-        title="Stage: meaning, usage, transfer",
-        definition=(
-            "What a card's template should focus on, from the weakest memory to the strongest: "
-            "meaning (the definition), usage (the word in an example sentence), transfer "
-            "(harder prompts: a new context, relations, producing the word)."
-        ),
-        more=_md("""
-            Worked out every time a card is shown, from its [stability](term:stability) and
-            its [chance of recall](term:retrievability) right now:
-
-            - **transfer**: stability and recall both reach the transfer bars;
-            - **usage**: they reach the usage bars;
-            - **meaning**: everything else, and always for new, learning and relearning cards
-              and cards failed today.
-
-            A [margin](term:hysteresis) keeps a card near a bar from switching every day.
-            Because R falls during a break, a card goes back down by itself, unlike a rule
-            based on the [interval](term:interval). The template receives it in
-            [window.omniaMastery](term:omnia_mastery).
-            """),
-    ),
-    "hysteresis": TermHelp(
-        title="Hysteresis (the stage change margin)",
-        definition=(
-            "A buffer around a bar, so a value hovering near it does not switch back and "
-            "forth. Like a thermostat that heats up to 21 °C but only starts again once the "
-            "room is down to 19 °C."
-        ),
-        more=_md("""
-            The margin is in percentage points: the difference between two percentages. A
-            3-point margin around an 85 % bar means 88 % to move up and 82 % to stay, not 3 %
-            of 85 %.
-            """),
-    ),
-    "question_format": TermHelp(
-        title="Question format: choice, cued, produce",
-        definition=(
-            "How a template should ask the card on screen. Choice: pick the answer from a few "
-            "options. Cued: with a hint such as the first letter or a gap (hands-free: prompt, "
-            "pause, answer). Produce: type or say it with no help."
-        ),
-        more=_md("""
-            Chosen from the card's [chance of recall](term:retrievability) right now, so the
-            question is hard enough to be worth answering and no harder: free recall of a word
-            you have mostly lost only produces a failed card, and four choices for a word you
-            know cold teach nothing. A template that cannot draw every format says so per note
-            type: see [formats these cards can show](term:supported_formats).
-            """),
-    ),
-    "supported_formats": TermHelp(
-        title="Formats these cards can show",
-        definition=(
-            "The [question formats](term:question_format) a note type's templates can really "
-            "draw, ticked under its card templates. All three by default. A card is always "
-            "asked in one of the ticked formats."
-        ),
-        more=_md("""
-            The format is first chosen from the card's
-            [chance of recall](term:retrievability). When the templates cannot show it, the
-            nearest ticked format is used instead: from choice one step up (cued, then
-            produce), from produce one step down (cued, then choice). A cued card whose
-            templates draw only choice and produce gets choice, the easier one: a question too
-            easy costs one easy answer, one too hard a failed card. With one format ticked,
-            every card is asked that way. The last ticked format cannot be unticked.
-
-            Templates are told both: **format**, the one to show, and **format_wanted**, what
-            the chance of recall alone suggests.
-
-            Example: a Phrasal Verbs note type whose cards have no list of options ticks only
-            cued and produce. A phrasal verb you have mostly forgotten (R = 60 %, which would
-            be choice) is then asked cued: the first letter is shown, instead of a multiple
-            choice the card cannot draw.
-            """),
-    ),
-    "note_type": TermHelp(
-        title="Note type",
-        definition=(
-            "The kind of note: its fields and its [card templates](term:card_template), such "
-            "as AnkiVocabulary or a Phrasal Verbs note type of your own; any note type works. "
-            "Memory Stages manages relation cards only for the note types you "
-            "add in this window."
-        ),
-    ),
-    "card_template": TermHelp(
-        title="Card template",
-        definition=(
-            "The HTML that turns a note into one kind of card, such as word → meaning, meaning "
-            "→ typed word or a synonym card. Each template makes one card per note. In this window each template gets "
-            "a role: Core, Truth, Relation or Not used."
-        ),
-    ),
-    "core_card": TermHelp(
-        title="Core card",
-        definition=(
-            "A card that tests the word itself, such as word → meaning or a cloze of the "
-            "example sentence. Until a [truth card](term:truth_card) has been reviewed, the "
-            "weakest core card speaks for the word."
-        ),
-    ),
-    "truth_card": TermHelp(
-        title="Truth card",
-        definition=(
-            "The card where recall is really measured, usually the one where you type the answer "
-            "(mean2word in AnkiVocabulary). The [word's strength](term:word_strength) is read from it."
-        ),
-        more=_md("""
-            Why one card decides: cards studied hands-free with [Auto Flip](term:auto_flip)
-            are graded Good by a timer, so their numbers say how often they were shown, not
-            whether you recalled them. A truth card is also counted as a
-            [core card](term:core_card). A note type you have never set up starts with its
-            typing templates as Truth.
-            """),
-    ),
-    "relation_card": TermHelp(
-        title="Relation card",
-        definition=(
-            "A card about the word's neighbours: synonyms, antonyms, word family, phrasal "
-            "verbs. Useful only once the word itself is secure, so Memory Stages keeps it "
-            "[locked](term:unlock) until then."
-        ),
-        more=_md("""
-            Studied too early, a relation card is noise that competes with the meaning for the
-            same memory. Once released it is a normal card, except that it is
-            [held back](term:hold_back) on a day the word is shaky.
-            """),
-    ),
-    "word_strength": TermHelp(
-        title="The word's strength",
-        definition=(
-            "How well the word as a whole is known: the lowest stability and chance of recall "
-            "among its [truth cards](term:truth_card), or, while none has been reviewed, among "
-            "its [core cards](term:core_card). It decides when relation cards unlock and when "
-            "they are held back."
-        ),
-        more=_md("""
-            New cards are left out while any card of the word has been studied, so adding a
-            template later does not drag every word back to zero. Each card's own stage and
-            format still follow that card's own numbers.
-            """),
-    ),
-    "unlock": TermHelp(
-        title="Lock and unlock",
-        definition=(
-            "Locked: Omnia has [suspended](term:suspend) the relation card and marked it as its "
-            "own, so it is not shown. Unlocked: the card is active again and marked released; "
-            "it arrives like any new card."
-        ),
-        more=_md("""
-            Only a relation card that is new and not yet handled is ever locked; a card you have
-            studied is never locked again. Omnia only unsuspends cards carrying its own mark: a
-            card you suspended yourself is never touched. Switching Memory Stages off unsuspends
-            everything it locked and removes its marks.
-            """),
-    ),
-    "hold_back": TermHelp(
-        title="Hold back",
-        definition=(
-            "On a day a released word is shaky, its relation cards due today are "
-            "[buried](term:bury) until tomorrow. Nothing is rescheduled."
-        ),
-    ),
-    "suspend": TermHelp(
-        title="Suspend",
-        definition=(
-            "Anki's way of taking a card out of study until it is unsuspended (shown yellow in "
-            "the Browser). Its scheduling is kept as it was."
-        ),
-    ),
-    "bury": TermHelp(
-        title="Bury",
-        definition=(
-            "Hide a card until tomorrow: Anki brings it back at the next day and its schedule is "
-            "untouched. The Browser search is:buried lists buried cards."
-        ),
-    ),
-    "check": TermHelp(
-        title="Check",
-        definition=(
-            "When Memory Stages locks, unlocks and holds back relation cards: a couple of "
-            "seconds after your profile opens, after every sync, and right after you answer a "
-            "core or truth card (that word only)."
-        ),
-        more=_md("""
-            Each check is one step in Edit → Undo, named "Omnia: Memory Stages". The changes an
-            answer caused join the answer's own undo step, so one undo takes back both.
-            """),
-    ),
-    "auto_flip": TermHelp(
-        title="Auto Flip",
-        definition=(
-            "Omnia's hands-free study: the card plays its audio, flips and is graded Good on a "
-            "timer. That Good says the card was shown, not that you recalled it."
-        ),
-    ),
-    "template_score": TermHelp(
-        title="Template score",
-        definition=(
-            "A template that runs its own quiz (choose the meaning, fill the gap) reports how "
-            "many items you got right and how long it took. The card is then graded from that "
-            "report instead of from the button press."
-        ),
-        more=_md("""
-            Only a score sent by the reviewer's own card counts; one from the previewer or the
-            card editor is ignored. A report is forgotten when the next card appears.
-            """),
-    ),
-    "omnia_mastery": TermHelp(
-        title="window.omniaMastery",
-        definition=(
-            "The object Memory Stages hands a card template on both sides of the card: its "
-            "stage, question format, chance of recall and stability, and the word's stage and "
-            "recall. A template reads it to decide what to show."
-        ),
-        more=_md("""
-            It is missing in the card editor, the previewer, and when Memory Stages is off, so a
-            template needs a fallback for those. Template authors: the Memory Stages guide lists
-            every key.
-            """),
-    ),
-    "answer_overlay": TermHelp(
-        title="Answer overlay",
-        definition=(
-            "A panel Memory Stages draws under the card on the question side, asking in the "
-            "card's [question format](term:question_format): buttons for choice, a hint for "
-            "cued, a typing box (or a prompt to say it) for produce. It works with any note "
-            "type: choose the field to recall, no template editing."
-        ),
-        more=_md("""
-            The panel sits outside the card's own HTML, at the bottom of the card area, and
-            never moves the card. A choice click or a typed answer is checked at once: the
-            panel shows whether it was right and the answer, then turns the card over after
-            about a second, and the card is graded from the result as a
-            [template score](term:template_score) would be. While a choice or a typing box
-            waits for you, [Auto Flip](term:auto_flip) does not turn the card over. A cued card
-            is graded by you, or by Auto Flip; when the answers are said aloud, you mark the
-            parts you said and that is the grade (unless Auto Flip, in its Auto mode, turns the
-            question over by itself: it is then asked hands-free). A card type whose template
-            runs its own quiz
-            gets no panel. The panel is not drawn in the previewer or the card editor.
-            """),
-    ),
-}
-
 TEXT = HelpText(
     code="en",
     settings=_SETTINGS,
-    glossary=_GLOSSARY,
     sections={
         "stages": (
             "Stages: what a card focuses on",
@@ -1112,7 +737,7 @@ TEXT = HelpText(
             "answer under Answer overlay. Click a setting's name for a full explanation."
         ),
         "language": "Language:",
-        "glossary_button": "Glossary",
+        "terms_button": "Terms",
         "note_types": "Note types",
         "note_types_hint": (
             "Listed note types are managed. Removing one keeps its roles for later."
@@ -1131,10 +756,10 @@ TEXT = HelpText(
         "formats_label": "Formats these cards can show",
         "roles_title": "The roles",
         "roles": _md("""
-            - **[Core](term:core_card)**: tests the word itself (word → meaning, a cloze).
-            - **[Truth](term:truth_card)**: the card you type; the word's strength is read
+            - **[Core](../glossary/README.md#core-card)**: tests the word itself (word → meaning, a cloze).
+            - **[Truth](../glossary/README.md#truth-card)**: the card you type; the word's strength is read
               from it.
-            - **[Relation](term:relation_card)**: synonyms, antonyms, word family; locked until
+            - **[Relation](../glossary/README.md#relation-card)**: synonyms, antonyms, word family; locked until
               the word is secure.
             - **Not used**: left out of the word's strength.
             """),
@@ -1152,9 +777,6 @@ TEXT = HelpText(
         "effect": "What it changes on your cards",
         "example": "Example",
         "terms": "Terms used",
-        "related": "Related",
-        "glossary_title": "Glossary",
-        "glossary_intro": "Every term this window uses. Click one for its full entry.",
         "overlay_box": "Answer overlay",
         "overlay_hint": (
             "Memory Stages asks the question itself, in a panel under the card: no template "
@@ -1171,13 +793,6 @@ TEXT = HelpText(
         "mode_say": "Say",
         "checks_title": "Check of this note type",
         "checks_none": "No problems found.",
-        "save_check_title": "Memory Stages — check your setup",
-        "save_check_intro": "Some settings look wrong:",
-        "save_check_others": (
-            "Note types you did not change (for information; they do not stop the save):"
-        ),
-        "save_anyway": "Save anyway",
-        "go_back": "Go back",
         "warn_no_main": (
             "No card type is Truth or Core, so the note's strength has nothing "
             "to be read from."

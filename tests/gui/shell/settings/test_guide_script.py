@@ -213,6 +213,52 @@ class TestTheGuideInItsPane:
         assert shown_pane is True
         assert sent == ["open-pane", "guide"]
 
+    def test_a_framed_pages_term_opens_the_glossary_over_its_pane_with_the_way_back(
+        self, run_in_page
+    ):
+        asked, titles, on_screen, anchor, back, mode_after = _run(
+            run_in_page,
+            "replies['guide-link'] = TERM;"
+            "fire(navA, 'click'); calls.length = 0;"
+            "window.omniaSettings.showGuideLink('auto_flip', 'memory-stages/README.md',"
+            " '../glossary/README.md#measured-grade');"
+            "out.push(calls); out.push(tabTitles()); out.push(shown());"
+            "out.push(scrolled && scrolled.getAttribute('data-anchor'));"
+            "out.push(view().querySelector('.omnia-guide-back').textContent);"
+            "fire(view().querySelector('.omnia-guide-back'), 'click');"
+            "out.push([pane.getAttribute('data-mode'), view()]);",
+        )
+
+        # Asked as a guide's own link is, read from the page the link is written for.
+        assert asked == [
+            {
+                "plugin": "settings",
+                "op": "guide-link",
+                "data": {
+                    "path": "memory-stages/README.md",
+                    "href": "../glossary/README.md#measured-grade",
+                },
+            }
+        ]
+        assert titles == ["Anki · Notes and cards", "Omnia · Grading"]
+        assert on_screen == [False, True]
+        assert anchor == "measured-grade"
+        # The way back puts the framed page back, as it was left.
+        assert back == "← Settings"
+        assert mode_after == [None, None]
+
+    def test_a_term_link_that_goes_nowhere_draws_nothing(self, run_in_page):
+        (shown_view,) = _run(
+            run_in_page,
+            "replies['guide-link'] = {};"
+            "fire(navA, 'click');"
+            "window.omniaSettings.showGuideLink('auto_flip', 'memory-stages/README.md',"
+            " 'javascript:x');"
+            "out.push(view());",
+        )
+
+        assert shown_view is None
+
     def test_its_own_sidebar_item_puts_its_settings_back(self, run_in_page):
         # The pane's form is open, so going to it again takes goTo's early return.
         mode, shown = _run(
