@@ -6,8 +6,9 @@
  * they can show and its answer overlay (asked for with `note_type` the first time it is shown),
  * and the thresholds, in the learner's units. A note type's setup check is asked for as it is
  * changed (`checks`). A setting's name opens its explanation in a panel of the page (`help`).
- * Its terms, the Terms button and the formats row link to Omnia's one shared glossary: Python
- * opens it in the guide viewer at the term, with the way back to this page (`guide-link`).
+ * Its terms, the Terms button and the formats row link to guide pages (Memory Stages' terms page,
+ * the shared glossary): Python opens them in the guide viewer at the term, with the way back to
+ * this page (`guide-link`).
  *
  * It saves as it changes, like every other pane (gui/shell/kit/web/auto-save.js): a pick or a tick
  * at once, a number once the typing pauses. Each save sends the page's whole edit (`save`), so a
@@ -47,7 +48,7 @@
   /**
    * A setting's (or a term's) name, as a link to its explanation.
    * @param {string} words
-   * @param {string} href `setting:<key>`, or a glossary link (`../glossary/README.md#<term>`).
+   * @param {string} href `setting:<key>`, or a term's link (`terms.md#stage`).
    * @return {!Element}
    */
   function helpLink(words, href) {
@@ -71,7 +72,7 @@
   head.appendChild(titles);
   const termsButton = el("button", "ms-btn", ui.terms_button);
   termsButton.type = "button";
-  termsButton.addEventListener("click", function () { openTerm(P.glossary.terms); });
+  termsButton.addEventListener("click", function () { openTerm(P.terms.page); });
   head.appendChild(termsButton);
   root.appendChild(head);
 
@@ -204,7 +205,7 @@
     }
 
     const formats = el("div", "ms-formats");
-    formats.appendChild(helpLink(ui.formats_label, P.glossary.formats));
+    formats.appendChild(helpLink(ui.formats_label, P.terms.formats));
     const formatBoxes = [];
     P.formats.forEach(function (value) {
       const label = el("label", "ms-format");
@@ -460,9 +461,9 @@
   helpClose.addEventListener("click", function () { help.hidden = true; });
 
   /**
-   * Open the shared glossary where `href` points (a term, or Memory Stages' tab): Python opens
+   * Open the guide page `href` points at (a term, or Memory Stages' terms page): Python opens
    * it in the guide viewer, with the way back to this page.
-   * @param {string} href A glossary link, as Memory Stages' guide writes it.
+   * @param {string} href A link, as Memory Stages' guide writes it.
    */
   function openTerm(href) {
     send("guide-link", {href: href}, null);

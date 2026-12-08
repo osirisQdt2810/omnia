@@ -181,6 +181,9 @@ STEP_SPECS: Mapping[str, StepSpec] = {
     "table_width": _spec(("px",), surfaces=(Surface.BROWSER,)),
     "context_menu": _spec(optional=("action",), surfaces=(Surface.BROWSER,)),
     "wait_filled": _spec(("field",), ("timeout_ms",), (Surface.ADD,)),
+    # A script in the page of the window a step opened (Anki's Card Info, Deck Options): it
+    # scrolls that page to the part a picture shows, once ``wait_for`` holds there.
+    "opened_js": _spec(("code",), ("wait_for", "timeout_ms")),
 }
 
 

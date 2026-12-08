@@ -31,6 +31,7 @@ from aqt.qt import (
 
 from scripts.dev.guide_shots.driver.camera import Framing
 from scripts.dev.guide_shots.driver.page import PageScript, pump
+from scripts.dev.guide_shots.shot_list import Step
 
 #: The widest a picture may be, and the tallest an opened window is kept at when narrowed.
 _MAX_WIDTH, _MAX_HEIGHT = 960, 720
@@ -103,6 +104,26 @@ class WindowCatcher:
             if view.isVisible()
         ]
         return Framing(widget=window, pages=pages, widgets=[window])
+
+    def run_js(self, step: Step) -> None:
+        """The ``opened_js`` step: run ``code`` in the page of the window opened last.
+
+        Raises:
+            LookupError: No window was opened, or the one opened has no page.
+        """
+        views = [
+            view
+            for view in self.opened().findChildren(QWebEngineView)
+            if view.isVisible()
+        ]
+        if not views:
+            raise LookupError("the window the steps opened has no page")
+        page = PageScript(views[0])
+        wanted = step.arg("wait_for")
+        if wanted:
+            page.wait_for(str(wanted), timeout_ms=int(step.arg("timeout_ms", 8000)))
+        page.run(str(step.arg("code")))
+        pump(400)
 
     def release(self) -> None:
         """Close every window the steps opened."""

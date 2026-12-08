@@ -273,51 +273,6 @@ class TestTheGlossary:
 
         assert [len(topic) for topic in vietnamese] == [len(t) for t in english]
 
-    @pytest.mark.parametrize(
-        "name,blocks",
-        [
-            ("README.md", ("**What it is**", "**Example**")),
-            ("README.vi.md", ("**Là gì**", "**Ví dụ**")),
-        ],
-    )
-    def test_every_term_says_what_it_is_then_an_example(self, name, blocks):
-        _title, sections = GuideSections.split(
-            (_GLOSSARY / name).read_text(encoding="utf-8")
-        )
-        entries = [
-            entry
-            for section in sections
-            for entry in ("\n" + section.markdown).split("\n### ")[1:]
-        ]
-
-        shapeless = [
-            entry.split("\n", 1)[0]
-            for entry in entries
-            if not all(block in entry for block in blocks)
-            or entry.index(blocks[0]) > entry.index(blocks[1])
-        ]
-        assert entries and not shapeless, shapeless
-
-    @pytest.mark.parametrize("name", ["README.md", "README.vi.md"])
-    def test_every_term_is_one_passage_for_the_assistant(self, name):
-        from omnia.core.intelligence.assistant.knowledge.sources.guides import (
-            GuideSource,
-        )
-
-        document = _CATALOG.document(f"glossary/{name}")
-        language = "vi" if name.endswith(".vi.md") else "en"
-        passages = [
-            p
-            for p in GuideSource.cut(document, kind="guide", key="glossary")
-            if p.language == language
-        ]
-        # A term cut in two would be found without half of what it explains.
-        heads = [
-            p.text.split("\n", 1)[0] for p in passages if p.text.startswith("### ")
-        ]
-        cut = sorted({head for head in heads if heads.count(head) > 1})
-        assert not cut, cut
-
     def test_it_ships_and_is_listed_with_the_guides(self):
         assert _CATALOG.has("glossary")
         assert _CATALOG.for_plugin("glossary").languages == ("en", "vi")
@@ -370,3 +325,139 @@ class TestTheGlossary:
             assert tab["title"] in ("Omnia · Grading", "Omnia · Chấm điểm")
             assert f'data-anchor="{guide["anchor"]}"' in tab["html"]
             assert guide["anchor"] == href.split("#", 1)[1]
+
+
+#: Every page of terms, in each language: the shared glossary, and each feature's own terms page.
+_TERM_PAGES = sorted(
+    [
+        *_GLOSSARY.glob("README*.md"),
+        *_ROOT.glob("*/terms.md"),
+        *_ROOT.glob("*/terms.vi.md"),
+    ]
+)
+#: The two blocks every term has, by the language of its page.
+_BLOCKS = {"en": ("**What it is**", "**Example**"), "vi": ("**Là gì**", "**Ví dụ**")}
+#: A link to a term: a heading of the glossary or of a feature's terms page.
+_TERM_HREF = re.compile(
+    r"(?:^|/)(?:glossary/README|[a-z0-9-]+/terms|terms)(?:\.vi)?\.md#"
+)
+
+
+def _entries(page: Path) -> list[str]:
+    """Each ``###`` term of a terms page, its heading first."""
+    _title, sections = GuideSections.split(page.read_text(encoding="utf-8"))
+    return [
+        entry
+        for section in sections
+        for entry in ("\n" + section.markdown).split("\n### ")[1:]
+    ]
+
+
+class TestEveryTerm:
+    """Every term, shared or one feature's, reads the same way and is found whole."""
+
+    def test_the_feature_terms_pages_are_found(self):
+        features = {page.parent.name for page in _TERM_PAGES} - {"glossary"}
+
+        assert {"memory-stages", "overdue-guard", "voice-answer"} <= features
+
+    @pytest.mark.parametrize("page", _TERM_PAGES, ids=_rel)
+    def test_every_term_says_what_it_is_then_an_example(self, page: Path):
+        what, example = _BLOCKS[_language(page)]
+        entries = _entries(page)
+
+        shapeless = [
+            entry.split("\n", 1)[0]
+            for entry in entries
+            if what not in entry
+            or example not in entry
+            or entry.index(what) > entry.index(example)
+        ]
+        assert entries and not shapeless, shapeless
+
+    @pytest.mark.parametrize("page", _TERM_PAGES, ids=_rel)
+    def test_every_term_is_one_passage_for_the_assistant(self, page: Path):
+        from omnia.core.intelligence.assistant.knowledge.sources.guides import (
+            GuideSource,
+        )
+
+        document = _CATALOG.document(_rel(page))
+        language = _language(page)
+        passages = [
+            p
+            for p in GuideSource.cut(document, kind="guide", key=page.parent.name)
+            if p.language == language
+        ]
+        # A term cut in two would be found without half of what it explains.
+        heads = [
+            p.text.split("\n", 1)[0] for p in passages if p.text.startswith("### ")
+        ]
+        cut = sorted({head for head in heads if heads.count(head) > 1})
+        assert not cut, cut
+
+    def test_a_term_has_one_home(self):
+        homes: dict[str, list[str]] = {}
+        for page in _TERM_PAGES:
+            if _language(page) == "en":
+                for entry in _entries(page):
+                    slug = GuideSections.slug(entry.split("\n", 1)[0])
+                    homes.setdefault(slug, []).append(_rel(page))
+
+        assert not {slug: at for slug, at in homes.items() if len(at) > 1}
+
+    @pytest.mark.parametrize(
+        "page", [p for p in _TERM_PAGES if p.parent != _GLOSSARY], ids=_rel
+    )
+    def test_a_features_terms_page_is_linked_from_its_guide(self, page: Path):
+        guide = page.with_name(
+            "README.vi.md" if _language(page) == "vi" else "README.md"
+        )
+
+        assert f"]({page.name})" in guide.read_text(encoding="utf-8"), _rel(page)
+
+    @pytest.mark.parametrize(
+        "page", [p for p in _TERM_PAGES if p.parent != _GLOSSARY], ids=_rel
+    )
+    def test_a_features_translation_has_its_terms_in_the_same_places(self, page):
+        if _language(page) == "vi":
+            return
+        english = _terms(page.read_text(encoding="utf-8"))
+        vietnamese = _terms(page.with_name("terms.vi.md").read_text(encoding="utf-8"))
+
+        assert [len(tab) for tab in vietnamese] == [len(tab) for tab in english]
+
+
+_SAMPLES = _ROOT.parent / "samples"
+#: Every link a sample's study guide makes to a term, outside code.
+_SAMPLE_TERMS = [
+    (page, href)
+    for page in sorted(_SAMPLES.glob("*/guide*.md"))
+    for href in _links(page.read_text(encoding="utf-8"))
+    if _TERM_HREF.search(href)
+]
+
+
+class TestEveryTermLinkResolves:
+    """A link to a term, from any guide, a sample's study guide included, opens on its heading.
+
+    The guides' own anchors are checked by ``test_every_anchor_names_a_heading_of_its_page``;
+    Memory Stages' settings help by its own test (``test_book``).
+    """
+
+    def test_the_guides_and_the_samples_link_to_terms(self):
+        guide_terms = [href for _page, href in _ANCHORED if _TERM_HREF.search(href)]
+
+        assert guide_terms and _SAMPLE_TERMS
+
+    @pytest.mark.parametrize(
+        "page,href",
+        _SAMPLE_TERMS,
+        ids=[f"{p.parent.name}/{p.name}->{h}" for p, h in _SAMPLE_TERMS],
+    )
+    def test_a_sample_guides_term_link_opens_on_its_heading(self, page, href):
+        link = _CATALOG.follow_beside(
+            _SAMPLES.name, f"{page.parent.name}/{page.name}", href
+        )
+
+        assert link.document is not None, href
+        assert link.heading >= 0, href

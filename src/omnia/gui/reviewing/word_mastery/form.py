@@ -2,8 +2,9 @@
 
 The page (:mod:`.page`) shows the note types Memory Stages manages, each with its card templates'
 roles, the question formats they can show and its answer overlay, the thresholds grouped into
-titled sections, and an explanation for every setting (its terms are the shared glossary's, which
-the page opens in the guide viewer). This module decides all of it:
+titled sections, and an explanation for every setting (its terms are entries of Memory Stages'
+terms page and the shared glossary, which the page opens in the guide viewer). This module decides
+all of it:
 
 * what the page draws (:meth:`MemoryStagesForm.payload`, :meth:`MemoryStagesForm.note_type`),
   in the learner's units (85 %, 12 s) and Omnia's language;
@@ -45,7 +46,7 @@ from omnia.gui.reviewing.word_mastery.fields import (
 from omnia.gui.reviewing.word_mastery.help import (
     FORMATS_TERM,
     SETTING_SCHEME,
-    TERMS_TAB,
+    TERMS_PAGE,
     HelpBook,
     HelpText,
 )
@@ -118,12 +119,12 @@ class MemoryStagesForm:
 
         Returns:
             ``{"language", "ui", "roles", "rolesHtml", "formats", "modes", "noteTypes",
-            "sections", "columns", "overlayLabels", "glossary"}``: the page's words; each role
+            "sections", "columns", "overlayLabels", "terms"}``: the page's words; each role
             (its key, words and whether a card type with it gets the overlay unless switched);
             the roles' explanation; every question format; the answer modes; the note types
             (the collection's, the chosen ones, those it lacks); the thresholds' sections, each
-            row in the learner's units; the overlay rows' names; and the glossary links of the
-            Terms button and the formats row (``terms``, ``formats``).
+            row in the learner's units; the overlay rows' names; and the term links of the
+            Terms button and the formats row (``page``, ``formats``).
         """
         text = self._book.text(language)
         ui = text.ui
@@ -154,7 +155,7 @@ class MemoryStagesForm:
                 key: text.settings[key].label
                 for key in (OVERLAY, ANSWER_MODE, OVERLAY_TEMPLATES)
             },
-            "glossary": {"terms": TERMS_TAB, "formats": FORMATS_TERM},
+            "terms": {"page": TERMS_PAGE, "formats": FORMATS_TERM},
         }
 
     def chosen_on_open(self) -> list[str]:
@@ -270,7 +271,7 @@ class MemoryStagesForm:
     ) -> dict[str, Any]:
         """A setting's page, as HTML, or ``{}`` for none.
 
-        A term is not explained here: its link opens the shared glossary (``guide-link``).
+        A term is not explained here: its link opens its guide page (``guide-link``).
 
         Args:
             kind: ``setting`` (the link scheme the page read off the setting's name).

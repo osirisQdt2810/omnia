@@ -83,7 +83,7 @@ The days follow your answers. An Again puts that card back on the first row unti
   *Auto* and give the mean2word and wordweb decks longer delays (deck gear →
   **Omnia: Auto-Flip…**). In *Auto* with a short delay, wordweb flips before you finish.
 - **Answer shown for at 0 on mean2word:** Auto Flip grades before Typing Accuracy has measured.
-- **wordweb's grade** is a [quiz score](../../guidance/glossary/README.md#quiz-score): all right is
+- **wordweb's grade** is a [quiz score](../../guidance/memory-stages/terms.md#quiz-score): all right is
   Good, or Hard if it took over 60 seconds. Some right is Hard, none is Again. A hint round, or an
   unfinished quiz, is graded by your button.
 - **Who decides:** your button, or Auto Flip's Good, starts the grade. A

@@ -477,7 +477,7 @@ class TestTheExplanations:
             "Now: 90 %" in page["html"] and "usage_retrievability = 0.9" in page["html"]
         )
 
-    def test_a_settings_terms_link_to_the_shared_glossary(self, repo):
+    def test_a_settings_terms_link_to_their_guide_pages(self, repo):
         form, _ = _form(repo, {}, [])
 
         page = form.help("setting", "usage_stability_days", "en")["html"]
@@ -486,6 +486,7 @@ class TestTheExplanations:
             'data-href="../glossary/README.md#fsrs-stability-and-retrievability"'
             in page
         )
+        assert 'data-href="terms.md#stage"' in page
         assert "term:" not in page
 
     def test_there_are_no_term_or_glossary_pages_of_its_own(self, repo):
@@ -496,14 +497,14 @@ class TestTheExplanations:
         assert form.help("setting", "nope", "en") == {}
         assert form.help("javascript", "x", "en") == {}
 
-    def test_the_page_is_told_where_its_terms_are_in_the_glossary(self, repo):
+    def test_the_page_is_told_where_its_terms_are(self, repo):
         form, _ = _form(repo, {}, [])
 
-        links = form.payload("en")["glossary"]
+        links = form.payload("en")["terms"]
 
         assert links == {
-            "terms": "../glossary/README.md#omnia--memory-stages",
-            "formats": "../glossary/README.md#formats-these-cards-can-show",
+            "page": "terms.md",
+            "formats": "terms.md#formats-these-cards-can-show",
         }
 
     def test_the_vietnamese_page_is_in_vietnamese(self, repo):

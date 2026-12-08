@@ -84,7 +84,7 @@ xáo các phương án và chấm theo câu trả lời của bạn.
 
 ## Lưu ý
 
-- **Điểm thẻ Quiz** là một [điểm bài kiểm tra](../../guidance/glossary/README.vi.md#điểm-bài-kiểm-tra): đúng trong 60 giây là
+- **Điểm thẻ Quiz** là một [điểm bài kiểm tra](../../guidance/memory-stages/terms.vi.md#điểm-bài-kiểm-tra): đúng trong 60 giây là
   Good, chậm hơn là Hard, sai hoặc *I don't know* là Again. Không bao giờ Easy. 60 giây là
   **Trả lời chậm khi quá** của Memory Stages.
 - **Điểm thẻ Self:** tick đủ mọi ý là Good (Hard nếu quá 60 giây), một phần là Hard, không ý nào
