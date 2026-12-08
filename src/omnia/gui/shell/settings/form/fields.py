@@ -181,7 +181,8 @@ def bands_payload(
         The lead's payload, relabelled with the track's title, plus ``cutoffs`` (one per
         handle, low to high) and ``bands`` (one per segment, low to high). A toggle whose stored
         value is neither ``on`` nor ``off`` is passed through as it is: the page shows it on
-        and saves it untouched until it is clicked.
+        and saves it untouched until it is clicked. A fixed band carries ``fixed`` and no
+        field: the page draws it without a switch and saves nothing for it.
     """
     spec = lead.bands
     if spec is None:
@@ -211,8 +212,10 @@ def bands_payload(
             "on": band.on,
             "off": band.off,
             "tone": band.tone,
-            "help": tr(members[band.key].help),
-            "value": current(members[band.key]),
+            # A fixed band has no field: nothing to explain, read or write.
+            "fixed": band.fixed,
+            "help": "" if band.fixed else tr(members[band.key].help),
+            "value": band.on if band.fixed else current(members[band.key]),
         }
         for band in spec.bands
     ]
@@ -264,8 +267,8 @@ def _bands_members(
     * every cutoff exists and is a number on the SAME scale as ``field``. One track has one set
       of ends, and the payload carries the lead's, so a cutoff declaring a wider range would be
       silently clamped on save — a setting rewritten by a control that never offered the rest;
-    * every band's toggle exists, is a choice, and offers both of the values the segment
-      writes. A toggle that cannot store ``off`` would be a segment whose click is refused on
+    * every band's toggle (a fixed band has none) exists, is a choice, and offers both of the
+      values the segment writes. A toggle that cannot store ``off`` would be a segment whose click is refused on
       save.
 
     Not resolving rather than raising keeps a mistake in a settings model from reaching the
@@ -283,6 +286,8 @@ def _bands_members(
             return None
         members[key] = cutoff
     for band in spec.bands:
+        if band.fixed:
+            continue
         toggle = by_key.get(band.key)
         if toggle is None or toggle.kind != "choice":
             return None

@@ -30,8 +30,11 @@ You study a speaking card:
    ![The 🎤 button reads "Recording…" in red](images/04-recording.png)
 5. **Stop and read the result.** Press the shortcut again. The card turns over: **You said:**,
    *3/4 key phrases (75%)*, and the missed phrase with ✗.
-   - With **Grade speaking cards from coverage** on, 75% is under **Good from** (`0.8`) but over
-     **Hard from** (`0.5`): the label reads *→ Hard by Voice Answer*.
+   - With **Grade speaking cards from coverage** on, the **Grade bands** track sets the grade from
+     the share of key phrases you said, not an AI model: Again below **Hard from** (50%), Hard
+     from there, Good from **Good from** (80%), Easy from **Easy from** (95%). Every band always
+     grades; drag a mark to move it. 75% is in the Hard band: the label reads *→ Hard by Voice
+     Answer*.
    - **Show the answer after transcribing** off lets you check your words before the card turns.
 
    ![The back: You said, 3/4 key phrases (75%), "listen to a podcast" missed](images/05-result.png)
