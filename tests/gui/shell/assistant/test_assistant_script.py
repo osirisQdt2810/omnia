@@ -181,6 +181,51 @@ class TestAQuestionNotTaken:
         assert status == "Wait for the answer, or press Stop."
 
 
+class TestTheThinkingDots:
+    """Until the model writes or looks something up, the answer box shows dots, never nothing."""
+
+    def test_a_new_question_shows_the_dots(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            _ask(),
+            "const d = lastAnswer().querySelector('.as-typing');"
+            "out.push([!!d, d && !d.hidden, d && d.querySelectorAll('.as-typing-dot').length]);",
+        )
+
+        assert shown == [True, True, 3]
+
+    def test_the_first_chunk_hides_them(self, run_in_page):
+        (hidden,) = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.chunk({request: 1, text: 'Pause it'});"
+            "out.push(lastAnswer().querySelector('.as-typing').hidden);",
+        )
+
+        assert hidden is True
+
+    def test_a_step_with_a_label_replaces_them(self, run_in_page):
+        (hidden,) = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.step({request: 1, label: 'Searching the guides…',"
+            " citations: []});"
+            "out.push(lastAnswer().querySelector('.as-typing').hidden);",
+        )
+
+        assert hidden is True
+
+    def test_the_final_answer_has_none(self, run_in_page):
+        (count,) = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: ANSWER, footer: ''});"
+            "out.push(lastAnswer().querySelectorAll('.as-typing').length);",
+        )
+
+        assert count == 0
+
+
 class TestTheStream:
     def test_chunks_append_and_chips_appear_as_markers_arrive(self, run_in_page):
         streamed, before, after = _run(
