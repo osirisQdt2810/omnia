@@ -31,8 +31,9 @@ SCREENS = ("decks", "overview")
 TAILSCALE_STATES = ("not_installed", "not_connected", "connected")
 #: The omnia-infer row's states a list may fake (its ``SetupState`` values).
 OMNIA_INFER_STATES = ("not_installed", "idle", "running", "stopped")
-#: What a canned omnia-infer server's setup job is doing (under its card's model rows).
-SERVER_JOBS = ("idle", "fetching", "done")
+#: What a canned omnia-infer server's job is doing (a download under its card's model rows, or
+#: a runtime preparing in Native runtimes → Models).
+SERVER_JOBS = ("idle", "fetching", "done", "preparing")
 
 
 class Surface(str, Enum):
@@ -176,7 +177,8 @@ STEP_SPECS: Mapping[str, StepSpec] = {
         ("question",), ("reply", "send", "pause_after", "provider", "model"), _SETTINGS
     ),
     "sync_connect": _spec(optional=("inventory", "check"), surfaces=_SETTINGS),
-    "select": _spec(optional=("cards",), surfaces=(Surface.BROWSER,)),
+    "select": _spec(optional=("cards", "current"), surfaces=(Surface.BROWSER,)),
+    "table_width": _spec(("px",), surfaces=(Surface.BROWSER,)),
     "context_menu": _spec(optional=("action",), surfaces=(Surface.BROWSER,)),
     "wait_filled": _spec(("field",), ("timeout_ms",), (Surface.ADD,)),
 }

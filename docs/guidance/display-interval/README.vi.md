@@ -29,7 +29,7 @@ Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
    *→ Hard 6d*. Khi [giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard) của Overdue Guard rút ngắn Hard, nút Hard ghi
    [interval mới](../glossary/README.vi.md#interval-mới) của Anki, rồi interval đã giới hạn: *1mo → 12d*.
 
-   ![Thanh trả lời của một thẻ quá hạn: Good và Easy ghi "→ Hard 6d", nhãn ghi "interval: 6d"](images/03-overdue.vi.png)
+   ![Thanh trả lời của một thẻ quá hạn: Hard ghi "1mo → 12d", Good và Easy ghi "→ Hard 12d", nhãn ghi "interval: 12d"](images/03-overdue.vi.png)
 
 ## Lưu ý
 

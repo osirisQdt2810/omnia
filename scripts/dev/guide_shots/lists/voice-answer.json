@@ -45,16 +45,6 @@
     }
   },
   "shots": [
-    {
-      "id": "01-runtime",
-      "surface": "settings",
-      "pane": "settings:AI",
-      "steps": [
-        {"do": "click", "in": "frame", "selector": "[data-subtab=runtimes]"},
-        {"do": "wait", "ms": 400}
-      ],
-      "fakes": {"runtimes": ["speech"]}
-    },
     {"id": "02-pane", "surface": "settings", "pane": "voice_answer"},
     {"id": "03-question", "surface": "reviewer", "cards": ["routine"]},
     {"id": "04-recording", "surface": "reviewer", "cards": ["routine"], "steps": [{"do": "record"}]},
@@ -158,7 +148,19 @@
       "id": "p04-playground",
       "surface": "settings",
       "pane": "settings:AI",
-      "fakes": {"runtimes": ["speech"]},
+      "fakes": {"omnia_infer": "running"},
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
+            }
+          }
+        }
+      },
       "steps": [
         {"do": "click", "in": "frame", "selector": "[data-subtab=stt]"},
         {"do": "wait", "ms": 400},

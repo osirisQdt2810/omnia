@@ -29,7 +29,7 @@ You review as usual and want to know when a card returns:
    *→ Hard 6d*. When Overdue Guard's [Hard cap](../glossary/README.md#hard-cap) shortens Hard, Hard reads Anki's
    [new interval](../glossary/README.md#new-interval), then the capped one: *1mo → 12d*.
 
-   ![An overdue card's answer bar: Good and Easy read "→ Hard 6d", the label says "interval: 6d"](images/03-overdue.png)
+   ![An overdue card's answer bar: Hard reads "1mo → 12d", Good and Easy read "→ Hard 12d", the label says "interval: 12d"](images/03-overdue.png)
 
 ## Watch out
 

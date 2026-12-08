@@ -5,13 +5,18 @@
       "key": "late",
       "note_type": "Basic",
       "fields": {"Front": "reluctant", "Back": "unwilling and hesitant"},
-      "overdue": [4, 4]
+      "memory": {"stability": 10, "recall": 0.6445, "difficulty": 8}
     }
   ],
   "enable": ["overdue_guard"],
   "config": {"display_interval": {"show_interval": true}},
   "shots": [
-    {"id": "01-grade-path", "surface": "settings", "pane": "overdue_guard"},
+    {
+      "id": "01-grade-path",
+      "surface": "settings",
+      "pane": "overdue_guard",
+      "crop": {"region": "pane", "height": 570}
+    },
     {"id": "02-question", "surface": "reviewer", "cards": ["late"], "crop": "bar"},
     {
       "id": "03-answer",
