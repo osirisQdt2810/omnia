@@ -49,7 +49,7 @@ Bạn quay lại một deck sau một thời gian nghỉ:
 Bạn nhấn Good ngày 1/11, và FSRS xếp lịch 10 ngày: thẻ đến hạn ngày 11/11. Bạn mở nó ngày 31/12,
 trễ 50 ngày.
 
-1. Ở mặt sau, các nút hiện [interval mới](../glossary/README.vi.md#interval-mới): Again *10m*, Hard *1mo*, Good *2.5mo*, Easy *4mo*.
+1. Ở mặt sau, các nút hiện [interval mới](../glossary/README.vi.md#interval-mới): Again *10m*, Hard *1mo*, Good *1.4mo*, Easy *2.3mo*.
    Chúng có tính 50 ngày trễ ([thưởng ôn trễ](../glossary/README.vi.md#thưởng-ôn-trễ)).
 2. Thẻ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn): trễ 50 ngày, ít nhất 0.8 × 10 ngày, và ít nhất 2 ngày.
 3. [Giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard) là [interval cũ](../glossary/README.vi.md#interval-cũ) × 1.2: 10 × 1.2 = 12 ngày.
@@ -58,7 +58,7 @@ trễ 50 ngày.
    - **Không đo**: bạn nhấn Good, hoặc Auto Flip nhấn. Hard, và thẻ quay lại sau 12 ngày. Chỉ khi
      [Force Again](../glossary/README.vi.md#force-again) đang bật thì nó mới thành Again.
    - **[Đã đo](../glossary/README.vi.md#điểm-đã-đo)**: bạn gõ đáp án, với Typing Accuracy đang bật. Đúng 100% giữ Good (quay lại sau
-     2.5 tháng). Đúng 85% là dưới [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy): Hard, quay lại sau 12 ngày. Overdue Guard
+     1.4 tháng). Đúng 85% là dưới [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy): Hard, quay lại sau 12 ngày. Overdue Guard
      không bao giờ đổi điểm đã đo thành Again.
 
 ## Lưu ý

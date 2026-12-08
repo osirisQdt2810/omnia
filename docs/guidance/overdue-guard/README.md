@@ -49,8 +49,8 @@ You come back to a deck after a break:
 You pressed Good on Nov 1, and FSRS scheduled 10 days: the card was due Nov 11. You open it on
 Dec 31, 50 days late.
 
-1. On the back, the buttons show the [new intervals](../glossary/README.md#new-interval): Again *10m*, Hard *1mo*, Good *2.5mo*, Easy
-   *4mo*. They count the 50 days late (the [late review bonus](../glossary/README.md#late-review-bonus)).
+1. On the back, the buttons show the [new intervals](../glossary/README.md#new-interval): Again *10m*, Hard *1mo*, Good *1.4mo*, Easy
+   *2.3mo*. They count the 50 days late (the [late review bonus](../glossary/README.md#late-review-bonus)).
 2. The card is [overdue](../glossary/README.md#due-and-overdue): 50 days late is at least 0.8 × 10 days, and at least 2 days.
 3. The [Hard cap](../glossary/README.md#hard-cap) is the [old interval](../glossary/README.md#old-interval) × 1.2: 10 × 1.2 = 12 days.
 4. With Display Interval on, Hard reads *1mo → 12d*, and Good and Easy read *→ Hard 12d*.
@@ -58,7 +58,7 @@ Dec 31, 50 days late.
    - **Unmeasured**: you press Good, or Auto Flip does. Hard, and the card comes back in 12 days.
      Only with [Force Again](../glossary/README.md#force-again) on would it be Again.
    - **[Measured](../glossary/README.md#measured-grade)**: you type the answer, with Typing Accuracy on. 100% right keeps Good (back in
-     2.5 months). 85% right is under the [trust mark](../glossary/README.md#trust-mark): Hard, back in 12 days. Overdue Guard never
+     1.4 months). 85% right is under the [trust mark](../glossary/README.md#trust-mark): Hard, back in 12 days. Overdue Guard never
      makes a measured grade Again.
 
 ## Watch out
