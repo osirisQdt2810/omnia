@@ -4790,3 +4790,27 @@ omnia-infer 0.7 served exactly the one model per kind that `PUT /admin/selection
 - **Keep the selection, allow several per kind**: rejected; it keeps a server-side switch every feature must agree on.
 - **`model@mode` / a body field for the mode**: rejected (see Decision).
 - **🗑 beside the closed dropdown**: rejected by the maintainer for a row-level 🗑 in the open list, so the learner sees which model it removes.
+
+## ADR-081: The Assistant's answer budget follows the conversation; a thinking-only reply is a failure; code passages ground explanations (amends ADR-070)
+**Date:** 2026-12-08
+**Status:** Accepted
+
+### Context
+Asked how Voice Answer works, the agent searched the guides and the code, then answered "unknown" with 0 characters. A reasoning model served on a self-hosted endpoint spent the whole 500-token answer cap thinking (`finish_reason: "length"`, only `reasoning_content`), so the reply was empty and the audit read it as "unknown". Three things made it worse: a guide search re-sent sections the prompt already held, which cut the code search to one or two pieces; the support check treated a code passage as Vietnamese when one word carried an accent, so a faithful Vietnamese paragraph explaining code was compared word by word with English code and dropped; and the prompt asked for NO_ANSWER whenever the sources did not answer the WHOLE question.
+
+### Decision
+- **Answer budget:** `AgentPolicy.answer_tokens(prompt_tokens)`: a call may write what the conversation leaves of an assumed 8192-token window, minus 1000 for tool schemas and estimate error, kept within 500..3000. Used by the agent loop and the uncited-answer rewrite. (A follow-up reads each model's real window instead of assuming 8192.)
+- **Thinking-only replies fail loudly:** an OpenAI-compatible stream that stops at its length limit with reasoning only (no text, no tool call) raises `ProviderError`, as the Gemini provider already did; the learner sees that the model failed, not "the guides don't say".
+- **Support check:** a cited text counts as Vietnamese only when at least 10% of its words carry accents (`VI_SHARE`).
+- **No re-sending:** `SourceLedger.carry()`/`reference()`: a tool result naming a section the prompt already holds returns a short "(in the SOURCES above)" reference under the same marker.
+- **Prompt:** NO_ANSWER only when the sources answer no part of the question; otherwise answer what they cover and say what is missing; "how does X work" is explained step by step from what the guides and the code show, every claim cited. `search_code` is described as the tool for how something works.
+- Fallback suggestions are de-duplicated.
+
+### Consequences
+- (+) "How does X work" questions are answered by reasoning over code and guides, still cited and support-checked.
+- (+) An empty reasoning-model reply is reported as a model failure.
+- (−) Until the real context window is read per model, the budget assumes 8192 tokens, the smallest window omnia-infer serves.
+
+### Alternatives considered
+- **A fixed larger `max_tokens` (e.g. 16K):** rejected; servers that check `prompt + max_tokens <= window` (vLLM, OpenAI, Gemini output limits) refuse it on small windows, and a looping model would run minutes (and cost) before the cap stops it.
+- **Writing every "how it works" answer into the guides:** rejected by the maintainer; the Assistant must reason from the code it can search.
