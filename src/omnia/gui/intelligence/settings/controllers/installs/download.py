@@ -1,33 +1,36 @@
-"""The AI settings window's endpoint model rows controller: one path, local or remote.
+"""An endpoint card's model rows in 🔑 Keys, and the downloads its Save starts (omnia-infer 0.8).
 
-An omnia-infer 0.6 endpoint says what it offers to pick (its prepared models, ``/admin/models``,
-with its modes and what it serves) and lets an admin key pick (``PUT /admin/selection``, which
-downloads missing weights, then loads). Each model row of the endpoint's card in 🔑 Keys (Text,
-Image, Speech, Sound, Sentence embedding) is a model list beside a CPU | GPU control, drawn from it
-(ADR-067), and this controller is its door to the server — for this computer's omnia-infer and a
-remote one alike:
+An omnia-infer endpoint lists every model it supports (offered, and its runtime prepared), each
+installed for a mode or not (``/admin/models``), and whether the card's key may install and
+remove them (``can_manage``). Each model row of the card (Text, Image, Speech, Sound, Sentence
+embedding) is a model list beside a CPU | GPU control, drawn from it, for this computer's
+omnia-infer and a remote one alike:
 
 * ``endpoint_capabilities`` reads it and pushes it to ``window.__snEndpointCapabilities``: the
-  prepared models per kind and mode, each Ready or "downloads N MB", what is served in which
-  mode, and whether this key may pick (``control``); ``{unsupported}`` for a server that is not
-  an omnia-infer (the card keeps its plain model lists); an omnia-infer older than 0.7 is said;
+  supported models per kind and mode, each "Installed · 1.5 GB" or "Download · 1.5 GB", what
+  is loaded now, and whether this key may install and remove (``control``); ``{unsupported}``
+  for a server that is not an omnia-infer (the card keeps its plain model lists); an
+  omnia-infer older than 0.8 is said;
 * ``endpoint_models`` lists an endpoint's models of a kind for the page's model pickers
-  (:class:`~omnia.core.intelligence.providers.hub.views.ModelListRequest`, pushed to ``omniaModelSourceLoaded``);
-* ``endpoint_pick`` is the card's Save of its picks: ONE ``PUT /admin/selection`` with every row
-  that changed (a pick that was not saved sends nothing); ``endpoint_job`` follows the job it
-  starts (the card asks about once a second) and ``endpoint_job_cancel`` cancels it; each pushes
-  the job to ``window.__snEndpointSetup``. When the job a pick on the card started is done, what the server now serves for the kinds it asked for, and their modes, are written
-  onto the card (``text_model`` / ``text_mode``, …), so every feature using the endpoint uses
-  them; the payload's ``remembered`` says which (the card's rows follow it). The pick is kept on
-  the card (``pending_pick``), so one still running when Anki closes is written onto the card when
-  the card next reads it. A finished job no pick of the card asked for changes nothing.
+  (:class:`~omnia.core.intelligence.providers.hub.views.ModelListRequest`), and a TTS model's
+  voices;
+* ``endpoint_install`` is the card's Save of the rows that picked a model not installed yet:
+  one download (``POST /admin/models/{id}/fetch``) per such row, in its mode. A row that picked
+  an installed model is saved by the card's own Save, like any field. ``endpoint_job`` follows
+  the downloads (the card asks about once a second) and ``endpoint_job_cancel`` cancels one;
+  each pushes to ``window.__snEndpointSetup``. When a download is done, its row's model and mode
+  are written onto the card (``text_model`` / ``text_mode``, …), so every feature using the
+  endpoint uses them; the payload's ``remembered`` says which (the card's rows follow it). The
+  downloads are kept on the card (``pending_pick``: ``"<job>|<kind>|<model>|<mode>"`` entries
+  joined by ``;``), so one still running when Anki closes is written onto the card when the
+  card next reads it. A download that failed or was cancelled changes nothing.
 
 The key: a remote card's optional admin key (``admin_token``) when it has one, else its API key;
 the managed endpoint's own key is already an admin one. Every refusal shows Omnia's words for its
 code (``409 model_not_prepared`` says where the model is prepared), never a bare status.
 
-The managed server may not be running: a learner's pick starts it first (the runtime's waker,
-which refuses with "press Restart" when they stopped it); merely drawing the card never does.
+The managed server may not be running: a download starts it first (the runtime's waker, which
+refuses with "press Restart" when the learner stopped it); merely drawing the card never does.
 
 Every call runs off the Qt thread (``uses_collection=False``); results come back by push. Only
 loaded inside Anki.
@@ -38,6 +41,7 @@ from __future__ import annotations
 import json
 import threading
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
@@ -48,15 +52,12 @@ from omnia.gui.intelligence.settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.infer import InferAdmin
-    from omnia.core.system.native_runtimes.omnia_infer import (
-        OmniaInferRuntime,
-        ServedSelection,
-    )
+    from omnia.core.system.native_runtimes.omnia_infer import OmniaInferRuntime
 
 logger = get_logger("ai_settings")
 
 _MODES = ("cpu", "gpu")
-#: The kinds a card's rows select a model for, and the card field each is written to.
+#: The kinds a card's rows install a model for, and the card field each is written to.
 _KIND_FIELDS = {
     "text": "text_model",
     "image": "image_model",
@@ -64,10 +65,39 @@ _KIND_FIELDS = {
     "tts": "tts_model",
     "embeddings": "embedding_model",
 }
+#: The card field each kind's mode is written to.
+_MODE_FIELDS = {
+    "text": "text_mode",
+    "image": "image_mode",
+    "stt": "stt_mode",
+    "tts": "tts_mode",
+    "embeddings": "embedding_mode",
+}
+_ENDED = ("done", "failed", "cancelled")
+
+
+@dataclass(frozen=True)
+class _Download:
+    """One download a card's Save started: its job, and the row it goes onto when done."""
+
+    job_id: str
+    kind: str
+    model: str
+    mode: str
+
+    def entry(self) -> str:
+        return f"{self.job_id}|{self.kind}|{self.model}|{self.mode}"
+
+    @classmethod
+    def read(cls, entry: str) -> Optional[_Download]:
+        parts = entry.split("|")
+        if len(parts) != 4 or not parts[0] or parts[1] not in _KIND_FIELDS:
+            return None
+        return cls(*parts)
 
 
 class ModelDownloadController:
-    """An endpoint card's model rows: read the server, pick on Save, follow the job.
+    """An endpoint card's model rows: read the server, download on Save, follow the jobs.
 
     Args:
         ctx: The shared AI settings context (the page push, the repository).
@@ -76,11 +106,10 @@ class ModelDownloadController:
             drew (``auto``: gives up fast); injected by tests (a mocked ``Transport``).
     """
 
-    #: Guards the read-check-clear of a card's ``pending_pick`` (the job a pick on the card
-    #: started, and the kinds it asked for): only that job writes onto the card, only those
-    #: kinds, once; any end of it (done, failed, cancelled, gone) forgets it. Kept on the card,
-    #: so a pick still running when Anki closes is finished by the next session's first read.
-    _asked_lock: ClassVar[threading.Lock] = threading.Lock()
+    #: Guards the read-check-write of a card's ``pending_pick`` (the downloads its Save
+    #: started): only a done download writes onto the card, only its row, once; any end of it
+    #: (done, failed, cancelled, gone) forgets it.
+    _pending_lock: ClassVar[threading.Lock] = threading.Lock()
 
     def __init__(
         self,
@@ -96,21 +125,21 @@ class ModelDownloadController:
         """The ``{op_name: handler}`` map this controller owns."""
         return {
             "endpoint_capabilities": self.on_endpoint_capabilities,
-            "endpoint_pick": self.on_endpoint_pick,
+            "endpoint_install": self.on_endpoint_install,
             "endpoint_job": self.on_endpoint_job,
             "endpoint_job_cancel": self.on_endpoint_job_cancel,
             "endpoint_models": self.on_endpoint_models,
         }
 
     def on_endpoint_models(self, data: dict[str, Any]) -> dict[str, Any]:
-        """List an endpoint's models of a kind for the page's model pickers (pushed back)."""
+        """List an endpoint's models (or a TTS model's voices) for the page's pickers."""
         from omnia.core.intelligence.providers.hub.views import ModelListRequest
 
         return ModelListRequest(self._ctx.repo.llm_settings, self._ctx.eval_js)(data)
 
     # --- reading ---------------------------------------------------------------------------
     def on_endpoint_capabilities(self, data: dict[str, Any]) -> None:
-        """Ask the card's server what it offers to pick (off-thread; pushed back).
+        """Ask the card's server what it can run (off-thread; pushed back).
 
         ``auto`` (the card just drew) gives up fast and never starts the managed server; its
         Try again (offered beside a failure) starts it when the learner left it running.
@@ -118,7 +147,7 @@ class ModelDownloadController:
         from omnia.core.intelligence.providers.infer import NotInferServerError
 
         provider = str(data.get("provider", ""))
-        config = self._config(provider, data)
+        config = self.config_of(provider, data)
         if not config["base_url"] or not config["api_key"]:
             self._push("__snEndpointCapabilities", provider, {"unsupported": True})
             return
@@ -140,27 +169,23 @@ class ModelDownloadController:
                 "__snEndpointCapabilities", provider, payload
             ),
             on_failure=lambda exc: self._push(
-                "__snEndpointCapabilities", provider, self._error(exc)
+                "__snEndpointCapabilities", provider, self.failure_of(exc)
             ),
             uses_collection=False,
         )
 
-    # --- picking ---------------------------------------------------------------------------
-    def on_endpoint_pick(self, data: dict[str, Any]) -> None:
-        """Send the card's saved picks in ONE ``PUT /admin/selection``; pushes the job.
+    # --- downloading -----------------------------------------------------------------------
+    def on_endpoint_install(self, data: dict[str, Any]) -> None:
+        """Start one download per row that picked a model not installed yet; pushes the first.
 
-        ``selection``: ``{kind: {model, mode}}`` for each row the learner changed and saved
-        (``""`` as a speech or voice row's model stops serving the model the row showed,
-        ``shown``). Each pick is
-        merged into what the server serves now (:class:`SelectionPlan`): a speech or voice
-        pick keeps every other model the server serves for that kind. Nothing else is sent.
+        ``picks``: ``{kind: {model, mode}}``. Anything else is refused whole: nothing is sent.
         """
         provider = str(data.get("provider", ""))
-        config = self._config(provider, data)
+        config = self.config_of(provider, data)
         if not config["base_url"]:
             self._push("__snEndpointSetup", provider, {"unsupported": True})
             return
-        picks = self._picks(data.get("selection"))
+        picks = self._picks(data.get("picks"))
         if not picks:
             self._push(
                 "__snEndpointSetup",
@@ -178,106 +203,148 @@ class ModelDownloadController:
 
         def request() -> dict[str, Any]:
             from omnia.core.intelligence.providers.endpoints import EndpointModelLister
-            from omnia.core.intelligence.providers.infer import SelectionPlan
-            from omnia.core.system.native_runtimes.omnia_infer import (
-                JobStatus,
-                ServedSelection,
-            )
 
             if managed:
                 self._woken(start=True)
             admin = self._admin(False)
-            served = ServedSelection.read(admin.selection(config))
-            plan = SelectionPlan(served)
-            for kind, model, mode, shown in picks:
-                if model:
-                    plan.choose(kind, model, mode)
-                else:
-                    plan.drop(kind, shown)
-            job = admin.pick(config, plan.update())
-            # What the server serves is changing: a model list kept from before must not go
-            # on badging the old selection as served.
-            EndpointModelLister.forget()
-            with type(self)._asked_lock:
-                self._keep_ask(provider, job.id, plan.kinds)
-            return self._settled(provider, config, JobStatus.read(job))
+            started: list[_Download] = []
+            try:
+                for kind, model, mode in picks:
+                    job = admin.install(config, model, mode)
+                    started.append(_Download(job.id, kind, model, mode))
+            finally:
+                # Kept even when a later row is refused: the ones started go on downloading.
+                if started:
+                    with type(self)._pending_lock:
+                        self._keep(provider, [*self._pending(provider), *started])
+                    # What the server has installed is changing: pickers ask again.
+                    EndpointModelLister.forget()
+            return self._progress(provider, config, admin)
 
         self._run(provider, request)
 
     @staticmethod
-    def _picks(raw: Any) -> list[tuple[str, str, str, str]]:
-        """A page's ``selection`` as ``(kind, model, mode, shown)`` picks; ``[]`` when it is
-        not one (empty, an unknown kind or mode, a model that is not a string, or "none" for a
-        kind served as one model). ``shown``: the model a cleared row showed."""
-        from omnia.core.intelligence.providers.infer.admin import LIST_KINDS
-
+    def _picks(raw: Any) -> list[tuple[str, str, str]]:
+        """A page's ``picks`` as ``(kind, model, mode)``; ``[]`` when it is not one."""
         if not isinstance(raw, dict) or not raw:
             return []
-        picks: list[tuple[str, str, str, str]] = []
+        picks: list[tuple[str, str, str]] = []
         for kind, value in raw.items():
             if kind not in _KIND_FIELDS or not isinstance(value, dict):
                 return []
             model, mode = value.get("model"), value.get("mode")
-            shown = value.get("shown", "")
-            if not isinstance(model, str) or mode not in _MODES:
+            if not isinstance(model, str) or not model or mode not in _MODES:
                 return []
-            if not model and (kind not in LIST_KINDS or not shown):
-                return (
-                    []
-                )  # one model per kind has no "none"; a cleared row names its model
-            picks.append((kind, model, str(mode), str(shown)))
+            picks.append((kind, model, str(mode)))
         return picks
 
     def on_endpoint_job(self, data: dict[str, Any]) -> None:
-        """Read the pick's job (``job_id``, else this session's, else the running one); a
-        finished pick's models go onto the card."""
+        """Read the card's downloads (``job_id`` first when given): a done one goes onto the
+        card; the payload is the one still running, else how the last one ended."""
         provider = str(data.get("provider", ""))
-        config = self._config(provider, data)
-        job_id = str(data.get("job_id") or "")
+        config = self.config_of(provider, data)
 
         def read() -> dict[str, Any]:
-            from omnia.core.intelligence.providers.infer import InferRefusedError
-            from omnia.core.system.native_runtimes.omnia_infer import JobStatus
-
-            admin = self._admin(True)
-            wanted = job_id or self._asked_id(provider)
-            if wanted:
-                try:
-                    job = admin.job(config, wanted)
-                except InferRefusedError as exc:
-                    if exc.code != "not_found":
-                        raise
-                    # The server no longer knows it (it restarted): nothing to settle.
-                    with type(self)._asked_lock:
-                        if self._asked_id(provider) == wanted:
-                            self._keep_ask(provider, "", frozenset())
-                    return JobStatus.read(None).payload()
-                return self._settled(provider, config, JobStatus.read(job))
-            picks = [job for job in admin.jobs(config) if job.kind == "selection"]
-            # A running pick first, else a queued one: never the list's order.
-            found = next((j for j in picks if j.state == "running"), None) or next(
-                (j for j in picks if j.state == "queued"), None
-            )
-            return JobStatus.read(found).payload()
+            return self._progress(provider, config, self._admin(True))
 
         self._run(provider, read)
 
     def on_endpoint_job_cancel(self, data: dict[str, Any]) -> None:
-        """Cancel the pick's job; the server keeps what it served."""
+        """Cancel one download; the server keeps what it had installed."""
         provider = str(data.get("provider", ""))
-        config = self._config(provider, data)
-        job_id = str(data.get("job_id") or "") or self._asked_id(provider)
+        config = self.config_of(provider, data)
+        job_id = str(data.get("job_id") or "")
 
         def cancel() -> dict[str, Any]:
-            from omnia.core.system.native_runtimes.omnia_infer import JobStatus
-
-            return self._settled(
-                provider,
-                config,
-                JobStatus.read(self._admin(False).cancel_job(config, job_id)),
-            )
+            admin = self._admin(False)
+            if job_id:
+                admin.cancel_job(config, job_id)
+            return self._progress(provider, config, admin)
 
         self._run(provider, cancel)
+
+    # --- following -------------------------------------------------------------------------
+    def _progress(
+        self, provider: str, config: dict[str, str], admin: InferAdmin
+    ) -> dict[str, Any]:
+        """Settle every download that ended; the payload of the first still running (with what
+        was written onto the card meanwhile), else of the last that ended, else idle."""
+        from omnia.core.intelligence.providers.infer import InferRefusedError
+        from omnia.core.system.native_runtimes.omnia_infer import JobStatus
+
+        remembered: dict[str, str] = {}
+        running: Optional[dict[str, Any]] = None
+        ended: Optional[dict[str, Any]] = None
+        for download in self._pending(provider):
+            try:
+                status = JobStatus.read(admin.job(config, download.job_id))
+            except InferRefusedError as exc:
+                if exc.code != "not_found":
+                    raise
+                # The server no longer knows it (it restarted): nothing to write.
+                self._forget(provider, download)
+                continue
+            payload = {
+                **status.payload(),
+                "model": download.model,
+                "row": download.kind,
+            }
+            if status.state not in _ENDED:
+                running = running or payload
+                continue
+            if self._forget(provider, download) and status.state == "done":
+                remembered.update(self._remember(provider, download))
+            ended = payload
+        found = running or ended or JobStatus.read(None).payload()
+        if remembered:
+            from omnia.core.intelligence.providers.endpoints import EndpointModelLister
+
+            # The server has other models installed now: every picker asks it again.
+            EndpointModelLister.forget()
+            found["remembered"] = remembered
+        found["left"] = len(self._pending(provider))
+        return found
+
+    def _pending(self, provider: str) -> list[_Download]:
+        """The card's downloads not settled yet."""
+        sub = self._ctx.repo.llm_settings().subsection(provider)
+        raw = str(getattr(sub, "pending_pick", "") or "")
+        found = (_Download.read(entry) for entry in raw.split(";") if entry)
+        return [download for download in found if download is not None]
+
+    def _forget(self, provider: str, download: _Download) -> bool:
+        """Drop ``download`` from the card's pending ones; False when another thread did."""
+        with type(self)._pending_lock:
+            pending = self._pending(provider)
+            if download not in pending:
+                return False
+            self._keep(provider, [d for d in pending if d != download])
+            return True
+
+    def _keep(self, provider: str, downloads: list[_Download]) -> None:
+        """Write the card's pending downloads, on the main thread: a config write reloads what
+        every provider reads."""
+        value = ";".join(download.entry() for download in downloads)
+        repo = self._ctx.repo
+        anki_compat.call_on_main_and_wait(
+            lambda: repo.set_provider_fields(
+                "llm", provider, [("pending_pick", "text", value)]
+            )
+        )
+
+    def _remember(self, provider: str, download: _Download) -> dict[str, str]:
+        """Point the card's row at the model just installed, in its mode; the fields set."""
+        wanted = {
+            _KIND_FIELDS[download.kind]: download.model,
+            _MODE_FIELDS[download.kind]: download.mode,
+        }
+        repo = self._ctx.repo
+        anki_compat.call_on_main_and_wait(
+            lambda: repo.set_provider_fields(
+                "llm", provider, [(key, "text", value) for key, value in wanted.items()]
+            )
+        )
+        return wanted
 
     # --- helpers ---------------------------------------------------------------------------
     def _run(self, provider: str, action: Callable[[], dict[str, Any]]) -> None:
@@ -287,89 +354,12 @@ class ModelDownloadController:
                 "__snEndpointSetup", provider, payload
             ),
             on_failure=lambda exc: self._push(
-                "__snEndpointSetup", provider, self._error(exc)
+                "__snEndpointSetup", provider, self.failure_of(exc)
             ),
             uses_collection=False,
         )
 
-    def _asked(self, provider: str) -> Optional[tuple[str, frozenset[str]]]:
-        """The card's unsettled pick: its job id and the kinds it asked for, or None."""
-        sub = self._ctx.repo.llm_settings().subsection(provider)
-        raw = str(getattr(sub, "pending_pick", "") or "")
-        job_id, _, kinds = raw.partition("|")
-        if not job_id:
-            return None
-        return job_id, frozenset(k for k in kinds.split(",") if k)
-
-    def _asked_id(self, provider: str) -> str:
-        asked = self._asked(provider)
-        return asked[0] if asked else ""
-
-    def _keep_ask(self, provider: str, job_id: str, kinds: frozenset[str]) -> None:
-        """Write (or, with no ``job_id``, clear) the card's unsettled pick, on the main thread:
-        a config write reloads what every provider reads."""
-        value = f"{job_id}|{','.join(sorted(kinds))}" if job_id else ""
-        repo = self._ctx.repo
-        anki_compat.call_on_main_and_wait(
-            lambda: repo.set_provider_fields(
-                "llm", provider, [("pending_pick", "text", value)]
-            )
-        )
-
-    def _settled(
-        self, provider: str, config: dict[str, str], status: Any
-    ) -> dict[str, Any]:
-        """The job as the card draws it; this session's finished pick written onto the card."""
-        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
-
-        payload: dict[str, Any] = status.payload()
-        if status.running or status.state not in ("done", "failed", "cancelled"):
-            return payload
-        # Polls, a Cancel and the pick run on threads of their own: the check and the take
-        # are one step, so exactly one of them settles the pick it read.
-        with type(self)._asked_lock:
-            asked = self._asked(provider)
-            if asked is None or asked[0] != status.job_id:
-                return payload
-            self._keep_ask(provider, "", frozenset())
-        if status.state != "done":
-            return payload
-        # The server serves other models now: every picker asks it again.
-        EndpointModelLister.forget()
-        from omnia.core.system.native_runtimes.omnia_infer import ServedSelection
-
-        served = ServedSelection.read(self._admin(True).selection(config))
-        payload["remembered"] = self._remember(provider, served, asked[1])
-        return payload
-
-    def _remember(
-        self, provider: str, selection: ServedSelection, kinds: frozenset[str]
-    ) -> dict[str, str]:
-        """Point the card's models (and their modes) at what the server serves now — only
-        ``kinds``, those the pick asked for; the fields set."""
-        wanted: dict[str, str] = {}
-        for kind in sorted(kinds & set(_KIND_FIELDS)):
-            served = selection.first(kind)
-            field = _KIND_FIELDS[kind]
-            wanted[field] = served.model if served else ""
-            wanted[field.replace("_model", "_mode")] = served.mode if served else ""
-        repo = self._ctx.repo
-        current = repo.llm_settings().subsection(provider)
-        if current is None:
-            return {}
-        changed = [
-            (key, "text", value)
-            for key, value in wanted.items()
-            if str(getattr(current, key, "") or "") != value
-        ]
-        if changed:
-            # On the main thread: a config write reloads what every provider reads.
-            anki_compat.call_on_main_and_wait(
-                lambda: repo.set_provider_fields("llm", provider, changed)
-            )
-        return wanted
-
-    def _config(self, provider: str, data: dict[str, Any]) -> dict[str, str]:
+    def config_of(self, provider: str, data: dict[str, Any]) -> dict[str, str]:
         """The endpoint as ``InferAdmin`` takes it: what the card holds now (saved or not),
         else what is saved; the admin key over the API key."""
         sub = self._ctx.repo.llm_settings().subsection(provider)
@@ -413,7 +403,7 @@ class ModelDownloadController:
 
         return InferAdmin.for_endpoint(self._ctx.repo, timeout=8 if auto else 30)
 
-    def _error(self, exc: Exception) -> dict[str, Any]:
+    def failure_of(self, exc: Exception) -> dict[str, Any]:
         """A failure as the card shows it: a refusal in Omnia's words, else the reason."""
         from omnia.core.intelligence.providers.infer import (
             InferRefusedError,

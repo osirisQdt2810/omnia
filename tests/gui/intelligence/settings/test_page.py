@@ -18,6 +18,7 @@ from omnia.gui.intelligence.settings.controllers import (
     EndpointController,
     ModelDownloadController,
     ModelLibraryController,
+    ModelRemovalController,
     NativeRuntimeController,
     OmniaInferController,
     SpeechTestController,
@@ -265,10 +266,12 @@ class TestAiSettingsOps:
         "omnia_infer_copy",
         "omnia_infer_log",
         "endpoint_capabilities",
-        "endpoint_pick",
+        "endpoint_install",
         "endpoint_job",
         "endpoint_job_cancel",
         "endpoint_models",
+        "endpoint_remove_preview",
+        "endpoint_remove",
         "model_library",
         "prepare_model",
         "remove_model",
@@ -294,17 +297,18 @@ class TestAiSettingsOps:
             OmniaInferController(ctx),
             ModelLibraryController(ctx),
             ModelDownloadController(ctx),
+            ModelRemovalController(ctx, components=lambda: []),
             SpeechTestController(ctx, recorder=object(), run_async=lambda *a: None),
         ):
             keys.extend(controller.ops())
         return keys
 
-    def test_the_eight_controllers_cover_exactly_the_39_ops(self):
+    def test_the_nine_controllers_cover_exactly_the_41_ops(self):
         keys = self._ops()
 
         assert len(keys) == len(set(keys)), "an op is registered by two controllers"
         assert set(keys) == self._EXPECTED_OPS
-        assert len(keys) == 39
+        assert len(keys) == 41
 
     def test_every_op_the_page_sends_has_a_handler(self):
         # WebDialog drops an unrouted op without a word, so a control whose op nothing

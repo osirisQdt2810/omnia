@@ -225,9 +225,9 @@
       el.appendChild(modelsRow(card, el));
       // The same server may free its GPU on request (omnia-infer does): the row asks it.
       el.appendChild(serverRow(card, el));
-      // omnia-infer says what its machine can run, and lets an admin key choose each row's
-      // model and mode: the rows fill from it, and the setup job shows under them
-      // (04-omnia-infer.js).
+      // omnia-infer says what it can run: each row becomes its list of models, installed or
+      // not, beside CPU | GPU, and a download Save starts shows under them
+      // (05-installed-models.js).
       el.appendChild(servingBlock());
       const url = (card.fields || []).filter(function (f) { return f.key === "base_url"; })[0];
       const key = (card.fields || []).filter(function (f) { return f.key === "api_key"; })[0];
@@ -315,8 +315,8 @@
       sendEndpointServer("endpoint_server_settings", card.id, el,
                          {minutes: idle.value.trim()}, t("Saving…", "Đang lưu…"));
     });
-    // What is LOADED on the GPU now (not merely selected): filled from the server's catalog
-    // (04-omnia-infer.js, gpuRowFollows).
+    // What is LOADED on the GPU now: filled from the server's catalog
+    // (05-installed-models.js, gpuRowFollows).
     const state = document.createElement("span");
     state.className = "sn-key-server-text sn-key-gpu-state";
     [stop, state, after, idle, unit, apply].forEach(function (part) {
@@ -374,7 +374,7 @@
     const actions = el.querySelector(".sn-key-server-actions");
     const idle = el.querySelector(".sn-key-idle");
     // Usable again after an answer: Stop unless nothing is loaded on the GPU, Apply unless the
-    // card may not change the server's settings (04-omnia-infer.js, gpuRowFollows).
+    // card may not change the server's settings (05-installed-models.js, gpuRowFollows).
     const stop = el.querySelector(".sn-key-stop-gpu");
     if (stop) {
       stop.disabled = !!el._gpuStopOff;
@@ -453,8 +453,8 @@
   /**
    * The learner opened one of a card's model lists: the endpoint is asked for them again, not
    * while a list is on its way nor sooner than MODELS_GAP after the last ask. A row showing an
-   * omnia-infer's catalog asks that server again what it offers instead, keeping the card's
-   * unsaved picks (refreshEndpointCapabilities, 04-omnia-infer.js).
+   * omnia-infer's catalog asks that server again what it can run instead, keeping the card's
+   * unsaved picks (refreshEndpointCapabilities, 05-installed-models.js).
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} select The list opened.
    */
@@ -539,7 +539,7 @@
       return;
     }
     delete modelsLoading[provider];
-    // An omnia-infer's rows and its models line follow its catalog (04-omnia-infer.js).
+    // An omnia-infer's rows and its models line follow its catalog (05-installed-models.js).
     const note = el._caps ? null : el.querySelector(".sn-key-models-count");
     const plain = modelSelects(el).filter(function (select) { return !select._catalog; });
     if (res && res.error) {
@@ -716,10 +716,6 @@
     select._savedMode = f.mode || "";
     fillModelSelect(select, null);
     select.addEventListener("change", function () {
-      if (select._catalog) {
-        select._onPick();  // a pick on an omnia-infer waits for Save (04-omnia-infer.js)
-        return;
-      }
       select._current = select.value;
     });
     // A native select opens on the pointer, on the focus and on its keys: each asks again
@@ -743,10 +739,9 @@
   function saveKeyCard(card, el, status) {
     const fields = [];
     Array.prototype.forEach.call(el.querySelectorAll(".sn-key-input"), function (inp) {
-      // A row an admin key picks on an omnia-infer is written once the server serves it.
-      if (savedByCard(el, inp)) {
-        fields.push({key: inp.dataset.key, type: inp.dataset.ftype, value: inp.value});
-      }
+      // An omnia-infer row's model not installed yet is not one of them: Save downloads it
+      // (savePicks), and it is written onto the card once installed.
+      fields.push({key: inp.dataset.key, type: inp.dataset.ftype, value: inp.value});
     });
     status.className = "sn-key-status";
     status.textContent = t("Saving…", "Đang lưu…");
@@ -771,13 +766,13 @@
         if (card.credit === "live") {
           send("account_keys_credit", {}, null);
         }
-        // The rows' picks go to the server now, in one request (04-omnia-infer.js).
+        // The rows' models not installed yet are downloaded now (05-installed-models.js).
         savePicks(card.id, el);
         if (el.querySelector(".sn-key-models")) {
           loadEndpointModels(card.id, el);
-          // The address or key may be new (a card's first Save): what the server offers is
-          // read again, or the rows would stay the plain listing (nothing served yet: empty)
-          // until the window is reopened. A pick just sent reads it again when it ends.
+          // The address or key may be new (a card's first Save): what the server can run is
+          // read again, or the rows would stay the plain listing until the window is
+          // reopened. A download just started reads it again when it ends.
           if (!pendingSelectionSent(el)) {
             loadEndpointCapabilities(card.id, el, false);
           }

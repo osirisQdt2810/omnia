@@ -13,8 +13,8 @@ window. Only loaded inside Anki.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any
+from collections.abc import Callable, Iterable, Mapping
+from typing import TYPE_CHECKING, Any, Optional
 
 from aqt.theme import theme_manager
 
@@ -29,6 +29,7 @@ from omnia.gui.intelligence.settings.controllers import (
     EndpointController,
     ModelDownloadController,
     ModelLibraryController,
+    ModelRemovalController,
     NativeRuntimeController,
     OmniaInferController,
     SpeechTestController,
@@ -49,10 +50,18 @@ class AiSettingsPage(EmbeddedPage):
         repo: The provider/secrets config repository.
         host: Where the page is drawn: its pushes and the widget its native dialogs sit on.
         tab: The subtab to open on (``html.TABS``); anything else opens Text.
+        components: Returns every hosted component (``PluginManager.components()``), asked
+            where its settings use a model about to be removed; None (a window opened
+            without the manager): a fresh instance of each registered one.
     """
 
     def __init__(
-        self, repo: ConfigRepository, host: FrameHost, *, tab: str = ""
+        self,
+        repo: ConfigRepository,
+        host: FrameHost,
+        *,
+        tab: str = "",
+        components: Optional[Callable[[], Iterable[Any]]] = None,
     ) -> None:
         # eval_js / parent_widget resolve at call time: a window shell builds this before its
         # webview exists, and they are only called long after (see AiSettingsContext).
@@ -70,11 +79,12 @@ class AiSettingsPage(EmbeddedPage):
         self._omnia_infer = OmniaInferController(self._ctx)
         self._model_library = ModelLibraryController(self._ctx)
         self._downloads = ModelDownloadController(self._ctx)
+        self._removals = ModelRemovalController(self._ctx, components)
         self._speech = SpeechTestController(self._ctx)
         self._tab = tab
 
     def ops(self) -> Mapping[str, PageOp]:
-        """The ops of the eight controllers."""
+        """The ops of the nine controllers."""
         return {
             **self._account.ops(),
             **self._defaults.ops(),
@@ -83,6 +93,7 @@ class AiSettingsPage(EmbeddedPage):
             **self._omnia_infer.ops(),
             **self._model_library.ops(),
             **self._downloads.ops(),
+            **self._removals.ops(),
             **self._speech.ops(),
         }
 

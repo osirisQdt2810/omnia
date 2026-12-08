@@ -1,24 +1,27 @@
 /**
  * @fileoverview The cascading model menu: the compact layout of the model picker
- * (model-source.js, which must come before it), for a model row of a feature's pane.
+ * (model-source.js, which must come before it, and popup-layer.js), for a model row of a
+ * feature's pane.
  *
- * ONE button on the row's line shows the choice ("my-mac · kokoro-82m · GPU",
+ * ONE button on the row's line shows the choice ("my-mac · kokoro-82m · GPU · af_heart",
  * "Omnia's default — …") and opens a menu (ADR-073):
  *
  *   Omnia's default — what it resolves to now
  *   provider (+ its hint, e.g. "· omnia-infer · this computer")  ▸ CPU | GPU ▸ model
  *                                                                 ▸ model          (any other)
  *
+ * Sound (`kind` "tts") is always three levels, for every provider: each model opens a level of
+ * its voices (the model's own voice first) — Provider ▸ (CPU | GPU ▸) Model ▸ Voice; a cloud
+ * provider with one TTS model shows that one model.
+ *
  * Each model shows where it runs as a badge (CPU/GPU), and what its catalog warns of ("not
  * recommended on CPU (slow)") in the warning colour. An endpoint of the learner's is asked for
  * its models afresh each time its submenu opens (`OmniaModelChoice#refresh`): a muted "Loading
  * models…" while it answers, and, when it cannot or lists nothing, why, in a muted entry that
  * cannot be picked (no Retry: opening the submenu again asks again). An omnia-infer answers
- * its models per mode (ADR-067): its level is then CPU | GPU, a mode it cannot run shown
- * disabled with its reason. Nothing changes the choice but a pick. Once the page has saved a
- * choice in a mode it asks the endpoint to serve the model there (`picker.ensure()`), and what
- * the endpoint answered is said under the button (loading, or why it will not); a pick alone
- * asks the server nothing.
+ * its installed models per mode (ADR-067): its level is then CPU | GPU, a mode it cannot run
+ * shown disabled with its reason. Nothing changes the choice but a pick, and a pick asks the
+ * server nothing: a request names its mode itself.
  *
  * A WAI-ARIA menu button: the button has aria-haspopup/aria-expanded; each level is a `menu` of
  * `menuitem` (a level below, with aria-expanded) and `menuitemradio` (a choice, aria-checked)
@@ -28,11 +31,9 @@
  * typed, Tab closes. The pointer opens a level by hovering it. A level opens beside its parent,
  * on the side with room.
  *
- * The levels are drawn in a layer of their own appended to `document.body` (`.omnia-mm-layer`,
- * at the `--z-menu` token's height), never inside the row: a sticky table header, a hero that
- * isolates, or a pane that scrolls would otherwise paint over them or clip them. Each level is
- * placed in the window's coordinates and placed again when the window scrolls or resizes, so it
- * stays on screen. One menu is open at a time.
+ * The levels are drawn in a layer of their own on `document.body` (`OmniaPopupLayer`,
+ * `.omnia-mm-layer`, at the `--z-menu` token's height), never inside the row. One popup is open
+ * at a time.
  *
  * While an endpoint's list is on its way, its level holds the muted "Loading models…" line
  * alone: a list kept from before is never shown as if it were the answer.
@@ -61,27 +62,18 @@ function OmniaModelMenu(choice) {
   this.button.appendChild(this.shown);
   this.button.appendChild(caret);
   this.element.appendChild(this.button);
-  // What the endpoint answered a pick in a mode: loading it there, or why it will not.
-  this.status = document.createElement("div");
-  this.status.className = "omnia-mm-status";
-  this.status.setAttribute("role", "status");
-  this.status.hidden = true;
-  this.element.appendChild(this.status);
   // The layer the open levels are drawn in, on `document.body` while the menu is open.
-  this.layer = document.createElement("div");
-  this.layer.className = "omnia-mm-layer";
+  this.popup = new OmniaPopupLayer("omnia-mm-layer", this.element, this.button, function () {
+    self.close(false);
+  });
+  this.layer = this.popup.element;
   this.root = null;
   // The open models level of each provider, by id: filled again when its list comes.
   this.levels = {};
+  // The open voices level (sound), filled again when an endpoint's voices come.
+  this.voicesOpen = null;
   this.typed = "";
   this.typedAt = 0;
-  this.outside = function (event) {
-    if (!self.element.contains(event.target) && !self.layer.contains(event.target)) {
-      self.close(false);
-    }
-  };
-  // The window scrolled or resized: every open level is placed again, beside what it opens from.
-  this.moved = function () { self.placeAll(); };
   this.button.addEventListener("click", function (event) {
     event.preventDefault();
     if (self.root) { self.close(true); } else { self.open(false); }
@@ -115,9 +107,6 @@ OmniaModelMenu.prototype.update = function () {
   this.button.title = text;
 };
 
-/** The menu open on the page, if any: opening another closes it. */
-OmniaModelMenu.opened = null;
-
 /** The menu entry `node` is in (or is), or null. */
 OmniaModelMenu.prototype.itemOf = function (node) {
   for (; node && node !== this.layer; node = node.parentNode) {
@@ -128,15 +117,11 @@ OmniaModelMenu.prototype.itemOf = function (node) {
 
 /** Open the menu, the focus on the entry on the path to the choice (or the last, `atEnd`). */
 OmniaModelMenu.prototype.open = function (atEnd) {
+  var self = this;
   if (this.root) { return; }
-  if (OmniaModelMenu.opened && OmniaModelMenu.opened !== this) { OmniaModelMenu.opened.close(false); }
-  OmniaModelMenu.opened = this;
-  document.body.appendChild(this.layer);
+  this.popup.show(function () { self.close(false); });
   this.root = this.level(null, this.rootEntries());
   this.button.setAttribute("aria-expanded", "true");
-  document.addEventListener("mousedown", this.outside, true);
-  document.addEventListener("scroll", this.moved, true);
-  window.addEventListener("resize", this.moved);
   var items = this.items(this.root);
   this.focus(atEnd ? items[items.length - 1] : (this.checkedIn(this.root) || items[0]));
 };
@@ -148,15 +133,11 @@ OmniaModelMenu.prototype.open = function (atEnd) {
  */
 OmniaModelMenu.prototype.close = function (refocus) {
   if (!this.root) { return; }
-  this.layer.textContent = "";
-  if (this.layer.parentNode) { this.layer.parentNode.removeChild(this.layer); }
-  if (OmniaModelMenu.opened === this) { OmniaModelMenu.opened = null; }
+  this.popup.hide();
   this.root = null;
   this.levels = {};
+  this.voicesOpen = null;
   this.button.setAttribute("aria-expanded", "false");
-  document.removeEventListener("mousedown", this.outside, true);
-  document.removeEventListener("scroll", this.moved, true);
-  window.removeEventListener("resize", this.moved);
   if (refocus && this.button.focus) { this.button.focus(); }
 };
 
@@ -189,6 +170,51 @@ OmniaModelMenu.prototype.rootEntries = function () {
         return self.modelEntries(provider);
       }};
   }));
+};
+
+/** A model's entry of `provider`'s level: picked as it is, or — for sound — opening its voices. */
+OmniaModelMenu.prototype.modelEntry = function (provider, m, mode, on) {
+  var self = this;
+  var choice = this.choice;
+  var entry = {label: m.name || m.label, badge: m.runs_on || "", note: m.note || "",
+    warn: m.warn || ""};
+  var here = on && choice.state.model === m.value;
+  if (!choice.speaks()) {
+    entry.checked = here;
+    entry.pick = {source: "chosen", provider: provider.id, model: m.value, mode: mode || ""};
+    return entry;
+  }
+  entry.on = here;
+  entry.voices = {provider: provider.id, model: m.value, mode: mode || ""};
+  entry.sub = function () {
+    // Its voices level is its list opening: an endpoint is asked afresh.
+    return self.voiceEntries(provider, m.value, mode || "", true);
+  };
+  return entry;
+};
+
+/** The voices of `model` (sound's third level): the model's own voice, then each of them; a
+ * muted line while an endpoint's come, or why they did not. */
+OmniaModelMenu.prototype.voiceEntries = function (provider, model, mode, refresh) {
+  var choice = this.choice;
+  var labels = choice.labels;
+  var found = choice.voices(provider, model, refresh);
+  var on = choice.state.source === "chosen" && choice.state.provider === provider.id &&
+    choice.state.model === model && (!mode || choice.state.mode === mode);
+  var pick = function (voice) {
+    return {source: "chosen", provider: provider.id, model: model, mode: mode, voice: voice};
+  };
+  var entries = [{label: labels.voice_default || "", checked: on && !choice.state.voice, pick: pick("")}];
+  found.voices.forEach(function (v) {
+    entries.push({label: v.label || v.value, checked: on && choice.state.voice === v.value,
+      pick: pick(v.value)});
+  });
+  if (found.loading) {
+    entries.push({label: labels.loading_voices || labels.loading || "", disabled: true, busy: true});
+  } else if (found.error) {
+    entries.push({label: found.error, disabled: true, error: true});
+  }
+  return entries;
 };
 
 /** An endpoint with modes: CPU | GPU, each a level of that mode's models; a mode it cannot run
@@ -224,11 +250,8 @@ OmniaModelMenu.prototype.modelEntries = function (provider, mode) {
   var models = choice.models(provider, mode || "");
   var on = choice.state.source === "chosen" && choice.state.provider === provider.id &&
     (!mode || choice.state.mode === mode);
-  var entries = models.map(function (m) {
-    return {label: m.name || m.label, badge: m.runs_on || "", note: m.note || "", warn: m.warn || "",
-      checked: on && choice.state.model === m.value,
-      pick: {source: "chosen", provider: provider.id, model: m.value, mode: mode || ""}};
-  });
+  var self = this;
+  var entries = models.map(function (m) { return self.modelEntry(provider, m, mode, on); });
   if (mode) {
     // A mode's level: its list came with the modes; a mode the server runs but has no model
     // of this kind for says so rather than opening empty.
@@ -339,69 +362,14 @@ OmniaModelMenu.prototype.entry = function (entry) {
   return item;
 };
 
-/** The space a level keeps from the window's edges, and from what it opens from, in pixels. */
-OmniaModelMenu.prototype.edge = 8;
-OmniaModelMenu.prototype.gap = 4;
-
-/**
- * Put a level where it can be read whole in the window: the first under the button, its right
- * edge on the button's (above the button near the window's foot); each next one beside the
- * entry it opens from, to the left first (the button sits at the right of its row), else to the
- * right, else under that entry, and upwards when it would run past the foot. Then kept inside
- * the window, whatever it opens from.
- */
+/** Put a level where it can be read whole in the window (``OmniaPopupLayer#place``). */
 OmniaModelMenu.prototype.place = function (box) {
-  if (!box.getBoundingClientRect) { return; }
-  var from = box._from;
-  var anchor = this.rect(from || this.button);
-  var size = this.rect(box);
-  var viewWidth = window.innerWidth || 0;
-  var viewHeight = window.innerHeight || 0;
-  var edge = this.edge;
-  var gap = this.gap;
-  var left, top;
-  if (!from) {
-    left = anchor.right - size.width;
-    top = anchor.bottom + gap;
-    if (viewHeight && top + size.height > viewHeight - edge && anchor.top - gap - size.height >= edge) {
-      top = anchor.top - gap - size.height;
-    }
-  } else {
-    var below = false;
-    left = anchor.left - 2 - size.width;
-    if (left < edge) { left = anchor.right + 2; }
-    if (viewWidth && left + size.width > viewWidth - edge) {
-      // No room on either side: under the entry, over its siblings.
-      left = anchor.right - size.width;
-      below = true;
-    }
-    top = below ? anchor.bottom + 2 : anchor.top - 6;
-    if (viewHeight && top + size.height > viewHeight - edge) {
-      top = (below ? anchor.top - 2 : anchor.bottom + 6) - size.height;
-    }
-  }
-  if (viewWidth) { left = Math.min(left, viewWidth - edge - size.width); }
-  if (viewHeight) { top = Math.min(top, viewHeight - edge - size.height); }
-  box.style.left = Math.max(edge, left) + "px";
-  box.style.top = Math.max(edge, top) + "px";
+  this.popup.place(box);
 };
 
 /** Every open level placed again, each after the one it opens from. */
 OmniaModelMenu.prototype.placeAll = function () {
-  var self = this;
-  this.childrenOf(this.layer, "omnia-mm-menu").forEach(function (box) { self.place(box); });
-};
-
-/** `node`'s box in the window, every side a number. */
-OmniaModelMenu.prototype.rect = function (node) {
-  var r = node.getBoundingClientRect();
-  var left = r.left || 0;
-  var top = r.top || 0;
-  var width = r.width || 0;
-  var height = r.height || 0;
-  return {left: left, top: top, width: width, height: height,
-    right: r.right === undefined ? left + width : r.right,
-    bottom: r.bottom === undefined ? top + height : r.bottom};
+  this.popup.placeAll();
 };
 
 /** The children of `node` with class `cls`, in order. */
@@ -440,6 +408,7 @@ OmniaModelMenu.prototype.expand = function (item, enter) {
     box = this.level(item, entry.sub());
     item.setAttribute("aria-expanded", "true");
     if (entry.provider) { this.levels[entry.provider] = {box: box, item: item}; }
+    if (entry.voices) { this.voicesOpen = {box: box, item: item, of: entry.voices}; }
   }
   if (enter) {
     var items = this.items(box);
@@ -460,6 +429,7 @@ OmniaModelMenu.prototype.collapse = function (item) {
   if (entry.provider && this.levels[entry.provider] && this.levels[entry.provider].item === item) {
     delete this.levels[entry.provider];
   }
+  if (this.voicesOpen && this.voicesOpen.item === item) { this.voicesOpen = null; }
 };
 
 /** The pointer is over `item`: its level opens, its siblings' close. */
@@ -485,24 +455,15 @@ OmniaModelMenu.prototype.activate = function (item, byKey) {
   if (entry.pick) {
     var pick = entry.pick;
     var before = this.choice.value();
-    this.choice.choose(pick.source, pick.provider, pick.model, pick.mode);
+    this.choice.choose(pick.source, pick.provider, pick.model, pick.mode, pick.voice);
     this.update();
     this.close(true);
     var after = this.choice.value();
     if (before.provider !== after.provider || before.model !== after.model ||
-        before.mode !== after.mode || pick.source === "inherit") {
-      this.say(null);  // what was said was about the choice before this one
+        before.mode !== after.mode || before.voice !== after.voice || pick.source === "inherit") {
       this.choice.told();
     }
   }
-};
-
-/** Say under the button what the endpoint answered a pick in a mode; null clears it. */
-OmniaModelMenu.prototype.say = function (answer) {
-  var words = (answer && answer.ensured !== "ok" && answer.message) || "";
-  this.status.textContent = words;
-  this.status.hidden = !words;
-  this.status.classList.toggle("omnia-mm-status-error", !!answer && answer.ensured === "refused");
 };
 
 /** Draw a provider's open models level again (its list came, or is asked for again), keeping
@@ -526,9 +487,16 @@ OmniaModelMenu.prototype.refill = function (id) {
   }
 };
 
-/** An endpoint's answer came: its open level fills in, and the button says the choice. */
+/** An endpoint's answer came: its open level fills in (its voices level, when that is what
+ * is open), and the button says the choice. */
 OmniaModelMenu.prototype.heard = function (provider) {
   this.update();
+  var voices = this.voicesOpen;
+  if (voices && voices.of.provider === provider.id) {
+    this.fillLevel(voices.box, this.voiceEntries(provider, voices.of.model, voices.of.mode, false));
+    this.place(voices.box);
+    return;
+  }
   this.refill(provider.id);
 };
 

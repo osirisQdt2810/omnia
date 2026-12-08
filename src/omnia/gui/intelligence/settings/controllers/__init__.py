@@ -9,7 +9,8 @@ Each takes the shared :class:`~omnia.gui.intelligence.settings.context.AiSetting
 - ``model_library``: :class:`ModelLibraryController`, Native runtimes → Models (prepare).
 - ``native_runtime``: :class:`NativeRuntimeController`, Omnia's other runtimes (the audio codec).
 - ``omnia_infer``: :class:`OmniaInferController`, the managed omnia-infer runtime.
-- ``installs``: :class:`ModelDownloadController`, the models an endpoint card installs.
+- ``installs``: :class:`ModelDownloadController` and :class:`ModelRemovalController`, the
+  models an endpoint card installs and removes.
 - ``speech``: :class:`SpeechTestController`, the speech-recognition playground.
 """
 
@@ -18,7 +19,10 @@ from __future__ import annotations
 from omnia.gui.intelligence.settings.controllers.account import AccountController
 from omnia.gui.intelligence.settings.controllers.defaults import DefaultsController
 from omnia.gui.intelligence.settings.controllers.endpoints import EndpointController
-from omnia.gui.intelligence.settings.controllers.installs import ModelDownloadController
+from omnia.gui.intelligence.settings.controllers.installs import (
+    ModelDownloadController,
+    ModelRemovalController,
+)
 from omnia.gui.intelligence.settings.controllers.model_library import (
     ModelLibraryController,
 )
@@ -34,6 +38,7 @@ __all__ = [
     "EndpointController",
     "ModelDownloadController",
     "ModelLibraryController",
+    "ModelRemovalController",
     "NativeRuntimeController",
     "OmniaInferController",
     "SpeechTestController",

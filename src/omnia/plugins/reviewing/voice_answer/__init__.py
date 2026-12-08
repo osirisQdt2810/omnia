@@ -547,7 +547,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ),
             "pron_recheck": guarded(
                 lambda check, data: check.recheck(
-                    str(data.get("provider", "")), str(data.get("model", ""))
+                    *(str(data.get(key, "")) for key in ("provider", "model", "mode"))
                 )
             ),
             "pron_probe": guarded(lambda check, _data: check.probe()),

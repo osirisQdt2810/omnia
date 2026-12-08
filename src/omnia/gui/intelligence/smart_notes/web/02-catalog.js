@@ -66,6 +66,21 @@
   }
 
   /**
+   * The TTS models a sound field's provider speaks with: the models its voices name (an
+   * endpoint's are those of its voices fetched so far); none for a provider whose voices name
+   * none (its one model, the provider's own).
+   * @param {string} provider The selected TTS provider.
+   * @return {!Array<string>}
+   */
+  function ttsModels(provider) {
+    const found = [];
+    voiceEntries(provider).forEach(function (v) {
+      if (v.model && found.indexOf(v.model) < 0) { found.push(v.model); }
+    });
+    return found;
+  }
+
+  /**
    * The "Random voice (<Language>)" choices a TTS provider offers a sound field.
    *
    * Built server-side from the provider's curated voices only, so each one lists exactly the

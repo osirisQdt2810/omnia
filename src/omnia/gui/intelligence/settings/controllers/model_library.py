@@ -2,14 +2,16 @@
 
 This computer's omnia-infer lists every model the machine can run (``GET /admin/models``),
 grouped by kind, and prepares each one's runtime on the learner's click (D4: the environment
-only, never the weights — those download when the model is picked in 🔑 Keys). This controller
+only, never the weights — a model is installed and removed on its endpoint's card in 🔑 Keys).
+This controller
 is the page's door to it, through :class:`~omnia.core.intelligence.providers.infer.InferAdmin` with the key
 saved at install (ADR-068); the words are
 :class:`~omnia.core.system.native_runtimes.omnia_infer.report.ModelLibraryView`'s:
 
 * ``model_library`` reads the page: the runtime's state, then — when it runs — the machine, the
-  models, the jobs and what is served; the kind shown rides along (``kind``);
-* ``prepare_model`` (``model``, ``modes``), ``remove_model`` (``model``, ``mode``, ``part``) and
+  models and the jobs; the kind shown rides along (``kind``);
+* ``prepare_model`` (``model``, ``modes``), ``remove_model`` (``model``, ``mode``: one mode's
+  runtime) and
   ``cancel_model_job`` (``job_id``) start or stop a job, then read the page again;
 * the page asks again every second while a job runs, and not at all otherwise.
 
@@ -40,7 +42,6 @@ if TYPE_CHECKING:
         Job,
         LibraryListing,
         MachineReport,
-        Selection,
     )
     from omnia.core.system.native_runtimes.omnia_infer import (
         LibraryFilter,
@@ -51,7 +52,8 @@ if TYPE_CHECKING:
 logger = get_logger("ai_settings")
 
 _MODES = ("cpu", "gpu")
-_PARTS = ("all", "env", "weights")
+#: What a row may remove: a mode's runtime (its weights are the endpoint card's, in 🔑 Keys).
+_PARTS = ("env",)
 
 #: The runtime's states, as the model list reads them (``running`` is read from the server).
 #: ``idle`` is a runtime the learner left running that has not woken yet (the profile-open
@@ -114,9 +116,9 @@ class ModelLibraryController:
         # instead of discarding the whole page (see _MISS_BUDGET).
         self._last_jobs: tuple[Job, ...] = ()
         self._jobs_misses = 0
-        # The last listing and selection, re-drawn with fresh jobs while a job runs. Same
-        # miss budget as the machine and the jobs read (see _MISS_BUDGET).
-        self._last: Optional[tuple[LibraryListing, Selection]] = None
+        # The last listing, re-drawn with fresh jobs while a job runs. Same miss budget as
+        # the machine and the jobs read (see _MISS_BUDGET).
+        self._last: Optional[LibraryListing] = None
         self._listing_misses = 0
         # The running/queued job ids as of that listing: a poll refetches once this set
         # changes, not only once it empties (a second queued job would else hide a first
@@ -176,10 +178,10 @@ class ModelLibraryController:
         self._act(data, prepare, model)
 
     def on_remove(self, data: dict[str, Any]) -> None:
-        """Remove a model's ``part`` (``weights``, ``env``, ``all``) for ``mode`` (``""``: all)."""
+        """Remove a model's runtime (``part``: ``env``) for ``mode`` (``""``: every mode)."""
         model = str(data.get("model", ""))
         mode = str(data.get("mode") or "")
-        part = str(data.get("part") or "all")
+        part = str(data.get("part") or "env")
         if not model or part not in _PARTS or (mode and mode not in _MODES):
             self._push(self._refused())
             return
@@ -274,12 +276,10 @@ class ModelLibraryController:
                     logger.info(
                         "ai_settings: omnia-infer did not answer /admin/jobs: %s", exc
                     )
-                    listing, selection = self._last or (None, None)
                     return ModelLibraryView(
                         "probe_failed",
-                        listing=listing,
+                        listing=self._last,
                         jobs=self._last_jobs,
-                        selection=selection,
                         reason=self._pair(exc),
                         filter=filters,
                         cancelling=frozenset(self._cancelling),
@@ -307,10 +307,10 @@ class ModelLibraryController:
                 and self._last is not None
                 and running_ids == self._last_running_ids
             ):
-                listing, selection = self._last
+                listing = self._last
             else:
                 try:
-                    listing, selection = admin.models(config), admin.selection(config)
+                    listing = admin.models(config)
                 except ProviderError as exc:
                     self._listing_misses += 1
                     if self._listing_misses < _MISS_BUDGET and self._last is not None:
@@ -321,18 +321,16 @@ class ModelLibraryController:
                             _MISS_BUDGET,
                             exc,
                         )
-                        listing, selection = self._last
+                        listing = self._last
                     else:
                         logger.info(
                             "ai_settings: omnia-infer did not answer /admin/models: %s",
                             exc,
                         )
-                        cached = self._last
                         return ModelLibraryView(
                             "probe_failed",
-                            listing=cached[0] if cached else None,
+                            listing=self._last,
                             jobs=jobs,
-                            selection=cached[1] if cached else None,
                             reason=self._pair(exc),
                             filter=filters,
                             cancelling=cancelling,
@@ -341,7 +339,7 @@ class ModelLibraryController:
                         )
                 else:
                     self._listing_misses = 0
-                    self._last = (listing, selection)
+                    self._last = listing
             self._last_running_ids = running_ids
             if self._machine is None:
                 try:
@@ -357,7 +355,6 @@ class ModelLibraryController:
                             "probe_failed",
                             listing=listing,
                             jobs=jobs,
-                            selection=selection,
                             reason=self._pair(exc),
                             filter=filters,
                             cancelling=cancelling,
@@ -379,7 +376,6 @@ class ModelLibraryController:
                 machine=self._machine,
                 listing=listing,
                 jobs=jobs,
-                selection=selection,
                 filter=filters,
                 cancelling=cancelling,
                 job_modes=dict(self._job_modes),

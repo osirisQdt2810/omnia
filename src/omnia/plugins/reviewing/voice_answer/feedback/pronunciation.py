@@ -284,12 +284,14 @@ class PronunciationCheck:
             lambda: self._clip(text, check), play, lambda exc: self._failed(check, exc)
         )
 
-    def recheck(self, provider: str, model: str) -> None:
+    def recheck(self, provider: str, model: str, mode: str = "") -> None:
         """Transcribe the take again with the picker's choice.
 
         Args:
             provider: A provider id from the picker (``""``: Voice Answer's own choice).
             model: Its model (``""``: its own default).
+            mode: Where an endpoint runs it (``cpu``/``gpu``), named in the request's
+                ``X-Omnia-Mode``; ``""``: the server's own choice.
         """
         check = self._live()
         if check is None or check.busy:
@@ -299,10 +301,10 @@ class PronunciationCheck:
             chosen = str(model or "").strip()[:200]
         else:
             stored = self._stored_choice()
-            provider, chosen = stored.provider, stored.model
+            provider, chosen, mode = stored.provider, stored.model, ""
         check.selected = {"provider": provider, "model": chosen}
         try:
-            stt = self._providers().stt(provider=provider, model=chosen)
+            stt = self._providers().stt(provider=provider, model=chosen, mode=mode)
             pending = stt.pending_download()
         # Boundary: a provider that cannot be built is a line in the panel.
         except Exception as exc:
