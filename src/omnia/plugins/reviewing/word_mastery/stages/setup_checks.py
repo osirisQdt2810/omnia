@@ -5,7 +5,9 @@ sample of its notes and which card types Auto Flip grades, and :class:`SetupChec
 looks wrong. Each check is its own method returning its warnings, so each is tested alone.
 
 A warning is a code plus the values its sentence quotes; the sentence itself is in the dialog's
-language files (``ui["warn_<code>"]``), so a check never carries display text.
+language files (``ui["warn_<code>"]``), so a check never carries display text. Most findings only
+look wrong and are saved with the warning said; a few make the setup unusable as written
+(:data:`BLOCKING`), and a change that brings one about is not saved.
 """
 
 from __future__ import annotations
@@ -28,6 +30,24 @@ from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 
 #: A field problem is reported once it affects more than this share of the notes checked.
 PROBLEM_SHARE = 0.20
+
+#: The findings that make a setup unusable as written, so a change that brings one about is not
+#: saved: nothing to read a note's strength from, a field the note type does not have, or one
+#: field asked to be two things that exclude each other. The others only look wrong (a card
+#: Auto Flip grades, notes with an empty answer, a quiz of the template's own) and are saved,
+#: with the warning said.
+BLOCKING = frozenset(
+    {
+        "no_main",
+        "answer_missing",
+        "cue_missing",
+        "cue_phrases_missing",
+        "choices_missing",
+        "group_missing",
+        "distinct_missing",
+        "group_is_distinct",
+    }
+)
 
 # One template tag: ``{{Field}}``, ``{{type:Field}}``, ``{{edit:hint:Field}}``, ``{{#Field}}``.
 _TAG = re.compile(r"\{\{([^{}]+?)\}\}")
@@ -57,6 +77,11 @@ class SetupWarning:
     def text(self, sentences: Mapping[str, str]) -> str:
         """The warning in the language of ``sentences`` (a ``HelpText.ui`` mapping)."""
         return sentences[f"warn_{self.code}"].format(**dict(self.params))
+
+    @property
+    def blocks(self) -> bool:
+        """The setup cannot work as written: a change that brings this about is not saved."""
+        return self.code in BLOCKING
 
 
 @dataclass(frozen=True)

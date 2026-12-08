@@ -1,8 +1,9 @@
 """Memory Stages' page script, run in node on the shared fake DOM over a real payload.
 
-The page draws the note types, one note type's editor, the thresholds and the Save bar from
-what Python sends; it reports what the learner did (roles, clicked overlay switches, formats,
-pickers, thresholds) and asks before saving when Python says a setup looks wrong.
+The page draws the note types, one note type's editor and the thresholds from what Python
+sends; it reports what the learner did (roles, clicked overlay switches, formats, pickers,
+thresholds), saving its whole edit as it changes, and has the settings window around it
+(``window.omniaHost``, stood in for here) say how each save went.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import pytest
 from omnia.gui.reviewing.word_mastery import page as page_module
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
 from omnia.gui.shell.kit.assets import (
+    auto_save,
     note_type_list,
     read_asset,
     with_i18n,
@@ -86,8 +88,14 @@ window.clearTimeout = function (id) { if (id) { timers[id - 1] = null; } };
 function tick() { timers.splice(0, timers.length).forEach(function (cb) { if (cb) { cb(); } }); }
 make(document.body, "div", {id: "ms-page"});
 window.__MS = %(page)s;
-const replies = {note_type: %(vocab)s, checks: ["Checked again."], save: {saved: true},
-  help: {html: "<h2>Help</h2>"}};
+const replies = {note_type: %(vocab)s, checks: ["Checked again."],
+  save: {saved: true, warning: ""}, help: {html: "<h2>Help</h2>"}};
+// The settings window around the page (the frame's bridge gives it): what it was told.
+const told = [];
+window.omniaHost = {
+  saved: function (summary, note) { told.push(["saved", summary, note]); },
+  refused: function (reason) { told.push(["refused", reason]); },
+};
 const sent = [];
 pycmd = function (msg, cb) {
   const env = JSON.parse(msg.slice("omnia:".length));
@@ -96,6 +104,7 @@ pycmd = function (msg, cb) {
 };
 function ops() { return sent.map(function (e) { return e.op; }); }
 function last(op) { return sent.filter(function (e) { return e.op === op; }).pop(); }
+function saves() { return sent.filter(function (e) { return e.op === "save"; }); }
 const page = document.getElementById("ms-page");
 function q(selector) { return page.querySelector(selector); }
 function qa(selector) { return page.querySelectorAll(selector); }
@@ -116,6 +125,8 @@ def _run(run_in_page, payloads: dict, *steps: str) -> list:
         with_sender(
             note_type_list()[1]
             + "\n"
+            + auto_save()
+            + "\n"
             + read_asset(page_module.__file__, "web", "page.js")
         )
     )
@@ -126,19 +137,28 @@ class TestWhatItDraws:
     def test_the_chosen_note_types_and_the_first_ones_editor(
         self, run_in_page, payloads
     ):
-        names, asked, roles, disabled = _run(
+        names, asked, roles = _run(
             run_in_page,
             payloads,
             "out.push(qa('.ntl-item-name').map(function (n) { return n.textContent; }));"
             "out.push(sent.map(function (e) { return [e.op, e.data]; }));"
-            "out.push(roleSelects().map(function (s) { return s.value; }));"
-            "out.push([button('Save').disabled, button('Revert').disabled]);",
+            "out.push(roleSelects().map(function (s) { return s.value; }));",
         )
 
         assert names == ["Vocab"]
+        # Looking at a note type is not a change: nothing is saved.
         assert asked == [["note_type", {"name": "Vocab"}]]
         assert roles == ["truth", "relation", "unused"]
-        assert disabled == [True, True]
+
+    def test_there_is_no_save_bar(self, run_in_page, payloads):
+        save, revert, bar, status = _run(
+            run_in_page,
+            payloads,
+            "out.push(!!button('Save')); out.push(!!button('Revert'));"
+            "out.push(!!q('.ms-bar')); out.push(q('.ms-status').hidden);",
+        )
+
+        assert (save, revert, bar, status) == (False, False, False, True)
 
     def test_every_threshold_has_its_row(self, run_in_page, payloads):
         (keys,) = _run(
@@ -190,21 +210,17 @@ class TestTheRoles:
 
         assert synonyms is False
 
-    def test_a_change_asks_for_the_check_again_and_offers_save(
-        self, run_in_page, payloads
-    ):
-        state, checks, enabled = _run(
+    def test_a_change_asks_for_the_check_again(self, run_in_page, payloads):
+        state, checks = _run(
             run_in_page,
             payloads,
             "const role = roleSelects()[2]; role.value = 'core'; fire(role, 'change'); tick();"
             "out.push(last('checks').data.state.roles);"
-            "out.push(qa('.ms-checks')[0].children.map(function (li) { return li.textContent; }));"
-            "out.push(!button('Save').disabled);",
+            "out.push(qa('.ms-checks')[0].children.map(function (li) { return li.textContent; }));",
         )
 
         assert state == {"Typing": "truth", "Synonyms": "relation", "Recall": "core"}
         assert checks == ["Checked again."]
-        assert enabled is True
 
 
 class TestTheList:
@@ -221,52 +237,112 @@ class TestTheList:
         assert names == ["Vocab", "Verbs"]
         assert asked == {"name": "Verbs"}
 
-    def test_a_removed_note_type_leaves_the_list_and_save_says_so(
+    def test_a_removed_note_type_leaves_the_list_and_is_saved_at_once(
         self, run_in_page, payloads
     ):
-        names, edit = _run(
+        names, edit, said = _run(
             run_in_page,
             payloads,
             "fire(q('.ntl-item-remove'), 'click');"
             "out.push(qa('.ntl-item-name').length);"
-            "fire(button('Save'), 'click'); out.push(last('save').data.edit.chosen);",
+            "out.push(last('save').data.edit.chosen); out.push(told.pop());",
         )
 
         assert names == 0 and edit == []
+        assert said == ["saved", "Vocab — saved", ""]
 
 
 class TestSaving:
-    def test_save_sends_what_the_learner_did(self, run_in_page, payloads):
-        (edit,) = _run(
+    """Each change is saved as it is made, the page's whole edit at a time."""
+
+    def test_a_pick_is_saved_at_once_with_the_whole_setup(self, run_in_page, payloads):
+        (data,) = _run(
+            run_in_page,
+            payloads,
+            "const role = roleSelects()[2]; role.value = 'core'; fire(role, 'change');"
+            "out.push(saves().map(function (e) { return e.data; }));",
+        )
+
+        first = payloads["page"]["sections"][0]["rows"][0]
+        assert len(data) == 1
+        edit = data[0]["edit"]
+        assert edit["chosen"] == ["Vocab"]
+        assert edit["thresholds"][first["key"]] == first["value"]
+        assert edit["noteTypes"]["Vocab"]["roles"]["Recall"] == "core"
+        # The rest of the note type's setup goes with it: its overlay, its formats.
+        assert set(edit["noteTypes"]["Vocab"]) == {
+            "roles",
+            "overlayTemplates",
+            "clicked",
+            "formats",
+            "overlay",
+        }
+
+    def test_the_toast_names_what_was_saved_with_no_warning(
+        self, run_in_page, payloads
+    ):
+        (said,) = _run(
+            run_in_page,
+            payloads,
+            "const role = roleSelects()[2]; role.value = 'core'; fire(role, 'change');"
+            "out.push(told);",
+        )
+
+        assert said == [["saved", "Vocab — saved", ""]]
+
+    def test_a_number_is_saved_once_the_typing_pauses(self, run_in_page, payloads):
+        first = payloads["page"]["sections"][0]["rows"][0]
+        typing, after = _run(
+            run_in_page,
+            payloads,
+            "const number = q('.ms-number');"
+            "number.value = '3'; fire(number, 'input');"
+            "number.value = '30'; fire(number, 'input');"
+            "out.push(saves().length); tick();"
+            "out.push(saves().map(function (e) { return e.data.edit.thresholds; }));",
+        )
+
+        assert typing == 0
+        assert len(after) == 1 and after[0][first["key"]] == 30
+
+    def test_leaving_a_number_saves_it_at_once(self, run_in_page, payloads):
+        (count,) = _run(
             run_in_page,
             payloads,
             "const number = q('.ms-number'); number.value = '30'; fire(number, 'input');"
-            "fire(button('Save'), 'click'); out.push(last('save').data);",
+            "fire(number, 'blur'); out.push(saves().length);",
         )
 
-        first = payloads["page"]["sections"][0]["rows"][0]["key"]
-        assert edit["force"] is False
-        assert edit["edit"]["chosen"] == ["Vocab"]
-        assert edit["edit"]["thresholds"][first] == 30
-        assert set(edit["edit"]["noteTypes"]) == {"Vocab"}
+        assert count == 1
+
+    def test_a_threshold_changed_back_sends_nothing(self, run_in_page, payloads):
+        first = payloads["page"]["sections"][0]["rows"][0]
+        (count,) = _run(
+            run_in_page,
+            payloads,
+            "const number = q('.ms-number'); number.value = '30'; fire(number, 'input');"
+            f"number.value = '{first['value']}'; fire(number, 'input'); tick();"
+            "out.push(saves().length);",
+        )
+
+        assert count == 0
 
     def test_an_emptied_threshold_keeps_its_value_and_shows_it_again(
         self, run_in_page, payloads
     ):
         first = payloads["page"]["sections"][0]["rows"][0]
-        shown, dirty, sent = _run(
+        shown, nothing, sent = _run(
             run_in_page,
             payloads,
             "const number = q('.ms-number'); number.value = ''; fire(number, 'input');"
-            "fire(number, 'blur'); out.push(number.value);"
-            "out.push(button('Save').disabled === false);"
+            "fire(number, 'blur'); out.push(number.value); out.push(saves().length);"
             "number.value = '30'; fire(number, 'input'); number.value = '';"
-            "fire(number, 'input'); fire(button('Save'), 'click');"
+            "fire(number, 'input'); tick();"
             "out.push(last('save').data.edit.thresholds);",
         )
 
         # Left empty, the box says the value it still holds, and nothing is there to save.
-        assert float(shown) == first["value"] and dirty is False
+        assert float(shown) == first["value"] and nothing == 0
         # Emptied after a number was typed, it holds that number.
         assert sent[first["key"]] == 30
 
@@ -283,89 +359,127 @@ class TestSaving:
 
         assert float(shown) == first["max"]
 
-    def test_a_setup_that_looks_wrong_is_asked_about_before_it_is_saved(
+    def test_a_setup_that_cannot_work_is_refused_and_goes_again_with_the_next_change(
         self, run_in_page, payloads
     ):
-        shown, lines, forced = _run(
+        refused, again, roles = _run(
             run_in_page,
             payloads,
-            "replies.save = {confirm: {title: 'Check', intro: 'Some look wrong:',"
-            " lines: ['Vocab: x'], othersTitle: '', others: [], saveAnyway: 'Save anyway',"
-            " goBack: 'Go back'}};"
-            "const role = roleSelects()[0]; role.value = 'core'; fire(role, 'change');"
-            "fire(button('Save'), 'click');"
-            "out.push(!q('.ms-confirm').hidden);"
-            "out.push(q('.ms-confirm').querySelectorAll('li').map(function (li) {"
-            " return li.textContent; }));"
-            "replies.save = {saved: true}; fire(button('Save anyway'), 'click');"
-            "out.push(last('save').data.force);",
+            "replies.save = {error: 'Not saved — Vocab: no main card type.'};"
+            "const role = roleSelects()[0]; role.value = 'unused'; fire(role, 'change');"
+            "out.push(told.slice());"
+            "replies.save = {saved: true, warning: ''};"
+            "const box = q('.ms-number'); box.value = '30'; fire(box, 'input'); tick();"
+            "out.push(told.slice(1));"
+            "out.push(last('save').data.edit.noteTypes.Vocab.roles.Typing);",
         )
 
-        assert shown is True and lines == ["Vocab: x"] and forced is True
+        # Not kept: the window's callout says why, and the change stays on screen …
+        assert refused == [["refused", "Not saved — Vocab: no main card type."]]
+        # … and goes again, with the next change, as one edit.
+        assert again == [["saved", "Saved", ""]]
+        assert roles == "unused"
 
-    def test_the_page_a_save_drew_says_it_was_saved(self, run_in_page, payloads):
-        saved = {**payloads, "page": {**payloads["page"], "saved": True}}
-
-        drawn, fresh = _run(
-            run_in_page,
-            saved,
-            "out.push(q('.ms-status').textContent);",
-        ) + _run(run_in_page, payloads, "out.push(q('.ms-status').textContent);")
-
-        assert (drawn, fresh) == ("Saved", "")
-
-    def test_revert_asks_python_to_draw_it_anew(self, run_in_page, payloads):
-        (asked,) = _run(
-            run_in_page,
-            payloads,
-            "const role = roleSelects()[0]; role.value = 'core'; fire(role, 'change');"
-            "fire(button('Revert'), 'click'); out.push(ops().pop());",
-        )
-
-        assert asked == "revert"
-
-    def test_opened_again_after_a_save_it_no_longer_says_saved(
+    def test_a_setup_changed_back_after_a_refusal_clears_the_callout(
         self, run_in_page, payloads
     ):
-        saved = {**payloads, "page": {**payloads["page"], "saved": True}}
-
-        (status,) = _run(
-            run_in_page,
-            saved,
-            "window.__msShownAgain(); out.push(q('.ms-status').textContent);",
-        )
-
-        assert status == ""
-
-    def test_opened_again_with_unsaved_changes_it_still_says_so(
-        self, run_in_page, payloads
-    ):
-        (status,) = _run(
+        (said,) = _run(
             run_in_page,
             payloads,
-            "const role = roleSelects()[0]; role.value = 'core'; fire(role, 'change');"
-            "window.__msShownAgain(); out.push(q('.ms-status').textContent);",
+            "replies.save = {error: 'Not saved — no main card type.'};"
+            "const role = roleSelects()[0]; role.value = 'unused'; fire(role, 'change');"
+            "role.value = 'truth'; fire(role, 'change'); out.push(told);",
         )
 
-        assert status == "Unsaved changes"
+        # Taken back, the refused change is over: nothing is sent, and the callout goes.
+        assert said == [["refused", "Not saved — no main card type."], ["refused", ""]]
 
-    def test_it_tells_the_settings_window_whether_anything_waits_to_be_saved(
-        self, run_in_page, payloads
-    ):
-        # Asked before a language switch, which would draw the page anew over the edit.
-        clean, edited = _run(
+    def test_a_saved_setup_changed_back_is_saved_again(self, run_in_page, payloads):
+        (roles,) = _run(
             run_in_page,
             payloads,
-            "out.push(window.omniaUnsaved());"
-            "const role = roleSelects()[0]; role.value = 'core'; fire(role, 'change');"
-            "out.push(window.omniaUnsaved());",
+            "const role = roleSelects()[2]; role.value = 'core'; fire(role, 'change');"
+            "role.value = 'unused'; fire(role, 'change');"
+            "out.push(saves().map(function (e) {"
+            " return e.data.edit.noteTypes.Vocab.roles.Recall; }));",
         )
 
-        assert (clean, edited) == (False, True)
+        # Back as it opened, it is no longer as stored: it must say so.
+        assert roles == ["core", "unused"]
+
+    def test_a_setup_that_only_looks_wrong_is_saved_and_the_warning_said(
+        self, run_in_page, payloads
+    ):
+        (said,) = _run(
+            run_in_page,
+            payloads,
+            "replies.save = {saved: true, warning: 'Saved, but it looks wrong — Vocab: x'};"
+            "const role = roleSelects()[2]; role.value = 'core'; fire(role, 'change');"
+            "out.push(told);",
+        )
+
+        assert said == [
+            ["saved", "Vocab — saved", "Saved, but it looks wrong — Vocab: x"]
+        ]
+
+    def test_in_a_window_of_its_own_it_says_how_a_save_went_itself(
+        self, run_in_page, payloads
+    ):
+        saved, refused = _run(
+            run_in_page,
+            payloads,
+            "delete window.omniaHost;"
+            "const role = roleSelects()[2]; role.value = 'core'; fire(role, 'change');"
+            "out.push([q('.ms-status').hidden, q('.ms-status').textContent]);"
+            "replies.save = {error: 'Not saved — x.'};"
+            "role.value = 'truth'; fire(role, 'change');"
+            "out.push([q('.ms-status').hidden, q('.ms-status').textContent]);",
+        )
+
+        assert saved == [False, "Vocab — saved"]
+        assert refused == [False, "Not saved — x."]
+
+    def test_it_never_holds_the_settings_window(self, run_in_page, payloads):
+        # The guard that kept a pane with a Save bar from being left (06-embed) asks this.
+        before, waiting, after = _run(
+            run_in_page,
+            payloads,
+            "const holds = function () {"
+            " return typeof window.omniaUnsaved === 'function' && window.omniaUnsaved(); };"
+            "out.push(holds());"
+            "const box = q('.ms-number'); box.value = '30'; fire(box, 'input');"
+            "out.push(holds()); tick(); out.push(holds());",
+        )
+
+        assert (before, waiting, after) == (False, False, False)
+
+    def test_the_window_has_what_still_waits_saved_first(self, run_in_page, payloads):
+        # Before it closes or switches the language (06-embed's flushFrames).
+        before, sent, then = _run(
+            run_in_page,
+            payloads,
+            "const box = q('.ms-number'); box.value = '30'; fire(box, 'input');"
+            "out.push(saves().length); let ran = false;"
+            "window.omniaFlush(function () { ran = true; });"
+            "out.push(saves().length); out.push(ran);",
+        )
+
+        assert (before, sent, then) == (0, 1, True)
+
+    def test_ctrl_s_saves_what_still_waits(self, run_in_page, payloads):
+        (count,) = _run(
+            run_in_page,
+            payloads,
+            "const box = q('.ms-number'); box.value = '30'; fire(box, 'input');"
+            "fire(document.body, 'keydown', {key: 's', ctrlKey: true});"
+            "out.push(saves().length);",
+        )
+
+        assert count == 1
 
 
-class TestTheNoteTypeOnScreen:
-    """Save and Revert draw the page anew: on the note type that was on screen."""
+class TestTheWindowsUndo:
+    """The settings window's Undo put back what a save replaced: drawn anew, on screen."""
 
     @staticmethod
     def _two(payloads: dict, shown: str) -> dict:
@@ -373,16 +487,16 @@ class TestTheNoteTypeOnScreen:
         note_types = {**page["noteTypes"], "chosen": ["Vocab", "Verbs"]}
         return {**payloads, "page": {**page, "noteTypes": note_types, "shown": shown}}
 
-    def test_save_and_revert_name_it(self, run_in_page, payloads):
-        saved, reverted = _run(
+    def test_it_asks_python_to_draw_it_anew_on_the_note_type_on_screen(
+        self, run_in_page, payloads
+    ):
+        (asked,) = _run(
             run_in_page,
             self._two(payloads, "Verbs"),
-            "const role = roleSelects()[0]; role.value = 'core'; fire(role, 'change');"
-            "fire(button('Save'), 'click'); out.push(last('save').data.note_type);"
-            "fire(button('Revert'), 'click'); out.push(last('revert').data.note_type);",
+            "window.omniaRestored(); out.push(last('revert').data);",
         )
 
-        assert (saved, reverted) == ("Verbs", "Verbs")
+        assert asked == {"note_type": "Verbs"}
 
     def test_the_page_drawn_anew_opens_on_it(self, run_in_page, payloads):
         (asked,) = _run(

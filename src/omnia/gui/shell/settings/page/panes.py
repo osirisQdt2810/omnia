@@ -181,7 +181,14 @@ class Panes:
     def _body_html(cls, feature: FeatureModel) -> str:
         plugin_id = html.escape(feature.id)
         if feature.embedded:
-            return cls._frame_html(feature.id, feature.name)
+            # A page that saves as it changes says here why a change was not kept, as a form
+            # does (06-embed's `omniaEmbed.refused`).
+            return (
+                '<div class="omnia-callout omnia-callout-error omnia-pane-refused" '
+                f'role="alert" hidden>{icon_svg(ICONS["alert"])}'
+                '<span class="omnia-callout-text"></span></div>'
+                + cls._frame_html(feature.id, feature.name)
+            )
         if feature.custom:
             return (
                 '<div class="omnia-group"><div class="omnia-own-window">'

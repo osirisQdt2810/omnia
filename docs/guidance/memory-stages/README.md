@@ -21,8 +21,11 @@ You add a Phrasal Verbs note type and follow *give up*:
      else other notes' answers).
 
    ![The roles (Truth, Relation), Formats these cards can show, and the Answer overlay with Answer field Phrasal](images/02-roles-overlay.png)
-3. **Save.** **Check of this note type** lists anything that looks wrong. If it finds something,
-   **Save** asks you to choose **Save anyway** or **Go back**.
+3. **Check it.** Each change saves as you make it: a message at the bottom says it was saved, with
+   **Undo**. **Check of this note type** lists anything that looks wrong.
+   - A setup that cannot work (no Truth or Core card type, a field the note type does not have)
+     is not saved: a note at the top of the page says why. Fix it, and it saves.
+   - A setup that only looks wrong is saved, and that note says what to look at.
 
    ![Check of this note type: No problems found](images/03-check.png)
 4. **Day one: pick from four.** A new card is asked as a choice. A wrong pick turns red and the
