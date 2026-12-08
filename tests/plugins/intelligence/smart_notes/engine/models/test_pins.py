@@ -6,6 +6,9 @@ from omnia.core.intelligence.providers.presets import AIChoice, ModelPlace
 from omnia.plugins.intelligence.smart_notes.config import SmartNotesSettings
 from omnia.plugins.intelligence.smart_notes.engine.models import ModelPins
 
+#: An owner id other than Smart Notes' own: the places carry whatever id they are given.
+_OWNER = "notes_owner"
+
 
 def _settings() -> SmartNotesSettings:
     return SmartNotesSettings.parse_obj(
@@ -41,11 +44,11 @@ def _settings() -> SmartNotesSettings:
 
 class TestPlaces:
     def test_one_place_per_field_pinning_a_provider_and_a_model(self):
-        places = ModelPins(_settings()).places()
+        places = ModelPins(_settings(), _OWNER).places()
 
         assert [(p.owner, p.key, p.kind) for p in places] == [
-            ("smart_notes", "Vocab\nAudio", "tts"),
-            ("smart_notes", "Vocab\nMeaning", "text"),
+            (_OWNER, "Vocab\nAudio", "tts"),
+            (_OWNER, "Vocab\nMeaning", "text"),
         ]
         assert places[0].choice == AIChoice(
             "custom:gpu", "kokoro-82m", voice="af_heart"
@@ -58,9 +61,9 @@ class TestPlaces:
 class TestWithout:
     def test_only_that_fields_pin_is_cleared_and_the_rest_kept(self):
         settings = _settings()
-        audio, _meaning = ModelPins(settings).places()
+        audio, _meaning = ModelPins(settings, _OWNER).places()
 
-        cleared = ModelPins(settings).without(audio)
+        cleared = ModelPins(settings, _OWNER).without(audio)
 
         rows = {row.field: row for row in cleared.note_types[0].fields}
         assert (rows["Audio"].provider, rows["Audio"].model, rows["Audio"].voice) == (
@@ -74,8 +77,8 @@ class TestWithout:
 
     def test_the_settings_it_was_given_are_left_as_they_were(self):
         settings = _settings()
-        audio, _meaning = ModelPins(settings).places()
+        audio, _meaning = ModelPins(settings, _OWNER).places()
 
-        ModelPins(settings).without(audio)
+        ModelPins(settings, _OWNER).without(audio)
 
         assert settings.note_types[0].fields[0].model == "kokoro-82m"

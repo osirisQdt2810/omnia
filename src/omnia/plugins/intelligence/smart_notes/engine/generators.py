@@ -163,12 +163,15 @@ class ResolvedVoice:
         if not rule.provider:
             choice = providers.sound_choice()
             if choice.provider != AUTO_VOICES:
+                voice = choice.voice or None
                 return cls(
                     providers.tts(
                         provider=choice.provider, model=choice.model, mode=choice.mode
                     ),
-                    rule.language or None,
-                    choice.voice or None,
+                    # A chosen voice fixes the language, as a pinned one does; without one
+                    # the model's own voice speaks, in the field's Language when it says one.
+                    None if voice else rule.language or None,
+                    voice,
                     speed,
                 )
         # Auto-detect: find the language, then the global map's (provider, voice) for it.

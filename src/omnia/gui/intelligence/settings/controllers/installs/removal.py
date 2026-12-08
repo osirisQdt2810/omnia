@@ -29,9 +29,7 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import t, tr
 from omnia.core.system import anki_compat
 from omnia.gui.intelligence.settings.context import AiSettingsContext
-from omnia.gui.intelligence.settings.controllers.installs.download import (
-    ModelDownloadController,
-)
+from omnia.gui.intelligence.settings.controllers.installs.card import EndpointCard
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.endpoints import ModelUsages
@@ -51,9 +49,10 @@ class ModelRemovalController:
 
     Args:
         ctx: The shared AI settings context (the page push, the repository).
-        components: Returns every component instance (``PluginManager.components()``), each
-            asked where its own settings name the model; by default a fresh instance of each
-            registered component.
+        components: Returns every component instance (``PluginManager.components()``, the
+            ones already built), each asked where its own settings name the model. None (a
+            window opened without the manager): an instance of each registered component,
+            built on the first 🗑 and kept for the page's other presses.
         admin: Builds the :class:`InferAdmin` a call goes through; injected by tests.
         sleep: Waits between two reads of the server's job; injected by tests.
     """
@@ -66,11 +65,11 @@ class ModelRemovalController:
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._ctx = ctx
-        self._components = components or _registered_components
+        self._components = components
+        self._built: Optional[list[Any]] = None
         self._admin_factory = admin
         self._sleep = sleep
-        # The card's own reading of its endpoint (key, address): one rule for both controllers.
-        self._cards = ModelDownloadController(ctx)
+        self._card = EndpointCard(ctx)
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
@@ -97,7 +96,7 @@ class ModelRemovalController:
         """Remove ``model``'s weights from the card's server, then fall its places back."""
         provider = str(data.get("provider", ""))
         model = str(data.get("model", ""))
-        config = self._cards.config_of(provider, data)
+        config = self._card.config_of(provider, data)
         if not provider or not model or not config["base_url"]:
             self._push(provider, {"model": model, "error": self._refused()})
             return
@@ -118,7 +117,7 @@ class ModelRemovalController:
             remove,
             on_success=lambda job: self._settle(provider, model, job),
             on_failure=lambda exc: self._push(
-                provider, {"model": model, **self._cards.failure_of(exc)}
+                provider, {"model": model, **self._card.failure_of(exc)}
             ),
             uses_collection=False,
         )
@@ -146,7 +145,17 @@ class ModelRemovalController:
     def _usages(self) -> ModelUsages:
         from omnia.core.intelligence.providers.endpoints import ModelUsages
 
-        return ModelUsages(self._ctx.repo, self._components())
+        return ModelUsages(self._ctx.repo, self._all_components())
+
+    def _all_components(self) -> Iterable[Any]:
+        """The manager's components, else every registered one, built once and kept: each
+        only reads its settings here, so a second 🗑 (or the fall-back after the first) need
+        not build every component again on the Qt thread."""
+        if self._components is not None:
+            return self._components()
+        if self._built is None:
+            self._built = _registered_components()
+        return self._built
 
     def _admin(self) -> InferAdmin:
         if self._admin_factory is not None:

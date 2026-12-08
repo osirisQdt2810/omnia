@@ -96,7 +96,7 @@ _START_IT = Text(
     "If it runs on this computer, open the list again to start it.",
     "Nếu nó chạy trên máy tính này, hãy mở lại danh sách để khởi động nó.",
 )
-_LOADED = Text("Loaded now", "Đang nạp")
+_LOADED = Text("Loaded now", "Đã nạp")
 _RECOMMENDED = Text("recommended", "khuyên dùng")
 _SLOW_ON_CPU = Text(
     "not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"

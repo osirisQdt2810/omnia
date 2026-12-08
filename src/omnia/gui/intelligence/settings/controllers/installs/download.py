@@ -44,17 +44,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
-from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.language.i18n import message_of, t
+from omnia.core.language.i18n import t
 from omnia.core.system import anki_compat
 from omnia.gui.intelligence.settings.context import AiSettingsContext
+from omnia.gui.intelligence.settings.controllers.installs.card import EndpointCard
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.infer import InferAdmin
     from omnia.core.system.native_runtimes.omnia_infer import OmniaInferRuntime
-
-logger = get_logger("ai_settings")
 
 _MODES = ("cpu", "gpu")
 #: The kinds a card's rows install a model for, and the card field each is written to.
@@ -118,6 +115,7 @@ class ModelDownloadController:
         admin: Optional[Callable[[bool], InferAdmin]] = None,
     ) -> None:
         self._ctx = ctx
+        self._card = EndpointCard(ctx)
         self._runtime_factory = runtime
         self._admin_factory = admin
 
@@ -147,7 +145,7 @@ class ModelDownloadController:
         from omnia.core.intelligence.providers.infer import NotInferServerError
 
         provider = str(data.get("provider", ""))
-        config = self.config_of(provider, data)
+        config = self._card.config_of(provider, data)
         if not config["base_url"] or not config["api_key"]:
             self._push("__snEndpointCapabilities", provider, {"unsupported": True})
             return
@@ -169,7 +167,7 @@ class ModelDownloadController:
                 "__snEndpointCapabilities", provider, payload
             ),
             on_failure=lambda exc: self._push(
-                "__snEndpointCapabilities", provider, self.failure_of(exc)
+                "__snEndpointCapabilities", provider, self._card.failure_of(exc)
             ),
             uses_collection=False,
         )
@@ -181,7 +179,7 @@ class ModelDownloadController:
         ``picks``: ``{kind: {model, mode}}``. Anything else is refused whole: nothing is sent.
         """
         provider = str(data.get("provider", ""))
-        config = self.config_of(provider, data)
+        config = self._card.config_of(provider, data)
         if not config["base_url"]:
             self._push("__snEndpointSetup", provider, {"unsupported": True})
             return
@@ -242,7 +240,7 @@ class ModelDownloadController:
         """Read the card's downloads (``job_id`` first when given): a done one goes onto the
         card; the payload is the one still running, else how the last one ended."""
         provider = str(data.get("provider", ""))
-        config = self.config_of(provider, data)
+        config = self._card.config_of(provider, data)
 
         def read() -> dict[str, Any]:
             return self._progress(provider, config, self._admin(True))
@@ -252,7 +250,7 @@ class ModelDownloadController:
     def on_endpoint_job_cancel(self, data: dict[str, Any]) -> None:
         """Cancel one download; the server keeps what it had installed."""
         provider = str(data.get("provider", ""))
-        config = self.config_of(provider, data)
+        config = self._card.config_of(provider, data)
         job_id = str(data.get("job_id") or "")
 
         def cancel() -> dict[str, Any]:
@@ -354,19 +352,10 @@ class ModelDownloadController:
                 "__snEndpointSetup", provider, payload
             ),
             on_failure=lambda exc: self._push(
-                "__snEndpointSetup", provider, self.failure_of(exc)
+                "__snEndpointSetup", provider, self._card.failure_of(exc)
             ),
             uses_collection=False,
         )
-
-    def config_of(self, provider: str, data: dict[str, Any]) -> dict[str, str]:
-        """The endpoint as ``InferAdmin`` takes it: what the card holds now (saved or not),
-        else what is saved; the admin key over the API key."""
-        sub = self._ctx.repo.llm_settings().subsection(provider)
-        base_url = str(data.get("base_url") or getattr(sub, "base_url", "") or "")
-        admin = str(data.get("admin_token") or getattr(sub, "admin_token", "") or "")
-        api_key = str(data.get("api_key") or getattr(sub, "api_key", "") or "")
-        return {"base_url": base_url, "api_key": admin or api_key}
 
     def _is_managed(self, provider: str) -> bool:
         """Whether the card is this computer's omnia-infer (an endpoint at its address)."""
@@ -402,26 +391,6 @@ class ModelDownloadController:
         from omnia.core.intelligence.providers.infer import InferAdmin
 
         return InferAdmin.for_endpoint(self._ctx.repo, timeout=8 if auto else 30)
-
-    def failure_of(self, exc: Exception) -> dict[str, Any]:
-        """A failure as the card shows it: a refusal in Omnia's words, else the reason."""
-        from omnia.core.intelligence.providers.infer import (
-            InferRefusedError,
-            ServerTooOldError,
-        )
-
-        if isinstance(exc, InferRefusedError):
-            logger.info("ai_settings: the server refused [%s]: %s", exc.code, exc)
-            return {"error": message_of(exc), "error_code": exc.code}
-        if isinstance(exc, ServerTooOldError):
-            return {"error": message_of(exc), "too_old": True}
-        if not isinstance(exc, ProviderError):
-            logger.exception("ai_settings: the endpoint call failed", exc_info=exc)
-        return {
-            "error": self._ctx.friendly(
-                exc, t("Could not reach the server", "Không kết nối được server")
-            )
-        }
 
     def _push(self, hook: str, provider: str, payload: dict[str, Any]) -> None:
         self._ctx.eval_js(

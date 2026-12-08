@@ -71,7 +71,7 @@ class JobStatus:
             percent=int(job.percent) if job.state == "running" else -1,
             error=refusal_text(code) if failed else _EMPTY,
             error_code=code,
-            freed_mib=int(getattr(job, "freed_mib", 0) or 0),
+            freed_mib=int(job.freed_mib or 0),
         )
 
     @property

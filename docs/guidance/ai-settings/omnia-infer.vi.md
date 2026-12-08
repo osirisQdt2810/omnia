@@ -25,7 +25,7 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
      **GPU ✓**.
    - Các cỡ của cùng một model nằm chung một thẻ: **Qwen3 Instruct** có **1.7B** và **4B**,
      **Whisper** có từ **tiny** đến **large-v3-turbo**. Bấm một cỡ (hoặc dùng phím mũi tên) để xem
-     dung lượng, giấy phép và nhãn chế độ của cỡ đó. Thẻ mở ở cỡ đang nạp (nếu không thì ở cỡ đã
+     dung lượng, giấy phép và nhãn chế độ của cỡ đó. Thẻ mở ở cỡ đã nạp (nếu không thì ở cỡ đã
      cài, rồi cỡ khuyên dùng, rồi cỡ nhỏ nhất).
    - Trang này chỉ quản lý runtime. Chính các model được cài và gỡ trên thẻ của endpoint trong
      **🔑 Key** (bước 6).
@@ -57,13 +57,13 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
    **Model giọng nói**, **Model âm thanh**, **Model nhúng câu (sentence embedding)**) là một danh
    sách model, có **CPU | GPU** bên cạnh. Mở một danh sách: trong đó có mọi model endpoint chạy
    được ở chế độ đó, các cỡ của một model nằm chung dưới tên của nó, nhỏ trước.
-   - Model đã cài ghi **Đã cài · 2.5 GB** (và **Đang nạp** khi nó đang ở trong bộ nhớ). Chọn nó,
+   - Model đã cài ghi **Đã cài · 2.5 GB** (và **Đã nạp** khi nó đang ở trong bộ nhớ). Chọn nó,
      rồi **Lưu**: dòng đó dùng model này.
    - Model chưa cài ghi **⬇ Tải về · 1.1 GB**. Chọn nó: thẻ ghi **Chưa lưu** và phần nó sẽ tải. Bấm
      **Lưu**: nó được tải về, có phần trăm và **Hủy**, và khi cài xong thì dòng đó dùng nó.
    - Mở danh sách là đọc lại server, nên model bạn vừa chuẩn bị ở **Model** có ngay trong đó.
    - Dòng phía trên dòng GPU ghi các model **Đã cài** (kèm chế độ của từng model) và model nào
-     **đang nạp**. Model đã cài được nạp khi có yêu cầu đầu tiên cần nó, và dừng sau một thời gian
+     **đã nạp**. Model đã cài được nạp khi có yêu cầu đầu tiên cần nó, và dừng sau một thời gian
      không dùng.
 7. **Dùng nó.** Ở **Văn bản** (hoặc **Giọng nói**, **Âm thanh**), chọn endpoint của bạn
    làm **Nhà cung cấp**, rồi model của nó, và **Lưu**. Hoặc chọn nó cho một tính năng ở dòng
