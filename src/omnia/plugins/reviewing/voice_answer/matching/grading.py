@@ -5,13 +5,14 @@ stands. With "grade speaking cards from coverage" on, the share of KEY PHRASES c
 (paraphrases Tier 2 accepted before the answer included) becomes a MEASURED grade through the
 ease pipeline, like a typed answer's accuracy (ADR-023). A note without key phrases is never
 graded: the overlap with the model answer's words is shown, but it says too little about
-whether the answer was right to teach FSRS anything:
+whether the answer was right to teach FSRS anything. Three cutoffs make four bands, and every
+band always grades:
 
+* score >= ``easy_from`` (default 0.95) -> Easy;
 * score >= ``good_from`` (default 0.8) -> Good;
 * score >= ``hard_from`` (default 0.5) -> Hard;
 * below -> Again.
 
-Never Easy: covering the key phrases says the answer was complete, not that it was effortless.
 Tier 3's opinion and Tier 2's whole-answer similarity are never graded. An EMPTY answer (a
 hands-free take that heard nothing in time) is Again, key phrases or not: nothing was recalled.
 """
@@ -19,7 +20,7 @@ hands-free take that heard nothing in time) is Again, key phrases or not: nothin
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Optional
 
 from omnia.core.language.i18n import t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
@@ -28,21 +29,32 @@ from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageRepor
 EASE_AGAIN = 1
 EASE_HARD = 2
 EASE_GOOD = 3
+EASE_EASY = 4
 
 
 @dataclass(frozen=True)
 class CoverageGrader:
-    """Maps a coverage score to an ease.
+    """Maps a coverage score to an ease, through three cutoffs low to high.
 
-    A ``hard_from`` above ``good_from`` is read as ``good_from`` (no Hard band) rather than
-    refused: the values are synced settings, and a grader that refuses to load is worse.
+    Out-of-order cutoffs are read around ``good_from``, as the settings track draws them: a
+    ``hard_from`` above it is read as ``good_from`` (no Hard band), an ``easy_from`` below it as
+    ``good_from`` (no Good band). Not refused: the values are synced settings, and a grader that
+    refuses to load is worse.
     """
 
-    good_from: float = 0.8
     hard_from: float = 0.5
+    good_from: float = 0.8
+    easy_from: float = 0.95
+
+    @classmethod
+    def from_settings(cls, settings: Any) -> CoverageGrader:
+        """The grader for Voice Answer's settings (its three coverage cutoffs)."""
+        return cls(settings.hard_from, settings.good_from, settings.easy_from)
 
     def ease_for(self, score: float) -> int:
         """The ease for a ``0.0``-``1.0`` score."""
+        if score >= max(self.easy_from, self.good_from):
+            return EASE_EASY
         if score >= self.good_from:
             return EASE_GOOD
         if score >= min(self.hard_from, self.good_from):

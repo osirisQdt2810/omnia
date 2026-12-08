@@ -1116,6 +1116,8 @@ body {
   content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
 }
 .omnia-bands-chip[hidden] { display: none; }
+/* A fixed band always acts: no switch, so no pointer promising one. */
+.omnia-bands-seg[data-fixed], .omnia-bands-chip[data-fixed] { cursor: default; }
 /* A chip and the ⓘ saying what its band means, hidden together with the band. */
 .omnia-bands-chip-item { display: inline-flex; align-items: center; }
 .omnia-bands-chip-item[hidden] { display: none; }

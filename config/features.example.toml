@@ -217,8 +217,9 @@ recheck_mode = ""                    # "" | cpu | gpu — where an endpoint runs
 recheck_model = ""                   # the model id (its own default when left empty)
 check_shortcut = "Ctrl+Shift+K"      # opens/closes the Pronunciation check (as the 🗣 in the bottom bar)
 grade_from_coverage = false          # off: your own press grades; only notes with key phrases
-good_from = 0.8                      # coverage >= this -> Good
 hard_from = 0.5                      # coverage >= this -> Hard; below -> Again
+good_from = 0.8                      # coverage >= this -> Good
+easy_from = 0.95                     # coverage >= this -> Easy (kept hard_from <= good_from <= easy_from)
 # A note type's own fields (Settings → Voice Answer → Fields per note type). Without an entry,
 # or with answer_fields left out, the answer is worked out from the card: a cloze card's hidden
 # text, else the first field the back shows that the front does not. key_phrases_field = ""

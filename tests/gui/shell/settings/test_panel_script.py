@@ -187,7 +187,6 @@ class TestTheShippedPanel:
             "sensitivity",
             "semantic_threshold",
             "good_from",
-            "hard_from",
         }
         assert greyed["semantic_threshold"]["reason"] == (
             "Turn on “Also check meaning (local model)” to use this."
@@ -245,7 +244,13 @@ class TestTheShippedPanel:
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
 
         assert values["semantic_threshold"] == 0.6
-        assert values["good_from"] == 0.8
+        # The grade bands are one track: its three cutoffs, and no key for its fixed bands.
+        assert (values["hard_from"], values["good_from"], values["easy_from"]) == (
+            0.5,
+            0.8,
+            0.95,
+        )
+        assert "" not in values
 
 
 #: A page built on a pane, as a language switch or a reopened window builds it, with Anki's

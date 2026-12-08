@@ -257,7 +257,10 @@ class TestAgainstTheRealPlugins:
             for rendered in payload["fields"]:
                 reachable.add(rendered["key"])
                 reachable.update(c["key"] for c in rendered.get("cutoffs", []))
-                reachable.update(b["key"] for b in rendered.get("bands", []))
+                # A fixed band has no field of its own to reach.
+                reachable.update(
+                    b["key"] for b in rendered.get("bands", []) if not b["fixed"]
+                )
 
             assert {f.key for f in fields} == reachable, plugin.id
 
@@ -346,10 +349,17 @@ class TestAgainstTheRealPlugins:
                 )
                 for row in payload["fields"]
             }
+            # A cutoff a track owns has no row: it is greyed with its track's row.
+            row_of = {
+                cutoff["key"]: row["key"]
+                for row in payload["fields"]
+                for cutoff in row.get("cutoffs", [])
+            }
             unresolved += [
                 (plugin.id, field.key, field.requires)
                 for field in fields
-                if field.requires and sent.get(field.key) != field.requires
+                if field.requires
+                and sent.get(row_of.get(field.key, field.key)) != field.requires
             ]
 
         assert unresolved == []

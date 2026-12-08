@@ -17,9 +17,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import Field
+from pydantic import Field, root_validator
 
 from omnia.core.components.config.base import PersistedModel
+from omnia.core.components.config.fields import Band, Bands
 from omnia.core.intelligence.providers.stt import available_stt_providers
 from omnia.core.intelligence.providers.tts import LANGUAGES
 from omnia.core.intelligence.speech.listening.endpointing import (
@@ -65,6 +66,22 @@ _MODE_LABELS = {
 #: The hands-free settings act only in Auto mode (``requires`` on that choice).
 _IN_AUTO = f"mode={AUTO}"
 _SECONDS = Text("s", "giây")
+
+# Coverage's three cutoffs and the four bands between them, drawn as ONE track. Every band is
+# fixed (no key): unlike Typing Accuracy's, none can be switched to "No", so each always grades.
+# The tones follow Anki's answer buttons: Again red, Hard amber, Good green, Easy blue.
+_BANDS = Bands(
+    title=Text("Grade bands", "Các dải điểm"),
+    cutoffs=("hard_from", "good_from", "easy_from"),
+    bands=(
+        Band("", "Again", tone="danger"),
+        Band("", "Hard", tone="warning"),
+        Band("", "Good", tone="success"),
+        Band("", "Easy", tone="info"),
+    ),
+    # Nothing on this track switches off, so there is no "off" word to show.
+    off_label="",
+)
 
 
 #: What an empty field choice means inside a note type's entry: no field at all.
@@ -475,28 +492,16 @@ class VoiceAnswerSettings(PersistedModel):
         section=_GRADING,
         description=Text(
             "On cards without a typing box, the key phrases you said grade the card, not the "
-            "button you press. At or above the Good mark → Good, at or above the Hard mark → "
-            "Hard, below → Again. Never Easy.\n"
+            "button you press, by the Grade bands below: Again, Hard, Good or Easy.\n"
             "• Off: what you said is only shown; your own press grades the card.",
             "Ở thẻ không có ô gõ, các cụm từ khóa bạn đã nói chấm điểm thẻ, không phải nút bạn "
-            "nhấn. Từ mốc Good trở lên → Good, từ mốc Hard trở lên → Hard, thấp hơn → Again. "
-            "Không bao giờ là Easy.\n"
+            "nhấn, theo Các dải điểm bên dưới: Again, Hard, Good hoặc Easy.\n"
             "• Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm thẻ.",
         ),
     )
-    good_from: float = Field(
-        0.8,
-        ge=0.0,
-        le=1.0,
-        title=Text("Good from", "Good từ"),
-        format="percent",
-        section=_GRADING,
-        requires="grade_from_coverage",
-        description=Text(
-            "Coverage at or above this is graded Good.",
-            "Độ bao phủ từ mức này trở lên được chấm Good.",
-        ),
-    )
+    # The three cutoffs and the four bands between them, drawn as ONE track (``_BANDS``,
+    # declared on ``good_from``, its lead). ``hard_from`` and ``good_from`` keep the keys of
+    # the two sliders they replace; ``easy_from`` is new (ADR-010: an older build ignores it).
     hard_from: float = Field(
         0.5,
         ge=0.0,
@@ -510,6 +515,56 @@ class VoiceAnswerSettings(PersistedModel):
             "Độ bao phủ từ mức này trở lên (và dưới Good) được chấm Hard; thấp hơn là Again.",
         ),
     )
+    good_from: float = Field(
+        0.8,
+        ge=0.0,
+        le=1.0,
+        title=Text("Good from", "Good từ"),
+        format="percent",
+        section=_GRADING,
+        requires="grade_from_coverage",
+        bands=_BANDS,
+        description=Text(
+            "Graded from the share of the card's key phrases you said; no AI model decides "
+            "the grade. Cards without key phrases are not graded.\n"
+            "• Three marks split the coverage into four bands: Again, Hard, Good, Easy, low "
+            "to high. Every band always grades.\n"
+            "• Drag a mark, or type an exact value in its box.",
+            "Điểm được chấm theo tỷ lệ cụm từ khóa của thẻ mà bạn đã nói; không có model AI "
+            "nào quyết định điểm. Thẻ không có cụm từ khóa thì không được chấm.\n"
+            "• Ba mốc chia độ bao phủ thành bốn dải: Again, Hard, Good, Easy, từ thấp đến "
+            "cao. Dải nào cũng luôn chấm điểm.\n"
+            "• Kéo một mốc, hoặc nhập giá trị chính xác vào ô của nó.",
+        ),
+    )
+    easy_from: float = Field(
+        0.95,
+        ge=0.0,
+        le=1.0,
+        title=Text("Easy from", "Easy từ"),
+        format="percent",
+        section=_GRADING,
+        requires="grade_from_coverage",
+        description=Text(
+            "Coverage at or above this is graded Easy.",
+            "Độ bao phủ từ mức này trở lên được chấm Easy.",
+        ),
+    )
+
+    # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
+    @root_validator(skip_on_failure=True)  # type: ignore[misc]
+    @classmethod
+    def _order_the_cutoffs(cls, values: dict[str, Any]) -> dict[str, Any]:
+        """Keep ``hard_from <= good_from <= easy_from``, read around ``good_from``.
+
+        Moved into order rather than refused, the way the settings track and the grader read
+        them: these are synced values, an older build stored ``good_from`` up to 1.0 before
+        ``easy_from`` existed, and a section that refuses to load switches the feature off.
+        """
+        good = values["good_from"]
+        values["hard_from"] = min(values["hard_from"], good)
+        values["easy_from"] = max(values["easy_from"], good)
+        return values
 
     @property
     def record_in_bar(self) -> bool:
