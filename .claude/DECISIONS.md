@@ -4853,3 +4853,28 @@ ADR-081 sized the Assistant's answer from an assumed 8192-token window. Real win
 
 ### Alternatives considered
 - **A fixed 16K `max_tokens`**: rejected (refused on small windows; a looping model runs minutes).
+
+## ADR-084: Overdue Guard judges measured grades by a trust mark and caps Hard's interval instead of faking a lapse (supersedes the "measured grade outranks a rule of thumb" skip of ADR-023, ADR-026 and ADR-033)
+**Date:** 2026-12-08
+**Status:** Accepted
+
+### Context
+ADR-023 made a rule of thumb (`yields_to_measured=True`) step aside for any measured grade, so Overdue Guard left Typing Accuracy's, Voice Answer's and Memory Stages' grades alone. A lenient measured Good (70% typed, 80% of key phrases) on a long-overdue card therefore reached FSRS, whose late-review bonus pushed the card months out. And for unmeasured grades the only remedy for a long Hard was Force Again, which records a lapse the learner may not have had and skews FSRS's optimized parameters for every card.
+
+### Decision
+- `MeasuredEase(ease, score)`: a measured grade carries its score (0..1) and stays an `int`. Typing Accuracy passes its accuracy, Voice Answer its key-phrase coverage (0 for an empty take), Memory Stages its correct share. The fold hands the `MeasuredEase` on so later transformers read the score; `EaseStep` records it.
+- `yields_to_measured` is removed from the pipeline (no plugin used it any more).
+- Overdue Guard, on an overdue card: Again stays; a measured Good/Easy with score ≥ **trust mark** (`trust_measured_from`, default 100%) stands; below it, it becomes Hard; a measured grade never becomes Again. Unmeasured Hard/Good/Easy → Hard, or Again only with Force Again on (`force_again_after_days`, default now 0 = off; on → 7 days).
+- **Hard cap:** after an overdue card is answered Hard, if Anki scheduled more than `round_half_up(old interval × hard_cap_factor)` (default 1.2; optional `hard_cap_days`, on → 30; never below old + 1), the card's due date and interval are set to the cap with `set_due_date("N!")`, merged into the answer's undo step. The review log keeps Hard; FSRS memory state is untouched.
+- `GraderStatus.intervals` carries the real wait per final ease, so Display Interval shows "1mo → 12d" on Hard and "→ Hard 12d" on Good/Easy without knowing Overdue Guard. A field option `on_value` gives a 0-means-off number its value when switched on.
+
+### Consequences
+- (+) Recall proven perfectly after a delay keeps its reward; anything less no longer inflates intervals.
+- (+) Overdue reviews are bounded without writing false lapses into FSRS's history.
+- (−) `set_due_date` pulls a card out of a filtered deck; `GraderStatus` is no longer hashable (a mapping field).
+- (−) A learner who truly recalled an unmeasured overdue card loses the late bonus for one cycle.
+
+### Alternatives considered
+- **Force Again for long Hards (the old default)**: rejected; it records lapses that may not have happened.
+- **Treating measured grades like presses**: rejected; a perfect typed answer after 60 days would be punished.
+- **A fixed N-day cap**: rejected for a dynamic `old × factor`, which scales with how well the card was known.
