@@ -29,7 +29,8 @@ from omnia.core.system.native_runtimes.venvs import (
 
 
 class InstallToolkit:
-    """The venv manager, command line, installer, leftover engine and omnia-llm move.
+    """The venv manager, command line, installer, leftover engine and omnia-llm move, and
+    the serve command's own placeholders (:attr:`extra`).
 
     Args:
         manager: The venv manager; the process-wide one by default.
@@ -50,6 +51,15 @@ class InstallToolkit:
         self._installer = installer
         self._leftover = leftover
         self._migration = migration
+
+    @property
+    def extra(self) -> dict[str, str]:
+        """The serve command's ``{models}``: the gateway keeps downloaded weights in the
+        add-on's ``user_files/models``, which an AnkiWeb update keeps, and so do an Update and
+        an uninstall of the runtime's own folder."""
+        from omnia import addon_user_files_dir
+
+        return {"models": str(addon_user_files_dir() / "models")}
 
     @property
     def manager(self) -> VenvManager:

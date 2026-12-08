@@ -4,7 +4,7 @@ The shared model picker never makes the learner type a model name: choosing **Re
 endpoint** lists the models that endpoint has for the picker's kind (``text``, ``image``,
 ``stt``, ``tts``). :class:`EndpointModelLister` asks, in this order:
 
-1. **omnia-infer's prepared models** (``/admin/models?prepared=true`` with ``/admin/machine`` and
+1. **omnia-infer's prepared models** (``/admin/models`` with ``/admin/machine`` and
    ``/admin/selection``): every model of the kind the server offers AND has prepared, in EACH
    mode (ADR-067: a model runs in the mode chosen for it), each labelled with where it runs
    (``· CPU`` / ``· GPU``), whether it is served there, and "Ready" (its weights are there) or
