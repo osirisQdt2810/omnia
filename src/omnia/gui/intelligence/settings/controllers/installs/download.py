@@ -25,8 +25,8 @@ omnia-infer and a remote one alike:
   joined by ``;``), so one still running when Anki closes is written onto the card when the
   card next reads it. A download that failed or was cancelled changes nothing.
 
-The key: a remote card's optional admin key (``admin_token``) when it has one, else its API key;
-the managed endpoint's own key is already an admin one. Every refusal shows Omnia's words for its
+The key: the card's API key, the one key it has (``can_manage`` says what it may do); the
+managed endpoint's own key is already an admin one. Every refusal shows Omnia's words for its
 code (``409 model_not_prepared`` says where the model is prepared), never a bare status.
 
 The managed server may not be running: a download starts it first (the runtime's waker, which

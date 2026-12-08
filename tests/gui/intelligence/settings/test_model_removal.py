@@ -46,7 +46,6 @@ def removal(config_repo, monkeypatch):
         [
             ("base_url", "text", "https://gpu.example/v1"),
             ("api_key", "secret", "use"),
-            ("admin_token", "secret", "adm"),
             ("stt_model", "text", _MODEL),
             ("stt_mode", "text", "cpu"),
         ],
@@ -175,7 +174,7 @@ class TestTheRemoval:
             "model": "",
         }
 
-    def test_it_is_asked_with_the_admin_key(self, removal):
+    def test_it_is_asked_with_the_cards_api_key(self, removal):
         server = removal.server
 
         removal.controller.on_endpoint_remove(
@@ -187,7 +186,7 @@ class TestTheRemoval:
             for h, c in zip(server.headers, server.calls, strict=True)
             if c[0] == "DELETE"
         ]
-        assert headers[0]["Authorization"] == "Bearer adm"
+        assert headers[0]["Authorization"] == "Bearer use"
 
     def test_a_refusal_changes_no_setting(self, removal):
         removal.server.routes["DELETE /admin/models/whisper-small.en"] = (
@@ -199,7 +198,9 @@ class TestTheRemoval:
             {"provider": removal.provider, "model": _MODEL}
         )
 
-        assert "paste an admin key" in _pushed(removal.evals)["error"]
+        assert (
+            "This key can use installed models only" in _pushed(removal.evals)["error"]
+        )
         card = removal.repo.llm_settings().subsection(removal.provider)
         assert card.stt_model == _MODEL
 

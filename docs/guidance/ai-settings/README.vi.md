@@ -111,7 +111,7 @@ khác.
 | "omnia-infer đang dừng — hãy bấm Khởi động lại" | Bấm **Khởi động lại** trên dòng của nó ở **Runtime cục bộ**. |
 | **Model** của một tính năng ghi **[Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia)** dù bạn đã chọn cái khác | Cái bạn chọn không còn được thiết lập trên máy này (một endpoint đã xoá, một engine Omnia không còn). Chọn cái khác, hoặc thêm nó ở **🔑 Key**. |
 | Một tính năng chỉ lỗi trên một máy | Máy đó chưa có key cho nhà cung cấp đã chọn. Thêm key ở máy đó, hoặc chọn **Mặc định của Omnia**. |
-| Danh sách model ghi "Hãy nhờ người quản trị server này cài một model" | Key của bạn chỉ dùng được server đó: người quản trị của nó cài model ở đó. |
+| Danh sách model ghi "Hãy nhờ người quản trị server này cài một model" | Server chỉ cho key của bạn dùng các model đã cài: người quản trị của nó cài model ở đó. |
 | "Endpoint này chưa cài …" | Model đã bị gỡ khỏi endpoint đó: chọn model khác, hoặc cài lại nó trên thẻ của endpoint. |
 | **GPU** bị mờ trong danh sách model | Server đó không dùng được GPU; trỏ vào để xem lý do. Chọn **CPU**. |
 | Trong khu chạy thử giọng nói, mọi từ đều không tô | Engine đó không báo độ tin cậy cho từng từ; endpoint omnia-infer thì có. |

@@ -315,7 +315,7 @@ class TestInstall:
             {"POST /admin/models/q/fetch": (403, refusal("forbidden", "nope"))}
         )
 
-        with pytest.raises(InferRefusedError, match="paste an admin key"):
+        with pytest.raises(InferRefusedError, match="installed models only"):
             _admin(server).install(_LOCAL, "q", "cpu")
 
 

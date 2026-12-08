@@ -6,7 +6,6 @@
         "my-server": {
           "base_url": "http://server.example:8000/v1",
           "api_key": "sk-demo-0000",
-          "admin_token": "admin-demo-0000",
           "text_model": "qwen2.5-1.5b-instruct",
           "stt_model": "whisper-small"
         }
