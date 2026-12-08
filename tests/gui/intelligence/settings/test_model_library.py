@@ -140,13 +140,24 @@ def _pushed(evals: list[str]) -> dict:
 
 
 def _rows(payload: dict) -> list[dict]:
-    """Every size's row on the page (the kind shown), card by card."""
-    return [
-        variant["row"]
-        for group in payload["groups"]
-        for family in group["families"]
-        for variant in family["variants"]
-    ]
+    """Every size's row on the page (the kind shown), card by card: its own details with the
+    runtime that acts for it (its own in a mode its sizes do not share, else its family's),
+    and Remove offering that runtime and its weights."""
+    rows = []
+    for group in payload["groups"]:
+        for family in group["families"]:
+            for variant in family["variants"]:
+                runtime = variant["runtime"] or family["runtime"] or {}
+                weights = variant["row"]["remove_weights"]
+                rows.append(
+                    {
+                        **variant["row"],
+                        **runtime,
+                        "remove": runtime.get("remove", [])
+                        + ([weights] if weights else []),
+                    }
+                )
+    return rows
 
 
 #: The cancel tests' job prepares MiniLM: its kind's tab is the one shown.
@@ -682,6 +693,32 @@ def _run(run_in_page, script, payload: dict, *steps: str) -> list:
     )
 
 
+def _whisper(size: str, mib: int, weights: str = "absent") -> dict:
+    """A Whisper size on one engine: its CPU runtime prepared, its GPU one not, the same for
+    every size (a runtime is the engine's)."""
+    return samples.model(
+        f"whisper-{size}",
+        "stt",
+        f"Whisper {size}",
+        mib,
+        {
+            "cpu": samples.mode(
+                env="prepared", env_mib=150, weights=weights, weights_mib=mib
+            ),
+            "gpu": samples.mode(env_mib=900, weights=weights, weights_mib=mib),
+        },
+        family="Whisper",
+        size_label=size,
+    )
+
+
+def _whisper_page() -> dict:
+    listing = samples.listing(
+        [_whisper("base", 145, weights="present"), _whisper("small", 480)]
+    )
+    return _page_payload(listing=listing, jobs=(), filter=LibraryFilter("stt"))
+
+
 class TestThePage:
     def test_not_installed_is_an_install_card_whose_button_installs(
         self, run_in_page, script
@@ -848,19 +885,30 @@ class TestThePage:
         assert sent == [["cpu", "gpu"]]
 
     def test_remove_asks_first_and_sends_the_part(self, run_in_page, script):
-        sent, questions = _run(
+        labels, sent, questions = _run(
             run_in_page,
             script,
             _page_payload(),
             "const menu = rowEl('qwen3-4b').querySelector('.sn-mlib-menu-remove');"
             "fire(menu.querySelector('.sn-mlib-menu-btn'), 'click');"
-            "fire(menu.querySelectorAll('.sn-mlib-menu-item')[0], 'click');"
+            "const items = menu.querySelectorAll('.sn-mlib-menu-item');"
+            "out.push(items.map(function (i) { return i.textContent; }));"
+            "fire(items[0], 'click'); fire(items[1], 'click');"
             "out.push(asked('remove_model')); out.push(confirmed);",
         )
 
-        assert sent[0]["part"] == "weights" and sent[0]["model"] == "qwen3-4b"
-        # In use: the question says what stops.
-        assert "omnia-infer serves it now" in questions[0]
+        assert labels == [
+            "Remove the GPU runtime",
+            "Remove the weights (keeps it prepared)",
+        ]
+        assert [(d["model"], d["mode"], d["part"]) for d in sent] == [
+            ("qwen3-4b", "gpu", "env"),
+            ("qwen3-4b", "", "weights"),
+        ]
+        # A runtime is shared: the question says so. In use: it says what stops.
+        assert "Every model that uses this runtime" in questions[0]
+        assert "Every model that uses this runtime" not in questions[1]
+        assert all("omnia-infer serves it now" in q for q in questions)
 
     def test_a_preparing_row_has_its_bar_and_cancel(self, run_in_page, script):
         width, sent = _run(
@@ -940,7 +988,7 @@ class TestThePage:
 
         assert focusable == [-1, -1, -1, -1, 0] and asks == 0
 
-    def test_a_family_is_one_card_opened_on_its_prepared_size(
+    def test_a_family_is_one_card_opened_on_its_prepared_size_with_no_size_marked(
         self, run_in_page, script
     ):
         title, sizes, checked, dots, shown = _run(
@@ -960,7 +1008,7 @@ class TestThePage:
         assert title == "Qwen3 Instruct"
         assert sizes == ["1.7B", "4B"]
         assert checked == ["false", "true"]
-        assert dots == [0, 1]  # 4B is prepared
+        assert dots == [0, 0]  # a runtime is the family's: no size is marked prepared
         assert shown == "qwen3-4b"
 
     def test_a_single_model_card_has_no_size_control(self, run_in_page, script):
@@ -1001,6 +1049,59 @@ class TestThePage:
         assert after == ["qwen3-1.7b", "1.1 GB", "Prepare for GPU · 870 MB", 0]
         assert sizes == 2  # the card was swapped in place, not added
         assert sent == ["qwen3-1.7b"]
+
+    def test_a_shared_runtime_has_one_prepare_for_the_family_whatever_size_is_shown(
+        self, run_in_page, script
+    ):
+        before, after, sent = _run(
+            run_in_page,
+            script,
+            _whisper_page(),
+            "function view() {"
+            " const card = cardEl('family:Whisper');"
+            " return [card.querySelectorAll('.sn-mlib-status')"
+            "  .map(function (l) { return l.textContent; }),"
+            "  card.querySelectorAll('.sn-mlib-prepare')"
+            "  .map(function (b) { return b.textContent; }),"
+            "  card.querySelector('.sn-mlib-weights').textContent];"
+            "}"
+            "out.push(view());"
+            "pickSize('whisper-small');"
+            "out.push(view());"
+            "fire(cardEl('family:Whisper').querySelector('.sn-mlib-prepare'), 'click');"
+            "out.push(asked('prepare_model'));",
+        )
+
+        runtime = ["Ready · CPU (runtime 150 MB)"]
+        assert before == [runtime, ["Prepare for GPU · 900 MB"], "Weights downloaded"]
+        # Another size: the same runtime and Prepare, only the weights line follows the size.
+        assert after == [
+            runtime,
+            ["Prepare for GPU · 900 MB"],
+            "Downloads 480 MB when you pick it in 🔑 Keys",
+        ]
+        assert sent == [{"model": "whisper-base", "modes": ["gpu"], "kind": ""}]
+
+    def test_a_shared_runtime_is_removed_per_mode_and_the_weights_per_size(
+        self, run_in_page, script
+    ):
+        base, small = _run(
+            run_in_page,
+            script,
+            _whisper_page(),
+            "function items() {"
+            " const menu = cardEl('family:Whisper').querySelector('.sn-mlib-menu-remove');"
+            " return menu.querySelectorAll('.sn-mlib-menu-item')"
+            "  .map(function (i) { return i.textContent; });"
+            "}"
+            "out.push(items()); pickSize('whisper-small'); out.push(items());",
+        )
+
+        assert base == [
+            "Remove the CPU runtime",
+            "Remove the weights (keeps it prepared)",
+        ]
+        assert small == ["Remove the CPU runtime"]  # its weights were never downloaded
 
     def test_arrow_keys_pick_the_next_size(self, run_in_page, script):
         shown, checked = _run(

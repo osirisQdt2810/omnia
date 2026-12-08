@@ -372,7 +372,6 @@ select:disabled { opacity: 0.7; }
 .sn-mlib-size-btn.sn-mlib-size-on {
   color: var(--fg); font-weight: 600; background: var(--control-bg); box-shadow: var(--control-shadow);
 }
-.sn-mlib-size-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .sn-mlib-row { cursor: default; align-items: flex-start; padding: 12px 16px; }
 .sn-mlib-row:hover { background: var(--surface); }
 .sn-mlib-main { flex: 1; gap: 4px; }
