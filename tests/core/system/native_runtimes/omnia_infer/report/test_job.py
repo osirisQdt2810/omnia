@@ -1,4 +1,4 @@
-"""A job on an omnia-infer 0.6 server, as a page follows it (``JobStatus``)."""
+"""A job on an omnia-infer 0.8 server, as a page follows it (``JobStatus``)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from tests.core.system.native_runtimes.omnia_infer.report import samples
 
 
 def _job(**fields):
-    base = {"id": "j1", "kind": "selection", "target": "", "state": "running"}
+    base = {"id": "j1", "kind": "fetch", "target": "qwen3-4b", "state": "running"}
     return samples.jobs([{**base, **fields}])[0]
 
 
@@ -39,9 +39,15 @@ class TestReading:
         assert payload["percent"] == 37
         assert payload["cancellable"] is True
         assert payload["job_id"] == "j1"
-        assert payload["step_label"] == (
-            "Downloading the weights, then loading the model"
-        )
+        assert payload["step_label"] == "Downloading"
+        assert payload["freed"] == ""
+
+    def test_a_removal_says_what_it_freed(self):
+        payload = JobStatus.read(
+            _job(kind="remove", state="done", freed_mib=1500)
+        ).payload()
+
+        assert payload["step_label"] == "Removing" and payload["freed"] == "1.5 GB"
 
     def test_a_queued_job_says_it_waits(self):
         payload = JobStatus.read(_job(state="queued")).payload()

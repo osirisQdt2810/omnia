@@ -1,5 +1,6 @@
-"""One model of the Native runtimes model list (``LibraryRow``): its chips, its runtime's and
-its weights' states, and what may be done now, in English and Vietnamese."""
+"""One model of the Native runtimes model list (``LibraryRow``): its chips, its runtime's
+state, and what may be done now, in English and Vietnamese. Its weights are not this list's:
+they are installed and removed on the endpoint's card in 🔑 Keys."""
 
 from __future__ import annotations
 
@@ -16,11 +17,8 @@ def _row(model_id: str, **kwargs) -> LibraryRow:
 
 
 def _payload(row: LibraryRow) -> dict:
-    """The row as one model's card draws it: its size part and its runtime part, Remove
-    offering its runtime and its weights."""
-    size, runtime = row.size_payload(), row.runtime_payload()
-    weights = [size["remove_weights"]] if size["remove_weights"] else []
-    return {**size, **runtime, "remove": runtime["remove"] + weights}
+    """The row as one model's card draws it: its size part and its runtime part."""
+    return {**row.size_payload(), **row.runtime_payload()}
 
 
 def _model(modes: dict, **extra) -> LibraryRow:
@@ -95,8 +93,10 @@ class TestTheRuntimesState:
         assert payload["job"]["cancellable"] is True
         assert payload["prepare"] == []  # one job at a time
 
-    def test_a_model_in_use_says_so(self):
-        assert _payload(_row("qwen3-4b", in_use=True))["status"].endswith("· In use")
+    def test_a_model_loaded_now_says_so(self):
+        assert _payload(_row("qwen3-4b", in_use=True))["status"].endswith(
+            "· Loaded now"
+        )
 
     def test_blocked_everywhere_says_why_per_mode(self):
         status = _payload(_row("gemma-4-26b"))["status"]
@@ -116,42 +116,13 @@ class TestTheRuntimesState:
         assert retry["label"] == "Retry" and retry["modes"] == ["cpu"]
 
 
-class TestTheWeightsState:
-    @pytest.mark.parametrize(
-        ("weights", "en", "vi"),
-        [
-            (
-                "present",
-                "Weights on this computer (1.0 GB)",
-                "Trọng số đã có trên máy (1.0 GB)",
-            ),
-            (
-                "absent",
-                "Downloads 1.0 GB when you pick it in 🔑 Keys",
-                "Tải 1.0 GB khi bạn chọn nó trong 🔑 Key",
-            ),
-            (
-                "downloading",
-                "Downloading weights (picked in 🔑 Keys)",
-                "Đang tải trọng số (đã chọn trong 🔑 Key)",
-            ),
-        ],
-    )
-    def test_each_weights_state(self, weights, en, vi):
-        row = _model({"cpu": samples.mode(weights=weights, weights_mib=1000)})
+class TestNoWeights:
+    def test_a_row_draws_no_weights_line_and_offers_no_weights_removal(self):
+        payload = _payload(_row("qwen3-4b"))
 
-        assert str(row.weights_line()) == en
-        assert row.weights_line().vi == vi
-
-    def test_a_pick_downloading_shows_its_percent(self):
-        row = _model({"cpu": samples.mode(weights="downloading", weights_mib=1000)})
-
-        assert (
-            str(row.weights_line(37)) == "Downloading weights 37% (picked in 🔑 Keys)"
+        assert not {"weights", "weights_line", "weights_size", "remove_weights"} & set(
+            payload
         )
-
-    def test_a_model_this_computer_cannot_run_has_no_weights_line(self):
-        assert _payload(_row("gemma-4-26b"))["weights_line"] == ""
 
 
 class TestPrepareSizesPerMode:
@@ -196,10 +167,10 @@ class TestPrepareSizesPerMode:
 
 
 class TestRemove:
-    def test_the_weights_or_each_prepared_runtime(self):
+    def test_each_prepared_runtime_never_the_weights(self):
         parts = [(o["mode"], o["part"]) for o in _payload(_row("qwen3-4b"))["remove"]]
 
-        assert parts == [("gpu", "env"), ("", "weights")]
+        assert parts == [("gpu", "env")]
 
     def test_a_runtime_remove_says_it_is_shared(self):
         (option,) = _row("qwen3-4b").remove_runtime_options()

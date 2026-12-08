@@ -24,19 +24,15 @@ from omnia_infer.client.schemas.admin.library import (
     ModelModeState,
 )
 from omnia_infer.client.schemas.admin.machine import MachineReport
-from omnia_infer.client.schemas.admin.selection import (
-    ModelChoice,
-    Selection,
-    SelectionUpdate,
-)
 from omnia_infer.client.schemas.admin.settings import IdlePolicy, ServerSettings
 from omnia_infer.client.schemas.admin.status import StopRequest
 from omnia_infer.client.schemas.openai.embeddings import EmbeddingRequest
 from omnia_infer.client.schemas.openai.speech import SpeechRequest
-from omnia_infer.client.schemas.values import Health
+from omnia_infer.client.schemas.values import MODE_HEADER, Health
 from omnia_infer.client.transport import StreamResponse, Transport, TransportResponse
 
 __all__ = [
+    "MODE_HEADER",
     "AdminClient",
     "Codec",
     "EmbeddingRequest",
@@ -49,10 +45,7 @@ __all__ = [
     "LibraryListing",
     "LibraryModel",
     "MachineReport",
-    "ModelChoice",
     "ModelModeState",
-    "Selection",
-    "SelectionUpdate",
     "ServerSettings",
     "SpeechRequest",
     "StopRequest",

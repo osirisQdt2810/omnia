@@ -118,6 +118,16 @@ def voices_for(provider: str) -> list[TTSVoice]:
     return list(aggregated_voices().get(provider, []))
 
 
+def tts_models(provider: str) -> tuple[str, ...]:
+    """The TTS models a cloud ``provider`` speaks with: the models its curated voices name
+    (OpenAI's ``gpt-4o-mini-tts``), in their order; ``("",)`` — its one, unnamed model — for a
+    provider whose voices name none (Edge, Google). The Model level of a Sound picker
+    (Provider → Model → Voice) lists these.
+    """
+    found = list(dict.fromkeys(v.model for v in voices_for(provider) if v.model))
+    return tuple(found) or ("",)
+
+
 def refresh_voices(http: Optional[HttpClient] = None) -> dict[str, list[TTSVoice]]:
     """Rebuild the aggregated voice map, fetching the live list from fetch-capable providers.
 

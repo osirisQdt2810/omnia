@@ -1,14 +1,14 @@
 """One model of this computer's omnia-infer, as a row of the Native runtimes model list (pure).
 
 :class:`LibraryRow` reads one typed ``LibraryModel`` (``GET /admin/models``), the jobs that act on
-it (``GET /admin/jobs``) and whether it is served now, into what its row shows:
+it (``GET /admin/jobs``) and whether it is loaded now, into what its row shows:
 
 * its name, size, licence and language, and a CPU / GPU chip per mode this computer has a build
   for (a mode the hardware blocks is greyed with its reason; a mode with no build has no chip);
-* its **runtime** state (D4: the environment a model needs, prepared per mode) and its
-  **weights** state (downloaded when the model is picked on its endpoint in 🔑 Keys);
+* its **runtime** state (D4: the environment a model needs, prepared per mode). Its weights
+  are not this page's: a model is installed and removed on its endpoint's card in 🔑 Keys;
 * what may be done now: Prepare (each mode with what it downloads), Update, Cancel, Retry,
-  Remove (the weights, or one mode's runtime).
+  Remove (one mode's runtime).
 
 A runtime is its ENGINE's (omnia-infer 0.7.5), shared per mode by every model on it: a row's
 runtime part (:meth:`~LibraryRow.runtime_payload`, its :attr:`~LibraryRow.modes`) is drawn per
@@ -33,8 +33,6 @@ from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
     reason_text,
     refusal_text,
     size_text,
-    weights_present_text,
-    weights_text,
 )
 
 if TYPE_CHECKING:
@@ -50,16 +48,13 @@ MODES = ("cpu", "gpu")
 _PREPARED = frozenset({"prepared", "update_available"})
 #: The availabilities a chip is drawn for (``no_build`` and ``filtered`` have none).
 _SHOWN = frozenset({"available", "blocked"})
-#: The job kinds a row's own buttons start (a ``fetch`` is a pick's, made in 🔑 Keys).
+#: The job kinds a row's own buttons start (a ``fetch`` is an install, made in 🔑 Keys).
 _ROW_JOBS = frozenset({"prepare", "remove"})
 _ENDED = frozenset({"done", "failed", "cancelled"})
 #: What a running job of each kind is doing to the row (any other kind: preparing).
 _RUNNING_STATE = {"remove": "removing", "fetch": "downloading"}
 
 _GPU_UNREAD = Text("The GPU could not be read.", "Không đọc được GPU.")
-_REMOVE_WEIGHTS = Text(
-    "Remove the weights (keeps it prepared)", "Gỡ trọng số (vẫn giữ phần đã chuẩn bị)"
-)
 _REMOVE_RUNTIME = Text("Remove the {mode} runtime", "Gỡ runtime {mode}")
 #: What a runtime's Remove also does: the runtime is its engine's, shared by other models.
 _SHARED_RUNTIME = Text(
@@ -76,7 +71,7 @@ class LibraryRow:
         model: The typed model, as ``/admin/models`` lists it.
         jobs: Every job the server reports, in its order (see the module docstring); those
             targeting this model count.
-        in_use: Whether the server serves it now (as any kind).
+        in_use: Whether the server runs it now, in any mode (it is loaded).
         gpu_unread: The machine's report could not be read: only CPU chips are shown.
         cancelling: The jobs Omnia asked the server to cancel that may still be running (a
             cancel can take half a minute; the server's job says nothing of it).
@@ -334,7 +329,7 @@ class LibraryRow:
                 "Sẵn sàng · {modes} (runtime {size})",
             ).format(modes=", ".join(m.upper() for m in modes), size=size_text(runtime))
             if self.in_use:
-                ready = Text("{ready} · In use", "{ready} · Đang dùng").format(
+                ready = Text("{ready} · Loaded now", "{ready} · Đang nạp").format(
                     ready=ready
                 )
             failed = self.mode_failure()
@@ -368,27 +363,6 @@ class LibraryRow:
         return Text(
             "Not prepared · runtime {size}", "Chưa chuẩn bị · runtime {size}"
         ).format(size=size_text(self._state(main).env_mib))
-
-    def weights_line(self, pick_percent: int = -1) -> Text:
-        """The weights' line: downloaded, downloading (a pick in Keys), or when they will be;
-        nothing for a model this computer cannot run."""
-        if self.blocked and self.weights == "absent":
-            return Text("", "")  # i18n: keep (empty)
-        if self.weights == "present":
-            return weights_present_text(self._weights_mib())
-        if self.weights == "downloading":
-            if pick_percent >= 0:
-                return Text(
-                    "Downloading weights {percent}% (picked in 🔑 Keys)",
-                    "Đang tải trọng số {percent}% (đã chọn trong 🔑 Key)",
-                ).format(percent=pick_percent)
-            return Text(
-                "Downloading weights (picked in 🔑 Keys)",
-                "Đang tải trọng số (đã chọn trong 🔑 Key)",
-            )
-        return Text(
-            "{mark} when you pick it in 🔑 Keys", "{mark} khi bạn chọn nó trong 🔑 Key"
-        ).format(mark=weights_text("absent", self._weights_mib()))
 
     # --- actions ----------------------------------------------------------------------------
     def prepare_options(self) -> list[dict[str, Any]]:
@@ -431,12 +405,6 @@ class LibraryRow:
             sum(s.env_mib for _, s in stale),
         )
 
-    def remove_weights_option(self) -> Optional[dict[str, Any]]:
-        """Remove this model's own weights, while they are downloaded; else None."""
-        if self.weights != "present":
-            return None
-        return {"mode": "", "part": "weights", "label": tr(_REMOVE_WEIGHTS)}
-
     def remove_runtime_options(self) -> list[dict[str, Any]]:
         """Each prepared mode's runtime to remove; ``note`` says every model sharing it
         needs preparing again."""
@@ -452,9 +420,8 @@ class LibraryRow:
         ]
 
     # --- the payload ------------------------------------------------------------------------
-    def size_payload(self, pick_percent: int = -1) -> dict[str, Any]:
-        """This size's own part: name, size, chips, weights, and Remove the weights."""
-        idle = self.job() is None and not self.pending
+    def size_payload(self) -> dict[str, Any]:
+        """This size's own part: name, size, licence, language and chips."""
         return {
             "id": self.model.id,
             "kind": self.model.kind,
@@ -465,13 +432,7 @@ class LibraryRow:
             "recommended": self.recommended,
             "chips": [self._chip(mode, s) for mode, s in self.chips()],
             "blocked": self.blocked,
-            "weights": self.weights,
-            "weights_line": tr(self.weights_line(pick_percent)),
-            "weights_size": (
-                size_text(self._weights_mib()) if self.weights == "present" else ""
-            ),
             "in_use": self.in_use,
-            "remove_weights": self.remove_weights_option() if idle else None,
         }
 
     def runtime_payload(self) -> dict[str, Any]:
@@ -538,10 +499,6 @@ class LibraryRow:
         if "gpu" in modes:
             return "gpu"
         return modes[0] if modes else None
-
-    def _weights_mib(self) -> int:
-        sizes = [s.weights_mib for s in self.model.modes.values() if s.weights_mib]
-        return int(max(sizes) if sizes else self.model.size_mib)
 
     def _retry(self) -> Optional[dict[str, Any]]:
         """Retry the whole row's own failed Prepare — the modes it was actually submitted

@@ -8,14 +8,22 @@ from omnia.core.intelligence.providers.infer.admin.server_health import ServerHe
 
 
 class TestRead:
-    @pytest.mark.parametrize("version", ["0.7.0", "0.7.1.dev3", "0.10.0", "1.0"])
-    def test_an_omnia_infer_07_or_newer_is_supported(self, version):
+    @pytest.mark.parametrize("version", ["0.8.0", "0.8.1.dev3", "0.10.0", "1.0"])
+    def test_an_omnia_infer_08_or_newer_is_supported(self, version):
         health = ServerHealth.read({"status": "ok", "version": version})
 
         assert health.is_infer and health.supported
         assert health.version == version
 
-    @pytest.mark.parametrize("body", [{"ok": True, "version": "0.6.4"}, {"ok": True}])
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"ok": True, "version": "0.6.4"},
+            {"ok": True},
+            # 0.7 serves what a selection chose: Omnia 0.8's installed models are not its API.
+            {"status": "ok", "version": "0.7.6"},
+        ],
+    )
     def test_an_older_omnia_infer_is_one_but_not_supported(self, body):
         health = ServerHealth.read(body)
 

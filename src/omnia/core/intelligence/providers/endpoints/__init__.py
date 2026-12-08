@@ -1,18 +1,20 @@
 """Talking to an endpoint, shared by every provider kind that needs it.
 
-* :mod:`.model_listing` — :class:`EndpointModelLister`, what an endpoint serves for a kind, asked
-  of the endpoint itself (omnia-infer's prepared models, else its model list);
-* :mod:`.mode_switch` — :class:`EndpointModeSwitch`, an endpoint asked to serve a chosen model in
-  the mode the choice names (or why it cannot);
+* :mod:`.model_listing` — :class:`EndpointModelLister`, what an endpoint has for a kind, asked
+  of the endpoint itself (omnia-infer's installed models, else its model list);
+* :mod:`.mode_header` — :class:`ModeHeader`, the ``X-Omnia-Mode`` header a request names its
+  mode in;
+* :mod:`.model_usages` — :class:`ModelUsages`, every place that uses one endpoint model, and
+  what each falls back to once it is removed;
 * :mod:`.waking` — the provider of an endpoint a local runtime serves, woken before each call;
 * :mod:`.waking_stt` — the same for its speech recognition.
 
 Modules:
 
-- ``model_listing``: What one of the user's endpoints serves for a kind of AI work, asked of the
+- ``model_listing``: What one of the user's endpoints has for a kind of AI work, asked of the
   endpoint itself.
-- ``mode_switch``: Making an endpoint serve a model in the mode a choice names, or saying why it
-  cannot.
+- ``mode_header``: The header an endpoint request names its mode in.
+- ``model_usages``: Every place that uses one endpoint model, and what it falls back to.
 - ``waking``: A provider for an endpoint a local runtime serves: it wakes the runtime before
   each call.
 - ``waking_stt``: A speech-to-text provider for an endpoint a local runtime serves, woken before
@@ -21,16 +23,14 @@ Modules:
 
 from __future__ import annotations
 
-from omnia.core.intelligence.providers.endpoints.mode_switch import (
-    EndpointModeSwitch,
-    ModeAnswer,
-)
+from omnia.core.intelligence.providers.endpoints.mode_header import ModeHeader
 from omnia.core.intelligence.providers.endpoints.model_listing import (
     EndpointModelLister,
     ModelFacts,
     ModelList,
     ModeOption,
 )
+from omnia.core.intelligence.providers.endpoints.model_usages import ModelUsages
 from omnia.core.intelligence.providers.endpoints.waking import RuntimeWakingLLMProvider
 from omnia.core.intelligence.providers.endpoints.waking_stt import (
     RuntimeWakingSTTProvider,
@@ -52,12 +52,12 @@ from omnia.core.intelligence.providers.token_source import (
 
 __all__ = [
     "OPENAI_FAMILY_BASE_URLS",
-    "EndpointModeSwitch",
     "EndpointModelLister",
-    "ModeAnswer",
+    "ModeHeader",
     "ModeOption",
     "ModelFacts",
     "ModelList",
+    "ModelUsages",
     "RuntimeWakingLLMProvider",
     "RuntimeWakingSTTProvider",
     "ServiceAccountSigner",

@@ -1,7 +1,7 @@
 """The Native runtimes model list of this computer's omnia-infer (§5.5), read for the page (pure).
 
 :class:`ModelLibraryView` turns what the local server answered — ``/admin/machine``,
-``/admin/models``, ``/admin/jobs``, ``/admin/selection`` — and the runtime's own state into the
+``/admin/models``, ``/admin/jobs`` — and the runtime's own state into the
 page's payload: the page state, the machine and disk lines, a tab per kind this computer lists
 a model of (Text, Image, Speech, Voices, Sentence embedding), and the models of the
 kind shown, one card per
@@ -38,16 +38,12 @@ from omnia.core.system.native_runtimes.omnia_infer.report.model_family import (
     ModelFamily,
 )
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import size_text
-from omnia.core.system.native_runtimes.omnia_infer.report.selection import (
-    ServedSelection,
-)
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.infer.contract import (
         Job,
         LibraryListing,
         MachineReport,
-        Selection,
     )
 
 #: The page states, in the order a fresh machine goes through them.
@@ -73,9 +69,10 @@ _HEADLINES: dict[str, Text] = {
     ),
     "probing": Text("Looking at this computer…", "Đang xem máy tính này…"),
     "running": Text(
-        "Prepare what you will use; its weights download when you pick it in 🔑 Keys.",
-        "Hãy chuẩn bị model bạn sẽ dùng; trọng số của nó được tải khi bạn chọn nó trong "
-        "🔑 Key.",
+        "Prepare the runtimes your models run in; install the models themselves on the "
+        "endpoint's card in 🔑 Keys.",
+        "Hãy chuẩn bị runtime mà model của bạn chạy trong đó; cài chính các model trên thẻ "
+        "của endpoint trong 🔑 Key.",
     ),
     "stopped": Text(
         "Start omnia-infer to prepare or remove models.",
@@ -105,9 +102,9 @@ _INSTALL_SIZE = Text(
 )
 _INSTALL_HOW = Text(
     "Press Install omnia-infer. Then prepare a model here, add omnia-infer in 🔑 Keys as an "
-    "endpoint, and pick the model on its card.",
+    "endpoint, and install the model on its card.",
     "Bấm Cài omnia-infer. Sau đó chuẩn bị một model ở đây, thêm omnia-infer làm endpoint "
-    "trong 🔑 Key, rồi chọn model trên thẻ của nó.",
+    "trong 🔑 Key, rồi cài model trên thẻ của nó.",
 )
 
 
@@ -135,7 +132,6 @@ class ModelLibraryView:
         listing: ``/admin/models`` (None: not read).
         jobs: ``/admin/jobs``, in the server's order: running and queued, then the finished
             ones newest first.
-        selection: ``/admin/selection`` (None: not read).
         reason: Why the page is in ``probe_failed`` (the failure, in both languages).
         filter: The page's filter (the kind shown).
         platform: This computer, as the runtime reads it before omnia-infer is installed.
@@ -151,7 +147,6 @@ class ModelLibraryView:
     machine: Optional[MachineReport] = None
     listing: Optional[LibraryListing] = None
     jobs: tuple[Job, ...] = ()
-    selection: Optional[Selection] = None
     reason: Text = field(default_factory=lambda: Text("", ""))  # i18n: keep (empty)
     filter: LibraryFilter = field(default_factory=LibraryFilter)
     platform: str = ""
@@ -163,12 +158,11 @@ class ModelLibraryView:
         """Every listed model's row (one with no build here is not listed)."""
         if self.listing is None:
             return []
-        served = ServedSelection.read(self.selection)
         rows = [
             LibraryRow(
                 model,
                 jobs=self.jobs,
-                in_use=served.uses(model.id),
+                in_use=any(state.loaded for state in model.modes.values()),
                 gpu_unread=self.page == "probe_failed",
                 cancelling=self.cancelling,
                 job_modes=self.job_modes,
@@ -231,13 +225,12 @@ class ModelLibraryView:
         kind = self._kind(rows)
         if not kind:
             return []
-        pick = self._pick_percent()
         families = ModelFamily.group(row for row in rows if row.model.kind == kind)
         return [
             {
                 "kind": kind,
                 "title": tr(dict(GROUPS)[kind]),
-                "families": [family.payload(pick) for family in families],
+                "families": [family.payload() for family in families],
             }
         ]
 
@@ -248,13 +241,6 @@ class ModelLibraryView:
             "kinds": [{"id": k, "label": tr(titles[k])} for k in self._kinds(rows)],
             "kind": self._kind(rows),
         }
-
-    def _pick_percent(self) -> int:
-        """The percent of a pick (a selection job) downloading weights now, else -1."""
-        running = [
-            j for j in self.jobs if j.kind == "selection" and j.state == "running"
-        ]
-        return int(max(j.percent for j in running)) if running else -1
 
     def _machine_line(self) -> Text:
         """ "This computer: macos arm64 · 10 cores · 16 GB · GPU: Apple M4"."""

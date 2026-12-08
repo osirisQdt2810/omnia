@@ -17,7 +17,7 @@ class InferRefusedError(ProviderError):
 
 
 class ServerTooOldError(ProviderError):
-    """The endpoint is an omnia-infer older than 0.7: Omnia does not speak its API."""
+    """The endpoint is an omnia-infer older than 0.8: Omnia does not speak its API."""
 
 
 class NotInferServerError(ProviderError):

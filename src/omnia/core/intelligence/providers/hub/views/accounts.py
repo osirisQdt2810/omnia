@@ -184,14 +184,14 @@ def default_models(
 
     These central defaults are Omnia's default: what every AI feature reaches unless its own
     pane's Model section names another (ADR-034). ``text``/``image`` read the active LLM provider + its
-    text/image model; ``sound`` reads the active TTS provider + its voice (blank for a provider
-    that has no voice, e.g. google_translate); ``stt`` reads the active speech-to-text provider
-    + its model.
+    text/image model; ``sound`` reads the active TTS provider, its model and its voice
+    (Provider → Model → Voice: a blank voice for a provider that has none, e.g.
+    google_translate); ``stt`` reads the active speech-to-text provider + its model.
 
     Returns:
         ``{"text": {provider, model, mode}, "image": {...}, "sound": {...}, "stt": {...}}``
-        where the sound ``model`` is the configured voice ("" = the provider's default) and
-        ``mode`` where an endpoint runs the model ("" = not said).
+        where ``mode`` is where an endpoint runs the model ("" = not said) and the sound
+        entry also has its ``voice`` ("" = the model's own).
     """
     from omnia.core.components.config.models import custom_provider_label
 
@@ -204,30 +204,27 @@ def default_models(
             }
             for kind in ("text", "image")
         },
-        "sound": {"provider": tts.provider, "model": _tts_default_voice(tts)},
+        "sound": _tts_default(tts),
         "stt": {"provider": stt.provider, "model": stt.default_model(), "mode": mode},
     }
 
 
-def _tts_default_voice(tts: TTSSettings) -> str:
-    """The active TTS provider's stored selectable "voice", mirroring ``_tts_voice_field``.
-
-    Reads the ``voice`` field for providers that have one (a blank voice stays blank — the
-    provider's own built-in default), an endpoint's ``endpoint_voice``, and "" for a voice-less
-    provider (google_translate) or one with neither field.
-    """
+def _tts_default(tts: TTSSettings) -> Row:
+    """The active TTS provider's model and voice (Provider → Model → Voice): an endpoint's
+    ``[tts] endpoint_*``; a cloud provider's ``voice`` field and the ``model`` beside it
+    (OpenAI's); neither for a voice-less provider (google_translate)."""
     from omnia.core.components.config.models import custom_provider_label
 
+    row: Row = {"provider": tts.provider, "model": "", "mode": "", "voice": ""}
     if custom_provider_label(tts.provider):
-        return tts.endpoint_voice
-    tts_active = tts.active()
-    if tts_active is None:
-        return ""
-    if hasattr(tts_active, "voice"):
-        return str(tts_active.voice or "")
-    if hasattr(tts_active, "model"):
-        return str(tts_active.model or "")
-    return ""
+        row.update(model=tts.endpoint_model, mode=tts.endpoint_mode)
+        row["voice"] = tts.endpoint_voice
+        return row
+    active = tts.active()
+    if active is not None and hasattr(active, "voice"):
+        row["voice"] = str(active.voice or "")
+        row["model"] = str(getattr(active, "model", "") or "")
+    return row
 
 
 # --- speech-to-text --------------------------------------------------------------------
@@ -358,16 +355,19 @@ FIELD_INFO: dict[str, Text] = {
         "Địa chỉ API tương thích OpenAI của server, thường kết thúc bằng /v1.",
     ),
     "admin_token": Text(
-        "A key that may also change the server (an omnia-infer admin key): its models and their "
-        "modes. Leave it empty if you only use the server, or the API key is an admin key.",
-        "Một key được phép thay đổi cả server (admin key của omnia-infer): model và chế độ của "
-        "chúng. Để trống nếu bạn chỉ dùng server, hoặc API key đã là admin key.",
+        "A key that may also change the server (an omnia-infer admin key): install and remove "
+        "its models. Leave it empty if you only use the server, or the API key is an admin "
+        "key.",
+        "Một key được phép thay đổi cả server (admin key của omnia-infer): cài và gỡ model của "
+        "nó. Để trống nếu bạn chỉ dùng server, hoặc API key đã là admin key.",
     ),
     "text_model": Text(
-        "The model a feature writes text with through this endpoint, from the list the server "
-        "serves; on an omnia-infer, CPU | GPU beside it.",
-        "Model mà một tính năng dùng để viết văn bản qua endpoint này, chọn trong danh sách "
-        "server phục vụ; với omnia-infer, có CPU | GPU bên cạnh.",
+        "The model a feature writes text with through this endpoint, from the models the "
+        "server has; on an omnia-infer, CPU | GPU beside it, and a model not installed yet is "
+        "downloaded when you Save.",
+        "Model mà một tính năng dùng để viết văn bản qua endpoint này, chọn trong các model "
+        "server có; với omnia-infer, có CPU | GPU bên cạnh, và model chưa cài sẽ được tải về "
+        "khi bạn bấm Lưu.",
     ),
     "image_model": Text(
         "The model a feature makes pictures with through this endpoint. Leave it unset if the "
@@ -377,9 +377,9 @@ FIELD_INFO: dict[str, Text] = {
     ),
     "stt_model": Text(
         "The speech-recognition model used through this endpoint (Voice Answer, the speech "
-        "playground). On an omnia-infer, CPU | GPU beside it says where the server runs it.",
+        "playground). On an omnia-infer, CPU | GPU beside it says where it runs.",
         "Model nhận dạng giọng nói dùng qua endpoint này (Voice Answer, khu chạy thử giọng "
-        "nói). Với omnia-infer, CPU | GPU bên cạnh cho biết server chạy nó ở đâu.",
+        "nói). Với omnia-infer, CPU | GPU bên cạnh cho biết nó chạy ở đâu.",
     ),
     "embedding_model": Text(
         "Turns sentences into vectors: Voice Answer's meaning check, the Assistant's search.",
@@ -428,9 +428,9 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                     ("base_url", "Base URL", "text", "http://127.0.0.1:8721/v1"),
                     ("api_key", "API key", "secret", ""),
                     # The ids on a server of your own are whatever its operator named them:
-                    # "model" is a list the page fills with what the endpoint serves (asked
-                    # when the card is drawn), the stored id kept on offer when it is not
-                    # listed. Never a box to type into (ADR-061).
+                    # "model" is a list the page fills with what the endpoint has (asked when
+                    # the card is drawn), the stored id kept on offer when it is not listed.
+                    # Never a box to type into (ADR-061).
                     ("text_model", Text("Text model", "Model văn bản"), "model", ""),
                     ("image_model", Text("Image model", "Model ảnh"), "model", ""),
                     (

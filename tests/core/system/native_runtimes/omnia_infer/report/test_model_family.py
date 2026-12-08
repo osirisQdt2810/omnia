@@ -166,7 +166,7 @@ class TestThePayload:
             "2.5 GB",
             "prepared",
         )
-        assert large["runtime"]["status"] == "Ready · GPU (runtime 45 MB) · In use"
+        assert large["runtime"]["status"] == "Ready · GPU (runtime 45 MB) · Loaded now"
         assert [c["label"] for c in large["row"]["chips"]] == ["CPU", "GPU"]
 
 

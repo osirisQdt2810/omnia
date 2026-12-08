@@ -1,6 +1,7 @@
-"""What an omnia-infer 0.6 endpoint offers to pick (``ServerCapabilities``): its modes, its
-PREPARED models per kind and mode, each Ready or "downloads N MB", and what it serves. Under
-0.7.5 a runtime is its engine's: every size of a family on a prepared engine is offered.
+"""What an omnia-infer 0.8 endpoint can run (``ServerCapabilities``): its modes, its SUPPORTED
+models per kind and mode, each installed ("Installed · 1.1 GB") or what installing it downloads
+("Download · 1.1 GB"), loaded or not, and whether the key may install and remove. A runtime is
+its engine's: every size of a family on a prepared engine is offered.
 """
 
 from __future__ import annotations
@@ -18,9 +19,14 @@ _PREPARED = [
         2500,
         {
             "gpu": samples.mode(
-                env="prepared", env_mib=45, weights="present", weights_mib=2500
+                env="prepared",
+                env_mib=45,
+                weights="present",
+                weights_mib=2500,
+                loaded=True,
             )
         },
+        installed_mib=2400,
     ),
     samples.model(
         "qwen3-1.7b",
@@ -39,7 +45,7 @@ _PREPARED = [
         480,
         {"cpu": samples.mode(env="update_available", weights="downloading")},
     ),
-    # A listing never says "prepared" for a blocked mode; if it did, it is not offered.
+    # A listing never says "supported" for a blocked mode; if it did, the server decides.
     samples.model(
         "gemma-4-26b",
         "text",
@@ -53,9 +59,10 @@ _PREPARED = [
 def _caps(**changes) -> ServerCapabilities:
     return ServerCapabilities.read(
         changes.pop("machine", samples.machine()),
-        samples.listing(_PREPARED),
-        changes.pop("selection", samples.selection()),
-        can_setup=changes.pop("can_setup", True),
+        samples.listing(
+            changes.pop("models", _PREPARED),
+            can_manage=changes.pop("can_manage", True),
+        ),
     )
 
 
@@ -89,19 +96,20 @@ class TestModes:
 
 
 class TestOffered:
-    def test_only_prepared_available_modes_are_offered(self):
+    def test_only_supported_modes_are_offered(self):
         caps = _caps()
 
         assert [m.id for m in caps.offered("gpu", "text")] == ["qwen3-4b", "qwen3-1.7b"]
         assert [m.id for m in caps.offered("cpu", "text")] == ["qwen3-1.7b"]
         assert caps.entry("gemma-4-26b", "gpu", "text") is None
 
-    def test_ready_when_the_weights_are_there_else_what_a_pick_downloads(self):
+    def test_installed_when_the_weights_are_there_else_what_installing_downloads(self):
         caps = _caps()
 
-        assert caps.entry("qwen3-4b", "gpu", "text").ready
+        installed = caps.entry("qwen3-4b", "gpu", "text")
+        assert installed.installed and installed.loaded
         missing = caps.entry("qwen3-1.7b", "gpu", "text")
-        assert not missing.ready and missing.weights_mib == 1100
+        assert not missing.installed and missing.weights_mib == 1100
 
     def test_a_runtime_update_still_offers_the_model(self):
         stt = _caps().entry("whisper-small.en", "cpu", "stt")
@@ -110,6 +118,20 @@ class TestOffered:
 
     def test_only_kinds_with_a_model_are_listed(self):
         assert set(_caps().models) == {"text", "stt"}
+
+    def test_a_use_only_key_keeps_only_what_is_installed(self):
+        caps = _caps(can_manage=False)
+
+        assert not caps.can_setup
+        assert [m.id for m in caps.offered("gpu", "text")] == ["qwen3-4b"]
+        assert caps.offered("cpu", "text") == ()
+        assert set(caps.models) == {"text"}
+
+    def test_the_modes_a_model_is_installed_in(self):
+        caps = _caps()
+
+        assert caps.installed_modes("qwen3-4b") == ("gpu",)
+        assert caps.installed_modes("qwen3-1.7b") == ()
 
 
 def _whisper(
@@ -128,8 +150,8 @@ def _whisper(
 
 
 class TestAFamilyOnAPreparedRuntime:
-    """Prepared once (Whisper base, say), the engine's CPU runtime serves every size: each is
-    offered, Ready when its weights are here, else what its pick downloads."""
+    """Prepared once (Whisper base, say), the engine's CPU runtime runs every size: each is
+    offered, installed when its weights are here, else what installing it downloads."""
 
     def _caps(self) -> ServerCapabilities:
         listing = samples.listing(
@@ -141,9 +163,7 @@ class TestAFamilyOnAPreparedRuntime:
                 _whisper("tiny", 75),
             ]
         )
-        return ServerCapabilities.read(
-            samples.machine(), listing, samples.selection(), can_setup=True
-        )
+        return ServerCapabilities.read(samples.machine(), listing)
 
     def test_every_size_is_listed_together_smallest_first(self):
         offered = self._caps().offered("cpu", "stt")
@@ -156,24 +176,22 @@ class TestAFamilyOnAPreparedRuntime:
         ]
         assert {m.family for m in offered} == {"Whisper"}
 
-    def test_base_is_ready_and_the_others_say_what_they_download(self):
+    def test_base_is_installed_and_the_others_say_what_they_download(self):
         marks = {
             m["id"]: m["mark"] for m in self._caps().payload()["models"]["stt"]["cpu"]
         }
 
         assert marks == {
-            "whisper-tiny": "Downloads 75 MB",
-            "whisper-base": "Ready",
-            "whisper-small": "Downloads 480 MB",
-            "whisper-large-v3": "Downloads 3.1 GB",
+            "whisper-tiny": "Download · 75 MB",
+            "whisper-base": "Installed · 145 MB",
+            "whisper-small": "Download · 480 MB",
+            "whisper-large-v3": "Download · 3.1 GB",
         }
 
     def test_a_runtime_not_prepared_offers_none_of_them(self):
         listing = samples.listing([_whisper("tiny", 75, env="not_prepared")])
 
-        caps = ServerCapabilities.read(
-            samples.machine(), listing, samples.selection(), can_setup=True
-        )
+        caps = ServerCapabilities.read(samples.machine(), listing)
 
         assert caps.offered("cpu", "stt") == ()
 
@@ -185,28 +203,36 @@ class TestPayload:
         assert payload["kinds"] == ["text", "stt"]
         entry = payload["models"]["text"]["gpu"][1]
         assert entry == {
-            "mark": "Downloads 1.1 GB",
+            "mark": "Download · 1.1 GB",
             "id": "qwen3-1.7b",
             "name": "Qwen3 1.7B Instruct",
             "size_mb": 1100,
-            "ready": False,
+            "size": "1.1 GB",
+            "installed": False,
             "downloading": False,
+            "loaded": False,
             "viable": True,
             "recommended": False,
             "default": False,
             "language": "",
             "family": "",
         }
-        assert payload["selection"]["models"]["text"] == [
-            {"model": "qwen3-4b", "mode": "gpu", "loaded": False}
-        ]
-        # Selected on the GPU, not loaded there: nothing for Stop GPU to free.
-        assert payload["gpu_in_use"] is False
-        assert payload["gpu_loaded"] == []
         assert payload["control"] == {"can_setup": True}
 
+    def test_an_installed_model_says_what_its_folder_holds(self):
+        entry = _caps().payload()["models"]["text"]["gpu"][0]
+
+        assert entry["mark"] == "Installed · 2.4 GB" and entry["size"] == "2.4 GB"
+
+    def test_what_is_loaded_and_what_holds_the_gpu(self):
+        payload = _caps().payload()
+
+        assert payload["loaded"] == [{"model": "qwen3-4b", "mode": "gpu"}]
+        assert payload["gpu_in_use"] is True
+        assert payload["gpu_loaded"] == ["qwen3-4b"]
+
     def test_a_use_only_key_says_so(self):
-        assert _caps(can_setup=False).payload()["control"] == {"can_setup": False}
+        assert _caps(can_manage=False).payload()["control"] == {"can_setup": False}
 
     def test_a_reason_is_in_vietnamese_too(self):
         machine = samples.machine(
@@ -220,3 +246,10 @@ class TestPayload:
         reason = _caps(machine=machine).payload()["modes"]["gpu"]["reason"]
 
         assert reason.startswith("Chưa cài driver")
+
+    def test_a_mark_is_in_vietnamese_too(self):
+        set_language("vi")
+
+        marks = [m["mark"] for m in _caps().payload()["models"]["text"]["gpu"]]
+
+        assert marks == ["Đã cài · 2.4 GB", "Tải về · 1.1 GB"]

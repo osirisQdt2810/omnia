@@ -113,7 +113,7 @@ class _Http:
         self.ports = ports
         self.accepted: set[str] = set()
         #: What the gateway's /health says it runs.
-        self.version = "0.7.0"
+        self.version = "0.8.0"
 
     def get_json(self, url, *, params=None, headers=None):
         port = int(url.split(":")[2].split("/")[0])

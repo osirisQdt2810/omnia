@@ -1,7 +1,8 @@
 """A job on an omnia-infer server, as a page follows it (``GET /admin/jobs/{id}``).
 
-Long work on the server is a typed ``Job``: a **pick** (``selection``: fetch the missing weights,
-then load), a **prepare** (a model's runtime for a mode), a **remove**, a **fetch**. The page asks
+Long work on the server is a typed ``Job``: a **fetch** (an install from 🔑 Keys: a model's weights
+for a mode), a **prepare** (a model's runtime for a mode), a **remove** (a runtime, or a model's
+weights, saying what it freed). The page asks
 about it once a second while it runs and draws :meth:`JobStatus.payload`: what it is doing, the
 percent, and Cancel (``DELETE /admin/jobs/{id}``). A failure's ``error_code`` is shown in
 Omnia's own words (:func:`~omnia.core.system.native_runtimes.omnia_infer.report.reasons.refusal_text`).
@@ -15,7 +16,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.language.i18n import Text, tr
-from omnia.core.system.native_runtimes.omnia_infer.report.reasons import refusal_text
+from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
+    refusal_text,
+    size_text,
+)
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.infer.contract import Job
@@ -30,11 +34,7 @@ ENDED_STATES = frozenset({"done", "failed", "cancelled"})
 
 #: What each kind of job is doing, under its progress bar.
 STEP_LABELS: dict[str, Text] = {
-    "selection": Text(
-        "Downloading the weights, then loading the model",
-        "Đang tải trọng số, rồi nạp model",
-    ),
-    "fetch": Text("Downloading the weights", "Đang tải trọng số"),
+    "fetch": Text("Downloading", "Đang tải"),
     "prepare": Text("Preparing the runtime", "Đang chuẩn bị runtime"),
     "remove": Text("Removing", "Đang gỡ"),
     "migrate": Text("Moving the older setup over", "Đang chuyển thiết lập cũ sang"),
@@ -53,6 +53,8 @@ class JobStatus:
     percent: int = -1
     error: Text = _EMPTY
     error_code: str = ""
+    #: The disk space a ``remove`` job freed, in MiB (0 for any other job).
+    freed_mib: int = 0
 
     @classmethod
     def read(cls, job: Optional[Job]) -> JobStatus:
@@ -69,6 +71,7 @@ class JobStatus:
             percent=int(job.percent) if job.state == "running" else -1,
             error=refusal_text(code) if failed else _EMPTY,
             error_code=code,
+            freed_mib=int(getattr(job, "freed_mib", 0) or 0),
         )
 
     @property
@@ -90,4 +93,5 @@ class JobStatus:
             "cancellable": self.running,
             "error": tr(self.error),
             "error_code": self.error_code,
+            "freed": size_text(self.freed_mib) if self.freed_mib else "",
         }

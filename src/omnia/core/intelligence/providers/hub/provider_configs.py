@@ -174,8 +174,10 @@ class ProviderConfigs:
         per-field override); empty = the configured active provider. One of the user's own
         endpoints (``custom:<label>``) is built as :class:`~omnia.core.intelligence.providers.infer.tts.
         InferTTSProvider` from its card's ``tts_model``/``tts_mode`` (:meth:`endpoint_tts_config`,
-        ADR-071); a deleted 0.5 local engine (``piper``/``kokoro``/``viettts``) is translated
-        first (:meth:`_legacy_tts_config`, §5.4). Keeps the google_cloud vertex-auth bridge for
+        ADR-071) — as Omnia's default, from ``[tts]``'s own ``endpoint_model``/``endpoint_mode``/
+        ``endpoint_voice`` (Provider → Model → Voice) where it names a model; a deleted 0.5 local
+        engine (``piper``/``kokoro``/``viettts``) is translated first
+        (:meth:`_legacy_tts_config`, §5.4). Keeps the google_cloud vertex-auth bridge for
         whichever provider is google_cloud. ``voice`` is the caller's voice, which only a
         deleted engine's translation reads (a piper voice is a model of its own).
         """
@@ -190,9 +192,14 @@ class ProviderConfigs:
         config: dict[str, Any]
         if custom_provider_label(name):
             config = self.endpoint_tts_config(name)
-            if name == settings.provider and settings.endpoint_voice:
-                # Omnia's default is this endpoint: its voice, when a call names none.
-                config["voice"] = settings.endpoint_voice
+            if name == settings.provider:
+                # Omnia's default is this endpoint: its model (in its mode) and its voice,
+                # when a call names none.
+                if settings.endpoint_model:
+                    config["model"] = settings.endpoint_model
+                    config["mode"] = settings.endpoint_mode
+                if settings.endpoint_voice:
+                    config["voice"] = settings.endpoint_voice
             return config
         config = {"provider": name}
         sub = getattr(settings, name, None)
@@ -264,8 +271,8 @@ class ProviderConfigs:
         """One endpoint of the user's own, flattened for ``protocol`` (ADR-071).
 
         ``model_key``/``mode_key`` name this kind's own fields on the card (its Sentence
-        vectors or Speech recognition row in 🔑 Keys, say); empty ``mode_key`` omits the
-        ``mode`` entry entirely (speech-to-text has none). With no model picked,
+        vectors or Speech recognition row in 🔑 Keys, say): the ``mode`` entry is what each
+        request names in its ``X-Omnia-Mode`` header. With no model picked,
         ``no_model_marker`` adds ``endpoint_without_model`` rather than leaving ``model``
         unset (speech-to-text's own rule: the protocol's default, ``whisper-1``, is never a
         model a server of the learner's own actually serves). An endpoint that no longer
@@ -359,10 +366,12 @@ class ProviderConfigs:
             return {"provider": provider} if provider else {}
         name = provider or settings.provider
         if custom_provider_label(name):
-            # Omnia's default is an endpoint: its model is kept beside the choice.
+            # Omnia's default is an endpoint: its model (and its mode) is kept beside the
+            # choice.
             endpoint = self.endpoint_stt_config(name)
             if settings.endpoint_model:
                 endpoint["model"] = settings.endpoint_model
+                endpoint["mode"] = settings.endpoint_mode
                 endpoint.pop("endpoint_without_model", None)
             return endpoint
         config: dict[str, Any] = {"provider": name}
@@ -374,13 +383,15 @@ class ProviderConfigs:
     def endpoint_stt_config(self, provider: str) -> dict[str, Any]:
         """An endpoint of the user's own as an OpenAI-compatible speech-to-text config.
 
-        Its model is the endpoint's ``stt_model`` (a pin's model wins, in :meth:`stt`); its
-        ``runtime`` makes :meth:`stt` wake the local server first.
+        Its model is the endpoint's ``stt_model`` and its mode the card's ``stt_mode`` (a pin's
+        model and mode win, in :meth:`stt`); its ``runtime`` makes :meth:`stt` wake the local
+        server first.
         """
         return self._endpoint_config(
             provider,
             protocol="openai_compatible",
             model_key="stt_model",
+            mode_key="stt_mode",
             no_model_marker=True,
         )
 

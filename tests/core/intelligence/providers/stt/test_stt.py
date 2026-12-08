@@ -124,6 +124,26 @@ class TestOpenAICompatibleSTT:
         assert headers == {"Authorization": "Bearer k"}
         assert result == Transcript(" Hello there. ", None, "en")
 
+    @pytest.mark.parametrize("mode", ["cpu", "gpu"])
+    def test_an_endpoints_mode_goes_in_its_header_never_the_form(self, mode):
+        http = FakeHttpClient(json={"text": "x"})
+        provider = OpenAICompatibleSTT.from_config(
+            {
+                "provider": "openai_compatible",
+                "base_url": "http://gpu/v1",
+                "api_key": "k",
+                "model": "whisper-small.en",
+                "mode": mode,
+            },
+            http,
+        )
+
+        provider.transcribe(b"RIFF")
+
+        _method, _url, body, headers = http.calls[0]
+        assert headers == {"Authorization": "Bearer k", "X-Omnia-Mode": mode}
+        assert body["fields"]["model"] == "whisper-small.en"
+
     def test_groq_posts_to_its_own_base_url(self):
         http = FakeHttpClient(json={"text": "x"})
         provider = OpenAICompatibleSTT.from_config(
@@ -202,9 +222,9 @@ class TestOpenAICompatibleSTT:
         with pytest.raises(ProviderError) as caught:
             transcribe(b"RIFF")
         assert str(caught.value) == (
-            "This server isn't serving whisper-small.en (it serves "
-            "whisper-large-v3-turbo). Save whisper-small.en as your choice in AI settings "
-            "to ask the server to load it, or pick a model it serves."
+            "This server answered with whisper-large-v3-turbo instead of whisper-small.en. "
+            "Pick a model it has installed, or install whisper-small.en on its card in AI "
+            "settings → 🔑 Keys."
         )
         assert len(http.calls) == 1  # not asked again without word timing
 

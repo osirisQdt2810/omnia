@@ -1,4 +1,5 @@
-"""``GET /v1/models[/{id}]``: what is being served right now — never starts anything.
+"""``GET /v1/models[/{id}]``: every model a request may name right now (installed in a mode
+this server supports) — listing never starts anything.
 
 Holds ``ModelObject``, ``ModelList``.
 """
@@ -12,8 +13,10 @@ import dataclasses
 class ModelObject:
     id: str
     kind: str = ""
-    mode: str = ""
-    on_gpu: bool = False
+    #: The modes a request may name it in (``X-Omnia-Mode``): ``cpu``, ``gpu`` or both.
+    modes: tuple[str, ...] = ()
+    #: The modes it is running in right now (a request in one of them answers without a load).
+    loaded_modes: tuple[str, ...] = ()
     object: str = "model"
     owned_by: str = "omnia-infer"
 

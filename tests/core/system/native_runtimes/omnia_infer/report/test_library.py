@@ -39,7 +39,6 @@ def _running(**kwargs) -> ModelLibraryView:
         machine=samples.machine(),
         listing=samples.listing(),
         jobs=samples.jobs(),
-        selection=samples.selection(),
         **kwargs,
     )
 
@@ -89,9 +88,10 @@ class TestPageStates:
             ("probing", "Looking at this computer…", "Đang xem máy tính này…"),
             (
                 "running",
-                "Prepare what you will use; its weights download when you pick it in 🔑 Keys.",
-                "Hãy chuẩn bị model bạn sẽ dùng; trọng số của nó được tải khi bạn chọn nó "
-                "trong 🔑 Key.",
+                "Prepare the runtimes your models run in; install the models themselves on "
+                "the endpoint's card in 🔑 Keys.",
+                "Hãy chuẩn bị runtime mà model của bạn chạy trong đó; cài chính các model trên "
+                "thẻ của endpoint trong 🔑 Key.",
             ),
             (
                 "stopped",
@@ -182,7 +182,7 @@ class TestPageStates:
         )
         assert settled.payload()["busy"] is False
 
-    def test_a_pick_downloading_weights_shows_its_percent_on_the_row(self):
+    def test_a_download_from_keys_shows_on_the_row_with_its_percent(self):
         listing = samples.listing(
             [
                 samples.model(
@@ -202,19 +202,32 @@ class TestPageStates:
             [
                 {
                     "id": "p",
-                    "kind": "selection",
-                    "target": "",
+                    "kind": "fetch",
+                    "target": "q",
                     "state": "running",
                     "percent": 37,
                 }
             ]
         )
 
-        (row,) = _rows(
-            ModelLibraryView("running", listing=listing, jobs=jobs).payload()
-        )
+        (card,) = ModelLibraryView("running", listing=listing, jobs=jobs).payload()[
+            "groups"
+        ][0]["families"]
 
-        assert row["weights_line"] == "Downloading weights 37% (picked in 🔑 Keys)"
+        assert card["runtime"]["status"] == "Downloading weights · 37%"
+
+    def test_a_model_loaded_now_says_so(self):
+        payload = _running().payload()
+
+        # Qwen3's sizes are on runtimes of their own: each size says its own state.
+        statuses = [
+            runtime["status"]
+            for group in payload["groups"]
+            for card in group["families"]
+            for runtime in [card["runtime"], *(v["runtime"] for v in card["variants"])]
+            if runtime
+        ]
+        assert any(status.endswith("· Loaded now") for status in statuses)
 
     def test_probe_failed_says_why_and_shows_cpu_chips_only(self):
         view = ModelLibraryView(
@@ -332,7 +345,6 @@ class TestNoEngineNames:
             machine=samples.machine(),
             listing=listing if page in ("running", "probe_failed") else None,
             jobs=samples.jobs(),
-            selection=samples.selection(),
         )
 
         text = json.dumps(_strings(view.payload()), ensure_ascii=False).lower()

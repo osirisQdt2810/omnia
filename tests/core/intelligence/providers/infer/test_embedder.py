@@ -7,7 +7,6 @@ import pytest
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
 from omnia.core.intelligence.providers.infer.embedder import InferEmbedder
-from tests.core.intelligence.providers.infer.fake_server import HEALTHY
 
 _CONFIG = {
     "base_url": "http://127.0.0.1:8771/v1",
@@ -50,17 +49,36 @@ class TestEmbed:
             _embedder(transport, {**_CONFIG, "model": ""}).embed(["a"])
         assert transport.calls == []
 
-    def test_model_not_served_names_the_fix(self, fake_transport):
-        body = {
-            "error": {
-                "message": "not served",
-                "type": "model_not_served",
-                "code": "model_not_served",
-            }
-        }
+    @pytest.mark.parametrize("code", ["model_not_installed", "unknown_model"])
+    def test_a_model_not_installed_names_the_fix(self, fake_transport, code):
+        body = {"error": {"message": "not installed", "type": code, "code": code}}
         transport = fake_transport([(404, body)])
-        with pytest.raises(ProviderError, match="Keys"):
+        with pytest.raises(ProviderError) as raised:
             _embedder(transport).embed(["a"])
+
+        assert str(raised.value) == (
+            "This endpoint has not installed all-minilm-l6-v2: install it in AI settings "
+            "→ 🔑 Keys."
+        )
+
+    def test_its_mode_goes_in_the_header_never_the_model(self, fake_transport):
+        import json
+
+        answer = {"data": [{"index": 0, "embedding": [0.1]}], "model": "x"}
+        transport = fake_transport([(200, answer)])
+
+        _embedder(transport, {**_CONFIG, "mode": "gpu"}).embed(["a"])
+
+        assert transport.headers[0]["X-Omnia-Mode"] == "gpu"
+        assert json.loads(transport.calls[0][2])["model"] == "all-minilm-l6-v2"
+
+    def test_no_mode_sends_no_header(self, fake_transport):
+        answer = {"data": [{"index": 0, "embedding": [0.1]}], "model": "x"}
+        transport = fake_transport([(200, answer)])
+
+        _embedder(transport, {**_CONFIG, "mode": ""}).embed(["a"])
+
+        assert "X-Omnia-Mode" not in transport.headers[0]
 
     def test_any_other_failure_is_said_in_omnias_words(self, fake_transport):
         body = {
@@ -78,67 +96,9 @@ class TestEmbed:
 
 
 class TestPendingDownload:
-    def test_no_model_chosen_says_nothing(self, fake_transport):
+    def test_a_request_never_downloads_so_nothing_is_pending(self, fake_transport):
+        # omnia-infer 0.8 refuses a model that is not installed: nothing downloads on use.
         transport = fake_transport([])
-        assert _embedder(transport, {**_CONFIG, "model": ""}).pending_download() == ""
-
-    def test_missing_weights_report_their_size(self, fake_transport):
-        listing = {
-            "models": [
-                {
-                    "id": "all-minilm-l6-v2",
-                    "kind": "embeddings",
-                    "name": "MiniLM",
-                    "licence": "Apache-2.0",
-                    "size_mib": 90,
-                    "modes": {
-                        "cpu": {
-                            "availability": "available",
-                            "env": "prepared",
-                            "weights": "absent",
-                            "weights_mib": 90,
-                        }
-                    },
-                }
-            ],
-            "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 1000},
-        }
-        transport = fake_transport([HEALTHY, (200, listing)])
-        assert _embedder(transport).pending_download() == "~90 MB"
-
-    def test_present_weights_say_nothing(self, fake_transport):
-        listing = {
-            "models": [
-                {
-                    "id": "all-minilm-l6-v2",
-                    "kind": "embeddings",
-                    "name": "MiniLM",
-                    "licence": "Apache-2.0",
-                    "size_mib": 90,
-                    "modes": {
-                        "cpu": {
-                            "availability": "available",
-                            "env": "prepared",
-                            "weights": "present",
-                        }
-                    },
-                }
-            ],
-            "disk": {"weights_mib": 90, "envs_mib": 0, "free_mib": 1000},
-        }
-        transport = fake_transport([HEALTHY, (200, listing)])
-        assert _embedder(transport).pending_download() == ""
-
-    def test_an_older_server_is_never_asked_its_admin(self, fake_transport):
-        transport = fake_transport([(200, {"ok": True, "version": "0.6.4"})])
 
         assert _embedder(transport).pending_download() == ""
-        assert not any("/admin/" in call[1] for call in transport.calls)
-
-    def test_an_unreachable_endpoint_says_nothing_rather_than_raising(
-        self, fake_transport
-    ):
-        transport = fake_transport(
-            [(502, {"error": {"message": "down", "type": "engine_error"}})]
-        )
-        assert _embedder(transport).pending_download() == ""
+        assert transport.calls == []
