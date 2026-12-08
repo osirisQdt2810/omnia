@@ -13,7 +13,9 @@ it) stays usable while it is open.
 
 A page a link led to (a glossary term) is headed with its own title, and a way back returns to
 the page the link was on, at the scroll it was left at, as the guides read in a page do
-(``OmniaGuideTabs.trail``, ``web/tabs.js``).
+(``OmniaGuideTabs.trail``, ``web/tabs.js``). A page that is a window of its own and links into
+the guides (Memory Stages' terms) opens the page its link leads to in one of these windows
+(:func:`open_guide_link`).
 """
 
 from __future__ import annotations
@@ -154,6 +156,10 @@ class GuideDialog(QDialog):
             if words:
                 self._view.scroll_to_heading(words)
 
+    def show_place(self, section: int, heading: int) -> None:
+        """Show the page on section ``section``, at heading ``heading`` (a linked term)."""
+        self._show(section, heading)
+
     def _heading_of(self, document: GuideDocument) -> str:
         """What the window is headed with on ``document``: the feature's name on the page it
         opened on, a page's own title (``#``) on a page a link led to."""
@@ -178,6 +184,40 @@ class GuideDialog(QDialog):
         self._document, scroll = self._trail.pop()
         self._show()
         self._view.set_scroll_position(scroll)
+
+
+def open_guide_link(
+    path: str,
+    href: str,
+    parent: Optional[QWidget] = None,
+    catalog: Optional[GuideCatalog] = None,
+) -> Optional[GuideDialog]:
+    """Open where the link ``href`` on the guide page ``path`` points, in a new guide window.
+
+    For a page that is a window of its own (Memory Stages' settings opened as one): a term it
+    links to is read in the shared glossary, on its tab and at its heading, as from a guide. A
+    web link opens in the browser; a link that goes nowhere opens nothing.
+
+    Returns:
+        The window, or None when nothing opened in one.
+    """
+    catalog = catalog or GuideCatalog(GuideCatalog.default_root())
+    current = catalog.document(path)
+    if current is None:
+        return None
+    link = catalog.follow(current, href)
+    if link.external:
+        anki_compat.open_external_url(link.external)
+        return None
+    if link.document is None:
+        return None
+    title, _sections = GuideSections.split(link.document.text_in(i18n.language()))
+    dialog = GuideDialog(
+        catalog, link.document, title=title or link.document.path, parent=parent
+    )
+    dialog.show_place(link.section, link.heading)
+    dialog.show()
+    return dialog
 
 
 def open_plugin_guide(

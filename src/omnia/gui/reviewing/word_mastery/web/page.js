@@ -5,8 +5,9 @@
  * types Memory Stages manages, each one's card templates with their roles, the question formats
  * they can show and its answer overlay (asked for with `note_type` the first time it is shown),
  * and the thresholds, in the learner's units. A note type's setup check is asked for as it is
- * changed (`checks`). A setting's name opens its explanation in a panel of the page (`help`),
- * whose terms link on to the glossary.
+ * changed (`checks`). A setting's name opens its explanation in a panel of the page (`help`).
+ * Its terms, the Terms button and the formats row link to Omnia's one shared glossary: Python
+ * opens it in the guide viewer at the term, with the way back to this page (`guide-link`).
  *
  * It saves as it changes, like every other pane (gui/shell/kit/web/auto-save.js): a pick or a tick
  * at once, a number once the typing pauses. Each save sends the page's whole edit (`save`), so a
@@ -46,7 +47,7 @@
   /**
    * A setting's (or a term's) name, as a link to its explanation.
    * @param {string} words
-   * @param {string} href `setting:<key>` or `term:<id>`.
+   * @param {string} href `setting:<key>`, or a glossary link (`../glossary/README.md#<term>`).
    * @return {!Element}
    */
   function helpLink(words, href) {
@@ -68,10 +69,10 @@
   status.hidden = true;
   titles.appendChild(status);
   head.appendChild(titles);
-  const glossaryButton = el("button", "ms-btn", ui.glossary_button);
-  glossaryButton.type = "button";
-  glossaryButton.addEventListener("click", function () { openHelp("glossary", ""); });
-  head.appendChild(glossaryButton);
+  const termsButton = el("button", "ms-btn", ui.terms_button);
+  termsButton.type = "button";
+  termsButton.addEventListener("click", function () { openTerm(P.glossary.terms); });
+  head.appendChild(termsButton);
   root.appendChild(head);
 
   const types = el("section", "ms-types");
@@ -203,7 +204,7 @@
     }
 
     const formats = el("div", "ms-formats");
-    formats.appendChild(helpLink(ui.formats_label, "term:supported_formats"));
+    formats.appendChild(helpLink(ui.formats_label, P.glossary.formats));
     const formatBoxes = [];
     P.formats.forEach(function (value) {
       const label = el("label", "ms-format");
@@ -412,13 +413,10 @@
   const helpBar = el("div", "ms-help-bar");
   const helpBack = el("button", "ms-btn", "← " + ui.back);  // i18n: keep (an arrow)
   helpBack.type = "button";
-  const helpGlossary = el("button", "ms-btn", ui.glossary_button);
-  helpGlossary.type = "button";
   const helpClose = el("button", "ms-btn ms-help-close", "×");  // i18n: keep (a symbol)
   helpClose.type = "button";
   helpClose.setAttribute("aria-label", t("Close", "Đóng"));
   helpBar.appendChild(helpBack);
-  helpBar.appendChild(helpGlossary);
   helpBar.appendChild(helpClose);
   const helpBody = el("div", "ms-md ms-help-body");
   help.appendChild(helpBar);
@@ -427,9 +425,9 @@
   const history = [];
 
   /**
-   * Show an explanation in the panel: a setting's, a term's, or the glossary.
-   * @param {string} kind `setting`, `term` or `glossary`.
-   * @param {string} target The setting key or term id.
+   * Show a setting's explanation in the panel.
+   * @param {string} kind `setting`.
+   * @param {string} target The setting key.
    */
   function openHelp(kind, target) {
     const last = history[history.length - 1];
@@ -459,8 +457,16 @@
       drawHelp();
     }
   });
-  helpGlossary.addEventListener("click", function () { openHelp("glossary", ""); });
   helpClose.addEventListener("click", function () { help.hidden = true; });
+
+  /**
+   * Open the shared glossary where `href` points (a term, or Memory Stages' tab): Python opens
+   * it in the guide viewer, with the way back to this page.
+   * @param {string} href A glossary link, as Memory Stages' guide writes it.
+   */
+  function openTerm(href) {
+    send("guide-link", {href: href}, null);
+  }
 
   // A link to an explanation, wherever it is: a setting's name, a term in a text.
   document.addEventListener("click", function (ev) {
@@ -469,10 +475,10 @@
     if (!link || link.disabled) { return; }
     ev.preventDefault();
     const href = link.getAttribute("data-href") || "";
-    const at = href.indexOf(":");
-    const kind = href.slice(0, at);
-    if (kind === "setting" || kind === "term") {
-      openHelp(kind, href.slice(at + 1));
+    if (href.indexOf("setting:") === 0) {
+      openHelp("setting", href.slice("setting:".length));
+    } else if (href) {
+      openTerm(href);
     }
   });
 

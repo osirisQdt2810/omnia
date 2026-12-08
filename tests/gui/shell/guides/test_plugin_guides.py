@@ -273,6 +273,51 @@ class TestTheGlossary:
 
         assert [len(topic) for topic in vietnamese] == [len(t) for t in english]
 
+    @pytest.mark.parametrize(
+        "name,blocks",
+        [
+            ("README.md", ("**What it is**", "**Example**")),
+            ("README.vi.md", ("**Là gì**", "**Ví dụ**")),
+        ],
+    )
+    def test_every_term_says_what_it_is_then_an_example(self, name, blocks):
+        _title, sections = GuideSections.split(
+            (_GLOSSARY / name).read_text(encoding="utf-8")
+        )
+        entries = [
+            entry
+            for section in sections
+            for entry in ("\n" + section.markdown).split("\n### ")[1:]
+        ]
+
+        shapeless = [
+            entry.split("\n", 1)[0]
+            for entry in entries
+            if not all(block in entry for block in blocks)
+            or entry.index(blocks[0]) > entry.index(blocks[1])
+        ]
+        assert entries and not shapeless, shapeless
+
+    @pytest.mark.parametrize("name", ["README.md", "README.vi.md"])
+    def test_every_term_is_one_passage_for_the_assistant(self, name):
+        from omnia.core.intelligence.assistant.knowledge.sources.guides import (
+            GuideSource,
+        )
+
+        document = _CATALOG.document(f"glossary/{name}")
+        language = "vi" if name.endswith(".vi.md") else "en"
+        passages = [
+            p
+            for p in GuideSource.cut(document, kind="guide", key="glossary")
+            if p.language == language
+        ]
+        # A term cut in two would be found without half of what it explains.
+        heads = [
+            p.text.split("\n", 1)[0] for p in passages if p.text.startswith("### ")
+        ]
+        cut = sorted({head for head in heads if heads.count(head) > 1})
+        assert not cut, cut
+
     def test_it_ships_and_is_listed_with_the_guides(self):
         assert _CATALOG.has("glossary")
         assert _CATALOG.for_plugin("glossary").languages == ("en", "vi")
