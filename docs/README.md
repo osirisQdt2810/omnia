@@ -14,7 +14,7 @@ you want, and the rest stays inert — no extra menus, no clutter.
 
 ## Install
 
-1. Download `omnia.ankiaddon` from the [latest release](https://github.com/osirisQdt2810/omnia/releases),
+1. Download `omnia.ankiaddon` from the [latest release](https://github.com/osirisQdt2810/omnia/releases/latest),
    or install from AnkiWeb.
 2. In Anki: **Tools → Add-ons → Install from file…** and pick the file.
 3. **Restart Anki.** You now have a **Tools → Omnia** menu.
