@@ -39,6 +39,10 @@ body {
   /* Motion is for state only (a switch, a menu, a toast), never decoration. */
   --dur: 140ms; --ease: cubic-bezier(.2, .7, .3, 1);
 
+  /* Stacking: what floats over a page. A menu's layer (web/model-menu.css) sits above every
+     sticky header, hero and modal a page draws (those stay under 100). */
+  --z-menu: 1000;
+
   font: 400 var(--t-body)/1.45 var(--font);
   -webkit-font-smoothing: antialiased;
   color: var(--fg);

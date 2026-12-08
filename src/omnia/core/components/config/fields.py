@@ -44,7 +44,7 @@ FIELD_KINDS = (
 )
 
 #: The kinds of model a ``model_source`` field chooses (:attr:`ConfigField.model_kind`): the AI
-#: preset kinds (``core/intelligence/providers/presets.AI_KINDS``) and ``tts``, each offering its own providers.
+#: preset kinds (``core/intelligence/providers/presets.AI_KINDS``), each offering its own providers.
 MODEL_SOURCE_KINDS = ("text", "image", "stt", "tts")
 
 #: How a number reads on screen, when not as itself (``ConfigField.format``): ``"percent"``, a

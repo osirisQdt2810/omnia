@@ -39,28 +39,42 @@ class TestTheModelsInUse:
         assert set(in_use) == {"text", "image", "sound"}
         assert in_use["image"]["own"] is False
 
-    def test_speech_is_the_auto_detect_voices_not_the_default_voice(
+    def test_sound_is_auto_detect_until_a_choice_and_lists_its_languages(
         self, context, config_repo
     ):
-        # An inherited voice is the one the note's language maps to; [tts].provider is not read.
+        # Before the Sound row, an inherited voice was the one the note's language maps to.
         config_repo.set_auto_voice("vi", "piper:vi_VN-vais1000-medium")
         config_repo.set_auto_voice("en", "edge_tts:en-GB-RyanNeural")
         config_repo.set_auto_voice("ja", "google_translate:")
+        config_repo.set_auto_voice("ar", ":no-provider")
 
         assert context.models_in_use()["sound"] == {
-            "voices": [
-                {"lang": "en", "provider": "edge_tts", "voice": "en-GB-RyanNeural"},
-                {"lang": "ja", "provider": "google_translate", "voice": ""},
-                {"lang": "vi", "provider": "piper", "voice": "vi_VN-vais1000-medium"},
-            ],
+            "auto": True,
+            "langs": ["en", "ja", "vi"],
             "own": False,
         }
 
-    def test_with_no_auto_detect_voice_speech_names_none(self, context):
-        assert context.models_in_use()["sound"] == {"voices": [], "own": False}
+    def test_with_no_auto_detect_voice_sound_is_omnias_default(self, context):
+        sound = context.models_in_use()["sound"]
 
-    def test_a_mapping_with_no_provider_is_left_out(self):
-        assert SmartNotesContext.auto_voices({"en": ":voice", "vi": ""}) == []
+        assert sound["own"] is False and "auto" not in sound
+        assert sound["provider"] == context.repo.tts_settings().provider
+
+    def test_a_sound_choice_of_its_own_is_one_provider_and_its_model(
+        self, context, config_repo
+    ):
+        config_repo.set_auto_voice("en", "edge_tts:en-GB-RyanNeural")
+        config_repo.add_custom_provider("llm", "phucnp")
+        config_repo.set_ai_choice(
+            "smart_notes", "tts", AIChoice("custom:phucnp", "kokoro-82m", "gpu")
+        )
+
+        assert context.models_in_use()["sound"] == {
+            "provider": "custom:phucnp",
+            "model": "kokoro-82m",
+            "mode": "gpu",
+            "own": True,
+        }
 
     def test_its_own_choice_under_per_feature_wins_and_says_so(
         self, context, config_repo
@@ -111,11 +125,56 @@ class TestTheModelsInUse:
 
 
 class TestItsModelSection:
-    def test_the_catalog_carries_it_with_its_text_and_image_need(self, context):
+    def test_the_catalog_carries_it_with_its_text_image_and_sound_need(self, context):
         models = context.model_section().payload(context.repo)
 
         assert models["owner"] == "smart_notes"
-        assert [need["kind"] for need in models["needs"]] == ["text", "image"]
+        assert [need["kind"] for need in models["needs"]] == ["text", "image", "tts"]
+        assert [need["label"] for need in models["needs"]] == ["Text", "Image", "Sound"]
+
+    def test_the_sound_picker_offers_auto_detect_only_once_it_is_set_up(
+        self, context, config_repo
+    ):
+        def sound() -> dict:
+            needs = context.model_section().payload(context.repo)["needs"]
+            return next(need for need in needs if need["kind"] == "tts")
+
+        without = [p["id"] for p in sound()["sources"]["providers"]]
+        config_repo.set_auto_voice("vi", "edge_tts:vi-VN-HoaiMyNeural")
+        config_repo.set_auto_voice("en", "edge_tts:en-GB-RyanNeural")
+        first = sound()["sources"]["providers"][0]
+
+        assert "auto_voices" not in without
+        assert first == {
+            "id": "auto_voices",
+            "label": "Auto-detect (per language)",
+            "hint": "en, vi",
+            "modes": False,
+            "models": [],
+            "alone": True,
+        }
+        assert sound()["value"] == {"provider": "auto_voices", "model": ""}
+        assert sound()["sources"]["inherit"]["label"].startswith("Omnia’s default")
+
+    def test_auto_detect_and_omnias_default_are_saved_as_sound_choices(self, context):
+        from omnia.gui.intelligence.smart_notes.controllers import (
+            AiSettingsLinkController,
+        )
+
+        context.repo.set_auto_voice("en", "edge_tts:en-GB-RyanNeural")
+        link = AiSettingsLinkController(context)
+
+        default = link.on_save_ai_choice({"kind": "tts", "provider": "", "model": ""})
+        stored_default = context.repo.stored_ai_preset("smart_notes").choice("tts")
+        auto = link.on_save_ai_choice(
+            {"kind": "tts", "provider": "auto_voices", "model": ""}
+        )
+
+        assert "error" not in default and "error" not in auto
+        assert stored_default == AIChoice()
+        assert default["in_use"]["sound"]["own"] is False
+        assert "auto" not in default["in_use"]["sound"]
+        assert auto["in_use"]["sound"] == {"auto": True, "langs": ["en"], "own": False}
 
     def test_a_choice_saved_from_the_page_is_what_the_chips_then_show(self, context):
         from omnia.gui.intelligence.smart_notes.controllers import (

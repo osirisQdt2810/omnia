@@ -1,0 +1,101 @@
+"""A sound field's voice (``ResolvedVoice.for_rule``): Smart Notes' Sound choice (ADR-034).
+
+A sound field left on "(inherit)" with no voice of its own speaks with the Sound row of the
+page's Model section: one provider (Omnia's default when blank) and its model, or Auto-detect.
+A field that names a voice, or a provider, decides for itself as it always did.
+"""
+
+from __future__ import annotations
+
+from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice
+from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldRule
+from omnia.plugins.intelligence.smart_notes.engine import GenerationService
+from tests.conftest import FakeTTSProvider
+
+
+class _RecordingTTS(FakeTTSProvider):
+    """Records ``(text, lang, voice)`` for each synthesis."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.calls: list = []
+
+    def synthesize(self, text, *, lang=None, voice=None, speed=1.0):
+        self.calls.append((text, lang, voice))
+        return b"AUDIO"
+
+
+class _Hub:
+    """A ProviderHub stand-in: Smart Notes' Sound choice, and what each call was asked for."""
+
+    def __init__(self, choice: AIChoice) -> None:
+        self.choice = choice
+        self.voice = _RecordingTTS()
+        self.built: list = []
+        self.auto: list = []
+
+    def sound_choice(self):
+        return self.choice
+
+    def tts(self, *, provider="", voice="", model="", mode=""):
+        self.built.append((provider, voice, model, mode))
+        return self.voice
+
+    def tts_speed(self):
+        return 1.0
+
+    def resolve_auto_voice(self, lang, *, reason=""):
+        self.auto.append(lang)
+        return ("edge_tts", "vi-VN-HoaiMyNeural")
+
+
+def _speak(hub: _Hub, **rule) -> None:
+    fields = {"Word": "xin chào"}
+    rule = SmartNotesFieldRule(
+        kind="tts", prompt="{{Word}}", target_field="Audio", **rule
+    )
+    GenerationService(hub).generate(rule, fields)
+
+
+class TestASoundFieldOnInherit:
+    def test_speaks_with_the_sound_rows_provider_and_model(self):
+        hub = _Hub(AIChoice("custom:box", "kokoro-82m", "gpu"))
+
+        _speak(hub)
+
+        assert hub.built == [("custom:box", "", "kokoro-82m", "gpu")]
+        assert hub.voice.calls == [("xin chào", None, None)]  # its model's own voice
+        assert hub.auto == []  # no language detected, no map read
+
+    def test_on_omnias_default_speaks_with_the_default_provider(self):
+        hub = _Hub(AIChoice())
+
+        _speak(hub, language="vi")
+
+        assert hub.built == [("", "", "", "")]
+        assert hub.voice.calls == [("xin chào", "vi", None)]  # its Language still said
+
+    def test_on_auto_detect_speaks_in_the_voice_its_language_is_mapped_to(self):
+        hub = _Hub(AIChoice(AUTO_VOICES))
+
+        _speak(hub, language="vi")
+
+        assert hub.auto == ["vi"]
+        assert hub.built == [("edge_tts", "vi-VN-HoaiMyNeural", "", "")]
+
+
+class TestAFieldThatDecidesForItself:
+    def test_a_pinned_voice_ignores_the_sound_row(self):
+        hub = _Hub(AIChoice("custom:box", "kokoro-82m"))
+
+        _speak(hub, provider="edge_tts", voice="en-GB-RyanNeural")
+
+        assert hub.built == [("edge_tts", "en-GB-RyanNeural", "", "")]
+
+    def test_a_provider_with_no_voice_is_auto_detect_as_before(self):
+        hub = _Hub(AIChoice("custom:box", "kokoro-82m"))
+
+        _speak(hub, provider="edge_tts", language="vi")
+
+        assert hub.auto == ["vi"]
+        assert hub.built == [("edge_tts", "vi-VN-HoaiMyNeural", "", "")]

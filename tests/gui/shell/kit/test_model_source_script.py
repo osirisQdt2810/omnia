@@ -621,7 +621,8 @@ class TestOpeningTheModelList:
             "fire(node, 'mousedown'); fire(node, 'focus');"
             "const opened = asked.length;"
             "const loading = {listed: options(p, 1), shown: picked(p),"
-            " muted: node.children[2].className, same: selects(p)[1] === node};"
+            " muted: node.children[0].className, same: selects(p)[1] === node,"
+            " value: p.value()};"
             "answer(1, {models: [{value: 'a', label: 'a'}, {value: 'b', label: 'b'},"
             " {value: 'c', label: 'c'}], error: '', hint: ''});"
             "clock = 6000; fire(node, 'mousedown');"
@@ -633,17 +634,19 @@ class TestOpeningTheModelList:
         )
         assert state == {
             "opened": 2,
-            # The model on screen stays while its list comes again, in the same select.
+            # While its list comes again, the same select holds the muted line alone (never
+            # the list from before); the choice is kept, and on screen again once it comes.
             "loading": {
-                "listed": ["a", "b", "Loading models…"],
-                "shown": ["gpu", "b"],
+                "listed": ["Loading models…"],
+                "shown": ["gpu", "Loading models…"],
                 "muted": "omnia-ms-muted",
                 "same": True,
+                "value": {"provider": "custom:gpu", "model": "b"},
             },
             "within": 2,
             "after": 3,  # the keys open it too, once the gap has passed
             "refresh": [False, True, True],
-            "shown": ["gpu", "b"],
+            "shown": ["gpu", "Loading models…"],  # the third request is on its way
             "same": True,
             "told": [],
         }
