@@ -861,6 +861,41 @@ class TestPickingAModel:
             "gpu",
         )
 
+    def test_the_other_mode_clears_the_rows_model_when_it_is_not_installed_there(
+        self, run_in_page, script
+    ):
+        gpu_only = [
+            samples.model(
+                "qwen3-1.7b",
+                "text",
+                "Qwen3 1.7B",
+                1100,
+                {"gpu": samples.mode(**_INSTALLED, weights_mib=1100)},
+                installed_mib=1100,
+            ),
+            samples.model(
+                "qwen3-4b",
+                "text",
+                "Qwen3 4B",
+                2500,
+                {"cpu": samples.mode(**_INSTALLED, weights_mib=2500)},
+                installed_mib=2500,
+            ),
+        ]
+
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-1.7b", text_mode="gpu"),
+            _caps(models=gpu_only),
+            "press('text', 'cpu'); save();"
+            "out.push({shown: shownOn('text'), saved: saved()});",
+        )
+
+        # What Save writes is what the row shows: "(not set)", not the GPU model kept hidden.
+        assert state["shown"] == "(not set)"
+        assert (state["saved"]["text_model"], state["saved"]["text_mode"]) == ("", "")
+
     def test_save_with_no_download_sends_none(self, run_in_page, script):
         (installs,) = _draw(
             run_in_page,
@@ -963,6 +998,27 @@ class TestTheDownloadLine:
 
         assert state[0] == ["qwen3-1.7b", "gpu"]
         assert state[1] == 2  # drawn, then asked again for the rows once it is done
+
+    def test_the_lists_are_usable_again_once_the_download_is_done(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(),
+            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            f"job({json.dumps(self._RUNNING)});"
+            "const during = list('text').button.disabled;"
+            f"job({json.dumps(self._DONE)});"
+            + _caps()
+            + "out.push({during: during, after: list('text').button.disabled,"
+            " stt: list('stt').button.disabled, title: list('text').button.title});",
+        )
+
+        assert state["during"] is True
+        assert (state["after"], state["stt"]) == (False, False)
+        assert state["title"] != "Wait until the server is done."
 
     def test_a_refused_download_gives_the_rows_back_and_says_why(
         self, run_in_page, script
@@ -1069,6 +1125,25 @@ class TestRemovingAModel:
         )
         assert (state["current"], state["mode"]) == ("", "")
         assert state["account"] >= 1  # Omnia's defaults are read again
+
+    def test_the_lists_are_usable_again_once_the_removal_is_done(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="gpu"),
+            _caps(),
+            "reply = {places: [], more: 0};"
+            "open('text'); fire(trash('Qwen3 4B'), 'click');"
+            "const during = list('text').button.disabled;"
+            "window.__snEndpointRemoved(PROVIDER, {model: 'qwen3-4b', freed: '2.5 GB',"
+            " fell_back: 0});"
+            + _caps()
+            + "out.push({during: during, after: list('text').button.disabled});",
+        )
+
+        assert state == {"during": True, "after": False}
 
 
 class TestTheGpuRow:

@@ -10,8 +10,8 @@ from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import Recheck
 class _Hub:
     """Voice Answer's provider view: its own speech-to-text preset."""
 
-    def __init__(self, provider: str = "", model: str = "") -> None:
-        self._choice = AIChoice(provider, model)
+    def __init__(self, provider: str = "", model: str = "", mode: str = "") -> None:
+        self._choice = AIChoice(provider, model, mode)
 
     def preset_choice(self, kind: str) -> AIChoice:
         assert kind == "stt"
@@ -51,3 +51,19 @@ class TestFallingBackToVoiceAnswersOwnChoice:
                 raise ProviderError("Unknown provider: gone")
 
         assert RecheckChoice.stored("", "", _Broken()) == RecheckChoice("", "")
+
+
+class TestTheMode:
+    def test_an_explicit_choice_keeps_its_stored_mode(self):
+        assert RecheckChoice.stored(
+            "custom:infer", "m", _Hub(), "cpu"
+        ) == RecheckChoice("custom:infer", "m", "cpu")
+
+    def test_the_fallback_takes_voice_answers_own_mode(self):
+        hub = _Hub("custom:infer", "whisper-small.en", "gpu")
+        assert RecheckChoice.stored("", "", hub, "cpu") == RecheckChoice(
+            "custom:infer", "whisper-small.en", "gpu"
+        )
+
+    def test_a_mode_that_is_not_one_is_dropped(self):
+        assert RecheckChoice.of("custom:infer", "m", "tpu").mode == ""
