@@ -329,23 +329,26 @@
    * under Samples. The re-render draws every page anew from what is stored. A form's change still
    * waiting to be saved is saved first. A page with a Save bar of its own (06-embed) that holds
    * unsaved changes is not drawn over: its pane is put on screen, and it says to save or revert
-   * them first.
+   * them first. The page drawn anew opens where the reader is (`placeHere`, 07-panel): the
+   * pane, its tab, its scroll, and a guide read there with its way back.
    * @param {string} lang The language code.
    */
   function setLanguage(lang) {
     const unsaved = unsavedPane();
     if (unsaved) {
-      goTo(unsaved, "");
-      const heading = paneOf(unsaved) ? paneOf(unsaved).querySelector("h1") : null;
+      if (unsaved !== current) {
+        goTo(unsaved, "");
+      }
       toast(t(
         "{name} has unsaved changes. Save or revert them, then switch the language.",
         "{name} có thay đổi chưa lưu. Hãy lưu hoặc hoàn lại, rồi đổi ngôn ngữ.",
-        {name: heading ? heading.textContent.trim() : ""}
+        {name: paneName(unsaved)}
       ));
       return;
     }
     flushAll(function () {
-      send("set-language", {language: lang, view: current, sample: openedSample}, null);
+      send("set-language",
+        {language: lang, view: current, sample: openedSample, place: placeHere()}, null);
     });
   }
 

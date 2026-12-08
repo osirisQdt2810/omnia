@@ -99,6 +99,18 @@ class GuideOps:
             i18n.language(), section=link.section, heading=link.heading
         )
 
+    def on_guide_page(self, data: dict[str, Any]) -> dict[str, Any]:
+        """The guide page at ``path`` (relative to the catalog), in the language now, or ``{}``.
+
+        Asked when the page is drawn anew in another language while a page a link led to is
+        read (``restoreGuide``, ``06-guide.js``): the page is read again from its path, as the
+        link found it.
+        """
+        document = self._window._guide_catalog.document(str(data.get("path", "")))
+        if document is None:
+            return {}
+        return GuideTabs(self._window._guide_catalog, document).payload(i18n.language())
+
     def show_guide(self, plugin_id: str) -> None:
         """Put feature ``plugin_id``'s pane on screen, reading its guide (a framed page's link)."""
         self._window.eval_js(

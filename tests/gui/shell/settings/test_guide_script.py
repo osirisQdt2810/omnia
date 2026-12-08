@@ -7,6 +7,9 @@ link in it asks Python where it goes (``guide-link``) and draws the page it answ
 
 from __future__ import annotations
 
+import json
+
+from omnia.core.language import i18n
 from omnia.gui.shell.kit.assets import with_i18n
 from omnia.gui.shell.settings import document as settings_html
 
@@ -269,3 +272,177 @@ class TestTheGuideInItsPane:
         assert titles == ["Anki · Notes and cards", "Omnia · Grading"]
         assert on_screen == [False, True]
         assert anchor == "measured-grade"
+
+
+class TestTheWayBackFromALinkedPage:
+    """A link leads to a page titled as itself; the way back returns exactly where it was."""
+
+    _STEPS = (
+        "function guideTitle() { return view().querySelector('.omnia-guide-title').textContent; }"
+        "function backLabel() { return view().querySelector('.omnia-guide-back').textContent; }"
+        "function follow(tab) { const link = make("
+        "view().querySelectorAll('.omnia-guide-panel')[tab], 'a',"
+        " {class: 'omnia-guide-link', 'data-href': '../glossary/README.md#measured-grade'});"
+        " fire(link, 'click'); }"
+        "function back() { fire(view().querySelector('.omnia-guide-back'), 'click'); }"
+        "replies['guide-link'] = TERM;"
+        "fire(navA, 'click'); fire(guideButton, 'click');"
+    )
+
+    def test_the_linked_page_is_titled_as_itself(self, run_in_page):
+        before, after, label = _run(
+            run_in_page,
+            self._STEPS,
+            "out.push(guideTitle()); follow(0); out.push(guideTitle()); out.push(backLabel());",
+        )
+
+        assert before == "Auto Flip guide"
+        assert after == "Terms"
+        assert label == "← Auto Flip guide"
+
+    def test_back_restores_the_guide_its_tab_and_its_scroll(self, run_in_page):
+        title, path, on_screen, scroll, label, mode = _run(
+            run_in_page,
+            self._STEPS,
+            "fire(view().querySelectorAll('.omnia-guide-tab')[1], 'click');"
+            "main.scrollTop = 320; follow(1); main.scrollTop = 5; back();"
+            "out.push(guideTitle()); out.push(view().getAttribute('data-path'));"
+            "out.push(shown()); out.push(main.scrollTop); out.push(backLabel());"
+            "out.push(pane.getAttribute('data-mode'));",
+        )
+
+        assert (title, path) == ("Auto Flip guide", "auto-flip/README.md")
+        assert on_screen == [False, True] and scroll == 320
+        assert label == "← Settings"
+        assert mode == "guide"
+
+    def test_two_links_go_back_one_page_at_a_time(self, run_in_page):
+        labels, titles, places = _run(
+            run_in_page,
+            self._STEPS,
+            "main.scrollTop = 70; follow(0);"
+            "replies['guide-link'] = OTHER;"
+            "fire(view().querySelectorAll('.omnia-guide-tab')[0], 'click');"
+            "main.scrollTop = 45; follow(0);"
+            "const labels = [backLabel()]; const titles = [guideTitle()]; const places = [];"
+            "back(); labels.push(backLabel()); titles.push(guideTitle());"
+            "places.push([shown(), main.scrollTop]);"
+            "back(); labels.push(backLabel()); titles.push(guideTitle());"
+            "places.push([shown(), main.scrollTop]);"
+            "out.push(labels); out.push(titles); out.push(places);",
+        )
+
+        assert labels == ["← Terms", "← Auto Flip guide", "← Settings"]
+        assert titles == ["AI settings", "Terms", "Auto Flip guide"]
+        assert places == [[[True, False], 45], [[True, False], 70]]
+
+    def test_with_nothing_to_go_back_to_it_returns_to_the_settings(self, run_in_page):
+        label, gone, mode = _run(
+            run_in_page,
+            self._STEPS,
+            "follow(0); back(); out.push(backLabel()); back();"
+            "out.push(view() === null); out.push(pane.getAttribute('data-mode'));",
+        )
+
+        assert label == "← Settings"
+        assert (gone, mode) == (True, None)
+
+    def test_the_way_back_reads_vietnamese_in_vietnamese(self, run_in_page):
+        (label,) = _run(
+            run_in_page,
+            "window.__OMNIA_LANG = 'vi';" + self._STEPS,
+            "follow(0); out.push(backLabel());",
+        )
+
+        assert label == "← Hướng dẫn Auto Flip"
+
+    def test_opening_the_guide_again_starts_without_a_way_back(self, run_in_page):
+        (label,) = _run(
+            run_in_page,
+            self._STEPS,
+            "follow(0); fire(guideButton, 'click'); fire(guideButton, 'click');"
+            "out.push(backLabel());",
+        )
+
+        assert label == "← Settings"
+
+
+class TestALanguageSwitchKeepsTheGuide:
+    """A switch hands the guide, its tab, its scroll and its way back to the page drawn anew."""
+
+    def test_the_switch_hands_over_the_guide_and_its_way_back(self, run_in_page):
+        (sent,) = run_in_page(
+            _PAGE,
+            "const vi = make(document.body, 'button', {'data-op': 'set-language',"
+            " 'data-lang': 'vi', 'aria-pressed': 'false'});",
+            with_i18n(settings_html.page_script()),
+            TestTheWayBackFromALinkedPage._STEPS,
+            "fire(view().querySelectorAll('.omnia-guide-tab')[1], 'click');"
+            "main.scrollTop = 320; follow(0); main.scrollTop = 15; fire(vi, 'click');"
+            "out.push(calls.filter(function (c) { return c.op === 'set-language'; })[0]);",
+        )
+
+        assert sent["data"] == {
+            "language": "vi",
+            "view": "auto_flip",
+            "sample": "",
+            "place": {
+                "tab": "",
+                "scroll": 15,
+                "guide": {
+                    "id": "auto_flip",
+                    "pages": [
+                        {"path": "", "tab": 1, "scroll": 320},
+                        {"path": "glossary/README.md", "tab": 1, "scroll": 15},
+                    ],
+                },
+            },
+        }
+
+    def test_the_new_page_opens_on_the_guide_with_its_way_back_in_its_language(
+        self, run_in_page
+    ):
+        saved = {
+            "tab": "",
+            "scroll": 15,
+            "guide": {
+                "id": "auto_flip",
+                "pages": [
+                    {"path": "", "tab": 1, "scroll": 320},
+                    {"path": "glossary/README.md", "tab": 1, "scroll": 15},
+                ],
+            },
+        }
+        i18n.set_language("vi")
+        title, label, on_screen, scroll, back_title, back_tab, back_scroll, asked = (
+            run_in_page(
+                _PAGE,
+                f"window.__OMNIA_PLACE = {json.dumps(saved)};"
+                "document.body.setAttribute('data-pane', 'auto_flip');"
+                "replies['guide-page'] = Object.assign({}, TERM, {title: 'Thuật ngữ'});",
+                with_i18n(settings_html.page_script()),
+                "out.push(view().querySelector('.omnia-guide-title').textContent);"
+                "out.push(view().querySelector('.omnia-guide-back').textContent);"
+                "out.push(shown()); out.push(main.scrollTop);"
+                "fire(view().querySelector('.omnia-guide-back'), 'click');"
+                "out.push(view().querySelector('.omnia-guide-title').textContent);"
+                "out.push(shown()); out.push(main.scrollTop);"
+                "out.push(calls.filter(function (c) { return c.op.indexOf('guide') === 0; }));",
+            )
+        )
+
+        assert (title, label) == ("Thuật ngữ", "← Hướng dẫn Auto Flip")
+        assert (on_screen, scroll) == ([False, True], 15)
+        assert (back_title, back_tab, back_scroll) == (
+            "Hướng dẫn Auto Flip",
+            [False, True],
+            320,
+        )
+        assert asked == [
+            {"plugin": "settings", "op": "guide", "data": {"id": "auto_flip"}},
+            {
+                "plugin": "settings",
+                "op": "guide-page",
+                "data": {"path": "glossary/README.md"},
+            },
+        ]

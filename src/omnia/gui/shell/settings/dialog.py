@@ -94,6 +94,7 @@ HANDLERS = {
     "stop-job": "_on_stop_job",
     "guide": "_on_guide",
     "guide-link": "_on_guide_link",
+    "guide-page": "_on_guide_page",
     "set-language": "_on_set_language",
     "preview": "_on_preview",
     "close": "_on_close",
@@ -224,11 +225,17 @@ class SettingsDialog(WebDialog):
             return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
         return t("Omnia — {name}", "Omnia — {name}", name=plugin.name or plugin.id)
 
-    def _render(self, view: str = "", open_sample: str = "") -> str:
+    def _render(
+        self,
+        view: str = "",
+        open_sample: str = "",
+        place: Optional[dict[str, Any]] = None,
+    ) -> str:
         """The page in the current language, opened on pane ``view`` (or the overview).
 
         ``open_sample`` is the sample nested under Samples in the sidebar when ``view`` is not
-        a sample: the one the page had open before it was drawn again.
+        a sample: the one the page had open before it was drawn again. ``place`` is where the
+        reader was in it (``build_settings_html``).
         """
         grouped = grouped_plugins(self._manager, order=category_order())
         groups = [
@@ -255,6 +262,7 @@ class SettingsDialog(WebDialog):
             samples=self._samples.models(),
             sample_features=self._samples.features_pane.tabs(),
             open_sample=open_sample,
+            place=place,
         )
 
     def _sections(self) -> CategorySettings:
@@ -470,6 +478,13 @@ class SettingsDialog(WebDialog):
         """
         return self._guide_ops.on_guide_link(data)
 
+    def _on_guide_page(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A guide page by its catalog path, drawn anew in the language now.
+
+        See :class:`GuideOps`.
+        """
+        return self._guide_ops.on_guide_page(data)
+
     def _open_custom_dialog(self, plugin: Component) -> None:
         """Open a plugin's own dialog (it owns its persistence), then re-apply it."""
         dialog = plugin.custom_config_dialog(self._manager.config, self)
@@ -486,7 +501,8 @@ class SettingsDialog(WebDialog):
         still waiting for the answer. Every open child window that has a ``relanguage()`` —
         guides, Memory Stages — follows straight away, and the pages
         in the panes' frames are drawn anew; any other window picks the language up the next
-        time it opens, and the reviewer on the next card.
+        time it opens, and the reviewer on the next card. The page opens where the reader
+        was (``place``: the tab, the scroll, a guide read there with its way back).
         """
         code = str(data.get("language", ""))
         if code not in i18n.LANGUAGE_CODES:
@@ -503,9 +519,16 @@ class SettingsDialog(WebDialog):
         sample = str(data.get("sample", ""))
         if not sample.startswith(SAMPLE_PANE_PREFIX):
             sample = ""
-        QTimer.singleShot(0, lambda: self._relanguage(view, sample))
+        place = data.get("place")
+        kept = place if isinstance(place, dict) else None
+        QTimer.singleShot(0, lambda: self._relanguage(view, sample, kept))
 
-    def _relanguage(self, view: str = "", open_sample: str = "") -> None:
+    def _relanguage(
+        self,
+        view: str = "",
+        open_sample: str = "",
+        place: Optional[dict[str, Any]] = None,
+    ) -> None:
         """Redraw everything this window owns in the current language."""
         self.setWindowTitle(self._window_title())
         # The page is new: what was pushed into the old one has to be pushed again, and the
@@ -515,7 +538,7 @@ class SettingsDialog(WebDialog):
         self._frames.close_all()
         # A script left for a pane's page was for the page that is gone.
         self._pane_scripts.clear()
-        self.set_html(self._render(view=view, open_sample=open_sample))
+        self.set_html(self._render(view=view, open_sample=open_sample, place=place))
         from aqt.qt import QDialog
 
         for child in self.findChildren(QDialog):

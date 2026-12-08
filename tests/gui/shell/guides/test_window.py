@@ -33,6 +33,7 @@ class _View:
     def __init__(self) -> None:
         self.shown: list[str] = []
         self.relanguaged = 0
+        self.scroll = 0
 
     def show_texts(self, texts, language, *, base_dir=None, suffix="") -> str:
         self.shown.append(texts.get(language, texts["en"]))
@@ -43,6 +44,12 @@ class _View:
         self.scrolled_to = words
         return True
 
+    def scroll_position(self) -> int:
+        return self.scroll
+
+    def set_scroll_position(self, value: int) -> None:
+        self.scroll = value
+
     def relanguage(self) -> None:
         self.relanguaged += 1
 
@@ -50,9 +57,13 @@ class _View:
 class _Label:
     def __init__(self) -> None:
         self.text = ""
+        self.visible = True
 
     def setText(self, text: str) -> None:
         self.text = text
+
+    def setVisible(self, visible: bool) -> None:
+        self.visible = visible
 
 
 class _ButtonBox:
@@ -93,6 +104,10 @@ def window(monkeypatch):
         dialog._usage = Text("Type the answer.", "Gõ câu trả lời.")
         dialog._view = _View()
         dialog._usage_label = _Label()
+        dialog._heading = _Label()
+        dialog._back = _Label()
+        dialog._origin = dialog._document.path
+        dialog._trail = []
         dialog._buttons = _ButtonBox()
         dialog.titles = []
         dialog.setWindowTitle = dialog.titles.append
@@ -154,3 +169,71 @@ class TestALinkToATerm:
 
         assert dialog._document.path == "glossary/README.md"
         assert dialog._view.scrolled_to == heading
+
+
+class TestTheWayBack:
+    """A page a link led to is headed with its own title; the way back returns where it was."""
+
+    @pytest.fixture
+    def opened(self, window, tmp_path):
+        from omnia.core.language.guides import GuideCatalog
+
+        (tmp_path / "glossary").mkdir()
+        (tmp_path / "glossary" / "README.md").write_text(
+            "# Terms\n\n## Anki\n\n### Typing box\n\nA box.\n", encoding="utf-8"
+        )
+        (tmp_path / "glossary" / "README.vi.md").write_text(
+            "# Thuật ngữ\n\n## Anki\n\n### Ô gõ\n\nMột ô.\n", encoding="utf-8"
+        )
+        (tmp_path / "x").mkdir()
+        (tmp_path / "x" / "README.md").write_text("# Guide\n", encoding="utf-8")
+        dialog = window(_Repo(), [])
+        dialog._catalog = GuideCatalog(tmp_path)
+        return dialog
+
+    @pytest.mark.parametrize("language,title", [("en", "Terms"), ("vi", "Thuật ngữ")])
+    def test_a_linked_page_is_headed_with_its_own_title(self, opened, language, title):
+        i18n.set_language(language)
+
+        opened._on_link("../glossary/README.md#typing-box")
+
+        assert opened._heading.text == title
+        assert opened._back.visible is True
+        assert opened._back.text == "← Typing Accuracy"
+
+    def test_back_returns_to_the_page_at_its_scroll(self, opened):
+        i18n.set_language("en")
+        opened._view.scroll = 230
+        opened._on_link("../glossary/README.md#typing-box")
+        opened._view.scroll = 0
+
+        opened._go_back()
+
+        assert opened._document.path == "x/README.md"
+        assert opened._heading.text == "Typing Accuracy"
+        assert opened._view.scroll == 230
+        assert opened._back.visible is False
+
+    def test_two_links_go_back_one_page_at_a_time(self, opened):
+        i18n.set_language("en")
+        opened._view.scroll = 10
+        opened._on_link("../glossary/README.md#typing-box")
+        opened._view.scroll = 40
+        opened._on_link("README.md#typing-box")
+        labels = [opened._back.text]
+
+        opened._go_back()
+        labels.append(opened._back.text)
+        first = (opened._document.path, opened._view.scroll, opened._heading.text)
+        opened._go_back()
+
+        assert labels == ["← Terms", "← Typing Accuracy"]
+        assert first == ("glossary/README.md", 40, "Terms")
+        assert (opened._document.path, opened._view.scroll) == ("x/README.md", 10)
+
+    def test_with_nothing_to_go_back_to_there_is_no_way_back(self, opened):
+        opened.relanguage()
+        opened._go_back()
+
+        assert opened._back.visible is False
+        assert opened._document.path == "x/README.md"

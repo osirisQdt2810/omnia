@@ -104,6 +104,7 @@ def build_settings_html(
     samples: Sequence[SampleModel] = (),
     sample_features: Sequence[SectionTab] = (),
     open_sample: str = "",
+    place: Optional[Mapping[str, object]] = None,
 ) -> str:
     """Build the full settings page HTML, in Omnia's current language.
 
@@ -120,6 +121,9 @@ def build_settings_html(
         sample_features: The sample features, one tab each of the Features pane.
         open_sample: The sample nested under Samples in the sidebar (its pane id) when
             ``view`` is not a sample: the one last opened before the page was drawn again.
+        place: Where the reader was in ``view`` when the language was switched, as the page
+            handed it over (``placeHere``, ``web/07-panel.js``): the tab, the scroll, and a
+            guide read there with its way back. The page opens there again; None: at the top.
 
     Returns:
         A complete, self-contained HTML document string.
@@ -144,6 +148,7 @@ def build_settings_html(
     index = SearchIndex.build(categories, fields or {})
     script = (
         f"window.__OMNIA_SEARCH = {script_safe(json.dumps(index.payload()))};\n"
+        f"window.__OMNIA_PLACE = {script_safe(json.dumps(dict(place or {}) or None))};\n"
         + page_script()
     )
     # ``web/page.html`` is consumed by str.format, so it must never contain a literal

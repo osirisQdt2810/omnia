@@ -77,6 +77,34 @@
     return frame ? frame.getAttribute("data-embed") : "";
   }
 
+  /**
+   * @param {string} id A pane's id.
+   * @return {string} Its name, as its header reads.
+   */
+  function paneName(id) {
+    const heading = paneOf(id) ? paneOf(id).querySelector("h1") : null;
+    return heading ? heading.textContent.trim() : "";
+  }
+
+  /**
+   * Whether going to view `id` must wait: the pane on screen holds changes not saved yet
+   * (`unsavedPane`), and they would be left behind. It says so, and the pane stays. A guide is
+   * not held (it is read over the pane, which keeps them), nor the pane itself.
+   * @param {string} id
+   * @return {boolean}
+   */
+  function heldByUnsaved(id) {
+    if (!current || id === current || unsavedPane() !== current) {
+      return false;
+    }
+    toast(t(
+      "Save your changes first — {name} has unsaved changes. Save or revert them, then go on.",
+      "Hãy lưu thay đổi trước — {name} có thay đổi chưa lưu. Hãy lưu hoặc hoàn lại, rồi tiếp tục.",
+      {name: paneName(current)}
+    ));
+    return true;
+  }
+
   document.querySelectorAll(".omnia-embed-frame").forEach(function (frame) {
     frame.addEventListener("load", function () {
       // A frame loads an empty document before its page is drawn in it.
