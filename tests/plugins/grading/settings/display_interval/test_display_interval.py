@@ -87,7 +87,7 @@ class TestTheAnswerButtons:
                 "Guard",
                 "G",
                 "Hard: 25 days → 12 days",
-                intervals={2: 12 * _DAY},
+                intervals=((2, 12 * _DAY),),
             ),
             priority=200,
         )

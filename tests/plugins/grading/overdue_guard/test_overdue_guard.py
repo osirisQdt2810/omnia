@@ -344,7 +344,7 @@ class TestTheDescriberSaysTheCap:
         [status] = ease.describe_all(card)
 
         assert status.state == "Hard: 30 days → 12 days"
-        assert status.intervals == {2: 12 * _DAY}
+        assert status.intervals_by_ease() == {2: 12 * _DAY}
         assert status.reason == (
             "12 days late on a 10-day interval: a grade nothing measured is lowered to "
             "Hard, and Hard waits 12 days instead of 30 days."
@@ -369,7 +369,7 @@ class TestTheDescriberSaysTheCap:
         assert status.state == "keeps measured Good"
         assert "measured 100%, at least 100%" in status.reason
         # Still says what a Hard would wait: another button may give Hard.
-        assert status.intervals == {2: 12 * _DAY}
+        assert status.intervals_by_ease() == {2: 12 * _DAY}
 
     def test_no_cap_is_said_when_anki_already_schedules_within_it(self, monkeypatch):
         card = _late(monkeypatch, hard_days=11)
@@ -378,4 +378,4 @@ class TestTheDescriberSaysTheCap:
         [status] = ease.describe_all(card)
 
         assert status.state == "overdue → Hard"
-        assert status.intervals == {}
+        assert status.intervals == ()

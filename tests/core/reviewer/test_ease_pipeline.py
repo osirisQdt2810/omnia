@@ -270,6 +270,29 @@ class TestTraceEase:
         )
         assert decision.decided_by == EaseStep("typed", 3, 3, True, 1.0)
 
+    def test_handing_back_the_measurement_received_is_not_credited(self):
+        # A later rule returning the very MeasuredEase it was handed measured nothing: the
+        # grade is still the measuring grader's.
+        entries = sorted(
+            [
+                _Entry(100, "typed", lambda c, e: MeasuredEase(3, 0.9)),
+                _Entry(200, "guard", lambda c, e: e),
+            ]
+        )
+        decision = trace_ease(object(), 3, entries)
+        assert decision.steps[1] == EaseStep("guard", 3, 3, False)
+        assert decision.decided_by == EaseStep("typed", 3, 3, True, 0.9)
+
+    def test_a_new_measurement_after_another_is_credited(self):
+        entries = sorted(
+            [
+                _Entry(100, "typed", lambda c, e: MeasuredEase(3, 0.9)),
+                _Entry(150, "quiz", lambda c, e: MeasuredEase(int(e), 0.5)),
+            ]
+        )
+        decision = trace_ease(object(), 3, entries)
+        assert decision.decided_by == EaseStep("quiz", 3, 3, True, 0.5)
+
     def test_the_last_step_that_changed_the_ease_decided(self):
         entries = sorted(
             [
@@ -292,6 +315,22 @@ class TestTraceEase:
     def test_fold_ease_is_the_traces_final(self):
         entries = [_Entry(100, "x", lambda c, e: 2)]
         assert fold_ease(object(), 4, entries) == trace_ease(object(), 4, entries).final
+
+
+class TestGraderStatus:
+    def test_it_hashes_with_intervals_and_equal_statuses_hash_alike(self):
+        status = _status("guard", intervals=((2, 12 * 86_400),))
+        twin = _status("guard", intervals=((2, 12 * 86_400),))
+        assert status == twin and hash(status) == hash(twin)
+        assert len({status, twin, _status("guard")}) == 2
+
+    def test_intervals_read_by_ease_in_a_fresh_dict(self):
+        status = _status("guard", intervals=((2, 12 * 86_400),))
+        read = status.intervals_by_ease()
+        assert read == {2: 12 * 86_400}
+        read[3] = 1  # the caller's copy; the status is unchanged
+        assert status.intervals_by_ease() == {2: 12 * 86_400}
+        assert _status("flip").intervals_by_ease() == {}
 
 
 class TestDescribers:
