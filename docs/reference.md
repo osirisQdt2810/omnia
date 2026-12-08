@@ -19,7 +19,7 @@ two copies at once means every feature runs twice.
 | Way | For | How | Updates |
 |---|---|---|---|
 | **AnkiWeb**, code `726991726` | everyone | paste the code into Anki | Anki updates it for you |
-| **`.ankiaddon` file** | an offline computer, or trying a build before it is published | *Install from file…* | by installing the next file |
+| **`.ankiaddon` file** | an offline computer | *Install from file…* | by installing the next file |
 | **A copy of the source** | developers | see [For developers](#for-developers) | by updating the copy |
 
 All three end in the same place: **Tools → Omnia**.
@@ -39,7 +39,7 @@ Anki checks for updates by itself. The add-on page is
 ### From an `.ankiaddon` file
 
 1. Download `omnia.ankiaddon` from the
-   [latest release](https://github.com/osirisQdt2810/omnia/releases).
+   [latest release](https://github.com/osirisQdt2810/omnia/releases/latest).
 2. In Anki: **Tools → Add-ons → Install from file…** and pick it.
 3. Restart Anki.
 
