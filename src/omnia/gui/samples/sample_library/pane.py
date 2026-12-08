@@ -292,31 +292,26 @@ class SamplePanes:
     def _actions(self, sample: Sample, status: SampleStatus) -> list[dict[str, Any]]:
         """The buttons ``status`` calls for, in :data:`ACTIONS` order, the one it points at first.
 
-        Install tools only where it is the answer (a computer that got the sample by sync, so
-        Install is off: it would rewrite a synced note type for nothing); Mark as installed
-        only where the collection already holds the sample.
+        Install only where the sample is not on this machine yet (``NOT_INSTALLED``, or a name
+        clash it can still install as a copy beside, ``NAME_TAKEN``); Update only where a newer
+        version is to bring (``OUTDATED``), or where a same-name note type already carries the
+        sample's fields and card types but was never recorded installed (``IN_COLLECTION`` — its
+        templates and styling may still be old; :attr:`SampleStatus.explanation` says so there).
+        An installed, current sample (``INSTALLED``) offers neither. Install tools only where
+        it is the answer (a computer that got the sample by sync, so Install is off: it would
+        rewrite a synced note type for nothing); Mark as installed only where the collection
+        already holds the sample. A button not called for is left out — never drawn disabled
+        just to explain itself.
         """
         synced_here = status is SampleStatus.TOOLS_MISSING
-        updatable = status in (
-            SampleStatus.INSTALLED,
-            SampleStatus.OUTDATED,
-            SampleStatus.IN_COLLECTION,
+        updatable = status in (SampleStatus.OUTDATED, SampleStatus.IN_COLLECTION)
+        update_tip = t(
+            "Bring “{name}” up to this version's card templates, styling and Smart "
+            "Notes rules. Fields and notes are kept.",
+            "Đưa card template, giao diện và quy tắc Smart Notes của “{name}” lên "
+            "phiên bản này. Field và note được giữ nguyên.",
+            name=self.update_target(sample),
         )
-        if synced_here:
-            update_tip = t(
-                "Already in your collection — press Install tools for this computer.",
-                "Đã có trong bộ sưu tập của bạn — bấm Cài công cụ cho máy tính này.",
-            )
-        elif updatable:
-            update_tip = t(
-                "Bring “{name}” up to this version's card templates, styling and Smart "
-                "Notes rules. Fields and notes are kept.",
-                "Đưa card template, giao diện và quy tắc Smart Notes của “{name}” lên "
-                "phiên bản này. Field và note được giữ nguyên.",
-                name=self.update_target(sample),
-            )
-        else:
-            update_tip = t("Install the sample first.", "Hãy cài mẫu trước.")
         primary = {
             SampleStatus.TOOLS_MISSING: "tools",
             SampleStatus.NOT_INSTALLED: "install",
@@ -353,10 +348,10 @@ class SamplePanes:
             "install": (
                 t("Install", "Cài"),
                 "",
+                status in (SampleStatus.NOT_INSTALLED, SampleStatus.NAME_TAKEN),
                 True,
-                status is not SampleStatus.COMING_SOON and not synced_here,
             ),
-            "update": (t("Update", "Cập nhật"), update_tip, True, updatable),
+            "update": (t("Update", "Cập nhật"), update_tip, updatable, True),
         }
         return [
             {

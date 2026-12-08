@@ -156,17 +156,23 @@ class TestTheList:
 
 
 class TestTheButtons:
-    def test_not_installed_offers_install_and_update_waits(self, catalog, tmp_path):
+    def test_not_installed_offers_install_only(self, catalog, tmp_path):
         panes = _panes(catalog, tmp_path)
         payload = panes.payload(catalog.get("interview-speaking"))
 
         assert payload["status"]["tone"] == "indigo"
-        assert _ops(payload) == [("install", True, True), ("update", False, False)]
-        assert payload["actions"][1]["tip"] == "Install the sample first."
+        assert _ops(payload) == [("install", True, True)]
 
-    def test_already_in_the_collection_offers_mark_as_installed(
-        self, catalog, tmp_path
-    ):
+    def test_name_taken_offers_install_only(self, catalog, tmp_path):
+        sample = catalog.get("interview-speaking")
+        same = NoteTypeNames(fields=(), templates=())
+        panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW,), same))
+        payload = panes.payload(sample)
+
+        assert payload["status"]["label"] == "Another note type uses this name"
+        assert _ops(payload) == [("install", True, True)]
+
+    def test_already_in_the_collection_offers_mark_and_update(self, catalog, tmp_path):
         sample = catalog.get("interview-speaking")
         same = NoteTypeNames(
             fields=tuple(sample.note_type.fields),
@@ -177,12 +183,8 @@ class TestTheButtons:
 
         assert payload["status"]["label"] == "In your collection"
         assert payload["status"]["explanation"]
-        assert _ops(payload) == [
-            ("mark", True, False),
-            ("install", True, False),
-            ("update", True, False),
-        ]
-        assert "“Interview Speaking”" in payload["actions"][2]["tip"]
+        assert _ops(payload) == [("mark", True, False), ("update", True, False)]
+        assert "“Interview Speaking”" in payload["actions"][1]["tip"]
 
     def test_tools_missing_here_offers_only_the_tools(self, catalog, tmp_path):
         sample = next(s for s in catalog.samples() if s.tools)
@@ -194,14 +196,10 @@ class TestTheButtons:
         )
         payload = panes.payload(sample)
 
-        assert _ops(payload) == [
-            ("tools", True, True),
-            ("install", False, False),
-            ("update", False, False),
-        ]
-        assert "Install tools" in payload["actions"][2]["tip"]
+        assert _ops(payload) == [("tools", True, True)]
+        assert payload["actions"][0]["label"] == "Install tools"
 
-    def test_installed_offers_update(self, catalog, tmp_path):
+    def test_installed_offers_nothing(self, catalog, tmp_path):
         sample = next(s for s in catalog.samples() if not s.tools)
         panes = _panes(
             catalog,
@@ -212,8 +210,21 @@ class TestTheButtons:
         payload = panes.payload(sample)
 
         assert payload["status"]["tone"] == "green"
-        assert _ops(payload) == [("install", True, False), ("update", True, False)]
+        assert _ops(payload) == []
         assert payload["version"] == f"version {sample.manifest.version}"
+
+    def test_outdated_offers_update_only(self, catalog, tmp_path):
+        sample = catalog.get("learning-quiz")
+        panes = _panes(
+            catalog,
+            tmp_path,
+            repo=_installed(sample, "1.1.0"),
+            reader=_Reader((sample.note_type.name,)),
+        )
+        payload = panes.payload(sample)
+
+        assert payload["status"]["label"] == "Update available"
+        assert _ops(payload) == [("update", True, True)]
 
 
 class TestWhatAnUpdateBrings:
