@@ -7,7 +7,6 @@ Anki's GUI (``aqt``) can't run headless, so we inject lightweight fake modules i
 
 from __future__ import annotations
 
-import faulthandler
 import os
 import sys
 import types
@@ -321,67 +320,6 @@ def _clean_service_registry():
     yield
     services._SERVICES.clear()
     services._SERVICES.update(before)
-
-
-#: Per-test hang watchdog timeout, in seconds. A CI job hanging on ONE test runs to the
-#: 15-minute job timeout and the log never ships (the log-storage ``BlobNotFound`` case this
-#: guards against) — nothing on the fast legs (ubuntu/windows normally finish the whole suite
-#: in well under this), so it never fires there; a hang on any leg dumps every thread's
-#: traceback to stderr and ends the run before the job timeout, so the log survives. Set
-#: ``OMNIA_TEST_WATCHDOG=0`` to disable for local debugging (e.g. under a real debugger).
-try:
-    _WATCHDOG_TIMEOUT = float(os.environ.get("OMNIA_TEST_WATCHDOG_TIMEOUT", "300"))
-except ValueError:
-    _WATCHDOG_TIMEOUT = 300.0
-
-#: The job's real stderr fd, taken before pytest's per-test capture replaces it (see
-#: ``pytest_configure`` below). ``None`` until then.
-_REAL_STDERR_FD: int | None = None
-
-
-def pytest_configure(config: pytest.Config) -> None:
-    """Stash the real stderr fd while capture is still suspended.
-
-    ``faulthandler.dump_traceback_later`` resolves its ``file=`` argument at CALL time, which
-    for ``_hang_watchdog`` is during a test's setup — by then pytest's default
-    ``--capture=fd`` has already ``dup2``'d fd 2 onto an unlinked temp file, so a dump aimed at
-    ``sys.stderr`` there lands in a capture buffer that ``exit=True`` (``os._exit``) never lets
-    pytest flush or report: the hang stays undiagnosable even though the job log now ships.
-    ``pytest_configure`` runs before any test's capture is installed, so ``sys.stderr`` here is
-    still the job's own stream.
-    """
-    global _REAL_STDERR_FD
-    _REAL_STDERR_FD = os.dup(sys.stderr.fileno())
-
-
-@pytest.fixture(autouse=True)
-def _hang_watchdog(request: pytest.FixtureRequest):
-    """Dump every thread's traceback and exit if a single test runs past the timeout.
-
-    Writes straight to the job's real stderr fd (``_REAL_STDERR_FD``), bypassing pytest's
-    per-test capture, so the dump is never swallowed. ``exit=True`` ends the process with
-    ``os._exit`` right after the dump, so a wedged test can't keep the job alive to its
-    15-minute CI timeout — which is also the only way the hang has ever been reproduced so
-    far: a timed-out job's log is not retained (log storage answers ``BlobNotFound``), so
-    without this the traceback is lost every time. The node id is written first (flushed
-    before arming) so a hang names its test even under ``-q``, where the dots give no context.
-    """
-    if (
-        os.environ.get("OMNIA_TEST_WATCHDOG", "1") == "0"
-        or _WATCHDOG_TIMEOUT <= 0
-        or _REAL_STDERR_FD is None
-    ):
-        yield
-        return
-    stderr = os.fdopen(os.dup(_REAL_STDERR_FD), "w")
-    stderr.write(f"\n[hang watchdog] arming for {request.node.nodeid}\n")
-    stderr.flush()
-    faulthandler.dump_traceback_later(_WATCHDOG_TIMEOUT, file=stderr, exit=True)
-    try:
-        yield
-    finally:
-        faulthandler.cancel_dump_traceback_later()
-        stderr.close()
 
 
 @pytest.fixture(autouse=True)
