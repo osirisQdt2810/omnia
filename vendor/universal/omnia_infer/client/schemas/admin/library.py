@@ -56,6 +56,9 @@ class ModelModeState:
     device: str = ""
     #: The share of its weights kept in system RAM instead of on its GPU, 0..1, while loaded.
     offload: float = 0.0
+    #: The tokens one request may hold in this mode, prompt and output together (the same as
+    #: ``/v1/models``' ``context_tokens``); 0 for a kind with none, or no engine for it here.
+    context_tokens: int = 0
     filtered: bool = False
     backend: Optional[BackendInfo] = None
 
