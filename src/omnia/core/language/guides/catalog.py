@@ -29,7 +29,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Optional
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.guides.sections import GuideSections
@@ -227,6 +227,36 @@ class GuideCatalog:
             # No such heading: another page opens at its top.
             return GuideLink() if same_page else GuideLink(document=document)
         return GuideLink(document=document, section=place[0], heading=place[1])
+
+    def follow_beside(self, folder: str, path: str, href: str) -> GuideLink:
+        """Where the link ``href`` goes from a page in a folder BESIDE the root.
+
+        A sample's study guide, say: the samples ship beside the guides (``samples/`` next to
+        ``guidance/``, in the add-on as in the repo's ``docs/``), so its page reaches a guide by
+        the path it takes on disk: ``../../guidance/glossary/README.md#typing-box`` from
+        ``samples/<id>/guide.md``. A web link leaves for the browser as from any page; a link
+        that does not land inside this root goes nowhere.
+
+        Args:
+            folder: The name of the folder beside the root the page is in (``samples``).
+            path: The page's path inside that folder (``ankivocabulary/guide.md``).
+        """
+        if self.external(href):
+            return GuideLink(external=self.external(href))
+        parts = urlsplit(href.strip())
+        if parts.scheme or parts.netloc or not parts.path:
+            return GuideLink()
+        landed = posixpath.normpath(
+            posixpath.join(folder, posixpath.dirname(path), parts.path)
+        )
+        head, _, inside = landed.partition("/")
+        if head != self._root.name or not inside:
+            return GuideLink()
+        if parts.path.endswith("/"):
+            inside += "/"
+        # The same link read from a page at the root, so every rule of follow() applies to it.
+        at_root = GuideDocument(path=self.INDEX, directory=self._root)
+        return self.follow(at_root, urlunsplit(("", "", inside, "", parts.fragment)))
 
     def image(self, current: GuideDocument, source: str) -> Optional[Path]:
         """The image file ``source`` names on the page ``current``, or None.
