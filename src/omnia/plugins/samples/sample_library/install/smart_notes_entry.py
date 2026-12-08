@@ -37,12 +37,12 @@ from typing import Any
 # ``tests/plugins/samples/sample_library``.
 
 #: The collection-config key Smart Notes keeps its settings under
-#: (``smart_notes.integration.store.SmartNotesStore.KEY``).
+#: (``smart_notes.generation.records.store.SmartNotesStore.KEY``).
 SMART_NOTES_CONFIG_KEY = "omnia:smart_notes"
 #: The namespace a user tool's registry name lives in
-#: (``smart_notes.engine.tools.user.naming.USER_TOOL_PREFIX``).
+#: (``smart_notes.toolbox.user.naming.USER_TOOL_PREFIX``).
 USER_TOOL_PREFIX = "user:"
-#: A legal tool slug (``smart_notes.engine.tools.user.naming.SLUG_RE``) — also what keeps
+#: A legal tool slug (``smart_notes.toolbox.user.naming.SLUG_RE``) — also what keeps
 #: ``<slug>.py`` from escaping the tools folder.
 TOOL_SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$")
 

@@ -45,7 +45,7 @@ You add your first key, try it, and give one feature a model of its own.
 
 6. **Run models on this computer (optional).** On **Native runtimes**, press **Install omnia-infer**.
    - Its **Models** list then shows every model this computer can run, a tab per kind (**Text**,
-     **Image**, **Speech recognition**, **Voices**, **Sentence embedding**), each with a **CPU** /
+     **Image**, **Speech**, **Voices**, **Sentence embedding**), each with a **CPU** /
      **GPU** chip per mode; a greyed chip says why that mode cannot run here. Sizes of one model
      (such as Whisper's) share one card: pick the size on it.
    - **Prepare** the ones you will use (the button says what it downloads).
@@ -57,7 +57,7 @@ You add your first key, try it, and give one feature a model of its own.
 
 ### Try speech recognition
 
-Speech recognition starts with no provider chosen: pick one the first time, same as any other kind.
+Speech starts with no provider chosen: pick one the first time, same as any other kind.
 
 1. **Pick the engine.** On **Speech**, choose its **Provider** and **Model** as in step 3
    — a cloud key (OpenAI, Groq) or one of your own endpoints.

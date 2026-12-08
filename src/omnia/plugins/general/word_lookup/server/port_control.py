@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-#: The name it is published under (``core.services.lookup``).
+#: The name it is published under (``core.components.services.lookup``).
 CAPABILITY = "word_lookup.port"
 
 

@@ -17,7 +17,7 @@ models there, and use it like any other provider.
    ![Native runtimes: the Run AI models on this computer card, with Install omnia-infer](images/o01-install.png)
 
 2. **Read the model list.** Once it runs, **Models** lists every model this computer can run,
-   one kind at a time: pick a tab, **Text**, **Image**, **Speech recognition**, **Voices** or
+   one kind at a time: pick a tab, **Text**, **Image**, **Speech**, **Voices** or
    **Sentence embedding** (only kinds this computer can run have a tab). It opens on **Text**.
    - The first lines say what this computer is (its cores, memory and GPU) and the disk used by
      runtimes and model weights.

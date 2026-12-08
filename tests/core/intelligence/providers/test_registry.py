@@ -1,4 +1,4 @@
-"""Tests for the generic provider registry (``core.providers.registry``).
+"""Tests for the generic provider registry (``core.intelligence.providers.registry``).
 
 Two halves. The mechanics half drives a THROWAWAY registry, so the registration rules are
 covered without polluting ``LLM_REGISTRY``/``TTS_REGISTRY`` — which the sweep's set-equality
