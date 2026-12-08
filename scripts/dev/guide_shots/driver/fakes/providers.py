@@ -33,6 +33,7 @@ from omnia.core.intelligence.providers.llm.base import (
     PromptParts,
     StreamChunk,
 )
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.intelligence.providers.stt.base import (
     DetailedTranscript,
     STTProvider,
@@ -234,6 +235,11 @@ class CannedText(CannedProvider):
     """
 
     supports_tools = False
+
+    def context_window(self, model: str = "") -> ContextWindow:
+        """Unknown: the shadowed class would ask its server, and a shot never reaches one."""
+        del model
+        return ContextWindow()
 
     def generate_text(
         self,

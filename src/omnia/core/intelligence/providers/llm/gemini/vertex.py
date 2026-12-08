@@ -112,3 +112,8 @@ class GeminiVertexProvider(GeminiProvider):
 
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._token_source.token()}"}
+
+    def _model_url(self, model: str) -> str:
+        # Vertex's publisher-model resource carries no token limits, so asking would cost a
+        # token mint and a round trip for nothing: the published table answers instead.
+        return ""

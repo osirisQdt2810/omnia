@@ -17,6 +17,7 @@ from omnia.core.intelligence.providers.hub import ProviderHub
 from omnia.core.intelligence.providers.hub.usage import NullUsageRecorder
 from omnia.core.intelligence.providers.llm.base import LLMProvider, PromptParts
 from omnia.core.intelligence.providers.llm.chat import ChatMessage
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.system.native_runtimes import wakers
 from tests.core.intelligence.providers.hub.usage.test_recording import _TracingLLM
 
@@ -36,6 +37,7 @@ class _Waker:
 
 
 _CALLS = {
+    "context_window": lambda p: p.context_window("m"),
     "generate_text": lambda p: p.generate_text("hi"),
     "generate_text_with_usage": lambda p: p.generate_text_with_usage("hi"),
     "generate_cached_text": lambda p: p.generate_cached_text(PromptParts("a", "b")),
@@ -74,7 +76,7 @@ class TestRuntimeWakingLLMProvider:
         assert waker.seen == [0]  # woken before the wrapped provider was entered
         assert inner.entered == [method]
 
-    @pytest.mark.parametrize("method", sorted(_CALLS))
+    @pytest.mark.parametrize("method", sorted(set(_CALLS) - {"context_window"}))
     def test_a_refused_wake_sends_nothing(self, method):
         inner = _TracingLLM()
         waker = _Waker(inner, ProviderError("omnia-infer is stopped"))
@@ -83,6 +85,14 @@ class TestRuntimeWakingLLMProvider:
             _CALLS[method](RuntimeWakingLLMProvider(inner, waker))
 
         assert inner.entered == []
+
+    def test_a_refused_wake_reads_the_window_as_unknown_without_asking(self):
+        inner = _TracingLLM()
+        waker = _Waker(inner, ProviderError("omnia-infer is stopped"))
+
+        window = RuntimeWakingLLMProvider(inner, waker).context_window("m")
+
+        assert window == ContextWindow() and inner.entered == []
 
     def test_a_stream_wakes_only_when_it_is_read(self):
         inner = _TracingLLM()

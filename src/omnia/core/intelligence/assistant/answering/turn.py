@@ -36,6 +36,7 @@ from omnia.core.intelligence.assistant.reply import (
     ReplyKind,
 )
 from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.language.i18n import message_of
 
 #: Sections offered when there is no answer.
@@ -106,6 +107,16 @@ class AnswerTurn(ABC):
 
         Raises nothing a provider raises: a failure is a ``Final`` that says so.
         """
+
+    @staticmethod
+    def _window(llm: Any) -> ContextWindow:
+        """The answering model's context window; unknown when its provider cannot say.
+
+        Read on this worker thread: a provider may ask its server (once per process).
+        """
+        read = getattr(llm, "context_window", None)
+        window = read() if callable(read) else None
+        return window if isinstance(window, ContextWindow) else ContextWindow()
 
     # --- the ending every way shares ------------------------------------------------------
     def _audited(

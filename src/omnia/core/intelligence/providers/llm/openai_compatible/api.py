@@ -15,8 +15,12 @@ from omnia.core.intelligence.providers.llm.base import (
     StreamChunk,
 )
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.intelligence.providers.llm.openai_compatible.listed_model import (
     ListedModel,
+)
+from omnia.core.intelligence.providers.llm.openai_compatible.served_window import (
+    ServedWindow,
 )
 from omnia.core.intelligence.providers.llm.openai_compatible.stream_decoder import (
     ChatStreamDecoder,
@@ -467,6 +471,21 @@ class OpenAICompatibleProvider(LLMProvider):
             f"{require_base_url(self._base_url)}/models", headers=self._headers()
         )
         return ListedModel.from_listing(resp)
+
+    def context_window(self, model: str = "") -> ContextWindow:
+        """The window the server says it serves ``model`` with, else the published one.
+
+        Read once per process per server and model (:class:`ServedWindow`: the listing's
+        omnia-infer, vLLM or OpenRouter fields, else llama.cpp's ``/props``); never raises.
+        """
+        model = model or self._model
+        if not self._base_url:
+            return ContextWindow.published(model)
+        served = ServedWindow(self._http, self._base_url, self._headers())
+        window = self.windows.get(
+            ("openai_compatible", self._base_url, model), lambda: served.read(model)
+        )
+        return window if window.known else ContextWindow.published(model)
 
     def fetch_credit(self) -> Optional[dict]:
         """Return OpenRouter credit ``{total, used, remaining}``, else None (best-effort).

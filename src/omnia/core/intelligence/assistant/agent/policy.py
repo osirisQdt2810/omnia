@@ -12,23 +12,34 @@ defaults are sized for (ADR-070):
   conversation is estimated over :attr:`AgentPolicy.input_tokens`, no more tools are offered.
   So the last request is at most about 6,000 + 1,400 tokens (one round's results), and with
   a 500-token answer it fits omnia-infer's 8,192;
-* **answer**: one model call may write :meth:`AgentPolicy.answer_tokens`: what is left of
-  :attr:`AgentPolicy.context_tokens` after the conversation, within
-  [:attr:`AgentPolicy.min_tokens`, :attr:`AgentPolicy.max_tokens`]. A reasoning model thinks
+* **answer**: one model call may write :meth:`AgentPolicy.answer_tokens`: what is left of the
+  model's window after the conversation and :attr:`AgentPolicy.reserve_tokens`, at least
+  :attr:`AgentPolicy.min_tokens`, at most the model's own output limit and
+  :attr:`AgentPolicy.ceiling_tokens` (a brake on a model that loops). A reasoning model thinks
   inside the same budget: gemma-4-26b on vLLM, asked a three-part question with 500 tokens,
-  spent every one of them thinking and wrote no answer (it took 1,600 to 2,000). Near the end of
-  a long conversation the answer still gets 500, as before;
+  spent every one of them thinking and wrote no answer (it took 1,600 to 2,000). When the
+  window is unknown, it is assumed to be :attr:`AgentPolicy.context_tokens` and the answer
+  kept to :attr:`AgentPolicy.max_tokens` (ADR-081). Near the end of a long conversation the
+  answer still gets 500, as before;
 * **time**: past :attr:`AgentPolicy.timeout_s` seconds, no more tools are offered;
 * **tools**: only :attr:`AgentPolicy.allowed_tools` (all registered ones when None).
 
-Pure: stdlib only.
+**The model's window** (:class:`~omnia.core.intelligence.providers.llm.ContextWindow`): the sizes
+above are for 8,192 tokens. :meth:`AgentPolicy.within` fits them to the model's real window:
+a 4,096-token llama.cpp slot gets 0.43 of the conversation and of each round's results, so
+the answer keeps its floor; a 16K or larger window grows the conversation up to twice, never
+the results' sizes.
+
+Pure: no ``aqt``/``anki``.
 """
 
 from __future__ import annotations
 
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
+
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 
 
 @dataclass(frozen=True)
@@ -44,21 +55,61 @@ class AgentPolicy:
     input_tokens: int = 6000
     timeout_s: float = 120.0
     temperature: float = 0.2
-    #: The most one model call may write, its thinking included.
+    #: The most one model call may write, its thinking included, when the model's window is
+    #: unknown (ADR-081).
     max_tokens: int = 3000
+    #: The most one call may write whatever its window: a brake on a model that loops.
+    ceiling_tokens: int = 8192
     #: The least it may write, however long the conversation.
     min_tokens: int = 500
-    #: The context a request gets on omnia-infer, prompt and answer together.
+    #: The context assumed when the model's is unknown, prompt and answer together: the
+    #: smallest omnia-infer serves. Every size above is set for it.
     context_tokens: int = 8192
     #: Kept free of the context besides the conversation: the tools' schemas (about 900
     #: tokens for all seven) and the estimate's error.
     reserve_tokens: int = 1000
     allowed_tools: Optional[frozenset[str]] = None
 
-    def answer_tokens(self, prompt_tokens: int) -> int:
-        """What one call may write after a conversation of about ``prompt_tokens``."""
-        room = self.context_tokens - prompt_tokens - self.reserve_tokens
-        return max(self.min_tokens, min(self.max_tokens, room))
+    def answer_tokens(
+        self, prompt_tokens: int, window: Optional[ContextWindow] = None
+    ) -> int:
+        """What one call may write after a conversation of about ``prompt_tokens``.
+
+        ``window`` is the model's (None or unknown: :attr:`context_tokens` is assumed, and
+        the answer kept within [:attr:`min_tokens`, :attr:`max_tokens`], ADR-081). A known
+        window gives ``min(window - prompt - reserve, its output limit, ceiling)``, at least
+        :attr:`min_tokens`; the model's own output limit wins even over that floor, since the
+        server refuses more.
+        """
+        window = window or ContextWindow()
+        context, most = self.context_tokens, self.max_tokens
+        if window.known:
+            context, most = window.context_tokens, self.ceiling_tokens
+        room = context - prompt_tokens - self.reserve_tokens
+        tokens = max(self.min_tokens, min(most, room))
+        if window.max_output_tokens:
+            tokens = min(tokens, window.max_output_tokens)
+        return tokens
+
+    def within(self, window: Optional[ContextWindow]) -> AgentPolicy:
+        """This policy's sizes fitted to the model's ``window`` (see the module docstring).
+
+        The conversation's size grows and shrinks with the window
+        (:meth:`ContextWindow.scale`, taking :attr:`reserve_tokens` off both); each
+        observation's and each round's size only shrink. Unknown: this policy, unchanged.
+        """
+        scale = (window or ContextWindow()).scale(
+            self.context_tokens, self.reserve_tokens
+        )
+        if scale == 1.0:
+            return self
+        cut = min(1.0, scale)
+        return replace(
+            self,
+            input_tokens=int(self.input_tokens * scale),
+            observation_chars=int(self.observation_chars * cut),
+            round_chars=int(self.round_chars * cut),
+        )
 
     def allows(self, name: str) -> bool:
         """Whether the tool called ``name`` may be offered and run."""
