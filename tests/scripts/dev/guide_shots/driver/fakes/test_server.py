@@ -79,6 +79,28 @@ class TestTheCannedServer:
 
         assert {item["id"] for item in listed["data"]} >= {"whisper-small"}
 
+    def test_a_model_whose_runtime_is_not_prepared_is_not_offered(self):
+        # Native runtimes lists it with Prepare; no endpoint's list or picker does.
+        server = CannedServer()
+        listed = server.answer("GET", "/v1/models")
+
+        assert "gemma-2-2b-it" not in [
+            m.id for m in _caps(server).offered("cpu", "text")
+        ]
+        assert "gemma-2-2b-it" not in {item["id"] for item in listed["data"]}
+
+    def test_a_preparing_job_shows_its_runtime_preparing(self):
+        server = CannedServer()
+        server._job = "preparing"
+
+        (found,) = server.answer("GET", "/admin/jobs")
+        listing = Codec.decode(LibraryListing, server.answer("GET", "/admin/models"))
+        llama = next(m for m in listing.models if m.id == "llama-3.2-3b-instruct")
+
+        assert Codec.decode(Job, found).kind == "prepare"
+        assert JobStatus.read(Codec.decode(Job, found)).running
+        assert {state.env for state in llama.modes.values()} == {"preparing"}
+
     def test_a_request_anywhere_else_fails_as_if_offline(self):
         request = urllib.request.Request("https://api.example.com/v1/chat/completions")
 

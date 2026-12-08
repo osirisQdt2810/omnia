@@ -5,13 +5,13 @@
       "key": "ontime",
       "note_type": "Basic",
       "fields": {"Front": "meticulous", "Back": "showing great attention to detail"},
-      "overdue": [3, 1]
+      "memory": {"stability": 2.5, "recall": 0.9}
     },
     {
       "key": "late",
       "note_type": "Basic",
       "fields": {"Front": "reluctant", "Back": "unwilling and hesitant"},
-      "overdue": [4, 4]
+      "memory": {"stability": 10, "recall": 0.6445, "difficulty": 8}
     }
   ],
   "config": {"display_interval": {"show_interval": true}},

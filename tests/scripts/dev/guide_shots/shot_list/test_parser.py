@@ -356,6 +356,23 @@ class TestTheAnkiWindows:
         assert [step.action for step in shot.steps] == ["select", "context_menu"]
         assert shot.crop.region is Region.OPENED
 
+    def test_the_browser_table_can_be_widened(self):
+        shot = _shot(
+            id="01-a",
+            surface="browser",
+            cards=["a"],
+            steps=[{"do": "table_width", "px": 560}],
+        )
+
+        assert shot.steps[0].arg("px") == 560
+        _refused_shot(
+            "table_width",
+            id="01-b",
+            surface="reviewer",
+            cards=["a"],
+            steps=[{"do": "table_width", "px": 560}],
+        )
+
     def test_a_selection_names_notes_of_the_list(self):
         steps = [{"do": "select", "cards": ["zz"]}]
         _refused_shot(
