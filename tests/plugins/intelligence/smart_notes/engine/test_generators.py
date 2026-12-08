@@ -67,6 +67,13 @@ class TestASoundFieldOnInherit:
         assert hub.voice.calls == [("xin chào", None, None)]  # its model's own voice
         assert hub.auto == []  # no language detected, no map read
 
+    def test_its_voice_fixes_the_language_as_a_pinned_one_does(self):
+        hub = _Hub(AIChoice("custom:box", "kokoro-82m", "gpu", voice="af_heart"))
+
+        _speak(hub, language="vi")
+
+        assert hub.voice.calls == [("xin chào", None, "af_heart")]
+
     def test_on_omnias_default_speaks_with_the_default_provider(self):
         hub = _Hub(AIChoice())
 
