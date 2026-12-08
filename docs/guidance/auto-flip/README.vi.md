@@ -4,6 +4,8 @@
 
 Auto Flip tự lật thẻ và bấm **Good** giúp bạn sau một khoảng chờ.
 
+Bản cải tiến của add-on [Automatically flip cards 2](https://ankiweb.net/shared/info/1226543617).
+
 Bạn ôn một deck luyện nghe, rảnh tay:
 
 1. **Đặt hai khoảng chờ.** Bật Auto Flip. Trên trang của nó, đặt **Câu hỏi hiện trong** và
