@@ -51,11 +51,15 @@ _SECTIONS = {
     ),
 }
 #: A tab is read without scrolling much: at most this many non-blank source lines (How to use,
-#: with its screenshots, gets more).
-_FLOW_LINES = 45
+#: with its screenshots, the table of the cards a note makes and a timeline, gets more).
+_FLOW_LINES = 75
+#: How to use walks through every card a note can make, one step (and one screenshot) each.
+_MAX_STEPS = 9
 _TAB_LINES = 30
 _STEP = re.compile(r"^\d+\. \*\*", re.M)
 _IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
+#: A link (not a picture) and its target.
+_LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 
 
 @pytest.fixture(scope="module")
@@ -303,7 +307,7 @@ class TestTheShippedLibrary:
 
         # How to use: numbered steps, one screenshot each, at most one second flow
         steps = _STEP.findall(flow)
-        assert 3 <= len(steps) <= 7, len(steps)
+        assert 3 <= len(steps) <= _MAX_STEPS, len(steps)
         assert len(_IMAGE.findall(flow)) == len(steps)
         assert flow.count("\n### ") <= 1
         assert _body_lines(flow) <= _FLOW_LINES, _body_lines(flow)
@@ -366,6 +370,29 @@ class TestTheShippedLibrary:
 
         for grader in _GRADERS:
             assert f"**{grader}" in first, grader
+
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_every_link_opens_a_guide_page_at_its_heading(
+        self, catalog, sample_id, language
+    ):
+        # The settings window reads a study guide's links from the samples' folder, beside the
+        # guides: a term or a feature guide opens in place, on the heading its anchor names.
+        from omnia.core.language.guides import GuideCatalog, GuideSections
+
+        guides = GuideCatalog(REPO_ROOT / "docs" / "guidance")
+        sample = catalog.get(sample_id)
+        page = f"{sample_id}/{sample.manifest.guide_files[language]}"
+        for href in _LINK.findall(sample.guide_in(language)):
+            link = guides.follow_beside(SHIPPED.name, page, href)
+            assert link.document is not None, (page, href)
+            anchor = href.partition("#")[2]
+            if anchor:
+                found = [
+                    GuideSections.find(link.document.texts[code], anchor)
+                    for code in link.document.languages
+                ]
+                assert (link.section, link.heading) in found, (page, href)
 
     def test_the_vietnamese_guide_keeps_the_card_names_and_the_numbers(self, catalog):
         guide = catalog.get("ankivocabulary").guide_in("vi")
