@@ -254,6 +254,7 @@ class TestAProviderNoLongerOffered:
             "out.push({shown: picked(p), providers: options(p, 0), value: p.value(),"
             " source: p.source(), told: told});",
         )
+        # Shown as Omnia's default; the stored pair is what the page reads until a pick.
         assert state == {
             "shown": ["Omnia’s default — x"],
             "providers": [
@@ -262,7 +263,7 @@ class TestAProviderNoLongerOffered:
                 "openai",
                 "google_translate",
             ],
-            "value": {"provider": "", "model": ""},
+            "value": {"provider": "custom:gone", "model": "whisper-x"},
             "source": "inherit",
             "told": [],
         }
@@ -277,6 +278,27 @@ class TestAProviderNoLongerOffered:
             "shown": ["faster_whisper", "small"],
             "providers": ["faster_whisper", "openai", "google_translate"],
             "told": [],
+        }
+
+    def test_drawing_it_never_changes_the_stored_choice(self, run_in_page):
+        # A form reads every picker's value on any save: merely showing a stored choice the
+        # picker does not list must hand back that very choice (ADR-010), mode included.
+        (state,) = _run(
+            run_in_page,
+            "const p = draw(SOURCES, {provider: 'faster_whisper_gone', model: 'small.en',"
+            " mode: 'gpu'});"
+            "const drawn = p.value();"
+            "selects(p)[1].children.forEach(function (o) { o.selected = false; });"
+            "pick(p, 1, 'medium');"
+            "out.push({drawn: drawn, picked: p.value()});",
+        )
+        assert state == {
+            "drawn": {
+                "provider": "faster_whisper_gone",
+                "model": "small.en",
+                "mode": "gpu",
+            },
+            "picked": {"provider": "faster_whisper", "model": "medium"},
         }
 
 

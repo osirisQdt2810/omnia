@@ -373,14 +373,16 @@
     const note = el.querySelector(".sn-key-server-note");
     const actions = el.querySelector(".sn-key-server-actions");
     const idle = el.querySelector(".sn-key-idle");
-    // Usable again after an answer, unless no model of the card runs on the GPU.
-    const off = !!el.querySelector(".sn-key-server.sn-key-server-off");
-    ["sn-key-stop-gpu", "sn-key-idle-apply"].forEach(function (cls) {
-      const button = el.querySelector("." + cls);
-      if (button) {
-        button.disabled = off;
-      }
-    });
+    // Usable again after an answer: Stop unless nothing is loaded on the GPU, Apply unless the
+    // card may not change the server's settings (04-omnia-infer.js, gpuRowFollows).
+    const stop = el.querySelector(".sn-key-stop-gpu");
+    if (stop) {
+      stop.disabled = !!el._gpuStopOff;
+    }
+    const apply = el.querySelector(".sn-key-idle-apply");
+    if (apply) {
+      apply.disabled = !!el._serverSettingsOff;
+    }
     const say = function (text, state) {
       if (note) {
         note.className = "sn-key-models-note sn-key-server-note" + (state ? " " + state : "");

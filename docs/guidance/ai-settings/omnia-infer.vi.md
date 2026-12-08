@@ -73,9 +73,10 @@ dùng như mọi nhà cung cấp khác.
    thêm thư viện GPU, một lần.
 2. **Bấm GPU** trên dòng của model trong thẻ ở **🔑 Key**, chọn nó, rồi **Lưu**.
    - Các dòng khác giữ chế độ của chúng: văn bản trên GPU và giọng nói trên CPU chạy song song.
-   - Dòng **GPU** (**■ Dừng GPU ngay**, **Tự dừng sau**) chỉ dùng được khi có model đang được nạp trên
-     GPU, và ghi đó là model nào (**Đang trên GPU: …**). Nếu không, nó bị làm mờ và ghi **GPU rảnh —
-     không có gì được nạp**. **■ Dừng GPU ngay** chỉ dừng các model trên GPU.
+   - Trên dòng **GPU**, **■ Dừng GPU ngay** chỉ dùng được khi có model đang được nạp trên GPU, và dòng
+     ghi đó là model nào (**Đang trên GPU: …**); nếu không, nút bị làm mờ và dòng ghi **GPU rảnh —
+     không có gì được nạp**. Nút chỉ dừng các model trên GPU. **Tự dừng sau** đổi được bất cứ lúc nào
+     với admin key, hoặc trên omnia-infer của chính máy này.
 
 ### Giải phóng dung lượng
 

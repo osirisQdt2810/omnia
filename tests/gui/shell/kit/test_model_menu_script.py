@@ -356,7 +356,8 @@ class TestNestedLevels:
                 "openai",
                 "gpu",
             ],
-            "value": {"provider": "", "model": ""},
+            # Only shown as Omnia's default: the stored pair stays what the page reads.
+            "value": {"provider": "custom:gone", "model": "tiny"},
             "saved": 0,
             "told": [],
         }
