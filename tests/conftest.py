@@ -617,11 +617,17 @@ class FakeTTSProvider(_TTSProvider):
 
 
 def _real_config_dir() -> Path:
-    # The add-on's LIVE config now lives under user_files/config (ADR-006 — preserved across
-    # Anki updates); that's where the running add-on writes providers.toml + .secrets, so the
-    # real-provider integration tests read their credentials from there. (This dir is gitignored,
-    # so building a repo over it never pollutes the tracked tree with seeded live *.toml.)
-    return REPO_ROOT / "user_files" / "config"
+    # The add-on's LIVE config lives under the INSTALLED add-on's user_files/config (ADR-006 —
+    # preserved across Anki updates), not under this checkout: scripts.packaging.install_addon
+    # creates user_files as a REAL directory inside the assembled addons21/omnia folder (so it
+    # survives a re-link from any checkout), never a symlink back to the repo. A repo-root
+    # user_files/config some checkouts still carry is a stale manual copy that drifts from the
+    # live one (wrong active provider, rotated keys) — reading it silently sent real calls to
+    # the wrong provider with a stale key. Resolve the actual Anki profile instead (``ANKI_BASE``
+    # wins, same as the installer); set ``OMNIA_TEST_CONFIG`` to use neither.
+    from scripts.packaging.anki_folders import AnkiFolders
+
+    return AnkiFolders.addons() / "omnia" / "user_files" / "config"
 
 
 def llm_sub_has_credentials(provider: str, sub) -> bool:
