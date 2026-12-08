@@ -38,7 +38,7 @@ class FrameHost:
             draws once that page is there (Smart Notes' link to a tab of the AI settings);
             None where the page is a window of its own, which then opens the other window.
         show_guide_link: Follows a guide link of the page, given the guide page it is read from
-            and the link (Memory Stages' term ``../glossary/README.md#stage``): the page it
+            and the link (Memory Stages' term ``terms.md#stage``): the page it
             leads to is read over the page's pane, on the tab and heading it names, with the
             way back to the page, as a guide's own link is; None where the page is a window of
             its own, which then opens a guide window.

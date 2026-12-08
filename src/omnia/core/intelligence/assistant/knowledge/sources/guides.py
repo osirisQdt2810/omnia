@@ -19,12 +19,14 @@ from omnia.core.language.i18n import LANGUAGE_CODES
 
 logger = get_logger("assistant")
 
-#: A link to a glossary term (``[typing box](../glossary/README.md#typing-box)``; from a
-#: sample's study guide, ``../../guidance/glossary/…``), or to a heading of the same page (the
-#: glossary's own ``[card](#card)``): read as its words.
+#: A link to a term: in the glossary (``[typing box](../glossary/README.md#typing-box)``; from a
+#: sample's study guide, ``../../guidance/glossary/…``), on a feature's own terms page
+#: (``[stage](../memory-stages/terms.md#stage)``, or ``terms.md#stage`` beside it), or a heading of
+#: the same page (the glossary's own ``[card](#card)``): read as its words.
 _TERM_LINK = re.compile(
-    rf"(?<!!)\[([^\[\]]*)\]\((?:(?:\.\./)*(?:guidance/)?{GuideCatalog.GLOSSARY}/[^)\s]*"
-    r"|#[^)\s]*)\)"
+    rf"(?<!!)\[([^\[\]]*)\]\((?:(?:\.\./)*(?:guidance/)?"
+    rf"(?:{GuideCatalog.GLOSSARY}/|[a-z0-9-]+/{GuideCatalog.TERMS}\.)[^)\s]*"
+    rf"|{GuideCatalog.TERMS}\.[^)\s]*|#[^)\s]*)\)"
 )
 #: Where a ``###`` entry starts (a glossary term, a sub-step): a passage keeps one together.
 _ENTRY = re.compile(r"\n(?=### )")
@@ -57,9 +59,22 @@ class GuideSource:
             document = self._catalog.document(rel)
             if document is None:
                 continue
-            key = PurePosixPath(rel).parts[0] if "/" in rel else ""
-            found.extend(self.cut(document, kind="guide", key=key))
+            found.extend(self.cut(document, kind="guide", key=self.key_of(rel)))
         return found
+
+    @staticmethod
+    def key_of(rel: str) -> str:
+        """The topic a page is indexed under: its guide's folder, or the glossary's for terms.
+
+        A feature's own terms page (``memory-stages/terms.md``) is read as part of Omnia's terms,
+        as the shared glossary is, not as the feature's guide: a question that names the feature
+        is answered from its guide first (the picker reserves the named topic's best piece), and
+        a term, dense with the feature's words, would otherwise take that place.
+        """
+        path = PurePosixPath(rel)
+        if path.name.split(".", 1)[0] == GuideCatalog.TERMS:
+            return GuideCatalog.GLOSSARY
+        return path.parts[0] if len(path.parts) > 1 else ""
 
     def fingerprint(self) -> str:
         """What changes when a page is added, removed or edited (paths, sizes, mtimes)."""

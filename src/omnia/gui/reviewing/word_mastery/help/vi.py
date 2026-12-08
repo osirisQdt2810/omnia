@@ -22,7 +22,7 @@ _SETTINGS = {
         label="Giai đoạn usage: stability tối thiểu",
         what=_md("""
             Mức [stability](../glossary/README.md#fsrs-stability-and-retrievability) (độ bền trí nhớ) nhỏ nhất mà một thẻ cần có để
-            chuyển từ [giai đoạn](../glossary/README.md#stage) **meaning** lên giai đoạn **usage**.
+            chuyển từ [giai đoạn](terms.md#stage) **meaning** lên giai đoạn **usage**.
 
             Stability là số ngày [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) dự đoán cho tới khi khả năng bạn nhớ ra thẻ
             giảm xuống 90 %. Đây là một trong hai điều kiện để lên usage: thẻ còn cần
@@ -57,7 +57,7 @@ _SETTINGS = {
         label="Giai đoạn usage: khả năng nhớ tối thiểu",
         what=_md("""
             Khả năng nhớ ra thẻ **ngay lúc này** nhỏ nhất
-            ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability), R) mà thẻ cần để ở [giai đoạn](../glossary/README.md#stage)
+            ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability), R) mà thẻ cần để ở [giai đoạn](terms.md#stage)
             **usage**. Điều kiện còn lại là
             [Giai đoạn usage: stability tối thiểu](setting:usage_stability_days).
 
@@ -96,7 +96,7 @@ _SETTINGS = {
         label="Giai đoạn transfer: stability tối thiểu",
         what=_md("""
             Mức [stability](../glossary/README.md#fsrs-stability-and-retrievability) nhỏ nhất để thẻ lên **transfer**,
-            [giai đoạn](../glossary/README.md#stage) cao nhất: bạn đã thuộc từ, card template có thể dùng những câu hỏi
+            [giai đoạn](terms.md#stage) cao nhất: bạn đã thuộc từ, card template có thể dùng những câu hỏi
             khó nhất (ngữ cảnh mới, các từ liên quan, tự đặt câu với từ). Điều kiện còn lại là
             [Giai đoạn transfer: khả năng nhớ tối thiểu](setting:transfer_retrievability).
             """),
@@ -121,7 +121,7 @@ _SETTINGS = {
         label="Giai đoạn transfer: khả năng nhớ tối thiểu",
         what=_md("""
             Khả năng nhớ ra thẻ ngay lúc này ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) nhỏ nhất
-            để ở [giai đoạn](../glossary/README.md#stage) **transfer**, đi cùng
+            để ở [giai đoạn](terms.md#stage) **transfer**, đi cùng
             [Giai đoạn transfer: stability tối thiểu](setting:transfer_stability_days).
             """),
         effect=_md("""
@@ -149,8 +149,8 @@ _SETTINGS = {
     "hysteresis_margin": SettingHelp(
         label="Biên độ đổi giai đoạn",
         what=_md("""
-            Một vùng đệm nhỏ quanh hai ngưỡng khả năng nhớ ([hysteresis](../glossary/README.md#stage-change-margin)), để
-            thẻ lơ lửng gần ngưỡng không đổi [giai đoạn](../glossary/README.md#stage) qua lại cách ngày. Vùng đệm
+            Một vùng đệm nhỏ quanh hai ngưỡng khả năng nhớ ([hysteresis](terms.md#stage-change-margin)), để
+            thẻ lơ lửng gần ngưỡng không đổi [giai đoạn](terms.md#stage) qua lại cách ngày. Vùng đệm
             tính từ giai đoạn thẻ đã hiện **lần cuối bạn trả lời nó**:
 
             - để **lên** giai đoạn cao hơn, R phải đạt ngưỡng **cộng** biên độ;
@@ -166,7 +166,7 @@ _SETTINGS = {
             [note type](../glossary/README.md#note-type) bạn đã thêm, và chỉ khi
             [Báo giai đoạn cho card template](setting:expose_to_templates) đang bật. Các thẻ khác luôn
             dùng ngưỡng gốc. Biên độ không ảnh hưởng đến điều kiện stability hay
-            [dạng câu hỏi](../glossary/README.md#question-format).
+            [dạng câu hỏi](terms.md#question-format).
             """),
         example=_md("""
             Với mặc định (usage 80 %, transfer 85 %, biên độ 3 điểm):
@@ -187,7 +187,7 @@ _SETTINGS = {
         label="Hạ một giai đoạn khi khả năng nhớ dưới",
         what=_md("""
             Một lưới an toàn dựa trên khả năng nhớ ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)): khi
-            R tụt dưới giá trị này, thẻ bị hạ **một** [giai đoạn](../glossary/README.md#stage) so với mức nó lẽ
+            R tụt dưới giá trị này, thẻ bị hạ **một** [giai đoạn](terms.md#stage) so với mức nó lẽ
             ra đạt được (transfer → usage, usage → meaning).
             """),
         effect=_md("""
@@ -211,7 +211,7 @@ _SETTINGS = {
         label="Về lại meaning khi khả năng nhớ dưới",
         what=_md("""
             Lưới an toàn cuối cùng: khi khả năng nhớ ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability))
-            tụt dưới giá trị này, thẻ quay thẳng về [giai đoạn](../glossary/README.md#stage) **meaning**, bất kể
+            tụt dưới giá trị này, thẻ quay thẳng về [giai đoạn](terms.md#stage) **meaning**, bất kể
             stability.
             """),
         effect=_md("""
@@ -233,7 +233,7 @@ _SETTINGS = {
     "cued_from": SettingHelp(
         label="Hỏi có gợi ý từ khả năng nhớ",
         what=_md("""
-            Ngưỡng đầu tiên trong hai ngưỡng [dạng câu hỏi](../glossary/README.md#question-format), đọc từ khả
+            Ngưỡng đầu tiên trong hai ngưỡng [dạng câu hỏi](terms.md#question-format), đọc từ khả
             năng nhớ ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) của thẻ đang hiện:
 
             - dưới giá trị này: **choice**, chọn đáp án trong vài phương án (một cú bấm, biết
@@ -243,7 +243,7 @@ _SETTINGS = {
               án).
 
             Card template tự quyết định mỗi dạng trông thế nào; Memory Stages chỉ báo cho nó dạng nào
-            ([window.omniaMastery](../glossary/README.md#windowomniamastery)).
+            ([window.omniaMastery](terms.md#windowomniamastery)).
             """),
         effect=_md("""
             Thẻ mới, thẻ learning / relearning và thẻ vừa quên hôm nay luôn được hỏi dạng
@@ -265,7 +265,7 @@ _SETTINGS = {
     "produce_from": SettingHelp(
         label="Tự nhớ ra từ khả năng nhớ",
         what=_md("""
-            Ngưỡng thứ hai của [dạng câu hỏi](../glossary/README.md#question-format): từ mức khả năng nhớ
+            Ngưỡng thứ hai của [dạng câu hỏi](terms.md#question-format): từ mức khả năng nhớ
             ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) này trở lên, thẻ được hỏi dạng
             **produce**, tự gõ hoặc tự nói ra, không gợi ý.
             """),
@@ -293,18 +293,18 @@ _SETTINGS = {
     "unlock_stability_days": SettingHelp(
         label="Mở khóa thẻ quan hệ: stability của từ tối thiểu",
         what=_md("""
-            Các [thẻ quan hệ](../glossary/README.md#relation-card) của một từ (đồng nghĩa, trái nghĩa, word
-            family, phrasal verb) bị [khóa](../glossary/README.md#lock-and-unlock) cho tới khi từ đó đã vững. Vững nghĩa
+            Các [thẻ quan hệ](terms.md#relation-card) của một từ (đồng nghĩa, trái nghĩa, word
+            family, phrasal verb) bị [khóa](terms.md#lock-and-unlock) cho tới khi từ đó đã vững. Vững nghĩa
             là đủ cả ba điều:
 
-            - [độ vững của từ](../glossary/README.md#word-strength) có [stability](../glossary/README.md#fsrs-stability-and-retrievability) ít nhất bằng
+            - [độ vững của từ](terms.md#word-strength) có [stability](../glossary/README.md#fsrs-stability-and-retrievability) ít nhất bằng
               số ngày này;
             - khả năng nhớ của nó ít nhất bằng
               [Mở khóa thẻ quan hệ: khả năng nhớ của từ tối thiểu](setting:unlock_retrievability);
             - không thẻ nào được xét đang learning / relearning hay bị quên hôm nay.
 
-            Từ được đánh giá theo [thẻ truth](../glossary/README.md#truth-card) khi thẻ đó đã được ôn, trước đó
-            theo [thẻ core](../glossary/README.md#core-card) yếu nhất.
+            Từ được đánh giá theo [thẻ truth](terms.md#truth-card) khi thẻ đó đã được ôn, trước đó
+            theo [thẻ core](terms.md#core-card) yếu nhất.
             """),
         effect=_md("""
             - **Cao hơn**: thẻ quan hệ đến muộn hơn, chỉ cho những từ bạn đã thuộc kỹ.
@@ -312,8 +312,8 @@ _SETTINGS = {
 
             Chỉ áp dụng cho các [note type](../glossary/README.md#note-type) bạn đã thêm và có card template đặt vai
             trò Relation. Khi thẻ quan hệ của một từ đã được mở thì không bao giờ bị khóa lại;
-            những ngày từ lung lay, chúng được [tạm giữ lại](../glossary/README.md#hold-back) thay vào đó. Việc
-            mở khóa diễn ra trong một [lần kiểm tra](../glossary/README.md#relation-check), trong giới hạn
+            những ngày từ lung lay, chúng được [tạm giữ lại](terms.md#hold-back) thay vào đó. Việc
+            mở khóa diễn ra trong một [lần kiểm tra](terms.md#relation-check), trong giới hạn
             [số từ mỗi ngày](setting:daily_unlock_cap).
             """),
         example=_md("""
@@ -327,8 +327,8 @@ _SETTINGS = {
         label="Mở khóa thẻ quan hệ: khả năng nhớ của từ tối thiểu",
         what=_md("""
             Khả năng nhớ ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) mà
-            [độ vững của từ](../glossary/README.md#word-strength) phải đạt trước khi các
-            [thẻ quan hệ](../glossary/README.md#relation-card) của nó được [mở khóa](../glossary/README.md#lock-and-unlock), cùng với
+            [độ vững của từ](terms.md#word-strength) phải đạt trước khi các
+            [thẻ quan hệ](terms.md#relation-card) của nó được [mở khóa](terms.md#lock-and-unlock), cùng với
             [Mở khóa thẻ quan hệ: stability của từ tối thiểu](setting:unlock_stability_days).
             """),
         effect=_md("""
@@ -348,7 +348,7 @@ _SETTINGS = {
     "release_to_front": SettingHelp(
         label="Card vừa mở được học trước",
         what=_md("""
-            Khi [relation card](../glossary/README.md#relation-card) của một từ được [mở khoá](../glossary/README.md#lock-and-unlock), card
+            Khi [relation card](terms.md#relation-card) của một từ được [mở khoá](terms.md#lock-and-unlock), card
             đó được đưa lên đầu hàng đợi card mới thay vì nằm ở cuối.
             """),
         effect=_md("""
@@ -366,14 +366,14 @@ _SETTINGS = {
     "daily_unlock_cap": SettingHelp(
         label="Số từ mở khóa mỗi ngày",
         what=_md("""
-            Mỗi ngày tối đa chừng này từ được [mở khóa](../glossary/README.md#lock-and-unlock)
-            [thẻ quan hệ](../glossary/README.md#relation-card), từ vững nhất trước ([stability](../glossary/README.md#fsrs-stability-and-retrievability)
+            Mỗi ngày tối đa chừng này từ được [mở khóa](terms.md#lock-and-unlock)
+            [thẻ quan hệ](terms.md#relation-card), từ vững nhất trước ([stability](../glossary/README.md#fsrs-stability-and-retrievability)
             cao nhất, rồi đến khả năng nhớ cao nhất). "Ngày" là ngày của bộ sưu tập Anki, giống
             nhau trên mọi máy đồng bộ, và số đếm vẫn giữ sau khi khởi động lại. Đặt 0 thì không
             mở thêm từ nào.
             """),
         effect=_md("""
-            Nó ngăn [lần kiểm tra](../glossary/README.md#relation-check) đầu tiên trên một bộ sưu tập lớn làm ngập hàng
+            Nó ngăn [lần kiểm tra](terms.md#relation-check) đầu tiên trên một bộ sưu tập lớn làm ngập hàng
             thẻ mới của bạn: mỗi thẻ được mở đến như một thẻ mới, cộng thêm vào số từ mới thường
             ngày (giới hạn thẻ mới / ngày của deck vẫn áp dụng). Những từ đã sẵn sàng nhưng vượt
             giới hạn thì vẫn khóa và chờ đến ngày sau.
@@ -392,10 +392,10 @@ _SETTINGS = {
         label="Tạm giữ thẻ quan hệ khi khả năng nhớ dưới",
         what=_md("""
             Với từ đã được mở thẻ quan hệ: vào ngày từ đó lung lay, các
-            [thẻ quan hệ](../glossary/README.md#relation-card) đến hạn hôm nay của nó được
-            [tạm giữ lại](../glossary/README.md#hold-back), tức bị [bury](../glossary/README.md#buried) tới ngày mai. Lung lay nghĩa
+            [thẻ quan hệ](terms.md#relation-card) đến hạn hôm nay của nó được
+            [tạm giữ lại](terms.md#hold-back), tức bị [bury](../glossary/README.md#buried) tới ngày mai. Lung lay nghĩa
             là khả năng nhớ ([retrievability](../glossary/README.md#fsrs-stability-and-retrievability)) của
-            [từ](../glossary/README.md#word-strength) thấp hơn giá trị này, hoặc một thẻ của nó đang learning /
+            [từ](terms.md#word-strength) thấp hơn giá trị này, hoặc một thẻ của nó đang learning /
             relearning, hoặc bạn vừa quên một thẻ của nó hôm nay ([lapse](../glossary/README.md#lapse)).
             """),
         effect=_md("""
@@ -419,7 +419,7 @@ _SETTINGS = {
         label="Trả lời chậm khi quá",
         what=_md("""
             Dành cho [card template](../glossary/README.md#card-template) tự chạy bài kiểm tra nhỏ và báo kết quả
-            ([điểm từ card template](../glossary/README.md#quiz-score)): câu trả lời đúng hết nhưng mất lâu hơn
+            ([điểm từ card template](terms.md#quiz-score)): câu trả lời đúng hết nhưng mất lâu hơn
             mức này được chấm **Hard** thay vì **Good**. Đặt 0: tốc độ không bao giờ tính.
             """),
         effect=_md("""
@@ -433,7 +433,7 @@ _SETTINGS = {
 
             Không bao giờ là Easy: bài kiểm tra trong card template cùng lắm là bài nhận diện. Mức chấm
             này thay cho nút trả lời được bấm tiếp theo, kể cả nút Good mà
-            [Auto Flip](../glossary/README.md#auto-flip) bấm theo giờ, và FSRS học từ nó
+            [Auto Flip](../auto-flip/README.md) bấm theo giờ, và FSRS học từ nó
             ([stability](../glossary/README.md#fsrs-stability-and-retrievability) tăng ít hơn sau Hard so với Good). Thẻ có card template không
             báo gì thì được chấm như bình thường.
             """),
@@ -448,8 +448,8 @@ _SETTINGS = {
         label="Báo giai đoạn cho card template",
         what=_md("""
             Đưa cho [card template](../glossary/README.md#card-template) của bạn
-            [window.omniaMastery](../glossary/README.md#windowomniamastery) ở cả hai mặt thẻ: [giai đoạn](../glossary/README.md#stage),
-            [dạng câu hỏi](../glossary/README.md#question-format), khả năng nhớ và stability của thẻ, cùng giai
+            [window.omniaMastery](terms.md#windowomniamastery) ở cả hai mặt thẻ: [giai đoạn](terms.md#stage),
+            [dạng câu hỏi](terms.md#question-format), khả năng nhớ và stability của thẻ, cùng giai
             đoạn và khả năng nhớ của cả từ.
             """),
         effect=_md("""
@@ -471,13 +471,13 @@ _SETTINGS = {
         label="Field đáp án",
         what=_md("""
             Field của [note type](../glossary/README.md#note-type) này chứa thứ bạn phải nhớ ra: từ, cụm động
-            từ, công thức. Chọn field này là bật [khung hỏi đáp](../glossary/README.md#answer-overlay) cho note
+            từ, công thức. Chọn field này là bật [khung hỏi đáp](terms.md#answer-overlay) cho note
             type đó: Memory Stages tự đặt câu hỏi, [card template](../glossary/README.md#card-template) của bạn không
             cần sửa gì.
             """),
         effect=_md("""
-            Ở mặt câu hỏi của các thẻ [core](../glossary/README.md#core-card) và [truth](../glossary/README.md#truth-card), một
-            khung hiện ra dưới thẻ, theo [dạng câu hỏi](../glossary/README.md#question-format) thẻ đang tới lượt:
+            Ở mặt câu hỏi của các thẻ [core](terms.md#core-card) và [truth](terms.md#truth-card), một
+            khung hiện ra dưới thẻ, theo [dạng câu hỏi](terms.md#question-format) thẻ đang tới lượt:
 
             - **choice**: nội dung field này cùng ba đáp án sai, dạng nút bấm;
             - **cued**: một gợi ý, rồi một nút để lật thẻ;
@@ -500,7 +500,7 @@ _SETTINGS = {
         label="Field gợi ý",
         what=_md("""
             Không bắt buộc. Field được hiện làm gợi ý khi thẻ được hỏi dạng
-            [cued](../glossary/README.md#question-format): một bản dịch, một định nghĩa, chữ cái đầu.
+            [cued](terms.md#question-format): một bản dịch, một định nghĩa, chữ cái đầu.
             """),
         effect=_md("""
             **(không chọn)**, hoặc note có field này trống: gợi ý là chữ cái đầu của đáp án,
@@ -516,14 +516,14 @@ _SETTINGS = {
         example=_md("""
             Phrasal Verbs: chọn **Meaning (vi)**. Thẻ *give up* hỏi dạng cued hiện
             *Gợi ý: từ bỏ* dưới thẻ; bạn nhớ ra *give up*, bấm **Show answer** rồi tự chấm (hoặc
-            [Auto Flip](../glossary/README.md#auto-flip) chấm).
+            [Auto Flip](../auto-flip/README.md) chấm).
             """),
     ),
     "choices_field": SettingHelp(
         label="Field lựa chọn",
         what=_md("""
             Không bắt buộc. Field chứa các đáp án sai cho
-            [dạng câu hỏi](../glossary/README.md#question-format) **choice**, viết theo một trong ba cách:
+            [dạng câu hỏi](terms.md#question-format) **choice**, viết theo một trong ba cách:
 
             - trên một dòng, ngăn bằng hai gạch đứng: `give in || give out || take up`;
             - mỗi dòng một lựa chọn;
@@ -554,13 +554,13 @@ _SETTINGS = {
             luyện nói, như câu trả lời phỏng vấn.
             """),
         effect=_md("""
-            Với **Say**, [khung hỏi đáp](../glossary/README.md#answer-overlay) đổi hai dạng câu hỏi:
+            Với **Say**, [khung hỏi đáp](terms.md#answer-overlay) đổi hai dạng câu hỏi:
 
             - **produce**: không có ô gõ. Khung nhắc bạn nói to đáp án, rồi xem nó. Không có gì
-              được đo: nút bạn bấm chấm thẻ, hoặc Good của [Auto Flip](../glossary/README.md#auto-flip).
+              được đo: nút bạn bấm chấm thẻ, hoặc Good của [Auto Flip](../auto-flip/README.md).
             - **cued**: bạn nói cả câu trả lời dựa vào gợi ý, bấm **Xem các phần còn thiếu**, bỏ
               chọn những phần bạn chưa nói được rồi bấm **Xong**. Tỉ lệ phần bạn giữ chọn
-              chấm thẻ, như một [điểm từ card template](../glossary/README.md#quiz-score): đủ cả là Good
+              chấm thẻ, như một [điểm từ card template](terms.md#quiz-score): đủ cả là Good
               (Hard nếu chậm), được một phần là Hard, không phần nào là Again. Khi Auto Flip tự
               lật mặt câu hỏi của thẻ (chế độ Auto), thẻ cued được hỏi kiểu rảnh tay: gợi ý,
               một khoảng dừng, rồi đáp án, và không có gì được đo. Ở chế độ Semi-auto bạn tự
@@ -585,7 +585,7 @@ _SETTINGS = {
             mỗi dòng một cụm, hoặc JSON.
             """),
         effect=_md("""
-            Ở thẻ [cued](../glossary/README.md#question-format), gợi ý trở thành chính đáp án với các cụm đó bị
+            Ở thẻ [cued](terms.md#question-format), gợi ý trở thành chính đáp án với các cụm đó bị
             che, để bạn vừa nói cả câu vừa nhớ ra những chữ còn thiếu. Một cụm được tìm thấy ở
             bất kỳ dạng nào (*gave up* cho *give up*); cụm không có trong đáp án thì bỏ qua.
             Note không tìm thấy cụm nào dùng [field gợi ý](setting:cue_field) hoặc chữ cái đầu.
@@ -605,7 +605,7 @@ _SETTINGS = {
             một bài.
             """),
         effect=_md("""
-            Khi các đáp án sai của [dạng câu hỏi](../glossary/README.md#question-format) **choice** lấy từ note
+            Khi các đáp án sai của [dạng câu hỏi](terms.md#question-format) **choice** lấy từ note
             khác, các note cùng nhóm được dùng trước, để các lựa chọn trông giống đáp án; nhóm có quá ít note thì note khác
             bù vào. Note để trống field này không thuộc nhóm nào.
             """),
@@ -622,7 +622,7 @@ _SETTINGS = {
             chủ đề, chính câu hỏi.
             """),
         effect=_md("""
-            [Dạng câu hỏi](../glossary/README.md#question-format) **choice** không bao giờ đưa đáp án của một
+            [Dạng câu hỏi](terms.md#question-format) **choice** không bao giờ đưa đáp án của một
             note khác có cùng giá trị ở field này làm đáp án sai. Dùng nó khi nhiều note trả lời cùng một câu hỏi, nên đáp án của
             chúng đều đúng. Note để trống field này không loại gì ra. Không được trùng với
             [field nhóm](setting:group_field).
@@ -636,14 +636,14 @@ _SETTINGS = {
     "overlay": SettingHelp(
         label="Hiện khung hỏi đáp",
         what=_md("""
-            Bật hoặc tắt [khung hỏi đáp](../glossary/README.md#answer-overlay) cho [note type](../glossary/README.md#note-type)
+            Bật hoặc tắt [khung hỏi đáp](terms.md#answer-overlay) cho [note type](../glossary/README.md#note-type)
             này, vẫn giữ các field bạn đã chọn.
             """),
         effect=_md("""
             Mặc định bật ngay khi đã chọn [field đáp án](setting:answer_field). Tắt đi cho note
             type có [card template](../glossary/README.md#card-template) đã tự hỏi theo
-            [dạng câu hỏi](../glossary/README.md#question-format), để câu hỏi không bị hỏi hai lần. Giai đoạn,
-            thẻ quan hệ và chấm theo [điểm từ card template](../glossary/README.md#quiz-score) vẫn hoạt động dù
+            [dạng câu hỏi](terms.md#question-format), để câu hỏi không bị hỏi hai lần. Giai đoạn,
+            thẻ quan hệ và chấm theo [điểm từ card template](terms.md#quiz-score) vẫn hoạt động dù
             bật hay tắt.
             """),
         example=_md("""
@@ -655,11 +655,11 @@ _SETTINGS = {
         label="Khung hỏi đáp trên loại thẻ này",
         what=_md("""
             Mỗi [card template](../glossary/README.md#card-template) có một công tắc cạnh vai trò của nó: có vẽ
-            [khung hỏi đáp](../glossary/README.md#answer-overlay) trên các thẻ của loại đó hay không.
+            [khung hỏi đáp](terms.md#answer-overlay) trên các thẻ của loại đó hay không.
             """),
         effect=_md("""
-            Mặc định bật cho loại thẻ [core](../glossary/README.md#core-card) và [truth](../glossary/README.md#truth-card), tắt
-            cho loại [relation](../glossary/README.md#relation-card) và Không dùng, và đi theo vai trò bạn đổi cho
+            Mặc định bật cho loại thẻ [core](terms.md#core-card) và [truth](terms.md#truth-card), tắt
+            cho loại [relation](terms.md#relation-card) và Không dùng, và đi theo vai trò bạn đổi cho
             tới khi bạn tự bật tắt nó. Thẻ có sẵn ô gõ của Anki ở mặt trước thì không có ô thứ
             hai: khi tới lượt produce, Typing Accuracy đo ô đó và không vẽ khung.
             """),
@@ -738,9 +738,9 @@ TEXT = HelpText(
         "formats_label": "Dạng câu hỏi thẻ hiển thị được",
         "roles_title": "Các vai trò",
         "roles": _md("""
-            - **[Core](../glossary/README.md#core-card)**: kiểm tra chính từ đó (từ → nghĩa, điền chỗ trống).
-            - **[Truth](../glossary/README.md#truth-card)**: thẻ bạn gõ lại từ; độ vững của từ đọc từ thẻ này.
-            - **[Relation](../glossary/README.md#relation-card)**: đồng nghĩa, trái nghĩa, word family; bị khóa
+            - **[Core](terms.md#core-card)**: kiểm tra chính từ đó (từ → nghĩa, điền chỗ trống).
+            - **[Truth](terms.md#truth-card)**: thẻ bạn gõ lại từ; độ vững của từ đọc từ thẻ này.
+            - **[Relation](terms.md#relation-card)**: đồng nghĩa, trái nghĩa, word family; bị khóa
               tới khi từ đã vững.
             - **Không dùng**: không tính vào độ vững của từ.
             """),

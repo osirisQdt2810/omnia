@@ -126,6 +126,10 @@ class GuideCatalog:
     #: The shared glossary's slug: one page of terms, each a heading the other guides link to
     #: where they use it (``../glossary/README.md#typing-box``).
     GLOSSARY = "glossary"
+    #: A feature's own terms page, beside its guide (``memory-stages/terms.md``): the words only
+    #: that feature uses, each a heading its guide and its settings link to, read in the same
+    #: viewer as the glossary. Words several features share stay in :attr:`GLOSSARY`.
+    TERMS = "terms"
 
     def __init__(self, root: Path) -> None:
         self._root = Path(root)
