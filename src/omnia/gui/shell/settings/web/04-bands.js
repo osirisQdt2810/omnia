@@ -27,11 +27,15 @@
    * - WHICH HANDLE A PRESS MEANS IS NEVER DECIDED BY PAINT ORDER. Handles that share a position
    *   wait for the first movement: right takes the highest, left the lowest.
    * - A CLOSED TOP BAND IS A STATE, NOT A POSITION. With `topClosedValue` set, dragging the top
-   *   handle PAST the end of the track (or clearing its box, or typing a value the grader reads
-   *   as closed) closes the band and stores that value; the handle then parks hollow just past
-   *   the end, where it cannot cover a handle at the end. A release AT the end, typing the
-   *   maximum, or a key press to it keeps the band open with no width — "only a perfect
-   *   answer" — which is a different setting from "no top band".
+   *   handle PAST the end of the track (or End, or a step right from the end) closes the band
+   *   and stores that value; the handle then parks hollow just past the end, where it cannot
+   *   cover a handle at the end. A release AT the end, or a key press to it, keeps the band
+   *   open with no width — "only a perfect answer" — which is a different setting from "no top
+   *   band".
+   *
+   * Each handle carries its value in a small label above it ("off" while parked), and a
+   * tooltip naming its cutoff; the legend under the chips names the cutoffs in order, with the
+   * ⓘ saying what each means.
    *
    * @param {!Object} field The field payload: `cutoffs` and `bands`, low to high.
    * @return {{node: !Element, read: function(): *, extra: !Object}}
@@ -86,7 +90,7 @@
     // A chip with the ⓘ saying what its band means (one holder, so both hide together).
     const chipItems = [];
     const handles = [];
-    const boxes = [];
+    const values = [];
 
     // DOM order seg0, h0, seg1, h1, …: Tab walks the track left to right.
     bands.forEach(function (band, j) {
@@ -138,32 +142,18 @@
       h.setAttribute("aria-valuemax", String(high));
       h.addEventListener("mousedown", function (ev) { startDrag(ev, j); });
       h.addEventListener("keydown", function (ev) { onKey(ev, j); });
+      // The handle's value, drawn above it: a child, so it follows the handle and its parking.
+      const value = el("span", "omnia-bands-handle-value");
+      h.appendChild(value);
+      values.push(value);
       handles.push(h);
       track.appendChild(h);
 
-      const out = el("label", "omnia-bands-out", c.label);
-      const box = document.createElement("input");
-      box.type = "number";
-      box.className = "omnia-slide-value";
-      box.min = String(low);
-      box.max = String(high);
-      box.step = String(step);
-      box.setAttribute("aria-label", c.label);
+      const mark = el("span", "omnia-bands-mark", c.label);
       // The lead's help is printed under the row already; the others have no row of their own,
-      // so theirs is behind an ⓘ after the cutoff's name.
-      if (j !== lead && c.help) { out.appendChild(omniaInfoMarker(c.label, c.help)); }
-      if (canClose && j === top) {
-        // Empty with "off" showing, rather than the stored 0: 0 is how "closed" is STORED, not
-        // what it means — and clearing the box is how it is typed.
-        box.placeholder = t("off", "tắt");
-      }
-      box.addEventListener("input", function () { onType(j, box); });
-      // Only once editing ends is a box tidied: out of range back inside, an abandoned edit
-      // back to the value actually held.
-      box.addEventListener("blur", function () { paint(null); });
-      boxes.push(box);
-      out.appendChild(box);
-      legend.appendChild(out);
+      // so theirs is behind an ⓘ after the cutoff's name, which the keys reach.
+      if (j !== lead && c.help) { mark.appendChild(omniaInfoMarker(c.label, c.help)); }
+      legend.appendChild(mark);
     });
 
     const pct = function (v) { return span ? ((v - low) / span) * 100 : 0; };
@@ -205,12 +195,8 @@
       return canClose ? "min(" + at + ", calc(100% - var(--omnia-bands-sliver)))" : at;
     };
 
-    /**
-     * Draw the current state. `editing` is the box being typed into, which is left alone:
-     * rewriting an input under the cursor turns "0" on the way to "0.95" into a fight.
-     * @param {?Element=} editing
-     */
-    const paint = function (editing) {
+    /** Draw the current state. */
+    const paint = function () {
       bands.forEach(function (band, j) {
         const seg = segs[j];
         const from = j === 0 ? "0%" : edge(j - 1);
@@ -253,13 +239,19 @@
       });
       handles.forEach(function (h, i) {
         const shut = isClosed(i);
+        // "off" rather than the stored 0: 0 is how "closed" is STORED, not what it means.
+        const text = shut ? t("off", "tắt") : String(pos[i]);
+        const c = cutoffs[i];
         h.style.left = shut ? "" : edge(i);
         h.classList.toggle("omnia-bands-parked", shut);
         h.setAttribute("aria-valuenow", String(shut ? high : pos[i]));
-        h.setAttribute("aria-valuetext", shut ? t("off", "tắt") : String(pos[i]));
-        if (editing !== boxes[i]) {
-          boxes[i].value = shut ? "" : String(pos[i]);
-        }
+        h.setAttribute("aria-valuetext", text);
+        values[i].textContent = text;
+        // The tooltip names the cutoff, which the value above the handle does not; its help
+        // follows for a pointer, and stays behind the legend's ⓘ for the keys.
+        // "Again below 0.4", but "Easy from: off".
+        const name = c.label + (shut ? ": " : " ") + text;
+        h.title = c.help ? name + "\n" + c.help : name;
       });
       fit();
     };
@@ -276,10 +268,10 @@
     const dragTo = function (i, v) {
       if (canClose && i === top) {
         closed = v > high;
-        if (closed) { paint(null); return; }
+        if (closed) { paint(); return; }
       }
       place(i, snap(v));
-      paint(null);
+      paint();
     };
 
     const valueAt = function (clientX) {
@@ -344,49 +336,14 @@
         place(i, snap(pos[i] + by * step));
       }
       ev.preventDefault();
-      paint(null);
-    };
-
-    /**
-     * A typed value is taken EXACTLY — snapped, the box could not reach 0.72 any more than the
-     * track can — and only clamped into range and between the neighbours. `badInput` is the
-     * browser saying the text is not a number YET ("-", "1."), which is mid-edit, not a value.
-     *
-     * In a closable top box, a value the grader reads as closed (the closed value itself, or
-     * one below the mark beneath) closes the band, exactly as it would on load. Clamping it up
-     * to that mark instead would open the band at the pass mark: every pass Easy, from typing
-     * the "0" the help says means "no Easy band". Mid-edit is safe — "0" on the way to "0.95"
-     * closes for a keystroke, then reopens, and the box being typed into is never rewritten.
-     */
-    const onType = function (i, box) {
-      if (box.validity && box.validity.badInput) { return; }
-      const text = String(box.value).trim();
-      if (!text) {
-        // Cleared on purpose closes a closable top band; any other box is mid-edit.
-        if (canClose && i === top) {
-          closed = true;
-          paint(box);
-        }
-        return;
-      }
-      const v = parseFloat(text);
-      if (isNaN(v)) { return; }
-      if (canClose && i === top) {
-        closed = v === closedValue || v < pos[top - 1];
-        if (closed) {
-          paint(box);
-          return;
-        }
-      }
-      place(i, v);
-      paint(box);
+      paint();
     };
 
     const toggle = function (j) {
       if (bands[j].fixed) { return; }
       toggles[j] = toggles[j] === String(bands[j].off) ? String(bands[j].on)
                                                         : String(bands[j].off);
-      paint(null);
+      paint();
     };
 
     const readCutoff = function (i) {
@@ -396,7 +353,7 @@
     wrap.appendChild(track);
     wrap.appendChild(chipRow);
     wrap.appendChild(legend);
-    paint(null);
+    paint();
 
     // Every setting the track owns except the lead, whose row this is: saving is a plain
     // "read every key" loop, and a key with no reader here would simply not be saved.

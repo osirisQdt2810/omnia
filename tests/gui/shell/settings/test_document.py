@@ -1032,9 +1032,6 @@ def _drive(values, steps=(), closable=True, rows_of=None):
     * ``["drag", i, down_x, [move_x, ...]]`` — press handle ``i``, move, release. The stub
       track is 100px over the 0..1 scale, so x is the value in percent;
     * ``["key", i, key]`` — a keydown on handle ``i``;
-    * ``["type", i, text]`` / ``["bad", i]`` — text in box ``i``, or text the browser cannot
-      parse yet (``validity.badInput``);
-    * ``["blur", i]`` — leave box ``i``;
     * ``["click", j]`` / ``["chip", j]`` — click band ``j``'s segment, or its chip;
     * ``["overflow", j]`` — make segment ``j``'s label wider than the segment, then fire the
       track's resize observer, as a real layout would.
@@ -1042,7 +1039,7 @@ def _drive(values, steps=(), closable=True, rows_of=None):
     ``closable=False`` clears ``topClosedValue``, giving a track whose top band cannot close.
     ``rows_of`` builds the payload from another real model (Typing Accuracy's by default).
 
-    Returns what Save would write (``values``), plus each handle, box and segment as drawn.
+    Returns what Save would write (``values``), plus each handle and segment as drawn.
     """
     rows = (rows_of or _typed_accuracy_rows)(values)
     (track,) = [r for r in rows if r["control"] == "bands"]
@@ -1052,7 +1049,6 @@ def _drive(values, steps=(), closable=True, rows_of=None):
 const field = {json.dumps(track)};
 const built = bandsControl(field);
 const handles = NODES.filter((n) => n.attrs.role === "slider");
-const boxes = NODES.filter((n) => n.tag === "input" && n.type === "number");
 const segs = NODES.filter((n) => n.className === "omnia-bands-seg");
 const chips = NODES.filter((n) => n.className === "omnia-bands-chip");
 const ev = (x) => ({{clientX: x, key: "", preventDefault() {{}}, stopPropagation() {{}}}});
@@ -1064,12 +1060,6 @@ for (const step of {json.dumps(list(steps))}) {{
     WINDOW_ON.mouseup && WINDOW_ON.mouseup();
   }} else if (kind === "key") {{
     handles[i]._on.keydown(Object.assign(ev(0), {{key: step[2]}}));
-  }} else if (kind === "type" || kind === "bad") {{
-    boxes[i].validity = {{badInput: kind === "bad"}};
-    boxes[i].value = kind === "bad" ? "" : step[2];
-    boxes[i]._on.input();
-  }} else if (kind === "blur") {{
-    boxes[i]._on.blur();
   }} else if (kind === "click") {{
     segs[i]._on.click && segs[i]._on.click();
   }} else if (kind === "chip") {{
@@ -1086,8 +1076,9 @@ Object.keys(readers).forEach((k) => {{ values[k] = readers[k](); }});
 console.log(JSON.stringify({{
   values: values,
   handles: handles.map((h) => ({{left: h.style.left, text: h.attrs["aria-valuetext"],
-                                  label: h.attrs["aria-label"]}})),
-  boxes: boxes.map((b) => ({{value: b.value, placeholder: b.placeholder || ""}})),
+                                  label: h.attrs["aria-label"], value: textOf(h),
+                                  title: h.title}})),
+  inputs: NODES.filter((n) => n.tag === "input").length,
   segs: segs.map((s) => ({{text: textOf(s), hidden: s.hidden, type: s.type, tag: s.tag,
                            pressed: s.attrs["aria-pressed"], label: s.attrs["aria-label"],
                            left: s.style.left, width: s.style.width,
@@ -1100,8 +1091,8 @@ console.log(JSON.stringify({{
     .map((m) => m.children[0].attrs["aria-label"]),
   chipItems: NODES.filter((n) => n.className === "omnia-bands-chip-item")
     .map((n) => ({{hidden: n.hidden, info: n.children.length > 1}})),
-  outs: NODES.filter((n) => n.className === "omnia-bands-out")
-    .map((n) => n.children.map((c) => c.className || c.tag)),
+  marks: NODES.filter((n) => n.className === "omnia-bands-mark")
+    .map((n) => ({{name: n.textContent, children: n.children.map((c) => c.className)}})),
 }}));
 """
     return _run_js(script)
@@ -1183,11 +1174,12 @@ class TestLookingAtTheTrackChangesNothing:
         assert read["values"]["fail_ease"] == "sideways"
         assert read["segs"][1]["text"] == "Hard"  # graded as Hard, so drawn as on
 
-    def test_the_boxes_open_on_the_stored_values(self):
-        read = _drive({"again_threshold": 0.42, "threshold": 0.72})
+    def test_each_handle_shows_its_stored_value(self):
+        read = _drive(
+            {"again_threshold": 0.42, "threshold": 0.72, "high_threshold": 0.93}
+        )
 
-        assert [b["value"] for b in read["boxes"]] == ["0.42", "0.72", ""]
-        assert read["boxes"][2]["placeholder"] == "off"
+        assert [h["value"] for h in read["handles"]] == ["0.42", "0.72", "0.93"]
 
 
 @_NEEDS_NODE
@@ -1328,72 +1320,12 @@ class TestTheKeyboardReachesEveryState:
 
         assert read["values"]["threshold"] == 0.4
 
+    def test_an_arrow_moves_the_mark_and_its_value_label_follows(self):
+        read = _drive(_LIVE, [["key", 1, "ArrowLeft"], ["key", 1, "ArrowLeft"]])
 
-@_NEEDS_NODE
-class TestAParticularValueCanBeTyped:
-    def test_a_value_off_the_step_grid_is_kept_exactly(self):
-        read = _drive(_LIVE, [["type", 1, "0.72"]])
-
-        assert read["values"]["threshold"] == 0.72
-
-    def test_clearing_the_top_box_closes_the_band(self):
-        read = _drive(_LIVE, [["type", 2, ""]])
-
-        assert read["values"]["high_threshold"] == 0.0
-
-    def test_typing_one_keeps_easy_for_a_perfect_answer(self):
-        # Not closed: "1" is a mark a perfect answer reaches; closing is a different setting.
-        read = _drive({"threshold": 0.7}, [["type", 2, "1"]])
-
-        assert read["values"]["high_threshold"] == 1.0
-        assert read["segs"][3]["hidden"] is False
-
-    def test_text_that_is_not_a_number_yet_moves_nothing(self):
-        read = _drive(_LIVE, [["bad", 2], ["bad", 1]])
-
-        assert _cutoffs(read) == (0.4, 0.9, 1.0)
-
-    def test_a_typed_value_is_clamped_between_the_neighbours(self):
-        read = _drive(_LIVE, [["type", 0, "0.95"], ["type", 2, "1.5"]])
-
-        assert _cutoffs(read) == (0.9, 0.9, 1.0)
-
-    def test_typing_zero_in_the_easy_box_closes_the_band(self):
-        # The help says 0 means "no Easy band"; clamping it up to the pass mark instead made
-        # every pass Easy.
-        read = _drive(_LIVE, [["type", 2, "0"]])
-
-        assert read["values"]["high_threshold"] == 0.0
-        assert read["segs"][3]["hidden"] is True
-
-    def test_typing_below_the_pass_mark_in_the_easy_box_closes_the_band(self):
-        # The same rule as on load: a stored Easy mark under the pass mark reads as closed.
-        read = _drive(_LIVE, [["type", 2, "0.5"]])
-
-        assert read["values"]["high_threshold"] == 0.0
-
-    def test_typing_the_pass_mark_in_the_easy_box_makes_every_pass_easy(self):
-        read = _drive(_LIVE, [["type", 2, "0.9"]])
-
-        assert read["values"]["high_threshold"] == 0.9
-        assert read["segs"][3]["hidden"] is False
-
-    def test_a_zero_on_the_way_to_a_value_does_not_stick(self):
-        read = _drive(_LIVE, [["type", 2, "0"], ["type", 2, "0.95"]])
-
-        assert read["values"]["high_threshold"] == 0.95
-
-    def test_the_box_being_typed_into_is_not_rewritten_under_the_cursor(self):
-        read = _drive(_LIVE, [["type", 2, "0"]])
-
-        assert read["boxes"][2]["value"] == "0"
-
-    def test_leaving_the_box_tidies_it(self):
-        closed = _drive(_LIVE, [["type", 2, "0"], ["blur", 2]])
-        clamped = _drive(_LIVE, [["type", 0, "0.95"], ["blur", 0]])
-
-        assert closed["boxes"][2]["value"] == ""
-        assert clamped["boxes"][0]["value"] == "0.9"
+        assert read["values"]["threshold"] == 0.8
+        assert read["handles"][1]["value"] == "0.8"
+        assert read["handles"][1]["title"].startswith("Pass mark 0.8")
 
 
 @_NEEDS_NODE
@@ -1460,6 +1392,39 @@ class TestWhatTheTrackShows:
         assert read["handles"][2]["text"] == "off"
         assert read["handles"][2]["left"] == ""  # parked by the stylesheet, not placed
 
+    def test_a_closed_top_handle_shows_off_above_it(self):
+        read = _drive({"threshold": 0.7})
+
+        assert read["handles"][2]["value"] == "off"
+        assert read["handles"][2]["title"].startswith("Easy from: off")
+
+    def test_closing_by_dragging_past_the_end_shows_off_and_reopening_a_value(self):
+        shut = _drive(_LIVE, [["drag", 2, 100, [110]]])
+        back = _drive(_LIVE, [["drag", 2, 100, [110]], ["drag", 2, 115, [114, 95]]])
+
+        assert shut["handles"][2]["value"] == "off"
+        assert back["handles"][2]["value"] == "0.95"
+
+    def test_each_handle_shows_its_value_and_names_its_cutoff_in_a_tooltip(self):
+        handles = _drive(_LIVE)["handles"]
+
+        assert [h["value"] for h in handles] == ["0.4", "0.9", "1"]
+        # The value label shows what the screen reader is told, not a rounded copy.
+        assert [h["value"] for h in handles] == [h["text"] for h in handles]
+        assert [h["title"].split("\n")[0] for h in handles] == [
+            "Again below 0.4",
+            "Pass mark 0.9",
+            "Easy from 1",
+        ]
+
+    def test_a_dragged_handle_updates_its_value(self):
+        read = _drive(_LIVE, [["drag", 0, 40, [55]]])
+
+        assert read["handles"][0]["value"] == "0.55"
+
+    def test_no_number_box_is_drawn(self):
+        assert _drive(_LIVE)["inputs"] == 0
+
     def test_each_handle_is_named_after_its_cutoff(self):
         labels = [h["label"] for h in _drive(_LIVE)["handles"]]
 
@@ -1468,10 +1433,20 @@ class TestWhatTheTrackShows:
 
 @_NEEDS_NODE
 class TestWhatABandMeansIsBehindAnInfoMarker:
-    """A band's and a cutoff's explanation is an ⓘ the keys reach, never a pointer-only title."""
+    """A band's and a cutoff's explanation is an ⓘ the keys reach, never a pointer-only title.
 
-    def test_nothing_in_the_track_carries_a_title(self):
-        assert _drive(_LIVE)["titles"] == []
+    A handle's tooltip repeats its cutoff's help for a pointer; the legend's ⓘ still holds it.
+    """
+
+    def test_only_the_handles_carry_a_title(self):
+        assert _drive(_LIVE)["titles"] == ["omnia-bands-handle"] * 3
+
+    def test_a_handle_tooltip_carries_its_cutoffs_help(self):
+        (track,) = [r for r in _typed_accuracy_rows(_LIVE) if r["control"] == "bands"]
+        handles = _drive(_LIVE)["handles"]
+
+        for handle, cutoff in zip(handles, track["cutoffs"], strict=True):
+            assert cutoff["help"] and cutoff["help"] in handle["title"]
 
     def test_every_band_and_every_cutoff_but_the_lead_has_a_marker(self):
         read = _drive(_LIVE)
@@ -1486,11 +1461,11 @@ class TestWhatABandMeansIsBehindAnInfoMarker:
                 "About “Easy from”",
             ]
         )
-        # A cutoff's ⓘ follows its name, before its box.
-        assert read["outs"] == [
-            ["omnia-im", "omnia-slide-value"],
-            ["omnia-slide-value"],
-            ["omnia-im", "omnia-slide-value"],
+        # The legend names each cutoff in track order; its ⓘ follows the name.
+        assert read["marks"] == [
+            {"name": "Again below", "children": ["omnia-im"]},
+            {"name": "Pass mark", "children": []},
+            {"name": "Easy from", "children": ["omnia-im"]},
         ]
 
     def test_a_hidden_band_hides_its_marker_with_its_chip(self):
@@ -1604,17 +1579,10 @@ class TestATrackWhoseTopBandCannotClose:
 
         assert read["values"]["high_threshold"] == 1.0
 
-    def test_typing_zero_clamps_rather_than_closing(self):
-        read = _drive(self._STORED, [["type", 2, "0"], ["blur", 2]], closable=False)
+    def test_its_top_handle_shows_a_value_never_off(self):
+        read = _drive(self._STORED, [["drag", 2, 95, [120]]], closable=False)
 
-        assert read["values"]["high_threshold"] == 0.7
-        assert read["boxes"][2]["value"] == "0.7"
-
-    def test_clearing_its_box_is_mid_edit_and_its_box_has_no_off_placeholder(self):
-        read = _drive(self._STORED, [["type", 2, ""]], closable=False)
-
-        assert read["values"]["high_threshold"] == 0.95
-        assert read["boxes"][2]["placeholder"] == ""
+        assert read["handles"][2]["value"] == "1"
 
     def test_no_handle_carries_the_sliver_cap(self):
         lefts = [h["left"] for h in _drive(self._STORED, closable=False)["handles"]]

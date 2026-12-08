@@ -367,7 +367,7 @@ The grade comes from four bands of the accuracy score, low to high: **Again**, *
 |---|---|
 | Again below | Under this score the answer is graded *Again* (forgotten). `0` means no Again band |
 | Pass mark | Under it (and above the Again mark) *Hard*; at or above it *Good* |
-| Easy from | At or above this score *Easy*. Off (drag its handle past the right end of the track, or clear its box) means no Easy band; `1.00` means only a perfect answer |
+| Easy from | At or above this score *Easy*. Off (drag its handle past the right end of the track, or press End on it) means no Easy band; `1.00` means only a perfect answer |
 | a band switched to **No** | That band picks no grade: the button you press counts as usual |
 | Show stats | Add the accuracy panel to Statistics |
 

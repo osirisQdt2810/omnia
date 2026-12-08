@@ -9,7 +9,7 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
 1. **Bật tính năng.** Trang của nó có **Các dải điểm**: một thanh trượt với ba mốc, **Again khi
    dưới**, **Mốc đạt** và **Easy từ**. Mặc định, điểm dưới `0.70` là Hard, còn lại là Good.
-   - Kéo một mốc, hoặc nhập giá trị chính xác vào ô của nó.
+   - Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên. Giá trị của mốc hiện phía trên nó.
    - Nhấn vào một dải để chuyển nó sang **Không**: khi đó nút bạn nhấn được tính trong dải ấy.
 
    ![Trang của Typing Accuracy: thanh Các dải điểm, Hard dưới 0.7 và Good phía trên](images/01-bands.vi.png)
@@ -22,8 +22,8 @@ Bạn học một thẻ từ vựng bắt gõ từ:
    - Nhấn nút trả lời nào cũng được: Good được ghi nhận.
 
    ![Mặt đáp án: phép so sánh của Anki, và bảng chi tiết "đã đo: Good, Gõ đúng 89%"](images/03-graded.vi.png)
-4. **Tùy chọn: thêm dải Easy.** Nhập `0.95` vào **Easy từ**, hoặc kéo tay kéo rỗng ở đầu phải của
-   thanh vào trong. Với từ `necessary`:
+4. **Tùy chọn: thêm dải Easy.** Kéo tay kéo rỗng ở đầu phải của thanh vào trong, tới `0.95`. Với
+   từ `necessary`:
 
    | Bạn gõ | Điểm số | Điểm ôn |
    |---|---|---|
@@ -53,7 +53,7 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 | Bạn thấy | Nên làm gì |
 |---|---|
 | Không có điểm nào được chọn | Thẻ không có [ô gõ](../glossary/README.vi.md#ô-gõ) của Anki, hoặc dải đó đang ở **Không**. |
-| Luôn là **Hard** | Câu trả lời để trống, hoặc **Mốc đạt** cao hơn bạn nghĩ: kiểm tra ô của nó. |
+| Luôn là **Hard** | Câu trả lời để trống, hoặc **Mốc đạt** cao hơn bạn nghĩ: kiểm tra giá trị phía trên mốc của nó. |
 | Không bao giờ ra **Again** | Không có dải Again: **Again khi dưới** đang là `0`. |
 | Không bao giờ ra **Easy** | **Easy từ** đang ghi *tắt*, hoặc cao hơn mức bạn đạt được (`1.00` cần gõ đúng hoàn toàn). |
 | Điểm thay đổi sau khi đồng bộ | Một thiết bị dùng Omnia cũ hơn đã lưu cài đặt riêng: cập nhật Omnia ở đó nữa. |
