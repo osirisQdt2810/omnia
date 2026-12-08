@@ -13,6 +13,7 @@ from omnia.core.intelligence.providers.presets import (
     AINeed,
     AIPreset,
     AIPresetBook,
+    ModelPlace,
 )
 from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin
@@ -106,6 +107,65 @@ class TestAChoicesMode:
         assert written["f"]["text"]["mode"] == "cpu"
 
 
+class TestASoundChoicesVoice:
+    """Sound is Provider → Model → Voice: a choice keeps its voice, stored only when said."""
+
+    def test_it_round_trips_with_its_voice(self):
+        choice = AIChoice("custom:gpu", "kokoro-82m", "gpu", "af_heart")
+
+        assert choice.to_raw() == {
+            "provider": "custom:gpu",
+            "model": "kokoro-82m",
+            "mode": "gpu",
+            "voice": "af_heart",
+        }
+        assert AIChoice.from_raw(choice.to_raw()) == choice
+
+    def test_a_choice_without_a_voice_stores_none(self):
+        assert AIChoice("edge_tts", "").to_raw() == {
+            "provider": "edge_tts",
+            "model": "",
+        }
+
+    @pytest.mark.parametrize("voice", [3, None, " "])
+    def test_a_voice_that_is_not_text_reads_as_not_said(self, voice):
+        raw = {"provider": "edge_tts", "model": "", "voice": voice}
+
+        assert AIChoice.from_raw(raw) == AIChoice("edge_tts", "")
+
+    def test_a_choice_without_a_voice_drops_the_stored_one(self):
+        raw = {"f": {"tts": {"provider": "openai", "model": "m", "voice": "alloy"}}}
+
+        written = AIPresetBook(raw).with_choice("f", "tts", AIChoice("openai", "n"))
+
+        assert written["f"]["tts"] == {"provider": "openai", "model": "n"}
+
+
+class TestModelPlace:
+    def test_it_is_a_value_with_its_two_fall_backs(self):
+        place = ModelPlace(
+            "preset",
+            "voice_answer",
+            "stt",
+            "stt",
+            AIChoice("custom:gpu", "w"),
+            Text("Voice Answer · Speech", "Voice Answer · Giọng nói"),
+            ModelPlace.TO_DEFAULT,
+        )
+
+        assert place == ModelPlace(
+            "preset",
+            "voice_answer",
+            "stt",
+            "stt",
+            AIChoice("custom:gpu", "w"),
+            Text("Voice Answer · Speech", "Voice Answer · Giọng nói"),
+            ModelPlace.TO_DEFAULT,
+        )
+        assert str(ModelPlace.TO_DEFAULT) == "Omnia’s default"
+        assert ModelPlace.TO_NOT_SET.vi == "(chưa đặt)"
+
+
 class TestAIPreset:
     def test_a_kind_without_an_entry_is_omnias_default(self):
         assert AIPreset().choice("text") == AIChoice()
@@ -168,6 +228,16 @@ class TestAIPreset:
 
         assert preset.request("text", provider="openai") == AIChoice("openai", "")
         assert preset.request("text", model="gpt-4o") == AIChoice("", "gpt-4o")
+
+    def test_a_pins_mode_goes_with_it(self):
+        preset = AIPreset({"stt": AIChoice("custom:gpu", "w", "gpu")})
+
+        assert preset.request("stt", "custom:gpu", "v", "cpu") == AIChoice(
+            "custom:gpu", "v", "cpu"
+        )
+        assert preset.request("stt", "custom:gpu", "v", "tpu") == AIChoice(
+            "custom:gpu", "v"
+        )
 
 
 class TestAIPresetBook:

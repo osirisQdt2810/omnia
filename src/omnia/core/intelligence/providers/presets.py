@@ -12,10 +12,10 @@ merging onto what is stored, so a plugin, a kind or a key another device wrote s
 (ADR-010, ADR-027).
 
 Hardware stays out of it on purpose: a device or compute type belongs to the provider on one
-machine, not a per-feature choice, and two features asking for two devices would make a
-single-process runtime reload its model between them. The one exception is an endpoint with
-per-model modes (omnia-infer, ADR-067): there the mode is the server's own selection for that
-model, which a choice names (``mode``) so the picker can ask the server for it.
+machine, not a per-feature choice. The one exception is an endpoint with per-model modes
+(omnia-infer, ADR-067): there a model may be installed for the CPU, the GPU or both, and a
+choice names where to run it (``mode``), which every request then names in its
+``X-Omnia-Mode`` header.
 
 Pure: stdlib and :mod:`omnia.core.language.i18n` only — no ``aqt``/``anki`` and no provider package, so
 the config repository and the provider hub can both import it without closing a cycle.
@@ -27,7 +27,7 @@ from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Optional
+from typing import Any, ClassVar, Optional
 
 from omnia.core.language.i18n import Text
 
@@ -153,13 +153,16 @@ class AIChoice:
     configured model. The two travel as a PAIR: a model id only means something on the provider
     it was picked for, so nothing ever combines one choice's provider with another's model.
     ``mode`` is where an endpoint with per-model modes (omnia-infer) runs the model, one of
-    :data:`MODEL_MODES`, ``""`` when not said (any other provider, or an older stored choice):
-    the server's own selection decides. Stored only when set (ADR-010, ADR-067).
+    :data:`MODEL_MODES`, ``""`` when not said (any other provider): the server then takes the
+    mode the model runs in now, else the GPU, else the CPU. ``voice`` is a sound (``tts``)
+    choice's voice of that model (Provider → Model → Voice), ``""`` for the model's own. Each
+    is stored only when set (ADR-010, ADR-067).
     """
 
     provider: str = ""
     model: str = ""
     mode: str = ""
+    voice: str = ""
 
     @property
     def inherits(self) -> bool:
@@ -181,14 +184,60 @@ class AIChoice:
         mode = raw.get("mode", "")
         # A mode this build does not know (a newer one's) reads as not said: the server decides.
         mode = mode.strip() if isinstance(mode, str) else ""
-        return cls(provider.strip(), model.strip(), mode if mode in MODEL_MODES else "")
+        voice = raw.get("voice", "")
+        voice = voice.strip() if isinstance(voice, str) else ""
+        return cls(
+            provider.strip(),
+            model.strip(),
+            mode if mode in MODEL_MODES else "",
+            voice,
+        )
 
     def to_raw(self) -> dict[str, str]:
-        """The table this choice is stored as (``mode`` only when it is said)."""
+        """The table this choice is stored as (``mode`` and ``voice`` only when said)."""
         raw = {"provider": self.provider, "model": self.model}
         if self.mode:
             raw["mode"] = self.mode
+        if self.voice:
+            raw["voice"] = self.voice
         return raw
+
+
+@dataclass(frozen=True)
+class ModelPlace:
+    """One place in Omnia's settings that uses a model, and what it becomes without it.
+
+    What removing a model from an endpoint (🔑 Keys → 🗑) lists in its confirm, and then
+    applies (:class:`~omnia.core.intelligence.providers.endpoints.model_usages.ModelUsages`).
+
+    Attributes:
+        source: Where the place is kept: ``card`` (an endpoint card's model row), ``default``
+            (Omnia's default for a kind), ``preset`` (a feature's own choice in
+            :data:`AI_PRESETS_SECTION`) or ``component`` (a component's own setting, which its
+            component falls back itself).
+        owner: The endpoint id (``card``), the provider section (``default``: ``llm``,
+            ``stt``, ``tts``, ``embeddings``), or the feature / consumer / component id.
+        key: What identifies the place inside its owner: the card field, the kind, the
+            setting's key, or whatever a component chose for its own places.
+        kind: The kind of AI work it does (``text``, ``image``, ``stt``, ``tts``,
+            ``embeddings``).
+        choice: The choice kept there now.
+        label: Where it is, as the confirm names it.
+        after: What it falls back to: :attr:`TO_DEFAULT` or :attr:`TO_NOT_SET`.
+    """
+
+    #: A place whose blank choice is Omnia's default.
+    TO_DEFAULT: ClassVar[Text] = Text("Omnia’s default", "Mặc định của Omnia")
+    #: A place left with no model at all.
+    TO_NOT_SET: ClassVar[Text] = Text("(not set)", "(chưa đặt)")
+
+    source: str
+    owner: str
+    key: str
+    kind: str
+    choice: AIChoice
+    label: Text
+    after: Text
 
 
 @dataclass(frozen=True)
@@ -232,15 +281,17 @@ class AIPreset:
         """
         return AIPreset({**fallback.choices, **self.choices})
 
-    def request(self, kind: str, provider: str = "", model: str = "") -> AIChoice:
+    def request(
+        self, kind: str, provider: str = "", model: str = "", mode: str = ""
+    ) -> AIChoice:
         """What a call for ``kind`` builds: the caller's pin, else this preset's choice.
 
         A caller that pins either half pins the pair — a Smart Notes field pinned to a provider
         keeps that provider's configured model rather than borrowing the preset's, which was
-        picked for another provider.
+        picked for another provider. A pin's ``mode`` goes with it (``""``: the server's).
         """
         if provider or model:
-            return AIChoice(provider, model)
+            return AIChoice(provider, model, mode if mode in MODEL_MODES else "")
         return self.choice(kind)
 
 
@@ -290,5 +341,8 @@ class AIPresetBook:
         if not choice.mode:
             # A choice that says no mode is not the stored one's mode: it goes with its model.
             entry[kind].pop("mode", None)
+        if not choice.voice:
+            # Nor is a voice: it goes with its model too.
+            entry[kind].pop("voice", None)
         merged[plugin_id] = entry
         return merged

@@ -7,9 +7,10 @@ models asked for afresh each time its level opens (one request at a time, none w
 gap), a muted "Loading models…" while they come, why they did not in a muted entry that cannot be
 picked (no Retry); an endpoint with modes (ADR-067) a level per mode, an
 unsupported one disabled with its reason, and a pick in a mode asking the endpoint to serve it
-there only once the page saved it; keys and roles of a WAI-ARIA menu button; the value
-round-tripped as the plain
-``{provider, model}`` pair (``mode`` beside it only when said), told only when a pick changes it.
+a pick never asks the server anything (a request names its mode itself); sound's third level
+(Provider ▸ Model ▸ Voice); keys and roles of a WAI-ARIA menu button; the value round-tripped as
+the plain ``{provider, model}`` pair (``mode`` and ``voice`` beside it only when said), told only
+when a pick changes it.
 """
 
 from __future__ import annotations
@@ -512,13 +513,13 @@ function modal(gpu) {
             {id: 'gpu', label: 'GPU', supported: gpu, reason: gpu ? '' : 'No GPU was found.'}],
     models: [
       {value: 'qwen3-4b', label: 'qwen3-4b · CPU', name: 'qwen3-4b', runs_on: 'CPU', mode: 'cpu',
-       served: true, note: 'served', warn: ''},
+       loaded: true, note: '2.5 GB · Loaded now', warn: ''},
       {value: 'qwen3-14b', label: 'qwen3-14b · CPU', name: 'qwen3-14b', runs_on: 'CPU', mode: 'cpu',
-       served: false, note: 'not downloaded yet', warn: 'not recommended on CPU (slow)'},
+       loaded: false, note: '9.0 GB', warn: 'not recommended on CPU (slow)'},
       {value: 'qwen3-4b', label: 'qwen3-4b · GPU', name: 'qwen3-4b', runs_on: 'GPU', mode: 'gpu',
-       served: false, note: 'downloaded', warn: ''},
+       loaded: false, note: '2.5 GB', warn: ''},
       {value: 'qwen3-14b', label: 'qwen3-14b · GPU', name: 'qwen3-14b', runs_on: 'GPU', mode: 'gpu',
-       served: false, note: 'recommended', warn: ''}]};
+       loaded: false, note: '9.0 GB · recommended', warn: ''}]};
 }
 """
 
@@ -577,60 +578,15 @@ class TestAnEndpointWithModes:
             "answer(0, modal(true));"
             "fire(entry(p, 'GPU'), 'click');"
             "fire(last(p).children[0], 'click');"
-            "const before = asked.length;"
-            "p.ensure();"  # the page saved it
-            "out.push({told: told, shown: shown(p), value: p.value(), before: before,"
-            " ensure: asked[1].ensure, kind: asked[1].kind, provider: asked[1].provider});",
+            "out.push({told: told, shown: shown(p), value: p.value(), asked: asked.length,"
+            " status: p.element.querySelectorAll('.omnia-mm-status').length});",
         )
         assert state == {
             "told": [{"provider": "custom:gpu", "model": "qwen3-4b", "mode": "gpu"}],
             "shown": "gpu · qwen3-4b · GPU",
             "value": {"provider": "custom:gpu", "model": "qwen3-4b", "mode": "gpu"},
-            "before": 1,  # the pick alone asked the server nothing
-            "ensure": {"model": "qwen3-4b", "mode": "gpu"},
-            "kind": "stt",
-            "provider": "custom:gpu",
-        }
-
-    def test_what_the_endpoint_answers_is_said_under_the_button(self, run_in_page):
-        (state,) = _run(
-            run_in_page,
-            _MODAL,
-            # Each menu opening the endpoint asks for its list afresh: answered first.
-            "function pickGpu(p) {"
-            " walk(p, ['gpu']);"
-            " answer(asked.length - 1, modal(true));"
-            " fire(entry(p, 'GPU'), 'click'); fire(last(p).children[0], 'click');"
-            " p.ensure(); }"
-            "function said(payload) { answer(asked.length - 1, payload); }"
-            "const p = menu({provider: 'openai', model: 'whisper-1'});"
-            "pickGpu(p);"
-            "const status = p.element.querySelector('.omnia-mm-status');"
-            "const before = status.hidden;"
-            "said({ensured: 'refused',"
-            " message: 'This server runs qwen3-4b on CPU; ask its admin or pick CPU.'});"
-            "const refused = [status.hidden, status.textContent,"
-            " status.classList.contains('omnia-mm-status-error')];"
-            "const q = menu({provider: 'openai', model: 'whisper-1'});"
-            "pickGpu(q);"
-            "said({ensured: 'loading', message: 'The server is loading qwen3-4b on GPU.'});"
-            "const qs = q.element.querySelector('.omnia-mm-status');"
-            "const r = menu({provider: 'openai', model: 'whisper-1'});"
-            "pickGpu(r);"
-            "said({ensured: 'ok', message: ''});"
-            "out.push({before: before, refused: refused,"
-            " loading: [qs.hidden, qs.textContent, qs.classList.contains('omnia-mm-status-error')],"
-            " ok: r.element.querySelector('.omnia-mm-status').hidden});",
-        )
-        assert state == {
-            "before": True,
-            "refused": [
-                False,
-                "This server runs qwen3-4b on CPU; ask its admin or pick CPU.",
-                True,
-            ],
-            "loading": [False, "The server is loading qwen3-4b on GPU.", False],
-            "ok": True,
+            "asked": 1,  # its list, once: the pick itself asks the server nothing
+            "status": 0,  # nothing to say under the button: a request names its mode
         }
 
     def test_a_stored_choice_opens_on_its_mode_and_model(self, run_in_page):
@@ -680,9 +636,9 @@ class TestAnEndpointWithModes:
             "walk(p, ['gpu']);"
             "answer(0, {models: [{value: 'a', label: 'a', name: 'a'}], error: '', hint: ''});"
             "fire(entry(p, 'a'), 'click');"
-            "out.push(asked.map(function (r) { return !!r.ensure; }));",
+            "out.push(asked.map(function (r) { return Object.keys(r).sort(); }));",
         )
-        assert asked == [False]
+        assert asked == [["kind", "provider", "refresh", "token"]]
 
 
 class TestKeys:
@@ -771,8 +727,8 @@ class TestKeys:
         assert state == {"afterEsc": 1, "menus": 0}
 
 
-class TestEnsuringOnlyWhatWasSaved:
-    """The endpoint is asked only by the page, after it saved the choice (ADR-067)."""
+class TestAPickAsksNothing:
+    """A pick in a mode is only stored: every request names its mode itself (0.8)."""
 
     def test_a_pick_alone_asks_the_server_nothing(self, run_in_page):
         (asked_,) = _run(
@@ -782,25 +738,18 @@ class TestEnsuringOnlyWhatWasSaved:
             "walk(p, ['gpu']);"
             "answer(0, modal(true));"
             "fire(entry(p, 'GPU'), 'click'); fire(last(p).children[0], 'click');"
-            "out.push(asked.filter(function (r) { return !!r.ensure; }).length);",
+            "out.push(asked.length);",
         )
 
-        assert asked_ == 0
+        assert asked_ == 1  # the list it opened; nothing after the pick
 
-    def test_an_answer_overtaken_by_a_newer_ask_is_dropped(self, run_in_page):
-        (said,) = _run(
+    def test_the_picker_offers_no_ensure(self, run_in_page):
+        (keys,) = _run(
             run_in_page,
-            _MODAL,
-            "const p = menu({provider: 'custom:gpu', model: 'qwen3-4b', mode: 'gpu'});"
-            "const heard = [];"
-            "p.ensure(function (a) { heard.push(a.message); });"
-            "p.ensure(function (a) { heard.push(a.message); });"
-            "answer(0, {ensured: 'loading', message: 'first'});"
-            "answer(1, {ensured: 'loading', message: 'second'});"
-            "out.push(heard);",
+            "out.push(Object.keys(menu({provider: 'openai', model: 'whisper-1'})).sort());",
         )
 
-        assert said == ["second"]
+        assert keys == ["element", "source", "value"]
 
     def test_a_mode_with_nothing_of_the_kind_says_so(self, run_in_page):
         (level,) = _run(
@@ -932,3 +881,125 @@ class TestTheLayer:
             )
         ]
         assert others and height > max(others)
+
+
+#: A sound choice's sources: a cloud provider with one model and its voices, a provider whose
+#: voices name no model, and one of the learner's endpoints.
+_SOUND = {
+    "kind": "tts",
+    "inherit": {"label": "Omnia’s default — Edge · (default)"},
+    "providers": [
+        {
+            "id": "openai",
+            "label": "OpenAI",
+            "hint": "",
+            "models": [{"value": "gpt-4o-mini-tts", "label": "gpt-4o-mini-tts"}],
+            "voices": [
+                {
+                    "value": "nova",
+                    "label": "English · Nova",
+                    "model": "gpt-4o-mini-tts",
+                },
+                {
+                    "value": "onyx",
+                    "label": "English · Onyx",
+                    "model": "gpt-4o-mini-tts",
+                },
+            ],
+        },
+        {
+            "id": "edge_tts",
+            "label": "Edge",
+            "hint": "",
+            "models": [{"value": "", "label": "(default)"}],
+            "voices": [
+                {"value": "vi-VN-HoaiMy", "label": "Vietnamese · HoaiMy", "model": ""}
+            ],
+        },
+        {"id": "custom:box", "label": "box", "hint": "", "live": True, "models": []},
+    ],
+}
+_SOUND_LABELS = """
+LABELS.voice = 'Voice'; LABELS.voice_default = '(model\\u2019s own voice)';
+LABELS.loading_voices = 'Loading voices…';
+"""
+
+
+class TestSoundHasThreeLevels:
+    """Provider ▸ Model ▸ Voice for every provider."""
+
+    def _run(self, run_in_page, *steps):
+        return _run(
+            run_in_page, _SOUND_LABELS, f"const SOUND = {json.dumps(_SOUND)};", *steps
+        )
+
+    def test_a_cloud_providers_one_model_opens_its_voices(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = menu({provider: '', model: ''}, SOUND);"
+            "walk(p, ['OpenAI', 'gpt-4o-mini-tts']);"
+            "const voices = names(last(p));"
+            "fire(entry(p, 'English · Onyx'), 'click');"
+            "out.push({voices: voices, told: told, shown: shown(p)});",
+        )
+        assert state == {
+            "voices": ["(model’s own voice)", "English · Nova", "English · Onyx"],
+            "told": [
+                {"provider": "openai", "model": "gpt-4o-mini-tts", "voice": "onyx"}
+            ],
+            "shown": "OpenAI · gpt-4o-mini-tts · English · Onyx",
+        }
+
+    def test_a_provider_whose_voices_name_no_model_shows_its_one_unnamed_model(
+        self, run_in_page
+    ):
+        (state,) = self._run(
+            run_in_page,
+            "const p = menu({provider: '', model: ''}, SOUND);"
+            "walk(p, ['Edge']);"
+            "const models = names(last(p));"
+            "fire(entry(p, '(default)'), 'click');"
+            "out.push({models: models, voices: names(last(p))});",
+        )
+        assert state == {
+            "models": ["(default)"],
+            "voices": ["(model’s own voice)", "Vietnamese · HoaiMy"],
+        }
+
+    def test_an_endpoint_is_asked_for_its_models_voices(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = menu({provider: '', model: ''}, SOUND);"
+            "walk(p, ['box']);"
+            "answer(0, {models: [{value: 'kokoro-82m', label: 'kokoro-82m', name:"
+            " 'kokoro-82m'}], error: '', hint: ''});"
+            "fire(entry(p, 'kokoro-82m'), 'click');"
+            "const loading = names(last(p));"
+            "const request = asked[1];"
+            "answer(1, {models: [{value: 'af_heart', label: 'Heart', name: 'af_heart'}],"
+            " error: '', hint: ''});"
+            "const voices = names(last(p));"
+            "fire(entry(p, 'Heart'), 'click');"
+            "out.push({loading: loading, voices: voices, of: request.voices_of,"
+            " kind: request.kind, told: told, shown: shown(p)});",
+        )
+        assert state == {
+            "loading": ["(model’s own voice)", "Loading voices…"],
+            "voices": ["(model’s own voice)", "Heart"],
+            "of": "kokoro-82m",
+            "kind": "tts",
+            "told": [
+                {"provider": "custom:box", "model": "kokoro-82m", "voice": "af_heart"}
+            ],
+            "shown": "box · kokoro-82m · Heart",
+        }
+
+    def test_the_models_own_voice_is_a_choice_too(self, run_in_page):
+        (told_,) = self._run(
+            run_in_page,
+            "const p = menu({provider: 'openai', model: 'gpt-4o-mini-tts', voice: 'nova'},"
+            " SOUND);"
+            "walk(p, ['OpenAI', 'gpt-4o-mini-tts', '(model’s own voice)']);"
+            "out.push(told);",
+        )
+        assert told_ == [{"provider": "openai", "model": "gpt-4o-mini-tts"}]

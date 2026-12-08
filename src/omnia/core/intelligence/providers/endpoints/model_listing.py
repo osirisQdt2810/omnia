@@ -4,19 +4,19 @@ The shared model picker never makes the learner type a model name: choosing **Re
 endpoint** lists the models that endpoint has for the picker's kind (``text``, ``image``,
 ``stt``, ``tts``). :class:`EndpointModelLister` asks, in this order:
 
-1. **omnia-infer's prepared models** (``/admin/models`` with ``/admin/machine`` and
-   ``/admin/selection``): every model of the kind the server offers AND has prepared, in EACH
-   mode (ADR-067: a model runs in the mode chosen for it), each labelled with where it runs
-   (``· CPU`` / ``· GPU``), whether it is served there, and "Ready" (its weights are there) or
-   "downloads N MB" (what its pick fetches); served first, then recommended. The modes come too,
-   an unsupported one with its reason. A key that may only use the server lists only what is
-   served: nothing else could be picked with it. An omnia-infer older than 0.7 is said plainly.
+1. **omnia-infer's installed models** (``/admin/models`` with ``/admin/machine``): every model
+   of the kind the server has INSTALLED in EACH mode (ADR-067: a model runs in the mode chosen
+   for it, named in each request's ``X-Omnia-Mode`` header), each labelled with where it runs
+   (``· CPU`` / ``· GPU``), its size, and "Loaded now" while it runs; loaded first, then
+   recommended. A model that is only supported (not installed) is never listed here: it is
+   installed on the endpoint's card in 🔑 Keys. The modes come too, an unsupported one with its
+   reason. An omnia-infer older than 0.8 is said plainly.
 2. Otherwise **the OpenAI listing** (``GET {base}/models``): the entries of the kind. A server
    that says no ``kind`` (vLLM, Ollama, LM Studio) lists everything as text, so the kind is
    then guessed from the id (``whisper`` is speech recognition, ``sdxl`` an image model, …).
 
 An endpoint that cannot be reached, or lists nothing of the kind, gives a reason instead (and,
-for an omnia-infer whose key may change it, where to pick one). Answers are kept per endpoint
+for an omnia-infer, where to install one: its card for an admin key, its admin otherwise). Answers are kept per endpoint
 and kind until a refresh asks again (the learner opening the picker's list), so drawing a
 picker twice does not ask twice.
 
@@ -84,15 +84,19 @@ _EMPTY = Text(
     "This endpoint lists no {kind} model.",
     "Endpoint này không có model {kind} nào.",
 )
-_PICK_IN_KEYS = Text(
-    "Pick one for it in AI settings → 🔑 Keys → its card, on the model's row.",
-    "Hãy chọn một model cho nó trong Cài đặt AI → 🔑 Key → thẻ của nó, ở dòng của model.",
+_INSTALL_IN_KEYS = Text(
+    "Install one in AI settings → 🔑 Keys → its card.",
+    "Hãy cài một model trong Cài đặt AI → 🔑 Key → thẻ của nó.",
+)
+_ASK_THE_ADMIN = Text(
+    "Ask this server's admin to install one.",
+    "Hãy nhờ người quản trị server này cài một model.",
 )
 _START_IT = Text(
     "If it runs on this computer, open the list again to start it.",
     "Nếu nó chạy trên máy tính này, hãy mở lại danh sách để khởi động nó.",
 )
-_SERVED = Text("served", "đang phục vụ")
+_LOADED = Text("Loaded now", "Đang nạp")
 _RECOMMENDED = Text("recommended", "khuyên dùng")
 _SLOW_ON_CPU = Text(
     "not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"
@@ -110,14 +114,14 @@ class ModelFacts:
 
     #: Where it runs: ``CPU`` or ``GPU``.
     runs_on: str = ""
-    #: What else is true of it (served, downloaded, recommended), in the catalog's order.
+    #: What else is true of it (its size, loaded now, recommended), in the catalog's order.
     notes: tuple[Text, ...] = ()
     #: Why it is not worth running here ("not recommended on CPU (slow)"); empty when it is.
     warn: Text = _NONE
     #: The mode it is listed for (``cpu``/``gpu``) in a catalog with modes; ``""`` otherwise.
     mode: str = ""
-    #: Whether the server serves it in that mode now.
-    served: bool = False
+    #: Whether the server runs it in that mode now (a request answers without a load).
+    loaded: bool = False
 
     def payload(self) -> dict[str, Any]:
         """The facts as the menu reads them, in Omnia's current language."""
@@ -128,7 +132,7 @@ class ModelFacts:
         }
         if self.mode:
             facts["mode"] = self.mode
-            facts["served"] = self.served
+            facts["loaded"] = self.loaded
         return facts
 
 
@@ -165,7 +169,7 @@ class ModelList:
     facts: tuple[ModelFacts, ...] = ()
     #: The modes a catalog offers (CPU, GPU); none for a plain listing, which has no modes.
     modes: tuple[ModeOption, ...] = ()
-    #: Whether the key asking may change what the server serves (an admin key).
+    #: Whether the key asking may install and remove the server's models (an admin key).
     can_setup: bool = False
 
     def payload(self) -> dict[str, Any]:
@@ -247,7 +251,7 @@ class EndpointModelLister:
         if not found.error:  # a failure is asked again next time, never kept
             with cache.lock:
                 # Not when the lists were forgotten meanwhile (a job changed what the server
-                # serves): this answer may be from before.
+                # has installed): this answer may be from before.
                 if cache.generation == generation:
                     cache.lists[key] = found
         return found
@@ -283,7 +287,7 @@ class EndpointModelLister:
         omnia-infer's catalog is only a probe: a server that is not one (or refuses it, a
         stock one behind a proxy answering 403 or 405) is listed from ``/v1/models``. Only a
         server that cannot be reached at all is not asked twice, and an omnia-infer older than
-        0.7 is said, not listed.
+        0.8 is said, not listed.
         """
         from omnia.core.intelligence.providers.infer import ServerTooOldError
 
@@ -300,13 +304,20 @@ class EndpointModelLister:
                 _logger.info("providers: could not list %s models: %s", kind, exc)
                 return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
             _logger.info("providers: no omnia-infer catalog (%s); listing models", exc)
+        if caps is not None and kind in caps.models:
+            return self._from_catalog(caps, kind)
         try:
-            if caps is not None and kind in caps.models:
-                return self._from_catalog(caps, kind)
-            return self._from_listing(base_url, token, kind, http)
+            found = self._from_listing(base_url, token, kind, http)
         except ProviderError as exc:
-            _logger.info("providers: could not list %s models: %s", kind, exc)
-            return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
+            if caps is None:
+                _logger.info("providers: could not list %s models: %s", kind, exc)
+                return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
+            found = ModelList()
+        if caps is not None and not found.models:
+            # An omnia-infer with nothing of the kind installed: it says where to install
+            # one (its card, or its admin), with its modes.
+            return self._from_catalog(caps, kind)
+        return found
 
     @staticmethod
     def _probe(
@@ -334,34 +345,39 @@ class EndpointModelLister:
 
     @staticmethod
     def _from_catalog(caps: ServerCapabilities, kind: str) -> ModelList:
-        """omnia-infer's prepared models of ``kind`` in each mode: served, then recommended,
-        first; a use-only key's list holds only what is served."""
-        from omnia.core.system.native_runtimes.omnia_infer.report import MODES
+        """omnia-infer's installed models of ``kind`` in each mode: loaded, then recommended,
+        first. One that is not installed is never listed: it is installed in 🔑 Keys."""
+        from omnia.core.system.native_runtimes.omnia_infer.report import (
+            MODES,
+            size_text,
+        )
 
         rows: list[tuple[tuple[bool, bool], str, ModelFacts]] = []
         for mode in MODES:
             for model in caps.offered(mode, kind):
-                served = caps.served_mode(kind, model.id) == mode
-                if not served and not caps.can_setup:
+                if not model.installed:
                     continue
-                # Ready / Downloads N (§5.5): the same mark the card and the model list show.
-                notes: list[Text] = [_SERVED] if served else []
-                notes.append(model.mark())
+                size = size_text(model.size_mib)
+                notes: list[Text] = [Text(size, size)]  # i18n: keep (a size)
+                if model.loaded:
+                    notes.append(_LOADED)
                 warn = _NONE
                 if model.recommended:
                     notes.append(_RECOMMENDED)
                 elif not model.viable:
                     warn = _SLOW_ON_CPU if mode == "cpu" else _SLOW
-                facts = ModelFacts(mode.upper(), tuple(notes), warn, mode, served)
-                rows.append(((not served, not model.recommended), model.id, facts))
-        # Stable: within each mode, served first, then recommended, then the server's order.
+                facts = ModelFacts(mode.upper(), tuple(notes), warn, mode, model.loaded)
+                rows.append(
+                    ((not model.loaded, not model.recommended), model.id, facts)
+                )
+        # Stable: within each mode, loaded first, then recommended, then the server's order.
         rows.sort(key=lambda row: (MODES.index(row[2].mode), row[0]))
         modes = tuple(
             ModeOption(mode, caps.mode(mode).supported, caps.mode(mode).reason)
             for mode in MODES
         )
         if not rows:
-            hint = _PICK_IN_KEYS if caps.can_setup else _NONE
+            hint = _INSTALL_IN_KEYS if caps.can_setup else _ASK_THE_ADMIN
             return ModelList(
                 error=_EMPTY.format(kind=_kind_words(kind)),
                 hint=hint,
@@ -419,7 +435,7 @@ class EndpointModelLister:
 
 
 def _label(model_id: str, facts: ModelFacts) -> str:
-    """``"whisper-small.en · CPU · downloaded · recommended"``: the model and its facts."""
+    """``"whisper-small.en · CPU · 480 MB · recommended"``: the model and its facts."""
     words = [model_id, facts.runs_on, *(tr(note) for note in facts.notes)]
     if str(facts.warn):
         words.append(tr(facts.warn))

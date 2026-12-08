@@ -1,6 +1,6 @@
-"""``InferAdmin``: typed ``/admin`` calls of omnia-infer 0.7, the local-only ``prepare`` guard
-(D7), the card's catalog and the key's scope, and an older server said plainly (no 0.5 route is
-ever called)."""
+"""``InferAdmin``: typed ``/admin`` calls of omnia-infer 0.8, the local-only ``prepare`` guard
+(D7), the card's catalog and the key's scope (``can_manage``), installing and removing a
+model's weights, and an older server said plainly."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ _REMOTE = {"base_url": "http://server.example:8000/v1", "api_key": "tok"}
 _LISTING = {
     "models": samples.MODELS[:2],
     "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 0},
+    "can_manage": True,
 }
 
 
@@ -57,37 +58,35 @@ class TestReadOnly:
 
 
 class TestCatalog:
-    """The card's catalog: only prepared models, and whether this key may pick."""
+    """The card's catalog: the supported models, and whether this key may install them."""
 
     def _server(self, models_answer):
         return FakeInferServer(
             {
                 "GET /admin/machine": (200, samples.MACHINE),
                 "GET /admin/models": models_answer,
-                "GET /admin/selection": (200, samples.SELECTION),
             }
         )
 
-    def test_an_admin_key_may_pick(self):
+    def test_an_admin_key_may_install(self):
         server = self._server((200, _LISTING))
 
         caps = _admin(server).catalog(_REMOTE)
 
         assert caps.can_setup is True
-        _m, path, _b = next(c for c in server.calls if c[1].startswith("/admin/models"))
-        # The whole listing: ?prepared=true would drop a runtime with an update out.
-        assert "prepared" not in path
+        paths = [c[1] for c in server.calls if c[1].startswith("/admin/models")]
+        # One listing, the whole of it: ?prepared=true would drop a runtime with an update
+        # out, and the key's scope is the listing's own can_manage (no probe).
+        assert len(paths) == 1 and "prepared" not in paths[0]
+        assert "diagnostics" not in paths[0]
+        assert server.asked("GET", "/admin/selection") == 0
 
-    def test_a_use_only_key_is_refused_the_probe_and_may_only_use(self):
-        server = self._server(
-            [(403, refusal("forbidden", "needs an admin token")), (200, _LISTING)]
-        )
+    def test_a_use_only_key_may_only_use(self):
+        server = self._server((200, {**_LISTING, "can_manage": False}))
 
         caps = _admin(server).catalog(_REMOTE)
 
         assert caps.can_setup is False
-        paths = [c[1] for c in server.calls if c[1].startswith("/admin/models")]
-        assert "diagnostics=true" in paths[0] and "diagnostics" not in paths[1]
 
     def test_no_engine_name_reaches_the_catalog(self):
         diagnostic = {
@@ -114,13 +113,20 @@ class TestCatalog:
 
 
 class TestAnOlderServer:
-    """Omnia speaks 0.7 or newer: the version is read from ``/health`` before any ``/admin``."""
+    """Omnia speaks 0.8 or newer: the version is read from ``/health`` before any ``/admin``."""
 
     _TOO_OLD = (
-        "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer."
+        "This server's omnia-infer is too old: Omnia needs omnia-infer 0.8 or newer."
     )
 
-    @pytest.mark.parametrize("health", [{"ok": True, "version": "0.6.4"}, {"ok": True}])
+    @pytest.mark.parametrize(
+        "health",
+        [
+            {"ok": True, "version": "0.6.4"},
+            {"ok": True},
+            {"status": "ok", "version": "0.7.6"},
+        ],
+    )
     def test_it_is_said_plainly_and_its_admin_is_never_asked(self, health):
         server = FakeInferServer({"GET /health": (200, health)})
 
@@ -129,7 +135,7 @@ class TestAnOlderServer:
 
         assert str(raised.value) == self._TOO_OLD
         assert raised.value.args[0].vi == (
-            "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.7 trở lên."
+            "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.8 trở lên."
         )
         assert [c[1] for c in server.calls] == ["/health"]
 
@@ -259,47 +265,40 @@ class TestPrepareIsLocalOnly:
         ]
 
 
-class TestPick:
-    def _update(self):
-        from omnia.core.intelligence.providers.infer.contract import (
-            ModelChoice,
-            SelectionUpdate,
+class TestInstall:
+    def test_one_post_fetch_for_the_mode(self):
+        server = FakeInferServer(
+            {"POST /admin/models/qwen3-4b/fetch": (202, job(target="qwen3-4b"))}
         )
 
-        return SelectionUpdate(text=ModelChoice(model="qwen3-4b", mode="gpu"))
+        result = _admin(server).install(_LOCAL, "qwen3-4b", "gpu")
 
-    def test_one_put_admin_selection(self):
-        server = FakeInferServer({"PUT /admin/selection": (202, job())})
-
-        result = _admin(server).pick(_LOCAL, self._update())
-
-        assert result.id == "j1"
-        (body,) = server.sent("PUT", "/admin/selection")
-        assert body["text"]["model"] == "qwen3-4b" and body["text"]["mode"] == "gpu"
+        assert result.id == "j1" and result.kind == "fetch"
+        assert server.sent("POST", "/admin/models/qwen3-4b/fetch") == [{"mode": "gpu"}]
 
     def test_not_prepared_here_points_to_native_runtimes(self, config_repo):
         server = FakeInferServer(
             {
-                "PUT /admin/selection": (
+                "POST /admin/models/qwen3-4b/fetch": (
                     409,
-                    refusal("model_not_prepared", "x", model="qwen3-4b"),
+                    refusal("model_not_prepared", "x", model="qwen3-4b", mode="gpu"),
                 )
             }
         )
 
         with pytest.raises(InferRefusedError) as raised:
-            _admin(server, repo=config_repo).pick(_LOCAL, self._update())
+            _admin(server, repo=config_repo).install(_LOCAL, "qwen3-4b", "gpu")
 
         assert raised.value.code == "model_not_prepared"
         assert str(raised.value) == (
             "qwen3-4b is not prepared on this computer yet: prepare it in AI settings → "
-            "Native runtimes, then pick it again."
+            "Native runtimes, then download it again."
         )
 
     def test_not_prepared_there_points_to_the_operator(self, config_repo):
         server = FakeInferServer(
             {
-                "PUT /admin/selection": (
+                "POST /admin/models/qwen3-4b/fetch": (
                     409,
                     refusal("model_not_prepared", "x", model="qwen3-4b"),
                 )
@@ -307,17 +306,35 @@ class TestPick:
         )
 
         with pytest.raises(InferRefusedError) as raised:
-            _admin(server, repo=config_repo).pick(_REMOTE, self._update())
+            _admin(server, repo=config_repo).install(_REMOTE, "qwen3-4b", "gpu")
 
         assert "its operator prepares models on the server" in str(raised.value)
 
     def test_any_other_refusal_is_said_in_omnias_words(self):
         server = FakeInferServer(
-            {"PUT /admin/selection": (403, refusal("forbidden", "nope"))}
+            {"POST /admin/models/q/fetch": (403, refusal("forbidden", "nope"))}
         )
 
         with pytest.raises(InferRefusedError, match="paste an admin key"):
-            _admin(server).pick(_LOCAL, self._update())
+            _admin(server).install(_LOCAL, "q", "cpu")
+
+
+class TestRemoveWeights:
+    def test_one_delete_of_its_weights_for_every_mode(self):
+        server = FakeInferServer(
+            {
+                "DELETE /admin/models/qwen3-4b": (
+                    202,
+                    job(kind="remove", target="qwen3-4b", state="done", freed_mib=2500),
+                )
+            }
+        )
+
+        result = _admin(server).remove_weights(_LOCAL, "qwen3-4b")
+
+        assert result.kind == "remove" and result.freed_mib == 2500
+        ((_method, path, _body),) = [c for c in server.calls if c[0] == "DELETE"]
+        assert "part=weights" in path and "mode=" not in path
 
 
 class TestSettingsAndStop:

@@ -1,4 +1,4 @@
-"""Native runtimes → Models (§5.5): the controller over a fake omnia-infer 0.7 behind the
+"""Native runtimes → Models (§5.5): the controller over a fake omnia-infer 0.8 behind the
 client's ``Transport``, and the page the shipped script draws from its payload."""
 
 from __future__ import annotations
@@ -40,7 +40,6 @@ def _routes() -> dict:
         "GET /admin/machine": (200, samples.MACHINE),
         "GET /admin/models": (200, _LISTING),
         "GET /admin/jobs": (200, samples.JOBS),
-        "GET /admin/selection": (200, samples.SELECTION),
         "POST /admin/models/qwen3-1.7b/prepare": (
             202,
             job("p1", "prepare", target="qwen3-1.7b"),
@@ -141,22 +140,14 @@ def _pushed(evals: list[str]) -> dict:
 
 def _rows(payload: dict) -> list[dict]:
     """Every size's row on the page (the kind shown), card by card: its own details with the
-    runtime that acts for it (its own in a mode its sizes do not share, else its family's),
-    and Remove offering that runtime and its weights."""
+    runtime that acts for it (its own in a mode its sizes do not share, else its family's).
+    """
     rows = []
     for group in payload["groups"]:
         for family in group["families"]:
             for variant in family["variants"]:
                 runtime = variant["runtime"] or family["runtime"] or {}
-                weights = variant["row"]["remove_weights"]
-                rows.append(
-                    {
-                        **variant["row"],
-                        **runtime,
-                        "remove": runtime.get("remove", [])
-                        + ([weights] if weights else []),
-                    }
-                )
+                rows.append({**variant["row"], **runtime})
     return rows
 
 
@@ -172,9 +163,9 @@ def test_the_endpoint_cards_poll_tolerates_the_same_misses():
     from omnia.gui.intelligence.settings.controllers import model_library
     from tests.conftest import SRC_ROOT
 
-    js = (SRC_ROOT / "omnia/gui/intelligence/settings/web/04-omnia-infer.js").read_text(
-        encoding="utf-8"
-    )
+    js = (
+        SRC_ROOT / "omnia/gui/intelligence/settings/web/05-installed-models.js"
+    ).read_text(encoding="utf-8")
     found = re.search(r"const SETUP_MISSES_MAX = (\d+);", js)
 
     assert found is not None
@@ -259,7 +250,7 @@ class TestReadingThePage:
         library.controller.on_library({"poll": True})
 
         polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
-        assert polled == {"/health", "/admin/jobs", "/admin/models", "/admin/selection"}
+        assert polled == {"/health", "/admin/jobs", "/admin/models"}
 
     def test_a_transient_jobs_miss_keeps_the_list_and_keeps_polling(self, library):
         # A prepare runs at 42% (samples.JOBS); the server hiccups once on /admin/jobs. The
@@ -275,7 +266,7 @@ class TestReadingThePage:
         assert payload["page"] == "running" and payload["groups"]
         assert payload["busy"] is True
         polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
-        assert "/admin/models" not in polled and "/admin/selection" not in polled
+        assert "/admin/models" not in polled
 
     def test_a_jobs_miss_budget_exceeded_gives_up(self, library):
         library.controller.on_library({})
@@ -334,7 +325,7 @@ class TestReadingThePage:
         library.controller.on_library({"poll": True})
 
         polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
-        assert polled == {"/health", "/admin/jobs", "/admin/models", "/admin/selection"}
+        assert polled == {"/health", "/admin/jobs", "/admin/models"}
 
     def test_not_installed_carries_the_install_card(self, library):
         library.runtime.state = SetupState.NOT_INSTALLED
@@ -363,7 +354,6 @@ class TestReadingThePage:
             "/admin/machine",
             "/admin/models",
             "/admin/jobs",
-            "/admin/selection",
         }
 
     def test_the_filters_ride_along(self, library):
@@ -406,13 +396,13 @@ class TestReadingThePage:
         assert payload["page"] == "probe_failed"
         assert payload["reason"] == "The server did not accept this key."
 
-    def test_an_omnia_infer_older_than_0_7_is_said(self, library):
+    def test_an_omnia_infer_older_than_0_8_is_said(self, library):
         library.server.routes = {"GET /health": (200, {"ok": True})}
 
         library.controller.on_library({})
 
         assert _pushed(library.evals)["reason"] == (
-            "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer."
+            "This server's omnia-infer is too old: Omnia needs omnia-infer 0.8 or newer."
         )
 
     def test_every_call_runs_off_the_collection_thread(self, library):
@@ -429,7 +419,8 @@ class TestActions:
         assert library.server.sent("POST", "/admin/models/qwen3-1.7b/prepare") == [
             {"modes": ["gpu", "cpu"]}
         ]
-        assert library.server.asked("PUT", "/admin/selection") == 0  # no weights
+        # Its runtime only: a model's weights are its endpoint card's, in 🔑 Keys.
+        assert not [c for c in library.server.calls if c[1].endswith("/fetch")]
         assert _pushed(library.evals)["page"] == "running"
 
     @pytest.mark.parametrize(
@@ -498,7 +489,7 @@ class TestActions:
         held.wait(5)
         try:
             started = time.monotonic()
-            library.controller.on_remove({"model": "qwen3-4b", "part": "all"})
+            library.controller.on_remove({"model": "qwen3-4b", "part": "env"})
             elapsed = time.monotonic() - started
         finally:
             release.set()
@@ -572,20 +563,23 @@ class TestActions:
         assert row["retry"]["modes"] == ["cpu"]
         assert row["prepare"] == []
 
-    def test_remove_sends_the_part_and_the_mode(self, library):
+    def test_remove_sends_the_runtime_and_the_mode(self, library):
         library.controller.on_remove(
-            {"model": "qwen3-4b", "mode": "gpu", "part": "weights"}
+            {"model": "qwen3-4b", "mode": "gpu", "part": "env"}
         )
 
         _m, path, _b = next(c for c in library.server.calls if c[0] == "DELETE")
-        assert "part=weights" in path and "mode=gpu" in path
+        assert "part=env" in path and "mode=gpu" in path
 
     @pytest.mark.parametrize(
         "data",
         [
             {"model": "qwen3-4b", "part": "engine"},
+            # A model's weights are removed on its endpoint card (🔑 Keys), never here.
+            {"model": "qwen3-4b", "part": "weights"},
+            {"model": "qwen3-4b", "part": "all"},
             {"model": "qwen3-4b", "mode": "tpu"},
-            {"part": "all"},
+            {"part": "env"},
         ],
     )
     def test_a_remove_the_page_should_never_send_is_refused_unsent(self, library, data):
@@ -676,7 +670,6 @@ def _page_payload(page: str = "running", **kwargs) -> dict:
         "machine": samples.machine(),
         "listing": samples.listing(),
         "jobs": samples.jobs(),
-        "selection": samples.selection(),
     }
     if page not in ("running", "probe_failed"):
         defaults = {}
@@ -893,22 +886,18 @@ class TestThePage:
             "fire(menu.querySelector('.sn-mlib-menu-btn'), 'click');"
             "const items = menu.querySelectorAll('.sn-mlib-menu-item');"
             "out.push(items.map(function (i) { return i.textContent; }));"
-            "fire(items[0], 'click'); fire(items[1], 'click');"
+            "fire(items[0], 'click');"
             "out.push(asked('remove_model')); out.push(confirmed);",
         )
 
-        assert labels == [
-            "Remove the GPU runtime",
-            "Remove the weights (keeps it prepared)",
-        ]
+        # Its runtime only: the model's weights are its endpoint card's, in 🔑 Keys.
+        assert labels == ["Remove the GPU runtime"]
         assert [(d["model"], d["mode"], d["part"]) for d in sent] == [
             ("qwen3-4b", "gpu", "env"),
-            ("qwen3-4b", "", "weights"),
         ]
-        # A runtime is shared: the question says so. In use: it says what stops.
+        # A runtime is shared: the question says so. Loaded now: it says what stops.
         assert "Every model that uses this runtime" in questions[0]
-        assert "Every model that uses this runtime" not in questions[1]
-        assert all("omnia-infer serves it now" in q for q in questions)
+        assert "omnia-infer runs it now" in questions[0]
 
     def test_a_preparing_row_has_its_bar_and_cancel(self, run_in_page, script):
         width, sent = _run(
@@ -1063,7 +1052,7 @@ class TestThePage:
             "  .map(function (l) { return l.textContent; }),"
             "  card.querySelectorAll('.sn-mlib-prepare')"
             "  .map(function (b) { return b.textContent; }),"
-            "  card.querySelector('.sn-mlib-weights').textContent];"
+            "  card.querySelectorAll('.sn-mlib-weights').length];"
             "}"
             "out.push(view());"
             "pickSize('whisper-small');"
@@ -1073,20 +1062,13 @@ class TestThePage:
         )
 
         runtime = ["Ready · CPU (runtime 150 MB)"]
-        assert before == [
-            runtime,
-            ["Prepare for GPU · 900 MB"],
-            "Weights on this computer (145 MB)",
-        ]
-        # Another size: the same runtime and Prepare, only the weights line follows the size.
-        assert after == [
-            runtime,
-            ["Prepare for GPU · 900 MB"],
-            "Downloads 480 MB when you pick it in 🔑 Keys",
-        ]
+        # No weights line: a model's weights are its endpoint card's, in 🔑 Keys.
+        assert before == [runtime, ["Prepare for GPU · 900 MB"], 0]
+        # Another size: the same runtime and Prepare.
+        assert after == [runtime, ["Prepare for GPU · 900 MB"], 0]
         assert sent == [{"model": "whisper-base", "modes": ["gpu"], "kind": ""}]
 
-    def test_a_shared_runtime_is_removed_per_mode_and_the_weights_per_size(
+    def test_a_shared_runtime_is_removed_per_mode_whatever_size_is_shown(
         self, run_in_page, script
     ):
         base, small = _run(
@@ -1101,11 +1083,8 @@ class TestThePage:
             "out.push(items()); pickSize('whisper-small'); out.push(items());",
         )
 
-        assert base == [
-            "Remove the CPU runtime",
-            "Remove the weights (keeps it prepared)",
-        ]
-        assert small == ["Remove the CPU runtime"]  # its weights were never downloaded
+        assert base == ["Remove the CPU runtime"]
+        assert small == ["Remove the CPU runtime"]
 
     def test_arrow_keys_pick_the_next_size(self, run_in_page, script):
         shown, checked = _run(

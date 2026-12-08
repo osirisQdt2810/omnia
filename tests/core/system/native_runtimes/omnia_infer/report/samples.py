@@ -1,4 +1,4 @@
-"""Typed omnia-infer 0.7.3 answers for the report tests: one Apple Silicon Mac (§1.5), read back
+"""Typed omnia-infer 0.8 answers for the report tests: one Apple Silicon Mac (§1.5), read back
 through the vendored client's own codec, so a shape the client would not decode cannot pass.
 
 The library holds a model in every state the model list draws: prepared for one mode and
@@ -19,7 +19,6 @@ from omnia.core.intelligence.providers.infer.contract import (
     Job,
     LibraryListing,
     MachineReport,
-    Selection,
 )
 
 
@@ -31,13 +30,17 @@ def mode(
     weights_mib: int = 0,
     **extra: Any,
 ) -> dict[str, Any]:
-    """One ``ModelModeState`` as the server sends it."""
+    """One ``ModelModeState`` as the server sends it: ``supported`` where it is available
+    and its runtime prepared, ``installed`` where its weights are there."""
     return {
         "availability": availability,
         "env": env,
         "env_mib": env_mib,
         "weights": weights,
         "weights_mib": weights_mib,
+        "supported": availability == "available"
+        and env in ("prepared", "update_available"),
+        "installed": weights == "present",
         **extra,
     }
 
@@ -57,8 +60,8 @@ def model(
     }
 
 
-#: omnia-infer 0.7's open ``GET /health``.
-HEALTH: dict[str, Any] = {"status": "ok", "version": "0.7.0"}
+#: omnia-infer 0.8's open ``GET /health``.
+HEALTH: dict[str, Any] = {"status": "ok", "version": "0.8.0"}
 
 MACHINE: dict[str, Any] = {
     "os": "macos",
@@ -81,7 +84,11 @@ MODELS: list[dict[str, Any]] = [
         {
             "cpu": mode(env_mib=30, weights="present", weights_mib=2500),
             "gpu": mode(
-                env="prepared", env_mib=45, weights="present", weights_mib=2500
+                env="prepared",
+                env_mib=45,
+                weights="present",
+                weights_mib=2500,
+                loaded=True,
             ),
         },
         family="Qwen3 Instruct",
@@ -206,26 +213,23 @@ JOBS: list[dict[str, Any]] = [
     },
 ]
 
-SELECTION: dict[str, Any] = {"text": {"model": "qwen3-4b", "mode": "gpu"}}
-
 
 def machine(**changes: Any) -> MachineReport:
     return Codec.decode(MachineReport, {**MACHINE, **changes})
 
 
-def listing(models: list[dict[str, Any]] | None = None) -> LibraryListing:
+def listing(
+    models: list[dict[str, Any]] | None = None, *, can_manage: bool = True
+) -> LibraryListing:
     return Codec.decode(
         LibraryListing,
         {
             "models": MODELS if models is None else models,
             "disk": {"weights_mib": 3100, "envs_mib": 1400, "free_mib": 112000},
+            "can_manage": can_manage,
         },
     )
 
 
 def jobs(raw: list[dict[str, Any]] | None = None) -> tuple[Job, ...]:
     return tuple(Codec.decode(Job, item) for item in (JOBS if raw is None else raw))
-
-
-def selection(raw: dict[str, Any] | None = None) -> Selection:
-    return Codec.decode(Selection, SELECTION if raw is None else raw)

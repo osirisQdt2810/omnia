@@ -1,11 +1,11 @@
-"""A fake omnia-infer 0.7 behind the client's ``Transport``: answers by route, records calls.
+"""A fake omnia-infer 0.8 behind the client's ``Transport``: answers by route, records calls.
 
 ``FakeInferServer`` is a ``Transport`` (``request``/``stream``) that answers each
 ``"METHOD /path"`` (the query string is kept in the call, never matched) from a table: a
 ``(status, payload)`` pair, or a list of them answered in turn (the last one repeats). An
 unrouted request is a 404 as FastAPI answers it (``{"detail": "Not Found"}``), except
-``GET /health``, which says omnia-infer 0.7.0 unless a test routes it. Shared by the provider, card and model list
-tests: "HTTP mocked through ``Transport``".
+``GET /health``, which says omnia-infer 0.8.0 unless a test routes it. Shared by the provider,
+card and model list tests: "HTTP mocked through ``Transport``".
 """
 
 from __future__ import annotations
@@ -16,12 +16,12 @@ from urllib.parse import urlsplit
 
 #: FastAPI's own answer for a route the server does not have.
 NOT_A_ROUTE = (404, {"detail": "Not Found"})
-#: omnia-infer 0.7's ``/health``.
-HEALTHY = (200, {"status": "ok", "version": "0.7.0"})
+#: omnia-infer 0.8's ``/health``.
+HEALTHY = (200, {"status": "ok", "version": "0.8.0"})
 
 
 def job(
-    job_id: str = "j1", kind: str = "selection", state: str = "running", **extra: Any
+    job_id: str = "j1", kind: str = "fetch", state: str = "running", **extra: Any
 ) -> dict[str, Any]:
     """One ``Job`` as the server sends it."""
     return {"id": job_id, "kind": kind, "target": "", "state": state, **extra}
@@ -38,6 +38,8 @@ class FakeInferServer:
     def __init__(self, routes: dict[str, Any] | None = None) -> None:
         self.routes: dict[str, Any] = dict(routes or {})
         self.calls: list[tuple[str, str, Any]] = []
+        #: Each call's headers, in the order of :attr:`calls`.
+        self.headers: list[dict[str, str]] = []
 
     def request(self, method, url, *, headers, body, timeout):
         from omnia.core.intelligence.providers.infer.contract import TransportResponse
@@ -46,6 +48,7 @@ class FakeInferServer:
         self.calls.append(
             (method, parts.path + (f"?{parts.query}" if parts.query else ""), body)
         )
+        self.headers.append(dict(headers))
         status, payload = self._answer(f"{method} {parts.path}")
         raw = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
         return TransportResponse(status, {}, raw)

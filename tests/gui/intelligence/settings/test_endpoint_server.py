@@ -1,7 +1,7 @@
 """GPU controls on an endpoint card: stop the server's models now, and set the idle timeout.
 
 The controller half (two ops, run off the collection thread, pushing to
-``window.__snEndpointServer``) over a fake omnia-infer 0.7 behind the client's ``Transport``
+``window.__snEndpointServer``) over a fake omnia-infer 0.8 behind the client's ``Transport``
 (``/admin/settings``, ``/admin/stop``), and the page half (the shipped receiver, run in node over
 a DOM just big enough).
 """
@@ -255,7 +255,7 @@ class TestTheControllerOps:
 
         assert self._pushed(evals)[1] == {"unsupported": True}
 
-    def test_an_omnia_infer_older_than_0_7_is_said(self, config_dir, monkeypatch):
+    def test_an_omnia_infer_older_than_0_8_is_said(self, config_dir, monkeypatch):
         controller, evals = self._controller(
             config_dir, monkeypatch, routes={"GET /health": (200, {"ok": True})}
         )
@@ -265,7 +265,7 @@ class TestTheControllerOps:
         )
 
         assert self._pushed(evals)[1] == {
-            "error": "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 "
+            "error": "This server's omnia-infer is too old: Omnia needs omnia-infer 0.8 "
             "or newer."
         }
 

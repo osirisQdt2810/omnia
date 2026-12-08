@@ -124,9 +124,9 @@ class SmartNotesContext(AiSettingsContext):
             ``{"text" | "image" | "sound": {"provider", "model", "mode", "own"}}`` — ``own``
             when it is Smart Notes' own choice rather than Omnia's default; ``model`` the one
             the provider uses, its configured one read when the choice names none (``""`` only
-            when it has none either; a voice for sound on Omnia's default). Sound on
-            Auto-detect is ``{"auto": True, "langs": [...], "own": False}`` instead, the
-            languages that have a voice.
+            when it has none either). Sound also has its ``voice`` (Provider → Model → Voice).
+            Sound on Auto-detect is ``{"auto": True, "langs": [...], "own": False}`` instead,
+            the languages that have a voice.
         """
         from omnia.core.intelligence.providers.hub.views.accounts import default_models
 
@@ -168,9 +168,10 @@ class SmartNotesContext(AiSettingsContext):
                 "provider": choice.provider,
                 "model": choice.model,
                 "mode": choice.mode if choice.model else "",
+                "voice": choice.voice,
                 "own": True,
             }
-        return {**default, "mode": "", "own": False}
+        return {**default, "own": False}
 
     @staticmethod
     def _with_model(llm: Any, kind: str, used: dict[str, Any]) -> dict[str, Any]:

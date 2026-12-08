@@ -22,12 +22,12 @@ from omnia.core.intelligence.providers.tts.speed import NORMAL
 from omnia.core.language.i18n import Text
 from omnia.core.system.network.transport import HttpClient
 
-#: Said when the endpoint's card names no TTS model (omnia-infer installs with none chosen).
+#: Said when neither the choice nor the endpoint's card names a TTS model.
 _NO_MODEL = Text(
-    "This endpoint has no sound (TTS) model chosen: pick one in AI settings → 🔑 Keys → its "
-    "card → Sound model.",
-    "Endpoint này chưa chọn model giọng đọc (TTS): hãy chọn trong Cài đặt AI → 🔑 Key → thẻ của "
-    "nó → Model âm thanh.",
+    "This endpoint has no sound (TTS) model chosen: choose one in AI settings → Sound, or "
+    "on its card in 🔑 Keys.",
+    "Endpoint này chưa chọn model giọng đọc (TTS): hãy chọn trong Cài đặt AI → Âm thanh, hoặc "
+    "trên thẻ của nó trong 🔑 Key.",
 )
 
 
@@ -98,9 +98,14 @@ class InferTTSProvider(TTSProvider):
             return audio
         except InferError as exc:
             from omnia.core.system.native_runtimes.omnia_infer.report import (
+                not_installed_text,
                 refusal_text,
             )
 
+            if exc.code in ("model_not_installed", "unknown_model"):
+                raise ProviderError(
+                    not_installed_text(model), status_code=exc.status
+                ) from exc
             # Omnia's words for the code, never the server's sentence (D6).
             raise ProviderError(refusal_text(exc.code), status_code=exc.status) from exc
 

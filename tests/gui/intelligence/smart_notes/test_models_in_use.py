@@ -60,19 +60,22 @@ class TestTheModelsInUse:
         assert sound["own"] is False and "auto" not in sound
         assert sound["provider"] == context.repo.tts_settings().provider
 
-    def test_a_sound_choice_of_its_own_is_one_provider_and_its_model(
+    def test_a_sound_choice_of_its_own_is_one_provider_its_model_and_voice(
         self, context, config_repo
     ):
         config_repo.set_auto_voice("en", "edge_tts:en-GB-RyanNeural")
         config_repo.add_custom_provider("llm", "home-server")
         config_repo.set_ai_choice(
-            "smart_notes", "tts", AIChoice("custom:home-server", "kokoro-82m", "gpu")
+            "smart_notes",
+            "tts",
+            AIChoice("custom:home-server", "kokoro-82m", "gpu", "af_heart"),
         )
 
         assert context.models_in_use()["sound"] == {
             "provider": "custom:home-server",
             "model": "kokoro-82m",
             "mode": "gpu",
+            "voice": "af_heart",
             "own": True,
         }
 

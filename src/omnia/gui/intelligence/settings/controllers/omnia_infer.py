@@ -4,7 +4,7 @@ The row (ADR-049): Install with progress and Cancel, Restart and Stop, the addre
 with Copy, New key, Show log, Uninstall — each button exactly what the runtime's state machine
 allows. Install fetches no model and adds no endpoint (ADR-068): the learner adds one in 🔑 Keys
 with the address and the key, and chooses its models on that card
-(:class:`~omnia.gui.intelligence.settings.controllers.endpoint_setup.EndpointSetupController`), through the
+(:class:`~omnia.gui.intelligence.settings.controllers.installs.ModelDownloadController`), through the
 running server, the same way as for a remote omnia-infer.
 
 Everything that decides lives in :class:`~omnia.core.system.native_runtimes.omnia_infer.OmniaInferRuntime`; this

@@ -330,8 +330,10 @@ class TestHandsFreeAndOlderBuilds:
 class _Hub:
     """Voice Answer's provider view: its own speech-to-text preset."""
 
-    def __init__(self, provider: str = "openai", model: str = "whisper-1") -> None:
-        self._choice = AIChoice(provider, model)
+    def __init__(
+        self, provider: str = "openai", model: str = "whisper-1", mode: str = ""
+    ) -> None:
+        self._choice = AIChoice(provider, model, mode)
 
     def preset_choice(self, kind: str) -> AIChoice:
         return self._choice
@@ -375,6 +377,25 @@ class TestTheReCheckModel:
             "whisper-1",
         )
 
+    def test_a_section_with_nothing_stored_shows_voice_answers_own_mode(self):
+        # The panel re-checks on Voice Answer's own GPU choice: the form shows that mode, so
+        # its Save writes it, not the picker's guess.
+        values = VoiceAnswerPlugin().form_values(
+            {"recheck_model": ""}, _Hub("custom:infer", "whisper-small.en", "gpu")
+        )
+
+        assert values["recheck_mode"] == "gpu"
+
+    def test_an_explicit_choice_keeps_its_stored_mode(self):
+        stored = {
+            "recheck_provider": "custom:infer",
+            "recheck_model": "whisper-small.en",
+            "recheck_mode": "cpu",
+        }
+
+        assert VoiceAnswerPlugin().form_values(stored, _Hub(mode="gpu")) == stored
+        assert VoiceAnswerPlugin().form_values(stored, None) == stored
+
     def test_a_model_with_no_provider_is_discarded_not_guessed_at(self):
         # Pre-picker sections stored only a size, implying the local engine — gone now
         # (§5.1); with no provider to pair it with, it is dropped in favour of Voice
@@ -389,7 +410,12 @@ class TestTheReCheckModel:
         )
 
     def test_a_chosen_remote_model_is_left_as_it_is(self):
-        stored = {"recheck_provider": "openai", "recheck_model": "whisper-1", "x": 1}
+        stored = {
+            "recheck_provider": "openai",
+            "recheck_model": "whisper-1",
+            "recheck_mode": "",
+            "x": 1,
+        }
 
         assert VoiceAnswerPlugin().form_values(stored, _Hub()) == stored
 

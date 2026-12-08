@@ -1041,11 +1041,10 @@ class TestTheReCheckModel:
         # The choice's third half (ADR-067) is saved with it: no mode for a cloud API.
         assert values["recheck_mode"] == ""
 
-    def test_a_pick_in_a_mode_asks_its_endpoint_only_once_saved(
+    def test_a_pick_in_a_mode_is_saved_with_its_mode_and_asks_the_endpoint_nothing(
         self, run_in_page, old_voice_payload
     ):
-        # ADR-067: asking may start a download on the server, and the form's choice is not
-        # kept until Save (Undo must not leave the server changed).
+        # Every request names its mode itself (X-Omnia-Mode): saving the choice is all.
         payload = json.loads(json.dumps(old_voice_payload))
         field = next(f for f in payload["fields"] if f["key"] == "recheck_model")
         field["sources"]["providers"].append(
@@ -1088,15 +1087,14 @@ class TestTheReCheckModel:
             f"omniaModelSourceLoaded(asks()[0].token, {json.dumps(modal)});"
             "fire(menuEntry(recheck(), 'GPU'), 'click');"
             "fire(menuEntry(recheck(), 'w'), 'click');"
-            "out.push(asks().filter(function (d) { return !!d.ensure; }).length);"
+            "out.push(asks().length);"
             "saveNow(); tick();"
-            "out.push(asks().filter(function (d) { return !!d.ensure; }).map(function (d) {"
-            " return d.ensure; }));"
+            "out.push(asks().length);"
             "out.push(JSON.parse(saves()[0].slice('omnia:'.length)).data.values);",
         )
 
-        assert before == 0  # picked, not saved: the server is asked nothing
-        assert after == [{"model": "w", "mode": "gpu"}]
+        assert before == 1  # its list
+        assert after == 1  # nothing more once saved
         assert (values["recheck_provider"], values["recheck_model"]) == (
             "custom:gpu",
             "w",

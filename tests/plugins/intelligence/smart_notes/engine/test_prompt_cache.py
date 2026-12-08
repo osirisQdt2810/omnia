@@ -72,7 +72,7 @@ class _StubHub:
     def llm(self, *, model="", image_model="", provider=""):
         return self._llm
 
-    def tts(self, *, provider="", voice=""):
+    def tts(self, *, provider="", voice="", model=""):
         return FakeTTSProvider()
 
     def tts_speed(self):

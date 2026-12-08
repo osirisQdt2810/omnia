@@ -6,7 +6,7 @@ a run of near-identical cards, the page draws a family as ONE card with a size c
 
 A runtime is its ENGINE's (omnia-infer 0.7.5), shared by every size on it in a mode: Prepare,
 Update, Retry, Cancel and Remove act on the FAMILY, once per mode (:meth:`ModelFamily.runtime`),
-and the size control only swaps the weights' details (size, downloaded or what a pick fetches).
+and the size control only swaps the size's own details (its size, licence and language).
 The server names no engine (D6), but sizes on one engine always report the same runtime state
 and size for a mode; a mode where the sizes differ is on different engines (a ``[backends]``
 choice), so its actions stay with each size (:meth:`ModelFamily.size_runtime`).
@@ -69,8 +69,8 @@ class ModelFamily:
         return self._key_of(self.rows[0])
 
     def default(self) -> LibraryRow:
-        """The size a card opens on: the one in use, else a prepared one with its weights
-        downloaded, else a prepared one, else one with its weights downloaded, else the
+        """The size a card opens on: the one loaded now, else a prepared one with its weights
+        installed, else a prepared one, else one with its weights installed, else the
         recommended one, else the smallest."""
         for wanted in (
             lambda row: row.in_use,
@@ -148,7 +148,7 @@ class ModelFamily:
         return str(row.model.size_label or row.model.name or row.model.id)
 
     # --- the payload ------------------------------------------------------------------------
-    def payload(self, pick_percent: int = -1) -> dict[str, Any]:
+    def payload(self) -> dict[str, Any]:
         """The card: its title, the family's runtime (state, job and actions per shared
         mode), each size with its own details (and its own runtime in a mode the sizes do
         not share), and the size it opens on. A card of one model has no size control.
@@ -161,7 +161,7 @@ class ModelFamily:
                 {
                     "id": row.model.id,
                     "size_label": self.size_label(row) if len(self.rows) > 1 else "",
-                    "row": row.size_payload(pick_percent),
+                    "row": row.size_payload(),
                     "runtime": own.runtime_payload() if own is not None else None,
                 }
             )

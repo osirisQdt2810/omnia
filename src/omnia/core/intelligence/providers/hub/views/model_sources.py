@@ -12,7 +12,13 @@ hub is asked with — and, for an endpoint that runs each model in a mode of its
 
 A choice that may also be left to Omnia (a feature's own choice for one kind of AI work) offers a
 third source, **Omnia's default**: the blank pair, shown with what it resolves to now
-("Omnia's default — my-mac · af_heart").
+("Omnia's default — my-mac · kokoro-82m · af_heart").
+
+Sound (``tts``) is always three levels, for every provider: Provider → Model → Voice. A cloud
+provider lists its TTS models (the one it has, unnamed, for Edge or Google) and, per model, its
+voices; an endpoint lists its installed TTS models, and the voices of the one chosen are asked
+of it (``voices_of``, :class:`~.model_list_request.ModelListRequest`). The value then carries
+``voice`` too.
 """
 
 from __future__ import annotations
@@ -49,6 +55,10 @@ LABELS = {
     ),
     # An endpoint chosen with no model yet (an older stored choice): what the button says.
     "pick_model": Text("pick a model", "hãy chọn một model"),
+    # Sound's third level (Provider → Model → Voice).
+    "voice": Text("Voice", "Giọng"),
+    "voice_default": Text("(model's own voice)", "(giọng riêng của model)"),
+    "loading_voices": Text("Loading voices…", "Đang tải danh sách giọng…"),
     # A page that cannot ask an endpoint (none should be left): where its models are set.
     "no_loader": Text(
         "This endpoint's models are listed in AI settings → 🔑 Keys.",
@@ -79,6 +89,8 @@ class ModelSources:
         auto_voices: For a feature's own sound choice: the languages ``[tts.auto_voices]``
             gives a voice. With any, Auto-detect is offered first, a pick of its own
             (:data:`~omnia.core.intelligence.providers.presets.AUTO_VOICES`).
+        remote_voices: A shipped TTS provider's voices (each with the model it speaks with);
+            by default its curated ones. Only read for ``tts``.
     """
 
     def __init__(
@@ -92,13 +104,22 @@ class ModelSources:
         kind: str = "",
         remote_models: Optional[Callable[[str], Sequence[str]]] = None,
         auto_voices: Sequence[str] = (),
+        remote_voices: Optional[Callable[[str], Sequence[Any]]] = None,
     ) -> None:
+        from omnia.core.intelligence.providers.tts.voices import (
+            tts_models,
+            voices_for,
+        )
+
         self._registry = registry
         self._endpoint_models = endpoint_models
         self._kind = kind
         self._remote_models = remote_models or (
-            lambda name: tuple(getattr(registry.get(name), "offered_models", ()))
+            tts_models
+            if kind == "tts"
+            else lambda name: tuple(getattr(registry.get(name), "offered_models", ()))
         )
+        self._remote_voices = remote_voices or voices_for
         self._endpoint_kinds = endpoint_kinds or (lambda _name: None)
         self._labels = ProviderLabels(registry, endpoint_kinds)
         self._endpoints = list(endpoints)
@@ -146,7 +167,8 @@ class ModelSources:
             [{"value": model, "label": model} for model in self._endpoint_models(name)]
             if live
             else [
-                {"value": model, "label": model} for model in self._remote_models(name)
+                {"value": model, "label": model or tr(LABELS["model_default"])}
+                for model in self._remote_models(name)
             ]
         )
         kind = self._endpoint_kinds(name)
@@ -159,11 +181,19 @@ class ModelSources:
         }
         if live:
             entry["live"] = True
+        elif self._kind == "tts":
+            # Its voices, each with the model it speaks with ("": any of its models).
+            entry["voices"] = [
+                {"value": voice.voice, "label": voice.label, "model": voice.model}
+                for voice in self._remote_voices(name)
+            ]
         return entry
 
-    def inherit_label(self, provider: str, model: str, mode: str = "") -> str:
-        """``"Omnia’s default — my-mac · af_heart"`` (``… · GPU`` where an endpoint runs it in
-        a mode), or the bare words when unknown.
+    def inherit_label(
+        self, provider: str, model: str, mode: str = "", voice: str = ""
+    ) -> str:
+        """``"Omnia’s default — my-mac · kokoro-82m · GPU · af_heart"`` (the mode where an
+        endpoint runs it, the voice for sound), or the bare words when unknown.
 
         Provider labels and model ids are names, never translated, so they are joined as they
         are; only the sentence around them is a pair.
@@ -172,6 +202,7 @@ class ModelSources:
             self._labels.label(provider) if provider else "",
             model,
             mode.upper() if model else "",
+            voice,
         )
         resolved = " · ".join(part for part in shown if part)
         if not resolved:

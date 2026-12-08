@@ -116,57 +116,87 @@ class TestTheOp:
         assert '"error": "why"' in script and '"models": []' in script
 
 
-class _Switch:
-    """Stands for EndpointModeSwitch: records what was ensured, answers ``loading``."""
-
-    asked: list[tuple] = []
-
-    def __init__(self, llm) -> None:
-        self.llm = llm
-
-    def ensure(self, provider, kind, model, mode):
-        from omnia.core.intelligence.providers.endpoints.mode_switch import ModeAnswer
-
-        _Switch.asked.append((self.llm, provider, kind, model, mode))
-        return ModeAnswer("loading", Text("loading it", "đang nạp"))
+class _Voice:
+    def __init__(self, voice: str, label: str) -> None:
+        self.voice, self.label = voice, label
 
 
-class TestEnsuringAMode:
-    """A pick in a mode asks the endpoint through the same op (ADR-067)."""
+def _pushed_payload(pushed: list[str]) -> tuple[str, dict]:
+    args = pushed[0][pushed[0].index("(") + 1 : -2]
+    token, payload = json.loads(f"[{args.split('(', 1)[-1]}]")
+    return token, payload
 
-    def test_an_ensure_request_asks_the_switch_and_answers_by_token(self, now):
+
+class _Settings:
+    """Stands for ``LLMSettings``: one endpoint card."""
+
+    def subsection(self, provider):
+        from types import SimpleNamespace
+
+        if provider != "custom:gpu":
+            return None
+        return SimpleNamespace(base_url="http://gpu/v1", api_key="k", runtime="")
+
+
+class TestAModelsVoices:
+    """Sound is Provider → Model → Voice: the same op lists a TTS model's voices."""
+
+    def test_a_voices_request_lists_that_models_voices_by_token(self, now):
         pushed: list[str] = []
-        _Switch.asked = []
+        asked: list[tuple] = []
 
-        answer = ModelListRequest(lambda: "LLM", pushed.append, _Lister, _Switch)(
+        def voices(config, model, refresh):
+            asked.append((config, model, refresh))
+            return [_Voice("af_heart", "English · Heart · Female")]
+
+        answer = ModelListRequest(lambda: _Settings(), pushed.append, _Lister, voices)(
             {
-                "token": "e1",
+                "token": "v1",
                 "provider": "custom:gpu",
-                "kind": "text",
-                "ensure": {"model": "q", "mode": "gpu"},
+                "kind": "tts",
+                "voices_of": "kokoro-82m",
+                "refresh": True,
             }
         )
 
         assert answer == {"ok": True}
-        assert _Switch.asked == [("LLM", "custom:gpu", "text", "q", "gpu")]
-        args = pushed[0][pushed[0].index("(") + 1 : -2]
-        token, payload = json.loads(f"[{args.split('(', 1)[-1]}]")
-        assert (token, payload) == (
-            "e1",
-            {"ensured": "loading", "message": "loading it"},
-        )
+        assert asked == [
+            (
+                {"base_url": "http://gpu/v1", "api_key": "k", "runtime": ""},
+                "kokoro-82m",
+                True,
+            )
+        ]
+        token, payload = _pushed_payload(pushed)
+        assert token == "v1"
+        assert payload["models"] == [
+            {
+                "value": "af_heart",
+                "label": "English · Heart · Female",
+                "name": "af_heart",
+            }
+        ]
 
-    def test_a_failure_is_answered_as_refused(self, now):
+    def test_a_model_with_no_voice_says_so(self, now):
         pushed: list[str] = []
 
-        class _Broken(_Switch):
-            def ensure(self, provider, kind, model, mode):
-                raise RuntimeError("boom")
-
-        ModelListRequest(lambda: "LLM", pushed.append, _Lister, _Broken)(
-            {"token": "e2", "provider": "p", "kind": "stt", "ensure": {}}
+        ModelListRequest(lambda: _Settings(), pushed.append, _Lister, lambda *a: [])(
+            {"token": "v2", "provider": "custom:gpu", "kind": "tts", "voices_of": "m"}
         )
 
-        args = pushed[0][pushed[0].index("(") + 1 : -2]
-        _token, payload = json.loads(f"[{args.split('(', 1)[-1]}]")
-        assert payload == {"ensured": "refused", "message": "boom"}
+        _token, payload = _pushed_payload(pushed)
+        assert (
+            payload["models"] == [] and payload["error"] == "This model lists no voice."
+        )
+
+    def test_voices_are_only_asked_for_sound(self, now):
+        pushed: list[str] = []
+
+        def voices(*_a):
+            raise AssertionError("a text list is never a voice list")
+
+        ModelListRequest(lambda: "LLM", pushed.append, _Lister, voices)(
+            {"token": "t", "provider": "custom:gpu", "kind": "text", "voices_of": "m"}
+        )
+
+        assert _Lister.last == ("LLM", "custom:gpu", "text", False)

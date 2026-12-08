@@ -15,8 +15,6 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
 from omnia.gui.shell.kit.assets import model_source
 
 _SOURCES = {
@@ -375,16 +373,16 @@ class TestAnEndpointsOwnModels:
             run_in_page,
             "const p = draw(LIVE, {provider: 'custom:gpu', model: ''});"
             "answer(0, {models: [{value: 'whisper-small.en', label: "
-            "'whisper-small.en · CPU · served'}], error: '', hint: ''});"
+            "'whisper-small.en · CPU · 480 MB'}], error: '', hint: ''});"
             "const again = draw(LIVE, {provider: 'custom:gpu', model: ''});"
             "out.push({shown: picked(p), value: p.value(), asked: asked.length,"
             " again: picked(again), buttons: p.element.querySelectorAll('button').length});",
         )
         assert state == {
-            "shown": ["gpu", "whisper-small.en · CPU · served"],
+            "shown": ["gpu", "whisper-small.en · CPU · 480 MB"],
             "value": {"provider": "custom:gpu", "model": "whisper-small.en"},
             "asked": 1,
-            "again": ["gpu", "whisper-small.en · CPU · served"],
+            "again": ["gpu", "whisper-small.en · CPU · 480 MB"],
             "buttons": 0,  # no reload button: the list loads when the provider is chosen
         }
 
@@ -702,9 +700,9 @@ function modal(gpu) {
     modes: [{id: 'cpu', label: 'CPU', supported: true, reason: ''},
             {id: 'gpu', label: 'GPU', supported: gpu, reason: gpu ? '' : 'No GPU was found.'}],
     models: [
-      {value: 'small.en', label: 'small.en · CPU · served', mode: 'cpu', served: true},
-      {value: 'large-v3', label: 'large-v3 · CPU · not downloaded yet', mode: 'cpu'},
-      {value: 'large-v3', label: 'large-v3 · GPU · recommended', mode: 'gpu'}]};
+      {value: 'small.en', label: 'small.en · CPU · 480 MB · Loaded now', mode: 'cpu', loaded: true},
+      {value: 'large-v3', label: 'large-v3 · CPU · 3.1 GB', mode: 'cpu'},
+      {value: 'large-v3', label: 'large-v3 · GPU · 3.1 GB · recommended', mode: 'gpu'}]};
 }
 function captions(p) {
   return p.element.querySelectorAll('.omnia-ms-caption').map(function (c) { return c.textContent; });
@@ -737,14 +735,14 @@ class TestTheModeColumn:
         )
         assert state == {
             "captions": ["Provider", "Model", "Mode"],
-            "shown": ["gpu", "small.en · CPU · served", "CPU"],
+            "shown": ["gpu", "small.en · CPU · 480 MB · Loaded now", "CPU"],
             "models": [
-                "small.en · CPU · served",
-                "large-v3 · CPU · not downloaded yet",
+                "small.en · CPU · 480 MB · Loaded now",
+                "large-v3 · CPU · 3.1 GB",
             ],
             "modes": ["CPU", "GPU — not supported: No GPU was found."],
             "disabled": [False, True],
-            # Where the server serves it: shown, but nothing was picked, so nothing is told.
+            # Where the server runs it now: shown, but nothing was picked, so nothing is told.
             "value": {"provider": "custom:gpu", "model": "small.en", "mode": "cpu"},
             "told": [],
         }
@@ -758,8 +756,8 @@ class TestTheModeColumn:
             "out.push({models: options(p, 1), shown: picked(p), told: told});",
         )
         assert state == {
-            "models": ["large-v3 · GPU · recommended"],
-            "shown": ["gpu", "large-v3 · GPU · recommended", "GPU"],
+            "models": ["large-v3 · GPU · 3.1 GB · recommended"],
+            "shown": ["gpu", "large-v3 · GPU · 3.1 GB · recommended", "GPU"],
             "told": [{"provider": "custom:gpu", "model": "large-v3", "mode": "gpu"}],
         }
 
@@ -770,7 +768,7 @@ class TestTheModeColumn:
             "answer(0, modal(true));"
             "out.push(picked(p));",
         )
-        assert shown == ["gpu", "large-v3 · GPU · recommended", "GPU"]
+        assert shown == ["gpu", "large-v3 · GPU · 3.1 GB · recommended", "GPU"]
 
     def test_an_endpoint_with_no_answer_yet_shows_no_mode_read_only(self, run_in_page):
         # An endpoint's mode level opens once it has answered with its modes (ADR-067); before
@@ -790,44 +788,6 @@ class TestTheModeColumn:
         )
         assert captions == ["Provider", "Model"]
 
-    def test_ensure_asks_the_endpoint_for_the_choice_in_its_mode(self, run_in_page):
-        (state,) = self._run(
-            run_in_page,
-            "const p = draw(LIVE, {provider: 'custom:gpu', model: 'large-v3', mode: 'gpu'});"
-            "answer(0, modal(true));"
-            "const said = [];"
-            "const sent = p.ensure(function (a) { said.push(a); });"
-            "answer(1, {ensured: 'loading', message: 'loading it'});"
-            "const cloud = draw(SOURCES, {provider: 'openai', model: 'whisper-1'});"
-            "out.push({sent: sent, ensure: asked[1].ensure, said: said,"
-            " cloud: cloud.ensure(function () {}), asked: asked.length});",
-        )
-        assert state == {
-            "sent": True,
-            "ensure": {"model": "large-v3", "mode": "gpu"},
-            "said": [{"ensured": "loading", "message": "loading it"}],
-            "cloud": False,
-            "asked": 2,
-        }
-
-    @pytest.mark.parametrize(
-        ("ensured", "kept"), [("loading", False), ("refused", True)]
-    )
-    def test_a_load_started_drops_the_lists_kept_from_before(
-        self, run_in_page, ensured, kept
-    ):
-        (state,) = self._run(
-            run_in_page,
-            "const p = draw(LIVE, {provider: 'custom:gpu', model: 'large-v3', mode: 'gpu'});"
-            "answer(0, modal(true));"
-            "const before = Object.keys(window.__omniaModelLists).length;"
-            "p.ensure(function () {});"
-            f"answer(1, {{ensured: '{ensured}', message: ''}});"
-            "out.push({before: before, after: Object.keys(window.__omniaModelLists).length});",
-        )
-        assert state["before"] > 0
-        assert (state["after"] == state["before"]) is kept
-
     def test_a_mode_with_nothing_of_the_kind_says_so_in_the_list(self, run_in_page):
         (models,) = self._run(
             run_in_page,
@@ -840,3 +800,80 @@ class TestTheModeColumn:
         )
 
         assert models == ["No model for this in GPU mode"]
+
+
+_SOUND = {
+    "kind": "tts",
+    "providers": [
+        {
+            "id": "openai",
+            "label": "OpenAI",
+            "hint": "",
+            "models": [{"value": "gpt-4o-mini-tts", "label": "gpt-4o-mini-tts"}],
+            "voices": [
+                {"value": "nova", "label": "English · Nova", "model": "gpt-4o-mini-tts"}
+            ],
+        },
+        {"id": "custom:box", "label": "box", "hint": "", "live": True, "models": []},
+    ],
+}
+
+
+class TestTheVoiceColumn:
+    """Sound is Provider | Model | (Mode |) Voice for every provider."""
+
+    def _run(self, run_in_page, *steps: str) -> list:
+        return run_in_page(
+            _PAGE,
+            model_source()[1],
+            _LOADER,
+            _MODAL,
+            "LABELS.voice = 'Voice'; LABELS.voice_default = '(model’s own voice)';"
+            "LABELS.loading_voices = 'Loading voices…';"
+            f"const SOUND = {json.dumps(_SOUND)};"
+            "window.__omniaModelLists = {};",
+            *steps,
+        )
+
+    def test_a_cloud_provider_has_model_and_voice_columns(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(SOUND, {provider: 'openai', model: 'gpt-4o-mini-tts'});"
+            "pick(p, 2, 'English · Nova');"
+            "out.push({captions: captions(p), voices: options(p, 2), told: told});",
+        )
+        assert state == {
+            "captions": ["Provider", "Model", "Voice"],
+            "voices": ["(model’s own voice)", "English · Nova"],
+            "told": [
+                {"provider": "openai", "model": "gpt-4o-mini-tts", "voice": "nova"}
+            ],
+        }
+
+    def test_an_endpoints_voices_are_asked_for_its_model(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(SOUND, {provider: 'custom:box', model: 'kokoro-82m'});"
+            "answer(0, {models: [{value: 'kokoro-82m', label: 'kokoro-82m'}], error: '',"
+            " hint: ''});"
+            "const loading = options(p, 2);"
+            "const request = asked[1];"
+            "answer(1, {models: [{value: 'af_heart', label: 'Heart'}], error: '', hint: ''});"
+            "out.push({loading: loading, of: request.voices_of, voices: options(p, 2)});",
+        )
+        assert state == {
+            "loading": ["(model’s own voice)", "Loading voices…"],
+            "of": "kokoro-82m",
+            "voices": ["(model’s own voice)", "Heart"],
+        }
+
+    def test_a_new_model_drops_the_voice_of_the_old_one(self, run_in_page):
+        (told_,) = self._run(
+            run_in_page,
+            "const p = draw(SOUND, {provider: 'custom:box', model: 'a', voice: 'x'});"
+            "answer(0, {models: [{value: 'a', label: 'a'}, {value: 'b', label: 'b'}],"
+            " error: '', hint: ''});"
+            "pick(p, 1, 'b');"
+            "out.push(told);",
+        )
+        assert told_ == [{"provider": "custom:box", "model": "b"}]

@@ -16,11 +16,14 @@ class FakeTransport:
     def __init__(self, responses: list) -> None:
         self._responses = list(responses)
         self.calls: list[tuple[str, str, bytes | None]] = []
+        #: Each call's headers, in the order of :attr:`calls`.
+        self.headers: list[dict[str, str]] = []
 
     def request(self, method, url, *, headers, body, timeout):
         from omnia.core.intelligence.providers.infer.contract import TransportResponse
 
         self.calls.append((method, url, body))
+        self.headers.append(dict(headers))
         status, payload = self._responses.pop(0)
         raw = (
             payload

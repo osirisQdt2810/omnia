@@ -4,9 +4,9 @@
    * at a time (a tab per kind), one card per family with a size control when it has several
    * sizes. A runtime is its engine's, shared by every size, so the FAMILY has the runtime's
    * state and its actions, once per mode (Prepare, progress, Cancel, Retry, Update, Remove the
-   * runtime); the size shown has its CPU / GPU chips and its weights' state (they download when
-   * the model is picked in 🔑 Keys), with Remove the weights. A mode whose sizes do not share a
-   * runtime keeps its own state and actions on each size. The words are Python's
+   * runtime); the size shown has its CPU / GPU chips. A model itself is installed and removed
+   * on its endpoint's card in 🔑 Keys, never here. A mode whose sizes do not share a runtime
+   * keeps its own state and actions on each size. The words are Python's
    * (ModelLibraryView); this part only draws them, swaps a card's size, and sends the clicks.
    */
 
@@ -415,8 +415,8 @@
 
   /**
    * A family's sizes as a segmented control (a radio group): the size shown is raised. A click,
-   * or an arrow key, shows that size's details (its weights); the runtime is the family's, so
-   * no size is marked prepared.
+   * or an arrow key, shows that size's details; the runtime is the family's, so no size is
+   * marked prepared.
    * @param {!Object} family A ModelFamily payload.
    * @param {!Object} chosen The variant shown.
    * @param {function(string)} pick Shows the variant of this id.
@@ -454,8 +454,8 @@
   }
 
   /**
-   * One model: name, size, chips; licence and language; each runtime's line, the weights'
-   * line; and what may be done now.
+   * One model: name, size, chips; licence and language; each runtime's line; and what may be
+   * done now.
    * @param {!Object} row A LibraryRow size payload.
    * @param {!Array<!Object>} runtimes LibraryRow runtime payloads: the family's, then the
    *     size's own (a mode its sizes do not share).
@@ -496,7 +496,6 @@
       main.appendChild(mlibLine(rt.status, "sn-mlib-status" +
         (rt.state === "failed" ? " sn-err" : rt.state === "prepared" ? " sn-native-ok" : "")));
     });
-    main.appendChild(mlibLine(row.weights_line, "sn-mlib-weights"));
     runtimes.forEach(function (rt) {
       if (rt.job) { main.appendChild(mlibJob(rt)); }
     });
@@ -561,7 +560,7 @@
 
   /**
    * Each runtime's Prepare ▾ (the main mode, and a menu of every mode with its size), Update
-   * and Retry with Show log; then ⋯: Remove each prepared runtime, and the size's weights.
+   * and Retry with Show log; then ⋯: Remove each prepared runtime.
    * @param {!Object} row A LibraryRow size payload.
    * @param {!Array<!Object>} runtimes LibraryRow runtime payloads (see mlibRow).
    * @param {string} name What the card is called (the family's name), for the questions.
@@ -602,9 +601,6 @@
         removals.push([option, rt.model, rt.in_use]);
       });
     });
-    if (row.remove_weights) {
-      removals.push([row.remove_weights, row.id, row.in_use]);
-    }
     if (removals.length) {
       bar.appendChild(mlibMenu(row.id, "remove", "⋯", t("More", "Thêm"),
         removals.map(function (entry) {
@@ -622,10 +618,10 @@
 
   /**
    * What to ask before a removal: what goes, who else it touches (a runtime is shared), and
-   * whether it is in use now.
+   * whether it is loaded now.
    * @param {string} name What the card is called.
    * @param {!Object} option {mode, part, label, note?}.
-   * @param {boolean} inUse Whether the server serves what it removes now.
+   * @param {boolean} inUse Whether the server runs it now.
    * @return {string}
    */
   function mlibRemoveQuestion(name, option, inUse) {
@@ -635,8 +631,8 @@
     }
     if (inUse) {
       question += "\n\n" + t(
-        "omnia-infer serves it now: what uses it on this computer stops working until you pick it again in 🔑 Keys.",
-        "omnia-infer đang phục vụ nó: những gì dùng nó trên máy tính này sẽ ngừng chạy cho đến khi bạn chọn lại nó trong 🔑 Key.");
+        "omnia-infer runs it now: what uses it on this computer stops working until you prepare its runtime again.",
+        "omnia-infer đang chạy nó: những gì dùng nó trên máy tính này sẽ ngừng chạy cho đến khi bạn chuẩn bị lại runtime của nó.");
     }
     return question;
   }

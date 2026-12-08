@@ -14,7 +14,12 @@ class WorkerStatus:
     model: str
     kind: str
     running: bool
+    #: ``cpu`` or ``gpu``: one model may run in both at once, each its own worker.
+    mode: str = ""
+    #: Where it runs ("nvidia:0", "cpu:0"); None while not running.
     device: Optional[str] = None
+    #: The share of its weights kept in system RAM instead of on its GPU, 0..1.
+    offload: float = 0.0
     idle_seconds: float = 0.0
     in_flight: int = 0
 
@@ -31,7 +36,7 @@ class DeviceStatus:
 @dataclasses.dataclass(frozen=True)
 class ServerStatus:
     version: str
-    api: str = "0.6"
+    api: str = "0.8"
     workers: tuple[WorkerStatus, ...] = ()
     devices: tuple[DeviceStatus, ...] = ()
     gpu: Mapping[str, Any] = dataclasses.field(default_factory=dict)

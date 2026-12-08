@@ -5,13 +5,6 @@
   position: relative; display: inline-flex; flex-wrap: wrap; justify-content: flex-end;
   max-width: 100%;
 }
-/* What an endpoint answered a pick in a mode (ADR-067): loading it there, or why it will not. */
-.omnia-mm-status {
-  flex-basis: 100%; max-width: 26em; margin: 4px 0 0 auto; text-align: right;
-  font-size: var(--t-help, 12px); line-height: 1.35; color: var(--fg-muted, GrayText);
-}
-.omnia-mm-status[hidden] { display: none; }
-.omnia-mm-status.omnia-mm-status-error { color: var(--danger, #dc2626); }
 .omnia-mm-button {
   display: inline-flex; align-items: center; gap: 8px; max-width: 26em; height: 30px;
   padding: 0 8px 0 11px; font: inherit; text-align: left; cursor: pointer;

@@ -92,6 +92,56 @@ class TestModelSources:
         assert ModelSources.labels()["provider"] == "Provider"
 
 
+class TestSoundHasThreeLevels:
+    """Provider → Model → Voice for every provider: a cloud one's models and voices are known
+    here; an endpoint's are asked of it."""
+
+    @staticmethod
+    def _providers(**kwargs) -> dict:
+        from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
+
+        sources = ModelSources(TTS_REGISTRY, kind="tts", **kwargs)
+        return {p["id"]: p for p in sources.payload()["providers"]}
+
+    def test_a_cloud_provider_lists_its_one_model_and_its_voices(self):
+        openai = self._providers()["openai"]
+
+        assert [m["value"] for m in openai["models"]] == ["gpt-4o-mini-tts"]
+        voices = {v["value"]: v for v in openai["voices"]}
+        assert voices["nova"] == {
+            "value": "nova",
+            "label": "English · Nova · Female",
+            "model": "gpt-4o-mini-tts",
+        }
+
+    def test_a_provider_whose_voices_name_no_model_has_its_own_unnamed_one(self):
+        edge = self._providers()["edge_tts"]
+
+        assert edge["models"] == [{"value": "", "label": "(default)"}]
+        assert edge["voices"] and {v["model"] for v in edge["voices"]} == {""}
+
+    def test_an_endpoints_voices_are_asked_of_it_never_listed_here(self):
+        (entry,) = ModelSources(
+            {}, ["custom:box"], kind="tts", endpoint_models=lambda _e: ["kokoro-82m"]
+        ).payload()["providers"]
+
+        assert entry["live"] is True and "voices" not in entry
+        assert entry["models"] == [{"value": "kokoro-82m", "label": "kokoro-82m"}]
+
+    def test_omnias_default_names_its_voice_too(self):
+        from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
+
+        payload = ModelSources(
+            TTS_REGISTRY,
+            kind="tts",
+            inherited=("openai", "gpt-4o-mini-tts", "", "nova"),
+        ).payload()
+
+        assert payload["inherit"]["label"] == (
+            "Omnia’s default — OpenAI · gpt-4o-mini-tts · nova"
+        )
+
+
 class TestOrdering:
     def test_this_computers_endpoint_comes_before_another_endpoint(self):
         kinds = _endpoint_kinds({"custom:here": _Kind(this_computer=True)})

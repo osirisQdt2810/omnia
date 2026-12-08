@@ -1,4 +1,4 @@
-"""What an endpoint serves for a kind, asked of the endpoint (a fake HTTP client, no network)."""
+"""What an endpoint has for a kind, asked of the endpoint (a fake HTTP client, no network)."""
 
 from __future__ import annotations
 
@@ -65,51 +65,48 @@ def _lister(http: _Http, **endpoint) -> EndpointModelLister:
 
 
 def _prepared(model_id: str, kind: str, size: int = 0, **modes: dict) -> dict:
-    """A model the server prepared in ``modes`` (``cpu=samples.mode(...)``…)."""
+    """A model the server supports in ``modes`` (``cpu=samples.mode(...)``…)."""
     return samples.model(model_id, kind, model_id, size, modes)
 
 
-def _catalog(models, selection=None, machine=None) -> dict[str, object]:
-    """omnia-infer 0.7's answers: the machine, its prepared models, what it serves."""
+def _catalog(models, machine=None, *, can_manage=True) -> dict[str, object]:
+    """omnia-infer 0.8's answers: the machine, and its supported models."""
     return {
         "/health": samples.HEALTH,
         "/admin/machine": machine or samples.MACHINE,
         "/admin/models": {
             "models": models,
             "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 0},
+            "can_manage": can_manage,
         },
-        "/admin/selection": selection if selection is not None else {},
     }
 
 
-_READY = {"env": "prepared", "weights": "present"}
+_INSTALLED = {"env": "prepared", "weights": "present"}
 _MISSING = {"env": "prepared", "weights": "absent"}
 
-#: Text on the GPU, two speech models: one served on the GPU, one Ready on the CPU.
-_CAPABILITIES = _catalog(
-    [
-        _prepared(
-            "qwen3",
-            "text",
-            cpu=samples.mode(**_MISSING),
-            gpu=samples.mode(**_MISSING),
-        ),
-        _prepared(
-            "whisper-small.en",
-            "stt",
-            cpu=samples.mode(**_READY, recommended=True),
-        ),
-        _prepared(
-            "whisper-large-v3-turbo",
-            "stt",
-            gpu=samples.mode(**_READY, recommended=True),
-        ),
-    ],
-    {
-        "text": {"model": "qwen3", "mode": "gpu"},
-        "stt": [{"model": "whisper-large-v3-turbo", "mode": "gpu"}],
-    },
-)
+#: Text not installed anywhere; two speech models installed, the GPU one loaded now.
+_MODELS = [
+    _prepared(
+        "qwen3",
+        "text",
+        cpu=samples.mode(**_MISSING),
+        gpu=samples.mode(**_MISSING),
+    ),
+    _prepared(
+        "whisper-small.en",
+        "stt",
+        480,
+        cpu=samples.mode(**_INSTALLED, weights_mib=480, recommended=True),
+    ),
+    _prepared(
+        "whisper-large-v3-turbo",
+        "stt",
+        1600,
+        gpu=samples.mode(**_INSTALLED, weights_mib=1600, loaded=True),
+    ),
+]
+_CAPABILITIES = _catalog(_MODELS)
 
 
 @pytest.fixture(autouse=True)
@@ -120,23 +117,33 @@ def _fresh_cache():
 
 
 class TestOmniaInfer:
-    def test_its_prepared_models_for_the_kind_served_first_marked_ready(self):
+    def test_its_installed_models_for_the_kind_with_their_size(self):
         found = _lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "stt")
 
         assert found.models == (
-            ("whisper-small.en", "whisper-small.en · CPU · Ready · recommended"),
+            ("whisper-small.en", "whisper-small.en · CPU · 480 MB · recommended"),
             (
                 "whisper-large-v3-turbo",
-                "whisper-large-v3-turbo · GPU · served · Ready · recommended",
+                "whisper-large-v3-turbo · GPU · 1.6 GB · Loaded now",
             ),
         )
         assert not str(found.error)
+
+    def test_a_loaded_model_says_so_in_its_facts(self):
+        payload = _lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "stt").payload()
+
+        loaded = {m["value"]: m["loaded"] for m in payload["models"]}
+        assert loaded == {"whisper-small.en": False, "whisper-large-v3-turbo": True}
+        assert "served" not in json.dumps(payload)
 
     def test_a_model_too_slow_for_the_cpu_says_so(self):
         answers = _catalog(
             [
                 _prepared(
-                    "gemma", "text", 900, cpu=samples.mode(**_MISSING, viable=False)
+                    "gemma",
+                    "text",
+                    900,
+                    cpu=samples.mode(**_INSTALLED, weights_mib=900, viable=False),
                 )
             ]
         )
@@ -144,24 +151,32 @@ class TestOmniaInfer:
         found = _lister(_Http(answers)).fetch("custom:gpu", "text")
 
         assert found.models == (
-            ("gemma", "gemma · CPU · Downloads 900 MB · not recommended on CPU (slow)"),
+            ("gemma", "gemma · CPU · 900 MB · not recommended on CPU (slow)"),
         )
 
-    def test_a_missing_model_says_what_its_pick_downloads(self):
+    def test_a_model_not_installed_is_never_listed(self):
+        found = _lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "text")
+
+        assert found.models == ()
+        assert "lists no text model" in str(found.error)
+
+    def test_an_admin_key_is_told_where_to_install_one(self):
+        found = _lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "text")
+
+        assert str(found.hint) == "Install one in AI settings → 🔑 Keys → its card."
+        assert found.payload()["can_setup"] is True
+
+    def test_a_use_only_key_is_told_to_ask_the_admin(self):
         answers = _catalog(
-            [
-                _prepared(
-                    "qwen3",
-                    "text",
-                    2500,
-                    cpu=samples.mode(**_MISSING, weights_mib=2500),
-                )
-            ]
+            [_prepared("qwen3", "text", cpu=samples.mode(**_MISSING))],
+            can_manage=False,
         )
 
         found = _lister(_Http(answers)).fetch("custom:gpu", "text")
 
-        assert found.models == (("qwen3", "qwen3 · CPU · Downloads 2.5 GB"),)
+        assert found.models == ()
+        assert str(found.hint) == "Ask this server's admin to install one."
+        assert found.payload()["can_setup"] is False
 
     def test_a_model_not_prepared_is_not_offered(self):
         answers = _catalog(
@@ -170,65 +185,16 @@ class TestOmniaInfer:
 
         found = _lister(_Http(answers)).fetch("custom:gpu", "text")
 
-        # Not prepared anywhere: the server lists no text model to pick; the listing has none.
         assert found.models == ()
 
-    def test_nothing_of_the_kind_prepared_or_served_says_so(self):
-        answers = {
-            **_catalog(
-                [_prepared("w", "stt", cpu=samples.mode("blocked", env="prepared"))]
-            ),
-            # A hand-configured model the server serves would still be listed here.
-            "/v1/models": {"data": []},
-        }
-
-        found = _lister(_Http(answers)).fetch("custom:gpu", "stt")
-
-        assert found.models == ()
-        assert "lists no speech-recognition model" in str(found.error)
-
-    def test_a_use_only_key_with_nothing_served_gets_no_hint_to_pick(self):
-        refused = ProviderError(
-            "HTTP 403 from x",
-            status_code=403,
-            body=b'{"error": {"message": "admin only", "code": "forbidden"}}',
-        )
-
-        class _UseOnly(_Http):
-            def _answer(self, url, headers):
-                if "diagnostics=true" in url:
-                    raise refused
-                return super()._answer(url, headers)
-
-        answers = _catalog(
-            [_prepared("w", "stt", cpu=samples.mode(**_READY))], selection={}
-        )
-
-        found = _lister(_UseOnly(answers)).fetch("custom:gpu", "stt")
-
-        assert found.models == () and not str(found.hint)
-
-    def test_a_use_only_key_lists_only_what_is_served(self):
+    def test_it_lists_the_library_once_never_a_diagnostics_probe(self):
         http = _Http(_CAPABILITIES)
-        refused = ProviderError(
-            "HTTP 403 from x",
-            status_code=403,
-            body=b'{"error": {"message": "admin only", "code": "forbidden"}}',
-        )
 
-        class _UseOnly(_Http):
-            def _answer(self, url, headers):
-                if "diagnostics=true" in url:
-                    self.asked.append((url, headers or {}))
-                    raise refused
-                return super()._answer(url, headers)
+        _lister(http).fetch("custom:gpu", "stt")
 
-        http = _UseOnly(_CAPABILITIES)
-
-        found = _lister(http).fetch("custom:gpu", "stt")
-
-        assert [value for value, _ in found.models] == ["whisper-large-v3-turbo"]
-        assert found.payload()["can_setup"] is False
+        models = [url for url, _ in http.asked if "/admin/models" in url]
+        assert len(models) == 1 and "diagnostics" not in models[0]
+        assert http.count("/admin/selection") == 0
 
     def test_it_asks_with_the_admin_key_when_there_is_one(self):
         http = _Http(_CAPABILITIES)
@@ -255,19 +221,23 @@ class TestOmniaInfer:
 
         http = _Picky(_CAPABILITIES)
 
-        found = _lister(http, admin_token="stale").fetch("custom:gpu", "text")
+        found = _lister(http, admin_token="stale").fetch("custom:gpu", "stt")
 
         assert found.models and not str(found.error)
         assert http.asked[-1][1]["Authorization"] == "Bearer use"
 
-    def test_an_omnia_infer_older_than_0_7_is_said(self):
-        http = _Http({**_CAPABILITIES, "/health": {"ok": True, "version": "0.6.4"}})
+    @pytest.mark.parametrize(
+        "health",
+        [{"ok": True, "version": "0.6.4"}, {"status": "ok", "version": "0.7.6"}],
+    )
+    def test_an_omnia_infer_older_than_0_8_is_said(self, health):
+        http = _Http({**_CAPABILITIES, "/health": health})
 
         found = _lister(http).fetch("custom:gpu", "text")
 
         assert found.models == ()
         assert str(found.error) == (
-            "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer."
+            "This server's omnia-infer is too old: Omnia needs omnia-infer 0.8 or newer."
         )
         assert http.count("/admin/machine") == 0  # nothing of its /admin is asked
         assert http.count("/v1/models") == 0  # no fallback listing
@@ -284,7 +254,7 @@ class TestNoEngineNames:
                 _prepared(
                     "qwen3",
                     "text",
-                    cpu=samples.mode(**_READY, backend=backend),
+                    cpu=samples.mode(**_INSTALLED, backend=backend),
                     gpu=samples.mode(**_MISSING, backend={"engine": "vllm"}),
                 )
             ]
@@ -421,10 +391,10 @@ class TestFailures:
         assert "Base URL" in str(found.error)
 
     def test_the_payload_is_the_pickers_shape(self):
-        found = _lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "text")
+        found = _lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "stt")
 
         payload = found.payload()
-        assert payload["models"][0]["value"] == "qwen3"
+        assert payload["models"][0]["value"] == "whisper-small.en"
         assert payload["error"] == "" and payload["hint"] == ""
         json.dumps(payload)
 
@@ -434,15 +404,20 @@ class TestFailures:
         answers = _catalog(
             [
                 _prepared(
-                    "qwen3", "text", cpu=samples.mode(**_READY, recommended=True)
+                    "qwen3",
+                    "text",
+                    2500,
+                    cpu=samples.mode(
+                        **_INSTALLED, weights_mib=2500, recommended=True, loaded=True
+                    ),
                 ),
                 _prepared(
                     "gemma",
                     "text",
-                    cpu=samples.mode(**_MISSING, weights_mib=900, viable=False),
+                    900,
+                    cpu=samples.mode(**_INSTALLED, weights_mib=900, viable=False),
                 ),
             ],
-            {"text": {"model": "qwen3", "mode": "cpu"}},
         )
 
         payload = _lister(_Http(answers)).fetch("custom:gpu", "text").payload()
@@ -450,23 +425,23 @@ class TestFailures:
         assert payload["models"] == [
             {
                 "value": "qwen3",
-                "label": "qwen3 · CPU · served · Ready · recommended",
+                "label": "qwen3 · CPU · 2.5 GB · Loaded now · recommended",
                 "name": "qwen3",
                 "runs_on": "CPU",
-                "note": "served · Ready · recommended",
+                "note": "2.5 GB · Loaded now · recommended",
                 "warn": "",
                 "mode": "cpu",
-                "served": True,
+                "loaded": True,
             },
             {
                 "value": "gemma",
-                "label": "gemma · CPU · Downloads 900 MB · not recommended on CPU (slow)",
+                "label": "gemma · CPU · 900 MB · not recommended on CPU (slow)",
                 "name": "gemma",
                 "runs_on": "CPU",
-                "note": "Downloads 900 MB",
+                "note": "900 MB",
                 "warn": "not recommended on CPU (slow)",
                 "mode": "cpu",
-                "served": False,
+                "loaded": False,
             },
         ]
         assert payload["can_setup"] is True
@@ -489,19 +464,25 @@ class TestFailures:
         assert "modes" not in payload  # a plain listing has no modes
 
 
-#: Text on the GPU, speech on the CPU, the GPU unsupported on this machine.
+#: Text installed for both modes (loaded on the GPU), another text model only supported, and
+#: speech on the CPU; the GPU unsupported for anything new on this machine.
 _PER_MODEL = _catalog(
     [
         _prepared(
-            "qwen3", "text", cpu=samples.mode(**_READY), gpu=samples.mode(**_READY)
+            "qwen3",
+            "text",
+            1000,
+            cpu=samples.mode(**_INSTALLED, weights_mib=1000),
+            gpu=samples.mode(**_INSTALLED, weights_mib=1000, loaded=True),
         ),
-        _prepared("gemma", "text", cpu=samples.mode(**_MISSING, recommended=True)),
-        _prepared("whisper-small.en", "stt", cpu=samples.mode(**_READY)),
+        _prepared(
+            "gemma",
+            "text",
+            cpu=samples.mode(**_INSTALLED, weights_mib=500, recommended=True),
+        ),
+        _prepared("llama", "text", cpu=samples.mode(**_MISSING)),
+        _prepared("whisper-small.en", "stt", cpu=samples.mode(**_INSTALLED)),
     ],
-    {
-        "text": {"model": "qwen3", "mode": "gpu"},
-        "stt": [{"model": "whisper-small.en", "mode": "cpu"}],
-    },
     {
         **samples.MACHINE,
         "mode_support": {
@@ -515,16 +496,16 @@ _PER_MODEL = _catalog(
 class TestEachModeItsOwnList:
     """An omnia-infer answers every mode's models, each saying its mode (ADR-067)."""
 
-    def test_every_mode_is_listed_cpu_first_served_then_recommended(self):
+    def test_every_mode_is_listed_cpu_first_loaded_then_recommended(self):
         payload = _lister(_Http(_PER_MODEL)).fetch("custom:gpu", "text").payload()
 
-        assert [(m["mode"], m["value"], m["served"]) for m in payload["models"]] == [
-            ("cpu", "gemma", False),  # recommended first: nothing is served on the CPU
+        assert [(m["mode"], m["value"], m["loaded"]) for m in payload["models"]] == [
+            ("cpu", "gemma", False),  # recommended first: nothing is loaded on the CPU
             ("cpu", "qwen3", False),
             ("gpu", "qwen3", True),
         ]
-        assert payload["models"][1]["note"] == "Ready"
-        assert payload["models"][0]["note"] == "Downloads 0 MB · recommended"
+        assert payload["models"][1]["note"] == "1.0 GB"
+        assert payload["models"][0]["note"] == "500 MB · recommended"
 
     def test_a_mode_it_cannot_run_comes_with_its_reason(self):
         payload = _lister(_Http(_PER_MODEL)).fetch("custom:gpu", "stt").payload()

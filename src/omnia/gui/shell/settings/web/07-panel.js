@@ -109,7 +109,6 @@
       saved: function (before, after) {
         refuse(pane, "");
         toast(savedText(before, after, names), undoLastSave);
-        (form.savedHooks || []).forEach(function (hook) { hook(); });
       },
       refused: function (reason) {
         refuse(pane, reason);

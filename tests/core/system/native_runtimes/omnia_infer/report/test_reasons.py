@@ -65,14 +65,14 @@ def test_no_word_names_an_engine(words):
 
 
 class TestTheWeightsMark:
-    """One wording for the card, every picker and the model list (§5.5)."""
+    """One wording for the card and every picker: Installed, never "served"."""
 
     @pytest.mark.parametrize(
         ("state", "en", "vi"),
         [
-            ("present", "Ready", "Sẵn sàng"),
+            ("present", "Installed · 1.1 GB", "Đã cài · 1.1 GB"),
             ("downloading", "Downloading", "Đang tải"),
-            ("absent", "Downloads 1.1 GB", "Tải 1.1 GB"),
+            ("absent", "Download · 1.1 GB", "Tải về · 1.1 GB"),
         ],
     )
     def test_each_state(self, state, en, vi):
@@ -81,3 +81,21 @@ class TestTheWeightsMark:
         mark = weights_text(state, 1100)
 
         assert (str(mark), mark.vi) == (en, vi)
+
+
+class TestNotInstalled:
+    def test_the_refusal_and_a_models_own_words(self):
+        from omnia.core.system.native_runtimes.omnia_infer.report import (
+            not_installed_text,
+            refusal_text,
+        )
+
+        assert str(refusal_text("model_not_installed")).startswith(
+            "This endpoint has not installed this model"
+        )
+        words = not_installed_text("kokoro-82m")
+        assert str(words) == (
+            "This endpoint has not installed kokoro-82m: install it in AI settings → "
+            "🔑 Keys."
+        )
+        assert words.vi.startswith("Endpoint này chưa cài kokoro-82m")

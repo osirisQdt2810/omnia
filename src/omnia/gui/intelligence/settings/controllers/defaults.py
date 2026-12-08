@@ -38,7 +38,8 @@ class DefaultsController:
         Omnia's default: what every AI feature reaches unless its own pane's Model section
         names another. Persists to providers.toml and returns the refreshed defaults so the
         picker reflects the saved state. ``mode`` is where an endpoint runs the model (written
-        beside it, ADR-067), ignored for any other provider.
+        beside it, ADR-067), ignored for any other provider. Sound is Provider → Model →
+        Voice: its ``voice`` comes beside its model.
         """
         from omnia.core.components.config.models import custom_provider_label
         from omnia.core.intelligence.providers.presets import MODEL_MODES
@@ -57,7 +58,10 @@ class DefaultsController:
             return {"defaults": self.payload(self._ctx.repo)}
         try:
             if kind == "sound":
-                self._ctx.repo.set_active_tts(provider, voice=model or None)
+                voice = str(data.get("voice", ""))
+                self._ctx.repo.set_active_tts(
+                    provider, model=model or None, mode=mode, voice=voice or None
+                )
             elif kind == "stt":
                 self._ctx.repo.set_active_stt(provider, model=model or None, mode=mode)
             elif kind == "image":
