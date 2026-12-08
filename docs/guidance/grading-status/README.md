@@ -61,7 +61,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
   | You review | Final grade |
   |---|---|
   | A typed card answered at 89%, three months overdue, you press Good | **Good** (Typing Accuracy; Overdue Guard steps aside) |
-  | A card with no typing box, three months overdue, you press Good | **Hard** (Overdue Guard) |
+  | A card with no typing box, three months overdue, you press Good | **Hard**, or **Again** when Hard would still wait over 7 days (Overdue Guard) |
   | A typed card whose template also reports a quiz score | **The quiz's grade** (Memory Stages acts last) |
   | A card none of these apply to | **Your press** |
 

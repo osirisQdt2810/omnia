@@ -62,11 +62,11 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
   | Bạn ôn | Điểm cuối cùng |
   |---|---|
   | Thẻ gõ, đúng 89%, trễ ba tháng, bạn nhấn Good | **Good** (Typing Accuracy; Overdue Guard nhường) |
-  | Thẻ không có ô gõ, trễ ba tháng, bạn nhấn Good | **Hard** (Overdue Guard) |
+  | Thẻ không có ô gõ, trễ ba tháng, bạn nhấn Good | **Hard**, hoặc **Again** khi Hard vẫn hẹn quá 7 ngày (Overdue Guard) |
   | Thẻ gõ mà template còn báo điểm bài kiểm tra | **Điểm của bài kiểm tra** (Memory Stages chạy sau cùng) |
   | Thẻ không tính năng nào áp dụng | **Nút bạn nhấn** |
 
-  Nhãn hiển thị kết quả của thứ tự này trên mọi thẻ: *→ Good by Typing Accuracy*.
+  Nhãn hiển thị kết quả của thứ tự này trên mọi thẻ: *→ Good do Typing Accuracy*.
 
 - **Cửa sổ hẹp:** nhãn thu lại còn ⚖, rồi rời khỏi thanh. Dưới khoảng 580 pixel, Anki ẩn cả nút
   Edit. Mở rộng cửa sổ, hoặc chọn một góc.
