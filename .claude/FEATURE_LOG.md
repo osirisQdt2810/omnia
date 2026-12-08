@@ -21,6 +21,46 @@ Format for each entry:
 
 ---
 
+## 2026-12-08 — Shared guide glossary; terms link from every guide; Grading Status "applies to" (PR #289)
+
+**What:** A Terms guide (`docs/guidance/glossary/`, EN+VI, 28 terms) grouped by origin and topic, one tab per topic ("Anki · Notes and cards", "Omnia · Grading" …), one heading per term; the first mention of a term in each guide section links to it and the viewer opens the right tab scrolled to the term. Grading Status's "Which feature wins" (under Watch out) gains an Applies-to column; its panel is opaque and reads "steps aside: measured grade".
+**Why:** terms (typing box, measured grade, key phrases …) were explained once per plugin or not at all; the grading order confused the maintainer.
+**Files:** `docs/guidance/glossary/**`, every `docs/guidance/**/README(.vi).md`, `core/language/guides/`, `gui/shell/guides/{markdown.py,dialog.py,web/tabs.js}`, `plugins/grading/settings/grading_status/`.
+**How to verify:** `scripts/dev/run_tests.sh`; open any guide, click a linked term.
+**Notes / rollback:** supersedes #285 (closed).
+
+---
+
+## 2026-12-08 — Voice Answer grades Again/Hard/Good/Easy from one band track (PR #288)
+
+**What:** Coverage grading uses the shared `Bands` control with four fixed bands (no "No" toggle; Typing Accuracy keeps its toggles); defaults Hard 50%, Good 80%, Easy 95%; out-of-order cutoffs are reordered on load.
+**Why:** the maintainer wanted the same control as Typing Accuracy, every band always grading.
+**Files:** `plugins/reviewing/voice_answer/{config.py,matching/grading.py}`, `core/components/config/fields.py` (`Band` without a toggle).
+**How to verify:** `pytest tests/plugins/reviewing/voice_answer tests/core/components/config`.
+**Notes / rollback:** new key `easy_from` (additive).
+
+---
+
+## 2026-12-08 — Prepared per engine × mode; weights dir in user_files/models (omnia-infer 0.7.5, PR #287)
+
+**What:** omnia-infer 0.7.5 derives "prepared" from the engine's install for a mode, so every size of a family is ready after one Prepare; weights move to a configurable `--models-dir`. Omnia passes `<add-on>/user_files/models` (a symlink to the repo's git-ignored `models/` on a dev install), puts Prepare/Remove on the family card, and Keys lists every ready size ("Ready" / "downloads N MB"), re-reading after a job.
+**Why:** each Whisper size needed its own no-op Prepare and Keys showed only individually prepared sizes; checkpoints should sit where the maintainer controls them.
+**Files:** omnia-infer `server/services/admin/library.py`, `core/home/`; Omnia `core/system/native_runtimes/omnia_infer/{spec.py,report/,control/}`, `gui/intelligence/settings/`, `scripts/packaging/install_addon.py`, `.gitignore`.
+**How to verify:** `scripts/dev/run_tests.sh`; Native runtimes → Prepare Whisper once, Keys lists all sizes.
+**Notes / rollback:** an existing local install needs **Update** (0.7.5 for `--models-dir`).
+
+---
+
+## 2026-12-08 — Model menus in a top layer; Smart Notes Sound row (PR #286)
+
+**What:** The cascading model menu renders in a body-level layer above sticky headers and shows only "Loading models…" while fetching; Smart Notes' Model section gains a Sound row (inherit uses it; Auto-detect per language is an option); summary tiles name one provider.
+**Why:** the field table's header covered submenus; Smart Notes made audio with no Sound choice.
+**Files:** `gui/shell/kit/web/model-menu.js` + CSS, `gui/intelligence/smart_notes/`, `core/intelligence/providers/presets.py`.
+**How to verify:** `scripts/dev/run_tests.sh`.
+**Notes / rollback:** additive config.
+
+---
+
 ## 2026-12-08 — Model pickers refresh on open; no "(saved)"; four model kinds; GPU loaded vs selected (PR #282)
 
 **What:** Every model picker (the shared `model-source.js`/`model-menu.js` pair and the Keys card's own lists) refetches on open instead of offering a "Retry" beside the list — a provider's submenu, a feature's model select, or a Keys card's model row all call `OmniaModelChoice.refresh()` the moment they open (pointer, focus or keys), debounced to one in-flight request per picker and none within 2 s; loading/empty/error rows are muted (`--fg-muted`, disabled), never a red error row. A stored choice the provider no longer lists is never shown as a fake "name (saved)" entry: Python resolves it the same way the hub does (`LegacyChoiceTranslator.of_kind`) to the endpoint that now runs it, or to Omnia's default. omnia-infer's Keys row distinguishes GPU **loaded** from merely **selected** ("GPU idle — nothing loaded" / "On GPU now: …"; "Selected: … · loaded now: …"), since a selected model may have been idle-stopped. The four model kinds are named Text / Image / Sound (TTS) / Speech (STT) consistently across the AI settings tab, feature model rows, Voice Answer's tips and Smart Notes' tiles.
