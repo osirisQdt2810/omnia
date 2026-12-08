@@ -180,9 +180,10 @@
 
   /**
    * Where the reader is, for the page drawn anew in another language to open on (`returnTo`).
-   * @return {{tab: string, scroll: number, guide: ?Object}} The settings tab on screen in the
-   *     pane ("" for none), how far the view is scrolled, and the guide read in it
-   *     (`guidePlace`, 06-guide), or null.
+   * @return {{tab: string, scroll: number, guide: ?Object, frame: ?Object}} The settings tab
+   *     on screen in the pane ("" for none), how far the view is scrolled, the guide read in it
+   *     (`guidePlace`, 06-guide) or null, and where the reader is in the page the pane draws in
+   *     its frame (`framePlace`, 06-embed: its inner tab, its scroll) or null.
    */
   function placeHere() {
     const pane = current ? paneOf(current) : null;
@@ -191,16 +192,21 @@
       tab: tab ? tab.getAttribute("data-tab") || "" : "",
       scroll: main.scrollTop || 0,
       guide: guidePlace(pane),
+      frame: current ? framePlace(current) : null,
     };
   }
 
   /**
-   * Put the reader back where `placeHere` found them, once the view is drawn: the guide they
-   * were reading (with its way back), else the view at its scroll.
+   * Put the reader back where `placeHere` found them, once the view is drawn: the page in the
+   * pane's frame on its inner tab, then the guide they were reading (with its way back), else
+   * the view at its scroll.
    * @param {!Object} place
    */
   function returnTo(place) {
     const pane = current ? paneOf(current) : null;
+    if (pane && place.frame) {
+      restoreFramePlace(current, place.frame);
+    }
     if (pane && place.guide) {
       restoreGuide(pane, place.guide);
       return;

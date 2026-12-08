@@ -11,7 +11,7 @@ How to use each Omnia feature, one worked example at a time.
 - **A setting with ⓘ has more to say.** Point at the ⓘ, or click it. Esc closes it.
 - **English or Vietnamese:** the **EN | VI** switch at the bottom of the sidebar changes Omnia's
   language everywhere, these guides included. You stay where you were: the same page, tab and
-  guide.
+  guide, and the same tab inside a page (for example **AI settings → Keys**).
 - **Unsaved changes stay on their page.** While a page shows unsaved changes, Omnia asks you to
   save or revert them before you go to another page. Guides and terms still open, and your
   changes are there when you come back.

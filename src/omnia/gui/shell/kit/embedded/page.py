@@ -54,6 +54,12 @@ class EmbeddedPage(ABC):
     window closed, the settings page was drawn anew (a language switch), or its feature was
     switched off (a page that follows its feature).
 
+    Its document may answer the window through hooks on its own ``window``, each optional:
+    ``omniaUnsaved()`` (it holds changes not saved yet: the pane is not left, nor the language
+    switched), and ``omniaPlace()`` / ``omniaRestorePlace(place)`` (where the reader is in it,
+    anything JSON carries: its inner tab, say; a language switch draws the page anew and hands
+    that back once it has loaded). A page without them is only scrolled back.
+
     Attributes:
         follows_feature: Whether the page shows what its running feature computes (Cultivation's
             levels), so it comes and goes with the feature's switch: let go when the feature is
