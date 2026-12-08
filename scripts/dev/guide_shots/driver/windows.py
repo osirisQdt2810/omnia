@@ -73,8 +73,9 @@ class WindowCatcher:
             self._saved.clear()
 
     def count(self) -> int:
-        """How many dialogs and menus the steps have opened so far."""
-        return len(self._caught)
+        """How many dialogs, menus and windows the steps have opened so far (a window shown
+        with a plain ``show()``, such as Anki's Card Info, counts too)."""
+        return len(self._caught) + len(self._fresh())
 
     def opened(self) -> Any:
         """The window the steps opened last.

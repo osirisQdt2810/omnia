@@ -96,7 +96,8 @@
               "text_model": "qwen2.5-1.5b-instruct",
               "text_mode": "gpu",
               "stt_model": "whisper-small",
-              "stt_mode": "cpu"
+              "stt_mode": "cpu",
+              "pending_pick": "job-1|text|llama-3.2-3b-instruct|gpu"
             }
           }
         }
@@ -110,12 +111,12 @@
         {
           "do": "wait_for",
           "in": "frame",
-          "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-serving');return c && !c.hidden;})()"
+          "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"] .sn-key-setup-cancel');return !!c;})()"
         },
         {
           "do": "js",
           "in": "frame",
-          "code": "document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"]').scrollIntoView({block: 'center'})"
+          "code": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:my-server\"]'); c.scrollIntoView({block: 'start'}); window.scrollBy(0, -52); return window.scrollY;})()"
         },
         {
           "do": "wait",
