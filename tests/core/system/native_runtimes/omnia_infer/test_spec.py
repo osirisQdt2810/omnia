@@ -7,11 +7,11 @@ from omnia.core.system.native_runtimes.venvs import VenvManager
 
 
 class TestThePin:
-    def test_it_is_omnia_infer_073_with_no_extra_and_a_digest(self):
-        assert VERSION == "0.7.3"
+    def test_it_is_omnia_infer_074_with_no_extra_and_a_digest(self):
+        assert VERSION == "0.7.4"
         assert PACKAGE.startswith("omnia-infer @ https://github.com/")
         assert "[stt]" not in PACKAGE
-        assert "/omnia-infer/archive/v0.7.3.zip#sha256=1ff67c4f" in PACKAGE
+        assert "/omnia-infer/archive/v0.7.4.zip#sha256=d772a330" in PACKAGE
 
 
 class TestTheServeCommand:
