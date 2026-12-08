@@ -48,7 +48,7 @@ class ContractVendor:
     #: The omnia-infer tag; :data:`omnia.core.system.native_runtimes.omnia_infer.spec.VERSION` names the same.
     VERSION = "0.8.0"
     ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-    SHA256 = "0e8ee52c2c6f77fd4cc5ae84df651827a0d0525892d121ba2e2c828fb2399018"
+    SHA256 = "89f71753aad434e0156dd531339236083d7280b8141a47f3e11711b812867b3a"
     #: What is copied, relative to the archive's ``src/``.
     PACKAGE = "omnia_infer"
     #: Seconds the download may stall before it fails (urlretrieve would wait forever).
