@@ -126,10 +126,13 @@ class ResolvedVoice:
         """Resolve the voice ``rule`` should be spoken with.
 
         A pinned voice speaks on the rule's provider (and its model, when the rule names one).
-        A field left on "(inherit)" with no voice follows Smart Notes' Sound choice
+        A field whose voice is Auto-detect (:data:`~omnia.core.intelligence.providers.presets.
+        AUTO_VOICES`) speaks each text in the voice its language is mapped to. A field left on
+        "(inherit)" with no voice follows Smart Notes' Sound choice
         (``ProviderHub.sound_choice``): one provider (Omnia's default when blank), its model
-        and its voice (Provider → Model → Voice; no voice: the model's own), or Auto-detect. A
-        field that names a provider but no voice is Auto-detect, as it always was.
+        and its voice (Provider → Model → Voice; no voice: the model's own), that voice being
+        Auto-detect too. A field that names a provider but no voice is Auto-detect, as it always
+        was.
 
         Args:
             providers: The hub that builds the configured providers.
@@ -150,7 +153,8 @@ class ResolvedVoice:
         # The field's own rate, or the central one when it pins none. Zero is how a field says
         # "not set" (see SmartNotesFieldConfig.speed), so `or` is the whole resolution.
         speed = rule.speed or providers.tts_speed()
-        if rule.voice:
+        auto = rule.voice == AUTO_VOICES
+        if rule.voice and not auto:
             # A pinned voice fixes the language; synthesize on the rule's provider directly.
             return cls(
                 providers.tts(
@@ -160,9 +164,9 @@ class ResolvedVoice:
                 rule.voice,
                 speed,
             )
-        if not rule.provider:
+        if not rule.provider and not auto:
             choice = providers.sound_choice()
-            if choice.provider != AUTO_VOICES:
+            if not choice.auto_voice:
                 voice = choice.voice or None
                 return cls(
                     providers.tts(

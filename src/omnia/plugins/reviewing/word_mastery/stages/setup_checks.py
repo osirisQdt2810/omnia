@@ -5,7 +5,9 @@ sample of its notes and which card types Auto Flip grades, and :class:`SetupChec
 looks wrong. Each check is its own method returning its warnings, so each is tested alone.
 
 A warning is a code plus the values its sentence quotes; the sentence itself is in the dialog's
-language files (``ui["warn_<code>"]``), so a check never carries display text.
+language files (``ui["warn_<code>"]``), so a check never carries display text. Most findings only
+look wrong and are saved with the warning said; a few make the setup unusable as written
+(:data:`BLOCKING`), and a change that brings one about is not saved.
 """
 
 from __future__ import annotations
@@ -28,6 +30,24 @@ from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 
 #: A field problem is reported once it affects more than this share of the notes checked.
 PROBLEM_SHARE = 0.20
+
+#: The findings that make a setup unusable as written, so a change that brings one about is not
+#: saved: nothing to read a note's strength from, a field the note type does not have, or one
+#: field asked to be two things that exclude each other. The others only look wrong (a card
+#: Auto Flip grades, notes with an empty answer, a quiz of the template's own) and are saved,
+#: with the warning said.
+BLOCKING = frozenset(
+    {
+        "no_main",
+        "answer_missing",
+        "cue_missing",
+        "cue_phrases_missing",
+        "choices_missing",
+        "group_missing",
+        "distinct_missing",
+        "group_is_distinct",
+    }
+)
 
 # One template tag: ``{{Field}}``, ``{{type:Field}}``, ``{{edit:hint:Field}}``, ``{{#Field}}``.
 _TAG = re.compile(r"\{\{([^{}]+?)\}\}")
@@ -57,6 +77,11 @@ class SetupWarning:
     def text(self, sentences: Mapping[str, str]) -> str:
         """The warning in the language of ``sentences`` (a ``HelpText.ui`` mapping)."""
         return sentences[f"warn_{self.code}"].format(**dict(self.params))
+
+    @property
+    def blocks(self) -> bool:
+        """The setup cannot work as written: a change that brings this about is not saved."""
+        return self.code in BLOCKING
 
 
 @dataclass(frozen=True)
@@ -89,6 +114,11 @@ class TemplateFront:
             kind = TYPE if TYPE in mods else HINT if HINT in mods else SHOW
             found.setdefault(name.strip(), set()).add(kind)
         return {name: frozenset(kinds) for name, kinds in found.items()}
+
+    def revealed(self) -> frozenset[str]:
+        """The fields the back puts on the card beyond the front (``{{FrontSide}}`` aside)."""
+        back = TemplateFront(self.name, self.back).uses()
+        return frozenset(back) - {"FrontSide"}
 
     @property
     def asks_typing(self) -> bool:
@@ -251,9 +281,11 @@ class SetupChecks:
         """A Relation card type that asks for the answer exactly as a main card type does.
 
         "Exactly as" means: its front uses the answer field the same way (typed, shown or
-        behind a hint) as a Truth/Core front, and puts no field on the card that front does
-        not. Such a card asks the main question again, so it is a main card, and locking it
-        until the note is secure would hide the very card that makes it secure.
+        behind a hint) as a Truth/Core front, puts no field on the card that front does not,
+        and its back reveals no field that card type's back does not. Such a card asks the
+        main question again, so it is a main card, and locking it until the note is secure
+        would hide the very card that makes it secure. A back that reveals another field
+        (``{{Word}}`` asking for its synonym) asks something else, however alike the fronts.
         """
         answer = self.spec.answer_field
         if not answer:
@@ -272,6 +304,7 @@ class SetupChecks:
                     for main in mains
                     if main.uses().get(answer) == uses[answer]
                     and set(uses) <= set(main.uses())
+                    and front.revealed() <= main.revealed()
                 ),
                 None,
             )

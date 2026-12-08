@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 
+import pytest
+
 from omnia.core.intelligence.assistant.knowledge import GuideSource
 from omnia.core.language.guides import GuideCatalog, GuideDocument, GuideSections
 from tests.core.intelligence.assistant.corpus import write_guides
@@ -49,6 +51,32 @@ class TestPassages:
         assert all(len(p.text) <= GuideSource.MAX_CHARS for p in passages)
         assert len({p.id for p in passages}) == len(passages)
 
+    def test_a_term_s_parts_stay_in_one_passage(self):
+        # A glossary tab: each term's explanation, picture and example are read together.
+        term = (
+            "### {name}\n\n**What it is**\n\n{name} means " + "this " * 40 + "\n\n"
+            "![{name}](images/x.png)\n\n**Example**\n\nAn example of {name}."
+        )
+        text = "\n\n".join(term.format(name=f"Term{n}") for n in range(8))
+
+        passages = GuideSource.paragraphs(text)
+
+        assert len(passages) > 1
+        assert all(len(p) <= GuideSource.MAX_CHARS for p in passages)
+        for n in range(8):
+            [holder] = [p for p in passages if f"### Term{n}\n" in p]
+            assert f"An example of Term{n}." in holder and f"Term{n} means" in holder
+
+    def test_a_term_too_long_for_one_passage_leads_each_piece_with_its_name(self):
+        parts = [f"Part {n} " + "word " * 90 for n in range(6)]
+        text = "### Long term\n\n" + "\n\n".join(parts)
+
+        passages = GuideSource.paragraphs(text)
+
+        assert len(passages) > 1
+        assert all(p.startswith("### Long term\n\n") for p in passages)
+        assert all(len(p) <= GuideSource.MAX_CHARS for p in passages)
+
     def test_a_link_to_a_glossary_term_is_read_as_its_words(self):
         text = (
             "# Typing\n\n## Watch out\n\n"
@@ -65,6 +93,61 @@ class TestPassages:
             # A link to another guide stays: the picker follows it (Grading order: see …).
             "See [Grading Status](../grading-status/README.md)."
         )
+
+    def test_a_hidden_note_is_not_indexed(self):
+        text = (
+            "# Typing\n\n## How to use\n\n"
+            "**Pass mark** (70% by default)<!-- setting: typed_accuracy.threshold --> grades.\n"
+        )
+        document = GuideDocument("t/README.md", None, {"en": text})  # type: ignore[arg-type]
+
+        [passage] = GuideSource.cut(document, kind="guide", key="t")
+
+        assert passage.text == "**Pass mark** (70% by default) grades."
+
+    def test_a_sample_guides_link_to_a_glossary_term_is_read_as_its_words(self):
+        text = (
+            "# Vocabulary\n\n## How to use\n\n"
+            "Each [card](../../guidance/glossary/README.md#card) is "
+            "[measured](../../guidance/glossary/README.vi.md#điểm-đã-đo).\n"
+        )
+        document = GuideDocument("v/guide.md", None, {"en": text})  # type: ignore[arg-type]
+
+        [passage] = GuideSource.cut(document, kind="sample", key="v")
+
+        assert passage.text == "Each card is measured."
+
+    def test_a_link_to_a_features_own_term_is_read_as_its_words(self):
+        text = (
+            "# Memory Stages\n\n## How to use\n\n"
+            "A [stage](terms.md#stage), a [role](terms.vi.md#vai-trò), a "
+            "[quiz score](../memory-stages/terms.md#quiz-score) and a "
+            "[speaking card](../../guidance/voice-answer/terms.md#speaking-card); "
+            "see [Set up](setup.md).\n"
+        )
+        document = GuideDocument("m/README.md", None, {"en": text})  # type: ignore[arg-type]
+
+        [passage] = GuideSource.cut(document, kind="guide", key="m")
+
+        assert passage.text == (
+            "A stage, a role, a quiz score and a speaking card; see [Set up](setup.md)."
+        )
+
+    @pytest.mark.parametrize(
+        "rel,key",
+        [
+            ("memory-stages/README.md", "memory-stages"),
+            ("memory-stages/setup.md", "memory-stages"),
+            ("memory-stages/terms.md", "glossary"),
+            ("voice-answer/terms.vi.md", "glossary"),
+            ("glossary/README.md", "glossary"),
+            ("README.md", ""),
+        ],
+    )
+    def test_a_features_terms_page_is_indexed_with_the_glossary(self, rel, key):
+        # A question naming the feature is answered from its guide first; its terms, dense
+        # with its words, are found among Omnia's terms.
+        assert GuideSource.key_of(rel) == key
 
     def test_a_missing_root_has_no_passages(self, tmp_path):
         source = GuideSource(GuideCatalog(tmp_path / "missing"))

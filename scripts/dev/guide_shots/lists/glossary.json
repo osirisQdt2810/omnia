@@ -24,9 +24,45 @@
         }
       ],
       "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    },
+    {
+      "name": "Vocab (demo)",
+      "fields": ["Word", "Meaning", "Synonym"],
+      "templates": [
+        {
+          "name": "Meaning → Word",
+          "front": "<div class=prompt>{{Meaning}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Word}}"
+        },
+        {
+          "name": "Synonym",
+          "front": "<div class=prompt>{{Word}} ≈ ?</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Synonym}}"
+        }
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
     }
   ],
+  "collection_config": {"activeCols": ["noteFld", "cardDue", "cardIvl"]},
   "notes": [
+    {
+      "key": "late",
+      "note_type": "Basic",
+      "fields": {"Front": "reluctant", "Back": "unwilling and hesitant"},
+      "memory": {"stability": 10, "recall": 0.6445, "difficulty": 8}
+    },
+    {
+      "key": "late_due",
+      "note_type": "Basic",
+      "fields": {"Front": "reluctant", "Back": "unwilling and hesitant"},
+      "overdue": [10, 50]
+    },
+    {
+      "key": "today",
+      "note_type": "Basic",
+      "fields": {"Front": "meticulous", "Back": "showing great attention to detail"},
+      "memory": {"stability": 10, "recall": 0.9, "difficulty": 8}
+    },
     {
       "key": "typed",
       "note_type": "Basic (type in the answer)",
@@ -63,6 +99,22 @@
       "key": "find_out",
       "note_type": "Phrasal Verbs (demo)",
       "fields": {"Meaning": "to learn a fact you did not know", "Phrasal": "find out"}
+    },
+    {
+      "key": "resilient",
+      "note_type": "Vocab (demo)",
+      "templates": ["Meaning → Word"],
+      "fields": {
+        "Word": "resilient",
+        "Meaning": "able to recover quickly after something difficult",
+        "Synonym": "hardy"
+      }
+    },
+    {
+      "key": "candid",
+      "note_type": "Vocab (demo)",
+      "templates": ["Meaning → Word"],
+      "fields": {"Word": "candid", "Meaning": "honest and direct", "Synonym": "frank"}
     }
   ],
   "enable": ["voice_answer", "word_mastery"],
@@ -116,6 +168,142 @@
         {"do": "wait", "ms": 300}
       ],
       "crop": "card"
+    },
+    {
+      "id": "04-browser",
+      "surface": "browser",
+      "cards": ["typed", "today", "late_due"],
+      "langs": ["en"],
+      "steps": [{"do": "table_width", "px": 420}]
+    },
+    {
+      "id": "05-card-info",
+      "surface": "browser",
+      "cards": ["late"],
+      "langs": ["en"],
+      "steps": [
+        {"do": "select", "cards": ["late"], "current": true},
+        {"do": "context_menu", "action": ["Info...", "Info…", "Info"]},
+        {"do": "wait", "ms": 1500}
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "06-new-interval",
+      "surface": "reviewer",
+      "cards": ["today"],
+      "langs": ["en"],
+      "steps": [{"do": "show_answer"}],
+      "crop": "bar"
+    },
+    {
+      "id": "07-late-bonus",
+      "surface": "reviewer",
+      "cards": ["late"],
+      "langs": ["en"],
+      "steps": [{"do": "show_answer"}],
+      "crop": "bar"
+    },
+    {
+      "id": "08-hard-cap",
+      "surface": "reviewer",
+      "cards": ["late"],
+      "langs": ["en"],
+      "enable": ["overdue_guard"],
+      "config": {"display_interval": {"show_interval": true}},
+      "steps": [{"do": "show_answer"}],
+      "crop": "bar"
+    },
+    {
+      "id": "09-trust-mark",
+      "surface": "settings",
+      "pane": "overdue_guard",
+      "enable": ["overdue_guard"],
+      "steps": [
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-field[data-key=trust_measured_from]').scrollIntoView({block: 'center'})"
+        },
+        {"do": "wait", "ms": 400}
+      ],
+      "crop": {"selector": ".omnia-field[data-key=trust_measured_from]", "pad": 8}
+    },
+    {
+      "id": "10-measured",
+      "surface": "reviewer",
+      "cards": ["typed"],
+      "enable": ["typed_accuracy"],
+      "steps": [
+        {"do": "type", "text": "fasinate"},
+        {"do": "enter"},
+        {"do": "wait", "ms": 600},
+        {"do": "click", "in": "bar", "selector": "button[data-plugin=grading_status]"},
+        {"do": "wait", "ms": 600}
+      ]
+    },
+    {
+      "id": "11-key-phrases-field",
+      "surface": "add",
+      "note": "routine",
+      "langs": ["en"]
+    },
+    {
+      "id": "12-card-template",
+      "surface": "add",
+      "note": "late",
+      "langs": ["en"],
+      "steps": [{"do": "js", "code": "pycmd('cards')"}, {"do": "wait", "ms": 2500}],
+      "crop": "opened"
+    },
+    {
+      "id": "13-forgetting-curve",
+      "surface": "browser",
+      "cards": ["late"],
+      "langs": ["en"],
+      "steps": [
+        {"do": "select", "cards": ["late"], "current": true},
+        {"do": "context_menu", "action": ["Info...", "Info…", "Info"]},
+        {"do": "wait", "ms": 1500},
+        {
+          "do": "opened_js",
+          "wait_for": "Array.from(document.querySelectorAll('h1')).some(function (h) { return /Forgetting/.test(h.textContent); })",
+          "code": "Array.from(document.querySelectorAll('h1')).filter(function (h) { return /Forgetting/.test(h.textContent); })[0].scrollIntoView({block: 'start'})"
+        }
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "14-desired-retention",
+      "surface": "main",
+      "screen": "overview",
+      "cards": ["late"],
+      "langs": ["en"],
+      "steps": [
+        {"do": "js", "code": "pycmd('opts')"},
+        {"do": "wait", "ms": 2500},
+        {
+          "do": "opened_js",
+          "wait_for": "Array.from(document.querySelectorAll('*')).some(function (e) { return e.children.length === 0 && e.getClientRects().length > 0 && /^\\s*Desired retention\\s*$/.test(e.textContent); })",
+          "code": "Array.from(document.querySelectorAll('*')).filter(function (e) { return e.children.length === 0 && e.getClientRects().length > 0 && /^\\s*Desired retention\\s*$/.test(e.textContent); })[0].scrollIntoView({block: 'center'})"
+        }
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "15-custom-study",
+      "surface": "main",
+      "screen": "overview",
+      "cards": ["late"],
+      "langs": ["en"],
+      "steps": [{"do": "js", "code": "pycmd('studymore')"}, {"do": "wait", "ms": 2500}],
+      "crop": "opened"
+    },
+    {
+      "id": "16-suspended",
+      "surface": "browser",
+      "cards": ["resilient", "candid"],
+      "langs": ["en"],
+      "steps": [{"do": "table_width", "px": 420}]
     }
   ]
 }

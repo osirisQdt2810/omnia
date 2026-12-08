@@ -65,16 +65,16 @@ class TestInterviewSpeakingWithoutMemoryStages:
         ids = _ids(_passages(question, language))
 
         # Each feature it names, the grading order its guides point to, and the sample's
-        # pieces that answer it: Typing Accuracy does nothing there (the table, piece 2), and
-        # an Ask card shows only its question without Memory Stages (section 2).
+        # pieces that answer it: its setup step (piece 1) says Typing Accuracy does nothing
+        # there and an Ask card shows only its question without Memory Stages; the grading
+        # table (piece 6, under the cards' timeline) says who grades what.
         for expected in (
             "guide:typed-accuracy/README.md#1.0",
             "guide:overdue-guard/README.md#1.0",
             "guide:memory-stages/README.md#1.0",
             "guide:grading-status/README.md#1.0",
-            "sample:interview-speaking/guide.md#0.0",
-            "sample:interview-speaking/guide.md#0.2",
-            "sample:interview-speaking/guide.md#2.0",
+            "sample:interview-speaking/guide.md#0.1",
+            "sample:interview-speaking/guide.md#0.6",
         ):
             assert f"{expected}@{language}" in ids, ids
 
@@ -283,9 +283,10 @@ class TestTemplateSources:
 
 class TestSuggestions:
     def test_two_pieces_of_one_section_are_offered_once(self):
+        # Two pieces of Voice Answer's How-to-use section rank for it.
         question = (
-            "Voice Answer hoạt động như thế nào? Phương pháp chấm điểm là gì, các key "
-            "phrase được so sánh như thế nào?"
+            "Voice Answer hoạt động như thế nào? Ghi âm, so sánh với đáp án mẫu và chấm "
+            "điểm ra sao?"
         )
         service = shipped_service()
         grounded = service.grounding.ground(

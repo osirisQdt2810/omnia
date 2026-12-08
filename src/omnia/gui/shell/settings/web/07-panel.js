@@ -133,7 +133,10 @@
     callout.hidden = !reason;
   }
 
-  /** Take the last save back: Python writes back what it replaced, and the form is redrawn. */
+  /**
+   * Take the last save back: Python writes back what it replaced, and the form is redrawn — or,
+   * for a page in a pane's frame that saved it, that page (06-embed).
+   */
   function undoLastSave() {
     send("undo-config", {}, function (res) {
       if (!res) {
@@ -145,6 +148,8 @@
       }
       if (config && config.id === res.id && res.payload) {
         openForm(res.id, res.payload);
+      } else {
+        frameRestored(res.id);
       }
       toast(t("Undone", "Đã hoàn tác"));
     });

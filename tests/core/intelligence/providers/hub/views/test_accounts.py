@@ -7,6 +7,8 @@ they live in ``core`` (``omnia.core.intelligence.providers.hub.views.accounts``)
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.core.components.config.models import (
     EdgeTTSSettings,
     LLMSettings,
@@ -29,6 +31,7 @@ from omnia.core.intelligence.providers.hub.views.accounts import (
 from omnia.core.intelligence.providers.llm.openai_compatible import (
     OpenAICompatibleProvider,
 )
+from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.system.native_runtimes import wakers
 from tests.conftest import REPO_ROOT, FakeHttpClient
 
@@ -169,6 +172,21 @@ class TestDefaultModels:
             "mode": "gpu",
             "voice": "af_heart",
         }
+
+    @pytest.mark.parametrize(
+        "tts",
+        [
+            TTSSettings(auto_detect_voice=True),
+            TTSSettings(
+                provider="custom:box", endpoint_voice="x", auto_detect_voice=True
+            ),
+            TTSSettings(provider="edge_tts", auto_detect_voice=True),
+        ],
+    )
+    def test_sound_on_auto_detect_names_it_as_its_voice(self, tts):
+        defaults = default_models(_llm(), tts, STTSettings())
+
+        assert defaults["sound"]["voice"] == AUTO_VOICES
 
     def test_sound_voiceless_provider_has_blank_model(self):
         # google_translate has no voice field, so the sound default model is blank.
@@ -324,7 +342,7 @@ class TestKeyCards:
         endpoint = {f["key"]: f for f in by_id["custom:box"]["fields"]}
 
         assert vertex["location"]["info"].startswith("The region Vertex AI runs")
-        assert endpoint["admin_token"]["info"].startswith("A key that may also change")
+        assert "admin_token" not in endpoint  # one key: the server says what it may do
         assert endpoint["stt_model"]["info"]
         assert endpoint["api_key"]["info"] == ""
 
@@ -597,7 +615,7 @@ class TestEndpointModes:
         # An endpoint an older build registered is that runtime too, wherever it points.
         assert cards["custom:omnia-infer (local)"]["local_runtime"] is True
         fields = {f["key"] for f in cards["custom:mine"]["fields"]}
-        assert "admin_token" not in fields  # the runtime's own key is an admin key
+        assert "admin_token" not in fields  # one key, the runtime's own
 
     def test_with_no_runtime_registered_no_card_claims_to_be_it(self):
         # Not even one carrying an older build's mark: nothing on this machine serves it.

@@ -161,15 +161,7 @@
         },
         {
           "do": "js",
-          "code": "(function(){var it=[].slice.call(document.querySelectorAll('.omnia-mm-item')).filter(function(n){return /^Remote/.test(n.textContent.trim());})[0]; it.dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); return true;})()"
-        },
-        {
-          "do": "wait",
-          "ms": 300
-        },
-        {
-          "do": "js",
-          "code": "(function(){var it=[].slice.call(document.querySelectorAll('.omnia-mm-sub .omnia-mm-item')).filter(function(n){return /omnia-infer/.test(n.querySelector('.omnia-mm-name').textContent);})[0]; it.dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); return true;})()"
+          "code": "(function(){var it=[].slice.call(document.querySelectorAll('.omnia-mm-item')).filter(function(n){var m=n.querySelector('.omnia-mm-name');return m && /omnia-infer/.test(m.textContent);})[0]; it.dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); return true;})()"
         },
         {
           "do": "wait_for",
@@ -183,12 +175,19 @@
           "do": "wait",
           "ms": 400
         }
-      ]
+      ],
+      "crop": {
+        "region": "window",
+        "height": 450
+      }
     },
     {
       "id": "06-native",
       "surface": "settings",
       "pane": "settings:AI",
+      "fakes": {
+        "omnia_infer": "running"
+      },
       "steps": [
         {
           "do": "click",
@@ -196,8 +195,13 @@
           "selector": "[data-subtab=runtimes]"
         },
         {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "/Qwen2.5/.test((document.getElementById('sn-model-library') || {}).textContent || '')"
+        },
+        {
           "do": "wait",
-          "ms": 600
+          "ms": 800
         }
       ]
     },
@@ -205,6 +209,23 @@
       "id": "07-playground",
       "surface": "settings",
       "pane": "settings:AI",
+      "fakes": {
+        "omnia_infer": "running"
+      },
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "text_model": "qwen2.5-1.5b-instruct",
+              "text_mode": "gpu",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
+            }
+          }
+        }
+      },
       "steps": [
         {
           "do": "click",
@@ -315,7 +336,7 @@
         }
       ],
       "crop": {
-        "selector": "#sn-omnia-infer",
+        "selector": "#sn-model-library",
         "in": "frame",
         "pad": 12
       }
@@ -350,45 +371,31 @@
       "pane": "settings:AI",
       "fakes": {
         "omnia_infer": "running",
-        "server_job": "fetching"
-      },
-      "config": {
-        "llm": {
-          "custom": {
-            "omnia-infer (local)": {
-              "base_url": "http://localhost:8765/v1",
-              "api_key": "omnia-guide-shots-key",
-              "text_model": "qwen2.5-1.5b-instruct",
-              "text_mode": "gpu",
-              "stt_model": "whisper-small",
-              "stt_mode": "cpu"
-            }
-          }
-        }
+        "server_job": "preparing"
       },
       "steps": [
         {
           "do": "click",
           "in": "frame",
-          "selector": "[data-subtab=keys]"
+          "selector": "[data-subtab=runtimes]"
         },
         {
           "do": "wait_for",
           "in": "frame",
-          "js": "(function(){var c=document.querySelector('.sn-key-card[data-provider=\"custom:omnia-infer (local)\"] .sn-key-serving');return c && !c.hidden;})()"
+          "js": "/42%/.test((document.getElementById('sn-model-library') || {}).textContent || '')"
         },
         {
           "do": "js",
           "in": "frame",
-          "code": "document.querySelector('.sn-key-card[data-provider=\"custom:omnia-infer (local)\"]').scrollIntoView({block: 'center'})"
+          "code": "document.getElementById('sn-model-library').scrollIntoView({block: 'start'})"
         },
         {
           "do": "wait",
-          "ms": 2500
+          "ms": 800
         }
       ],
       "crop": {
-        "selector": ".sn-key-card[data-provider=\"custom:omnia-infer (local)\"]",
+        "selector": "#sn-model-library",
         "in": "frame",
         "pad": 12
       }

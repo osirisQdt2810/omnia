@@ -158,7 +158,9 @@ class FeatureModels:
                     "value": models.shown(
                         need.kind, canonical(preset.choice(need.kind).to_raw())
                     ),
-                    "sources": models.preset_sources(need.kind).payload(),
+                    "sources": models.preset_sources(
+                        need.kind, preset.choice(need.kind)
+                    ).payload(),
                 }
                 for need in self.needs
             ],
@@ -198,7 +200,7 @@ class FeatureModels:
             value = models.shown(
                 need.kind, canonical(preset.choice(need.kind).to_raw())
             )
-            row = self._row(need, value, models)
+            row = self._row(need, value, models, preset.choice(need.kind))
             at = _index_of(rows, need.after or need.requires)
             if at is None:
                 rows.append(row)
@@ -216,7 +218,11 @@ class FeatureModels:
         return rows
 
     def _row(
-        self, need: AINeed, value: Mapping[str, str], models: ModelChoices
+        self,
+        need: AINeed,
+        value: Mapping[str, str],
+        models: ModelChoices,
+        choice: AIChoice,
     ) -> dict[str, Any]:
         """One need's model row, as ``gui/shell/settings/web/05-form.js`` draws it."""
         label = ROW_LABEL if len(self.needs) == 1 else ROW_LABELS[need.kind]
@@ -234,7 +240,7 @@ class FeatureModels:
             "section": "",
             "owner": self.owner,
             "value": dict(value),
-            "sources": models.preset_sources(need.kind).payload(),
+            "sources": models.preset_sources(need.kind, choice).payload(),
             "labels": ModelSources.labels(),
         }
 

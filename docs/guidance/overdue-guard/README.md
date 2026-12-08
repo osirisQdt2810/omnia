@@ -34,7 +34,7 @@ You come back to a deck after a break:
    | Your grade on an overdue card | What Anki receives |
    |---|---|
    | Again | Again. It is never changed. |
-   | A press (yours, or Auto Flip's Good): Hard, Good or Easy | Hard, with the [Hard cap](../glossary/README.md#hard-cap). Again instead only when [Force Again](../glossary/README.md#force-again) is on. |
+   | A press (yours, or Auto Flip's Good): Hard, Good or Easy | Hard, with the [Hard cap](../glossary/README.md#hard-cap). Again instead only when [Force Again](terms.md#force-again) is on. |
    | A [measured](../glossary/README.md#measured-grade) Good or Easy at or above the [trust mark](../glossary/README.md#trust-mark) | Good or Easy: you proved you remember. |
    | A measured Good or Easy below the trust mark | Hard, with the Hard cap. |
    | A measured Hard | Hard, with the Hard cap. A measured grade never becomes Again. |
@@ -49,16 +49,16 @@ You come back to a deck after a break:
 You pressed Good on Nov 1, and FSRS scheduled 10 days: the card was due Nov 11. You open it on
 Dec 31, 50 days late.
 
-1. On the back, the buttons show the [new intervals](../glossary/README.md#new-interval): Again *10m*, Hard *1mo*, Good *2.5mo*, Easy
-   *4mo*. They count the 50 days late (the [late review bonus](../glossary/README.md#late-review-bonus)).
+1. On the back, the buttons show the [new intervals](../glossary/README.md#new-interval): Again *10m*, Hard *1mo*, Good *1.4mo*, Easy
+   *2.3mo*. They count the 50 days late (the [late review bonus](../glossary/README.md#late-review-bonus)).
 2. The card is [overdue](../glossary/README.md#due-and-overdue): 50 days late is at least 0.8 × 10 days, and at least 2 days.
 3. The [Hard cap](../glossary/README.md#hard-cap) is the [old interval](../glossary/README.md#old-interval) × 1.2: 10 × 1.2 = 12 days.
 4. With Display Interval on, Hard reads *1mo → 12d*, and Good and Easy read *→ Hard 12d*.
 5. What Anki receives:
    - **Unmeasured**: you press Good, or Auto Flip does. Hard, and the card comes back in 12 days.
-     Only with [Force Again](../glossary/README.md#force-again) on would it be Again.
+     Only with [Force Again](terms.md#force-again) on would it be Again.
    - **[Measured](../glossary/README.md#measured-grade)**: you type the answer, with Typing Accuracy on. 100% right keeps Good (back in
-     2.5 months). 85% right is under the [trust mark](../glossary/README.md#trust-mark): Hard, back in 12 days. Overdue Guard never
+     1.4 months). 85% right is under the [trust mark](../glossary/README.md#trust-mark): Hard, back in 12 days. Overdue Guard never
      makes a measured grade Again.
 
 ## Watch out
@@ -68,7 +68,7 @@ Dec 31, 50 days late.
 - **Auto Flip's Good** is a press: it is lowered like one.
 - **New and learning cards** have no [interval](../glossary/README.md#interval) in days: they are never [overdue](../glossary/README.md#due-and-overdue).
 - **With FSRS:** [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) already counts lateness, and Again marks a card forgotten. Keep
-  [Force Again](../glossary/README.md#force-again) (**Again when Hard would wait over**) at *Never*, its default.
+  [Force Again](terms.md#force-again) (**Again when Hard would wait over**) at *Never*, its default.
 - **The Hard cap is a reschedule after the answer.** The review history keeps Hard; Anki's
   *Set Due Date* moves the card to the cap. One undo takes back both.
 - **In a filtered deck** (such as Custom Study), an overdue card answered Hard goes back to its
@@ -93,3 +93,5 @@ Dec 31, 50 days late.
 
 - *Tools → Omnia* → **Overdue Guard**, under **Grading**: its switch, the grade path and the
   settings.
+- [Overdue Guard terms](terms.md): the words only it uses; the ones it shares are in the
+  [glossary](../glossary/README.md).

@@ -25,11 +25,11 @@ You review as usual and want to know when a card returns:
 
    ![The answer bar: "interval: 11d" at the bottom right](images/02-label.png)
 3. **Meet an overdue card.** With Overdue Guard on, a late card will be graded Hard. The label reads
-   *interval: 6d*, and the times on the buttons say what each one really does: Good and Easy read
-   *→ Hard 6d*. When Overdue Guard's [Hard cap](../glossary/README.md#hard-cap) shortens Hard, Hard reads Anki's
+   *interval: 12d*, and the times on the buttons say what each one really does: Good and Easy read
+   *→ Hard 12d*. Overdue Guard's [Hard cap](../glossary/README.md#hard-cap) shortens Hard too, so Hard reads Anki's
    [new interval](../glossary/README.md#new-interval), then the capped one: *1mo → 12d*.
 
-   ![An overdue card's answer bar: Good and Easy read "→ Hard 6d", the label says "interval: 6d"](images/03-overdue.png)
+   ![An overdue card's answer bar: Hard reads "1mo → 12d", Good and Easy read "→ Hard 12d", the label says "interval: 12d"](images/03-overdue.png)
 
 ## Watch out
 

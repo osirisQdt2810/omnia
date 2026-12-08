@@ -2,7 +2,8 @@
 ADR-067): the controller over a fake server behind the client's ``Transport``, and the rows the
 page draws.
 
-What the maintainer asked of the card: an admin key lists every model the endpoint supports,
+What the maintainer asked of the card: ONE key, and a key the server lets manage models
+(``can_manage``) lists every model the endpoint supports,
 each "Installed · size" (with its 🗑 on the row in the open list) or "⬇ Download · size";
 picking an installed one is saved by the card's Save like any field, picking one not installed
 downloads it on Save (``POST /admin/models/{id}/fetch``, one per row) and writes it onto the card
@@ -75,7 +76,7 @@ def _listing(can_manage: bool = True) -> dict:
 
 
 def _routes(**changes) -> dict:
-    """An omnia-infer 0.8 with an admin key."""
+    """An omnia-infer 0.8 whose card's key may manage its models."""
     return {
         "GET /admin/machine": (200, samples.MACHINE),
         "GET /admin/models": (200, _listing()),
@@ -247,19 +248,17 @@ class TestReadingTheServer:
             "press Restart" in _pushed(setup.evals, "__snEndpointCapabilities")["error"]
         )
 
-    def test_a_remote_card_asks_with_its_admin_key_when_it_has_one(self, setup):
-        setup.repo.set_provider_fields(
-            "llm", "custom:gpu", [("admin_token", "secret", "adm")]
-        )
-
-        setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
-
-        assert set(setup.keys) == {"Bearer adm"}
-
-    def test_without_an_admin_key_it_asks_with_the_api_key(self, setup):
+    def test_a_remote_card_asks_with_its_api_key(self, setup):
         setup.controller.on_endpoint_capabilities({"provider": "custom:gpu"})
 
         assert set(setup.keys) == {"Bearer use"}
+
+    def test_a_key_typed_on_the_card_is_the_one_sent(self, setup):
+        setup.controller.on_endpoint_capabilities(
+            {"provider": "custom:gpu", "api_key": "typed", "admin_token": "adm"}
+        )
+
+        assert set(setup.keys) == {"Bearer typed"}
 
     def test_a_use_only_key_lists_what_is_installed(self, setup):
         setup.server.routes["GET /admin/models"] = (200, _listing(can_manage=False))
@@ -401,7 +400,8 @@ class TestSaveDownloads:
 
         assert _card_of(setup, "custom:gpu").pending_pick == "j1|text|qwen3-1.7b|gpu"
         assert (
-            "paste an admin key" in _pushed(setup.evals, "__snEndpointSetup")["error"]
+            "installed models only"
+            in _pushed(setup.evals, "__snEndpointSetup")["error"]
         )
 
     def test_a_started_download_drops_the_model_lists_kept_from_before(
@@ -554,7 +554,7 @@ def script() -> str:
 _PROVIDER = "custom:omnia-infer (local)"
 
 
-def _card(admin: bool = False, local: bool = False, **models: str) -> dict:
+def _card(local: bool = False, **models: str) -> dict:
     """An endpoint card as Python sends it (``key_cards``): its address, key, model rows."""
 
     def row(key: str, label: str) -> dict:
@@ -580,10 +580,6 @@ def _card(admin: bool = False, local: bool = False, **models: str) -> dict:
         row("tts", "Sound model"),
         row("embedding", "Sentence embedding model"),
     ]
-    if admin:
-        fields.append(
-            {"key": "admin_token", "label": "Admin key", "type": "secret", "value": ""}
-        )
     return {
         "id": _PROVIDER,
         "label": "omnia-infer (local)",
@@ -962,6 +958,44 @@ class TestPickingAModel:
         assert installs == 0
 
 
+class TestWhatTheKeyMayDo:
+    """The card says what its one key may do, as the server says (``can_manage``)."""
+
+    @pytest.mark.parametrize(
+        ("can_manage", "lang", "words"),
+        [
+            (True, "en", "This key can download and remove models."),
+            (False, "en", "This key can use installed models only."),
+            (True, "vi", "Key này tải về và gỡ được model."),
+            (False, "vi", "Key này chỉ dùng được các model đã cài."),
+        ],
+    )
+    def test_the_status_line_follows_can_manage(
+        self, run_in_page, script, can_manage, lang, words
+    ):
+        (said,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            f"window.__OMNIA_LANG = {json.dumps(lang)};",
+            _caps(can_setup=can_manage),
+            "out.push(said());",
+        )
+
+        assert words in said
+
+    def test_the_card_has_no_admin_key_field(self, run_in_page, script):
+        (keys,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            "out.push(card().querySelectorAll('.sn-key-input')"
+            ".map(function (i) { return i.dataset.key; }));",
+        )
+
+        assert "api_key" in keys and "admin_token" not in keys
+
+
 class TestAUseOnlyKey:
     def test_it_lists_what_is_installed_with_no_trash_and_says_why(
         self, run_in_page, script
@@ -976,7 +1010,8 @@ class TestAUseOnlyKey:
         )
 
         assert state["lines"] == ["Qwen3 4BInstalled · 2.5 GB"]
-        assert "Paste an admin key to install or remove models." in state["said"]
+        assert "This key can use installed models only." in state["said"]
+        assert "download and remove" not in state["said"]
 
     def test_save_sends_no_download(self, run_in_page, script):
         (installs,) = _draw(

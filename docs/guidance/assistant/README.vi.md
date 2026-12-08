@@ -54,8 +54,9 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 - **Model** chọn model văn bản trả lời, và bộ nhận dạng giọng nói mà micro dùng.
 - Nếu chưa chọn, nó dùng omnia-infer trên máy này ([endpoint](../glossary/README.vi.md#endpoint) bạn đã thêm cho nó trong **🔑 Key**) khi nó có model văn bản và không bị dừng;
   nếu không thì dùng model văn bản [Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia).
-- Một câu hỏi tiếp ngắn ("còn ở chế độ Auto?") được đọc cùng câu trước. **Xóa cuộc trò chuyện** để bắt
-  đầu lại.
+- Câu hỏi tiếp giữ chủ đề của cuộc trò chuyện: câu không gọi tên tính năng nào ("bước đó dùng để làm
+  gì?", "còn ở chế độ Auto?") được trả lời về điều các câu trước đã hỏi, và nguồn của câu trả lời trước
+  được đọc lại. Gọi tên tính năng khác để đổi chủ đề; **Xóa cuộc trò chuyện** để bắt đầu lại.
 
 ### Hỏi bằng giọng nói
 
@@ -89,6 +90,7 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 | *Hãy thiết lập một model trong Cài đặt AI …* | Bấm **Mở Cài đặt AI**: cài [omnia-infer](../glossary/README.vi.md#omnia-infer) (chạy trên máy) rồi thêm nó trong **🔑 Key**, hoặc thêm key [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp). Rồi bấm **Chọn model**. |
 | *omnia-infer đang dừng — hãy bấm Khởi động lại …* | Bấm **Khởi động lại** trong *Cài đặt: AI* → **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**, hoặc chọn **Model** khác. |
 | *Không kết nối được tới model* | Không có mạng, key hết hạn, hoặc server bận. Thử lại sau. |
+| *… Model không viết câu trả lời* | Model đã dùng hết lượt trả lời để suy nghĩ. Hỏi lại, hoặc chọn **Model** khác. |
 | *Mình chỉ giúp được về Omnia và Anki* với một câu hỏi thật về Omnia | Gọi tên tính năng ("trong Auto Flip, …") hoặc hỏi đầy đủ hơn. |
 | *Hướng dẫn của Omnia không nói về điều này* | Mở các mục được gợi ý bên dưới, hoặc hỏi về cài đặt của tính năng. |
 | *Câu trả lời không khớp được với nguồn của nó* | Hỏi lại, gọi tên từng tính năng. Hoặc mở các mục được gợi ý bên dưới. |

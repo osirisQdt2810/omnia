@@ -28,9 +28,9 @@
    * "· GPU"), as every model picker names them; Sound's voice after its model (Provider → Model
    * → Voice).
    *
-   * Sound on Auto-detect speaks each note in the voice its language is mapped to (Settings →
-   * Sound → Auto-detect voices): titled "Auto-detect", the subtitle the languages
-   * ("per language · ar, en, vi").
+   * Sound whose voice is Auto-detect speaks each note in the voice its language is mapped to
+   * (Settings → Sound → Auto-detect voices): titled by its provider and model, the subtitle the
+   * voice and its languages ("Voice: Auto-detect (ar, en, vi)").
    *
    * @param {string} kind "text", "image" or "sound".
    * @param {!Object} used Its entry in `CATALOG.in_use`.
@@ -38,13 +38,14 @@
    */
   function chipText(kind, used) {
     const notSet = t("(not set)", "(chưa đặt)");
+    const mode = used.model && used.mode ? String(used.mode).toUpperCase() : "";
     if (used.auto) {
       return [
-        t("Auto-detect", "Tự nhận diện"),
-        joinParts([t("per language", "theo ngôn ngữ"), (used.langs || []).join(", ")]),
+        joinParts([used.provider ? providerLabel("tts", used.provider) : notSet, used.model, mode]),
+        t("Voice: Auto-detect ({langs})", "Giọng: Tự nhận diện ({langs})",
+          {langs: (used.langs || []).join(", ")}),
       ];
     }
-    const mode = used.model && used.mode ? String(used.mode).toUpperCase() : "";
     const voice = kind === "sound" ? used.voice || "" : "";
     return [
       used.provider ? providerLabel(kind === "sound" ? "tts" : kind, used.provider) : notSet,

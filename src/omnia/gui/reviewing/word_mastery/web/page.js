@@ -5,13 +5,18 @@
  * types Memory Stages manages, each one's card templates with their roles, the question formats
  * they can show and its answer overlay (asked for with `note_type` the first time it is shown),
  * and the thresholds, in the learner's units. A note type's setup check is asked for as it is
- * changed (`checks`). A setting's name opens its explanation in a panel of the page (`help`),
- * whose terms link on to the glossary.
+ * changed (`checks`). A setting's name opens its explanation in a panel of the page (`help`).
+ * Its terms, the Terms button and the formats row link to guide pages (Memory Stages' terms page,
+ * the shared glossary): Python opens them in the guide viewer at the term, with the way back to
+ * this page (`guide-link`).
  *
- * Its values change together — a note type's roles and its overlay are one setup, and Save checks
- * it — so it keeps a Save bar: Save sends what the learner did (`save`); Python checks it, asks
- * first when a note type added or changed here looks wrong ("Save anyway" / "Go back"), writes
- * it and draws the page anew. Revert draws it anew from what is stored.
+ * It saves as it changes, like every other pane (gui/shell/kit/web/auto-save.js): a pick or a tick
+ * at once, a number once the typing pauses. Each save sends the page's whole edit (`save`), so a
+ * note type's roles and its overlay, one setup, are judged together: Python checks it, keeps a
+ * setup that works (saying in the pane's callout what only looks wrong) and refuses one that
+ * cannot work, which stays on screen and goes again with the next change. The settings window's
+ * toast says what was saved and offers Undo, which has this page drawn anew from what is stored
+ * (`omniaRestored` → `revert`).
  *
  * The page reports what the learner DID; whether that changes anything is Python's call.
  */
@@ -43,7 +48,7 @@
   /**
    * A setting's (or a term's) name, as a link to its explanation.
    * @param {string} words
-   * @param {string} href `setting:<key>` or `term:<id>`.
+   * @param {string} href `setting:<key>`, or a term's link (`terms.md#stage`).
    * @return {!Element}
    */
   function helpLink(words, href) {
@@ -59,11 +64,16 @@
   const titles = el("div", "ms-titles");
   titles.appendChild(el("h1", "ms-title", ui.heading));
   titles.appendChild(el("p", "ms-intro", ui.intro));
+  // How a save went, in a window of its own; in the settings window its toast and callout say it.
+  const status = el("p", "ms-status");
+  status.setAttribute("role", "status");
+  status.hidden = true;
+  titles.appendChild(status);
   head.appendChild(titles);
-  const glossaryButton = el("button", "ms-btn", ui.glossary_button);
-  glossaryButton.type = "button";
-  glossaryButton.addEventListener("click", function () { openHelp("glossary", ""); });
-  head.appendChild(glossaryButton);
+  const termsButton = el("button", "ms-btn", ui.terms_button);
+  termsButton.type = "button";
+  termsButton.addEventListener("click", function () { openTerm(P.terms.page); });
+  head.appendChild(termsButton);
   root.appendChild(head);
 
   const types = el("section", "ms-types");
@@ -89,22 +99,6 @@
   const thresholds = el("section", "ms-thresholds");
   root.appendChild(thresholds);
 
-  const confirmBox = el("div", "ms-confirm");
-  confirmBox.setAttribute("role", "alertdialog");
-  confirmBox.hidden = true;
-  const bar = el("footer", "ms-bar");
-  const status = el("span", "ms-status");
-  status.setAttribute("role", "status");
-  const revert = el("button", "ms-btn", t("Revert", "Hoàn lại"));
-  revert.type = "button";
-  const save = el("button", "ms-btn ms-btn-primary", t("Save", "Lưu"));
-  save.type = "button";
-  bar.appendChild(status);
-  bar.appendChild(revert);
-  bar.appendChild(save);
-  root.appendChild(confirmBox);
-  root.appendChild(bar);
-
   // --- the note types --------------------------------------------------------------------
   // Each note type opened so far: its editor (built once, kept while the page lives).
   const editors = {};
@@ -119,10 +113,9 @@
       hint: ui.note_types_hint,
     },
     onSelect: showEditor,
-    onChange: function () { changed(); },
+    onChange: function () { saver.now(); },
   });
   listCard.appendChild(noteTypes.node);
-  const initialChosen = JSON.stringify(noteTypes.ordered());
 
   /**
    * Show `name`'s editor (asking Python for it the first time), or say none is selected.
@@ -212,7 +205,7 @@
     }
 
     const formats = el("div", "ms-formats");
-    formats.appendChild(helpLink(ui.formats_label, "term:supported_formats"));
+    formats.appendChild(helpLink(ui.formats_label, P.terms.formats));
     const formatBoxes = [];
     P.formats.forEach(function (value) {
       const label = el("label", "ms-format");
@@ -315,9 +308,10 @@
     drawChecks(data.checks || []);
 
     const editor = {node: node, state: state, initial: JSON.stringify(state),
-      drawChecks: drawChecks, timer: null};
+      drawChecks: drawChecks, timer: null, saved: false};
+    // Every control here is a pick or a tick: saved at once, with the note type's whole setup.
     function edited() {
-      changed();
+      saver.now();
       window.clearTimeout(editor.timer);
       editor.timer = window.setTimeout(function () {
         send("checks", {name: data.name, state: state}, function (warnings) {
@@ -365,7 +359,7 @@
         box.type = "checkbox";
         box.checked = !!row.value;
         box.setAttribute("aria-label", row.label);
-        box.addEventListener("change", changed);
+        box.addEventListener("change", function () { saver.now(); });
         readers[row.key] = function () { return box.checked; };
         control.appendChild(box);
       } else {
@@ -376,7 +370,11 @@
         box.step = "1";
         box.value = String(row.value);
         box.setAttribute("aria-label", row.label);
-        box.addEventListener("input", changed);
+        // Read as it is typed, so the box holds the last number in it (see below).
+        box.addEventListener("input", function () {
+          readers[row.key]();
+          saver.later();
+        });
         // What the box stands for: the last number typed in it, clamped to its range. An
         // emptied box still holds it, and shows it again once editing ends — as the settings
         // window's number boxes do — so a blank is never saved as something it does not say.
@@ -389,9 +387,10 @@
           }
           return held;
         };
+        // Leaving the box saves at once what was typed in it.
         box.addEventListener("blur", function () {
           box.value = String(readers[row.key]());
-          changed();
+          saver.flush();
         });
         control.appendChild(box);
         control.appendChild(el("span", "ms-suffix", row.suffix.trim()));
@@ -407,7 +406,6 @@
     Object.keys(readers).forEach(function (key) { values[key] = readers[key](); });
     return values;
   }
-  const initialThresholds = JSON.stringify(readThresholds());
 
   // --- the explanations ------------------------------------------------------------------
   const help = el("aside", "ms-help");
@@ -416,13 +414,10 @@
   const helpBar = el("div", "ms-help-bar");
   const helpBack = el("button", "ms-btn", "← " + ui.back);  // i18n: keep (an arrow)
   helpBack.type = "button";
-  const helpGlossary = el("button", "ms-btn", ui.glossary_button);
-  helpGlossary.type = "button";
   const helpClose = el("button", "ms-btn ms-help-close", "×");  // i18n: keep (a symbol)
   helpClose.type = "button";
   helpClose.setAttribute("aria-label", t("Close", "Đóng"));
   helpBar.appendChild(helpBack);
-  helpBar.appendChild(helpGlossary);
   helpBar.appendChild(helpClose);
   const helpBody = el("div", "ms-md ms-help-body");
   help.appendChild(helpBar);
@@ -431,9 +426,9 @@
   const history = [];
 
   /**
-   * Show an explanation in the panel: a setting's, a term's, or the glossary.
-   * @param {string} kind `setting`, `term` or `glossary`.
-   * @param {string} target The setting key or term id.
+   * Show a setting's explanation in the panel.
+   * @param {string} kind `setting`.
+   * @param {string} target The setting key.
    */
   function openHelp(kind, target) {
     const last = history[history.length - 1];
@@ -463,8 +458,16 @@
       drawHelp();
     }
   });
-  helpGlossary.addEventListener("click", function () { openHelp("glossary", ""); });
   helpClose.addEventListener("click", function () { help.hidden = true; });
+
+  /**
+   * Open the guide page `href` points at (a term, or Memory Stages' terms page): Python opens
+   * it in the guide viewer, with the way back to this page.
+   * @param {string} href A link, as Memory Stages' guide writes it.
+   */
+  function openTerm(href) {
+    send("guide-link", {href: href}, null);
+  }
 
   // A link to an explanation, wherever it is: a setting's name, a term in a text.
   document.addEventListener("click", function (ev) {
@@ -473,124 +476,98 @@
     if (!link || link.disabled) { return; }
     ev.preventDefault();
     const href = link.getAttribute("data-href") || "";
-    const at = href.indexOf(":");
-    const kind = href.slice(0, at);
-    if (kind === "setting" || kind === "term") {
-      openHelp(kind, href.slice(at + 1));
+    if (href.indexOf("setting:") === 0) {
+      openHelp("setting", href.slice("setting:".length));
+    } else if (href) {
+      openTerm(href);
     }
   });
 
   // --- saving ----------------------------------------------------------------------------
-  /** @return {!Object} What the learner did, as Save sends it. */
+  /**
+   * What the learner did, as each save sends it. A note type's editor goes with it while it
+   * differs from what it opened on, and for good once a save kept it: looked at only, it is as
+   * stored, which Python reads from no editor at all; changed back after a save, it must say so.
+   * @return {!Object}
+   */
   function edit() {
     const opened = {};
-    Object.keys(editors).forEach(function (name) { opened[name] = editors[name].state; });
+    Object.keys(editors).forEach(function (name) {
+      const editor = editors[name];
+      if (editor.saved || JSON.stringify(editor.state) !== editor.initial) {
+        opened[name] = editor.state;
+      }
+    });
     return {chosen: noteTypes.ordered(), thresholds: readThresholds(), noteTypes: opened};
   }
 
-  /** @return {boolean} Whether anything differs from what the page opened on. */
-  function isDirty() {
-    if (JSON.stringify(noteTypes.ordered()) !== initialChosen) { return true; }
-    if (JSON.stringify(readThresholds()) !== initialThresholds) { return true; }
-    return Object.keys(editors).some(function (name) {
-      return JSON.stringify(editors[name].state) !== editors[name].initial;
-    });
-  }
-
-  // Whether the bar says Saved: the page a save drew says so until anything else is said.
-  let saidSaved = false;
-
-  function changed() {
-    const dirty = isDirty();
-    root.setAttribute("data-dirty", String(dirty));
-    status.textContent = dirty ? t("Unsaved changes", "Có thay đổi chưa lưu") : "";
-    status.className = "ms-status";
-    saidSaved = false;
-    save.disabled = !dirty;
-    revert.disabled = !dirty;
-  }
-
-  /** @param {boolean} force Save even though the check found something. */
-  function doSave(force) {
-    save.disabled = true;
-    // The note type on screen goes with it: the page a save draws shows it again.
-    const data = {edit: edit(), force: force, note_type: noteTypes.selected() || ""};
-    send("save", data, function (res) {
-      if (res && res.confirm) {
-        ask(res.confirm);
-      } else if (res && res.error) {
-        status.textContent = res.error;
-        status.className = "ms-status ms-status-error";
-      }
-      // Saved, the page is drawn anew and says so itself (P.saved).
-      save.disabled = !isDirty();
-    });
-  }
+  // Each threshold's name, for the toast.
+  const labels = {};
+  P.sections.forEach(function (section) {
+    section.rows.forEach(function (row) { labels[row.key] = row.label; });
+  });
 
   /**
-   * Ask before saving a setup that looks wrong.
-   * @param {!Object} confirm What Python found: title, intro, lines, othersTitle, others, and
-   *     the words of the two buttons.
+   * What the toast says a save changed: the threshold's or the note type's name when it was one
+   * of them, else "Saved".
+   * @param {!Object} before The edit as it was last kept.
+   * @param {!Object} after The edit saved.
+   * @return {string}
    */
-  function ask(confirm) {
-    confirmBox.textContent = "";
-    confirmBox.appendChild(el("h3", "ms-confirm-title", confirm.title));
-    confirmBox.appendChild(el("p", null, confirm.intro));
-    const lines = el("ul", "ms-checks");
-    confirm.lines.forEach(function (line) { lines.appendChild(el("li", "ms-warn", line)); });
-    confirmBox.appendChild(lines);
-    if (confirm.others && confirm.others.length) {
-      confirmBox.appendChild(el("p", "ms-hint", confirm.othersTitle));
-      const others = el("ul", "ms-checks");
-      confirm.others.forEach(function (line) { others.appendChild(el("li", null, line)); });
-      confirmBox.appendChild(others);
-    }
-    const row = el("div", "ms-confirm-actions");
-    const back = el("button", "ms-btn ms-btn-primary", confirm.goBack);
-    back.type = "button";
-    back.addEventListener("click", function () { confirmBox.hidden = true; });
-    const anyway = el("button", "ms-btn", confirm.saveAnyway);
-    anyway.type = "button";
-    anyway.addEventListener("click", function () {
-      confirmBox.hidden = true;
-      doSave(true);
+  function summary(before, after) {
+    const names = [];
+    Object.keys(after.thresholds).forEach(function (key) {
+      if (before.thresholds[key] !== after.thresholds[key]) { names.push(labels[key]); }
     });
-    row.appendChild(anyway);
-    row.appendChild(back);
-    confirmBox.appendChild(row);
-    confirmBox.hidden = false;
-    back.focus();
+    after.chosen.concat(before.chosen).forEach(function (name) {
+      const moved = (before.chosen.indexOf(name) < 0) !== (after.chosen.indexOf(name) < 0);
+      if (moved && names.indexOf(name) < 0) { names.push(name); }
+    });
+    Object.keys(after.noteTypes).forEach(function (name) {
+      const was = name in before.noteTypes ?
+        JSON.stringify(before.noteTypes[name]) : editors[name].initial;
+      if (was !== JSON.stringify(after.noteTypes[name]) && names.indexOf(name) < 0) {
+        names.push(name);
+      }
+    });
+    return names.length === 1 ?
+      t("{setting} — saved", "{setting} — đã lưu", {setting: names[0]}) :
+      t("Saved", "Đã lưu");
   }
 
-  save.addEventListener("click", function () { doSave(false); });
-  // Revert names the note type on screen: the page is drawn again, as stored, on it.
-  revert.addEventListener("click", function () {
-    send("revert", {note_type: noteTypes.selected() || ""}, null);
+  const saver = omniaAutoSave({
+    read: function () { return JSON.parse(JSON.stringify(edit())); },
+    send: function (data, done) {
+      send("save", {edit: data}, function (answer) {
+        if (answer && answer.saved) {
+          Object.keys(data.noteTypes).forEach(function (name) { editors[name].saved = true; });
+        }
+        done(answer);
+      });
+    },
+    summary: summary,
+    status: status,
   });
+
   document.addEventListener("keydown", function (ev) {
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key).toLowerCase() === "s") {
       ev.preventDefault();
-      if (isDirty()) { doSave(false); }
+      saver.flush();
     } else if (ev.key === "Escape" && !help.hidden) {
       help.hidden = true;
     }
   });
 
-  // Drawn anew by a save or a revert: on the note type that was on screen (P.shown), the first
-  // one only when it is no longer in the list.
+  // Drawn anew after an Undo: on the note type that was on screen (P.shown), the first one only
+  // when it is no longer in the list.
   const listed = noteTypes.ordered();
   noteTypes.select(listed.indexOf(P.shown) >= 0 ? P.shown : (listed.length ? listed[0] : null));
-  changed();
-  // Drawn anew by a save: said here, in the document that stays on screen.
-  if (P.saved) {
-    status.textContent = t("Saved", "Đã lưu");
-    saidSaved = true;
-  }
-  // Its pane left and opened again (gui/shell/kit/embedded `shown`): a Saved said before is old news.
-  window.__msShownAgain = function () {
-    if (saidSaved) { changed(); }
+  // Asked by the settings window before it closes or switches the language: what still waits
+  // to be saved is saved, then `then` runs.
+  window.omniaFlush = saver.flush;
+  // The settings window's Undo put back what a save of this page replaced: drawn anew from what
+  // is stored, on the note type on screen.
+  window.omniaRestored = function () {
+    send("revert", {note_type: noteTypes.selected() || ""}, null);
   };
-  // Asked by the settings window before a language switch, which would draw this page anew
-  // from what is stored (gui/shell/settings 06-embed).
-  window.omniaUnsaved = isDirty;
 })();

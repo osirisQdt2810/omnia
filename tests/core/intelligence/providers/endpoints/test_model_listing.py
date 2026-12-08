@@ -160,7 +160,7 @@ class TestOmniaInfer:
         assert found.models == ()
         assert "lists no text model" in str(found.error)
 
-    def test_an_admin_key_is_told_where_to_install_one(self):
+    def test_a_managing_key_is_told_where_to_install_one(self):
         found = _lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "text")
 
         assert str(found.hint) == "Install one in AI settings → 🔑 Keys → its card."
@@ -196,13 +196,21 @@ class TestOmniaInfer:
         assert len(models) == 1 and "diagnostics" not in models[0]
         assert http.count("/admin/selection") == 0
 
-    def test_it_asks_with_the_admin_key_when_there_is_one(self):
+    def test_the_catalog_is_asked_with_the_endpoints_one_key(self):
         http = _Http(_CAPABILITIES)
 
-        _lister(http, admin_token="adm").fetch("custom:gpu", "text")
+        _lister(http).fetch("custom:gpu", "text")
 
         admin = [headers for url, headers in http.asked if "/admin/" in url]
-        assert admin[0]["Authorization"] == "Bearer adm"
+        assert {h["Authorization"] for h in admin} == {"Bearer use"}
+
+    def test_a_legacy_admin_key_alone_is_read_as_the_key(self):
+        http = _Http(_CAPABILITIES)
+
+        _lister(http, api_key="", admin_token="adm").fetch("custom:gpu", "text")
+
+        admin = [headers for url, headers in http.asked if "/admin/" in url]
+        assert {h["Authorization"] for h in admin} == {"Bearer adm"}
 
     def test_the_listing_is_asked_with_the_key_it_is_used_with(self):
         http = _Http({"/v1/models": {"data": [{"id": "sdxl", "kind": "image"}]}})
@@ -210,21 +218,6 @@ class TestOmniaInfer:
         _lister(http, admin_token="adm").fetch("custom:gpu", "image")
 
         assert http.asked[-1][1] == {"Authorization": "Bearer use"}
-
-    def test_a_refused_admin_key_still_lists_with_the_endpoints_key(self):
-        class _Picky(_Http):
-            def _answer(self, url, headers):
-                if (headers or {}).get("Authorization") == "Bearer stale":
-                    self.asked.append((url, headers))
-                    raise ProviderError(f"HTTP 401 from {url}: {{}}", status_code=401)
-                return super()._answer(url, headers)
-
-        http = _Picky(_CAPABILITIES)
-
-        found = _lister(http, admin_token="stale").fetch("custom:gpu", "stt")
-
-        assert found.models and not str(found.error)
-        assert http.asked[-1][1]["Authorization"] == "Bearer use"
 
     @pytest.mark.parametrize(
         "health",

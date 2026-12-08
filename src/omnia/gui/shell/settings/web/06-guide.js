@@ -83,6 +83,9 @@
     view._shown = {page: guide, title: title, drawn: drawn};
 
     pane.setAttribute("data-mode", "guide");
+    // A framed pane's frame fills the window to its edge (page.css); its guide is plain
+    // content in the same pane instead, read by `.omnia-main` scrolling as any other pane's.
+    document.body.dataset.kind = "";
     // Pressed only for its own guide: after a feature's Details, the header's Guide opens the
     // pane's own guide rather than closing the one on screen.
     headGuides(pane).forEach(function (button) {
@@ -196,6 +199,8 @@
     const hadFocus = view.contains(document.activeElement);
     view.parentNode.removeChild(view);
     pane.removeAttribute("data-mode");
+    // Its settings are back: a framed pane's frame fills the window to its edge again.
+    document.body.dataset.kind = pane.getAttribute("data-kind") || "feature";
     const toggles = headGuides(pane);
     toggles.forEach(function (button) { button.setAttribute("aria-pressed", "false"); });
     if (hadFocus && toggles[0]) {
@@ -262,6 +267,27 @@
     // A guide is always read, whatever the pane on screen holds unsaved (it keeps it).
     enter(id, "");
     openGuide(paneOf(id), id);
+  }
+
+  /**
+   * Follow a framed page's guide link over its pane (Memory Stages' terms, and its Terms
+   * button): Python decides where it goes, as for a guide's own link (`guide-link`), and the
+   * page it answers is drawn in place of the pane's settings, on the tab and heading the link
+   * names. Its way back returns to the framed page, as it was left.
+   * @param {string} id The pane's id.
+   * @param {string} path The guide page the link is read from.
+   * @param {string} href The link.
+   */
+  function showGuideLink(id, path, href) {
+    const pane = paneOf(id);
+    if (!pane) {
+      return;
+    }
+    send("guide-link", {path: path, href: href}, function (page) {
+      if (page && page.tabs && page.tabs.length) {
+        drawGuide(pane, page);
+      }
+    });
   }
 
   /** Close any guide that is open, so a pane opens on its settings next time. */

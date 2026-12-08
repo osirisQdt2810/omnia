@@ -14,6 +14,9 @@ rule (``GuideCatalog.image``): nothing outside the guides is read. In Anki's dar
 picture with a dark sibling (``05-result.dark.png`` beside ``05-result.png``) is drawn as that
 sibling (``GuideCatalog.dark_variant``), so a guide's pictures match the window around them.
 
+Given the learner's settings (``yours``), a default the page quotes is followed by the learner's
+own value where they changed it (:class:`~omnia.core.language.guides.GuideDefaults`).
+
 Pure: no ``aqt``/``anki`` at import; Anki's theme is asked when the page is drawn, unless the
 caller says it.
 """
@@ -27,8 +30,10 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.guides import (
     IMAGE_TYPES,
     GuideCatalog,
+    GuideDefaults,
     GuideDocument,
     GuideSections,
+    SettingValues,
 )
 from omnia.core.language.i18n import t
 from omnia.gui.shell.guides.markdown import GuideMarkdown
@@ -45,6 +50,8 @@ class GuideTabs:
         document: The page.
         dark: Draw each picture's dark sibling where there is one; None: when Anki's theme
             is dark.
+        yours: Reads the learner's settings, to write their value after each default the page
+            quotes that they changed; None: the defaults only.
     """
 
     def __init__(
@@ -53,10 +60,12 @@ class GuideTabs:
         document: GuideDocument,
         *,
         dark: Optional[bool] = None,
+        yours: Optional[SettingValues] = None,
     ) -> None:
         self._catalog = catalog
         self._document = document
         self._dark = dark
+        self._yours = yours
 
     @staticmethod
     def script() -> str:
@@ -93,6 +102,8 @@ class GuideTabs:
         """
         shown = language if language in self._document.texts else "en"
         text = self._document.text_in(shown)
+        if self._yours is not None:
+            text = GuideDefaults(self._yours).annotate(text)
         title, sections = GuideSections.split(text)
         dark = _night_mode() if self._dark is None else self._dark
         markdown = GuideMarkdown(image=lambda source: self._image(source, dark))

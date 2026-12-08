@@ -360,7 +360,16 @@ class ShotListParser:
         item = self._mapping(data, where)
         self._keys(
             item,
-            {"key", "note_type", "fields", "tags", "overdue", "memory", "suspended"},
+            {
+                "key",
+                "note_type",
+                "fields",
+                "tags",
+                "overdue",
+                "memory",
+                "suspended",
+                "templates",
+            },
             where,
             required={"key", "note_type", "fields"},
         )
@@ -391,6 +400,7 @@ class ShotListParser:
                 else None
             ),
             suspended=suspended,
+            templates=self._texts(item.get("templates", []), f"{where}.templates"),
         )
 
     def _memory(self, data: Any, where: str) -> MemorySpec:

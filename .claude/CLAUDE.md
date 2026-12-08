@@ -195,6 +195,20 @@ scripts/dev/run_tests.sh
 docker build -f deploy/Dockerfile -t omnia-ci . && docker run --rm omnia-ci
 ```
 
+## Privacy in public repos (MANDATORY — all repos)
+Every repo here is PUBLIC: files, commit messages, PR titles/bodies/comments, CI review comments, images and
+release notes. NEVER put in any of them:
+- **company information** — any employer's names, domains, products, internal repos or hosts;
+- **personal information** — real names, OS user names, home paths, personal emails (only the GitHub noreply),
+  IPs, host names, other people's user names;
+- **the maintainer's personal or professional background** — CV, job or interview details, and any material
+  from their own study collection (cards, notes, screenshots).
+
+Use neutral stand-ins (`work.example.com`, `custom:home-server`, `/Users/learner`). Samples, examples and
+screenshots stay generic and come only from a scratch Anki seeded with the shipped samples. Private reference
+material is never quoted in public text. Before every push, check the diff and the PR body; `tests/architecture`
+guards the generic patterns. If something slips through, stop and tell the maintainer.
+
 ## Documentation Language
 All documentation (README, `docs/`, `.md` describing a process/feature, code docstrings,
 comments) **must be in English**, regardless of the conversation language. Exception: only

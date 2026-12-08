@@ -28,8 +28,9 @@ accepts any value, and its users type anything as the [API key](../glossary/READ
 A server may give some tokens an **admin** scope: only those may change the server (install and
 remove its models, below). A valid token without it is refused with `403` and
 `{"error": {"message": "…", "type": "forbidden"}}`; Omnia then shows the card's model rows
-read-only and asks for an admin key. A `403` is not a wrong token: it must not count towards any
-lockout of the address.
+read-only and says the key can use installed models only. A card has one key: the server alone
+says what it may do. A `403` is not a wrong token: it must not count towards any lockout of the
+address.
 
 ## Required
 

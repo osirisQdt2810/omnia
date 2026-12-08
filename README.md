@@ -74,7 +74,7 @@ your collection, and fixes a sentence you wrote.
 multiple choice while it is shaky, a hint as it gets stronger, free recall once you know it. It
 works on any note type, with no template editing.
 
-![A Phrasal Verbs card asked as multiple choice; the wrong pick is red and the right answer green](docs/guidance/memory-stages/images/04-choice.png)
+![A vocabulary card asked as multiple choice; the wrong pick is red and the right answer green](docs/guidance/memory-stages/images/05-choice.png)
 
 **[Full guide →](docs/guidance/memory-stages/README.md)**
 

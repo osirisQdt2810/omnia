@@ -1,5 +1,5 @@
 /* Note Maintenance's settings page (page.js): the note types a run covers beside the
-   selected one's tasks and the selected task's options, and a Save bar at the foot. Drawn on
+   selected one's tasks and the selected task's options; it saves as it changes. Drawn on
    Omnia's design tokens (prepended by gui/shell/kit/assets.with_tokens), in its hue (data-hue). */
 .nm-page { padding: 18px 20px 0; display: flex; flex-direction: column; gap: 14px; }
 /* Drawn in Note Maintenance's pane of the settings window (gui/shell/kit/embedded): the pane's header
@@ -63,20 +63,13 @@ select, input[type=text], input[type=number] {
 }
 .nm-btn:hover { background: var(--surface-2); }
 .nm-btn:disabled { opacity: .45; cursor: default; }
-.nm-btn-primary, .nm-btn-primary:hover { color: var(--on-accent); background: var(--accent); border-color: transparent; }
 .nm-btn:focus-visible, .nm-task-name:focus-visible, select:focus-visible, input:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
 
-/* The Save bar: at the foot of the page, always in reach. */
-.nm-bar {
-  position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 8px;
-  margin: 0 -20px; padding: 10px 20px; background: var(--canvas);
-  border-top: 1px solid var(--hairline);
-}
-.omnia-embedded .nm-bar { margin: 0; padding: 10px 0; }
-.nm-status { flex: 1; min-width: 0; font-size: var(--t-help); color: var(--fg-muted); }
-.nm-status-error { color: var(--danger); }
+/* How a save went, in a window of its own (in the settings window, its toast and callout). */
+.nm-status { margin: 0; font-size: var(--t-help); color: var(--fg-muted); }
+.nm-status[hidden] { display: none; }
 
 @media (max-width: 720px) {
   .nm-columns, .nm-editor { grid-template-columns: minmax(0, 1fr); }

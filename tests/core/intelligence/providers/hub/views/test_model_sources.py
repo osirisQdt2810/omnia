@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from omnia.core.intelligence.providers.hub.views import ModelSources
+from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.intelligence.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
 from omnia.core.language import i18n
 
@@ -140,6 +141,58 @@ class TestSoundHasThreeLevels:
         assert payload["inherit"]["label"] == (
             "Omnia’s default — OpenAI · gpt-4o-mini-tts · nova"
         )
+
+
+class TestAutoDetectIsAVoice:
+    """Auto-detect is one of every model's voices, never a provider of its own."""
+
+    @staticmethod
+    def _payload(**kwargs) -> dict:
+        from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
+
+        return ModelSources(TTS_REGISTRY, kind="tts", **kwargs).payload()
+
+    def test_no_provider_is_auto_detect(self):
+        payload = self._payload(auto_voices=("en", "vi"))
+
+        assert AUTO_VOICES not in [p["id"] for p in payload["providers"]]
+
+    def test_it_is_offered_as_a_voice_with_its_languages(self):
+        assert self._payload(auto_voices=("ar", "en", "vi"))["auto_voice"] == {
+            "value": AUTO_VOICES,
+            "label": "Auto-detect (ar, en, vi)",
+            "offered": True,
+        }
+
+    def test_with_no_language_mapped_it_is_named_but_not_offered(self):
+        assert self._payload()["auto_voice"] == {
+            "value": AUTO_VOICES,
+            "label": "Auto-detect (per language)",
+            "offered": False,
+        }
+
+    def test_only_sound_has_it(self):
+        assert "auto_voice" not in ModelSources(STT_REGISTRY, kind="stt").payload()
+
+    def test_omnias_default_on_auto_detect_says_so(self):
+        payload = self._payload(
+            auto_voices=("en",), inherited=("edge_tts", "", "", AUTO_VOICES)
+        )
+
+        assert payload["inherit"]["label"] == (
+            "Omnia’s default — Edge TTS · Auto-detect (en)"
+        )
+
+    def test_its_words_are_a_pair(self):
+        try:
+            i18n.set_language("vi")
+            label = ModelSources.auto_voice_label(("en", "vi"))
+            words = ModelSources.labels()
+        finally:
+            i18n.set_language("en")
+        assert label == "Tự nhận diện (en, vi)"
+        assert words["voice_auto"] == "Tự nhận diện (theo ngôn ngữ)"
+        assert ModelSources.labels()["voice_auto_langs"] == "Auto-detect ({langs})"
 
 
 class TestOrdering:

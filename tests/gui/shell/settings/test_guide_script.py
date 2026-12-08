@@ -213,6 +213,52 @@ class TestTheGuideInItsPane:
         assert shown_pane is True
         assert sent == ["open-pane", "guide"]
 
+    def test_a_framed_pages_term_opens_the_glossary_over_its_pane_with_the_way_back(
+        self, run_in_page
+    ):
+        asked, titles, on_screen, anchor, back, mode_after = _run(
+            run_in_page,
+            "replies['guide-link'] = TERM;"
+            "fire(navA, 'click'); calls.length = 0;"
+            "window.omniaSettings.showGuideLink('auto_flip', 'memory-stages/README.md',"
+            " '../glossary/README.md#measured-grade');"
+            "out.push(calls); out.push(tabTitles()); out.push(shown());"
+            "out.push(scrolled && scrolled.getAttribute('data-anchor'));"
+            "out.push(view().querySelector('.omnia-guide-back').textContent);"
+            "fire(view().querySelector('.omnia-guide-back'), 'click');"
+            "out.push([pane.getAttribute('data-mode'), view()]);",
+        )
+
+        # Asked as a guide's own link is, read from the page the link is written for.
+        assert asked == [
+            {
+                "plugin": "settings",
+                "op": "guide-link",
+                "data": {
+                    "path": "memory-stages/README.md",
+                    "href": "../glossary/README.md#measured-grade",
+                },
+            }
+        ]
+        assert titles == ["Anki · Notes and cards", "Omnia · Grading"]
+        assert on_screen == [False, True]
+        assert anchor == "measured-grade"
+        # The way back puts the framed page back, as it was left.
+        assert back == "← Settings"
+        assert mode_after == [None, None]
+
+    def test_a_term_link_that_goes_nowhere_draws_nothing(self, run_in_page):
+        (shown_view,) = _run(
+            run_in_page,
+            "replies['guide-link'] = {};"
+            "fire(navA, 'click');"
+            "window.omniaSettings.showGuideLink('auto_flip', 'memory-stages/README.md',"
+            " 'javascript:x');"
+            "out.push(view());",
+        )
+
+        assert shown_view is None
+
     def test_its_own_sidebar_item_puts_its_settings_back(self, run_in_page):
         # The pane's form is open, so going to it again takes goTo's early return.
         mode, shown = _run(
@@ -272,6 +318,74 @@ class TestTheGuideInItsPane:
         assert titles == ["Anki · Notes and cards", "Omnia · Grading"]
         assert on_screen == [False, True]
         assert anchor == "measured-grade"
+
+
+class TestAFramedPanesGuideScrolls:
+    """A pane whose settings are a page drawn in a frame (Memory Stages, Note Maintenance,
+    Smart Notes, the AI settings) keeps the frame-filling layout only while its settings are
+    on screen: page.css keys it off ``body[data-kind="embedded"]`` with `.omnia-main`
+    `overflow: hidden`, so the frame can scroll its own document without a second, outer
+    scrollbar. Its guide, though, is plain content read in the very same pane (``drawGuide``
+    appends ``.omnia-guide-view`` beside the frame, in the outer document) — left under that
+    rule, `.omnia-main` cannot scroll it and a long guide is cut off. `data-kind` must be
+    cleared while the guide is on screen, and restored once it is put away.
+    """
+
+    def test_opening_the_guide_lifts_the_frame_layout_so_the_pane_can_scroll(
+        self, run_in_page
+    ):
+        before, during = _run(
+            run_in_page,
+            "pane.setAttribute('data-kind', 'embedded');"
+            "fire(navA, 'click'); out.push(document.body.dataset.kind);"
+            "fire(guideButton, 'click'); out.push(document.body.dataset.kind);",
+        )
+
+        assert before == "embedded"
+        assert during == ""
+
+    def test_closing_the_guide_puts_the_frame_layout_back(self, run_in_page):
+        (after,) = _run(
+            run_in_page,
+            "pane.setAttribute('data-kind', 'embedded');"
+            "fire(navA, 'click'); fire(guideButton, 'click');"
+            "fire(view().querySelector('.omnia-guide-back'), 'click');"
+            "out.push(document.body.dataset.kind);",
+        )
+
+        assert after == "embedded"
+
+    def test_a_plain_panes_guide_clears_it_too_and_closing_puts_it_back(
+        self, run_in_page
+    ):
+        # auto_flip carries no `data-kind` ("feature", `show`'s fallback): page.css keys no
+        # rule off it, so clearing it here is harmless — the same one path runs for every pane.
+        during, after = _run(
+            run_in_page,
+            "fire(navA, 'click'); fire(guideButton, 'click');"
+            "out.push(document.body.dataset.kind);"
+            "fire(view().querySelector('.omnia-guide-back'), 'click');"
+            "out.push(document.body.dataset.kind);",
+        )
+
+        assert (during, after) == ("", "feature")
+
+    def test_a_search_escaped_away_does_not_bring_the_frame_layout_back(
+        self, run_in_page
+    ):
+        # Searching never closes a guide (`runSearch` only hides the pane); clearing the box
+        # puts the pane back through `show`, which must stay guide-aware (`01-page.js`) rather
+        # than blindly reading the pane's own `data-kind` — or the guide is clipped again.
+        kind, mode = _run(
+            run_in_page,
+            "pane.setAttribute('data-kind', 'embedded');"
+            "fire(navA, 'click'); fire(guideButton, 'click');"
+            "search.value = 'x'; fire(search, 'input');"
+            "fire(search, 'keydown', {key: 'Escape'});"
+            "out.push(document.body.dataset.kind); out.push(pane.getAttribute('data-mode'));",
+        )
+
+        assert (kind, mode) == ("", "guide")
 
 
 class TestTheWayBackFromALinkedPage:

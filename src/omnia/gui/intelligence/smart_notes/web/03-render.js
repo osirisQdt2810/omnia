@@ -9,8 +9,8 @@
    * field; within a row the not-applicable cells are faded. The editable prompt/model/voice
    * live on the row's data-* attributes so collectRows reads a single source of truth. There is
    * no Language picker: a pinned voice fixes the language, a "Random voice (<Language>)" choice
-   * (stored as "random:<lang>") names it, and a voice left on "Auto-detect" lets the engine
-   * detect it (the field's saved `language` is preserved as-is).
+   * (stored as "random:<lang>") names it, and a voice on "Auto-detect (per language)" lets the
+   * engine detect it (the field's saved `language` is preserved as-is).
    */
 
   /**
@@ -311,11 +311,18 @@
 
   /**
    * Rebuild the Voice picker for a TTS provider: Auto-detect, its Random choices, its voices —
-   * those of the row's model when it names one.
+   * those of the row's model when it names one. A row on "(inherit)" offers "(inherit)" (Smart
+   * Notes' Sound choice) and Auto-detect, stored as its own value; a row naming a provider
+   * keeps Auto-detect as the blank voice it always was.
    * @param {!HTMLTableRowElement} tr The row.
    * @param {string} provider The selected TTS provider.
    */
   function rebuildVoice(tr, provider, providerChanged) {
+    const auto = CATALOG.auto_voice;
+    if (provider && tr.dataset.voice === auto.value) {
+      // Auto-detect on a row naming a provider is its blank voice.
+      tr.dataset.voice = "";
+    }
     const model = tr.dataset.model || "";
     const entries = voiceEntries(provider).filter(function (v) {
       return !model || !v.model || v.model === model;
@@ -333,11 +340,14 @@
       }) || randoms.some(function (r) {
         return r.value === tr.dataset.voice;
       });
-      if (!known) {
+      if (!known && tr.dataset.voice !== auto.value) {
         tr.dataset.voice = "";
       }
     }
-    const options = [{value: "", label: t("Auto-detect", "Tự nhận diện")}].concat(
+    const head = provider
+      ? [{value: "", label: auto.label}]
+      : [{value: "", label: t("(inherit)", "(kế thừa)")}, {value: auto.value, label: auto.label}];
+    const options = head.concat(
       randoms.map(function (r) {
         return {value: r.value, label: r.label};
       }),

@@ -356,6 +356,47 @@ class TestTheAnkiWindows:
         assert [step.action for step in shot.steps] == ["select", "context_menu"]
         assert shot.crop.region is Region.OPENED
 
+    def test_a_script_runs_in_the_page_of_the_window_a_step_opened(self):
+        shot = _shot(
+            id="01-a",
+            surface="main",
+            screen="overview",
+            steps=[
+                {"do": "js", "code": "pycmd('opts')"},
+                {
+                    "do": "opened_js",
+                    "wait_for": "document.body",
+                    "code": "window.scrollTo(0, 400)",
+                },
+            ],
+            crop="opened",
+        )
+
+        assert shot.steps[1].arg("code") == "window.scrollTo(0, 400)"
+        _refused_shot(
+            r"missing \['code'\]",
+            id="01-b",
+            surface="main",
+            steps=[{"do": "opened_js"}],
+        )
+
+    def test_the_browser_table_can_be_widened(self):
+        shot = _shot(
+            id="01-a",
+            surface="browser",
+            cards=["a"],
+            steps=[{"do": "table_width", "px": 560}],
+        )
+
+        assert shot.steps[0].arg("px") == 560
+        _refused_shot(
+            "table_width",
+            id="01-b",
+            surface="reviewer",
+            cards=["a"],
+            steps=[{"do": "table_width", "px": 560}],
+        )
+
     def test_a_selection_names_notes_of_the_list(self):
         steps = [{"do": "select", "cards": ["zz"]}]
         _refused_shot(
@@ -497,6 +538,15 @@ class TestTheSyntheticWorld:
         assert _parse(notes=notes).note("a").suspended is True
         notes[0]["suspended"] = "yes"
         _refused("true or false", notes=notes)
+
+    def test_a_note_may_name_the_card_templates_studied(self):
+        notes = [{"key": "a", "note_type": "Basic", "fields": {}}]
+
+        assert _parse(notes=notes).note("a").templates == ()
+        notes[0]["templates"] = ["mean2word"]
+        assert _parse(notes=notes).note("a").templates == ("mean2word",)
+        notes[0]["templates"] = "mean2word"
+        _refused("templates", notes=notes)
 
     def test_the_deck_and_the_collection_config_are_read(self):
         shots = _parse(
