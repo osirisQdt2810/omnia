@@ -21,6 +21,8 @@ from omnia.core.intelligence.assistant import (
     ReplyKind,
     Step,
 )
+from omnia.core.intelligence.assistant.agent import AgentPolicy
+from omnia.core.intelligence.assistant.answering.prompting import ContextBudget, Turn
 from omnia.core.intelligence.assistant.collection import (
     CollectionContext,
     CollectionIndex,
@@ -41,7 +43,11 @@ _GOOD = "The question timer starts when the question appears. Pause it with Ctrl
 
 
 class _Agent:
-    """A tool-calling provider: each call answers with the next turn (text streamed first)."""
+    """A tool-calling provider: each call answers with the next turn (text streamed first).
+
+    A plain chat (no tools offered: the one-call answer) answers ``plain``, when given; asked
+    to rewrite a follow-up as a search query, it writes ``query``.
+    """
 
     supports_tools = True
 
@@ -50,8 +56,11 @@ class _Agent:
         *turns: Any,
         plain: Optional[list[str]] = None,
         window: Optional[ContextWindow] = None,
+        query: str = "Auto Flip question timer",
     ) -> None:
         self.turns = list(turns)
+        self.query = query
+        self.rewrites: list[list[Any]] = []
         self.chats: list[dict[str, Any]] = []
         self.streams: list[dict[str, Any]] = []
         self.closed = 0
@@ -62,6 +71,17 @@ class _Agent:
         return self._window
 
     def stream_chat_with_tools(self, messages, tools, **kwargs):
+        if messages[0].content.startswith("You rewrite"):
+            self.rewrites.append(list(messages))
+            yield StreamChunk(text=self.query)
+            yield ChatTurn(self.query)
+            return
+        if not tools and self._plain:
+            self.streams.append({"messages": list(messages), **kwargs})
+            for piece in self._plain:
+                yield StreamChunk(text=piece)
+            yield ChatTurn("".join(self._plain), (), {"in": 10, "out": 2})
+            return
         self.chats.append(
             {
                 "messages": list(messages),
@@ -80,12 +100,6 @@ class _Agent:
             yield turn
         finally:
             self.closed += 1
-
-    def stream_text(self, parts, **kwargs):
-        self.streams.append({"parts": parts, **kwargs})
-        for piece in self._plain:
-            yield StreamChunk(text=piece)
-        yield StreamChunk(usage={"in": 10, "out": 2})
 
 
 class _Hub:
@@ -145,6 +159,65 @@ def _cite_from_tool(marker_line: str):
 
 def _events(service, question, **kwargs):
     return list(service.answer_stream(question, **kwargs))
+
+
+def _turns(n: int, chars: int = 200) -> tuple[Turn, ...]:
+    return tuple(
+        Turn(
+            f"Question {i} about Auto Flip?",
+            "The timer. " * (chars // 11) + "[S1]",
+            True,
+        )
+        for i in range(n)
+    )
+
+
+class TestAConversation:
+    """The earlier turns are messages of the agent's chat, within their share of the window."""
+
+    def _first_request(self, tmp_path, history, window=None):
+        provider = _Agent(ChatTurn(_GOOD + " [S1]"), window=window)
+        _events(
+            _service(tmp_path, provider),
+            "How do I pause it?",
+            history=history,
+            previous=history[-1].question,
+        )
+        return provider
+
+    def test_they_come_between_the_rules_and_the_question_verbatim(self, tmp_path):
+        provider = self._first_request(tmp_path, _turns(2))
+
+        [chat] = provider.chats
+        roles = [m.role for m in chat["messages"]]
+        assert roles == ["system", "user", "assistant", "user", "assistant", "user"]
+        assert chat["messages"][1].content == "Question 0 about Auto Flip?"
+        assert "[S1]" not in chat["messages"][2].content
+        assert chat["tools"]  # tools are offered
+        assert len(provider.rewrites) == 1
+
+    def test_on_the_assumed_window_the_oldest_go_and_the_tools_keep_their_room(
+        self, tmp_path
+    ):
+        provider = self._first_request(tmp_path, _turns(8, chars=3000))
+
+        [chat] = provider.chats
+        asked = [m.content for m in chat["messages"][1:-1] if m.role == "user"]
+        assert asked and asked[-1] == "Question 7 about Auto Flip?"
+        assert "Question 0 about Auto Flip?" not in asked
+        assert chat["tools"]
+        # At least a round of results still fits before the loop stops offering tools.
+        size = ContextBudget.tokens("\n".join(m.content for m in chat["messages"]))
+        assert size + 1400 <= AgentPolicy().input_tokens
+
+    def test_a_large_window_holds_every_turn(self, tmp_path):
+        provider = self._first_request(
+            tmp_path, _turns(8, chars=3000), window=ContextWindow(128_000)
+        )
+
+        [chat] = provider.chats
+        asked = [m.content for m in chat["messages"][1:-1] if m.role == "user"]
+        assert len(asked) == 8 and chat["tools"]
 
 
 class TestAnsweringWithTools:

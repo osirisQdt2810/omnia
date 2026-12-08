@@ -86,3 +86,37 @@ class TestFittingTheRun:
 
         assert fitted.input_tokens == 12000
         assert (fitted.observation_chars, fitted.round_chars) == (4600, 4800)
+
+    def test_fitting_twice_to_one_window_changes_nothing(self):
+        window = ContextWindow(32_768)
+        fitted = AgentPolicy().within(window)
+
+        assert fitted.within(window) is fitted
+
+
+class TestEarlierTurns:
+    def test_on_the_assumed_window_there_is_no_room_beyond_the_rounds(self):
+        policy = AgentPolicy()
+
+        assert policy.history_room() == 0
+        assert policy.with_history(2500) is policy
+
+    def test_a_large_window_holds_them_beyond_the_conversation_s_size(self):
+        window = ContextWindow(32_768)
+        fitted = AgentPolicy().within(window)
+
+        grown = fitted.with_history(5000, window)
+
+        assert fitted.history_room(window) > 5000
+        assert grown.input_tokens == fitted.input_tokens + 5000
+        # The largest conversation still offered tools, plus a round, leaves the floor.
+        assert grown.answer_tokens(grown.input_tokens + 1400, window) >= 500
+
+    def test_they_grow_it_only_as_far_as_the_window_lets_them(self):
+        window = ContextWindow(16_384)
+        fitted = AgentPolicy().within(window)
+
+        grown = fitted.with_history(50_000, window)
+
+        assert grown.input_tokens == fitted.input_tokens + fitted.history_room(window)
+        assert grown.input_tokens + 500 + 1000 + 1371 <= 16_384

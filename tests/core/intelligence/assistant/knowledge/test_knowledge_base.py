@@ -90,8 +90,3 @@ class TestPassages:
         assert vietnamese.chunk == english.chunk
         assert knowledge.passage(overdue.id, "vi") == overdue  # no translation
         assert knowledge.passage("nowhere", "vi") is None
-
-    def test_a_word_the_guides_never_use_is_the_rarest(self, tmp_path):
-        knowledge = KnowledgeBase([GuideSource(write_guides(tmp_path))], Tokenizer())
-
-        assert knowledge.rarity("lasagna") > knowledge.rarity("timer") > 0

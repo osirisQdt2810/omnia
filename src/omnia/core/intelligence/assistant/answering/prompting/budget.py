@@ -10,9 +10,11 @@ budget::
                       ≤ 16 sources in all (ADR-069)
     facts             the features the question or its collection facts are about
     collection        ≤ 2,000 chars of the learner's collection (when shared)
-    history           2 turns, ≤ 1,000 chars (a long answer cut to the lines the next
-                      question is about, :mod:`..follow_up`)
-    carried           a follow-up shows again up to 3 passages the last answer cited
+    history           the conversation's earlier turns, as chat messages, verbatim: up to
+                      40% of the model's window after the system prompt and the tool
+                      schemas, the oldest turns dropped first (:meth:`history_tokens`)
+    carried           up to 3 passages the last answer cited, on what the question's search
+                      query names
     input             ≈ 6,000 tokens
     answer            500 tokens at 0.2
     general Anki      a labelled [ANKI] paragraph, for a question about Anki
@@ -33,9 +35,9 @@ of a budget.
 
 **The agent's pack** (:meth:`ContextBudget.agent`, ADR-070) is smaller: 4 guide passages, no
 code, template or note passage and no collection facts (its tools read the decks), about 3,200
-tokens; a follow-up's carried passages and the history are the same as the one call's. The agent reads the rest with its tools, and
-their results share the request: 6,000 tokens in all (``AgentPolicy.input_tokens``) leave room
-for three rounds of results within omnia-infer's 8,192.
+tokens; the carried passages and the history are the same as the one call's. The agent reads
+the rest with its tools, and their results share the request: 6,000 tokens in all
+(``AgentPolicy.input_tokens``) leave room for three rounds of results within omnia-infer's 8,192.
 
 **Fitted to the model's window** (:meth:`ContextBudget.within`): the numbers above are for
 8,192 tokens, the window assumed when a model's own is unknown. A known window scales the input
@@ -43,6 +45,13 @@ budget like the agent's policy (``ContextWindow.scale``, 1,000 tokens kept free 
 a 4,096-token llama.cpp slot keeps 0.43 of it, so the 500-token answer still fits after the
 prompt; a larger window grows it, at most twice. Only the room grows: the number and size of
 passages stay as above.
+
+**The history beside the pack** (:meth:`ContextBudget.pack_tokens`): the earlier turns go first
+(a follow-up is read with them), so on a small window the pack gives way: it keeps its input
+while the request has :meth:`ContextBudget.room` for both, and shrinks by what is over. On the
+assumed 8,192 tokens a long history leaves the one call about 4,200 tokens of pack; a large
+window holds both whole. The agent's room is its own (``AgentPolicy.history_room``): what the
+window holds beyond the tools' rounds.
 
 :meth:`ContextBudget.is_local` still says whether an endpoint runs on this computer: the pane
 uses it to say a local model may take a moment to start, and nothing else.
@@ -73,9 +82,10 @@ class ContextBudget:
     passage_chars: int = 1500
     #: Every source the prompt may hold, of every kind (the input budget trims it first).
     sources: int = 16
-    history_turns: int = 2
-    history_chars: int = 1000
-    #: The passages the last answer cited, shown again with a follow-up (:mod:`..follow_up`).
+    #: The share of the model's window the conversation's earlier turns may take, after the
+    #: system prompt and the tool schemas (:meth:`history_tokens`).
+    history_share: float = 0.4
+    #: The passages the last answer cited, shown again when the question is on their topic.
     carried: int = 3
     collection_chars: int = 2000
     input_tokens: int = 6000
@@ -92,6 +102,12 @@ class ContextBudget:
     #: The learner's card templates and notes are picked as passages (the agent reads them
     #: with its tools instead).
     card_sources: bool = True
+    #: The model's own window once :meth:`within` fitted this budget to it (0: unknown, and
+    #: :attr:`context_tokens` is assumed).
+    window_tokens: int = 0
+    #: The most input (the pack and the history) a request may hold (0: :meth:`room` reads it
+    #: off the window). The agent sets its own: its tools' results need room too.
+    room_tokens: int = 0
 
     @classmethod
     def agent(cls) -> ContextBudget:
@@ -108,10 +124,40 @@ class ContextBudget:
 
     def within(self, window: ContextWindow) -> ContextBudget:
         """This budget with its input fitted to the model's ``window`` (unknown: unchanged)."""
-        scale = window.scale(self.context_tokens, self.reserve_tokens)
-        if scale == 1.0:
+        if not window.known:
             return self
-        return replace(self, input_tokens=int(self.input_tokens * scale))
+        scale = window.scale(self.context_tokens, self.reserve_tokens)
+        if scale == 1.0 and window.context_tokens == self.context_tokens:
+            return self
+        return replace(
+            self,
+            input_tokens=int(self.input_tokens * scale),
+            window_tokens=window.context_tokens,
+        )
+
+    def history_tokens(self, system_tokens: int) -> int:
+        """The most the conversation's earlier turns may take: :attr:`history_share` of the
+        window after the system prompt (``system_tokens``) and :attr:`reserve_tokens`.
+        """
+        window = self.window_tokens or self.context_tokens
+        room = window - system_tokens - self.reserve_tokens
+        return max(0, int(self.history_share * room))
+
+    def room(self) -> int:
+        """The most input a request may hold, its history included: :attr:`room_tokens` when
+        set, else what the window leaves after the answer and the reserve (never less than
+        :attr:`input_tokens`)."""
+        if self.room_tokens:
+            return self.room_tokens
+        window = self.window_tokens or self.context_tokens
+        return max(self.input_tokens, window - self.reserve_tokens - self.max_tokens)
+
+    def pack_tokens(self, history_tokens: int) -> int:
+        """What the system prompt, the pack and the question may take beside
+        ``history_tokens`` of earlier turns: :attr:`input_tokens`, less what of the two the
+        :meth:`room` cannot hold (the pack gives way, the history stays)."""
+        over = max(0, self.input_tokens + history_tokens - self.room())
+        return max(0, self.input_tokens - over)
 
     @staticmethod
     def is_local(config: Mapping[str, Any]) -> bool:

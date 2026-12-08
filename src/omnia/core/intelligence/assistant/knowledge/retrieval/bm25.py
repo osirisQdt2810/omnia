@@ -16,8 +16,8 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from collections.abc import Mapping, Sequence
-from typing import ClassVar, Optional
+from collections.abc import Sequence
+from typing import ClassVar
 
 
 class Bm25Index:
@@ -60,21 +60,17 @@ class Bm25Index:
         """How rare ``term`` is; a term no document holds weighs :attr:`max_idf`."""
         return self._idf_of(len(self._postings.get(term, ())))
 
-    def scores(
-        self, query: Sequence[str], weights: Optional[Mapping[str, float]] = None
-    ) -> list[tuple[int, float]]:
+    def scores(self, query: Sequence[str]) -> list[tuple[int, float]]:
         """``(document index, score)`` for every document that holds a query term, best first.
 
-        ``weights`` scales a term's part of the score (1 for a term it does not name): a
-        follow-up's words from the thread weigh less than its own. Ties keep the documents'
-        order, so the same query always ranks the same way.
+        Ties keep the documents' order, so the same query always ranks the same way.
         """
         totals: dict[int, float] = {}
         for term in set(query):
             postings = self._postings.get(term)
             if not postings:
                 continue
-            idf = self.idf(term) * (weights.get(term, 1.0) if weights else 1.0)
+            idf = self.idf(term)
             for index, tf in postings:
                 norm = self.K1 * (
                     1 - self.B + self.B * self._lengths[index] / self._avg

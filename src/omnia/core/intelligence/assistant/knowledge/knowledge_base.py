@@ -240,12 +240,6 @@ class KnowledgeBase:
                 return shown or found
         return None
 
-    def rarity(self, word: str) -> float:
-        """How rare ``word`` (as :meth:`Tokenizer.words` gives it) is in the guides: its idf,
-        the most a word can weigh when no guide uses it (how much sharing a word says,
-        :mod:`..answering.follow_up`)."""
-        return self._guides.state().retriever.index.idf(word)
-
     def section(self, ref: SourceRef) -> list[Passage]:
         """Every passage of ``ref``'s section, in every language (what a citation covers)."""
         key = (ref.kind, ref.path, ref.section)

@@ -28,7 +28,12 @@ defaults are sized for (ADR-070):
 above are for 8,192 tokens. :meth:`AgentPolicy.within` fits them to the model's real window:
 a 4,096-token llama.cpp slot gets 0.43 of the conversation and of each round's results, so
 the answer keeps its floor; a 16K or larger window grows the conversation up to twice, never
-the results' sizes.
+the results' sizes. Fitting twice to one window changes nothing.
+
+**Earlier turns** (:meth:`AgentPolicy.history_room`, :meth:`AgentPolicy.with_history`): a
+conversation that starts with the earlier turns of a chat holds them beyond its input size as
+far as the window lets it (after the answer's floor, one round's results and the reserve); on
+the assumed 8,192 tokens it cannot, and the caller's first request makes room instead.
 
 Pure: no ``aqt``/``anki``.
 """
@@ -69,6 +74,8 @@ class AgentPolicy:
     #: tokens for all seven) and the estimate's error.
     reserve_tokens: int = 1000
     allowed_tools: Optional[frozenset[str]] = None
+    #: The window this policy was fitted to (:meth:`within`; 0: none).
+    window_tokens: int = 0
 
     def answer_tokens(
         self, prompt_tokens: int, window: Optional[ContextWindow] = None
@@ -98,9 +105,10 @@ class AgentPolicy:
         (:meth:`ContextWindow.scale`, taking :attr:`reserve_tokens` off both); each
         observation's and each round's size only shrink. Unknown: this policy, unchanged.
         """
-        scale = (window or ContextWindow()).scale(
-            self.context_tokens, self.reserve_tokens
-        )
+        window = window or ContextWindow()
+        if not window.known or window.context_tokens == self.window_tokens:
+            return self
+        scale = window.scale(self.context_tokens, self.reserve_tokens)
         if scale == 1.0:
             return self
         cut = min(1.0, scale)
@@ -109,7 +117,26 @@ class AgentPolicy:
             input_tokens=int(self.input_tokens * scale),
             observation_chars=int(self.observation_chars * cut),
             round_chars=int(self.round_chars * cut),
+            window_tokens=window.context_tokens,
         )
+
+    def history_room(self, window: Optional[ContextWindow] = None) -> int:
+        """How many tokens of earlier turns a conversation may hold beyond
+        :attr:`input_tokens` (see the module docstring): 0 when the window has no room past
+        the answer's floor, one round's results and the reserve."""
+        window = window or ContextWindow()
+        context = window.context_tokens if window.known else self.context_tokens
+        round_tokens = int(self.round_chars / 3.5)
+        spare = context - self.reserve_tokens - self.min_tokens - round_tokens
+        return max(0, spare - self.input_tokens)
+
+    def with_history(
+        self, tokens: int, window: Optional[ContextWindow] = None
+    ) -> AgentPolicy:
+        """This policy for a conversation that starts with ``tokens`` of earlier turns: its
+        input size grows by them, at most by :meth:`history_room`."""
+        grown = min(max(0, tokens), self.history_room(window))
+        return replace(self, input_tokens=self.input_tokens + grown) if grown else self
 
     def allows(self, name: str) -> bool:
         """Whether the tool called ``name`` may be offered and run."""

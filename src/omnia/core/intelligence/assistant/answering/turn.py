@@ -56,16 +56,18 @@ class TurnRequest:
     """Everything one answer needs once the guard let it through and a model was chosen.
 
     Attributes:
-        text: The question, redacted.
-        verdict: The scope guard's verdict (its query is what retrieval searches for).
+        text: The question, redacted: what is answered.
+        verdict: The scope guard's verdict.
         pick: The model that answers.
         redacted: Something private-looking was taken out of the question.
-        history: The thread's last in-scope turns, oldest first.
+        history: The conversation's earlier turns, oldest first.
         setup: The learner's setup, or None when not shared.
         live_facts: The live facts, or None when the setup is not shared.
         collection: The learner's collection, or None when not shared.
         language: The language the answer is written in: the question's (ADR-070).
         stop: True once the learner pressed Stop.
+        query: What retrieval searches for: the question rewritten as a standalone search
+            query after earlier turns (``""``: the question itself).
     """
 
     text: str
@@ -78,6 +80,7 @@ class TurnRequest:
     collection: Optional[CollectionContext] = None
     language: str = "en"
     stop: Callable[[], bool] = lambda: False
+    query: str = ""
 
 
 class AnswerTurn(ABC):

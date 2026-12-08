@@ -20,7 +20,7 @@ class _Session:
         self.listener = None
         self.asked: list[str] = []
         self.stopped = 0
-        self.cleared = 0
+        self.conversation_ops: list[tuple[str, str]] = []
         self.warmed = 0
         self.shared: list[bool] = []
         self.cards: list[bool] = []
@@ -49,8 +49,20 @@ class _Session:
     def stop(self):
         self.stopped += 1
 
-    def clear(self):
-        self.cleared += 1
+    def new_conversation(self):
+        self.conversation_ops.append(("new", ""))
+        return {"conversation": "00000000aa"}
+
+    def conversations(self):
+        return {"conversations": [{"id": "00000000aa", "title": "q", "when": "x"}]}
+
+    def open_conversation(self, conversation_id):
+        self.conversation_ops.append(("open", conversation_id))
+        return {"conversation": conversation_id, "thread": [], "footer": ""}
+
+    def delete_conversation(self, conversation_id):
+        self.conversation_ops.append(("delete", conversation_id))
+        return {"conversations": [], "conversation": "00000000bb", "cleared": True}
 
     def browse(self, deck):
         self.browsed.append(deck)
@@ -110,13 +122,25 @@ def rig(tmp_path, monkeypatch, config_dir):
 
 
 class TestOps:
-    def test_ask_stop_and_clear_reach_the_session(self, rig):
+    def test_ask_and_stop_reach_the_session(self, rig):
         assert rig.ops["ask"]({"text": "x" * 3000}) == {"request": 1}
         rig.ops["stop"]({})
-        rig.ops["clear"]({})
 
         assert len(rig.session.asked[0]) == 2000
-        assert (rig.session.stopped, rig.session.cleared) == (1, 1)
+        assert rig.session.stopped == 1
+
+    def test_the_conversation_ops_reach_the_session(self, rig):
+        assert rig.ops["new-conversation"]({}) == {"conversation": "00000000aa"}
+        assert rig.ops["conversations"]({})["conversations"][0]["title"] == "q"
+        opened = rig.ops["open-conversation"]({"id": "00000000aa"})
+        deleted = rig.ops["delete-conversation"]({"id": "x" * 500})
+
+        assert opened["conversation"] == "00000000aa" and deleted["cleared"] is True
+        assert rig.session.conversation_ops == [
+            ("new", ""),
+            ("open", "00000000aa"),
+            ("delete", "x" * 64),
+        ]
 
     def test_a_source_opens_on_its_tab(self, rig):
         page = rig.ops["source"](
