@@ -34,8 +34,8 @@
    *   band".
    *
    * Each handle carries its value in a small label above it ("off" while parked), and a
-   * tooltip naming its cutoff; the legend under the chips names the cutoffs in order, with the
-   * ⓘ saying what each means.
+   * tooltip naming its cutoff with what it means (also its accessible description, for the
+   * keys). The chips' ⓘ say what each band means; no separate legend repeats the cutoffs.
    *
    * @param {!Object} field The field payload: `cutoffs` and `bands`, low to high.
    * @return {{node: !Element, read: function(): *, extra: !Object}}
@@ -83,7 +83,6 @@
     const wrap = el("div", canClose ? "omnia-bands omnia-bands-closable" : "omnia-bands");
     const track = el("div", "omnia-bands-track");
     const chipRow = el("div", "omnia-bands-chips");
-    const legend = el("div", "omnia-bands-legend");
     const segs = [];
     const segLabels = [];
     const chips = [];
@@ -148,12 +147,9 @@
       values.push(value);
       handles.push(h);
       track.appendChild(h);
-
-      const mark = el("span", "omnia-bands-mark", c.label);
-      // The lead's help is printed under the row already; the others have no row of their own,
-      // so theirs is behind an ⓘ after the cutoff's name, which the keys reach.
-      if (j !== lead && c.help) { mark.appendChild(omniaInfoMarker(c.label, c.help)); }
-      legend.appendChild(mark);
+      // What the cutoff means, for a screen reader on the focused handle (the tooltip is the
+      // pointer's). The lead's help is printed under the row already.
+      if (j !== lead && c.help) { h.setAttribute("aria-description", c.help); }
     });
 
     const pct = function (v) { return span ? ((v - low) / span) * 100 : 0; };
@@ -248,8 +244,8 @@
         h.setAttribute("aria-valuetext", text);
         values[i].textContent = text;
         // The tooltip names the cutoff, which the value above the handle does not; its help
-        // follows for a pointer, and stays behind the legend's ⓘ for the keys. The lead's help
-        // is printed under the row already, so its tooltip is the name alone.
+        // follows (and is the handle's accessible description). The lead's help is printed
+        // under the row already, so its tooltip is the name alone.
         // "Again below 0.4", but "Easy from: off".
         const name = c.label + (shut ? ": " : " ") + text;
         const help = i === lead ? "" : c.help;
@@ -354,7 +350,6 @@
 
     wrap.appendChild(track);
     wrap.appendChild(chipRow);
-    wrap.appendChild(legend);
     paint();
 
     // Every setting the track owns except the lead, whose row this is: saving is a plain
