@@ -4,7 +4,7 @@
 
 Dùng model trên một máy bạn tự chạy, thay cho dịch vụ trả phí.
 
-- Với Omnia, server như vậy là một [endpoint](../glossary/README.vi.md#endpoint): một địa chỉ, một key và các model nó phục vụ.
+- Với Omnia, server như vậy là một [endpoint](../glossary/README.vi.md#endpoint): một địa chỉ, một key và các model nó có.
 - Dễ nhất là [omnia-infer](../glossary/README.vi.md#omnia-infer) ngay trên máy này: xem [omnia-infer](../ai-settings/omnia-infer.md).
   [Trọng số](../glossary/README.vi.md#trọng-số) model nó đã tải được giữ trong thư mục `user_files/models` của add-on.
 - Server nào nói chuẩn API của OpenAI cũng dùng được: Ollama, LM Studio, server của llama.cpp, vLLM.
@@ -18,9 +18,10 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 2. **Điền thẻ của nó.** **Base URL** là địa chỉ, kết thúc bằng `/v1` (chẳng hạn
    `http://<server>:8000/v1`). **[API key](../glossary/README.vi.md#api-key)** là key. Bấm **Lưu**.
    - **Model văn bản**, **Model ảnh**, **Model giọng nói**, **Model âm thanh** và **Model nhúng
-     câu (sentence embedding)** sẽ liệt kê những gì server phục vụ.
-   - Với omnia-infer, mỗi danh sách có các model mà người quản trị đã [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) cho một chế độ, có
-     **CPU | GPU** bên cạnh; mỗi model ghi **Sẵn sàng** hoặc phần sẽ tải khi chọn nó.
+     câu (sentence embedding)** sẽ liệt kê các model server có.
+   - Với omnia-infer, mỗi danh sách có các model [đã cài](../glossary/README.vi.md#đã-cài-model) trên đó cho một chế độ, có
+     **CPU | GPU** bên cạnh và dung lượng từng model. Có admin key thì danh sách còn có các model
+     bạn cài được ở đó, mỗi cái có **⬇ Tải về** và dung lượng.
    - Để danh sách ở **(chưa đặt)** khi server không có model loại đó.
    - Server không dùng key thì gõ gì vào **API key** cũng được.
    - Nếu đó là omnia-infer của máy này (địa chỉ lấy từ **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**), thẻ ghi
@@ -33,23 +34,29 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
    dòng **Model** của nó → endpoint của bạn.
 4. **Chạy thử.** Bấm **Chạy thử**. Câu trả lời đầu có thể mất một hai phút trong lúc model khởi động.
 
-### Đổi model của một server omnia-infer
+### Cài hoặc gỡ model của một server omnia-infer
 
 1. **Xin một admin key** từ người chạy server. Nếu **API key** của bạn đã là admin key, sang bước 3.
 2. **Dán nó** vào **Admin key (không bắt buộc)** trên thẻ, rồi bấm **Lưu**.
-3. **Chọn ở từng dòng model, rồi Lưu.** Bấm **CPU** hay **GPU** trên dòng, rồi chọn model của nó.
-   Chưa có gì được gửi cho tới khi bạn bấm **Lưu**: thẻ ghi **Chưa lưu** và phần Lưu sẽ tải. Sau khi
-   **Lưu**, server tải phần trọng số còn thiếu rồi nạp model; thẻ hiện tiến độ dưới các dòng, kèm
-   **Hủy**.
+3. **Cài: chọn một model có ⬇ Tải về, rồi Lưu.** Bấm **CPU** hay **GPU** trên dòng, rồi chọn model
+   của nó. Chưa có gì được gửi cho tới khi bạn bấm **Lưu**: thẻ ghi **Chưa lưu** và phần Lưu sẽ tải.
+   Sau khi **Lưu**, server tải model về; thẻ hiện tiến độ dưới các dòng, kèm **Hủy**. Cài xong, model
+   có trong mọi danh sách dùng nó.
    - Mỗi dòng giữ chế độ riêng: ví dụ văn bản trên GPU, giọng nói trên CPU.
    - Danh sách chỉ có những gì người quản trị server đã chuẩn bị trên đó: Omnia không bao giờ chuẩn
      bị model trên máy khác. Model còn thiếu thì người quản trị chuẩn bị.
-   - Không có admin key thì mỗi dòng chỉ cho chọn những gì server đang phục vụ, và thẻ ghi
-     "hãy dán một admin key để chọn model cho nó".
+   - Model được nạp khi một yêu cầu cần nó lần đầu, nên câu trả lời đầu chậm; server gỡ nạp nó sau
+     một lúc không dùng.
    - Dòng **GPU** giải phóng GPU (**■ Dừng GPU ngay**) hoặc đặt **Tự dừng sau** N phút. Nó bị làm mờ
-     khi không model nào của thẻ chạy trên GPU.
+     khi không có gì được nạp trên GPU.
+4. **Gỡ: bấm 🗑 trên dòng của model trong danh sách đang mở.** Omnia hỏi trước, nêu từng chỗ đang
+   dùng model và chỗ đó sẽ thành gì (mặc định của Omnia, hoặc không có). Model bị gỡ cho cả CPU và
+   GPU, và thẻ ghi dung lượng đã giải phóng.
 
-   ![Thẻ của endpoint: mỗi dòng model có CPU hay GPU, model đang phục vụ, và một lượt tải đang chạy](images/05-model-rows.vi.png)
+   Không có admin key thì danh sách chỉ có các model đã cài trên server, không có **⬇ Tải về** và
+   không có 🗑, và thẻ ghi điều đó.
+
+   ![Thẻ của endpoint: mỗi dòng model có CPU hay GPU, các model đã cài, và một lượt tải đang chạy](images/05-model-rows.vi.png)
 
 ## Lưu ý
 
@@ -59,7 +66,7 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 - **Endpoint thuộc từng máy; lựa chọn thì được đồng bộ.** Thêm [endpoint](../glossary/README.vi.md#endpoint) trên mỗi máy dùng nó.
 - **Thẻ Self-hosted cũ giờ là một endpoint** tên **Self-hosted**, cùng địa chỉ, key và model.
 - **Server chạy theo tệp cấu hình viết tay thì model chỉ để xem.** Chúng được đổi trong tệp đó.
-- **Omnia cần omnia-infer 0.7 trở lên.** Server cũ hơn báo điều đó trên thẻ và không được dùng.
+- **Omnia cần omnia-infer 0.8 trở lên.** Server cũ hơn báo điều đó trên thẻ và không được dùng.
 
 ## Khi có gì đó không đúng
 
@@ -71,12 +78,13 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 | Câu trả lời đầu mất một hai phút | Model đang khởi động. Các câu sau sẽ nhanh. |
 | Danh sách model báo không tải được | Kiểm tra **Base URL** và **[API key](../glossary/README.vi.md#api-key)**, bấm **Lưu**, hoặc mở lại danh sách (mỗi lần mở, danh sách hỏi lại). |
 | [Field](../glossary/README.vi.md#field) ảnh lỗi nhưng văn bản vẫn chạy | Server không có model ảnh. Chọn một model ở **Model ảnh**, hoặc dùng [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác. |
-| *no text model is set up on this server yet* (501) | Với [omnia-infer](../glossary/README.vi.md#omnia-infer), chọn model ở dòng **Model văn bản** trên thẻ (cần admin key) rồi **Lưu**, hoặc hỏi người chạy server. |
+| *no text model is set up on this server yet* (501) | Với [omnia-infer](../glossary/README.vi.md#omnia-infer), cài một model ở dòng **Model văn bản** trên thẻ (cần admin key) rồi **Lưu**, hoặc hỏi người chạy server. |
+| "Endpoint này chưa cài …" | Model đã bị gỡ khỏi server. Chọn model khác, hoặc cài lại nó trên thẻ. |
 | "… chưa được [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) trên server này: người quản trị server sẽ chuẩn bị model ở phía server" | Nhờ người chạy server chuẩn bị model đó, hoặc chọn một model danh sách có sẵn. |
 | "Server này chưa chuẩn bị model nào" | Người quản trị chưa chuẩn bị model nào. Hãy nhờ họ. |
-| "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.7 trở lên" | Nhờ người chạy server cập nhật omnia-infer. |
-| Thẻ ghi "hãy dán một admin key để chọn model cho nó" | Key của bạn dùng được server nhưng không đổi được nó. Xem *Đổi model của một server omnia-infer*. |
-| Mọi dòng ghi **(không có)** và thẻ ghi **Chưa chọn model nào** | Server chưa phục vụ model nào. Chọn ở từng dòng (cần admin key), rồi **Lưu**. |
+| "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.8 trở lên" | Nhờ người chạy server cập nhật omnia-infer. |
+| Thẻ ghi "Key này chỉ dùng được server" | Key của bạn dùng được server nhưng không đổi được nó. Xem *Cài hoặc gỡ model của một server omnia-infer*. |
+| Thẻ ghi **Chưa cài model nào** | Server chưa cài model nào. Cài ở từng dòng (cần admin key), hoặc nhờ người quản trị của nó. |
 
 ## Ở đâu
 

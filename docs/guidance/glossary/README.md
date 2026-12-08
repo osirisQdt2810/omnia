@@ -136,7 +136,7 @@ Who runs a model for Omnia: a cloud service such as OpenAI or OpenRouter, or one
 ### Endpoint
 
 A server of your own that Omnia sends AI requests to: an address (its **Base URL**), a key, and the
-models it serves. You add one in *AI settings* → **🔑 Keys** → **Add endpoint**; it then shows up
+models it has. You add one in *AI settings* → **🔑 Keys** → **Add endpoint**; it then shows up
 as a provider under its own name. See [Self-hosted models](../local-server/README.md).
 
 ### API key
@@ -164,7 +164,8 @@ Pick a **Provider** and **Model** on the field to give it its own.
 
 Where an omnia-infer server runs a model: on its processor (**CPU**: works on any computer, slower)
 or on its graphics card (**GPU**: much faster, needs a card that can run it). Each mode lists its
-own models; a mode the server cannot run is greyed out with its reason.
+own models, and a model may be [installed](#installed-model) for one mode or both; a mode the
+server cannot run is greyed out with its reason.
 
 ## Omnia · Local runtime
 
@@ -183,10 +184,18 @@ an [endpoint](#endpoint). See [omnia-infer](../ai-settings/omnia-infer.md).
 
 Installing the runtime a model needs on omnia-infer, for CPU or GPU: *Native runtimes* →
 **Models** → **Prepare**. It is shared by every size on the model's card. Only a prepared model
-can be picked on the omnia-infer card in **🔑 Keys**; its [weights](#weights) download then.
+can be [installed](#installed-model) on the omnia-infer card in **🔑 Keys**.
+
+### Installed (model)
+
+A model whose [weights](#weights) are on the server for a mode: every request that names it in
+that mode can use it, and it loads when one first does. On an endpoint's card in **🔑 Keys** it
+says **Installed · 2.5 GB**; one not installed yet says **⬇ Download · 2.5 GB** (pick it and
+**Save** to install it). Every model picker lists only installed models. **🗑 Remove** on its row
+uninstalls it, for CPU and GPU.
 
 ### Weights
 
 The model itself: the large files of numbers it has learned, often hundreds of megabytes.
-omnia-infer downloads them when you pick a prepared model on its card and press **Save**. You can
-remove them to free space; the model stays prepared.
+omnia-infer downloads them when you install a prepared model on its card (**⬇ Download**, then
+**Save**), and deletes them when you remove it (**🗑**); the runtime stays prepared.

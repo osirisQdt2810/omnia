@@ -24,8 +24,11 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
    - **Nhà cung cấp** liệt kê [endpoint](../glossary/README.vi.md#endpoint) của bạn trước, rồi mọi dịch vụ trên mạng, mỗi cái bằng tên
      riêng của nó; endpoint của bạn có ghi chú nhỏ bên tên cho biết nó là gì (*máy này*, hay
      *[omnia-infer](../glossary/README.vi.md#omnia-infer)*).
-   - **Chế độ** (**CPU** hay **GPU**) dành cho endpoint omnia-infer: mỗi chế độ có danh sách model
-     riêng. Chế độ server không chạy được thì bị mờ, kèm lý do. Dịch vụ trên mạng không có **Chế độ**.
+   - **Chế độ** (**CPU** hay **GPU**) dành cho endpoint omnia-infer: mỗi chế độ liệt kê các model
+     [đã cài](../glossary/README.vi.md#đã-cài-model) trên đó cho chế độ ấy. Chế độ server không chạy được thì bị mờ, kèm lý do. Dịch vụ
+     trên mạng không có **Chế độ**.
+   - Ở **Âm thanh** luôn là **Nhà cung cấp**, rồi **Model**, rồi **Giọng**, với mọi nhà cung cấp:
+     dịch vụ trên mạng chỉ có một model giọng đọc thì hiện đúng model đó.
    - Chúng được lưu cùng nhau: bấm **Lưu** trên thanh bên dưới (hoặc **Hoàn lại**).
 
    ![Tab Văn bản: Mặc định của Omnia, một Nhà cung cấp, một Model và Chế độ của nó](images/03-default.vi.png)
@@ -38,8 +41,9 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 5. **Cho một tính năng model riêng.** Trong trang của tính năng đó, bấm nút ở dòng **Model**. Trỏ vào
    một nhà cung cấp — endpoint của bạn cũng đứng đầu trong menu — rồi một model. Lựa chọn được lưu
    ngay.
-   - Endpoint omnia-infer hỏi **CPU** hay **GPU** trước, rồi liệt kê model của chế độ đó.
-   - Mỗi model ghi **CPU** hay **GPU**, và cảnh báo khi nó sẽ chạy chậm.
+   - Endpoint omnia-infer hỏi **CPU** hay **GPU** trước, rồi liệt kê các model đã cài cho chế độ đó.
+   - Mỗi model ghi **CPU** hay **GPU** và dung lượng, và cảnh báo khi nó sẽ chạy chậm.
+   - Với âm thanh, model mở ra danh sách giọng của nó: chọn một giọng (hoặc giọng riêng của model).
    - Nút khi đó ghi dạng `<endpoint của bạn> · <model> · GPU`.
 
    ![Phrase Check: menu Model, một endpoint, rồi GPU và các model của nó](images/05-cascade.vi.png)
@@ -51,9 +55,10 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
      không chạy được ở đây. Các cỡ của cùng một model (như của Whisper) nằm chung một thẻ và dùng
      chung một runtime.
    - **Chuẩn bị** các model bạn sẽ dùng (nút ghi phần sẽ tải): mỗi thẻ và chế độ một lần, cho mọi
-     cỡ.
-   - Rồi thêm omnia-infer trong **🔑 Key** bằng địa chỉ và key của nó, chọn model trên thẻ đó và
-     **Lưu**: lúc đó [trọng số](../glossary/README.vi.md#trọng-số) mới được tải. Xem [omnia-infer](omnia-infer.md).
+     cỡ. Trang này chỉ quản lý các runtime đó.
+   - Rồi thêm omnia-infer trong **🔑 Key** bằng địa chỉ và key của nó, và cài model trên thẻ đó:
+     chọn một model có **⬇ Tải về** rồi **Lưu**. Nút 🗑 của một model trong danh sách đó gỡ nó. Xem
+     [omnia-infer](omnia-infer.md).
    - **Runtime khác** bên dưới có bộ mã hóa âm thanh Omnia dùng để cắt âm thanh cloze.
 
    ![Runtime cục bộ: omnia-infer, đã cài, với địa chỉ và key](images/06-native.vi.png)
@@ -86,8 +91,11 @@ khác.
 - **Nhà cung cấp trả phí tính tiền mỗi yêu cầu.** Bảng mức dùng đếm chúng.
 - **Mọi engine nhận dạng giọng nói đều ở trên mạng.** Bản ghi âm được gửi tới dịch vụ trên mạng hay
   server của riêng bạn, kể cả khi server đó chạy ngay trên máy này.
-- **omnia-infer chạy mỗi model ở nơi đã chọn cho nó.** Chọn **GPU** cho một model là nạp nó lên GPU
-  cho mọi tính năng dùng nó; key trên thẻ phải được phép đổi server.
+- **Ô chọn model chỉ liệt kê model đã cài.** Model omnia-infer bạn chưa cài thì chỉ có trên thẻ
+  endpoint của nó trong **🔑 Key**, không ở đâu khác.
+- **omnia-infer chạy mỗi model ở nơi lựa chọn ghi.** Mỗi yêu cầu nêu chế độ của nó: một tính năng
+  có thể dùng một model trên **CPU** trong khi tính năng khác dùng nó trên **GPU**, khi nó được cài
+  cho cả hai.
 
 ## Khi có gì đó không đúng
 
@@ -97,17 +105,18 @@ khác.
 | "Nhà cung cấp này chưa có Base URL" | Điền **Base URL** trên thẻ [endpoint](../glossary/README.vi.md#endpoint) ở **🔑 Key**, rồi **Lưu**. |
 | Endpoint mới không có trong danh sách chọn của Smart Notes | Đóng cửa sổ cài đặt: Smart Notes làm mới danh sách lúc đó. |
 | "… chưa được cài — hãy bật nó trong … [Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)" | Bật runtime đó ở **Runtime cục bộ** → **Runtime khác**. |
-| Một model không có trong danh sách của [omnia-infer](../glossary/README.vi.md#omnia-infer) | Nó chưa được [chuẩn bị](../glossary/README.vi.md#chuẩn-bị): **Runtime cục bộ** → **Model** → **Chuẩn bị** nó, rồi chọn nó trên thẻ. |
+| Một model không có trong danh sách của [omnia-infer](../glossary/README.vi.md#omnia-infer) | Nó chưa được cài: cài nó trên thẻ của endpoint trong **🔑 Key** (**⬇ Tải về**, rồi **Lưu**). Trên thẻ cũng không có: [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) nó ở **Runtime cục bộ** → **Model**. |
 | Cài xong báo lỗi | Kiểm tra máy có mạng, rồi bật lại công tắc. |
 | Danh sách model báo không kết nối được endpoint | Kiểm tra **Base URL** và **[API key](../glossary/README.vi.md#api-key)** ở **🔑 Key**, rồi mở lại danh sách: mỗi lần mở, danh sách hỏi lại endpoint. |
 | "omnia-infer đang dừng — hãy bấm Khởi động lại" | Bấm **Khởi động lại** trên dòng của nó ở **Runtime cục bộ**. |
 | **Model** của một tính năng ghi **[Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia)** dù bạn đã chọn cái khác | Cái bạn chọn không còn được thiết lập trên máy này (một endpoint đã xoá, một engine Omnia không còn). Chọn cái khác, hoặc thêm nó ở **🔑 Key**. |
 | Một tính năng chỉ lỗi trên một máy | Máy đó chưa có key cho nhà cung cấp đã chọn. Thêm key ở máy đó, hoặc chọn **Mặc định của Omnia**. |
-| Dưới một dòng **Model**: "Server này chạy … trên CPU; hãy nhờ admin của nó hoặc chọn CPU" | Key của bạn chỉ dùng được server đó. Chọn **CPU**, hoặc dán một admin key trên thẻ của nó ở **🔑 Key**. |
+| Danh sách model ghi "Hãy nhờ người quản trị server này cài một model" | Key của bạn chỉ dùng được server đó: người quản trị của nó cài model ở đó. |
+| "Endpoint này chưa cài …" | Model đã bị gỡ khỏi endpoint đó: chọn model khác, hoặc cài lại nó trên thẻ của endpoint. |
 | **GPU** bị mờ trong danh sách model | Server đó không dùng được GPU; trỏ vào để xem lý do. Chọn **CPU**. |
 | Trong khu chạy thử giọng nói, mọi từ đều không tô | Engine đó không báo độ tin cậy cho từng từ; endpoint omnia-infer thì có. |
-| "Server này không chạy … (nó đang chạy …)" | Server chạy một model giọng nói khác với model bạn chọn. Chọn model server đang chạy, hoặc bấm **Lưu** để yêu cầu server tải model của bạn (thẻ của nó ở **🔑 Key** cần admin key). |
-| "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.7 trở lên" | Server đó quá cũ với bản Omnia này: hãy nhờ người quản trị nó cập nhật. |
+| "Server này trả lời bằng … thay vì …" | Server trả lời bằng một model giọng nói khác với model bạn chọn. Chọn một model nó đã cài, hoặc cài model của bạn trên thẻ của nó ở **🔑 Key**. |
+| "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.8 trở lên" | Server đó quá cũ với bản Omnia này: hãy nhờ người quản trị nó cập nhật. |
 
 ## Ở đâu
 
