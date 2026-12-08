@@ -324,6 +324,23 @@ class TestAFramedPanesGuideScrolls:
 
         assert (during, after) == ("", "feature")
 
+    def test_a_search_escaped_away_does_not_bring_the_frame_layout_back(
+        self, run_in_page
+    ):
+        # Searching never closes a guide (`runSearch` only hides the pane); clearing the box
+        # puts the pane back through `show`, which must stay guide-aware (`01-page.js`) rather
+        # than blindly reading the pane's own `data-kind` — or the guide is clipped again.
+        kind, mode = _run(
+            run_in_page,
+            "pane.setAttribute('data-kind', 'embedded');"
+            "fire(navA, 'click'); fire(guideButton, 'click');"
+            "search.value = 'x'; fire(search, 'input');"
+            "fire(search, 'keydown', {key: 'Escape'});"
+            "out.push(document.body.dataset.kind); out.push(pane.getAttribute('data-mode'));",
+        )
+
+        assert (kind, mode) == ("", "guide")
+
 
 class TestTheWayBackFromALinkedPage:
     """A link leads to a page titled as itself; the way back returns exactly where it was."""
