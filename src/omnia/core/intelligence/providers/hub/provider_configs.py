@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 from pydantic import BaseModel
 
 from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.language.i18n import Text
 
 if TYPE_CHECKING:
@@ -309,14 +310,14 @@ class ProviderConfigs:
             provider, protocol="infer", model_key="tts_model", mode_key="tts_mode"
         )
 
-    def embeddings_config(self) -> dict[str, Any]:
-        """``[embeddings]`` as an ``infer`` config, or ``{}`` with no endpoint to ask.
+    def embeddings_default(self) -> AIChoice:
+        """Omnia's default for sentence embedding, resolved: the endpoint, model and mode.
 
         There is no shipped embeddings provider (D2): the only ``provider`` ``[embeddings]`` can
         name is one of the user's own endpoints; with none named, THIS computer's omnia-infer
         endpoint when the learner has added one. Its model and mode are ``[embeddings]``'s own,
         else the endpoint card's Sentence embedding row (:meth:`endpoint_embedding_config`); no
-        model is ever assumed, so an endpoint with nothing picked says so on first use.
+        model is ever assumed. The blank choice when there is no endpoint to ask.
         """
         settings = self.embeddings_settings()
         provider = settings.provider if settings is not None else ""
@@ -327,13 +328,32 @@ class ProviderConfigs:
 
             provider = LegacyChoiceTranslator(self._repo).local_endpoint()
         if not provider:
-            return {}
-        config = self.endpoint_embedding_config(provider)
+            return AIChoice()
+        card = self.endpoint_embedding_config(provider)
+        model, mode = str(card.get("model", "")), str(card.get("mode", ""))
         if settings is not None and settings.provider:
-            if settings.model:
-                config["model"] = settings.model
-            if settings.mode:
-                config["mode"] = settings.mode
+            model = settings.model or model
+            mode = settings.mode or mode
+        return AIChoice(provider, model, mode)
+
+    def embeddings_config(self, choice: Optional[AIChoice] = None) -> dict[str, Any]:
+        """A sentence-embedding choice as an ``infer`` config, or ``{}`` with no endpoint to ask.
+
+        ``choice`` is a feature's own (ADR-034): its endpoint, and its model with that model's
+        own mode (never the card's mode, which goes with the card's model). Without one naming
+        an endpoint, Omnia's default (:meth:`embeddings_default`).
+        """
+        chosen = (
+            choice
+            if choice is not None and choice.provider
+            else self.embeddings_default()
+        )
+        if not chosen.provider:
+            return {}
+        config = self.endpoint_embedding_config(chosen.provider)
+        if chosen.model:
+            config["model"] = chosen.model
+            config["mode"] = chosen.mode
         return config
 
     def endpoint_embedding_config(self, provider: str) -> dict[str, Any]:

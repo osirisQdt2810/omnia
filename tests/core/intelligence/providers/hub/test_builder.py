@@ -8,6 +8,8 @@ defers an unknown provider to the factory's clear error (so config load never br
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from omnia.core.components.config.models import (
@@ -643,3 +645,98 @@ class TestTheModeHeader:
         )
 
         assert (config["model"], config["mode"]) == ("kokoro-82m", "")
+
+
+class TestASentenceEmbeddingChoice:
+    """A feature's own sentence-embedding model (Voice Answer's meaning check), ADR-034."""
+
+    @staticmethod
+    def _endpoint(repo, label: str, **fields) -> str:
+        provider = repo.add_custom_provider("llm", label)
+        repo.set_provider_fields(
+            "llm",
+            provider,
+            [
+                ("base_url", "text", f"http://{label}.example/v1"),
+                ("api_key", "secret", "k"),
+            ]
+            + [(key, "text", value) for key, value in fields.items()],
+        )
+        return provider
+
+    @pytest.fixture
+    def repo(self, config_repo):
+        import omnia.plugins  # noqa: F401  (registers voice_answer, whose need it is)
+
+        default = self._endpoint(
+            config_repo, "home", embedding_model="minilm", embedding_mode="cpu"
+        )
+        config_repo.update_section("embeddings", {"provider": default})
+        return config_repo
+
+    def test_without_a_choice_it_is_omnias_default(self, repo):
+        config = ProviderHub(config=repo).for_plugin("voice_answer").embedder()._config
+
+        assert (config["base_url"], config["model"], config["mode"]) == (
+            "http://home.example/v1",
+            "minilm",
+            "cpu",
+        )
+
+    def test_a_blank_choice_is_omnias_default_too(self, repo):
+        repo.set_ai_choice("voice_answer", "embeddings", AIChoice())
+
+        config = ProviderHub(config=repo).for_plugin("voice_answer").embedder()._config
+
+        assert (config["model"], config["mode"]) == ("minilm", "cpu")
+
+    def test_the_features_endpoint_model_and_mode_win(self, repo):
+        other = self._endpoint(repo, "gpu", embedding_model="bge-small")
+        repo.set_ai_choice(
+            "voice_answer", "embeddings", AIChoice(other, "bge-m3", "gpu")
+        )
+
+        config = ProviderHub(config=repo).for_plugin("voice_answer").embedder()._config
+
+        assert (config["base_url"], config["model"], config["mode"]) == (
+            "http://gpu.example/v1",
+            "bge-m3",
+            "gpu",
+        )
+
+    def test_a_chosen_model_never_takes_the_cards_mode(self, repo):
+        # The default's endpoint runs its card's model on the CPU; another model of it is
+        # left to the server.
+        provider = repo.embeddings_settings().provider
+        repo.set_ai_choice("voice_answer", "embeddings", AIChoice(provider, "bge-m3"))
+
+        config = ProviderHub(config=repo).for_plugin("voice_answer").embedder()._config
+
+        assert (config["model"], config["mode"]) == ("bge-m3", "")
+
+    def test_another_feature_and_the_unscoped_hub_keep_omnias_default(self, repo):
+        other = self._endpoint(repo, "gpu")
+        repo.set_ai_choice("voice_answer", "embeddings", AIChoice(other, "bge-m3"))
+        hub = ProviderHub(config=repo)
+
+        for view in (hub, hub.for_plugin("phrase_check")):
+            assert view.embedder()._config["model"] == "minilm"
+
+    def test_the_mode_rides_each_requests_header(self, repo):
+        other = self._endpoint(repo, "gpu")
+        repo.set_ai_choice(
+            "voice_answer", "embeddings", AIChoice(other, "bge-m3", "gpu")
+        )
+
+        def answer(method, url, payload, headers):
+            vectors = [{"index": i, "embedding": [1.0]} for i in range(2)]
+            return json.dumps({"data": vectors}).encode()
+
+        http = FakeHttpClient(responder=answer)
+        hub = ProviderHub(http=http, config=repo).for_plugin("voice_answer")
+
+        assert hub.embedder().embed(["a", "b"]) == [[1.0], [1.0]]
+        _method, url, payload, headers = http.calls[-1]
+        assert url == "http://gpu.example/v1/embeddings"
+        assert payload["model"] == "bge-m3"
+        assert headers["X-Omnia-Mode"] == "gpu"

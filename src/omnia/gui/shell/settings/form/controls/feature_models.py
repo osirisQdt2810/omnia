@@ -55,12 +55,14 @@ INTRO = Text(
 #: Said once a choice is stored.
 SAVED = Text("Saved", "Đã lưu")
 #: Each kind of AI work as AI settings' own tabs and the 🔑 Keys cards name it: Text, Image,
-#: Sound (text-to-speech) and Speech (speech recognition), the same everywhere.
+#: Sound (text-to-speech), Speech (speech recognition) and Sentence embedding, the same
+#: everywhere.
 KIND_LABELS = {
     "text": Text("Text", "Văn bản"),
     "image": Text("Image", "Hình ảnh"),
     "tts": Text("Sound", "Âm thanh"),
     "stt": Text("Speech", "Giọng nói"),
+    "embeddings": Text("Sentence embedding", "Nhúng câu (sentence embedding)"),
 }
 
 #: The control a model row of a settings form is drawn with (``gui/shell/settings/web/05-form.js``):
@@ -74,6 +76,9 @@ ROW_LABELS = {
     "image": Text("Image model", "Model ảnh"),
     "tts": Text("Sound model", "Model âm thanh"),
     "stt": Text("Speech model", "Model giọng nói"),
+    "embeddings": Text(
+        "Sentence embedding model", "Model nhúng câu (sentence embedding)"
+    ),
 }
 #: The rest of a model row's help, after what the feature does with it (behind its ⓘ).
 ROW_NOTE = Text(

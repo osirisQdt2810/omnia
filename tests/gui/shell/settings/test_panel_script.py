@@ -189,7 +189,7 @@ class TestTheShippedPanel:
             "good_from",
         }
         assert greyed["semantic_threshold"]["reason"] == (
-            "Turn on “Also check meaning (local model)” to use this."
+            "Turn on “Also check meaning” to use this."
         )
         assert greyed["sensitivity"]["reason"] == (
             "Choose “Auto (hands-free)” in “Mode” to use this."

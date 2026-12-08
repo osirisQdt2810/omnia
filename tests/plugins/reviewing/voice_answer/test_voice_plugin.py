@@ -521,8 +521,64 @@ class TestTheOlderSpeechSettings:
         assert not keys & {"speech_provider", "local_model"}
         assert "shortcut" in keys
 
-    def test_it_declares_speech_to_text_and_text(self):
-        assert [need.kind for need in VoiceAnswerPlugin.ai_needs] == ["stt", "text"]
+    def test_it_declares_speech_to_text_text_and_sentence_embedding(self):
+        assert [need.kind for need in VoiceAnswerPlugin.ai_needs] == [
+            "stt",
+            "text",
+            "embeddings",
+        ]
+
+
+class TestTheMeaningCheckModel:
+    """The meaning check embeds with Voice Answer's own sentence-embedding choice."""
+
+    def test_the_checker_is_handed_the_features_embedder(self, env):
+        env.enable(semantic_check=True)
+
+        checker = env.plugin._controller._checker
+        assert checker._embedder == env.ctx.providers.embedder
+
+    def test_it_embeds_with_the_chosen_endpoint_model_and_mode(self, config_repo):
+        import json
+
+        import omnia.plugins  # noqa: F401  (registers voice_answer, whose need it is)
+        from omnia.core.intelligence.providers import ProviderHub
+        from omnia.plugins.reviewing.voice_answer.matching.checker import (
+            AnswerChecker,
+        )
+        from omnia.plugins.reviewing.voice_answer.matching.reference import (
+            ModelAnswer,
+        )
+        from tests.conftest import FakeHttpClient
+
+        provider = config_repo.add_custom_provider("llm", "gpu")
+        config_repo.set_provider_fields(
+            "llm", provider, [("base_url", "text", "http://gpu.example/v1")]
+        )
+        config_repo.set_ai_choice(
+            "voice_answer", "embeddings", AIChoice(provider, "bge-m3", "gpu")
+        )
+
+        def answer(method, url, payload, headers):
+            vectors = [
+                {"index": i, "embedding": [1.0, 0.0]}
+                for i in range(len(payload["input"]))
+            ]
+            return json.dumps({"data": vectors}).encode()
+
+        http = FakeHttpClient(responder=answer)
+        view = ProviderHub(http=http, config=config_repo).for_plugin("voice_answer")
+        settings = VoiceAnswerSettings(semantic_check=True)
+        checker = AnswerChecker(settings, embedder=view.embedder, llm=lambda: None)
+        model = ModelAnswer("It pays off in the long run.", ("in the long run",))
+
+        report = checker.first("it pays off over time", model)
+        checker.meaning(report, "it pays off over time", model)
+
+        _method, url, payload, headers = http.calls[-1]
+        assert url == "http://gpu.example/v1/embeddings"
+        assert payload["model"] == "bge-m3"
+        assert headers["X-Omnia-Mode"] == "gpu"
 
 
 class TestSettings:

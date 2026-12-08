@@ -59,6 +59,17 @@ class TestTheOp:
             }
         ]
 
+    def test_a_sentence_embedding_picker_is_answered_like_any_other(self, now):
+        pushed: list[str] = []
+
+        answer = ModelListRequest(lambda: "LLM", pushed.append, _Lister)(
+            {"token": "t2", "provider": "custom:gpu", "kind": "embeddings"}
+        )
+
+        assert answer == {"ok": True}
+        assert _Lister.last == ("LLM", "custom:gpu", "embeddings", False)
+        assert len(pushed) == 1
+
     @pytest.mark.parametrize(
         "data",
         [

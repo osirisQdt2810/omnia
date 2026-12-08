@@ -1,7 +1,8 @@
 """Tier 2 of the spoken-answer check: similarity of MEANING, from sentence embeddings (pure).
 
 Optional and off by default, because it needs a Sentence embedding model ("MiniLM") served by
-an endpoint: omnia-infer, or another one with embeddings, chosen in 🔑 Keys.
+an endpoint (omnia-infer, or another one with embeddings): Voice Answer's own choice, chosen
+under the setting, else Omnia's default.
 What it adds over Tier 1 is paraphrase: "over time" for "in the long run", "it pays for itself"
 for "pay off". Two numbers come out of one embedding call:
 

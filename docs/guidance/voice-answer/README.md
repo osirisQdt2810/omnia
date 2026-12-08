@@ -66,8 +66,9 @@ You study a [speaking card](../glossary/README.md#speaking-card):
 - **Without key phrases** nothing is graded. Japanese, Chinese or Thai answers get no score.
 - **Your recording goes to the speech-recognition provider you picked:** a cloud one, or your
   own [endpoint](../glossary/README.md#endpoint) (on this computer, [omnia-infer](../glossary/README.md#omnia-infer) keeps it here).
-- **The meaning check needs a Sentence embedding model:** install and pick one on your omnia-infer
-  endpoint's card in **🔑 Keys** (**Sentence embedding model**), after preparing it under **[Native runtimes](../glossary/README.md#native-runtimes)**.
+- **The meaning check needs a Sentence embedding model:** turn on **Also check meaning**, then pick
+  one in **Sentence embedding model** just below it ([Omnia’s default](../glossary/README.md#omnias-default) until you do). It lists the
+  models installed on your [endpoints](../glossary/README.md#endpoint): install one on the endpoint's card in **🔑 Keys** first.
 - **Endpoints and keys are per computer.** Add them on each computer you review on.
 - **A narrow window** or Anki's **Hide bottom bar during review** hides the 🎤. Pick a corner in
   **Position**. The 🗣 is in the bar only while the 🎤 is.
@@ -78,7 +79,7 @@ You study a [speaking card](../glossary/README.md#speaking-card):
 | You see | What to do |
 |---|---|
 | *"… now runs in omnia-infer: install it …"* | A choice from an older version named the deleted local engine. Pick a speech-recognition model (step 1). |
-| *"No sentence-embedding model is chosen"* | Pick a **Sentence embedding model** on your [omnia-infer](../glossary/README.md#omnia-infer) [endpoint](../glossary/README.md#endpoint)'s card in **🔑 Keys**, or turn the meaning check off. |
+| *"No sentence-embedding model is chosen"* | Pick one in **Sentence embedding model**, just below **Also check meaning** on Voice Answer's page. It lists none? Install one on your [omnia-infer](../glossary/README.md#omnia-infer) [endpoint](../glossary/README.md#endpoint)'s card in **🔑 Keys**. Or turn the meaning check off. |
 | *"Could not open the microphone"* | Check the system's microphone permission for Anki, and that a microphone is connected. |
 | *"Nothing was heard"* | The recording was silent or too quiet. Move closer to the microphone. |
 | No 🎤 after **Edit** | The window is too narrow, or the bar is hidden. Widen it, or pick a corner in **Position**. The shortcut works either way. |

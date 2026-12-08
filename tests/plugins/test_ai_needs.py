@@ -18,7 +18,7 @@ class TestDeclaredAiNeeds:
         assert declared == {
             "smart_notes": ["text", "image", "tts"],
             "phrase_check": ["text"],
-            "voice_answer": ["stt", "text"],
+            "voice_answer": ["stt", "text", "embeddings"],
         }
 
     def test_every_need_says_what_it_is_for_in_both_languages(self):

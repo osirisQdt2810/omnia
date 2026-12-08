@@ -3,6 +3,7 @@ removed (a real repository over the bundled templates; components are stand-ins)
 
 from __future__ import annotations
 
+import pytest
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
@@ -244,3 +245,46 @@ class TestFallingBack:
 
         card = config_repo.llm_settings().subsection(provider)
         assert card.tts_model == ""
+
+
+class TestAFeaturesSentenceEmbeddingChoice:
+    """Voice Answer's own sentence-embedding model (its meaning check), ADR-034."""
+
+    @pytest.fixture
+    def repo(self, config_repo):
+        import omnia.plugins  # noqa: F401  (registers voice_answer, whose need it is)
+
+        return config_repo
+
+    def test_it_is_listed_under_the_feature(self, repo):
+        from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
+
+        provider = _endpoint(repo)
+        repo.set_ai_choice(
+            "voice_answer", "embeddings", AIChoice(provider, "minilm", "cpu")
+        )
+
+        (place,) = ModelUsages(repo, [VoiceAnswerPlugin()]).places(provider, "minilm")
+
+        assert (place.source, place.owner, place.key, place.kind) == (
+            "preset",
+            "voice_answer",
+            "embeddings",
+            "embeddings",
+        )
+        assert str(place.label) == "Voice Answer · Sentence embedding"
+        assert place.label.vi == "Voice Answer · Nhúng câu (sentence embedding)"
+        assert place.after == ModelPlace.TO_DEFAULT
+
+    def test_removing_the_model_falls_it_back_to_omnias_default(self, repo):
+        provider = _endpoint(repo)
+        repo.set_ai_choice("voice_answer", "embeddings", AIChoice(provider, "minilm"))
+        repo.set_ai_choice("voice_answer", "stt", AIChoice(provider, _MODEL))
+        usages = ModelUsages(repo)
+
+        usages.fall_back(usages.places(provider, "minilm"))
+
+        preset = repo.ai_preset("voice_answer")
+        assert preset.choice("embeddings") == AIChoice()
+        assert preset.choice("stt") == AIChoice(provider, _MODEL)  # another kind stays
+        assert usages.places(provider, "minilm") == []

@@ -2,8 +2,8 @@
 
 A feature declares what it needs (:class:`AINeed`, on ``FeaturePlugin.ai_needs``); the learner
 may give it its own choice per kind in its own pane, beside the setting that uses it; whatever
-is left alone follows Omnia's default — the ``[llm]`` / ``[stt]`` provider and that provider's
-model, exactly as every feature did before presets existed (ADR-034).
+is left alone follows Omnia's default — the ``[llm]`` / ``[stt]`` / ``[embeddings]`` provider and
+that provider's model, exactly as every feature did before presets existed (ADR-034).
 
 The choices live in ONE core-owned section of ``features.toml``, :data:`AI_PRESETS_SECTION`, so
 they sync with the collection: ``{plugin_id: {kind: {provider, model}}}``. It is read raw and
@@ -32,8 +32,10 @@ from typing import Any, ClassVar, Optional
 from omnia.core.language.i18n import Text
 
 #: The kinds of AI work a feature can be given its own provider for: text, image, speech
-#: recognition (``stt``) and sound (``tts``, text-to-speech).
-AI_KINDS = ("text", "image", "stt", "tts")
+#: recognition (``stt``), sound (``tts``, text-to-speech) and sentence embedding
+#: (``embeddings``, offered by endpoints only: no shipped provider has it). A kind an older
+#: build does not know is kept in the stored section and read by nothing there (ADR-010).
+AI_KINDS = ("text", "image", "stt", "tts", "embeddings")
 
 #: The sound (``tts``) choice that speaks each text in the voice ``[tts.auto_voices]`` maps its
 #: language to (Auto-detect), rather than in one provider's voice. Stored as a choice's
