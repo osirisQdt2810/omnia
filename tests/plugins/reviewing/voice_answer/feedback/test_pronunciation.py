@@ -341,6 +341,13 @@ class TestTheSteps:
         env.check.recheck("custom:infer", "whisper-large-v3", "gpu")
         assert env.hub.stt_modes[-1] == "gpu"
 
+    def test_a_mode_omnia_does_not_know_is_left_to_the_server(self, env):
+        env.check.open()
+        env.check.recheck("custom:infer", "whisper-large-v3", "<b>tpu</b>")
+
+        assert env.hub.stt_modes[-1] == ""
+        assert env.payload()["recheck"]["selected"]["mode"] == ""
+
     def test_an_untouched_picker_rechecks_in_the_stored_mode(self, tmp_path):
         environment = _Env(
             tmp_path,

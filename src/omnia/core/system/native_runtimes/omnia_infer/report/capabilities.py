@@ -126,7 +126,7 @@ class ServerCapabilities:
                 reason_code=code,
                 reason=reason_text(code) if info is not None and code else _EMPTY,
             )
-        can_setup = bool(getattr(listing, "can_manage", False))
+        can_setup = bool(listing.can_manage)
         by_kind: dict[str, dict[str, list[CatalogModel]]] = {}
         for model in cls._by_family(listing.models):
             if model.kind not in KINDS:

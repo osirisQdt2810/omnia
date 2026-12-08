@@ -798,6 +798,27 @@ class TestTheRowsListWhatTheServerSupports:
         assert "GPU: not supported — No GPU was found." in state["said"]
 
 
+#: Qwen3 1.7B installed on the GPU only, Qwen3 4B on the CPU only.
+_ONE_MODE_EACH = [
+    samples.model(
+        "qwen3-1.7b",
+        "text",
+        "Qwen3 1.7B",
+        1100,
+        {"gpu": samples.mode(**_INSTALLED, weights_mib=1100)},
+        installed_mib=1100,
+    ),
+    samples.model(
+        "qwen3-4b",
+        "text",
+        "Qwen3 4B",
+        2500,
+        {"cpu": samples.mode(**_INSTALLED, weights_mib=2500)},
+        installed_mib=2500,
+    ),
+]
+
+
 class TestPickingAModel:
     def test_an_installed_model_is_saved_by_the_cards_own_save(
         self, run_in_page, script
@@ -864,30 +885,11 @@ class TestPickingAModel:
     def test_the_other_mode_clears_the_rows_model_when_it_is_not_installed_there(
         self, run_in_page, script
     ):
-        gpu_only = [
-            samples.model(
-                "qwen3-1.7b",
-                "text",
-                "Qwen3 1.7B",
-                1100,
-                {"gpu": samples.mode(**_INSTALLED, weights_mib=1100)},
-                installed_mib=1100,
-            ),
-            samples.model(
-                "qwen3-4b",
-                "text",
-                "Qwen3 4B",
-                2500,
-                {"cpu": samples.mode(**_INSTALLED, weights_mib=2500)},
-                installed_mib=2500,
-            ),
-        ]
-
         (state,) = _draw(
             run_in_page,
             script,
             _card(text="qwen3-1.7b", text_mode="gpu"),
-            _caps(models=gpu_only),
+            _caps(models=_ONE_MODE_EACH),
             "press('text', 'cpu'); save();"
             "out.push({shown: shownOn('text'), saved: saved()});",
         )
@@ -895,6 +897,58 @@ class TestPickingAModel:
         # What Save writes is what the row shows: "(not set)", not the GPU model kept hidden.
         assert state["shown"] == "(not set)"
         assert (state["saved"]["text_model"], state["saved"]["text_mode"]) == ("", "")
+
+    def test_the_mode_saved_is_where_the_server_has_the_model_now(
+        self, run_in_page, script
+    ):
+        # The card says CPU, but the server has the model on the GPU only now (removed and
+        # installed again behind Omnia's back): the row shows GPU, and Save writes GPU.
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-1.7b", text_mode="cpu"),
+            _caps(models=_ONE_MODE_EACH),
+            "save(); out.push({modes: modes('text'), saved: saved()});",
+        )
+
+        assert [m["mode"] for m in state["modes"] if m["on"]] == ["gpu"]
+        assert (state["saved"]["text_model"], state["saved"]["text_mode"]) == (
+            "qwen3-1.7b",
+            "gpu",
+        )
+
+    def test_a_card_that_states_no_mode_keeps_leaving_it_to_the_server(
+        self, run_in_page, script
+    ):
+        # No mode stated (an older build's card): requests name none, so the server picks.
+        # Reading the server and saving must not pin the mode the row happens to show.
+        (saved,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b"),
+            _caps(),
+            "save(); out.push(saved());",
+        )
+
+        assert (saved["text_model"], saved["text_mode"]) == ("qwen3-4b", "")
+
+    def test_a_row_left_with_no_model_keeps_its_mode_when_read_again(
+        self, run_in_page, script
+    ):
+        # GPU pressed on a row whose model is on the CPU only: "(not set)" on GPU, which a
+        # fresh reading of the server (opening a list asks one) must not move back to CPU.
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="cpu"),
+            _caps(models=_ONE_MODE_EACH),
+            "press('text', 'gpu');",
+            _caps(models=_ONE_MODE_EACH),
+            "out.push({modes: modes('text'), shown: shownOn('text')});",
+        )
+
+        assert [m["mode"] for m in state["modes"] if m["on"]] == ["gpu"]
+        assert state["shown"] == "(not set)"
 
     def test_save_with_no_download_sends_none(self, run_in_page, script):
         (installs,) = _draw(

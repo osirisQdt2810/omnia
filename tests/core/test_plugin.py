@@ -37,6 +37,33 @@ class _Speaker(FeaturePlugin):
         pass
 
 
+class _ListenerSettings(PersistedModel):
+    """A ``model_source`` that keeps where an endpoint runs its model (``mode_key``)."""
+
+    heard_provider: str = ""
+    heard_mode: str = ""
+    heard_model: str = Field(
+        "",
+        title=Text("Hears with", "Nghe bằng"),
+        renders_as="model_source",
+        model_kind="stt",
+        provider_key="heard_provider",
+        mode_key="heard_mode",
+    )
+
+
+class _Listener(FeaturePlugin):
+    id = "listener"
+    name = "Listener"
+    config_model = _ListenerSettings
+
+    def on_enable(self, ctx):  # pragma: no cover - never enabled here
+        pass
+
+    def on_disable(self, ctx):  # pragma: no cover
+        pass
+
+
 class TestModelPlaces:
     def test_none_while_no_model_is_chosen(self, config_repo):
         assert _Speaker().model_places(config_repo) == []
@@ -67,6 +94,22 @@ class TestModelPlaces:
 
         assert _Speaker().model_places(config_repo) == []
 
+    def test_a_place_carries_the_mode_its_model_runs_in(self, config_repo):
+        config_repo.update_section(
+            "listener",
+            {
+                "heard_provider": "custom:gpu",
+                "heard_model": "whisper-small.en",
+                "heard_mode": "gpu",
+            },
+        )
+
+        (place,) = _Listener().model_places(config_repo)
+
+        assert place.choice == AIChoice("custom:gpu", "whisper-small.en", "gpu")
+        # It offers no default: it falls back to naming no model.
+        assert place.after is ModelPlace.TO_NOT_SET
+
 
 class TestWithoutModel:
     def test_the_choice_is_blanked_and_everything_else_kept(self, config_repo):
@@ -83,3 +126,24 @@ class TestWithoutModel:
         assert (section["sound_provider"], section["sound_model"]) == ("", "")
         assert section["other"] == 5
         assert speaker.model_places(config_repo) == []
+
+    def test_the_mode_is_blanked_with_the_choice(self, config_repo):
+        config_repo.update_section(
+            "listener",
+            {
+                "heard_provider": "custom:gpu",
+                "heard_model": "whisper-small.en",
+                "heard_mode": "gpu",
+            },
+        )
+        listener = _Listener()
+        (place,) = listener.model_places(config_repo)
+
+        listener.without_model(config_repo, place)
+
+        section = config_repo.raw_section("listener")
+        assert (
+            section["heard_provider"],
+            section["heard_model"],
+            section["heard_mode"],
+        ) == ("", "", "")

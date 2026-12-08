@@ -15,8 +15,6 @@ from omnia.core.intelligence.providers.presets import AIChoice, ModelPlace
 from omnia.core.language.i18n import Text
 from omnia.plugins.intelligence.smart_notes.config import SmartNotesSettings
 
-#: The Smart Notes component's id: the owner of every place listed here.
-_OWNER = "smart_notes"
 _LABEL = Text(
     "Smart Notes · {note_type} · {field}", "Smart Notes · {note_type} · {field}"
 )
@@ -29,10 +27,13 @@ class ModelPins:
 
     Args:
         settings: Smart Notes' settings, as the collection holds them.
+        owner: The id of the component the pins belong to (Smart Notes' registered id): the
+            owner of every place listed, which is how its removal is routed back to it.
     """
 
-    def __init__(self, settings: SmartNotesSettings) -> None:
+    def __init__(self, settings: SmartNotesSettings, owner: str) -> None:
         self._settings = settings
+        self._owner = owner
 
     def places(self) -> list[ModelPlace]:
         """One place per field that pins a provider and a model, in the settings' order."""
@@ -44,7 +45,7 @@ class ModelPins:
                 found.append(
                     ModelPlace(
                         source="component",
-                        owner=_OWNER,
+                        owner=self._owner,
                         key=f"{note_type.note_type}{_SEP}{row.field}",
                         kind=row.type,
                         choice=AIChoice(row.provider, row.model, voice=row.voice),

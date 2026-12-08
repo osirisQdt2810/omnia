@@ -2069,3 +2069,49 @@ class TestSmartNotesTTSGenReal(_SmartNotesTTSGenContract):
             service.generate, rule, {"Word": "Hello, this is a real speech test."}
         )
         assert_valid_audio(result.data, result.ext)
+
+
+class TestItsModelPinsAreItsOwn:
+    """The pins the 🗑 confirm lists are owned by Smart Notes' registered id, so the removal
+    routes each one back to it (``ModelUsages`` matches the owner to a component's id).
+    """
+
+    def test_each_place_names_its_id_and_falls_back_through_it(self, monkeypatch):
+        import omnia.plugins.intelligence.smart_notes as plugin_module
+        from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
+
+        settings = SmartNotesSettings.parse_obj(
+            {
+                "note_types": [
+                    {
+                        "note_type": "Vocab",
+                        "base_field": "Word",
+                        "fields": [
+                            {
+                                "field": "Meaning",
+                                "type": "text",
+                                "provider": "custom:gpu",
+                                "model": "qwen3-4b",
+                            }
+                        ],
+                    }
+                ]
+            }
+        )
+        saved: list[SmartNotesSettings] = []
+
+        class _Store:
+            def load(self) -> SmartNotesSettings:
+                return settings
+
+            def save(self, value: SmartNotesSettings) -> None:
+                saved.append(value)
+
+        monkeypatch.setattr(plugin_module, "SmartNotesStore", _Store)
+        plugin = SmartNotesPlugin()
+
+        (place,) = plugin.model_places(None)
+        plugin.without_model(None, place)
+
+        assert place.owner == plugin.id == "smart_notes"
+        assert saved[0].note_types[0].fields[0].model == ""
