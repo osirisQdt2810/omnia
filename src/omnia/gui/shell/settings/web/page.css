@@ -1022,7 +1022,6 @@ body[data-kind="embedded"] .omnia-content {
 }
 .omnia-slide-value::-webkit-outer-spin-button,
 .omnia-slide-value::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.omnia-slide-value::placeholder { color: var(--fg-faint); font-weight: 400; }
 .omnia-slide-row .omnia-unit { margin-left: -8px; }
 
 /* -- colour --------------------------------------------------------------------------- */
@@ -1060,8 +1059,9 @@ body {
 /* Room for the top handle parked past the end while its band is closed — only on a track whose
    top band can close at all. */
 .omnia-bands-closable { padding-right: 26px; }
+/* Room above for the value each handle carries. */
 .omnia-bands-track {
-  position: relative; height: 30px; margin: 3px 0;
+  position: relative; height: 30px; margin: 22px 0 3px;
   background: var(--track); border-radius: 8px;
   /* Visible, not hidden: the parked handle sits outside the track on purpose. */
   overflow: visible;
@@ -1136,6 +1136,13 @@ body {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 2px 5px rgba(0, 0, 0, .25); cursor: grab;
 }
 .omnia-bands-handle:active { cursor: grabbing; }
+/* A handle's value, just above it: what the mark is set to, or "off" while it is parked. Not
+   a target of its own — handles close together would overlap their presses. */
+.omnia-bands-handle-value {
+  position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
+  font-size: var(--t-help); font-weight: 600; line-height: 1; white-space: nowrap;
+  font-variant-numeric: tabular-nums; color: var(--fg-muted); pointer-events: none;
+}
 /* The top band is closed: the handle waits just past the end, hollow, where it can never cover
    a handle sitting at the end itself. Dragging it back in reopens the band. */
 .omnia-bands-parked {
@@ -1146,10 +1153,10 @@ body {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
   gap: 8px 12px; font-size: var(--t-help); color: var(--fg-muted);
 }
-/* Each cutoff's name beside the box that sets it — the slider's readout, one per handle. */
-.omnia-bands-out { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+/* Each cutoff's name, in track order, with the ⓘ saying what it means. */
+.omnia-bands-mark { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 /* The flex gap already parts a cutoff's ⓘ from its name. */
-.omnia-bands-out .omnia-im { margin-left: 0; }
+.omnia-bands-mark .omnia-im { margin-left: 0; }
 
 /* ======================================================================================
    A feature's live preview (05-preview.js; each feature's own in gui/<feature>/web/preview.*):
