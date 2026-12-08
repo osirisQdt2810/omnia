@@ -27,7 +27,7 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    | Nhãn ghi | Nghĩa là |
    |---|---|
    | *→ Good do Typing Accuracy* | Câu bạn gõ đã được đo; điểm đó thay cho nút bạn nhấn. |
-   | *→ Hard do Overdue Guard* | Thẻ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn), nên Good bị hạ xuống Hard (hoặc Again khi bật [Force Again](../glossary/README.vi.md#force-again)). |
+   | *→ Hard do Overdue Guard* | Thẻ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn), nên Good bị hạ xuống Hard (hoặc Again khi bật [Force Again](../overdue-guard/terms.vi.md#force-again)). |
    | *→ Good do Auto Flip* | Auto Flip sẽ nhấn Good khi hết giờ. |
    | *→ nút bạn nhấn được giữ nguyên* | Không gì đổi nút bạn nhấn. |
 
@@ -51,8 +51,8 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
   |---|---|---|---|
   | 0 | **Nút bạn bấm** | Mọi thẻ: nút bạn nhấn, hoặc Good của Auto Flip | Điểm ban đầu |
   | 1 | **Typing Accuracy** | Thẻ có [ô gõ](../glossary/README.vi.md#ô-gõ) | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
-  | 2 | **Voice Answer** | [Thẻ nói](../glossary/README.vi.md#thẻ-nói) có liệt kê [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa), khi bật **Chấm thẻ nói theo độ bao phủ** | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
-  | 3 | **Memory Stages** | Thẻ báo [điểm bài kiểm tra](../glossary/README.vi.md#điểm-bài-kiểm-tra) | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
+  | 2 | **Voice Answer** | [Thẻ nói](../voice-answer/terms.vi.md#thẻ-nói) có liệt kê [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa), khi bật **Chấm thẻ nói theo độ bao phủ** | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
+  | 3 | **Memory Stages** | Thẻ báo [điểm bài kiểm tra](../memory-stages/terms.vi.md#điểm-bài-kiểm-tra) | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
   | 4 | **Overdue Guard** | Thẻ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn), trừ khi [điểm đã đo](../glossary/README.vi.md#điểm-đã-đo) đạt [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) của nó | Quy tắc ước lượng |
 
   Hai quy tắc giải quyết mọi trường hợp:

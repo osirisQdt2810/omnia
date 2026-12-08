@@ -63,7 +63,7 @@ and two card templates: *Meaning → Word* (front `{{Meaning}}`) and *Synonym*. 
 | After a break | under 75% | four choices again | click one |
 
 On its due day a card sits near 90%. An Again brings the choices back until it is relearned.
-Memory Stages also tells the card template a [stage](../glossary/README.md#stage): *meaning* at first, *usage* from 4 days'
+Memory Stages also tells the card template a [stage](terms.md#stage): *meaning* at first, *usage* from 4 days'
 [stability](../glossary/README.md#fsrs-stability-and-retrievability) and 80%, *transfer* from 21 days
 and 85%. Your own template can follow it ([For template authors](templates.md)).
 
@@ -114,5 +114,6 @@ today), its relation cards wait until tomorrow.
 - *Tools → Omnia* → **Memory Stages**, under **Reviewing**: its switch, [note types](../glossary/README.md#note-type), roles and
   thresholds.
 - [Set up a note type](setup.md): what each role and field needs, and what the check says.
-- **Terms**, at the top right of its page: its terms in the shared
-  [glossary](../glossary/README.md#omnia--memory-stages), with the way back to the page.
+- [Memory Stages terms](terms.md): every word it uses (roles, stages, question formats, the answer
+  overlay, locking). **Terms**, at the top right of its page, opens them with the way back to the
+  page. Words it shares with Anki and other features are in the shared [glossary](../glossary/README.md).

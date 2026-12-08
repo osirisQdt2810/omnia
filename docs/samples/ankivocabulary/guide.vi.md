@@ -83,7 +83,7 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
   hoặc giữ *Tự động* và đặt khoảng chờ dài hơn cho deck mean2word và wordweb (bánh răng của deck →
   **Omnia: Auto-Flip…**). Ở *Tự động* với khoảng chờ ngắn, wordweb lật trước khi bạn làm xong.
 - **Đáp án hiện trong bằng 0 ở mean2word:** Auto Flip chấm trước khi Typing Accuracy kịp đo.
-- **Điểm của wordweb** là một [điểm bài kiểm tra](../../guidance/glossary/README.vi.md#điểm-bài-kiểm-tra):
+- **Điểm của wordweb** là một [điểm bài kiểm tra](../../guidance/memory-stages/terms.vi.md#điểm-bài-kiểm-tra):
   đúng hết là Good, hoặc Hard nếu mất quá 60 giây. Đúng một phần là Hard, sai hết là Again. Lượt
   gợi ý, hoặc bài kiểm tra chưa xong, được chấm bằng nút bạn bấm.
 - **Ai quyết định:** nút bạn bấm, hoặc Good của Auto Flip, là điểm khởi đầu. Một
