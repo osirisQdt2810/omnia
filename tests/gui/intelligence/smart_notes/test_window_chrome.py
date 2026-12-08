@@ -116,12 +116,16 @@ class TestTheModelsHero:
     def test_an_endpoints_model_says_where_it_runs(self, run_in_page):
         in_use = {
             **_IN_USE,
-            "text": {"provider": "custom:phucnp", "model": "qwen3-4b", "mode": "gpu"},
+            "text": {
+                "provider": "custom:home-server",
+                "model": "qwen3-4b",
+                "mode": "gpu",
+            },
         }
 
         (chips,) = run_in_page(_STAGE, _chunk({"in_use": in_use}, _CHIPS))
 
-        assert chips[0][1:3] == ["custom:phucnp", "qwen3-4b · GPU"]
+        assert chips[0][1:3] == ["custom:home-server", "qwen3-4b · GPU"]
 
     def test_each_provider_is_named_as_every_picker_names_it(self, run_in_page):
         """``custom:stubserver`` on a chip read as an id; it reads as its picker label."""
@@ -141,22 +145,45 @@ class TestTheModelsHero:
             "remote::Edge TTS",
         ]
 
-    def test_sound_on_auto_detect_is_titled_auto_detect_and_lists_its_languages(
+    def test_sound_on_auto_detect_shows_its_model_then_the_voice_and_languages(
         self, run_in_page
     ):
-        # One title, never the providers of every language's voice.
-        sound = {"auto": True, "langs": ["ar", "en", "vi"], "own": False}
+        # The provider and model chosen; never the providers of every language's voice.
+        sound = {
+            "provider": "custom:home-server",
+            "model": "kokoro-82m",
+            "mode": "gpu",
+            "voice": "auto_voices",
+            "auto": True,
+            "langs": ["ar", "en", "vi"],
+            "own": True,
+        }
 
         assert _sound_chip(run_in_page, sound) == [
-            "Sound",
-            "Auto-detect",
-            "per language · ar, en, vi",
-            "false",
+            "Sound · set for Smart Notes",
+            "custom:home-server · kokoro-82m · GPU",
+            "Voice: Auto-detect (ar, en, vi)",
+            "true",
+        ]
+
+    def test_omnias_default_on_auto_detect_names_its_provider_alone(self, run_in_page):
+        sound = {
+            "provider": "edge_tts",
+            "model": "",
+            "voice": "auto_voices",
+            "auto": True,
+            "langs": ["en", "vi"],
+            "own": False,
+        }
+
+        assert _sound_chip(run_in_page, sound)[1:3] == [
+            "edge_tts",
+            "Voice: Auto-detect (en, vi)",
         ]
 
     def test_sound_on_one_provider_is_titled_by_it_alone(self, run_in_page):
         sound = {
-            "provider": "custom:phucnp",
+            "provider": "custom:home-server",
             "model": "kokoro-82m",
             "mode": "gpu",
             "own": True,
@@ -164,7 +191,7 @@ class TestTheModelsHero:
 
         assert _sound_chip(run_in_page, sound) == [
             "Sound · set for Smart Notes",
-            "custom:phucnp",
+            "custom:home-server",
             "kokoro-82m · GPU",
             "true",
         ]
@@ -197,7 +224,7 @@ class TestTheModelsHero:
         in_use = {
             "text": {"provider": "gemini", "model": "m", "mode": "", "own": True},
             "image": {"provider": "openai", "model": "", "mode": "gpu", "own": True},
-            "sound": {"auto": True, "langs": [], "own": False},
+            "sound": {"provider": "edge_tts", "auto": True, "langs": [], "own": False},
         }
 
         (chips,) = run_in_page(_STAGE, _chunk({"in_use": in_use}, _CHIPS))

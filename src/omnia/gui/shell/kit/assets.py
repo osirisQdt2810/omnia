@@ -118,6 +118,16 @@ def note_type_list() -> tuple[str, str]:
     )
 
 
+def auto_save() -> str:
+    """The saving as it changes of a page drawn in a pane's frame (``web/auto-save.js``).
+
+    A page that keeps its settings in a page of its own (Memory Stages, Note Maintenance) puts
+    it before its own script: it sends the page's whole edit as it changes, and has the
+    settings window around it say how that went, as it does for every other pane.
+    """
+    return read_asset(__file__, "web", "auto-save.js")
+
+
 def info_marker() -> tuple[str, str]:
     """The ⓘ after a setting's name (``web/info-marker.*``): its sheet, and its script.
 

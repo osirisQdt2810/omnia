@@ -241,7 +241,7 @@ class TestTyped:
     _CASES = [
         ({"value": 0.25, "abs_tol": 1e-6, "also": ["1/4"]}, "0.25", True),
         ({"value": 0.25, "abs_tol": 1e-6, "also": ["1/4"]}, " 0.25 ", True),
-        ({"value": 0.25, "abs_tol": 1e-6, "also": ["1/4"]}, "tensor(0.2500)", True),
+        ({"value": 0.25, "abs_tol": 1e-6, "also": ["1/4"]}, "Fraction(1, 4)", True),
         ({"value": 0.25, "abs_tol": 1e-6, "also": ["1/4"]}, "2.5e-1", True),
         ({"value": 0.25, "abs_tol": 1e-6, "also": ["1/4"]}, "1 / 4", True),
         ({"value": 0.25, "abs_tol": 1e-6, "also": ["1/4"]}, "0.2501", False),
@@ -250,13 +250,13 @@ class TestTyped:
         ({"value": 1000, "rel_tol": 0.05}, "950", True),
         ({"value": 1000, "rel_tol": 0.05}, "1.06e3", False),
         ({"value": 3}, "3.", True),
-        ({"value": 3}, "tensor(3, dtype=int32)", True),
+        ({"value": 3}, "Fraction(3, 1)", True),
         ({"value": 3}, "3.0000001", False),
         ({"value": 0.1}, "1/10", True),
         ({"value": -1}, "1", False),
         ({"value": 2}, "4/0", False),
         ({"value": True}, "True", True),
-        ({"value": True}, "tensor(True)", True),
+        ({"value": 1}, "Fraction(1, 4)", False),
         ({"value": True}, "1", False),
         ({"value": False}, "false", True),
         ({"value": "inf", "also": ["inf", "math.inf"]}, "math.inf", None),
@@ -295,7 +295,7 @@ class TestTyped:
             _side(_QUIZ_FRONT, _TYPED),
             """
             var input = byClass("lq-input")[0];
-            input.value = "tensor(0.2500)";
+            input.value = "Fraction(1, 4)";
             clock += 2500;
             var stopped = false;
             fire(input, "keydown", {key: "Enter", stopPropagation: function () { stopped = true; }});

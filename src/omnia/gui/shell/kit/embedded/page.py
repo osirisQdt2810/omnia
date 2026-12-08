@@ -37,6 +37,11 @@ class FrameHost:
         open_pane: Puts another pane on screen, given its id, and runs a script in the page it
             draws once that page is there (Smart Notes' link to a tab of the AI settings);
             None where the page is a window of its own, which then opens the other window.
+        show_guide_link: Follows a guide link of the page, given the guide page it is read from
+            and the link (Memory Stages' term ``terms.md#stage``): the page it
+            leads to is read over the page's pane, on the tab and heading it names, with the
+            way back to the page, as a guide's own link is; None where the page is a window of
+            its own, which then opens a guide window.
     """
 
     eval_js: Callable[[str], None]
@@ -44,6 +49,7 @@ class FrameHost:
     parent_widget: Callable[[], Any]
     show_guide: Optional[Callable[[str], None]] = None
     open_pane: Optional[Callable[[str, str], None]] = None
+    show_guide_link: Optional[Callable[[str, str], None]] = None
 
 
 class EmbeddedPage(ABC):
@@ -56,9 +62,12 @@ class EmbeddedPage(ABC):
 
     Its document may answer the window through hooks on its own ``window``, each optional:
     ``omniaUnsaved()`` (it holds changes not saved yet: the pane is not left, nor the language
-    switched), and ``omniaPlace()`` / ``omniaRestorePlace(place)`` (where the reader is in it,
+    switched), ``omniaPlace()`` / ``omniaRestorePlace(place)`` (where the reader is in it,
     anything JSON carries: its inner tab, say; a language switch draws the page anew and hands
-    that back once it has loaded). A page without them is only scrolled back.
+    that back once it has loaded) — a page without them is only scrolled back — and, for a page
+    that saves as it changes, ``omniaFlush(then)`` (save what still waits, then call ``then``:
+    before the window closes or the language is switched) and ``omniaRestored()`` (the window's
+    Undo put back what a save of this page replaced: draw it anew from what is stored).
 
     Attributes:
         follows_feature: Whether the page shows what its running feature computes (Cultivation's

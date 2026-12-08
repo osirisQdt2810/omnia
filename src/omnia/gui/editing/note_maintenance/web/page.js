@@ -8,9 +8,12 @@
  * own rules), a field option a dropdown of THAT note type's fields, a field map two columns of
  * them.
  *
- * A note type's tasks, their order and their options are one setup: the page keeps a Save bar.
- * Save sends what the learner did (`save`) and Python writes it and draws the page anew; Revert
- * draws it anew from what is stored. Whether anything changed is Python's call.
+ * It saves as it changes, like every other pane (gui/shell/kit/web/auto-save.js): a pick, a tick
+ * or a move at once, a number or a word once the typing pauses. A note type's tasks, their order
+ * and their options are one setup, so each save sends the page's whole edit (`save`) and Python
+ * merges it onto what is stored. The settings window's toast says what was saved and offers
+ * Undo, which has this page drawn anew from what is stored (`omniaRestored` → `revert`).
+ * Whether anything changed is Python's call.
  */
 (function () {
   const P = window.__NM;
@@ -39,6 +42,11 @@
     "Add every note type a maintenance run should cover — each keeps its own tasks and its own fields, and one run maintains them all. Select a note type to configure it.",
     "Thêm mọi note type mà một lần dọn dẹp cần xử lý — mỗi note type giữ tác vụ và field riêng, và một lần chạy dọn hết. Chọn một note type để thiết lập nó."
   )));
+  // How a save went, in a window of its own; in the settings window its toast and callout say it.
+  const status = el("p", "nm-status");
+  status.setAttribute("role", "status");
+  status.hidden = true;
+  root.appendChild(status);
   const columns = el("section", "nm-columns");
   const listCard = el("div", "nm-card");
   const editorCard = el("div", "nm-card nm-editor-card");
@@ -49,18 +57,6 @@
     "Run it from the Browser: select the notes, right-click → 🧹 Omnia · Maintain Notes… — you review every change before anything is written.",
     "Chạy từ Browser: chọn các note, chuột phải → 🧹 Omnia · Dọn dẹp note… — bạn xem lại mọi thay đổi trước khi có gì được ghi."
   )));
-
-  const bar = el("footer", "nm-bar");
-  const status = el("span", "nm-status");
-  status.setAttribute("role", "status");
-  const revert = el("button", "nm-btn", t("Revert", "Hoàn lại"));
-  revert.type = "button";
-  const save = el("button", "nm-btn nm-btn-primary", t("Save", "Lưu"));
-  save.type = "button";
-  bar.appendChild(status);
-  bar.appendChild(revert);
-  bar.appendChild(save);
-  root.appendChild(bar);
 
   // --- the note types --------------------------------------------------------------------
   // Each note type opened so far: its editor (built once, kept while the page lives).
@@ -87,10 +83,11 @@
       ),
     },
     onSelect: showEditor,
-    onChange: function () { changed(); },
+    // In a moment rather than at once: an added note type's tasks are on their way, and go with
+    // it (listing one with no settings of its own carries over the tasks it is shown with).
+    onChange: function () { saver.later(); },
   });
   listCard.appendChild(noteTypes.node);
-  const initialChosen = JSON.stringify(noteTypes.ordered());
 
   /**
    * Show `name`'s tasks (asking Python for them the first time), or say none is selected.
@@ -158,7 +155,7 @@
       tick.type = "checkbox";
       tick.checked = task.enabled;
       tick.setAttribute("aria-label", task.name);
-      tick.addEventListener("change", changed);
+      tick.addEventListener("change", function () { saver.now(); });
       return {task: task, tick: tick, form: optionsForm(task)};
     });
     let selected = 0;
@@ -190,7 +187,7 @@
       tasks.splice(target, 0, moved);
       selected = target;
       draw();
-      changed();
+      saver.now();
     }
     up.addEventListener("click", function () { move(-1); });
     down.addEventListener("click", function () { move(1); });
@@ -251,7 +248,7 @@
       box.type = "checkbox";
       box.checked = !!option.value;
       box.setAttribute("aria-label", option.label);
-      box.addEventListener("change", changed);
+      box.addEventListener("change", function () { saver.now(); });
       return {node: box, read: function () { return box.checked; }};
     }
     if (option.control === "segmented" || option.control === "dropdown") {
@@ -273,7 +270,11 @@
       box.step = String(option.step || 1);
       box.value = String(option.value);
       box.setAttribute("aria-label", option.label);
-      box.addEventListener("input", changed);
+      // Read as it is typed, so the box holds the last number in it (see below).
+      box.addEventListener("input", function () {
+        read();
+        saver.later();
+      });
       wrap.appendChild(box);
       if (option.unit) { wrap.appendChild(el("span", "nm-unit", option.unit)); }
       // What the box stands for: the last number typed in it, kept to its range. An emptied
@@ -290,10 +291,11 @@
         if (!isNaN(value)) { held = bounded(value); }
         return held === undefined ? null : held;
       };
+      // Leaving the box saves at once what was typed in it.
       box.addEventListener("blur", function () {
         const value = read();
         box.value = value === null ? "" : String(value);
-        changed();
+        saver.flush();
       });
       return {node: wrap, read: read};
     }
@@ -301,7 +303,8 @@
     text.type = "text";
     text.value = option.value === null || option.value === undefined ? "" : String(option.value);
     text.setAttribute("aria-label", option.label);
-    text.addEventListener("input", changed);
+    text.addEventListener("input", function () { saver.later(); });
+    text.addEventListener("blur", function () { saver.flush(); });
     return {node: text, read: function () { return text.value; }};
   }
 
@@ -321,7 +324,7 @@
       pick.appendChild(option);
     });
     pick.value = value;
-    pick.addEventListener("change", changed);
+    pick.addEventListener("change", function () { saver.now(); });
     return pick;
   }
 
@@ -358,7 +361,7 @@
       drop.addEventListener("click", function () {
         pairs.splice(pairs.indexOf(pair), 1);
         rows.removeChild(row);
-        changed();
+        saver.now();
       });
       row.appendChild(from);
       row.appendChild(to);
@@ -369,7 +372,7 @@
     option.rows.forEach(function (pair) { addRow(pair.source, pair.target); });
     const add = el("button", "nm-btn", t("Add field", "Thêm field"));
     add.type = "button";
-    add.addEventListener("click", function () { addRow("", ""); changed(); });
+    add.addEventListener("click", function () { addRow("", ""); saver.now(); });
     node.appendChild(add);
     return {node: node, read: function () {
       const map = {};
@@ -381,74 +384,61 @@
   }
 
   // --- saving ----------------------------------------------------------------------------
-  /** @return {!Object} What the learner did, as Save sends it. */
+  /** @return {!Object} What the learner did, as each save sends it. */
   function edit() {
     const opened = {};
     Object.keys(editors).forEach(function (name) { opened[name] = editors[name].read(); });
     return {chosen: noteTypes.ordered(), noteTypes: opened};
   }
 
-  /** @return {boolean} Whether anything differs from what the page opened on. */
-  function isDirty() {
-    if (JSON.stringify(noteTypes.ordered()) !== initialChosen) { return true; }
-    return Object.keys(editors).some(function (name) {
-      return JSON.stringify(editors[name].read()) !== editors[name].initial;
+  /**
+   * What the toast says a save changed: the note type's name when it was one, else "Saved".
+   * @param {!Object} before The edit as it was last kept.
+   * @param {!Object} after The edit saved.
+   * @return {string}
+   */
+  function summary(before, after) {
+    const names = [];
+    after.chosen.concat(before.chosen).forEach(function (name) {
+      const moved = (before.chosen.indexOf(name) < 0) !== (after.chosen.indexOf(name) < 0);
+      if (moved && names.indexOf(name) < 0) { names.push(name); }
     });
-  }
-
-  // Whether the bar says Saved: the page a save drew says so until anything else is said.
-  let saidSaved = false;
-
-  function changed() {
-    const dirty = isDirty();
-    root.setAttribute("data-dirty", String(dirty));
-    status.textContent = dirty ? t("Unsaved changes", "Có thay đổi chưa lưu") : "";
-    status.className = "nm-status";
-    saidSaved = false;
-    save.disabled = !dirty;
-    revert.disabled = !dirty;
-  }
-
-  function doSave() {
-    save.disabled = true;
-    // The note type on screen goes with it: the page a save draws shows it again.
-    send("save", {edit: edit(), note_type: noteTypes.selected() || ""}, function (res) {
-      if (res && res.error) {
-        status.textContent = res.error;
-        status.className = "nm-status nm-status-error";
+    Object.keys(after.noteTypes).forEach(function (name) {
+      const was = name in before.noteTypes ?
+        JSON.stringify(before.noteTypes[name]) : editors[name].initial;
+      if (was !== JSON.stringify(after.noteTypes[name]) && names.indexOf(name) < 0) {
+        names.push(name);
       }
-      // Saved, the page is drawn anew and says so itself (P.saved).
-      save.disabled = !isDirty();
     });
+    return names.length === 1 ?
+      t("{setting} — saved", "{setting} — đã lưu", {setting: names[0]}) :
+      t("Saved", "Đã lưu");
   }
 
-  save.addEventListener("click", doSave);
-  // Revert names the note type on screen: the page is drawn again, as stored, on it.
-  revert.addEventListener("click", function () {
-    send("revert", {note_type: noteTypes.selected() || ""}, null);
+  const saver = omniaAutoSave({
+    read: edit,
+    send: function (data, done) { send("save", {edit: data}, done); },
+    summary: summary,
+    status: status,
   });
+
   document.addEventListener("keydown", function (ev) {
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key).toLowerCase() === "s") {
       ev.preventDefault();
-      if (isDirty()) { doSave(); }
+      saver.flush();
     }
   });
 
-  // Drawn anew by a save or a revert: on the note type that was on screen (P.shown), the first
-  // one only when it is no longer in the list.
+  // Drawn anew after an Undo: on the note type that was on screen (P.shown), the first one only
+  // when it is no longer in the list.
   const listed = noteTypes.ordered();
   noteTypes.select(listed.indexOf(P.shown) >= 0 ? P.shown : (listed.length ? listed[0] : null));
-  changed();
-  // Drawn anew by a save: said here, in the document that stays on screen.
-  if (P.saved) {
-    status.textContent = t("Saved", "Đã lưu");
-    saidSaved = true;
-  }
-  // Its pane left and opened again (gui/shell/kit/embedded `shown`): a Saved said before is old news.
-  window.__nmShownAgain = function () {
-    if (saidSaved) { changed(); }
+  // Asked by the settings window before it closes or switches the language: what still waits
+  // to be saved is saved, then `then` runs.
+  window.omniaFlush = saver.flush;
+  // The settings window's Undo put back what a save of this page replaced: drawn anew from what
+  // is stored, on the note type on screen.
+  window.omniaRestored = function () {
+    send("revert", {note_type: noteTypes.selected() || ""}, null);
   };
-  // Asked by the settings window before a language switch, which would draw this page anew
-  // from what is stored (gui/shell/settings 06-embed).
-  window.omniaUnsaved = isDirty;
 })();

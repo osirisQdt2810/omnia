@@ -5,7 +5,10 @@ Two ways answer (ADR-070): :class:`~.one_call.WorkflowTurn`, one model call over
 retrieved first (ADR-047…069), and :class:`~.agentic.AgentTurn`, a tool-calling agent over a
 small pack. Both end the same way, here: the model's text parsed and audited against every source
 it was shown, and one :class:`~..reply.Final` that names who answered and with what; a failed
-model is ``OFFLINE``, a Stop is ``CANCELLED``.
+model is ``OFFLINE``, a Stop is ``CANCELLED``. A model that wrote nothing, or only its thinking
+(a ``<think>`` block cut at its budget, a reasoning stream that ended with no text), failed too
+(ADR-081): it is ``OFFLINE`` with :data:`WROTE_NOTHING`, never "the guides don't say" — a model
+with nothing to say writes ``NO_ANSWER``.
 
 Pure: no ``aqt``/``anki``.
 """
@@ -37,10 +40,15 @@ from omnia.core.intelligence.assistant.reply import (
 )
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
-from omnia.core.language.i18n import message_of
+from omnia.core.language.i18n import Text, message_of
 
 #: Sections offered when there is no answer.
 SUGGESTIONS = 3
+#: Why a model that wrote no answer failed (shown as the reply's detail).
+WROTE_NOTHING = Text(
+    "The model wrote no answer: it spent its whole reply thinking, or stopped early.",
+    "Model không viết câu trả lời: nó dùng hết lượt trả lời để suy nghĩ, hoặc dừng sớm.",
+)
 
 
 @dataclass(frozen=True)
@@ -168,6 +176,15 @@ class AnswerTurn(ABC):
             detail=message_of(error),
         )
         return cls._final(reply, request, grounded)
+
+    def _empty(self, raw: str) -> bool:
+        """Whether the model wrote nothing an answer could be read from (its thinking aside)."""
+        return not self._parser.visible(raw).strip()
+
+    @classmethod
+    def _wrote_nothing(cls, request: TurnRequest, grounded: Grounded) -> Final:
+        """The model wrote no answer: a model failure (ADR-081), said so."""
+        return cls._offline(request, grounded, ProviderError(WROTE_NOTHING))
 
     @classmethod
     def _cancelled(cls, request: TurnRequest, grounded: Grounded) -> Final:

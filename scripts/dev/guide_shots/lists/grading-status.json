@@ -9,7 +9,10 @@
     }
   ],
   "enable": ["auto_flip", "typed_accuracy", "overdue_guard"],
-  "config": {"auto_flip": {"delay_question_seconds": 30.0, "delay_answer_seconds": 30.0}},
+  "config": {
+    "auto_flip": {"delay_question_seconds": 30.0, "delay_answer_seconds": 30.0},
+    "overdue_guard": {"trust_measured_from": 0.85}
+  },
   "shots": [
     {
       "id": "01-tab",

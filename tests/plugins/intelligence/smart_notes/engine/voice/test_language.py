@@ -55,7 +55,7 @@ class _Hub:
 
     def sound_choice(self):
         # Smart Notes' Sound row on Auto-detect, as before the row existed.
-        return AIChoice(AUTO_VOICES)
+        return AIChoice(voice=AUTO_VOICES)
 
     def resolve_auto_voice(self, lang: str, *, reason: str = ""):
         if lang not in self._auto_voices:
@@ -276,7 +276,7 @@ class TestAnExplicitLanguageCostsNothing:
         class _Hub:
             def sound_choice(self):
                 # Smart Notes' Sound row on Auto-detect, as before the row existed.
-                return AIChoice(AUTO_VOICES)
+                return AIChoice(voice=AUTO_VOICES)
 
             def resolve_auto_voice(self, lang, *, reason=""):
                 picked["lang"], picked["reason"] = lang, reason
@@ -329,7 +329,7 @@ class TestHowFastAFieldSpeaks:
 
             def sound_choice(self):
                 # Smart Notes' Sound row on Auto-detect, as before the row existed.
-                return AIChoice(AUTO_VOICES)
+                return AIChoice(voice=AUTO_VOICES)
 
             def resolve_auto_voice(self, lang, *, reason=""):
                 return "google_translate", ""

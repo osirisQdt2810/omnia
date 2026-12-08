@@ -1,7 +1,9 @@
 """Random voice (<Language>): one of a provider's curated voices, picked stably per note.
 
-A sound field's ``voice`` already holds two kinds of value: ``""`` (Auto-detect through
-``[tts.auto_voices]``) and a bare voice id (pinned). This module owns the third,
+A sound field's ``voice`` already holds three kinds of value: ``""`` (Auto-detect through
+``[tts.auto_voices]`` on a field naming a provider; Smart Notes' Sound choice on one left on
+"(inherit)"), ``AUTO_VOICES`` (Auto-detect, on any field) and a bare voice id (pinned). This
+module owns the fourth,
 ``"random:<lang>"`` — ``<lang>`` an ISO 639-1 code — which means "speak each note with one of
 the row provider's curated ``<lang>`` voices". The value lives in the EXISTING ``voice`` key
 on purpose (ADR-010): a new key would be dropped by an older dialog that rebuilds the row, and
@@ -46,6 +48,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar
 
+from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.intelligence.providers.tts import LANGUAGES, TTSVoice, voices_for
 from omnia.core.language.i18n import t, tr
 from omnia.core.language.notes.text import strip_markup
@@ -208,7 +211,9 @@ class RandomVoiceResolver:
     ) -> SmartNotesFieldRule:
         """Auto-detect with the choice's language (or the rule's own, when it names none)."""
         self._warn_once(key, reason)
-        update = {"voice": "", "language": choice.lang or rule.language}
+        # AUTO_VOICES, not "": on a field left on "(inherit)" a blank voice is Smart Notes'
+        # Sound choice, which may be one voice rather than Auto-detect.
+        update = {"voice": AUTO_VOICES, "language": choice.lang or rule.language}
         auto_detect: SmartNotesFieldRule = rule.copy(update=update)
         return auto_detect
 

@@ -78,11 +78,21 @@ class WorkflowTurn(AnswerTurn):
         except _StoppedError:
             yield self._cancelled(request, grounded)
             return
+        if self._empty(draft.raw):
+            logger.warning(
+                "assistant: the model wrote no answer (%d chars, all thinking), usage=%s",
+                len(draft.raw),
+                usage,
+            )
+            yield self._wrote_nothing(request, grounded)
+            return
         reply = self._audited(draft.raw, request, grounded.ledger, grounded)
         logger.info(
-            "assistant: reply %s, %d chars, %d citations, trimmed=%s, usage=%s",
+            "assistant: reply %s, %d chars (%d written), %d citations, trimmed=%s, "
+            "usage=%s",
             reply.kind.value,
             len(reply.markdown),
+            len(draft.raw),
             len(reply.citations),
             reply.trimmed,
             usage,

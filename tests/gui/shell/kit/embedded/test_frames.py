@@ -71,6 +71,13 @@ class TestTheBridge:
         # An array made in another document fails this one's `instanceof Array`.
         assert "JSON.parse(JSON.stringify(res))" in with_bridge("<head></head>", "p")
 
+    def test_a_page_that_saves_as_it_changes_can_tell_the_window(self):
+        page = with_bridge("<head></head>", "word_mastery")
+
+        assert "window.omniaHost" in page
+        assert "parent.omniaEmbed.saved(id, summary, note)" in page
+        assert "parent.omniaEmbed.refused(id, reason)" in page
+
 
 class TestOpening:
     def test_a_page_is_built_the_first_time_and_kept(self):
@@ -311,3 +318,27 @@ class TestShownAgain:
         frames._pages["smart_notes"].host.open_pane("settings:AI", "x();")
 
         assert opened == [("settings:AI", "x();")]
+
+    def test_the_host_follows_a_guide_link_over_its_own_pane(self):
+        followed: list = []
+        frames = EmbeddedFrames(
+            {"word_mastery": _Page},
+            eval_js=lambda js: None,
+            parent_widget=lambda: None,
+            show_guide_link=lambda *args: followed.append(args),
+        )
+        frames.open("word_mastery")
+
+        frames._pages["word_mastery"].host.show_guide_link(
+            "memory-stages/README.md", "../glossary/README.md#stage"
+        )
+
+        assert followed == [
+            ("word_mastery", "memory-stages/README.md", "../glossary/README.md#stage")
+        ]
+
+    def test_without_a_window_to_follow_it_the_host_says_so(self):
+        frames = _frames(**{"word_mastery": _Page})
+        frames.open("word_mastery")
+
+        assert frames._pages["word_mastery"].host.show_guide_link is None

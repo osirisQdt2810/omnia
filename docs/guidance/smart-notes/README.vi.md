@@ -23,13 +23,15 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
    - để **[Nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp)** và **Model** ở *[(kế thừa)](../glossary/README.vi.md#kế-thừa)* để dùng model riêng của Smart Notes (**Đổi**, cạnh
      **Model mà các field này dùng**: **Văn bản**, **Hình ảnh** và **Âm thanh**) hoặc Mặc định của
      Omnia; dòng âm thanh chọn **Nhà cung cấp**, rồi **Model**, rồi **Giọng**, với mọi nhà cung cấp.
-   - dòng âm thanh ở *(kế thừa)* với **Giọng** là *Tự nhận diện* đọc bằng model **Âm thanh**: Mặc định
-     của Omnia, một nhà cung cấp cùng model và giọng của nó, hoặc **Tự nhận diện (theo ngôn ngữ)**, giọng
-     đặt cho từng ngôn ngữ trong *Cài đặt: AI* → **Âm thanh** (có khi đã có ngôn ngữ được đặt giọng).
-     Khi bạn chưa chọn, nó là *Tự nhận diện*.
+   - **Giọng** của dòng âm thanh có thể là **Tự nhận diện (theo ngôn ngữ)**: mỗi note được đọc bằng
+     giọng đặt cho ngôn ngữ của nó trong *Cài đặt: AI* → **Âm thanh** → **Chọn giọng…**. Ở dòng có
+     **Nhà cung cấp** là *(kế thừa)*, **Giọng** có *(kế thừa)* và **Tự nhận diện (theo ngôn ngữ)**;
+     *(kế thừa)* đọc bằng model **Âm thanh**, một nhà cung cấp cùng model và giọng của nó, và giọng
+     đó cũng có thể là **Tự nhận diện** (có khi đã có ngôn ngữ được đặt giọng). Khi bạn chưa chọn,
+     nó là Mặc định của Omnia với giọng **Tự nhận diện**.
    - Chưa biết viết gì? **✨ Auto-prompt** soạn sẵn các prompt.
 
-   ![Bảng Field: Definition, Example, Example audio và Picture, mỗi dòng có Tạo, Kiểu và Prompt](images/02-fields.vi.png)
+   ![Bảng Field cuộn sang phải: Kiểu, Prompt, Nhà cung cấp và Model của mỗi dòng, và Giọng của dòng âm thanh](images/02-fields.vi.png)
 
 4. **Lưu.** *Có thay đổi chưa lưu* hiện cạnh **Lưu** cho tới khi bạn lưu (`Ctrl+S`, `⌘S` trên macOS).
 5. **Thêm một note.** Trong cửa sổ Add của Anki, gõ `resilient` vào **Word** rồi bấm **✨** (hoặc
@@ -72,7 +74,7 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 | Mọi [field](../glossary/README.vi.md#field) của một lần chạy hàng loạt đều lỗi | Kiểm tra [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) bằng **Chạy thử** trong *Cài đặt: AI*. |
 | Một field bị chặn | Thông báo nêu field mà prompt của nó đọc. Điền field đó trước. |
 | Lưu bị từ chối: "Có chỗ {{ }} bị hỏng" | Một `{{` chưa được đóng, hoặc không có tên field. Sửa lại dấu ngoặc. |
-| Audio đọc mọi ngôn ngữ bằng một giọng | **Đổi** → **Âm thanh** → **Tự nhận diện (theo ngôn ngữ)**, hoặc chọn **Giọng** của dòng đó. |
+| Audio đọc mọi ngôn ngữ bằng một giọng | Đặt **Giọng** của dòng đó là **Tự nhận diện (theo ngôn ngữ)**, hoặc **Đổi** → **Âm thanh** → một model → **Tự nhận diện**. |
 | Audio lỗi với `403 … billing` | Bật thanh toán cho `google_cloud`, hoặc đổi dòng đó sang `edge_tts`. |
 | Field ảnh lỗi nhưng văn bản vẫn chạy | Nhà cung cấp không có model ảnh. Đặt **Model ảnh** trên thẻ của nó ở **🔑 Key**. |
 | Tạo lại mà vẫn giữ giá trị cũ | Tick **Ghi đè**, hoặc bật **Tạo lại khi chạy hàng loạt**; kiểm tra **Khi ghi đè, thay thế**. |

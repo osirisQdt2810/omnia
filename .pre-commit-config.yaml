@@ -8,6 +8,11 @@
 # src/omnia/vendor/ path is kept for safety.)
 exclude: '^(vendor/|src/omnia/vendor/|references/)'
 
+# The private-denylist hook also reads the commit message: `pre-commit install` sets up both.
+# Every other hook runs at the pre-commit stage only.
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
 repos:
   # General hygiene + config validators (end-of-file-fixer is intentionally NOT used).
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -53,3 +58,21 @@ repos:
   # would block every commit), so run it manually / in CI while typing is added gradually:
   #     mypy src/omnia
 
+  # Private words (archive/private-denylist.txt, git-ignored, on the maintainer's machines only)
+  # must not reach a public commit: neither a line the staged diff adds nor the message. Without
+  # the list (CI, a fresh clone) it passes. tests/architecture/test_no_private_data.py is the
+  # tracked half of the guard.
+  - repo: local
+    hooks:
+      - id: private-denylist
+        name: private words (staged lines)
+        entry: python3 -m scripts.dev.private_denylist
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: private-denylist-message
+        name: private words (commit message)
+        entry: python3 -m scripts.dev.private_denylist
+        language: system
+        stages: [commit-msg]

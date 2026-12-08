@@ -77,9 +77,10 @@ _REFUSALS: dict[str, Text] = {
         "The server did not accept this key.", "Server không nhận key này."
     ),
     "forbidden": Text(
-        "This key can only use the server: paste an admin key to install or remove its "
-        "models.",
-        "Key này chỉ dùng được server: hãy dán một admin key để cài hoặc gỡ model của nó.",
+        "This key can use installed models only: paste a key that can download and remove "
+        "models into API key.",
+        "Key này chỉ dùng được các model đã cài: hãy dán vào API key một key được phép tải về "
+        "và gỡ model.",
     ),
     "locked": Text(
         "Too many wrong keys: the server waits a moment before it listens again.",

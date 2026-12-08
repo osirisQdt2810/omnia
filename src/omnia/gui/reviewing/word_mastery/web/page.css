@@ -1,6 +1,6 @@
 /* Memory Stages' settings page (page.js): note types beside their card templates' roles
-   and answer overlay, the thresholds in titled sections below, an explanation panel on the
-   right, and a Save bar at the foot. Drawn on Omnia's design tokens (prepended by
+   and answer overlay, the thresholds in titled sections below, and an explanation panel on the
+   right; it saves as it changes. Drawn on Omnia's design tokens (prepended by
    gui/shell/kit/assets.with_tokens), in Memory Stages' hue (data-hue on the page). */
 .ms-page { padding: 18px 20px 0; display: flex; flex-direction: column; gap: 14px; }
 /* Drawn in Memory Stages' pane of the settings window (gui/shell/kit/embedded): the pane's header names it
@@ -87,7 +87,6 @@ select:disabled { opacity: .5; }
 }
 .ms-btn:hover { background: var(--surface-2); }
 .ms-btn:disabled { opacity: .45; cursor: default; }
-.ms-btn-primary, .ms-btn-primary:hover { color: var(--on-accent); background: var(--accent); border-color: transparent; }
 .ms-btn:focus-visible, .ms-link:focus-visible, select:focus-visible, input:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
@@ -109,24 +108,9 @@ select:disabled { opacity: .5; }
 .ms-md code { font-family: var(--mono); font-size: .92em; }
 .ms-md .omnia-guide-link { color: var(--accent-text); }
 
-/* Asking before a setup that looks wrong is saved. */
-.ms-confirm {
-  padding: 12px 14px; border-radius: var(--r-group); border: 1px solid rgba(var(--warn-rgb), .45);
-  background: rgba(var(--warn-rgb), .08);
-}
-.ms-confirm[hidden] { display: none; }
-.ms-confirm-title { margin: 0 0 4px; font-size: var(--t-body); }
-.ms-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
-
-/* The Save bar: at the foot of the page, always in reach. */
-.ms-bar {
-  position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 8px;
-  margin: 0 -20px; padding: 10px 20px; background: var(--canvas);
-  border-top: 1px solid var(--hairline);
-}
-.omnia-embedded .ms-bar { margin: 0; padding: 10px 0; }
-.ms-status { flex: 1; min-width: 0; font-size: var(--t-help); color: var(--fg-muted); }
-.ms-status-error { color: var(--danger); }
+/* How a save went, in a window of its own (in the settings window, its toast and callout). */
+.ms-status { margin: 6px 0 0; font-size: var(--t-help); color: var(--fg-muted); }
+.ms-status[hidden] { display: none; }
 
 @media (max-width: 860px) {
   .ms-types, .ms-thresholds, .ms-editor-row { grid-template-columns: minmax(0, 1fr); }

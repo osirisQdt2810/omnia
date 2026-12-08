@@ -2,13 +2,16 @@
 
 The page (:mod:`.page`) shows the note types Memory Stages manages, each with its card templates'
 roles, the question formats they can show and its answer overlay, the thresholds grouped into
-titled sections, and an explanation for every setting and term. This module decides all of it:
+titled sections, and an explanation for every setting (its terms are entries of Memory Stages'
+terms page and the shared glossary, which the page opens in the guide viewer). This module decides
+all of it:
 
 * what the page draws (:meth:`MemoryStagesForm.payload`, :meth:`MemoryStagesForm.note_type`),
   in the learner's units (85 %, 12 s) and Omnia's language;
 * what a note type's setup check finds on the page's current edit (:meth:`~MemoryStagesForm.checks`);
-* what Save writes (:meth:`MemoryStagesForm.save`), after the same check, asking first when a
-  note type the learner added or changed looks wrong.
+* what a save writes (:meth:`MemoryStagesForm.save`; the page saves each change as it is made),
+  after the same check: a note type the learner added or changed whose setup cannot work is not
+  saved, and one that only looks wrong is saved with the warning said.
 
 What it must never do (CONVENTIONS Part 2): rebuild the stored map from what this build knows. It
 reads the RAW section and merges each edit onto the stored entry
@@ -28,7 +31,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Optional
 
 from omnia.core.components.config.schema import schema_from_model
@@ -41,8 +44,9 @@ from omnia.gui.reviewing.word_mastery.fields import (
     Unit,
 )
 from omnia.gui.reviewing.word_mastery.help import (
+    FORMATS_TERM,
     SETTING_SCHEME,
-    TERM_SCHEME,
+    TERMS_PAGE,
     HelpBook,
     HelpText,
 )
@@ -82,15 +86,11 @@ COLUMNS = (("stages", "format"), ("relations", "grading", "templates"))
 MODES = ((MODE_TYPE, "mode_type"), (MODE_SAY, "mode_say"))
 
 
-#: The glossary page's kind in a ``help`` request (the other two are the link schemes).
-GLOSSARY = "glossary"
-
-
 class MemoryStagesForm:
     """Memory Stages' settings as one page edits them, read from what is stored now.
 
     Args:
-        repo: The ``ConfigRepository`` (read now; written on :meth:`save`).
+        repo: The ``ConfigRepository`` (read now; written by :meth:`save`).
         inspector: Reads the collection, and runs a note type's setup check.
         book: The explanations; the shipped ones by default.
     """
@@ -119,11 +119,12 @@ class MemoryStagesForm:
 
         Returns:
             ``{"language", "ui", "roles", "rolesHtml", "formats", "modes", "noteTypes",
-            "sections", "columns"}``: the page's words; each role (its key, words and whether a
-            card type with it gets the overlay unless switched); the roles' explanation; every
-            question format; the answer modes; the note types (the collection's, the chosen
-            ones, those it lacks); and the thresholds' sections, each row in the learner's
-            units.
+            "sections", "columns", "overlayLabels", "terms"}``: the page's words; each role
+            (its key, words and whether a card type with it gets the overlay unless switched);
+            the roles' explanation; every question format; the answer modes; the note types
+            (the collection's, the chosen ones, those it lacks); the thresholds' sections, each
+            row in the learner's units; the overlay rows' names; and the term links of the
+            Terms button and the formats row (``page``, ``formats``).
         """
         text = self._book.text(language)
         ui = text.ui
@@ -154,6 +155,7 @@ class MemoryStagesForm:
                 key: text.settings[key].label
                 for key in (OVERLAY, ANSWER_MODE, OVERLAY_TEMPLATES)
             },
+            "terms": {"page": TERMS_PAGE, "formats": FORMATS_TERM},
         }
 
     def chosen_on_open(self) -> list[str]:
@@ -267,26 +269,23 @@ class MemoryStagesForm:
     def help(
         self, kind: str, target: str, language: str, shown: Any = None
     ) -> dict[str, Any]:
-        """A setting's, a term's or the glossary's page, as HTML, or ``{}`` for none.
+        """A setting's page, as HTML, or ``{}`` for none.
+
+        A term is not explained here: its link opens its guide page (``guide-link``).
 
         Args:
-            kind: ``setting``, ``term`` or ``glossary``.
-            target: The setting key or term id ("" for the glossary).
+            kind: ``setting`` (the link scheme the page read off the setting's name).
+            target: The setting key.
             language: The language to read it in.
             shown: The setting's value on the page now (its learner's units), for the line
                 under the title: now, default, and how it is stored.
         """
         text = self._book.text(language)
-        if kind == SETTING_SCHEME and target in text.settings:
-            markdown = self._book.setting_markdown(
-                target, language, self._facts(target, text, shown)
-            )
-        elif kind == TERM_SCHEME and target in text.glossary:
-            markdown = self._book.term_markdown(target, language)
-        elif kind == GLOSSARY:
-            markdown = self._book.glossary_markdown(language)
-        else:
+        if kind != SETTING_SCHEME or target not in text.settings:
             return {}
+        markdown = self._book.setting_markdown(
+            target, language, self._facts(target, text, shown)
+        )
         return {"kind": kind, "target": target, "html": GuideMarkdown().html(markdown)}
 
     def _facts(self, key: str, text: HelpText, shown: Any) -> str:
@@ -307,23 +306,32 @@ class MemoryStagesForm:
             current=current, default=default, key=key, stored=json.dumps(value)
         )
 
-    # --- what Save writes ----------------------------------------------------------------
+    # --- what a save writes -------------------------------------------------------------
     def save(
-        self, posted: Mapping[str, Any], language: str, *, force: bool = False
+        self,
+        posted: Mapping[str, Any],
+        language: str,
+        *,
+        before_write: Optional[Callable[[Mapping[str, Any]], None]] = None,
     ) -> dict[str, Any]:
         """Check the edit, then write the thresholds and the note-type map back.
+
+        The page sends its whole edit with each change, so the values that belong together (a
+        note type's roles, formats and overlay) are judged and written as one.
 
         Args:
             posted: The page's edit: ``{"chosen": [note type], "thresholds": {key: shown
                 value}, "noteTypes": {note type: its editor's state}}``, the latter only for
                 the note types the page opened.
             language: The language anything said back is in.
-            force: Save even when the check found a problem (the learner pressed Save anyway).
+            before_write: Called with the values about to be written, just before they are
+                (the settings window remembers what they replace, for its Undo).
 
         Returns:
-            ``{"saved": True}``; ``{"confirm": {...}}`` when a note type added or changed here
-            looks wrong (nothing is written; the page asks, and posts again with ``force``); or
-            ``{"error": message}`` when nothing could be written.
+            ``{"saved": True, "warning": str}`` (``warning`` says what looks wrong in a note
+            type added or changed here, "" for nothing); or ``{"error": message}`` when
+            nothing was written: a note type added or changed here cannot work as set up, the
+            settings model refused a value, or the write failed.
         """
         text = self._book.text(language)
         chosen = self._chosen(posted.get("chosen"))
@@ -333,10 +341,16 @@ class MemoryStagesForm:
             for name, state in (states.items() if isinstance(states, Mapping) else ())
             if name in self._names and isinstance(state, Mapping)
         }
-        if not force:
-            confirm = self._confirmation(chosen, edits, text)
-            if confirm:
-                return {"confirm": confirm}
+        found = self._edited_findings(chosen, edits, text)
+        blocking = [line for line, warning in found if warning.blocks]
+        if blocking:
+            return {
+                "error": t(
+                    "Not saved — {problems}",
+                    "Chưa lưu — {problems}",
+                    problems=" ".join(blocking),
+                )
+            }
         values = self._thresholds(posted.get("thresholds"))
         values["note_types"] = self._note_types(chosen, edits)
         rejected = self._repo.section_rejects(PLUGIN_ID, values)
@@ -348,6 +362,8 @@ class MemoryStagesForm:
                     reason=rejected,
                 )
             }
+        if before_write is not None:
+            before_write(values)
         try:
             self._repo.update_section(PLUGIN_ID, values)
         # Broad at the UI boundary: what a failed write raises depends on the storage backend,
@@ -361,7 +377,17 @@ class MemoryStagesForm:
                     error=message_of(exc),
                 )
             }
-        return {"saved": True}
+        lines = [line for line, _warning in found]
+        warning = (
+            t(
+                "Saved, but it looks wrong — {problems}",
+                "Đã lưu, nhưng có vẻ chưa ổn — {problems}",
+                problems=" ".join(lines),
+            )
+            if lines
+            else ""
+        )
+        return {"saved": True, "warning": warning}
 
     def _chosen(self, posted: Any) -> list[str]:
         """The note types the page lists now: names it may list, once each."""
@@ -435,45 +461,32 @@ class MemoryStagesForm:
             current = overlay.merge_onto(current, name, enabled=name in ticked_names)
         return current.raw()
 
-    def _confirmation(
+    def _edited_findings(
         self,
         chosen: Sequence[str],
         edits: Mapping[str, NoteTypeEdit],
         text: HelpText,
-    ) -> dict[str, Any]:
-        """What to ask before saving, or ``{}`` to save at once.
+    ) -> list[tuple[str, SetupWarning]]:
+        """What the check finds in the note types added or changed since the last save.
 
-        A note type added or changed in this session blocks the save on a problem; the problems
-        of the others (unchanged since they were last saved) are listed below them for
-        information, and never stop a save on their own.
+        Each finding with its line (``"<note type>: <sentence>"``). The note types the learner
+        left as they were stored are not judged here: their problems are the stored ones, shown
+        in their own check, and never stop a save of something else.
         """
         present = set(self._in_collection)
         opened = set(self.chosen_on_open())
-        edited = {
+        edited = [
             name
-            for name in chosen
-            if name not in opened or (name in edits and not edits[name].is_untouched)
-        }
-        found = [
-            (name, warning)
             for name in self._names
-            if name in present and name in chosen
+            if name in chosen
+            and name in present
+            and (name not in opened or (name in edits and not edits[name].is_untouched))
+        ]
+        return [
+            (f"{name}: {warning.text(text.ui)}", warning)
+            for name in edited
             for warning in self._found(name, edits.get(name))
         ]
-        ui = text.ui
-        blocking = [f"{n}: {w.text(ui)}" for n, w in found if n in edited]
-        if not blocking:
-            return {}
-        others = [f"{n}: {w.text(ui)}" for n, w in found if n not in edited]
-        return {
-            "title": ui["save_check_title"],
-            "intro": ui["save_check_intro"],
-            "lines": blocking,
-            "othersTitle": ui["save_check_others"] if others else "",
-            "others": others,
-            "saveAnyway": ui["save_anyway"],
-            "goBack": ui["go_back"],
-        }
 
     def _section_payload(self, text: HelpText, section_id: str) -> dict[str, Any]:
         """One titled section of thresholds, each row as the page draws it."""

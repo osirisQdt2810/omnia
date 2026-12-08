@@ -27,7 +27,9 @@ You add your first key, try it, and give one feature a model of its own.
      [installed](../glossary/README.md#installed-model) on it for that mode. A mode the server cannot run is greyed out with its reason. A
      cloud service has no **Mode**.
    - On **Sound** it is always **Provider**, then **Model**, then **Voice**, for every provider: a
-     cloud service with one voice model shows that one model.
+     cloud service with one voice model shows that one model. The **Voice** can be **Auto-detect**:
+     each text is read in the voice you set for its language under **Auto-detect voices** →
+     **Choose voices…** (offered once a language has a voice).
    - They are saved together: press **Save** in the bar under them (or **Revert**).
 
    ![Text tab: Omnia’s default, a Provider, a Model and its Mode](images/03-default.png)
@@ -43,7 +45,7 @@ You add your first key, try it, and give one feature a model of its own.
    - An omnia-infer endpoint asks **CPU** or **GPU** first, then lists the models installed for
      that mode.
    - Each model says **CPU** or **GPU** and its size, and warns when it would be slow.
-   - For a sound, the model opens its voices: pick one (or the model's own voice).
+   - For a sound, the model opens its voices: pick one, the model's own voice, or **Auto-detect**.
    - The button then reads like `<your endpoint> · <model> · GPU`.
 
    ![Phrase Check: the Model menu, an endpoint, then GPU and its models](images/05-cascade.png)
@@ -109,7 +111,7 @@ Speech starts with no provider chosen: pick one the first time, same as any othe
 | "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Native runtimes**. |
 | A feature's **Model** reads **[Omnia’s default](../glossary/README.md#omnias-default)** though you picked another | What you picked is no longer set up on this computer (a removed endpoint, an engine Omnia no longer has). Pick another, or add it under **🔑 Keys**. |
 | A feature fails on one computer only | That computer has no key for the provider chosen. Add it there, or pick **Omnia’s default**. |
-| A model list says "Ask this server's admin to install one" | Your key may only use that server: its admin installs models there. |
+| A model list says "Ask this server's admin to install one" | The server lets your key use installed models only: its admin installs models there. |
 | "This endpoint has not installed …" | The model was removed from that endpoint: pick another one, or install it again on its card. |
 | **GPU** is greyed out in a model list | That server cannot use a GPU; hover it for the reason. Pick **CPU**. |
 | In the speech playground, every word is plain | That engine reports no confidence per word; an omnia-infer endpoint does. |

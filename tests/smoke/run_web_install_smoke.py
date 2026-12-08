@@ -136,12 +136,14 @@ def main() -> int:
 
     # A path with the shapes that break naive rendering: a backslash run on Windows, a space.
     folder = (
-        r"C:\Users\PC\AppData\Roaming\Anki2\addons21\omnia\user_files\clippers\web_clipper"
+        r"C:\Users\learner\AppData\Roaming\Anki2\addons21\omnia\user_files\clippers\web_clipper"
         if platform.startswith("win")
         else str(Path.home() / "Library/Application Support/Anki2/clippers/web_clipper")
     )
     page = tmp / "omnia-finish-install.html"
-    page.write_text(install_page.render_install_page(folder, "moreh.com.vn"), "utf-8")
+    page.write_text(
+        install_page.render_install_page(folder, "work.example.com"), "utf-8"
+    )
 
     port = 9612
     argv = [
@@ -212,7 +214,7 @@ def main() -> int:
     )
     check(
         "5. the profile it opened in is named",
-        "moreh.com.vn" in (js("document.body.innerText") or ""),
+        "work.example.com" in (js("document.body.innerText") or ""),
     )
     check(
         "6. the script parsed (no broken escape)",

@@ -168,12 +168,13 @@ class SmartNotesPlugin(FeaturePlugin):
     def legacy_ai_choices(
         cls, section: Mapping[str, Any], active: Mapping[str, str]
     ) -> dict[str, AIChoice]:
-        """Sound: Auto-detect, what a sound field on "(inherit)" spoke with before it had a choice.
+        """Sound: Omnia's default with the Auto-detect voice, what a sound field on "(inherit)"
+        spoke with before it had a choice.
 
         Translated on read, never written (ADR-024): a Sound choice the learner stores, Omnia's
         default included, outranks it.
         """
-        return {"tts": AIChoice(AUTO_VOICES)}
+        return {"tts": AIChoice(voice=AUTO_VOICES)}
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None

@@ -187,7 +187,7 @@ class TestTheNoteTypeList:
             "en",
         )
 
-        assert answer == {"saved": True}
+        assert answer == {"saved": True, "warning": ""}
         assert _stored(repo) == stored
 
     def test_removing_a_note_type_disables_it_and_keeps_its_roles(self, repo):
@@ -200,14 +200,14 @@ class TestTheNoteTypeList:
     def test_adding_a_disabled_note_type_back_only_re_enables_it(self, repo):
         form, _ = _form(repo, {"Vocab": {**_ROLES, "enabled": False}}, ["Vocab"])
 
-        form.save({"chosen": ["Vocab"]}, "en", force=True)
+        form.save({"chosen": ["Vocab"]}, "en")
 
         assert _stored(repo) == {"Vocab": dict(_ROLES)}
 
     def test_adding_a_new_note_type_writes_its_offered_roles(self, repo):
         form, _ = _form(repo, {}, ["Vocab", "Basic"])
 
-        form.save({"chosen": ["Basic"]}, "en", force=True)
+        form.save({"chosen": ["Basic"]}, "en")
 
         assert _stored(repo) == {
             "Basic": {
@@ -239,9 +239,7 @@ class TestAnEditedNoteType:
         state = _state(form, "Vocab")
         state["roles"]["Synonyms"] = "core"
 
-        form.save(
-            {"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en", force=True
-        )
+        form.save({"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en")
 
         assert _stored(repo)["Vocab"] == {
             **_ROLES,
@@ -255,9 +253,7 @@ class TestAnEditedNoteType:
         state = _state(form, "Vocab")
         state["formats"] = ["choice"]
 
-        form.save(
-            {"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en", force=True
-        )
+        form.save({"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en")
 
         assert _stored(repo)["Vocab"]["formats"] == ["choice", "from_the_future"]
 
@@ -293,9 +289,7 @@ class TestTheAnswerOverlay:
         state = _state(form, "Vocab")
         state["overlay"].update(mode="say", cue_field="Cue", group_field="Front")
 
-        form.save(
-            {"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en", force=True
-        )
+        form.save({"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en")
 
         entry = _stored(repo)["Vocab"]
         assert (entry["answer_mode"], entry["cue_field"], entry["group_field"]) == (
@@ -310,9 +304,7 @@ class TestTheAnswerOverlay:
         state["overlayTemplates"] = {"Typing": False, "Synonyms": True}
         state["clicked"] = ["Typing"]
 
-        form.save(
-            {"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en", force=True
-        )
+        form.save({"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en")
 
         assert _stored(repo)["Vocab"]["overlay_templates"] == {"Typing": False}
 
@@ -321,9 +313,7 @@ class TestTheAnswerOverlay:
         state = _state(form, "Vocab")
         state["overlay"]["switch"] = False
 
-        form.save(
-            {"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en", force=True
-        )
+        form.save({"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en")
 
         assert _stored(repo)["Vocab"]["overlay"] is False
 
@@ -388,7 +378,11 @@ class TestTheThresholds:
 
 
 class TestTheCheckBeforeSaving:
-    """Save asks first only for note types added or changed on the page."""
+    """A save judges only the note types added or changed since the last one.
+
+    A setup that cannot work is not saved and says why; one that only looks wrong is saved, and
+    says what looks wrong.
+    """
 
     _ENTRY = {"enabled": True, "core_templates": ["Typing"], "truth_templates": []}
 
@@ -404,28 +398,34 @@ class TestTheCheckBeforeSaving:
     def test_problems_of_untouched_note_types_do_not_stop_the_save(self, repo):
         form = self._form(repo, {"Vocab": ["no_main"]})
 
-        assert form.save({"chosen": ["Vocab", "Verbs"]}, "en") == {"saved": True}
+        assert form.save({"chosen": ["Vocab", "Verbs"]}, "en") == {
+            "saved": True,
+            "warning": "",
+        }
 
-    def test_an_added_note_type_that_looks_wrong_is_asked_about_first(self, repo):
+    def test_an_added_note_type_that_cannot_work_is_not_saved_and_says_why(self, repo):
         form = self._form(repo, {"Basic": ["no_main"], "Vocab": ["no_main"]})
 
         answer = form.save({"chosen": ["Vocab", "Verbs", "Basic"]}, "en")
 
-        confirm = answer["confirm"]
-        assert confirm["lines"] == [
-            "Basic: No card type is Truth or Core, so the note's strength has nothing "
-            "to be read from."
-        ]
-        assert confirm["others"] and confirm["others"][0].startswith("Vocab: ")
-        assert (confirm["saveAnyway"], confirm["goBack"]) == ("Save anyway", "Go back")
-        assert "Basic" not in _stored(repo)  # nothing written yet
+        assert answer == {
+            "error": "Not saved — Basic: No card type is Truth or Core, so the note's "
+            "strength has nothing to be read from."
+        }
+        assert "Basic" not in _stored(repo)  # nothing written
 
-    def test_save_anyway_writes(self, repo):
-        form = self._form(repo, {"Basic": ["no_main"]})
+    def test_an_added_note_type_that_only_looks_wrong_is_saved_with_the_warning(
+        self, repo
+    ):
+        form = self._form(repo, {"Basic": ["overlay_cloze"], "Vocab": ["no_main"]})
 
-        answer = form.save({"chosen": ["Vocab", "Verbs", "Basic"]}, "en", force=True)
+        answer = form.save({"chosen": ["Vocab", "Verbs", "Basic"]}, "en")
 
-        assert answer == {"saved": True} and "Basic" in _stored(repo)
+        assert answer["saved"] is True and "Basic" in _stored(repo)
+        assert answer["warning"].startswith("Saved, but it looks wrong — Basic: ")
+        assert (
+            "Vocab" not in answer["warning"]
+        )  # untouched: its problem is not judged here
 
     def test_a_changed_note_type_counts_as_edited(self, repo):
         form = self._form(repo, {"Verbs": ["no_main"]})
@@ -441,7 +441,29 @@ class TestTheCheckBeforeSaving:
             "en",
         )
 
-        assert [line.split(":")[0] for line in answer["confirm"]["lines"]] == ["Verbs"]
+        assert answer["error"].startswith("Not saved — Verbs: ")
+
+    def test_the_values_are_handed_over_just_before_they_are_written(self, repo):
+        form = self._form(repo, {})
+        handed: list = []
+
+        def before_write(values):
+            handed.append((dict(values), dict(_stored(repo))))
+
+        form.save({"chosen": ["Vocab"]}, "en", before_write=before_write)
+
+        values, stored_then = handed[0]
+        assert values["note_types"]["Verbs"]["enabled"] is False
+        assert stored_then["Verbs"]["enabled"] is True  # not written yet
+        assert _stored(repo)["Verbs"]["enabled"] is False
+
+    def test_a_refused_save_hands_nothing_over(self, repo):
+        form = self._form(repo, {"Basic": ["no_main"]})
+        handed: list = []
+
+        form.save({"chosen": ["Basic"]}, "en", before_write=handed.append)
+
+        assert handed == []
 
 
 class TestTheExplanations:
@@ -455,20 +477,35 @@ class TestTheExplanations:
             "Now: 90 %" in page["html"] and "usage_retrievability = 0.9" in page["html"]
         )
 
-    def test_a_term_and_the_glossary_have_pages(self, repo):
+    def test_a_settings_terms_link_to_their_guide_pages(self, repo):
         form, _ = _form(repo, {}, [])
 
-        term = form.help("term", "stability", "en")
-        glossary = form.help("glossary", "", "en")
+        page = form.help("setting", "usage_stability_days", "en")["html"]
 
-        assert 'data-href="term:retrievability"' in term["html"]
-        assert 'data-href="term:stability"' in glossary["html"]
+        assert (
+            'data-href="../glossary/README.md#fsrs-stability-and-retrievability"'
+            in page
+        )
+        assert 'data-href="terms.md#stage"' in page
+        assert "term:" not in page
 
-    def test_an_unknown_page_is_none(self, repo):
+    def test_there_are_no_term_or_glossary_pages_of_its_own(self, repo):
         form, _ = _form(repo, {}, [])
 
-        assert form.help("term", "nope", "en") == {}
+        assert form.help("term", "stability", "en") == {}
+        assert form.help("glossary", "", "en") == {}
+        assert form.help("setting", "nope", "en") == {}
         assert form.help("javascript", "x", "en") == {}
+
+    def test_the_page_is_told_where_its_terms_are(self, repo):
+        form, _ = _form(repo, {}, [])
+
+        links = form.payload("en")["terms"]
+
+        assert links == {
+            "page": "terms.md",
+            "formats": "terms.md#formats-these-cards-can-show",
+        }
 
     def test_the_vietnamese_page_is_in_vietnamese(self, repo):
         form, _ = _form(repo, {}, [])

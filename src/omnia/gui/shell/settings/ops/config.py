@@ -203,9 +203,14 @@ class ConfigOps:
     def on_undo_config(self, _data: dict[str, Any]) -> dict[str, Any]:
         """Take the last save back: write what its keys held before it, and re-apply.
 
+        The last save may have been made by a page drawn in a feature's pane (Memory Stages,
+        Note Maintenance), which remembered what it replaced in the same place: its page is
+        drawn anew by the window, so no form payload is sent for it.
+
         Returns:
             ``{"id": …, "payload": …}`` — the feature's settings as stored now, so the page
-            redraws its form — or ``{"error": ...}``.
+            redraws its form; ``{"id": …}`` for a feature whose pane draws a page of its own;
+            or ``{"error": ...}``.
         """
         before = self._window._undo.take()
         if not before:
@@ -231,6 +236,8 @@ class ConfigOps:
         problem = self.write(plugin, values)
         if problem:
             return problem
+        if self._window._frames.has(plugin.id):
+            return {"id": plugin.id}
         return {"id": plugin.id, "payload": self.panel_payload(plugin)}
 
     def write(self, plugin: Component, values: dict[str, Any]) -> dict[str, Any]:

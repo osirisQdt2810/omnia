@@ -8,9 +8,10 @@ offline. No picture can then depend on, or reveal, a real server.
 
 The canned server is an omnia-infer 0.8 that runs each model in a mode of its own (ADR-067): two
 text models and two speech models supported, one of each installed, the text model loaded on
-the GPU now. Its install job is the shot's ``server_job`` fake: ``idle`` (no job),
-``fetching`` (a download part-way) or ``done``; a model downloaded from the card starts a
-fetch, and a removal is done at once.
+the GPU now, and a third text model whose runtime is not prepared yet. Its job is the shot's
+``server_job`` fake: ``idle`` (no job), ``fetching`` (a download part-way), ``done``, or
+``preparing`` (the second text model's runtime part-way, as Native runtimes → Models shows it);
+a model downloaded from the card starts a fetch, and a removal is done at once.
 """
 
 from __future__ import annotations
@@ -25,12 +26,14 @@ from typing import Any, Optional
 _DISK = {"weights_mib": 1560, "envs_mib": 1400, "free_mib": 51200}
 
 
-def _mode(weights: str, size: int, loaded: bool = False) -> dict[str, Any]:
+def _mode(
+    weights: str, size: int, loaded: bool = False, env: str = "prepared"
+) -> dict[str, Any]:
     return {
         "availability": "available",
-        "env": "prepared",
+        "env": env,
         "env_mib": 150,
-        "supported": True,
+        "supported": env == "prepared",
         "installed": weights == "present",
         "weights": weights,
         "weights_mib": size,
@@ -39,7 +42,13 @@ def _mode(weights: str, size: int, loaded: bool = False) -> dict[str, Any]:
 
 
 def _model(
-    model_id: str, kind: str, name: str, size: int, present: bool, on_gpu: bool = False
+    model_id: str,
+    kind: str,
+    name: str,
+    size: int,
+    present: bool,
+    on_gpu: bool = False,
+    env: str = "prepared",
 ) -> dict:
     weights = "present" if present else "absent"
     return {
@@ -49,8 +58,8 @@ def _model(
         "licence": "Apache-2.0",
         "size_mib": size,
         "modes": {
-            "cpu": _mode(weights, size),
-            "gpu": _mode(weights, size, loaded=on_gpu),
+            "cpu": _mode(weights, size, env=env),
+            "gpu": _mode(weights, size, loaded=on_gpu, env=env),
         },
         "language": "multi" if kind == "stt" else "",
         "installed_mib": size if present else 0,
@@ -58,10 +67,11 @@ def _model(
 
 
 #: ``GET /admin/models``: what the canned server supports; one of each kind installed, the
-#: text model loaded on the GPU now.
+#: text model loaded on the GPU now; Gemma's runtime is not prepared (no endpoint lists it).
 MODELS: list[dict[str, Any]] = [
     _model("qwen2.5-1.5b-instruct", "text", "Qwen2.5 1.5B Instruct", 1100, True, True),
     _model("llama-3.2-3b-instruct", "text", "Llama 3.2 3B Instruct", 2000, False),
+    _model("gemma-2-2b-it", "text", "Gemma 2 2B", 1600, False, env="not_prepared"),
     _model("whisper-small", "stt", "Whisper small", 460, True),
     _model("whisper-medium", "stt", "Whisper medium", 1530, False),
 ]
@@ -98,6 +108,13 @@ JOBS: dict[str, Optional[dict[str, Any]]] = {
         "target": "llama-3.2-3b-instruct",
         "state": "done",
         "percent": 100.0,
+    },
+    "preparing": {
+        "id": "job-3",
+        "kind": "prepare",
+        "target": "llama-3.2-3b-instruct",
+        "state": "running",
+        "percent": 42.0,
     },
 }
 #: What a removal answers: done at once, with what it freed.
@@ -158,6 +175,17 @@ class CannedServer:
             raise urllib.error.URLError("no network while a guide picture is taken")
         return json.dumps(body).encode("utf-8")
 
+    def models(self) -> list[dict[str, Any]]:
+        """:data:`MODELS`, the runtime a ``preparing`` job works on shown preparing."""
+        models = deepcopy(MODELS)
+        job = JOBS[self._job]
+        if job is not None and job["kind"] == "prepare":
+            for model in models:
+                if model["id"] == job["target"]:
+                    for state in model["modes"].values():
+                        state.update(env="preparing", supported=False, job_id=job["id"])
+        return models
+
     def answer(self, method: str, path: str, data: Optional[bytes] = None) -> Any:
         """What the canned server answers ``method path``; None for anything it is not."""
         job = JOBS[self._job]
@@ -166,7 +194,7 @@ class CannedServer:
         if path.endswith("/admin/machine"):
             return deepcopy(MACHINE)
         if path.endswith("/admin/models") and method == "GET":
-            return {"models": deepcopy(MODELS), "disk": dict(_DISK), "can_manage": True}
+            return {"models": self.models(), "disk": dict(_DISK), "can_manage": True}
         if path.endswith("/fetch") and method == "POST":
             self._job = "fetching"
             return deepcopy(JOBS["fetching"])
@@ -187,6 +215,10 @@ class CannedServer:
         if path.endswith("/v1/models") and method == "GET":
             return {
                 "object": "list",
-                "data": [{"id": m["id"], "object": "model"} for m in MODELS],
+                "data": [
+                    {"id": m["id"], "object": "model"}
+                    for m in MODELS
+                    if any(mode["supported"] for mode in m["modes"].values())
+                ],
             }
         return None

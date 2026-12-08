@@ -11,6 +11,7 @@ from omnia.plugins.reviewing.auto_flip.timing.delays import effective_delays
 from omnia.plugins.reviewing.word_mastery.overlay.builder import OverlaySpec
 from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
+    BLOCKING,
     AutoFlipDecks,
     NoteTypeModel,
     SetupChecks,
@@ -113,6 +114,29 @@ class TestRelationCards:
         model = NoteTypeModel("P", _FIELDS, (shown, synonym))
         roles = NoteTypeRoles.of(core=[shown.name], relation=[synonym.name], truth=[])
         assert _checks(model=model, roles=roles).relation_cards() == []
+
+    def test_a_back_revealing_another_field_is_a_real_relation_card(self):
+        shown = TemplateFront(
+            "Phrasal → Meaning", "{{Phrasal}}", "{{FrontSide}}<hr>{{Meaning}}"
+        )
+        synonym = TemplateFront(
+            "Synonyms", "{{Phrasal}}: same meaning?", "{{FrontSide}} {{Family}}"
+        )
+        model = NoteTypeModel("P", _FIELDS, (shown, synonym))
+        roles = NoteTypeRoles.of(core=[shown.name], relation=[synonym.name], truth=[])
+        assert _checks(model=model, roles=roles).relation_cards() == []
+
+    def test_a_back_revealing_what_the_main_back_does_is_still_the_main_question(self):
+        shown = TemplateFront(
+            "Phrasal → Meaning", "{{Phrasal}}", "{{FrontSide}}<hr>{{Meaning}}"
+        )
+        again = TemplateFront("Again", "{{Phrasal}}?", "{{Meaning}}")
+        model = NoteTypeModel("P", _FIELDS, (shown, again))
+        roles = NoteTypeRoles.of(core=[shown.name], relation=[again.name], truth=[])
+        warnings = _checks(model=model, roles=roles).relation_cards()
+        assert warnings == [
+            SetupWarning.of("relation_main", template="Again", main=shown.name)
+        ]
 
     def test_a_relation_card_not_using_the_answer_is_fine(self):
         assert _checks().relation_cards() == []
@@ -396,3 +420,26 @@ class TestWarningText:
         assert {f"warn_{w.code}" for w in samples} == {
             key for key in ui if key.startswith("warn_")
         }
+
+
+class TestWhatBlocksASave:
+    """A setup that cannot work as written is not saved; one that only looks wrong is."""
+
+    def test_every_blocking_code_is_one_a_check_says(self):
+        ui = HelpBook.shipped().text("en").ui
+
+        assert {f"warn_{code}" for code in BLOCKING} <= set(ui)
+
+    @pytest.mark.parametrize(
+        ("code", "blocks"),
+        [
+            ("no_main", True),
+            ("answer_missing", True),
+            ("group_is_distinct", True),
+            ("cue_is_answer", False),
+            ("answer_empty", False),
+            ("spoken_auto_flip", False),
+        ],
+    )
+    def test_a_warning_says_whether_it_blocks(self, code, blocks):
+        assert SetupWarning.of(code).blocks is blocks

@@ -60,7 +60,7 @@ Bạn học một thẻ luyện nói:
 - **Thẻ gõ** không bao giờ được Voice Answer chấm: lời bạn nói được điền vào ô, và Typing Accuracy
   chấm nó.
 - **Memory Stages** đến sau: câu nói cued bạn tự đánh dấu sẽ thay điểm này. Trên thẻ quá
-  hạn, Overdue Guard chỉ giữ điểm theo [độ bao phủ](../glossary/README.vi.md#độ-bao-phủ) từ [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) của nó. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
+  hạn, Overdue Guard chỉ giữ điểm theo [độ bao phủ](terms.vi.md#độ-bao-phủ) từ [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) của nó. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
 - **Không có cụm từ khóa** thì không chấm gì. Câu trả lời tiếng Nhật, tiếng Trung hay tiếng Thái
   không có điểm.
 - **Bản ghi âm được gửi tới nhà cung cấp nhận dạng giọng nói bạn chọn:** dịch vụ trên mạng, hoặc
@@ -94,3 +94,5 @@ Bạn học một thẻ luyện nói:
 - *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt.
 - *Tools → Omnia* → ⚙ **Cài đặt: AI** → **Giọng nói**: model giọng nói [mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia); **🔑 Key**: các [endpoint](../glossary/README.vi.md#endpoint) và model của chúng.
 - Trong màn hình ôn: `Ctrl+Shift+R`, hoặc nút 🎤 sau **Edit**.
+- [Thuật ngữ của Voice Answer](terms.vi.md): các từ chỉ nó dùng; các từ dùng chung nằm trong
+  [bảng thuật ngữ](../glossary/README.vi.md).

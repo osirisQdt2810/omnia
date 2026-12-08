@@ -90,6 +90,11 @@ class ReviewerSurface:
     def framing(self, crop: Crop) -> Framing:
         """The main window, its reviewer area, the card, the bar, or one element."""
         mw = self._mw
+        # Anki dims the card to 30% when an operation (a Memory Stages sweep) lands while the
+        # main window lacks the focus, and undims it at the next focus. Offscreen it never has
+        # the focus; a learner's window does, and never shows the dimmed card.
+        mw.fade_in_webview()
+        pump(100)
         pages = [self._card, self._bar]
         area = mw.form.centralwidget
         if crop.region is Region.WINDOW:

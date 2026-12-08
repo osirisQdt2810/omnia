@@ -183,19 +183,17 @@ class TestFindingThisMachinesAddresses:
         monkeypatch.setattr(
             reachability,
             "_socket_factory",
-            self._routed(
-                {"100.100.100.100": "100.126.254.35", "8.8.8.8": "192.168.0.101"}
-            ),
+            self._routed({"100.100.100.100": "100.64.0.10", "8.8.8.8": "192.0.2.40"}),
         )
 
-        assert reachability.local_addresses() == ["100.126.254.35", "192.168.0.101"]
+        assert reachability.local_addresses() == ["100.64.0.10", "192.0.2.40"]
 
     def test_a_machine_with_no_mesh_still_reports_its_default_route(self, monkeypatch):
         monkeypatch.setattr(
-            reachability, "_socket_factory", self._routed({"8.8.8.8": "192.168.0.101"})
+            reachability, "_socket_factory", self._routed({"8.8.8.8": "192.0.2.40"})
         )
 
-        assert reachability.local_addresses() == ["192.168.0.101"]
+        assert reachability.local_addresses() == ["192.0.2.40"]
 
     def test_the_same_address_on_two_probes_is_reported_once(self, monkeypatch):
         monkeypatch.setattr(
@@ -222,12 +220,12 @@ class TestFindingThisMachinesAddresses:
             reachability,
             "_socket_factory",
             self._routed(
-                {"100.100.100.100": "100.126.254.35", "8.8.8.8": "192.168.0.101"},
+                {"100.100.100.100": "100.64.0.10", "8.8.8.8": "192.0.2.40"},
                 families={socket.AF_INET},
             ),
         )
 
-        assert reachability.local_addresses() == ["100.126.254.35", "192.168.0.101"]
+        assert reachability.local_addresses() == ["100.64.0.10", "192.0.2.40"]
 
     def test_no_name_lookup_happens(self, monkeypatch):
         # The point of the whole approach: resolving the host name is the call that answers the
@@ -238,7 +236,7 @@ class TestFindingThisMachinesAddresses:
         monkeypatch.setattr(reachability.socket, "getaddrinfo", _forbidden)
         monkeypatch.setattr(reachability.socket, "gethostname", _forbidden)
         monkeypatch.setattr(
-            reachability, "_socket_factory", self._routed({"8.8.8.8": "192.168.0.101"})
+            reachability, "_socket_factory", self._routed({"8.8.8.8": "192.0.2.40"})
         )
 
-        assert reachability.local_addresses() == ["192.168.0.101"]
+        assert reachability.local_addresses() == ["192.0.2.40"]

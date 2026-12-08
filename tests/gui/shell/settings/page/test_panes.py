@@ -131,6 +131,20 @@ class TestThePanes:
         ) in pane
         assert "omnia-configure" not in pane
 
+    def test_a_page_of_its_own_has_the_callout_a_refused_change_is_said_in(self):
+        pane = _pane(
+            _panes(
+                feature(
+                    "word_mastery", name="Memory Stages", custom=True, embedded=True
+                )
+            ),
+            "word_mastery",
+        )
+
+        callout = pane.index("omnia-pane-refused")
+        assert callout < pane.index('<iframe class="omnia-embed-frame"')
+        assert 'role="alert" hidden>' in pane[callout:]
+
     def test_nothing_to_set_is_said(self):
         pane = _pane(_panes(feature("a")), "a")
 

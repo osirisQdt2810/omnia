@@ -17,8 +17,7 @@ name: CI
 on:
   push:
     branches: [main]
-  # A rebuild of the current main without a new commit. release.yml keys off this workflow
-  # finishing, so a dispatch here re-runs the suite AND republishes.
+  # A re-run of the suite on the current main without a new commit.
   workflow_dispatch:
 
 concurrency:

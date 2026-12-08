@@ -77,8 +77,12 @@ def _catalog() -> dict:
     }
 
 
-def _page_script(catalog: dict, defaults: dict) -> str:
-    account = {"models": {"text": [], "image": [], "sound": []}, "defaults": defaults}
+def _page_script(catalog: dict, defaults: dict, auto_voices: dict | None = None) -> str:
+    account = {
+        "models": {"text": [], "image": [], "sound": []},
+        "defaults": defaults,
+        "auto_voices": auto_voices or {},
+    }
     page = build_ai_settings_html(
         dark=False, catalog=catalog, tab="text", account=account
     )
@@ -446,3 +450,85 @@ class TestTheSoundDefaultOfAProviderWhoseVoicesNameAModel:
         )
 
         assert state == {"models": ["gpt-4o-mini-tts"], "shown": "gpt-4o-mini-tts"}
+
+
+class TestAutoDetectIsADefaultVoice:
+    """Omnia's default Sound voice may be Auto-detect: a voice under the model, never a
+    provider."""
+
+    _AUTO_VOICES = {
+        "vi": "edge_tts:vi-VN-HoaiMyNeural",
+        "en": "edge_tts:en-US-AriaNeural",
+        "ja": ":no-provider",
+    }
+
+    @classmethod
+    def _script(cls, sound: dict, auto_voices: dict | None = None) -> str:
+        catalog = _catalog()
+        catalog["auto_voice"] = {
+            "value": "auto_voices",
+            "label": "Auto-detect (per language)",
+        }
+        catalog["model_source_labels"] = {
+            **catalog["model_source_labels"],
+            "voice_auto": "Auto-detect (per language)",
+            "voice_auto_langs": "Auto-detect ({langs})",
+        }
+        defaults = {**_DEFAULTS, "sound": sound}
+        return _page_script(
+            catalog,
+            defaults,
+            cls._AUTO_VOICES if auto_voices is None else auto_voices,
+        )
+
+    def test_it_is_offered_as_a_voice_never_as_a_provider(self, run_in_page):
+        script = self._script(_DEFAULTS["sound"])
+        (state,) = _run(
+            run_in_page,
+            script,
+            "tab('sound'); window.__snVoicesRefreshed({voices: {}});"
+            "out.push({providers: offered(0), voices: offered(2)});",
+        )
+        assert "Auto-detect" not in " ".join(state["providers"])
+        assert state["voices"] == [
+            "(model’s own voice)",
+            "Auto-detect (en, vi)",
+            "Aria (en-US)",
+        ]
+
+    def test_with_no_language_mapped_it_is_not_offered(self, run_in_page):
+        script = self._script(_DEFAULTS["sound"], auto_voices={})
+        (voices,) = _run(
+            run_in_page,
+            script,
+            "tab('sound'); window.__snVoicesRefreshed({voices: {}});"
+            "out.push(offered(2));",
+        )
+        assert voices == ["(model’s own voice)", "Aria (en-US)"]
+
+    def test_a_saved_auto_detect_voice_is_shown_and_picking_it_saves_it(
+        self, run_in_page
+    ):
+        saved = self._script(
+            {"provider": "edge_tts", "model": "", "voice": "auto_voices"}
+        )
+        (shown,) = _run(run_in_page, saved, "tab('sound'); out.push(picked());")
+        assert shown == ["Edge TTS", "(default)", "Auto-detect (en, vi)"]
+
+        script = self._script(_DEFAULTS["sound"])
+        (sent_,) = _run(
+            run_in_page,
+            script,
+            "tab('sound'); const sel = box().querySelectorAll('select')[2];"
+            "sel.value = 'auto_voices'; fire(sel, 'change');"
+            "fire(box().querySelector('.sn-savebar-save'), 'click');"
+            "out.push(sent('set_default_model').map(function (e) { return e.data; }));",
+        )
+        assert sent_ == [
+            {
+                "kind": "sound",
+                "provider": "edge_tts",
+                "model": "",
+                "voice": "auto_voices",
+            }
+        ]

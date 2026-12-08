@@ -17,7 +17,7 @@ way).
 
 Modules:
 
-- ``base``: TTS provider interface (adapted from vio-ai's ``BaseTTSProvider``).
+- ``base``: TTS provider interface.
 - ``registry``: The TTS binding of the generic provider registry.
 - ``speed``: How fast the generated voice speaks, and what each engine calls that.
 - ``voice_cache``: Cache of fetched TTS voices (the Refresh result), behind a swappable backend.

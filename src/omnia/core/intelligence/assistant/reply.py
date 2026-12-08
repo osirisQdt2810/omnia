@@ -63,12 +63,15 @@ class Citation:
         text: What the model read, for a source that is not a guide page (code, a card
             template, a note, a deck's numbers): its chip opens exactly this (``""`` for a
             guide).
+        passage: The id of the passage the model read (``""`` for the facts and the
+            collection facts): a follow-up shows the passages the last answer cited again.
     """
 
     marker: str
     ref: SourceRef
     language: str
     text: str = ""
+    passage: str = ""
 
 
 @dataclass(frozen=True)

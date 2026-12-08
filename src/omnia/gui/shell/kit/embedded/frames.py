@@ -12,6 +12,11 @@ stay its own. Two things a frame cannot do for itself are done here:
 * **Its pushes.** A page's controllers push results it cannot receive through a callback
   (``eval_js``); here they are run inside its frame (``window.omniaEmbed.run``), where its hooks
   are.
+* **What it says to the window.** A page that saves as it changes (``kit/web/auto-save.js``) has
+  the window say how a save went, as it does for every other pane: the bridge gives it
+  ``window.omniaHost``, whose ``saved(summary, note)`` shows the toast with Undo (and ``note``,
+  a warning, in the callout under the pane's header) and ``refused(reason)`` says in that
+  callout why a change was not kept.
 
 A page is built the first time its pane opens and kept until the window closes or the settings
 page is drawn anew, so leaving a pane and coming back finds it as it was left.
@@ -58,8 +63,8 @@ PageFactory = Callable[[FrameHost], Union[EmbeddedPage, Declined]]
 
 #: The first thing a framed document runs. Its ``pycmd`` is the settings page's relay, with the
 #: answer copied into the frame's own objects: an object made in another document fails that
-#: document's ``instanceof Array``. The class lets a page drop what its pane's header already
-#: shows (its own title).
+#: document's ``instanceof Array``. ``omniaHost`` is how it tells the window a save was kept or
+#: refused. The class lets a page drop what its pane's header already shows (its own title).
 _BRIDGE = (
     "<script>(function () {{"
     "var id = {pane};"
@@ -68,6 +73,10 @@ _BRIDGE = (
     "return parent.omniaEmbed.send(id, message, cb ? function (res) {{"
     "cb(res === null || res === undefined ? res : JSON.parse(JSON.stringify(res)));"
     "}} : null);"
+    "}};"
+    "window.omniaHost = {{"
+    "saved: function (summary, note) {{ parent.omniaEmbed.saved(id, summary, note); }},"
+    "refused: function (reason) {{ parent.omniaEmbed.refused(id, reason); }}"
     "}};"
     "}})();</script>"
 )
@@ -93,6 +102,8 @@ class EmbeddedFrames:
         parent_widget: The settings window, to parent a page's native dialogs on.
         show_guide: Puts a feature's guide on screen in the settings window, by plugin id.
         open_pane: Puts another pane on screen, with a script for the page it draws.
+        show_guide_link: Reads the guide page a framed page's link leads to over that page's
+            pane: ``(pane id, the guide page the link is read from, the link)``.
     """
 
     def __init__(
@@ -103,12 +114,14 @@ class EmbeddedFrames:
         parent_widget: Callable[[], Any],
         show_guide: Optional[Callable[[str], None]] = None,
         open_pane: Optional[Callable[[str, str], None]] = None,
+        show_guide_link: Optional[Callable[[str, str, str], None]] = None,
     ) -> None:
         self._factories = dict(factories)
         self._eval_js = eval_js
         self._parent_widget = parent_widget
         self._show_guide = show_guide
         self._open_pane = open_pane
+        self._show_guide_link = show_guide_link
         self._pages: dict[str, EmbeddedPage] = {}
         #: The panes whose page comes and goes with its feature: one that declared it, or one
         #: whose factory declined to build it because its feature was off.
@@ -224,10 +237,16 @@ class EmbeddedFrames:
                 logger.exception("settings: closing the %s page failed", pane_id)
 
     def _host(self, pane_id: str) -> FrameHost:
+        follow = self._show_guide_link
         return FrameHost(
             eval_js=lambda js: self.run(pane_id, js),
             set_html=lambda html: self.redraw(pane_id, html),
             parent_widget=self._parent_widget,
             show_guide=self._show_guide,
             open_pane=self._open_pane,
+            show_guide_link=(
+                (lambda path, href: follow(pane_id, path, href))
+                if follow is not None
+                else None
+            ),
         )

@@ -226,7 +226,7 @@ class TestWebInstall:
         """
         from omnia.plugins.intelligence.smart_notes.clippers import chrome as browser
 
-        fixed = browser.ChromeProfile(directory="Profile 1", name="phuc")
+        fixed = browser.ChromeProfile(directory="Profile 1", name="personal")
         monkeypatch.setattr(browser, "preferred_profile", lambda *a, **k: fixed)
         monkeypatch.setattr(browser, "chrome_profiles", lambda *a, **k: [fixed])
 
@@ -298,7 +298,7 @@ class TestWebInstall:
         monkeypatch.setattr(
             browser,
             "preferred_profile",
-            lambda platform="": browser.ChromeProfile("Profile 1", "phuc"),
+            lambda platform="": browser.ChromeProfile("Profile 1", "personal"),
         )
         monkeypatch.setattr(browser, "chrome_executable", lambda platform="": "/chrome")
         runner = _FakeRunner()
@@ -338,7 +338,7 @@ class TestWebInstall:
         monkeypatch.setattr(
             browser,
             "preferred_profile",
-            lambda platform="": browser.ChromeProfile("Profile 1", "phuc"),
+            lambda platform="": browser.ChromeProfile("Profile 1", "personal"),
         )
         monkeypatch.setattr(browser, "chrome_executable", lambda platform="": "/chrome")
         runner = _FakeRunner()
@@ -359,7 +359,7 @@ class TestWebInstall:
         monkeypatch.setattr(
             browser,
             "preferred_profile",
-            lambda platform="": browser.ChromeProfile("Profile 1", "phuc"),
+            lambda platform="": browser.ChromeProfile("Profile 1", "personal"),
         )
         monkeypatch.setattr(browser, "chrome_executable", lambda platform="": "/chrome")
         runner = _FakeRunner()
@@ -373,7 +373,7 @@ class TestWebInstall:
         assert str(source) in html
         assert "chrome://extensions/" in html
         assert "Load unpacked" in html
-        assert "phuc" in html  # names the profile it opened in
+        assert "personal" in html  # names the profile it opened in
         # Written BESIDE the clone: the folder is about to be handed to "Load unpacked".
         assert page.parent == source.parent
 
@@ -386,7 +386,7 @@ class TestWebInstall:
         monkeypatch.setattr(
             browser,
             "preferred_profile",
-            lambda platform="": browser.ChromeProfile("Profile 1", "phuc"),
+            lambda platform="": browser.ChromeProfile("Profile 1", "personal"),
         )
         monkeypatch.setattr(browser, "chrome_executable", lambda platform="": "/chrome")
         monkeypatch.setattr(
@@ -553,7 +553,7 @@ class TestLaunchWeb:
         from omnia.plugins.intelligence.smart_notes.clippers import chrome as browser
 
         if profile is ...:
-            profile = browser.ChromeProfile(directory="Profile 1", name="phuc")
+            profile = browser.ChromeProfile(directory="Profile 1", name="personal")
         if profiles is ...:
             profiles = [profile] if profile is not None else []
         monkeypatch.setattr(browser, "chrome_executable", lambda *a, **k: chrome)
@@ -592,7 +592,7 @@ class TestLaunchWeb:
         assert argv[0] == "/chrome"
         assert "--profile-directory=Profile 1" in argv
         assert argv[-1] == "chrome-extension://abc123/src/options.html?omnia-reload=1"
-        assert "phuc" in message
+        assert "personal" in message
 
     def test_the_reload_hands_the_extension_its_token(self, tmp_path, monkeypatch):
         """The one channel there is. An extension cannot read the token file the desktop
@@ -691,8 +691,8 @@ class TestLaunchWeb:
         """
         from omnia.plugins.intelligence.smart_notes.clippers import chrome as browser
 
-        default = browser.ChromeProfile(directory="Default", name="moreh.com.vn")
-        third = browser.ChromeProfile(directory="Profile 3", name="phuc")
+        default = browser.ChromeProfile(directory="Default", name="work.example.com")
+        third = browser.ChromeProfile(directory="Profile 3", name="personal")
         self._patch_browser(
             monkeypatch,
             profile=default,
@@ -710,7 +710,7 @@ class TestLaunchWeb:
         assert "--profile-directory=Profile 3" in argv
         assert "--profile-directory=Default" not in argv
         assert argv[-1] == "chrome-extension://jmdh/src/options.html?omnia-reload=1"
-        assert "phuc" in message
+        assert "personal" in message
 
     def test_the_preferred_profile_still_wins_when_it_has_the_extension(
         self, tmp_path, monkeypatch
@@ -718,8 +718,8 @@ class TestLaunchWeb:
         """Widening the search must not change the case that already worked."""
         from omnia.plugins.intelligence.smart_notes.clippers import chrome as browser
 
-        default = browser.ChromeProfile(directory="Default", name="moreh.com.vn")
-        third = browser.ChromeProfile(directory="Profile 3", name="phuc")
+        default = browser.ChromeProfile(directory="Default", name="work.example.com")
+        third = browser.ChromeProfile(directory="Profile 3", name="personal")
         self._patch_browser(
             monkeypatch,
             profile=default,
@@ -746,8 +746,8 @@ class TestLaunchWeb:
         """
         from omnia.plugins.intelligence.smart_notes.clippers import chrome as browser
 
-        default = browser.ChromeProfile(directory="Default", name="moreh.com.vn")
-        third = browser.ChromeProfile(directory="Profile 3", name="phuc")
+        default = browser.ChromeProfile(directory="Default", name="work.example.com")
+        third = browser.ChromeProfile(directory="Profile 3", name="personal")
         self._patch_browser(
             monkeypatch, profile=default, profiles=[default, third], extension_id=None
         )
@@ -765,20 +765,20 @@ class TestLaunchWeb:
         assert "Load unpacked" in text
         assert str(tmp_path / "clippers" / "web_clipper") in text
         assert (
-            "moreh.com.vn" in text and "phuc" in text
+            "work.example.com" in text and "personal" in text
         ), "says which profiles were searched"
         assert runner.spawns == []
 
     def test_duplicate_display_names_are_told_apart_by_directory(
         self, tmp_path, monkeypatch
     ):
-        """Three profiles all named "phuc" is the reporting machine, not a hypothetical."""
+        """Three profiles with the same display name is a real setup, not a hypothetical."""
         from omnia.plugins.intelligence.smart_notes.clippers import chrome as browser
 
         profiles = [
-            browser.ChromeProfile(directory="Default", name="phuc"),
-            browser.ChromeProfile(directory="Profile 3", name="phuc"),
-            browser.ChromeProfile(directory="Profile 8", name="phuc"),
+            browser.ChromeProfile(directory="Default", name="personal"),
+            browser.ChromeProfile(directory="Profile 3", name="personal"),
+            browser.ChromeProfile(directory="Profile 8", name="personal"),
         ]
         self._patch_browser(
             monkeypatch, profile=profiles[0], profiles=profiles, extension_id=None
@@ -789,9 +789,9 @@ class TestLaunchWeb:
             installer.launch(WEB)
 
         text = str(excinfo.value)
-        assert "phuc (Default)" in text
-        assert "phuc (Profile 3)" in text
-        assert "phuc (Profile 8)" in text
+        assert "personal (Default)" in text
+        assert "personal (Profile 3)" in text
+        assert "personal (Profile 8)" in text
 
     def test_the_not_loaded_message_offers_the_finish_page_when_one_exists(
         self, tmp_path, monkeypatch

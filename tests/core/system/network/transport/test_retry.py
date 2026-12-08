@@ -1,4 +1,4 @@
-"""Tests for UrllibHttpClient transient-retry (adapted from vio-ai's HTTP retry)."""
+"""Tests for UrllibHttpClient transient-retry."""
 
 from __future__ import annotations
 
