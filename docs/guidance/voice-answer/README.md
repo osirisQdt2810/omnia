@@ -8,12 +8,12 @@ network — a cloud key or one of your own endpoints — and has no default unti
 You study a speaking card:
 
 1. **Set up speech recognition, once.** *Tools → Omnia* → the ⚙ at the left of **AI** (**AI
-   settings**) → **Speech recognition** → pick a **Provider** (OpenAI, Groq, or your own
+   settings**) → **Speech** → pick a **Provider** (OpenAI, Groq, or your own
    omnia-infer) and enter its key on **🔑 Keys**: see [AI settings](../ai-settings/README.md).
-2. **Switch Voice Answer on.** **Speech recognition model** stays on **Omnia’s default** unless you
+2. **Switch Voice Answer on.** **Speech model** stays on **Omnia’s default** unless you
    give it its own under **Model**.
 
-   ![Voice Answer's page: Record shortcut, Speech recognition model and Mode](images/02-pane.png)
+   ![Voice Answer's page: Record shortcut, Speech model and Mode](images/02-pane.png)
 3. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** field lists the
    points to cover, separated by `||`: *wake up || have breakfast || take the bus || listen to a
    podcast*.
@@ -89,5 +89,5 @@ You study a speaking card:
 ## Where
 
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings.
-- *Tools → Omnia* → ⚙ **AI settings** → **Speech recognition**: Omnia's default speech model; **🔑 Keys**: your endpoints and their models.
+- *Tools → Omnia* → ⚙ **AI settings** → **Speech**: Omnia's default speech model; **🔑 Keys**: your endpoints and their models.
 - In the reviewer: `Ctrl+Shift+R`, or the 🎤 after **Edit**.

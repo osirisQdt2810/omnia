@@ -455,7 +455,7 @@ class TestTheCardOffersWhatWasListed:
         assert state["value"] == "gpt-image-1"
         assert "gpt-image-1 is not on this server" in state["note"]
 
-    def test_a_failure_is_said_in_each_list_with_a_retry_entry(
+    def test_a_failure_is_a_muted_line_and_opening_the_list_asks_again(
         self, run_in_page, script
     ):
         (state,) = self._run(
@@ -464,24 +464,27 @@ class TestTheCardOffersWhatWasListed:
             _endpoint_card(text="my-model"),
             "window.__snEndpointModels('custom:gpu', {error: 'Could not list models: HTTP 404'});"
             "const failed = listed('text_model');"
+            "const line = field('text_model').children[2];"
             "const errorNote = [note().textContent, note().className];"
-            "field('text_model').value = ':retry'; fire(field('text_model'), 'change');"
-            "out.push({failed: failed, note: errorNote, value: field('text_model').value,"
+            # Opened at once after the card asked: within the gap, nothing is asked.
+            "fire(field('text_model'), 'mousedown');"
+            "const within = sent('list_endpoint_models').length;"
+            "const later = Date.now() + 5000; Date.now = function () { return later; };"
+            "fire(field('text_model'), 'mousedown'); fire(field('text_model'), 'focus');"
+            "out.push({failed: failed, muted: [line.disabled, line.className], note: errorNote,"
+            " within: within, value: field('text_model').value,"
             " asked: sent('list_endpoint_models').length, again: listed('text_model')});",
         )
         assert state == {
-            "failed": [
-                "(not set)",
-                "my-model (saved)",
-                "Could not load the list",
-                "Retry",
-            ],
+            "failed": ["(not set)", "my-model (saved)", "Could not load the list"],
+            "muted": [True, "sn-key-model-note"],
             "note": [
                 "Could not list models: HTTP 404",
                 "sn-key-models-note sn-key-models-count sn-err",
             ],
+            "within": 1,
             "value": "my-model",
-            "asked": 2,
+            "asked": 2,  # one opening (pointer and focus together) asks once
             "again": ["(not set)", "my-model (saved)", "Loading models…"],
         }
 

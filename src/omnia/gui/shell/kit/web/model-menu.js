@@ -11,12 +11,14 @@
  *
  * Each model shows where it runs as a badge (CPU/GPU), and what its catalog warns of ("not
  * recommended on CPU (slow)") in the warning colour. An endpoint of the learner's is asked for
- * its models only when its submenu opens: "Loading models…" while it answers, and, when it
- * cannot, why, with a Retry entry inside the submenu. An omnia-infer answers its models per
- * mode (ADR-067): its level is then CPU | GPU, a mode it cannot run shown disabled with its
- * reason. Nothing changes the choice but a pick. Once the page has saved a choice in a mode it
- * asks the endpoint to serve the model there (`picker.ensure()`), and what the endpoint answered
- * is said under the button (loading, or why it will not); a pick alone asks the server nothing.
+ * its models afresh each time its submenu opens (`OmniaModelChoice#refresh`): a muted "Loading
+ * models…" while it answers, and, when it cannot or lists nothing, why, in a muted entry that
+ * cannot be picked (no Retry: opening the submenu again asks again). An omnia-infer answers
+ * its models per mode (ADR-067): its level is then CPU | GPU, a mode it cannot run shown
+ * disabled with its reason. Nothing changes the choice but a pick. Once the page has saved a
+ * choice in a mode it asks the endpoint to serve the model there (`picker.ensure()`), and what
+ * the endpoint answered is said under the button (loading, or why it will not); a pick alone
+ * asks the server nothing.
  *
  * A WAI-ARIA menu button: the button has aria-haspopup/aria-expanded; each level is a `menu` of
  * `menuitem` (a level below, with aria-expanded) and `menuitemradio` (a choice, aria-checked)
@@ -168,7 +170,11 @@ OmniaModelMenu.prototype.rootEntries = function () {
         pick: {source: "chosen", provider: provider.id, model: ""}};
     }
     return {label: provider.label, note: provider.hint || "", on: on, provider: provider.id,
-      sub: function () { return self.modelEntries(provider); }};
+      sub: function () {
+        // Its submenu is its model list opening: asked for afresh.
+        choice.refresh(provider);
+        return self.modelEntries(provider);
+      }};
   }));
 };
 
@@ -188,14 +194,18 @@ OmniaModelMenu.prototype.modeEntries = function (provider) {
 };
 
 /** A provider's models (of `mode`, for an endpoint with modes); for an endpoint, its list
- * asked for now, and while it comes or after it failed, an entry that says so (with Retry).
- * Once an endpoint has answered with modes, its level is CPU | GPU instead. */
+ * asked for now, and while it comes or after it failed or listed nothing, a muted entry that
+ * says so. Once an endpoint has answered with modes, its level is CPU | GPU instead. */
 OmniaModelMenu.prototype.modelEntries = function (provider, mode) {
   var choice = this.choice;
   var labels = choice.labels;
   var answer = choice.load(provider);
   if (!mode && choice.modes(provider).length) {
-    return this.modeEntries(provider);
+    var levels = this.modeEntries(provider);
+    if (answer && answer.loading) {
+      levels.push({label: labels.loading, disabled: true, busy: true});
+    }
+    return levels;
   }
   var models = choice.models(provider, mode || "");
   var on = choice.state.source === "chosen" && choice.state.provider === provider.id &&
@@ -221,7 +231,6 @@ OmniaModelMenu.prototype.modelEntries = function (provider, mode) {
     entries.push({label: labels.loading, disabled: true, busy: true});
   } else if (choice.failed(answer)) {
     entries.push({label: answer.error || "", note: answer.hint || "", disabled: true, error: true});
-    entries.push({label: labels.retry, retry: provider});
   } else if (provider.live && !answer && !models.length) {
     entries.push({label: labels.no_loader, disabled: true});
   }
@@ -309,7 +318,6 @@ OmniaModelMenu.prototype.entry = function (entry) {
   if (entry.on || entry.checked) { item.classList.add("omnia-mm-on"); }
   if (entry.error) { item.classList.add("omnia-mm-error"); }
   if (entry.busy) { item.classList.add("omnia-mm-busy"); }
-  if (entry.retry) { item.classList.add("omnia-mm-retry"); }
   return item;
 };
 
@@ -419,17 +427,12 @@ OmniaModelMenu.prototype.hover = function (item) {
   }
 };
 
-/** Enter, Space or a click on `item`: pick it, open its level, or ask again. */
+/** Enter, Space or a click on `item`: pick it, or open its level. */
 OmniaModelMenu.prototype.activate = function (item, byKey) {
   var entry = item._entry;
   if (entry.disabled) { return; }
   if (entry.sub) {
     if (byKey || !this.subOf(item)) { this.expand(item, true); }
-    return;
-  }
-  if (entry.retry) {
-    this.choice.ask(entry.retry, true);
-    this.refill(entry.retry.id);
     return;
   }
   if (entry.pick) {

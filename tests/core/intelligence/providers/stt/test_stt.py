@@ -224,7 +224,7 @@ class TestHubSTT:
         # D5/ADR-075: no implicit provider until the learner chooses one; the error says
         # where to choose it.
         assert config_repo.stt_settings().provider == ""
-        with pytest.raises(ProviderError, match="AI settings → Speech recognition"):
+        with pytest.raises(ProviderError, match="AI settings → Speech\\."):
             ProviderHub(config=config_repo).stt()
 
     def test_a_remote_provider_gets_its_subsection(self, config_repo):

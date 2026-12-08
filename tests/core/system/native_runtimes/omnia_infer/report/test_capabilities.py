@@ -130,9 +130,11 @@ class TestPayload:
             "language": "",
         }
         assert payload["selection"]["models"]["text"] == [
-            {"model": "qwen3-4b", "mode": "gpu"}
+            {"model": "qwen3-4b", "mode": "gpu", "loaded": False}
         ]
-        assert payload["gpu_in_use"] is True
+        # Selected on the GPU, not loaded there: nothing for Stop GPU to free.
+        assert payload["gpu_in_use"] is False
+        assert payload["gpu_loaded"] == []
         assert payload["control"] == {"can_setup": True}
 
     def test_a_use_only_key_says_so(self):

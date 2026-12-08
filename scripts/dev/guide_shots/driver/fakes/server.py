@@ -72,9 +72,14 @@ MACHINE: dict[str, Any] = {
     ],
     "mode_support": {"cpu": {"supported": True}, "gpu": {"supported": True}},
 }
-#: ``GET /admin/selection``: text on the GPU, speech on the CPU.
+#: ``GET /admin/selection``: text on the GPU (loaded there now), speech on the CPU.
 SELECTION: dict[str, Any] = {
-    "text": {"model": "qwen2.5-1.5b-instruct", "mode": "gpu"},
+    "text": {
+        "model": "qwen2.5-1.5b-instruct",
+        "mode": "gpu",
+        "loaded": True,
+        "on_gpu": True,
+    },
     "stt": [{"model": "whisper-small", "mode": "cpu"}],
 }
 #: The pick job each ``server_job`` fake shows (``idle``: none).

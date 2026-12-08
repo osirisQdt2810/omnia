@@ -169,3 +169,32 @@ class TestRemoteTtsConfig:
 
     def test_an_unrelated_provider_has_no_remote_config(self, config_repo):
         assert LegacyChoiceTranslator(config_repo).remote_tts_config("piper") is None
+
+
+class TestByKind:
+    """``of_kind``: what a picker reads a stored choice of one kind as, the hub's way."""
+
+    def test_a_speech_choice_of_the_deleted_engine_is_translated(self, config_repo):
+        endpoint = _add_local_endpoint(config_repo)
+
+        choice = LegacyChoiceTranslator(config_repo).of_kind(
+            "stt", AIChoice("faster_whisper", "tiny")
+        )
+
+        assert (choice.provider, choice.model) == (endpoint, "whisper-tiny")
+
+    def test_any_other_choice_is_left_as_it_is(self, config_repo):
+        translator = LegacyChoiceTranslator(config_repo)
+
+        assert translator.of_kind("text", AIChoice("gemini", "x")) == AIChoice(
+            "gemini", "x"
+        )
+        assert translator.of_kind("stt", AIChoice("openai", "whisper-1")) == AIChoice(
+            "openai", "whisper-1"
+        )
+
+    def test_with_no_local_endpoint_it_raises_like_the_hub(self, config_repo):
+        with pytest.raises(ProviderError):
+            LegacyChoiceTranslator(config_repo).of_kind(
+                "stt", AIChoice("faster_whisper", "tiny")
+            )

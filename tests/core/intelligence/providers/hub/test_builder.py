@@ -415,7 +415,7 @@ class TestPerPluginViews:
 
     def test_speech_to_text_with_nothing_chosen_says_where_to_choose(self):
         # A fresh profile's [stt].provider is "" (D5): never the registry's developer string.
-        with pytest.raises(ProviderError, match="Speech recognition") as caught:
+        with pytest.raises(ProviderError, match="AI settings → Speech") as caught:
             self._hub().stt()
         assert "Unknown" not in str(caught.value)
 

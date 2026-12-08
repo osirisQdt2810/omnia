@@ -166,3 +166,74 @@ class TestAnEndpointsCardModels:
         assert served("text") == ["qwen"]
         assert served("stt") == ["whisper"]
         assert served("image") == []
+
+
+class TestWhatAStoredChoiceIsShownAs:
+    """A picker never shows a provider that is no longer one as an entry ("(saved)")."""
+
+    def test_an_offered_choice_is_shown_as_stored(self):
+        choices = ModelChoices(endpoints=("custom:infer",))
+
+        assert choices.shown(
+            "stt", {"provider": "custom:infer", "model": "whisper-tiny", "mode": "gpu"}
+        ) == {"provider": "custom:infer", "model": "whisper-tiny", "mode": "gpu"}
+        assert choices.shown("stt", {"provider": "", "model": ""}) == {
+            "provider": "",
+            "model": "",
+        }
+
+    def test_a_deleted_engine_is_shown_as_what_runs_it_now(self):
+        from omnia.core.intelligence.providers.presets import AIChoice
+
+        def translate(kind, choice):
+            assert (kind, choice.provider) == ("stt", "faster_whisper")
+            return AIChoice("custom:infer", f"whisper-{choice.model}", "cpu")
+
+        choices = ModelChoices(endpoints=("custom:infer",), translate=translate)
+
+        assert choices.shown(
+            "stt", {"provider": "faster_whisper", "model": "tiny"}
+        ) == {
+            "provider": "custom:infer",
+            "model": "whisper-tiny",
+            "mode": "cpu",
+        }
+
+    def test_one_that_cannot_be_translated_is_handed_on_as_stored(self):
+        # Never blanked here: a form saves what its pickers hand back, so a blank would
+        # overwrite the stored pair. The picker shows it as Omnia's default instead.
+        from omnia.core.intelligence.providers.errors import ProviderError
+
+        def no_local_endpoint(kind, choice):
+            raise ProviderError("install omnia-infer first")
+
+        choices = ModelChoices(translate=no_local_endpoint)
+        stored = {"provider": "faster_whisper", "model": "tiny"}
+
+        assert choices.shown("stt", stored) == stored
+        # A removed endpoint, or a build without the translator: the same.
+        gone = {"provider": "custom:gone", "model": "x"}
+        assert ModelChoices().shown("text", gone) == gone
+
+    def test_read_translates_through_the_hubs_translator(self, config_dir):
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
+
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.add_custom_provider("llm", "omnia-infer (local)")
+        repo.set_provider_fields(
+            "llm",
+            "custom:omnia-infer (local)",
+            [
+                ("base_url", "text", "http://127.0.0.1:8771/v1"),
+                ("api_key", "secret", "k" * 20),
+                ("runtime", "text", "omnia_infer"),
+            ],
+        )
+
+        shown = ModelChoices.read(repo).shown(
+            "stt", {"provider": "faster_whisper", "model": "tiny"}
+        )
+
+        assert shown["provider"] == "custom:omnia-infer (local)"
+        assert shown["model"] == "whisper-tiny"

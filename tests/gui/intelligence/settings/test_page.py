@@ -66,7 +66,7 @@ class TestTheOpeningTab:
             "Text",
             "Image",
             "Sound",
-            "Speech recognition",
+            "Speech",
             "🔑 Keys",
             "Native runtimes",
         ]

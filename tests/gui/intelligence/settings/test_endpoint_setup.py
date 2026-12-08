@@ -723,23 +723,47 @@ class TestTheRowsShowWhatIsPrepared:
             "Qwen3 1.7B — GPU · Downloads 1.1 GB",
         ]
 
-    def test_the_served_model_says_so(self, run_in_page, script):
+    def test_a_selected_model_never_claims_to_run(self, run_in_page, script):
+        # "Ready": its weights are there, and it loads on first use; "selected", not running.
         (labels,) = _draw(
             run_in_page, script, _card(), _caps(), "out.push(rowOf('text').labels);"
         )
 
-        assert labels[1] == "Qwen3 4B — CPU · Ready · served"
+        assert labels[1] == "Qwen3 4B — CPU · Ready · selected"
 
-    def test_what_is_served_is_said_with_its_mode(self, run_in_page, script):
-        (text,) = _draw(
+    def test_only_a_model_loaded_now_says_loaded(self, run_in_page, script):
+        served = {"text": {"model": "qwen3-4b", "mode": "cpu", "loaded": True}}
+
+        (labels,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(served=served),
+            "out.push(rowOf('text').labels);",
+        )
+
+        assert labels[1] == "Qwen3 4B — CPU · Ready · loaded"
+
+    def test_the_line_tells_selected_from_loaded(self, run_in_page, script):
+        loaded = {
+            "text": {"model": "qwen3-4b", "mode": "cpu", "loaded": True},
+            "stt": [{"model": "whisper-small.en", "mode": "cpu"}],
+        }
+
+        idle, busy = _draw(
             run_in_page,
             script,
             _card(),
             _caps(),
             "out.push(card().querySelector('.sn-key-models-count').textContent);",
+            _caps(served=loaded),
+            "out.push(card().querySelector('.sn-key-models-count').textContent);",
         )
 
-        assert text == "Serving: qwen3-4b (CPU)."
+        assert idle == "Selected: qwen3-4b (CPU) · loaded now: none."
+        assert busy == (
+            "Selected: qwen3-4b (CPU) · whisper-small.en (CPU) · loaded now: qwen3-4b."
+        )
 
     def test_nothing_prepared_here_points_to_native_runtimes(self, run_in_page, script):
         empty = {
@@ -1128,21 +1152,83 @@ class TestTheGpuRow:
 
         assert off is True
 
-    def test_it_is_on_while_a_model_runs_on_the_gpu(self, run_in_page, script):
-        served = {"text": {"model": "qwen3-4b", "mode": "gpu"}}
+    def test_a_gpu_model_only_selected_leaves_it_off_and_says_the_gpu_is_idle(
+        self, run_in_page, script
+    ):
+        # Idle-stopped: selected on the GPU, but nothing of ours holds GPU memory.
+        served = {"text": {"model": "qwen3-4b", "mode": "gpu", "loaded": False}}
 
-        (off,) = _draw(
+        (state,) = _draw(
             run_in_page,
             script,
             _card(),
             _caps(served=served),
-            "out.push(gpuRow().className.indexOf('sn-key-server-off') >= 0);",
+            "out.push({off: gpuRow().className.indexOf('sn-key-server-off') >= 0,"
+            " stop: card().querySelector('.sn-key-stop-gpu').disabled,"
+            " said: gpuRow().querySelector('.sn-key-gpu-state').textContent});",
         )
 
-        assert off is False
+        assert state == {"off": True, "stop": True, "said": "GPU idle — nothing loaded"}
+
+    @pytest.mark.parametrize(("local", "admin"), [(False, True), (True, False)])
+    def test_the_idle_timeout_stays_usable_while_nothing_is_loaded(
+        self, run_in_page, script, local, admin
+    ):
+        # Idle-stopped models are the ordinary state: raising the timeout must stay possible
+        # with an admin key, or on this computer's own runtime.
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(local=local),
+            _caps(can_setup=admin),
+            "const read = function () { return {"
+            " stop: card().querySelector('.sn-key-stop-gpu').disabled,"
+            " idle: card().querySelector('.sn-key-idle').disabled,"
+            " apply: card().querySelector('.sn-key-idle-apply').disabled}; };"
+            "const drawn = read();"
+            "window.__snEndpointServer(PROVIDER, {idle_timeout_minutes: 5});"
+            "out.push({drawn: drawn, answered: read()});",
+        )
+
+        settings = {"stop": True, "idle": False, "apply": False}
+        assert state == {"drawn": settings, "answered": settings}
+
+    def test_a_use_only_key_cannot_set_the_idle_timeout(self, run_in_page, script):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(can_setup=False),
+            "out.push([card().querySelector('.sn-key-idle').disabled,"
+            " card().querySelector('.sn-key-idle-apply').disabled]);",
+        )
+
+        assert state == [True, True]
+
+    def test_it_is_on_while_a_model_is_loaded_on_the_gpu(self, run_in_page, script):
+        served = {
+            "text": {"model": "qwen3-4b", "mode": "gpu", "loaded": True},
+            "image": {"model": "sdxl-turbo", "mode": "gpu", "loaded": True},
+        }
+
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(served=served),
+            "out.push({off: gpuRow().className.indexOf('sn-key-server-off') >= 0,"
+            " stop: card().querySelector('.sn-key-stop-gpu').disabled,"
+            " said: gpuRow().querySelector('.sn-key-gpu-state').textContent});",
+        )
+
+        assert state == {
+            "off": False,
+            "stop": False,
+            "said": "On GPU now: qwen3-4b, sdxl-turbo",
+        }
 
     def test_stop_frees_only_the_gpu(self, run_in_page, script):
-        served = {"text": {"model": "qwen3-4b", "mode": "gpu"}}
+        served = {"text": {"model": "qwen3-4b", "mode": "gpu", "loaded": True}}
 
         (stops,) = _draw(
             run_in_page,

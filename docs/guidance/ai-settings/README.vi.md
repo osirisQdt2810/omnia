@@ -10,7 +10,7 @@ Một chỗ cho model, giọng và key mà mọi tính năng AI dùng.
 Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model riêng.
 
 1. **Mở Cài đặt: AI.** *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên. Các tab: **Văn bản**,
-   **Hình ảnh**, **Âm thanh**, **Nhận dạng giọng nói**, **🔑 Key** và **Runtime cục bộ**.
+   **Hình ảnh**, **Âm thanh**, **Giọng nói**, **🔑 Key** và **Runtime cục bộ**.
 
    ![Cài đặt: AI, tab Văn bản](images/01-open.vi.png)
 
@@ -62,7 +62,7 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 Nhận dạng giọng nói bắt đầu chưa có nhà cung cấp nào: lần đầu bạn phải chọn một, như mọi loại việc
 khác.
 
-1. **Chọn engine.** Ở **Nhận dạng giọng nói**, chọn **Nhà cung cấp** và **Model** như bước 3 — một
+1. **Chọn engine.** Ở **Giọng nói**, chọn **Nhà cung cấp** và **Model** như bước 3 — một
    key trên mạng (OpenAI, Groq) hoặc một endpoint của riêng bạn.
 2. **Gõ câu bạn định nói** vào **Câu bạn định nói (không bắt buộc)**, ở **Khu chạy thử**.
 
@@ -72,7 +72,7 @@ khác.
    - **≠**: nghe thành từ khác. **—**: không nghe thấy. **+**: một từ thừa.
    - **Do tôi hay do model?** (chỉ hiện khi có từ bị nghe sai) cho một giọng đọc tổng hợp đọc câu của bạn cho chính model đó nghe.
 
-   ![Nhận dạng giọng nói: kết quả ở khu chạy thử, mỗi từ được tô màu, và phần Kiểm tra phát âm bên dưới](images/07-playground.vi.png)
+   ![Giọng nói: kết quả ở khu chạy thử, mỗi từ được tô màu, và phần Kiểm tra phát âm bên dưới](images/07-playground.vi.png)
 
 6. **So sánh (không bắt buộc).** Chọn model khác ở **So sánh với** rồi bấm **So sánh**.
 
@@ -98,10 +98,10 @@ khác.
 | "… chưa được cài — hãy bật nó trong … Runtime cục bộ" | Bật runtime đó ở **Runtime cục bộ** → **Runtime khác**. |
 | Một model không có trong danh sách của omnia-infer | Nó chưa được chuẩn bị: **Runtime cục bộ** → **Model** → **Chuẩn bị** nó, rồi chọn nó trên thẻ. |
 | Cài xong báo lỗi | Kiểm tra máy có mạng, rồi bật lại công tắc. |
-| Danh sách model báo không kết nối được endpoint | Kiểm tra **Base URL** và **API key** ở **🔑 Key**, rồi chọn **Thử lại** trong danh sách. |
+| Danh sách model báo không kết nối được endpoint | Kiểm tra **Base URL** và **API key** ở **🔑 Key**, rồi mở lại danh sách: mỗi lần mở, danh sách hỏi lại endpoint. |
 | "omnia-infer đang dừng — hãy bấm Khởi động lại" | Bấm **Khởi động lại** trên dòng của nó ở **Runtime cục bộ**. |
+| **Model** của một tính năng ghi **Mặc định của Omnia** dù bạn đã chọn cái khác | Cái bạn chọn không còn được thiết lập trên máy này (một endpoint đã xoá, một engine Omnia không còn). Chọn cái khác, hoặc thêm nó ở **🔑 Key**. |
 | Một tính năng chỉ lỗi trên một máy | Máy đó chưa có key cho nhà cung cấp đã chọn. Thêm key ở máy đó, hoặc chọn **Mặc định của Omnia**. |
-| Một nhà cung cấp trong danh sách ghi "(đã lưu)" | Nó chưa được thiết lập trên máy này. Chọn cái khác, hoặc thêm nó ở **🔑 Key**. |
 | Dưới một dòng **Model**: "Server này chạy … trên CPU; hãy nhờ admin của nó hoặc chọn CPU" | Key của bạn chỉ dùng được server đó. Chọn **CPU**, hoặc dán một admin key trên thẻ của nó ở **🔑 Key**. |
 | **GPU** bị mờ trong danh sách model | Server đó không dùng được GPU; trỏ vào để xem lý do. Chọn **CPU**. |
 | Trong khu chạy thử giọng nói, mọi từ đều không tô | Engine đó không báo độ tin cậy cho từng từ; endpoint omnia-infer thì có. |

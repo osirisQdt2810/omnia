@@ -206,6 +206,8 @@ select:disabled { opacity: 0.7; }
 .sn-key-ok { color: var(--ok); }
 /* An endpoint's model field: a list of what it serves, as wide as the card's other fields. */
 .sn-key-model { flex: 1 1 auto; min-width: 0; }
+/* A line that only says something ("Loading models…", why there is no list): muted. */
+.sn-key-model option.sn-key-model-note { color: var(--fg-muted); opacity: 0.8; }
 .sn-key-models-note { font-size: 12px; color: var(--fg-muted); margin-left: 10px; }
 .sn-key-models-note.sn-key-ok { color: var(--ok); }
 /* The GPU row: stop now, and the idle timeout. Hidden whole for a server without remote
@@ -425,8 +427,9 @@ select:disabled { opacity: 0.7; }
 .sn-key-serving[hidden] { display: none; }
 /* A card at the address of this computer's omnia-infer says it is that runtime (ADR-068). */
 .sn-key-local { margin: 2px 0 6px; font-size: 12px; color: var(--fg-muted); }
-/* The GPU row while no model of the card runs on the GPU: blurred, and nothing in it answers. */
-.sn-key-server.sn-key-server-off .sn-key-controls {
+/* The GPU row while nothing is loaded on the GPU: only Stop GPU now is blurred and does not
+   answer; "GPU idle — nothing loaded" and the Auto-stop minutes stay usable. */
+.sn-key-server.sn-key-server-off .sn-key-stop-gpu {
   filter: blur(1.5px); opacity: .55; pointer-events: none; user-select: none;
 }
 /* Mode: a segmented pair, the mode the server runs in highlighted. */

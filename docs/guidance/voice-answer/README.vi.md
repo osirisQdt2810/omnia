@@ -8,12 +8,12 @@ mạng hoặc một endpoint của riêng bạn — và chưa có lựa chọn n
 Bạn học một thẻ luyện nói:
 
 1. **Thiết lập nhận dạng giọng nói, một lần.** *Tools → Omnia* → nút ⚙ bên trái mục **AI** (**Cài
-   đặt: AI**) → **Nhận dạng giọng nói** → chọn một **Nhà cung cấp** (OpenAI, Groq, hoặc omnia-infer
+   đặt: AI**) → **Giọng nói** → chọn một **Nhà cung cấp** (OpenAI, Groq, hoặc omnia-infer
    của riêng bạn) và nhập key của nó ở **🔑 Key**: xem [Cài đặt AI](../ai-settings/README.md).
-2. **Bật Voice Answer.** **Model nhận dạng giọng nói** để ở **Mặc định của Omnia**, trừ khi bạn cho
+2. **Bật Voice Answer.** **Model giọng nói** để ở **Mặc định của Omnia**, trừ khi bạn cho
    nó model riêng ở **Model**.
 
-   ![Trang của Voice Answer: Phím ghi âm, Model nhận dạng giọng nói và Chế độ](images/02-pane.vi.png)
+   ![Trang của Voice Answer: Phím ghi âm, Model giọng nói và Chế độ](images/02-pane.vi.png)
 3. **Gặp thẻ.** Thẻ hỏi *Describe your morning routine.* Field **KeyPhrases** của nó liệt kê các ý
    cần nói, ngăn cách bằng `||`: *wake up || have breakfast || take the bus || listen to a podcast*.
    - Field tên khác? Thêm note type vào **Field theo từng note type** rồi chọn **Field cụm từ
@@ -89,5 +89,5 @@ Bạn học một thẻ luyện nói:
 ## Ở đâu
 
 - *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt.
-- *Tools → Omnia* → ⚙ **Cài đặt: AI** → **Nhận dạng giọng nói**: model giọng nói mặc định của Omnia; **🔑 Key**: các endpoint và model của chúng.
+- *Tools → Omnia* → ⚙ **Cài đặt: AI** → **Giọng nói**: model giọng nói mặc định của Omnia; **🔑 Key**: các endpoint và model của chúng.
 - Trong màn hình ôn: `Ctrl+Shift+R`, hoặc nút 🎤 sau **Edit**.

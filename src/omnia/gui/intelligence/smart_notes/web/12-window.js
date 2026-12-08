@@ -15,33 +15,45 @@
   let savedSnapshot = null;
 
   /**
-   * The provider and the model (or voice) a chip names.
+   * A tile's title and subtitle: the provider or endpoint, then the model (with where it runs,
+   * "· GPU"), as every model picker names them.
    *
-   * Speech has no default of its own: a voice left on "Auto-detect" is the one Settings → Sound
-   * → Auto-detect voices maps the note's language to, so the chip names that map.
+   * Sound has no default of its own: a voice left on "Auto-detect" is the one Settings → Sound
+   * → Auto-detect voices maps the note's language to, so the tile names the provider(s) of that
+   * map, and the subtitle the voice ("en-GB-RyanNeural · en") or "Auto-detect · en, vi".
    *
    * @param {string} kind "text", "image" or "sound".
    * @param {!Object} used Its entry in `CATALOG.in_use`.
-   * @return {!Array<string>} `[name, id]`.
+   * @return {!Array<string>} `[title, subtitle]`.
    */
   function chipText(kind, used) {
+    const notSet = t("(not set)", "(chưa đặt)");
     if (kind !== "sound") {
+      const mode = used.model && used.mode ? " · " + String(used.mode).toUpperCase() : "";
       return [
-        used.provider ? providerLabel(kind, used.provider) : t("(not set)", "(chưa đặt)"),
-        used.model || t("its default model", "model mặc định của nó"),
+        used.provider ? providerLabel(kind, used.provider) : notSet,
+        used.model ? used.model + mode : notSet,
       ];
     }
     const voices = used.voices || [];
     if (!voices.length) {
-      return [t("(not set)", "(chưa đặt)"), t("no Auto-detect voice yet", "chưa có giọng tự nhận diện")];
+      return [notSet, t("no Auto-detect voice yet", "chưa có giọng tự nhận diện")];
     }
+    const providers = [];
+    voices.forEach(function (v) {
+      const name = providerLabel("tts", v.provider);
+      if (providers.indexOf(name) < 0) {
+        providers.push(name);
+      }
+    });
     if (voices.length === 1) {
       const only = voices[0];
-      return [providerLabel("tts", only.provider), only.voice ? only.voice + " · " + only.lang : only.lang];
+      return [providers[0], only.voice ? only.voice + " · " + only.lang : only.lang];
     }
     return [
-      t("Auto-detect voices", "Giọng tự nhận diện"),
-      voices.map(function (v) { return v.lang; }).join(", "),
+      providers.join(", "),
+      t("Auto-detect · {langs}", "Tự nhận diện · {langs}",
+        {langs: voices.map(function (v) { return v.lang; }).join(", ")}),
     ];
   }
 
@@ -84,7 +96,7 @@
       cap.appendChild(change);
       label();
     }
-    // Speech has no choice of its own here: its voices are Settings → Sound → Auto-detect voices.
+    // Sound has no choice of its own here: its voices are Settings → Sound → Auto-detect voices.
     const voices = document.createElement("button");
     voices.type = "button";
     voices.className = "sn-models-open sn-models-voices";
@@ -103,8 +115,8 @@
     const note = document.createElement("div");
     note.className = "sn-models-note";
     note.textContent = t(
-      "A field set to “(inherit)” uses these, and a voice left on “Auto-detect” the one set for its note's language; a field can name its own provider and model in its row.",
-      "Field để “(kế thừa)” dùng các model này, còn giọng để ở “Tự nhận diện” dùng giọng gán cho ngôn ngữ của note; một field có thể chọn nhà cung cấp và model riêng ở dòng của nó."
+      "Fields on “(inherit)” use these; a field can pick its own model.",
+      "Field để “(kế thừa)” dùng các model này; một field có thể chọn model riêng."
     );
     modelsEl.appendChild(note);
     if (section) {
@@ -113,14 +125,15 @@
     modelsEl.hidden = false;
   }
 
-  /** One chip per kind of work into the hero's list, from `CATALOG.in_use`. */
+  /** One tile per kind of work Smart Notes does, from `CATALOG.in_use`: Text, Image and Sound
+   * (text-to-speech; Smart Notes does no speech recognition), named as everywhere else. */
   function fillChips() {
     const inUse = CATALOG.in_use || {};
     chipsEl.textContent = "";
     [
       ["text", t("Text", "Văn bản")],
-      ["sound", t("Speech", "Giọng nói")],
       ["image", t("Image", "Hình ảnh")],
+      ["sound", t("Sound", "Âm thanh")],
     ].forEach(function (pair) {
       const used = inUse[pair[0]] || {};
       const text = chipText(pair[0], used);

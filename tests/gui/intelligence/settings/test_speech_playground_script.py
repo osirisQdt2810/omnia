@@ -49,23 +49,37 @@ def script() -> str:
             "providers": ["faster_whisper", "openai"],
             "local": "faster_whisper",
             "local_models": ["small", "small.en", "medium", "medium.en", "large-v3"],
-            "offered": {"openai": ["whisper-1", "gpt-4o-transcribe"]},
+            "offered": {
+                "faster_whisper": ["small", "small.en", "medium.en", "large-v3"],
+                "openai": ["whisper-1", "gpt-4o-transcribe"],
+            },
         },
         "stt_sources": {
+            # The picker's one ordered list of providers (ADR-073), as ModelSources gives it.
             "sources": {
-                "builtin": [
+                "kind": "stt",
+                "providers": [
                     {
                         "id": "faster_whisper",
                         "label": "builtin::faster_whisper",
+                        "hint": "",
                         "models": [
                             {"value": m, "label": m}
                             for m in ("small", "small.en", "medium.en", "large-v3")
                         ],
-                    }
-                ],
-                "remote": [
-                    {"id": "openai", "label": "remote::openai", "models": []},
-                    {"id": "custom:infer", "label": "remote::infer", "models": []},
+                    },
+                    {
+                        "id": "openai",
+                        "label": "remote::openai",
+                        "hint": "",
+                        "models": [],
+                    },
+                    {
+                        "id": "custom:infer",
+                        "label": "remote::infer",
+                        "hint": "",
+                        "models": [],
+                    },
                 ],
             },
             "labels": {

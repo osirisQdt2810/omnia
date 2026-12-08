@@ -38,10 +38,10 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
 
 ### Ở khu chạy thử
 
-1. **Thử mà không cần thẻ.** *Cài đặt AI* → **Nhận dạng giọng nói** → **Khu chạy thử**. Gõ câu bạn
+1. **Thử mà không cần thẻ.** *Cài đặt AI* → **Giọng nói** → **Khu chạy thử**. Gõ câu bạn
    định nói vào **Câu bạn định nói (không bắt buộc)**, rồi ghi âm hoặc chọn một tệp.
 
-   ![Cài đặt AI, Nhận dạng giọng nói: Khu chạy thử với Câu bạn định nói (không bắt buộc)](images/p04-playground.vi.png)
+   ![Cài đặt AI, Giọng nói: Khu chạy thử với Câu bạn định nói (không bắt buộc)](images/p04-playground.vi.png)
 
 ## Lưu ý
 

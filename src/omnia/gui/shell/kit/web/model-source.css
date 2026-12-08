@@ -13,6 +13,12 @@
   border: 1px solid var(--control-border, ButtonBorder); border-radius: var(--r-ctl, 6px);
   box-shadow: var(--control-shadow, none);
 }
+/* A line that only says something ("Loading models…", why there is no list): muted, never read
+   as a choice; the select too while it shows one. */
+.omnia-ms select option.omnia-ms-muted, .omnia-ms select.omnia-ms-muted {
+  color: var(--fg-muted, GrayText); opacity: 0.8;
+}
+.omnia-ms select.omnia-ms-muted option:not(.omnia-ms-muted) { color: var(--fg, FieldText); opacity: 1; }
 /* A provider with nothing to pick (a voice-less engine). */
 .omnia-ms-note { align-self: center; font-size: 0.9em; opacity: 0.75; }
 /* The device a builtin engine runs on, in the Mode column: said, not chosen. */

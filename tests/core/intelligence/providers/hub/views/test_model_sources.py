@@ -173,4 +173,4 @@ class TestOmniasDefault:
         finally:
             i18n.set_language("en")
         assert label == "Mặc định của Omnia — OpenAI"
-        assert words["kept"] == "{model} (đã lưu)"
+        assert words["loading"] == "Đang tải danh sách model…"
