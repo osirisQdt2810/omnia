@@ -27,6 +27,7 @@ from omnia.core.intelligence.assistant.collection import (
 )
 from omnia.core.intelligence.assistant.knowledge.retrieval import Tokenizer
 from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.llm import ContextWindow
 from omnia.core.intelligence.providers.llm.base import StreamChunk
 from omnia.core.intelligence.providers.llm.chat import ChatTurn, ToolCall
 from tests.core.intelligence.assistant.collection.stub_view import (
@@ -44,16 +45,29 @@ class _Agent:
 
     supports_tools = True
 
-    def __init__(self, *turns: Any, plain: Optional[list[str]] = None) -> None:
+    def __init__(
+        self,
+        *turns: Any,
+        plain: Optional[list[str]] = None,
+        window: Optional[ContextWindow] = None,
+    ) -> None:
         self.turns = list(turns)
         self.chats: list[dict[str, Any]] = []
         self.streams: list[dict[str, Any]] = []
         self.closed = 0
         self._plain = plain or []
+        self._window = window
+
+    def context_window(self, model=""):
+        return self._window
 
     def stream_chat_with_tools(self, messages, tools, **kwargs):
         self.chats.append(
-            {"messages": list(messages), "tools": [t.name for t in tools]}
+            {
+                "messages": list(messages),
+                "tools": [t.name for t in tools],
+                "max_tokens": kwargs.get("max_tokens"),
+            }
         )
         turn = self.turns.pop(0)
         try:
@@ -361,3 +375,37 @@ class TestAnAnswerWithNoMarker:
         _events(_service(tmp_path, provider), "How do I pause Auto Flip?")
 
         assert len(provider.chats) == 1
+
+
+class TestTheModelsWindow:
+    """The answer's budget follows the model's real window (8,192 assumed when unknown)."""
+
+    def test_a_16k_window_lets_the_answer_write_more_than_3000_tokens(self, tmp_path):
+        provider = _Agent(
+            ChatTurn(
+                "", (ToolCall.parse("c1", "search_guides", {"query": "Auto Flip"}),)
+            ),
+            ChatTurn(_GOOD + " [S1]"),
+            window=ContextWindow(16384),
+        )
+
+        events = _events(_service(tmp_path, provider), "How do I pause Auto Flip?")
+
+        assert events[-1].reply.kind is ReplyKind.ANSWER
+        assert [chat["max_tokens"] > 3000 for chat in provider.chats] == [True, True]
+
+    def test_an_unknown_window_keeps_the_assumed_8192(self, tmp_path):
+        provider = _Agent(ChatTurn(_GOOD + " [S1]"))
+
+        _events(_service(tmp_path, provider), "How do I pause Auto Flip?")
+
+        assert provider.chats[0]["max_tokens"] == 3000
+
+    def test_the_rewrite_with_markers_is_budgeted_from_the_window_too(self, tmp_path):
+        provider = _Agent(
+            ChatTurn(_GOOD), ChatTurn(_GOOD + " [S1]"), window=ContextWindow(16384)
+        )
+
+        _events(_service(tmp_path, provider), "How do I pause Auto Flip?")
+
+        assert len(provider.chats) == 2 and provider.chats[-1]["max_tokens"] > 3000

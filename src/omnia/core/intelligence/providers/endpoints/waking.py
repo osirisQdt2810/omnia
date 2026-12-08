@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from typing import Any, Optional
 
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm.base import (
     ChatStreamItem,
     LLMProvider,
@@ -27,6 +28,7 @@ from omnia.core.intelligence.providers.llm.base import (
     StreamChunk,
 )
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.system.native_runtimes.wakers import RuntimeWaker
 
 
@@ -48,6 +50,16 @@ class RuntimeWakingLLMProvider(LLMProvider):
     @property
     def supports_tools(self) -> bool:  # type: ignore[override]
         return self._inner.supports_tools
+
+    def context_window(self, model: str = "") -> ContextWindow:
+        """Wake, then read the wrapped provider's window: a runtime not yet started would
+        answer nothing. A refused wake is "unknown" (the read never raises); the call that
+        follows says why."""
+        try:
+            self._waker.wake()
+        except ProviderError:
+            return ContextWindow()
+        return self._inner.context_window(model)
 
     def generate_text(
         self,

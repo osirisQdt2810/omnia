@@ -35,6 +35,13 @@ tokens. The agent reads the rest with its tools, and
 their results share the request: 6,000 tokens in all (``AgentPolicy.input_tokens``) leave room
 for three rounds of results within omnia-infer's 8,192.
 
+**Fitted to the model's window** (:meth:`ContextBudget.within`): the numbers above are for
+8,192 tokens, the window assumed when a model's own is unknown. A known window scales the input
+budget like the agent's policy (``ContextWindow.scale``, 1,000 tokens kept free on both sides):
+a 4,096-token llama.cpp slot keeps 0.43 of it, so the 500-token answer still fits after the
+prompt; a larger window grows it, at most twice. Only the room grows: the number and size of
+passages stay as above.
+
 :meth:`ContextBudget.is_local` still says whether an endpoint runs on this computer: the pane
 uses it to say a local model may take a moment to start, and nothing else.
 
@@ -44,11 +51,12 @@ Pure: stdlib only.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from urllib.parse import urlsplit
 
 from omnia.core.intelligence.assistant.knowledge.retrieval.tokenizer import fold
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 
 _LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0"})
 #: Characters per token, by language.
@@ -69,8 +77,11 @@ class ContextBudget:
     input_tokens: int = 6000
     max_tokens: int = 500
     temperature: float = 0.2
-    #: The context a request gets on Omnia's own runtime (omnia-infer 0.5), prompt and answer.
+    #: The context a request gets on Omnia's own runtime (omnia-infer 0.5), prompt and answer:
+    #: what the sizes here are set for, and what is assumed when a model's window is unknown.
     context_tokens: int = 8192
+    #: Kept free of any window besides the prompt and the answer (the estimate's error).
+    reserve_tokens: int = 1000
     #: Code passages for a question naming no feature, and the most for one naming several.
     code_passages: int = 2
     max_code_passages: int = 5
@@ -91,6 +102,13 @@ class ContextBudget:
             history_chars=600,
             collection_chars=0,
         )
+
+    def within(self, window: ContextWindow) -> ContextBudget:
+        """This budget with its input fitted to the model's ``window`` (unknown: unchanged)."""
+        scale = window.scale(self.context_tokens, self.reserve_tokens)
+        if scale == 1.0:
+            return self
+        return replace(self, input_tokens=int(self.input_tokens * scale))
 
     @staticmethod
     def is_local(config: Mapping[str, Any]) -> bool:
