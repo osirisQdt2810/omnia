@@ -45,7 +45,7 @@ Trong Desktop Clipper, bạn còn có thể bấm:
 - **Smart Notes chỉ điền note type đã được thiết lập.** Xem
   [hướng dẫn Smart Notes](../smart-notes/README.md).
 - **Tạo lại từ bảng tra cứu** cần bật **Tạo lại từ clipper** trong tùy chọn của Smart Notes.
-  Nó thay nội dung đang có của field, kể cả chỗ bạn tự sửa.
+  Nó thay nội dung đang có của [field](../glossary/README.vi.md#field), kể cả chỗ bạn tự sửa.
 
 ## Khi có gì đó không đúng
 
@@ -54,7 +54,7 @@ Trong Desktop Clipper, bạn còn có thể bấm:
 | **(+)** không thêm gì | Kiểm tra Anki đang mở và đã cài AnkiConnect (mã 2055492159); với Web Clipper, kiểm tra AnkiConnect cho phép nó |
 | Không có 🔍 và 🪄 cạnh phần đã chọn | Clipper đó đang tắt tra từ, hoặc đã cũ: cập nhật nó trong **Tích hợp** |
 | *Phrase Check is switched off in Omnia* | Bật Phrase Check: Tools → Omnia → **Phrase Check** |
-| Note mới chỉ có từ và câu chứa nó | Chọn ô của clipper trong **Tích hợp**; kiểm tra Smart Notes đang bật và đã thiết lập cho note type đó |
+| Note mới chỉ có từ và câu chứa nó | Chọn ô của clipper trong **Tích hợp**; kiểm tra Smart Notes đang bật và đã thiết lập cho [note type](../glossary/README.vi.md#note-type) đó |
 | Các nút tạo lại trong bảng tra cứu bị mờ | Bật **Tạo lại từ clipper** trong tùy chọn của Smart Notes |
 | *Không khởi động được Word Lookup: cổng 8766 đang bị dùng…* | Một chương trình khác đang giữ cổng đó. Mở **Tra cứu…** trên dòng của một clipper trong **Tích hợp**, chọn **Cổng dịch vụ** khác rồi bấm **Lưu** |
 

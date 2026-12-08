@@ -199,11 +199,14 @@ class TestFollow:
         assert link.document is not None
         assert link.document.path == "smart-notes/tools.md"
 
-    def test_a_fragment_is_dropped(self, catalog, page):
+    def test_an_anchor_with_no_such_heading_opens_the_page_at_its_top(
+        self, catalog, page
+    ):
         link = catalog.follow(page, "../smart-notes/tools.md#batches")
 
         assert link.document is not None
         assert link.document.path == "smart-notes/tools.md"
+        assert (link.section, link.heading) == (0, -1)
 
     def test_a_folder_link_opens_its_readme(self, catalog, page):
         link = catalog.follow(page, "../smart-notes/")
@@ -331,3 +334,61 @@ class TestAPicturesDarkSibling:
     )
     def test_a_picture_without_one_has_none(self, catalog, page, source):
         assert catalog.dark_variant(page, source) is None
+
+
+class TestFollowToAHeading:
+    """A link to a glossary term opens the glossary on the term's tab, at the term."""
+
+    @pytest.fixture
+    def glossary(self, root: Path) -> Path:
+        _write(
+            root / "glossary" / "README.md",
+            "# Terms\n\n## Anki · Notes and cards\n\n### Note type\n\nA kind.\n\n"
+            "### Typing box\n\nA box.\n\n## Omnia · Grading\n\n### Measured grade\n\nX.\n",
+        )
+        _write(
+            root / "glossary" / "README.vi.md",
+            "# Thuật ngữ\n\n## Anki · Note và thẻ\n\n### Note type\n\nMột loại.\n\n"
+            "### Ô gõ\n\nMột ô.\n\n## Omnia · Chấm điểm\n\n### Điểm đo được\n\nX.\n",
+        )
+        return root / "glossary"
+
+    @pytest.fixture
+    def page(self, catalog) -> GuideDocument:
+        return catalog.for_plugin("typed-accuracy")
+
+    def test_an_english_link_lands_on_the_terms_tab_and_heading(
+        self, catalog, page, glossary
+    ):
+        link = catalog.follow(page, "../glossary/README.md#typing-box")
+
+        assert link.document is not None
+        assert link.document.path == "glossary/README.md"
+        assert (link.section, link.heading) == (0, 1)
+
+    def test_a_vietnamese_link_is_read_against_the_vietnamese_page(
+        self, catalog, page, glossary
+    ):
+        link = catalog.follow(page, "../glossary/README.vi.md#điểm-đo-được")
+
+        assert link.document is not None
+        assert (link.section, link.heading) == (1, 0)
+
+    def test_a_percent_encoded_anchor(self, catalog, page, glossary):
+        link = catalog.follow(page, "../glossary/README.vi.md#%C3%B4-g%C3%B5")
+
+        assert (link.section, link.heading) == (0, 1)
+
+    def test_an_anchor_on_the_same_page(self, catalog, glossary):
+        current = catalog.for_plugin("glossary")
+
+        link = catalog.follow(current, "#measured-grade")
+
+        assert link.document is not None
+        assert link.document.path == "glossary/README.md"
+        assert (link.section, link.heading) == (1, 0)
+
+    def test_a_tab_by_its_own_anchor(self, catalog, page, glossary):
+        link = catalog.follow(page, "../glossary/README.md#omnia--grading")
+
+        assert (link.section, link.heading) == (1, -1)

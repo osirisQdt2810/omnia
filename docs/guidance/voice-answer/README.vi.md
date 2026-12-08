@@ -3,20 +3,20 @@
 ## Cách dùng
 
 Voice Answer cho bạn nói câu trả lời thay vì gõ. Nhận dạng giọng nói luôn qua mạng — một key trên
-mạng hoặc một endpoint của riêng bạn — và chưa có lựa chọn nào cho tới khi bạn chọn.
+mạng hoặc một [endpoint](../glossary/README.vi.md#endpoint) của riêng bạn — và chưa có lựa chọn nào cho tới khi bạn chọn.
 
 Bạn học một thẻ luyện nói:
 
 1. **Thiết lập nhận dạng giọng nói, một lần.** *Tools → Omnia* → nút ⚙ bên trái mục **AI** (**Cài
-   đặt: AI**) → **Giọng nói** → chọn một **Nhà cung cấp** (OpenAI, Groq, hoặc omnia-infer
+   đặt: AI**) → **Giọng nói** → chọn một **[Nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp)** (OpenAI, Groq, hoặc [omnia-infer](../glossary/README.vi.md#omnia-infer)
    của riêng bạn) và nhập key của nó ở **🔑 Key**: xem [Cài đặt AI](../ai-settings/README.md).
-2. **Bật Voice Answer.** **Model giọng nói** để ở **Mặc định của Omnia**, trừ khi bạn cho
+2. **Bật Voice Answer.** **Model giọng nói** để ở **[Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia)**, trừ khi bạn cho
    nó model riêng ở **Model**.
 
    ![Trang của Voice Answer: Phím ghi âm, Model giọng nói và Chế độ](images/02-pane.vi.png)
-3. **Gặp thẻ.** Thẻ hỏi *Describe your morning routine.* Field **KeyPhrases** của nó liệt kê các ý
+3. **Gặp thẻ.** Thẻ hỏi *Describe your morning routine.* [Field](../glossary/README.vi.md#field) **KeyPhrases** của nó liệt kê các ý
    cần nói, ngăn cách bằng `||`: *wake up || have breakfast || take the bus || listen to a podcast*.
-   - Field tên khác? Thêm note type vào **Field theo từng note type** rồi chọn **Field cụm từ
+   - Field tên khác? Thêm [note type](../glossary/README.vi.md#note-type) vào **Field theo từng note type** rồi chọn **Field cụm từ
      khóa**, **Field đáp án mẫu** và **Ngôn ngữ** của nó.
 
    ![Mặt câu hỏi: thanh dưới cùng có Edit, 🎤, 🗣 và nhãn của Grading Status](images/03-question.vi.png)
@@ -24,7 +24,7 @@ Bạn học một thẻ luyện nói:
    đỏ: **Đang ghi âm…**. Nói câu trả lời của bạn.
    - Lần đầu, hệ điều hành có thể hỏi Anki có được dùng micro không: hãy cho phép.
    - Với omnia-infer của riêng bạn, hãy chọn model giọng nói trên thẻ của nó trong **🔑 Key** trước
-     (lúc đó trọng số được tải), để câu trả lời đầu không phải chờ.
+     (lúc đó [trọng số](../glossary/README.vi.md#trọng-số) được tải), để câu trả lời đầu không phải chờ.
 
    ![Nút 🎤 ghi "Đang ghi âm…" màu đỏ](images/04-recording.vi.png)
 5. **Dừng và xem kết quả.** Nhấn phím tắt lần nữa. Thẻ lật sang: **Bạn đã nói:**,
@@ -60,13 +60,13 @@ Bạn học một thẻ luyện nói:
 - **Thẻ gõ** không bao giờ được Voice Answer chấm: lời bạn nói được điền vào ô, và Typing Accuracy
   chấm nó.
 - **Memory Stages** đến sau: câu nói cued bạn tự đánh dấu sẽ thay điểm này. Overdue Guard giữ
-  nguyên điểm theo độ bao phủ. Thứ tự chấm điểm: xem [Grading Status](../grading-status/README.md).
+  nguyên điểm theo [độ bao phủ](../glossary/README.vi.md#độ-bao-phủ). [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
 - **Không có cụm từ khóa** thì không chấm gì. Câu trả lời tiếng Nhật, tiếng Trung hay tiếng Thái
   không có điểm.
 - **Bản ghi âm được gửi tới nhà cung cấp nhận dạng giọng nói bạn chọn:** dịch vụ trên mạng, hoặc
-  endpoint của riêng bạn (trên máy này, omnia-infer giữ nó ở đây).
+  [endpoint](../glossary/README.vi.md#endpoint) của riêng bạn (trên máy này, [omnia-infer](../glossary/README.vi.md#omnia-infer) giữ nó ở đây).
 - **Kiểm tra nghĩa cần một model nhúng câu (sentence embedding):** chọn nó trên thẻ endpoint omnia-infer của bạn trong
-  **🔑 Key** (**Model nhúng câu (sentence embedding)**), sau khi chuẩn bị nó ở **Runtime cục bộ**.
+  **🔑 Key** (**Model nhúng câu (sentence embedding)**), sau khi chuẩn bị nó ở **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**.
 - **Endpoint và key thuộc từng máy.** Thêm chúng trên mỗi máy bạn ôn bài.
 - **Cửa sổ hẹp** hoặc **Hide bottom bar during review** của Anki làm ẩn nút 🎤. Chọn một góc ở
   **Vị trí**. Nút 🗣 chỉ nằm trên thanh khi nút 🎤 cũng ở đó.
@@ -77,19 +77,19 @@ Bạn học một thẻ luyện nói:
 | Bạn thấy | Nên làm gì |
 |---|---|
 | *"… giờ chạy trong omnia-infer: hãy cài nó …"* | Một lựa chọn từ bản cũ trỏ tới engine cục bộ đã bị xóa. Hãy chọn một model nhận dạng giọng nói (bước 1). |
-| *"Chưa chọn model nhúng câu (sentence embedding)"* | Chọn **Model nhúng câu (sentence embedding)** trên thẻ endpoint omnia-infer của bạn trong **🔑 Key**, hoặc tắt kiểm tra nghĩa. |
+| *"Chưa chọn model nhúng câu (sentence embedding)"* | Chọn **Model nhúng câu (sentence embedding)** trên thẻ [endpoint](../glossary/README.vi.md#endpoint) [omnia-infer](../glossary/README.vi.md#omnia-infer) của bạn trong **🔑 Key**, hoặc tắt kiểm tra nghĩa. |
 | *"Không mở được micro"* | Kiểm tra quyền dùng micro của Anki trong hệ điều hành, và micro đã được cắm. |
 | *"Không nghe thấy gì"* | Bản ghi âm im lặng hoặc quá nhỏ. Nói gần micro hơn. |
 | Không có 🎤 sau **Edit** | Cửa sổ quá hẹp, hoặc thanh đang bị ẩn. Mở rộng cửa sổ, hoặc chọn một góc ở **Vị trí**. Phím tắt vẫn dùng được. |
 | Phím tắt không có tác dụng | Một phím khác đang dùng nó; Omnia đã báo tên khi bạn bắt đầu ôn. Chọn **Phím ghi âm** khác. |
 | Thẻ tự lật khi bạn đang nói | Auto Flip đang tính giờ ở chế độ *Thủ công*. Tạm dừng nó (`Ctrl+J`) hoặc chuyển **Chế độ** sang *Tự động (rảnh tay)*. |
 | *Không có câu trả lời* dù bạn đã nói | Nó không nghe thấy bạn bắt đầu. Đặt **Độ nhạy** thành *Cao*, hoặc tăng **Chờ bạn bắt đầu nói**. |
-| Lời bạn nói bị so với sai đoạn chữ | Thêm note type vào **Field theo từng note type** và chọn **Field đáp án mẫu** của nó. |
-| Một cụm từ khóa bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Khớp cụm từ** xuống một chút. |
+| Lời bạn nói bị so với sai đoạn chữ | Thêm [note type](../glossary/README.vi.md#note-type) vào **Field theo từng note type** và chọn **Field đáp án mẫu** của nó. |
+| Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Khớp cụm từ** xuống một chút. |
 | Lần chép lời đầu tiên lâu | Server của bạn đang nạp model. Các lần sau chỉ mất vài giây. |
 
 ## Ở đâu
 
 - *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt.
-- *Tools → Omnia* → ⚙ **Cài đặt: AI** → **Giọng nói**: model giọng nói mặc định của Omnia; **🔑 Key**: các endpoint và model của chúng.
+- *Tools → Omnia* → ⚙ **Cài đặt: AI** → **Giọng nói**: model giọng nói [mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia); **🔑 Key**: các [endpoint](../glossary/README.vi.md#endpoint) và model của chúng.
 - Trong màn hình ôn: `Ctrl+Shift+R`, hoặc nút 🎤 sau **Edit**.

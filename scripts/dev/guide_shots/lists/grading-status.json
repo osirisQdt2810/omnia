@@ -25,7 +25,7 @@
       "surface": "reviewer",
       "cards": ["typed"],
       "steps": [
-        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "menu", "action": "Ctrl+J"},
         {"do": "wait", "ms": 500},
         {"do": "freeze_countdown", "seconds": 25.0}
       ],
@@ -36,7 +36,7 @@
       "surface": "reviewer",
       "cards": ["typed"],
       "steps": [
-        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "menu", "action": "Ctrl+J"},
         {"do": "type", "text": "fasinate"},
         {"do": "js", "code": "pycmd('ans')"},
         {"do": "wait", "ms": 600},
@@ -50,7 +50,7 @@
       "surface": "reviewer",
       "cards": ["typed"],
       "steps": [
-        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "menu", "action": "Ctrl+J"},
         {"do": "type", "text": "fasinate"},
         {"do": "js", "code": "pycmd('ans')"},
         {"do": "wait", "ms": 600},

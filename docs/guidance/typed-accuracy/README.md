@@ -15,7 +15,7 @@ You study a vocabulary card that asks you to type the word:
 
    ![Typing Accuracy's page: the Grade bands track, Hard below 0.7 and Good above](images/01-bands.png)
 2. **Type your answer.** The card asks for *to make someone extremely interested*. You type
-   `fasinate` and press `Enter`. Only a card with Anki's own typing box is graded.
+   `fasinate` and press `Enter`. Only a card with Anki's own [typing box](../glossary/README.md#typing-box) is graded.
 
    ![The question side: "fasinate" typed in Anki's typing box](images/02-typing.png)
 3. **Read the grade.** The answer side shows Anki's comparison. The label after **Edit** reads
@@ -36,10 +36,10 @@ You study a vocabulary card that asks you to type the word:
 
 ## Watch out
 
-- **Your button does not count** on a measured card: the band's grade replaces it, Auto Flip's
+- **Your button does not count** on a [measured](../glossary/README.md#measured-grade) card: the band's grade replaces it, Auto Flip's
   Good included. Easy after a perfect answer is Good while there is no Easy band.
-- **Other graders:** a template quiz scored by Memory Stages comes later and wins. Overdue Guard
-  steps aside. Grading order: see [Grading Status](../grading-status/README.md).
+- **Other graders:** a [template](../glossary/README.md#card-template) quiz scored by Memory Stages comes later and wins. Overdue Guard
+  steps aside. [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Only Anki's own typing box counts.** A template's own boxes, and Memory Stages' panel box, are
   not seen.
 - **Voice Answer:** words you say into a typing card are graded here, as if typed.
@@ -53,12 +53,12 @@ You study a vocabulary card that asks you to type the word:
 
 | You see | What to do |
 |---|---|
-| No grade is chosen | The card has no Anki typing box, or that band is switched to **No**. |
+| No grade is chosen | The card has no Anki [typing box](../glossary/README.md#typing-box), or that band is switched to **No**. |
 | Always **Hard** | The answer was empty, or **Pass mark** is higher than you think: check its box. |
 | Never **Again** | There is no Again band: **Again below** is `0`. |
 | Never **Easy** | **Easy from** reads *off*, or is above what you reach (`1.00` needs a perfect answer). |
 | Grades changed after syncing | A device on an older Omnia saved its own settings: update Omnia there too. |
-| The interval label shows the wrong grade | An older Omnia drew the label before the grade: update Omnia. |
+| The [interval](../glossary/README.md#interval) label shows the wrong grade | An older Omnia drew the label before the grade: update Omnia. |
 
 ## Where
 

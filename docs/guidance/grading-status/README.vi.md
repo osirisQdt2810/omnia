@@ -27,28 +27,47 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    | Nhãn ghi | Nghĩa là |
    |---|---|
    | *→ Good do Typing Accuracy* | Câu bạn gõ đã được đo; điểm đó thay cho nút bạn nhấn. |
-   | *→ Hard do Overdue Guard* | Thẻ quá hạn, nên Good bị hạ xuống Hard (hoặc Again). |
+   | *→ Hard do Overdue Guard* | Thẻ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn), nên Good bị hạ xuống Hard (hoặc Again). |
    | *→ Good do Auto Flip* | Auto Flip sẽ nhấn Good khi hết giờ. |
    | *→ nút bạn nhấn được giữ nguyên* | Không gì đổi nút bạn nhấn. |
 
    ![Mặt đáp án: "→ Good do Typing Accuracy" ở góc trên bên phải](images/03-answer.vi.png)
 4. **Mở bảng chi tiết.** Đưa chuột lên nhãn, hoặc nhấn vào để giữ bảng mở. Mỗi tính năng hiện
-   trạng thái và một dòng lý do. Overdue Guard *nhường lại*: điểm đã đo quyết định thẻ này.
+   trạng thái và một dòng lý do. Overdue Guard *nhường: đã có [điểm đo được](../glossary/README.vi.md#điểm-đã-đo)*: [điểm đã đo](../glossary/README.vi.md#điểm-đã-đo) quyết định
+   thẻ này. Một tính năng bị làm mờ là không tác động lên thẻ này: rê chuột lên nó để xem.
    - Nhấn lần nữa, nhấn `Esc` hoặc nhấn vào thẻ để đóng.
 
-   ![Bảng chi tiết: Auto Flip sẽ chấm Good, Typing Accuracy đã đo Good với 89%, Overdue Guard nhường lại](images/04-panel.vi.png)
+   ![Bảng chi tiết: Auto Flip sẽ chấm Good, Typing Accuracy đã đo Good với 89%, Overdue Guard nhường: đã có điểm đo được](images/04-panel.vi.png)
 
 ## Lưu ý
 
-- **Ai quyết định điểm.** Các tính năng chấm điểm chạy theo thứ tự này, và tính năng sau thắng:
+- **Tính năng nào thắng.** Nhiều tính năng có thể đổi điểm của cùng một thẻ. Mỗi tính năng **chỉ tác
+  động lên những thẻ nó áp dụng**, và chúng chạy **theo một thứ tự cố định**, mỗi tính năng bắt đầu
+  từ điểm mà tính năng trước để lại, nên **tính năng cuối cùng có tác động sẽ quyết định**.
 
-  | Bước | Tính năng | Làm gì |
-  |---|---|---|
-  | 0 | **Nút bạn bấm** | Nút bạn nhấn, hoặc Good của Auto Flip: điểm ban đầu. |
-  | 1 | **Typing Accuracy** | Chấm thẻ có ô gõ của Anki theo những gì bạn gõ. |
-  | 2 | **Voice Answer** | Chấm thẻ nói Again, Hard, Good hoặc Easy theo cụm từ khóa (**Các dải điểm** của nó), khi bật **Chấm thẻ nói theo độ bao phủ**. |
-  | 3 | **Memory Stages** | Chấm theo bài kiểm tra: của riêng template, hoặc của bảng trả lời. |
-  | 4 | **Overdue Guard** | Hạ điểm của thẻ trễ hạn, chỉ khi không gì phía trên đã đo nó. |
+  | Thứ tự | Tính năng | Áp dụng cho | Loại điểm |
+  |---|---|---|---|
+  | 0 | **Nút bạn bấm** | Mọi thẻ: nút bạn nhấn, hoặc Good của Auto Flip | Điểm ban đầu |
+  | 1 | **Typing Accuracy** | Thẻ có [ô gõ](../glossary/README.vi.md#ô-gõ) | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
+  | 2 | **Voice Answer** | [Thẻ nói](../glossary/README.vi.md#thẻ-nói) có liệt kê [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa), khi bật **Chấm thẻ nói theo độ bao phủ** | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
+  | 3 | **Memory Stages** | Thẻ báo [điểm bài kiểm tra](../glossary/README.vi.md#điểm-bài-kiểm-tra) | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
+  | 4 | **Overdue Guard** | Thẻ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn) chưa có [điểm đã đo](../glossary/README.vi.md#điểm-đã-đo) | Quy tắc ước lượng |
+
+  Hai quy tắc giải quyết mọi trường hợp:
+
+  - **Tính năng sau thắng tính năng trước.** Bài kiểm tra của Memory Stages trên thẻ gõ có tiếng nói
+    cuối cùng so với Typing Accuracy.
+  - **Overdue Guard không bao giờ hạ một [điểm đo được](../glossary/README.vi.md#điểm-đã-đo).** Gõ, nói và bài kiểm tra đo điều bạn biết;
+    Overdue Guard chỉ đoán theo độ trễ, nên nó nhường.
+
+  | Bạn ôn | Điểm cuối cùng |
+  |---|---|
+  | Thẻ gõ, đúng 89%, trễ ba tháng, bạn nhấn Good | **Good**: [đã đo](../glossary/README.vi.md#điểm-đã-đo), nên quy tắc quá hạn nhường |
+  | Thẻ không có ô gõ, trễ ba tháng, bạn nhấn Good | **Hard**: bị hạ vì quá hạn |
+  | Thẻ gõ mà [template](../glossary/README.vi.md#card-template) còn báo điểm bài kiểm tra | **Điểm của bài kiểm tra**: bài kiểm tra chạy sau cùng |
+  | Thẻ không tính năng nào áp dụng | **Nút bạn nhấn** |
+
+  Nhãn hiển thị kết quả của thứ tự này trên mọi thẻ: *→ Good by Typing Accuracy*.
 
 - **Cửa sổ hẹp:** nhãn thu lại còn ⚖, rồi rời khỏi thanh. Dưới khoảng 580 pixel, Anki ẩn cả nút
   Edit. Mở rộng cửa sổ, hoặc chọn một góc.
@@ -64,11 +83,11 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
 |---|---|
 | Không thấy nhãn | Kiểm tra **Hiện nhãn**, và có một tính năng chấm điểm đang bật. Rồi mở thẻ tiếp theo. |
 | Một tính năng bạn đã bật không có trong nhãn | Nó không tác động lên thẻ này. Bảng chi tiết liệt kê nó mờ đi, kèm lý do. |
-| Gõ ghi *không áp dụng* | Thẻ không có ô gõ của Anki. |
+| Gõ ghi *không áp dụng* | Thẻ không có [ô gõ](../glossary/README.vi.md#ô-gõ) của Anki. |
 | Auto Flip ghi *tạm dừng (Ctrl+J)* | Mỗi phiên Auto Flip bắt đầu ở trạng thái tạm dừng: nhấn `Ctrl+J`. |
 | Nhãn che một phần thẻ | Đặt **Vị trí** về **Thanh dưới cùng, sau nút Edit** hoặc một góc khác, hoặc bật **Chỉ biểu tượng**. |
 | Sau nút **Edit** chỉ có ⚖, hoặc không có gì | Cửa sổ quá hẹp. Mở rộng nó, hoặc chọn một góc. |
-| Memory Stages không có trong nhãn ở một thẻ kiểm tra | Nó hiện khi template báo điểm: xem [Memory Stages cho người viết template](../memory-stages/templates.md). |
+| Memory Stages không có trong nhãn ở một thẻ kiểm tra | Nó hiện khi [template](../glossary/README.vi.md#card-template) báo điểm: xem [Memory Stages cho người viết template](../memory-stages/templates.md). |
 
 ## Ở đâu
 

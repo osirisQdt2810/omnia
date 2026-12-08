@@ -2,7 +2,7 @@
 
 ## Cách dùng
 
-Display Interval hiện interval thật của lần ôn tới ở mặt đáp án: khi nào thẻ quay lại.
+Display Interval hiện [interval](../glossary/README.vi.md#interval) thật của lần ôn tới ở mặt đáp án: khi nào thẻ quay lại.
 
 Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 
@@ -34,7 +34,7 @@ Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 
 - **Nó hiện điểm; nó không bao giờ đổi điểm.** Ai quyết định điểm: xem
   [Grading Status](../grading-status/README.md).
-- **Đưa vào card template** đưa interval cho template, nhưng chỉ khi một tính năng đổi điểm
+- **Đưa vào card template** đưa [interval](../glossary/README.vi.md#interval) cho [template](../glossary/README.vi.md#card-template), nhưng chỉ khi một tính năng đổi điểm
   (Overdue Guard, Typing Accuracy) đang bật.
 - **Câu trả lời gõ hoặc nói:** nhãn được vẽ lại một lát sau khi đáp án hiện ra, khi câu trả lời đã
   được chấm.
@@ -47,7 +47,7 @@ Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 |---|---|
 | Không thấy nhãn | Nhãn chỉ hiện ở mặt đáp án. Kiểm tra **Hiện interval** (⚙ Cài đặt: Chấm điểm → Display Interval), rồi mở thẻ tiếp theo. |
 | Nhãn khác thời gian trên nút Good | Bình thường khi một tính năng của Omnia sẽ đổi điểm. Nhãn sau nút **Edit** cho biết tính năng nào. |
-| Nhãn đổi một lát sau khi đáp án hiện ra | Typing Accuracy hoặc Voice Answer đã chấm xong, và nhãn giờ hiện interval của điểm đó. |
+| Nhãn đổi một lát sau khi đáp án hiện ra | Typing Accuracy hoặc Voice Answer đã chấm xong, và nhãn giờ hiện [interval](../glossary/README.vi.md#interval) của điểm đó. |
 | Khó đọc trên giao diện của bạn | Chọn **Màu chữ** khác: bản xem trước ghi *dễ đọc* cho giao diện nào đọc rõ. |
 
 ## Ở đâu

@@ -69,9 +69,10 @@ class SourceReader:
             return {}
         document, catalog = found
         shown = self._language(document, language, passage_language)
-        payload = GuideTabs(catalog, document).payload(shown)
-        section = _int(ref.get("section"))
-        payload["initialTab"] = section if 0 <= section < len(payload["tabs"]) else 0
+        heading = _int(ref.get("heading")) if "heading" in ref else -1
+        payload = GuideTabs(catalog, document).payload(
+            shown, section=_int(ref.get("section")), heading=heading
+        )
         payload["fallback"] = shown != language
         return {
             **payload,
@@ -86,8 +87,9 @@ class SourceReader:
         """Where a link on the page ``current`` (``{kind, key, path}``) goes.
 
         Returns:
-            ``{"external": url}`` for a web link; the linked page's payload (on its first tab)
-            for another guide page; ``{}`` for a link that goes nowhere.
+            ``{"external": url}`` for a web link; the linked page's payload (on the tab and
+            heading its ``#anchor`` names, else its first tab) for another guide page; ``{}``
+            for a link that goes nowhere.
         """
         kind, key = str(current.get("kind", "")), str(current.get("key", ""))
         found = self._document(kind, key, str(current.get("path", "")))
@@ -102,7 +104,14 @@ class SourceReader:
         page = link.document
         target_key = page.path.split("/", 1)[0] if kind == "guide" else key
         return self.payload(
-            {"kind": kind, "key": target_key, "path": page.path, "section": 0}, language
+            {
+                "kind": kind,
+                "key": target_key,
+                "path": page.path,
+                "section": link.section,
+                "heading": link.heading,
+            },
+            language,
         )
 
     def pane(self, kind: str, key: str) -> Optional[tuple[str, str]]:

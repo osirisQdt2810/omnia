@@ -450,7 +450,7 @@ class TestTheExplanations:
 
         page = form.help("setting", "usage_retrievability", "en", 90)
 
-        assert page["html"].startswith("<h2>")
+        assert page["html"].startswith("<h2 ")
         assert (
             "Now: 90 %" in page["html"] and "usage_retrievability = 0.9" in page["html"]
         )

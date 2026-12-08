@@ -3,15 +3,15 @@
 ## How to use
 
 Note Maintenance cleans up text in many notes at once. You see every change before it is written.
-It uses no AI, no network and no API key.
+It uses no AI, no network and no [API key](../glossary/README.md#api-key).
 
 Your vocabulary notes hold synonyms like *modest, meek (ˈmɒdɪst, miːk)*. You want each word
 paired with its own IPA, and a copy without IPA in **SynonymsNoIPA**.
 
-1. **Add your note type.** On Note Maintenance's page, type its name under **Note types** and
+1. **Add your note type.** On Note Maintenance's page, type its name under **[Note types](../glossary/README.md#note-type)** and
    press **Add**.
    ![Note Maintenance: the note type added on the left, its tasks on the right](images/01-note-type.png)
-2. **Tick the tasks and pick their fields.** Tick **Reformat synonyms** and set its **Field** to
+2. **Tick the tasks and pick their fields.** Tick **Reformat synonyms** and set its **[Field](../glossary/README.md#field)** to
    Synonyms. Tick **Strip IPA**: under **Fields to strip**, read Synonyms and write to
    SynonymsNoIPA. Tasks run top to bottom; **▲** / **▼** change the order. Press **Save**.
    ![Strip IPA selected: read Synonyms, write to SynonymsNoIPA](images/02-tasks.png)
@@ -51,7 +51,7 @@ fields**. Select a task to see its options; hover ⓘ for what each one means.
 | You see | What to do |
 |---|---|
 | *Omnia: select the notes to maintain first.* | Select notes in Browse's note list |
-| *Omnia: no note type has a maintenance task switched on…* | Add a note type, tick a task, press **Save** |
+| *Omnia: no note type has a maintenance task switched on…* | Add a [note type](../glossary/README.md#note-type), tick a task, press **Save** |
 | *Omnia: nothing to maintain.* with a list of note types | Those note types are not on your list. Add them |
 | *Omnia: the selected notes need no maintenance.* | The ticked tasks found nothing to change |
 | No **🧹 Omnia · Maintain Notes…** in the menu | Note Maintenance is off, or you right-clicked the sidebar |

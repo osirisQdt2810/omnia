@@ -2,7 +2,7 @@
 
 ## How to use
 
-Memory Stages lets your own card templates follow a card's stage, and grade from your own quiz.
+Memory Stages lets your own [card templates](../glossary/README.md#card-template) follow a card's stage, and grade from your own quiz.
 
 You write a card template that shows options, a first letter or nothing, by the card's format:
 
@@ -16,7 +16,7 @@ You write a card template that shows options, a first letter or nothing, by the 
    | `card_id` | the id of the card on screen; send it back with a score |
    | `stage` / `stage_index` | `"meaning"`, `"usage"` or `"transfer"` / `0`, `1` or `2` |
    | `retrievability` | the card's chance of recall now, 0 to 1 |
-   | `stability_days` | the card's stability in days |
+   | `stability_days` | the card's [stability](../glossary/README.md#fsrs-stability-and-retrievability) in days |
    | `format` | `"choice"`, `"cued"` or `"produce"`: always one ticked under **Formats these cards can show** |
    | `format_wanted` | the format the chance of recall alone suggests |
    | `word_stage` / `word_retrievability` | the note's stage and chance of recall, from its Truth card |
@@ -60,7 +60,7 @@ You write a card template that shows options, a first letter or nothing, by the 
 
 ## Watch out
 
-- **The names never change.** Everything a template reads still says *word_mastery* or *mastery*:
+- **The names never change.** Everything a [template](../glossary/README.md#card-template) reads still says *word_mastery* or *mastery*:
   `window.omniaMastery`, the `omnia:mastery` event, the `omnia:word_mastery:` prefix. Keys may be
   added; none is renamed or removed.
 - **A reported score replaces any button**, Again, Easy and Auto Flip's Good included. It wins over
@@ -75,7 +75,7 @@ You write a card template that shows options, a first letter or nothing, by the 
 
 | You see | What to do |
 |---|---|
-| The template shows the same thing every time | Turn on **Tell card templates the stage**, and test in the reviewer, not the previewer. |
+| The [template](../glossary/README.md#card-template) shows the same thing every time | Turn on **Tell card templates the stage**, and test in the reviewer, not the previewer. |
 | Your quiz's score is not used | Send the card's `card_id` with it, from the reviewer. A report is forgotten at the next card. |
 | Grading Status does not list Memory Stages for your quiz | It is listed once your template reports a score. |
 | Grading Status says it is waiting for a quiz on a card that asks none | Send `0:0` when this showing asks nothing to score. |

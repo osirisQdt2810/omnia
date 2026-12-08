@@ -4,25 +4,25 @@
 
 One place for the models, voices and keys every AI feature uses.
 
-- Every feature uses **Omnia’s default** unless you give it a model of its own in its pane.
-- Models that run on your own computer are installed and prepared here too.
+- Every feature uses **[Omnia’s default](../glossary/README.md#omnias-default)** unless you give it a model of its own in its pane.
+- Models that run on your own computer are installed and [prepared](../glossary/README.md#prepare) here too.
 
 You add your first key, try it, and give one feature a model of its own.
 
 1. **Open AI settings.** *Tools → Omnia* → the ⚙ at the left of **AI** in the sidebar. Its tabs are
-   **Text**, **Image**, **Sound**, **Speech**, **🔑 Keys** and **Native runtimes**.
+   **Text**, **Image**, **Sound**, **Speech**, **🔑 Keys** and **[Native runtimes](../glossary/README.md#native-runtimes)**.
 
    ![AI settings: the Text tab](images/01-open.png)
 
-2. **Enter a key.** On **🔑 Keys**, fill in your provider's card, for example **OpenRouter** →
-   **API key**. Press **Save** on the card. Keys stay on this computer.
+2. **Enter a key.** On **🔑 Keys**, fill in your [provider](../glossary/README.md#provider)'s card, for example **OpenRouter** →
+   **[API key](../glossary/README.md#api-key)**. Press **Save** on the card. Keys stay on this computer.
 
    ![🔑 Keys: the OpenRouter card](images/02-keys.png)
 
 3. **Choose Omnia’s default.** On **Text**, pick a **Provider**, a **Model**, and its **Mode** when
    there is one.
-   - **Provider** lists your own endpoints first, then every cloud service, each by its own name;
-     one of your own quietly says what it is beside its name (*this computer*, or *omnia-infer*).
+   - **Provider** lists your own [endpoints](../glossary/README.md#endpoint) first, then every cloud service, each by its own name;
+     one of your own quietly says what it is beside its name (*this computer*, or *[omnia-infer](../glossary/README.md#omnia-infer)*).
    - **Mode** (**CPU** or **GPU**) is for an omnia-infer endpoint: each mode lists its own models.
      A mode the server cannot run is greyed out with its reason. A cloud service has no **Mode**.
    - They are saved together: press **Save** in the bar under them (or **Revert**).
@@ -51,7 +51,7 @@ You add your first key, try it, and give one feature a model of its own.
    - **Prepare** the ones you will use (the button says what it downloads): once per card and
      mode, for every size.
    - Then add omnia-infer in **🔑 Keys** with its address and key, pick its models on that card and
-     **Save**: their weights download then. See [omnia-infer](omnia-infer.md).
+     **Save**: their [weights](../glossary/README.md#weights) download then. See [omnia-infer](omnia-infer.md).
    - **Other runtimes** below it holds the audio codec Omnia uses to cut cloze audio.
 
    ![Native runtimes: omnia-infer, installed, with its address and key](images/06-native.png)
@@ -77,9 +77,9 @@ Speech starts with no provider chosen: pick one the first time, same as any othe
 ## Watch out
 
 - **Keys stay on this computer; choices sync.** A model chosen in a pane comes to every computer you
-  sync. Each of them needs that provider's key.
-- **Each feature chooses in its own pane.** AI settings only sets Omnia’s default.
-- **A Smart Notes field with its own Provider keeps it.** Only fields on *(inherit)* follow the default.
+  sync. Each of them needs that [provider](../glossary/README.md#provider)'s key.
+- **Each feature chooses in its own pane.** AI settings only sets [Omnia’s default](../glossary/README.md#omnias-default).
+- **A Smart Notes field with its own Provider keeps it.** Only [fields](../glossary/README.md#field) on *[(inherit)](../glossary/README.md#inherit)* follow the default.
 - **A paid provider bills every request.** The usage table counts them.
 - **Every speech engine is reached over the network.** A cloud provider's or your own server's
   recording goes to it, even when that server runs on this computer.
@@ -90,15 +90,15 @@ Speech starts with no provider chosen: pick one the first time, same as any othe
 
 | You see | What to do |
 |---|---|
-| A feature says a provider has no key, or "HTTP 401" | On **🔑 Keys**, enter the key on its card and press **Save**. |
-| "This provider has no Base URL set" | Fill in **Base URL** on the endpoint's card in **🔑 Keys**, then **Save**. |
+| A feature says a [provider](../glossary/README.md#provider) has no key, or "HTTP 401" | On **🔑 Keys**, enter the key on its card and press **Save**. |
+| "This provider has no Base URL set" | Fill in **Base URL** on the [endpoint](../glossary/README.md#endpoint)'s card in **🔑 Keys**, then **Save**. |
 | A new endpoint is missing from Smart Notes' pickers | Close the settings window: Smart Notes refreshes its pickers then. |
-| "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** → **Other runtimes**. |
-| A model is missing from your omnia-infer's lists | It is not prepared: **Native runtimes** → **Models** → **Prepare** it, then pick it on the card. |
+| "… isn't installed — enable it in … [Native runtimes](../glossary/README.md#native-runtimes)" | Switch that runtime on under **Native runtimes** → **Other runtimes**. |
+| A model is missing from your [omnia-infer](../glossary/README.md#omnia-infer)'s lists | It is not [prepared](../glossary/README.md#prepare): **Native runtimes** → **Models** → **Prepare** it, then pick it on the card. |
 | An install ends with an error | Check that the computer is online, then switch it on again. |
-| A model list says it cannot reach the endpoint | Check its **Base URL** and **API key** on **🔑 Keys**, then open the list again: each time it opens, it asks the endpoint afresh. |
+| A model list says it cannot reach the endpoint | Check its **Base URL** and **[API key](../glossary/README.md#api-key)** on **🔑 Keys**, then open the list again: each time it opens, it asks the endpoint afresh. |
 | "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Native runtimes**. |
-| A feature's **Model** reads **Omnia’s default** though you picked another | What you picked is no longer set up on this computer (a removed endpoint, an engine Omnia no longer has). Pick another, or add it under **🔑 Keys**. |
+| A feature's **Model** reads **[Omnia’s default](../glossary/README.md#omnias-default)** though you picked another | What you picked is no longer set up on this computer (a removed endpoint, an engine Omnia no longer has). Pick another, or add it under **🔑 Keys**. |
 | A feature fails on one computer only | That computer has no key for the provider chosen. Add it there, or pick **Omnia’s default**. |
 | Under a **Model** row: "This server runs … on CPU; ask its admin or pick CPU" | Your key may only use that server. Pick **CPU**, or paste an admin key on its card in **🔑 Keys**. |
 | **GPU** is greyed out in a model list | That server cannot use a GPU; hover it for the reason. Pick **CPU**. |

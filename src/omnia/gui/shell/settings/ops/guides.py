@@ -79,7 +79,8 @@ class GuideOps:
         The catalog decides where it goes (``GuideCatalog.follow``): a web link opens in the
         browser, deferred off this bridge callback, and answers ``{}`` — from any guide, a
         sample's study guide included; a link to another guide page answers that page, drawn in
-        the same place; anything else goes nowhere.
+        the same place, on the tab and heading its ``#anchor`` names (a glossary term); anything
+        else goes nowhere.
         """
         href = str(data.get("href", ""))
         web = GuideCatalog.external(href)
@@ -95,7 +96,7 @@ class GuideOps:
         if link.document is None:
             return {}
         return GuideTabs(self._window._guide_catalog, link.document).payload(
-            i18n.language()
+            i18n.language(), section=link.section, heading=link.heading
         )
 
     def show_guide(self, plugin_id: str) -> None:

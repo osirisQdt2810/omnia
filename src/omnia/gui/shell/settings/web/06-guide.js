@@ -5,7 +5,8 @@
    * the place of the pane's settings, the first tab on screen, with the way back above it; the
    * header's Guide button stays pressed while its own guide is open (and the pages it links to),
    * not while another one is (a sample feature's Details). A link to another guide page is
-   * followed in place (`guide-link`); a web link opens in the browser. No window opens.
+   * followed in place (`guide-link`), on the tab and heading its anchor names (a glossary
+   * term); a web link opens in the browser. No window opens.
    */
 
   /**
@@ -60,8 +61,9 @@
 
     const stem = "omnia-guide-" + (pane.getAttribute("data-pane") || "").replace(/[^\w-]/g, "_");
     // The tabs are the shared renderer's (gui/shell/guides/web/tabs.js), as in the Assistant.
-    OmniaGuideTabs.draw(view, guide, {
+    const drawn = OmniaGuideTabs.draw(view, guide, {
       stem: stem,
+      initialTab: guide.initialTab || 0,
       onPick: function () { main.scrollTop = 0; },
     });
 
@@ -74,6 +76,8 @@
     });
     main.scrollTop = 0;
     back.focus();
+    // A link to a heading (a glossary term): on its tab, scrolled to it.
+    drawn.reveal();
   }
 
   /**

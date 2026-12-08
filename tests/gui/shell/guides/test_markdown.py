@@ -12,8 +12,15 @@ def _html(text: str, image=None) -> str:
 class TestBlocks:
     def test_headings_and_paragraphs(self):
         assert _html("### Sub\n\nOne line\nand its next.\n\nTwo.") == (
-            "<h3>Sub</h3><p>One line and its next.</p><p>Two.</p>"
+            '<h3 data-anchor="sub">Sub</h3><p>One line and its next.</p><p>Two.</p>'
         )
+
+    def test_a_heading_carries_its_anchor_as_github_spells_it(self):
+        assert _html("### Ease / grade **buttons**") == (
+            '<h3 data-anchor="ease--grade-buttons">Ease / grade '
+            "<strong>buttons</strong></h3>"
+        )
+        assert _html("### Ô gõ").startswith('<h3 data-anchor="ô-gõ">')
 
     def test_a_bullet_list_with_a_nested_list(self):
         html = _html("- One\n  - Inner\n- Two")
