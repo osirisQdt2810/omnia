@@ -212,6 +212,19 @@ class TestTheRepoHoldsNoPrivateData:
             f"stay in {ALLOWLIST.name} with its reason:\n  {_at(found)}"
         )
 
+    def test_no_tracked_path_has_an_identifying_value(self):
+        patterns = GenericPatterns(_allowlist())
+        found = [
+            f"{path}: {finding}"
+            for path in TrackedText(REPO_ROOT).paths()
+            for finding in patterns.findings(path)
+        ]
+
+        assert found == [], (
+            "rename these files with a stand-in (CLAUDE.md, 'Privacy in public repos'):\n  "
+            + _at(found)
+        )
+
     def test_every_allowlisted_value_is_still_used(self, tracked):
         text = "\n".join(line for _, _, line in tracked)
         stale = sorted(value for value in _allowlist() if value not in text)
@@ -239,6 +252,7 @@ class TestGenericPatterns:
             _join("alice", "@", "mail.test.org"),
             _join("https://my-box", ".tail1234.ts.net"),
             _join("my-box", ".ngrok-free.dev"),
+            _join("fixtures/", "alice", "@mail.test.org/notes.md"),
         ],
     )
     def test_a_real_looking_value_is_flagged(self, line):

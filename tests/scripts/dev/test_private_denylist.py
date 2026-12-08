@@ -40,9 +40,10 @@ class TestStagedDiff:
         assert denylist.problems_in_diff(_DIFF) == ["tests/test_x.py:11: word #1"]
 
     def test_a_path_holding_a_word_is_reported(self, denylist):
-        diff = "+++ b/docs/acme-gpu/notes.md\n@@ -0,0 +1 @@\n+hello\n"
+        # A rename or a binary file adds no line, so the path is checked on its own.
+        paths = ["docs/acme-gpu/notes.md", "docs/plain/logo.png"]
 
-        assert denylist.problems_in_diff(diff) == [
+        assert denylist.problems_in_paths(paths) == [
             "docs/acme-gpu/notes.md: the path has word #2"
         ]
 

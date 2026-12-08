@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from scripts.console import Utf8Console
@@ -84,15 +84,20 @@ class PrivateDenylist:
                 number += 1
 
     def problems_in_diff(self, diff: str) -> list[str]:
-        """Describe every added line (or added path) that holds a listed word."""
-        found = []
-        seen_paths: set[str] = set()
-        for path, number, text in self.added_lines(diff):
-            if path not in seen_paths:
-                seen_paths.add(path)
-                found += [f"{path}: the path has word #{n}" for n in self.matches(path)]
-            found += [f"{path}:{number}: word #{n}" for n in self.matches(text)]
-        return found
+        """Describe every added line that holds a listed word."""
+        return [
+            f"{path}:{number}: word #{n}"
+            for path, number, text in self.added_lines(diff)
+            for n in self.matches(text)
+        ]
+
+    def problems_in_paths(self, paths: Iterable[str]) -> list[str]:
+        """Describe every staged path that holds a listed word (a rename or a binary too)."""
+        return [
+            f"{path}: the path has word #{n}"
+            for path in paths
+            for n in self.matches(path)
+        ]
 
     def problems_in_message(self, message: str) -> list[str]:
         """Describe every line of a commit message that holds a listed word."""
@@ -112,14 +117,15 @@ def _git(root: Path, *args: str) -> str:
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
-def _staged_diff(root: Path) -> str:
+def _staged(root: Path, *args: str) -> str:
+    """Return ``git diff --cached <args>`` in ``root``; empty when git fails."""
     done = subprocess.run(
-        ["git", "-c", "core.quotePath=false", "diff", "--cached", "-U0", "--no-color"],
+        ["git", "-c", "core.quotePath=false", "diff", "--cached", "--no-color", *args],
         cwd=root,
         capture_output=True,
-        check=True,
+        check=False,
     )
-    return done.stdout.decode("utf-8", errors="replace")
+    return done.stdout.decode("utf-8", errors="replace") if done.returncode == 0 else ""
 
 
 def main(argv: list[str]) -> int:
@@ -135,7 +141,9 @@ def main(argv: list[str]) -> int:
             Path(argv[0]).read_text(encoding="utf-8")
         )
     else:
-        problems = denylist.problems_in_diff(_staged_diff(root))
+        paths = _staged(root, "--name-only", "-z", "--diff-filter=ACMR").split("\0")
+        problems = denylist.problems_in_paths(filter(None, paths))
+        problems += denylist.problems_in_diff(_staged(root, "-U0"))
     if not problems:
         return 0
     print(
