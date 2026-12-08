@@ -21,6 +21,26 @@ Format for each entry:
 
 ---
 
+## 2026-12-08 — Framed panes save like every other pane: auto-save + Undo (PR #315)
+
+**What:** Memory Stages and Note Maintenance drop their Save/Revert bar: `kit/web/auto-save.js` (`omniaAutoSave`) saves the page's whole edit on change (text debounced 500 ms, flushed on blur/Ctrl+S/close); the frame bridge's `omniaHost.saved/refused` drive the window's "Saved · Undo" toast and refusal callout; Undo goes through the shared `undo-config` (`before_write` remembers what a save replaced). Memory Stages' setup check blocks a save only for `no_main`, the `*_missing` field codes and `group_is_distinct` (`SetupWarning.blocks`); other findings save with a warning. The unsaved-page guard no longer holds these panes.
+**Why:** two save models side by side confused the learner.
+**Files:** `gui/shell/kit/web/auto-save.js`, `gui/shell/kit/embedded/{frames,page}.py`, `gui/shell/settings/{web/06-embed.js,web/07-panel.js,ops/config.py,ops/pane_pages.py,page/panes.py}`, `gui/reviewing/word_mastery/`, `gui/editing/note_maintenance/`, `plugins/reviewing/word_mastery/stages/setup_checks.py`, guides.
+**How to verify:** change a Memory Stages role → "Saved · Undo"; Undo restores it; remove the Core role → "Not saved — …".
+**Notes / rollback:** unused help strings (save_check_*, save_anyway, go_back) go with the glossary unification.
+
+---
+
+## 2026-12-08 — Guide images re-shot; glossary terms in three blocks; one passage per term (PR #314)
+
+**What:** stale images re-shot (ai-settings, local-server, smart-notes, typed-accuracy, voice-answer, overdue-guard, grading-status, display-interval); every glossary term is **What it is** / picture / **Example**, with 8 new pictures; the Assistant's guide chunker keeps a `###` term in one passage (continuation pieces repeat its heading).
+**Why:** pictures showed removed UI; terms were hard to understand without an example and a picture.
+**Files:** `docs/guidance/**/images/`, `docs/guidance/glossary/`, `scripts/dev/guide_shots/`, `core/intelligence/assistant/knowledge/sources/guides.py`.
+**How to verify:** `pytest tests/docs tests/scripts tests/core/intelligence/assistant -q`.
+**Notes / rollback:** non-blocking review nits recorded in archive/plans/progress.log.
+
+---
+
 ## 2026-12-08 — Assistant follow-ups lean on the thread (PR #311; ADR-086)
 
 **What:** follow-up detection (`answering/follow_up.py`: `FollowUp`, `ThreadFocus`); on-topic ranking and half-weight thread words in retrieval; up to 3 cited passages carried through the `SourceLedger`; trimmed history; the prompt and `search_code` push code search before NO_ANSWER; any reply with no visible text is OFFLINE.
