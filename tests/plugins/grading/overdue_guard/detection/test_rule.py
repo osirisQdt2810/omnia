@@ -66,14 +66,14 @@ class TestItsStatus:
         status = _rule().status("og", "Overdue Guard", 10, 12, 30, capped_days=12)
 
         assert status.state == "Hard: 30 days → 12 days"
-        assert status.intervals == {2: 12 * 86_400}
+        assert status.intervals_by_ease() == {2: 12 * 86_400}
         assert status.applies is True
 
     def test_without_a_cap_no_interval_is_given(self):
         status = _rule().status("og", "Overdue Guard", 10, 12, 11)
 
         assert status.state == "overdue → Hard"
-        assert status.intervals == {}
+        assert status.intervals == ()
 
     def test_a_measured_hard_within_the_cap_is_not_acted_on(self):
         status = _rule().status("og", "Overdue Guard", 10, 12, 11, ease=2, score=0.5)

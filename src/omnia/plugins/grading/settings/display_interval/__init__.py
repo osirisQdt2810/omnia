@@ -199,7 +199,12 @@ class DisplayIntervalSetting(SectionSetting):
         if seconds is None:
             return
         anki_compat.reviewer_bottom_eval(
-            self._render_js(interval_label(seconds)) + self._buttons_js(card, intervals)
+            "\n".join(
+                (
+                    self._render_js(interval_label(seconds)),
+                    self._buttons_js(card, intervals),
+                )
+            )
         )
 
     def _rescheduled(self, card: Any) -> dict[int, int]:
@@ -207,7 +212,7 @@ class DisplayIntervalSetting(SectionSetting):
         found: dict[int, int] = {}
         if self._ctx is not None:
             for status in self._ctx.ease.describe_all(card):
-                found.update(status.intervals)
+                found.update(status.intervals_by_ease())
         return found
 
     @staticmethod

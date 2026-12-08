@@ -71,6 +71,8 @@ Dec 31, 50 days late.
   [Force Again](../glossary/README.md#force-again) (**Again when Hard would wait over**) at *Never*, its default.
 - **The Hard cap is a reschedule after the answer.** The review history keeps Hard; Anki's
   *Set Due Date* moves the card to the cap. One undo takes back both.
+- **In a filtered deck** (such as Custom Study), an overdue card answered Hard goes back to its
+  home deck when its wait is shortened: *Set Due Date* takes a card out of a filtered deck.
 - **Anki's times above the buttons** do not know about Overdue Guard. Turn on **Display Interval**
   to see the real ones.
 

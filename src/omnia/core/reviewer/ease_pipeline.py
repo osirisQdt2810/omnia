@@ -31,7 +31,7 @@ The folding logic (:func:`trace_ease` / :func:`fold_ease`) is pure and unit-test
 from __future__ import annotations
 
 import inspect
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -68,8 +68,10 @@ class GraderStatus:
             chose it.
         intervals: The interval, in seconds, the card will really wait when it is FINALLY
             graded at an ease, for the eases where this feature changes Anki's schedule after
-            the answer (Overdue Guard's cap on a late Hard: ``{2: 12 * 86_400}``). Empty when
-            it changes none; a display shows Anki's own interval for every other ease.
+            the answer, as ``(ease, seconds)`` pairs (Overdue Guard's cap on a late Hard:
+            ``((2, 12 * 86_400),)``). Empty when it changes none; a display shows Anki's own
+            interval for every other ease. Pairs rather than a dict keep the status frozen and
+            hashable; read them by ease with :meth:`intervals_by_ease`.
     """
 
     plugin_id: str
@@ -79,7 +81,11 @@ class GraderStatus:
     reason: str = ""
     applies: bool = True
     presses: Optional[int] = None
-    intervals: Mapping[int, int] = field(default_factory=dict)
+    intervals: tuple[tuple[int, int], ...] = ()
+
+    def intervals_by_ease(self) -> dict[int, int]:
+        """:attr:`intervals` keyed by ease, in a fresh dict the caller may change."""
+        return dict(self.intervals)
 
 
 # A describer: ``(card) -> GraderStatus | None`` (None: nothing to say about this card).
@@ -217,6 +223,9 @@ def trace_ease(
 
     Once a transformer returns a :class:`MeasuredEase`, the running ease handed to the next
     transformer stays one (with its score) until a transformer replaces it with a plain ``int``.
+    A transformer handing back the very :class:`MeasuredEase` it received measured nothing
+    itself: its step is not ``measured``, so :attr:`EaseDecision.decided_by` does not credit
+    it with the grade.
     """
     ease = requested
     steps: list[EaseStep] = []
@@ -229,9 +238,12 @@ def trace_ease(
             before = int(ease)
             clamped = max(EASE_MIN, min(ease_max, int(result)))
             score = result.score if isinstance(result, MeasuredEase) else None
+            fresh = score is not None and result is not ease
             ease = clamped if score is None else MeasuredEase(clamped, score)
             steps.append(
-                EaseStep(entry.plugin_id, before, clamped, score is not None, score)
+                EaseStep(
+                    entry.plugin_id, before, clamped, fresh, score if fresh else None
+                )
             )
     return EaseDecision(getattr(card, "id", None), requested, int(ease), tuple(steps))
 

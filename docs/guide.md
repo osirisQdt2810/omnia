@@ -398,15 +398,18 @@ have not seen in months cannot jump straight back to a long interval.
 |---|---|
 | `ratio` | How many times its interval a card must be overdue to count |
 | `min_days` | Floor, so short-interval cards are not caught |
+| `trust_measured_from` | The score from which a measured grade on a late card stands (100% by default) |
+| `hard_cap_factor` | A late Hard waits at most this many times its old interval (1.2× by default) |
+| `hard_cap_days` | Optional ceiling in days for that wait (`0` = no limit) |
 | `force_again_after_days` | Past this, force *Again* outright |
 
 **Try it:** find a badly overdue card and press **Easy**. It is graded down instead.
 
 > Typing Accuracy and Overdue Guard both rewrite the grade. They cooperate rather than fight —
 > both register on one shared pipeline instead of each patching Anki separately. A grade Typing
-> Accuracy read off your typed answer is left alone: it measured whether you remembered the
-> card, which a count of days late can only guess. Overdue Guard caps the grades nothing
-> measured — your own button press, or Auto Flip's Good on a card without a typing box.
+> Accuracy read off your typed answer stands when its score reaches `trust_measured_from`: it
+> measured whether you remembered the card, which a count of days late can only guess. Below
+> that, a measured Good or Easy becomes Hard, as a button press or Auto Flip's Good does.
 
 **With FSRS:** FSRS already accounts for how late a review is, and *Again* tells it you forgot
 the card. Set `force_again_after_days` to `0` unless you want an overdue card you may well
