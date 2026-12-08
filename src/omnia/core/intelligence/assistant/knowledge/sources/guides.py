@@ -15,6 +15,7 @@ from omnia.core.intelligence.assistant.knowledge.passage import (
     SourceRef,
 )
 from omnia.core.language.guides import GuideCatalog, GuideDocument, GuideSections
+from omnia.core.language.guides.sections import COMMENT
 from omnia.core.language.i18n import LANGUAGE_CODES
 
 logger = get_logger("assistant")
@@ -101,7 +102,8 @@ class GuideSource:
             text = document.texts.get(language)
             if not text:
                 continue
-            title, sections = GuideSections.split(_TERM_LINK.sub(r"\1", text))
+            text = COMMENT.sub("", _TERM_LINK.sub(r"\1", text))
+            title, sections = GuideSections.split(text)
             for index, section in enumerate(sections):
                 ref = SourceRef(
                     kind=kind,

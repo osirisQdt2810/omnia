@@ -153,9 +153,8 @@
       ]
     },
     {"id": "02-ask-choice", "surface": "reviewer", "cards": ["new"]},
-    {"id": "03-ask-cued", "surface": "reviewer", "cards": ["known"]},
     {
-      "id": "04-marked",
+      "id": "03-ask-cued",
       "surface": "reviewer",
       "cards": ["known"],
       "steps": [
@@ -165,9 +164,9 @@
         {"do": "wait", "ms": 300}
       ]
     },
-    {"id": "05-ask-say", "surface": "reviewer", "cards": ["strong"]},
+    {"id": "04-ask-say", "surface": "reviewer", "cards": ["strong"]},
     {
-      "id": "06-order",
+      "id": "05-order",
       "surface": "reviewer",
       "cards": ["order"],
       "steps": [
@@ -177,21 +176,24 @@
         {"do": "wait", "ms": 300}
       ]
     },
-    {"id": "07-shadow", "surface": "reviewer", "cards": ["shadow"]},
+    {"id": "06-shadow", "surface": "reviewer", "cards": ["shadow"]},
+    {
+      "id": "07-shadow-back",
+      "surface": "reviewer",
+      "cards": ["shadow"],
+      "steps": [
+        {"do": "show_answer"},
+        {"do": "wait", "ms": 800}
+      ]
+    },
     {"id": "08-run", "surface": "reviewer", "cards": ["run"]},
     {
-      "id": "09-label",
+      "id": "09-run-back",
       "surface": "reviewer",
-      "cards": ["known"],
+      "cards": ["run"],
       "steps": [
-        {"do": "click", "selector": ".omw-ov__button"},
-        {"do": "wait", "ms": 300},
-        {"do": "click", "selector": ".omw-ov__phrase", "index": 0},
-        {"do": "wait", "ms": 300},
-        {"do": "click", "selector": ".omw-ov__done"},
-        {"do": "wait", "ms": 2500},
-        {"do": "click", "in": "bar", "selector": "[data-plugin=grading_status]"},
-        {"do": "wait", "ms": 600}
+        {"do": "show_answer"},
+        {"do": "wait", "ms": 800}
       ]
     }
   ]
