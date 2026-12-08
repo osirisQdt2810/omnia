@@ -8,7 +8,8 @@
    * it is loaded now. Each model row of the card is a model list (`OmniaModelList`) beside
    * CPU | GPU (ADR-067):
    *
-   * - an admin key (this computer's omnia-infer always has one) lists every supported model.
+   * - a key the server lets manage models (`can_manage`; this computer's omnia-infer always
+   *   has one) lists every supported model.
    *   Picking an installed one is the card's like any field: Save writes the row's model and
    *   its mode. Picking one not installed waits for Save, which downloads it (one download per
    *   such row, with its progress and Cancel under the rows), and writes it onto the card once
@@ -93,16 +94,16 @@
   }
 
   /**
-   * What the card holds now for the server's address and keys (saved or not).
+   * What the card holds now for the server's address and key (saved or not).
    * @param {!HTMLElement} el The card element.
-   * @return {!Object} {base_url, api_key, admin_token}.
+   * @return {!Object} {base_url, api_key}.
    */
   function endpointAccess(el) {
     const value = function (key) {
       const input = el.querySelector('.sn-key-input[data-key="' + key + '"]');
       return input ? input.value.trim() : "";
     };
-    return {base_url: value("base_url"), api_key: value("api_key"), admin_token: value("admin_token")};
+    return {base_url: value("base_url"), api_key: value("api_key")};
   }
 
   /**
@@ -234,11 +235,10 @@
       job.appendChild(modeNote(setupSaid[provider].text, setupSaid[provider].isErr));
       delete setupSaid[provider];
     }
-    if (!canChange(res)) {
-      notes.appendChild(modeNote(t(
-        "This key can only use the server: its lists show what is installed there. Paste an admin key to install or remove models.",
-        "Key này chỉ dùng được server: danh sách chỉ có các model đã cài trên đó. Hãy dán một admin key để cài hoặc gỡ model.")));
-    }
+    // What the card's one key may do, as the server says (can_manage).
+    notes.appendChild(modeNote(canChange(res)
+      ? t("This key can download and remove models.", "Key này tải về và gỡ được model.")
+      : t("This key can use installed models only.", "Key này chỉ dùng được các model đã cài.")));
     const gpu = (res.modes && res.modes.gpu) || {};
     if (!gpu.supported) {
       // Said and disabled, nothing more: no fallback, no install, no "try anyway".
@@ -394,7 +394,7 @@
   }
 
   /**
-   * One row: its mode's models in the list — "Installed · 2.5 GB" with its 🗑 (an admin key),
+   * One row: its mode's models in the list — "Installed · 2.5 GB" with its 🗑 (a managing key),
    * "⬇ Download · 2.5 GB" — the sizes of a family (two or more listed) grouped under its name,
    * smallest first; and CPU | GPU beside it.
    * @param {string} provider The card's provider id.
@@ -655,7 +655,7 @@
    * on its first use and the server stops it when idle), with a muted line naming them or "GPU
    * idle — nothing loaded"; it is blurred and not clickable while nothing is. **Auto-stop
    * after** and its Apply do not depend on that (idle is the ordinary state): usable whenever
-   * the card may change the server's settings (an admin key, or this computer's own runtime). A
+   * the card may change the server's settings (a managing key, or this computer's own runtime). A
    * server without a catalog leaves the row as it is, and says nothing.
    * @param {!HTMLElement} el The card element.
    * @param {?Object} res The catalog payload, or null for a server without one.

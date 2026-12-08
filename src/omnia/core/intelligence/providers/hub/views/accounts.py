@@ -354,13 +354,6 @@ FIELD_INFO: dict[str, Text] = {
         "The address of the server's OpenAI-compatible API, usually ending in /v1.",
         "Địa chỉ API tương thích OpenAI của server, thường kết thúc bằng /v1.",
     ),
-    "admin_token": Text(
-        "A key that may also change the server (an omnia-infer admin key): install and remove "
-        "its models. Leave it empty if you only use the server, or the API key is an admin "
-        "key.",
-        "Một key được phép thay đổi cả server (admin key của omnia-infer): cài và gỡ model của "
-        "nó. Để trống nếu bạn chỉ dùng server, hoặc API key đã là admin key.",
-    ),
     "text_model": Text(
         "The model a feature writes text with through this endpoint, from the models the "
         "server has; on an omnia-infer, CPU | GPU beside it, and a model not installed yet is "
@@ -446,7 +439,6 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                         "",
                     ),
                     ("embedding_model", _VECTORS, "model", ""),
-                    *_admin_field(endpoint),
                 ],
                 # Marks it removable: a shipped provider cannot be deleted, one you added can.
                 "custom": True,
@@ -466,25 +458,6 @@ def _served_here(endpoint: object) -> bool:
     runtime = str(getattr(endpoint, "runtime", "") or "")
     base_url = str(getattr(endpoint, "base_url", "") or "")
     return endpoint_waker(runtime, base_url) is not None
-
-
-def _admin_field(endpoint: object) -> list[tuple[str, Text, str, Text]]:
-    """The admin-key field of an endpoint's card: none for one a local runtime serves (its own
-    key is already an admin one), else optional — it lets the card change an omnia-infer
-    server's mode and models."""
-    if _served_here(endpoint):
-        return []
-    return [
-        (
-            "admin_token",
-            Text("Admin key (optional)", "Admin key (không bắt buộc)"),
-            "secret",
-            Text(
-                "Lets this card change the server's models",
-                "Để thẻ này đổi được model của server",
-            ),
-        )
-    ]
 
 
 def card_state(llm: LLMSettings, provider: str) -> Row:

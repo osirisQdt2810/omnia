@@ -84,7 +84,7 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
    - Trên dòng **GPU**, **■ Dừng GPU ngay** chỉ dùng được khi có model đang được nạp trên GPU, và dòng
      ghi đó là model nào (**Đang trên GPU: …**); nếu không, nút bị làm mờ và dòng ghi **GPU rảnh —
      không có gì được nạp**. Nút chỉ dừng các model trên GPU. **Tự dừng sau** đổi được bất cứ lúc nào
-     với admin key, hoặc trên omnia-infer của chính máy này.
+     với key tải về và gỡ được model, hoặc trên omnia-infer của chính máy này.
 
 ### Giải phóng dung lượng
 
@@ -103,8 +103,10 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
 - **Gỡ một model là gỡ nó cho cả CPU và GPU.** Trọng số của nó là cùng các tệp cho cả hai.
 - **Lần dùng đầu sẽ chậm.** Model đã cài được nạp khi có yêu cầu đầu tiên cần nó, và dừng sau một
   thời gian không dùng: yêu cầu kế tiếp phải đợi trong lúc nó được nạp lại.
-- **Key chỉ được dùng server** liệt kê các model đã cài trên đó, không có **⬇ Tải về** và không có
-  **🗑**: người quản trị của nó cài và gỡ model.
+- **Mỗi thẻ một key; server quyết định key đó được làm gì.** Thẻ ghi điều đó dưới các dòng:
+  **Key này tải về và gỡ được model**, hoặc **Key này chỉ dùng được các model đã cài**. Key thứ hai
+  liệt kê các model đã cài trên đó, không có **⬇ Tải về** và không có **🗑**: người quản trị của nó
+  cài và gỡ model.
 - **Nó chạy cùng Anki.** Nó tự khởi động ở chế độ nền khi Anki mở và dừng khi Anki đóng. **Dừng** giữ
   nó dừng cho tới khi bạn bấm **Khởi động lại** (hoặc **Chạy omnia-infer** trong danh sách).
 - **Chỉ máy này kết nối được tới nó,** và mỗi yêu cầu cần key của nó.

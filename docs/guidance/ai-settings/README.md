@@ -109,7 +109,7 @@ Speech starts with no provider chosen: pick one the first time, same as any othe
 | "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Native runtimes**. |
 | A feature's **Model** reads **[Omnia’s default](../glossary/README.md#omnias-default)** though you picked another | What you picked is no longer set up on this computer (a removed endpoint, an engine Omnia no longer has). Pick another, or add it under **🔑 Keys**. |
 | A feature fails on one computer only | That computer has no key for the provider chosen. Add it there, or pick **Omnia’s default**. |
-| A model list says "Ask this server's admin to install one" | Your key may only use that server: its admin installs models there. |
+| A model list says "Ask this server's admin to install one" | The server lets your key use installed models only: its admin installs models there. |
 | "This endpoint has not installed …" | The model was removed from that endpoint: pick another one, or install it again on its card. |
 | **GPU** is greyed out in a model list | That server cannot use a GPU; hover it for the reason. Pick **CPU**. |
 | In the speech playground, every word is plain | That engine reports no confidence per word; an omnia-infer endpoint does. |
