@@ -249,9 +249,13 @@
         if (v.model && named.indexOf(v.model) < 0) { named.push(v.model); }
       });
       // An endpoint's TTS models are its own to list (the picker asks it).
-      return provider.indexOf("custom:") === 0 ? [] : (named.length
-        ? named.map(function (m) { return {value: m, label: m}; })
-        : [{value: "", label: t("(default)", "(mặc định)")}]);
+      if (provider.indexOf("custom:") === 0) {
+        return [];
+      }
+      if (!named.length) {
+        return [{value: "", label: t("(default)", "(mặc định)")}];
+      }
+      models = named.map(function (m) { return {value: m, label: m}; });
     } else if (kind === "stt") {
       // A cloud engine's curated models, or an endpoint's speech model (its card's, until the
       // endpoint answers itself) — every speech-to-text provider is reached over the network

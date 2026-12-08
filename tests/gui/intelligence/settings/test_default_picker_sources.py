@@ -28,9 +28,8 @@ _DEFAULTS = {
 }
 
 
-@pytest.fixture(scope="module")
-def script() -> str:
-    catalog = {
+def _catalog() -> dict:
+    return {
         "llm_providers": ["gemini", "openai", "custom:infer"],
         "image_providers": ["gemini"],
         "tts_providers": ["edge_tts", "google_translate", "custom:infer"],
@@ -76,12 +75,20 @@ def script() -> str:
             "loading_voices": "Loading voices…",
         },
     }
-    account = {"models": {"text": [], "image": [], "sound": []}, "defaults": _DEFAULTS}
+
+
+def _page_script(catalog: dict, defaults: dict) -> str:
+    account = {"models": {"text": [], "image": [], "sound": []}, "defaults": defaults}
     page = build_ai_settings_html(
         dark=False, catalog=catalog, tab="text", account=account
     )
     scripts = page.split("<script>")[1:]
     return "\n".join(chunk.split("</script>", 1)[0] for chunk in scripts)
+
+
+@pytest.fixture(scope="module")
+def script() -> str:
+    return _page_script(_catalog(), _DEFAULTS)
 
 
 #: The options of each select in the default picker, and the one selected in each.
@@ -396,3 +403,46 @@ class TestTheSoundTabsVoiceList:
             "done": ["(model’s own voice)", "Aria (en-US)", "Jenny (en-US)"],
             "unsaved": False,
         }
+
+
+def _with_model_naming_voices(sound: dict) -> str:
+    """The page with a cloud TTS whose voices name a model (OpenAI's), Sound on ``sound``."""
+    catalog = _catalog()
+    catalog["tts_providers"] = [*catalog["tts_providers"], "openai"]
+    catalog["voices"]["openai"] = [
+        {"voice": "alloy", "label": "Alloy", "model": "gpt-4o-mini-tts"}
+    ]
+    catalog["provider_labels"]["tts"]["openai"] = _tag("OpenAI")
+    return _page_script(catalog, {**_DEFAULTS, "sound": sound})
+
+
+class TestTheSoundDefaultOfAProviderWhoseVoicesNameAModel:
+    def test_a_stored_blank_model_reads_as_its_own_default(self, run_in_page):
+        page = _with_model_naming_voices(
+            {"provider": "openai", "model": "", "voice": ""}
+        )
+
+        (state,) = _run(
+            run_in_page,
+            page,
+            "tab('sound'); out.push({models: offered(1), shown: picked()[1]});",
+        )
+
+        # What is shown is what is saved: the provider's own model, not the first named one.
+        assert state == {
+            "models": ["(default)", "gpt-4o-mini-tts"],
+            "shown": "(default)",
+        }
+
+    def test_a_stored_model_is_offered_without_a_default(self, run_in_page):
+        page = _with_model_naming_voices(
+            {"provider": "openai", "model": "gpt-4o-mini-tts", "voice": "alloy"}
+        )
+
+        (state,) = _run(
+            run_in_page,
+            page,
+            "tab('sound'); out.push({models: offered(1), shown: picked()[1]});",
+        )
+
+        assert state == {"models": ["gpt-4o-mini-tts"], "shown": "gpt-4o-mini-tts"}
