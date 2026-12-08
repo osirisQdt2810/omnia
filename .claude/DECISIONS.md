@@ -4833,3 +4833,23 @@ ADR-034 listed the AI kinds a feature declares needs for (text, image, stt, tts)
 
 ### Alternatives considered
 - **A Voice Answer-only field**: rejected; the preset machinery already gives the picker, the fallback and the usage lookup.
+
+## ADR-083: Answer budgets follow each model's real context window (amends ADR-081)
+**Date:** 2026-12-08
+**Status:** Accepted
+
+### Context
+ADR-081 sized the Assistant's answer from an assumed 8192-token window. Real windows differ: omnia-infer serves its llama.cpp text models at 8192 tokens per request (gemma's 16384 is split over two slots), its vLLM model at 4096, and cloud models at 128K–1M. A fixed larger cap is refused by servers that check `prompt + max_tokens` against the window, and a fixed small one starves a reasoning model.
+
+### Decision
+- `LLMProvider.context_window(model) -> ContextWindow(context_tokens, max_output_tokens)`, 0 meaning unknown, cached per process per (provider, model) (an unreachable read is retried after 5 minutes): OpenAI-compatible endpoints read `/models` (omnia-infer 0.8.2 `context_tokens`/`max_output_tokens`, vLLM `max_model_len`, OpenRouter `context_length`/`max_completion_tokens`), then llama.cpp `/props`; Gemini AI Studio reads `inputTokenLimit`/`outputTokenLimit`; Vertex and OpenAI use a published-window table.
+- `AgentPolicy.answer_tokens(prompt, window)` = `min(window − prompt − 1000, max output, 8192 soft ceiling)`, floor 500; unknown keeps ADR-081's behaviour.
+- Prompt-side budgets (`ContextBudget.within`, `AgentPolicy.within`) scale by `(window − 1000)/(8192 − 1000)`, capped at ×2, so a 4096 window shrinks the passages and still leaves the answer its floor.
+- omnia-infer 0.8.2 reports the per-request window; Omnia pins it (#303) but reads the raw JSON, so an older server reads as unknown.
+
+### Consequences
+- (+) Large-window models answer at length; small windows no longer overflow.
+- (−) The one-call path still answers with a fixed 500 tokens; only its passages follow the window.
+
+### Alternatives considered
+- **A fixed 16K `max_tokens`**: rejected (refused on small windows; a looping model runs minutes).
