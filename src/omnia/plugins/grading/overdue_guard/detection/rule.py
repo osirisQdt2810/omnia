@@ -145,7 +145,9 @@ class OverdueRule:
                 plugin_id, name, label, not_overdue_state(), reason, applies=False
             )
         intervals = (
-            {EASE_HARD: capped_days * _SECS_PER_DAY} if capped_days is not None else {}
+            ((EASE_HARD, capped_days * _SECS_PER_DAY),)
+            if capped_days is not None
+            else ()
         )
         forced = self.forced_ease(ease, ivl_days, late_days, hard_ivl_days, score)
         final = ease if forced is None else forced
