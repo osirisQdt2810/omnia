@@ -42,8 +42,10 @@ class _Form:
         self.asked.append(("note_type", name))
         return {"name": name, "tasks": []}
 
-    def save(self, edit):
+    def save(self, edit, *, before_write=None):
         self.asked.append(("save", edit))
+        if before_write is not None and self.saved.get("saved"):
+            before_write({"note_types": {}})
         return self.saved
 
 
@@ -59,16 +61,17 @@ def built(monkeypatch):
     monkeypatch.setattr(NoteMaintenancePage, "_read", read)
     drawn: list[str] = []
     saved: list[bool] = []
-    pushed: list[str] = []
+    written: list = []
     page = NoteMaintenancePage(
         types.SimpleNamespace(),
         FrameHost(
-            eval_js=pushed.append, set_html=drawn.append, parent_widget=lambda: None
+            eval_js=lambda _js: None, set_html=drawn.append, parent_widget=lambda: None
         ),
         on_saved=lambda: saved.append(True),
+        before_write=written.append,
     )
     return types.SimpleNamespace(
-        page=page, forms=forms, drawn=drawn, saved=saved, pushed=pushed
+        page=page, forms=forms, drawn=drawn, saved=saved, written=written
     )
 
 
@@ -88,13 +91,19 @@ class TestItsOps:
             "tasks": [],
         }
 
-    def test_a_save_reads_again_re_applies_and_draws_anew(self, built):
+    def test_a_save_reads_again_and_re_applies_without_a_redraw(self, built):
         answer = built.page.ops()["save"]({"edit": {"chosen": ["Vocab"]}})
 
         assert answer == {"saved": True}
         assert built.forms[0].asked == [("save", {"chosen": ["Vocab"]})]
         assert len(built.forms) == 2 and built.saved == [True]
-        assert len(built.drawn) == 1 and "window.__NM" in built.drawn[0]
+        # The page stays as the learner left it: saving as it changes, it is never redrawn.
+        assert built.drawn == []
+
+    def test_what_a_save_writes_is_handed_over_for_the_windows_undo(self, built):
+        built.page.ops()["save"]({"edit": {}})
+
+        assert built.written == [{"note_types": {}}]
 
     def test_a_save_that_fails_changes_nothing(self, built):
         built.forms[0].saved = {"error": "db is locked"}
@@ -106,27 +115,11 @@ class TestItsOps:
         assert built.page.ops()["revert"]({}) == {}
         assert len(built.forms) == 2 and len(built.drawn) == 1
 
-    def test_the_page_a_save_draws_says_it_was_saved(self, built):
-        built.page.ops()["save"]({"edit": {}})
-        built.page.ops()["revert"]({})
-
-        assert [_baked(document)["saved"] for document in built.drawn] == [True, False]
-
-    def test_save_and_revert_draw_it_on_the_note_type_that_was_on_screen(self, built):
-        built.page.ops()["save"]({"edit": {}, "note_type": "Basic"})
+    def test_revert_draws_it_on_the_note_type_that_was_on_screen(self, built):
         built.page.ops()["revert"]({"note_type": "Vocab"})
         built.page.ops()["revert"]({})
 
-        assert [_baked(document)["shown"] for document in built.drawn] == [
-            "Basic",
-            "Vocab",
-            "",
-        ]
-
-    def test_opened_again_its_bar_lets_go_of_a_saved_said_before(self, built):
-        built.page.shown()
-
-        assert built.pushed == ["window.__nmShownAgain && window.__nmShownAgain();"]
+        assert [_baked(document)["shown"] for document in built.drawn] == ["Vocab", ""]
 
 
 class TestItsDocument:
@@ -145,6 +138,11 @@ class TestItsDocument:
         html = build_note_maintenance_html({}, dark=False)
 
         assert "function noteTypeList(" in html and ".ntl-item" in html
+
+    def test_it_carries_the_shared_saving_as_it_changes(self):
+        html = build_note_maintenance_html({}, dark=False)
+
+        assert "function omniaAutoSave(" in html
 
 
 class TestTheCollection:
@@ -165,3 +163,37 @@ class TestTheCollection:
             "NoteMaintenanceSettingsDialog"
         )
         assert panel.NoteMaintenancePage is NoteMaintenancePage
+
+
+class TestTheWindowOfItsOwn:
+    """Saving as it changes, the window stays open; closed, it is re-applied once it saved."""
+
+    @pytest.mark.parametrize(("wrote", "result"), [(True, 1), (False, 0)])
+    def test_it_closes_as_accepted_once_anything_was_saved(
+        self, monkeypatch, wrote, result
+    ):
+        from omnia.gui.editing.note_maintenance import dialog as window_module
+
+        ended: list[int] = []
+        monkeypatch.setattr(
+            window_module.WebDialog,
+            "done",
+            lambda _self, r: ended.append(r),
+            raising=False,
+        )
+        window = window_module.NoteMaintenanceSettingsDialog.__new__(
+            window_module.NoteMaintenanceSettingsDialog
+        )
+        window._wrote = False
+        if wrote:
+            window._saved()
+
+        window.done(0)
+
+        assert ended == [result]
+
+    def test_closing_it_first_saves_what_still_waits(self):
+        from omnia.gui.editing.note_maintenance import dialog as window_module
+
+        assert window_module._FLUSH_THEN_CLOSE.startswith("window.omniaFlush(")
+        assert "'close'" in window_module._FLUSH_THEN_CLOSE

@@ -2,8 +2,9 @@
 
 A thin :class:`~omnia.gui.shell.kit.web_dialog.WebDialog` shell around
 :class:`~omnia.gui.reviewing.word_mastery.page.MemoryStagesPage`, which is what Memory Stages' pane draws
-inside the settings window. A save closes the window as accepted, so the caller re-applies the
-feature as it did after the old dialog's Save. Only loaded inside Anki.
+inside the settings window. The page saves as it changes; closing the window first saves what
+still waits, and it closes as accepted once anything was saved, so the caller re-applies the
+feature. Only loaded inside Anki.
 """
 
 from __future__ import annotations
@@ -15,11 +16,17 @@ from omnia.gui.reviewing.word_mastery.page import MemoryStagesPage
 from omnia.gui.shell.kit.embedded import FrameHost
 from omnia.gui.shell.kit.web_dialog import WebDialog
 
+#: What closing the window runs first: the page saves what still waits, then asks to close.
+_FLUSH_THEN_CLOSE = (
+    "window.omniaFlush(function () { omniaSend('word_mastery', 'close', {}); });"
+)
+
 
 class WordMasteryDialog(WebDialog):
     """Memory Stages' settings: note types, card template roles, overlay and thresholds."""
 
     def __init__(self, repo: Any, parent: Any = None) -> None:
+        self._wrote = False
         self._page = MemoryStagesPage(
             repo,
             FrameHost(
@@ -33,13 +40,22 @@ class WordMasteryDialog(WebDialog):
             parent,
             title=t("Memory Stages — settings", "Memory Stages — cài đặt"),
             html=self._page.html(),
-            handlers=dict(self._page.ops()),
+            handlers={**self._page.ops(), "close": self._on_close},
             width=980,
             height=860,
+            save_before_close=_FLUSH_THEN_CLOSE,
         )
 
     def _saved(self) -> None:
-        """Close as accepted — deferred: the save is answered from inside the page's callback."""
+        """A change was saved: the window stays open, and closes as accepted."""
+        self._wrote = True
+
+    def _on_close(self, _data: dict[str, Any]) -> None:
+        """The page saved what it held: close, deferred off this bridge callback."""
         from aqt.qt import QTimer
 
-        QTimer.singleShot(0, self.accept)
+        QTimer.singleShot(0, self.close_now)
+
+    def done(self, result: int) -> None:  # Qt override name
+        """Closed any way at all: accepted once anything was saved, so it is re-applied."""
+        super().done(1 if self._wrote else result)

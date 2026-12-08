@@ -486,6 +486,23 @@ class TestSaveFailure:
         assert "db is locked" in answer["error"]
 
 
+class TestTheWindowsUndo:
+    def test_what_is_written_is_handed_over_just_before_it_is(self, config_repo):
+        handed: list = []
+
+        def before_write(values: Any) -> None:
+            handed.append(
+                (copy.deepcopy(dict(values)), copy.deepcopy(_saved(config_repo)))
+            )
+
+        _form(config_repo).save({"chosen": ["Vocab"]}, before_write=before_write)
+
+        values, stored_then = handed[0]
+        assert list(values) == ["note_types"] and "Vocab" in values["note_types"]
+        assert stored_then == {}  # not written yet
+        assert _saved(config_repo) == values["note_types"]
+
+
 def test_the_state_helper_reads_what_the_page_would(config_repo):
     form = _form(config_repo)
     state = _state(form, "Vocab")

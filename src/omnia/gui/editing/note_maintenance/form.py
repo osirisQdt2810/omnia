@@ -8,7 +8,8 @@ option a dropdown of THAT note type's real fields. This module decides both halv
   each option's control is decided by the settings page's own rules
   (:func:`~omnia.gui.shell.settings.form.field_payload`), and a ``{source: target}`` field map
   is two columns of field pickers;
-* what Save writes (:meth:`NoteMaintenanceForm.save`).
+* what a save writes (:meth:`NoteMaintenanceForm.save`; the page saves each change as it is
+  made, its whole edit each time).
 
 Two things it must never do, both of which the old dialog did once (CONVENTIONS Part 2):
 
@@ -29,7 +30,7 @@ No ``aqt``/``anki``: the collection is read through the ``reader`` given.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Optional, Protocol
 
 from omnia.core.components.logs import get_logger
@@ -79,7 +80,7 @@ class NoteMaintenanceForm:
     """Note Maintenance's settings as one page edits them, read from what is stored now.
 
     Args:
-        repo: The ``ConfigRepository`` (read now; written on :meth:`save`).
+        repo: The ``ConfigRepository`` (read now; written by :meth:`save`).
         reader: Reads the collection's note types and their fields.
     """
 
@@ -153,22 +154,30 @@ class NoteMaintenanceForm:
         stored = self._scope.task_sections(note_type)
         return stored if stored else dict(self._legacy_tasks)
 
-    # --- what Save writes ----------------------------------------------------------------
-    def save(self, posted: Mapping[str, Any]) -> dict[str, Any]:
+    # --- what a save writes -------------------------------------------------------------
+    def save(
+        self,
+        posted: Mapping[str, Any],
+        *,
+        before_write: Optional[Callable[[Mapping[str, Any]], None]] = None,
+    ) -> dict[str, Any]:
         """Write the note-type map back; the rest of the section is left as stored.
 
         Args:
             posted: The page's edit: ``{"chosen": [note type], "noteTypes": {note type:
                 {"tasks": [{"id", "enabled", "options": {option: value}}]}}}``, the latter only
                 for the note types the page opened, each task in the order the list shows.
+            before_write: Called with the values about to be written, just before they are
+                (the settings window remembers what they replace, for its Undo).
 
         Returns:
             ``{"saved": True}``, or ``{"error": message}`` when nothing could be written.
         """
+        values = {"note_types": self._note_types_to_save(posted)}
+        if before_write is not None:
+            before_write(values)
         try:
-            self._repo.update_section(
-                PLUGIN_ID, {"note_types": self._note_types_to_save(posted)}
-            )
+            self._repo.update_section(PLUGIN_ID, values)
         # Broad at the UI boundary: what a failed write raises depends on the storage backend
         # (an Anki backend error, OSError, a ValidationError on reload); narrowing would report
         # a failed save as a successful one.
