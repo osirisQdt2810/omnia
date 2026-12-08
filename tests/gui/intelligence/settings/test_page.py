@@ -16,7 +16,7 @@ from omnia.gui.intelligence.settings.controllers import (
     AccountController,
     DefaultsController,
     EndpointController,
-    EndpointSetupController,
+    ModelDownloadController,
     ModelLibraryController,
     NativeRuntimeController,
     OmniaInferController,
@@ -293,7 +293,7 @@ class TestAiSettingsOps:
             NativeRuntimeController(ctx),
             OmniaInferController(ctx),
             ModelLibraryController(ctx),
-            EndpointSetupController(ctx),
+            ModelDownloadController(ctx),
             SpeechTestController(ctx, recorder=object(), run_async=lambda *a: None),
         ):
             keys.extend(controller.ops())

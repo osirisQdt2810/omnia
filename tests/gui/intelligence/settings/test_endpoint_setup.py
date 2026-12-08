@@ -102,8 +102,8 @@ def setup(config_dir, monkeypatch):
     from omnia.core.components.config.storage.loader import ConfigLoader
     from omnia.core.intelligence.providers.infer import InferAdmin, InferClientFactory
     from omnia.core.system import anki_compat
-    from omnia.gui.intelligence.settings.controllers.endpoint_setup import (
-        EndpointSetupController,
+    from omnia.gui.intelligence.settings.controllers.installs.download import (
+        ModelDownloadController,
     )
 
     def run_now(fn, on_success=None, on_failure=None, label="", uses_collection=True):
@@ -146,7 +146,7 @@ def setup(config_dir, monkeypatch):
         factory = InferClientFactory(transport=_KeyRecorder(server, keys), wake=False)
         return InferAdmin(repo, factory=factory)
 
-    controller = EndpointSetupController(
+    controller = ModelDownloadController(
         ctx,  # type: ignore[arg-type]
         runtime=lambda: runtime,  # type: ignore[arg-type,return-value]
         admin=admin,  # type: ignore[arg-type]
@@ -487,13 +487,13 @@ class TestFollowingTheJob:
         assert "remembered" not in _pushed(setup.evals, "__snEndpointSetup")
 
     def test_a_pick_still_running_when_anki_closed_is_finished_next_time(self, setup):
-        from omnia.gui.intelligence.settings.controllers.endpoint_setup import (
-            EndpointSetupController,
+        from omnia.gui.intelligence.settings.controllers.installs.download import (
+            ModelDownloadController,
         )
 
         _picked(setup)
         # Anki closes mid-download; the next session's controller reads the card's job.
-        later = EndpointSetupController(
+        later = ModelDownloadController(
             setup.controller._ctx,
             runtime=setup.controller._runtime_factory,
             admin=setup.controller._admin_factory,
