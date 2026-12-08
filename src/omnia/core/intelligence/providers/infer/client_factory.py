@@ -82,12 +82,24 @@ class InferClientFactory:
             waker.wake()
 
     def client(self, config: Mapping[str, Any]) -> InferClient:
-        """This endpoint's ``/v1`` client, woken first."""
+        """This endpoint's ``/v1`` client, woken first.
+
+        ``config["mode"]`` (``cpu``/``gpu``), when the choice names one, goes with every
+        request as the ``X-Omnia-Mode`` header (the client sends it); none lets the server
+        choose where the model runs.
+        """
         from omnia.core.intelligence.providers.infer.contract import InferClient
+        from omnia.core.intelligence.providers.presets import MODEL_MODES
 
         self.wake(config)
         base_url, api_key = self._address(config)
-        return InferClient(base_url, api_key, transport=self._transport_for())
+        mode = str(config.get("mode", "") or "")
+        return InferClient(
+            base_url,
+            api_key,
+            transport=self._transport_for(),
+            mode=mode if mode in MODEL_MODES else "",
+        )
 
     def admin(self, config: Mapping[str, Any]) -> AdminClient:
         """This endpoint's ``/admin`` client, woken first."""

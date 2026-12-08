@@ -520,3 +520,126 @@ class TestSplitProviderVoice:
 
     def test_blank_value(self):
         assert split_provider_voice("") == ("", "")
+
+
+def _answer(method, url, payload, headers):
+    """Any OpenAI-shaped answer: a chat reply, or a transcript."""
+    if "transcriptions" in url:
+        return {"text": "hi"}
+    return {"choices": [{"message": {"content": "ok"}}]}
+
+
+class TestTheModeHeader:
+    """Where an endpoint runs a model travels in ``X-Omnia-Mode`` on every request (0.8)."""
+
+    @staticmethod
+    def _endpoint(repo, **fields) -> str:
+        provider = repo.add_custom_provider("llm", "box")
+        repo.set_provider_fields(
+            "llm",
+            provider,
+            [
+                ("base_url", "text", "http://box.example/v1"),
+                ("api_key", "secret", "k"),
+            ]
+            + [(key, "text", value) for key, value in fields.items()],
+        )
+        return provider
+
+    def test_the_cards_own_text_model_runs_in_the_cards_mode(self, config_repo):
+        provider = self._endpoint(config_repo, text_model="qwen3", text_mode="gpu")
+        config_repo.set_active_llm(provider)
+        http = FakeHttpClient(responder=_answer)
+
+        ProviderHub(http=http, config=config_repo).llm().generate_text("hi")
+
+        _method, _url, payload, headers = http.calls[-1]
+        assert headers["X-Omnia-Mode"] == "gpu"
+        assert payload["model"] == "qwen3"  # the body names the bare id
+
+    def test_a_pinned_model_without_a_mode_leaves_it_to_the_server(self, config_repo):
+        provider = self._endpoint(config_repo, text_model="qwen3", text_mode="gpu")
+        http = FakeHttpClient(responder=_answer)
+
+        hub = ProviderHub(http=http, config=config_repo)
+        hub.llm(provider=provider, model="gemma").generate_text("hi")
+
+        assert "X-Omnia-Mode" not in http.calls[-1][3]
+
+    def test_a_pins_mode_wins_and_builds_its_own_instance(self, config_repo):
+        provider = self._endpoint(config_repo, text_model="qwen3", text_mode="gpu")
+        hub = ProviderHub(http=FakeHttpClient(responder=_answer), config=config_repo)
+
+        on_cpu = hub.llm(provider=provider, model="qwen3", mode="cpu")
+        on_gpu = hub.llm(provider=provider, model="qwen3", mode="gpu")
+
+        assert on_cpu is not on_gpu
+        assert hub.llm(provider=provider, model="qwen3", mode="cpu") is on_cpu
+
+    def test_an_image_runs_in_the_cards_image_mode(self, config_repo):
+        provider = self._endpoint(
+            config_repo, text_model="qwen3", text_mode="gpu", image_mode="cpu"
+        )
+        config_repo.set_active_llm(provider)
+        hub = ProviderHub(http=FakeHttpClient(), config=config_repo)
+
+        built = hub.image_llm()
+
+        assert built._wrapped._mode == "cpu"
+
+    def test_speech_recognition_runs_in_the_defaults_mode(self, config_repo):
+        provider = self._endpoint(config_repo, stt_model="whisper-small.en")
+        config_repo.set_active_stt(provider, model="whisper-small.en", mode="gpu")
+        http = FakeHttpClient(responder=_answer)
+
+        ProviderHub(http=http, config=config_repo).stt().transcribe(b"RIFF")
+
+        assert http.calls[-1][3]["X-Omnia-Mode"] == "gpu"
+
+    def test_a_card_speech_model_runs_in_the_cards_mode(self, config_repo):
+        provider = self._endpoint(
+            config_repo, stt_model="whisper-small.en", stt_mode="cpu"
+        )
+        http = FakeHttpClient(responder=_answer)
+
+        ProviderHub(http=http, config=config_repo).stt(provider=provider).transcribe(
+            b"RIFF"
+        )
+
+        assert http.calls[-1][3]["X-Omnia-Mode"] == "cpu"
+
+    def test_a_speech_pin_names_its_own_mode(self, config_repo):
+        provider = self._endpoint(
+            config_repo, stt_model="whisper-small.en", stt_mode="cpu"
+        )
+        http = FakeHttpClient(responder=_answer)
+
+        hub = ProviderHub(http=http, config=config_repo)
+        hub.stt(provider=provider, model="whisper-large", mode="gpu").transcribe(b"R")
+
+        assert http.calls[-1][3]["X-Omnia-Mode"] == "gpu"
+
+    def test_omnias_default_sound_is_its_model_mode_and_voice(self, config_repo):
+        provider = self._endpoint(config_repo, tts_model="piper-vi", tts_mode="cpu")
+        config_repo.set_active_tts(
+            provider, model="kokoro-82m", mode="gpu", voice="af_heart"
+        )
+
+        config = ProviderHub(config=config_repo).tts()._wrapped._config
+
+        assert (config["model"], config["mode"], config["voice"]) == (
+            "kokoro-82m",
+            "gpu",
+            "af_heart",
+        )
+
+    def test_another_tts_model_never_takes_the_cards_mode(self, config_repo):
+        provider = self._endpoint(config_repo, tts_model="piper-vi", tts_mode="gpu")
+
+        config = (
+            ProviderHub(config=config_repo)
+            .tts(provider=provider, model="kokoro-82m")
+            ._wrapped._config
+        )
+
+        assert (config["model"], config["mode"]) == ("kokoro-82m", "")

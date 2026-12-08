@@ -2,15 +2,15 @@
 
 Every HTTP request Omnia makes goes through one transport seam, ``UrllibHttpClient._open`` (and
 its streaming twin), the seam its own tests and benchmark substitute. For the length of a shot
-the harness substitutes it too: a request to an omnia-infer endpoint (its 0.7 ``/admin`` and
+the harness substitutes it too: a request to an omnia-infer endpoint (its 0.8 ``/admin`` and
 ``/v1`` routes, ``/health``) is answered by a canned server, and any other request fails as if
 offline. No picture can then depend on, or reveal, a real server.
 
-The canned server is an omnia-infer 0.7 that runs each model in its own mode (ADR-067): two text
-models and two speech models prepared, one of each with its weights downloaded, the text model
-served on the GPU and the speech model on the CPU. Its pick job is the shot's ``server_job``
-fake: ``idle`` (no job), ``fetching`` (weights part-way) or ``done``; a model picked and saved on
-the card starts a fetch.
+The canned server is an omnia-infer 0.8 that runs each model in a mode of its own (ADR-067): two
+text models and two speech models supported, one of each installed, the text model loaded on
+the GPU now. Its install job is the shot's ``server_job`` fake: ``idle`` (no job),
+``fetching`` (a download part-way) or ``done``; a model downloaded from the card starts a
+fetch, and a removal is done at once.
 """
 
 from __future__ import annotations
@@ -25,17 +25,22 @@ from typing import Any, Optional
 _DISK = {"weights_mib": 1560, "envs_mib": 1400, "free_mib": 51200}
 
 
-def _mode(weights: str, size: int) -> dict[str, Any]:
+def _mode(weights: str, size: int, loaded: bool = False) -> dict[str, Any]:
     return {
         "availability": "available",
         "env": "prepared",
         "env_mib": 150,
+        "supported": True,
+        "installed": weights == "present",
         "weights": weights,
         "weights_mib": size,
+        "loaded": loaded,
     }
 
 
-def _model(model_id: str, kind: str, name: str, size: int, present: bool) -> dict:
+def _model(
+    model_id: str, kind: str, name: str, size: int, present: bool, on_gpu: bool = False
+) -> dict:
     weights = "present" if present else "absent"
     return {
         "id": model_id,
@@ -43,14 +48,19 @@ def _model(model_id: str, kind: str, name: str, size: int, present: bool) -> dic
         "name": name,
         "licence": "Apache-2.0",
         "size_mib": size,
-        "modes": {"cpu": _mode(weights, size), "gpu": _mode(weights, size)},
+        "modes": {
+            "cpu": _mode(weights, size),
+            "gpu": _mode(weights, size, loaded=on_gpu),
+        },
         "language": "multi" if kind == "stt" else "",
+        "installed_mib": size if present else 0,
     }
 
 
-#: ``GET /admin/models``: what the canned server has prepared; one of each kind downloaded.
+#: ``GET /admin/models``: what the canned server supports; one of each kind installed, the
+#: text model loaded on the GPU now.
 MODELS: list[dict[str, Any]] = [
-    _model("qwen2.5-1.5b-instruct", "text", "Qwen2.5 1.5B Instruct", 1100, True),
+    _model("qwen2.5-1.5b-instruct", "text", "Qwen2.5 1.5B Instruct", 1100, True, True),
     _model("llama-3.2-3b-instruct", "text", "Llama 3.2 3B Instruct", 2000, False),
     _model("whisper-small", "stt", "Whisper small", 460, True),
     _model("whisper-medium", "stt", "Whisper medium", 1530, False),
@@ -72,33 +82,32 @@ MACHINE: dict[str, Any] = {
     ],
     "mode_support": {"cpu": {"supported": True}, "gpu": {"supported": True}},
 }
-#: ``GET /admin/selection``: text on the GPU (loaded there now), speech on the CPU.
-SELECTION: dict[str, Any] = {
-    "text": {
-        "model": "qwen2.5-1.5b-instruct",
-        "mode": "gpu",
-        "loaded": True,
-        "on_gpu": True,
-    },
-    "stt": [{"model": "whisper-small", "mode": "cpu"}],
-}
-#: The pick job each ``server_job`` fake shows (``idle``: none).
+#: The install job each ``server_job`` fake shows (``idle``: none).
 JOBS: dict[str, Optional[dict[str, Any]]] = {
     "idle": None,
     "fetching": {
         "id": "job-1",
-        "kind": "selection",
-        "target": "",
+        "kind": "fetch",
+        "target": "llama-3.2-3b-instruct",
         "state": "running",
         "percent": 45.0,
     },
     "done": {
         "id": "job-1",
-        "kind": "selection",
-        "target": "",
+        "kind": "fetch",
+        "target": "llama-3.2-3b-instruct",
         "state": "done",
         "percent": 100.0,
     },
+}
+#: What a removal answers: done at once, with what it freed.
+REMOVED: dict[str, Any] = {
+    "id": "job-2",
+    "kind": "remove",
+    "target": "whisper-small",
+    "state": "done",
+    "percent": 100.0,
+    "freed_mib": 460,
 }
 _SETTINGS = {"idle": {"minutes": 30, "by_device": {}}, "queue": {}}
 
@@ -153,16 +162,16 @@ class CannedServer:
         """What the canned server answers ``method path``; None for anything it is not."""
         job = JOBS[self._job]
         if path.endswith("/health"):
-            return {"status": "ok", "version": "0.7.0"}
+            return {"status": "ok", "version": "0.8.0"}
         if path.endswith("/admin/machine"):
             return deepcopy(MACHINE)
         if path.endswith("/admin/models") and method == "GET":
-            return {"models": deepcopy(MODELS), "disk": dict(_DISK)}
-        if path.endswith("/admin/selection"):
-            if method == "PUT":
-                self._job = "fetching"
-                return deepcopy(JOBS["fetching"])
-            return deepcopy(SELECTION)
+            return {"models": deepcopy(MODELS), "disk": dict(_DISK), "can_manage": True}
+        if path.endswith("/fetch") and method == "POST":
+            self._job = "fetching"
+            return deepcopy(JOBS["fetching"])
+        if "/admin/models/" in path and method == "DELETE":
+            return deepcopy(REMOVED)
         if path.endswith("/admin/jobs") and method == "GET":
             return [deepcopy(job)] if job is not None else []
         if "/admin/jobs/" in path:

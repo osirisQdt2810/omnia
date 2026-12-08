@@ -46,7 +46,7 @@ class _Hub:
     def llm(self, *, model: str = "", provider: str = ""):
         return self._llm
 
-    def tts(self, *, provider: str = "", voice: str = ""):
+    def tts(self, *, provider: str = "", voice: str = "", model: str = ""):
         return self._tts
 
     def tts_speed(self):
@@ -282,7 +282,7 @@ class TestAnExplicitLanguageCostsNothing:
                 picked["lang"], picked["reason"] = lang, reason
                 return "google_translate", ""
 
-            def tts(self, provider=None, voice=""):
+            def tts(self, provider=None, voice="", model=""):
                 return SimpleNamespace(audio_ext="mp3")
 
             def tts_speed(self):
@@ -307,7 +307,13 @@ class TestHowFastAFieldSpeaks:
     def _rule(self, **kw):
         from types import SimpleNamespace
 
-        base = {"voice": "v", "provider": "", "language": "en", "speed": 0.0}
+        base = {
+            "voice": "v",
+            "provider": "",
+            "model": "",
+            "language": "en",
+            "speed": 0.0,
+        }
         base.update(kw)
         return SimpleNamespace(**base)
 
@@ -315,7 +321,7 @@ class TestHowFastAFieldSpeaks:
         from types import SimpleNamespace
 
         class _Hub:
-            def tts(self, provider=None, voice=""):
+            def tts(self, provider=None, voice="", model=""):
                 return SimpleNamespace(audio_ext="mp3")
 
             def tts_speed(self):

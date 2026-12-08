@@ -24,6 +24,8 @@ class ErrorCode:
     #: A model id nothing pinned has ever heard of — never offered, never prepared, just not
     #: a real model (a typo, or an id from a newer/older catalog).
     UNKNOWN_MODEL = "unknown_model"
+    #: Still loading (or waiting for room to load) past ``[queue] load_wait_seconds``; it keeps
+    #: loading: try again after ``Retry-After`` seconds.
     MODEL_NOT_READY = "model_not_ready"
     MODEL_NOT_PREPARED = "model_not_prepared"
     MODEL_NOT_OFFERED = "model_not_offered"
@@ -39,8 +41,9 @@ class ErrorCode:
     QUEUE_FULL = "queue_full"
     ENGINE_ERROR = "engine_error"
     EXCEED_CONTEXT_SIZE_ERROR = "exceed_context_size_error"
-    #: A model named but not served (``ModelResolver``).
-    MODEL_NOT_SERVED = "model_not_served"
+    #: A model this server knows, but whose weights are not installed in the mode asked for
+    #: (``X-Omnia-Mode``), or in any mode it supports here when none was asked for.
+    MODEL_NOT_INSTALLED = "model_not_installed"
 
 
 #: The HTTP status each code answers with.
@@ -66,7 +69,7 @@ STATUS_OF: Mapping[str, int] = {
     ErrorCode.QUEUE_FULL: 503,
     ErrorCode.ENGINE_ERROR: 502,
     ErrorCode.EXCEED_CONTEXT_SIZE_ERROR: 400,
-    ErrorCode.MODEL_NOT_SERVED: 404,
+    ErrorCode.MODEL_NOT_INSTALLED: 404,
 }
 
 #: Codes that carry a ``Retry-After`` header alongside their body.

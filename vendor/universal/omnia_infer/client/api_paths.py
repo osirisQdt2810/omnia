@@ -27,7 +27,6 @@ class ApiPaths:
     ADMIN_MACHINE = "/admin/machine"
     ADMIN_MODELS = "/admin/models"
     ADMIN_ENGINES = "/admin/engines"
-    ADMIN_SELECTION = "/admin/selection"
     ADMIN_JOBS = "/admin/jobs"
     ADMIN_SETTINGS = "/admin/settings"
     ADMIN_STATUS = "/admin/status"
@@ -41,6 +40,10 @@ class ApiPaths:
     @staticmethod
     def admin_model_prepare(model_id: str) -> str:
         return f"/admin/models/{model_id}/prepare"
+
+    @staticmethod
+    def admin_model_fetch(model_id: str) -> str:
+        return f"/admin/models/{model_id}/fetch"
 
     @staticmethod
     def admin_job(job_id: str) -> str:

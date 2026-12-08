@@ -1,19 +1,20 @@
-"""What an omnia-infer endpoint offers to pick, and whether the asking key may pick (pure).
+"""What an omnia-infer endpoint can run, what it has installed, and whether the key may change
+it (pure).
 
-One reading, for the endpoint card in 🔑 Keys and every model picker, of three typed answers of
-omnia-infer 0.7:
+One reading, for the endpoint card in 🔑 Keys and every model picker, of two typed answers of
+omnia-infer 0.8:
 
 * ``GET /admin/machine``: the server's modes (CPU, GPU), each supported or not, with why;
-* ``GET /admin/models``: per kind, the models the server **offers and has prepared** (its
-  runtime ready, or with an update out: the old one still serves), each with its weights' state
-  (present: "Ready"; absent: what its pick downloads). A runtime is its engine's (omnia-infer
-  0.7.5), so every size of a family on it is listed once one is prepared; the sizes of a family
-  are listed together, smallest first;
-* ``GET /admin/selection``: what it serves now, each model with its mode.
+* ``GET /admin/models``: per kind, every model the server **supports** in each mode (offered,
+  available here, its runtime prepared), each **installed** (its weights there: a request
+  naming it loads it) or not (what installing it downloads), and **loaded** now or not. A
+  runtime is its engine's, so every size of a family on it is listed once one is prepared; the
+  sizes of a family are listed together, smallest first. ``can_manage`` says whether the key
+  that asked may install and remove (an admin key); a key that may only use the server is
+  answered with the installed models alone, and this reading keeps only those too.
 
-Omnia never widens that list (D7, D8): a model the server has not prepared in a mode is not
-offered there, and a key that may only use the server (``can_setup`` False) offers only what is
-served. No engine name is read (D6): a model is its id, name, size and mode.
+Omnia never widens that list (D7, D8): a model the server does not support in a mode is not
+offered there. No engine name is read (D6): a model is its id, name, size and mode.
 
 Pure: no ``aqt``/``anki``, no I/O.
 """
@@ -27,11 +28,8 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core.language.i18n import Text, tr
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
     reason_text,
+    size_text,
     weights_text,
-)
-from omnia.core.system.native_runtimes.omnia_infer.report.selection import (
-    SELECTED_KINDS,
-    ServedSelection,
 )
 
 if TYPE_CHECKING:
@@ -39,7 +37,6 @@ if TYPE_CHECKING:
         LibraryListing,
         LibraryModel,
         MachineReport,
-        Selection,
     )
 
 #: No reason: the empty pair.
@@ -48,10 +45,7 @@ _EMPTY = Text("", "")  # i18n: keep (empty)
 #: The two modes, CPU first: CPU always works.
 MODES = ("cpu", "gpu")
 #: The kinds of model the Keys card offers, in its order.
-KINDS = SELECTED_KINDS
-#: The environment states a model can be picked in: prepared (an update only means a newer
-#: runtime is out; the old one still serves).
-_PICKABLE = frozenset({"prepared", "update_available"})
+KINDS = ("text", "image", "stt", "tts", "embeddings")
 
 
 @dataclass(frozen=True)
@@ -66,18 +60,21 @@ class ModeSupport:
 
 @dataclass(frozen=True)
 class CatalogModel:
-    """One prepared model offered in a mode: its size, and whether its weights are there.
+    """One model the server supports in a mode: installed there or not, loaded or not.
 
-    ``weights_mib`` is what a pick downloads when ``ready`` is False ("downloads N MB").
-    ``viable`` False: it runs here, but the server does not recommend it (too slow).
+    ``weights_mib`` is what installing it downloads; ``installed_mib`` what its weights folder
+    holds now (what removing it frees; ``weights_mib`` when the server says none). ``viable``
+    False: it runs here, but the server does not recommend it (too slow).
     """
 
     id: str
     name: str = ""
     kind: str = "text"
     weights_mib: int = 0
-    ready: bool = False
+    installed: bool = False
     downloading: bool = False
+    loaded: bool = False
+    installed_mib: int = 0
     viable: bool = True
     recommended: bool = False
     default: bool = False
@@ -86,38 +83,37 @@ class CatalogModel:
     #: together.
     family: str = ""
 
+    @property
+    def size_mib(self) -> int:
+        """The size its mark says: what it holds once installed, else what it downloads."""
+        return (self.installed_mib or self.weights_mib) if self.installed else 0
+
     def mark(self) -> Text:
-        """ "Ready", "Downloading", or "Downloads 1.1 GB" (:func:`weights_text`)."""
-        state = (
-            "present" if self.ready else "downloading" if self.downloading else "absent"
+        """ "Installed · 1.5 GB", "Downloading", or "Download · 1.5 GB" (:func:`weights_text`)."""
+        if self.installed:
+            return weights_text("present", self.installed_mib or self.weights_mib)
+        return weights_text(
+            "downloading" if self.downloading else "absent", self.weights_mib
         )
-        return weights_text(state, self.weights_mib)
 
 
 @dataclass(frozen=True)
 class ServerCapabilities:
-    """One reading of an omnia-infer endpoint's machine, prepared models and selection."""
+    """One reading of an omnia-infer endpoint's machine and supported models."""
 
     modes: Mapping[str, ModeSupport] = field(default_factory=dict)
     #: ``{kind: {mode: models}}``: only kinds the server lists a model of.
     models: Mapping[str, Mapping[str, tuple[CatalogModel, ...]]] = field(
         default_factory=dict
     )
-    #: What the server serves now, each model with its mode.
-    selection: ServedSelection = field(default_factory=ServedSelection)
-    #: Whether the key that asked may change what the server serves (an admin key).
+    #: Whether the key that asked may install and remove models (an admin key).
     can_setup: bool = False
 
     @classmethod
     def read(
-        cls,
-        machine: Optional[MachineReport],
-        listing: LibraryListing,
-        selection: Optional[Selection],
-        *,
-        can_setup: bool,
+        cls, machine: Optional[MachineReport], listing: LibraryListing
     ) -> ServerCapabilities:
-        """Read the three typed answers (``machine`` None: its modes could not be read)."""
+        """Read the two typed answers (``machine`` None: its modes could not be read)."""
         support = machine.mode_support if machine is not None else {}
         modes = {}
         for name in MODES:
@@ -130,16 +126,18 @@ class ServerCapabilities:
                 reason_code=code,
                 reason=reason_text(code) if info is not None and code else _EMPTY,
             )
+        can_setup = bool(getattr(listing, "can_manage", False))
         by_kind: dict[str, dict[str, list[CatalogModel]]] = {}
         for model in cls._by_family(listing.models):
             if model.kind not in KINDS:
                 continue
             for mode in MODES:
                 entry = cls._entry(model, mode)
-                if entry is not None:
-                    by_kind.setdefault(model.kind, {m: [] for m in MODES})[mode].append(
-                        entry
-                    )
+                if entry is None or not (can_setup or entry.installed):
+                    continue
+                by_kind.setdefault(model.kind, {m: [] for m in MODES})[mode].append(
+                    entry
+                )
         return cls(
             modes=modes,
             models={
@@ -147,7 +145,6 @@ class ServerCapabilities:
                 for kind in KINDS
                 if kind in by_kind
             },
-            selection=ServedSelection.read(selection),
             can_setup=can_setup,
         )
 
@@ -165,21 +162,19 @@ class ServerCapabilities:
 
     @staticmethod
     def _entry(model: LibraryModel, mode: str) -> Optional[CatalogModel]:
-        """``model`` as offered in ``mode``: None unless it is available and prepared there."""
+        """``model`` as offered in ``mode``: None unless the server supports it there."""
         state = model.modes.get(mode)
-        if (
-            state is None
-            or state.availability != "available"
-            or state.env not in _PICKABLE
-        ):
+        if state is None or not state.supported:
             return None
         return CatalogModel(
             id=model.id,
             name=model.name,
             kind=model.kind,
             weights_mib=state.weights_mib or model.size_mib,
-            ready=state.weights == "present",
+            installed=state.installed,
             downloading=state.weights == "downloading",
+            loaded=state.loaded,
+            installed_mib=model.installed_mib,
             viable=state.viable,
             recommended=state.recommended,
             default=state.default,
@@ -192,7 +187,7 @@ class ServerCapabilities:
         return self.modes.get(name) or ModeSupport(name=name, supported=False)
 
     def offered(self, mode: str, kind: str) -> tuple[CatalogModel, ...]:
-        """Every prepared model of ``kind`` offered in ``mode``, in the server's order."""
+        """Every model of ``kind`` the server supports in ``mode``, in the server's order."""
         return tuple(self.models.get(kind, {}).get(mode, ()))
 
     def entry(self, model_id: str, mode: str, kind: str) -> Optional[CatalogModel]:
@@ -202,9 +197,33 @@ class ServerCapabilities:
                 return model
         return None
 
-    def served_mode(self, kind: str, model: str) -> str:
-        """The mode ``model`` is served in as ``kind``; ``""`` when it is not served."""
-        return self.selection.mode_of(kind, model)
+    def installed_modes(self, model_id: str) -> tuple[str, ...]:
+        """The modes ``model_id`` is installed in, CPU first (any kind)."""
+        return tuple(
+            mode
+            for mode in MODES
+            if any(
+                model.id == model_id and model.installed
+                for kinds in self.models.values()
+                for model in kinds.get(mode, ())
+            )
+        )
+
+    @property
+    def loaded(self) -> tuple[tuple[str, str], ...]:
+        """``(model, mode)`` of every model running now, once each, in the server's order."""
+        found: list[tuple[str, str]] = []
+        for kinds in self.models.values():
+            for mode in MODES:
+                for model in kinds.get(mode, ()):
+                    if model.loaded and (model.id, mode) not in found:
+                        found.append((model.id, mode))
+        return tuple(found)
+
+    @property
+    def gpu_loaded(self) -> tuple[str, ...]:
+        """The models loaded on the GPU now (what Stop GPU would free)."""
+        return tuple(model for model, mode in self.loaded if mode == "gpu")
 
     def payload(self) -> dict[str, Any]:
         """The reading as the card shows it, every reason in Omnia's current language."""
@@ -226,9 +245,9 @@ class ServerCapabilities:
                 for kind in KINDS
                 if kind in self.models
             },
-            "selection": self.selection.payload(),
-            "gpu_in_use": self.selection.gpu_in_use,
-            "gpu_loaded": list(self.selection.gpu_loaded),
+            "loaded": [{"model": model, "mode": mode} for model, mode in self.loaded],
+            "gpu_in_use": bool(self.gpu_loaded),
+            "gpu_loaded": list(self.gpu_loaded),
             "control": {"can_setup": self.can_setup},
         }
 
@@ -239,8 +258,10 @@ class ServerCapabilities:
             "id": model.id,
             "name": model.name,
             "size_mb": model.weights_mib,
-            "ready": model.ready,
+            "size": size_text(model.size_mib or model.weights_mib),
+            "installed": model.installed,
             "downloading": model.downloading,
+            "loaded": model.loaded,
             "viable": model.viable,
             "recommended": model.recommended,
             "default": model.default,

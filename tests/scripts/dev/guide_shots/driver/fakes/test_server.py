@@ -1,4 +1,4 @@
-"""Tests for ``CannedServer``: an omnia-infer 0.7 server's answers, and nothing else gets out.
+"""Tests for ``CannedServer``: an omnia-infer 0.8 server's answers, and nothing else gets out.
 
 The model-row pictures read the server through Omnia's own readers, so the canned answers must
 be ones the vendored client decodes; and a request to anywhere else must fail, or a picture
@@ -18,7 +18,6 @@ from omnia.core.intelligence.providers.infer.contract import (
     Job,
     LibraryListing,
     MachineReport,
-    Selection,
 )
 from omnia.core.system.native_runtimes.omnia_infer import JobStatus, ServerCapabilities
 from scripts.dev.guide_shots.driver.fakes import CannedServer
@@ -28,28 +27,25 @@ def _caps(server: CannedServer) -> ServerCapabilities:
     return ServerCapabilities.read(
         Codec.decode(MachineReport, server.answer("GET", "/admin/machine")),
         Codec.decode(LibraryListing, server.answer("GET", "/admin/models")),
-        Codec.decode(Selection, server.answer("GET", "/admin/selection")),
-        can_setup=True,
     )
 
 
 class TestTheCannedServer:
-    def test_it_offers_both_modes_and_marks_what_is_downloaded(self):
+    def test_it_offers_both_modes_and_marks_what_is_installed(self):
         caps = _caps(CannedServer())
 
+        assert caps.can_setup
         assert caps.mode("cpu").supported and caps.mode("gpu").supported
-        assert [m.ready for m in caps.offered("cpu", "text")] == [True, False]
+        assert [m.installed for m in caps.offered("cpu", "text")] == [True, False]
 
-    def test_it_runs_text_on_the_gpu_and_speech_on_the_cpu(self):
+    def test_its_text_model_is_loaded_on_the_gpu(self):
         # The per-model modes the guides show (ADR-067).
         caps = _caps(CannedServer())
 
-        assert caps.selection.gpu_in_use
-        assert caps.served_mode("text", "qwen2.5-1.5b-instruct") == "gpu"
-        assert caps.served_mode("stt", "whisper-small") == "cpu"
+        assert caps.gpu_loaded == ("qwen2.5-1.5b-instruct",)
 
     @pytest.mark.parametrize(("job", "running"), [("fetching", True), ("done", False)])
-    def test_its_pick_job_is_the_shots(self, job, running):
+    def test_its_install_job_is_the_shots(self, job, running):
         server = CannedServer()
         server._job = job
 
@@ -60,14 +56,23 @@ class TestTheCannedServer:
     def test_an_idle_server_has_no_job(self):
         assert CannedServer().answer("GET", "/admin/jobs") == []
 
-    def test_a_saved_pick_starts_a_download_a_cancel_ends(self):
+    def test_a_download_starts_a_job_a_cancel_ends_it(self):
         server = CannedServer()
 
-        started = Codec.decode(Job, server.answer("PUT", "/admin/selection"))
+        started = Codec.decode(
+            Job, server.answer("POST", "/admin/models/llama-3.2-3b-instruct/fetch")
+        )
         server.answer("DELETE", "/admin/jobs/job-1")
 
         assert JobStatus.read(started).running
         assert server.answer("GET", "/admin/jobs") == []
+
+    def test_a_removal_is_done_at_once_and_says_what_it_freed(self):
+        removed = Codec.decode(
+            Job, CannedServer().answer("DELETE", "/admin/models/whisper-small")
+        )
+
+        assert removed.state == "done" and removed.freed_mib == 460
 
     def test_an_endpoints_models_are_listed_the_openai_way(self):
         listed = CannedServer().answer("GET", "/v1/models")
@@ -85,5 +90,5 @@ class TestTheCannedServer:
 
         assert json.loads(CannedServer().respond(request)) == {
             "status": "ok",
-            "version": "0.7.0",
+            "version": "0.8.0",
         }

@@ -64,10 +64,10 @@ _WORD_TIMESTAMPS = {
 UPLOAD_TIMEOUT_SECONDS = 180
 #: A reply from another model than the one asked for (the server swapped it in).
 _ANOTHER_MODEL = Text(
-    "This server isn't serving {model} (it serves {served}). Save {model} as your choice in "
-    "AI settings to ask the server to load it, or pick a model it serves.",
-    "Server này không chạy {model} (nó đang chạy {served}). Hãy lưu {model} làm lựa chọn "
-    "trong cài đặt AI để yêu cầu server tải nó, hoặc chọn một model server đang chạy.",
+    "This server answered with {served} instead of {model}. Pick a model it has installed, "
+    "or install {model} on its card in AI settings → 🔑 Keys.",
+    "Server này trả lời bằng {served} thay vì {model}. Hãy chọn một model nó đã cài, hoặc "
+    "cài {model} trên thẻ của nó trong Cài đặt AI → 🔑 Key.",
 )
 
 
@@ -103,6 +103,7 @@ class OpenAICompatibleSTT(STTProvider):
         base_url: str = "https://api.openai.com/v1",
         model: str = _DEFAULT_MODEL,
         http: Optional[HttpClient] = None,
+        mode: str = "",
     ) -> None:
         if not api_key:
             raise ProviderError(
@@ -117,6 +118,9 @@ class OpenAICompatibleSTT(STTProvider):
         self._base_url = base_url.rstrip("/")
         self._model = model
         self._http = http or upload_http_client()
+        # Where an omnia-infer endpoint runs the model (``cpu``/``gpu``; "" lets it choose),
+        # sent with every request as its ``X-Omnia-Mode`` header.
+        self._mode = mode
 
     @classmethod
     def from_config(
@@ -129,6 +133,7 @@ class OpenAICompatibleSTT(STTProvider):
             base_url=openai_family_base_url(config),
             model=str(config.get("model") or _DEFAULT_MODEL),
             http=http,
+            mode=str(config.get("mode", "") or ""),
         )
 
     @property
@@ -183,7 +188,7 @@ class OpenAICompatibleSTT(STTProvider):
                 f"{require_base_url(self._base_url)}/audio/transcriptions",
                 form,
                 {"file": MultipartFile(audio_filename(mime), audio, mime)},
-                headers={"Authorization": f"Bearer {self._api_key}"},
+                headers=self._headers(),
             )
         except ProviderError as exc:
             raise readable(exc) from exc
@@ -194,6 +199,11 @@ class OpenAICompatibleSTT(STTProvider):
                 _ANOTHER_MODEL.format(model=self._model, served=answered)
             )
         return response
+
+    def _headers(self) -> dict[str, str]:
+        from omnia.core.intelligence.providers.endpoints.mode_header import ModeHeader
+
+        return {"Authorization": f"Bearer {self._api_key}", **ModeHeader.of(self._mode)}
 
     def _extra_fields(self) -> dict[str, str]:
         """Form fields a subclass adds to the standard request (none for a remote API)."""

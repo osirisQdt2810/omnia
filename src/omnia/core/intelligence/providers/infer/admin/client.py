@@ -1,12 +1,13 @@
-"""``InferAdmin``: typed ``/admin`` calls for one omnia-infer 0.7 endpoint, built one way
+"""``InferAdmin``: typed ``/admin`` calls for one omnia-infer 0.8 endpoint, built one way
 (:meth:`InferAdmin.for_endpoint`).
 
 The admin surface every GUI piece needs: the model library (Native runtimes, §5.5), prepare
-(local only, D7), a pick (weights + load, D4), the card's catalog, idle timeouts and Stop GPU.
+(local only, D7), installing and removing a model's weights (an admin key, from the card in
+🔑 Keys), the card's catalog, idle timeouts and Stop GPU.
 ``config`` is the same flattened endpoint dict every ``core/intelligence/providers/infer`` class takes
 (``base_url``, ``api_key``, ``runtime``).
 
-Omnia speaks omnia-infer 0.7 or newer only (its ``/v1`` and ``/admin``). Before its first
+Omnia speaks omnia-infer 0.8 or newer only (its ``/v1`` and ``/admin``). Before its first
 ``/admin`` call to an endpoint, an ``InferAdmin`` reads the server's version from its open
 ``/health`` (:class:`ServerHealth`): an older omnia-infer is said plainly
 (:class:`ServerTooOldError`), and a server that is not an omnia-infer at all (vLLM, Ollama) is
@@ -36,8 +37,6 @@ if TYPE_CHECKING:
         LibraryListing,
         LibraryModel,
         MachineReport,
-        Selection,
-        SelectionUpdate,
         ServerSettings,
     )
     from omnia.core.system.native_runtimes.omnia_infer.report import ServerCapabilities
@@ -54,19 +53,19 @@ _REMOTE_PREPARE_REFUSED = Text(
     "quản trị server đó sẽ chuẩn bị model ở phía họ.",
 )
 _TOO_OLD = Text(
-    "This server's omnia-infer is too old: Omnia needs omnia-infer 0.7 or newer.",
-    "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.7 trở lên.",
+    "This server's omnia-infer is too old: Omnia needs omnia-infer 0.8 or newer.",
+    "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.8 trở lên.",
 )
 _NOT_INFER = Text(
     "This server is not an omnia-infer: it has no model setup to read.",
     "Server này không phải omnia-infer: không có thiết lập model để đọc.",
 )
-#: ``409 model_not_prepared`` on a pick: where its runtime is prepared (D7).
+#: ``409 model_not_prepared`` on an install: where its runtime is prepared (D7).
 _NOT_PREPARED_HERE = Text(
     "{model} is not prepared on this computer yet: prepare it in AI settings → Native "
-    "runtimes, then pick it again.",
+    "runtimes, then download it again.",
     "{model} chưa được chuẩn bị trên máy tính này: hãy chuẩn bị nó trong Cài đặt AI → "
-    "Runtime cục bộ, rồi chọn lại.",
+    "Runtime cục bộ, rồi tải lại.",
 )
 _NOT_PREPARED_THERE = Text(
     "{model} is not prepared on this server: its operator prepares models on the server.",
@@ -138,22 +137,17 @@ class InferAdmin:
         kind: str = "",
         mode: str = "",
         prepared: Optional[bool] = None,
-        diagnostics: bool = False,
     ) -> LibraryListing:
-        """The model library. ``diagnostics`` is asked only as a probe of the key's scope
-        (:meth:`catalog`): what it adds names an engine, which is never read (D6)."""
+        """The model library: every model for an admin key, only what is installed for a key
+        that may only use the server (the server filters it; ``can_manage`` says which).
+        """
         return self._call(
-            lambda client: client.models(
-                kind=kind, mode=mode, prepared=prepared, diagnostics=diagnostics
-            ),
+            lambda client: client.models(kind=kind, mode=mode, prepared=prepared),
             config,
         )
 
     def model(self, config: Mapping[str, Any], model_id: str) -> LibraryModel:
         return self._call(lambda client: client.model(model_id), config)
-
-    def selection(self, config: Mapping[str, Any]) -> Selection:
-        return self._call(lambda client: client.selection(), config)
 
     def jobs(self, config: Mapping[str, Any]) -> list[Job]:
         return self._call(lambda client: client.jobs(), config)
@@ -165,30 +159,17 @@ class InferAdmin:
         return self._call(lambda client: client.settings(), config)
 
     def catalog(self, config: Mapping[str, Any]) -> ServerCapabilities:
-        """What the endpoint offers to pick (its prepared models), and whether this key may.
+        """What the endpoint can run (its supported models, each installed or not), and
+        whether this key may install and remove them (the listing's ``can_manage``).
 
         The whole listing is read, not ``?prepared=true``: that filter drops a runtime with an
-        update out, which still serves (``ServerCapabilities`` keeps what can be picked). The
-        key's scope is read with a request only an admin key may make (the library's
-        diagnostics, which nothing reads): refused ``forbidden``, the key may only use the
-        server, and the same listing is asked again without it.
+        update out, which still runs (``ServerCapabilities`` keeps what is supported).
         """
         from omnia.core.system.native_runtimes.omnia_infer.report import (
             ServerCapabilities,
         )
 
-        machine = self.machine(config)
-        try:
-            listing = self.models(config, diagnostics=True)
-            can_setup = True
-        except InferRefusedError as exc:
-            if exc.code != "forbidden":
-                raise
-            listing = self.models(config)
-            can_setup = False
-        return ServerCapabilities.read(
-            machine, listing, self.selection(config), can_setup=can_setup
-        )
+        return ServerCapabilities.read(self.machine(config), self.models(config))
 
     # --- writes --------------------------------------------------------------------------
     def prepare(
@@ -215,14 +196,20 @@ class InferAdmin:
             lambda client: client.remove_model(model_id, mode=mode, part=part), config
         )
 
-    def pick(self, config: Mapping[str, Any], update: SelectionUpdate) -> Job:
-        """Fetch ``update``'s missing weights and load it (D4): a pick never prepares (D7).
+    def install(self, config: Mapping[str, Any], model_id: str, mode: str) -> Job:
+        """Download ``model_id``'s weights for ``mode`` (an admin key): once done, a request
+        naming it in that mode loads it. An install never prepares (D7).
 
         Raises:
             InferRefusedError: Refused before anything changed — ``model_not_prepared`` says
                 where its runtime is prepared (Native runtimes here, the operator elsewhere).
         """
-        return self._call(lambda client: client.update_selection(update), config)
+        return self._call(lambda client: client.fetch_model(model_id, mode), config)
+
+    def remove_weights(self, config: Mapping[str, Any], model_id: str) -> Job:
+        """Remove ``model_id``'s weights, for every mode (an admin key): the server stops it
+        wherever it is loaded first, and the job says what it freed (``freed_mib``)."""
+        return self.remove_model(config, model_id, part="weights")
 
     def cancel_job(self, config: Mapping[str, Any], job_id: str) -> Job:
         return self._call(lambda client: client.cancel_job(job_id), config)

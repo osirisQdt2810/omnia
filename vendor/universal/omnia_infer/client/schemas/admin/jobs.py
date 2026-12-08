@@ -9,9 +9,9 @@ from typing import Optional
 @dataclasses.dataclass(frozen=True)
 class Job:
     id: str
-    #: ``prepare`` | ``fetch`` | ``selection`` | ``remove``.
+    #: ``prepare`` | ``fetch`` | ``remove``.
     kind: str
-    #: What it acts on: a model id (prepare/fetch/remove), or "" (selection).
+    #: The model id it acts on.
     target: str
     #: ``queued`` | ``running`` | ``done`` | ``failed`` | ``cancelled``.
     state: str
@@ -19,3 +19,5 @@ class Job:
     percent: float = 0.0
     message: str = ""
     error_code: Optional[str] = None
+    #: Disk space a ``remove`` job freed (its weights folder, measured before deleting).
+    freed_mib: int = 0

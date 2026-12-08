@@ -54,10 +54,18 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: the sentence-embedding model "MiniLM". **0.7.5** makes a model's runtime its ENGINE's: every
 #: size of a family on one engine is prepared (and removed) together, which the Models page's
 #: family card acts on once per mode; and ``serve --models-dir`` keeps downloaded weights outside
-#: the home (the add-on's ``user_files/models``). The client gains no field.
-VERSION = "0.7.6"
+#: the home (the add-on's ``user_files/models``). The client gains no field. **0.7.6** reads
+#: weights as present once their pinned files are on disk. **0.8.0** drops the selection: there
+#: is no ``/admin/selection`` and no served model any more. Every model whose weights are
+#: installed for a mode, on a prepared environment, is usable; a request loads it on demand
+#: (unloaded when idle or when room is needed), naming its mode in the ``X-Omnia-Mode`` header
+#: while the body's ``model`` stays the bare id. An admin key downloads a model's weights with
+#: ``POST /admin/models/{id}/fetch`` and removes them with ``DELETE ?part=weights``; any key
+#: lists ``/admin/models`` (a use-only key sees what is installed, ``can_manage`` false), and
+#: a model not installed in the mode asked for is ``404 model_not_installed``.
+VERSION = "0.8.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "c6df4b2d5605aa2b9ed08970729300f78ac36136feb574ba8a5ae21d605015c7"
+_SHA256 = "0e8ee52c2c6f77fd4cc5ae84df651827a0d0525892d121ba2e2c828fb2399018"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
@@ -82,8 +90,8 @@ SPEC = VenvSpec(
     # omnia-infer declares requires-python >= 3.10.
     min_python=(3, 10),
     size_hint=Text(
-        "~200 MB; a model is downloaded when you pick one",
-        "~200 MB; model chỉ được tải khi bạn chọn",
+        "~200 MB; a model is downloaded when you install one in 🔑 Keys",
+        "~200 MB; model chỉ được tải khi bạn cài nó trong 🔑 Key",
     ),
     server_argv=(
         "{python}",
@@ -92,8 +100,8 @@ SPEC = VenvSpec(
         "serve",
         "--home",
         "{home}",
-        # No model or mode: the home keeps what was picked last (``PUT /admin/selection``),
-        # so a restart serves it again.
+        # No model or mode: every installed model is usable, and a request loads it when it
+        # first names it.
         "--host",
         "{host}",
         "--port",

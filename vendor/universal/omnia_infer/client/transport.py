@@ -99,14 +99,17 @@ class JsonExchange:
     """
 
     def __init__(self, base_url: str, api_key: str, transport: Transport,
-                timeout: float = 60.0) -> None:
+                timeout: float = 60.0, extra_headers: Optional[Mapping[str, str]] = None
+                ) -> None:
+        """``extra_headers`` go with every request (``InferClient``'s mode header)."""
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.transport = transport
         self.timeout = timeout
+        self.extra_headers = dict(extra_headers or {})
 
     def headers(self, content_type: str = "application/json") -> dict:
-        headers = {"Content-Type": content_type}
+        headers = {"Content-Type": content_type, **self.extra_headers}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         return headers

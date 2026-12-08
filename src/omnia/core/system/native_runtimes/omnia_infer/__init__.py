@@ -51,7 +51,6 @@ from omnia.core.system.native_runtimes.omnia_infer.report import (
     LibraryFilter,
     ModelLibraryView,
     ModeSupport,
-    ServedSelection,
     ServerCapabilities,
     refusal_text,
 )
@@ -91,7 +90,6 @@ __all__ = [
     "RuntimeKey",
     "RuntimeStatus",
     "ServedEndpoints",
-    "ServedSelection",
     "ServerCapabilities",
     "SetupState",
     "activate",
