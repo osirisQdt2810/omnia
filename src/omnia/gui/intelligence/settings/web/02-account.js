@@ -118,8 +118,8 @@
     const head = document.createElement("div");
     head.className = "sn-acct-default-title";
     head.textContent = t(
-      "Auto-detect voices — a sound field left on “Auto-detect” speaks in the detected language using the voice you map here.",
-      "Giọng tự nhận diện — field âm thanh để ở “Tự nhận diện” sẽ đọc theo ngôn ngữ nhận ra, bằng giọng bạn gán ở đây."
+      "Auto-detect voices — a sound whose voice is “Auto-detect” speaks in the detected language using the voice you map here.",
+      "Giọng tự nhận diện — âm thanh có giọng là “Tự nhận diện” sẽ đọc theo ngôn ngữ nhận ra, bằng giọng bạn gán ở đây."
     );
     acctAutoVoicesEl.appendChild(head);
 
@@ -313,7 +313,30 @@
       }
       return entry;
     });
-    return {providers: providers, kind: kind === "sound" ? "tts" : kind};
+    const sources = {providers: providers, kind: kind === "sound" ? "tts" : kind};
+    if (kind === "sound") {
+      sources.auto_voice = autoVoiceSource();
+    }
+    return sources;
+  }
+
+  /**
+   * Auto-detect as one of every model's voices (`model-source.js`'s `auto_voice`): offered
+   * while the Auto-detect map gives a language a voice, named with those languages.
+   * @return {!Object} {value, label, offered}
+   */
+  function autoVoiceSource() {
+    const labels = CATALOG.model_source_labels || {};
+    const langs = Object.keys(acctAutoVoices).filter(function (lang) {
+      return String(acctAutoVoices[lang] || "").split(":")[0] !== "";
+    }).sort();
+    return {
+      value: (CATALOG.auto_voice || {}).value || "",
+      label: langs.length
+        ? String(labels.voice_auto_langs || "").replace("{langs}", langs.join(", "))
+        : labels.voice_auto || "",
+      offered: langs.length > 0
+    };
   }
 
   // The default picker on screen (the shared two-source control), for the playgrounds.

@@ -20,6 +20,7 @@ from omnia.core.intelligence.providers.hub.views.accounts import (
     llm_default_model,
     usage_label,
 )
+from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.intelligence.providers.tts import voices_for
 from omnia.plugins.intelligence.smart_notes.engine.voice.voice_pick import RandomVoice
 
@@ -37,11 +38,13 @@ _TYPE_TO_KIND = {"text": "text", "image": "image", "tts": "sound"}
 def _sound_voices(field: SmartNotesFieldConfig) -> list[str]:
     """The voice ids a sound field may call, as the usage recorder will name them.
 
-    One for a pinned voice, ``"(default)"`` for Auto-detect, and EVERY candidate for a
-    "Random voice" choice — each note is spoken by one of them, so each collects its own usage
-    row. A random choice generation would degrade to Auto-detect (malformed, no provider
+    One for a pinned voice, ``"(default)"`` for Auto-detect (blank or ``AUTO_VOICES``), and
+    EVERY candidate for a "Random voice" choice — each note is spoken by one of them, so each
+    collects its own usage row. A random choice generation would degrade to Auto-detect (malformed, no provider
     pinned, no candidate) is listed as ``"(default)"``, which is what it then calls.
     """
+    if field.voice == AUTO_VOICES:
+        return ["(default)"]
     choice = RandomVoice.parse(field.voice)
     if choice is None:
         return [field.voice or "(default)"]

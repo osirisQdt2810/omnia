@@ -27,7 +27,9 @@ You add your first key, try it, and give one feature a model of its own.
      [installed](../glossary/README.md#installed-model) on it for that mode. A mode the server cannot run is greyed out with its reason. A
      cloud service has no **Mode**.
    - On **Sound** it is always **Provider**, then **Model**, then **Voice**, for every provider: a
-     cloud service with one voice model shows that one model.
+     cloud service with one voice model shows that one model. The **Voice** can be **Auto-detect**:
+     each text is read in the voice you set for its language under **Auto-detect voices** →
+     **Choose voices…** (offered once a language has a voice).
    - They are saved together: press **Save** in the bar under them (or **Revert**).
 
    ![Text tab: Omnia’s default, a Provider, a Model and its Mode](images/03-default.png)
@@ -43,7 +45,7 @@ You add your first key, try it, and give one feature a model of its own.
    - An omnia-infer endpoint asks **CPU** or **GPU** first, then lists the models installed for
      that mode.
    - Each model says **CPU** or **GPU** and its size, and warns when it would be slow.
-   - For a sound, the model opens its voices: pick one (or the model's own voice).
+   - For a sound, the model opens its voices: pick one, the model's own voice, or **Auto-detect**.
    - The button then reads like `<your endpoint> · <model> · GPU`.
 
    ![Phrase Check: the Model menu, an endpoint, then GPU and its models](images/05-cascade.png)

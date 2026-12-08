@@ -18,7 +18,8 @@ Sound (``tts``) is always three levels, for every provider: Provider → Model �
 provider lists its TTS models (the one it has, unnamed, for Edge or Google) and, per model, its
 voices; an endpoint lists its installed TTS models, and the voices of the one chosen are asked
 of it (``voices_of``, :class:`~.model_list_request.ModelListRequest`). The value then carries
-``voice`` too.
+``voice`` too. Auto-detect (each text in the voice its language is mapped to) is one of those
+voices, under any model, never a provider of its own.
 """
 
 from __future__ import annotations
@@ -30,8 +31,10 @@ from omnia.core.intelligence.providers.hub.views.provider_labels import Provider
 from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.language.i18n import Text, t, tr
 
-#: The sound choice that speaks each text in the voice its language is mapped to (Auto-detect).
+#: The sound voice that speaks each text in the voice its language is mapped to (Auto-detect).
 AUTO_VOICES_LABEL = Text("Auto-detect (per language)", "Tự nhận diện (theo ngôn ngữ)")
+#: That voice with the languages that have one (``{langs}``: "ar, en, vi").
+AUTO_VOICES_LANGS = Text("Auto-detect ({langs})", "Tự nhận diện ({langs})")
 
 #: The control's words (``gui/shell/kit/web/model-source.js`` holds none of its own).
 LABELS = {
@@ -59,6 +62,9 @@ LABELS = {
     "voice": Text("Voice", "Giọng"),
     "voice_default": Text("(model's own voice)", "(giọng riêng của model)"),
     "loading_voices": Text("Loading voices…", "Đang tải danh sách giọng…"),
+    # Auto-detect, one of every model's voices: named alone, or with its languages.
+    "voice_auto": AUTO_VOICES_LABEL,
+    "voice_auto_langs": AUTO_VOICES_LANGS,
     # A page that cannot ask an endpoint (none should be left): where its models are set.
     "no_loader": Text(
         "This endpoint's models are listed in AI settings → 🔑 Keys.",
@@ -87,8 +93,8 @@ class ModelSources:
             the control asks an endpoint for.
         remote_models: The models a shipped provider offers (its curated list); by default its
             class's ``offered_models``.
-        auto_voices: For a feature's own sound choice: the languages ``[tts.auto_voices]``
-            gives a voice. With any, Auto-detect is offered first, a pick of its own
+        auto_voices: For a sound choice: the languages ``[tts.auto_voices]`` gives a voice.
+            With any, Auto-detect is offered among every model's voices
             (:data:`~omnia.core.intelligence.providers.presets.AUTO_VOICES`).
         remote_voices: A shipped TTS provider's voices (each with the model it speaks with);
             by default its curated ones. Only read for ``tts``.
@@ -140,27 +146,29 @@ class ModelSources:
         the endpoint's own list. ``modes`` is whether this provider runs each model in a mode of
         its own (an omnia-infer endpoint, ADR-067) — the control then opens CPU | GPU before the
         model. With ``inherited``, also ``"inherit": {"label"}``: Omnia's default and what it
-        resolves to now. With ``auto_voices``, Auto-detect comes first, its languages as its
-        hint, one pick with no model (``alone``: the choice reads as its label alone).
+        resolves to now. Sound also has ``"auto_voice": {"value", "label", "offered"}``:
+        Auto-detect, offered among each model's voices while ``auto_voices`` names a language,
+        and named on a choice that keeps it either way.
         """
         ordered = self._labels.ordered([*sorted(self._registry), *self._endpoints])
         providers = [self._entry(name) for name in ordered]
-        if self._auto_voices:
-            providers.insert(
-                0,
-                {
-                    "id": AUTO_VOICES,
-                    "label": tr(AUTO_VOICES_LABEL),
-                    "hint": ", ".join(self._auto_voices),
-                    "modes": False,
-                    "models": [],
-                    "alone": True,
-                },
-            )
         payload: dict[str, Any] = {"kind": self._kind, "providers": providers}
+        if self._kind == "tts":
+            payload["auto_voice"] = {
+                "value": AUTO_VOICES,
+                "label": self.auto_voice_label(self._auto_voices),
+                "offered": bool(self._auto_voices),
+            }
         if self._inherited is not None:
             payload["inherit"] = {"label": self.inherit_label(*self._inherited)}
         return payload
+
+    @staticmethod
+    def auto_voice_label(langs: Sequence[str]) -> str:
+        """Auto-detect with its languages ("Auto-detect (ar, en, vi)"), else per language."""
+        if not langs:
+            return tr(AUTO_VOICES_LABEL)
+        return tr(AUTO_VOICES_LANGS.format(langs=", ".join(langs)))
 
     def _entry(self, name: str) -> dict[str, Any]:
         live = name in self._endpoints
@@ -203,7 +211,7 @@ class ModelSources:
             self._labels.label(provider) if provider else "",
             model,
             mode.upper() if model else "",
-            voice,
+            self.auto_voice_label(self._auto_voices) if voice == AUTO_VOICES else voice,
         )
         resolved = " · ".join(part for part in shown if part)
         if not resolved:

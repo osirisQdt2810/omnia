@@ -60,7 +60,7 @@ class DefaultsController:
             if kind == "sound":
                 voice = str(data.get("voice", ""))
                 self._ctx.repo.set_active_tts(
-                    provider, model=model or None, mode=mode, voice=voice or None
+                    provider, model=model or None, mode=mode, voice=voice
                 )
             elif kind == "stt":
                 self._ctx.repo.set_active_stt(provider, model=model or None, mode=mode)

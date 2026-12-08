@@ -4,7 +4,8 @@ The shipped page functions, run in node over a DOM just big enough — the patte
 ``test_provider_picker.py``. What is pinned: where the random choices sit, that a saved one is
 shown selected (or kept as "(saved)" when the provider does not offer it), that the hover text
 names the voices that may speak, and that switching provider keeps a random choice only when
-the new provider offers it too.
+the new provider offers it too. Auto-detect is a voice there too: a row naming a provider keeps
+it as its blank voice, a row on "(inherit)" offers it beside "(inherit)".
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ _TRANSLATOR = 'var window = {__OMNIA_LANG: "en"};\n' + (
 ).read_text(encoding="utf-8")
 
 _CATALOG = {
+    "auto_voice": {"value": "auto_voices", "label": "Auto-detect (per language)"},
     "voices": {
         "edge_tts": [
             {"voice": "vi-VN-HoaiMyNeural", "label": "Vietnamese · HoaiMy · Female"},
@@ -180,7 +182,7 @@ class TestTheRandomVoiceChoices:
     def test_inherit_offers_none(self):
         (got,) = _run('rebuildVoice(tr, ""); snap();', "")
 
-        assert got["values"] == [""]
+        assert not [value for value in got["values"] if value.startswith("random:")]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
@@ -214,3 +216,34 @@ class TestAnUnofferedSavedChoice:
         assert got["selected"] == ["random:xx"]
         assert got["labels"][-1] == "random:xx (saved)"
         assert got["voice"] == "random:xx"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+class TestAutoDetectIsAVoice:
+    def test_a_row_naming_a_provider_keeps_it_as_its_blank_voice(self):
+        (got,) = _run('rebuildVoice(tr, "edge_tts"); snap();', "")
+
+        assert (got["values"][0], got["labels"][0]) == (
+            "",
+            "Auto-detect (per language)",
+        )
+        assert "auto_voices" not in got["values"]
+
+    def test_a_row_on_inherit_offers_inherit_and_auto_detect(self):
+        (got,) = _run('rebuildVoice(tr, ""); snap();', "")
+
+        assert got["values"] == ["", "auto_voices"]
+        assert got["labels"] == ["(inherit)", "Auto-detect (per language)"]
+        assert got["selected"] == [""]
+
+    def test_auto_detect_on_inherit_is_stored_as_its_own_value(self):
+        got = _run('rebuildVoice(tr, ""); snap(); pick("auto_voices"); snap();', "")
+
+        assert got[1]["voice"] == "auto_voices"
+        again = _run('rebuildVoice(tr, ""); snap();', "auto_voices")[0]
+        assert again["selected"] == ["auto_voices"]
+
+    def test_switching_to_a_provider_keeps_auto_detect_as_the_blank_voice(self):
+        (got,) = _run('rebuildVoice(tr, "edge_tts", true); snap();', "auto_voices")
+
+        assert (got["voice"], got["selected"]) == ("", [""])

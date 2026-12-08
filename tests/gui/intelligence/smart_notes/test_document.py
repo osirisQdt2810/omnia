@@ -954,10 +954,11 @@ class TestBuildSmartNotesHtml:
         assert "CATALOG[key] = fresh[key]" in hook
         assert "rebuildProvider(" in hook
 
-    def test_per_field_voice_empty_option_reads_auto_detect(self):
-        # The per-row Voice picker's blank option is relabeled to "Auto-detect" in rebuildVoice.
+    def test_per_field_voice_takes_auto_detect_from_the_catalog(self):
+        # The per-row Voice picker's Auto-detect (its words and stored value) is the catalog's;
+        # test_voice_picker_random.py runs the picker.
         html = build_smart_notes_html(dark=False)
-        assert 'label: t("Auto-detect", ' in html
+        assert "const auto = CATALOG.auto_voice;" in html
 
     def test_classify_deps_op_and_push_hook_wired(self):
         # Feature 1 (prompt → graph): modalSave posts classify_deps; the result recolours via

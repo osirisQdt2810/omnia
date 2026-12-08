@@ -15,6 +15,7 @@ import unicodedata
 
 import pytest
 
+from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.intelligence.providers.tts import TTSVoice, voices_for
 from omnia.core.intelligence.speech.audio.wav import SAMPLE_WIDTH, WavClip
 from omnia.plugins.intelligence.smart_notes.config import (
@@ -240,7 +241,7 @@ class TestResolver:
 
         got = _resolver().resolve(_rule(provider=""), {"Word": "run"})
 
-        assert (got.voice, got.language) == ("", "vi")
+        assert (got.voice, got.language) == (AUTO_VOICES, "vi")
         assert len(caplog.records) == 1
 
     def test_no_candidate_falls_back_and_warns_once(self, caplog):
@@ -249,7 +250,7 @@ class TestResolver:
 
         got = [resolver.resolve(_rule(voice="random:ja"), {"Word": w}) for w in "abc"]
 
-        assert {(r.voice, r.language) for r in got} == {("", "ja")}
+        assert {(r.voice, r.language) for r in got} == {(AUTO_VOICES, "ja")}
         assert len(caplog.records) == 1
         assert "run" not in caplog.text  # never note content
 
@@ -260,7 +261,7 @@ class TestResolver:
             _rule(voice="random:vi-VN", language="en"), {"Word": "run"}
         )
 
-        assert (got.voice, got.language) == ("", "en")
+        assert (got.voice, got.language) == (AUTO_VOICES, "en")
         assert len(caplog.records) == 1
 
     def test_a_single_candidate_is_used_without_a_warning(self, caplog):

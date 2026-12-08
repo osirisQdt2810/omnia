@@ -10,6 +10,7 @@ from omnia.core.components.config.base import PersistedModel
 from omnia.core.intelligence.providers.endpoints import ModelUsages
 from omnia.core.intelligence.providers.presets import (
     AI_PRESETS_SECTION,
+    AUTO_VOICES,
     AIChoice,
     ModelPlace,
 )
@@ -217,6 +218,18 @@ class TestFallingBack:
             "",
             "",
         )
+
+    def test_omnias_default_sound_keeps_its_auto_detect_voice(self, config_repo):
+        # Auto-detect is no voice of the removed model: it outlives it.
+        provider = _endpoint(config_repo)
+        config_repo.set_active_tts(provider, model="piper-vi", voice=AUTO_VOICES)
+        usages = ModelUsages(config_repo)
+
+        (place,) = usages.places(provider, "piper-vi")
+        usages.fall_back([place])
+
+        tts = config_repo.tts_settings()
+        assert (tts.endpoint_model, tts.auto_detect_voice) == ("", True)
 
     def test_a_component_falls_its_own_place_back(self, config_repo):
         provider = _endpoint(config_repo)

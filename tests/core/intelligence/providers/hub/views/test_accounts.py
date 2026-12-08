@@ -7,6 +7,8 @@ they live in ``core`` (``omnia.core.intelligence.providers.hub.views.accounts``)
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.core.components.config.models import (
     EdgeTTSSettings,
     LLMSettings,
@@ -29,6 +31,7 @@ from omnia.core.intelligence.providers.hub.views.accounts import (
 from omnia.core.intelligence.providers.llm.openai_compatible import (
     OpenAICompatibleProvider,
 )
+from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.system.native_runtimes import wakers
 from tests.conftest import REPO_ROOT, FakeHttpClient
 
@@ -169,6 +172,21 @@ class TestDefaultModels:
             "mode": "gpu",
             "voice": "af_heart",
         }
+
+    @pytest.mark.parametrize(
+        "tts",
+        [
+            TTSSettings(auto_detect_voice=True),
+            TTSSettings(
+                provider="custom:box", endpoint_voice="x", auto_detect_voice=True
+            ),
+            TTSSettings(provider="edge_tts", auto_detect_voice=True),
+        ],
+    )
+    def test_sound_on_auto_detect_names_it_as_its_voice(self, tts):
+        defaults = default_models(_llm(), tts, STTSettings())
+
+        assert defaults["sound"]["voice"] == AUTO_VOICES
 
     def test_sound_voiceless_provider_has_blank_model(self):
         # google_translate has no voice field, so the sound default model is blank.
