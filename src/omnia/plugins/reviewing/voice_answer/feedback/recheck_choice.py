@@ -81,4 +81,8 @@ class RecheckChoice:
 
     def to_values(self) -> dict[str, str]:
         """The settings keys this choice is stored under."""
-        return {"recheck_provider": self.provider, "recheck_model": self.model}
+        return {
+            "recheck_provider": self.provider,
+            "recheck_model": self.model,
+            "recheck_mode": self.mode,
+        }
