@@ -91,6 +91,19 @@ class TestThePath:
         assert path["final"]["name"] == "Again"
         assert path["outcome"] == "Your press stands: the card goes back to relearning."
 
+    def test_the_estimate_shows_the_sums_with_this_cards_numbers(self):
+        estimate = _path(ExampleCard(interval=10, late=20, pressed=3))["estimate"]
+
+        assert "(10 + 20 / 2) × 2.5 ≈ 50 days" in estimate
+        assert "= 12 days" in estimate
+        assert "(10 + 20) × 2.5 × 1.3 ≈ 98 days" in estimate
+        assert "FSRS" in estimate
+
+    def test_a_fractional_day_count_reads_as_written(self):
+        estimate = _path(ExampleCard(interval=10, late=2.5, pressed=3))["estimate"]
+
+        assert "(10 + 2.5 / 2)" in estimate
+
     def test_it_reads_vietnamese_in_vietnamese(self):
         i18n.set_language("vi")
 
