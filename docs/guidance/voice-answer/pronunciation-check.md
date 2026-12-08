@@ -36,10 +36,10 @@ You answered a speaking card by voice, and a word you said is marked wrong:
 
 ### In the playground
 
-1. **Try it without a card.** *AI settings* → **Speech recognition** → **Test playground**. Type
+1. **Try it without a card.** *AI settings* → **Speech** → **Test playground**. Type
    what you mean to say in **Expected text (optional)**, then record or choose a file.
 
-   ![AI settings, Speech recognition: the Test playground with Expected text (optional)](images/p04-playground.png)
+   ![AI settings, Speech: the Test playground with Expected text (optional)](images/p04-playground.png)
 
 ## Watch out
 

@@ -17,7 +17,8 @@ endpoint** lists the models that endpoint has for the picker's kind (``text``, `
 
 An endpoint that cannot be reached, or lists nothing of the kind, gives a reason instead (and,
 for an omnia-infer whose key may change it, where to pick one). Answers are kept per endpoint
-and kind until a refresh asks again, so drawing a picker twice does not ask twice.
+and kind until a refresh asks again (the learner opening the picker's list), so drawing a
+picker twice does not ask twice.
 
 Pure, apart from the HTTP client it builds or is handed: no ``aqt``/``anki``. Blocking — call
 it off the Qt main thread.
@@ -88,8 +89,8 @@ _PICK_IN_KEYS = Text(
     "Hãy chọn một model cho nó trong Cài đặt AI → 🔑 Key → thẻ của nó, ở dòng của model.",
 )
 _START_IT = Text(
-    "If it runs on this computer, press Retry to start it.",
-    "Nếu nó chạy trên máy tính này, hãy bấm Thử lại để khởi động nó.",
+    "If it runs on this computer, open the list again to start it.",
+    "Nếu nó chạy trên máy tính này, hãy mở lại danh sách để khởi động nó.",
 )
 _SERVED = Text("served", "đang phục vụ")
 _RECOMMENDED = Text("recommended", "khuyên dùng")
@@ -234,12 +235,13 @@ class EndpointModelLister:
             generation = cache.generation
         waker = self._waker(settings, base_url)
         if refresh and waker is not None:
-            # Retry on this computer's runtime starts it (when the learner left it
-            # running); merely drawing a picker never does.
+            # Opening the list of this computer's runtime starts it (when the learner left
+            # it running); merely drawing a picker never does.
             woken = self._wake(waker)
             if woken is not None:
                 return woken
-        # This computer's runtime, merely drawn: if it does not answer, Retry starts it.
+        # This computer's runtime, merely drawn: if it does not answer, opening the list
+        # starts it.
         hint = _START_IT if waker is not None and not refresh else _NONE
         found = self._ask(base_url, control, use_key, kind, hint)
         if not found.error:  # a failure is asked again next time, never kept

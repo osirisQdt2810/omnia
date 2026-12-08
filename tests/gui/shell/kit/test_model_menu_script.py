@@ -3,8 +3,9 @@
 One button saying the choice; a menu of Omnia's default / provider (+ its hint) ▸ (CPU | GPU ▸)
 model (ADR-073: no more Builtin/Remote level — a provider is a direct entry of the top level,
 named by itself), each model with its CPU/GPU badge and its catalog's warning; an endpoint's
-models asked for only when its level opens, "Loading models…" while they come, why they did not
-with a Retry entry inside the level; an endpoint with modes (ADR-067) a level per mode, an
+models asked for afresh each time its level opens (one request at a time, none within the
+gap), a muted "Loading models…" while they come, why they did not in a muted entry that cannot be
+picked (no Retry); an endpoint with modes (ADR-067) a level per mode, an
 unsupported one disabled with its reason, and a pick in a mode asking the endpoint to serve it
 there only once the page saved it; keys and roles of a WAI-ARIA menu button; the value
 round-tripped as the plain
@@ -57,9 +58,7 @@ _LABELS = {
     "model": "Model",
     "model_default": "(default)",
     "no_endpoint": "No endpoint yet",
-    "kept": "{model} (saved)",
     "loading": "Loading models…",
-    "retry": "Retry",
     "mode": "Mode",
     "mode_unsupported": "{mode} — not supported: {reason}",
     "mode_empty": "No model for this in {mode} mode",
@@ -322,23 +321,50 @@ class TestNestedLevels:
             "disabled": "true",
         }
 
-    def test_a_stored_model_the_engine_does_not_list_is_kept(self, run_in_page):
+    def test_a_stored_model_the_engine_does_not_list_is_offered_plainly(
+        self, run_in_page
+    ):
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'faster_whisper', model: 'huge-v9'});"
             "walk(p, ['faster_whisper']);"
             "out.push({shown: shown(p), models: names(last(p)),"
-            " checked: entry(p, 'huge-v9 (saved)').getAttribute('aria-checked')});",
+            " checked: entry(p, 'huge-v9').getAttribute('aria-checked')});",
         )
         assert state == {
             "shown": "faster_whisper · huge-v9",
-            "models": ["small.en", "medium.en", "huge-v9 (saved)"],
+            "models": ["small.en", "medium.en", "huge-v9"],
             "checked": "true",
+        }
+
+    def test_a_stored_provider_no_longer_offered_is_never_an_entry(self, run_in_page):
+        # A deleted engine Python could not translate (or a removed endpoint): the row reads as
+        # Omnia's default, and the top level is Omnia's default then the providers, nothing else.
+        (state,) = _run(
+            run_in_page,
+            "const p = menu({provider: 'custom:gone', model: 'tiny'});"
+            "open(p);"
+            "out.push({shown: shown(p), top: names(levels(p)[0]), value: p.value(),"
+            " saved: p.element.querySelectorAll('.omnia-mm-name').filter(function (n) {"
+            "   return n.textContent.indexOf('(saved)') >= 0; }).length, told: told});",
+        )
+        assert state == {
+            "shown": "Omnia’s default — faster_whisper · small.en",
+            "top": [
+                "Omnia’s default — faster_whisper · small.en",
+                "faster_whisper",
+                "openai",
+                "gpu",
+            ],
+            # Only shown as Omnia's default: the stored pair stays what the page reads.
+            "value": {"provider": "custom:gone", "model": "tiny"},
+            "saved": 0,
+            "told": [],
         }
 
 
 class TestAnEndpointsModels:
-    def test_they_are_asked_for_only_when_its_level_opens(self, run_in_page):
+    def test_they_are_asked_for_afresh_only_when_its_level_opens(self, run_in_page):
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
@@ -351,7 +377,7 @@ class TestAnEndpointsModels:
         )
         assert state == {
             "before": 0,
-            "asked": [["custom:gpu", "stt", False]],
+            "asked": [["custom:gpu", "stt", True]],
             "level": ["Loading models…"],
             "busy": "true",
             "told": [],
@@ -386,30 +412,58 @@ class TestAnEndpointsModels:
             "told": [],
         }
 
-    def test_a_failure_is_said_inside_the_level_with_a_retry_entry(self, run_in_page):
+    def test_a_failure_is_a_muted_entry_and_no_retry_is_offered(self, run_in_page):
         (state,) = _run(
             run_in_page,
             "const p = menu({provider: 'custom:gpu', model: 'whisper-old'});"
             "walk(p, ['gpu']);"
-            "answer(0, {models: [], error: 'unreachable', hint: 'Press Retry to start it.'});"
-            "const failed = names(last(p));"
-            "const hint = last(p).querySelector('.omnia-mm-note').textContent;"
-            "const buttons = p.element.querySelectorAll('button').length;"
-            "fire(entry(p, 'Retry'), 'click');"
-            "out.push({failed: failed, hint: hint, buttons: buttons,"
-            " after: names(last(p)), focused: focused(),"
-            " asked: asked.map(function (r) { return r.refresh; }), value: p.value(),"
-            " open: levels(p).length});",
+            "answer(0, {models: [], error: 'This endpoint lists no speech-recognition model.',"
+            " hint: 'Open the list again to start it.'});"
+            "const said = entry(p, 'This endpoint lists no speech-recognition model.');"
+            "fire(said, 'click');"
+            "out.push({failed: names(last(p)), disabled: said.getAttribute('aria-disabled'),"
+            " hint: last(p).querySelector('.omnia-mm-note').textContent,"
+            " buttons: p.element.querySelectorAll('button').length,"
+            " retry: p.element.querySelectorAll('.omnia-mm-item').filter(function (i) {"
+            "   return i.textContent.indexOf('Retry') >= 0; }).length,"
+            " value: p.value(), told: told, open: levels(p).length});",
         )
         assert state == {
-            "failed": ["whisper-old (saved)", "unreachable", "Retry"],
-            "hint": "Press Retry to start it.",
-            "buttons": 1,  # the menu's own button only: Retry is an entry, not a button
-            "after": ["whisper-old (saved)", "Loading models…"],
-            "focused": "whisper-old (saved)",
-            "asked": [False, True],
+            "failed": ["This endpoint lists no speech-recognition model."],
+            "disabled": "true",  # drawn muted, and a click on it does nothing
+            "hint": "Open the list again to start it.",
+            "buttons": 1,  # the menu's own button only
+            "retry": 0,
             "value": {"provider": "custom:gpu", "model": "whisper-old"},
+            "told": [],
             "open": 2,
+        }
+
+    def test_each_opening_asks_afresh_but_not_within_the_gap(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "let clock = 0; OmniaModelChoice.prototype.now = function () { return clock; };"
+            "const p = menu({provider: 'custom:gpu', model: 'a'});"
+            "function reopen() { open(p); fire(entry(p, 'gpu'), 'click'); }"
+            "reopen();"
+            "answer(0, {models: [{value: 'a', label: 'a', name: 'a'},"
+            " {value: 'b', label: 'b', name: 'b'}], error: '', hint: ''});"
+            "fire(document.body, 'mousedown'); clock = 1000; reopen();"
+            "const within = asked.length;"
+            "fire(document.body, 'mousedown'); clock = 2500; reopen();"
+            "const loading = names(last(p));"
+            "fire(document.body, 'mousedown'); clock = 9000; reopen();"
+            "const waiting = asked.length;"
+            "out.push({within: within, loading: loading, waiting: waiting,"
+            " refresh: asked.map(function (r) { return r.refresh; }), value: p.value()});",
+        )
+        assert state == {
+            "within": 1,
+            # The list on screen stays while it comes again, with a muted line saying so.
+            "loading": ["a", "b", "Loading models…"],
+            "waiting": 2,  # one request of a picker on its way at a time
+            "refresh": [True, True],
+            "value": {"provider": "custom:gpu", "model": "a"},
         }
 
     def test_picking_one_of_its_models_is_told(self, run_in_page):
@@ -533,26 +587,28 @@ class TestAnEndpointWithModes:
         (state,) = _run(
             run_in_page,
             _MODAL,
+            # Each menu opening the endpoint asks for its list afresh: answered first.
             "function pickGpu(p) {"
             " walk(p, ['gpu']);"
-            " if (asked.length === 1) { answer(0, modal(true)); }"
+            " answer(asked.length - 1, modal(true));"
             " fire(entry(p, 'GPU'), 'click'); fire(last(p).children[0], 'click');"
             " p.ensure(); }"
+            "function said(payload) { answer(asked.length - 1, payload); }"
             "const p = menu({provider: 'openai', model: 'whisper-1'});"
             "pickGpu(p);"
             "const status = p.element.querySelector('.omnia-mm-status');"
             "const before = status.hidden;"
-            "answer(1, {ensured: 'refused',"
+            "said({ensured: 'refused',"
             " message: 'This server runs qwen3-4b on CPU; ask its admin or pick CPU.'});"
             "const refused = [status.hidden, status.textContent,"
             " status.classList.contains('omnia-mm-status-error')];"
             "const q = menu({provider: 'openai', model: 'whisper-1'});"
             "pickGpu(q);"
-            "answer(2, {ensured: 'loading', message: 'The server is loading qwen3-4b on GPU.'});"
+            "said({ensured: 'loading', message: 'The server is loading qwen3-4b on GPU.'});"
             "const qs = q.element.querySelector('.omnia-mm-status');"
             "const r = menu({provider: 'openai', model: 'whisper-1'});"
             "pickGpu(r);"
-            "answer(3, {ensured: 'ok', message: ''});"
+            "said({ensured: 'ok', message: ''});"
             "out.push({before: before, refused: refused,"
             " loading: [qs.hidden, qs.textContent, qs.classList.contains('omnia-mm-status-error')],"
             " ok: r.element.querySelector('.omnia-mm-status').hidden});",

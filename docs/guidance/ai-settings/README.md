@@ -10,7 +10,7 @@ One place for the models, voices and keys every AI feature uses.
 You add your first key, try it, and give one feature a model of its own.
 
 1. **Open AI settings.** *Tools → Omnia* → the ⚙ at the left of **AI** in the sidebar. Its tabs are
-   **Text**, **Image**, **Sound**, **Speech recognition**, **🔑 Keys** and **Native runtimes**.
+   **Text**, **Image**, **Sound**, **Speech**, **🔑 Keys** and **Native runtimes**.
 
    ![AI settings: the Text tab](images/01-open.png)
 
@@ -59,7 +59,7 @@ You add your first key, try it, and give one feature a model of its own.
 
 Speech recognition starts with no provider chosen: pick one the first time, same as any other kind.
 
-1. **Pick the engine.** On **Speech recognition**, choose its **Provider** and **Model** as in step 3
+1. **Pick the engine.** On **Speech**, choose its **Provider** and **Model** as in step 3
    — a cloud key (OpenAI, Groq) or one of your own endpoints.
 2. **Type what you will say** in **Expected text (optional)**, under **Test playground**.
 
@@ -69,7 +69,7 @@ Speech recognition starts with no provider chosen: pick one the first time, same
    - **≠**: heard as another word. **—**: not heard. **+**: an extra word.
    - **Is it me or the model?** (shown only when a word was missed) has a synthetic voice read your text to the same model.
 
-   ![Speech recognition: the playground's result, each word tinted, and the Pronunciation check under it](images/07-playground.png)
+   ![Speech: the playground's result, each word tinted, and the Pronunciation check under it](images/07-playground.png)
 
 6. **Compare (optional).** Pick another model under **Compare with** and press **Compare**.
 
@@ -95,10 +95,10 @@ Speech recognition starts with no provider chosen: pick one the first time, same
 | "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** → **Other runtimes**. |
 | A model is missing from your omnia-infer's lists | It is not prepared: **Native runtimes** → **Models** → **Prepare** it, then pick it on the card. |
 | An install ends with an error | Check that the computer is online, then switch it on again. |
-| A model list says it cannot reach the endpoint | Check its **Base URL** and **API key** on **🔑 Keys**, then pick **Retry** in the list. |
+| A model list says it cannot reach the endpoint | Check its **Base URL** and **API key** on **🔑 Keys**, then open the list again: each time it opens, it asks the endpoint afresh. |
 | "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Native runtimes**. |
+| A feature's **Model** reads **Omnia’s default** though you picked another | What you picked is no longer set up on this computer (a removed endpoint, an engine Omnia no longer has). Pick another, or add it under **🔑 Keys**. |
 | A feature fails on one computer only | That computer has no key for the provider chosen. Add it there, or pick **Omnia’s default**. |
-| A provider in a model list reads "(saved)" | It is not set up on this computer. Pick another, or add it under **🔑 Keys**. |
 | Under a **Model** row: "This server runs … on CPU; ask its admin or pick CPU" | Your key may only use that server. Pick **CPU**, or paste an admin key on its card in **🔑 Keys**. |
 | **GPU** is greyed out in a model list | That server cannot use a GPU; hover it for the reason. Pick **CPU**. |
 | In the speech playground, every word is plain | That engine reports no confidence per word; an omnia-infer endpoint does. |

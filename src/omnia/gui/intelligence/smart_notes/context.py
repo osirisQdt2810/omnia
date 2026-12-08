@@ -120,35 +120,49 @@ class SmartNotesContext(AiSettingsContext):
         catalog when the AI settings window it opened closes.
 
         Returns:
-            ``{"text" | "image": {"provider", "model", "own"}, "sound": {"voices", "own"}}`` —
-            ``own`` when it is Smart Notes' own choice rather than Omnia's default; ``model``
-            ``""`` for the provider's configured one; ``voices`` the Auto-detect map as
+            ``{"text" | "image": {"provider", "model", "mode", "own"}, "sound": {"voices",
+            "own"}}`` — ``own`` when it is Smart Notes' own choice rather than Omnia's default;
+            ``model`` the one the provider uses, its configured one read when the choice names
+            none (``""`` only when it has none either); ``voices`` the Auto-detect map as
             ``[{"lang", "provider", "voice"}]`` by language, empty when none is set.
         """
         from omnia.core.intelligence.providers.hub.views.accounts import default_models
 
         repo = self.repo
-        defaults = default_models(
-            repo.llm_settings(), repo.tts_settings(), repo.stt_settings()
-        )
+        llm = repo.llm_settings()
+        defaults = default_models(llm, repo.tts_settings(), repo.stt_settings())
         preset = repo.ai_preset(SmartNotesPlugin.id)
         in_use: dict[str, dict[str, Any]] = {}
         for kind in ("text", "image"):
             choice = preset.choice(kind)
             if choice.provider:
-                in_use[kind] = {
+                used = {
                     "provider": choice.provider,
                     "model": choice.model,
                     "mode": choice.mode,
                     "own": True,
                 }
             else:
-                in_use[kind] = {**defaults[kind], "own": False}
+                used = {**defaults[kind], "own": False}
+            in_use[kind] = self._with_model(llm, kind, used)
         in_use["sound"] = {
             "voices": self.auto_voices(repo.tts_settings().auto_voices),
             "own": False,
         }
         return in_use
+
+    @staticmethod
+    def _with_model(llm: Any, kind: str, used: dict[str, Any]) -> dict[str, Any]:
+        """``used`` naming the model its provider runs when it names none: the provider's
+        configured ``<kind>_model`` (an endpoint's card row, a cloud provider's setting), and
+        where that runs (``<kind>_mode``), so the window never says "its default model".
+        """
+        if used.get("model") or not used.get("provider"):
+            return used
+        sub = llm.subsection(str(used["provider"]))
+        model = str(getattr(sub, f"{kind}_model", "") or "")
+        mode = str(used.get("mode") or getattr(sub, f"{kind}_mode", "") or "")
+        return {**used, "model": model, "mode": mode if model else ""}
 
     @staticmethod
     def auto_voices(mapping: Mapping[str, str]) -> list[dict[str, str]]:

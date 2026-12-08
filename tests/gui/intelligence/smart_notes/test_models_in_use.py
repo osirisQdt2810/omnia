@@ -76,6 +76,25 @@ class TestTheModelsInUse:
             "own": True,
         }
 
+    def test_a_choice_naming_no_model_names_the_one_its_provider_runs(
+        self, context, config_repo
+    ):
+        # Never "its default model": an endpoint's card row says which, and where it runs.
+        config_repo.add_custom_provider("llm", "phucnp")
+        config_repo.set_provider_fields(
+            "llm",
+            "custom:phucnp",
+            [("text_model", "text", "qwen3-4b"), ("text_mode", "text", "gpu")],
+        )
+        config_repo.set_ai_choice("smart_notes", "text", AIChoice("custom:phucnp", ""))
+
+        assert context.models_in_use()["text"] == {
+            "provider": "custom:phucnp",
+            "model": "qwen3-4b",
+            "mode": "gpu",
+            "own": True,
+        }
+
     def test_the_catalog_the_page_bakes_carries_them(self, context, monkeypatch):
         from omnia.gui.intelligence.settings.catalog_inputs import CatalogInputs
 

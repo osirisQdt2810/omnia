@@ -103,18 +103,30 @@ def _speech_chip(run_in_page, voices: list) -> list:
             {"in_use": {**_IN_USE, "sound": {"voices": voices, "own": False}}}, _CHIPS
         ),
     )
-    return chips[1][1:3]
+    return chips[2][1:3]
 
 
 class TestTheModelsHero:
     def test_it_shows_each_kind_of_work_with_its_provider_and_model(self, run_in_page):
+        # Text, Image and Sound (text-to-speech): the names every surface uses. The title is
+        # the provider, the subtitle the model; never "its default model".
         (chips,) = run_in_page(_STAGE, _chunk({"in_use": _IN_USE}, _CHIPS))
 
         assert chips == [
             ["Text", "gemini", "gemini-2.5-flash", "false"],
-            ["Speech", "edge_tts", "en-GB-RyanNeural · en", "false"],
-            ["Image", "openai", "its default model", "true"],
+            ["Image", "openai", "(not set)", "true"],
+            ["Sound", "edge_tts", "en-GB-RyanNeural · en", "false"],
         ]
+
+    def test_an_endpoints_model_says_where_it_runs(self, run_in_page):
+        in_use = {
+            **_IN_USE,
+            "text": {"provider": "custom:phucnp", "model": "qwen3-4b", "mode": "gpu"},
+        }
+
+        (chips,) = run_in_page(_STAGE, _chunk({"in_use": in_use}, _CHIPS))
+
+        assert chips[0][1:3] == ["custom:phucnp", "qwen3-4b · GPU"]
 
     def test_each_provider_is_named_as_every_picker_names_it(self, run_in_page):
         """``custom:stubserver`` on a chip read as an id; it reads as its picker label."""
@@ -130,17 +142,48 @@ class TestTheModelsHero:
 
         assert [chip[1] for chip in chips] == [
             "remote::gpu",
-            "remote::Edge TTS",
             "openai",
+            "remote::Edge TTS",
         ]
 
-    def test_speech_with_a_voice_per_language_names_the_languages(self, run_in_page):
+    def test_sound_with_a_voice_per_language_is_titled_by_its_provider(
+        self, run_in_page
+    ):
+        voices = [
+            {"lang": "ar", "provider": "custom:phucnp", "voice": "a"},
+            {"lang": "en", "provider": "custom:phucnp", "voice": "b"},
+            {"lang": "vi", "provider": "custom:phucnp", "voice": "c"},
+        ]
+
+        assert _speech_chip(run_in_page, voices) == [
+            "custom:phucnp",
+            "Auto-detect · ar, en, vi",
+        ]
+
+    def test_sound_with_voices_of_two_providers_names_both(self, run_in_page):
         voices = [
             {"lang": "en", "provider": "edge_tts", "voice": "en-GB-RyanNeural"},
             {"lang": "vi", "provider": "piper", "voice": "vi_VN-vais1000-medium"},
         ]
 
-        assert _speech_chip(run_in_page, voices) == ["Auto-detect voices", "en, vi"]
+        assert _speech_chip(run_in_page, voices) == [
+            "edge_tts, piper",
+            "Auto-detect · en, vi",
+        ]
+
+    def test_the_footnote_is_one_short_line(self, run_in_page):
+        (note,) = run_in_page(
+            _STAGE,
+            _chunk(
+                {"in_use": _IN_USE},
+                "out.push(document.getElementById('sn-models')"
+                ".querySelector('.sn-models-note').textContent);",
+            ),
+        )
+
+        assert (
+            note == "Fields on “(inherit)” use these; a field can pick its own model."
+        )
 
     def test_speech_with_no_auto_detect_voice_says_it_is_not_set(self, run_in_page):
         assert _speech_chip(run_in_page, []) == [

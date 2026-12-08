@@ -54,11 +54,14 @@ dùng như mọi nhà cung cấp khác.
    sách, có **CPU | GPU**
    bên cạnh.
    - Danh sách chỉ có các model bạn đã chuẩn bị cho chế độ đó. Mỗi model ghi **Sẵn sàng** (trọng số
-     đã có trên máy) hoặc **Tải 1.1 GB** (phần sẽ tải khi chọn nó).
+     đã có trên máy; nạp khi dùng lần đầu) hoặc **Tải 1.1 GB** (phần sẽ tải khi chọn nó). Model đã
+     chọn ghi **đã chọn**, hoặc **đã nạp** khi nó đang ở trong bộ nhớ.
+   - Dòng phía trên dòng GPU ghi **Đã chọn: …** và model nào **đang nạp**: model đã chọn được nạp
+     khi dùng lần đầu và dừng sau một thời gian không dùng.
    - Chọn thì chưa làm gì: thẻ ghi **Chưa lưu** và phần **Lưu** sẽ tải.
    - Bấm **Lưu**. Trọng số được tải, có phần trăm và **Hủy**, rồi model được nạp.
    - Trong lúc đó, danh sách **Model** ghi **Đang tải trọng số 37% (đã chọn trong 🔑 Key)**.
-7. **Dùng nó.** Ở **Văn bản** (hoặc **Nhận dạng giọng nói**, **Âm thanh**), chọn endpoint của bạn
+7. **Dùng nó.** Ở **Văn bản** (hoặc **Giọng nói**, **Âm thanh**), chọn endpoint của bạn
    làm **Nhà cung cấp**, rồi model của nó, và **Lưu**. Hoặc chọn nó cho một tính năng ở dòng
    **Model** của tính năng đó.
 8. **Chạy thử.** Bấm **Chạy thử**. Câu trả lời đầu mất vài giây trong lúc model được nạp.
@@ -70,8 +73,10 @@ dùng như mọi nhà cung cấp khác.
    thêm thư viện GPU, một lần.
 2. **Bấm GPU** trên dòng của model trong thẻ ở **🔑 Key**, chọn nó, rồi **Lưu**.
    - Các dòng khác giữ chế độ của chúng: văn bản trên GPU và giọng nói trên CPU chạy song song.
-   - Dòng **GPU** (**■ Dừng GPU ngay**, **Tự dừng sau**) chỉ dùng được khi có model của thẻ chạy trên
-     GPU; nếu không, nó bị làm mờ. **■ Dừng GPU ngay** chỉ dừng các model trên GPU.
+   - Trên dòng **GPU**, **■ Dừng GPU ngay** chỉ dùng được khi có model đang được nạp trên GPU, và dòng
+     ghi đó là model nào (**Đang trên GPU: …**); nếu không, nút bị làm mờ và dòng ghi **GPU rảnh —
+     không có gì được nạp**. Nút chỉ dừng các model trên GPU. **Tự dừng sau** đổi được bất cứ lúc nào
+     với admin key, hoặc trên omnia-infer của chính máy này.
 
 ### Giải phóng dung lượng
 

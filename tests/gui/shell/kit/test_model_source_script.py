@@ -1,11 +1,14 @@
 """The shared model picker's two selects (gui/shell/kit/web/model-source.js), run in node on the fake DOM.
 
 One ordered list of providers (Omnia's default where offered, then every provider by its own
-name, ADR-073) and Model; a stored model the provider does not list kept on offer; a voice-less
-engine's note instead of a list; never a box to type a model into and never a reload button: an
-endpoint (``live``) is asked for its models through the page's loader when it is chosen, and the
-Model list says while it loads, or why it failed, with a Retry entry inside it; whoever drew it
-told of each change, with the plain ``{provider, model}`` pair.
+name, ADR-073) and Model; never a "(saved)" entry: a provider that is no longer one reads as
+Omnia's default (else the first provider), a cloud provider's stored model it does not name is
+offered under its plain id, an endpoint's model it no longer lists is not offered; a voice-less
+engine's note instead of a list; never a box to type a model into and never a reload button or
+Retry entry: an endpoint (``live``) is asked for its models through the page's loader when it is
+chosen and afresh each time its Model list is opened (one request at a time, none within the
+gap), and the Model list says while it loads, or why it failed, in a muted line that cannot be
+picked; whoever drew it told of each change, with the plain ``{provider, model}`` pair.
 """
 
 from __future__ import annotations
@@ -43,9 +46,7 @@ _LABELS = {
     "model": "Model",
     "model_default": "(default)",
     "no_endpoint": "No endpoint yet",
-    "kept": "{model} (saved)",
     "loading": "Loading models…",
-    "retry": "Retry",
     "mode": "Mode",
     "mode_unsupported": "{mode} — not supported: {reason}",
     "mode_empty": "No model for this in {mode} mode",
@@ -141,14 +142,16 @@ class TestTheTwoSelects:
             "source": "chosen",
         }
 
-    def test_a_stored_model_the_provider_does_not_list_is_kept(self, run_in_page):
+    def test_a_stored_model_the_provider_does_not_list_is_offered_plainly(
+        self, run_in_page
+    ):
         (shown,) = _run(
             run_in_page,
             "const p = draw(SOURCES, {provider: 'faster_whisper', model: 'huge-v9'});"
             "out.push({shown: picked(p), value: p.value()});",
         )
         assert shown == {
-            "shown": ["faster_whisper", "huge-v9 (saved)"],
+            "shown": ["faster_whisper", "huge-v9"],
             "value": {"provider": "faster_whisper", "model": "huge-v9"},
         }
 
@@ -161,7 +164,7 @@ class TestTheTwoSelects:
             "out.push({shown: picked(p), value: p.value(), told: told});",
         )
         assert state == {
-            "shown": ["openai", "Systran/faster-whisper-small (saved)"],
+            "shown": ["openai", "Systran/faster-whisper-small"],
             "value": {"provider": "openai", "model": "Systran/faster-whisper-small"},
             "told": [],
         }
@@ -241,16 +244,61 @@ class TestOmniasDefault:
 
 
 class TestAProviderNoLongerOffered:
-    def test_it_is_kept_and_marked_rather_than_swapped(self, run_in_page):
+    """A stored provider that is no longer one is never an entry of its own (no "(saved)")."""
+
+    def test_it_reads_as_omnias_default_where_that_is_offered(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const WITH = Object.assign({}, SOURCES, {inherit: {label: 'Omnia’s default — x'}});"
+            "const p = draw(WITH, {provider: 'custom:gone', model: 'whisper-x'});"
+            "out.push({shown: picked(p), providers: options(p, 0), value: p.value(),"
+            " source: p.source(), told: told});",
+        )
+        # Shown as Omnia's default; the stored pair is what the page reads until a pick.
+        assert state == {
+            "shown": ["Omnia’s default — x"],
+            "providers": [
+                "Omnia’s default — x",
+                "faster_whisper",
+                "openai",
+                "google_translate",
+            ],
+            "value": {"provider": "custom:gone", "model": "whisper-x"},
+            "source": "inherit",
+            "told": [],
+        }
+
+    def test_without_it_it_reads_as_the_first_provider(self, run_in_page):
         (state,) = _run(
             run_in_page,
             "const p = draw(SOURCES, {provider: 'custom:gone', model: 'whisper-x'});"
-            "out.push({shown: picked(p), value: p.value(), told: told});",
+            "out.push({shown: picked(p), providers: options(p, 0), told: told});",
         )
         assert state == {
-            "shown": ["custom:gone (saved)", "whisper-x (saved)"],
-            "value": {"provider": "custom:gone", "model": "whisper-x"},
+            "shown": ["faster_whisper", "small"],
+            "providers": ["faster_whisper", "openai", "google_translate"],
             "told": [],
+        }
+
+    def test_drawing_it_never_changes_the_stored_choice(self, run_in_page):
+        # A form reads every picker's value on any save: merely showing a stored choice the
+        # picker does not list must hand back that very choice (ADR-010), mode included.
+        (state,) = _run(
+            run_in_page,
+            "const p = draw(SOURCES, {provider: 'faster_whisper_gone', model: 'small.en',"
+            " mode: 'gpu'});"
+            "const drawn = p.value();"
+            "selects(p)[1].children.forEach(function (o) { o.selected = false; });"
+            "pick(p, 1, 'medium');"
+            "out.push({drawn: drawn, picked: p.value()});",
+        )
+        assert state == {
+            "drawn": {
+                "provider": "faster_whisper_gone",
+                "model": "small.en",
+                "mode": "gpu",
+            },
+            "picked": {"provider": "faster_whisper", "model": "medium"},
         }
 
 
@@ -391,57 +439,58 @@ class TestAnEndpointsOwnModels:
         # Not kept; the waiting picker, drawn again, asked again (and waits on that).
         assert state == {"asked": 2, "kept": 1}
 
-    def test_a_failure_is_said_in_the_list_with_a_retry_entry(self, run_in_page):
+    def test_a_failure_is_a_muted_line_that_cannot_be_picked(self, run_in_page):
         (state,) = self._run(
             run_in_page,
             "const p = draw(LIVE, {provider: 'custom:gpu', model: ''});"
             "answer(0, {models: [], error: 'Could not list: connection refused',"
-            " hint: 'Press Retry to start it.'});"
-            "const listed = options(p, 1);"
-            "const reason = selects(p)[1].children[0].disabled;"
-            "pick(p, 1, 'Retry');"
-            "out.push({listed: listed, reason: reason, shown: picked(p),"
-            " asked: asked.map(function (r) { return r.refresh; }),"
+            " hint: 'Open the list again to start it.'});"
+            "const line = selects(p)[1].children[0];"
+            "out.push({listed: options(p, 1), disabled: line.disabled, muted: line.className,"
+            " select: selects(p)[1].classList.contains('omnia-ms-muted'), shown: picked(p),"
             " buttons: p.element.querySelectorAll('button').length, told: told});",
         )
         assert state == {
             "listed": [
-                "Could not list: connection refused Press Retry to start it.",
-                "Retry",
+                "Could not list: connection refused Open the list again to start it."
             ],
-            "reason": True,
-            "shown": ["gpu", "Loading models…"],
-            "asked": [False, True],
+            "disabled": True,
+            "muted": "omnia-ms-muted",
+            "select": True,
+            "shown": [
+                "gpu",
+                "Could not list: connection refused Open the list again to start it.",
+            ],
             "buttons": 0,
             "told": [],
         }
 
-    def test_a_saved_model_it_no_longer_lists_stays_selectable(self, run_in_page):
+    def test_a_model_it_no_longer_lists_is_not_offered(self, run_in_page):
         (state,) = self._run(
             run_in_page,
             "const p = draw(LIVE, {provider: 'custom:gpu', model: 'whisper-old'});"
             "answer(0, {models: [{value: 'whisper-new', label: 'whisper-new'}],"
             " error: '', hint: ''});"
-            "out.push({shown: picked(p), options: options(p, 1), value: p.value()});",
+            "out.push({shown: picked(p), options: options(p, 1), told: told});",
         )
+        # Shown on what it lists, never "(saved)"; nothing is told until the learner picks.
         assert state == {
-            "shown": ["gpu", "whisper-old (saved)"],
-            "options": ["whisper-new", "whisper-old (saved)"],
-            "value": {"provider": "custom:gpu", "model": "whisper-old"},
+            "shown": ["gpu", "whisper-new"],
+            "options": ["whisper-new"],
+            "told": [],
         }
 
-    def test_a_saved_model_stays_selectable_even_when_the_endpoint_fails(
-        self, run_in_page
-    ):
+    def test_a_failure_leaves_the_stored_model_as_it_is(self, run_in_page):
         (state,) = self._run(
             run_in_page,
             "const p = draw(LIVE, {provider: 'custom:gpu', model: 'whisper-old'});"
             "answer(0, {models: [], error: 'unreachable', hint: ''});"
-            "out.push({shown: picked(p), options: options(p, 1)});",
+            "out.push({shown: picked(p), options: options(p, 1), value: p.value()});",
         )
         assert state == {
-            "shown": ["gpu", "whisper-old (saved)"],
-            "options": ["whisper-old (saved)", "unreachable", "Retry"],
+            "shown": ["gpu", "unreachable"],
+            "options": ["unreachable"],
+            "value": {"provider": "custom:gpu", "model": "whisper-old"},
         }
 
     def test_a_page_without_a_loader_says_where_the_models_are(self, run_in_page):
@@ -484,9 +533,9 @@ class TestAnEndpointsOwnModels:
 
 
 class TestAPagesOwnList:
-    """A list the page fetches itself (the Sound tab's voices): its status, and Retry."""
+    """A list the page fetches itself (the Sound tab's voices): its status, asked again on open."""
 
-    def test_its_loading_and_failure_are_entries_and_retry_calls_the_page(
+    def test_its_loading_and_failure_are_muted_and_opening_it_calls_the_page(
         self, run_in_page
     ):
         (state,) = _run(
@@ -494,24 +543,153 @@ class TestAPagesOwnList:
             "const S = JSON.parse(JSON.stringify(SOURCES));"
             "S.providers[1].models = [{value: 'nova', label: 'nova'}];"
             "S.providers[1].status = {loading: true};"
-            "const retried = [];"
-            "let p = draw(S, {provider: 'openai', model: 'nova'},"
-            " {retry: function (id) { retried.push(id); }});"
+            "const refreshed = [];"
+            "const again = function (id) { refreshed.push(id); };"
+            "let p = draw(S, {provider: 'openai', model: 'nova'}, {refresh: again});"
             "const loading = options(p, 1);"
+            "fire(selects(p)[1], 'mousedown');"  # already on its way: not asked twice
+            "const whileLoading = refreshed.length;"
             "S.providers[1].status = {error: 'Could not fetch voices'};"
             "document.body.textContent = '';"
-            "p = draw(S, {provider: 'openai', model: 'nova'},"
-            " {retry: function (id) { retried.push(id); }});"
+            "p = draw(S, {provider: 'openai', model: 'nova'}, {refresh: again});"
             "const failed = options(p, 1);"
-            "pick(p, 1, 'Retry');"
-            "out.push({loading: loading, failed: failed, retried: retried,"
-            " value: p.value()});",
+            "const muted = selects(p)[1].children[1].className;"
+            "fire(selects(p)[1], 'mousedown');"
+            "out.push({loading: loading, whileLoading: whileLoading, failed: failed,"
+            " muted: muted, refreshed: refreshed, after: options(p, 1), value: p.value()});",
         )
         assert state == {
             "loading": ["nova", "Loading models…"],
-            "failed": ["nova", "Could not fetch voices", "Retry"],
-            "retried": ["openai"],
+            "whileLoading": 0,
+            "failed": ["nova", "Could not fetch voices"],
+            "muted": "omnia-ms-muted",
+            "refreshed": ["openai"],
+            "after": ["nova", "Loading models…"],
             "value": {"provider": "openai", "model": "nova"},
+        }
+
+
+#: A clock the picker reads (ms), set by each step.
+_CLOCK = (
+    "let clock = 0; OmniaModelChoice.prototype.now = function () { return clock; };"
+)
+
+
+class TestOpeningTheModelList:
+    """Each opening of an endpoint's Model list asks it afresh (no Retry entry anywhere)."""
+
+    def _run(self, run_in_page, *steps: str) -> list:
+        return run_in_page(
+            _PAGE,
+            model_source()[1],
+            _LOADER,
+            _CLOCK,
+            "window.__omniaModelLists = {};",
+            *steps,
+        )
+
+    def test_an_empty_listing_is_one_muted_disabled_line_and_no_retry(
+        self, run_in_page
+    ):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "answer(0, {models: [], hint: '',"
+            " error: 'This endpoint lists no speech-recognition model.'});"
+            "const line = selects(p)[1].children[0];"
+            "out.push({listed: options(p, 1), disabled: line.disabled, muted: line.className,"
+            " retry: selects(p).some(function (s) {"
+            "   return options({element: {querySelectorAll: function () { return [s]; }}}, 0)"
+            "     .indexOf('Retry') >= 0; })});",
+        )
+        assert state == {
+            "listed": ["This endpoint lists no speech-recognition model."],
+            "disabled": True,
+            "muted": "omnia-ms-muted",
+            "retry": False,
+        }
+
+    def test_opening_asks_once_and_not_again_within_the_gap(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: 'b'});"
+            "answer(0, {models: [{value: 'a', label: 'a'}, {value: 'b', label: 'b'}],"
+            " error: '', hint: ''});"
+            "const node = selects(p)[1];"
+            "clock = 5000;"
+            # The pointer and the focus both come with one opening: one request.
+            "fire(node, 'mousedown'); fire(node, 'focus');"
+            "const opened = asked.length;"
+            "const loading = {listed: options(p, 1), shown: picked(p),"
+            " muted: node.children[2].className, same: selects(p)[1] === node};"
+            "answer(1, {models: [{value: 'a', label: 'a'}, {value: 'b', label: 'b'},"
+            " {value: 'c', label: 'c'}], error: '', hint: ''});"
+            "clock = 6000; fire(node, 'mousedown');"
+            "const within = asked.length;"
+            "clock = 7500; fire(node, 'keydown', {key: 'ArrowDown'});"
+            "out.push({opened: opened, loading: loading, within: within,"
+            " after: asked.length, refresh: asked.map(function (r) { return r.refresh; }),"
+            " shown: picked(p), same: selects(p)[1] === node, told: told});",
+        )
+        assert state == {
+            "opened": 2,
+            # The model on screen stays while its list comes again, in the same select.
+            "loading": {
+                "listed": ["a", "b", "Loading models…"],
+                "shown": ["gpu", "b"],
+                "muted": "omnia-ms-muted",
+                "same": True,
+            },
+            "within": 2,
+            "after": 3,  # the keys open it too, once the gap has passed
+            "refresh": [False, True, True],
+            "shown": ["gpu", "b"],
+            "same": True,
+            "told": [],
+        }
+
+    def test_no_second_request_while_one_is_on_its_way(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "clock = 9000; fire(selects(p)[1], 'mousedown');"
+            "out.push(asked.length);",
+        )
+        assert state == 1
+
+    def test_a_stale_answer_after_a_provider_change_is_ignored(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: 'a'});"
+            "answer(0, {models: [{value: 'a', label: 'a'}], error: '', hint: ''});"
+            "clock = 5000; fire(selects(p)[1], 'mousedown');"
+            "pick(p, 0, 'faster_whisper');"
+            "answer(1, {models: [{value: 'z', label: 'z'}], error: '', hint: ''});"
+            "out.push({shown: picked(p), models: options(p, 1), value: p.value(),"
+            " told: told});",
+        )
+        assert state == {
+            "shown": ["faster_whisper", "small"],
+            "models": ["small", "medium"],
+            "value": {"provider": "faster_whisper", "model": "small"},
+            "told": [{"provider": "faster_whisper", "model": "small"}],
+        }
+
+    def test_a_model_the_fresh_list_dropped_gives_way_to_its_first(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'faster_whisper', model: 'small'});"
+            "pick(p, 0, 'gpu');"
+            "answer(0, {models: [{value: 'a', label: 'a'}, {value: 'b', label: 'b'}],"
+            " error: '', hint: ''});"
+            "pick(p, 1, 'b');"
+            "clock = 5000; fire(selects(p)[1], 'mousedown');"
+            "answer(1, {models: [{value: 'a', label: 'a'}], error: '', hint: ''});"
+            "out.push({shown: picked(p), told: told.slice(-1)});",
+        )
+        assert state == {
+            "shown": ["gpu", "a"],
+            "told": [{"provider": "custom:gpu", "model": "a"}],
         }
 
 

@@ -69,13 +69,12 @@
 .omnia-mm-item:focus .omnia-mm-note, .omnia-mm-item:focus .omnia-mm-warn,
 .omnia-mm-item:focus .omnia-mm-badge { color: inherit; border-color: currentColor; }
 .omnia-mm-item:focus > .omnia-mm-sub { color: var(--fg, CanvasText); }
-.omnia-mm-item[aria-disabled="true"] { cursor: default; color: var(--fg-muted, GrayText); }
-.omnia-mm-item[aria-disabled="true"]:focus { color: var(--fg, CanvasText); background: var(--hover, rgba(127, 127, 127, .12)); }
-.omnia-mm-item.omnia-mm-error { color: var(--danger, #dc2626); white-space: normal; }
+/* A line that only says something ("Loading models…", why there is no list): muted, never read
+   as a choice, even under the keys. */
+.omnia-mm-item[aria-disabled="true"] { cursor: default; color: var(--fg-muted, GrayText); opacity: 0.8; }
+.omnia-mm-item[aria-disabled="true"]:focus { color: var(--fg-muted, GrayText); background: var(--hover, rgba(127, 127, 127, .12)); }
+.omnia-mm-item.omnia-mm-error { white-space: normal; }
 .omnia-mm-item.omnia-mm-error .omnia-mm-name { white-space: normal; }
-.omnia-mm-item.omnia-mm-error .omnia-mm-note { color: var(--fg-muted, GrayText); }
-.omnia-mm-item.omnia-mm-retry .omnia-mm-name { color: var(--accent-text, LinkText); font-weight: 600; }
-.omnia-mm-item.omnia-mm-retry:focus .omnia-mm-name { color: inherit; }
 
 /* Only where the window is too narrow does the button wrap under its row's label; its menu then
    opens from its left edge. */

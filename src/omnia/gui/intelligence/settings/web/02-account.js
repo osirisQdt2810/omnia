@@ -193,7 +193,8 @@
     if (res && res.voices) {
       CATALOG.voices = Object.assign({}, CATALOG.voices || {}, res.voices);
     }
-    // Fetched once per page: a failure stays said in the voice list, with its Retry entry.
+    // Fetched once per page: a failure stays said in the voice list, and opening the list
+    // again fetches it again.
     voicesFetch = res && res.error ? {error: res.error} : {done: true};
     if (acctSubtab === "sound") {
       renderDefaultPicker();
@@ -299,7 +300,7 @@
           "— nhà cung cấp này không có giọng để chọn —"
         );
       } else if (kind === "sound" && voicesFetch && !voicesFetch.done) {
-        // The full voice list on its way, or why it did not come (with Retry in the list).
+        // The full voice list on its way, or why it did not come (opening the list asks again).
         entry.status = voicesFetch;
       }
       return entry;
@@ -375,7 +376,7 @@
     }
     acctPicker = omniaModelSource(kindSources(kind, def), def, labels, function (value) {
       draftDefault(kind, value.provider, value.model, value.mode);
-    }, {retry: function () { fetchVoices(); renderDefaultPicker(); }});
+    }, {refresh: fetchVoices});
     acctPicker.element.classList.add("sn-acct-default-row");
     acctDefaultEl.appendChild(acctPicker.element);
     if (acctDrafts[kind]) {

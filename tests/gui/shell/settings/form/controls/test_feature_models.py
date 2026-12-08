@@ -61,7 +61,7 @@ class TestWhatItDraws:
         assert payload["saved"] == "Saved"
         assert payload["labels"]["inherit"] == "Omnia’s default"
         stt = _need(payload, "stt")
-        assert stt["label"] == "Speech recognition"
+        assert stt["label"] == "Speech"
         assert stt["purpose"] == "Turns your spoken answer into text."
         assert stt["value"] == {"provider": "", "model": ""}
         assert stt["sources"]["inherit"]["label"].startswith("Omnia’s default")
@@ -102,7 +102,7 @@ class TestWhatItDraws:
         assert payload["heading"] == "Model"
         assert payload["saved"] == "Đã lưu"
         assert "AI → Cài đặt" in payload["intro"]
-        assert _need(payload, "stt")["label"] == "Nhận dạng giọng nói"
+        assert _need(payload, "stt")["label"] == "Giọng nói"
         assert (
             _need(payload, "stt")["purpose"] == "Chuyển câu trả lời bạn nói thành chữ."
         )
@@ -369,10 +369,7 @@ class TestPlacingTheRowsInAForm:
     def test_a_feature_with_several_needs_names_each_by_its_kind(self, repo):
         rows = _section("voice_answer").place([], repo)
 
-        assert [row["label"] for row in rows] == [
-            "Speech recognition model",
-            "Text model",
-        ]
+        assert [row["label"] for row in rows] == ["Speech model", "Text model"]
 
     def test_the_rows_speak_omnias_language(self, repo):
         from omnia.core.language import i18n
@@ -382,7 +379,7 @@ class TestPlacingTheRowsInAForm:
         rows = _section("voice_answer").place([], repo)
 
         assert [row["label"] for row in rows] == [
-            "Model nhận dạng giọng nói",
+            "Model giọng nói",
             "Model văn bản",
         ]
         assert "Mặc định của Omnia" in rows[0]["info"]
@@ -449,3 +446,46 @@ class TestARenamedEndpoint:
         assert "error" not in answer
         stored = renamed.ai_preset("voice_answer").choice("stt").to_raw()
         assert stored == {"provider": "custom:omnia-infer (local)", "model": "w"}
+
+
+def _add_local_endpoint(repo, label: str = "omnia-infer (local)") -> str:
+    repo.add_custom_provider("llm", label)
+    repo.set_provider_fields(
+        "llm",
+        f"custom:{label}",
+        [
+            ("base_url", "text", "http://127.0.0.1:8771/v1"),
+            ("api_key", "secret", "k" * 20),
+            ("runtime", "text", "omnia_infer"),
+        ],
+    )
+    return f"custom:{label}"
+
+
+class TestAStoredChoiceOfADeletedEngine:
+    """A stored ``faster_whisper`` choice is never shown as "faster_whisper (saved)"."""
+
+    def test_it_is_shown_as_the_endpoint_model_the_hub_reads_it_as(self, repo):
+        endpoint = _add_local_endpoint(repo)
+        repo.set_ai_choice("voice_answer", "stt", AIChoice("faster_whisper", "tiny"))
+
+        need = _need(_section("voice_answer").payload(repo), "stt")
+
+        assert need["value"]["provider"] == endpoint
+        assert need["value"]["model"] == "whisper-tiny"
+        assert endpoint in [p["id"] for p in need["sources"]["providers"]]
+
+    def test_without_a_local_endpoint_it_is_handed_on_as_stored(self, repo):
+        # The picker shows it as Omnia's default; the stored pair is never rewritten by it.
+        repo.set_ai_choice("voice_answer", "stt", AIChoice("faster_whisper", "tiny"))
+
+        need = _need(_section("voice_answer").payload(repo), "stt")
+        (row,) = [
+            row
+            for row in _section("voice_answer").place([], repo)
+            if row.get("kind") == "stt"
+        ]
+
+        assert need["value"] == {"provider": "faster_whisper", "model": "tiny"}
+        assert row["value"] == {"provider": "faster_whisper", "model": "tiny"}
+        assert "faster_whisper" not in [p["id"] for p in need["sources"]["providers"]]

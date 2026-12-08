@@ -1208,7 +1208,7 @@ class TestTheModelRows:
         assert (drawn["sttSection"], drawn["textSection"]) == ("Recording", "Checking")
         assert "Model" not in drawn["headings"]
         assert drawn["section"] is False
-        assert drawn["labels"] == ["Speech recognition model", "Text model"]
+        assert drawn["labels"] == ["Speech model", "Text model"]
 
     def test_the_feedback_model_shows_only_while_ai_feedback_is_on(
         self, run_in_page, modelled_payload

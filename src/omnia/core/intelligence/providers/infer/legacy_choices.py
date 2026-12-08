@@ -55,6 +55,20 @@ class LegacyChoiceTranslator:
         served = ServedEndpoints(self._repo).providers()
         return served[0] if served else ""
 
+    def of_kind(self, kind: str, choice: AIChoice) -> AIChoice:
+        """A stored ``kind`` choice (``stt``, ``tts``) as the hub reads it: a deleted engine's
+        translated (:meth:`stt`, :meth:`tts`), any other as it is.
+
+        A Kokoro or viet-tts server of the learner's own (:meth:`remote_tts_config`) is no
+        endpoint a picker lists, so it is left as it is. Raises :class:`ProviderError` like
+        :meth:`stt` and :meth:`tts` when no local endpoint was added.
+        """
+        if kind == "stt":
+            return self.stt(choice)
+        if kind == "tts" and self.remote_tts_config(choice.provider) is None:
+            return self.tts(choice)
+        return choice
+
     def stt(self, choice: AIChoice) -> AIChoice:
         """``faster_whisper`` · any size → the local endpoint · ``whisper-<size>`` (§5.4)."""
         if choice.provider != "faster_whisper":
