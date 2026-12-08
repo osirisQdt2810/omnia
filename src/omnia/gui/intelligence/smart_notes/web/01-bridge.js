@@ -12,6 +12,8 @@
   const tbody = document.getElementById("sn-rows");
   const emptyEl = document.getElementById("sn-empty");
   const msgEl = document.getElementById("sn-msg");
+  // The row ▶ Preview result: its own full-width footer row under the toolbar (see page.css).
+  const previewEl = document.getElementById("sn-preview");
   const autoBtn = document.getElementById("sn-auto");
   const improveAllBtn = document.getElementById("sn-improve-all");
   const saveBtn = document.getElementById("sn-save");
@@ -118,13 +120,16 @@
   };
 
   /**
-   * Set the footer status message line.
+   * Set the footer status message line. A new message also clears the row ▶ Preview result
+   * under the toolbar: the footer reports one thing at a time.
    * @param {string} text HTML message to show (empty clears it).
    * @param {boolean} isErr Whether to render it as an error.
    */
   function setMsg(text, isErr) {
     msgEl.className = "sn-msg" + (isErr ? " sn-err" : "");
     msgEl.innerHTML = text || "";
+    previewEl.hidden = true;
+    previewEl.textContent = "";
   }
 
   /**
