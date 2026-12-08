@@ -19,6 +19,14 @@ class TestTheExampleCard:
         card = ExampleCard.of({})
 
         assert (card.interval, card.late, card.pressed) == (10.0, 9.0, 3)
+        assert card.measured is None  # a press
+
+    @pytest.mark.parametrize(
+        ("sent", "measured"),
+        [(85, 0.85), (100, 1.0), (0, 0.0), (-1, None), ("x", None)],
+    )
+    def test_a_measured_score_arrives_as_a_percentage(self, sent, measured):
+        assert ExampleCard.of({"measured": sent}).measured == measured
 
     @pytest.mark.parametrize(
         "example",
@@ -44,7 +52,7 @@ class TestTheExampleCard:
 
 class TestThePath:
     def test_a_long_late_good_is_capped_then_escalated(self):
-        path = _path()
+        path = _path(force_again_after_days=7)
 
         assert path["pressed"] == {"ease": 3, "name": "Good"}
         assert (path["cap"]["applies"], path["cap"]["name"]) == (True, "Hard")
@@ -63,15 +71,84 @@ class TestThePath:
             "The card goes back to relearning instead of waiting about 36 days."
         )
 
-    def test_with_the_escalation_off_it_stays_hard(self):
-        path = _path(force_again_after_days=0)
+    def test_with_force_again_off_hard_is_capped(self):
+        path = _path()  # Force Again is off by default
 
         assert path["escalate"]["applies"] is False
-        assert path["escalate"]["note"] == "Off: Hard is never turned into Again."
+        assert path["escalate"]["note"] == "Force Again off: Hard capped to 12 days."
         assert path["final"]["name"] == "Hard"
         assert (
             path["outcome"] == "The card waits about 12 days instead of about 36 days."
         )
+
+    def test_the_cap_step_shortens_a_hard_that_would_wait_longer(self):
+        # A 5-day ceiling: Anki's estimated 12 is shortened, but never below 10 + 1.
+        path = _path(hard_cap_days=5)
+
+        assert path["hard_cap"]["applies"] is True
+        assert path["hard_cap"]["name"] == "Hard"
+        assert path["hard_cap"]["note"] == (
+            "Hard would wait about 12 days: capped to 11 days."
+        )
+        assert path["escalate"]["note"] == "Force Again off: Hard capped to 11 days."
+        assert (
+            path["outcome"] == "The card waits about 11 days instead of about 36 days."
+        )
+
+    def test_the_cap_step_leaves_a_hard_within_it(self):
+        path = _path()
+
+        assert path["hard_cap"]["applies"] is False
+        assert path["hard_cap"]["note"] == (
+            "Hard waits about 12 days: within the cap of 12 days."
+        )
+
+    def test_the_cap_step_is_only_for_a_late_hard(self):
+        path = _path(ExampleCard(interval=10, late=2))
+
+        assert path["hard_cap"]["applies"] is False
+        assert path["hard_cap"]["note"] == "Only for a late card graded Hard."
+
+    def test_a_press_is_not_a_measurement(self):
+        path = _path()
+
+        assert path["measure"]["applies"] is False
+        assert path["measure"]["note"] == (
+            "Nothing measured this answer: your press is the grade."
+        )
+
+    def test_a_trusted_measurement_stands(self):
+        path = _path(ExampleCard(measured=1.0))
+
+        assert path["measure"]["applies"] is True
+        assert path["measure"]["note"] == "Typing, speaking or a quiz measured 100%."
+        assert path["cap"]["applies"] is False
+        assert path["cap"]["note"] == (
+            "9 days late: overdue, but measured 100%, at least 100%: the grade stands."
+        )
+        assert path["final"]["name"] == "Good"
+        assert path["outcome"] == (
+            "The measured grade stands: the card waits about 36 days."
+        )
+
+    def test_a_measurement_under_the_mark_is_lowered_but_never_to_again(self):
+        path = _path(ExampleCard(measured=0.75), force_again_after_days=7)
+
+        assert (path["cap"]["applies"], path["cap"]["name"]) == (True, "Hard")
+        assert (
+            path["cap"]["note"]
+            == "9 days late: overdue, and measured 75% < 100%: Hard."
+        )
+        assert path["escalate"]["applies"] is False
+        assert path["escalate"]["note"] == (
+            "Only for a grade nothing measured: a measured grade never becomes Again."
+        )
+        assert path["final"]["name"] == "Hard"
+
+    def test_the_trust_mark_is_the_settings_on_screen(self):
+        path = _path(ExampleCard(measured=0.75), trust_measured_from=0.75)
+
+        assert path["final"]["name"] == "Good"
 
     def test_a_card_not_late_enough_keeps_the_press(self):
         path = _path(ExampleCard(interval=10, late=2))
@@ -80,7 +157,9 @@ class TestThePath:
         assert path["cap"]["note"] == (
             "2 days late is 0.2× the interval: not overdue until 8 days."
         )
-        assert path["escalate"]["note"] == "Only for a grade it capped."
+        assert path["escalate"]["note"] == (
+            "Force Again off: Hard is never turned into Again."
+        )
         assert path["final"]["name"] == "Good"
         assert path["outcome"].startswith("Your press stands")
 
@@ -97,7 +176,13 @@ class TestThePath:
         assert "(10 + 20 / 2) × 2.5 ≈ 50 days" in estimate
         assert "= 12 days" in estimate
         assert "(10 + 20) × 2.5 × 1.3 ≈ 98 days" in estimate
+        assert "Late Hard waits at most: 10 × 1.2, at least one day more" in estimate
         assert "FSRS" in estimate
+
+    def test_the_estimate_shows_a_ceiling_in_days(self):
+        estimate = _path(hard_cap_days=30)["estimate"]
+
+        assert "10 × 1.2, at most 30 days and at least one day more" in estimate
 
     def test_a_fractional_day_count_reads_as_written(self):
         estimate = _path(ExampleCard(interval=10, late=2.5, pressed=3))["estimate"]
@@ -107,8 +192,11 @@ class TestThePath:
     def test_it_reads_vietnamese_in_vietnamese(self):
         i18n.set_language("vi")
 
-        assert _path(force_again_after_days=0)["escalate"]["note"] == (
-            "Tắt: Hard không bao giờ thành Again."
+        assert _path()["escalate"]["note"] == (
+            "Force Again tắt: Hard bị giới hạn ở 12 ngày."
+        )
+        assert _path(ExampleCard(interval=10, late=2))["hard_cap"]["note"] == (
+            "Chỉ với thẻ trễ được chấm Hard."
         )
 
 

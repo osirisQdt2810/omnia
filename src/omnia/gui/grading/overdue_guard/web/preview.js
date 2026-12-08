@@ -1,12 +1,12 @@
   /**
    * Overdue Guard's live preview on its settings page: the grade path (UI_DESIGN §5.5). An
-   * example card — its interval, how late it is, the button pressed, each a real control — walks
-   * through the grading features in the order the reviewer runs them: your press, Typing
-   * Accuracy, Overdue Guard's cap to Hard, its escalation to Again, then what Anki receives.
+   * example card — its interval, how late it is, the button pressed and whether that grade was
+   * measured, each a real control — walks through the grading features in the order the
+   * reviewer runs them: your press, a measured grade, Overdue Guard's lowering to Hard, Force
+   * Again, the cap on Hard's wait, then what Anki receives.
    *
-   * Overdue Guard's two steps and the outcome are its own rule, answered by Python
-   * (`settings_preview`, the plugin's GradePath) for the values on screen; the Typing Accuracy
-   * step is drawn skipped, as it is on a card without a typing box, to show where it sits.
+   * Every step after your press and the outcome are answered by Python (`settings_preview`,
+   * the plugin's GradePath) for the values on screen, so the page says what the reviewer does.
    *
    * A fragment of the settings page's script (gui/shell/settings/form/previews.py): it registers itself
    * with the form's preview piece (05-preview).
@@ -16,6 +16,7 @@
     const INTERVALS = [1, 2, 5, 10, 30, 90];
     const LATE = [0, 1, 2, 5, 9, 20, 60];
     const GRADES = ["Again", "Hard", "Good", "Easy"];  // i18n: keep (Anki's buttons)
+    const MEASURED = [-1, 100, 90, 75, 50];  // -1: a button press, nothing measured
 
     /**
      * A day count as the example reads it.
@@ -85,7 +86,12 @@
       const pressed = exampleInput(t("You press", "Bạn nhấn"), [1, 2, 3, 4], function (ease) {
         return GRADES[ease - 1];
       }, 3);
-      [interval, late, pressed].forEach(function (input) { inputs.appendChild(input.node); });
+      const measured = exampleInput(t("Measured", "Đã đo"), MEASURED, function (score) {
+        return score < 0 ? t("No: a press", "Không: nhấn nút") : score + "%";
+      }, -1);
+      [interval, late, pressed, measured].forEach(function (input) {
+        inputs.appendChild(input.node);
+      });
       host.appendChild(inputs);
       const path = el("div", "omnia-og-path");
       path.setAttribute("role", "list");
@@ -103,17 +109,20 @@
         const you = step(t("You press", "Bạn nhấn"), answer.pressed,
           t("Your button, before any feature acts on it.",
             "Nút của bạn, trước khi tính năng nào tác động."), "");
-        const typing = step("Typing Accuracy", answer.pressed,
-          t("No typing box on this card: unchanged.", "Thẻ này không có ô gõ: giữ nguyên."),
-          "skip");
+        const measure = answer.measure;
         const cap = answer.cap;
         const escalate = answer.escalate;
+        const hardCap = answer.hard_cap;
         [
           you,
-          typing,
-          step(t("Overdue: cap", "Quá hạn: hạ điểm"), cap, cap.note, cap.applies ? "hit" : "skip"),
-          step(t("Overdue: escalate", "Quá hạn: chuyển sang Again"), escalate, escalate.note,
+          step(t("Measured grade", "Điểm đã đo"), measure, measure.note,
+            measure.applies ? "" : "skip"),
+          step(t("Overdue: lower", "Quá hạn: hạ điểm"), cap, cap.note,
+            cap.applies ? "hit" : "skip"),
+          step(t("Force Again", "Force Again"), escalate, escalate.note,
             escalate.applies ? "hit" : "skip"),
+          step(t("Overdue: cap Hard's wait", "Quá hạn: giới hạn thời gian chờ của Hard"),
+            hardCap, hardCap.note, hardCap.applies ? "hit" : "skip"),
         ].forEach(function (box, index) {
           if (index) {
             path.appendChild(el("span", "omnia-og-arrow", "›"));
@@ -134,6 +143,7 @@
           interval: interval.read(),
           late: late.read(),
           pressed: pressed.read(),
+          measured: measured.read(),
         }, draw);
       }
 
