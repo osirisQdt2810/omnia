@@ -75,7 +75,8 @@ class TestCatalog:
 
         assert caps.can_setup is True
         _m, path, _b = next(c for c in server.calls if c[1].startswith("/admin/models"))
-        assert "prepared=true" in path
+        # The whole listing: ?prepared=true would drop a runtime with an update out.
+        assert "prepared" not in path
 
     def test_a_use_only_key_is_refused_the_probe_and_may_only_use(self):
         server = self._server(

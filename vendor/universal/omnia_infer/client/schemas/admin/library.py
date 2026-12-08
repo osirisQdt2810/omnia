@@ -32,7 +32,7 @@ class ModelModeState:
     recommended: bool = False
     default: bool = False
     #: ``not_prepared`` | ``queued`` | ``preparing`` | ``prepared`` | ``update_available`` |
-    #: ``failed``.
+    #: ``failed``. The ENGINE's env for this mode, the same for every model on that engine.
     env: str = "not_prepared"
     env_mib: int = 0
     #: ``absent`` | ``downloading`` | ``present``.

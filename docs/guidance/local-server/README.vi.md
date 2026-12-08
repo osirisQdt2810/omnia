@@ -6,6 +6,7 @@ Dùng model trên một máy bạn tự chạy, thay cho dịch vụ trả phí.
 
 - Với Omnia, server như vậy là một endpoint: một địa chỉ, một key và các model nó phục vụ.
 - Dễ nhất là omnia-infer ngay trên máy này: xem [omnia-infer](../ai-settings/omnia-infer.md).
+  Trọng số model nó đã tải được giữ trong thư mục `user_files/models` của add-on.
 - Server nào nói chuẩn API của OpenAI cũng dùng được: Ollama, LM Studio, server của llama.cpp, vLLM.
 
 Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ và key.

@@ -24,17 +24,19 @@ models there, and use it like any other provider.
    - Each model shows its size, its licence and language, and a chip per mode: **CPU ✓**, **GPU ✓**.
    - Sizes of one model share one card: **Qwen3 Instruct** has **1.7B** and **4B**, **Whisper** has
      **tiny** to **large-v3-turbo**. Click a size (or use the arrow keys) to see its size on disk,
-     its chips, its state and its buttons. A green dot marks a size you already prepared; the card
-     opens on it (else on the recommended size, else the smallest).
+     its chips, and whether its weights are downloaded or what picking it downloads. The card
+     opens on the size in use (else one already downloaded, else the recommended size, else the
+     smallest).
    - A greyed chip is a mode this computer cannot run the model in: point at its ⓘ for why (too
      slow, not enough memory…). A model greyed in every mode cannot run here at all.
-3. **Prepare a model.** Pick the size you want on its card, then press **Prepare for GPU · 870 MB**
-   (or CPU). The button says what it downloads now: the runtime the model needs, not the model
-   itself.
+3. **Prepare a model.** On its card, press **Prepare for GPU · 870 MB** (or CPU). The button says
+   what it downloads now: the runtime the model needs, not the model itself.
+   - The runtime is shared: preparing it once prepares every size on the card for that mode, and
+     any other model that runs on the same runtime. Then pick any size in **🔑 Keys**.
    - **▾** beside it offers the other mode, or both.
-   - The row shows **Preparing the runtime · 42%** with **Cancel**. When it is done it reads
-     **Ready · GPU (runtime 45 MB)**.
-   - If it fails, the row says why, with **Retry** and **Show log**.
+   - The card shows **Preparing the runtime · 42%** with **Cancel**. When it is done it reads
+     **Ready · GPU (runtime 45 MB)**, whichever size is shown.
+   - If it fails, the card says why, with **Retry** and **Show log**.
 
    ![Models: a prepared model, one preparing with Cancel, and Prepare on a third](images/o03-models.png)
 
@@ -52,9 +54,12 @@ models there, and use it like any other provider.
 6. **Pick its models, then Save.** On that card, each model row (**Text model**, **Image model**,
    **Speech model**, **Sound model**, **Sentence embedding model**) is a list with **CPU | GPU**
    beside it.
-   - A list holds only the models you prepared for that mode. Each says **Ready** (its weights are
-     here; it loads on first use) or **Downloads 1.1 GB** (what picking it downloads). The one
-     picked says **selected**, or **loaded** while it is in memory.
+   - A list holds every model whose runtime is prepared for that mode, every size of a card
+     included, a model's sizes together under its name, smallest first. Each says **Ready** (its
+     weights are here; it loads on first use) or **Downloads 1.1 GB** (what picking it downloads).
+     The one picked says **selected**, or **loaded** while it is in memory.
+   - Opening a list reads the server again, so a model you just prepared under **Models** is
+     there.
    - The line above the GPU row says **Selected: …** and which of them are **loaded now**: a
      selected model loads when it is first used and stops after it sits idle.
    - Picking does nothing yet: the card says **Not saved yet** and what **Save** will download.
@@ -79,10 +84,11 @@ models there, and use it like any other provider.
 
 ### Free disk space
 
-On a model's row, **⋯** offers:
-- **Remove the weights (keeps it prepared)**: they download again the next time you pick it.
-- **Remove the GPU runtime** (or CPU), when it is prepared for both.
-- **Remove everything (runtime and weights)**.
+On a model's card, **⋯** offers:
+- **Remove the weights (keeps it prepared)**, for the size shown: they download again the next
+  time you pick it.
+- **Remove the GPU runtime** (or CPU): every size on the card, and every other model that uses the
+  same runtime, needs preparing again.
 
 A model in use asks first: what uses it stops working until you pick it again.
 
@@ -97,9 +103,12 @@ A model in use asks first: what uses it stops working until you pick it again.
 - **Other programs can use it** with the **Address** and **API key** shown.
 - **New key replaces the old one.** Your endpoints in **🔑 Keys** that used the old key get the new
   one; another program needs it pasted again.
-- **Uninstall removes it,** with its runtimes and models. Its key is kept for the next install, and
-  your endpoint stays in **🔑 Keys**. Install again later and the endpoint made with that key is
-  pointed at its new **Address** by itself.
+- **Downloaded model weights are kept in the add-on's `user_files/models` folder,** so Omnia
+  updates and **Update** keep them.
+- **Uninstall removes it,** with its runtimes. The downloaded weights stay in `user_files/models`:
+  delete that folder to free their space. Its key is kept for the next install, and your endpoint
+  stays in **🔑 Keys**. Install again later and the endpoint made with that key is pointed at its
+  new **Address** by itself.
 - **Coming from an earlier version?** Pick each model again on its card: its weights are kept, so
   nothing downloads twice.
 - **An omnia-infer on another machine** is an endpoint you add: its operator prepares its models
@@ -116,7 +125,7 @@ A model in use asks first: what uses it stops working until you pick it again.
 | A Prepare fails | The row says why (a full disk says how much it needs). Free some space, then **Retry**. |
 | A model's row says **Cancelling…** | Cancel was pressed: it can take half a minute. The row then says **Cancelled** until you prepare it again. |
 | The row says "This omnia-infer is older than this Omnia needs: press Update" | Press **Update**. Your prepared models and downloads are kept. |
-| A card list is empty, or a model is missing from it | It is not prepared for that mode: prepare it under **Models**, then come back. |
+| A card list is empty, or a model is missing from it | Its runtime is not prepared for that mode: prepare it under **Models**, then open the list again. |
 | "… is not prepared on this computer yet" after **Save** | Prepare it under **Models** in that mode, then pick it again. |
 | A feature says no text (or speech) model is set up | Add it in **🔑 Keys** if you have not, then pick one on its card's model row and **Save**. |
 | The card says "omnia-infer is not running yet" | Press **Try again**. If you pressed **Stop**, press **Restart** first. |

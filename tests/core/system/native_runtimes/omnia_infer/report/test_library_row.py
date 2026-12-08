@@ -15,6 +15,14 @@ def _row(model_id: str, **kwargs) -> LibraryRow:
     return LibraryRow(model, **{"jobs": samples.jobs(), **kwargs})
 
 
+def _payload(row: LibraryRow) -> dict:
+    """The row as one model's card draws it: its size part and its runtime part, Remove
+    offering its runtime and its weights."""
+    size, runtime = row.size_payload(), row.runtime_payload()
+    weights = [size["remove_weights"]] if size["remove_weights"] else []
+    return {**size, **runtime, "remove": runtime["remove"] + weights}
+
+
 def _model(modes: dict, **extra) -> LibraryRow:
     raw = samples.model("m", "text", "Model", 1000, modes, **extra)
     return LibraryRow(samples.listing([raw]).models[0])
@@ -22,12 +30,12 @@ def _model(modes: dict, **extra) -> LibraryRow:
 
 class TestChips:
     def test_one_chip_per_mode_with_a_build_here(self):
-        assert [c["mode"] for c in _row("whisper-small.en").payload()["chips"]] == [
+        assert [c["mode"] for c in _payload(_row("whisper-small.en"))["chips"]] == [
             "cpu"
         ]
 
     def test_a_blocked_mode_is_greyed_with_its_reason(self):
-        chips = _row("gemma-4-26b").payload()["chips"]
+        chips = _payload(_row("gemma-4-26b"))["chips"]
 
         assert [c["available"] for c in chips] == [False, False]
         assert chips[1]["reason"] == (
@@ -38,7 +46,7 @@ class TestChips:
         assert not _row("vision-only-cuda").visible
 
     def test_an_unread_gpu_shows_the_cpu_chip_only(self):
-        chips = _row("qwen3-1.7b", gpu_unread=True).payload()["chips"]
+        chips = _payload(_row("qwen3-1.7b", gpu_unread=True))["chips"]
 
         assert [c["mode"] for c in chips] == ["cpu"]
 
@@ -55,7 +63,7 @@ class TestTheRuntimesState:
         ],
     )
     def test_each_state_in_english(self, model_id, state, status):
-        payload = _row(model_id).payload()
+        payload = _payload(_row(model_id))
 
         assert payload["state"] == state
         assert payload["status"].startswith(status)
@@ -73,14 +81,14 @@ class TestTheRuntimesState:
     def test_each_state_in_vietnamese(self, model_id, status):
         set_language("vi")
 
-        assert _row(model_id).payload()["status"].startswith(status)
+        assert _payload(_row(model_id))["status"].startswith(status)
 
     def test_queued_waits_for_an_earlier_job(self):
         jobs = samples.jobs(
             [{"id": "q", "kind": "prepare", "target": "qwen3-1.7b", "state": "queued"}]
         )
 
-        payload = _row("qwen3-1.7b", jobs=jobs).payload()
+        payload = _payload(_row("qwen3-1.7b", jobs=jobs))
 
         assert payload["state"] == "queued"
         assert payload["status"] == "Waiting for an earlier job"
@@ -88,22 +96,22 @@ class TestTheRuntimesState:
         assert payload["prepare"] == []  # one job at a time
 
     def test_a_model_in_use_says_so(self):
-        assert _row("qwen3-4b", in_use=True).payload()["status"].endswith("· In use")
+        assert _payload(_row("qwen3-4b", in_use=True))["status"].endswith("· In use")
 
     def test_blocked_everywhere_says_why_per_mode(self):
-        status = _row("gemma-4-26b").payload()["status"]
+        status = _payload(_row("gemma-4-26b"))["status"]
 
         assert status.startswith(
             "CPU: Too slow on this computer. · GPU: Needs 19000 MB"
         )
 
     def test_a_preparing_row_has_its_bar_and_cancel(self):
-        job = _row("all-minilm-l6-v2").payload()["job"]
+        job = _payload(_row("all-minilm-l6-v2"))["job"]
 
         assert job["percent"] == 42 and job["cancellable"] and job["job_id"] == "j-mini"
 
     def test_a_failed_prepare_offers_retry(self):
-        retry = _row("piper-vi").payload()["retry"]
+        retry = _payload(_row("piper-vi"))["retry"]
 
         assert retry["label"] == "Retry" and retry["modes"] == ["cpu"]
 
@@ -139,12 +147,12 @@ class TestTheWeightsState:
         )
 
     def test_a_model_this_computer_cannot_run_has_no_weights_line(self):
-        assert _row("gemma-4-26b").payload()["weights_line"] == ""
+        assert _payload(_row("gemma-4-26b"))["weights_line"] == ""
 
 
 class TestPrepareSizesPerMode:
     def test_each_mode_says_what_it_downloads_then_both(self):
-        options = _row("qwen3-1.7b").payload()["prepare"]
+        options = _payload(_row("qwen3-1.7b"))["prepare"]
 
         assert [(o["modes"], o["label"]) for o in options] == [
             (["gpu"], "Prepare for GPU · 870 MB"),
@@ -153,7 +161,7 @@ class TestPrepareSizesPerMode:
         ]
 
     def test_a_prepared_mode_is_not_offered_again(self):
-        options = _row("qwen3-4b").payload()["prepare"]
+        options = _payload(_row("qwen3-4b"))["prepare"]
 
         assert [o["modes"] for o in options] == [["cpu"]]
 
@@ -170,24 +178,40 @@ class TestPrepareSizesPerMode:
     def test_in_vietnamese(self):
         set_language("vi")
 
-        labels = [o["label"] for o in _row("qwen3-1.7b").payload()["prepare"]]
+        labels = [o["label"] for o in _payload(_row("qwen3-1.7b"))["prepare"]]
 
         assert labels[0] == "Chuẩn bị cho GPU · 870 MB"
 
     def test_a_blocked_model_offers_no_prepare(self):
-        assert _row("gemma-4-26b").payload()["prepare"] == []
+        assert _payload(_row("gemma-4-26b"))["prepare"] == []
 
     def test_an_update_prepares_the_stale_mode_again(self):
-        update = _row("kokoro-82m").payload()["update"]
+        update = _payload(_row("kokoro-82m"))["update"]
 
         assert update["modes"] == ["cpu"] and update["label"] == "Update · 200 MB"
 
 
 class TestRemove:
-    def test_the_weights_alone_or_everything(self):
-        parts = [(o["mode"], o["part"]) for o in _row("qwen3-4b").payload()["remove"]]
+    def test_the_weights_or_each_prepared_runtime(self):
+        parts = [(o["mode"], o["part"]) for o in _payload(_row("qwen3-4b"))["remove"]]
 
-        assert parts == [("", "weights"), ("", "all")]
+        assert parts == [("gpu", "env"), ("", "weights")]
+
+    def test_a_runtime_remove_says_it_is_shared(self):
+        (option,) = _row("qwen3-4b").remove_runtime_options()
+
+        assert option["label"] == "Remove the GPU runtime"
+        assert option["note"] == (
+            "Every model that uses this runtime will need preparing again."
+        )
+
+    def test_a_runtime_remove_in_vietnamese(self):
+        set_language("vi")
+
+        (option,) = _row("qwen3-4b").remove_runtime_options()
+
+        assert option["label"] == "Gỡ runtime GPU"
+        assert option["note"] == "Mọi model dùng runtime này sẽ cần được chuẩn bị lại."
 
     def test_a_model_prepared_in_both_modes_removes_one_mode(self):
         row = _model(
@@ -197,12 +221,12 @@ class TestRemove:
             }
         )
 
-        parts = [(o["mode"], o["part"]) for o in row.remove_options()]
+        parts = [(o["mode"], o["part"]) for o in row.remove_runtime_options()]
 
-        assert parts == [("cpu", "env"), ("gpu", "env"), ("", "all")]
+        assert parts == [("cpu", "env"), ("gpu", "env")]
 
     def test_nothing_on_disk_nothing_to_remove(self):
-        assert _row("qwen3-1.7b").payload()["remove"] == []
+        assert _payload(_row("qwen3-1.7b"))["remove"] == []
 
 
 class TestSizes:
@@ -266,7 +290,7 @@ class TestWhichJobCounts:
 
         assert row.state() == "failed"
         assert str(row.status()).startswith("Not enough free disk space")
-        assert row.payload()["retry"] is not None
+        assert _payload(row)["retry"] is not None
 
     def test_a_failed_removal_is_said_beside_what_it_left(self):
         jobs = [
@@ -279,7 +303,7 @@ class TestWhichJobCounts:
         status = str(row.status())
         assert status.startswith("Ready") and "Remove failed" in status
         assert "Not enough free disk space" in status
-        assert row.payload()["remove"]  # Remove is offered again
+        assert _payload(row)["remove"]  # Remove is offered again
 
     def test_a_prepare_since_a_failed_removal_says_nothing_of_it(self):
         jobs = [
@@ -316,8 +340,8 @@ class TestAModeFailureWhileAnotherIsAlreadyPrepared:
         assert row.state() == "prepared"  # the row stays Ready, not "failed" whole-row
         status = str(row.status())
         assert "GPU failed" in status and "Not enough free disk space" in status
-        assert row.payload()["retry"] == {"modes": ["gpu"], "label": "Retry", "mib": 0}
-        assert row.payload()["prepare"] == []  # Retry replaces it, not a second Prepare
+        assert _payload(row)["retry"] == {"modes": ["gpu"], "label": "Retry", "mib": 0}
+        assert _payload(row)["prepare"] == []  # Retry replaces it, not a second Prepare
 
     def test_the_servers_own_gpu_failed_env_is_said_with_no_jobs(self):
         row = self._row(samples.mode(env="failed"))
@@ -325,7 +349,7 @@ class TestAModeFailureWhileAnotherIsAlreadyPrepared:
         assert row.state() == "prepared"
         status = str(row.status())
         assert "GPU failed" in status and "Try again" in status
-        assert row.payload()["retry"]["modes"] == ["gpu"]
+        assert _payload(row)["retry"]["modes"] == ["gpu"]
 
     def test_a_cancelled_gpu_prepare_is_said_but_does_not_block_a_new_one(self):
         row = self._row(samples.mode(), jobs=[self._job("a", "cancelled")])
@@ -333,8 +357,8 @@ class TestAModeFailureWhileAnotherIsAlreadyPrepared:
         assert row.state() == "prepared"
         assert "GPU cancelled" in str(row.status())
         # Cancelling is said until the next action; it never gates Prepare behind Retry.
-        assert row.payload()["retry"] is None
-        assert [o["modes"] for o in row.payload()["prepare"]] == [["gpu"]]
+        assert _payload(row)["retry"] is None
+        assert [o["modes"] for o in _payload(row)["prepare"]] == [["gpu"]]
 
     def test_a_retry_that_succeeded_supersedes_the_gpu_failure(self):
         jobs = [
@@ -344,7 +368,7 @@ class TestAModeFailureWhileAnotherIsAlreadyPrepared:
         row = self._row(samples.mode(env="prepared"), jobs=jobs)
 
         assert "failed" not in str(row.status())
-        assert row.payload()["retry"] is None
+        assert _payload(row)["retry"] is None
 
 
 class TestRetryRetriesWhatWasSubmitted:
@@ -365,7 +389,7 @@ class TestRetryRetriesWhatWasSubmitted:
         failed = self._job("a", "failed", error_code="disk_full")
         row = _row("qwen3-1.7b", jobs=samples.jobs([failed]), job_modes={"a": ("cpu",)})
 
-        payload = row.payload()
+        payload = _payload(row)
 
         assert payload["retry"]["modes"] == ["cpu"]
         assert payload["prepare"] == []  # Retry replaces it, not a second Prepare
@@ -374,7 +398,7 @@ class TestRetryRetriesWhatWasSubmitted:
         failed = self._job("a", "failed", error_code="disk_full")
         row = _row("qwen3-1.7b", jobs=samples.jobs([failed]))  # job_modes: forgotten
 
-        payload = row.payload()
+        payload = _payload(row)
 
         assert payload["retry"] is None
         assert [o["modes"] for o in payload["prepare"]] == [
@@ -395,7 +419,7 @@ class TestCancel:
     def test_a_cancel_in_flight_says_cancelling_and_offers_no_second_cancel(self):
         row = self._row([self._job("a", "running", percent=40.0)], frozenset({"a"}))
 
-        payload = row.payload()
+        payload = _payload(row)
         assert row.state() == "cancelling"
         assert payload["status"] == "Cancelling…"
         assert payload["job"]["cancellable"] is False
@@ -404,9 +428,9 @@ class TestCancel:
         row = self._row([self._job("a", "cancelled")])
 
         assert row.state() == "cancelled"
-        assert row.payload()["status"] == "Cancelled"
+        assert _payload(row)["status"] == "Cancelled"
         assert row.status().vi == "Đã hủy"
-        assert row.payload()["prepare"]  # Prepare is offered again
+        assert _payload(row)["prepare"]  # Prepare is offered again
 
     def test_the_next_action_replaces_it(self):
         row = self._row([self._job("b", "running"), self._job("a", "cancelled")])

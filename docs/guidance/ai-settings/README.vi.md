@@ -48,9 +48,10 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
    - Danh sách **Model** của nó khi đó hiện mọi model máy này chạy được, mỗi loại một tab (**Văn
      bản**, **Hình ảnh**, **Nhận dạng giọng nói**, **Giọng đọc**, **Nhúng câu (sentence embedding)**),
      mỗi model có một nhãn **CPU** / **GPU** cho mỗi chế độ; nhãn bị mờ cho biết vì sao chế độ đó
-     không chạy được ở đây. Các cỡ của cùng một model (như của Whisper) nằm chung một thẻ: chọn cỡ
-     trên thẻ đó.
-   - **Chuẩn bị** các model bạn sẽ dùng (nút ghi phần sẽ tải).
+     không chạy được ở đây. Các cỡ của cùng một model (như của Whisper) nằm chung một thẻ và dùng
+     chung một runtime.
+   - **Chuẩn bị** các model bạn sẽ dùng (nút ghi phần sẽ tải): mỗi thẻ và chế độ một lần, cho mọi
+     cỡ.
    - Rồi thêm omnia-infer trong **🔑 Key** bằng địa chỉ và key của nó, chọn model trên thẻ đó và
      **Lưu**: lúc đó trọng số mới được tải. Xem [omnia-infer](omnia-infer.md).
    - **Runtime khác** bên dưới có bộ mã hóa âm thanh Omnia dùng để cắt âm thanh cloze.
