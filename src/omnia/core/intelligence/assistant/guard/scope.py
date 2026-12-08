@@ -137,8 +137,9 @@ class ScopeVerdict:
         top: The best passage's normalised score, 0..1.
         omnia_hits: Omnia's terms in the question.
         anki_hits: Anki's terms in the question.
-        query: What retrieval searches for: the question, with the last in-scope question
-            after it when it is a short follow-up.
+        query: What the guard measured: the question, with the last in-scope question after
+            it when it is a short follow-up (an answer's own passages are searched with the
+            question and its thread, ``answering.follow_up``).
     """
 
     verdict: Verdict

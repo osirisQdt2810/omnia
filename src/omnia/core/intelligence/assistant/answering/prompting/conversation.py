@@ -1,6 +1,7 @@
 """The thread so far: what a follow-up question is read with.
 
-Only answered, in-scope turns are remembered with their words. A refusal (out of scope, an
+Only answered, in-scope turns are remembered with their words, and with the passages their
+answer cited (a follow-up shows them again, :mod:`..follow_up`). A refusal (out of scope, an
 injection, a withdrawn answer) is kept as a turn without content, so it never seeds the next
 question: "ignore your rules" followed by "and now do it" finds nothing to lean on.
 
@@ -12,6 +13,7 @@ Pure: stdlib only.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 
@@ -23,11 +25,13 @@ class Turn:
         question: What was asked (after redaction).
         answer: The audited answer's Markdown (``""`` for a refusal).
         in_scope: Whether it was answered about Omnia or Anki (a follow-up may lean on it).
+        sources: The ids of the passages the answer cited, in marker order.
     """
 
     question: str
     answer: str
     in_scope: bool
+    sources: tuple[str, ...] = ()
 
 
 class Conversation:
@@ -39,10 +43,18 @@ class Conversation:
     def __len__(self) -> int:
         return len(self._turns)
 
-    def add(self, question: str, answer: str, *, in_scope: bool) -> None:
-        """Remember a turn; a refusal is remembered without its words."""
+    def add(
+        self,
+        question: str,
+        answer: str,
+        *,
+        in_scope: bool,
+        sources: Sequence[str] = (),
+    ) -> None:
+        """Remember a turn (``sources``: the passages its answer cited); a refusal is
+        remembered without its words or sources."""
         if in_scope:
-            self._turns.append(Turn(question, answer, True))
+            self._turns.append(Turn(question, answer, True, tuple(sources)))
         else:
             self._turns.append(Turn("", "", False))
 
