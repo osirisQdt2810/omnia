@@ -83,6 +83,8 @@ def removal(config_repo, monkeypatch):
     )
     return types.SimpleNamespace(
         controller=controller,
+        ctx=ctx,
+        admin=admin,
         repo=config_repo,
         provider=provider,
         server=server,
@@ -222,3 +224,69 @@ class TestTheRemoval:
         assert _pushed(removal.evals)["error"] == (
             "The server did not accept the request."
         )
+
+
+class TestTheComponentsAsked:
+    @pytest.fixture
+    def registered(self, monkeypatch):
+        """One registered component that counts how often it is built."""
+        from omnia.core import registry
+
+        built: list[object] = []
+
+        class _Counted:
+            id = "counted"
+            name = "Counted"
+
+            def __init__(self) -> None:
+                built.append(self)
+
+            def model_places(self, repo):
+                return []
+
+            def without_model(self, repo, place):  # pragma: no cover - has no places
+                pass
+
+        monkeypatch.setattr(registry, "get_registered", lambda: {"counted": _Counted})
+        return built
+
+    def test_without_the_manager_each_component_is_built_once(
+        self, removal, registered
+    ):
+        from omnia.gui.intelligence.settings.controllers.installs import (
+            ModelRemovalController,
+        )
+
+        controller = ModelRemovalController(
+            removal.ctx, admin=removal.admin, sleep=removal.slept.append
+        )
+        asked = {"provider": removal.provider, "model": _MODEL}
+
+        controller.on_endpoint_remove_preview(asked)
+        controller.on_endpoint_remove_preview(asked)
+        controller.on_endpoint_remove(asked)
+
+        assert len(registered) == 1
+        assert _pushed(removal.evals)["fell_back"] == 1  # the card's own row
+
+    def test_the_managers_components_are_used_and_none_is_built(
+        self, removal, registered
+    ):
+        from omnia.gui.intelligence.settings.controllers.installs import (
+            ModelRemovalController,
+        )
+
+        asked_for: list[int] = []
+        controller = ModelRemovalController(
+            removal.ctx,
+            components=lambda: asked_for.append(1) or [],
+            admin=removal.admin,
+            sleep=removal.slept.append,
+        )
+
+        controller.on_endpoint_remove_preview(
+            {"provider": removal.provider, "model": _MODEL}
+        )
+
+        assert asked_for == [1]
+        assert registered == []
