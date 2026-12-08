@@ -115,14 +115,14 @@ Bằng chứng thắng một phỏng đoán dựa trên thời gian, nên Overdu
 
 Điểm số từ đó Overdue Guard giữ một [điểm đã đo](#điểm-đã-đo) trên thẻ
 [quá hạn](#đến-hạn-và-quá-hạn): **Tin điểm đo được từ** trong trang của nó, mặc định 100%. Từ mức
-này trở lên, Good hay Easy được giữ; dưới mức này, điểm thành Hard. Ví dụ: thẻ trễ gõ đúng 100% giữ
-Good; gõ đúng 85% thì thành Hard.
+này trở lên, Good hay Easy được giữ; dưới mức này, Good hay Easy thành Hard (Again đã đo vẫn là
+Again). Ví dụ: thẻ trễ gõ đúng 100% giữ Good; gõ đúng 85% thì thành Hard.
 
 ### Giới hạn Hard
 
 Thẻ [quá hạn](#đến-hạn-và-quá-hạn) được trả lời Hard chờ được bao lâu: [interval cũ](#interval-cũ)
-× **Hard khi trễ chờ tối đa** (mặc định 1.2×), ít nhất thêm một ngày, và tối đa **…và tối đa**
-ngày khi bạn đặt mục đó. Nó chỉ rút ngắn [interval mới](#interval-mới) của Anki, và điểm vẫn là
+× **Hard khi trễ chờ tối đa** (mặc định 1.2×), tối đa **…và tối đa** ngày khi bạn đặt mục đó, và
+luôn ít nhất thêm một ngày so với interval cũ (kể cả khi vượt giới hạn ngày đó). Nó chỉ rút ngắn [interval mới](#interval-mới) của Anki, và điểm vẫn là
 Hard. Ví dụ: interval cũ 10 ngày, Hard sẽ chờ *1mo*, nên thẻ quay lại sau 12 ngày.
 
 ### Force Again

@@ -115,14 +115,15 @@ Evidence beats a guess from time, so Overdue Guard keeps a measured grade that r
 
 The score from which Overdue Guard keeps a [measured grade](#measured-grade) on an
 [overdue](#due-and-overdue) card: **Trust a measured grade from** in its pane, 100% by default.
-At or above it, Good or Easy stands; below it, the grade becomes Hard. Example: a late card typed
-100% right keeps Good; typed 85% right, it becomes Hard.
+At or above it, Good or Easy stands; below it, Good or Easy becomes Hard (a measured Again stays
+Again). Example: a late card typed 100% right keeps Good; typed 85% right, it becomes Hard.
 
 ### Hard cap
 
 How long an [overdue](#due-and-overdue) card answered Hard may wait: its
-[old interval](#old-interval) × **Late Hard waits at most** (1.2× by default), at least one day
-more, and at most **…and at most** days when that is set. It only shortens Anki's
+[old interval](#old-interval) × **Late Hard waits at most** (1.2× by default), at most
+**…and at most** days when that is set, and always at least one day more than the old interval
+(even past that day limit). It only shortens Anki's
 [new interval](#new-interval), and the grade stays Hard. Example: old interval 10 days, Hard would
 wait *1mo*, so the card comes back in 12 days.
 
