@@ -2,7 +2,7 @@
 
 Synced like every feature section, so nothing here is a credential: provider keys and
 addresses live in ``[stt.*]`` of ``providers.toml``. Which engine and which model size answer
-a recording are chosen in its "Speech recognition model" row (ADR-034); ``speech_provider`` and
+a recording are chosen in its "Speech model" row (ADR-034); ``speech_provider`` and
 ``local_model`` stay here only for older builds, and are read as that choice's first value.
 Choice-like fields are ``str`` with ``choices`` rather than ``Literal``, so a value saved by a
 newer build still loads (ADR-010).
@@ -267,7 +267,7 @@ class VoiceAnswerSettings(PersistedModel):
     # speech-to-text choice (ADR-024/034); the form no longer offers them.
     speech_provider: str = Field(
         "",
-        title=Text("Speech recognition", "Nhận dạng giọng nói"),
+        title=Text("Speech", "Giọng nói"),
         choices=SPEECH_PROVIDERS,
         description=LEGACY_FIELD_NOTE,
     )

@@ -3,7 +3,7 @@
 :class:`ModelLibraryView` turns what the local server answered — ``/admin/machine``,
 ``/admin/models``, ``/admin/jobs``, ``/admin/selection`` — and the runtime's own state into the
 page's payload: the page state, the machine and disk lines, a tab per kind this computer lists
-a model of (Text, Image, Speech recognition, Voices, Sentence embedding), and the models of the
+a model of (Text, Image, Speech, Voices, Sentence embedding), and the models of the
 kind shown, one card per
 :class:`~omnia.core.system.native_runtimes.omnia_infer.report.model_family.ModelFamily` (its
 sizes, each a
@@ -57,7 +57,7 @@ PAGES = ("not_installed", "installing", "probing", "running", "stopped", "probe_
 GROUPS: tuple[tuple[str, Text], ...] = (
     ("text", Text("Text", "Văn bản")),
     ("image", Text("Image", "Hình ảnh")),
-    ("stt", Text("Speech recognition", "Nhận dạng giọng nói")),
+    ("stt", Text("Speech", "Giọng nói")),
     ("tts", Text("Voices", "Giọng đọc")),
     ("embeddings", Text("Sentence embedding", "Nhúng câu (sentence embedding)")),
 )

@@ -1,4 +1,4 @@
-"""Tests for the TTS binding of the provider registry (``core.providers.tts.registry``).
+"""Tests for the TTS binding of the provider registry (``core.intelligence.providers.tts.registry``).
 
 Covers what is TTS-specific: ``tts_providers_with_ext`` (the audio-format query, which has no
 LLM analogue) and that ``create_tts_provider`` resolves the registered classes — including the

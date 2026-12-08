@@ -46,7 +46,7 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 
 6. **Chạy model trên máy này (không bắt buộc).** Ở **Runtime cục bộ**, bấm **Cài omnia-infer**.
    - Danh sách **Model** của nó khi đó hiện mọi model máy này chạy được, mỗi loại một tab (**Văn
-     bản**, **Hình ảnh**, **Nhận dạng giọng nói**, **Giọng đọc**, **Nhúng câu (sentence embedding)**),
+     bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc**, **Nhúng câu (sentence embedding)**),
      mỗi model có một nhãn **CPU** / **GPU** cho mỗi chế độ; nhãn bị mờ cho biết vì sao chế độ đó
      không chạy được ở đây. Các cỡ của cùng một model (như của Whisper) nằm chung một thẻ và dùng
      chung một runtime.
@@ -60,7 +60,7 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 
 ### Thử nhận dạng giọng nói
 
-Nhận dạng giọng nói bắt đầu chưa có nhà cung cấp nào: lần đầu bạn phải chọn một, như mọi loại việc
+Giọng nói bắt đầu chưa có nhà cung cấp nào: lần đầu bạn phải chọn một, như mọi loại việc
 khác.
 
 1. **Chọn engine.** Ở **Giọng nói**, chọn **Nhà cung cấp** và **Model** như bước 3 — một

@@ -964,7 +964,7 @@ class TestThePage:
         assert labels == [
             "Text",
             "Image",
-            "Speech recognition",
+            "Speech",
             "Voices",
             "Sentence embedding",
         ]

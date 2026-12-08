@@ -151,7 +151,7 @@ class TestPageStates:
         assert [k["label"] for k in payload["filters"]["kinds"]] == [
             "Text",
             "Image",
-            "Speech recognition",
+            "Speech",
             "Voices",
             "Sentence embedding",
         ]
@@ -164,7 +164,7 @@ class TestPageStates:
         assert labels == [
             "Văn bản",
             "Hình ảnh",
-            "Nhận dạng giọng nói",
+            "Giọng nói",
             "Giọng đọc",
             "Nhúng câu (sentence embedding)",
         ]
