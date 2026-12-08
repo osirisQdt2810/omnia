@@ -250,6 +250,8 @@ class ModelUsages:
         if place.kind == "stt":
             repo.set_active_stt(provider, model="", mode="")
         elif place.kind == "tts":
-            repo.set_active_tts(provider, model="", mode="", voice="")
+            # The voice is not said (None): the endpoint's voice still goes with its model,
+            # while an Auto-detect voice, which no model owns, stays.
+            repo.set_active_tts(provider, model="", mode="", voice=None)
         elif place.kind == "embeddings":
             repo.update_section("embeddings", {"model": "", "mode": ""})

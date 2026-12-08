@@ -114,7 +114,8 @@ class ProviderSettingsWriter:
 
         A ``voice`` of :data:`~omnia.core.intelligence.providers.presets.AUTO_VOICES` is
         Auto-detect: kept as ``[tts].auto_detect_voice``, never as the provider's voice (no
-        provider has it); any other ``voice`` switches it off.
+        provider has it); any other ``voice`` said (``""``: the model's own) switches it off,
+        and ``None`` keeps it (a model removed from under it, say).
         """
         data = self._loader.read_file("providers.toml")
         from omnia.core.components.config.models import custom_provider_label
@@ -122,7 +123,8 @@ class ProviderSettingsWriter:
 
         tts = data.setdefault("tts", {})
         tts["provider"] = provider
-        tts["auto_detect_voice"] = voice == AUTO_VOICES
+        if voice is not None:
+            tts["auto_detect_voice"] = voice == AUTO_VOICES
         if voice == AUTO_VOICES:
             voice = None
         endpoint = bool(custom_provider_label(provider))
