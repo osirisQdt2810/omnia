@@ -359,6 +359,9 @@
       catalogRow(el, select);
       select._pick = pick && entryOf(res, kind, pick.model, pick.mode, false) ? pick : null;
       drawRow(provider, el, res, select);
+      // Locked while a download or a removal runs (lockPickers), usable again once none does.
+      const busy = !!setupFollowing[provider];
+      select._list.setDisabled(busy, busy ? t("Wait until the server is done.", "Hãy đợi server làm xong.") : "");
     });
     installedLine(el, res);
     drawPending(el);
@@ -569,7 +572,7 @@
 
   /**
    * The other mode was pressed on a row: its list, the row's model kept (in that mode) when it
-   * is installed there too. Nothing is sent until Save.
+   * is installed there too, else cleared. Nothing is sent until Save.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The catalog payload.
@@ -579,8 +582,12 @@
   function switchRowMode(provider, el, res, select, mode) {
     select._mode = mode;
     select._pick = null;
-    if (entryOf(res, select.dataset.kind, select._current || "", mode, true) && select._modeInput) {
-      select._modeInput.value = mode;
+    if (entryOf(res, select.dataset.kind, select._current || "", mode, true)) {
+      if (select._modeInput) { select._modeInput.value = mode; }
+    } else {
+      // Not installed in that mode: the row reads "(not set)", and Save writes just that.
+      chooseModel(select, "");
+      if (select._modeInput) { select._modeInput.value = ""; }
     }
     drawRow(provider, el, res, select);
     drawPending(el);

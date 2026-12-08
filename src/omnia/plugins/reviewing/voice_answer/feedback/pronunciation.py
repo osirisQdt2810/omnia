@@ -301,8 +301,8 @@ class PronunciationCheck:
             chosen = str(model or "").strip()[:200]
         else:
             stored = self._stored_choice()
-            provider, chosen, mode = stored.provider, stored.model, ""
-        check.selected = {"provider": provider, "model": chosen}
+            provider, chosen, mode = stored.provider, stored.model, stored.mode
+        check.selected = {"provider": provider, "model": chosen, "mode": mode}
         try:
             stt = self._providers().stt(provider=provider, model=chosen, mode=mode)
             pending = stt.pending_download()
@@ -482,7 +482,11 @@ class PronunciationCheck:
         selected = check.selected
         if not selected:
             stored = self._stored_choice()
-            selected = {"provider": stored.provider, "model": stored.model}
+            selected = {
+                "provider": stored.provider,
+                "model": stored.model,
+                "mode": stored.mode,
+            }
         return {
             "sources": sources.payload(),
             "labels": sources.labels(),
@@ -524,7 +528,10 @@ class PronunciationCheck:
         """The re-check model chosen in the settings, made explicit (``RecheckChoice``)."""
         settings = self._settings
         return RecheckChoice.stored(
-            settings.recheck_provider, settings.recheck_model, self._providers()
+            settings.recheck_provider,
+            settings.recheck_model,
+            self._providers(),
+            settings.recheck_mode,
         )
 
     # --- Auto Flip, the take's card -----------------------------------------------------
