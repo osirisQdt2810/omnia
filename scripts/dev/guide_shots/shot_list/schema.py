@@ -361,6 +361,9 @@ class NoteSpec:
             recall, or None.
         suspended: Its cards are suspended: in the collection (a choice's wrong options are
             drawn from the note type's notes), never studied.
+        templates: The card templates whose cards are studied; the note's other cards are
+            suspended, so a shot opens on the card it pictures whatever order Anki deals them
+            in. Empty: every card.
     """
 
     key: str
@@ -370,6 +373,7 @@ class NoteSpec:
     overdue: tuple[int, int] | None = None
     memory: MemorySpec | None = None
     suspended: bool = False
+    templates: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -17,6 +17,7 @@ from scripts.dev.guide_shots.driver.fixtures import (
 )
 from scripts.dev.guide_shots.shot_list import (
     DeckSpec,
+    NoteSpec,
     NoteTypeSpec,
     Shot,
     ShotList,
@@ -47,6 +48,23 @@ class TestAForgedMemory:
         assert SyntheticCollection.elapsed_days(
             0.8, 30.0
         ) > SyntheticCollection.elapsed_days(0.8, 3.0)
+
+
+class TestTheCardsStudied:
+    _CARDS = {11: "word2mean", 12: "mean2word", 13: "wordweb"}
+
+    def test_a_note_naming_templates_sets_its_other_cards_aside(self):
+        spec = NoteSpec("w", "AnkiVocabulary", {}, templates=("mean2word",))
+
+        assert SyntheticCollection.set_aside(spec, self._CARDS) == [11, 13]
+
+    @pytest.mark.parametrize(
+        "templates", [(), ("word2mean", "mean2word", "wordweb")], ids=["none", "all"]
+    )
+    def test_a_note_studied_whole_sets_nothing_aside(self, templates):
+        spec = NoteSpec("w", "AnkiVocabulary", {}, templates=templates)
+
+        assert SyntheticCollection.set_aside(spec, self._CARDS) == []
 
 
 class TestTheDeck:
