@@ -468,6 +468,100 @@ class TestTheReadersWayBack:
         assert hidden is True
 
 
+class TestTheReaderSurvivesALanguageSwitch:
+    """The settings window hands the page drawn anew where the reader was (``omniaPlace``)."""
+
+    #: The pages as Python answers them in the other language, by path; anything else: {}.
+    _ANEW = (
+        "const ANEW = {"
+        " 'auto-flip/README.md': {path: 'auto-flip/README.md', title: 'Lật tự động',"
+        "  kind: 'guide', key: 'auto-flip', fallback: false, pane: true, initialTab: 0,"
+        "  tabs: [{title: 'Tác dụng', html: '<p>A</p>'}, {title: 'Lưu ý', html: '<p>B</p>'}]},"
+        " 'glossary/README.md': {path: 'glossary/README.md', title: 'Thuật ngữ',"
+        "  kind: 'guide', key: 'glossary', fallback: false, pane: true, initialTab: 0,"
+        "  tabs: [{title: 'Anki', html: '<p>N</p>'}, {title: 'Omnia', html: '<p>G</p>'}]}};"
+        "pycmd = function (msg, cb) {"
+        " const env = JSON.parse(msg.slice('omnia:'.length)); calls.push(env);"
+        " if (cb) { cb(env.op === 'source' ? ANEW[env.data.ref.path] || {} : null); } };"
+    )
+
+    def test_the_page_its_tab_its_scroll_and_its_way_back_come_back(self, run_in_page):
+        (place,) = _run(
+            run_in_page,
+            TestTheReadersWayBack._TERMS,
+            "fire(guideButton, 'click'); readerBody.scrollTop = 140; follow(1);"
+            "fire(readerBody.querySelectorAll('.omnia-guide-tab')[0], 'click');"
+            "readerBody.scrollTop = 30; out.push(window.omniaPlace());",
+        )
+        handed = json.loads(json.dumps(place))
+
+        asked, title, tab, scroll, label, back = _run(
+            run_in_page,
+            self._ANEW,
+            TestTheReadersWayBack._TERMS,
+            f"window.omniaRestorePlace({json.dumps(handed)});"
+            "out.push(calls.map(function (c) { return [c.op, c.data.ref.path]; }));"
+            "out.push(title()); out.push(onScreen()); out.push(readerBody.scrollTop);"
+            "out.push(readerBack.textContent);"
+            "fire(readerBack, 'click'); out.push([title(), onScreen(), readerBody.scrollTop]);",
+        )
+
+        assert place == {
+            "reader": [
+                {
+                    "ref": {
+                        "kind": "guide",
+                        "key": "auto-flip",
+                        "path": "auto-flip/README.md",
+                    },
+                    "tab": 1,
+                    "scroll": 140,
+                },
+                {
+                    "ref": {
+                        "kind": "guide",
+                        "key": "glossary",
+                        "path": "glossary/README.md",
+                    },
+                    "tab": 0,
+                    "scroll": 30,
+                },
+            ]
+        }
+        assert asked == [
+            ["source", "auto-flip/README.md"],
+            ["source", "glossary/README.md"],
+        ]
+        assert (title, tab, scroll) == ("Thuật ngữ", [True, False], 30)
+        assert label == "← Lật tự động"
+        assert back == ["Lật tự động", [False, True], 140]
+
+    def test_a_closed_reader_stays_closed(self, run_in_page):
+        place, hidden, asked = _run(
+            run_in_page,
+            "out.push(window.omniaPlace());"
+            "window.omniaRestorePlace({reader: []});"
+            "out.push(reader.hidden); out.push(calls.length);",
+        )
+
+        assert place == {"reader": []}
+        assert hidden is True and asked == 0
+
+    def test_a_page_that_cannot_be_asked_for_again_is_left_out(self, run_in_page):
+        hidden, title, back_hidden = _run(
+            run_in_page,
+            self._ANEW,
+            TestTheReadersWayBack._TERMS,
+            "window.omniaRestorePlace({reader: ["
+            " {ref: {kind: 'collection', key: '', path: ''}, tab: 0, scroll: 0},"
+            " {ref: {kind: 'guide', key: 'glossary', path: 'glossary/README.md'},"
+            "  tab: 1, scroll: 0}]});"
+            "out.push(reader.hidden); out.push(title()); out.push(readerBack.hidden);",
+        )
+
+        assert hidden is False and title == "Thuật ngữ" and back_hidden is True
+
+
 class TestTheCollectionSource:
     _C = (
         "const C = {marker: 'C', number: 'C', label: 'Your collection', facts: false,"

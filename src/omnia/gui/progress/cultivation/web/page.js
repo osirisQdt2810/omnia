@@ -35,13 +35,27 @@
   // ---------------------------------------------------------------------------------------
   // Tabs
   // ---------------------------------------------------------------------------------------
+  function showTab(name) {
+    document.querySelectorAll(".cv-tab").forEach((other) =>
+      other.classList.toggle("cv-tab-on", other.dataset.tab === name));
+    document.querySelectorAll(".cv-panel").forEach((p) =>
+      p.classList.toggle("cv-hidden", p.dataset.panel !== name));
+  }
   document.querySelectorAll(".cv-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      document.querySelectorAll(".cv-tab").forEach((other) => other.classList.toggle("cv-tab-on", other === tab));
-      document.querySelectorAll(".cv-panel").forEach((p) =>
-        p.classList.toggle("cv-hidden", p.dataset.panel !== tab.dataset.tab));
-    });
+    tab.addEventListener("click", () => showTab(tab.dataset.tab));
   });
+  // The settings window keeps the tab on screen across a language switch, which draws this page
+  // anew (gui/shell/settings 06-embed). Each setting is saved as it changes, so no switch of
+  // tab or language loses one.
+  window.omniaPlace = () => {
+    const on = document.querySelector(".cv-tab.cv-tab-on");
+    return {tab: on ? on.dataset.tab : ""};
+  };
+  window.omniaRestorePlace = (place) => {
+    const known = Array.prototype.some.call(document.querySelectorAll(".cv-tab"),
+      (tab) => tab.dataset.tab === place.tab);
+    if (known) showTab(place.tab);
+  };
   $("cv-refresh").addEventListener("click", () => {
     $("cv-refresh").disabled = true;
     send("refresh", {}, () => setTimeout(() => { $("cv-refresh").disabled = false; }, 800));

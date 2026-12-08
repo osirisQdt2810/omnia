@@ -396,6 +396,7 @@ class TestALanguageSwitchKeepsTheGuide:
                         {"path": "glossary/README.md", "tab": 1, "scroll": 15},
                     ],
                 },
+                "frame": None,
             },
         }
 
