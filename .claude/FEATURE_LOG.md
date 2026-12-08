@@ -21,6 +21,34 @@ Format for each entry:
 
 ---
 
+## 2026-12-09 — Releases come from version tags (PR #324)
+
+**What:** `release.yml` runs on a pushed `v<x.y.z>` tag (or by hand with a tag): it refuses a tag not on main, builds `omnia.ankiaddon` with the tag as its version, creates one GitHub release whose notes list every PR since the previous `v*` tag, then uploads that same file to AnkiWeb. The per-commit `build-*` pre-releases (224 of them) and `ankiweb.yml` are gone; auto-merge no longer starts a release.
+**Why:** a release should bundle many PRs, not one per commit.
+**Files:** `.github/workflows/release.yml`, `.github/workflows/pr-pipeline.yml`, `.claude/WORKFLOW.md` ("How to cut a release"), `docs/ankiweb.md` ("New in x.y.z" is the listing text).
+**How to verify:** tag `vX.Y.Z` on main and push it → one release with the PR list, then the AnkiWeb upload job.
+
+---
+
+## 2026-12-09 — The Assistant holds real conversations (PR #317, ADR-088)
+
+**What:** earlier turns go to the model as chat messages sized to 40% of its window; a follow-up is rewritten into a standalone search query before retrieval; conversations are saved in the add-on's `user_files/assistant/conversations/` (newest 50) with New conversation and a Conversations list.
+**Why:** the lexical follow-up detection missed follow-ups, and the single per-window thread was lost on close.
+**Files:** `core/intelligence/assistant/answering/` (`ChatHistory`, `QueryRewriter`, `ModelChat`), `core/intelligence/assistant/` (`ConversationRecord`, `ConversationStore`), `gui/shell/assistant/`, `docs/guidance/assistant/`.
+**How to verify:** ask "how does Voice Answer work", then "and is that step used for grading?" → answered about Voice Answer; close and reopen → the conversation is in the list.
+**Notes / rollback:** conversations may hold note text, so they are never synced.
+
+---
+
+## 2026-12-09 — Guides show your own value; Smart Notes preview is readable; omnia-infer 0.8.4 (PRs #310, #326, #329)
+
+**What:** the guide reader adds "(yours: X)" after a setting's default when you changed it (`core/language/guides/defaults.py` `GuideDefaults`, glue `gui/shell/guides/your_values.py`); Smart Notes' preview row shows readable text instead of raw HTML (#310); Omnia pins omnia-infer 0.8.4, whose managed llama.cpp build starts without a hand-set binary path and installs on Windows (#329).
+**Why:** defaults quoted in guides did not match the learner's own setup; raw HTML in the preview was unreadable; a local llama.cpp model failed with `FileNotFoundError` once legacy hand `[[models]]` entries were removed.
+**Files:** `core/language/guides/defaults.py`, `gui/shell/guides/`, `gui/intelligence/smart_notes/` preview, `core/system/native_runtimes/omnia_infer/spec.py`, `vendor/universal/omnia_infer/`.
+**How to verify:** set Memory Stages' cued threshold to 80% → its guide reads "(75% by default) (yours: 80%)"; Native runtimes → Update → a local model answers.
+
+---
+
 ## 2026-12-09 — Every card a guide lists is shown and taught; defaults name their setting (PR #322)
 
 **What:** Interview Speaking, Learning Quiz, AnkiVocabulary and Memory Stages guides give every card type its own picture and study step (EN+VI), and each timeline covers all cards. A number that comes from a setting reads "**Setting** (N by default)" followed by a hidden `<!-- setting: <component>.<field> -->` marker. The in-app guide reader and the Assistant's guide index drop HTML comments (one `COMMENT` pattern in `core/language/guides/sections.py`).

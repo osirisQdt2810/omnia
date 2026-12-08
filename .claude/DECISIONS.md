@@ -4897,7 +4897,7 @@ ADR-075/076 gave a remote endpoint card an optional second field, "Admin key", u
 
 ## ADR-086: A follow-up leans on its thread; any reply with no visible text is a model failure (amends ADR-070, ADR-081)
 **Date:** 2026-12-08
-**Status:** Accepted
+**Status:** Accepted; its follow-up detection superseded by ADR-088
 
 ### Context
 A follow-up that did not name its feature ("that whole-answer comparison step — what is it for, is it shown?") was retrieved on its own words alone and pulled the wrong guides (Memory Stages, AI settings); the agent searched only the guides, and an empty reasoning-model reply still read as "unknown".
@@ -4926,3 +4926,21 @@ A follow-up that did not name its feature ("that whole-answer comparison step �
 ### Consequences
 - (+) The Sound picker means one thing; Auto-detect sits where voices are chosen.
 - (−) An older build reads a voice of `auto_voices` as an unknown voice id and fails that field loudly.
+
+## ADR-088: The Assistant sends the conversation as chat messages and rewrites a follow-up into a search query; conversations are saved on this computer (supersedes ADR-086's follow-up detection; amends ADR-070, ADR-081, ADR-083)
+**Date:** 2026-12-09
+**Status:** Accepted
+
+### Context
+ADR-086 detected a follow-up lexically (pointer words, an opening "and", a quoted phrase, a rare-word share) and showed the model the thread as a trimmed ~1,000-character digest. It missed follow-ups that did none of those things, spent pack slots on carried passages, and kept one conversation per window that was lost on close. Chat systems send the conversation as messages, rewrite a follow-up into a standalone query before retrieval, and keep many conversations.
+
+### Decision
+- Every model call sends the rules, each earlier in-scope turn as a learner message and an Assistant message (verbatim, citation markers removed), then the question with its sources. `ChatHistory` fits the turns into 40% of the model's window after the system prompt and tool schemas (`ContextBudget.history_tokens`), dropping the oldest first; no summary of dropped turns.
+- With earlier turns, `QueryRewriter` asks the same model (one short call, temperature 0) for a standalone English search query from the last 3 turns. Retrieval uses that query; the original question is what is answered. A failed or empty rewrite falls back to the question.
+- The lexical heuristic (`FollowUp`, `ThreadFocus`, thread-weighted BM25, `KnowledgeBase.rarity`) is removed. ADR-086's carried cited passages stay, gated by what the rewritten query names; "no visible text is OFFLINE" stands.
+- `ConversationStore` keeps one JSON file per conversation in the add-on's own `user_files/assistant/conversations/` (never the synced collection; the newest 50; ids validated). The pane has New conversation and a Conversations list (open, continue, delete).
+
+### Consequences
+- (+) Follow-ups are understood however they are phrased; history scales with the real window; conversations survive a restart.
+- (−) One extra short model call per follow-up; conversations may hold note text, so they stay on this computer and are not synced.
+
