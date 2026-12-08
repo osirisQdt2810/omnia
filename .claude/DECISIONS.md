@@ -4763,3 +4763,30 @@ The registry of native runtimes held `NativeRuntimeSpec` dataclasses, and each r
 ### Alternatives considered
 - **Keep the spec registry and add behaviour beside it**: rejected; the name-to-code link stays implicit and the GUI keeps its own list.
 - **`OmniaInferRuntime(ServerRuntime)`**: rejected for now; it would override the generic install/uninstall with incompatible signatures.
+
+## ADR-080: Installed models — omnia-infer 0.8 drops the selection; the mode rides a header; removing a model falls back every place that used it (amends ADR-061, ADR-067, ADR-074)
+**Date:** 2026-12-08
+**Status:** Accepted
+
+### Context
+omnia-infer 0.7 served exactly the one model per kind that `PUT /admin/selection` named; every other downloaded model answered `model_not_served`, and the selection also carried each kind's CPU/GPU mode. Omnia mirrored it (`ServedSelection`, `SelectionPlan`, `EndpointModeSwitch`, the pickers' `ensure()`), so two features could not use two models of one kind, pickers offered models that failed when called, and a Keys pick swapped the server's model under every other feature.
+
+### Decision
+- **omnia-infer 0.8.0:** no selection. Every model whose weights are installed and whose environment is prepared for a mode is usable; a request loads it on demand (requests arriving during the load wait for it), idle models unload, and room is made by unloading the least recently used idle model. Models pack onto at most `max_gpus` GPUs (`OMNIA_INFER_MAX_GPUS`, default 1; replaces `single_device`); bounded CPU offload (`max_offload`, default 0.25; llama.cpp and vLLM only) before waiting; a waiting load drains its victim (no new requests start on it), waits FIFO up to `load_wait_seconds`, and never interrupts a request in flight. `[devices] exclusive` still keeps it off GPUs other users compute on.
+- **The mode travels in the `X-Omnia-Mode: cpu|gpu` header** (`MODE_HEADER` in the vendored client), read in one place, stripped before the engine; the body and the model id stay untouched (chosen over `model@mode` and a body field: no string grammar, no multipart re-encoding). No header → the mode it is loaded in, else GPU when usable, else CPU.
+- **Admin API:** `POST /admin/models/{id}/fetch {mode}` downloads weights (a job); `DELETE …?part=weights` stops every mode first and reports `freed_mib`; `GET /admin/models` works with a use-only key and then lists installed + supported models only; `can_manage` says whether the key may download/remove. `model_not_installed` (404) replaces `model_not_served`. The selection API is deleted with no alias (no users yet).
+- **Omnia:** the 🔑 Keys card is where an endpoint is created and its models discovered: per-kind lists show "⬇ Download · size" or "Installed · size"; Save downloads; each installed row in the opened list carries its own 🗑 hit zone (it never selects the row). Admin key only for Download and 🗑; a use-only key lists installed models only. Every other picker lists installed models only. Native runtimes → Models manages environments only. Sound is Provider → Model → Voice for every provider (`AIChoice.voice`, `[tts] endpoint_model/endpoint_mode`; an old Sound choice is read as a voice, never rewritten).
+- **Removal falls back every place that used the model** through `ModelUsages` (core, pure): the endpoint card's kind fields and Omnia's defaults → "(not set)"; `[ai_presets]` → Omnia's default; components through two new `Component` hooks, `model_places(section)` (default: every `model_source` field) and `without_model(section, place)` (default: blank that field's provider/model/mode), which Smart Notes overrides for its per-field pins. Core never imports plugins.
+- Learner-visible wording says "Installed", never "served"/"downloaded" (pinned by `tests/i18n/test_installed_wording.py`).
+
+### Consequences
+- (+) Any installed model can be used by any feature at once, on its own mode; pickers never offer a model that fails.
+- (+) A removal leaves no dangling pin; the confirm names what will change.
+- (−) The first request to a cold model waits for its load (503 `model_not_ready` + Retry-After past `load_wait_seconds`).
+- (−) CPU RAM is not budgeted for loaded CPU models; macOS reports no available RAM, so the offload RAM check passes there.
+- (−) `ModelUsages` scans the open profile only; another profile's pin surfaces later as `model_not_installed`.
+
+### Alternatives considered
+- **Keep the selection, allow several per kind**: rejected; it keeps a server-side switch every feature must agree on.
+- **`model@mode` / a body field for the mode**: rejected (see Decision).
+- **🗑 beside the closed dropdown**: rejected by the maintainer for a row-level 🗑 in the open list, so the learner sees which model it removes.
