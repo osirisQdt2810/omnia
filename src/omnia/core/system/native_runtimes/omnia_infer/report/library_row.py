@@ -33,6 +33,7 @@ from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
     reason_text,
     refusal_text,
     size_text,
+    weights_present_text,
     weights_text,
 )
 
@@ -374,7 +375,7 @@ class LibraryRow:
         if self.blocked and self.weights == "absent":
             return Text("", "")  # i18n: keep (empty)
         if self.weights == "present":
-            return Text("Weights downloaded", "Đã tải trọng số")
+            return weights_present_text(self._weights_mib())
         if self.weights == "downloading":
             if pick_percent >= 0:
                 return Text(

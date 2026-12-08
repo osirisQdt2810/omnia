@@ -120,7 +120,11 @@ class TestTheWeightsState:
     @pytest.mark.parametrize(
         ("weights", "en", "vi"),
         [
-            ("present", "Weights downloaded", "Đã tải trọng số"),
+            (
+                "present",
+                "Weights on this computer (1.0 GB)",
+                "Trọng số đã có trên máy (1.0 GB)",
+            ),
             (
                 "absent",
                 "Downloads 1.0 GB when you pick it in 🔑 Keys",
