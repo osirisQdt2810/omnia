@@ -127,15 +127,15 @@ class TestRegistration:
 class TestWhatItSays:
     """No word of the deleted local speech engine (§5.1): a model is picked, in EN and VI."""
 
-    def test_the_tips_say_to_pick_a_speech_model_and_sentence_vectors(self):
+    def test_the_tips_say_to_pick_a_speech_model_and_sentence_embedding(self):
         tooltip = VoiceAnswerPlugin.tooltip
 
         for half in (str(tooltip), tooltip.vi):
             assert "speech runtime" not in half
             assert "Native runtimes" not in half and "Runtime cục bộ" not in half
         assert "Speech recognition" in str(tooltip)
-        assert "Sentence vectors" in str(tooltip)
-        assert "vector câu" in tooltip.vi
+        assert "Sentence embedding" in str(tooltip)
+        assert "nhúng câu (sentence embedding)" in tooltip.vi
         assert "offline and free" not in str(tooltip)
 
 
