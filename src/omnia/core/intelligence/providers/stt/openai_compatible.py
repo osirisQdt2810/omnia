@@ -10,8 +10,8 @@ one does); OpenAI's does not, and a model that only answers ``json`` refuses the
 is then made plainly (words, no timing).
 
 A reply that names another model than the one asked for is refused, never shown: a server that
-answers an unserved model with the one it serves (omnia-infer before 0.5.1) would otherwise
-hand back another model's transcript for the learner's pick.
+answers a request for a model it does not have with one it has (omnia-infer before 0.5.1) would
+otherwise hand back another model's transcript for the learner's pick.
 """
 
 from __future__ import annotations

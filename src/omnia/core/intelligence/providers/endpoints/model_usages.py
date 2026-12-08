@@ -168,9 +168,10 @@ class ModelUsages:
     def _presets(self, provider: str, model: str) -> list[ModelPlace]:
         """Every feature's (and Omnia's own consumers') choice naming the model."""
         raw = self._repo.raw_section(AI_PRESETS_SECTION)
+        book = AIPresetBook(raw)
         places = []
         for owner in sorted(raw):
-            preset = AIPresetBook(raw).preset(owner)
+            preset = book.preset(owner)
             for kind, choice in preset.choices.items():
                 if choice.model != model or not self._same(choice.provider, provider):
                     continue
