@@ -67,7 +67,8 @@ thẻ:
   `window.omniaMastery`, sự kiện `omnia:mastery`, tiền tố `omnia:word_mastery:`. Có thể có thêm
   khóa mới; không khóa nào bị đổi tên hay bị bỏ.
 - **Điểm được báo thay cho mọi nút**, kể cả Again, Easy và Good của Auto Flip. Nó thắng điểm của
-  Typing Accuracy trên cùng thẻ, và Overdue Guard không đụng tới nó.
+  Typing Accuracy trên cùng thẻ. Trên thẻ quá hạn, Overdue Guard chỉ giữ nó khi tỉ lệ đúng đạt
+  [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) (mặc định 100%), và không bao giờ đổi nó thành Again.
 - **Điểm gửi từ bản xem trước hay Card Layout bị bỏ qua.** Chỉ thẻ trong màn hình ôn được chấm.
 - **Điểm được báo bị quên** khi thẻ tiếp theo hiện ra. Nhấn nút trả lời khi câu hỏi còn hiện thì
   không chấm gì và vẫn giữ điểm đó.

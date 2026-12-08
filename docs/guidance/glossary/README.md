@@ -60,6 +60,26 @@ a break for example. Overdue Guard counts a card as overdue only when it is late
 its interval and by a few days at least (**Late by at least** and **And at least** in its pane).
 A card you have never reviewed, new or still learning, is never overdue.
 
+### Old interval
+
+The [interval](#interval) a card got at its last review: what FSRS scheduled then. You find it in
+*Card info* and in the **Interval** column of **Browse**, not on the grade buttons. Example: Good on
+Nov 1 scheduled 10 days, so the old interval is 10 days, however late you open the card.
+
+### New interval
+
+What each [grade button](#grade-buttons) would schedule if you pressed it now: the small times
+above **Again**, **Hard**, **Good** and **Easy**. FSRS works them out from the card's memory,
+counting the days late. Example: the same card opened 50 days late shows Hard *1mo* and Good
+*2.5mo*.
+
+### Late review bonus
+
+Why a late card you still remember gets a long [new interval](#new-interval): recalling it after a
+long gap shows the memory lasted longer than FSRS expected, and FSRS raises its stability most when
+recall was least likely. Example: the 10-day card recalled 50 days late gets Good *2.5mo*, not
+25 days.
+
 ### FSRS, stability and retrievability
 
 FSRS is the scheduler Anki offers in *Deck options → FSRS*. It keeps two numbers per card:
@@ -88,7 +108,30 @@ from a guess. It replaces the button you press. Three features measure:
 | A measured grade | Evidence from your answer |
 | Overdue Guard's grade | A guess from how late the card is: a rule of thumb |
 
-Evidence beats a guess from time, so Overdue Guard steps aside when a measured grade exists.
+Evidence beats a guess from time, so Overdue Guard keeps a measured grade that reaches its
+[trust mark](#trust-mark), and never turns a measured grade into Again.
+
+### Trust mark
+
+The score from which Overdue Guard keeps a [measured grade](#measured-grade) on an
+[overdue](#due-and-overdue) card: **Trust a measured grade from** in its pane, 100% by default.
+At or above it, Good or Easy stands; below it, the grade becomes Hard. Example: a late card typed
+100% right keeps Good; typed 85% right, it becomes Hard.
+
+### Hard cap
+
+How long an [overdue](#due-and-overdue) card answered Hard may wait: its
+[old interval](#old-interval) × **Late Hard waits at most** (1.2× by default), at least one day
+more, and at most **…and at most** days when that is set. It only shortens Anki's
+[new interval](#new-interval), and the grade stays Hard. Example: old interval 10 days, Hard would
+wait *1mo*, so the card comes back in 12 days.
+
+### Force Again
+
+Overdue Guard's optional last step (**Again when Hard would wait over**, *Never* by default): a
+grade nothing measured becomes Again when Hard would still wait longer than that many days. It never
+applies to a [measured grade](#measured-grade). Example: set to 7 days, a pressed Good on a late card
+whose Hard is *1mo* becomes Again.
 
 ### Grading order
 

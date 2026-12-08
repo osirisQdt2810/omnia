@@ -17,7 +17,8 @@ You learn the word *resilient*:
      **(none)**. It picks each card's format and opens wordweb; the cards draw their own questions.
    - **Auto Flip:** *Auto* for word2mean, *Semi-auto* for mean2word and wordweb, and
      **Answer shown for** 1 second or more.
-   - **Overdue Guard:** on. It lowers a late card's grade only when nothing measured it.
+   - **Overdue Guard:** on. It lowers a late card's grade, and keeps a measured one only from its
+     trust mark.
    - **Voice Answer:** not as a grader. On mean2word it can type what you say into the box.
    - **Grading Status:** label shown (**Show the label**). It names who grades the card.
 
@@ -61,8 +62,9 @@ You learn the word *resilient*:
 - **Who decides:** your button, or Auto Flip's Good, starts the grade. A measured grade replaces
   it: Typing Accuracy's on mean2word, the quiz's on wordweb. Overdue Guard comes last.
 - **Overdue Guard:** a card at least **2 days** late, and late by at least **0.8** of its
-  interval, gets Hard instead of an unmeasured Hard, Good or Easy. It gets Again when even Hard
-  would wait over **7 days**.
+  interval, gets Hard instead of an unmeasured Hard, Good or Easy, or a measured one under
+  **100%**. Hard then waits at most **1.2×** its old interval. Again only with **Again when Hard
+  would wait over** switched on.
 - **After a long break:** cards step back to choices, then climb again as you review.
 - **Deck options:** FSRS on, desired retention about 0.90. 10 to 20 new words a day: each one
   becomes three cards.

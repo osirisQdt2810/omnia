@@ -17,7 +17,8 @@ Bạn học từ *resilient*:
      **(không chọn)**. Nó chọn dạng hỏi của từng thẻ và mở wordweb; các thẻ tự vẽ câu hỏi.
    - **Auto Flip:** *Tự động* cho word2mean, *Bán tự động* cho mean2word và wordweb, và
      **Đáp án hiện trong** từ 1 giây trở lên.
-   - **Overdue Guard:** bật. Nó chỉ hạ điểm của thẻ trễ hạn khi không gì đo câu trả lời.
+   - **Overdue Guard:** bật. Nó hạ điểm của thẻ trễ hạn, và chỉ giữ điểm đã đo từ mức tin cậy của
+     nó.
    - **Voice Answer:** không dùng để chấm. Ở mean2word, nó có thể gõ lời bạn nói vào ô.
    - **Grading Status:** bật **Hiện nhãn**. Nhãn cho biết ai chấm thẻ.
 
@@ -60,8 +61,8 @@ Bạn học từ *resilient*:
 - **Ai quyết định:** nút bạn bấm, hoặc Good của Auto Flip, là điểm khởi đầu. Điểm đã đo thay cho
   nó: của Typing Accuracy ở mean2word, của bài kiểm tra ở wordweb. Overdue Guard đứng cuối.
 - **Overdue Guard:** thẻ trễ ít nhất **2 ngày**, và trễ ít nhất **0.8** interval của nó,
-  bị hạ Hard, Good hoặc Easy không được đo xuống Hard. Thẻ bị chấm Again khi Hard vẫn chờ quá
-  **7 ngày**.
+  bị hạ Hard, Good hoặc Easy không được đo, hoặc điểm đã đo dưới **100%**, xuống Hard. Hard khi đó
+  chờ tối đa **1.2×** interval cũ. Chỉ thành Again khi bật **Again khi Hard vẫn chờ quá**.
 - **Sau một thời gian nghỉ dài:** thẻ lùi về dạng lựa chọn, rồi leo dần lên khi bạn ôn.
 - **Tùy chọn deck:** bật FSRS, desired retention khoảng 0.90. 10 đến 20 từ mới mỗi ngày: mỗi từ
   thành ba thẻ.

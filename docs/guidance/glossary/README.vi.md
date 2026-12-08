@@ -61,6 +61,24 @@ sau một thời gian nghỉ. Overdue Guard chỉ coi thẻ là quá hạn khi n
 và trễ ít nhất vài ngày (**Trễ ít nhất** và **Và trễ ít nhất** trong trang của nó). Thẻ bạn chưa
 từng ôn, thẻ mới hay đang học, không bao giờ quá hạn.
 
+### Interval cũ
+
+[Interval](#interval) mà thẻ nhận ở lượt ôn gần nhất: con số FSRS đã xếp lịch lúc đó. Bạn xem nó ở
+*Card info* và ở cột **Interval** của **Browse**, không phải trên các nút chấm điểm. Ví dụ: Good ngày
+1/11 xếp lịch 10 ngày, nên interval cũ là 10 ngày, dù bạn mở thẻ trễ bao lâu.
+
+### Interval mới
+
+Thời gian mỗi [nút chấm điểm](#nút-chấm-điểm) sẽ xếp lịch nếu bạn nhấn nó bây giờ: những con số nhỏ
+trên **Again**, **Hard**, **Good** và **Easy**. FSRS tính chúng từ trí nhớ của thẻ, có tính cả số
+ngày trễ. Ví dụ: cùng thẻ đó mở trễ 50 ngày hiện Hard *1mo* và Good *2.5mo*.
+
+### Thưởng ôn trễ
+
+Vì sao một thẻ trễ mà bạn vẫn nhớ lại nhận [interval mới](#interval-mới) dài: nhớ được sau một
+khoảng dài cho thấy trí nhớ bền hơn FSRS tưởng, và FSRS tăng stability nhiều nhất khi khả năng nhớ
+thấp nhất. Ví dụ: thẻ 10 ngày được nhớ lại khi trễ 50 ngày nhận Good *2.5mo*, không phải 25 ngày.
+
 ### FSRS, stability và retrievability
 
 FSRS là bộ xếp lịch Anki có trong *Deck options → FSRS*. Nó giữ hai con số cho mỗi thẻ:
@@ -90,8 +108,29 @@ phải từ một phỏng đoán. Nó thay cho nút bạn nhấn. Ba tính năng
 | Điểm đã đo | Bằng chứng từ câu trả lời của bạn |
 | Điểm của Overdue Guard | Phỏng đoán từ việc thẻ trễ bao lâu: một quy tắc ước chừng |
 
-Bằng chứng thắng một phỏng đoán dựa trên thời gian, nên Overdue Guard nhường lại khi đã có điểm đã
-đo.
+Bằng chứng thắng một phỏng đoán dựa trên thời gian, nên Overdue Guard giữ điểm đã đo khi nó đạt
+[mức tin cậy](#mức-tin-cậy), và không bao giờ đổi một điểm đã đo thành Again.
+
+### Mức tin cậy
+
+Điểm số từ đó Overdue Guard giữ một [điểm đã đo](#điểm-đã-đo) trên thẻ
+[quá hạn](#đến-hạn-và-quá-hạn): **Tin điểm đo được từ** trong trang của nó, mặc định 100%. Từ mức
+này trở lên, Good hay Easy được giữ; dưới mức này, điểm thành Hard. Ví dụ: thẻ trễ gõ đúng 100% giữ
+Good; gõ đúng 85% thì thành Hard.
+
+### Giới hạn Hard
+
+Thẻ [quá hạn](#đến-hạn-và-quá-hạn) được trả lời Hard chờ được bao lâu: [interval cũ](#interval-cũ)
+× **Hard khi trễ chờ tối đa** (mặc định 1.2×), ít nhất thêm một ngày, và tối đa **…và tối đa**
+ngày khi bạn đặt mục đó. Nó chỉ rút ngắn [interval mới](#interval-mới) của Anki, và điểm vẫn là
+Hard. Ví dụ: interval cũ 10 ngày, Hard sẽ chờ *1mo*, nên thẻ quay lại sau 12 ngày.
+
+### Force Again
+
+Bước cuối tùy chọn của Overdue Guard (**Again khi Hard vẫn chờ quá**, mặc định *Không bao giờ*):
+điểm không do đo đạc thành Again khi Hard vẫn chờ lâu hơn ngần ấy ngày. Nó không bao giờ áp dụng cho
+[điểm đã đo](#điểm-đã-đo). Ví dụ: đặt 7 ngày, một lần nhấn Good trên thẻ trễ có Hard *1mo* sẽ thành
+Again.
 
 ### Thứ tự chấm điểm
 

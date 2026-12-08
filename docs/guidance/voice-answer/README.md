@@ -61,8 +61,8 @@ You study a [speaking card](../glossary/README.md#speaking-card):
   `Ctrl+J`, or use *Auto (hands-free)*, which holds Auto Flip until you have answered.
 - **Typing cards** are never graded by Voice Answer: your words go into the box, and Typing
   Accuracy grades them.
-- **Memory Stages** comes later: a spoken cue you mark yourself replaces this grade. Overdue Guard
-  leaves a [coverage](../glossary/README.md#coverage) grade alone. [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
+- **Memory Stages** comes later: a spoken cue you mark yourself replaces this grade. On an
+  overdue card, Overdue Guard keeps a [coverage](../glossary/README.md#coverage) grade only from its [trust mark](../glossary/README.md#trust-mark). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Without key phrases** nothing is graded. Japanese, Chinese or Thai answers get no score.
 - **Your recording goes to the speech-recognition provider you picked:** a cloud one, or your
   own [endpoint](../glossary/README.md#endpoint) (on this computer, [omnia-infer](../glossary/README.md#omnia-infer) keeps it here).

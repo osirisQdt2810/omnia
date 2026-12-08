@@ -53,7 +53,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    | 1 | **Typing Accuracy** | không gì cả: không thẻ nào có ô gõ |
    | 2 | **Voice Answer** | tỉ lệ cụm từ khóa bạn đã nói, khi bật **Chấm thẻ nói theo độ bao phủ** |
    | 3 | **Memory Stages** | lựa chọn, dấu chọn và các cú chạm của bạn |
-   | 4 | **Overdue Guard** | hạ điểm trễ hạn mà không gì đo |
+   | 4 | **Overdue Guard** | hạ điểm trễ hạn, trừ khi nó được đo ở 100% |
 
    ![Bảng Grading Status: Hard do Memory Stages, đúng 1 trên 2](images/06-label.vi.png)
 
@@ -85,7 +85,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 | Thẻ Order lật trước khi bạn chạm xong | Ở *Tự động*, khoảng chờ mặt hỏi vẫn chạy trong lúc bạn chạm. |
 | Thẻ lật trước khi bạn đánh dấu | Voice Answer đã ghi âm ở một thẻ bị che cụm từ. |
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. **Grading Status** cho biết ai đã chấm. |
-| Một thẻ bạn trả lời tốt lại bị Hard | Thẻ bị trễ hạn, và không gì đo nó: Overdue Guard. |
+| Một thẻ bạn trả lời tốt lại bị Hard | Thẻ bị trễ hạn, và không gì đo nó ở 100%: Overdue Guard. |
 | Thẻ Run hoặc pressure không bao giờ đến | Chúng bắt đầu ở trạng thái tạm ngưng. Bỏ tạm ngưng trong Browse khi chúng đã sẵn sàng. |
 | Một thẻ có nhãn **verify** | Dữ kiện của nó chưa được xác nhận. Kiểm tra và sửa note. |
 
