@@ -67,14 +67,14 @@ class TestInterviewSpeakingWithoutMemoryStages:
         # Each feature it names, the grading order its guides point to, and the sample's
         # pieces that answer it: its setup step (piece 1) says Typing Accuracy does nothing
         # there and an Ask card shows only its question without Memory Stages; the grading
-        # table (piece 4) says who grades what.
+        # table (piece 6, under the cards' timeline) says who grades what.
         for expected in (
             "guide:typed-accuracy/README.md#1.0",
             "guide:overdue-guard/README.md#1.0",
             "guide:memory-stages/README.md#1.0",
             "guide:grading-status/README.md#1.0",
             "sample:interview-speaking/guide.md#0.1",
-            "sample:interview-speaking/guide.md#0.4",
+            "sample:interview-speaking/guide.md#0.6",
         ):
             assert f"{expected}@{language}" in ids, ids
 

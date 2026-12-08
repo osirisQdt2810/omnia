@@ -115,7 +115,20 @@
     },
     {"id": "06-order", "surface": "reviewer", "cards": ["order"], "crop": "card", "langs": ["en"]},
     {
-      "id": "07-self",
+      "id": "07-order-back",
+      "surface": "reviewer",
+      "cards": ["order"],
+      "steps": [
+        {"do": "click", "selector": ".lq-opt", "index": 0},
+        {"do": "click", "selector": ".lq-opt", "index": 1},
+        {"do": "click", "selector": ".lq-opt", "index": 2},
+        {"do": "click", "selector": ".lq-opt", "index": 3},
+        {"do": "wait", "ms": 3500}
+      ]
+    },
+    {"id": "08-self", "surface": "reviewer", "cards": ["self"]},
+    {
+      "id": "09-self-back",
       "surface": "reviewer",
       "cards": ["self"],
       "steps": [

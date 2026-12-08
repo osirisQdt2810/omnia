@@ -60,35 +60,47 @@ Bạn học module đầu tiên của một môn Python:
    right".
 
    ![Một giá trị đã gõ, được chấm đúng; Grading Status ghi Memory Stages](images/05-typed.vi.png)
-6. **Quiz, order: chạm các dòng.** Chạm theo thứ tự chúng chạy, hoặc bấm số bên cạnh mỗi dòng.
-   **Reset** làm lại từ đầu. Chỉ khi mọi dòng đúng chỗ mới là đúng.
+6. **Quiz, order: chạm các dòng.** Chạm theo thứ tự chúng chạy, hoặc bấm số bên cạnh mỗi dòng;
+   **0** là *I don't know*. **Reset** làm lại từ đầu. Lần chạm cuối cùng lật thẻ.
 
    ![Một thẻ sắp thứ tự: bốn dòng bị xáo và Reset](images/06-order.png)
-7. **Self: tự đánh giá câu trả lời.** Trả lời thành tiếng, rồi xem đáp án. Mọi ý chính ban đầu
+7. **Quiz, order: đọc thứ tự đúng.** Mặt sau ghi "Your order: 1 of 4 in place" (1 trên 4 dòng
+   đúng chỗ) và liệt kê các dòng theo thứ tự đúng, mỗi dòng có ✓ hoặc vị trí bạn đã chọn. Chỉ khi
+   mọi dòng đúng chỗ mới là đúng: Good. Mọi thứ tự khác là Again.
+
+   ![Mặt sau thẻ sắp thứ tự: 1 trên 4 đúng chỗ, và thứ tự đúng](images/07-order-back.vi.png)
+8. **Self: trả lời câu hỏi mở.** Mặt trước hỏi câu đó, không có gì để chạm. Trả lời thành tiếng,
+   hoặc trong đầu, rồi bấm **Show Answer**.
+
+   ![Mặt trước thẻ Self: câu hỏi, trả lời thành tiếng rồi lật](images/08-self.vi.png)
+9. **Self: tự đánh giá câu trả lời.** Mặt sau hiện câu trả lời mẫu và các ý chính. Mọi ý ban đầu
    đều được tick: bỏ tick từng ý bạn thiếu. Tick hết là Good, một phần là Hard, không ý nào là
    Again; nếu bạn không chạm vào, nút bạn bấm sẽ chấm.
 
-   ![Mặt sau thẻ Self: một ý chính bị bỏ tick, chấm Hard](images/07-self.vi.png)
+   ![Mặt sau thẻ Self: một ý chính bị bỏ tick, chấm Hard](images/09-self-back.vi.png)
 
-### Một thẻ Quiz qua các tuần
+### Mọi thẻ qua các tuần
 
-| Khi nào | Bạn thấy gì | Điểm |
-|---|---|---|
-| Ngày 1, thẻ mới | câu hỏi; các phương án theo thứ tự mới | đúng trong 60 giây: Good; chậm hơn: Hard; sai hoặc *0*: Again |
-| Vài phút sau, khi đang học | cùng câu hỏi, các phương án được xáo lại | cùng quy tắc |
-| Mỗi lần ôn, cách vài ngày rồi vài tuần | cùng câu hỏi; **What to do** thu lại một dòng từ lần thứ ba | cùng quy tắc |
-| Trễ vài ngày, sau kỳ nghỉ | cùng câu hỏi | đúng hết vẫn là Good, sai vẫn là Again; Good do bạn bấm thành Hard |
+| Thẻ | Khi nào đến | Cái gì thay đổi | Điểm |
+|---|---|---|---|
+| **Quiz**, *choice* | thẻ mới, theo thứ tự của module; rồi vào các ngày đến hạn | các phương án, mỗi lần một thứ tự mới | đúng kịp giờ: Good; chậm hơn: Hard; sai hoặc *0*: Again |
+| **Quiz**, *typed* | như trên | không gì: cùng câu hỏi | cùng quy tắc |
+| **Quiz**, *order* | như trên | các dòng, được xáo lại | mọi dòng đúng chỗ: Good, hoặc Hard nếu chậm; còn lại là Again |
+| **Self** | như trên | không gì: cùng câu hỏi | tick hết: Good; một phần: Hard; không ý nào: Again |
 
+"Kịp giờ" là trong **Trả lời chậm khi quá** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->.
+**What to do** thu lại một dòng từ lần thứ ba. Trễ vài ngày, sau kỳ nghỉ, bài đúng hết vẫn là Good
+và bài sai vẫn là Again, nhưng Good do bạn bấm thành Hard.
 [Memory Stages](../../guidance/memory-stages/README.vi.md) không đổi câu hỏi khi bạn học dần: nó
 xáo các phương án và chấm theo câu trả lời của bạn.
 
 ## Lưu ý
 
-- **Điểm thẻ Quiz** là một [điểm bài kiểm tra](../../guidance/memory-stages/terms.vi.md#điểm-bài-kiểm-tra): đúng trong 60 giây là
-  Good, chậm hơn là Hard, sai hoặc *I don't know* là Again. Không bao giờ Easy. 60 giây là
-  **Trả lời chậm khi quá** của Memory Stages.
-- **Điểm thẻ Self:** tick đủ mọi ý là Good (Hard nếu quá 60 giây), một phần là Hard, không ý nào
-  là Again. Hãy bỏ tick nghiêm khắc: ý chỉ nói được một nửa là ý thiếu.
+- **Điểm thẻ Quiz** là một [điểm bài kiểm tra](../../guidance/memory-stages/terms.vi.md#điểm-bài-kiểm-tra): đúng trong
+  **Trả lời chậm khi quá** của Memory Stages (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms --> là Good, chậm hơn là Hard,
+  sai hoặc *I don't know* là Again. Không bao giờ Easy.
+- **Điểm thẻ Self:** tick đủ mọi ý là Good (Hard sau **Trả lời chậm khi quá**, mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->,
+  một phần là Hard, không ý nào là Again. Hãy bỏ tick nghiêm khắc: ý chỉ nói được một nửa là ý thiếu.
 - **Để nguyên danh sách, hoặc lật thẻ Quiz khi chưa trả lời** (Show Answer hoặc Space): không có
   gì được đo, và nút bạn bấm chấm thẻ.
 - **Auto Flip:** nó lật thẻ khi bạn còn đang nghĩ, và chấm Good cho thẻ Self trước khi bạn tick.

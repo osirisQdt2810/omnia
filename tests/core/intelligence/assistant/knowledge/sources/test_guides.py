@@ -94,6 +94,17 @@ class TestPassages:
             "See [Grading Status](../grading-status/README.md)."
         )
 
+    def test_a_hidden_note_is_not_indexed(self):
+        text = (
+            "# Typing\n\n## How to use\n\n"
+            "**Pass mark** (70% by default)<!-- setting: typed_accuracy.threshold --> grades.\n"
+        )
+        document = GuideDocument("t/README.md", None, {"en": text})  # type: ignore[arg-type]
+
+        [passage] = GuideSource.cut(document, kind="guide", key="t")
+
+        assert passage.text == "**Pass mark** (70% by default) grades."
+
     def test_a_sample_guides_link_to_a_glossary_term_is_read_as_its_words(self):
         text = (
             "# Vocabulary\n\n## How to use\n\n"

@@ -11,12 +11,17 @@
           "back": "{{FrontSide}}<hr id=answer>{{Word}}"
         },
         {
+          "name": "Word → Meaning",
+          "front": "<div class=prompt>{{Word}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Meaning}}"
+        },
+        {
           "name": "Synonym",
-          "front": "<div class=prompt>{{Word}}: a word that means the same?</div>",
+          "front": "<div class=prompt>{{Word}}: a word that means the same?</div><div class=meaning>{{Meaning}}</div>",
           "back": "{{FrontSide}}<hr id=answer>{{Synonym}}"
         }
       ],
-      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }\n.meaning { font-size: 16px; color: #666; }"
     },
     {
       "name": "Vocab (one card)",
@@ -40,7 +45,9 @@
     {"key": "resilient_known", "note_type": "Vocab (one card)", "fields": {"Word": "resilient", "Meaning": "able to recover quickly after something difficult"}, "memory": {"stability": 40, "recall": 0.95}},
     {"key": "curious_b", "note_type": "Vocab (one card)", "fields": {"Word": "curious", "Meaning": "wanting to know or learn about something"}, "suspended": true},
     {"key": "fragile_b", "note_type": "Vocab (one card)", "fields": {"Word": "fragile", "Meaning": "easily broken or damaged"}, "suspended": true},
-    {"key": "stubborn_b", "note_type": "Vocab (one card)", "fields": {"Word": "stubborn", "Meaning": "refusing to change your mind"}, "suspended": true}
+    {"key": "stubborn_b", "note_type": "Vocab (one card)", "fields": {"Word": "stubborn", "Meaning": "refusing to change your mind"}, "suspended": true},
+    {"key": "resilient_core", "note_type": "Vocab", "fields": {"Word": "resilient", "Meaning": "able to recover quickly after something difficult", "Synonym": "tough"}, "templates": ["Word → Meaning"]},
+    {"key": "resilient_relation", "note_type": "Vocab", "fields": {"Word": "resilient", "Meaning": "able to recover quickly after something difficult", "Synonym": "tough"}, "memory": {"stability": 40, "recall": 0.95}, "templates": ["Synonym"]}
   ],
   "enable": ["word_mastery"],
   "config": {
@@ -49,9 +56,10 @@
         "Vocab": {
           "enabled": true,
           "truth_templates": ["Meaning → Word"],
-          "core_templates": ["Meaning → Word"],
+          "core_templates": ["Meaning → Word", "Word → Meaning"],
           "relation_templates": ["Synonym"],
-          "answer_field": "Word"
+          "answer_field": "Word",
+          "overlay_templates": {"Meaning → Word": true, "Word → Meaning": false, "Synonym": false}
         },
         "Vocab (one card)": {
           "enabled": true,
@@ -78,6 +86,8 @@
     {"id": "06-cued", "surface": "reviewer", "cards": ["resilient_break", "curious_b", "fragile_b", "stubborn_b"],
      "steps": [{"do": "wait_for", "js": "!!document.querySelector('.omw-ov__cue')"}, {"do": "wait", "ms": 300}]},
     {"id": "07-produce", "surface": "reviewer", "cards": ["resilient_known", "curious_b", "fragile_b", "stubborn_b"],
-     "steps": [{"do": "wait_for", "js": "!!document.querySelector('.omw-ov__input')"}, {"do": "wait", "ms": 300}]}
+     "steps": [{"do": "wait_for", "js": "!!document.querySelector('.omw-ov__input')"}, {"do": "wait", "ms": 300}]},
+    {"id": "08-core", "surface": "reviewer", "cards": ["resilient_core"], "steps": [{"do": "show_answer"}, {"do": "wait", "ms": 500}]},
+    {"id": "09-relation", "surface": "reviewer", "cards": ["resilient_relation"], "steps": [{"do": "show_answer"}, {"do": "wait", "ms": 500}]}
   ]
 }
