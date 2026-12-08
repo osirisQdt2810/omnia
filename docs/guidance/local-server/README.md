@@ -6,6 +6,7 @@ Use models on a machine you run instead of a paid service.
 
 - To Omnia, such a server is an endpoint: an address, a key, and the models it serves.
 - The easiest one is omnia-infer on this computer: see [omnia-infer](../ai-settings/omnia-infer.md).
+  Its downloaded model weights are kept in the add-on's `user_files/models` folder.
 - Any server that speaks the OpenAI API works too: Ollama, LM Studio, llama.cpp's server, vLLM.
 
 You connect to a server someone gave you an address and a key for.

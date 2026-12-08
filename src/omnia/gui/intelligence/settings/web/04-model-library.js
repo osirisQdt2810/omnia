@@ -2,10 +2,12 @@
    * AI settings page — the model list part of the page IIFE (after 04-omnia-infer).
    * Native runtimes → Models (§5.5): every model this computer's omnia-infer can run, one kind
    * at a time (a tab per kind), one card per family with a size control when it has several
-   * sizes. The size shown has a CPU / GPU chip per mode this machine has, its runtime's state
-   * (Prepare, progress, Cancel, Retry, Update, Remove) and its weights' state (they download
-   * when the model is picked in 🔑 Keys). The words are Python's (ModelLibraryView); this part
-   * only draws them, swaps a card's size, and sends the clicks.
+   * sizes. A runtime is its engine's, shared by every size, so the FAMILY has the runtime's
+   * state and its actions, once per mode (Prepare, progress, Cancel, Retry, Update, Remove the
+   * runtime); the size shown has its CPU / GPU chips and its weights' state (they download when
+   * the model is picked in 🔑 Keys), with Remove the weights. A mode whose sizes do not share a
+   * runtime keeps its own state and actions on each size. The words are Python's
+   * (ModelLibraryView); this part only draws them, swaps a card's size, and sends the clicks.
    */
 
   // --- the model list ------------------------------------------------------------------
@@ -24,6 +26,11 @@
   // The size picked on each family's card, by its key, for as long as the page is open (a
   // card opens on the size the payload names until one is picked).
   let mlibSizes = {};
+  // Whether the last page drawn had a job running, and whether a click here started one
+  // since: once a page has none, the omnia-infer cards in 🔑 Keys read their servers again
+  // (what they offer to pick follows what was just prepared or removed).
+  let mlibWasBusy = false;
+  let mlibActed = false;
 
   /** @return {!Object} {kind} as last chosen ("": the first kind listed). */
   function mlibReadFilters() {
@@ -127,6 +134,11 @@
       mlibLast = res;
       mlibEl.appendChild(mlibList(res, false));
     }
+    if ((mlibWasBusy || mlibActed) && !res.busy) {
+      mlibActed = false;
+      endpointModelsChanged();
+    }
+    mlibWasBusy = !!res.busy;
     if (res.busy) {
       mlibAskAgain();
     }
@@ -370,10 +382,11 @@
   }
 
   /**
-   * One family's card: the size picked (else the payload's default) drawn as a row, with the
-   * family's size control under its name when it has several sizes.
-   * @param {!Object} family A ModelFamily payload {key, title, variants: [{id, size_label,
-   *     row}], default}.
+   * One family's card: the size picked (else the payload's default) drawn as a row with the
+   * family's runtime (and the size's own, in a mode the sizes do not share), and the family's
+   * size control under its name when it has several sizes.
+   * @param {!Object} family A ModelFamily payload {key, title, runtime, variants: [{id,
+   *     size_label, row, runtime}], default}.
    * @param {boolean} frozen Read-only.
    * @return {!HTMLElement}
    */
@@ -383,7 +396,8 @@
       return variants.filter(function (v) { return v.id === id; })[0];
     };
     const chosen = byId(mlibSizes[family.key]) || byId(family.default) || variants[0];
-    const card = mlibRow(chosen.row, frozen, family.title);
+    const runtimes = [family.runtime, chosen.runtime].filter(function (rt) { return !!rt; });
+    const card = mlibRow(chosen.row, runtimes, frozen, family.title);
     card.dataset.family = family.key;
     if (variants.length > 1) {
       const top = card.querySelector(".sn-mlib-top");
@@ -400,8 +414,9 @@
   }
 
   /**
-   * A family's sizes as a segmented control (a radio group): the size shown is raised, and a
-   * dot marks each prepared size. A click, or an arrow key, shows that size's details.
+   * A family's sizes as a segmented control (a radio group): the size shown is raised. A click,
+   * or an arrow key, shows that size's details (its weights); the runtime is the family's, so
+   * no size is marked prepared.
    * @param {!Object} family A ModelFamily payload.
    * @param {!Object} chosen The variant shown.
    * @param {function(string)} pick Shows the variant of this id.
@@ -415,24 +430,13 @@
     const buttons = [];
     family.variants.forEach(function (variant, index) {
       const on = variant === chosen;
-      const ready = !!variant.row.prepared;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "sn-mlib-size-btn" + (on ? " sn-mlib-size-on" : "") +
-        (ready ? " sn-mlib-size-ready" : "");
+      btn.className = "sn-mlib-size-btn" + (on ? " sn-mlib-size-on" : "");
       btn.dataset.model = variant.id;
       btn.setAttribute("role", "radio");
       btn.setAttribute("aria-checked", on ? "true" : "false");
       btn.tabIndex = on ? 0 : -1;
-      if (ready) {
-        const dot = document.createElement("span");
-        dot.className = "sn-mlib-size-dot";
-        dot.setAttribute("aria-hidden", "true");
-        btn.appendChild(dot);
-        btn.title = t("Prepared", "Đã chuẩn bị");
-        btn.setAttribute("aria-label", t("{size}, prepared", "{size}, đã chuẩn bị",
-          {size: variant.size_label}));
-      }
       const label = document.createElement("span");
       label.textContent = variant.size_label;
       btn.appendChild(label);
@@ -450,18 +454,20 @@
   }
 
   /**
-   * One model: name, size, chips; licence and language; the runtime's and the weights' lines;
-   * and what may be done now.
-   * @param {!Object} row A LibraryRow payload.
+   * One model: name, size, chips; licence and language; each runtime's line, the weights'
+   * line; and what may be done now.
+   * @param {!Object} row A LibraryRow size payload.
+   * @param {!Array<!Object>} runtimes LibraryRow runtime payloads: the family's, then the
+   *     size's own (a mode its sizes do not share).
    * @param {boolean} frozen Read-only.
    * @param {string=} title The card's name (its family's), else the model's own.
    * @return {!HTMLElement}
    */
-  function mlibRow(row, frozen, title) {
+  function mlibRow(row, runtimes, frozen, title) {
     const el = document.createElement("div");
     el.className = "sn-native-row sn-mlib-row" + (row.blocked ? " sn-mlib-blocked" : "");
     el.dataset.model = row.id;
-    el.dataset.state = row.state;
+    el.dataset.state = runtimes.length ? runtimes[0].state : "";
     const main = document.createElement("div");
     main.className = "sn-native-main sn-mlib-main";
 
@@ -486,12 +492,15 @@
 
     const facts = [row.language, row.licence].filter(function (x) { return !!x; });
     if (facts.length) { main.appendChild(mlibLine(facts.join(" · "), "sn-mlib-facts")); }
-    const status = mlibLine(row.status, "sn-mlib-status" +
-      (row.state === "failed" ? " sn-err" : row.state === "prepared" ? " sn-native-ok" : ""));
-    main.appendChild(status);
+    runtimes.forEach(function (rt) {
+      main.appendChild(mlibLine(rt.status, "sn-mlib-status" +
+        (rt.state === "failed" ? " sn-err" : rt.state === "prepared" ? " sn-native-ok" : "")));
+    });
     main.appendChild(mlibLine(row.weights_line, "sn-mlib-weights"));
-    if (row.job) { main.appendChild(mlibJob(row)); }
-    if (!frozen) { main.appendChild(mlibActions(row)); }
+    runtimes.forEach(function (rt) {
+      if (rt.job) { main.appendChild(mlibJob(rt)); }
+    });
+    if (!frozen) { main.appendChild(mlibActions(row, runtimes, title || row.name)); }
     el.appendChild(main);
     return el;
   }
@@ -521,7 +530,7 @@
 
   /**
    * The running job's bar and Cancel.
-   * @param {!Object} row A LibraryRow payload with a job.
+   * @param {!Object} row A LibraryRow runtime payload with a job.
    * @return {!HTMLElement}
    */
   function mlibJob(row) {
@@ -551,46 +560,60 @@
   }
 
   /**
-   * Prepare ▾ (the main mode, and a menu of every mode with its size), Update, Retry with
-   * Show log, and ⋯ (Remove the weights, a mode, or everything).
-   * @param {!Object} row A LibraryRow payload.
+   * Each runtime's Prepare ▾ (the main mode, and a menu of every mode with its size), Update
+   * and Retry with Show log; then ⋯: Remove each prepared runtime, and the size's weights.
+   * @param {!Object} row A LibraryRow size payload.
+   * @param {!Array<!Object>} runtimes LibraryRow runtime payloads (see mlibRow).
+   * @param {string} name What the card is called (the family's name), for the questions.
    * @return {!HTMLElement}
    */
-  function mlibActions(row) {
+  function mlibActions(row, runtimes, name) {
     const bar = document.createElement("div");
     bar.className = "sn-oinf-actions sn-mlib-actions";
-    if (row.prepare && row.prepare.length) {
-      bar.appendChild(mlibButton(row.prepare[0].label, "sn-btn-primary sn-mlib-prepare", function () {
-        mlibSend("prepare_model", {model: row.id, modes: row.prepare[0].modes});
-      }));
-      if (row.prepare.length > 1) {
-        bar.appendChild(mlibMenu(row.id, "prepare", "▾", t("Prepare for…", "Chuẩn bị cho…"),
-          row.prepare.slice(1).map(function (option) {
-            return [option.label, function () {
-              mlibSend("prepare_model", {model: row.id, modes: option.modes});
-            }];
-          })));
+    const removals = [];
+    runtimes.forEach(function (rt) {
+      const prepare = function (modes) {
+        mlibSend("prepare_model", {model: rt.model, modes: modes});
+      };
+      if (rt.prepare && rt.prepare.length) {
+        bar.appendChild(mlibButton(rt.prepare[0].label, "sn-btn-primary sn-mlib-prepare", function () {
+          prepare(rt.prepare[0].modes);
+        }));
+        if (rt.prepare.length > 1) {
+          bar.appendChild(mlibMenu(rt.model + "/" + (rt.modes || []).join(","), "prepare", "▾",
+            t("Prepare for…", "Chuẩn bị cho…"),
+            rt.prepare.slice(1).map(function (option) {
+              return [option.label, function () { prepare(option.modes); }];
+            })));
+        }
       }
+      if (rt.update) {
+        bar.appendChild(mlibButton(rt.update.label, "sn-mlib-update", function () {
+          prepare(rt.update.modes);
+        }));
+      }
+      if (rt.retry) {
+        bar.appendChild(mlibButton(rt.retry.label, "sn-mlib-retry-row", function () {
+          prepare(rt.retry.modes);
+        }));
+        bar.appendChild(mlibLogButton());
+      }
+      (rt.remove || []).forEach(function (option) {
+        removals.push([option, rt.model, rt.in_use]);
+      });
+    });
+    if (row.remove_weights) {
+      removals.push([row.remove_weights, row.id, row.in_use]);
     }
-    if (row.update) {
-      bar.appendChild(mlibButton(row.update.label, "sn-mlib-update", function () {
-        mlibSend("prepare_model", {model: row.id, modes: row.update.modes});
-      }));
-    }
-    if (row.retry) {
-      bar.appendChild(mlibButton(row.retry.label, "sn-mlib-retry-row", function () {
-        mlibSend("prepare_model", {model: row.id, modes: row.retry.modes});
-      }));
-      bar.appendChild(mlibLogButton());
-    }
-    if (row.remove && row.remove.length) {
+    if (removals.length) {
       bar.appendChild(mlibMenu(row.id, "remove", "⋯", t("More", "Thêm"),
-        row.remove.map(function (option) {
+        removals.map(function (entry) {
+          const option = entry[0];
           return [option.label, function () {
-            if (!window.confirm(mlibRemoveQuestion(row, option))) {
+            if (!window.confirm(mlibRemoveQuestion(name, option, entry[2]))) {
               return;
             }
-            mlibSend("remove_model", {model: row.id, mode: option.mode, part: option.part});
+            mlibSend("remove_model", {model: entry[1], mode: option.mode, part: option.part});
           }];
         })));
     }
@@ -598,14 +621,19 @@
   }
 
   /**
-   * What to ask before a removal: what goes, and whether it is in use now.
-   * @param {!Object} row A LibraryRow payload.
-   * @param {!Object} option {mode, part, label}.
+   * What to ask before a removal: what goes, who else it touches (a runtime is shared), and
+   * whether it is in use now.
+   * @param {string} name What the card is called.
+   * @param {!Object} option {mode, part, label, note?}.
+   * @param {boolean} inUse Whether the server serves what it removes now.
    * @return {string}
    */
-  function mlibRemoveQuestion(row, option) {
-    let question = t("{action}: {model}?", "{action}: {model}?", {action: option.label, model: row.name});
-    if (row.in_use) {
+  function mlibRemoveQuestion(name, option, inUse) {
+    let question = t("{action}: {model}?", "{action}: {model}?", {action: option.label, model: name});
+    if (option.note) {
+      question += "\n\n" + option.note;
+    }
+    if (inUse) {
       question += "\n\n" + t(
         "omnia-infer serves it now: what uses it on this computer stops working until you pick it again in 🔑 Keys.",
         "omnia-infer đang phục vụ nó: những gì dùng nó trên máy tính này sẽ ngừng chạy cho đến khi bạn chọn lại nó trong 🔑 Key.");
@@ -682,5 +710,6 @@
    */
   function mlibSend(op, data) {
     data.kind = mlibFilters.kind;
+    mlibActed = true;
     send(op, data, null);
   }

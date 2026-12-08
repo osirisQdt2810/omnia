@@ -20,6 +20,7 @@ import pytest
 
 from omnia.core.intelligence.providers import ProviderError
 from omnia.core.intelligence.providers.llm.base import PromptParts
+from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice
 from omnia.core.system.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.plugins.intelligence.smart_notes.config import (
     SmartNotesFieldConfig,
@@ -153,6 +154,10 @@ class _StubHub:
     def tts_speed(self):
         """The central pace every field falls back to; 1.0 is the voice's own."""
         return 1.0
+
+    def sound_choice(self):
+        # Smart Notes' Sound row on Auto-detect, as before the row existed.
+        return AIChoice(AUTO_VOICES)
 
     def resolve_auto_voice(self, lang: str, *, reason: str = ""):
         return ("fake", "en-voice")

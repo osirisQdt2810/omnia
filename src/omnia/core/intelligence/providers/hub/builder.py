@@ -26,7 +26,7 @@ from omnia.core.intelligence.providers.hub.usage import (
     default_recorder,
 )
 from omnia.core.intelligence.providers.llm import LLMProvider, create_llm_provider
-from omnia.core.intelligence.providers.presets import AIChoice, AIPreset
+from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice, AIPreset
 from omnia.core.intelligence.providers.stt import STTProvider, create_stt_provider
 from omnia.core.intelligence.providers.tts import TTSProvider, create_tts_provider
 from omnia.core.intelligence.providers.tts import speed as tts_speed_module
@@ -123,6 +123,22 @@ class ProviderHub:
         """
         return self._preset().choice(kind)
 
+    def sound_choice(self) -> AIChoice:
+        """What a sound left to this hub's plugin speaks with: its sound (``tts``) choice.
+
+        :data:`~omnia.core.intelligence.providers.presets.AUTO_VOICES` (each text in the voice
+        ``[tts.auto_voices]`` maps its language to) only while that map gives a language a
+        voice: with none, Omnia's default, as the plugin's Model section shows it. Omnia's
+        default on an unscoped hub.
+        """
+        choice = self.preset_choice("tts")
+        if choice.provider == AUTO_VOICES:
+            settings = self._configs.tts_settings
+            mapping = settings.auto_voices if settings is not None else {}
+            if not AutoVoiceMap(mapping).languages():
+                return AIChoice()
+        return choice
+
     def _request(self, kind: str, provider: str, model: str) -> AIChoice:
         """What to build for a ``kind`` call: the caller's pin as a pair, else the preset."""
         return self._preset().request(kind, provider, model)
@@ -206,7 +222,9 @@ class ProviderHub:
 
         return self._cache.get_or_build("llm", self._configs.llm_settings, key, build)
 
-    def tts(self, *, provider: str = "", voice: str = "") -> TTSProvider:
+    def tts(
+        self, *, provider: str = "", voice: str = "", model: str = "", mode: str = ""
+    ) -> TTSProvider:
         """Build a TTS provider, optionally pinned to a different ``provider``.
 
         Empty ``provider`` builds the configured active provider; a named one builds that
@@ -226,21 +244,33 @@ class ProviderHub:
 
         Args:
             provider: Override the active provider name (empty = the configured one).
+            voice: The voice the caller will speak with (see above).
+            model: The voice model an endpoint of the learner's own speaks with (a sound
+                choice's, ADR-034); empty = the one its card names.
+            mode: Where that endpoint runs ``model`` (``cpu`` / ``gpu``, ADR-067); empty = the
+                card's, else the server's own choice.
         """
 
         # Keyed on the provider name alone: unlike llm(), a TTS provider carries no per-rule
         # model/voice on the instance (the voice is a per-call argument), so one instance serves
         # every rule that names that provider — except a deleted 0.5 engine, whose voice picks
-        # the model it is translated to.
+        # the model it is translated to, and a sound choice that names an endpoint's model.
         name = provider or self._configs.active_tts_name()
         legacy = self._configs.is_legacy_tts(name)
 
         def build() -> TTSProvider:
             config = self._configs.tts_config(name, voice=voice if legacy else "")
+            if model:
+                config["model"] = model
+                if mode:
+                    config["mode"] = mode
             built = create_tts_provider(config, self._http)
             return RecordingTTSProvider(built, self._recorder)
 
         key = f"{name}:{voice}" if legacy else name
+        if model:
+            # Another model of the same endpoint: an instance of its own.
+            key = f"{key}|{model}|{mode}"
         return self._cache.get_or_build("tts", self._configs.tts_settings, key, build)
 
     def stt(self, *, provider: str = "", model: str = "") -> STTProvider:

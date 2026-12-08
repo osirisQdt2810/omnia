@@ -167,7 +167,9 @@ class InferAdmin:
     def catalog(self, config: Mapping[str, Any]) -> ServerCapabilities:
         """What the endpoint offers to pick (its prepared models), and whether this key may.
 
-        The key's scope is read with a request only an admin key may make (the library's
+        The whole listing is read, not ``?prepared=true``: that filter drops a runtime with an
+        update out, which still serves (``ServerCapabilities`` keeps what can be picked). The
+        key's scope is read with a request only an admin key may make (the library's
         diagnostics, which nothing reads): refused ``forbidden``, the key may only use the
         server, and the same listing is asked again without it.
         """
@@ -177,12 +179,12 @@ class InferAdmin:
 
         machine = self.machine(config)
         try:
-            listing = self.models(config, prepared=True, diagnostics=True)
+            listing = self.models(config, diagnostics=True)
             can_setup = True
         except InferRefusedError as exc:
             if exc.code != "forbidden":
                 raise
-            listing = self.models(config, prepared=True)
+            listing = self.models(config)
             can_setup = False
         return ServerCapabilities.read(
             machine, listing, self.selection(config), can_setup=can_setup

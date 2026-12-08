@@ -15,11 +15,12 @@ written back to notes + media on the main thread. The pure logic lives in the ``
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, Optional
 
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.providers.presets import AINeed
+from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice, AINeed
 from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -128,8 +129,9 @@ class SmartNotesPlugin(FeaturePlugin):
     order = 50
     config_model = SmartNotesSettings
     # What a field left on "(inherit)" reaches, chosen in its page's Model section
-    # (ADR-034). A field that pins its own provider keeps it. Sound has no entry: an inherited
-    # voice is the per-language Auto-detect map.
+    # (ADR-034). A field that pins its own provider keeps it. A sound field left on "(inherit)"
+    # with no voice of its own speaks with the Sound choice, which may be the per-language
+    # Auto-detect map (and is, until the learner picks: :meth:`legacy_ai_choices`).
     ai_needs = (
         AINeed(
             "text",
@@ -147,7 +149,25 @@ class SmartNotesPlugin(FeaturePlugin):
                 "Vẽ các field hình ảnh để ở “(kế thừa)”.",
             ),
         ),
+        AINeed(
+            "tts",
+            Text(
+                "Speaks the sound fields left on “(inherit)” with no voice of their own.",
+                "Đọc các field âm thanh để ở “(kế thừa)” và không có giọng riêng.",
+            ),
+        ),
     )
+
+    @classmethod
+    def legacy_ai_choices(
+        cls, section: Mapping[str, Any], active: Mapping[str, str]
+    ) -> dict[str, AIChoice]:
+        """Sound: Auto-detect, what a sound field on "(inherit)" spoke with before it had a choice.
+
+        Translated on read, never written (ADR-024): a Sound choice the learner stores, Omnia's
+        default included, outranks it.
+        """
+        return {"tts": AIChoice(AUTO_VOICES)}
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None

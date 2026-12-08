@@ -15,7 +15,10 @@ ONE folder, so this script *assembles* that folder by:
   subdirs) as REAL directories in the target, only if absent (never clobbering user data on
   re-run); and
 * seeding the secrets README into ``user_files/config/.secrets`` if missing (live ``*.toml``
-  are NEVER seeded — the add-on writes them under ``user_files/config`` on first run); and
+  are NEVER seeded — the add-on writes them under ``user_files/config`` on first run);
+* linking ``user_files/models`` (where the managed omnia-infer keeps downloaded weights) to the
+  repo's git-ignored ``models/``, so a dev machine's checkpoints sit in the repo (not with
+  ``--copy``); and
 * writing the Assistant's knowledge bundle (``knowledge/subrepos.json.gz``, the companion
   repositories' source from ``3rdparty/``; ADR-069) as a real file, fresh on every run: a
   snapshot of the submodules as they are now.
@@ -76,6 +79,9 @@ class AddonInstaller:
             "samples": repo_root / "docs" / "samples",
             "guidance": repo_root / "docs" / "guidance",
         }
+        #: Where a dev machine's downloaded model weights live: ``user_files/models`` links
+        #: here (:meth:`link_models`). Git-ignored.
+        self.models_dir = repo_root / "models"
 
     def install(self, copy: bool = False, target: Optional[Path] = None) -> Path:
         """Assemble the add-on into ``target`` (default ``addons21/omnia``); return the target.
@@ -121,6 +127,10 @@ class AddonInstaller:
             (target / name).mkdir(parents=True, exist_ok=True)
 
         self.seed_runtime(target)
+        if not copy:
+            note = self.link_models(target)
+            if note:
+                fallbacks.append(note)
         if KnowledgeBundle(self._repo_root).write(target / "knowledge") is None:
             # No submodule checked out: an older bundle would describe code no longer there.
             (target / "knowledge" / KnowledgeBundle.FILE).unlink(missing_ok=True)
@@ -162,6 +172,49 @@ class AddonInstaller:
                 shutil.rmtree(item)
             elif item.exists():
                 item.unlink()
+
+    def link_models(self, target: Path) -> Optional[str]:
+        """Link ``user_files/models`` to the repo's ``models/`` (made if missing).
+
+        The managed omnia-infer keeps downloaded weights in ``user_files/models``
+        (``serve --models-dir``); on a dev machine they then sit in the repo, git-ignored, where
+        the maintainer controls the checkpoints. A REAL ``user_files/models`` from before has
+        its content moved into the repo's first, never deleted: an entry the repo already has
+        stays where it was, in that folder renamed ``models.kept`` beside the link.
+
+        Args:
+            target: The assembled add-on folder.
+
+        Returns:
+            The link's fallback note (see :meth:`FolderLinks.place`), or None.
+        """
+        repo_models = self.models_dir
+        repo_models.mkdir(parents=True, exist_ok=True)
+        link = target / "user_files" / "models"
+        if FolderLinks.is_link(link):
+            FolderLinks.remove(link)
+        elif link.is_dir():
+            for item in sorted(link.iterdir()):
+                if not (repo_models / item.name).exists():
+                    shutil.move(str(item), str(repo_models / item.name))
+            if any(link.iterdir()):
+                kept = self._free_name(link.with_name("models.kept"))
+                link.rename(kept)
+                print(
+                    f"WARNING: {kept} keeps what {repo_models} already had; compare and merge."
+                )
+            else:
+                link.rmdir()
+        return FolderLinks.place(repo_models, link, copy=False)
+
+    @staticmethod
+    def _free_name(path: Path) -> Path:
+        """``path``, or ``path-2``, ``path-3``… the first that does not exist yet."""
+        candidate, number = path, 1
+        while candidate.exists():
+            number += 1
+            candidate = path.with_name(f"{path.name}-{number}")
+        return candidate
 
     def seed_runtime(self, target: Path) -> None:
         """Seed the secrets README into the live secrets dir if missing.

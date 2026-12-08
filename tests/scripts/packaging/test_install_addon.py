@@ -150,7 +150,9 @@ def assembled(tmp_path, monkeypatch, real_symlinks, capsys) -> Path:
     """
     import omnia
 
-    target = AddonInstaller().install(target=tmp_path / "addons21" / "omnia")
+    installer = AddonInstaller()
+    installer.models_dir = tmp_path / "repo-models"  # never the real repo's models/
+    target = installer.install(target=tmp_path / "addons21" / "omnia")
     monkeypatch.setattr(omnia, "_ADDON_DIR", target)
     return target
 
@@ -192,3 +194,68 @@ class TestTheGuidesShipBesideThePackage:
         assert guidance == assembled / "guidance"
         assert (guidance / "README.md").is_file()
         assert (guidance / "typed-accuracy" / "README.md").is_file()
+
+
+@pytest.mark.usefixtures("real_symlinks")
+class TestTheWeightsLiveInTheRepo:
+    """A dev install's ``user_files/models`` (omnia-infer's ``--models-dir``) links to the
+    repo's git-ignored ``models/``: the checkpoints a dev machine downloads sit in the repo.
+    """
+
+    @staticmethod
+    def _installer(tmp_path) -> AddonInstaller:
+        installer = AddonInstaller()
+        installer.models_dir = tmp_path / "repo" / "models"
+        return installer
+
+    @staticmethod
+    def _addon(tmp_path) -> Path:
+        target = tmp_path / "addons21" / "omnia"
+        (target / "user_files").mkdir(parents=True)
+        return target
+
+    def test_it_links_to_the_repos_models_made_if_missing(self, tmp_path):
+        installer, target = self._installer(tmp_path), self._addon(tmp_path)
+
+        installer.link_models(target)
+
+        link = target / "user_files" / "models"
+        assert FolderLinks.is_link(link)
+        assert link.resolve() == installer.models_dir.resolve()
+        assert installer.models_dir.is_dir()
+
+    def test_a_rerun_links_it_again(self, tmp_path):
+        installer, target = self._installer(tmp_path), self._addon(tmp_path)
+        installer.link_models(target)
+        (installer.models_dir / "stt").mkdir()
+
+        installer.link_models(target)
+
+        assert (target / "user_files" / "models" / "stt").is_dir()
+
+    def test_a_real_folder_moves_its_weights_into_the_repo_first(self, tmp_path):
+        installer, target = self._installer(tmp_path), self._addon(tmp_path)
+        real = target / "user_files" / "models"
+        (real / "stt" / "whisper-base").mkdir(parents=True)
+        (real / "stt" / "whisper-base" / "model.bin").write_bytes(b"weights")
+
+        installer.link_models(target)
+
+        moved = installer.models_dir / "stt" / "whisper-base" / "model.bin"
+        assert moved.read_bytes() == b"weights"
+        assert FolderLinks.is_link(real)
+
+    def test_what_the_repo_already_has_is_kept_aside_never_deleted(self, tmp_path):
+        installer, target = self._installer(tmp_path), self._addon(tmp_path)
+        (installer.models_dir / "piper").mkdir(parents=True)
+        real = target / "user_files" / "models"
+        (real / "piper").mkdir(parents=True)
+        (real / "piper" / "voice.onnx").write_bytes(b"mine")
+        (real / "tts").mkdir()
+
+        installer.link_models(target)
+
+        kept = target / "user_files" / "models.kept" / "piper" / "voice.onnx"
+        assert kept.read_bytes() == b"mine"
+        assert (installer.models_dir / "tts").is_dir()
+        assert FolderLinks.is_link(real)

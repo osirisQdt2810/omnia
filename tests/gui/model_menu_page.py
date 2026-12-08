@@ -7,7 +7,8 @@ scripts:
 
 * ``menuShown(node)``: what each menu button under ``node`` says, in order;
 * ``menuPick(node, path)``: open the (first) menu under ``node`` and click ``path``'s entries;
-* ``menuEntry(node, words)``: the open entry named ``words`` under ``node``, or undefined.
+* ``menuEntry(node, words)``: the open menu's entry named ``words``, or undefined (the open
+  levels are drawn in a layer on ``<body>``, not under ``node``; one menu is open at a time).
 """
 
 from __future__ import annotations
@@ -17,7 +18,10 @@ function menuShown(node) {
   return node.querySelectorAll(".omnia-mm-value").map(function (v) { return v.textContent; });
 }
 function menuEntry(node, words) {
-  return node.querySelectorAll(".omnia-mm-item").filter(function (item) {
+  const layer = document.body.children.filter(function (n) {
+    return n.classList.contains("omnia-mm-layer");
+  })[0];
+  return (layer ? layer.querySelectorAll(".omnia-mm-item") : []).filter(function (item) {
     return item.querySelector(".omnia-mm-name").textContent === words;
   })[0];
 }

@@ -50,10 +50,14 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: ``GpuInfo`` (``eligible``, ``eligibility``), so nothing Omnia sends or reads changes.
 #: **0.7.3** names each model's ``family`` and ``size_label`` in ``/admin/models`` (two
 #: defaulted fields on ``LibraryModel``): Native runtimes → Models draws a family as one card
-#: with a size control. An older server's models read as families of their own.
-VERSION = "0.7.4"
+#: with a size control. An older server's models read as families of their own. **0.7.4** names
+#: the sentence-embedding model "MiniLM". **0.7.5** makes a model's runtime its ENGINE's: every
+#: size of a family on one engine is prepared (and removed) together, which the Models page's
+#: family card acts on once per mode; and ``serve --models-dir`` keeps downloaded weights outside
+#: the home (the add-on's ``user_files/models``). The client gains no field.
+VERSION = "0.7.5"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "d772a330b5b3dbbcb14684135828858c4957fa45cf68fd93257f2650bfd3f0e5"
+_SHA256 = "ab769e384c1177ea23e8fee3c3695cbfae45f5e124cdbd304e5e49da6c9c5198"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
@@ -94,6 +98,11 @@ SPEC = VenvSpec(
         "{host}",
         "--port",
         "{port}",
+        # Downloaded weights live in the add-on's user_files/models (``OmniaInferRuntime``
+        # fills it): outside the runtime's own folder, so an Update or an uninstall of the
+        # runtime keeps them, and AnkiWeb updates never touch user_files.
+        "--models-dir",
+        "{models}",
         # Ends the gateway, its engines first, when Anki's end of the stdin pipe closes —
         # however Anki ended. The pipe is the one `SubprocessRunner.popen` holds open.
         "--exit-with-stdin",

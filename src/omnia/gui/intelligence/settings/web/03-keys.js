@@ -453,13 +453,19 @@
   /**
    * The learner opened one of a card's model lists: the endpoint is asked for them again, not
    * while a list is on its way nor sooner than MODELS_GAP after the last ask. A row showing an
-   * omnia-infer's catalog follows the server instead (04-omnia-infer.js).
+   * omnia-infer's catalog asks that server again what it offers instead, keeping the card's
+   * unsaved picks (refreshEndpointCapabilities, 04-omnia-infer.js).
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} select The list opened.
    */
   function modelListOpened(provider, select) {
     const el = endpointCard(provider);
-    if (!el || select._catalog || Date.now() - (modelsAskedAt[provider] || 0) < MODELS_GAP) {
+    if (el && select._catalog) {
+      // An omnia-infer's own rows: its server is asked again what it offers.
+      refreshEndpointCapabilities(provider, el);
+      return;
+    }
+    if (!el || Date.now() - (modelsAskedAt[provider] || 0) < MODELS_GAP) {
       return;
     }
     loadEndpointModels(provider, el);

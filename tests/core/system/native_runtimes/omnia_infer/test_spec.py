@@ -1,4 +1,4 @@
-"""omnia-infer's declaration: the v0.7.3 pin and the serve command the manager can fill."""
+"""omnia-infer's declaration: the v0.7.5 pin and the serve command the manager can fill."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from omnia.core.system.native_runtimes.venvs import VenvManager
 
 
 class TestThePin:
-    def test_it_is_omnia_infer_074_with_no_extra_and_a_digest(self):
-        assert VERSION == "0.7.4"
+    def test_it_is_omnia_infer_075_with_no_extra_and_a_digest(self):
+        assert VERSION == "0.7.5"
         assert PACKAGE.startswith("omnia-infer @ https://github.com/")
         assert "[stt]" not in PACKAGE
-        assert "/omnia-infer/archive/v0.7.4.zip#sha256=d772a330" in PACKAGE
+        assert "/omnia-infer/archive/v0.7.5.zip#sha256=ab769e38" in PACKAGE
 
 
 class TestTheServeCommand:
@@ -24,10 +24,13 @@ class TestTheServeCommand:
                 "{home}": "home",
                 "{host}": "127.0.0.1",
                 "{port}": "8771",
+                # The runtime's own extra (OmniaInferRuntime): the add-on's user_files/models.
+                "{models}": "weights",
             },
         )
 
         assert filled[:4] == ["py", "-m", "omnia_infer", "serve"]
+        assert filled[filled.index("--models-dir") + 1] == "weights"
 
     def test_the_home_carries_the_mode_and_stdin_ends_it(self):
         assert "--mode" not in SPEC.server_argv
