@@ -161,23 +161,11 @@ class TestAnswerSide:
         report = GradingReport(ANSWER, (_FLIP, _OVERDUE), preview=preview)
         assert report.headline() == "→ Hard by Overdue Guard"
 
-    def test_a_measured_grade_and_the_rule_that_stepped_aside(self):
-        preview = EaseDecision(
-            1,
-            3,
-            3,
-            (EaseStep("typed_accuracy", 3, 3, True),),
-            yielded=("overdue_guard",),
-        )
+    def test_a_measured_grade_decides_the_verdict(self):
+        preview = EaseDecision(1, 3, 3, (EaseStep("typed_accuracy", 3, 3, True),))
         report = GradingReport(ANSWER, (_TYPING, _OVERDUE), preview=preview)
         payload = report.payload(position="top_right", compact=False)
         assert payload["headline"] == "→ Good by Typing Accuracy"
-        guard = payload["graders"][1]
-        assert (guard["state"], guard["applies"]) == (
-            "steps aside: measured grade",
-            False,
-        )
-        assert guard["tip"] == "Not acting on this card."
 
     def test_a_feature_pressing_for_you_is_credited(self):
         report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))

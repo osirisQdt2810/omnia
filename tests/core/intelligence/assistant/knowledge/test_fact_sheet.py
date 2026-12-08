@@ -68,9 +68,9 @@ class TestStatic:
 class TestLive:
     def test_the_switches_and_the_grader_order_are_said(self):
         graders = (
-            GraderSlot("typed_accuracy", 10, True, False),
-            GraderSlot("overdue_guard", 20, True, True),
-            GraderSlot("auto_flip", 90, False, False),
+            GraderSlot("typed_accuracy", 10, True),
+            GraderSlot("overdue_guard", 20, True),
+            GraderSlot("auto_flip", 90, False),
         )
         live = LiveFacts(
             enabled={"auto_flip": True, "smart_notes": False}, graders=graders
@@ -83,7 +83,7 @@ class TestLive:
         order = text.split("Graders running now, first decides first: ")[1]
         assert order.index("typed_accuracy") < order.index("overdue_guard")
         assert order.index("overdue_guard") < order.index("auto_flip")
-        assert "skipped once an earlier grader measured" in order
+        assert "overdue_guard (rewrites the grade)" in order
         assert "auto_flip (only describes)" in order
 
     def test_no_grader_is_said_too(self):

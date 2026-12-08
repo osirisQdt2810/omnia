@@ -290,12 +290,6 @@ class TestMeasuredGradesOnALateCard:
         assert OverdueGuardSettings().force_again_after_days == 0
         assert ease.compute_ease(card, 3) == 2
 
-    def test_it_no_longer_yields_to_a_measurement(self):
-        _plugin, _ctx, ease = _enabled()
-
-        [slot] = ease.grader_order()
-        assert slot.yields_to_measured is False
-
     def test_a_card_on_time_keeps_any_grade(self, monkeypatch):
         card = _late(monkeypatch, late=0)
         _plugin, _ctx, ease = _enabled(measured=MeasuredEase(3, 0.5))

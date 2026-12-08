@@ -100,7 +100,7 @@ logger = get_logger()
 
 # After typed_accuracy (100): both MEASURE the answer, and a template that reports its own score
 # knows more about this card than a character diff does, so it has the last word. Before
-# overdue_guard (200), a rule of thumb that steps aside for any measured grade.
+# overdue_guard (200), a rule of thumb that weighs a measured grade's score.
 _PRIORITY = 110
 _EASE_AGAIN = 1
 _EASE_GOOD = 3

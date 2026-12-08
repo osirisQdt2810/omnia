@@ -6,7 +6,7 @@ graders, so code is indexed like the guides, in pieces a citation can name: ``pa
 
 * **Python**, read with :mod:`ast`: the module's docstring with its top-level constants; each
   top-level function; each class as its header, docstring, class attributes (a plugin's
-  ``priority``, ``yields_to_measured``) and method signatures; each method on its own as
+  ``priority``, ``name``) and method signatures; each method on its own as
   ``Class.method``.
 * **JavaScript**: cut where a function starts (``function name(``, ``const name = (…) =>``,
   ``name: function``, ``window.name = function``), at most four spaces in.
