@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-08 — One API key per endpoint card (PR #309; ADR-085)
+
+**What:** the "Admin key (optional)" field is gone; the card's API key is used for every call and its status line says what the server lets that key do (`can_manage`); a stored admin-only key is read as the API key.
+**Why:** the endpoint already knows a key's scope; a second field was redundant.
+**Files:** `core/intelligence/providers/hub/views/accounts.py`, `core/components/config/models.py`, `core/intelligence/providers/endpoints/model_listing.py`, `gui/intelligence/settings/controllers/installs/card.py`, `gui/intelligence/settings/web/05-installed-models.js`, `core/system/native_runtimes/omnia_infer/report/reasons.py`, `docs/guidance/{ai-settings,local-server}/`.
+**How to verify:** 🔑 Keys → an endpoint card shows one key and "This key can …"; Download/🗑 only with a managing key.
+**Notes / rollback:** the local-server 05-model-rows shot lacks its download-progress line (follow-up in the re-shoot PR).
+
+---
+
 ## 2026-12-08 — Overdue Guard: trust mark for measured grades, Hard cap instead of a faked lapse (PR #305; ADR-084)
 
 **What:** measured grades carry their score; on an overdue card a measured Good/Easy below the trust mark (default 100%) becomes Hard, never Again; Hard on an overdue card is capped to old interval × 1.2 (optional day ceiling) via Set due date ("N!"), keeping the review log's grade; Force Again is off by default (on → 7 days); Display Interval shows "1mo → 12d" / "→ Hard 12d"; Grading Status reports the real outcome; the settings grade path gains a Measured example; `yields_to_measured` removed; guide + glossary (old/new interval, late review bonus, trust mark, Hard cap, Force Again).
