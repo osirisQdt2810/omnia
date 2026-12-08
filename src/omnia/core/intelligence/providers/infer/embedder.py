@@ -1,7 +1,7 @@
 """``InferEmbedder``: sentence embeddings over an omnia-infer-compatible endpoint's ``/v1/embeddings``.
 
 Replaces the 0.5 local ``speech`` sidecar's embedder (§5.1: ``all-minilm-l6-v2`` now runs in
-omnia-infer). Implements the :class:`~omnia.core.intelligence.providers.embedding.Embedder` Protocol, built by
+omnia-infer). Implements the :class:`~omnia.core.intelligence.providers.base.Embedder` Protocol, built by
 :meth:`~omnia.core.intelligence.providers.hub.ProviderHub.embedder` from ``[embeddings]`` (ADR-071).
 """
 

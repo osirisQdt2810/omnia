@@ -36,7 +36,7 @@ from omnia.core.system.native_runtimes.wakers import RuntimeWaker, endpoint_wake
 
 if TYPE_CHECKING:
     from omnia.core.components.config.models import LLMSettings, TTSSettings
-    from omnia.core.intelligence.providers.embedding import Embedder
+    from omnia.core.intelligence.providers.base import Embedder
     from omnia.core.system.network.transport import HttpClient
 
 #: What a transcription through one of the user's endpoints is told when neither the endpoint
