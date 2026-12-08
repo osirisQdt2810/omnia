@@ -88,8 +88,11 @@ Thẻ truth của *resilient* có S = 32 ngày và R = 95%: cả từ cũng vậ
 Điều template của thẻ nên tập trung vào, từ trí nhớ yếu nhất tới mạnh nhất: **meaning** (định
 nghĩa), **usage** (từ trong một câu ví dụ) và **transfer** (câu hỏi khó hơn: ngữ cảnh mới, từ liên
 quan, tự dùng từ). Được tính lại mỗi lần thẻ hiện ra, từ
-[stability và retrievability](../glossary/README.vi.md#fsrs-stability-và-retrievability) của nó: transfer từ 21 ngày và 85%
-theo mặc định, usage từ 4 ngày và 80%, còn lại là meaning. Vì R giảm khi bạn nghỉ, thẻ tự lùi giai
+[stability và retrievability](../glossary/README.vi.md#fsrs-stability-và-retrievability) của nó: transfer từ
+**Giai đoạn transfer: stability tối thiểu** (mặc định 21 ngày)<!-- setting: word_mastery.transfer_stability_days --> và
+**Giai đoạn transfer: khả năng nhớ tối thiểu** (mặc định 85%)<!-- setting: word_mastery.transfer_retrievability -->, usage từ
+**Giai đoạn usage: stability tối thiểu** (mặc định 4 ngày)<!-- setting: word_mastery.usage_stability_days --> và
+**Giai đoạn usage: khả năng nhớ tối thiểu** (mặc định 80%)<!-- setting: word_mastery.usage_retrievability -->, còn lại là meaning. Vì R giảm khi bạn nghỉ, thẻ tự lùi giai
 đoạn, khác với quy tắc dựa vào [interval](../glossary/README.vi.md#interval). Memory Stages báo giai đoạn cho template
 ([window.omniaMastery](#windowomniamastery)); template quyết định hiện gì.
 
@@ -106,8 +109,8 @@ câu ví dụ (usage). Ba tháng sau R còn 69.6%: quay về định nghĩa.
 
 Một vùng đệm quanh các ngưỡng khả năng nhớ, để thẻ lơ lửng gần ngưỡng không đổi
 [giai đoạn](#giai-đoạn) qua lại cách ngày. Nó tính từ giai đoạn thẻ đã hiện lần cuối bạn trả lời
-nó: để lên, R phải đạt ngưỡng cộng biên độ; để giữ hoặc đi xuống lại, chỉ cần ngưỡng trừ biên độ.
-Đơn vị là điểm phần trăm: 3 điểm quanh ngưỡng 85% nghĩa là 88% và 82%, không phải 3% của 85%. Máy
+nó: để lên, R phải đạt ngưỡng cộng biên độ; để giữ hoặc đi xuống lại, chỉ cần ngưỡng trừ biên độ
+(**Biên độ đổi giai đoạn**, mặc định 3 điểm)<!-- setting: word_mastery.hysteresis_margin -->. Đơn vị là điểm phần trăm: 3 điểm quanh ngưỡng 85% nghĩa là 88% và 82%, không phải 3% của 85%. Máy
 sưởi có bộ điều nhiệt cũng vậy: sưởi tới 21 °C, và chỉ bật lại khi phòng xuống 19 °C.
 
 **Ví dụ**
@@ -122,8 +125,9 @@ xuống dưới 82%, 81 ngày sau lần ôn; không có biên độ, nó rơi xu
 Cách thẻ đang hiện được hỏi: **choice**, chọn đáp án trong vài phương án; **cued**, có gợi ý như chữ
 cái đầu hay một chỗ trống (rảnh tay: câu hỏi, một khoảng dừng, đáp án); **produce**, tự gõ hoặc tự
 nói ra, không gợi ý. Được chọn theo [retrievability](../glossary/README.vi.md#fsrs-stability-và-retrievability) của thẻ ngay
-lúc này, để câu hỏi đủ khó cho đáng trả lời mà không khó hơn: choice dưới 75% theo mặc định, cued
-tới 90%, produce từ 90%. Thẻ new, learning, relearning và thẻ quên hôm nay luôn được hỏi dạng
+lúc này, để câu hỏi đủ khó cho đáng trả lời mà không khó hơn: choice dưới
+**Hỏi có gợi ý từ khả năng nhớ** (mặc định 75%)<!-- setting: word_mastery.cued_from -->, cued tới
+**Tự nhớ ra từ khả năng nhớ** (mặc định 90%)<!-- setting: word_mastery.produce_from -->, produce từ mức đó. Thẻ new, learning, relearning và thẻ quên hôm nay luôn được hỏi dạng
 choice. [Khung hỏi đáp](#khung-hỏi-đáp), hoặc template của riêng bạn, vẽ câu hỏi.
 
 ![Câu hỏi với gợi ý "r________" và nút Xem đáp án](images/06-cued.vi.png)
@@ -186,7 +190,7 @@ bị quên khi thẻ tiếp theo hiện ra.
 
 **Ví dụ**
 
-Đúng hết → Good (Hard khi chậm hơn **Trả lời chậm khi quá**, 60 giây), đúng một phần → Hard, sai
+Đúng hết → Good (Hard khi chậm hơn **Trả lời chậm khi quá**, mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->, đúng một phần → Hard, sai
 hết → Again. Một bài kiểm tra từ đồng nghĩa đúng cả 3 trong 75 giây: Hard.
 
 ### window.omniaMastery
@@ -212,9 +216,11 @@ thẻ đi từ meaning lên usage rồi transfer.
 
 Khóa: Omnia đã [tạm hoãn](../glossary/README.vi.md#tạm-hoãn) một [thẻ quan hệ](#thẻ-quan-hệ) và đánh dấu là của mình, nên
 thẻ không hiện ra. Mở khóa: thẻ hoạt động lại, được đánh dấu đã mở, và đến như một thẻ mới bình
-thường. Một từ được mở khi [độ vững của từ](#độ-vững-của-từ) đã chắc (mặc định 21 ngày và 85%,
-không thẻ nào đang learning hay bị quên hôm nay), từ vững nhất trước, tối đa **Số từ mở khóa mỗi
-ngày**. Chỉ thẻ quan hệ còn mới mới bị khóa: thẻ bạn đã học không bị khóa lại, thẻ bạn tự tạm hoãn
+thường. Một từ được mở khi [độ vững của từ](#độ-vững-của-từ) đã chắc: đạt
+**Mở khóa thẻ quan hệ: stability của từ tối thiểu** (mặc định 21 ngày)<!-- setting: word_mastery.unlock_stability_days --> và
+**Mở khóa thẻ quan hệ: khả năng nhớ của từ tối thiểu** (mặc định 85%)<!-- setting: word_mastery.unlock_retrievability -->, không
+thẻ nào đang learning hay bị quên hôm nay. Từ vững nhất được mở trước, tối đa
+**Số từ mở khóa mỗi ngày** (mặc định 10)<!-- setting: word_mastery.daily_unlock_cap -->. Chỉ thẻ quan hệ còn mới mới bị khóa: thẻ bạn đã học không bị khóa lại, thẻ bạn tự tạm hoãn
 không bị đụng tới. Tắt Memory Stages sẽ bỏ tạm hoãn mọi thẻ nó đã khóa.
 
 ![Browser: thẻ Synonym của mỗi từ bị tạm hoãn, màu vàng, tới khi từ đã vững](../glossary/images/16-suspended.png)
@@ -231,7 +237,7 @@ trả lời mở khóa thẻ đồng nghĩa của nó, thẻ này đến cùng c
 Vào ngày một từ đã mở bị lung lay, các thẻ quan hệ đến hạn hôm nay của nó bị
 [ẩn tới ngày mai](../glossary/README.vi.md#ẩn-tới-ngày-mai); không có gì bị xếp lịch lại. Lung lay nghĩa là
 [độ vững của từ](#độ-vững-của-từ) có khả năng nhớ dưới **Tạm giữ thẻ quan hệ khi khả năng nhớ
-dưới** (mặc định 80%), một thẻ của nó đang learning hay relearning, hoặc bạn vừa quên một thẻ của nó
+dưới** (mặc định 80%)<!-- setting: word_mastery.hold_below -->, một thẻ của nó đang learning hay relearning, hoặc bạn vừa quên một thẻ của nó
 hôm nay (một [lapse](../glossary/README.vi.md#lapse)).
 
 **Ví dụ**
