@@ -421,7 +421,12 @@ def rendered(tmp_path_factory) -> dict:
     # encoding, which on Windows is cp1252, and this harness prints the page's own labels: 📎,
     # 🖼️, 🔊, 🎬. The same mismatch that killed install_addon.py's success message kills this,
     # only here it surfaces as a JSON error about NoneType rather than as a UnicodeDecodeError.
-    finished = subprocess.run([_NODE, str(script)], capture_output=True, check=False)
+    # Every other node runner in the suite bounds its subprocess with `timeout=`; this one
+    # was the exception — a genuine hang here (a bad script, a stuck node) would otherwise
+    # eat the whole CI job instead of failing this one test.
+    finished = subprocess.run(
+        [_NODE, str(script)], capture_output=True, check=False, timeout=60
+    )
     stderr = finished.stderr.decode("utf-8", errors="replace")
 
     assert finished.returncode == 0, stderr

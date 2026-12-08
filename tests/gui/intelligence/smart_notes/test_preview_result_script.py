@@ -143,6 +143,18 @@ class TestReadableText:
     def test_plain_model_text_keeps_its_lines(self, run_in_page):
         assert _readable(run_in_page, "line one\nline two") == "line one\nline two"
 
+    def test_a_huge_run_of_blank_text_does_not_hang(self, run_in_page):
+        # A field or a model output with a huge run of whitespace that is NOT immediately
+        # next to a recognized tag (a giant pasted blank-line block, say): an unbounded `\s*`
+        # next to the tag alternation made this O(n^2) — the greedy scan had to re-walk the
+        # whole run from every one of its positions before giving up — ~16s for 200KB alone,
+        # scaling quadratically from there. This asserts it stays fast enough to finish well
+        # inside `run_in_page`'s own 60s subprocess timeout, with the leading run still
+        # trimmed away correctly.
+        text = _readable(run_in_page, " " * 1_000_000 + "end<br>final")
+
+        assert text == "end\nfinal"
+
 
 class TestTheFooterPreview:
     def test_output_and_inputs_show_as_readable_text(self, run_in_page):
