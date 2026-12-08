@@ -195,6 +195,24 @@ scripts/dev/run_tests.sh
 docker build -f deploy/Dockerfile -t omnia-ci . && docker run --rm omnia-ci
 ```
 
+## Privacy in public repos (MANDATORY — all repos)
+Every repo here is PUBLIC (omnia, omnia-infer, the clippers): files, commit messages, PR titles/bodies/comments,
+CI review comments, images and release notes. NEVER put in any of them:
+- **company information** — the maintainer's employer, its names, domains, products, internal repos or hosts;
+- **personal information** — real names, the OS user name, home paths (`/Users/<name>/…`, `C:\Users\<name>\…`),
+  personal emails (only the GitHub noreply), IPs, Tailscale/ngrok/server host names, other people's user names;
+- **CV / job / interview content** that is the maintainer's own (employers, projects, numbers);
+- **IT/work content as card or note material** — flashcards, sample notes, screenshots or examples about GPUs,
+  CUDA, inference, LLM serving or the employer's domain. (omnia-infer's own product docs about GPUs are fine.)
+
+Use neutral stand-ins instead: test fixtures say `work.example.com`, `custom:home-server`, `/Users/learner`;
+examples and samples stay generic (English vocabulary, "Why do you want to leave your current job?",
+general knowledge). Screenshots come only from a scratch Anki seeded with the shipped samples, never the
+maintainer's own collection. Internal reference repos are read-only and never quoted in public text.
+Before every push, check the diff and the PR body for the above; `tests/architecture` guards the
+generic patterns. If something slips through, stop and tell the maintainer: removing it means a history
+rewrite and a GitHub Support request (see archive/github_support.md).
+
 ## Documentation Language
 All documentation (README, `docs/`, `.md` describing a process/feature, code docstrings,
 comments) **must be in English**, regardless of the conversation language. Exception: only
