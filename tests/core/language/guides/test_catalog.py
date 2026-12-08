@@ -252,6 +252,59 @@ class TestFollow:
         assert link.document is None
 
 
+class TestFollowBeside:
+    """A sample's study guide sits in ``samples/`` beside the root, and links into it."""
+
+    @pytest.mark.parametrize(
+        ("href", "path"),
+        [
+            ("../../guidance/typed-accuracy/README.md", "typed-accuracy/README.md"),
+            ("../../guidance/smart-notes/", "smart-notes/README.md"),
+            ("../../guidance/smart-notes/tools.vi.md", "smart-notes/tools.md"),
+        ],
+    )
+    def test_a_guide_page_by_its_path_on_disk(self, catalog, href, path):
+        link = catalog.follow_beside("samples", "vocab/guide.md", href)
+
+        assert link.document is not None
+        assert link.document.path == path
+
+    def test_an_anchor_lands_on_its_heading(self, catalog, root):
+        _write(
+            root / "glossary" / "README.md", "# Terms\n\n## Anki\n\n### Card\n\nOne.\n"
+        )
+
+        link = catalog.follow_beside(
+            "samples", "vocab/guide.md", "../../guidance/glossary/README.md#card"
+        )
+
+        assert link.document is not None
+        assert (link.section, link.heading) == (0, 0)
+
+    def test_a_web_link_leaves_for_the_browser(self, catalog):
+        link = catalog.follow_beside("samples", "vocab/guide.md", "https://ankiweb.net")
+
+        assert link.external == "https://ankiweb.net"
+
+    @pytest.mark.parametrize(
+        "href",
+        [
+            "../../secret.md",
+            "../other/guide.md",
+            "../../guidance/../secret.md",
+            "../../guidance/",
+            "../../guidance/typed-accuracy/nope.md",
+            "#a-heading",
+            "",
+            "file:///etc/passwd",
+        ],
+    )
+    def test_anything_else_goes_nowhere(self, catalog, href):
+        link = catalog.follow_beside("samples", "vocab/guide.md", href)
+
+        assert link.external == "" and link.document is None
+
+
 class TestDefaultRoot:
     def test_the_checkout_reads_the_repo_guides(self):
         root = GuideCatalog.default_root()

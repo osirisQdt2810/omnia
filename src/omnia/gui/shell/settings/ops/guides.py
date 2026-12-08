@@ -80,7 +80,8 @@ class GuideOps:
         browser, deferred off this bridge callback, and answers ``{}`` — from any guide, a
         sample's study guide included; a link to another guide page answers that page, drawn in
         the same place, on the tab and heading its ``#anchor`` names (a glossary term); anything
-        else goes nowhere.
+        else goes nowhere. A sample's study guide sits beside the guides, not among them: its
+        links are read from the samples' folder (``GuideCatalog.follow_beside``).
         """
         href = str(data.get("href", ""))
         web = GuideCatalog.external(href)
@@ -89,10 +90,16 @@ class GuideOps:
 
             QTimer.singleShot(0, lambda: anki_compat.open_external_url(web))
             return {}
-        current = self._window._guide_catalog.document(str(data.get("path", "")))
-        if current is None:
-            return {}
-        link = self._window._guide_catalog.follow(current, href)
+        catalog = self._window._guide_catalog
+        path = str(data.get("path", ""))
+        current = catalog.document(path)
+        if current is not None:
+            link = catalog.follow(current, href)
+        else:
+            sample = self._window._samples.sample(path.split("/", 1)[0])
+            if sample is None:
+                return {}
+            link = catalog.follow_beside(sample.directory.parent.name, path, href)
         if link.document is None:
             return {}
         return GuideTabs(self._window._guide_catalog, link.document).payload(
