@@ -21,6 +21,26 @@ Format for each entry:
 
 ---
 
+## 2026-12-08 — Assistant follow-ups lean on the thread (PR #311; ADR-086)
+
+**What:** follow-up detection (`answering/follow_up.py`: `FollowUp`, `ThreadFocus`); on-topic ranking and half-weight thread words in retrieval; up to 3 cited passages carried through the `SourceLedger`; trimmed history; the prompt and `search_code` push code search before NO_ANSWER; any reply with no visible text is OFFLINE.
+**Why:** a follow-up that did not name its feature retrieved the wrong guides and ended as "the guides don't say".
+**Files:** `core/intelligence/assistant/answering/{follow_up,agentic,one_call,turn}.py`, `answering/prompting/{budget,builder,conversation,source_ledger}.py`, `knowledge/retrieval/{bm25,lexical,picker}.py`, `knowledge/knowledge_base.py`, `tools/knowledge/{search_code,search_guides}.py`, `gui/shell/assistant/session.py`, `docs/guidance/assistant/`.
+**How to verify:** `pytest tests/core/intelligence/assistant/answering/test_how_it_works.py tests/core/intelligence/assistant/answering/test_follow_up.py -q`.
+**Notes / rollback:** lexical detection; see ADR-086.
+
+---
+
+## 2026-12-08 — Auto-detect is a voice, not a Sound provider (PR #312; ADR-087)
+
+**What:** Sound model pickers no longer offer Auto-detect; it is a Voice-level option (Smart Notes field voice, Omnia's default Sound voice via `[tts].auto_detect_voice`); old `provider == "auto_voices"` choices read as default + Auto-detect voice; the Sound tile shows "Voice: Auto-detect (…)".
+**Why:** Auto-detect picks a voice per language; listing it as a provider confused the model picker.
+**Files:** `core/intelligence/providers/presets.py`, `hub/{builder,views/model_sources,views/accounts}.py`, `core/components/config/{models.py,repository/provider_writer.py}`, `gui/shell/kit/web/{model-source,model-menu}.js`, `gui/intelligence/settings/web/02-account.js`, `gui/intelligence/smart_notes/web/{03-render,12-window}.js`, `plugins/intelligence/smart_notes/engine/{generators,voice/voice_pick,account}.py`.
+**How to verify:** Smart Notes → Models these fields use → Sound: no Auto-detect entry; a field's Voice offers "Auto-detect (per language)".
+**Notes / rollback:** older builds fail an `auto_voices` voice loudly.
+
+---
+
 ## 2026-12-08 — One API key per endpoint card (PR #309; ADR-085)
 
 **What:** the "Admin key (optional)" field is gone; the card's API key is used for every call and its status line says what the server lets that key do (`can_manage`); a stored admin-only key is read as the API key.
