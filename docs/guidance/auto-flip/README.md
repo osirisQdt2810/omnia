@@ -4,6 +4,8 @@
 
 Auto Flip turns the card over and presses **Good** for you, on a timer.
 
+An improved version of the [Automatically flip cards 2](https://ankiweb.net/shared/info/1226543617) add-on.
+
 You review a listening deck hands-free:
 
 1. **Set the two delays.** Switch Auto Flip on. On its page, set **Question shown for** and

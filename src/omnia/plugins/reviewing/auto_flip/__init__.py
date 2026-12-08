@@ -113,7 +113,9 @@ class AutoFlipPlugin(FeaturePlugin):
         "**Tips**\n"
         "- Ctrl+J pauses or resumes it; it starts paused each time Anki opens.\n"
         "- Press Enter once to cancel the pending step, again to do it yourself.\n"
-        "- Per-deck delays: deck gear menu → Omnia: Auto-Flip…",
+        "- Per-deck delays: deck gear menu → Omnia: Auto-Flip…\n"
+        "\n"
+        "An improved version of the Automatically flip cards 2 add-on.",
         "**Đây là gì**\n"
         "- Ôn rảnh tay: thẻ được lật và chấm điểm giúp bạn sau một khoảng chờ.\n"
         "\n"
@@ -131,7 +133,9 @@ class AutoFlipPlugin(FeaturePlugin):
         "- Ctrl+J tạm dừng hoặc chạy tiếp; mỗi lần mở Anki nó bắt đầu ở trạng thái tạm "
         "dừng.\n"
         "- Nhấn Enter một lần để hủy bước đang chờ, nhấn lần nữa để tự làm.\n"
-        "- Khoảng chờ riêng cho từng deck: menu bánh răng của deck → Omnia: Auto-Flip…",
+        "- Khoảng chờ riêng cho từng deck: menu bánh răng của deck → Omnia: Auto-Flip…\n"
+        "\n"
+        "Bản cải tiến của add-on Automatically flip cards 2.",
     )
     usage = Text(
         "Turn it on, start reviewing and press Ctrl+J to start or pause the hands-free "
