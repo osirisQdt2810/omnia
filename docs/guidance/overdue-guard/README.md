@@ -2,13 +2,14 @@
 
 ## How to use
 
-Overdue Guard lowers Good or Easy to Hard on a card you left too long. A grade you never earned
-does not send the card even further away.
+Overdue Guard is for cards you left too long. On such a card, a Good or Easy you never earned is
+lowered to Hard, and Hard brings the card back soon instead of sending it far away.
 
 You come back to a deck after a break:
 
 1. **Switch it on.** The **grade path** at the top of its page tries an example card: pick its
-   [interval](../glossary/README.md#interval), how late it is and the button you press, and it shows what Anki receives.
+   [interval](../glossary/README.md#interval), how late it is, the button you press and whether that grade was **Measured**. It shows
+   each step and what Anki receives.
    - A card is [overdue](../glossary/README.md#due-and-overdue) when *days late ÷ interval* reaches **Late by at least** (`0.8×`) and the
      days late reach **And at least** (`2 days`).
 
@@ -19,41 +20,72 @@ You come back to a deck after a break:
    | 1 day | 1 | No: under **And at least** |
 
    ![Overdue Guard's page: the grade path walks an example card to "Anki receives", then the settings](images/01-grade-path.png)
-2. **Meet a late card.** A card with a 4-day interval comes up 4 days late. The label after
-   **Edit** lists *Overdue*: it will act on this card.
+2. **Meet a late card.** The label after **Edit** lists *Overdue*: it will act on this card.
 
    ![The bottom bar on the question side: the label reads "Overdue"](images/02-question.png)
-3. **Show the answer.** The label reads *→ Hard by Overdue Guard*. Its panel gives the reason:
-   *4 days late on a 4-day interval*. With **Display Interval** on, *interval: 6d* is the interval
-   the card really gets.
-   - Press Good: Hard is recorded. Again is never changed.
-   - When Hard would still wait longer than **Again when Hard would wait over** (`7 days`), the
-     grade becomes Again. *Never* keeps it at Hard.
+3. **Show the answer.** Anki's buttons show each grade's [new interval](../glossary/README.md#new-interval). With **Display Interval**
+   on, they show what Overdue Guard will really do: Hard reads *1mo → 12d*, Good and Easy read
+   *→ Hard 12d*. The label after **Edit** reads *→ Hard by Overdue Guard*, and its panel gives the
+   reason.
 
-   ![The answer side: "→ Hard by Overdue Guard", the reason in the panel, and "interval: 6d"](images/03-answer.png)
+   ![The answer side: "→ Hard by Overdue Guard", the reason in the panel, and the interval label](images/03-answer.png)
+4. **Answer.** What happens depends on where the grade comes from:
+
+   | Your grade on an overdue card | What Anki receives |
+   |---|---|
+   | Again | Again. It is never changed. |
+   | A press (yours, or Auto Flip's Good): Hard, Good or Easy | Hard, with the [Hard cap](../glossary/README.md#hard-cap). Again instead only when [Force Again](../glossary/README.md#force-again) is on. |
+   | A [measured](../glossary/README.md#measured-grade) Good or Easy at or above the [trust mark](../glossary/README.md#trust-mark) | Good or Easy: you proved you remember. |
+   | A measured Good or Easy below the trust mark | Hard, with the Hard cap. |
+   | A measured Hard | Hard, with the Hard cap. A measured grade never becomes Again. |
+
+   - The [Hard cap](../glossary/README.md#hard-cap) is the [old interval](../glossary/README.md#old-interval) × **Late Hard waits at most** (`1.2×`), and at most
+     **…and at most** days when you set it. It only shortens: the card comes back at the cap or
+     at Anki's own Hard, whichever is sooner. The grade recorded stays Hard.
+   - The [trust mark](../glossary/README.md#trust-mark) is **Trust a measured grade from** (`100%`).
+
+### Example
+
+You pressed Good on Nov 1, and FSRS scheduled 10 days: the card was due Nov 11. You open it on
+Dec 31, 50 days late.
+
+1. On the back, the buttons show the [new intervals](../glossary/README.md#new-interval): Again *10m*, Hard *1mo*, Good *2.5mo*, Easy
+   *4mo*. They count the 50 days late (the [late review bonus](../glossary/README.md#late-review-bonus)).
+2. The card is [overdue](../glossary/README.md#due-and-overdue): 50 days late is at least 0.8 × 10 days, and at least 2 days.
+3. The [Hard cap](../glossary/README.md#hard-cap) is the [old interval](../glossary/README.md#old-interval) × 1.2: 10 × 1.2 = 12 days.
+4. With Display Interval on, Hard reads *1mo → 12d*, and Good and Easy read *→ Hard 12d*.
+5. What Anki receives:
+   - **Unmeasured**: you press Good, or Auto Flip does. Hard, and the card comes back in 12 days.
+     Only with [Force Again](../glossary/README.md#force-again) on would it be Again.
+   - **[Measured](../glossary/README.md#measured-grade)**: you type the answer, with Typing Accuracy on. 100% right keeps Good (back in
+     2.5 months). 85% right is under the [trust mark](../glossary/README.md#trust-mark): Hard, back in 12 days. Overdue Guard never
+     makes a measured grade Again.
 
 ## Watch out
 
-- **[Measured grades](../glossary/README.md#measured-grade) are left alone.** A grade from Typing Accuracy, Voice Answer or a Memory Stages
-  quiz stands, however late the card is. [Grading order](../glossary/README.md#grading-order): see
-  [Grading Status](../grading-status/README.md).
+- **[Measured grades](../glossary/README.md#measured-grade)** from Typing Accuracy, Voice Answer or a Memory Stages quiz stand only at or
+  above the [trust mark](../glossary/README.md#trust-mark). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Auto Flip's Good** is a press: it is lowered like one.
 - **New and learning cards** have no [interval](../glossary/README.md#interval) in days: they are never [overdue](../glossary/README.md#due-and-overdue).
-- **With FSRS:** [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) already counts lateness, and Again marks a card forgotten. Consider setting
-  **Again when Hard would wait over** to *Never*.
-- **Anki's time above Good** does not know about Overdue Guard. **Display Interval** shows the real
-  interval.
+- **With FSRS:** [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) already counts lateness, and Again marks a card forgotten. Keep
+  [Force Again](../glossary/README.md#force-again) (**Again when Hard would wait over**) at *Never*, its default.
+- **The Hard cap is a reschedule after the answer.** The review history keeps Hard; Anki's
+  *Set Due Date* moves the card to the cap. One undo takes back both.
+- **Anki's times above the buttons** do not know about Overdue Guard. Turn on **Display Interval**
+  to see the real ones.
 
 ## When something looks wrong
 
 | You see | What to do |
 |---|---|
 | You pressed Good and the card was graded Hard or Again | Overdue Guard counted it as [overdue](../glossary/README.md#due-and-overdue). The label's panel gives the reason, such as *12 days late on a 10-day interval*. |
+| A typed or spoken answer on a late card became Hard | Its score was under the [trust mark](../glossary/README.md#trust-mark): the panel says, for example, *measured 85% < 100%*. Lower **Trust a measured grade from** to keep more of them. |
 | Too many cards end up as Again | Set **Again when Hard would wait over** to *Never*, or raise it. |
+| A late Hard comes back sooner than Anki's time above Hard | The [Hard cap](../glossary/README.md#hard-cap). Raise **Late Hard waits at most** for longer waits. |
 | Cards only a day or two late are caught | Raise **And at least** or **Late by at least**. |
 | The grade path says "about" an [interval](../glossary/README.md#interval) | It is an estimate from Anki's default deck options. The grades it shows are the real rule's. |
-| A very late card was not lowered | Its grade was [measured](../glossary/README.md#measured-grade) (typed, spoken or quizzed), or it was a new or learning card. |
-| Display Interval and Anki's time above Good disagree | Expected on an overdue card: Display Interval shows the interval after Overdue Guard. |
+| A very late card was not lowered | Its grade was [measured](../glossary/README.md#measured-grade) at or above the [trust mark](../glossary/README.md#trust-mark), or it was a new or learning card. |
+| Display Interval and Anki's time above a button disagree | Expected on an overdue card: Display Interval shows what Overdue Guard will do. |
 
 ## Where
 

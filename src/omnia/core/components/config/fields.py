@@ -191,6 +191,9 @@ class ConfigField:
         off_label: For a number whose 0 means "never": what that reads as ("Never"; a
             ``Text`` pair). The control is then a switch, with the number beside it while on;
             switching it off stores 0, exactly as typing 0 did.
+        on_value: For such a number: the value it takes when switched on from 0, or None for
+            its default (one step when the default is 0). A field off by default whose smallest
+            value would be a trap (Force Again at 1 day) names a sensible one here.
         model_kind: For a ``model_source``: which kind of model it chooses, one of
             :data:`MODEL_SOURCE_KINDS` (what the control offers is that kind's providers).
         provider_key: For a ``model_source``: the settings key the chosen provider id is
@@ -224,6 +227,7 @@ class ConfigField:
     format: str = ""
     choice_help: Optional[Mapping[str, str]] = None
     off_label: str = ""
+    on_value: Optional[float] = None
     model_kind: str = ""
     provider_key: str = ""
     mode_key: str = ""

@@ -161,23 +161,11 @@ class TestAnswerSide:
         report = GradingReport(ANSWER, (_FLIP, _OVERDUE), preview=preview)
         assert report.headline() == "→ Hard by Overdue Guard"
 
-    def test_a_measured_grade_and_the_rule_that_stepped_aside(self):
-        preview = EaseDecision(
-            1,
-            3,
-            3,
-            (EaseStep("typed_accuracy", 3, 3, True),),
-            yielded=("overdue_guard",),
-        )
+    def test_a_measured_grade_decides_the_verdict(self):
+        preview = EaseDecision(1, 3, 3, (EaseStep("typed_accuracy", 3, 3, True),))
         report = GradingReport(ANSWER, (_TYPING, _OVERDUE), preview=preview)
         payload = report.payload(position="top_right", compact=False)
         assert payload["headline"] == "→ Good by Typing Accuracy"
-        guard = payload["graders"][1]
-        assert (guard["state"], guard["applies"]) == (
-            "steps aside: measured grade",
-            False,
-        )
-        assert guard["tip"] == "Not acting on this card."
 
     def test_a_feature_pressing_for_you_is_credited(self):
         report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))
@@ -448,7 +436,7 @@ class TestGradingStatusPlugin:
         assert payload["last"] == {
             "text": "Last card: Hard by Overdue Guard",
             "reason": (
-                "12 days late on a 10-day interval: a grade nothing measured is capped "
+                "12 days late on a 10-day interval: a grade nothing measured is lowered "
                 "to Hard."
             ),
         }
@@ -623,12 +611,14 @@ class TestAQuestionSidePress:
             Reviewer(card=first)._answerCard(3)  # graded Hard by Overdue Guard
             last = seams.ease.last_decision
 
-            staged[2] = MeasuredEase(1)  # the template scored before the card flipped
+            staged[2] = MeasuredEase(
+                1, 0.0
+            )  # the template scored before the card flipped
             reviewer = Reviewer(card=second)
             reviewer.state = "question"
             reviewer._answerCard(3)
 
-            assert staged == {2: MeasuredEase(1)}
+            assert staged == {2: MeasuredEase(1, 0.0)}
             assert seams.ease.last_decision is last
             payload = _drawn(seams.web, "question", second)
             assert payload["last"]["text"] == "Last card: Hard by Overdue Guard"

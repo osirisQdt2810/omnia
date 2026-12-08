@@ -459,6 +459,11 @@ class TestGrading:
             plugin._transform(env.bridge.card, 3, apply=False), MeasuredEase
         )
 
+    def test_the_measurement_carries_the_key_phrase_coverage(self, env):
+        plugin = env.enable(grade_from_coverage=True)
+        self._speak(env)  # 1 of 2 key phrases
+        assert plugin._transform(env.bridge.card, 3, apply=False).score == 0.5
+
     def test_describer_waits_then_reports(self, env):
         env.enable(grade_from_coverage=True)
         ease = env.ctx.ease
@@ -782,6 +787,13 @@ class TestGradingAnEmptyAnswer:
         assert status.state == "measured: Again"
         assert status.reason == "Nothing was said; this replaces the button you press."
         assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).final == 1
+
+    def test_nothing_said_is_measured_at_zero(self, env):
+        plugin = env.enable(mode="auto", grade_from_coverage=True)
+        self._say_nothing(env)
+
+        measured = plugin._transform(env.bridge.card, 3, apply=False)
+        assert (int(measured), measured.score) == (1, 0.0)
 
     def test_it_is_again_even_on_a_note_without_key_phrases(self, env):
         card = FakeCard(fields={"Back": "Training pays off in the long run."})

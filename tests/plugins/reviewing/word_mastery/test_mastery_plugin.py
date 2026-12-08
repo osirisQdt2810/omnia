@@ -276,17 +276,33 @@ class TestTemplateScore:
         )
         assert isinstance(plugin._transform(card, 3), MeasuredEase)
 
-    def test_measured_grade_beats_overdue_guards_rule_of_thumb(
+    @pytest.mark.parametrize(
+        ("message", "score"),
+        [
+            ("omnia:word_mastery:score:2:4:3000", 0.5),
+            ("omnia:word_mastery:score:1:1:900", 1.0),
+            ("omnia:word_mastery:score:0:3:900", 0.0),
+        ],
+    )
+    def test_the_measurement_carries_the_share_right(
+        self, plugin, col, monkeypatch, message, score
+    ):
+        card, _ = self._staged(plugin, col, monkeypatch, message)
+        assert plugin._transform(card, 3, apply=False).score == score
+
+    def test_a_later_rule_sees_the_measured_grade_and_its_score(
         self, plugin, col, monkeypatch
     ):
         card, _ = self._staged(
             plugin, col, monkeypatch, "omnia:word_mastery:score:4:4:900"
         )
+        seen: list = []
         plugin._ctx.ease.add_transformer(
-            "overdue_guard", lambda c, e: 2, priority=200, yields_to_measured=True
+            "overdue_guard", lambda c, e: seen.append(e), priority=200
         )
 
         assert plugin._ctx.ease.compute_ease(card, 3) == 3
+        assert isinstance(seen[0], MeasuredEase) and seen[0].score == 1.0
 
     def test_no_score_leaves_the_ease_alone(self, plugin, col):
         card = col.add(1, 1, "Typed", ctype=2)

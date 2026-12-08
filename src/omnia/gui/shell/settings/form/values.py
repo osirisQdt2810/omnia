@@ -13,9 +13,12 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 def on_value(field: ConfigField) -> Any:
     """What a number whose 0 means "never" becomes when its switch is turned on from 0.
 
-    Its default when that is not 0 (the value a learner who never touched it had), else the
-    smallest step above 0 the field allows.
+    The field's declared ``on_value`` when it has one; else its default when that is not 0
+    (the value a learner who never touched it had), else the smallest step above 0 the field
+    allows.
     """
+    if field.on_value is not None:
+        return as_json(field.on_value, field)
     default = as_json(field.default, field)
     if default:
         return default

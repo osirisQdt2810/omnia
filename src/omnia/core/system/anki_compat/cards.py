@@ -31,6 +31,35 @@ def next_interval_seconds(
     return None
 
 
+def reschedule_answered_card(
+    card_id: int, days: int, col: Optional[Any] = None
+) -> None:
+    """Move a card that was JUST answered to ``days`` from today, joined to that answer.
+
+    Anki's *Set Due Date* with ``"N!"``: the due day moves to today + ``days`` and the
+    interval becomes ``days`` too, so the next review grows from the shortened interval
+    rather than from the one Anki first scheduled (plain ``"N"`` would keep that one, and
+    SM-2's next Hard would restore it). The review log keeps the answer's grade; Set Due Date
+    adds its own manual entry, as it does from the Browser.
+
+    Call it on the main thread right after the answer is recorded (a reviewer did-answer
+    hook): the answer's undo step is then on top of the stack, and the reschedule is merged
+    into it, so one Ctrl+Z undoes the answer and the reschedule together rather than leaving
+    a "Set Due Date" step above the answer the learner meant to undo.
+
+    Args:
+        card_id: The answered card.
+        days: Days from today, at least 1.
+        col: The collection; defaults to ``mw.col``.
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    step = int(col.undo_status().last_step or 0)
+    col.sched.set_due_date([int(card_id)], f"{max(1, int(days))}!")
+    if step:
+        col.merge_undo_entries(step)
+
+
 def card_last_review_ms(card: Any, col: Optional[Any] = None) -> Optional[int]:
     """Return the epoch-ms timestamp of the card's most recent review, or None.
 

@@ -97,13 +97,16 @@ class TestTheOverdueGuardPreview:
 
         assert drawn["preview"] == "overdue_guard"
         assert drawn["before"] is True
+        # Force Again is off by default: the late Good is lowered to Hard, which Anki's
+        # estimated Hard (12 days) already keeps within the cap (10 × 1.2).
         assert drawn["steps"] == [
             ["", "Good"],
             ["skip", "Good"],
             ["hit", "Hard"],
-            ["hit", "Again"],
+            ["skip", "Hard"],
+            ["skip", "Hard"],
         ]
-        assert drawn["final"] == "Again"
+        assert drawn["final"] == "Hard"
 
     def test_it_asks_with_the_values_on_screen_and_the_example(
         self, run_in_page, overdue
@@ -117,8 +120,13 @@ class TestTheOverdueGuardPreview:
         )
 
         assert first["id"] == "overdue_guard"
-        assert first["values"]["force_again_after_days"] == 7
-        assert first["example"] == {"interval": 10, "late": 9, "pressed": 3}
+        assert first["values"]["force_again_after_days"] == 0
+        assert first["example"] == {
+            "interval": 10,
+            "late": 9,
+            "pressed": 3,
+            "measured": -1,
+        }
 
     def test_a_change_asks_again_with_the_unsaved_value(self, run_in_page, overdue):
         payload, preview = overdue
@@ -146,8 +154,22 @@ class TestTheOverdueGuardPreview:
             "out.push(asked()[asked().length - 1].example); out.push(saves().length);",
         )
 
-        assert example == {"interval": 30, "late": 9, "pressed": 3}
+        assert example == {"interval": 30, "late": 9, "pressed": 3, "measured": -1}
         assert sent == 0
+
+    def test_the_measured_example_asks_with_its_score(self, run_in_page, overdue):
+        payload, preview = overdue
+        (example,) = run_in_page(
+            _page("overdue_guard"),
+            _script(),
+            _open(payload, preview),
+            "const pick = hero().querySelectorAll('.omnia-drop')[3];"
+            "fire(pick.querySelector('.omnia-drop-btn'), 'click');"
+            "fire(pick.querySelectorAll('.omnia-drop-item')[2], 'click'); tick();"
+            "out.push(asked()[asked().length - 1].example.measured);",
+        )
+
+        assert example == 90
 
     def test_leaving_the_pane_takes_the_preview_off(self, run_in_page, overdue):
         payload, preview = overdue
@@ -229,7 +251,7 @@ class TestTheStepper:
         off, never, on = run_in_page(
             _page("overdue_guard"),
             _script(),
-            _open(_payload(OverdueGuardPlugin())),
+            _open(_payload(OverdueGuardPlugin(), {"force_again_after_days": 7})),
             "const row = rowOf('force_again_after_days');"
             "const toggle = row.querySelector('.omnia-switch').querySelector('input');"
             "toggle.checked = false; fire(toggle, 'change');"
@@ -242,18 +264,25 @@ class TestTheStepper:
 
         assert (off, never, on) == (0, "Never", 7)
 
-    def test_turned_on_from_0_it_starts_from_its_default(self, run_in_page):
+    @pytest.mark.parametrize(
+        ("key", "on"), [("force_again_after_days", 7), ("hard_cap_days", 30)]
+    )
+    def test_turned_on_from_0_it_starts_from_its_declared_value(
+        self, run_in_page, key, on
+    ):
+        # Both are off by default; 1 day would make Force Again turn almost every late press
+        # into Again, so each declares what switching it on brings (``on_value``).
         (value,) = run_in_page(
             _page("overdue_guard"),
             _script(),
-            _open(_payload(OverdueGuardPlugin(), {"force_again_after_days": 0})),
-            "const toggle = rowOf('force_again_after_days')"
+            _open(_payload(OverdueGuardPlugin())),
+            f"const toggle = rowOf('{key}')"
             ".querySelector('.omnia-switch').querySelector('input');"
             "toggle.checked = true; fire(toggle, 'change');"
-            "out.push(savedValues().force_again_after_days);",
+            f"out.push(savedValues().{key});",
         )
 
-        assert value == 7
+        assert value == on
 
 
 class TestChoiceCards:

@@ -2,8 +2,23 @@
 
 from __future__ import annotations
 
+import types
+
+import pytest
+
+from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
+from omnia.core.system import anki_compat
 from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
+from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
 from omnia.plugins.grading.overdue_guard.detection.rule import OverdueRule
+from omnia.plugins.grading.overdue_guard.scheduling import HardCap, HardRescheduler
+from tests.conftest import FakeCard
+
+_DAY = 86_400
+
+
+def _rescheduler() -> HardRescheduler:
+    return HardRescheduler(HardCap(1.2))
 
 
 class TestOverdueRule:
@@ -53,7 +68,9 @@ class TestOverdueGuardPlugin:
 
         rule = OverdueRule(ratio=0.8, min_days=2, force_again_after_days=0)
         card = FakeCard(ivl=100, id=1)
-        assert OverdueGuardPlugin._forced_ease(rule, card, 3) == 2  # forced Hard
+        assert (
+            OverdueGuardPlugin._forced_ease(rule, _rescheduler(), card, 3) == 2
+        )  # forced Hard
 
     def test_plugin_does_not_flag_on_time_review(self, monkeypatch):
         # Regression: late_days is days PAST DUE, not elapsed-since-last-review. A card reviewed
@@ -71,7 +88,7 @@ class TestOverdueGuardPlugin:
         rule = OverdueRule(ratio=0.8, min_days=2, force_again_after_days=0)
         card = FakeCard(ivl=100, id=1)
         assert (
-            OverdueGuardPlugin._forced_ease(rule, card, 3) is None
+            OverdueGuardPlugin._forced_ease(rule, _rescheduler(), card, 3) is None
         )  # on time, not overdue
 
     def test_disable_removes_transformer(self):
@@ -199,3 +216,166 @@ class TestOverdueDescriber:
         plugin, ctx, ease = self._enable()
         plugin.on_disable(ctx)
         assert ease.describe_all(object()) == []
+
+
+def _late(monkeypatch, *, hard_days: float = 3.0, late: float = 12.0, ivl: int = 10):
+    """An Anki where every card was reviewed ``ivl + late`` days ago and Hard gives ``hard_days``."""
+    monkeypatch.setattr(anki_compat, "card_last_review_ms", lambda card: 0)
+    monkeypatch.setattr(
+        anki_compat,
+        "next_interval_seconds",
+        lambda card, ease: int(hard_days * _DAY) if ease == 2 else 40 * _DAY,
+    )
+    monkeypatch.setattr("time.time", lambda: (ivl + late) * _DAY)
+    return FakeCard(ivl=ivl, id=1)
+
+
+def _enabled(*, measured=None, **settings):
+    """Overdue Guard on a real pipeline, behind a grader staging ``measured`` (or nothing)."""
+    ease = EasePipeline()
+    if measured is not None:
+        ease.add_transformer("typed", lambda card, e: measured, priority=100)
+    ctx = types.SimpleNamespace(settings=OverdueGuardSettings(**settings), ease=ease)
+    plugin = OverdueGuardPlugin()
+    plugin.on_enable(ctx)
+    return plugin, ctx, ease
+
+
+class TestMeasuredGradesOnALateCard:
+    """It no longer steps aside for every measurement: it weighs the score against its mark."""
+
+    @pytest.mark.parametrize(
+        ("measured", "graded"),
+        [
+            (MeasuredEase(3, 1.0), 3),  # at the default mark (100%): Good stands
+            (MeasuredEase(4, 1.0), 4),  # Easy too
+            (MeasuredEase(3, 0.85), 2),  # below it: Hard
+            (MeasuredEase(2, 1.0), 2),  # a measured Hard stays Hard
+            (MeasuredEase(1, 0.0), 1),  # a measured Again is left alone
+        ],
+    )
+    def test_the_trust_mark_decides(self, monkeypatch, measured, graded):
+        card = _late(monkeypatch)
+        _plugin, _ctx, ease = _enabled(measured=measured)
+
+        assert ease.compute_ease(card, 3) == graded
+
+    def test_a_lower_mark_keeps_a_lower_score(self, monkeypatch):
+        card = _late(monkeypatch)
+        _plugin, _ctx, ease = _enabled(
+            measured=MeasuredEase(3, 0.85), trust_measured_from=0.85
+        )
+
+        assert ease.compute_ease(card, 3) == 3
+
+    def test_a_measured_grade_never_becomes_again(self, monkeypatch):
+        # Force Again on, and Hard would wait far past it: still Hard, never a lapse.
+        card = _late(monkeypatch, hard_days=30)
+        _plugin, _ctx, ease = _enabled(
+            measured=MeasuredEase(3, 0.5), force_again_after_days=7
+        )
+
+        assert ease.compute_ease(card, 3) == 2
+
+    def test_force_again_still_applies_to_a_press(self, monkeypatch):
+        card = _late(monkeypatch, hard_days=30)
+        _plugin, _ctx, ease = _enabled(force_again_after_days=7)
+
+        assert ease.compute_ease(card, 3) == 1
+
+    def test_force_again_is_off_by_default(self, monkeypatch):
+        card = _late(monkeypatch, hard_days=30)
+        _plugin, _ctx, ease = _enabled()
+
+        assert OverdueGuardSettings().force_again_after_days == 0
+        assert ease.compute_ease(card, 3) == 2
+
+    def test_a_card_on_time_keeps_any_grade(self, monkeypatch):
+        card = _late(monkeypatch, late=0)
+        _plugin, _ctx, ease = _enabled(measured=MeasuredEase(3, 0.5))
+
+        assert ease.compute_ease(card, 3) == 3
+
+
+class TestTheAnswerIsExpected:
+    """A real answer tells the rescheduler which late card is answered, and from what interval."""
+
+    def test_a_real_answer_of_a_late_card_is_noted(self, monkeypatch):
+        card = _late(monkeypatch)
+        plugin, _ctx, ease = _enabled()
+
+        ease.compute_ease(card, 3)
+
+        assert plugin._rescheduler._expected == (1, 10.0)
+
+    def test_a_preview_notes_nothing(self, monkeypatch):
+        card = _late(monkeypatch)
+        plugin, _ctx, ease = _enabled()
+
+        ease.compute_ease(card, 3, apply=False)
+
+        assert plugin._rescheduler._expected is None
+
+    def test_an_answer_on_time_clears_an_earlier_note(self, monkeypatch):
+        card = _late(monkeypatch)
+        plugin, _ctx, ease = _enabled()
+        ease.compute_ease(card, 3)
+        monkeypatch.setattr("time.time", lambda: 10 * _DAY)  # due today: on time
+
+        ease.compute_ease(card, 3)
+
+        assert plugin._rescheduler._expected is None
+
+    def test_enabling_listens_for_answers_and_disabling_stops(self, gui_hooks):
+        plugin, ctx, _ease = _enabled()
+        assert gui_hooks.reviewer_did_answer_card.count() == 1
+
+        plugin.on_disable(ctx)
+
+        assert gui_hooks.reviewer_did_answer_card.count() == 0
+        assert plugin._rescheduler is None
+
+
+class TestTheDescriberSaysTheCap:
+    def test_a_late_hard_says_how_long_it_will_really_wait(self, monkeypatch):
+        card = _late(monkeypatch, hard_days=30)
+        _plugin, _ctx, ease = _enabled()
+
+        [status] = ease.describe_all(card)
+
+        assert status.state == "Hard: 30 days → 12 days"
+        assert status.intervals == {2: 12 * _DAY}
+        assert status.reason == (
+            "12 days late on a 10-day interval: a grade nothing measured is lowered to "
+            "Hard, and Hard waits 12 days instead of 30 days."
+        )
+
+    def test_a_measured_grade_under_the_mark_says_its_score(self, monkeypatch):
+        card = _late(monkeypatch, hard_days=30)
+        _plugin, _ctx, ease = _enabled(measured=MeasuredEase(3, 0.85))
+
+        status = ease.describe_all(card)[-1]
+
+        assert status.state == "Hard: 30 days → 12 days"
+        assert "measured 85% < 100%: Good is lowered to Hard" in status.reason
+
+    def test_a_trusted_measurement_is_kept_and_not_acted_on(self, monkeypatch):
+        card = _late(monkeypatch, hard_days=30)
+        _plugin, _ctx, ease = _enabled(measured=MeasuredEase(3, 1.0))
+
+        status = ease.describe_all(card)[-1]
+
+        assert status.applies is False
+        assert status.state == "keeps measured Good"
+        assert "measured 100%, at least 100%" in status.reason
+        # Still says what a Hard would wait: another button may give Hard.
+        assert status.intervals == {2: 12 * _DAY}
+
+    def test_no_cap_is_said_when_anki_already_schedules_within_it(self, monkeypatch):
+        card = _late(monkeypatch, hard_days=11)
+        _plugin, _ctx, ease = _enabled()
+
+        [status] = ease.describe_all(card)
+
+        assert status.state == "overdue → Hard"
+        assert status.intervals == {}

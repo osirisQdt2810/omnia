@@ -114,9 +114,7 @@ class SyntheticCollection:
 
         pipeline = EasePipeline()
         pipeline.add_transformer("typed_accuracy", lambda _card, ease: ease, 100)
-        pipeline.add_transformer(
-            "overdue_guard", lambda _card, ease: ease, 200, yields_to_measured=True
-        )
+        pipeline.add_transformer("overdue_guard", lambda _card, ease: ease, 200)
         return pipeline.grader_order
 
 

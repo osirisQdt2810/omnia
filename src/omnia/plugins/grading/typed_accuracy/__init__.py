@@ -54,7 +54,7 @@ from omnia.plugins.grading.typed_accuracy.stats.store import (
 
 logger = get_logger()
 
-_PRIORITY = 100  # before overdue_guard (200), which steps aside for this measured grade
+_PRIORITY = 100  # before overdue_guard (200), which weighs this measured grade's score
 
 # The panel's web assets now live in the feature GUI package's ``web/`` folder
 # (``gui/grading/typed_accuracy/web/``) and are read directly off disk (module-relative paths, not
@@ -237,14 +237,16 @@ class TypedAccuracyPlugin(FeaturePlugin):
         # second answer path finds nothing staged; the pipeline is the only apply point). A
         # non-destructive preview (apply=False, e.g. display_interval's label) only PEEKS, so
         # it can never silently eat the typing grade before the card is actually answered.
-        # The staged ease is a measurement of this answer's recall, so it is returned as one:
-        # rules of thumb later in the pipeline (overdue_guard) leave it alone.
+        # The staged ease is a measurement of this answer's recall, so it is returned as one,
+        # with the accuracy it was read off: a rule of thumb later in the pipeline
+        # (overdue_guard) weighs that score against its own trust mark.
         cid = getattr(card, "id", None)
         ease = self._pending.pop(cid, None) if apply else self._pending.get(cid)
-        if apply:
-            # Its explanation goes with it: a card shown again at once (Again) is unmeasured.
-            self._ratios.pop(cid, None)
-        return None if ease is None else MeasuredEase(ease)
+        # Its explanation goes with it: a card shown again at once (Again) is unmeasured.
+        ratio = self._ratios.pop(cid, None) if apply else self._ratios.get(cid)
+        if ease is None:
+            return None
+        return MeasuredEase(ease, 0.0 if ratio is None else ratio)
 
     def _status(self, card: Any) -> GraderStatus:
         """Describer: applies to cards with a typing box; says the band result once measured."""

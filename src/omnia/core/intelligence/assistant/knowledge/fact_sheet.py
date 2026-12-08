@@ -139,8 +139,6 @@ class FactSheet:
             described = []
             for slot in graders:
                 what = "rewrites the grade" if slot.transforms else "only describes"
-                if slot.yields_to_measured:
-                    what += ", skipped once an earlier grader measured the answer"
                 described.append(f"{slot.plugin_id} ({what})")
             lines.append(
                 "Graders running now, first decides first: "

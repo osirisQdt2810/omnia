@@ -1030,8 +1030,8 @@ class TestTheBandsReachTheGrader:
         assert graded == EASE_GOOD
 
 
-class TestOverdueGuardLeavesATypedGradeAlone:
-    """Both plugins on one pipeline, as in Anki: the typed grade measured the recall."""
+class TestOverdueGuardWeighsATypedGrade:
+    """Both plugins on one pipeline, as in Anki: the typed grade carries its accuracy."""
 
     def _both(self, fake_mw, monkeypatch):
         from omnia.core.system import anki_compat
@@ -1084,6 +1084,28 @@ class TestOverdueGuardLeavesATypedGradeAlone:
     def test_an_overdue_card_nobody_typed_is_still_capped(self, fake_mw, monkeypatch):
         ctx = self._both(fake_mw, monkeypatch)
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 2
+
+    def test_an_answer_under_the_trust_mark_is_lowered_to_hard(
+        self, fake_mw, monkeypatch
+    ):
+        # 96% is Easy for Typing Accuracy, but under Overdue Guard's 100% on a late card.
+        ctx = self._both(fake_mw, monkeypatch)
+        self._rate(ctx, 0.96)
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 2
+
+    def test_the_measured_grade_carries_the_accuracy(self, fake_mw):
+        from omnia.core.reviewer.ease_pipeline import MeasuredEase
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(threshold=0.7))
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+        self._rate(ctx, 0.82)
+
+        measured = plugin._transform(fake_mw.card, 3, apply=False)
+        assert isinstance(measured, MeasuredEase)
+        assert (int(measured), measured.score) == (3, 0.82)
+        assert plugin._transform(fake_mw.card, 3).score == 0.82  # the real answer too
 
 
 class TestTypingStatus:

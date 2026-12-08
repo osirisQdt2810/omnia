@@ -50,8 +50,8 @@ each day (**Words unlocked per day**), and **Unlocked cards go first** in your n
 - **Together with Auto Flip:** a choice or [typing box](../glossary/README.md#typing-box) holds the question until you answer. A hint
   does not wait: Auto Flip's timer turns it over, and nothing is [measured](../glossary/README.md#measured-grade). A spoken cue you mark
   yourself needs Auto Flip's *Semi-auto* mode.
-- **Other graders:** Memory Stages grades after Typing Accuracy and Voice Answer, and Overdue Guard
-  steps aside. [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
+- **Other graders:** Memory Stages grades after Typing Accuracy and Voice Answer, and on an overdue
+  card Overdue Guard keeps its grade only from its [trust mark](../glossary/README.md#trust-mark). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Note types with their own quiz** (AnkiVocabulary, Learning Quiz): leave **Answer field** at
   *(none)*, or it asks twice.
 - **Cloze** [note types](../glossary/README.md#note-type) get no panel: each cloze card hides a different part.

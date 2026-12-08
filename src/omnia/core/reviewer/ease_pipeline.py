@@ -7,11 +7,12 @@ registered transformer in ascending ``priority`` order, so features compose dete
 instead of fighting over the monkeypatch.
 
 Transformers come in two kinds. Some *measure* the recall — typed_accuracy reads the grade
-off how much of the typed answer was right — and return a :class:`MeasuredEase`. Others apply
-a rule of thumb — overdue_guard caps a late card because lateness suggests a weaker memory —
-and are registered with ``yields_to_measured=True``: once this answer has a measured grade,
-they are skipped, because evidence of recall beats a guess from the calendar. FSRS learns from
-the grades it is given, so a rule overriding a measurement teaches it something false.
+off how much of the typed answer was right — and return a :class:`MeasuredEase` carrying that
+score. Others apply a rule of thumb — overdue_guard lowers a late card because lateness suggests
+a weaker memory — and weigh the measured score they are handed against their own trust mark:
+evidence of recall beats a guess from the calendar. FSRS learns from the grades it is given, so
+a rule overriding a measurement teaches it something false. That is also the grading order:
+the measuring graders run first (lower priority), the rules of thumb after them.
 
 The pipeline also EXPLAINS itself, because a learner running several graders cannot tell
 which of them changed a card's grade. A feature may register a *describer*
@@ -30,7 +31,7 @@ The folding logic (:func:`trace_ease` / :func:`fold_ease`) is pure and unit-test
 from __future__ import annotations
 
 import inspect
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -65,6 +66,10 @@ class GraderStatus:
             Good), or None for a feature that only rewrites a press. It is the "requested" ease
             of the fold rather than a step of it, so the pipeline could not otherwise say who
             chose it.
+        intervals: The interval, in seconds, the card will really wait when it is FINALLY
+            graded at an ease, for the eases where this feature changes Anki's schedule after
+            the answer (Overdue Guard's cap on a late Hard: ``{2: 12 * 86_400}``). Empty when
+            it changes none; a display shows Anki's own interval for every other ease.
     """
 
     plugin_id: str
@@ -74,6 +79,7 @@ class GraderStatus:
     reason: str = ""
     applies: bool = True
     presses: Optional[int] = None
+    intervals: Mapping[int, int] = field(default_factory=dict)
 
 
 # A describer: ``(card) -> GraderStatus | None`` (None: nothing to say about this card).
@@ -88,6 +94,8 @@ class EaseStep:
     before: int
     after: int
     measured: bool
+    #: The measured score (0..1) of a measured step (:attr:`MeasuredEase.score`), else None.
+    score: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -99,14 +107,12 @@ class EaseDecision:
         requested: The ease asked for — a button press, or a feature pressing one.
         final: The ease the card is (or, for a preview, would be) graded at.
         steps: Every transformer that returned an ease, in fold order.
-        yielded: Transformers skipped because a measured grade already existed.
     """
 
     card_id: Any
     requested: int
     final: int
     steps: tuple[EaseStep, ...] = ()
-    yielded: tuple[str, ...] = ()
 
     @property
     def decided_by(self) -> Optional[EaseStep]:
@@ -127,9 +133,35 @@ class MeasuredEase(int):
     """An ease read off evidence of this answer's recall, rather than decided by a rule.
 
     Returned by a transformer instead of a plain ``int`` to mark it as such. It IS an ``int``,
-    so a caller that does not care sees the ease unchanged; :func:`fold_ease` uses the mark to
-    skip the transformers registered with ``yields_to_measured=True``.
+    so a caller that does not care sees the ease unchanged (arithmetic on it gives a plain
+    ``int``); :func:`fold_ease` hands it to the later transformers as the running ease.
+
+    Attributes:
+        score: How much of the answer was right, 0..1, as the grader measured it (typed
+            accuracy, key-phrase coverage, a quiz's share right). A rule of thumb reads it to
+            decide whether the measurement is strong enough to stand against its guess
+            (Overdue Guard's trust mark). Clamped to 0..1.
     """
+
+    score: float
+
+    def __new__(cls, ease: int, score: float) -> MeasuredEase:
+        """The ease ``ease``, measured at ``score`` (0..1)."""
+        measured = super().__new__(cls, ease)
+        measured.score = max(0.0, min(1.0, float(score)))
+        return measured
+
+    def __getnewargs__(self) -> tuple[int, float]:  # type: ignore[override]
+        # A copy or pickle rebuilds it through __new__, which needs the score too.
+        return (int(self), self.score)
+
+    def __repr__(self) -> str:
+        return f"MeasuredEase({int(self)}, score={self.score:g})"
+
+    def __str__(self) -> str:
+        # ``int`` prints through ``repr``; an ease formatted into a log line or a message
+        # must still read "3".
+        return int.__repr__(self)
 
 
 def _accepts_apply(fn: EaseTransformer) -> bool:
@@ -150,8 +182,6 @@ class _Entry:
     # True when ``fn`` declares an ``apply`` keyword and so opts into preview semantics (peek
     # instead of consume when apply=False). Detected once at registration, not per fold.
     wants_apply: bool = field(default=False, compare=False)
-    # True for a rule of thumb that must not override a measured grade (see MeasuredEase).
-    yields_to_measured: bool = field(default=False, compare=False)
 
 
 def fold_ease(
@@ -185,30 +215,25 @@ def trace_ease(
     (``False``); it is threaded only to transformers that declare an ``apply`` parameter, so a
     preview never consumes a transformer's staged state.
 
-    Once a transformer returns a :class:`MeasuredEase`, every later entry registered with
-    ``yields_to_measured`` is skipped for this answer, whatever later entries return.
+    Once a transformer returns a :class:`MeasuredEase`, the running ease handed to the next
+    transformer stays one (with its score) until a transformer replaces it with a plain ``int``.
     """
     ease = requested
-    measured = False
     steps: list[EaseStep] = []
-    yielded: list[str] = []
     for entry in entries:
-        if measured and entry.yields_to_measured:
-            yielded.append(entry.plugin_id)
-            continue
         if entry.wants_apply:
             result = entry.fn(card, ease, apply=apply)
         else:
             result = entry.fn(card, ease)
         if result is not None:
-            before = ease
-            ease = max(EASE_MIN, min(ease_max, int(result)))
-            is_measured = isinstance(result, MeasuredEase)
-            measured = measured or is_measured
-            steps.append(EaseStep(entry.plugin_id, before, ease, is_measured))
-    return EaseDecision(
-        getattr(card, "id", None), requested, ease, tuple(steps), tuple(yielded)
-    )
+            before = int(ease)
+            clamped = max(EASE_MIN, min(ease_max, int(result)))
+            score = result.score if isinstance(result, MeasuredEase) else None
+            ease = clamped if score is None else MeasuredEase(clamped, score)
+            steps.append(
+                EaseStep(entry.plugin_id, before, clamped, score is not None, score)
+            )
+    return EaseDecision(getattr(card, "id", None), requested, int(ease), tuple(steps))
 
 
 @dataclass(order=True)
@@ -231,14 +256,11 @@ class GraderSlot:
         priority: Where it runs; lower runs earlier.
         transforms: True when it rewrites the grade (a transformer); False for a feature that
             only describes what it does (Auto Flip presses a button instead).
-        yields_to_measured: True for a rule of thumb skipped once an earlier grader measured
-            this answer (:class:`MeasuredEase`).
     """
 
     plugin_id: str
     priority: int
     transforms: bool
-    yields_to_measured: bool
 
 
 class EasePipeline:
@@ -258,8 +280,6 @@ class EasePipeline:
         plugin_id: str,
         fn: EaseTransformer,
         priority: int = 100,
-        *,
-        yields_to_measured: bool = False,
     ) -> None:
         """Register (or replace) ``plugin_id``'s ease transformer at ``priority``.
 
@@ -267,12 +287,8 @@ class EasePipeline:
             plugin_id: The owning plugin; one transformer per plugin.
             fn: ``(card, ease[, apply=]) -> ease | None``.
             priority: Lower runs earlier.
-            yields_to_measured: True for a rule of thumb, skipped when an earlier transformer
-                returned a :class:`MeasuredEase` for this answer.
         """
-        self._entries[plugin_id] = _Entry(
-            priority, plugin_id, fn, _accepts_apply(fn), yields_to_measured
-        )
+        self._entries[plugin_id] = _Entry(priority, plugin_id, fn, _accepts_apply(fn))
 
     def remove_transformer(self, plugin_id: str) -> None:
         """Remove ``plugin_id``'s transformer if present (safe if absent)."""
@@ -290,13 +306,11 @@ class EasePipeline:
         Only features currently registered appear, so a switched-off grader is absent.
         """
         slots = {
-            plugin_id: GraderSlot(plugin_id, describer.priority, False, False)
+            plugin_id: GraderSlot(plugin_id, describer.priority, False)
             for plugin_id, describer in self._describers.items()
         }
         for plugin_id, entry in self._entries.items():
-            slots[plugin_id] = GraderSlot(
-                plugin_id, entry.priority, True, entry.yields_to_measured
-            )
+            slots[plugin_id] = GraderSlot(plugin_id, entry.priority, True)
         return tuple(
             sorted(slots.values(), key=lambda slot: (slot.priority, slot.plugin_id))
         )

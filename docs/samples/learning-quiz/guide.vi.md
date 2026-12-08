@@ -14,7 +14,7 @@ Bạn học module đầu tiên của một môn Python:
      thẻ thành điểm.
    - **Auto Flip:** tắt cho các deck này. Trong danh sách deck, bánh răng của deck →
      **Omnia: Auto-Flip…**, bỏ chọn **Tự lật trong deck này**.
-   - **Overdue Guard:** bật. Sau một thời gian nghỉ, nó chỉ hạ điểm không được đo.
+   - **Overdue Guard:** bật. Sau một thời gian nghỉ, nó hạ điểm, trừ khi bài kiểm tra đo được đúng hết.
    - **Grading Status:** bật **Hiện nhãn**. Nhãn cho biết ai sẽ chấm thẻ, và ai đã chấm.
    - **Typing Accuracy:** không có tác dụng. Các thẻ này có ô trả lời riêng.
    - **Voice Answer:** không bắt buộc, để trả lời thẻ Quiz bằng giọng nói.
@@ -75,7 +75,7 @@ Bạn học module đầu tiên của một môn Python:
   theo thứ tự. "Không" hoặc "tôi không biết" là 0. Mỗi câu được đo như một cú chạm. Hãy trả lời
   thẻ Self thành tiếng mà không ghi âm: thẻ bị lật trước khi bạn tick.
 - **Ai quyết định:** nút bạn bấm là điểm khởi đầu, Memory Stages thay nó bằng điểm đã đo, và
-  Overdue Guard đứng cuối. Nó chỉ hạ điểm không được đo.
+  Overdue Guard đứng cuối. Trên thẻ trễ, nó chỉ giữ điểm đã đo khi bài kiểm tra đúng hết.
 - **Không có Omnia** (AnkiMobile, AnkiDroid, xem trước): đúng sai vẫn hiện, không có gì được báo
   về, và thẻ ghi "grade yourself" (tự chấm). Hãy dùng các nút.
 

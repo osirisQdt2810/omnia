@@ -574,11 +574,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
             return None
         if result.empty:
             # Nothing was said: whatever the note lists, the card was not answered.
-            return MeasuredEase(EASE_AGAIN)
-        if result.report is None:
+            return MeasuredEase(EASE_AGAIN, 0.0)
+        if result.report is None or (score := result.report.grade_score) is None:
             return None
-        score = result.report.grade_score
-        return None if score is None else MeasuredEase(self._grader.ease_for(score))
+        return MeasuredEase(self._grader.ease_for(score), score)
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: speaking cards whose note lists key phrases (the only thing graded)."""

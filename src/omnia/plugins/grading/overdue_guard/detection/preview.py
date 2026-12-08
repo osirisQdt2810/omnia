@@ -1,9 +1,10 @@
 """What Overdue Guard does to one example card, step by step: its settings page's grade path.
 
 The preview on Overdue Guard's page walks an example card — an interval, how late it is, the
-button pressed — through the rule as the reviewer applies it: the cap to Hard, then the
-escalation to Again, then what Anki receives. It is the real :class:`OverdueRule`, so the page
-can never say something the reviewer would not do.
+button pressed, and whether that grade was measured — through the rule as the reviewer applies
+it: the measured grade, the lowering to Hard, Force Again, the cap on Hard's wait, then what
+Anki receives. It is the real :class:`OverdueRule` and :class:`HardCap`, so the page can never
+say something the reviewer would not do.
 
 The one thing the rule does not know is the interval each grade gives: that is Anki's
 scheduler, which a settings page has no card for. :class:`ExampleCard` estimates it with Anki's
@@ -16,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.language.i18n import t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES
@@ -26,7 +27,9 @@ from omnia.plugins.grading.overdue_guard.detection.rule import (
     EASE_HARD,
     OverdueRule,
     day_count,
+    percent,
 )
+from omnia.plugins.grading.overdue_guard.scheduling.hard_cap import HardCap
 
 #: Anki's default SM-2 factors (deck options: Hard interval, starting ease, Easy bonus). Only
 #: for the estimate the preview labels as one; FSRS schedules differently.
@@ -39,28 +42,36 @@ _EASE_EASY = 4
 
 @dataclass(frozen=True)
 class ExampleCard:
-    """The example the preview offers: an interval, how late it is, and the button pressed.
+    """The example the preview offers: an interval, how late it is, the grade and its score.
 
     Attributes:
         interval: The card's interval, in days (at least 1).
         late: Days past its due date (0 = on time).
-        pressed: The ease pressed, 1-4.
+        pressed: The ease pressed, 1-4 — or, when ``measured``, the grade measured.
+        measured: The measured score, 0..1, when a grader measured this answer; None for a
+            button press.
     """
 
     interval: float = 10.0
     late: float = 9.0
     pressed: int = 3
+    measured: Optional[float] = None
 
     @classmethod
     def of(cls, example: Mapping[str, Any]) -> ExampleCard:
-        """The example the page sent; a missing or unreadable value keeps its default."""
+        """The example the page sent; a missing or unreadable value keeps its default.
+
+        ``measured`` arrives as a percentage; anything outside 0..100 means "a press".
+        """
         default = cls()
+        measured = _number(example.get("measured"), -1.0)
         return cls(
             interval=max(1.0, _number(example.get("interval"), default.interval)),
             late=max(0.0, _number(example.get("late"), default.late)),
             pressed=min(
                 _EASE_EASY, max(EASE_AGAIN, int(_number(example.get("pressed"), 3)))
             ),
+            measured=measured / 100 if 0 <= measured <= 100 else None,
         )
 
     def hard_days(self) -> float:
@@ -93,7 +104,9 @@ class GradePath:
             ratio=settings.ratio,
             min_days=settings.min_days,
             force_again_after_days=settings.force_again_after_days,
+            trust_measured_from=settings.trust_measured_from,
         )
+        self._cap = HardCap(settings.hard_cap_factor, settings.hard_cap_days)
 
     def payload(self) -> dict[str, Any]:
         """The path as the page draws it, in the interface language.
@@ -104,24 +117,57 @@ class GradePath:
         """
         card = self._card
         forced = self._rule.forced_ease(
-            card.pressed, card.interval, card.late, card.hard_days()
+            card.pressed, card.interval, card.late, card.hard_days(), card.measured
         )
         final = card.pressed if forced is None else forced
-        capped = forced is not None
-        cap_ease = EASE_HARD if capped else card.pressed
+        lowered = forced is not None
+        cap_ease = EASE_HARD if lowered else card.pressed
         escalated = forced == EASE_AGAIN
+        capped = self._capped(final)
         return {
             "pressed": _grade(card.pressed),
-            "cap": {**_grade(cap_ease), "applies": capped, "note": self._cap_note()},
+            "measure": {
+                **_grade(card.pressed),
+                "applies": card.measured is not None,
+                "note": self._measure_note(),
+            },
+            "cap": {**_grade(cap_ease), "applies": lowered, "note": self._cap_note()},
             "escalate": {
                 **_grade(final if escalated else cap_ease),
                 "applies": escalated,
-                "note": self._escalate_note(capped, escalated),
+                "note": self._escalate_note(lowered, escalated, final),
+            },
+            "hard_cap": {
+                **_grade(final),
+                "applies": capped is not None,
+                "note": self._hard_cap_note(final, capped),
             },
             "final": _grade(final),
-            "outcome": self._outcome(final),
+            "outcome": self._outcome(final, capped),
             "estimate": self._estimate_help(),
         }
+
+    def _overdue(self) -> bool:
+        return self._rule.is_overdue(self._card.interval, self._card.late)
+
+    def _capped(self, final: int) -> Optional[int]:
+        """What the cap leaves of Hard's estimated wait, when the card ends at a late Hard."""
+        if final != EASE_HARD or not self._overdue():
+            return None
+        return self._cap.shortened(self._card.interval, self._card.hard_days())
+
+    def _measure_note(self) -> str:
+        score = self._card.measured
+        if score is None:
+            return t(
+                "Nothing measured this answer: your press is the grade.",
+                "Lượt trả lời này không được đo: nút bạn nhấn là điểm.",
+            )
+        return t(
+            "Typing, speaking or a quiz measured {score}.",
+            "Phần gõ, phần nói hoặc bài kiểm tra đo được {score}.",
+            score=percent(score),
+        )
 
     def _cap_note(self) -> str:
         card = self._card
@@ -129,31 +175,68 @@ class GradePath:
             return t("Again is never changed.", "Again không bao giờ bị đổi.")
         share = f"{card.late / card.interval:.1f}"
         needed = day_count(self._rule.overdue_from(card.interval))
-        if self._rule.is_overdue(card.interval, card.late):
+        late = day_count(card.late)
+        if not self._overdue():
             return t(
-                "{late} late is {share}× the interval: overdue from {needed}.",
-                "Trễ {late} là {share}× interval: quá hạn từ {needed}.",
-                late=day_count(card.late),
+                "{late} late is {share}× the interval: not overdue until {needed}.",
+                "Trễ {late} là {share}× interval: chưa quá hạn cho tới {needed}.",
+                late=late,
                 share=share,
                 needed=needed,
             )
+        score = card.measured
+        if score is None:
+            return t(
+                "{late} late is {share}× the interval: overdue from {needed}.",
+                "Trễ {late} là {share}× interval: quá hạn từ {needed}.",
+                late=late,
+                share=share,
+                needed=needed,
+            )
+        trust = percent(self._settings.trust_measured_from)
+        if card.pressed == EASE_HARD:
+            return t(
+                "{late} late: overdue, and a measured Hard stays Hard.",
+                "Trễ {late}: quá hạn, và Hard đo được vẫn là Hard.",
+                late=late,
+            )
+        if self._rule.trusts(score):
+            return t(
+                "{late} late: overdue, but measured {score}, at least {trust}: the grade "
+                "stands.",
+                "Trễ {late}: quá hạn, nhưng đo được {score}, đạt {trust}: điểm được giữ.",
+                late=late,
+                score=percent(score),
+                trust=trust,
+            )
         return t(
-            "{late} late is {share}× the interval: not overdue until {needed}.",
-            "Trễ {late} là {share}× interval: chưa quá hạn cho tới {needed}.",
-            late=day_count(card.late),
-            share=share,
-            needed=needed,
+            "{late} late: overdue, and measured {score} < {trust}: Hard.",
+            "Trễ {late}: quá hạn, và đo được {score} < {trust}: Hard.",
+            late=late,
+            score=percent(score),
+            trust=trust,
         )
 
-    def _escalate_note(self, capped: bool, escalated: bool) -> str:
+    def _escalate_note(self, lowered: bool, escalated: bool, final: int) -> str:
         limit = self._settings.force_again_after_days
         if limit <= 0:
+            if final == EASE_HARD and self._overdue():
+                return t(
+                    "Force Again off: Hard capped to {days}.",
+                    "Force Again tắt: Hard bị giới hạn ở {days}.",
+                    days=day_count(self._cap.limit(self._card.interval)),
+                )
             return t(
-                "Off: Hard is never turned into Again.",
-                "Tắt: Hard không bao giờ thành Again.",
+                "Force Again off: Hard is never turned into Again.",
+                "Force Again tắt: Hard không bao giờ thành Again.",
             )
-        if not capped:
-            return t("Only for a grade it capped.", "Chỉ với điểm vừa bị hạ.")
+        if self._card.measured is not None:
+            return t(
+                "Only for a grade nothing measured: a measured grade never becomes Again.",
+                "Chỉ với điểm không do đo đạc: điểm đo được không bao giờ thành Again.",
+            )
+        if not lowered:
+            return t("Only for a grade it lowered.", "Chỉ với điểm vừa bị hạ.")
         hard = day_count(round(self._card.hard_days()))
         if escalated:
             return t(
@@ -169,30 +252,58 @@ class GradePath:
             limit=day_count(limit),
         )
 
-    def _outcome(self, final: int) -> str:
+    def _hard_cap_note(self, final: int, capped: Optional[int]) -> str:
+        if final != EASE_HARD or not self._overdue():
+            return t(
+                "Only for a late card graded Hard.", "Chỉ với thẻ trễ được chấm Hard."
+            )
+        hard = day_count(round(self._card.hard_days()))
+        cap = day_count(self._cap.limit(self._card.interval))
+        if capped is not None:
+            return t(
+                "Hard would wait about {hard}: capped to {cap}.",
+                "Hard sẽ chờ khoảng {hard}: bị giới hạn ở {cap}.",
+                hard=hard,
+                cap=cap,
+            )
+        return t(
+            "Hard waits about {hard}: within the cap of {cap}.",
+            "Hard chờ khoảng {hard}: trong giới hạn {cap}.",
+            hard=hard,
+            cap=cap,
+        )
+
+    def _outcome(self, final: int, capped: Optional[int]) -> str:
         card = self._card
         pressed_days = day_count(round(card.days_after(card.pressed)))
-        if final == card.pressed:
-            if final == EASE_AGAIN:
+        if final == EASE_AGAIN:
+            if card.pressed == EASE_AGAIN:
                 return t(
                     "Your press stands: the card goes back to relearning.",
                     "Nút bạn nhấn được giữ nguyên: thẻ quay lại học lại (relearning).",
+                )
+            return t(
+                "The card goes back to relearning instead of waiting about {days}.",
+                "Thẻ quay lại học lại (relearning) thay vì chờ khoảng {days}.",
+                days=pressed_days,
+            )
+        if final == card.pressed and capped is None:
+            if card.measured is not None:
+                return t(
+                    "The measured grade stands: the card waits about {days}.",
+                    "Điểm đo được được giữ: thẻ chờ khoảng {days}.",
+                    days=pressed_days,
                 )
             return t(
                 "Your press stands: the card waits about {days}.",
                 "Nút bạn nhấn được giữ nguyên: thẻ chờ khoảng {days}.",
                 days=pressed_days,
             )
-        if final == EASE_AGAIN:
-            return t(
-                "The card goes back to relearning instead of waiting about {days}.",
-                "Thẻ quay lại học lại (relearning) thay vì chờ khoảng {days}.",
-                days=pressed_days,
-            )
+        waits = capped if capped is not None else round(card.hard_days())
         return t(
             "The card waits about {hard} instead of about {days}.",
             "Thẻ chờ khoảng {hard} thay vì khoảng {days}.",
-            hard=day_count(round(card.hard_days())),
+            hard=day_count(waits),
             days=pressed_days,
         )
 
@@ -200,7 +311,7 @@ class GradePath:
         """How the days the page shows are estimated, worked through for this example card.
 
         The ⓘ after the outcome line: the same SM-2 sums :meth:`ExampleCard.days_after` makes,
-        with the card's own numbers, so the reader can check every "about".
+        with the card's own numbers, and the cap's sum, so the reader can check every "about".
         """
         card = self._card
         interval, late = _plain(card.interval), _plain(card.late)
@@ -231,13 +342,43 @@ class GradePath:
                     hard=day_count(round(card.hard_days())),
                     easy=day_count(round(card.days_after(_EASE_EASY))),
                 ),
+                self._cap_sum(interval),
                 t(
-                    "Other deck options, or FSRS, give other days. Whether the card is overdue, "
-                    "and whether Hard would wait too long, follow the real rule.",
-                    "Tuỳ chọn deck khác, hoặc FSRS, sẽ cho số ngày khác. Việc thẻ có bị coi là "
-                    "quá hạn không, và Hard có chờ quá lâu không, vẫn theo đúng quy tắc thật.",
+                    "Other deck options, or FSRS, give other days. With FSRS a late Hard can "
+                    "wait much longer than this: that is when the cap shortens it. Whether the "
+                    "card is overdue, whether Hard would wait too long, and the cap follow the "
+                    "real rule.",
+                    "Tuỳ chọn deck khác, hoặc FSRS, sẽ cho số ngày khác. Với FSRS, Hard khi trễ "
+                    "có thể chờ lâu hơn thế này nhiều: đó là lúc giới hạn rút ngắn nó. Việc thẻ có "
+                    "bị coi là quá hạn không, Hard có chờ quá lâu không, và giới hạn vẫn theo "
+                    "đúng quy tắc thật.",
                 ),
             )
+        )
+
+    def _cap_sum(self, interval: str) -> str:
+        """The cap's sum with this card's numbers: the longest a late Hard waits."""
+        factor = f"{self._settings.hard_cap_factor:g}"
+        cap = day_count(self._cap.limit(self._card.interval))
+        if self._settings.hard_cap_days > 0:
+            return t(
+                "• Late Hard waits at most: {interval} × {factor}, at most {days} days and "
+                "at least one day more than the interval = {cap}.",
+                "• Hard khi trễ chờ tối đa: {interval} × {factor}, tối đa {days} ngày và ít "
+                "nhất thêm một ngày so với interval = {cap}.",
+                interval=interval,
+                factor=factor,
+                days=self._settings.hard_cap_days,
+                cap=cap,
+            )
+        return t(
+            "• Late Hard waits at most: {interval} × {factor}, at least one day more than "
+            "the interval = {cap}.",
+            "• Hard khi trễ chờ tối đa: {interval} × {factor}, ít nhất thêm một ngày so với "
+            "interval = {cap}.",
+            interval=interval,
+            factor=factor,
+            cap=cap,
         )
 
 

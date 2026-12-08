@@ -52,7 +52,7 @@ You take today's mock interview:
    | 1 | **Typing Accuracy** | nothing: no card has a typing box |
    | 2 | **Voice Answer** | the share of key phrases you said, with **Grade speaking cards from coverage** on |
    | 3 | **Memory Stages** | your pick, your marks, your taps |
-   | 4 | **Overdue Guard** | lowers a late grade that nothing measured |
+   | 4 | **Overdue Guard** | lowers a late grade, unless it was measured at 100% |
 
    ![The Grading Status panel: Hard by Memory Stages, 1 of 2 right](images/06-label.png)
 
@@ -84,7 +84,7 @@ You take today's mock interview:
 | An Order card turned over before you finished | In *Auto* mode, its question delay runs while you tap. |
 | The card turned over before you marked | Voice Answer was recording on a hidden-phrase card. |
 | The grade is not the button you pressed | A measured grade replaced it. **Grading Status** says who set it. |
-| A card you answered well got Hard | It was late, and nothing measured it: Overdue Guard. |
+| A card you answered well got Hard | It was late, and nothing measured it at 100%: Overdue Guard. |
 | Run or pressure cards never come | They start suspended. Unsuspend them in Browse when they are ready. |
 | A card shows a **verify** chip | Its fact is not confirmed yet. Check it and edit the note. |
 
