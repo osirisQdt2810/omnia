@@ -301,6 +301,22 @@ _install_anki_stubs()
 
 
 # --- shared fixtures ----------------------------------------------------------------
+@pytest.fixture(scope="session", autouse=True)
+def _temp_files_inside_pytest(tmp_path_factory):
+    """Point ``tempfile`` at a folder inside pytest's own base temp for the whole session.
+
+    Code under test makes temp folders it cleans on a teardown a test may never reach (a staged
+    media sample is removed on the pane's ``dispose()``). Without this every run left them in the
+    system temp folder, thousands after a few weeks; pytest keeps only its last few base temps.
+    """
+    import tempfile
+
+    before = tempfile.tempdir
+    tempfile.tempdir = str(tmp_path_factory.mktemp("tempfile"))
+    yield
+    tempfile.tempdir = before
+
+
 @pytest.fixture(autouse=True)
 def _clean_service_registry():
     """Leave ``core/components/services``' cross-plugin registry exactly as it was found (ADR-019).
