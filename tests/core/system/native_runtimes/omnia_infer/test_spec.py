@@ -11,7 +11,7 @@ class TestThePin:
         assert VERSION == "0.8.0"
         assert PACKAGE.startswith("omnia-infer @ https://github.com/")
         assert "[stt]" not in PACKAGE
-        assert "/omnia-infer/archive/v0.8.0.zip#sha256=0e8ee52c" in PACKAGE
+        assert "/omnia-infer/archive/v0.8.0.zip#sha256=89f71753" in PACKAGE
 
 
 class TestTheServeCommand:

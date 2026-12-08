@@ -26,6 +26,6 @@
     "client/schemas/values.py": "e87f99486eb16e30d357acfe18a04ab7db5c1d3cab31717a371633af3ea9a285",
     "client/transport.py": "821837b33f19b5582df726f5bf2be438cdeed7445a82c4eb1748c74c1a369af3"
   },
-  "sha256": "0e8ee52c2c6f77fd4cc5ae84df651827a0d0525892d121ba2e2c828fb2399018",
+  "sha256": "89f71753aad434e0156dd531339236083d7280b8141a47f3e11711b812867b3a",
   "version": "0.8.0"
 }
