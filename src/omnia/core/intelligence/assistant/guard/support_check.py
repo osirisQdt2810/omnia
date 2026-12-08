@@ -10,7 +10,10 @@ while the section's Vietnamese translation shares the rest. Some pages have no t
 (the server contract, for one): a Vietnamese paragraph citing only English text is then
 measured on what the two languages share, the words written the same in both — feature, model
 and button names, numbers, shortcuts — and not on every word, which would drop a faithful
-answer for being in Vietnamese.
+answer for being in Vietnamese. Code is such a page: a cited text counts as Vietnamese only
+when :attr:`SupportCheck.VI_SHARE` of its words carry accents, not when ONE does — Omnia's
+code quotes the odd "tiết kiệm" or "économie", and that one word made every Vietnamese word
+of an answer explaining it measured against English code, and dropped.
 
 A paragraph of fewer than :attr:`SupportCheck.MIN_WORDS` content words (of the kind measured)
 has too little to measure ("Yes, it does [S1].") and passes on its citation alone.
@@ -46,6 +49,10 @@ class SupportCheck:
 
     MIN_SHARE: ClassVar[float] = 0.30
     MIN_WORDS: ClassVar[int] = 4
+    #: The share of a cited text's words with accents that makes it Vietnamese: every
+    #: Vietnamese guide section has more (the lowest, mostly commands, 0.10), and a piece of
+    #: code quoting the odd accented word far less.
+    VI_SHARE: ClassVar[float] = 0.1
 
     def __init__(self, tokenizer: Tokenizer) -> None:
         self._tokenizer = tokenizer
@@ -78,9 +85,15 @@ class SupportCheck:
         Only alike ones when the paragraph is Vietnamese (accented) and no cited text is.
         """
         words = self.words(paragraph)
-        if not _accented(paragraph) or any(_accented(text) for text in cited):
+        if not _accented(paragraph) or any(self._vietnamese(text) for text in cited):
             return words
         return {word for word in words if word == fold(word)}
+
+    def _vietnamese(self, text: str) -> bool:
+        """Whether :attr:`VI_SHARE` of ``text``'s words carry accents."""
+        words = self._tokenizer.words(text)
+        accented = sum(word != fold(word) for word in words)
+        return bool(words) and accented >= self.VI_SHARE * len(words)
 
 
 def _accented(text: str) -> bool:

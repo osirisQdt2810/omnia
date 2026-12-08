@@ -12,6 +12,12 @@ defaults are sized for (ADR-070):
   conversation is estimated over :attr:`AgentPolicy.input_tokens`, no more tools are offered.
   So the last request is at most about 6,000 + 1,400 tokens (one round's results), and with
   a 500-token answer it fits omnia-infer's 8,192;
+* **answer**: one model call may write :meth:`AgentPolicy.answer_tokens`: what is left of
+  :attr:`AgentPolicy.context_tokens` after the conversation, within
+  [:attr:`AgentPolicy.min_tokens`, :attr:`AgentPolicy.max_tokens`]. A reasoning model thinks
+  inside the same budget: gemma-4-26b on vLLM, asked a three-part question with 500 tokens,
+  spent every one of them thinking and wrote no answer (it took 1,600 to 2,000). Near the end of
+  a long conversation the answer still gets 500, as before;
 * **time**: past :attr:`AgentPolicy.timeout_s` seconds, no more tools are offered;
 * **tools**: only :attr:`AgentPolicy.allowed_tools` (all registered ones when None).
 
@@ -38,8 +44,21 @@ class AgentPolicy:
     input_tokens: int = 6000
     timeout_s: float = 120.0
     temperature: float = 0.2
-    max_tokens: int = 500
+    #: The most one model call may write, its thinking included.
+    max_tokens: int = 3000
+    #: The least it may write, however long the conversation.
+    min_tokens: int = 500
+    #: The context a request gets on omnia-infer, prompt and answer together.
+    context_tokens: int = 8192
+    #: Kept free of the context besides the conversation: the tools' schemas (about 900
+    #: tokens for all seven) and the estimate's error.
+    reserve_tokens: int = 1000
     allowed_tools: Optional[frozenset[str]] = None
+
+    def answer_tokens(self, prompt_tokens: int) -> int:
+        """What one call may write after a conversation of about ``prompt_tokens``."""
+        room = self.context_tokens - prompt_tokens - self.reserve_tokens
+        return max(self.min_tokens, min(self.max_tokens, room))
 
     def allows(self, name: str) -> bool:
         """Whether the tool called ``name`` may be offered and run."""
