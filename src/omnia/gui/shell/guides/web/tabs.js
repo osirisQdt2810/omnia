@@ -4,7 +4,8 @@
  * One renderer for every place a guide is read inside a page: a feature's pane (the settings
  * page's 06-guide.js) and the Assistant's source reader. Python draws each tab's HTML from the
  * guide's Markdown with every word escaped (gui/shell/guides/markdown.py, gui/shell/guides/tabs.py); this
- * only lays the tabs out, one per `##` section, and moves between them (click, ← / →).
+ * only lays the tabs out, one per `##` section, and moves between them (click, ← / →). A link to
+ * a heading (a glossary term) opens on its tab; `reveal()` then scrolls the heading into view.
  */
 
 var OmniaGuideTabs = (function () {
@@ -26,7 +27,8 @@ var OmniaGuideTabs = (function () {
   /**
    * Draw `payload`'s tabs into `container` (appended), one tab on screen.
    * @param {!Element} container
-   * @param {!Object} payload What Python sent: `tabs: [{title, html}]`.
+   * @param {!Object} payload What Python sent: `tabs: [{title, html}]`, and `anchor`, the
+   *     heading `reveal()` scrolls to ("" or none: nothing to scroll to).
    * @param {{initialTab: (number|undefined), stem: (string|undefined),
    *          onPick: (function(number)|undefined),
    *          onLink: (function(string, !Element)|undefined)}=} options
@@ -35,7 +37,9 @@ var OmniaGuideTabs = (function () {
    *     link's `data-href` when one in the guide is clicked (the page's own handler is used
    *     when there is none).
    * @return {{buttons: !Array<!Element>, panels: !Array<!Element>,
-   *           pick: function(number)}}
+   *           pick: function(number), reveal: function(): boolean}}
+   *     `reveal` puts the payload's anchored heading on screen (its tab, then scrolled into
+   *     view); call it once the page around the tabs has settled. False when there is none.
    */
   function draw(container, payload, options) {
     const opts = options || {};
@@ -96,7 +100,24 @@ var OmniaGuideTabs = (function () {
     }
     const first = opts.initialTab || 0;
     pick(first >= 0 && first < buttons.length ? first : 0);
-    return {buttons: buttons, panels: panels, pick: pick};
+
+    /** @return {boolean} Whether the anchored heading was found and put on screen. */
+    function reveal() {
+      const anchor = payload.anchor || "";
+      for (let index = 0; anchor && index < panels.length; index++) {
+        const headings = Array.prototype.slice.call(panels[index].querySelectorAll("[data-anchor]"));
+        const heading = headings.filter(function (node) {
+          return node.getAttribute("data-anchor") === anchor;
+        })[0];
+        if (heading) {
+          pick(index);
+          heading.scrollIntoView({block: "start"});
+          return true;
+        }
+      }
+      return false;
+    }
+    return {buttons: buttons, panels: panels, pick: pick, reveal: reveal};
   }
 
   return {draw: draw};

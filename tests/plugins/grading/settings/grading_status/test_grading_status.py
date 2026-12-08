@@ -173,7 +173,11 @@ class TestAnswerSide:
         payload = report.payload(position="top_right", compact=False)
         assert payload["headline"] == "→ Good by Typing Accuracy"
         guard = payload["graders"][1]
-        assert (guard["state"], guard["applies"]) == ("steps aside", False)
+        assert (guard["state"], guard["applies"]) == (
+            "steps aside: measured grade",
+            False,
+        )
+        assert guard["tip"] == "Not acting on this card."
 
     def test_a_feature_pressing_for_you_is_credited(self):
         report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))
@@ -213,6 +217,7 @@ class TestPayloadAndScript:
             "state": "will grade Good",
             "reason": "timer",
             "applies": True,
+            "tip": "",
         }
 
     def test_the_script_carries_the_payload(self):
@@ -231,6 +236,25 @@ class TestPayloadAndScript:
             POPOVER_CSS + corner_css("#omnia-grading-status", "omnia-gs--")
         )
         assert _CSS.count("44px") == 2  # pill.css restates no offset
+
+    def test_the_panel_is_opaque_in_both_themes(self):
+        # The card's text showed through a translucent panel. Omnia's tokens are absent in
+        # Anki's reviewer, so each colour falls back to a system colour or a solid one.
+        import re
+
+        from omnia.plugins.grading.settings.grading_status import _CSS
+
+        panels = re.findall(r"\.omnia-gs__panel \{([^}]*)\}", _CSS)
+        backgrounds = [
+            line.split(":", 1)[1].strip()
+            for rule in panels
+            for line in rule.splitlines()
+            if line.strip().startswith("background:")
+        ]
+
+        assert backgrounds == ["var(--popover, Canvas);", "var(--popover, #202126);"]
+        assert "color: var(--fg, CanvasText);" in panels[0]
+        assert "var(--hairline-strong, ButtonBorder)" in panels[0]
 
     def test_remove_takes_the_label_and_its_style(self):
         # The style id is the web injector's (omnia-style-<plugin id>); pinned here because

@@ -2,7 +2,7 @@
 
 ## How to use
 
-Sync copies decks, note types and Omnia settings from one of your computers to another.
+Sync copies decks, [note types](../glossary/README.md#note-type) and Omnia settings from one of your computers to another.
 It goes straight between the two computers: no AnkiWeb, no export file.
 
 You copy your decks from your desktop to your laptop. Both are on the same home Wi-Fi.
@@ -75,7 +75,7 @@ Internet on both is not enough by itself.
 - **A backup comes first.** Anki's backup folder gets a copy before anything is added.
   To undo a copy, restore it with Open Backup… in Anki's profile manager.
 - **Notes on both computers** keep this computer's version unless you pick **Replace it with
-  the arriving one**. Note types are replaced only by a newer one.
+  the arriving one**. [Note types](../glossary/README.md#note-type) are replaced only by a newer one.
 - **API keys never travel.** Set them up again on the laptop.
 - **Five wrong codes** in a row lock the sharing computer for a minute.
 - **New code** stops the old code at once. Switching sharing off closes the door.

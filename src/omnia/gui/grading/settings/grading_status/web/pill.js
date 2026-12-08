@@ -67,6 +67,9 @@
   }
   payload.graders.forEach(function (grader) {
     var row = el("div", "omnia-gs__row" + (grader.applies ? "" : " omnia-gs__row--off"));
+    if (grader.tip) {
+      row.title = grader.tip;
+    }
     var head = el("div", "omnia-gs__head");
     head.appendChild(el("span", "omnia-gs__name", grader.name));
     head.appendChild(el("span", "omnia-gs__state", grader.state));

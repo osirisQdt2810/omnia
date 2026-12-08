@@ -3,7 +3,7 @@
 ## Cách dùng
 
 Conversation View hiện cả cuộc hội thoại phỏng vấn quanh một thẻ, từng lượt một.
-Nó đi kèm mẫu **Interview Speaking**, và đang bật cho note type của mẫu đó.
+Nó đi kèm mẫu **Interview Speaking**, và đang bật cho [note type](../glossary/README.vi.md#note-type) của mẫu đó.
 
 Bạn luyện một buổi phỏng vấn thử, câu trả lời được chia ra nhiều thẻ.
 
@@ -53,12 +53,12 @@ Bạn luyện một buổi phỏng vấn thử, câu trả lời được chia r
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Không có nút 💬 | Kiểm tra tính năng đang bật cho note type, và note có tag `thread::`. Rồi hiện thẻ tiếp theo |
+| Không có nút 💬 | Kiểm tra tính năng đang bật cho [note type](../glossary/README.vi.md#note-type), và note có tag `thread::`. Rồi hiện thẻ tiếp theo |
 | Nút biến mất khỏi note type của bạn sau khi cập nhật | Giờ nó chạy theo từng note type. Thêm note type của bạn trong **Tính năng** |
 | Nút biến mất khỏi thẻ Interview Speaking | Một bản cũ đã tắt nó. Chọn **Hiện nút** |
 | *Chưa có gì để hiện…* | Chưa note nào có cả tag lượt lẫn tag phần. Thêm chúng vào các note câu trả lời |
 | Một note không có trong bảng | Note thiếu tag phần, thiếu tag lượt, hoặc lượt không phải một số |
-| Câu hỏi hoặc câu trả lời trống | Note type dùng tên field khác. Chọn **Field câu hỏi** và **Field câu trả lời** của nó |
+| Câu hỏi hoặc câu trả lời trống | Note type dùng tên [field](../glossary/README.vi.md#field) khác. Chọn **Field câu hỏi** và **Field câu trả lời** của nó |
 | Note của cuộc hội thoại khác hiện ra | Chúng dùng chung tag. Đặt cho mỗi cuộc hội thoại một tên riêng |
 | Nút che mất một phần thẻ | Đặt **Vị trí** là **Trong thẻ (nếu không có thì trên bên trái)**, hoặc một góc khác |
 | *Note này không còn nữa.* | Note đã bị xóa. Hiện thẻ tiếp theo |

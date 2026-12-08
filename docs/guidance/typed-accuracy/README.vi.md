@@ -14,7 +14,7 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
    ![Trang của Typing Accuracy: thanh Các dải điểm, Hard dưới 0.7 và Good phía trên](images/01-bands.vi.png)
 2. **Gõ câu trả lời.** Thẻ hỏi *to make someone extremely interested*. Bạn gõ `fasinate` rồi nhấn
-   `Enter`. Chỉ thẻ có ô gõ của chính Anki mới được chấm.
+   `Enter`. Chỉ thẻ có [ô gõ](../glossary/README.vi.md#ô-gõ) của chính Anki mới được chấm.
 
    ![Mặt câu hỏi: "fasinate" được gõ vào ô gõ của Anki](images/02-typing.png)
 3. **Xem điểm.** Mặt đáp án hiện phép so sánh của Anki. Nhãn sau nút **Edit** ghi
@@ -35,11 +35,11 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
 ## Lưu ý
 
-- **Nút bạn bấm không được tính** trên thẻ đã đo: điểm của dải thay cho nó, kể cả Good của Auto
+- **Nút bạn bấm không được tính** trên thẻ [đã đo](../glossary/README.vi.md#điểm-đã-đo): điểm của dải thay cho nó, kể cả Good của Auto
   Flip. Easy sau một câu gõ đúng hoàn toàn vẫn là Good khi chưa có dải Easy.
-- **Các tính năng chấm điểm khác:** bài kiểm tra của template do Memory Stages chấm đến sau và
-  thắng. Overdue Guard nhường lại. Thứ tự chấm điểm: xem [Grading Status](../grading-status/README.md).
-- **Chỉ ô gõ của chính Anki được tính.** Ô gõ riêng của template, và ô gõ trong bảng của Memory
+- **Các tính năng chấm điểm khác:** bài kiểm tra của [template](../glossary/README.vi.md#card-template) do Memory Stages chấm đến sau và
+  thắng. Overdue Guard nhường lại. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
+- **Chỉ ô gõ của chính Anki được tính.** [Ô gõ](../glossary/README.vi.md#ô-gõ) riêng của template, và ô gõ trong bảng của Memory
   Stages, đều không được thấy.
 - **Voice Answer:** những gì bạn nói vào một thẻ gõ được chấm ở đây, như khi gõ.
 - **Auto Flip:** ở chế độ *Tự động*, nó lật thẻ trong lúc bạn đang gõ. **Đáp án hiện trong** bằng
@@ -52,12 +52,12 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Không có điểm nào được chọn | Thẻ không có ô gõ của Anki, hoặc dải đó đang ở **Không**. |
+| Không có điểm nào được chọn | Thẻ không có [ô gõ](../glossary/README.vi.md#ô-gõ) của Anki, hoặc dải đó đang ở **Không**. |
 | Luôn là **Hard** | Câu trả lời để trống, hoặc **Mốc đạt** cao hơn bạn nghĩ: kiểm tra ô của nó. |
 | Không bao giờ ra **Again** | Không có dải Again: **Again khi dưới** đang là `0`. |
 | Không bao giờ ra **Easy** | **Easy từ** đang ghi *tắt*, hoặc cao hơn mức bạn đạt được (`1.00` cần gõ đúng hoàn toàn). |
 | Điểm thay đổi sau khi đồng bộ | Một thiết bị dùng Omnia cũ hơn đã lưu cài đặt riêng: cập nhật Omnia ở đó nữa. |
-| Nhãn interval hiện sai điểm | Omnia bản cũ vẽ nhãn trước khi chọn điểm: cập nhật Omnia. |
+| Nhãn [interval](../glossary/README.vi.md#interval) hiện sai điểm | Omnia bản cũ vẽ nhãn trước khi chọn điểm: cập nhật Omnia. |
 
 ## Ở đâu
 

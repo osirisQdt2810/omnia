@@ -21,13 +21,13 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 | [Auto Flip](auto-flip/README.md) | Tự lật thẻ và bấm Good giúp bạn sau một khoảng chờ |
 | [Conversation View](thread-view/README.md) | Hiện cả cuộc hội thoại phỏng vấn quanh một thẻ |
 | [Cultivation](cultivation/README.md) | Biến các lượt ôn thành một cấp độ từ vựng bạn thấy tăng dần |
-| [Display Interval](display-interval/README.md) | Hiện interval thật của lần ôn tới ở mặt đáp án |
+| [Display Interval](display-interval/README.md) | Hiện [interval](glossary/README.vi.md#interval) thật của lần ôn tới ở mặt đáp án |
 | [Grading Status](grading-status/README.md) | Cho bạn biết tính năng nào sẽ chấm thẻ này, và vì sao |
 | [Memory Stages](memory-stages/README.md) | Hỏi thẻ bằng trắc nghiệm, gợi ý hay tự nhớ, theo mức bạn nhớ nó lúc này |
 | [Note Maintenance](note-maintenance/README.md) | Dọn chữ trong nhiều note cùng lúc, có xem trước |
-| [Overdue Guard](overdue-guard/README.md) | Hạ Good hoặc Easy xuống Hard ở thẻ bạn để quá hạn lâu |
+| [Overdue Guard](overdue-guard/README.md) | Hạ Good hoặc Easy xuống Hard ở thẻ bạn để [quá hạn](glossary/README.vi.md#đến-hạn-và-quá-hạn) lâu |
 | [Phrase Check](phrase-check/README.md) | Sửa câu bạn chọn trên bất kỳ trang nào, kèm lý do |
-| [Sample Library](sample-library/README.md) | Cài một note type làm sẵn, kèm hướng dẫn học |
+| [Sample Library](sample-library/README.md) | Cài một [note type](glossary/README.vi.md#note-type) làm sẵn, kèm hướng dẫn học |
 | [Smart Notes](smart-notes/README.md) | Bạn gõ từ; Omnia viết phần còn lại của note |
 | [Typing Accuracy](typed-accuracy/README.md) | Chấm câu trả lời bạn gõ theo mức độ đúng |
 | [Voice Answer](voice-answer/README.md) | Nói câu trả lời thay vì gõ |
@@ -41,3 +41,4 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 | [Note clippers](clippers/README.md) | Gửi một từ vào Anki từ bất kỳ trang hay ứng dụng nào chỉ với một cú bấm |
 | [Model tự chạy](local-server/README.md) | Dùng model trên máy bạn tự chạy thay cho dịch vụ trả phí |
 | [Đồng bộ](sync/README.md) | Chép deck và cài đặt Omnia từ máy tính khác của bạn |
+| [Thuật ngữ](glossary/README.md) | Nghĩa của các từ mà hướng dẫn dùng, của Anki và của Omnia |

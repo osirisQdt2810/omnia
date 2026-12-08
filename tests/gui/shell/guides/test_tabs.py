@@ -135,7 +135,10 @@ class TestOneTabPerSection:
     def test_a_sub_heading_stays_inside_its_tab(self, catalog):
         tabs = _payload(catalog, "auto-flip", "en")["tabs"]
 
-        assert "<h3>A detail</h3><p>Inside its tab.</p>" in tabs[1]["html"]
+        assert (
+            '<h3 data-anchor="a-detail">A detail</h3><p>Inside its tab.</p>'
+            in tabs[1]["html"]
+        )
         assert "A detail" not in tabs[2]["html"]
 
     def test_a_page_without_the_language_is_shown_in_english_and_says_so(self, catalog):
@@ -143,6 +146,41 @@ class TestOneTabPerSection:
 
         assert guide["fallback"] is True
         assert guide["tabs"][0]["html"] == "<p>Just words.</p>"
+
+
+class TestOpeningOnAHeading:
+    """A link to a heading (``GuideLink.section``/``heading``) opens on its tab, at it."""
+
+    def _guide(self, catalog, language, **place) -> dict:
+        return GuideTabs(catalog, catalog.for_plugin("auto-flip")).payload(
+            language, **place
+        )
+
+    def test_by_default_the_first_tab_at_its_top(self, catalog):
+        guide = self._guide(catalog, "en")
+
+        assert (guide["initialTab"], guide["anchor"]) == (0, "")
+
+    @pytest.mark.parametrize(
+        "language,anchor", [("en", "a-detail"), ("vi", "một-chi-tiết")]
+    )
+    def test_the_heading_is_named_in_the_language_shown(
+        self, catalog, language, anchor
+    ):
+        guide = self._guide(catalog, language, section=1, heading=0)
+
+        assert (guide["initialTab"], guide["anchor"]) == (1, anchor)
+        assert f'data-anchor="{anchor}"' in guide["tabs"][1]["html"]
+
+    def test_a_section_alone_opens_its_tab_at_the_top(self, catalog):
+        guide = self._guide(catalog, "en", section=2)
+
+        assert (guide["initialTab"], guide["anchor"]) == (2, "")
+
+    def test_a_place_out_of_range_opens_the_first_tab(self, catalog):
+        guide = self._guide(catalog, "en", section=9, heading=0)
+
+        assert (guide["initialTab"], guide["anchor"]) == (0, "")
 
 
 class TestEveryShippedGuide:

@@ -44,6 +44,8 @@
     drawBrowse(page.decks || [], drawn);
     drawBrowseNotes(page.notes || [], drawn);
     byId("as-reader-close").focus();
+    // A link to a heading (a glossary term): on its tab, scrolled to it.
+    drawn.reveal();
   }
 
   /**

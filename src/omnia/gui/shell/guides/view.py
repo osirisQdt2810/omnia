@@ -224,6 +224,22 @@ class GuideView(QWidget):
             return None
         return size.width(), size.height()
 
+    def scroll_to_heading(self, words: str) -> bool:
+        """Scroll the page so the heading reading ``words`` is at the top; False when none is.
+
+        A link to a glossary term opens the page on the term (``GuideCatalog.follow``). Qt draws
+        a Markdown heading as a block with a heading level and the heading's words as its text.
+        """
+        document = self._browser.document()
+        block = document.begin()
+        while block.isValid():
+            if block.blockFormat().headingLevel() > 0 and block.text().strip() == words:
+                top = document.documentLayout().blockBoundingRect(block).top()
+                self._browser.verticalScrollBar().setValue(int(top))
+                return True
+            block = block.next()
+        return False
+
     def clear(self) -> None:
         """Show nothing."""
         self._fallback_note.setVisible(False)

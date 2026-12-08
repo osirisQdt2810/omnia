@@ -8,8 +8,8 @@ does not send the card even further away.
 You come back to a deck after a break:
 
 1. **Switch it on.** The **grade path** at the top of its page tries an example card: pick its
-   interval, how late it is and the button you press, and it shows what Anki receives.
-   - A card is overdue when *days late ÷ interval* reaches **Late by at least** (`0.8×`) and the
+   [interval](../glossary/README.md#interval), how late it is and the button you press, and it shows what Anki receives.
+   - A card is [overdue](../glossary/README.md#due-and-overdue) when *days late ÷ interval* reaches **Late by at least** (`0.8×`) and the
      days late reach **And at least** (`2 days`).
 
    | Interval | Days late | Overdue? |
@@ -34,12 +34,12 @@ You come back to a deck after a break:
 
 ## Watch out
 
-- **Measured grades are left alone.** A grade from Typing Accuracy, Voice Answer or a Memory Stages
-  quiz stands, however late the card is. Grading order: see
+- **[Measured grades](../glossary/README.md#measured-grade) are left alone.** A grade from Typing Accuracy, Voice Answer or a Memory Stages
+  quiz stands, however late the card is. [Grading order](../glossary/README.md#grading-order): see
   [Grading Status](../grading-status/README.md).
 - **Auto Flip's Good** is a press: it is lowered like one.
-- **New and learning cards** have no interval in days: they are never overdue.
-- **With FSRS:** FSRS already counts lateness, and Again marks a card forgotten. Consider setting
+- **New and learning cards** have no [interval](../glossary/README.md#interval) in days: they are never [overdue](../glossary/README.md#due-and-overdue).
+- **With FSRS:** [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) already counts lateness, and Again marks a card forgotten. Consider setting
   **Again when Hard would wait over** to *Never*.
 - **Anki's time above Good** does not know about Overdue Guard. **Display Interval** shows the real
   interval.
@@ -48,11 +48,11 @@ You come back to a deck after a break:
 
 | You see | What to do |
 |---|---|
-| You pressed Good and the card was graded Hard or Again | Overdue Guard counted it as overdue. The label's panel gives the reason, such as *12 days late on a 10-day interval*. |
+| You pressed Good and the card was graded Hard or Again | Overdue Guard counted it as [overdue](../glossary/README.md#due-and-overdue). The label's panel gives the reason, such as *12 days late on a 10-day interval*. |
 | Too many cards end up as Again | Set **Again when Hard would wait over** to *Never*, or raise it. |
 | Cards only a day or two late are caught | Raise **And at least** or **Late by at least**. |
-| The grade path says "about" an interval | It is an estimate from Anki's default deck options. The grades it shows are the real rule's. |
-| A very late card was not lowered | Its grade was measured (typed, spoken or quizzed), or it was a new or learning card. |
+| The grade path says "about" an [interval](../glossary/README.md#interval) | It is an estimate from Anki's default deck options. The grades it shows are the real rule's. |
+| A very late card was not lowered | Its grade was [measured](../glossary/README.md#measured-grade) (typed, spoken or quizzed), or it was a new or learning card. |
 | Display Interval and Anki's time above Good disagree | Expected on an overdue card: Display Interval shows the interval after Overdue Guard. |
 
 ## Where

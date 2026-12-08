@@ -3,15 +3,15 @@
 ## Cách dùng
 
 Note Maintenance dọn chữ trong nhiều note cùng lúc. Bạn xem mọi thay đổi trước khi nó được ghi.
-Nó không dùng AI, không cần mạng và không cần API key.
+Nó không dùng AI, không cần mạng và không cần [API key](../glossary/README.vi.md#api-key).
 
 Các note từ vựng của bạn có từ đồng nghĩa dạng *modest, meek (ˈmɒdɪst, miːk)*. Bạn muốn mỗi từ đi
 kèm IPA của chính nó, và một bản không có IPA trong **SynonymsNoIPA**.
 
-1. **Thêm note type.** Trên trang của Note Maintenance, gõ tên note type trong **Note type** rồi
+1. **Thêm note type.** Trên trang của Note Maintenance, gõ tên [note type](../glossary/README.vi.md#note-type) trong **Note type** rồi
    bấm **Thêm**.
    ![Note Maintenance: note type đã thêm ở bên trái, các tác vụ của nó ở bên phải](images/01-note-type.vi.png)
-2. **Chọn tác vụ và field của chúng.** Chọn **Định dạng lại từ đồng nghĩa** và đặt **Field** là
+2. **Chọn tác vụ và field của chúng.** Chọn **Định dạng lại từ đồng nghĩa** và đặt **[Field](../glossary/README.vi.md#field)** là
    Synonyms. Chọn **Bỏ IPA**: trong **Field cần bỏ IPA**, đọc Synonyms và ghi vào SynonymsNoIPA.
    Tác vụ chạy từ trên xuống; **▲** / **▼** đổi thứ tự. Bấm **Lưu**.
    ![Đã chọn Bỏ IPA: đọc Synonyms, ghi vào SynonymsNoIPA](images/02-tasks.vi.png)
@@ -51,7 +51,7 @@ field**. Chọn một tác vụ để xem tùy chọn của nó; rê chuột lê
 | Bạn thấy | Nên làm gì |
 |---|---|
 | *Omnia: hãy chọn các note cần dọn dẹp trước.* | Chọn note trong danh sách note của Browse |
-| *Omnia: chưa note type nào bật tác vụ dọn dẹp…* | Thêm một note type, chọn một tác vụ, bấm **Lưu** |
+| *Omnia: chưa note type nào bật tác vụ dọn dẹp…* | Thêm một [note type](../glossary/README.vi.md#note-type), chọn một tác vụ, bấm **Lưu** |
 | *Omnia: không có gì để dọn dẹp.* kèm danh sách note type | Các note type đó chưa có trong danh sách. Thêm chúng vào |
 | *Omnia: các note đang chọn không cần dọn dẹp.* | Các tác vụ đã chọn không tìm thấy gì để đổi |
 | Không có **🧹 Omnia · Dọn dẹp note…** trong menu | Note Maintenance đang tắt, hoặc bạn chuột phải vào thanh bên |

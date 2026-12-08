@@ -9,7 +9,7 @@ Sửa cụm từ bạn chọn trên bất kỳ trang nào, kèm lý do.
 
 Bạn đọc thấy *I am agree with you* trên một trang web và muốn viết cho đúng.
 
-1. **Bật nó.** *Tools → Omnia* → **Phrase Check**. Nó dùng model văn bản Mặc định của Omnia, hoặc model
+1. **Bật nó.** *Tools → Omnia* → **Phrase Check**. Nó dùng model văn bản [Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia), hoặc model
    ở dòng **Model** của nó. **Sửa sang (ngôn ngữ)** đặt ngôn ngữ của cụm từ đã sửa; **Giải thích bằng
    (ngôn ngữ)** đặt ngôn ngữ của lý do.
 
@@ -27,7 +27,7 @@ Bạn đọc thấy *I am agree with you* trên một trang web và muốn viế
    ![Khung Correction: "I am agree with you" thành "I agree with you", kèm Why?](../clippers/images/fix.png)
 
 4. **Giữ lại.** Dưới **Corrected**, cả cụm từ được viết lại. **Copy** sao chép nó; **Save to Anki** thêm
-   một note vào **Lưu vào deck**, dùng **Note type**.
+   một note vào **Lưu vào deck**, dùng **[Note type](../glossary/README.vi.md#note-type)**.
 
 ## Lưu ý
 

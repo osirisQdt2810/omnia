@@ -94,6 +94,19 @@ class TestLinks:
         assert page["path"] == "sync/README.md" and page["key"] == "sync"
         assert page["initialTab"] == 0
 
+    def test_a_link_to_a_term_opens_on_its_tab_at_the_term(self, reader, tmp_path):
+        (tmp_path / "g" / "glossary").mkdir()
+        (tmp_path / "g" / "glossary" / "README.md").write_text(
+            "# Terms\n\n## Anki · Notes and cards\n\n### Field\n\nx\n\n"
+            "## Omnia · Grading\n\n### Coverage\n\ny\n\n### Measured grade\n\nz\n",
+            encoding="utf-8",
+        )
+
+        page = reader.follow(_ref(1), "../glossary/README.md#measured-grade", "en")
+
+        assert page["path"] == "glossary/README.md" and page["key"] == "glossary"
+        assert (page["initialTab"], page["anchor"]) == (1, "measured-grade")
+
     def test_a_web_link_is_for_the_browser(self, reader):
         assert reader.follow(_ref(1), "https://x.example", "en") == {
             "external": "https://x.example"

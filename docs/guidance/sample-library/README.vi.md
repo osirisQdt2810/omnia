@@ -2,8 +2,8 @@
 
 ## Cách dùng
 
-Sample Library cài một note type làm sẵn, kèm hướng dẫn học.
-Một mẫu mang theo field, card template, giao diện và quy tắc Smart Notes, dùng được ngay.
+Sample Library cài một [note type](../glossary/README.vi.md#note-type) làm sẵn, kèm hướng dẫn học.
+Một mẫu mang theo [field](../glossary/README.vi.md#field), [card template](../glossary/README.vi.md#card-template), giao diện và quy tắc Smart Notes, dùng được ngay.
 
 Bạn muốn luyện trả lời phỏng vấn xin việc với mẫu Interview Speaking.
 
@@ -49,14 +49,14 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
   **Có gì mới**, và những gì được giữ. Danh sách Mẫu cũng hiện thay đổi mới nhất.
 - **Cập nhật sẽ thay giao diện (CSS) của note type** bằng của mẫu. Giao diện riêng của bạn không
   được giữ.
-- **Không có gì bị xóa.** Field, loại thẻ và note vẫn còn. Field còn thiếu được thêm vào.
-- **Lựa chọn của bạn được giữ:** nhà cung cấp, model và giọng của từng field Smart Notes, vai trò
+- **Không có gì bị xóa.** [Field](../glossary/README.vi.md#field), loại thẻ và note vẫn còn. Field còn thiếu được thêm vào.
+- **Lựa chọn của bạn được giữ:** [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp), model và giọng của từng field Smart Notes, vai trò
   Memory Stages và các field của Voice Answer.
 - **Tên chỉ khác chữ hoa** (*word* và *Word*) khiến việc cập nhật bị từ chối. Đổi tên trong
   Tools → Manage Note Types, hoặc cài bản sao.
 - **Một field hay loại thẻ mới** khiến Anki đòi đồng bộ một chiều (full sync) lần sau. Phần tóm tắt
   có báo.
-- **Edit → Undo** chỉ hoàn tác thay đổi của note type, không hoàn tác công cụ.
+- **Edit → Undo** chỉ hoàn tác thay đổi của [note type](../glossary/README.vi.md#note-type), không hoàn tác công cụ.
 - **Trên các máy tính khác của bạn,** AnkiWeb mang note type sang. Ở đó bấm **Cài công cụ**, đừng
   bấm **Cài**. Công cụ không bao giờ được đồng bộ.
 - **Công cụ bạn đã sửa** sẽ được hỏi trước: **Thay (giữ bản sao lưu)** hoặc **Giữ bản của tôi**.
@@ -68,10 +68,10 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 | Bạn thấy | Nên làm gì |
 |---|---|
 | Không có **Mẫu** trong **Mẫu & cách học** | Bản Omnia của bạn thiếu các mẫu. Cài lại Omnia |
-| **Thêm note type…** trong **Tính năng** không có gì | Cài một mẫu trước, hoặc thêm tính năng từ khung của một mẫu, nơi có mọi note type |
+| **Thêm note type…** trong **Tính năng** không có gì | Cài một mẫu trước, hoặc thêm tính năng từ khung của một mẫu, nơi có mọi [note type](../glossary/README.vi.md#note-type) |
 | Mẫu bạn vừa mở biến mất khỏi thanh bên | Chỉ mẫu mở gần nhất được giữ lại. Mở **Mẫu** lại |
-| Bản tự làm của bạn báo **Một note type khác đang dùng tên này** | Thiếu một field hay loại thẻ, hoặc tên khác. Bấm **Cài** rồi chọn cập nhật hoặc bản sao |
-| Field của mẫu vẫn trống | Bật Smart Notes với một nhà cung cấp. Nếu khung báo **Máy tính này thiếu công cụ của mẫu**, bấm **Cài công cụ** |
+| Bản tự làm của bạn báo **Một note type khác đang dùng tên này** | Thiếu một [field](../glossary/README.vi.md#field) hay loại thẻ, hoặc tên khác. Bấm **Cài** rồi chọn cập nhật hoặc bản sao |
+| Field của mẫu vẫn trống | Bật Smart Notes với một [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp). Nếu khung báo **Máy tính này thiếu công cụ của mẫu**, bấm **Cài công cụ** |
 | Lỡ bấm **Cập nhật** | Edit → Undo ngay. Bản công cụ cũ được giữ trong các file .bak |
 
 ## Ở đâu

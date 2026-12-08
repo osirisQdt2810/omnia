@@ -6,15 +6,15 @@ Trả lời câu hỏi của bạn về Omnia, Anki, các deck và các từ c�
 Trước khi trả lời, nó tự tra cứu:
 
 - **Hướng dẫn của Omnia**: mỗi tính năng làm gì và các tính năng chạy cùng nhau ra sao.
-- **Code của Omnia**, và của omnia-infer cùng các clipper, khi chỉ code mới nói chính xác một việc chạy
+- **Code của Omnia**, và của [omnia-infer](../glossary/README.vi.md#omnia-infer) cùng các clipper, khi chỉ code mới nói chính xác một việc chạy
   thế nào (thứ tự các tính năng chấm điểm). Câu trả lời nói lại bằng lời thường; hãy hỏi xin code nếu
   muốn xem.
 - **Các deck của bạn**, khi bật **Dùng bộ sưu tập của tôi**: số thẻ hôm nay, thẻ theo trạng thái,
-  retention, options preset, và card template (mặt trước, mặt sau, styling) của note type hay thẻ bạn
+  retention, options preset, và [card template](../glossary/README.vi.md#card-template) (mặt trước, mặt sau, styling) của [note type](../glossary/README.vi.md#note-type) hay thẻ bạn
   nhắc tên.
 - **Note và thẻ của bạn**, khi bật thêm **Cho Trợ lý đọc thẻ của tôi** (mặc định đang bật): nó tìm
-  trong note của bạn và đọc các field của một note cùng lịch ôn của từng thẻ (đến hạn, interval,
-  stability, khả năng nhớ, số lần quên).
+  trong note của bạn và đọc các [field](../glossary/README.vi.md#field) của một note cùng lịch ôn của từng thẻ (đến hạn, [interval](../glossary/README.vi.md#interval),
+  [stability](../glossary/README.vi.md#fsrs-stability-và-retrievability), khả năng nhớ, số lần quên).
 - **Kiến thức chung về Anki**, có ghi rõ, kèm liên kết tới hướng dẫn của Anki.
 
 Trong lúc tra cứu, một dòng mờ cho biết nó đang làm gì (*Đang tìm trong note của bạn: resilient…*). Nó
@@ -52,8 +52,8 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
    để xem note đó trong Anki.
 
 - **Model** chọn model văn bản trả lời, và bộ nhận dạng giọng nói mà micro dùng.
-- Nếu chưa chọn, nó dùng omnia-infer trên máy này (endpoint bạn đã thêm cho nó trong **🔑 Key**) khi nó có model văn bản và không bị dừng;
-  nếu không thì dùng model văn bản Mặc định của Omnia.
+- Nếu chưa chọn, nó dùng omnia-infer trên máy này ([endpoint](../glossary/README.vi.md#endpoint) bạn đã thêm cho nó trong **🔑 Key**) khi nó có model văn bản và không bị dừng;
+  nếu không thì dùng model văn bản [Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia).
 - Một câu hỏi tiếp ngắn ("còn ở chế độ Auto?") được đọc cùng câu trước. **Xóa cuộc trò chuyện** để bắt
   đầu lại.
 
@@ -74,10 +74,10 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 - **Câu hỏi ngoài chủ đề bị từ chối** trước khi hỏi model, nên không tốn gì.
 - **Nó chỉ đọc thẻ của bạn khi bật Cho Trợ lý đọc thẻ của tôi.** Khi đó các note nó tra cứu được gửi tới
   model bạn đã chọn. Ảnh và âm thanh được ghi là *(picture)* và *(sound)*. Tắt đi thì nó không tìm hay
-  đọc note của bạn nữa; deck và template vẫn cần **Dùng bộ sưu tập của tôi**.
+  đọc note của bạn nữa; deck và [template](../glossary/README.vi.md#card-template) vẫn cần **Dùng bộ sưu tập của tôi**.
 - **Model không tự tra cứu được** (một số server chạy trên máy) thì trả lời một lần, từ hướng dẫn và
   những phần bộ sưu tập mà câu hỏi nhắc tới, như trước.
-- **Không bao giờ gửi:** file media, lịch sử ôn ngoài các con số tổng, key, địa chỉ endpoint.
+- **Không bao giờ gửi:** file media, lịch sử ôn ngoài các con số tổng, key, địa chỉ [endpoint](../glossary/README.vi.md#endpoint).
 - **Tên deck đọc như một mệnh lệnh** thì không được gửi: nó hiện là
   *[withheld: reads like an instruction]*.
 - **Cuộc trò chuyện chỉ còn khi cửa sổ Omnia đang mở.** Đóng cửa sổ là quên hết.
@@ -86,8 +86,8 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| *Hãy thiết lập một model trong Cài đặt AI …* | Bấm **Mở Cài đặt AI**: cài omnia-infer (chạy trên máy) rồi thêm nó trong **🔑 Key**, hoặc thêm key nhà cung cấp. Rồi bấm **Chọn model**. |
-| *omnia-infer đang dừng — hãy bấm Khởi động lại …* | Bấm **Khởi động lại** trong *Cài đặt: AI* → **Runtime cục bộ**, hoặc chọn **Model** khác. |
+| *Hãy thiết lập một model trong Cài đặt AI …* | Bấm **Mở Cài đặt AI**: cài [omnia-infer](../glossary/README.vi.md#omnia-infer) (chạy trên máy) rồi thêm nó trong **🔑 Key**, hoặc thêm key [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp). Rồi bấm **Chọn model**. |
+| *omnia-infer đang dừng — hãy bấm Khởi động lại …* | Bấm **Khởi động lại** trong *Cài đặt: AI* → **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**, hoặc chọn **Model** khác. |
 | *Không kết nối được tới model* | Không có mạng, key hết hạn, hoặc server bận. Thử lại sau. |
 | *Mình chỉ giúp được về Omnia và Anki* với một câu hỏi thật về Omnia | Gọi tên tính năng ("trong Auto Flip, …") hoặc hỏi đầy đủ hơn. |
 | *Hướng dẫn của Omnia không nói về điều này* | Mở các mục được gợi ý bên dưới, hoặc hỏi về cài đặt của tính năng. |

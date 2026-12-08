@@ -72,29 +72,48 @@ class GuideTabs:
         """The sheet the tabs and the page in them are drawn with (``web/tabs.css``)."""
         return read_asset(__file__, "web", "tabs.css")
 
-    def payload(self, language: str) -> dict[str, Any]:
+    def payload(
+        self, language: str, *, section: int = 0, heading: int = -1
+    ) -> dict[str, Any]:
         """The page in ``language`` (in English when it has no such version), as tabs.
 
+        Args:
+            language: The reader's language.
+            section: The tab to open on (a link's ``GuideLink.section``); the first when out
+                of range.
+            heading: The heading of that tab to scroll to (``GuideLink.heading``); ``-1``: its
+                top.
+
         Returns:
-            ``{"path", "title", "fallback", "tabs": [{"title", "html"}]}``: the page's catalog
-            path (what a link on it is resolved against), its title, whether it is shown in
-            English for want of a translation, and its tabs, the first one first.
+            ``{"path", "title", "fallback", "tabs": [{"title", "html"}], "initialTab",
+            "anchor"}``: the page's catalog path (what a link on it is resolved against), its
+            title, whether it is shown in English for want of a translation, its tabs, the tab
+            to open on, and the anchor of the heading to scroll to ("" for the tab's top), named
+            in the language shown.
         """
         shown = language if language in self._document.texts else "en"
-        title, sections = GuideSections.split(self._document.text_in(shown))
+        text = self._document.text_in(shown)
+        title, sections = GuideSections.split(text)
         dark = _night_mode() if self._dark is None else self._dark
         markdown = GuideMarkdown(image=lambda source: self._image(source, dark))
+        initial = section if 0 <= section < len(sections) else 0
         return {
             "path": self._document.path,
             "title": title,
             "fallback": shown != language,
             "tabs": [
                 {
-                    "title": section.title or title or t("Guide", "Hướng dẫn"),
-                    "html": markdown.html(section.markdown),
+                    "title": part.title or title or t("Guide", "Hướng dẫn"),
+                    "html": markdown.html(part.markdown),
                 }
-                for section in sections
+                for part in sections
             ],
+            "initialTab": initial,
+            "anchor": (
+                GuideSections.anchor(text, initial, heading)
+                if initial == section
+                else ""
+            ),
         }
 
     def _image(self, source: str, dark: bool) -> Optional[str]:

@@ -9,7 +9,7 @@ Fixes a phrase you select on any page, and says why.
 
 You read *I am agree with you* on a web page and want it right.
 
-1. **Switch it on.** *Tools → Omnia* → **Phrase Check**. It uses Omnia’s default text model, or the
+1. **Switch it on.** *Tools → Omnia* → **Phrase Check**. It uses [Omnia’s default](../glossary/README.md#omnias-default) text model, or the
    one in its **Model** row. **Correct into (language)** sets the fixed phrase's language;
    **Explain in (language)** the reasons'.
 
@@ -28,7 +28,7 @@ You read *I am agree with you* on a web page and want it right.
    ![The Correction panel: "I am agree with you" becomes "I agree with you", with Why?](../clippers/images/fix.png)
 
 4. **Keep it.** Under **Corrected**, the whole phrase is rewritten. **Copy** copies it; **Save to Anki**
-   adds a note to **Save to deck**, using **Note type**.
+   adds a note to **Save to deck**, using **[Note type](../glossary/README.md#note-type)**.
 
 ## Watch out
 

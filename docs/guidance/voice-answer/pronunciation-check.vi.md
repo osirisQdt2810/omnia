@@ -27,12 +27,12 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    | nghe đúng từ đó | Model nghe được từ này, nhưng không phải theo cách bạn nói: hãy luyện nó. |
 
    ![Ý nghĩa: mỗi từ bị nghe sai có một dòng kết luận](images/p02-verdict.vi.png)
-3. **Kiểm tra lại bằng engine khác.** Chọn một nhà cung cấp và model ở **Kiểm tra lại bằng** rồi nhấn
+3. **Kiểm tra lại bằng engine khác.** Chọn một [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) và model ở **Kiểm tra lại bằng** rồi nhấn
    **Kiểm tra lại**: chính bản ghi âm đó được nghe lại. Nếu engine kia nghe đúng, engine đầu tiên là
    chỗ yếu.
    - **Kiểm tra lại bằng** bắt đầu bằng lựa chọn nhận dạng giọng nói riêng của Voice Answer cho tới
      khi bạn chọn cái khác; một engine bạn chưa thiết lập sẽ báo lỗi tới khi bạn thêm key hoặc
-     endpoint cho nó.
+     [endpoint](../glossary/README.vi.md#endpoint) cho nó.
 
    ![Kiểm tra lại bằng: một Nhà cung cấp, một Model, và nút Kiểm tra lại](images/p03-recheck.vi.png)
 

@@ -3,7 +3,7 @@
 ## How to use
 
 Memory Stages asks a card as a choice, a hint or free recall, by how well you know it now. It
-works with any note type.
+works with any [note type](../glossary/README.md#note-type).
 
 You add a Phrasal Verbs note type and follow *give up*:
 
@@ -16,7 +16,7 @@ You add a Phrasal Verbs note type and follow *give up*:
    your memory of the note is read from it. *Other particles* is **Relation**.
    - **Core**: tests the note itself. **Not used**: left out.
    - Under **Answer overlay**, pick the **Answer field**: *Phrasal*. Memory Stages then asks the
-     question in a panel under the card, with no template editing.
+     question in a panel under the card, with no [template](../glossary/README.md#card-template) editing.
    - Optional: a **Cue field** (your own hint) and a **Choices field** (your own wrong options;
      else other notes' answers).
 
@@ -42,45 +42,45 @@ You add a Phrasal Verbs note type and follow *give up*:
 
    ![The question with an empty typing box and Check](images/06-produce.png)
 
-Meanwhile *Other particles* stays locked (suspended) until *give up* is secure. A few notes unlock
+Meanwhile *Other particles* stays locked ([suspended](../glossary/README.md#suspended)) until *give up* is secure. A few notes unlock
 each day (**Words unlocked per day**), and **Unlocked cards go first** in your new cards.
 
 ## Watch out
 
-- **Together with Auto Flip:** a choice or typing box holds the question until you answer. A hint
-  does not wait: Auto Flip's timer turns it over, and nothing is measured. A spoken cue you mark
+- **Together with Auto Flip:** a choice or [typing box](../glossary/README.md#typing-box) holds the question until you answer. A hint
+  does not wait: Auto Flip's timer turns it over, and nothing is [measured](../glossary/README.md#measured-grade). A spoken cue you mark
   yourself needs Auto Flip's *Semi-auto* mode.
 - **Other graders:** Memory Stages grades after Typing Accuracy and Voice Answer, and Overdue Guard
-  steps aside. Grading order: see [Grading Status](../grading-status/README.md).
+  steps aside. [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Note types with their own quiz** (AnkiVocabulary, Learning Quiz): leave **Answer field** at
   *(none)*, or it asks twice.
-- **Cloze** note types get no panel: each cloze card hides a different part.
+- **Cloze** [note types](../glossary/README.md#note-type) get no panel: each cloze card hides a different part.
 - **Relation** on a card that asks the answer like a Truth or Core card hides that card: give it
   **Core** instead.
 - **Before you remove Omnia, switch Memory Stages off** and wait a few seconds. Otherwise its locked
-  cards stay suspended.
+  cards stay [suspended](../glossary/README.md#suspended).
 - **A card you suspended yourself** is never touched.
 - **Each check is one undo step**, named "Omnia: Memory Stages".
-- **FSRS** makes it precise (*Deck options → Advanced → FSRS*). Without it, the interval stands in.
+- **[FSRS](../glossary/README.md#fsrs-stability-and-retrievability)** makes it precise (*Deck options → Advanced → FSRS*). Without it, the [interval](../glossary/README.md#interval) stands in.
 - **Your own card templates** can follow the stage too: see [For template authors](templates.md).
 
 ## When something looks wrong
 
 | You see | What to do |
 |---|---|
-| Nothing is ever locked | Check that the note type is listed, its relation templates are **Relation**, and Memory Stages is on. A card you studied or suspended is never locked. |
+| Nothing is ever locked | Check that the [note type](../glossary/README.md#note-type) is listed, its relation [templates](../glossary/README.md#card-template) are **Relation**, and Memory Stages is on. A card you studied or [suspended](../glossary/README.md#suspended) is never locked. |
 | Too many or too few relation cards unlock | Change **Words unlocked per day**, or the two **Unlock relations: …** thresholds (click a name for its help). |
-| A note stays at "meaning" although you know it | Its Truth card was failed recently, or its stability is still low. Look at it in the Browser. |
+| A note stays at "meaning" although you know it | Its Truth card was failed recently, or its [stability](../glossary/README.md#fsrs-stability-and-retrievability) is still low. Look at it in the Browser. |
 | Cards you expected today are missing | The note is shaky today, so its relation cards wait until tomorrow. Search *is:buried* in the Browser. |
 | An unlocked relation card never comes up | Check **Unlocked cards go first**. Your daily new-card limit still applies. |
 | A locked card should be studied now | Unsuspend it in the Browser. Memory Stages does not suspend it again. |
-| The answer panel does not appear | Check **Answer field**, **Draw the overlay** and the card type's **Overlay** switch, and that the note's answer field is not empty. |
+| The answer panel does not appear | Check **Answer field**, **Draw the overlay** and the card type's **Overlay** switch, and that the note's answer [field](../glossary/README.md#field) is not empty. |
 | The panel gives a hint instead of a choice | There were not three wrong options: fill a **Choices field**, or add more notes. |
 | A typed answer is marked wrong although it is right | Only the answer field's text counts. Add the other spelling to the field, after a `;`. |
 | A spoken cued card has no parts to mark | Auto Flip in *Auto* mode turns it over. Switch Auto Flip to *Semi-auto*, or pause it (`Ctrl+J`). |
 
 ## Where
 
-- *Tools → Omnia* → **Memory Stages**, under **Reviewing**: its switch, note types, roles and
+- *Tools → Omnia* → **Memory Stages**, under **Reviewing**: its switch, [note types](../glossary/README.md#note-type), roles and
   thresholds.
 - **Glossary**, at the top right of its page: every term it uses.

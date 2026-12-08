@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Iterable
 from pathlib import PurePosixPath
 from typing import ClassVar
@@ -18,6 +19,12 @@ from omnia.core.language.i18n import LANGUAGE_CODES
 
 logger = get_logger("assistant")
 
+#: A link to a glossary term (``[typing box](../glossary/README.md#typing-box)``), or to a
+#: heading of the same page (the glossary's own ``[card](#card)``): read as its words.
+_TERM_LINK = re.compile(
+    rf"(?<!!)\[([^\[\]]*)\]\((?:(?:\.\./)*{GuideCatalog.GLOSSARY}/[^)\s]*|#[^)\s]*)\)"
+)
+
 
 class GuideSource:
     """Every guide page under the guidance root, cut into passages.
@@ -26,7 +33,8 @@ class GuideSource:
     draws its tabs with, so a passage's section index is the tab a citation opens. A section
     longer than :attr:`MAX_CHARS` is cut again at paragraph boundaries into passages that keep
     its reference. Both languages are indexed, so a Vietnamese question finds a page that only
-    has English, and the reverse.
+    has English, and the reverse. A link to a glossary term is indexed as its words: every guide
+    links its terms there, and the address would only crowd the passage.
 
     Args:
         catalog: The guides (``GuideCatalog.default_root()`` in the add-on).
@@ -74,7 +82,7 @@ class GuideSource:
             text = document.texts.get(language)
             if not text:
                 continue
-            title, sections = GuideSections.split(text)
+            title, sections = GuideSections.split(_TERM_LINK.sub(r"\1", text))
             for index, section in enumerate(sections):
                 ref = SourceRef(
                     kind=kind,
