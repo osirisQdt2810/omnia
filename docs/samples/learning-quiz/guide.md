@@ -61,34 +61,46 @@ You study the first module of a Python subject:
 
    ![A typed value, checked right; Grading Status names Memory Stages](images/05-typed.png)
 6. **Quiz, order: tap the lines.** Tap them in the order they run, or press the number by each
-   line. **Reset** starts again. Only every line in place is right.
+   line; **0** is *I don't know*. **Reset** starts again. The last tap turns the card over.
 
    ![An order card: four shuffled lines and Reset](images/06-order.png)
-7. **Self: judge your answer.** Answer aloud, then show the answer. Every key point starts ticked:
-   untick each one you missed. All ticked is Good, some is Hard, none is Again; left untouched,
-   your button grades.
+7. **Quiz, order: read the right order.** The back says "Your order: 1 of 4 in place" and lists
+   the lines in their right order, each marked ✓ or with the place you gave it. Only every line in
+   place is right: Good. Any other order is Again.
 
-   ![A Self card's back: one key point unticked, graded Hard](images/07-self.png)
+   ![The back of an order card: 1 of 4 in place, and the right order](images/07-order-back.png)
+8. **Self: answer the open question.** The front asks it, with nothing to tap. Answer aloud, or in
+   your head, then press **Show Answer**.
 
-### One Quiz card over the weeks
+   ![A Self card's front: the question, answer aloud, then flip](images/08-self.png)
+9. **Self: judge your answer.** The back shows the model answer and its key points. Every point
+   starts ticked: untick each one you missed. All ticked is Good, some is Hard, none is Again;
+   left untouched, your button grades.
 
-| When | What you see | The grade |
-|---|---|---|
-| Day 1, new | the question; options in a new order | right within 60 s: Good; slower: Hard; wrong or *0*: Again |
-| Minutes later, while learning | the same question, options shuffled again | the same rules |
-| Each review, days then weeks apart | the same question; **What to do** folds to one line from the third time | the same rules |
-| Days late, after a break | the same question | all right keeps Good, wrong stays Again; a Good you pressed becomes Hard |
+   ![A Self card's back: one key point unticked, graded Hard](images/09-self-back.png)
 
+### Every card over the weeks
+
+| Card | When it comes | What changes | The grade |
+|---|---|---|---|
+| **Quiz**, *choice* | new, in module order; then on its due days | the options, in a new order each time | right in time: Good; slower: Hard; wrong or *0*: Again |
+| **Quiz**, *typed* | the same | nothing: the same question | the same rules |
+| **Quiz**, *order* | the same | the lines, shuffled again | every line in place: Good, or Hard when slow; else Again |
+| **Self** | the same | nothing: the same question | all ticked: Good; some: Hard; none: Again |
+
+"In time" is within **Slow answer after** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
+**What to do** folds to one line from the third time. Days late, after a break, a quiz all right
+keeps Good and a wrong one stays Again, but a Good you pressed becomes Hard.
 [Memory Stages](../../guidance/memory-stages/README.md) does not change the question as you learn:
 it shuffles the options and grades from your answer.
 
 ## Watch out
 
 - **Quiz grades** are a [quiz score](../../guidance/memory-stages/terms.md#quiz-score): right within
-  60 seconds is Good, slower is Hard, wrong or *I don't know* is Again. Never Easy. The 60 seconds
-  is Memory Stages' **Slow answer after**.
-- **Self grades:** every point ticked is Good (Hard over 60 seconds), some is Hard, none is Again.
-  Untick strictly: a point you only half said is a point you missed.
+  Memory Stages' **Slow answer after** (60 s by default)<!-- setting: word_mastery.slow_answer_ms --> is Good, slower is Hard,
+  wrong or *I don't know* is Again. Never Easy.
+- **Self grades:** every point ticked is Good (Hard after **Slow answer after**, 60 s by default)<!-- setting: word_mastery.slow_answer_ms -->,
+  some is Hard, none is Again. Untick strictly: a point you only half said is a point you missed.
 - **A list left untouched, or a Quiz card turned over unanswered** (Show Answer or Space): nothing
   is measured, and your button grades the card.
 - **Auto Flip:** it turns a card over while you think, and grades a Self card Good before you tick.

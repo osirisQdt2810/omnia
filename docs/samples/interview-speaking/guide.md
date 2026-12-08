@@ -3,9 +3,8 @@
 ## How to use
 
 Practise answering job-interview questions out loud. Each [note](../../guidance/glossary/README.md#note)
-makes one [card](../../guidance/glossary/README.md#card): the one whose marker
-[field](../../guidance/glossary/README.md#field) (**AskCard**, **OrderCard**, **ShadowCard** or
-**RunCard**) holds any text, such as *x*.
+makes one [card](../../guidance/glossary/README.md#card): the one whose marker [field](../../guidance/glossary/README.md#field)
+(**AskCard**, **OrderCard**, **ShadowCard** or **RunCard**) holds any text, such as *x*.
 
 | Card | What it asks | What you do | Needs fields |
 |---|---|---|---|
@@ -29,70 +28,70 @@ You take today's mock interview:
 
    ![The Interview Speaking pane: installed, with Conversation View](images/01-install.png)
 2. **Ask, new: pick the answer.** Study the deck's reviews, then **▶ Mock interview**. A new Ask
-   card, or one at a recall under 75%, shows four answers: yours and three wrong ones from
-   **Options** (else other notes' answers in the same **Section**, never the same **Topic**). Pick,
-   then say it aloud. Right is Good, wrong is Again.
+   card, or one under **Cued question from recall** (75% by default)<!-- setting: word_mastery.cued_from -->,
+   shows four answers: yours and three wrong ones from **Options** (else other notes' answers in
+   the same **Section**, never the same **Topic**). Pick, then say it aloud. Right is Good, wrong
+   is Again.
    - Make **▶ Mock interview** once: *Tools → Create Filtered Deck*, search
      `deck:Interview is:new -is:suspended`, limit **17**, order **Order due**. Press **Rebuild**
      each day.
 
    ![An Ask card asked as a choice of four answers](images/02-ask-choice.png)
-3. **Ask, half known: fill the gaps.** From a recall of 75%, the answer shows with each
-   [key phrase](../../guidance/glossary/README.md#key-phrases) hidden:
+3. **Ask, half known: fill the gaps.** From 75%, each
+   [key phrase](../../guidance/glossary/README.md#key-phrases) of the answer is hidden:
+   *I enjoy my current team, but I want to o__ _ p______ e__ t_ e__, and this role gives me that.*
+   Say all of it, press **Show the missing parts**, untick each phrase you did not say, then
+   **Done**: all said is Good, some is Hard, none is Again. Without key phrases: one chip, *I said it*.
 
-   > *I enjoy my current team, but I want to o__ _ p______ e__ t_ e__, and this role gives me that.*
+   ![The answer shown: own a product unticked, end to end kept, and Done](images/03-ask-cued.png)
+4. **Ask, known: say all of it.** From **Free recall from recall** (90% by default)<!-- setting: word_mastery.produce_from -->,
+   the panel reads *Say the answer out loud, then show it*. Answer, press **Show answer**, and
+   grade yourself, or let Voice Answer grade the key phrases you said.
 
-   Say the whole answer out loud, then press **Show the missing parts**.
+   ![A strong Ask card: say the answer out loud, then show it](images/04-ask-say.png)
+5. **Order: tap the parts.** The parts of one answer, shuffled and lettered. Say the order aloud
+   as you tap: green is the right place, red is not; **reset** starts over. Once all are tapped,
+   the card turns over and shows the right order. Memory Stages grades your taps: all in place is
+   Good, some is Hard, none is Again.
 
-   ![An Ask card with its key phrases hidden](images/03-ask-cued.png)
-4. **Untick what you missed.** One ticked chip per hidden phrase appears. Untick what you did not
-   say, then press **Done**: all said is Good, some is Hard, none is Again. A note without key
-   phrases shows one chip, *I said it*.
+   ![An Order card: two parts tapped, one in the right place](images/05-order.png)
+6. **Shadow, front: repeat the model.** The model answer plays, its text blurred. Say it twice
+   with the same rhythm; **text** shows the words. Then press **Show answer**.
 
-   ![own a product unticked, end to end kept, and Done](images/04-marked.png)
-5. **Ask, known: say all of it.** From a recall of 90%, the panel reads *Say the answer out loud,
-   then show it*. Answer, press **Show answer**, and grade yourself, or let Voice Answer grade
-   the key phrases you said.
+   ![A Shadow card: the blurred text, the play button and text: hidden](images/06-shadow.png)
+7. **Shadow, back: grade yourself.** The text and its key phrases. Say it once more, slightly
+   faster. Again if you could not repeat it, Good with the right stress, Easy from sound alone.
 
-   ![A strong Ask card: say the answer out loud, then show it](images/05-ask-say.png)
-6. **Order: tap the parts.** The parts of one answer, shuffled. Say the order aloud as you tap:
-   green is the right place, red is not. **reset** starts over. All in place is Good, some is
-   Hard, none is Again.
-
-   ![An Order card: two parts tapped, one in the right place](images/06-order.png)
-7. **Shadow: repeat the model.** The model answer plays, its text blurred. Say it twice with the
-   same rhythm; **text** shows the words. Then turn the card over and grade yourself.
-
-   ![A Shadow card: the blurred text, the play button and text: hidden](images/07-shadow.png)
-8. **Run: tell the whole story.** Tell the answer from its cues while the timer runs; hide the cues
-   with **cues** once you can. The back lists the parts, the numbers you must have said and one
-   follow-up to answer. Grade yourself.
+   ![A Shadow card's back: the text, its key phrases and the grades](images/07-shadow-back.png)
+8. **Run, front: tell the whole story.** Tell the answer from its cues while the timer runs, aim 60
+   to 120 seconds; hide the cues with **cues** once you can. Then press **Show answer**.
 
    ![A Run card: four part cues and the timer](images/08-run.png)
-9. **See who graded it.** Click the **Grading Status** label after Edit. A later step replaces the
-   grade before it:
+9. **Run, back: check every part.** The parts, the numbers you must have said, and one follow-up:
+   answer it aloud. Again if you missed a part, Hard over 2 minutes, Good in time, Easy fluent.
 
-   | Step | Who | What it does here |
-   |---|---|---|
-   | 0 | **Your button**, or **Auto Flip** | the starting grade |
-   | 1 | **Typing Accuracy** | nothing: no card has a typing box |
-   | 2 | **Voice Answer** | the share of key phrases you said, with **Grade speaking cards from coverage** on |
-   | 3 | **Memory Stages** | your pick, your marks, your taps |
-   | 4 | **Overdue Guard** | lowers a late grade, unless it was measured at 100% |
+   ![A Run card's back: the parts, the number to say and a follow-up](images/09-run-back.png)
 
-   ![The Grading Status panel: Hard by Memory Stages, 1 of 2 right](images/09-label.png)
+### Every card over the weeks
 
-### One Ask card over the weeks
-
-| When (Good each time) | The panel asks | You |
+| Card | When it comes | Who grades it |
 |---|---|---|
-| Day 1, new | four answers | pick one, say it |
-| First reviews, a recall of 75% to 90% | the answer, key phrases hidden | say it all, untick what you missed |
-| Reviews at 90% or more | *Say the answer out loud, then show it* | say it, grade yourself |
-| After a break, under 75% | four answers again | pick one, say it |
+| **Ask** | new in ▶ Mock interview, then on its due days: four answers while weak, hidden phrases as it grows, all of it once strong | Memory Stages, from your pick or marks; you, when you say all of it |
+| **Order** | new in ▶ Mock interview, then on its due days, always as taps | Memory Stages, from your taps |
+| **Shadow** | new in ▶ Mock interview, then on its due days | you, or Voice Answer |
+| **Run** | suspended at first: unsuspend it once every part is at 7 days | you, or Voice Answer |
 
-Reviewed on its due day, a card sits near 90%: just under, it hides the key phrases; just over,
-it asks for all of it. An Again brings the four answers back until it is relearned.
+On its due day an Ask card sits near your desired retention (0.90): just under, it hides the key
+phrases; just over, it asks for all of it. An Again brings the four answers back. **Grading Status**
+(its label after Edit) says who graded a card; a later step replaces the grade before it:
+
+| Step | Who | What it does here |
+|---|---|---|
+| 0 | **Your button**, or **Auto Flip** | the starting grade |
+| 1 | **Typing Accuracy** | nothing: no card has a typing box |
+| 2 | **Voice Answer** | the share of key phrases you said, with **Grade speaking cards from coverage** on |
+| 3 | **Memory Stages** | your pick, your marks, your taps |
+| 4 | **Overdue Guard** | lowers a late grade, unless measured at **Trust a measured grade from** (100% by default)<!-- setting: overdue_guard.trust_measured_from --> |
 
 ## Watch out
 
@@ -104,9 +103,12 @@ it asks for all of it. An Again brings the four answers back until it is relearn
   turns the card over before you mark. On a choice or Order card, saying your pick is fine: it
   counts as a tap.
 - **Voice Answer's grade:** with **Grade speaking cards from coverage** on, the key phrases you
-  said grade the card: Good from 80%, Hard from 50%, Again below. Your marks win over it.
+  said grade the card: Good at **Good from** (80% by default)<!-- setting: voice_answer.good_from -->,
+  Hard at **Hard from** (50% by default)<!-- setting: voice_answer.hard_from -->, Again below. Your
+  marks win over it.
 - **Measured grades** ([measured grade](../../guidance/glossary/README.md#measured-grade)): all
-  right is Good, or Hard if it took over a minute. Some right is Hard, none is Again. Never Easy.
+  right is Good, or Hard after **Slow answer after** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
+  Some right is Hard, none is Again. Never Easy.
 - **Grade yourself strictly** where nothing measures you (Shadow, Run, a whole answer): Again if
   you froze or read, Hard with long pauses or a missing phrase, Easy only when fluent.
 - **The stage chip** on a card (*stage 1*, *stage 2*…) is the deck's own step, from its **Stage**
@@ -124,7 +126,7 @@ it asks for all of it. An Again brings the four answers back until it is relearn
 | An Order card turned over before you finished | In *Auto* mode, its question delay runs while you tap. |
 | The card turned over before you marked | Voice Answer was recording on a hidden-phrase card. |
 | The grade is not the button you pressed | A measured grade replaced it. **Grading Status** says who set it. |
-| A card you answered well got Hard | It was late, and nothing measured it at 100%: Overdue Guard. |
+| A card you answered well got Hard | It was late, and nothing measured it at **Trust a measured grade from** (100% by default)<!-- setting: overdue_guard.trust_measured_from -->: Overdue Guard. |
 | Run or pressure cards never come | They start suspended. Unsuspend them in Browse when they are ready. |
 | A card shows a **verify** chip | Its fact is not confirmed yet. Check it and edit the note. |
 
