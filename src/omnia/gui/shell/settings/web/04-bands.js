@@ -9,7 +9,8 @@
    * which band starts where — and that is the whole content of the setting. Each band between
    * the handles is a button: its label is what the band does, and clicking it switches the band
    * to the "off" value (drawn as `offLabel`) and back. A band carries its declared `tone` as a
-   * colour, so bands stay distinguishable where a label does not fit.
+   * colour, so bands stay distinguishable where a label does not fit. A `fixed` band always
+   * acts: it is drawn as a plain segment and chip, nothing to click, and saves no value.
    *
    * A narrow band cannot hold its label: drawn anyway it is clipped ("Goo") and half under a
    * handle. So the label shows inside a segment only when it fits, measured after layout, and a
@@ -89,12 +90,17 @@
 
     // DOM order seg0, h0, seg1, h1, …: Tab walks the track left to right.
     bands.forEach(function (band, j) {
-      const seg = el("button", "omnia-bands-seg");
-      seg.type = "button";
+      // A fixed band has no switch, so it is not a button: nothing to press, nothing to focus.
+      const seg = el(band.fixed ? "div" : "button", "omnia-bands-seg");
+      if (band.fixed) {
+        seg.setAttribute("data-fixed", "true");
+      } else {
+        seg.type = "button";
+        seg.addEventListener("click", function () { toggle(j); });
+      }
       seg.setAttribute("data-band", String(j));
       if (band.tone) { seg.setAttribute("data-tone", band.tone); }
       seg.style.setProperty("--band-t", String(bands.length > 1 ? j / (bands.length - 1) : 1));
-      seg.addEventListener("click", function () { toggle(j); });
       // A span, so the label can be hidden while it does not fit without the segment losing the
       // width the measurement reads.
       const segLabel = el("span", "omnia-bands-seg-label");
@@ -103,13 +109,17 @@
       segLabels.push(segLabel);
       track.appendChild(seg);
 
-      const chip = el("button", "omnia-bands-chip");
-      chip.type = "button";
+      const chip = el(band.fixed ? "span" : "button", "omnia-bands-chip");
+      if (band.fixed) {
+        chip.setAttribute("data-fixed", "true");
+      } else {
+        chip.type = "button";
+        // The same function as the segment: two ways to reach one toggle, never two toggles.
+        chip.addEventListener("click", function () { toggle(j); });
+      }
       if (band.tone) { chip.setAttribute("data-tone", band.tone); }
       chip.appendChild(el("span", "omnia-bands-chip-name"));
       chip.appendChild(el("span", "omnia-bands-chip-range"));
-      // The same function as the segment: two ways to reach one toggle, never two toggles.
-      chip.addEventListener("click", function () { toggle(j); });
       chips.push(chip);
       // What a band means is behind an ⓘ beside its chip, which the keys reach, never in a
       // title only a pointer can read; a chip is a button, so the ⓘ sits next to it.
@@ -212,10 +222,10 @@
         seg.hidden = (j === n && closed) || (!sliver && !(endV > startV));
         seg.style.left = from;
         seg.style.width = "calc(" + to + " - " + from + ")";
-        const on = toggles[j] !== String(band.off);
+        const on = band.fixed || toggles[j] !== String(band.off);
         const text = on ? band.label : (field.offLabel || t("Off", "Tắt"));
         segLabels[j].textContent = text;
-        seg.setAttribute("aria-pressed", String(on));
+        if (!band.fixed) { seg.setAttribute("aria-pressed", String(on)); }
         seg.setAttribute(
           "aria-label", t("{band} band: {state}", "Dải {band}: {state}", {band: band.label, state: text})
         );
@@ -226,7 +236,7 @@
         chipItems[j].hidden = seg.hidden;
         chip.children[0].textContent = text;
         chip.children[1].textContent = range;
-        chip.setAttribute("aria-pressed", String(on));
+        if (!band.fixed) { chip.setAttribute("aria-pressed", String(on)); }
         chip.setAttribute("aria-label", t(
           "{band} band, {range}: {state}",
           "Dải {band}, {range}: {state}",
@@ -373,6 +383,7 @@
     };
 
     const toggle = function (j) {
+      if (bands[j].fixed) { return; }
       toggles[j] = toggles[j] === String(bands[j].off) ? String(bands[j].on)
                                                         : String(bands[j].off);
       paint(null);
@@ -394,7 +405,7 @@
       if (i !== lead) { extra[c.key] = readCutoff(i); }
     });
     bands.forEach(function (b, j) {
-      extra[b.key] = function () { return toggles[j]; };
+      if (!b.fixed) { extra[b.key] = function () { return toggles[j]; }; }
     });
     // `_set` / `_toggle` are for the tests, and are the same functions a drag and a click call:
     // a harness driving a copy of the logic passes while the shipped control is broken.

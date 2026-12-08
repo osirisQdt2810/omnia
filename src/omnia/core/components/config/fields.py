@@ -61,12 +61,17 @@ class Band:
     free choice: a free choice per band lets one segment say what its neighbour says, and the
     picture of the track then stops being the rule.
 
+    A band with no ``key`` is FIXED: it always acts, has no toggle field, and its segment is
+    drawn without a switch (``on`` and ``off`` are then unused). A track whose bands are all
+    fixed is cutoffs only, for a grader where every band always grades.
+
     Every string here is shown, so it is a :class:`~omnia.core.language.i18n.Text` pair.
 
     Attributes:
-        key: The toggle field this segment reads and writes, e.g. ``"fail_ease"``.
+        key: The toggle field this segment reads and writes, e.g. ``"fail_ease"``; ``""``
+            for a fixed band.
         label: Drawn on the segment while it is on, e.g. ``"Hard"``.
-        on: The value stored while on, e.g. ``"hard"``.
+        on: The value stored while on, e.g. ``"hard"``. Required unless the band is fixed.
         off: The value stored while off. The segment then reads :attr:`Bands.off_label`.
         tone: A presentation hint for the segment's colour while on — ``"danger"``,
             ``"warning"``, ``"success"`` or ``"info"`` — or ``""`` for the page's default.
@@ -76,9 +81,18 @@ class Band:
 
     key: str
     label: str
-    on: str
+    on: str = ""
     off: str = "no"
     tone: str = ""
+
+    def __post_init__(self) -> None:
+        if self.key and not self.on:
+            raise ValueError(f"A toggled band needs an on value: {self.key!r}")
+
+    @property
+    def fixed(self) -> bool:
+        """Whether the band always acts: no toggle field, nothing to switch."""
+        return not self.key
 
 
 @dataclass(frozen=True)
@@ -119,7 +133,7 @@ class Bands:
                 f"Bands needs {len(self.cutoffs) + 1} bands for "
                 f"{len(self.cutoffs)} cutoffs, got {len(self.bands)}"
             )
-        keys = [*self.cutoffs, *(band.key for band in self.bands)]
+        keys = [*self.cutoffs, *(band.key for band in self.bands if not band.fixed)]
         if len(set(keys)) != len(keys):
             raise ValueError(f"Bands names a field twice: {keys}")
 

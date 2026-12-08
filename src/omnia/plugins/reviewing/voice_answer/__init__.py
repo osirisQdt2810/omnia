@@ -209,9 +209,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "Ctrl+J hoặc cho nó khoảng chờ dài hơn. Ở chế độ Tự động nó chờ bạn trả lời.",
     )
     usage = Text(
-        "Turn on speech recognition in AI → Settings → Native runtimes, then press "
+        "Pick a speech-recognition model in AI → Settings → Speech, then press "
         "Ctrl+Shift+R, speak, and press it again.",
-        "Bật nhận dạng giọng nói trong AI → Cài đặt → Runtime cục bộ, rồi nhấn "
+        "Chọn model nhận dạng giọng nói trong AI → Cài đặt → Giọng nói, rồi nhấn "
         "Ctrl+Shift+R, nói, và nhấn lần nữa.",
     )
     guide = "voice-answer"
@@ -320,7 +320,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def on_enable(self, ctx: PluginContext) -> None:
         settings = cast(VoiceAnswerSettings, ctx.settings)
         self._settings = settings
-        self._grader = CoverageGrader(settings.good_from, settings.hard_from)
+        self._grader = CoverageGrader.from_settings(settings)
         self._keys = ReviewerKeys()
         grading = settings.grade_from_coverage
         self._gate = QuestionAudioGate()

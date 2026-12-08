@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from itertools import groupby
 
+import pytest
+from pydantic import ValidationError
+
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.language import i18n
@@ -90,7 +93,6 @@ class TestTheForm:
             "position": ("show_button", ""),
             "semantic_threshold": ("semantic_check", ""),
             "good_from": ("grade_from_coverage", ""),
-            "hard_from": ("grade_from_coverage", ""),
         }
 
     def test_the_top_of_the_meaning_scale_is_on_the_grid(self):
@@ -419,3 +421,86 @@ class TestTheReCheckModel:
 
         assert row["label"] == "Kiểm tra lại bằng"
         assert row["labels"]["provider"] == "Nhà cung cấp"
+
+
+class TestTheGradeBands:
+    """Coverage grading: three cutoffs, four bands that always grade, drawn as one track."""
+
+    def test_the_defaults_are_hard_from_half_good_from_80_easy_from_95(self):
+        settings = VoiceAnswerSettings()
+
+        assert (settings.hard_from, settings.good_from, settings.easy_from) == (
+            0.5,
+            0.8,
+            0.95,
+        )
+
+    def test_cutoffs_in_order_load_as_they_are(self):
+        settings = VoiceAnswerSettings(hard_from=0.3, good_from=0.6, easy_from=0.6)
+
+        assert (settings.hard_from, settings.good_from, settings.easy_from) == (
+            0.3,
+            0.6,
+            0.6,
+        )
+
+    def test_out_of_order_cutoffs_are_put_in_order_around_good(self):
+        # Synced values: an older build stored a Good mark above the new Easy default.
+        settings = VoiceAnswerSettings.parse_obj({"good_from": 0.97, "hard_from": 0.99})
+
+        assert (settings.hard_from, settings.good_from, settings.easy_from) == (
+            0.97,
+            0.97,
+            0.97,
+        )
+
+    def test_a_cutoff_off_the_scale_is_refused(self):
+        with pytest.raises(ValidationError):
+            VoiceAnswerSettings(easy_from=1.2)
+
+    def test_they_are_one_track_with_four_fixed_bands(self):
+        rows = _rows()
+        track = rows["good_from"]
+
+        assert not {"hard_from", "easy_from"} & set(rows)
+        assert (track["control"], track["label"]) == ("bands", "Grade bands")
+        assert [c["key"] for c in track["cutoffs"]] == [
+            "hard_from",
+            "good_from",
+            "easy_from",
+        ]
+        assert [c["value"] for c in track["cutoffs"]] == [0.5, 0.8, 0.95]
+        assert [b["label"] for b in track["bands"]] == ["Again", "Hard", "Good", "Easy"]
+        # No band can be switched to "No": none has a toggle field.
+        assert [(b["key"], b["fixed"]) for b in track["bands"]] == [("", True)] * 4
+        assert track["topClosedValue"] is None
+
+    def test_the_track_follows_the_coverage_switch(self):
+        track = _rows()["good_from"]
+
+        assert (track["requires"], track["requiresLabel"]) == (
+            "grade_from_coverage",
+            "Grade speaking cards from coverage",
+        )
+
+    def test_its_line_says_what_the_grade_is_from(self):
+        track = _rows()["good_from"]
+
+        assert track["help"] == (
+            "Graded from the share of the card's key phrases you said; no AI model "
+            "decides the grade."
+        )
+        assert "Cards without key phrases are not graded." in track["info"]
+
+    def test_it_speaks_vietnamese(self):
+        i18n.set_language("vi")
+
+        track = _rows()["good_from"]
+
+        assert track["label"] == "Các dải điểm"
+        assert [c["label"] for c in track["cutoffs"]] == [
+            "Hard từ",
+            "Good từ",
+            "Easy từ",
+        ]
+        assert "không có model AI" in track["help"]

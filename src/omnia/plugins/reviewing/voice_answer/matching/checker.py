@@ -78,7 +78,7 @@ class AnswerChecker:
         """Tier 2: ``report`` extended with similarity and accepted paraphrases (blocking).
 
         Raises:
-            ProviderError: When the local runtime is unavailable.
+            ProviderError: When the embedding endpoint is unavailable.
         """
         checker = SemanticSimilarity(
             self._embedder(), self._settings.semantic_threshold

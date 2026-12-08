@@ -45,7 +45,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
   |---|---|---|
   | 0 | **Your button** | Your press, or Auto Flip's Good: the starting grade. |
   | 1 | **Typing Accuracy** | Grades a card with Anki's typing box from what you typed. |
-  | 2 | **Voice Answer** | Grades a speaking card from its key phrases, with **Grade speaking cards from coverage** on. |
+  | 2 | **Voice Answer** | Grades a speaking card Again, Hard, Good or Easy from its key phrases (its **Grade bands**), with **Grade speaking cards from coverage** on. |
   | 3 | **Memory Stages** | Grades from a quiz: a template's own, or the answer panel's. |
   | 4 | **Overdue Guard** | Lowers a late card's grade, only when nothing above measured it. |
 

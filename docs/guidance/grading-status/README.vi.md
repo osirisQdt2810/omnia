@@ -46,7 +46,7 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
   |---|---|---|
   | 0 | **Nút bạn bấm** | Nút bạn nhấn, hoặc Good của Auto Flip: điểm ban đầu. |
   | 1 | **Typing Accuracy** | Chấm thẻ có ô gõ của Anki theo những gì bạn gõ. |
-  | 2 | **Voice Answer** | Chấm thẻ nói theo cụm từ khóa, khi bật **Chấm thẻ nói theo độ bao phủ**. |
+  | 2 | **Voice Answer** | Chấm thẻ nói Again, Hard, Good hoặc Easy theo cụm từ khóa (**Các dải điểm** của nó), khi bật **Chấm thẻ nói theo độ bao phủ**. |
   | 3 | **Memory Stages** | Chấm theo bài kiểm tra: của riêng template, hoặc của bảng trả lời. |
   | 4 | **Overdue Guard** | Hạ điểm của thẻ trễ hạn, chỉ khi không gì phía trên đã đo nó. |
 
