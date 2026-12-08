@@ -92,6 +92,18 @@ class TestPassages:
             "See [Grading Status](../grading-status/README.md)."
         )
 
+    def test_a_sample_guides_link_to_a_glossary_term_is_read_as_its_words(self):
+        text = (
+            "# Vocabulary\n\n## How to use\n\n"
+            "Each [card](../../guidance/glossary/README.md#card) is "
+            "[measured](../../guidance/glossary/README.vi.md#điểm-đã-đo).\n"
+        )
+        document = GuideDocument("v/guide.md", None, {"en": text})  # type: ignore[arg-type]
+
+        [passage] = GuideSource.cut(document, kind="sample", key="v")
+
+        assert passage.text == "Each card is measured."
+
     def test_a_missing_root_has_no_passages(self, tmp_path):
         source = GuideSource(GuideCatalog(tmp_path / "missing"))
 
