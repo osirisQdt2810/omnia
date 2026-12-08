@@ -23,8 +23,8 @@ Bạn học một thẻ luyện nói:
 4. **Nói.** Nhấn `Ctrl+Shift+R` (`Cmd+Shift+R` trên macOS), hoặc nút 🎤 sau **Edit**. Nút chuyển
    đỏ: **Đang ghi âm…**. Nói câu trả lời của bạn.
    - Lần đầu, hệ điều hành có thể hỏi Anki có được dùng micro không: hãy cho phép.
-   - Với omnia-infer của riêng bạn, hãy chọn model giọng nói trên thẻ của nó trong **🔑 Key** trước
-     (lúc đó [trọng số](../glossary/README.vi.md#trọng-số) được tải), để câu trả lời đầu không phải chờ.
+   - Với omnia-infer của riêng bạn, hãy cài model giọng nói trên thẻ của nó trong **🔑 Key** trước
+     (lúc đó [trọng số](../glossary/README.vi.md#trọng-số) được tải), để câu trả lời đầu không phải chờ tải.
 
    ![Nút 🎤 ghi "Đang ghi âm…" màu đỏ](images/04-recording.vi.png)
 5. **Dừng và xem kết quả.** Nhấn phím tắt lần nữa. Thẻ lật sang: **Bạn đã nói:**,
@@ -65,7 +65,7 @@ Bạn học một thẻ luyện nói:
   không có điểm.
 - **Bản ghi âm được gửi tới nhà cung cấp nhận dạng giọng nói bạn chọn:** dịch vụ trên mạng, hoặc
   [endpoint](../glossary/README.vi.md#endpoint) của riêng bạn (trên máy này, [omnia-infer](../glossary/README.vi.md#omnia-infer) giữ nó ở đây).
-- **Kiểm tra nghĩa cần một model nhúng câu (sentence embedding):** chọn nó trên thẻ endpoint omnia-infer của bạn trong
+- **Kiểm tra nghĩa cần một model nhúng câu (sentence embedding):** cài và chọn nó trên thẻ endpoint omnia-infer của bạn trong
   **🔑 Key** (**Model nhúng câu (sentence embedding)**), sau khi chuẩn bị nó ở **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**.
 - **Endpoint và key thuộc từng máy.** Thêm chúng trên mỗi máy bạn ôn bài.
 - **Cửa sổ hẹp** hoặc **Hide bottom bar during review** của Anki làm ẩn nút 🎤. Chọn một góc ở

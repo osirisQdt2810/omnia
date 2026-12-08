@@ -22,9 +22,9 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
      field đó của note;
    - để **[Nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp)** và **Model** ở *[(kế thừa)](../glossary/README.vi.md#kế-thừa)* để dùng model riêng của Smart Notes (**Đổi**, cạnh
      **Model mà các field này dùng**: **Văn bản**, **Hình ảnh** và **Âm thanh**) hoặc Mặc định của
-     Omnia; dòng âm thanh còn chọn **Giọng**.
+     Omnia; dòng âm thanh chọn **Nhà cung cấp**, rồi **Model**, rồi **Giọng**, với mọi nhà cung cấp.
    - dòng âm thanh ở *(kế thừa)* với **Giọng** là *Tự nhận diện* đọc bằng model **Âm thanh**: Mặc định
-     của Omnia, một nhà cung cấp và model giọng của nó, hoặc **Tự nhận diện (theo ngôn ngữ)**, giọng
+     của Omnia, một nhà cung cấp cùng model và giọng của nó, hoặc **Tự nhận diện (theo ngôn ngữ)**, giọng
      đặt cho từng ngôn ngữ trong *Cài đặt: AI* → **Âm thanh** (có khi đã có ngôn ngữ được đặt giọng).
      Khi bạn chưa chọn, nó là *Tự nhận diện*.
    - Chưa biết viết gì? **✨ Auto-prompt** soạn sẵn các prompt.

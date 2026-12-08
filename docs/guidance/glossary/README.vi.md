@@ -140,7 +140,7 @@ Bên chạy model cho Omnia: một dịch vụ đám mây như OpenAI hay OpenRo
 ### Endpoint
 
 Một máy chủ của riêng bạn mà Omnia gửi yêu cầu AI tới: một địa chỉ (**Base URL** của nó), một key,
-và các model nó phục vụ. Bạn thêm nó ở *Cài đặt: AI* → **🔑 Key** → **Thêm endpoint**; sau đó nó
+và các model nó có. Bạn thêm nó ở *Cài đặt: AI* → **🔑 Key** → **Thêm endpoint**; sau đó nó
 hiện như một nhà cung cấp, với tên riêng của nó. Xem [Model tự chạy](../local-server/README.vi.md).
 
 ### API key
@@ -168,7 +168,8 @@ Smart Notes. Chọn **Nhà cung cấp** và **Model** ở field để cho nó mo
 
 Nơi một máy chủ omnia-infer chạy model: trên bộ xử lý (**CPU**: chạy được trên mọi máy, chậm hơn)
 hoặc trên card đồ họa (**GPU**: nhanh hơn nhiều, cần một card chạy được nó). Mỗi chế độ có danh sách
-model riêng; chế độ mà máy chủ không chạy được sẽ bị làm mờ, kèm lý do.
+model riêng, và một model có thể được [cài](#đã-cài-model) cho một chế độ hoặc cả hai; chế độ mà
+máy chủ không chạy được sẽ bị làm mờ, kèm lý do.
 
 ## Omnia · Runtime cục bộ
 
@@ -186,11 +187,18 @@ với nó như một [endpoint](#endpoint). Xem [omnia-infer](../ai-settings/omn
 ### Chuẩn bị
 
 Cài runtime mà một model cần trên omnia-infer, cho CPU hoặc GPU: *Runtime cục bộ* → **Model** →
-**Chuẩn bị**. Mọi cỡ trên thẻ của model dùng chung runtime đó. Chỉ model đã chuẩn bị mới chọn được
-trên thẻ omnia-infer trong **🔑 Key**; khi đó [trọng số](#trọng-số) của nó mới được tải.
+**Chuẩn bị**. Mọi cỡ trên thẻ của model dùng chung runtime đó. Chỉ model đã chuẩn bị mới
+[cài](#đã-cài-model) được trên thẻ omnia-infer trong **🔑 Key**.
+
+### Đã cài (model)
+
+Model có [trọng số](#trọng-số) nằm trên máy chủ cho một chế độ: mọi yêu cầu gọi tới nó ở chế độ đó
+đều dùng được, và nó được nạp khi có yêu cầu đầu tiên. Trên thẻ của endpoint trong **🔑 Key**, nó
+ghi **Đã cài · 2.5 GB**; model chưa cài ghi **⬇ Tải về · 2.5 GB** (chọn nó rồi **Lưu** để cài). Mọi
+ô chọn model chỉ liệt kê model đã cài. **🗑 Gỡ** trên dòng của nó gỡ model đó, cho cả CPU và GPU.
 
 ### Trọng số
 
 Chính bản thân model: những tệp lớn chứa các con số nó đã học, thường vài trăm megabyte.
-omnia-infer tải chúng xuống khi bạn chọn một model đã chuẩn bị trên thẻ của nó và bấm **Lưu**. Bạn
-có thể xóa chúng để giải phóng chỗ trống; model vẫn ở trạng thái đã chuẩn bị.
+omnia-infer tải chúng xuống khi bạn cài một model đã chuẩn bị trên thẻ của nó (**⬇ Tải về**, rồi
+**Lưu**), và xóa chúng khi bạn gỡ model (**🗑**); runtime vẫn ở trạng thái đã chuẩn bị.
