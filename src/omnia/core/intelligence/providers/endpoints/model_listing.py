@@ -16,7 +16,7 @@ endpoint** lists the models that endpoint has for the picker's kind (``text``, `
    then guessed from the id (``whisper`` is speech recognition, ``sdxl`` an image model, …).
 
 An endpoint that cannot be reached, or lists nothing of the kind, gives a reason instead (and,
-for an omnia-infer, where to install one: its card for an admin key, its admin otherwise). Answers are kept per endpoint
+for an omnia-infer, where to install one: its card for a key that may, its admin otherwise). Answers are kept per endpoint
 and kind until a refresh asks again (the learner opening the picker's list), so drawing a
 picker twice does not ask twice.
 
@@ -169,7 +169,7 @@ class ModelList:
     facts: tuple[ModelFacts, ...] = ()
     #: The modes a catalog offers (CPU, GPU); none for a plain listing, which has no modes.
     modes: tuple[ModeOption, ...] = ()
-    #: Whether the key asking may install and remove the server's models (an admin key).
+    #: Whether the key asking may install and remove the server's models (the server says).
     can_setup: bool = False
 
     def payload(self) -> dict[str, Any]:
@@ -225,12 +225,10 @@ class EndpointModelLister:
         base_url = str(getattr(settings, "base_url", "") or "").strip()
         if not base_url:
             return ModelList(error=_NO_ADDRESS)
+        # ONE key asks both the catalog (which says what that key may change) and the listing.
         use_key = str(getattr(settings, "api_key", "") or "none")
-        # The catalog is asked with the admin key when there is one (it reports what that
-        # key may change); the OpenAI listing with the key the endpoint is used with.
-        control = str(getattr(settings, "admin_token", "") or use_key)
-        # The keys are part of what was asked: a corrected key on the card asks anew.
-        secret = hashlib.sha256(f"{control}\n{use_key}".encode()).hexdigest()[:16]
+        # The key is part of what was asked: a corrected key on the card asks anew.
+        secret = hashlib.sha256(use_key.encode()).hexdigest()[:16]
         key = (self._llm.canonical_provider(provider), base_url, kind, secret)
         cache = type(self)._cache
         with cache.lock:
@@ -247,7 +245,7 @@ class EndpointModelLister:
         # This computer's runtime, merely drawn: if it does not answer, opening the list
         # starts it.
         hint = _START_IT if waker is not None and not refresh else _NONE
-        found = self._ask(base_url, control, use_key, kind, hint)
+        found = self._ask(base_url, use_key, kind, hint)
         if not found.error:  # a failure is asked again next time, never kept
             with cache.lock:
                 # Not when the lists were forgotten meanwhile (a job changed what the server
@@ -280,7 +278,7 @@ class EndpointModelLister:
             cls._cache.generation += 1
 
     def _ask(
-        self, base_url: str, control: str, token: str, kind: str, hint: Text = _NONE
+        self, base_url: str, token: str, kind: str, hint: Text = _NONE
     ) -> ModelList:
         """Ask the endpoint; ``hint`` goes with an unreachable one.
 
@@ -294,7 +292,7 @@ class EndpointModelLister:
         http = self._http()
         caps: Optional[ServerCapabilities] = None
         try:
-            caps = self._probe(base_url, control, token, http)
+            caps = self._probe(base_url, token, http)
         except ServerTooOldError as exc:
             return ModelList(error=_reason_of(exc))
         except ProviderError as exc:
@@ -321,9 +319,9 @@ class EndpointModelLister:
 
     @staticmethod
     def _probe(
-        base_url: str, control: str, token: str, http: HttpClient
+        base_url: str, token: str, http: HttpClient
     ) -> Optional[ServerCapabilities]:
-        """omnia-infer's catalog (None: not one), asked with the admin key when there is one."""
+        """omnia-infer's catalog (None: not one), asked with the endpoint's key."""
         from omnia.core.intelligence.providers.infer import (
             InferAdmin,
             NotInferServerError,
@@ -332,14 +330,7 @@ class EndpointModelLister:
         # Drawing a picker never starts a runtime: :meth:`fetch` wakes it when it may.
         admin = InferAdmin.for_endpoint(http=http)
         try:
-            try:
-                return admin.catalog({"base_url": base_url, "api_key": control})
-            except ProviderError as exc:
-                if control == token or exc.status_code not in (401, 403):
-                    raise
-                # The optional admin key was refused (rotated, mistyped): the list is still
-                # the endpoint's to give with the key it is used with.
-                return admin.catalog({"base_url": base_url, "api_key": token})
+            return admin.catalog({"base_url": base_url, "api_key": token})
         except NotInferServerError:
             return None
 

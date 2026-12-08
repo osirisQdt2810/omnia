@@ -85,7 +85,8 @@ models on that card, and use it like any other [provider](../glossary/README.md#
    - On the **GPU** row, **■ Stop GPU now** works only while a model is loaded on the GPU, and the
      row says which (**On GPU now: …**); otherwise the button is blurred and the row says **GPU
      idle — nothing loaded**. It stops only the GPU's models. **Auto-stop after** can be changed
-     at any time with an admin key, or on this computer's own omnia-infer.
+     at any time with a key that can download and remove models, or on this computer's own
+     omnia-infer.
 
 ### Free disk space
 
@@ -106,8 +107,10 @@ models on that card, and use it like any other [provider](../glossary/README.md#
 - **Removing a model removes it for CPU and GPU.** Its weights are the same files for both.
 - **The first use is slow.** An installed model loads when a request first needs it, and stops
   after it sits idle: the next request waits while it loads again.
-- **A key that may only use the server** lists what is installed there, with no **⬇ Download**
-  and no **🗑**: its admin installs and removes models.
+- **One key per card; the server decides what it may do.** The card says so under its rows:
+  **This key can download and remove models**, or **This key can use installed models only**.
+  The second lists what is installed there, with no **⬇ Download** and no **🗑**: its admin
+  installs and removes models.
 - **It starts with Anki.** It starts in the background when Anki opens and stops when Anki closes.
   **Stop** keeps it stopped until you press **Restart** (or **Start omnia-infer** on the list).
 - **Only this computer can reach it,** and every request needs its key.

@@ -20,8 +20,8 @@ You connect to a server someone gave you an address and a key for.
    - **Text model**, **Image model**, **Speech model**, **Sound model** and **Sentence
      embedding model** then list the models the server has.
    - On an omnia-infer, each list holds the models [installed](../glossary/README.md#installed-model) on it for one mode, with
-     **CPU | GPU** beside it and each model's size. With an admin key it also lists the models you
-     can install there, each with **⬇ Download** and its size.
+     **CPU | GPU** beside it and each model's size. If the server lets your key download models,
+     it also lists the models you can install there, each with **⬇ Download** and its size.
    - Leave a list on **(not set)** when the server has no model of that kind.
    - A server without keys takes anything as **API key**.
    - If it is this computer's omnia-infer (its address from **[Native runtimes](../glossary/README.md#native-runtimes)**), the card says
@@ -36,10 +36,11 @@ You connect to a server someone gave you an address and a key for.
 
 ### Install or remove an omnia-infer server's models
 
-1. **Get an admin key** from whoever runs the server. If your **API key** is one already, skip to
-   step 3.
-2. **Paste it** into **Admin key (optional)** on the card, and press **Save**.
-3. **Install: pick a model marked ⬇ Download, then Save.** Press **CPU** or **GPU** on the row,
+1. **Check what your key may do.** A card has one key, its **API key**, and the server decides
+   what that key may do. The card says it under the rows: **This key can download and remove
+   models**, or **This key can use installed models only**. For the second, ask whoever runs the
+   server for a key that may, paste it as **API key**, and press **Save**.
+2. **Install: pick a model marked ⬇ Download, then Save.** Press **CPU** or **GPU** on the row,
    then pick its model. Nothing is sent until you press **Save**: the card says **Not saved yet**
    and what Save will download. After **Save**, the server downloads the model; the card shows the
    progress under the rows, with **Cancel**. Once installed, the model is in every list that
@@ -51,20 +52,20 @@ You connect to a server someone gave you an address and a key for.
      it again after a while unused.
    - The **GPU** row frees the GPU (**■ Stop GPU now**) or sets **Auto-stop after** N minutes. It is
      blurred while nothing is loaded on the GPU.
-4. **Remove: press 🗑 on the model's row in the opened list.** Omnia asks first, naming each place
+3. **Remove: press 🗑 on the model's row in the opened list.** Omnia asks first, naming each place
    that uses the model and what it becomes (Omnia's default, or nothing). The model is removed for
    CPU and GPU, and the card says how much it freed.
 
-   Without an admin key, the lists show only what is installed on the server, with no
-   **⬇ Download** and no 🗑, and the card says so.
+   With a key that can use installed models only, the lists show only what is installed on the
+   server, with no **⬇ Download** and no 🗑.
 
    ![The endpoint's card: each model row with CPU or GPU, the installed models, and a download in progress](images/05-model-rows.png)
 
 ## Watch out
 
 - **The key is the access.** Keep it to yourself; each person should get their own.
-- **An admin key changes the server for everyone.** Reach such a server through Tailscale or an SSH
-  tunnel, never a public address.
+- **A key that can download and remove models changes the server for everyone.** Reach such a
+  server through Tailscale or an SSH tunnel, never a public address.
 - **The endpoint is per computer; choices sync.** Add the [endpoint](../glossary/README.md#endpoint) on each computer that uses it.
 - **The old Self-hosted card is now an endpoint** called **Self-hosted**, with the same address, key
   and models.
@@ -81,13 +82,13 @@ You connect to a server someone gave you an address and a key for.
 | The first answer takes a minute or two | The model was starting. The next answers are fast. |
 | The model lists say they could not load the list | Check **Base URL** and **[API key](../glossary/README.md#api-key)**, press **Save**, or open the list again (each time it opens, it asks afresh). |
 | An image [field](../glossary/README.md#field) fails but text works | The server has no image model. Pick one under **Image model**, or use another [provider](../glossary/README.md#provider). |
-| *no text model is set up on this server yet* (501) | On an [omnia-infer](../glossary/README.md#omnia-infer), install one on the card's **Text model** row (admin key) and **Save**, or ask whoever runs it. |
+| *no text model is set up on this server yet* (501) | On an [omnia-infer](../glossary/README.md#omnia-infer), install one on the card's **Text model** row (with a key that can download models) and **Save**, or ask whoever runs it. |
 | "This endpoint has not installed …" | The model was removed from the server. Pick another, or install it again on the card. |
 | "… is not [prepared](../glossary/README.md#prepare) on this server: its operator prepares models on the server" | Ask whoever runs the server to prepare that model, or pick one its list offers. |
 | "Nothing prepared on this server yet" | Its operator has prepared no model yet. Ask them to. |
 | "This server's omnia-infer is too old: Omnia needs omnia-infer 0.8 or newer" | Ask whoever runs it to update omnia-infer. |
-| The card says "This key can only use the server" | Your key may use the server but not change it. See *Install or remove an omnia-infer server's models*. |
-| The card says **Nothing installed yet** | No model is installed on the server. Install one per row (admin key), or ask its admin to. |
+| The card says **This key can use installed models only** | The server lets your key use its models but not change them. See *Install or remove an omnia-infer server's models*. |
+| The card says **Nothing installed yet** | No model is installed on the server. Install one per row (with a key that can download models), or ask its admin to. |
 
 ## Where
 

@@ -324,7 +324,7 @@ class TestKeyCards:
         endpoint = {f["key"]: f for f in by_id["custom:box"]["fields"]}
 
         assert vertex["location"]["info"].startswith("The region Vertex AI runs")
-        assert endpoint["admin_token"]["info"].startswith("A key that may also change")
+        assert "admin_token" not in endpoint  # one key: the server says what it may do
         assert endpoint["stt_model"]["info"]
         assert endpoint["api_key"]["info"] == ""
 
@@ -597,7 +597,7 @@ class TestEndpointModes:
         # An endpoint an older build registered is that runtime too, wherever it points.
         assert cards["custom:omnia-infer (local)"]["local_runtime"] is True
         fields = {f["key"] for f in cards["custom:mine"]["fields"]}
-        assert "admin_token" not in fields  # the runtime's own key is an admin key
+        assert "admin_token" not in fields  # one key, the runtime's own
 
     def test_with_no_runtime_registered_no_card_claims_to_be_it(self):
         # Not even one carrying an older build's mark: nothing on this machine serves it.
