@@ -139,7 +139,7 @@ class ScopeVerdict:
         anki_hits: Anki's terms in the question.
         query: What the guard measured: the question, with the last in-scope question after
             it when it is a short follow-up (an answer's own passages are searched with the
-            question and its thread, ``answering.follow_up``).
+            standalone query the model rewrites a follow-up as, ``answering.query_rewriter``).
     """
 
     verdict: Verdict

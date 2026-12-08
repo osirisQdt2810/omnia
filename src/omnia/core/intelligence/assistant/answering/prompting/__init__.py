@@ -1,7 +1,8 @@
 """What the model is sent, and how its answer is read back (pure).
 
 * :mod:`.budget` — :class:`ContextBudget`, how much every model is shown;
-* :mod:`.conversation` — :class:`Conversation` and :class:`Turn`, the thread a follow-up leans on;
+* :mod:`.conversation` — :class:`Turn`, one earlier turn as the next question is read with it;
+* :mod:`.chat_history` — :class:`ChatHistory`, the earlier turns as chat messages, fitted;
 * :mod:`.setup_snapshot` — :class:`SetupSnapshot`, the learner's setup under a strict allowlist;
 * :mod:`.builder` — :class:`PromptBuilder`, the rules, the facts, the sources, the question;
 * :mod:`.reply_parser` — :class:`ReplyParser`, the answer's sentinel, paragraphs and markers;
@@ -11,9 +12,12 @@ Modules:
 
 - ``budget``: How much the model is shown and allowed to write: the same for every model
   (ADR-058).
-- ``conversation``: The thread so far: what a follow-up question is read with.
-- ``builder``: The prompt: strict rules in the system message, the facts as the cacheable
-  prefix, then the sources, the learner's collection, the setup, the thread and the question.
+- ``conversation``: One earlier turn: its words, and the passages its answer cited.
+- ``chat_history``: The earlier turns as chat messages, verbatim, the oldest dropped first to
+  fit the budget.
+- ``builder``: The prompt: strict rules in the system message, the earlier turns as messages,
+  the facts as the cacheable prefix, then the sources, the learner's collection, the setup and
+  the question.
 - ``reply_parser``: What the model wrote, read back: its sentinel, or its paragraphs and what
   each one cites.
 - ``setup_snapshot``: The learner's setup as the model may see it: a strict allowlist.
@@ -29,10 +33,10 @@ from omnia.core.intelligence.assistant.answering.prompting.builder import (
     PromptBuilder,
     SourceSlot,
 )
-from omnia.core.intelligence.assistant.answering.prompting.conversation import (
-    Conversation,
-    Turn,
+from omnia.core.intelligence.assistant.answering.prompting.chat_history import (
+    ChatHistory,
 )
+from omnia.core.intelligence.assistant.answering.prompting.conversation import Turn
 from omnia.core.intelligence.assistant.answering.prompting.reply_parser import (
     GENERAL,
     NO_ANSWER,
@@ -57,8 +61,8 @@ __all__ = [
     "OWN_TEXT",
     "SELF_HOSTED",
     "AssistantPrompt",
+    "ChatHistory",
     "ContextBudget",
-    "Conversation",
     "ModelReply",
     "Paragraph",
     "PromptBuilder",

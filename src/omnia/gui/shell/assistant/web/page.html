@@ -22,10 +22,15 @@
         </label>
         <button type="button" class="as-link" id="as-models" aria-expanded="false" aria-controls="as-model-box" data-vi="Model">Model</button>
         <button type="button" class="as-btn" id="as-guide" data-vi="Hướng dẫn">Guide</button>
-        <button type="button" class="as-btn" id="as-clear" data-vi="Xóa cuộc trò chuyện">Clear the thread</button>
+        <button type="button" class="as-link" id="as-convs" aria-expanded="false" aria-controls="as-conv-box" data-vi="Các cuộc hội thoại">Conversations</button>
+        <button type="button" class="as-btn" id="as-new" data-vi="Cuộc hội thoại mới">New conversation</button>
       </div>
     </header>
     <div class="as-model-box" id="as-model-box" hidden></div>
+    <div class="as-conv-box" id="as-conv-box" hidden>
+      <p class="as-conv-note" data-vi="Lưu trên máy tính này, không đồng bộ: giữ 50 cuộc hội thoại mới nhất.">Kept on this computer only, not synced: the newest 50.</p>
+      <ul class="as-conv-list" id="as-conv-list"></ul>
+    </div>
     <div class="as-thread" id="as-thread" role="log" aria-live="polite" aria-labelledby="as-title">
       <div class="as-intro" id="as-intro">
         <p class="as-intro-lead" data-vi="Hỏi về các tính năng của Omnia, các deck và từ của bạn, và cách Anki hoạt động. Trợ lý tự tra hướng dẫn, code của Omnia, deck, template và note của bạn, và ghi nguồn cho từng phần.">Ask about Omnia's features, your decks and words, and how Anki works. The Assistant looks things up in Omnia's guides and code and in your decks, templates and notes, and says where each part comes from.</p>

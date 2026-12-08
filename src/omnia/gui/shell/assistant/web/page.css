@@ -175,3 +175,30 @@ html, body { height: 100%; }
 .as-reader-note { margin: var(--s2) var(--s4) 0; font-size: var(--t-help); color: var(--warn); }
 .as-reader-note[hidden] { display: none; }
 .as-reader-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s3) var(--s4) var(--s5); }
+
+/* The saved conversations (Conversations in the header): the one last added to first, the one
+   on screen marked. */
+.as-conv-box {
+  margin: 0 0 var(--s3); padding: var(--s2) var(--s3); max-height: 40vh; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);
+}
+.as-conv-box[hidden] { display: none; }
+.as-conv-note { margin: 0 0 var(--s2); font-size: var(--t-cap); color: var(--fg-muted); }
+.as-conv-list { margin: 0; padding: 0; list-style: none; }
+.as-conv { display: flex; align-items: center; gap: var(--s2); border-radius: var(--r-ctl); }
+.as-conv[aria-current="true"] { background: var(--selected); }
+.as-conv-open {
+  flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--s2); padding: 6px 8px;
+  font: inherit; font-size: var(--t-help); text-align: left; cursor: pointer; color: var(--fg);
+  background: none; border: 0; border-radius: var(--r-ctl);
+}
+.as-conv-open:hover { background: var(--surface-2); }
+.as-conv-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-conv-when { flex: none; font-size: var(--t-cap); color: var(--fg-faint); }
+.as-conv-delete {
+  flex: none; width: 24px; height: 24px; padding: 0; font: inherit; cursor: pointer;
+  color: var(--fg-muted); background: none; border: 0; border-radius: var(--r-ctl);
+}
+.as-conv-delete:hover { color: var(--danger); background: var(--surface-2); }
+.as-conv-open:focus-visible, .as-conv-delete:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.as-conv-empty { padding: 6px 8px; font-size: var(--t-help); color: var(--fg-muted); }

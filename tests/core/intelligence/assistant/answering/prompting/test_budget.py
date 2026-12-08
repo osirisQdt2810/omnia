@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from omnia.core.intelligence.assistant.answering.prompting import ContextBudget
@@ -12,10 +14,10 @@ class TestTheBudget:
     def test_one_budget_for_every_model(self):
         budget = ContextBudget()
 
-        assert (budget.passages, budget.passage_chars, budget.history_turns) == (
+        assert (budget.passages, budget.passage_chars, budget.history_share) == (
             7,
             1500,
-            2,
+            0.4,
         )
         assert (budget.input_tokens, budget.max_tokens) == (6000, 500)
         assert budget.collection_chars == 2000 and budget.temperature == 0.2
@@ -52,6 +54,35 @@ class TestFittedToTheWindow:
 
         assert budget.within(ContextWindow(16384)).input_tokens == 6400
         assert budget.within(ContextWindow(1_048_576)).input_tokens == 6400
+
+
+class TestTheHistory:
+    def test_it_may_take_its_share_of_the_window_after_the_system_prompt(self):
+        budget = ContextBudget()
+
+        assert budget.history_tokens(1000) == int(0.4 * (8192 - 1000 - 1000))
+        assert budget.within(ContextWindow(65_536)).history_tokens(1000) == int(
+            0.4 * (65_536 - 1000 - 1000)
+        )
+        assert budget.history_tokens(10_000) == 0
+
+    def test_on_the_assumed_window_the_pack_gives_way(self):
+        budget = ContextBudget()
+
+        assert budget.pack_tokens(0) == budget.input_tokens
+        assert budget.pack_tokens(2400) == budget.room() - 2400
+        assert budget.pack_tokens(2400) + 2400 + 500 + 1000 <= 8192
+
+    def test_a_large_window_holds_both(self):
+        budget = ContextBudget().within(ContextWindow(128_000))
+
+        assert budget.pack_tokens(40_000) == budget.input_tokens
+
+    def test_a_room_of_its_own_is_kept(self):
+        budget = replace(ContextBudget.agent(), room_tokens=3200)
+
+        assert budget.room() == 3200
+        assert budget.pack_tokens(1000) == 2200
 
 
 class TestLocal:

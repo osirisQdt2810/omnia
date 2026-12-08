@@ -1,4 +1,5 @@
-"""The window's conversation: answers stream in, refusals seed nothing, the thread survives."""
+"""The window's conversations: answers stream in, refusals seed nothing, each one is kept on
+this computer, opened again, deleted, and survives a redraw."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from omnia.core.intelligence.assistant import (
     ReplyKind,
     Step,
 )
+from omnia.core.intelligence.assistant.conversation_store import ConversationStore
 from omnia.core.intelligence.assistant.knowledge import SourceRef
 from omnia.core.language.i18n import Text
 from omnia.gui.shell.assistant import AnswerWorker, AssistantSession
@@ -54,11 +56,15 @@ def rig(tmp_path):
         grader_order=lambda: (),
     )
     service = _Service()
+    store = ConversationStore(tmp_path / "assistant" / "conversations")
+    ticks = iter(range(1_000, 100_000))
     session = AssistantSession(
         manager,
         post=posted.append,
         worker=AnswerWorker(posted.append, spawn=lambda work: work()),
         service=service,
+        store=store,
+        clock=lambda: float(next(ticks)),
     )
     pushed: list = []
     session.attach(lambda method, payload: pushed.append((method, payload)))
@@ -67,8 +73,18 @@ def rig(tmp_path):
         while posted:
             posted.pop(0)()
 
+    def ask(question: str) -> None:
+        session.ask(question)
+        drain()
+
     return SimpleNamespace(
-        session=session, service=service, pushed=pushed, drain=drain, repo=repo
+        session=session,
+        service=service,
+        pushed=pushed,
+        drain=drain,
+        repo=repo,
+        store=store,
+        ask=ask,
     )
 
 
@@ -201,14 +217,132 @@ class TestStopAndClear:
         assert "error" in result and "log" in result["error"]
         assert rig.session.state()["pending"] is None
 
-    def test_clear_forgets_the_thread(self, rig):
+    def test_a_stopped_answer_is_kept_in_the_conversation_but_seeds_nothing(self, rig):
+        rig.service.events = []
+        rig.session.ask("How do I pause Auto Flip?")
+        rig.session.stop()
+
+        [saved] = rig.store.recent()
+        assert saved.turns[0].reply.kind is ReplyKind.CANCELLED
+        assert saved.history() == ()
+
+
+class TestConversations:
+    def test_each_finished_turn_saves_the_open_conversation(self, rig):
         rig.service.events = _answer()
-        rig.session.ask("q")
-        rig.drain()
+        rig.ask("How do I pause Auto Flip?")
+        rig.ask("and the timer?")
 
-        rig.session.clear()
+        [saved] = rig.store.recent()
+        assert saved.id == rig.session.state()["conversation"]
+        assert [t.question for t in saved.turns] == [
+            "How do I pause Auto Flip?",
+            "and the timer?",
+        ]
 
-        assert rig.session.state()["thread"] == []
+    def test_every_earlier_turn_is_what_the_next_question_is_read_with(self, rig):
+        rig.service.events = _answer()
+        for n in range(4):
+            rig.ask(f"Question {n} about Auto Flip?")
+
+        asked = rig.service.asked[-1]
+        assert [t.question for t in asked["history"]] == [
+            f"Question {n} about Auto Flip?" for n in range(3)
+        ]
+
+    def test_new_conversation_starts_empty_and_keeps_the_old_one(self, rig):
+        rig.service.events = _answer()
+        rig.ask("How do I pause Auto Flip?")
+        first = rig.session.state()["conversation"]
+
+        started = rig.session.new_conversation()
+        rig.ask("What is Overdue Guard?")
+
+        assert started["conversation"] != first
+        assert rig.session.state()["thread"][0]["question"] == "What is Overdue Guard?"
+        assert rig.service.asked[-1]["history"] == ()  # a new topic starts clean
+        listed = rig.session.conversations()["conversations"]
+        assert [c["title"] for c in listed] == [
+            "What is Overdue Guard?",
+            "How do I pause Auto Flip?",
+        ]
+        assert [c["open"] for c in listed] == [True, False]
+        assert all(len(c["when"]) == len("2026-12-08 10:00") for c in listed)
+
+    def test_an_empty_new_conversation_is_not_saved(self, rig):
+        rig.session.new_conversation()
+
+        assert rig.session.conversations() == {"conversations": []}
+
+    def test_opening_one_continues_it(self, rig):
+        rig.service.events = _answer()
+        rig.ask("How do I pause Auto Flip?")
+        first = rig.session.state()["conversation"]
+        rig.session.new_conversation()
+        rig.ask("What is Overdue Guard?")
+
+        opened = rig.session.open_conversation(first)
+        rig.ask("and the timer?")
+
+        assert opened["conversation"] == first
+        assert [t["question"] for t in opened["thread"]] == [
+            "How do I pause Auto Flip?"
+        ]
+        assert opened["footer"] == "openai · gpt"
+        assert [t.question for t in rig.service.asked[-1]["history"]] == [
+            "How do I pause Auto Flip?"
+        ]
+        assert len(rig.store.load(first).turns) == 2
+
+    def test_opening_one_that_is_gone_says_so(self, rig):
+        result = rig.session.open_conversation("0123456789abcdef")
+
+        assert "error" in result
+
+    def test_deleting_one_removes_its_file(self, rig):
+        rig.service.events = _answer()
+        rig.ask("How do I pause Auto Flip?")
+        first = rig.session.state()["conversation"]
+        rig.session.new_conversation()
+        rig.ask("What is Overdue Guard?")
+
+        result = rig.session.delete_conversation(first)
+
+        assert result["cleared"] is False
+        assert [c["title"] for c in result["conversations"]] == [
+            "What is Overdue Guard?"
+        ]
+        assert rig.store.load(first) is None
+
+    def test_deleting_the_open_one_starts_a_new_one(self, rig):
+        rig.service.events = _answer()
+        rig.ask("How do I pause Auto Flip?")
+        first = rig.session.state()["conversation"]
+
+        result = rig.session.delete_conversation(first)
+
+        assert result["cleared"] is True and result["conversation"] != first
+        assert rig.session.state()["thread"] == [] and result["conversations"] == []
+
+
+class TestTheConversationSurvivesALanguageSwitch:
+    def test_a_page_drawn_in_the_other_language_shows_the_open_conversation(
+        self, rig, monkeypatch
+    ):
+        from omnia.core.language import i18n
+
+        rig.service.events = _answer()
+        rig.ask("How do I pause Auto Flip?")
+        rig.session.new_conversation()
+        rig.ask("What is Overdue Guard?")
+        opened = rig.session.open_conversation(rig.store.recent()[1].id)
+        before = rig.session.state()
+
+        monkeypatch.setattr(i18n, "language", lambda: "vi")
+        after = rig.session.state()
+
+        assert after["conversation"] == before["conversation"] == opened["conversation"]
+        assert [t["question"] for t in after["thread"]] == ["How do I pause Auto Flip?"]
 
 
 class TestTheThreadSurvivesARedraw:
@@ -287,6 +421,7 @@ class TestTheCollection:
             post=lambda _cb: None,
             service=rig.service,
             read_collection=lambda fn: fn(view),
+            store=rig.store,
         )
 
         context = session._collection(include_cards=False)

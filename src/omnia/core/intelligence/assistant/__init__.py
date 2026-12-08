@@ -17,12 +17,17 @@ Pure logic and services (ADR-047); the pane is ``gui/shell/assistant``. Nothing 
 * :mod:`.settings` — :class:`AssistantSettings`, ``[assistant]`` ("Use my collection", "Let the
   Assistant read my cards");
 * :mod:`.reply` — :class:`AssistantReply` and the streamed events;
+* :mod:`.conversation_record` and :mod:`.conversation_store` — one conversation as the pane keeps
+  and reopens it, and where conversations are kept (one JSON file each, on this computer only);
 * :mod:`.tools` — the agent's read-only tools: guides, code, decks, templates, notes (ADR-070);
 * :mod:`.service` — :class:`AssistantService`, one question → one guarded, cited answer, by a
   tool-calling agent (:mod:`.agent`) or in one call.
 
 Modules:
 
+- ``conversation_record``: One conversation: its turns as shown, what the next question is read
+  with, and its JSON.
+- ``conversation_store``: Where conversations are kept: one JSON file each, the newest 50.
 - ``grounding``: What one answer is grounded in: its passages of every kind, the facts, the
   setup, the prompt.
 - ``model_chooser``: Which model answers the Assistant: the learner's choice, the local runtime,
