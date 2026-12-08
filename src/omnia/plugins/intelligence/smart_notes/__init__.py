@@ -310,12 +310,12 @@ class SmartNotesPlugin(FeaturePlugin):
     def model_places(self, repo: Any) -> list[ModelPlace]:
         """Its fields that pin a provider's model (``ModelPins``): kept in the collection,
         not in its config section, so the default reading finds none of them."""
-        return ModelPins(SmartNotesStore().load()).places()
+        return ModelPins(SmartNotesStore().load(), self.id).places()
 
     def without_model(self, repo: Any, place: ModelPlace) -> None:
         """Clear ``place``'s pin in the collection: the field follows Smart Notes' choice."""
         store = SmartNotesStore()
-        store.save(ModelPins(store.load()).without(place))
+        store.save(ModelPins(store.load(), self.id).without(place))
 
     # --- review-time pre-generation --------------------------------------------------
     def _on_review_question(self, card: Any) -> None:
