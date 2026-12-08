@@ -27,7 +27,7 @@ from omnia.gui.intelligence.settings.controllers import (
     AccountController,
     DefaultsController,
     EndpointController,
-    EndpointSetupController,
+    ModelDownloadController,
     ModelLibraryController,
     NativeRuntimeController,
     OmniaInferController,
@@ -69,7 +69,7 @@ class AiSettingsPage(EmbeddedPage):
         self._native = NativeRuntimeController(self._ctx)
         self._omnia_infer = OmniaInferController(self._ctx)
         self._model_library = ModelLibraryController(self._ctx)
-        self._endpoint_setup = EndpointSetupController(self._ctx)
+        self._downloads = ModelDownloadController(self._ctx)
         self._speech = SpeechTestController(self._ctx)
         self._tab = tab
 
@@ -82,7 +82,7 @@ class AiSettingsPage(EmbeddedPage):
             **self._native.ops(),
             **self._omnia_infer.ops(),
             **self._model_library.ops(),
-            **self._endpoint_setup.ops(),
+            **self._downloads.ops(),
             **self._speech.ops(),
         }
 

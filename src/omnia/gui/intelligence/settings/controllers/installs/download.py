@@ -66,7 +66,7 @@ _KIND_FIELDS = {
 }
 
 
-class EndpointSetupController:
+class ModelDownloadController:
     """An endpoint card's model rows: read the server, pick on Save, follow the job.
 
     Args:
