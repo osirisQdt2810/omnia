@@ -217,6 +217,37 @@ class TestOpenAIStreamParsing:
         assert provider.last_usage is None
 
 
+def _thinking(text: str, finish: object = None) -> dict:
+    return {
+        "choices": [{"delta": {"reasoning_content": text}, "finish_reason": finish}]
+    }
+
+
+class TestAReasoningModelsThinking:
+    """vLLM streams a reasoning model's thinking as ``delta.reasoning_content``."""
+
+    def test_thinking_is_never_part_of_the_answer(self):
+        body = _sse(_thinking("Let me see."), _delta("Auto Flip waits."))
+        chunks = list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS))
+        assert "".join(c.text for c in chunks) == "Auto Flip waits."
+
+    def test_a_budget_spent_thinking_raises_rather_than_answering_nothing(self):
+        # gemma-4-26b on vLLM, 500 tokens: 500 deltas of thinking, finish_reason "length".
+        body = _sse(_thinking("The user wants"), _thinking(" to know", "length"))
+        with pytest.raises(ProviderError, match="thinking"):
+            list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS))
+
+    def test_an_answer_cut_at_the_budget_after_thinking_is_kept(self):
+        last = {"choices": [{"delta": {"content": "b"}, "finish_reason": "length"}]}
+        body = _sse(_thinking("hmm"), _delta("a"), last)
+        chunks = list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS))
+        assert "".join(c.text for c in chunks) == "ab"
+
+    def test_thinking_that_ends_with_nothing_said_is_not_a_budget_error(self):
+        body = _sse(_thinking("nothing to add", "stop"))
+        assert list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS)) == []
+
+
 class TestABodyThatIsNotAStream:
     """An endpoint that ignores ``stream: true``, or reports an error as plain JSON with a 200."""
 

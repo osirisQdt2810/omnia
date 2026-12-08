@@ -118,11 +118,14 @@ class Grounded:
 
     @property
     def suggestions(self) -> tuple[SourceRef, ...]:
-        """The guide sections sent, to offer when there is no answer (they open in the reader)."""
+        """The guide sections sent, each once, to offer when there is no answer (they open in
+        the reader): two pieces of one long section are one section to read."""
         return tuple(
-            slot.passage.ref
-            for slot in self.prompt.sources
-            if slot.passage.ref.kind in ("guide", "sample")
+            dict.fromkeys(
+                slot.passage.ref
+                for slot in self.prompt.sources
+                if slot.passage.ref.kind in ("guide", "sample")
+            )
         )
 
 
@@ -243,7 +246,7 @@ class Grounding:
         """
         ledger = SourceLedger(self._knowledge.section, cut=cut)
         for slot in prompt.sources:
-            ledger.enter(slot.passage, marker=slot.marker)
+            ledger.carry(slot.passage, slot.marker)
         ledger.enter_text("F", FACTS_REF, facts)
         if sent:
             ledger.enter_text("C", COLLECTION_REF, sent)

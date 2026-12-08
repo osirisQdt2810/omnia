@@ -112,3 +112,31 @@ class TestTheBlock:
 
         assert block.startswith('<source id="S7" kind="note" title="Note: x (Basic)">')
         assert "‹/source>" in block and block.endswith("</source>")
+
+
+class TestWhatThePromptCarries:
+    def test_a_tool_finding_a_section_the_prompt_carries_names_it_rather_than_resending_it(
+        self,
+    ):
+        ledger = _ledger()
+        ledger.carry(_GUIDE, "S2")
+
+        block = ledger.block(_GUIDE)
+
+        assert block.startswith('<source id="S2" kind="guide"')
+        assert _GUIDE.text not in block and "SOURCES above" in block
+
+    def test_a_passage_the_prompt_does_not_carry_is_sent_whole(self):
+        ledger = _ledger()
+        ledger.enter(_GUIDE)
+
+        assert _GUIDE.text in ledger.block(_GUIDE)
+
+    def test_a_carried_passage_read_further_than_the_prompt_showed_is_sent(self):
+        ledger = _ledger()
+        ledger.carry(_NOTE, "S1")
+
+        block = ledger.block(_NOTE, cut=2500)
+
+        assert "x" * 2000 in block
+        assert ledger.allowed()["S1"].text == _NOTE.text[:2500]

@@ -13,7 +13,10 @@ gets the lot: :meth:`SourceLedger.allowed` (each marker's citation) and
   chip opens, exactly what the model read of it (cut to the size it was shown at).
 
 A passage entered twice keeps its first marker: a tool that finds a guide section the prompt
-already carries cites it as the prompt did. When the second entry reads more of a source the
+already carries cites it as the prompt did, and names it rather than sending it again
+(:meth:`SourceLedger.carry`, :meth:`SourceLedger.block`): a search for "Voice Answer" sent back
+two sections the prompt held, and their 1,500 characters cut the code search beside it in the
+same round to one or two pieces of three. When the second entry reads more of a source the
 prompt doesn't carry whole (``get_note`` after ``search_notes`` already entered the same note),
 what the audit checks widens to match (:meth:`SourceLedger._widen`): never less than what
 :meth:`SourceLedger.block` is about to show the model under that marker.
@@ -65,6 +68,7 @@ class SourceLedger:
         self._allowed: dict[str, Citation] = {}
         self._support: dict[str, list[str]] = {}
         self._markers: dict[str, str] = {}
+        self._carried: set[str] = set()
 
     @staticmethod
     def kind_name(kind: str) -> str:
@@ -101,6 +105,11 @@ class SourceLedger:
             self._support[marker] = section or [passage.text]
         return marker
 
+    def carry(self, passage: Passage, marker: str) -> str:
+        """Enter a passage the prompt shows the model under ``marker``, at the ledger's cut."""
+        self._carried.add(passage.id)
+        return self.enter(passage, marker=marker)
+
     def _widen(self, marker: str, passage: Passage, cut: int) -> None:
         """Re-entering ``passage`` under ``marker``: when a tool reads it again at a wider
         cut (``get_note`` after ``search_notes`` already entered the same note), widen what
@@ -122,9 +131,22 @@ class SourceLedger:
         self._support[marker] = [text]
 
     def block(self, passage: Passage, *, cut: int = 0) -> str:
-        """``passage`` entered, as the ``<source>`` block the model reads."""
+        """``passage`` entered, as the ``<source>`` block the model reads: one the prompt
+        already shows at least this far is named, not sent again."""
         marker = self.enter(passage, cut=cut)
+        if passage.id in self._carried and (cut or self._cut) <= self._cut:
+            return self.reference(marker, passage)
         return self.render(marker, passage, cut or self._cut)
+
+    @staticmethod
+    def reference(marker: str, passage: Passage) -> str:
+        """The ``<source>`` block naming ``passage``, which the prompt's SOURCES hold."""
+        title = data(passage.ref.label).replace('"', "'")
+        kind = SourceLedger.kind_name(passage.ref.kind)
+        return (
+            f'<source id="{marker}" kind="{kind}" title="{title}">\n'
+            "(in the SOURCES above)\n</source>"
+        )
 
     @staticmethod
     def render(marker: str, passage: Passage, cut: int) -> str:
