@@ -111,12 +111,22 @@ class ProviderSettingsWriter:
         ``endpoint_mode`` / ``endpoint_voice``, always written with it (blank: the card's own
         Sound model, the server's choice of mode, the model's own voice), so one endpoint's
         choice never carries over to another.
+
+        A ``voice`` of :data:`~omnia.core.intelligence.providers.presets.AUTO_VOICES` is
+        Auto-detect: kept as ``[tts].auto_detect_voice``, never as the provider's voice (no
+        provider has it); any other ``voice`` said (``""``: the model's own) switches it off,
+        and ``None`` keeps it (a model removed from under it, say).
         """
         data = self._loader.read_file("providers.toml")
         from omnia.core.components.config.models import custom_provider_label
+        from omnia.core.intelligence.providers.presets import AUTO_VOICES
 
         tts = data.setdefault("tts", {})
         tts["provider"] = provider
+        if voice is not None:
+            tts["auto_detect_voice"] = voice == AUTO_VOICES
+        if voice == AUTO_VOICES:
+            voice = None
         endpoint = bool(custom_provider_label(provider))
         # Cleared when switching away from an endpoint, so a later custom default never
         # speaks with a model or voice saved for a DIFFERENT endpoint it never named.

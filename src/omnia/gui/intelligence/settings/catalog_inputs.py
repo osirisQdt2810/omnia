@@ -118,11 +118,17 @@ class CatalogInputs:
         because what a random choice means belongs to that feature and this window must not
         depend on it. ``stt`` carries the
         speech-to-text engines and the local model sizes, for the Speech recognition default;
-        ``stt_sources`` what the playground's two-source pickers offer.
+        ``stt_sources`` what the playground's two-source pickers offer; ``auto_voice`` the
+        Auto-detect voice (``{value, label}``) a Sound default or a sound field may pick.
         """
         from omnia.core.intelligence.providers.hub.views import ModelSources
         from omnia.core.intelligence.providers.hub.views.accounts import stt_options
+        from omnia.core.intelligence.providers.hub.views.model_sources import (
+            AUTO_VOICES_LABEL,
+        )
+        from omnia.core.intelligence.providers.presets import AUTO_VOICES
         from omnia.core.intelligence.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
+        from omnia.core.language.i18n import tr
 
         catalog = catalog_payload(
             fetched_voices,
@@ -160,6 +166,8 @@ class CatalogInputs:
             # The defaults' pickers: each provider's label, hint and whether it is an endpoint.
             "provider_labels": self._provider_labels(catalog, stt["providers"]),
             "model_source_labels": ModelSources.labels(),
+            # Auto-detect, a voice: Omnia's default Sound voice, a sound field's.
+            "auto_voice": {"value": AUTO_VOICES, "label": tr(AUTO_VOICES_LABEL)},
         }
 
     def served_speech(self, provider: str) -> list[str]:

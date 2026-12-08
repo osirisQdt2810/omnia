@@ -126,17 +126,25 @@ class ProviderHub:
     def sound_choice(self) -> AIChoice:
         """What a sound left to this hub's plugin speaks with: its sound (``tts``) choice.
 
-        :data:`~omnia.core.intelligence.providers.presets.AUTO_VOICES` (each text in the voice
-        ``[tts.auto_voices]`` maps its language to) only while that map gives a language a
-        voice: with none, Omnia's default, as the plugin's Model section shows it. Omnia's
-        default on an unscoped hub.
+        A choice left on Omnia's default takes Omnia's default voice when that is Auto-detect.
+        The voice is Auto-detect (:data:`~omnia.core.intelligence.providers.presets.AUTO_VOICES`,
+        each text in the voice ``[tts.auto_voices]`` maps its language to) only while that map
+        gives a language a voice: with none, the model's own voice speaks, as the plugin's Model
+        section shows it. Omnia's default on an unscoped hub.
         """
         choice = self.preset_choice("tts")
-        if choice.provider == AUTO_VOICES:
-            settings = self._configs.tts_settings
+        settings = self._configs.tts_settings
+        if (
+            not choice.provider
+            and not choice.voice
+            and settings is not None
+            and settings.auto_detect_voice
+        ):
+            choice = AIChoice(voice=AUTO_VOICES)
+        if choice.auto_voice:
             mapping = settings.auto_voices if settings is not None else {}
             if not AutoVoiceMap(mapping).languages():
-                return AIChoice()
+                return AIChoice(choice.provider, choice.model, choice.mode)
         return choice
 
     def _request(

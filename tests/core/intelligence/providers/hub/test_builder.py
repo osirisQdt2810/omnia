@@ -297,9 +297,13 @@ class _PresetConfig:
     """A repository stand-in: the provider settings plus each plugin's AI preset."""
 
     def __init__(
-        self, presets: dict | None = None, auto_voices: dict | None = None
+        self,
+        presets: dict | None = None,
+        auto_voices: dict | None = None,
+        auto_detect_voice: bool = False,
     ) -> None:
         self.auto_voices = auto_voices or {}
+        self.auto_detect_voice = auto_detect_voice
         self.llm = LLMSettings(
             provider="openai",
             openai=OpenAICompatibleLLMSettings(
@@ -315,7 +319,9 @@ class _PresetConfig:
         return self.llm
 
     def tts_settings(self) -> TTSSettings:
-        return TTSSettings(auto_voices=self.auto_voices)
+        return TTSSettings(
+            auto_voices=self.auto_voices, auto_detect_voice=self.auto_detect_voice
+        )
 
     def stt_settings(self) -> STTSettings:
         return STTSettings()
@@ -332,8 +338,14 @@ class TestTheSoundChoice:
     """What a sound left to a plugin speaks with: its ``tts`` choice (ADR-034)."""
 
     @staticmethod
-    def _view(choice: AIChoice, auto_voices: dict | None = None) -> ProviderHub:
-        config = _PresetConfig({"notes": {"tts": choice}}, auto_voices)
+    def _view(
+        choice: AIChoice,
+        auto_voices: dict | None = None,
+        auto_detect_voice: bool = False,
+    ) -> ProviderHub:
+        config = _PresetConfig(
+            {"notes": {"tts": choice}}, auto_voices, auto_detect_voice
+        )
         return ProviderHub(http=FakeHttpClient(), config=config).for_plugin("notes")
 
     def test_its_choice_is_one_provider_and_its_model(self):
@@ -342,15 +354,40 @@ class TestTheSoundChoice:
         assert self._view(choice).sound_choice() == choice
 
     def test_auto_detect_holds_while_a_language_has_a_voice(self):
-        view = self._view(AIChoice(AUTO_VOICES), {"en": "edge_tts:en-GB-RyanNeural"})
+        view = self._view(
+            AIChoice(voice=AUTO_VOICES), {"en": "edge_tts:en-GB-RyanNeural"}
+        )
 
-        assert view.sound_choice() == AIChoice(AUTO_VOICES)
+        assert view.sound_choice() == AIChoice(voice=AUTO_VOICES)
 
     def test_auto_detect_with_no_voice_mapped_is_omnias_default(self):
         # As the Model section shows it: Auto-detect is only offered once it is set up.
-        view = self._view(AIChoice(AUTO_VOICES), {"en": ":no-provider"})
+        view = self._view(AIChoice(voice=AUTO_VOICES), {"en": ":no-provider"})
 
         assert view.sound_choice() == AIChoice()
+
+    def test_auto_detect_is_a_voice_under_any_provider_and_model(self):
+        choice = AIChoice("custom:box", "kokoro-82m", "gpu", AUTO_VOICES)
+
+        view = self._view(choice, {"en": "edge_tts:en-GB-RyanNeural"})
+
+        assert view.sound_choice() == choice
+
+    def test_with_no_voice_mapped_its_model_speaks_in_its_own_voice(self):
+        choice = AIChoice("custom:box", "kokoro-82m", "gpu", AUTO_VOICES)
+
+        sound = self._view(choice).sound_choice()
+
+        assert sound == AIChoice("custom:box", "kokoro-82m", "gpu")
+
+    def test_omnias_default_voice_on_auto_detect_reaches_a_choice_left_to_it(self):
+        mapped = {"en": "edge_tts:en-GB-RyanNeural"}
+
+        left = self._view(AIChoice(), mapped, auto_detect_voice=True)
+        own = self._view(AIChoice("edge_tts"), mapped, auto_detect_voice=True)
+
+        assert left.sound_choice() == AIChoice(voice=AUTO_VOICES)
+        assert own.sound_choice() == AIChoice("edge_tts")
 
     def test_an_unscoped_hub_speaks_omnias_default(self):
         config = _PresetConfig({"notes": {"tts": AIChoice("edge_tts")}})

@@ -205,7 +205,7 @@ OmniaModelMenu.prototype.voiceEntries = function (provider, model, mode, refresh
     return {source: "chosen", provider: provider.id, model: model, mode: mode, voice: voice};
   };
   var entries = [{label: labels.voice_default || "", checked: on && !choice.state.voice, pick: pick("")}];
-  found.voices.forEach(function (v) {
+  choice.sharedVoices().concat(found.voices).forEach(function (v) {
     entries.push({label: v.label || v.value, checked: on && choice.state.voice === v.value,
       pick: pick(v.value)});
   });

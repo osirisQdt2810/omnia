@@ -37,9 +37,9 @@ from omnia.core.language.i18n import Text
 #: build does not know is kept in the stored section and read by nothing there (ADR-010).
 AI_KINDS = ("text", "image", "stt", "tts", "embeddings")
 
-#: The sound (``tts``) choice that speaks each text in the voice ``[tts.auto_voices]`` maps its
-#: language to (Auto-detect), rather than in one provider's voice. Stored as a choice's
-#: ``provider``; it names no provider of any registry, nor an endpoint (``custom:<label>``).
+#: The sound (``tts``) VOICE that speaks each text in the voice ``[tts.auto_voices]`` maps its
+#: language to (Auto-detect), rather than in one voice of the chosen model. Stored as a
+#: choice's ``voice`` (and a Smart Notes field's); it names no voice of any provider.
 AUTO_VOICES = "auto_voices"
 
 #: The ``features.toml`` section the choices are stored in (synced with the collection).
@@ -158,7 +158,8 @@ class AIChoice:
     :data:`MODEL_MODES`, ``""`` when not said (any other provider): the server then takes the
     mode the model runs in now, else the GPU, else the CPU. ``voice`` is a sound (``tts``)
     choice's voice of that model (Provider → Model → Voice), ``""`` for the model's own. Each
-    is stored only when set (ADR-010, ADR-067).
+    is stored only when set (ADR-010, ADR-067). A ``voice`` of :data:`AUTO_VOICES` is
+    Auto-detect: each text in the voice its language is mapped to.
     """
 
     provider: str = ""
@@ -170,6 +171,11 @@ class AIChoice:
     def inherits(self) -> bool:
         """True for Omnia's default: neither a provider nor a model."""
         return not self.provider and not self.model
+
+    @property
+    def auto_voice(self) -> bool:
+        """True when its voice is Auto-detect (:data:`AUTO_VOICES`)."""
+        return self.voice == AUTO_VOICES
 
     @classmethod
     def from_raw(cls, raw: object) -> Optional[AIChoice]:
@@ -188,6 +194,10 @@ class AIChoice:
         mode = mode.strip() if isinstance(mode, str) else ""
         voice = raw.get("voice", "")
         voice = voice.strip() if isinstance(voice, str) else ""
+        if provider.strip() == AUTO_VOICES:
+            # An older build stored Auto-detect as the provider: read as Omnia's default with the
+            # Auto-detect voice, never written back (ADR-010, ADR-024).
+            return cls(voice=AUTO_VOICES)
         return cls(
             provider.strip(),
             model.strip(),

@@ -877,3 +877,60 @@ class TestTheVoiceColumn:
             "out.push(told);",
         )
         assert told_ == [{"provider": "custom:box", "model": "b"}]
+
+
+_AUTO = {"value": "auto_voices", "label": "Auto-detect (en, vi)", "offered": True}
+
+
+class TestAutoDetectIsAVoice:
+    """Auto-detect sits among every model's voices, after the model's own; never a provider."""
+
+    def _run(self, run_in_page, auto: dict, *steps: str) -> list:
+        sound = {**_SOUND, "auto_voice": auto}
+        return TestTheVoiceColumn()._run(
+            run_in_page, f"const AUTO = {json.dumps(sound)};", *steps
+        )
+
+    def test_it_follows_the_models_own_voice_and_is_told_as_the_voice(
+        self, run_in_page
+    ):
+        (state,) = self._run(
+            run_in_page,
+            _AUTO,
+            "const p = draw(AUTO, {provider: 'openai', model: 'gpt-4o-mini-tts'});"
+            "const providers = options(p, 0);"
+            "pick(p, 2, 'Auto-detect (en, vi)');"
+            "out.push({providers: providers, voices: options(p, 2), told: told});",
+        )
+        assert state["providers"] == ["OpenAI", "box"]
+        assert state["voices"] == [
+            "(model’s own voice)",
+            "Auto-detect (en, vi)",
+            "English · Nova",
+        ]
+        assert state["told"] == [
+            {"provider": "openai", "model": "gpt-4o-mini-tts", "voice": "auto_voices"}
+        ]
+
+    def test_not_offered_until_a_language_has_a_voice_unless_it_is_the_one_kept(
+        self, run_in_page
+    ):
+        hidden = {**_AUTO, "label": "Auto-detect (per language)", "offered": False}
+        fresh, kept = self._run(
+            run_in_page,
+            hidden,
+            "out.push(options(draw(AUTO, {provider: 'openai', model: 'gpt-4o-mini-tts'}),"
+            " 2));"
+            "const k = draw(AUTO, {provider: 'openai', model: 'gpt-4o-mini-tts',"
+            " voice: 'auto_voices'});"
+            "out.push({voices: options(k, 2), picked: picked(k)[2]});",
+        )
+        assert fresh == ["(model’s own voice)", "English · Nova"]
+        assert kept == {
+            "voices": [
+                "(model’s own voice)",
+                "Auto-detect (per language)",
+                "English · Nova",
+            ],
+            "picked": "Auto-detect (per language)",
+        }

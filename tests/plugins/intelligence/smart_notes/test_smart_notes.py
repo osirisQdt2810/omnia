@@ -1948,7 +1948,7 @@ class _StubHub:
 
     def sound_choice(self):
         # Smart Notes' Sound row on Auto-detect, as before the row existed.
-        return AIChoice(AUTO_VOICES)
+        return AIChoice(voice=AUTO_VOICES)
 
     def resolve_auto_voice(self, lang: str, *, reason: str = ""):
         if lang not in self._auto_voices:
