@@ -443,7 +443,9 @@ class WordMasteryPlugin(FeaturePlugin):
         cid = int(card.id)
         score = self._scores.pop(cid, None) if apply else self._scores.get(cid)
         ease = None if score is None else self._grader.ease_for(score)
-        return None if ease is None else MeasuredEase(ease)
+        if score is None or ease is None:
+            return None
+        return MeasuredEase(ease, score.share)
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: the staged quiz grade, or whether one is still awaited.
