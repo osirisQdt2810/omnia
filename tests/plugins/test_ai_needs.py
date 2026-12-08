@@ -16,7 +16,7 @@ class TestDeclaredAiNeeds:
         }
 
         assert declared == {
-            "smart_notes": ["text", "image"],
+            "smart_notes": ["text", "image", "tts"],
             "phrase_check": ["text"],
             "voice_answer": ["stt", "text"],
         }

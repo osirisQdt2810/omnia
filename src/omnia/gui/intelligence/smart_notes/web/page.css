@@ -69,9 +69,6 @@ html, body { min-height: 100%; }
   font-size: var(--t-help); color: var(--fg-muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.sn-model-chip[data-own="true"] .sn-model-kind::after {
-  content: " · " attr(data-own-label); font-weight: 500;
-}
 .sn-models-note { margin-top: 9px; font-size: var(--t-help); color: var(--fg-muted); }
 
 /* What the page fills, read as one sentence: "Fill [Vocabulary] notes from their [Word] field,

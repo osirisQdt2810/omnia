@@ -12,6 +12,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional
 
+from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.intelligence.providers.tts.speed import NORMAL
 from omnia.plugins.intelligence.smart_notes.engine.markdown import (
     convert_markdown_to_html,
@@ -98,8 +99,9 @@ class ImageGenerator(Generator):
 class ResolvedVoice:
     """One rule's concrete TTS provider + voice + language, ready to speak with.
 
-    Resolving a voice is a two-branch decision (a pinned voice, or the Auto-detect map keyed by
-    the detected language) that every synthesis of that rule must make the SAME way. It became
+    Resolving a voice is a decision (a pinned voice; for a field that names neither a provider
+    nor a voice, Smart Notes' Sound choice; or the Auto-detect map keyed by the detected
+    language) that every synthesis of that rule must make the SAME way. It became
     a value object once a second caller appeared: ``cloze_audio`` synthesizes a sentence in
     several pieces and must splice them, which only works if every piece came from one provider
     at one voice — so it needs to resolve ONCE and reuse, not re-decide per call.
@@ -122,6 +124,11 @@ class ResolvedVoice:
         text: str,
     ) -> ResolvedVoice:
         """Resolve the voice ``rule`` should be spoken with.
+
+        A pinned voice speaks on the rule's provider. A field left on "(inherit)" with no voice
+        follows Smart Notes' Sound choice (``ProviderHub.sound_choice``): one provider (Omnia's
+        default when blank) and its model, in that provider's own voice, or Auto-detect. A
+        field that names a provider but no voice is Auto-detect, as it always was.
 
         Args:
             providers: The hub that builds the configured providers.
@@ -150,6 +157,17 @@ class ResolvedVoice:
                 rule.voice,
                 speed,
             )
+        if not rule.provider:
+            choice = providers.sound_choice()
+            if choice.provider != AUTO_VOICES:
+                return cls(
+                    providers.tts(
+                        provider=choice.provider, model=choice.model, mode=choice.mode
+                    ),
+                    rule.language or None,
+                    None,
+                    speed,
+                )
         # Auto-detect: find the language, then the global map's (provider, voice) for it.
         # An explicit Language IS the answer, so detecting one would be a paid LLM round trip
         # per note per tts field whose result the next line throws away. Only ask when the rule

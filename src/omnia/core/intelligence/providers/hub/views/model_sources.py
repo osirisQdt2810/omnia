@@ -21,7 +21,11 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, Optional
 
 from omnia.core.intelligence.providers.hub.views.provider_labels import ProviderLabels
+from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.language.i18n import Text, t, tr
+
+#: The sound choice that speaks each text in the voice its language is mapped to (Auto-detect).
+AUTO_VOICES_LABEL = Text("Auto-detect (per language)", "Tự nhận diện (theo ngôn ngữ)")
 
 #: The control's words (``gui/shell/kit/web/model-source.js`` holds none of its own).
 LABELS = {
@@ -72,6 +76,9 @@ class ModelSources:
             the control asks an endpoint for.
         remote_models: The models a shipped provider offers (its curated list); by default its
             class's ``offered_models``.
+        auto_voices: For a feature's own sound choice: the languages ``[tts.auto_voices]``
+            gives a voice. With any, Auto-detect is offered first, a pick of its own
+            (:data:`~omnia.core.intelligence.providers.presets.AUTO_VOICES`).
     """
 
     def __init__(
@@ -84,6 +91,7 @@ class ModelSources:
         endpoint_models: Callable[[str], Sequence[str]] = lambda _endpoint: (),
         kind: str = "",
         remote_models: Optional[Callable[[str], Sequence[str]]] = None,
+        auto_voices: Sequence[str] = (),
     ) -> None:
         self._registry = registry
         self._endpoint_models = endpoint_models
@@ -95,6 +103,7 @@ class ModelSources:
         self._labels = ProviderLabels(registry, endpoint_kinds)
         self._endpoints = list(endpoints)
         self._inherited = inherited
+        self._auto_voices = tuple(auto_voices)
 
     @staticmethod
     def labels() -> dict[str, str]:
@@ -109,10 +118,23 @@ class ModelSources:
         the endpoint's own list. ``modes`` is whether this provider runs each model in a mode of
         its own (an omnia-infer endpoint, ADR-067) — the control then opens CPU | GPU before the
         model. With ``inherited``, also ``"inherit": {"label"}``: Omnia's default and what it
-        resolves to now.
+        resolves to now. With ``auto_voices``, Auto-detect comes first, its languages as its
+        hint, one pick with no model (``alone``: the choice reads as its label alone).
         """
         ordered = self._labels.ordered([*sorted(self._registry), *self._endpoints])
         providers = [self._entry(name) for name in ordered]
+        if self._auto_voices:
+            providers.insert(
+                0,
+                {
+                    "id": AUTO_VOICES,
+                    "label": tr(AUTO_VOICES_LABEL),
+                    "hint": ", ".join(self._auto_voices),
+                    "modes": False,
+                    "models": [],
+                    "alone": True,
+                },
+            )
         payload: dict[str, Any] = {"kind": self._kind, "providers": providers}
         if self._inherited is not None:
             payload["inherit"] = {"label": self.inherit_label(*self._inherited)}

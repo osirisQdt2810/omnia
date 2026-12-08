@@ -107,24 +107,26 @@ class SmartNotesContext(AiSettingsContext):
 
     @staticmethod
     def model_section() -> FeatureModels:
-        """Smart Notes' Model section: its text and image model (``[ai_presets]``, ADR-034)."""
+        """Smart Notes' Model section: its text, image and sound model (``[ai_presets]``,
+        ADR-034)."""
         return FeatureModels(SmartNotesPlugin.id, SmartNotesPlugin.ai_needs)
 
     def models_in_use(self) -> dict[str, dict[str, Any]]:
         """What each kind of Smart Notes work reaches when a field's row names nothing.
 
-        Text and image: Smart Notes' own choice in its Model section (ADR-034), else Omnia's
-        default. Speech has neither: a voice left on "Auto-detect" is the one
-        ``[tts.auto_voices]`` maps the note's language to (``ProviderHub.resolve_auto_voice``),
-        so those are what it lists. Shown at the top of the window, and refreshed with the
-        catalog when the AI settings window it opened closes.
+        Smart Notes' own choice in its Model section (ADR-034), else Omnia's default. Sound's
+        choice may be Auto-detect (each note in the voice ``[tts.auto_voices]`` maps its
+        language to, ``ProviderHub.sound_choice``), only while that map gives a language a
+        voice. Shown at the top of the window, and refreshed with the catalog when the AI
+        settings window it opened closes.
 
         Returns:
-            ``{"text" | "image": {"provider", "model", "mode", "own"}, "sound": {"voices",
-            "own"}}`` — ``own`` when it is Smart Notes' own choice rather than Omnia's default;
-            ``model`` the one the provider uses, its configured one read when the choice names
-            none (``""`` only when it has none either); ``voices`` the Auto-detect map as
-            ``[{"lang", "provider", "voice"}]`` by language, empty when none is set.
+            ``{"text" | "image" | "sound": {"provider", "model", "mode", "own"}}`` — ``own``
+            when it is Smart Notes' own choice rather than Omnia's default; ``model`` the one
+            the provider uses, its configured one read when the choice names none (``""`` only
+            when it has none either; a voice for sound on Omnia's default). Sound on
+            Auto-detect is ``{"auto": True, "langs": [...], "own": False}`` instead, the
+            languages that have a voice.
         """
         from omnia.core.intelligence.providers.hub.views.accounts import default_models
 
@@ -145,11 +147,30 @@ class SmartNotesContext(AiSettingsContext):
             else:
                 used = {**defaults[kind], "own": False}
             in_use[kind] = self._with_model(llm, kind, used)
-        in_use["sound"] = {
-            "voices": self.auto_voices(repo.tts_settings().auto_voices),
-            "own": False,
-        }
+        in_use["sound"] = self._sound_in_use(
+            preset.choice("tts"), defaults["sound"], repo.tts_settings().auto_voices
+        )
         return in_use
+
+    @staticmethod
+    def _sound_in_use(
+        choice: Any, default: Mapping[str, str], mapping: Mapping[str, str]
+    ) -> dict[str, Any]:
+        """The Sound tile's entry (:meth:`models_in_use`) for Smart Notes' sound ``choice``."""
+        from omnia.core.intelligence.providers.hub.auto_voice import AutoVoiceMap
+        from omnia.core.intelligence.providers.presets import AUTO_VOICES
+
+        langs = AutoVoiceMap(mapping).languages()
+        if choice.provider == AUTO_VOICES and langs:
+            return {"auto": True, "langs": langs, "own": False}
+        if choice.provider and choice.provider != AUTO_VOICES:
+            return {
+                "provider": choice.provider,
+                "model": choice.model,
+                "mode": choice.mode if choice.model else "",
+                "own": True,
+            }
+        return {**default, "mode": "", "own": False}
 
     @staticmethod
     def _with_model(llm: Any, kind: str, used: dict[str, Any]) -> dict[str, Any]:
@@ -163,22 +184,6 @@ class SmartNotesContext(AiSettingsContext):
         model = str(getattr(sub, f"{kind}_model", "") or "")
         mode = str(used.get("mode") or getattr(sub, f"{kind}_mode", "") or "")
         return {**used, "model": model, "mode": mode if model else ""}
-
-    @staticmethod
-    def auto_voices(mapping: Mapping[str, str]) -> list[dict[str, str]]:
-        """The Auto-detect voice map as ``[{"lang", "provider", "voice"}]``, by language.
-
-        A mapping with no provider is left out: generation cannot use it either. ``voice`` is
-        ``""`` for a language-only provider (e.g. ``google_translate``).
-        """
-        from omnia.core.intelligence.providers.hub import split_provider_voice
-
-        voices = []
-        for lang in sorted(mapping):
-            provider, voice = split_provider_voice(mapping[lang])
-            if provider:
-                voices.append({"lang": lang, "provider": provider, "voice": voice})
-        return voices
 
     @staticmethod
     def all_decks() -> list[dict[str, Any]]:

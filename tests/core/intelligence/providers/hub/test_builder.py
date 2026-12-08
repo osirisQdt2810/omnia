@@ -24,7 +24,7 @@ from omnia.core.intelligence.providers import (
     ProviderHub,
     split_provider_voice,
 )
-from omnia.core.intelligence.providers.presets import AIChoice, AIPreset
+from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice, AIPreset
 from tests.conftest import FakeHttpClient
 
 
@@ -294,7 +294,10 @@ class TestProviderCache:
 class _PresetConfig:
     """A repository stand-in: the provider settings plus each plugin's AI preset."""
 
-    def __init__(self, presets: dict | None = None) -> None:
+    def __init__(
+        self, presets: dict | None = None, auto_voices: dict | None = None
+    ) -> None:
+        self.auto_voices = auto_voices or {}
         self.llm = LLMSettings(
             provider="openai",
             openai=OpenAICompatibleLLMSettings(
@@ -310,7 +313,7 @@ class _PresetConfig:
         return self.llm
 
     def tts_settings(self) -> TTSSettings:
-        return TTSSettings()
+        return TTSSettings(auto_voices=self.auto_voices)
 
     def stt_settings(self) -> STTSettings:
         return STTSettings()
@@ -321,6 +324,49 @@ class _PresetConfig:
     def raw_section(self, section: str) -> dict:
         """No raw provider table of its own: a legacy translation then finds nothing."""
         return {}
+
+
+class TestTheSoundChoice:
+    """What a sound left to a plugin speaks with: its ``tts`` choice (ADR-034)."""
+
+    @staticmethod
+    def _view(choice: AIChoice, auto_voices: dict | None = None) -> ProviderHub:
+        config = _PresetConfig({"notes": {"tts": choice}}, auto_voices)
+        return ProviderHub(http=FakeHttpClient(), config=config).for_plugin("notes")
+
+    def test_its_choice_is_one_provider_and_its_model(self):
+        choice = AIChoice("custom:box", "kokoro-82m", "gpu")
+
+        assert self._view(choice).sound_choice() == choice
+
+    def test_auto_detect_holds_while_a_language_has_a_voice(self):
+        view = self._view(AIChoice(AUTO_VOICES), {"en": "edge_tts:en-GB-RyanNeural"})
+
+        assert view.sound_choice() == AIChoice(AUTO_VOICES)
+
+    def test_auto_detect_with_no_voice_mapped_is_omnias_default(self):
+        # As the Model section shows it: Auto-detect is only offered once it is set up.
+        view = self._view(AIChoice(AUTO_VOICES), {"en": ":no-provider"})
+
+        assert view.sound_choice() == AIChoice()
+
+    def test_an_unscoped_hub_speaks_omnias_default(self):
+        config = _PresetConfig({"notes": {"tts": AIChoice("edge_tts")}})
+
+        assert ProviderHub(config=config).sound_choice() == AIChoice()
+
+    def test_an_endpoints_model_and_mode_build_an_instance_of_their_own(
+        self, config_repo
+    ):
+        config_repo.add_custom_provider("llm", "box")
+        hub = ProviderHub(http=FakeHttpClient(), config=config_repo)
+
+        chosen = hub.tts(provider="custom:box", model="kokoro-82m", mode="gpu")
+        config = chosen._wrapped._config
+
+        assert (config["model"], config["mode"]) == ("kokoro-82m", "gpu")
+        assert hub.tts(provider="custom:box") is not chosen
+        assert hub.tts(provider="custom:box", model="kokoro-82m", mode="gpu") is chosen
 
 
 class TestPerPluginViews:
