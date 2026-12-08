@@ -237,3 +237,47 @@ class TestWhatAStoredChoiceIsShownAs:
 
         assert shown["provider"] == "custom:omnia-infer (local)"
         assert shown["model"] == "whisper-tiny"
+
+
+class TestASentenceEmbeddingField:
+    """Sentence embedding has no shipped provider: the user's endpoints alone (ADR-071)."""
+
+    def test_it_offers_and_accepts_the_endpoints_alone(self):
+        choices = ModelChoices(endpoints=("custom:infer",))
+
+        offered = choices.sources("embeddings").payload()
+
+        assert [p["id"] for p in offered["providers"]] == ["custom:infer"]
+        assert offered["kind"] == "embeddings"
+        assert choices.offers("embeddings", "custom:infer")
+        assert not choices.offers("embeddings", "openai")
+
+    def test_omnias_default_is_the_embeddings_section_with_the_cards_model(
+        self, config_dir
+    ):
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage.loader import ConfigLoader
+
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.add_custom_provider("llm", "gpu")
+        repo.set_provider_fields(
+            "llm",
+            "custom:gpu",
+            [("embedding_model", "text", "minilm"), ("embedding_mode", "text", "gpu")],
+        )
+        repo.update_section("embeddings", {"provider": "custom:gpu"})
+
+        choices = ModelChoices.read(repo)
+
+        assert choices.defaults["embeddings"] == {
+            "provider": "custom:gpu",
+            "model": "minilm",
+            "mode": "gpu",
+        }
+        assert choices.served[("custom:gpu", "embeddings")] == ("minilm",)
+
+    def test_a_fresh_profile_has_no_default_to_name(self):
+        assert ModelChoices.read(_repo()).defaults["embeddings"] == {
+            "provider": "",
+            "model": "",
+        }

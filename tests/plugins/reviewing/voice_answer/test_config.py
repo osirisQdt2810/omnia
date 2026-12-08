@@ -103,6 +103,23 @@ class TestTheForm:
         assert round(row["max"] / row["step"], 9) == 19
 
 
+class TestTheMeaningCheck:
+    """Its model is no longer only a local one: it is chosen just below the switch."""
+
+    def test_it_is_titled_without_a_local_model_in_both_languages(self):
+        assert _rows()["semantic_check"]["label"] == "Also check meaning"
+        i18n.set_language("vi")
+        assert _rows()["semantic_check"]["label"] == "Kiểm tra cả nghĩa"
+
+    def test_it_says_its_model_is_chosen_just_below_in_both_languages(self):
+        field = VoiceAnswerSettings.__fields__["semantic_check"].field_info
+        description = field.description
+
+        assert "chosen just below once this is on" in description
+        assert "chọn ngay bên dưới khi mục này được bật" in description.vi
+        assert "🔑" not in description
+
+
 class TestTheNoteTypeMap:
     def test_it_opens_the_note_types_group_with_the_default_language_under_it(self):
         rows = _rows()

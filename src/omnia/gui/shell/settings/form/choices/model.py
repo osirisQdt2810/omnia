@@ -2,7 +2,8 @@
 
 A ``model_source`` field (``ConfigField.kind``) is drawn by the shared two-source control, which
 offers a kind's providers, Builtin or Remote, with the user's own endpoints among the remote
-ones; and, where the field allows it, Omnia's default with what it resolves to now. The
+ones; and, where the field allows it, Omnia's default with what it resolves to now. Sentence
+embedding (``embeddings``) has no shipped provider: it offers the endpoints alone. The
 endpoints and the defaults are this computer's settings, so the host reads them
 (:meth:`ModelChoices.read`) and hands them to the pure payload builder, as it hands in the
 collection's names (:class:`~omnia.gui.shell.settings.form.choices.collection.CollectionChoices`).
@@ -18,7 +19,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.hub.views import ModelSources, ProviderOffer
-from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice
+from omnia.core.intelligence.providers.presets import AI_KINDS, AUTO_VOICES, AIChoice
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.components.config import ConfigRepository
@@ -35,8 +36,8 @@ class ModelChoices:
 
     Attributes:
         endpoints: The user's own endpoint ids (``custom:<label>``), offered as Remote.
-        defaults: Omnia's default per kind (``text``, ``image``, ``stt``, ``tts``) as
-            ``{provider, model}``, said beside the "Omnia's default" choice.
+        defaults: Omnia's default per kind (``text``, ``image``, ``stt``, ``tts``,
+            ``embeddings``) as ``{provider, model}``, said beside the "Omnia's default" choice.
         served: Each endpoint's model per kind (its card's), listed under it.
         offer: Which shipped providers can be used here (``ProviderOffer``); None offers all.
     """
@@ -79,11 +80,12 @@ class ModelChoices:
             logger.exception("settings: could not read the providers for model fields")
             return cls()
         defaults = {kind: found.get(key, {}) for kind, key in _DEFAULT_KEYS.items()}
+        defaults["embeddings"] = _embeddings_default(repo)
         endpoints = tuple(llm.custom_providers())
         served = {
             (endpoint, kind): tuple(llm.endpoint_models(endpoint, kind))
             for endpoint in endpoints
-            for kind in ("text", "image", "stt", "tts")
+            for kind in AI_KINDS
         }
         return cls(
             endpoints=endpoints,
@@ -169,6 +171,19 @@ class ModelChoices:
         return provider in _registry(kind) or provider in self.endpoints
 
 
+def _embeddings_default(repo: Any) -> dict[str, str]:
+    """Omnia's default sentence-embedding model as ``{provider, model, mode?}``; blank when it
+    cannot be read, which costs the words beside "Omnia's default", never the form."""
+    from omnia.core.intelligence.providers.hub import ProviderConfigs
+
+    try:
+        return ProviderConfigs(repo).embeddings_default().to_raw()
+    # Boundary: the form still opens, its other model fields as they are.
+    except Exception:
+        logger.exception("settings: could not read the sentence-embedding default")
+        return {}
+
+
 def _curated(kind: str) -> Any:
     """The models Omnia knows a shipped remote provider has for ``kind``: the curated text and
     image models, a cloud speech service's models; None: the class's own.
@@ -185,8 +200,11 @@ def _curated(kind: str) -> Any:
 
 
 def _registry(kind: str) -> Mapping[str, Any]:
-    """The providers of ``kind``: speech-to-text, text-to-speech, the language models that
-    make images for ``image``, else every language model."""
+    """The providers of ``kind``: speech-to-text, text-to-speech, none for sentence embedding
+    (only the user's endpoints have it, ADR-071), the language models that make images for
+    ``image``, else every language model."""
+    if kind == "embeddings":
+        return {}
     if kind == "stt":
         from omnia.core.intelligence.providers.stt import STT_REGISTRY
 

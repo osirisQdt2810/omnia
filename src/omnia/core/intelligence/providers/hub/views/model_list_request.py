@@ -35,7 +35,7 @@ from omnia.core.language.i18n import Text
 _logger = get_logger("providers")
 
 #: The kinds a picker may ask for.
-KINDS = ("text", "image", "stt", "tts")
+KINDS = ("text", "image", "stt", "tts", "embeddings")
 
 _CANNOT_ASK = Text(
     "Omnia cannot ask for this list (no endpoint or kind of model was named).",
