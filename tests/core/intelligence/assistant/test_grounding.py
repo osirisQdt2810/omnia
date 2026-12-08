@@ -279,3 +279,33 @@ class TestTemplateSources:
         ]
         assert len(back.text) == budget.passage_chars
         assert grounded.support[back.marker] == [back.text]
+
+
+class TestSuggestions:
+    def test_two_pieces_of_one_section_are_offered_once(self):
+        question = (
+            "Voice Answer hoạt động như thế nào? Phương pháp chấm điểm là gì, các key "
+            "phrase được so sánh như thế nào?"
+        )
+        service = shipped_service()
+        grounded = service.grounding.ground(
+            question,
+            verdict=service.guard.check(question),
+            history=(),
+            setup=None,
+            live_facts=None,
+            collection=None,
+            language="vi",
+            canary="c",
+            budget=ContextBudget.agent(),
+            tools="guides",
+        )
+
+        refs = [slot.passage.ref for slot in grounded.prompt.sources]
+        assert len(set(refs)) < len(
+            refs
+        )  # the prompt carries two pieces of one section
+        assert len(set(grounded.suggestions)) == len(grounded.suggestions)
+        assert set(grounded.suggestions) == {
+            ref for ref in refs if ref.kind in ("guide", "sample")
+        }

@@ -75,3 +75,33 @@ class TestAPageWithNoTranslation:
             "mỗi đêm lúc 3 giờ. [S1]",
             [_SOURCE_EN],
         )
+
+
+#: A piece of English code that quotes the odd accented word in an example, as Omnia's does.
+_CODE = (
+    "Tier 1 of the spoken-answer check: key-phrase coverage, offline and model-free. The "
+    "default check, because it needs nothing: no runtime, no key, no network. It compares "
+    "WORDS, not meaning. 1. Both texts are normalised (Unicode NFC, case-folded, punctuation "
+    'dropped) into words of any script ("tiết kiệm", "économie"). In English contractions '
+    "are joined, stopwords are dropped and every word is reduced to a crude stem, so "
+    '"invested" matches "investing". 2. Each key phrase is covered when at least threshold '
+    "of its content words appear in the transcript, in any order: speech reorders. 3. "
+    "Separately, the share of the model answer's content words the transcript used."
+)
+
+
+class TestAVietnameseParagraphCitingCode:
+    def test_it_is_measured_on_the_words_it_shares_with_the_code(self):
+        assert _check().supported(
+            "Mỗi cụm từ khóa (key phrase) được tính là đã nói khi ít nhất một tỷ lệ "
+            "threshold các từ nội dung (content words) của nó xuất hiện trong transcript, "
+            "theo bất kỳ thứ tự nào. [S6]",
+            [_CODE],
+        )
+
+    def test_an_invention_still_fails(self):
+        assert not _check().supported(
+            "Voice Answer gửi bản ghi âm cho giáo viên, upload cloud backup và email "
+            "report mỗi tuần. [S6]",
+            [_CODE],
+        )

@@ -396,4 +396,4 @@ class AssistantService:
 
     def _suggestions(self, verdict: ScopeVerdict) -> tuple[SourceRef, ...]:
         hits = self._knowledge.search(verdict.query, k=self.SUGGESTIONS)
-        return tuple(hit.passage.ref for hit in hits)
+        return tuple(dict.fromkeys(hit.passage.ref for hit in hits))

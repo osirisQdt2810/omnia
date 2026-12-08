@@ -246,7 +246,9 @@ class AgentTurn(AnswerTurn):
             messages,
             [],
             temperature=self._policy.temperature,
-            max_tokens=self._policy.max_tokens,
+            max_tokens=self._policy.answer_tokens(
+                ContextBudget.tokens("\n".join(m.content for m in messages))
+            ),
         )
         rewritten = ""
         try:

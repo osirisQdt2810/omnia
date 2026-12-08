@@ -38,7 +38,11 @@ class ScriptedModel:
         max_tokens: Any = None,
     ):
         self.asked.append(
-            {"messages": list(messages), "tools": [t.name for t in tools]}
+            {
+                "messages": list(messages),
+                "tools": [t.name for t in tools],
+                "max_tokens": max_tokens,
+            }
         )
         turn = self.turns.pop(0) if self.turns else ChatTurn("(no more script)")
         if isinstance(turn, Exception):
