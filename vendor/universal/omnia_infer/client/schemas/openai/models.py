@@ -17,6 +17,13 @@ class ModelObject:
     modes: tuple[str, ...] = ()
     #: The modes it is running in right now (a request in one of them answers without a load).
     loaded_modes: tuple[str, ...] = ()
+    #: The tokens one request may hold, prompt and output together, as the model is served
+    #: (the largest of its modes'); 0 for a kind with no such window (stt, tts, image,
+    #: embeddings), and from a server older than 0.8.2. Informational: a request past it is
+    #: still sent to the engine, which refuses it.
+    context_tokens: int = 0
+    #: The most tokens one request may generate; 0 for no limit beyond ``context_tokens``.
+    max_output_tokens: int = 0
     object: str = "model"
     owned_by: str = "omnia-infer"
 

@@ -22,4 +22,4 @@ See CONTRIBUTING.md ("Code layout") for the whole tree. This file imports nothin
 into every engine environment, and Omnia vendors it with ``client/``.
 """
 
-__version__ = "0.8.1"
+__version__ = "0.8.2"
