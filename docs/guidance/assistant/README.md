@@ -54,10 +54,21 @@ You ask how two features work together, then about one of your decks.
 - **Model** chooses the text model that answers and the speech recognition the microphone uses.
 - Never chosen, it uses this computer's omnia-infer (the [endpoint](../glossary/README.md#endpoint) you added for it in **🔑 Keys**) when it has a text model and is not stopped;
   otherwise [Omnia’s default](../glossary/README.md#omnias-default) text model.
-- A follow-up keeps the conversation's topic: a question that names no feature ("what is that step
-  for?", "and in Auto mode?") is answered about what your previous questions were about, and the
-  sources of the last answer are read again. Name another feature to change topic; **Clear the
-  thread** starts over.
+
+### Conversations
+
+1. **Ask a follow-up.** Ask "what is that step for?" or "and in Auto mode?" without naming the
+   feature again: the Assistant reads the whole conversation, so it knows what you mean.
+2. **Start a new one.** **New conversation** empties the page for a new topic. The one you were in
+   is kept.
+3. **Go back to one.** **Conversations** lists the ones you kept, newest first, each by its first
+   question and date. Press one to read it and carry on where you left off; **×** deletes it.
+
+- Conversations are kept **on this computer only**, in Omnia's own folder. They are not synced to
+  your other computers.
+- The newest 50 are kept; older ones are deleted.
+- A conversation keeps what the Assistant read from your notes for it. Delete it to remove that.
+- Switching Omnia between English and Vietnamese keeps the conversation on screen.
 
 ### Ask by voice
 
@@ -83,7 +94,9 @@ You ask how two features work together, then about one of your decks.
 - **Never sent:** media files, review history beyond counts, keys, [endpoint](../glossary/README.md#endpoint) addresses.
 - **A deck name that reads like an instruction** is not sent: it shows as
   *[withheld: reads like an instruction]*.
-- **The conversation lasts while the Omnia window is open.** Closing it forgets the thread.
+- **Each Omnia window opens on a new conversation.** Earlier ones are under **Conversations**.
+- **A long conversation is read from its newest part.** When it no longer fits the model, the oldest
+  questions are left out. Start a **New conversation** for a new topic.
 
 ## When something looks wrong
 
@@ -102,9 +115,11 @@ You ask how two features work together, then about one of your decks.
 | The first answer from omnia-infer is slow | It loads its model on the first question. Later answers come faster. |
 | The microphone cannot open | Let Anki use the microphone in the system's privacy settings. |
 | A spoken question comes out wrong | Speak closer to the microphone, and fix the words before sending. |
+| A follow-up is answered about the wrong thing | Name the feature in it, or start a **New conversation** for a new topic. |
 
 ## Where
 
 - *Tools → Omnia* → the speech-bubble button beside Sync.
 - Its model: **Model**, at the top of the Assistant.
+- Your conversations: **Conversations** and **New conversation**, at the top of the Assistant.
 - Your data: **Use my collection**, **Let the Assistant read my cards**.

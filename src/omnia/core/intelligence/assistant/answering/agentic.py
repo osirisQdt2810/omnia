@@ -5,11 +5,15 @@ let the question through, and the audit still runs last — the middle is a ReAc
 (:class:`~omnia.core.intelligence.assistant.agent.AgentLoop`):
 
 1. **A small pack** (:meth:`~.prompting.ContextBudget.agent`): the rules (with what each tool
-   is for), the facts, the guides the question names (4 passages), the setup when shared, the
-   thread, the question — and, last, to call the tools the question needs. No collection facts:
-   shown them, a small model answered a question about one word from its deck's counts. The
-   pack, the loop's sizes and every answer's ``max_tokens`` are fitted to the model's context
-   window (``LLMProvider.context_window``; 8,192 tokens assumed when it is unknown).
+   is for), the conversation's earlier turns as messages, then the facts, the guides the
+   question's search query names (4 passages), the setup when shared, the question — and,
+   last, to call the tools the question needs. No collection facts: shown them, a small model
+   answered a question about one word from its deck's counts. The pack, the loop's sizes and
+   every answer's ``max_tokens`` are fitted to the model's context window
+   (``LLMProvider.context_window``; 8,192 tokens assumed when it is unknown); the earlier turns
+   take their share of it (:meth:`~.prompting.ContextBudget.history_tokens`): on a small window
+   the pack gives way to them, so the tools keep their rounds; a large one holds both
+   (:meth:`~omnia.core.intelligence.assistant.agent.AgentPolicy.with_history`).
 2. **The loop**: the model calls the tools the question needs (:class:`~..tools.AssistantToolbox`
    — read-only; which ones depends on what the learner lets it read), at most
    :attr:`~omnia.core.intelligence.assistant.agent.AgentPolicy.max_rounds` model calls, the last with no tool. Each tool
@@ -17,8 +21,8 @@ let the question through, and the audit still runs last — the middle is a ReAc
    result is screened (:class:`~..tools.ObservationScreen`) and enters the question's
    :class:`~.prompting.SourceLedger`: the model cites it ``[S7]`` like the pack's sources.
 3. **The answer streams** as a dimmed draft; a step line replaces the draft while a tool runs
-   (:class:`~..reply.Step`). A follow-up's pack and searches lean on its thread
-   (:class:`~.follow_up.ThreadFocus`).
+   (:class:`~..reply.Step`). The model reads a follow-up with the conversation before it, and
+   writes its own tool queries from it.
 4. **The audit** checks every paragraph against what it cites — the pack's sources and every
    tool result alike — and nothing uncited survives. An answer with no marker at all (qwen3-4b
    sometimes forgets them after reading tool results) is sent back ONCE, with no tool, to be
@@ -38,6 +42,7 @@ Pure: no ``aqt``/``anki``.
 from __future__ import annotations
 
 from collections.abc import Callable, Generator, Iterator
+from dataclasses import replace
 from typing import Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
@@ -117,8 +122,16 @@ class AgentTurn(AnswerTurn):
         """Pack, loop, audit (see the module docstring)."""
         reach = AssistantToolbox.reach(request.collection)
         window = self._window(llm)
+        policy = self._policy.within(window)
+        pack = ContextBudget.agent().within(window)
+        # The earlier turns come out of the pack unless the window holds them beyond the
+        # loop's own size: the tools' rounds keep their room either way.
+        pack = replace(
+            pack, room_tokens=pack.input_tokens + policy.history_room(window)
+        )
         grounded = self._grounding.ground(
             request.text,
+            query=request.query,
             verdict=request.verdict,
             history=request.history,
             setup=request.setup,
@@ -126,7 +139,7 @@ class AgentTurn(AnswerTurn):
             collection=request.collection,
             language=request.language,
             canary=self._canary,
-            budget=ContextBudget.agent().within(window),
+            budget=pack,
             tools=reach,
         )
         ledger = grounded.ledger
@@ -134,23 +147,23 @@ class AgentTurn(AnswerTurn):
             ledger,
             collection=request.collection,
             language=request.language,
-            thread=grounded.focus,
         )
         prompt = grounded.prompt
         loop = AgentLoop(
             llm,
             registry,
-            self._policy,
+            policy.with_history(prompt.history_tokens, window),
             window=window,
             estimate=ContextBudget.tokens,
             screen=self._screen,
         )
         logger.info(
-            "assistant: asking %s (local=%s) as an agent with %s and tools %s, about %d "
-            "tokens of a %s-token window",
+            "assistant: asking %s (local=%s) as an agent with %s, %d earlier messages and "
+            "tools %s, about %d tokens of a %s-token window",
             request.pick.label or "the default provider",
             request.pick.local,
             [slot.passage.id for slot in prompt.sources],
+            len(prompt.history),
             list(registry.names),
             ContextBudget.tokens(prompt.text()),
             window.context_tokens or "an unknown",
@@ -161,10 +174,7 @@ class AgentTurn(AnswerTurn):
             request.pick.model,
             request.pick.local,
         )
-        messages = [
-            ChatMessage.system(prompt.system),
-            ChatMessage.user(prompt.parts.joined()),
-        ]
+        messages = prompt.messages()
         draft = DraftStream(self._parser)
         outcome: Optional[AgentOutcome] = None
         steps = 0

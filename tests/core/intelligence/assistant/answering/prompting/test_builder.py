@@ -10,6 +10,7 @@ from omnia.core.intelligence.assistant.answering.prompting import (
 )
 from omnia.core.intelligence.assistant.knowledge import Passage, SourceRef
 from omnia.core.intelligence.assistant.knowledge.retrieval import Hit
+from omnia.core.intelligence.providers.llm import ContextWindow
 from tests.core.intelligence.assistant.corpus import shipped_knowledge
 
 
@@ -68,12 +69,64 @@ class TestStructure:
         assert "may add one paragraph" in _build(general=True).system
         assert "may add one paragraph" not in _build(general=False).system
 
-    def test_history_is_trimmed_to_the_budget(self):
-        history = [Turn(f"q{n}", "a" * 500, True) for n in range(3)]
+
+class TestTheEarlierTurns:
+    def test_they_are_messages_between_the_rules_and_the_question(self):
+        history = [Turn("What is Auto Flip?", "It flips the card. [S1]", True)]
+
+        prompt = _build("And the timer?", history=history)
+
+        assert [(m.role, m.content) for m in prompt.messages()][1:3] == [
+            ("user", "What is Auto Flip?"),
+            ("assistant", "It flips the card."),
+        ]
+        assert prompt.messages()[0].content == prompt.system
+        assert prompt.messages()[-1].content == prompt.parts.joined()
+        assert "What is Auto Flip?" not in prompt.parts.suffix
+        assert prompt.history_tokens > 0
+
+    def test_on_the_assumed_window_the_oldest_go_first(self):
+        history = [Turn(f"q{n}", "a" * 3000, True) for n in range(6)]
 
         prompt = _build(history=history)
 
-        assert "q2" in prompt.parts.suffix and "q0" not in prompt.parts.suffix
+        asked = [m.content for m in prompt.history if m.role == "user"]
+        assert asked and asked[-1] == "q5" and "q0" not in asked
+        budget = ContextBudget()
+        assert prompt.history_tokens <= budget.history_tokens(
+            ContextBudget.tokens(prompt.system)
+        )
+
+    def test_a_large_window_sends_every_turn(self):
+        history = [Turn(f"q{n}", "a" * 3000, True) for n in range(6)]
+
+        prompt = PromptBuilder().build(
+            "And then?",
+            hits=[],
+            facts="FACTS",
+            setup="",
+            history=history,
+            language="en",
+            general_anki=False,
+            budget=ContextBudget().within(ContextWindow(128_000)),
+            canary="c",
+        )
+
+        assert [m.content for m in prompt.history if m.role == "user"] == [
+            f"q{n}" for n in range(6)
+        ]
+
+    def test_on_a_small_window_the_pack_gives_way_to_them(self):
+        knowledge = shipped_knowledge()
+        hits = knowledge.search("Memory Stages templates relation cards overlay", k=7)
+        history = [Turn(f"q{n}", "a" * 2500, True) for n in range(4)]
+
+        alone = _build(hits=hits, facts="x" * 10_000)
+        beside = _build(hits=hits, facts="x" * 10_000, history=history)
+
+        assert len(beside.sources) < len(alone.sources)
+        budget = ContextBudget()
+        assert ContextBudget.tokens(beside.text()) <= budget.room() + 50
 
 
 class TestCollection:

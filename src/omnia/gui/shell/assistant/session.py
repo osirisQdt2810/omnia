@@ -1,9 +1,17 @@
-"""The Assistant's conversation for one Omnia window: it outlives its page, not its window.
+"""The Assistant's conversations for one Omnia window: the open one outlives its page.
 
 ``SettingsDialog`` holds one :class:`AssistantSession`. The pane's page is drawn anew when the
 language is switched (every frame is let go and rebuilt), and its frame is kept while the window
-is open; the session is what survives the redraw: the thread, the answer still streaming, the
-"Use my collection" choice and the service with its index and its canary.
+is open; the session is what survives the redraw: the open conversation, the answer still
+streaming, the "Use my collection" choice and the service with its index and its canary.
+
+**Many conversations.** The open one is a
+:class:`~omnia.core.intelligence.assistant.conversation_record.ConversationRecord`; each finished
+turn saves it (:class:`~omnia.core.intelligence.assistant.conversation_store.ConversationStore`,
+one JSON file per conversation in the add-on's own ``user_files/assistant/conversations/``, on
+this computer only, the newest 50 kept). **New conversation** starts an empty one (saved with its
+first turn); the list opens, continues or deletes a saved one. A window opens on a new
+conversation. Its earlier turns are what each question is read with (``history``).
 
 With "Use my collection" on, each question gets its own
 :class:`~omnia.core.intelligence.assistant.collection.CollectionContext`: the answer's worker reads the
@@ -22,8 +30,9 @@ which post back to it.
 from __future__ import annotations
 
 import threading
+import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.components import services
@@ -40,14 +49,13 @@ from omnia.core.intelligence.assistant import (
     ReplyKind,
     Step,
 )
-from omnia.core.intelligence.assistant.answering.prompting import (
-    Conversation,
-    SetupSnapshot,
-)
+from omnia.core.intelligence.assistant.answering.prompting import SetupSnapshot
 from omnia.core.intelligence.assistant.collection import (
     CollectionContext,
     CollectionIndex,
 )
+from omnia.core.intelligence.assistant.conversation_record import ConversationRecord
+from omnia.core.intelligence.assistant.conversation_store import ConversationStore
 from omnia.core.intelligence.assistant.guard import QuestionRedactor
 from omnia.core.intelligence.assistant.knowledge import LiveFacts
 from omnia.core.intelligence.assistant.knowledge.retrieval import Tokenizer
@@ -101,18 +109,8 @@ class _Pending:
     step: str = ""
 
 
-@dataclass
-class _Turn:
-    """One asked question and its reply, kept to redraw the thread in any language."""
-
-    question: str
-    reply: AssistantReply = field(
-        default_factory=lambda: AssistantReply(ReplyKind.UNKNOWN)
-    )
-
-
 class AssistantSession:
-    """One window's conversation with the Assistant (see the module docstring).
+    """One window's conversations with the Assistant (see the module docstring).
 
     Args:
         manager: The plugin manager (the config, the provider view, the grader order).
@@ -122,6 +120,8 @@ class AssistantSession:
         runtime: The omnia-infer runtime the chooser reads (the process-wide one by default).
         read_collection: Runs ``fn(view)`` against the collection, where it may be read
             (on Anki's collection thread by default; a test hands a stub view).
+        store: Where conversations are kept (the add-on's ``user_files`` by default).
+        clock: Seconds since the epoch (when a conversation started and was added to).
     """
 
     def __init__(
@@ -133,6 +133,8 @@ class AssistantSession:
         service: Optional[AssistantService] = None,
         runtime: Any = None,
         read_collection: Optional[Callable[[Callable[[Any], Any]], Any]] = None,
+        store: Optional[ConversationStore] = None,
+        clock: Callable[[], float] = time.time,
     ) -> None:
         if post is None:
             from omnia.core.system import anki_compat
@@ -144,8 +146,9 @@ class AssistantSession:
         self._service = service
         self._runtime = runtime
         self._read_collection = read_collection or _read_collection
-        self._thread = Conversation()
-        self._turns: list[_Turn] = []
+        self._store = store
+        self._clock = clock
+        self._open = ConversationRecord.new(clock())
         self._pending: Optional[_Pending] = None
         self._view = AnswerView()
         self._listener: Optional[Callable[[str, dict[str, Any]], None]] = None
@@ -238,18 +241,26 @@ class AssistantSession:
                 "step": self._pending.step,
             }
         return {
-            "thread": [
-                {"question": turn.question, "reply": self._view.reply(turn.reply)}
-                for turn in self._turns
-            ],
+            **self._thread(),
             "pending": pending,
             "share": self.settings.share_setup(),
             "cards": self.settings.include_cards(),
             "suggestions": self.suggestions(),
+        }
+
+    def _thread(self) -> dict[str, Any]:
+        """The open conversation as the page draws it: its id, its turns, its footer."""
+        turns = self._open.turns
+        return {
+            "conversation": self._open.id,
+            "thread": [
+                {"question": turn.question, "reply": self._view.reply(turn.reply)}
+                for turn in turns
+            ],
             "footer": next(
                 (
                     self._view.footer(turn.reply)
-                    for turn in reversed(self._turns)
+                    for turn in reversed(turns)
                     if turn.reply.provider
                 ),
                 "",
@@ -310,8 +321,8 @@ class AssistantSession:
                     "Không gửi được câu hỏi — xem log của Omnia.",
                 )
             }
-        history = self._thread.history(2)
-        previous = self._thread.last_question()
+        history = self._open.history()
+        previous = self._open.last_question()
         language = i18n.language()
 
         def run(stop: Callable[[], bool]) -> Any:
@@ -341,18 +352,88 @@ class AssistantSession:
         self._worker.stop()
         reply = AssistantReply(ReplyKind.CANCELLED)
         if pending is not None:
-            self._turns.append(_Turn(self._redactor.redact(pending.question)[0], reply))
+            question = self._redactor.redact(pending.question)[0]
+            self._open.add(question, reply, self._clock())
+            self._save()
         self._push("final", {"request": request, "reply": self._view.reply(reply)})
 
-    def clear(self) -> None:
-        """Forget the thread (an answer still coming is stopped first)."""
+    # --- conversations ------------------------------------------------------------------
+    def new_conversation(self) -> dict[str, Any]:
+        """Start an empty conversation (an answer still coming is stopped first); the one
+        that was open stays in the list."""
+        self._halt()
+        self._open = ConversationRecord.new(self._clock())
+        return {"conversation": self._open.id}
+
+    def conversations(self) -> dict[str, Any]:
+        """The saved conversations, the one last added to first: ``{conversations: [{id,
+        title, when, open}]}``."""
+        return {
+            "conversations": [
+                {
+                    "id": record.id,
+                    "title": record.title,
+                    "when": time.strftime(
+                        "%Y-%m-%d %H:%M", time.localtime(record.updated)
+                    ),
+                    "open": record.id == self._open.id,
+                }
+                for record in self.store.recent()
+            ]
+        }
+
+    def open_conversation(self, conversation_id: str) -> dict[str, Any]:
+        """Open a saved conversation to read and continue (an answer still coming is
+        stopped first): its thread, or ``{"error": …}`` when it is gone."""
+        record = self.store.load(conversation_id)
+        if record is None:
+            return {
+                "error": t(
+                    "That conversation is no longer saved.",
+                    "Cuộc trò chuyện đó không còn được lưu.",
+                )
+            }
+        self._halt()
+        self._open = record
+        return self._thread()
+
+    def delete_conversation(self, conversation_id: str) -> dict[str, Any]:
+        """Delete a saved conversation; deleting the open one starts a new one
+        (``cleared``)."""
+        self.store.delete(conversation_id)
+        cleared = conversation_id == self._open.id
+        if cleared:
+            self.new_conversation()
+        return {
+            **self.conversations(),
+            "conversation": self._open.id,
+            "cleared": cleared,
+        }
+
+    @property
+    def store(self) -> ConversationStore:
+        """Where conversations are kept: the add-on's ``user_files/assistant/conversations``."""
+        if self._store is None:
+            from omnia import addon_user_files_dir
+
+            self._store = ConversationStore(
+                addon_user_files_dir() / "assistant" / "conversations"
+            )
+        return self._store
+
+    def _halt(self) -> None:
         self._worker.stop()
         self._pending = None
-        self._thread.clear()
-        self._turns.clear()
+
+    def _save(self) -> None:
+        try:
+            self.store.save(self._open)
+        # Boundary: a conversation that cannot be saved is still on screen and answered.
+        except Exception:
+            logger.exception("assistant: could not save the conversation")
 
     def close(self) -> None:
-        """The window is going: stop any answer; nothing is kept."""
+        """The window is going: stop any answer (every finished turn is already saved)."""
         self._worker.stop()
         self._pending = None
         self._listener = None
@@ -364,7 +445,9 @@ class AssistantSession:
         Only a deck one of this thread's answers describes: the page cannot make Omnia open
         anything else. Read-only: Browse shows the cards, it changes nothing.
         """
-        named = {name for turn in self._turns for name in turn.reply.collection_decks}
+        named = {
+            name for turn in self._open.turns for name in turn.reply.collection_decks
+        }
         if deck not in named:
             logger.warning("assistant: refused to browse a deck no answer named")
             return False
@@ -381,7 +464,7 @@ class AssistantSession:
         """
         cited = {
             citation.ref.path
-            for turn in self._turns
+            for turn in self._open.turns
             for citation in turn.reply.citations
             if citation.ref.kind == "note"
         }
@@ -453,14 +536,8 @@ class AssistantSession:
     def _finish(self, pending: _Pending, reply: AssistantReply) -> None:
         self._pending = None
         question = self._redactor.redact(pending.question)[0]
-        answered = reply.kind not in (ReplyKind.CANCELLED,) and not reply.kind.refused
-        self._thread.add(
-            question,
-            reply.markdown,
-            in_scope=answered,
-            sources=[c.passage for c in reply.citations if c.passage],
-        )
-        self._turns.append(_Turn(question, reply))
+        self._open.add(question, reply, self._clock())
+        self._save()
         self._push(
             "final",
             {

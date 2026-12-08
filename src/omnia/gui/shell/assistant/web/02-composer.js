@@ -129,18 +129,6 @@
     });
   }
 
-  byId("as-clear").addEventListener("click", function () {
-    send("clear", {});
-    Array.prototype.slice.call(thread.querySelectorAll(".as-turn")).forEach(function (turn) {
-      turn.parentNode.removeChild(turn);
-    });
-    pending = null;
-    composerBusy(false);
-    intro.hidden = false;
-    foot.textContent = "";
-    setStatus("");
-  });
-
   share.addEventListener("change", function () {
     send("share-setup", {on: !!share.checked});
     cards.disabled = !share.checked;

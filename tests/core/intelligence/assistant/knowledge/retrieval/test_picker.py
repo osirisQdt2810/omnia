@@ -189,39 +189,3 @@ class TestAPoolsOwnQuery:
         )
 
         assert hits == []
-
-
-class TestAFollowUp:
-    def test_the_thread_s_words_count_but_less_than_the_question_s(self, tmp_path):
-        retriever = _retriever(
-            tmp_path,
-            {"typed-accuracy/README.md": _TYPING, "grading-status/README.md": _GRADING},
-        )
-
-        alone = PassagePicker().pick("box", [Pool(retriever, 2)], language="en")
-        leaning = PassagePicker().pick(
-            "box", [Pool(retriever, 2, context="graders")], language="en"
-        )
-
-        assert [h.passage.ref.key for h in alone] == ["typed-accuracy"]
-        assert [h.passage.ref.key for h in leaning] == [
-            "typed-accuracy",
-            "grading-status",
-        ]
-
-    def test_a_pool_on_its_topics_ranks_every_piece_of_them_first(self, tmp_path):
-        retriever = _retriever(
-            tmp_path,
-            {"speaking/README.md": _SAMPLE, "typed-accuracy/README.md": _TYPING},
-        )
-        query = "Typing Accuracy Overdue Guard Memory Stages speaking grade"
-
-        ranked = PassagePicker().pick(query, [Pool(retriever, 2)], language="en")
-        on_topic = PassagePicker().pick(
-            query,
-            [Pool(retriever, 2, ("typed-accuracy",), on_topic=True)],
-            language="en",
-        )
-
-        assert ranked[0].passage.ref.key == "speaking"
-        assert on_topic[0].passage.ref.key == "typed-accuracy"
