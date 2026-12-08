@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-08 — Voice Answer's meaning check chooses its own Sentence embedding model (PR #300; ADR-082)
+
+**What:** `"embeddings"` is a feature AI kind; Voice Answer shows an embeddings picker under "Also check meaning" (retitled, "(local model)" dropped), installed endpoint models only, defaulting to `[embeddings]`; the hub's embedder follows the choice and its mode header; removal in 🔑 Keys falls it back.
+**Why:** the meaning check was hard-wired to the global embedding choice and the model will change.
+**Files:** `core/intelligence/providers/presets.py`, `core/intelligence/providers/hub/{provider_configs,builder}.py`, `core/intelligence/providers/hub/views/model_list_request.py`, `gui/shell/settings/form/choices/model.py`, `gui/shell/settings/form/controls/feature_models.py`, `plugins/reviewing/voice_answer/{__init__,config}.py`, `docs/guidance/voice-answer/README(.vi).md`.
+**How to verify:** Voice Answer → turn on Also check meaning → a Sentence embedding model row appears; pick an endpoint model; answer a card with a paraphrase.
+**Notes / rollback:** additive preset kind; an older build keeps `[embeddings]`.
+
+---
+
 ## 2026-12-08 — The Assistant explains how things work from code; answer budget; thinking-only replies fail loudly (PR #298; ADR-081)
 
 **What:** the agent's answer budget follows the conversation (500..3000 tokens of an assumed 8192 window) instead of a flat 500; a length-stopped stream with only reasoning raises `ProviderError`; the support check reads a cited text as Vietnamese only at ≥10% accented words; a tool result that repeats a section already in the prompt is sent as a reference; the prompt answers what the sources cover and explains "how it works" from code and guides with citations; fallback suggestions are de-duplicated.
