@@ -289,15 +289,21 @@ def _script() -> str:
     return with_i18n(settings_html.page_script())
 
 
-def _drawn_on(window, run_in_page, pane: str, lang: str, *checks: str) -> list:
-    """Draw the page in ``lang`` on ``pane``, as a switch does, run its script, then ``checks``."""
+def _drawn_on(
+    window, run_in_page, pane: str, lang: str, *checks: str, place=None
+) -> list:
+    """Draw the page in ``lang`` on ``pane``, as a switch does, run its script, then ``checks``.
+
+    ``place`` is where the reader was when the language was switched (``window.__OMNIA_PLACE``).
+    """
     i18n.set_language(lang)
-    page = window._render(view=pane)
+    page = window._render(view=pane, place=place)
     answer = window._on_open_pane({"id": pane})
     return run_in_page(
         _BROWSER,
         _dom(page),
         _BRIDGE % {"answer": json.dumps(answer)},
+        f"window.__OMNIA_PLACE = {json.dumps(place)};",
         _script(),
         *checks,
     )
@@ -390,12 +396,13 @@ class TestAFramedPageWithUnsavedChanges:
             pane,
             lang,
             f"const PANE = {json.dumps(pane)};",
-            # Its page loaded in its frame, with an edit not saved; the overview on screen.
-            "let UNSAVED = true;"
+            # Its page loaded in its frame, with an edit not saved; the overview on screen (left
+            # before the edit: a pane holding one is not left).
+            "let UNSAVED = false;"
             "const frame = paneNode(PANE).querySelector('.omnia-embed-frame');"
             "frame.setAttribute('data-loaded', 'true');"
             "frame.contentWindow = {omniaUnsaved: function () { return UNSAVED; }};"
-            "window.omniaSettings.openPane('');",
+            "window.omniaSettings.openPane(''); UNSAVED = true;",
             f"press({json.dumps(other)});"
             "out.push({shown: shown(), toast: toastText(),"
             " switched: ops().indexOf('set-language') >= 0});",
@@ -410,3 +417,151 @@ class TestAFramedPageWithUnsavedChanges:
         assert held["shown"] == pane and held["switched"] is False
         assert name is not None and name.group(1) in held["toast"]
         assert released == {"switched": True}
+
+
+def _dirty(pane: str) -> str:
+    """Steps: ``pane``'s framed page loaded, holding an edit not saved (``UNSAVED``)."""
+    return (
+        f"const PANE = {json.dumps(pane)};"
+        "let UNSAVED = true;"
+        "const frame = paneNode(PANE).querySelector('.omnia-embed-frame');"
+        "frame.setAttribute('data-loaded', 'true');"
+        "const PAGE = {omniaUnsaved: function () { return UNSAVED; }};"
+        "frame.contentWindow = PAGE;"
+        "const SRCDOC = frame.srcdoc;"
+        "function navTo(id) { return document.querySelectorAll('.omnia-nav').filter("
+        "function (b) { return b.getAttribute('data-pane') === id; })[0]; }"
+    )
+
+
+@pytest.mark.parametrize("pane", _FRAMED)
+class TestLeavingAPaneWithUnsavedChanges:
+    """A pane whose framed page holds unsaved changes is not left; a guide is always read."""
+
+    def test_the_sidebar_does_not_switch_and_says_to_save_first(
+        self, window, run_in_page, pane
+    ):
+        held, released = _drawn_on(
+            window,
+            run_in_page,
+            pane,
+            "en",
+            _dirty(pane),
+            "fire(navTo('auto_flip'), 'click');"
+            "out.push({shown: shown(), toast: toastText(),"
+            " asked: calls.filter(function (c) { return c.op === 'open-pane'; }).length});",
+            "UNSAVED = false; fire(navTo('auto_flip'), 'click');"
+            "out.push({shown: shown()});",
+        )
+
+        assert held["shown"] == pane and held["asked"] == 1
+        assert held["toast"].startswith("Save your changes first")
+        assert released == {"shown": "auto_flip"}
+
+    def test_it_says_so_in_vietnamese(self, window, run_in_page, pane):
+        (toast,) = _drawn_on(
+            window,
+            run_in_page,
+            pane,
+            "vi",
+            _dirty(pane),
+            "fire(navTo('auto_flip'), 'click'); out.push(toastText());",
+        )
+
+        assert toast.startswith("Hãy lưu thay đổi trước")
+
+    def test_a_search_hit_and_escape_do_not_leave_it_either(
+        self, window, run_in_page, pane
+    ):
+        (shown,) = _drawn_on(
+            window,
+            run_in_page,
+            pane,
+            "en",
+            _dirty(pane),
+            "fire(document.body, 'keydown', {key: 'Escape'});"
+            "window.omniaSettings.openPane('auto_flip'); out.push(shown());",
+        )
+
+        assert shown == pane
+
+    def test_a_guide_opens_over_it_and_back_finds_the_edits_in_place(
+        self, window, run_in_page, pane
+    ):
+        (state,) = _drawn_on(
+            window,
+            run_in_page,
+            pane,
+            "en",
+            _dirty(pane),
+            # The guide a pane's Guide asks for, and a glossary term a link in it leads to.
+            "const GUIDE = {id: PANE, name: 'Its page', path: 'x/README.md', title: 'X',"
+            " tabs: [{title: 'One', html: '<p>1</p>'}]};"
+            "const TERM = {path: 'glossary/README.md', title: 'Terms',"
+            " tabs: [{title: 'Anki', html: '<p>t</p>'}]};"
+            "const answered = pycmd;"
+            "pycmd = function (message, cb) {"
+            " const op = JSON.parse(message.slice('omnia:'.length)).op;"
+            " if (op === 'guide' || op === 'guide-link') {"
+            "  calls.push({op: op}); cb(op === 'guide' ? GUIDE : TERM); return; }"
+            " answered(message, cb); };"
+            "const state = {};"
+            "window.omniaSettings.showGuide(PANE);"
+            "const view = function () { return paneNode(PANE).querySelector('.omnia-guide-view'); };"
+            "state.guide = !!view();"
+            "const link = make(view().querySelectorAll('.omnia-guide-panel')[0], 'a',"
+            " {class: 'omnia-guide-link', 'data-href': '../glossary/README.md'});"
+            "fire(link, 'click');"
+            "state.term = view().querySelector('.omnia-guide-title').textContent;"
+            "fire(view().querySelector('.omnia-guide-back'), 'click');"
+            "fire(view().querySelector('.omnia-guide-back'), 'click');"
+            "state.back = view() === null && !paneNode(PANE).getAttribute('data-mode');"
+            "state.shown = shown(); state.toast = toastText();"
+            "state.kept = frame.contentWindow === PAGE && frame.srcdoc === SRCDOC"
+            " && PAGE.omniaUnsaved();"
+            "out.push(state);",
+        )
+
+        assert state["guide"] is True and state["term"] == "Terms"
+        assert state["back"] is True and state["shown"] == pane
+        assert state["toast"] == ""
+        assert state["kept"] is True
+
+
+class TestTheSwitchKeepsThePlace:
+    """The page drawn anew in the other language opens where the reader was."""
+
+    def test_a_settings_tab_and_the_scroll_are_kept(self, window, run_in_page):
+        place = {"tab": "display_interval", "scroll": 240, "guide": None}
+
+        (state,) = _drawn_on(
+            window,
+            run_in_page,
+            "settings:Grading",
+            "vi",
+            "",
+            "const pane = paneNode('settings:Grading');"
+            "out.push({tab: pane.querySelectorAll('.omnia-tab').filter(function (t) {"
+            " return t.getAttribute('aria-selected') === 'true'; })"
+            ".map(function (t) { return t.getAttribute('data-tab'); }),"
+            " scroll: document.getElementById('omnia-main').scrollTop});",
+            place=place,
+        )
+
+        assert state == {"tab": ["display_interval"], "scroll": 240}
+
+    def test_the_page_hands_its_place_to_python(self, window, run_in_page):
+        (place,) = _drawn_on(
+            window,
+            run_in_page,
+            "settings:Grading",
+            "en",
+            "const pane = paneNode('settings:Grading');"
+            "fire(pane.querySelectorAll('.omnia-tab').filter(function (t) {"
+            " return t.getAttribute('data-tab') === 'display_interval'; })[0], 'click');"
+            "document.getElementById('omnia-main').scrollTop = 90; press('vi');"
+            "out.push(calls.filter(function (c) { return c.op === 'set-language'; })[0]"
+            ".data.place);",
+        )
+
+        assert place == {"tab": "display_interval", "scroll": 90, "guide": None}

@@ -282,7 +282,12 @@ class TestTheNestedSample:
         )
 
         assert sent["op"] == "set-language"
-        assert sent["data"] == {"language": "vi", "view": "a", "sample": "sample:vocab"}
+        assert sent["data"] == {
+            "language": "vi",
+            "view": "a",
+            "sample": "sample:vocab",
+            "place": {"tab": "", "scroll": 0, "guide": None},
+        }
 
     def test_samples_stays_in_a_narrowed_sidebar_for_a_sample(self, run):
         samples_hidden, child_hidden, other_hidden = run(

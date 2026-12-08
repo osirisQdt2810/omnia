@@ -205,6 +205,7 @@ def dialog():
             self.children = [_Child(), object()]
             self.rendered: list[str] = []
             self.open_samples: list[str] = []
+            self.places: list = []
             self.titles: list[str] = []
             self.evaluated: list[str] = []
             self._frames = EmbeddedFrames(
@@ -212,9 +213,10 @@ def dialog():
             )
             self._pane_scripts = {"settings:AI": "window.aiSettings.showTab('keys');"}
 
-        def _render(self, view: str = "", open_sample: str = "") -> str:
+        def _render(self, view: str = "", open_sample: str = "", place=None) -> str:
             self.rendered.append(view)
             self.open_samples.append(open_sample)
+            self.places.append(place)
             return "<html>"
 
         def set_html(self, html: str) -> None:
@@ -276,6 +278,28 @@ class TestSetLanguage:
 
         assert window.rendered == ["auto_flip"]
         assert window.open_samples == ["sample:vocab"]
+
+    def test_the_place_the_reader_was_at_is_handed_to_the_new_page(self, dialog):
+        window = dialog(_Repo())
+        place = {
+            "tab": "grading_status",
+            "scroll": 120,
+            "guide": {"id": "grading_status", "pages": [{"path": "", "tab": 1}]},
+        }
+
+        window._on_set_language(
+            {"language": "vi", "view": "settings:Grading", "place": place}
+        )
+
+        assert window.places == [place]
+
+    @pytest.mark.parametrize("place", ["here", None, 3, ["x"]])
+    def test_a_place_that_is_not_one_opens_at_the_top(self, dialog, place):
+        window = dialog(_Repo())
+
+        window._on_set_language({"language": "vi", "view": "", "place": place})
+
+        assert window.places == [None]
 
     @pytest.mark.parametrize("sample", ["auto_flip", "", None, 3])
     def test_only_a_samples_pane_is_nested(self, dialog, sample):

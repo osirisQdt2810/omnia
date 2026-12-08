@@ -6,9 +6,15 @@ How to use each Omnia feature, one worked example at a time.
 
 - **Open a guide in Omnia:** Tools → Omnia → the feature in the sidebar → **Guide** at the top
   right of its page. **← Settings** brings the settings back.
+- **A linked term opens its page in the same place.** The back button then names where it goes
+  (for example **← Grading Status guide**) and returns you to the same tab, at the same spot.
 - **A setting with ⓘ has more to say.** Point at the ⓘ, or click it. Esc closes it.
 - **English or Vietnamese:** the **EN | VI** switch at the bottom of the sidebar changes Omnia's
-  language everywhere, these guides included.
+  language everywhere, these guides included. You stay where you were: the same page, tab and
+  guide.
+- **Unsaved changes stay on their page.** While a page shows unsaved changes, Omnia asks you to
+  save or revert them before you go to another page. Guides and terms still open, and your
+  changes are there when you come back.
 - **Try new things on a spare profile first:** File → Switch Profile → Add.
 
 ![Cultivation's guide read on its page: one tab per section, and the way back to its settings](images/guide-pane.png)
