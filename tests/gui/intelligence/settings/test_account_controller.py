@@ -595,6 +595,18 @@ class TestTheSpeechRecognitionDefault:
         stored = controller._ctx.repo._loader.read_file("providers.toml")["stt"]
         assert (stored["endpoint_model"], stored["endpoint_mode"]) == ("w", "gpu")
 
+    def test_the_sound_voice_switches_auto_detect_on_and_off(self, config_dir):
+        # "(model's own voice)" is a voice said: it switches Auto-detect off.
+        controller = self._controller(config_dir)
+        sound = {"kind": "sound", "provider": "edge_tts", "model": ""}
+
+        on = controller.on_set_default_model({**sound, "voice": "auto_voices"})
+        off = controller.on_set_default_model({**sound, "voice": ""})
+
+        assert on["defaults"]["sound"]["voice"] == "auto_voices"
+        assert off["defaults"]["sound"]["voice"] != "auto_voices"
+        assert controller._ctx.repo.tts_settings().auto_detect_voice is False
+
     def test_a_text_default_on_an_endpoint_keeps_its_mode_on_the_card(self, config_dir):
         controller = self._controller(config_dir)
         controller._ctx.repo.add_custom_provider("llm", "gpu")
