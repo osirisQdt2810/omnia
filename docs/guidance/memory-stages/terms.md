@@ -91,8 +91,11 @@ back to zero. Each card's own stage and format still follow that card's own numb
 What a card's template should focus on, from the weakest memory to the strongest: **meaning** (the
 definition), **usage** (the word in an example sentence) and **transfer** (harder prompts: a new
 context, the word's relations, producing it). Worked out each time the card is shown, from its
-[stability and retrievability](../glossary/README.md#fsrs-stability-and-retrievability): transfer from 21 days and 85% by
-default, usage from 4 days and 80%, meaning for the rest. Because R falls during a break, a card
+[stability and retrievability](../glossary/README.md#fsrs-stability-and-retrievability): transfer from
+**Transfer stage: stability at least** (21 days by default)<!-- setting: word_mastery.transfer_stability_days --> and
+**Transfer stage: recall at least** (85% by default)<!-- setting: word_mastery.transfer_retrievability -->, usage from
+**Usage stage: stability at least** (4 days by default)<!-- setting: word_mastery.usage_stability_days --> and
+**Usage stage: recall at least** (80% by default)<!-- setting: word_mastery.usage_retrievability -->, meaning for the rest. Because R falls during a break, a card
 goes back down by itself, unlike a rule based on the [interval](../glossary/README.md#interval). Memory Stages tells the
 template the stage ([window.omniaMastery](#windowomniamastery)); the template decides what to show.
 
@@ -110,7 +113,8 @@ shows an example sentence (usage). Three months later R is 69.6%: back to the de
 A buffer around the recall bars, so a card hovering near one does not switch [stage](#stage) back
 and forth on alternate days. It is measured from the stage the card showed the last time you
 answered it: to climb, R must reach the bar plus the margin; to stay or come back down, the bar
-minus the margin. It is in percentage points: 3 points around an 85% bar mean 88% and 82%, not 3%
+minus the margin (**Stage change margin**, 3 points by default)<!-- setting: word_mastery.hysteresis_margin -->. It is in
+percentage points: 3 points around an 85% bar mean 88% and 82%, not 3%
 of 85%. A thermostat works the same way: it heats up to 21 °C, and starts again only once the room
 is down to 19 °C.
 
@@ -127,7 +131,8 @@ How the card on screen is asked: **choice**, pick the answer from a few options;
 hint such as the first letters or a gap (hands-free: the prompt, a pause, the answer); **produce**,
 type or say it with no help. Chosen from the card's
 [retrievability](../glossary/README.md#fsrs-stability-and-retrievability) right now, so the question is hard enough to be
-worth answering and no harder: choice under 75% by default, cued up to 90%, produce from 90%. New,
+worth answering and no harder: choice under **Cued question from recall** (75% by default)<!-- setting: word_mastery.cued_from -->,
+cued up to **Free recall from recall** (90% by default)<!-- setting: word_mastery.produce_from -->, produce from there. New,
 learning and relearning cards and cards failed today are always asked as a choice. The
 [answer overlay](#answer-overlay), or your own template, draws it.
 
@@ -192,7 +197,7 @@ forgotten when the next card appears.
 
 **Example**
 
-All right → Good (Hard when slower than **Slow answer after**, 60 s), some right → Hard, none →
+All right → Good (Hard when slower than **Slow answer after**, 60 s by default)<!-- setting: word_mastery.slow_answer_ms -->, some right → Hard, none →
 Again. A synonym quiz with all 3 right in 75 seconds: Hard.
 
 ### window.omniaMastery
@@ -218,8 +223,11 @@ Example 2 as the card goes from meaning to usage to transfer.
 
 Locked: Omnia has [suspended](../glossary/README.md#suspended) a [relation card](#relation-card) and marked it as its
 own, so it is not shown. Unlocked: the card is active again, marked released, and arrives like any
-new card. A word unlocks once its [word strength](#word-strength) is secure (21 days and 85% by
-default, nothing learning or failed today), the strongest first, at most **Words unlocked per day**.
+new card. A word unlocks once its [word strength](#word-strength) is secure:
+**Unlock relations: word stability at least** (21 days by default)<!-- setting: word_mastery.unlock_stability_days --> and
+**Unlock relations: word recall at least** (85% by default)<!-- setting: word_mastery.unlock_retrievability -->, nothing
+learning or failed today. The strongest go first, at most
+**Words unlocked per day** (10 by default)<!-- setting: word_mastery.daily_unlock_cap -->.
 Only a new relation card is ever locked: one you studied is never locked again, and one you
 suspended yourself is never touched. Switching Memory Stages off unsuspends all it locked.
 
@@ -236,7 +244,7 @@ unlocks its synonym card, which comes up with your new cards.
 
 On a day a released word is shaky, its relation cards due today are [buried](../glossary/README.md#buried) until
 tomorrow; nothing is rescheduled. Shaky means the [word's strength](#word-strength) reads a chance
-of recall under **Hold relations back below recall** (80% by default), one of its cards is learning
+of recall under **Hold relations back below recall** (80% by default)<!-- setting: word_mastery.hold_below -->, one of its cards is learning
 or relearning, or you failed one today (a [lapse](../glossary/README.md#lapse)).
 
 **Example**

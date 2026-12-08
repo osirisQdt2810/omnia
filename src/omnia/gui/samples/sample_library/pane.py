@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.language.guides import GuideCatalog, GuideDocument
+from omnia.core.language.guides import GuideCatalog, GuideDocument, SettingValues
 from omnia.core.language.i18n import DEFAULT_LANGUAGE, Text, t, tr
 from omnia.core.system import anki_compat
 from omnia.gui.samples.sample_library.feature_settings import FeatureSettings
@@ -409,11 +409,14 @@ class SamplePanes:
         return forms, "" if forms else tr(NONE_DECLARED)
 
     # --- its guide -----------------------------------------------------------------------
-    def guide(self, sample: Sample, language: str) -> dict[str, Any]:
+    def guide(
+        self, sample: Sample, language: str, *, yours: Optional[SettingValues] = None
+    ) -> dict[str, Any]:
         """The sample's study guide as tabs, one per section, in ``language`` (else English).
 
         Nothing is added to it: the guide's first How-to-use step is the one place the
-        recommended setup is written.
+        recommended setup is written. Given the learner's settings (``yours``), a default it
+        quotes is followed by their own value where they changed it (``GuideTabs``).
 
         Returns:
             ``{"id", "name", "path", "title", "fallback", "tabs"}`` (``GuideTabs.payload``), or
@@ -428,7 +431,7 @@ class SamplePanes:
             texts=sample.guides,
         )
         # Its pictures are looked up beside it, never outside the samples.
-        tabs = GuideTabs(GuideCatalog(sample.directory.parent), document)
+        tabs = GuideTabs(GuideCatalog(sample.directory.parent), document, yours=yours)
         return {
             "id": SAMPLE_PANE_PREFIX + sample.id,
             "name": sample.title,
