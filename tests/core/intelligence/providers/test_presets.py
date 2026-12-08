@@ -9,6 +9,7 @@ import pytest
 from omnia.core import registry
 from omnia.core.intelligence.providers.presets import (
     AI_KINDS,
+    AUTO_VOICES,
     AIChoice,
     AINeed,
     AIPreset,
@@ -139,6 +140,40 @@ class TestASoundChoicesVoice:
         written = AIPresetBook(raw).with_choice("f", "tts", AIChoice("openai", "n"))
 
         assert written["f"]["tts"] == {"provider": "openai", "model": "n"}
+
+
+class TestAutoDetectIsAVoice:
+    """Auto-detect is a sound choice's voice, never its provider (ADR-010, ADR-024)."""
+
+    def test_it_is_stored_as_the_voice_of_any_provider(self):
+        choice = AIChoice("edge_tts", "", voice=AUTO_VOICES)
+
+        assert choice.auto_voice
+        assert choice.to_raw()["voice"] == AUTO_VOICES
+        assert AIChoice.from_raw(choice.to_raw()) == choice
+
+    def test_an_older_auto_detect_provider_reads_as_omnias_default_with_that_voice(
+        self,
+    ):
+        raw = {"provider": AUTO_VOICES, "model": ""}
+
+        assert AIChoice.from_raw(raw) == AIChoice(voice=AUTO_VOICES)
+        assert AIPreset.from_raw({"tts": raw}).choice("tts").provider == ""
+
+    def test_reading_it_never_writes_it_back(self):
+        raw = {"f": {"tts": {"provider": AUTO_VOICES, "model": ""}}}
+        book = AIPresetBook(raw)
+
+        book.preset("f")
+
+        assert raw == {"f": {"tts": {"provider": AUTO_VOICES, "model": ""}}}
+
+    def test_a_new_choice_over_it_starts_clean(self):
+        raw = {"f": {"tts": {"provider": AUTO_VOICES, "model": ""}}}
+
+        written = AIPresetBook(raw).with_choice("f", "tts", AIChoice("edge_tts", ""))
+
+        assert written["f"]["tts"] == {"provider": "edge_tts", "model": ""}
 
 
 class TestTheSentenceEmbeddingKind:

@@ -211,18 +211,18 @@ def default_models(
 
 def _tts_default(tts: TTSSettings) -> Row:
     """The active TTS provider's model and voice (Provider → Model → Voice): an endpoint's
-    ``[tts] endpoint_*``; a cloud provider's ``voice`` field and the ``model`` beside it
-    (OpenAI's); neither for a voice-less provider (google_translate)."""
+    ``[tts] endpoint_*``, a cloud provider's ``voice`` and ``model`` (google_translate has
+    none); the voice is ``AUTO_VOICES`` while Omnia's default voice is Auto-detect."""
     from omnia.core.components.config.models import custom_provider_label
+    from omnia.core.intelligence.providers.presets import AUTO_VOICES
 
-    row: Row = {"provider": tts.provider, "model": "", "mode": "", "voice": ""}
+    auto = AUTO_VOICES if tts.auto_detect_voice else ""
+    row: Row = {"provider": tts.provider, "model": "", "mode": "", "voice": auto}
     if custom_provider_label(tts.provider):
         row.update(model=tts.endpoint_model, mode=tts.endpoint_mode)
-        row["voice"] = tts.endpoint_voice
-        return row
-    active = tts.active()
-    if active is not None and hasattr(active, "voice"):
-        row["voice"] = str(active.voice or "")
+        row["voice"] = auto or tts.endpoint_voice
+    elif (active := tts.active()) is not None and hasattr(active, "voice"):
+        row["voice"] = auto or str(active.voice or "")
         row["model"] = str(getattr(active, "model", "") or "")
     return row
 
