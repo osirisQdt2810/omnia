@@ -25,6 +25,25 @@ Open it from **Tools → Omnia**.
 | **Cultivation** | Your English level as CEFR (A1–C2) from what your Anki cards show you can recall, named as a cultivation realm, rising with practice and falling with neglect. Read-only on your collection. |
 | **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. Always there: Samples in the settings' sidebar lists every sample, and a sample's own features (Conversation View) are turned on per note type in its pane, or added to any installed sample's note type from Features. |
 
+## New in 0.3.0
+
+- **Local models, simpler.** Every model you install is ready to use: it loads when a feature
+  first asks for it and unloads when idle. Each model shows its real context window, and each
+  endpoint card takes one key.
+- **The Assistant holds a conversation.** It remembers what you said earlier, understands
+  follow-up questions, keeps several saved conversations, and shows when it is thinking.
+- **Overdue Guard trusts a perfect measured answer** (from Typing Accuracy or Voice Answer) and
+  caps Hard at a multiple of the old interval.
+- **Voice Answer** grades by bands you can tune, and lets you pick the model that compares
+  meanings.
+- **Memory Stages and Note Maintenance save as you go**, with Undo, like every other pane.
+- **Guides show every card.** Each sample and Memory Stages guide shows every card type with its
+  own picture and how to study it; a number that comes from a setting says so, and shows your own
+  value when you changed it. Each feature has its own Terms page, with pictures for hard terms.
+- **Smart Notes** shows a readable preview of what a field will receive.
+- **Fixes:** the local llama.cpp model starts without a hand-set path; Windows can install it;
+  Auto-detect is a voice choice, not a provider.
+
 ## New in 0.2.0
 
 - **A new settings window.** A sidebar lists every feature; each opens as its own pane with a
