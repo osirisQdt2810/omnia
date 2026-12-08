@@ -141,6 +141,35 @@ class TestASoundChoicesVoice:
         assert written["f"]["tts"] == {"provider": "openai", "model": "n"}
 
 
+class TestTheSentenceEmbeddingKind:
+    """``embeddings`` (ADR-034, additive under ADR-010): a kind like any other."""
+
+    def test_it_is_a_kind_a_feature_can_declare(self):
+        need = AINeed("embeddings", Text("Checks.", "Kiểm tra."), requires="meaning")
+
+        assert "embeddings" in AI_KINDS
+        assert (need.kind, need.requires) == ("embeddings", "meaning")
+
+    def test_its_choice_round_trips_with_its_mode(self):
+        raw = {
+            "f": {"embeddings": {"provider": "custom:gpu", "model": "m", "mode": "gpu"}}
+        }
+
+        written = AIPresetBook(raw).with_choice("f", "text", AIChoice("gemini", "x"))
+
+        assert AIPresetBook(written).preset("f").choice("embeddings") == AIChoice(
+            "custom:gpu", "m", "gpu"
+        )
+
+    def test_a_build_that_writes_another_kind_keeps_it_as_stored(self):
+        # An older build's form writes only the kinds it knows: the new one rides along.
+        raw = {"f": {"embeddings": {"provider": "custom:gpu", "model": "m"}}}
+
+        written = AIPresetBook(raw).with_choice("f", "stt", AIChoice("openai", "w"))
+
+        assert written["f"]["embeddings"] == {"provider": "custom:gpu", "model": "m"}
+
+
 class TestModelPlace:
     def test_it_is_a_value_with_its_two_fall_backs(self):
         place = ModelPlace(

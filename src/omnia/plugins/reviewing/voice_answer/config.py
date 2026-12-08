@@ -384,20 +384,20 @@ class VoiceAnswerSettings(PersistedModel):
     )
     semantic_check: bool = Field(
         False,
-        title=Text(
-            "Also check meaning (local model)", "Kiểm tra cả nghĩa (model trên máy)"
-        ),
+        title=Text("Also check meaning", "Kiểm tra cả nghĩa"),
         section=_CHECKING,
         description=Text(
             "Also counts a key phrase said in other words. For example “over time” for "
             "“in the long run”; it also shows how close your answer's meaning is to the model "
             "answer.\n"
-            "• Needs sentence embeddings from omnia-infer (AI settings → Native runtimes), or an "
-            "endpoint with them chosen in 🔑 Keys.",
+            "• Uses Voice Answer's Sentence embedding model, chosen just below once this is on "
+            "(Omnia's default until you pick one). It lists the models installed on your "
+            "endpoints, such as omnia-infer on this computer.",
             "Tính cả cụm từ khóa được nói theo cách khác. Ví dụ “over time” cho “in the long "
             "run”; nó cũng cho thấy nghĩa câu trả lời của bạn gần với đáp án mẫu tới đâu.\n"
-            "• Cần nhúng câu (sentence embedding) từ omnia-infer (Cài đặt AI → Runtime cục bộ), hoặc một endpoint "
-            "đã chọn nó trong 🔑 Key.",
+            "• Dùng model nhúng câu (sentence embedding) của Voice Answer, chọn ngay bên dưới "
+            "khi mục này được bật (mặc định của Omnia cho tới khi bạn chọn). Danh sách gồm các "
+            "model đã cài trên endpoint của bạn, như omnia-infer trên máy tính này.",
         ),
     )
     semantic_threshold: float = Field(

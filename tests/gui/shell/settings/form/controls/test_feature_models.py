@@ -36,7 +36,11 @@ def _need(payload: dict, kind: str) -> dict:
 
 class TestWhoHasASection:
     def test_each_feature_that_does_ai_work_has_one_with_its_kinds_in_its_order(self):
-        assert [need.kind for need in _section("voice_answer").needs] == ["stt", "text"]
+        assert [need.kind for need in _section("voice_answer").needs] == [
+            "stt",
+            "text",
+            "embeddings",
+        ]
         assert [need.kind for need in _section("smart_notes").needs] == [
             "text",
             "image",
@@ -370,7 +374,11 @@ class TestPlacingTheRowsInAForm:
     def test_a_feature_with_several_needs_names_each_by_its_kind(self, repo):
         rows = _section("voice_answer").place([], repo)
 
-        assert [row["label"] for row in rows] == ["Speech model", "Text model"]
+        assert [row["label"] for row in rows] == [
+            "Speech model",
+            "Text model",
+            "Sentence embedding model",
+        ]
 
     def test_the_rows_speak_omnias_language(self, repo):
         from omnia.core.language import i18n
@@ -382,6 +390,7 @@ class TestPlacingTheRowsInAForm:
         assert [row["label"] for row in rows] == [
             "Model giọng nói",
             "Model văn bản",
+            "Model nhúng câu (sentence embedding)",
         ]
         assert "Mặc định của Omnia" in rows[0]["info"]
 
@@ -407,6 +416,76 @@ class TestPlacingTheRowsInAForm:
         assert keys[keys.index("ai_presets.text") + 1] == "recheck_model"
         text = rows[keys.index("ai_presets.text")]
         assert (text["requires"], text["requiresHides"]) == ("llm_feedback", True)
+
+    def test_voice_answer_places_sentence_embedding_under_the_meaning_check(self, repo):
+        from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
+
+        rows = _section("voice_answer").place(
+            _form(VoiceAnswerPlugin().config_schema()), repo
+        )
+        keys = [row["key"] for row in rows]
+
+        assert keys[keys.index("semantic_check") + 1] == "ai_presets.embeddings"
+        row = rows[keys.index("ai_presets.embeddings")]
+        # Shown only while the meaning check is on, in its group, like the feedback's model.
+        assert (row["requires"], row["requiresHides"]) == ("semantic_check", True)
+        assert row["requiresLabel"] == "Also check meaning"
+        assert row["section"] == rows[keys.index("semantic_check")]["section"]
+        assert (row["kind"], row["label"]) == ("embeddings", "Sentence embedding model")
+
+
+class TestASentenceEmbeddingChoice:
+    """Voice Answer's meaning-check model: endpoints only, Omnia's default first."""
+
+    @pytest.fixture
+    def endpoint(self, repo):
+        repo.add_custom_provider("llm", "gpu")
+        repo.set_provider_fields(
+            "llm",
+            "custom:gpu",
+            [
+                ("base_url", "text", "http://gpu.example/v1"),
+                ("embedding_model", "text", "minilm"),
+                ("embedding_mode", "text", "cpu"),
+            ],
+        )
+        return "custom:gpu"
+
+    def test_it_offers_the_endpoints_alone_and_says_omnias_default(
+        self, repo, endpoint
+    ):
+        repo.update_section("embeddings", {"provider": endpoint})
+
+        need = _need(_section("voice_answer").payload(repo), "embeddings")
+
+        assert need["label"] == "Sentence embedding"
+        assert need["value"] == {"provider": "", "model": ""}
+        (offered,) = need["sources"]["providers"]
+        assert (offered["id"], offered["live"]) == (endpoint, True)
+        assert [m["value"] for m in offered["models"]] == ["minilm"]
+        assert need["sources"]["kind"] == "embeddings"
+        assert need["sources"]["inherit"]["label"] == (
+            "Omnia’s default — gpu · minilm · CPU"
+        )
+
+    def test_an_endpoints_model_is_stored_with_its_mode(self, repo, endpoint):
+        answer = _section("voice_answer").save(
+            repo,
+            {"kind": "embeddings", "provider": endpoint, "model": "bge", "mode": "gpu"},
+        )
+
+        assert "error" not in answer
+        assert repo.stored_ai_preset("voice_answer").choice("embeddings") == AIChoice(
+            endpoint, "bge", "gpu"
+        )
+
+    def test_a_shipped_provider_is_refused(self, repo, endpoint):
+        answer = _section("voice_answer").save(
+            repo, {"kind": "embeddings", "provider": "openai", "model": "x"}
+        )
+
+        assert "error" in answer
+        assert repo.raw_section("ai_presets") == {}
 
 
 class TestARenamedEndpoint:
