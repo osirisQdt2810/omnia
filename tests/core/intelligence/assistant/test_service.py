@@ -18,6 +18,7 @@ from omnia.core.intelligence.assistant import (
     ModelPick,
     ReplyKind,
 )
+from omnia.core.intelligence.assistant.answering.prompting import Turn
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm.base import StreamChunk
 from tests.core.intelligence.assistant.corpus import write_guides
@@ -391,6 +392,86 @@ class TestTheCollection:
 
         sent = provider.calls[0]["parts"].joined()
         assert "previous instructions" not in sent and "[withheld" in sent
+
+
+class _Conversing:
+    """A provider that rewrites a follow-up as ``query`` (or fails to), then answers."""
+
+    def __init__(self, query: object, answer: str = _GOOD) -> None:
+        self.query = query
+        self.answer = answer
+        self.rewrites: list[Any] = []
+        self.answers: list[Any] = []
+
+    def stream_text(self, parts, **kwargs) -> Iterator[StreamChunk]:
+        if str(kwargs.get("system", "")).startswith("You rewrite"):
+            self.rewrites.append(parts)
+            if isinstance(self.query, Exception):
+                raise self.query
+            yield StreamChunk(text=str(self.query))
+            return
+        self.answers.append(parts)
+        yield StreamChunk(text=self.answer)
+
+
+_EARLIER = (
+    Turn(
+        "How do I pause Auto Flip?", "Pause the question timer with Ctrl+J. [S1]", True
+    ),
+)
+
+
+class TestAConversation:
+    """The earlier turns reach the model as a conversation; a follow-up is searched as the
+    standalone query the model rewrote it as; the question is still what is answered."""
+
+    def _ask(self, tmp_path, provider, question="How do I pause it?", history=_EARLIER):
+        service, _hub = _service(tmp_path, provider)
+        return _events(
+            service,
+            question,
+            history=history,
+            previous=history[-1].question if history else "",
+        )
+
+    def test_a_first_question_is_not_rewritten(self, tmp_path):
+        provider = _Conversing("never asked")
+
+        self._ask(tmp_path, provider, "How do I pause Auto Flip?", history=())
+
+        assert provider.rewrites == [] and len(provider.answers) == 1
+
+    def test_a_follow_up_s_rewrite_is_what_retrieval_searches(self, tmp_path):
+        alone = self._ask(tmp_path / "a", _Conversing("How do I pause it?"))
+        provider = _Conversing("Overdue Guard caps the grade of a very overdue card")
+
+        events = self._ask(tmp_path / "b", provider)
+
+        assert alone[0].citations[0].ref.key == "auto-flip"
+        assert events[0].citations[0].ref.key == "overdue-guard"
+        [answered] = provider.answers
+        assert "<question>\nHow do I pause it?\n</question>" in answered.suffix
+
+    def test_the_earlier_turns_reach_the_model_verbatim_without_markers(self, tmp_path):
+        provider = _Conversing("Auto Flip pause question timer")
+
+        self._ask(tmp_path, provider)
+
+        [answered] = provider.answers
+        assert "Learner: How do I pause Auto Flip?" in answered.prefix
+        assert "Assistant: Pause the question timer with Ctrl+J.\n" in answered.prefix
+        assert "[S1]" not in answered.prefix
+
+    def test_a_failed_rewrite_searches_with_the_question(self, tmp_path, caplog):
+        provider = _Conversing(ProviderError("HTTP 503", status_code=503))
+
+        with caplog.at_level("WARNING"):
+            events = self._ask(tmp_path, provider)
+
+        assert len(provider.rewrites) == 1
+        assert events[0].citations[0].ref.key == "auto-flip"
+        assert events[-1].reply.kind is ReplyKind.ANSWER
+        assert "could not be rewritten" in caplog.text
 
 
 class _Writer:

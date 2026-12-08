@@ -1,9 +1,11 @@
 """The one-call answer: passages retrieved first, one streamed model call, the audit (ADR-047).
 
 The way every model answered before ADR-070, and the way a provider that cannot call tools
-still does: the guides, the code, the learner's templates and notes are picked by relevance
-(:class:`~..grounding.Grounding`, ADR-069), the prompt is built within the one budget (ADR-058),
-and the answer streams (ADR-050) through a :class:`~.draft_stream.DraftStream`.
+still does: the guides, the code, the learner's templates and notes are picked by relevance to
+the question's search query (:class:`~..grounding.Grounding`, ADR-069), the prompt is built
+within the one budget (ADR-058), and the answer streams (ADR-050) through a
+:class:`~.draft_stream.DraftStream`. The model is sent the conversation as a chat: the rules,
+the earlier turns as messages, then the question with its sources (:class:`~.model_chat.ModelChat`).
 
 The learner's Stop is a flag the stream checks between pieces: the generator is closed HERE, on
 the thread that iterates it (closing it from the UI thread raises ``ValueError`` while it runs).
@@ -20,6 +22,7 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.assistant.answering.draft_stream import DraftStream
+from omnia.core.intelligence.assistant.answering.model_chat import ModelChat
 from omnia.core.intelligence.assistant.answering.prompting import (
     AssistantPrompt,
     ContextBudget,
@@ -39,6 +42,7 @@ class WorkflowTurn(AnswerTurn):
         budget = ContextBudget().within(self._window(llm))
         grounded = self._grounding.ground(
             request.text,
+            query=request.query,
             verdict=request.verdict,
             history=request.history,
             setup=request.setup,
@@ -50,11 +54,13 @@ class WorkflowTurn(AnswerTurn):
         )
         prompt = grounded.prompt
         logger.info(
-            "assistant: asking %s (local=%s) in one call with %s (named %s), about %d tokens",
+            "assistant: asking %s (local=%s) in one call with %s (named %s), %d earlier "
+            "messages, about %d tokens",
             request.pick.label or "the default provider",
             request.pick.local,
             [slot.passage.id for slot in prompt.sources],
             [*grounded.named.guides, *grounded.named.code],
+            len(prompt.history),
             ContextBudget.tokens(prompt.text()),
         )
         yield Begin(
@@ -109,9 +115,8 @@ class WorkflowTurn(AnswerTurn):
             ProviderError: The call failed, before or mid-stream.
             _StoppedError: The learner pressed Stop (the stream is closed first).
         """
-        stream = llm.stream_text(
-            prompt.parts,
-            system=prompt.system,
+        stream = ModelChat(llm).stream(
+            prompt.messages(),
             temperature=budget.temperature,
             max_tokens=budget.max_tokens,
         )

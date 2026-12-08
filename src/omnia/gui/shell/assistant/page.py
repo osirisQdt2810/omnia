@@ -6,7 +6,9 @@ page in its frame (``gui/shell/kit/embedded``). Everything that decides anything
 the conversation is :class:`~.session.AssistantSession`'s, which outlives this page; this answers
 the page's ops and pushes the session's events into it.
 
-The ops: ``ask``, ``stop``, ``clear``, ``source`` (a cited section, for the reader),
+The ops: ``ask``, ``stop``, ``new-conversation``, ``conversations`` (the saved ones, for the
+list), ``open-conversation`` and ``delete-conversation`` (one of them), ``source`` (a cited
+section, for the reader),
 ``source-link`` (a link in the reader), ``open-in-pane``, ``open-guide`` (the Assistant's own
 guide), ``open-ai-settings``, ``share-setup`` ("Use my collection"), ``include-cards``
 ("Let the Assistant read my cards"), ``browse-deck`` (a deck an answer's collection facts or
@@ -90,7 +92,10 @@ class AssistantPage(EmbeddedPage):
         return {
             "ask": self._on_ask,
             "stop": lambda _data: self._session.stop(),
-            "clear": lambda _data: self._session.clear(),
+            "new-conversation": lambda _data: self._session.new_conversation(),
+            "conversations": lambda _data: self._session.conversations(),
+            "open-conversation": self._on_open_conversation,
+            "delete-conversation": self._on_delete_conversation,
             "source": self._on_source,
             "source-link": self._on_source_link,
             "open-in-pane": self._on_open_in_pane,
@@ -116,6 +121,12 @@ class AssistantPage(EmbeddedPage):
     # --- ops ------------------------------------------------------------------------------
     def _on_ask(self, data: dict[str, Any]) -> dict[str, Any]:
         return self._session.ask(str(data.get("text", ""))[:2000])
+
+    def _on_open_conversation(self, data: dict[str, Any]) -> dict[str, Any]:
+        return self._session.open_conversation(str(data.get("id", ""))[:64])
+
+    def _on_delete_conversation(self, data: dict[str, Any]) -> dict[str, Any]:
+        return self._session.delete_conversation(str(data.get("id", ""))[:64])
 
     def _on_source(self, data: dict[str, Any]) -> dict[str, Any]:
         ref = data.get("ref")

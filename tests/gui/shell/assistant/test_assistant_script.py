@@ -28,10 +28,14 @@ make(main, "h1", {id: "as-title"});
 const share = make(main, "input", {id: "as-share"});
 const cards = make(main, "input", {id: "as-cards"});
 const guideButton = make(main, "button", {id: "as-guide"});
-const clear = make(main, "button", {id: "as-clear"});
 const modelsButton = make(main, "button", {id: "as-models", "aria-expanded": "false"});
+const convButton = make(main, "button", {id: "as-convs", "aria-expanded": "false"});
+const newButton = make(main, "button", {id: "as-new"});
 const modelBox = make(main, "div", {id: "as-model-box"});
 modelBox.hidden = true;
+const convBox = make(main, "div", {id: "as-conv-box"});
+convBox.hidden = true;
+const convList = make(convBox, "ul", {id: "as-conv-list"});
 const thread = make(main, "div", {id: "as-thread"});
 const intro = make(thread, "div", {id: "as-intro"});
 const suggestions = make(intro, "div", {id: "as-suggestions"});
@@ -80,6 +84,7 @@ const ANSWER = {kind: "answer", html: "<p>Pause it.</p>", message: "", notes: []
 
 def _state(**overrides) -> dict:
     state = {
+        "conversation": "c0ffee00",
         "thread": [],
         "pending": None,
         "share": True,
@@ -552,6 +557,8 @@ class TestTheReaderSurvivesALanguageSwitch:
         )
 
         assert place == {
+            "conversation": "c0ffee00",
+            "conversations": False,
             "reader": [
                 {
                     "ref": {
@@ -571,7 +578,7 @@ class TestTheReaderSurvivesALanguageSwitch:
                     "tab": 0,
                     "scroll": 30,
                 },
-            ]
+            ],
         }
         assert asked == [
             ["source", "auto-flip/README.md"],
@@ -589,7 +596,11 @@ class TestTheReaderSurvivesALanguageSwitch:
             "out.push(reader.hidden); out.push(calls.length);",
         )
 
-        assert place == {"reader": []}
+        assert place == {
+            "reader": [],
+            "conversation": "c0ffee00",
+            "conversations": False,
+        }
         assert hidden is True and asked == 0
 
     def test_a_page_that_cannot_be_asked_for_again_is_left_out(self, run_in_page):
@@ -717,17 +728,6 @@ class TestTheOtherControls:
 
         assert sent["data"] == {"text": "What does Auto Flip do?"}
 
-    def test_clear_empties_the_thread(self, run_in_page):
-        sent, left, intro_hidden = _run(
-            run_in_page,
-            _ask(),
-            "window.omniaAssistant.final({request: 1, reply: ANSWER});"
-            "fire(clear, 'click'); out.push(ops()); out.push(turns().length);"
-            "out.push(intro.hidden);",
-        )
-
-        assert sent[-1] == "clear" and left == 0 and intro_hidden is False
-
     def test_the_share_switch_sends_its_choice_and_greys_read_my_cards(
         self, run_in_page
     ):
@@ -846,6 +846,142 @@ class TestTheOtherControls:
         )
 
         assert pressed == "true" and box == "what does auto flip do" and status == ""
+
+
+class TestConversations:
+    """New conversation, the list of saved ones, opening and deleting one."""
+
+    #: Python's answers to the conversation ops.
+    _SAVED = (
+        "replies['conversations'] = {conversations: ["
+        " {id: 'c0ffee00', title: 'How do I pause Auto Flip?', when: '2026-12-08 10:00'},"
+        " {id: 'beef0001', title: 'What is Overdue Guard?', when: '2026-12-07 09:00'}]};"
+        "replies['open-conversation'] = {conversation: 'beef0001', footer: 'openai · gpt',"
+        " thread: [{question: 'What is Overdue Guard?', reply: ANSWER},"
+        "          {question: 'And late cards?', reply: ANSWER}]};"
+        "replies['new-conversation'] = {conversation: 'aaaa0002'};"
+    )
+
+    def test_new_conversation_empties_the_thread_and_tells_python(self, run_in_page):
+        sent, left, intro_hidden = _run(
+            run_in_page,
+            self._SAVED,
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: ANSWER});"
+            "fire(newButton, 'click'); out.push(ops()); out.push(turns().length);"
+            "out.push(intro.hidden);",
+        )
+
+        assert sent[-1] == "new-conversation" and left == 0 and intro_hidden is False
+
+    def test_the_list_shows_each_saved_one_the_open_one_marked(self, run_in_page):
+        hidden, expanded, rows, current = _run(
+            run_in_page,
+            self._SAVED,
+            "fire(convButton, 'click'); out.push(convBox.hidden);"
+            "out.push(convButton.getAttribute('aria-expanded'));"
+            "out.push(convList.querySelectorAll('.as-conv').map(function (r) {"
+            "  return [r.querySelector('.as-conv-title').textContent,"
+            "          r.querySelector('.as-conv-when').textContent]; }));"
+            "out.push(convList.querySelectorAll('.as-conv').map(function (r) {"
+            "  return r.getAttribute('aria-current'); }));",
+        )
+
+        assert hidden is False and expanded == "true"
+        assert rows == [
+            ["How do I pause Auto Flip?", "2026-12-08 10:00"],
+            ["What is Overdue Guard?", "2026-12-07 09:00"],
+        ]
+        assert current == ["true", None]
+
+    def test_none_saved_says_so(self, run_in_page):
+        (empty,) = _run(
+            run_in_page,
+            "replies['conversations'] = {conversations: []};"
+            "fire(convButton, 'click');"
+            "out.push(convList.querySelector('.as-conv-empty').textContent);",
+        )
+
+        assert empty == "No saved conversations yet."
+
+    def test_opening_one_draws_its_thread_to_continue(self, run_in_page):
+        sent, asked, hidden, footer = _run(
+            run_in_page,
+            self._SAVED,
+            "fire(convButton, 'click');"
+            "fire(convList.querySelectorAll('.as-conv-open')[1], 'click');"
+            "out.push(calls[calls.length - 1]);"
+            "out.push(turns().map(function (t) {"
+            "  return t.querySelector('.as-q').textContent; }));"
+            "out.push(convBox.hidden); out.push(foot.textContent);",
+        )
+
+        assert sent["op"] == "open-conversation" and sent["data"] == {"id": "beef0001"}
+        assert asked == ["What is Overdue Guard?", "And late cards?"]
+        assert hidden is True and footer == "openai · gpt"
+
+    def test_deleting_the_open_one_empties_the_thread(self, run_in_page):
+        sent, left, rows = _run(
+            run_in_page,
+            self._SAVED,
+            "replies['delete-conversation'] = {conversations: [{id: 'beef0001',"
+            " title: 'What is Overdue Guard?', when: 'x'}], conversation: 'aaaa0002',"
+            " cleared: true};",
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: ANSWER});"
+            "fire(convButton, 'click');"
+            "fire(convList.querySelectorAll('.as-conv-delete')[0], 'click');"
+            "out.push(calls[calls.length - 1]); out.push(turns().length);"
+            "out.push(convList.querySelectorAll('.as-conv').length);",
+        )
+
+        assert sent["op"] == "delete-conversation" and sent["data"] == {
+            "id": "c0ffee00"
+        }
+        assert left == 0 and rows == 1
+
+
+class TestTheConversationSurvivesALanguageSwitch:
+    """The page drawn anew in the other language opens the conversation it had, and the list
+    when it was open (the session keeps the open one too: this is the place's half)."""
+
+    def test_the_place_names_the_open_conversation_and_the_list(self, run_in_page):
+        (place,) = _run(
+            run_in_page,
+            TestConversations._SAVED,
+            "fire(convButton, 'click');"
+            "fire(convList.querySelectorAll('.as-conv-open')[1], 'click');"
+            "fire(convButton, 'click'); out.push(window.omniaPlace());",
+        )
+
+        assert place == {
+            "reader": [],
+            "conversation": "beef0001",
+            "conversations": True,
+        }
+
+    def test_a_page_drawn_on_another_conversation_opens_the_one_it_had(
+        self, run_in_page
+    ):
+        asked, hidden = _run(
+            run_in_page,
+            TestConversations._SAVED,
+            "window.omniaRestorePlace({reader: [], conversation: 'beef0001',"
+            " conversations: true});"
+            "out.push(ops()); out.push(convBox.hidden);",
+        )
+
+        assert asked == ["open-conversation", "conversations"]
+        assert hidden is False
+
+    def test_a_page_drawn_on_the_same_conversation_asks_for_nothing(self, run_in_page):
+        (asked,) = _run(
+            run_in_page,
+            "window.omniaRestorePlace({reader: [], conversation: 'c0ffee00',"
+            " conversations: false}); out.push(ops());",
+        )
+
+        assert asked == []
 
 
 class TestAPageDrawnAgain:

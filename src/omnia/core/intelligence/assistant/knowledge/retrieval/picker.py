@@ -15,9 +15,6 @@ sections offered under "the guides don't say" want. An answer wants more (ADR-06
   Grading Status's guide, and a question naming three graders never names it.
 * **Then the rest, a named topic's strong pieces first**: a piece of a named topic that scores at
   least :attr:`PassagePicker.STRONG` of the pool's best, then everything else by score.
-* **A follow-up leans on its thread**: the thread's words (:attr:`Pool.context`) count at
-  :attr:`PassagePicker.CONTEXT_WEIGHT` of the question's own, and the thread's topics' pieces
-  rank before the rest (:attr:`Pool.on_topic`).
 * **In the answer's language**: a piece is shown in the language the answer is asked in when
   its page has it, so a Vietnamese answer is written from (and checked against) Vietnamese.
 * **Per pool, with its own quota**: guides, Omnia's code, the learner's card templates and notes
@@ -53,10 +50,6 @@ class Pool:
         links: Follow the links of its reserved pieces to other guides (guides only).
         query: What this pool is searched for, when not the question itself (the code is
             searched with the code's words added).
-        context: A follow-up's thread (its last questions, what their answers cited): its
-            words count at :attr:`PassagePicker.CONTEXT_WEIGHT` of the question's.
-        on_topic: Every piece of a ``named`` topic ranks before the rest, whatever it scores
-            (a follow-up stays on its thread's topics).
     """
 
     retriever: LexicalRetriever
@@ -64,8 +57,6 @@ class Pool:
     named: tuple[str, ...] = ()
     links: bool = False
     query: Optional[str] = None
-    context: str = ""
-    on_topic: bool = False
 
 
 class PassagePicker:
@@ -74,9 +65,6 @@ class PassagePicker:
     #: A named topic's piece scoring at least this share of its pool's best ranks before the
     #: rest of the pool.
     STRONG: ClassVar[float] = 0.75
-    #: What a word of a follow-up's thread weighs against a word of the question itself: the
-    #: thread steers the search, the question decides it.
-    CONTEXT_WEIGHT: ClassVar[float] = 0.5
 
     def pick(self, query: str, pools: Sequence[Pool], *, language: str) -> list[Hit]:
         """The passages for ``query``: every pool's reserved ones, then every pool's fill."""
@@ -92,9 +80,7 @@ class PassagePicker:
         if pool.k <= 0:
             return [], []
         best: dict[tuple[str, str, int, int], Hit] = {}
-        for hit in pool.retriever.scored(
-            query, context=pool.context, weight=self.CONTEXT_WEIGHT
-        ):
+        for hit in pool.retriever.scored(query):
             best.setdefault(hit.passage.chunk, hit)
         pieces = list(best.values())
         reserved = self._reserve(pieces, pool.named, pool.k, [])
@@ -103,7 +89,7 @@ class PassagePicker:
         top = pieces[0].score if pieces else 0.0
         rest = [hit for hit in pieces if hit not in reserved]
         # A stable sort: within each group the pool's ranking stands.
-        rest.sort(key=lambda hit: not self._first(hit, pool, top))
+        rest.sort(key=lambda hit: not self._strong(hit, pool.named, top))
         return reserved, rest[: pool.k - len(reserved)]
 
     @staticmethod
@@ -122,11 +108,8 @@ class PassagePicker:
                 reserved.append(hit)
         return reserved
 
-    def _first(self, hit: Hit, pool: Pool, top: float) -> bool:
-        """Whether ``hit`` ranks before the rest: a named topic's piece that is strong, or
-        any of its pieces in a pool kept on its topics."""
-        on = any(_owns(key, hit) for key in pool.named)
-        return on and (pool.on_topic or hit.score >= self.STRONG * top)
+    def _strong(self, hit: Hit, named: Sequence[str], top: float) -> bool:
+        return hit.score >= self.STRONG * top and any(_owns(key, hit) for key in named)
 
     @staticmethod
     def _in(language: str, hit: Hit, pool: Pool) -> Hit:

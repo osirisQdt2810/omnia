@@ -17,9 +17,13 @@ The flow (ADR-047, ADR-070):
    with no letters keeps the interface's.
 4. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-infer stopped
    by the learner, is a ``Final`` too, with the sections retrieval found.
-5. A provider that can call tools answers as an agent (:class:`~.answering.agentic.AgentTurn`); any
+5. After earlier turns, the same model rewrites the question as a standalone search query
+   (:class:`~.answering.query_rewriter.QueryRewriter`, one short call): retrieval searches for
+   it; the question is still what is answered. A first question is searched as it is.
+6. A provider that can call tools answers as an agent (:class:`~.answering.agentic.AgentTurn`); any
    other, or one that refused tools this session, in one call
-   (:class:`~.answering.one_call.WorkflowTurn`). Both audit the answer before it is the answer.
+   (:class:`~.answering.one_call.WorkflowTurn`). Both send the conversation's earlier turns as
+   chat messages and audit the answer before it is the answer.
 
 Logs record verdicts, scores, passage ids, tool names, lengths and token counts — never a
 question, an answer, a tool's argument, the setup text, the collection facts or a key.
@@ -43,6 +47,7 @@ from omnia.core.intelligence.assistant.answering.prompting import (
     SetupSnapshot,
     Turn,
 )
+from omnia.core.intelligence.assistant.answering.query_rewriter import QueryRewriter
 from omnia.core.intelligence.assistant.answering.small_talk import SmallTalk
 from omnia.core.intelligence.assistant.answering.turn import SUGGESTIONS, TurnRequest
 from omnia.core.intelligence.assistant.collection import CollectionContext
@@ -149,6 +154,7 @@ class AssistantService:
         self._manual = manual or AnkiManualLinks(knowledge.tokenizer)
         self._canary = canary or f"omnia-{secrets.token_hex(6)}"
         self._grounding = Grounding(knowledge, facts, prompts, topics=topics)
+        self._rewriter = QueryRewriter(parser)
         shared: dict[str, Any] = {
             "knowledge": knowledge,
             "grounding": self._grounding,
@@ -267,13 +273,13 @@ class AssistantService:
 
         Args:
             question: What the learner asked.
-            history: The thread's last in-scope turns, oldest first.
+            history: The conversation's earlier in-scope turns, oldest first.
             setup: The learner's setup, or None when they do not share it.
             live_facts: The live facts, or None when the setup is not shared.
             collection: The learner's collection, or None when they do not share it.
             language: The interface language: the answer's when the question has no letters
                 to tell its own by.
-            previous: The last in-scope question, for a short follow-up.
+            previous: The last in-scope question, for the scope guard's short follow-up.
             stop: True once the learner pressed Stop (checked between pieces).
         """
         try:
@@ -343,18 +349,6 @@ class AssistantService:
                 )
             )
             return
-        request = TurnRequest(
-            text=text,
-            verdict=verdict,
-            pick=pick,
-            redacted=redacted,
-            history=history,
-            setup=setup,
-            live_facts=live_facts,
-            collection=collection,
-            language=answer_language,
-            stop=stop,
-        )
         try:
             llm = self._llm(pick)
         except ProviderError as exc:
@@ -370,6 +364,19 @@ class AssistantService:
                 )
             )
             return
+        request = TurnRequest(
+            text=text,
+            verdict=verdict,
+            pick=pick,
+            redacted=redacted,
+            history=history,
+            setup=setup,
+            live_facts=live_facts,
+            collection=collection,
+            language=answer_language,
+            stop=stop,
+            query=self._rewriter.rewrite(text, history, llm),
+        )
         agent = self._agent
         if (
             agent is not None

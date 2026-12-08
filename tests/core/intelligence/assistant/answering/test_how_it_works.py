@@ -16,9 +16,11 @@ survives the audit; and that a question neither the guides nor the code answer i
 **A follow-up.** The learner then asked about one step of that answer ("the step 'So sánh toàn
 bộ: …' — what is it for, is it shown, is its output in [0,1]?") without naming Voice Answer.
 Read alone, its words found Memory Stages' templates and the AI settings; the answer cited them
-and the audit dropped most of it. Here the same thread is replayed: the follow-up's pack and
-searches must stay on Voice Answer, carry the code the last answer cited, and the answer must cite
-``semantic.py``; and a new topic after it must not be pulled back to Voice Answer.
+and the audit dropped most of it. Here the same conversation is replayed the way chat systems
+carry one: the scripted model is sent the first turn as messages, rewrites the follow-up as a
+standalone search query that names Voice Answer, and retrieval searches for that — the pack is
+Voice Answer's, carries the code the last answer cited, and the answer cites ``semantic.py``. A
+new topic after it, rewritten as itself, is not pulled back to Voice Answer.
 """
 
 from __future__ import annotations
@@ -37,11 +39,8 @@ from omnia.core.intelligence.assistant import (
     ModelPick,
     ReplyKind,
 )
-from omnia.core.intelligence.assistant.answering.prompting import (
-    ContextBudget,
-    Conversation,
-    Turn,
-)
+from omnia.core.intelligence.assistant.answering.prompting import ContextBudget, Turn
+from omnia.core.intelligence.assistant.conversation_record import ConversationRecord
 from omnia.core.intelligence.providers.llm.base import StreamChunk
 from omnia.core.intelligence.providers.llm.chat import (
     ChatMessage,
@@ -126,10 +125,14 @@ _STEP = (
     "Bước 'So sánh toàn bộ: …' dùng để làm gì? Có hiển thị gì trên UI không? Output của "
     "nó là một số trong khoảng [0,1] phải không?"
 )
-#: The live model's search for it (the step's own words), then the code, naming no feature.
+#: The standalone search query a model shown the conversation rewrites it as.
+_STEP_QUERY = (
+    "Voice Answer 'So sánh toàn bộ' whole-answer meaning similarity step: shown?"
+)
+#: Its searches: the model reads the conversation, so it names the feature.
 _STEP_PLAN = (
-    (("search_guides", {"query": "So sánh toàn bộ"}),),
-    (("search_code", {"query": "whole spoken answer similarity shown"}),),
+    (("search_guides", {"query": "Voice Answer whole answer comparison"}),),
+    (("search_code", {"query": "Voice Answer whole spoken answer similarity shown"}),),
 )
 _STEP_CLAIMS = (
     (
@@ -159,6 +162,7 @@ class _ReasoningAgent:
         plan: Per round, the calls to make: ``(tool name, arguments)``.
         claims: ``(evidence, claim)``: the claim is made, citing the first code source whose
             text holds the evidence, only when one does; none made is ``NO_ANSWER``.
+        query: What it rewrites a follow-up as, when asked to (``""``: it is never asked).
     """
 
     supports_tools = True
@@ -169,11 +173,14 @@ class _ReasoningAgent:
         self,
         plan: Sequence[Sequence[tuple[str, Mapping[str, Any]]]],
         claims: Sequence[tuple[str, str]],
+        query: str = "",
     ) -> None:
         self._plan = [list(calls) for calls in plan]
         self._claims = claims
+        self._query = query
         self.asked: list[list[ChatMessage]] = []
         self.budgets: list[Optional[int]] = []
+        self.rewrites: list[list[ChatMessage]] = []
 
     def stream_chat_with_tools(
         self,
@@ -183,6 +190,11 @@ class _ReasoningAgent:
         temperature: Optional[float] = None,
         max_tokens: Optional[int] = None,
     ) -> Iterator[Any]:
+        if messages[0].content.startswith("You rewrite"):
+            self.rewrites.append(list(messages))
+            yield StreamChunk(text=self._query)
+            yield ChatTurn(self._query, (), {"in": 0, "out": 0})
+            return
         self.asked.append(list(messages))
         self.budgets.append(max_tokens)
         offered = {spec.name for spec in tools}
@@ -237,16 +249,12 @@ def _ask(question: str, model: _ReasoningAgent, history: Sequence[Turn] = ()):
 
 @lru_cache(maxsize=1)
 def _after_flow() -> tuple[Turn, ...]:
-    """The thread once the first question is answered, kept as the pane keeps it."""
+    """The conversation once the first question is answered, kept as the pane keeps it."""
     reply = _ask(_FLOW, _ReasoningAgent(_FLOW_SEMANTIC_PLAN, _FLOW_SEMANTIC_CLAIMS))
-    thread = Conversation()
-    thread.add(
-        _FLOW,
-        reply.markdown,
-        in_scope=reply.kind is ReplyKind.ANSWER,
-        sources=[c.passage for c in reply.citations if c.passage],
-    )
-    return thread.history(2)
+    assert reply.kind is ReplyKind.ANSWER, reply
+    record = ConversationRecord.new(0.0)
+    record.add(_FLOW, reply, 1.0)
+    return record.history()
 
 
 #: A source block's id, kind and title, as the model reads it.
@@ -254,15 +262,17 @@ _SOURCE = re.compile(r'<source id="(S\d+)" kind="(\w+)" title="([^"]*)"')
 
 
 def _pack(model: _ReasoningAgent) -> list[tuple[str, str, str]]:
-    """The sources the first request carried (the pack)."""
-    return _SOURCE.findall(model.asked[0][1].content)
+    """The sources the first request carried (the pack, the last message)."""
+    return _SOURCE.findall(model.asked[0][-1].content)
 
 
-def _grounded(question: str, history: Sequence[Turn]) -> Grounded:
-    """What the agent's pack for ``question`` is grounded in, after ``history``."""
+def _grounded(question: str, history: Sequence[Turn], query: str = "") -> Grounded:
+    """What the agent's pack for ``question`` is grounded in, after ``history``, searched
+    with ``query`` (the question itself by default)."""
     service, _hub = _service()
     return service.grounding.ground(
         question,
+        query=query,
         verdict=service.guard.check(question),
         history=history,
         setup=None,
@@ -332,11 +342,42 @@ class TestAFollowUpThatNamesNoFeature:
         assert any(key in _ELSEWHERE for key in owners)
         assert "voice-answer" not in owners
 
-    def test_with_its_thread_its_pack_is_voice_answer_s(self):
-        grounded = _grounded(_STEP, _after_flow())
+    def test_the_model_reads_the_first_turn_as_messages_verbatim(self):
+        model = _ReasoningAgent(_STEP_PLAN, _STEP_CLAIMS, _STEP_QUERY)
+        history = _after_flow()
+
+        _ask(_STEP, model, history)
+
+        system, question, answer, *rest = model.asked[0]
+        assert (system.role, question.role, answer.role) == (
+            "system",
+            "user",
+            "assistant",
+        )
+        assert question.content == _FLOW
+        assert "So sánh toàn bộ" in answer.content
+        assert not re.search(
+            r"\[S\d+\]", answer.content
+        )  # its markers named its sources
+        assert [m.role for m in rest] == ["user"] and "<question>" in rest[0].content
+
+    def test_it_is_rewritten_with_the_conversation_and_the_rewrite_is_searched(self):
+        model = _ReasoningAgent(_STEP_PLAN, _STEP_CLAIMS, _STEP_QUERY)
+
+        _ask(_STEP, model, _after_flow())
+
+        [rewrite] = model.rewrites
+        assert _FLOW in rewrite[-1].content and _STEP in rewrite[-1].content
+        titles = [title for _i, _kind, title in _pack(model)]
+        assert titles and all(
+            title.startswith("Voice Answer") or "voice_answer" in title
+            for title in titles
+        ), titles
+
+    def test_with_its_rewrite_its_pack_is_voice_answer_s(self):
+        grounded = _grounded(_STEP, _after_flow(), _STEP_QUERY)
 
         owners = _owners(grounded)
-        assert grounded.focus.follows
         assert "voice-answer" in owners
         assert not any(key in _ELSEWHERE for key in owners), owners
         assert all(
@@ -345,29 +386,24 @@ class TestAFollowUpThatNamesNoFeature:
         ), owners
 
     def test_its_pack_carries_the_code_the_last_answer_cited(self):
-        grounded = _grounded(_STEP, _after_flow())
+        grounded = _grounded(_STEP, _after_flow(), _STEP_QUERY)
 
         paths = [slot.passage.ref.path for slot in grounded.prompt.sources]
         assert "plugins/reviewing/voice_answer/matching/semantic.py" in paths
-        assert "So sánh toàn bộ" in grounded.prompt.parts.joined()  # in the history
+        assert any("So sánh toàn bộ" in m.content for m in grounded.prompt.history)
 
-    def test_its_searches_stay_on_voice_answer_and_name_what_the_pack_holds(self):
-        model = _ReasoningAgent(_STEP_PLAN, _STEP_CLAIMS)
+    def test_its_searches_name_what_the_pack_holds(self):
+        model = _ReasoningAgent(_STEP_PLAN, _STEP_CLAIMS, _STEP_QUERY)
 
         _ask(_STEP, model, _after_flow())
 
-        guides, code = (m.content for m in model.asked[-1] if m.role == "tool")
-        assert all(
-            title.startswith("Voice Answer")
-            for _i, _k, title in _SOURCE.findall(guides)
-        ), guides
+        code = [m.content for m in model.asked[-1] if m.role == "tool"][-1]
         assert "(in the SOURCES above)" in code  # semantic.py, carried, is not resent
-        assert all(
-            "voice_answer" in title for _i, _k, title in _SOURCE.findall(code)
-        ), code
 
     def test_it_is_answered_from_semantic_py(self):
-        reply = _ask(_STEP, _ReasoningAgent(_STEP_PLAN, _STEP_CLAIMS), _after_flow())
+        model = _ReasoningAgent(_STEP_PLAN, _STEP_CLAIMS, _STEP_QUERY)
+
+        reply = _ask(_STEP, model, _after_flow())
 
         assert reply.kind is ReplyKind.ANSWER, reply
         assert not reply.trimmed, reply.markdown
@@ -375,21 +411,33 @@ class TestAFollowUpThatNamesNoFeature:
         assert "plugins/reviewing/voice_answer/matching/semantic.py" in cited
         assert not any(path.startswith(_ELSEWHERE) for path in cited), cited
 
+    def test_a_first_question_is_not_rewritten(self):
+        model = _ReasoningAgent(_FLOW_PLAN, _FLOW_CLAIMS, "never asked")
+
+        _ask(_FLOW, model)
+
+        assert model.rewrites == []
+
 
 class TestANewTopicAfterIt:
     @pytest.mark.parametrize(
-        ("question", "owner"),
+        ("question", "query", "owner"),
         [
-            # Names a feature the thread was not about: it wins.
-            ("Overdue Guard xử lý thẻ quá hạn như thế nào?", "overdue-guard"),
-            # Names none, and neither points back nor shares the thread's words.
-            ("Làm sao để đồng bộ Omnia giữa hai máy tính?", "sync"),
+            (
+                "Overdue Guard xử lý thẻ quá hạn như thế nào?",
+                "How Overdue Guard handles overdue cards",
+                "overdue-guard",
+            ),
+            (
+                "Làm sao để đồng bộ Omnia giữa hai máy tính?",
+                "Sync Omnia settings between two computers",
+                "sync",
+            ),
         ],
     )
-    def test_it_is_not_pulled_back_to_voice_answer(self, question, owner):
-        grounded = _grounded(question, _after_flow())
+    def test_it_is_not_pulled_back_to_voice_answer(self, question, query, owner):
+        grounded = _grounded(question, _after_flow(), query)
 
         owners = _owners(grounded)
-        assert not grounded.focus.follows and not grounded.focus.carried
         assert owners and owners[0] == owner, owners
         assert not any("voice" in key for key in owners), owners

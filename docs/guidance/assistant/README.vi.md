@@ -54,9 +54,21 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 - **Model** chọn model văn bản trả lời, và bộ nhận dạng giọng nói mà micro dùng.
 - Nếu chưa chọn, nó dùng omnia-infer trên máy này ([endpoint](../glossary/README.vi.md#endpoint) bạn đã thêm cho nó trong **🔑 Key**) khi nó có model văn bản và không bị dừng;
   nếu không thì dùng model văn bản [Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia).
-- Câu hỏi tiếp giữ chủ đề của cuộc trò chuyện: câu không gọi tên tính năng nào ("bước đó dùng để làm
-  gì?", "còn ở chế độ Auto?") được trả lời về điều các câu trước đã hỏi, và nguồn của câu trả lời trước
-  được đọc lại. Gọi tên tính năng khác để đổi chủ đề; **Xóa cuộc trò chuyện** để bắt đầu lại.
+
+### Các cuộc hội thoại
+
+1. **Hỏi tiếp.** Hỏi "bước đó dùng để làm gì?" hay "còn ở chế độ Auto?" mà không cần gọi lại tên
+   tính năng: Trợ lý đọc cả cuộc hội thoại, nên nó hiểu bạn đang nói về gì.
+2. **Bắt đầu cuộc mới.** **Cuộc hội thoại mới** làm trống trang cho một chủ đề mới. Cuộc đang dở vẫn
+   được giữ.
+3. **Quay lại một cuộc cũ.** **Các cuộc hội thoại** liệt kê những cuộc đã giữ, mới nhất trước, mỗi
+   cuộc theo câu hỏi đầu tiên và ngày. Bấm vào một cuộc để đọc lại và hỏi tiếp; **×** để xóa nó.
+
+- Các cuộc hội thoại được lưu **chỉ trên máy tính này**, trong thư mục riêng của Omnia. Chúng không được
+  đồng bộ sang các máy tính khác của bạn.
+- Giữ 50 cuộc mới nhất; các cuộc cũ hơn bị xóa.
+- Một cuộc hội thoại giữ cả những gì Trợ lý đã đọc từ note của bạn cho nó. Xóa cuộc đó để bỏ đi.
+- Đổi ngôn ngữ của Omnia giữa tiếng Anh và tiếng Việt vẫn giữ cuộc hội thoại đang mở.
 
 ### Hỏi bằng giọng nói
 
@@ -81,7 +93,9 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 - **Không bao giờ gửi:** file media, lịch sử ôn ngoài các con số tổng, key, địa chỉ [endpoint](../glossary/README.vi.md#endpoint).
 - **Tên deck đọc như một mệnh lệnh** thì không được gửi: nó hiện là
   *[withheld: reads like an instruction]*.
-- **Cuộc trò chuyện chỉ còn khi cửa sổ Omnia đang mở.** Đóng cửa sổ là quên hết.
+- **Mỗi cửa sổ Omnia mở ra với một cuộc hội thoại mới.** Các cuộc trước nằm trong **Các cuộc hội thoại**.
+- **Cuộc hội thoại dài được đọc từ phần mới nhất.** Khi nó không còn vừa với model, các câu hỏi cũ nhất
+  bị bỏ ra. Hãy bắt đầu **Cuộc hội thoại mới** cho một chủ đề mới.
 
 ## Khi có gì đó không đúng
 
@@ -100,9 +114,11 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 | Câu trả lời đầu từ omnia-infer bị chậm | Nó nạp model ở câu hỏi đầu tiên. Các câu sau nhanh hơn. |
 | Micro không mở được | Cho Anki dùng micro trong phần quyền riêng tư của hệ thống. |
 | Câu hỏi nói ra bị chép sai | Nói gần micro hơn, và sửa chữ trước khi gửi. |
+| Câu hỏi tiếp được trả lời về chuyện khác | Gọi tên tính năng trong câu hỏi, hoặc bắt đầu **Cuộc hội thoại mới** cho chủ đề mới. |
 
 ## Ở đâu
 
 - *Tools → Omnia* → nút bong bóng hội thoại cạnh Sync.
 - Model của nó: **Model**, ở đầu trang Trợ lý.
+- Các cuộc hội thoại của bạn: **Các cuộc hội thoại** và **Cuộc hội thoại mới**, ở đầu trang Trợ lý.
 - Dữ liệu của bạn: **Dùng bộ sưu tập của tôi**, **Cho Trợ lý đọc thẻ của tôi**.
