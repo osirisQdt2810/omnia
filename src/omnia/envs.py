@@ -1,4 +1,4 @@
-"""Project-wide, environment-overridable knobs (vLLM/vio-ai-style lazy env access).
+"""Project-wide, environment-overridable knobs (vLLM-style lazy env access).
 
 Read a knob as ``envs.NAME`` (e.g. ``envs.OMNIA_LLM_TEMPERATURE``). Each read pulls the
 *current* environment value — so tests can ``monkeypatch.setenv`` at runtime — and falls back

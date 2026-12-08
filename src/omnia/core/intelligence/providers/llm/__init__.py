@@ -6,12 +6,12 @@ data. Pure module — no Anki imports; never imports ``omnia.core.intelligence.p
 
 Modules:
 
-- ``base``: LLM provider interface (adapted from vio-ai's ``LLMProvider``).
+- ``base``: LLM provider interface.
 - ``chat``: Chat with tools: the messages, the tools a model may call, the turn it answers with
   (ADR-070).
 - ``context_window``: :class:`ContextWindow`, how many tokens one request to a model may hold.
 - ``gemini``: Google Gemini, a package: the AI Studio provider (``api``), the Vertex AI one
-  (``vertex``, the provider vio-ai uses in production) and their tool wire.
+  (``vertex``) and their tool wire.
 - ``openai_compatible``: OpenAI-compatible LLM provider (OpenAI, OpenRouter, or any compatible
   endpoint), a package: the provider, its stream decoder and its tool wire.
 - ``registry``: The LLM binding of the generic provider registry.

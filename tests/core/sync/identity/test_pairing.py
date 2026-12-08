@@ -38,11 +38,11 @@ def _digits(code: str) -> str:
 class TestTheIdIsANumberAPersonCanType:
     def test_an_ordinary_machine_gets_eleven_digits(self):
         # The whole point of the redesign: ten digits of address, one to catch a typo.
-        assert len(_digits(format_machine_id("100.126.254.35"))) == ID_DIGITS
+        assert len(_digits(format_machine_id("100.64.0.10"))) == ID_DIGITS
 
     def test_it_round_trips(self):
-        assert parse_machine_id(format_machine_id("192.168.0.101")) == (
-            "192.168.0.101",
+        assert parse_machine_id(format_machine_id("192.0.2.40")) == (
+            "192.0.2.40",
             DEFAULT_PORT,
         )
 
@@ -55,15 +55,15 @@ class TestTheIdIsANumberAPersonCanType:
         assert len(_digits(code)) > ID_DIGITS
 
     def test_a_v6_address_round_trips_too(self):
-        address = "fd7a:115c:a1e0::4839:fe24"
+        address = "fd7a:115c:a1e0::1"
 
         assert parse_machine_id(format_machine_id(address)) == (address, DEFAULT_PORT)
 
     def test_it_is_grouped_for_reading_aloud(self):
-        assert " " in format_machine_id("100.126.254.35")
+        assert " " in format_machine_id("100.64.0.10")
 
     def test_how_it_arrives_does_not_matter(self):
-        code = format_machine_id("100.126.254.35")
+        code = format_machine_id("100.64.0.10")
         expected = parse_machine_id(code)
 
         for mangled in (
@@ -142,7 +142,7 @@ class TestAMistypedIdSaysSo:
         assert not missed, f"{len(missed)} swapped pairs read as a valid ID"
 
     def test_the_message_says_it_was_mistyped_rather_than_something_vaguer(self):
-        code = _digits(format_machine_id("100.126.254.35"))
+        code = _digits(format_machine_id("100.64.0.10"))
         typo = code[:-1] + str((int(code[-1]) + 1) % 10)
 
         with pytest.raises(PairingError, match="mistyped"):

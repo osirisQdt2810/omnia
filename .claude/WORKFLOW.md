@@ -166,6 +166,10 @@ Skip the flow for small tasks (<~20 lines) or obvious fixes — do them directly
 `.pre-commit-config.yaml` runs on **staged files only**:
 - trailing-whitespace, check-yaml, check-json, check-added-large-files (>5MB)
 - isort (profile=black) → Black → Ruff (`--fix`)
+- private-denylist (local): blocks a commit whose added lines or message hold a word from the
+  git-ignored `archive/private-denylist.txt` (absent elsewhere, so it passes there). It reads the
+  message at the commit-msg stage, which `pre-commit install` sets up from the config's
+  `default_install_hook_types`; re-run `pre-commit install` once on an existing clone.
 
 mypy is intentionally **not** a commit gate yet (the package is not fully typed for
 `strict`); run it manually / in CI as typing is filled in.

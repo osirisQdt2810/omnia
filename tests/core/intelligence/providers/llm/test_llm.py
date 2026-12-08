@@ -175,7 +175,7 @@ class TestGeminiImageGeneration:
         _method, url, body, _headers = http.calls[-1]
         # The request targeted the configured IMAGE model, not the text model.
         assert "gemini-2.5-flash-image:generateContent" in url
-        # And it asked for the IMAGE modality (vio-ai's wire shape) — without this the model
+        # And it asked for the IMAGE modality (Gemini's wire shape) — without this the model
         # returns text only and emits no picture.
         assert body["generationConfig"]["responseModalities"] == ["TEXT", "IMAGE"]
         # The prompt rides the same user-part envelope as a text request.
