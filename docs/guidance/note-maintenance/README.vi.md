@@ -10,7 +10,7 @@ kèm IPA của chính nó, và một bản không có IPA trong **SynonymsNoIPA*
 
 1. **Thêm note type.** Trên trang của Note Maintenance, gõ tên [note type](../glossary/README.vi.md#note-type) trong **Note type** rồi
    bấm **Thêm**.
-   ![Note Maintenance: note type đã thêm ở bên trái, các tác vụ của nó ở bên phải](images/01-note-type.vi.png)
+   ![Note Maintenance: note type đã thêm dưới Note type, các tác vụ của nó bên dưới](images/01-note-type.vi.png)
 2. **Chọn tác vụ và field của chúng.** Chọn **Định dạng lại từ đồng nghĩa** và đặt **[Field](../glossary/README.vi.md#field)** là
    Synonyms. Chọn **Bỏ IPA**: trong **Field cần bỏ IPA**, đọc Synonyms và ghi vào SynonymsNoIPA.
    Tác vụ chạy từ trên xuống; **▲** / **▼** đổi thứ tự. Mỗi thay đổi được lưu ngay khi bạn làm:

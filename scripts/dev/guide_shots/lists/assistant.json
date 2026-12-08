@@ -130,6 +130,79 @@
           }
         }
       ]
+    },
+    {
+      "id": "06-conversations",
+      "surface": "settings",
+      "pane": "omnia:assistant",
+      "steps": [
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#as-convs"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.querySelector('.as-conv, .as-conv-empty')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var t=setInterval(function(){var b=document.querySelector('.as-conv-delete');if(b){b.click();}else{clearInterval(t);}},250);})()"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.querySelector('.as-conv-empty')"
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#as-convs"
+        },
+        {
+          "do": "ask",
+          "question": {
+            "en": "Which features can change the grade of a card?",
+            "vi": "Những tính năng nào có thể đổi điểm của một thẻ?"
+          },
+          "reply": {
+            "en": "Typing Accuracy, Voice Answer, Memory Stages and Overdue Guard can each change the grade you press [S1].",
+            "vi": "Typing Accuracy, Voice Answer, Memory Stages và Overdue Guard đều có thể đổi điểm bạn bấm [S1]."
+          }
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#as-new"
+        },
+        {
+          "do": "ask",
+          "question": {
+            "en": "How do I copy my decks to another computer?",
+            "vi": "Làm sao chép deck sang máy tính khác?"
+          },
+          "reply": {
+            "en": "Open Sync on both computers. Switch sharing on where the decks are, then type its ID and Access code on the other one and press Check [S1].",
+            "vi": "Mở Sync trên cả hai máy. Bật chia sẻ ở máy có deck, rồi gõ ID và mã truy cập của nó trên máy kia và bấm Check [S1]."
+          }
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#as-convs"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.querySelectorAll('.as-conv').length === 2"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ]
     }
   ]
 }

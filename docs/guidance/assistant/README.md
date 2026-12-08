@@ -24,15 +24,15 @@ You ask how two features work together, then about one of your decks.
 
 1. **Open it.** *Tools → Omnia* → the speech-bubble button beside Sync, at the top of the sidebar.
 
-   ![The Assistant: its options and suggested questions](images/01-open.png)
+   ![The Assistant: its options, Conversations and New conversation, and suggested questions](images/01-open.png)
 
 2. **Ask.** Type a question, or press a suggested one. **Enter** sends; **Shift+Enter** starts a new line.
 
    ![A question typed in the Assistant's box](images/02-question.png)
 
-3. **Read the answer.** While the model writes, a dimmed draft shows. It is checked against its
-   sources, then the answer replaces it. Each part carries a numbered source. **Esc** (or **Stop**)
-   stops the answer.
+3. **Read the answer.** Three dots pulse until the model starts. While it writes, a dimmed draft
+   shows. It is checked against its sources, then the answer replaces it. Each part carries a
+   numbered source. **Esc** (or **Stop**) stops the answer.
 
    ![The answer: each part with its numbered source, the sources listed under it](images/03-answer.png)
 
@@ -62,7 +62,10 @@ You ask how two features work together, then about one of your decks.
 2. **Start a new one.** **New conversation** empties the page for a new topic. The one you were in
    is kept.
 3. **Go back to one.** **Conversations** lists the ones you kept, newest first, each by its first
-   question and date. Press one to read it and carry on where you left off; **×** deletes it.
+   question and date. The open one is highlighted. Press one to read it and carry on where you left
+   off; **×** deletes it.
+
+   ![Conversations open: two saved conversations, newest first, the open one highlighted](images/06-conversations.png)
 
 - Conversations are kept **on this computer only**, in Omnia's own folder. They are not synced to
   your other computers.
