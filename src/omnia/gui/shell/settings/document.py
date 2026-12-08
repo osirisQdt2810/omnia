@@ -122,8 +122,9 @@ def build_settings_html(
         open_sample: The sample nested under Samples in the sidebar (its pane id) when
             ``view`` is not a sample: the one last opened before the page was drawn again.
         place: Where the reader was in ``view`` when the language was switched, as the page
-            handed it over (``placeHere``, ``web/07-panel.js``): the tab, the scroll, and a
-            guide read there with its way back. The page opens there again; None: at the top.
+            handed it over (``placeHere``, ``web/07-panel.js``): the tab, the scroll, a guide
+            read there with its way back, and the place in the page the pane draws in its
+            frame (its inner tab). The page opens there again; None: at the top.
 
     Returns:
         A complete, self-contained HTML document string.

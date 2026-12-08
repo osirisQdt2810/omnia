@@ -237,3 +237,59 @@ class TestSwitchedOff:
         )
 
         assert state == {"again": True, "refresh": False}
+
+
+#: The page's two tabs and their panels, as ``web/page.html`` lays them out.
+_TABS = """
+["overview", "setup"].forEach(function (name, index) {
+  const tab = make(document.body, "button", {class: index ? "cv-tab" : "cv-tab cv-tab-on"});
+  tab.dataset.tab = name;
+  const panel = make(document.body, "section", {class: index ? "cv-panel cv-hidden" : "cv-panel"});
+  panel.dataset.panel = name;
+});
+function onScreen() {
+  return document.querySelectorAll(".cv-tab").filter(function (t) {
+    return t.classList.contains("cv-tab-on"); }).map(function (t) { return t.dataset.tab; })
+    .concat(document.querySelectorAll(".cv-panel").filter(function (p) {
+      return !p.classList.contains("cv-hidden"); }).map(function (p) { return p.dataset.panel; }));
+}
+"""
+
+
+def _run_with_tabs(run_in_page, settings: dict, *steps: str) -> list:
+    harness = _HARNESS % {"settings": json.dumps(settings)} + _TABS
+    script = with_i18n(
+        with_sender(
+            info_marker()[1] + "\n" + read_asset(html_module.__file__, "web", "page.js")
+        )
+    )
+    return run_in_page(harness, script, *steps)
+
+
+class TestTheTabSurvivesALanguageSwitch:
+    """The settings window hands the page drawn anew the tab it was on (gui/shell/settings)."""
+
+    def test_how_it_counts_is_said_and_put_back(self, run_in_page, settings):
+        (place,) = _run_with_tabs(
+            run_in_page,
+            settings,
+            "fire(document.querySelectorAll('.cv-tab')[1], 'click');"
+            "out.push(window.omniaPlace());",
+        )
+        (shown,) = _run_with_tabs(
+            run_in_page,
+            settings,
+            f"window.omniaRestorePlace({json.dumps(place)}); out.push(onScreen());",
+        )
+
+        assert place == {"tab": "setup"}
+        assert shown == ["setup", "setup"]
+
+    def test_a_tab_it_does_not_have_leaves_the_overview(self, run_in_page, settings):
+        (shown,) = _run_with_tabs(
+            run_in_page,
+            settings,
+            "window.omniaRestorePlace({tab: 'gone'}); out.push(onScreen());",
+        )
+
+        assert shown == ["overview", "overview"]

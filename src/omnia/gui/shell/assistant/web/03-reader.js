@@ -14,6 +14,8 @@
   const readerBack = byId("as-reader-back");
   // The page on the reader: {kind, key, path}.
   let reading = null;
+  // Its tabs, as OmniaGuideTabs.draw returned them (which is on screen).
+  let readerDrawn = null;
   // The pages links in the reader led away from, for its way back.
   const trail = OmniaGuideTabs.trail();
 
@@ -55,6 +57,7 @@
         });
       },
     });
+    readerDrawn = drawn;
     drawBrowse(page.decks || [], drawn);
     drawBrowseNotes(page.notes || [], drawn);
     readerBack.hidden = !trail.size();
@@ -123,6 +126,7 @@
   function closeReader() {
     reader.hidden = true;
     reading = null;
+    readerDrawn = null;
     trail.reset();
     readerBody.textContent = "";
   }
@@ -174,3 +178,44 @@
       send("manual-link", {href: link.getAttribute("data-href") || ""});
     }
   });
+
+  // The settings window keeps the reader's place across a language switch, which draws this
+  // page anew (gui/shell/settings 06-embed): the page on the reader, its tab and its scroll,
+  // and the pages its way back returns to. Each is asked for anew in the new language; one
+  // that is not a guide's (what an answer read from the collection) is left out.
+  window.omniaPlace = function () {
+    if (reader.hidden || !reading || !readerDrawn) {
+      return {reader: []};
+    }
+    const here = {page: reading, tab: readerDrawn.current(), scroll: readerBody.scrollTop || 0};
+    return {
+      reader: trail.places().concat([here]).map(function (place) {
+        return {ref: {kind: place.page.kind, key: place.page.key, path: place.page.path},
+                tab: place.tab, scroll: place.scroll};
+      }),
+    };
+  };
+  /** @param {{reader: !Array<{ref: !Object, tab: number, scroll: number}>}} place */
+  window.omniaRestorePlace = function (place) {
+    const wanted = place.reader || [];
+    const places = [];
+    function ask(index) {
+      if (index === wanted.length) {
+        const last = places.pop();
+        if (last) {
+          trail.reset(places);
+          openReader(last.page, {back: last});
+        }
+        return;
+      }
+      const each = wanted[index];
+      send("source", {ref: each.ref}, function (page) {
+        if (page && page.tabs && page.tabs.length) {
+          places.push({page: page, title: page.title || "", tab: each.tab || 0,
+                       scroll: each.scroll || 0});
+        }
+        ask(index + 1);
+      });
+    }
+    ask(0);
+  };

@@ -564,4 +564,147 @@ class TestTheSwitchKeepsThePlace:
             ".data.place);",
         )
 
-        assert place == {"tab": "display_interval", "scroll": 90, "guide": None}
+        assert place == {
+            "tab": "display_interval",
+            "scroll": 90,
+            "guide": None,
+            "frame": None,
+        }
+
+
+def _framed_page(hooks: str = "") -> str:
+    """JS: a framed page's window, scrolled ``SCROLLER.scrollTop``, with ``hooks`` of its own."""
+    return (
+        "const SCROLLER = {scrollTop: 0};"
+        "const FRAMED = {document: {scrollingElement: SCROLLER}};"
+        f"{hooks}"
+    )
+
+
+class TestTheSwitchKeepsAFramedPagesInnerTab:
+    """The page a pane draws in its frame keeps its inner tab: the AI settings' Keys, say."""
+
+    def test_the_page_hands_what_its_framed_page_says_to_python(
+        self, window, run_in_page
+    ):
+        (place,) = _drawn_on(
+            window,
+            run_in_page,
+            "settings:AI",
+            "en",
+            _framed_page("FRAMED.omniaPlace = function () { return {tab: 'keys'}; };"),
+            "const frame = paneNode('settings:AI').querySelector('.omnia-embed-frame');"
+            "frame.setAttribute('data-loaded', 'true'); frame.contentWindow = FRAMED;"
+            "SCROLLER.scrollTop = 120; press('vi');"
+            "out.push(calls.filter(function (c) { return c.op === 'set-language'; })[0]"
+            ".data.place);",
+        )
+
+        assert place["frame"] == {"page": {"tab": "keys"}, "scroll": 120}
+
+    def test_a_framed_page_without_the_hooks_hands_only_its_scroll(
+        self, window, run_in_page
+    ):
+        (place,) = _drawn_on(
+            window,
+            run_in_page,
+            "settings:AI",
+            "en",
+            _framed_page(),
+            "const frame = paneNode('settings:AI').querySelector('.omnia-embed-frame');"
+            "frame.setAttribute('data-loaded', 'true'); frame.contentWindow = FRAMED;"
+            "SCROLLER.scrollTop = 40; press('vi');"
+            "out.push(calls.filter(function (c) { return c.op === 'set-language'; })[0]"
+            ".data.place);",
+        )
+
+        assert place["frame"] == {"page": None, "scroll": 40}
+
+    @pytest.mark.parametrize(("lang", "other"), _DIRECTIONS)
+    def test_the_page_drawn_anew_is_handed_its_place_once_it_loads(
+        self, window, run_in_page, lang, other
+    ):
+        place = {
+            "tab": "",
+            "scroll": 0,
+            "guide": None,
+            "frame": {"page": {"tab": "keys"}, "scroll": 120},
+        }
+
+        (state,) = _drawn_on(
+            window,
+            run_in_page,
+            "settings:AI",
+            other,
+            _framed_page(
+                "const HANDED = [];"
+                "FRAMED.omniaRestorePlace = function (p) {"
+                " HANDED.push({place: p, scroll: SCROLLER.scrollTop}); };"
+            ),
+            "const frame = paneNode('settings:AI').querySelector('.omnia-embed-frame');"
+            "const before = HANDED.length;"
+            "frame.contentWindow = FRAMED; fire(frame, 'load');"
+            "out.push({before: before, handed: HANDED, scroll: SCROLLER.scrollTop,"
+            " loaded: frame.getAttribute('data-loaded')});",
+            place=place,
+        )
+
+        # Not before its document loaded; then the place first, the scroll after it.
+        assert state["before"] == 0
+        assert state["handed"] == [{"place": {"tab": "keys"}, "scroll": 0}]
+        assert state["scroll"] == 120 and state["loaded"] == "true"
+
+    def test_a_framed_page_without_the_hooks_is_only_scrolled_back(
+        self, window, run_in_page
+    ):
+        place = {
+            "tab": "",
+            "scroll": 0,
+            "guide": None,
+            "frame": {"page": {"tab": "keys"}, "scroll": 75},
+        }
+
+        (state,) = _drawn_on(
+            window,
+            run_in_page,
+            "settings:AI",
+            "vi",
+            _framed_page(),
+            "const frame = paneNode('settings:AI').querySelector('.omnia-embed-frame');"
+            "frame.contentWindow = FRAMED; fire(frame, 'load');"
+            "out.push({scroll: SCROLLER.scrollTop, shown: shown()});",
+            place=place,
+        )
+
+        assert state == {"scroll": 75, "shown": "settings:AI"}
+
+    def test_a_guide_read_over_it_comes_back_and_the_frame_keeps_its_tab(
+        self, window, run_in_page
+    ):
+        place = {
+            "tab": "",
+            "scroll": 0,
+            "guide": {
+                "id": "settings:AI",
+                "pages": [{"path": "", "tab": 0, "scroll": 0}],
+            },
+            "frame": {"page": {"tab": "runtimes"}, "scroll": 0},
+        }
+
+        (state,) = _drawn_on(
+            window,
+            run_in_page,
+            "settings:AI",
+            "vi",
+            _framed_page(
+                "const HANDED = [];"
+                "FRAMED.omniaRestorePlace = function (p) { HANDED.push(p); };"
+            ),
+            "const frame = paneNode('settings:AI').querySelector('.omnia-embed-frame');"
+            "frame.contentWindow = FRAMED; fire(frame, 'load');"
+            "out.push({handed: HANDED, guide: calls.filter(function (c) {"
+            " return c.op === 'guide'; }).length});",
+            place=place,
+        )
+
+        assert state == {"handed": [{"tab": "runtimes"}], "guide": 1}

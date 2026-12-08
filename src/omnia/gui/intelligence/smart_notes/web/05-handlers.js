@@ -465,14 +465,16 @@
     optionsModal.hidden = true;
   }
 
-  optionsBtn.addEventListener("click", function () {
-    // Always open on the General tab; Tools loads its data each time it is shown.
+  /** Open Options on its General tab; Tools loads its data each time it is shown. */
+  function openOptions() {
     showTab("general");
     optionsModal.hidden = false;
     // Fire the integrations status check now (bridge is ready on a user click, unlike the baked
     // initial render) so the buttons resolve to Install / Upgrade / Up-to-date.
     refreshInstallStatus();
-  });
+  }
+
+  optionsBtn.addEventListener("click", openOptions);
   optionsClose.addEventListener("click", closeOptions);
   optionsDone.addEventListener("click", closeOptions);
   optionsModal.addEventListener("click", function (e) {
@@ -482,11 +484,15 @@
   });
 
   // --- Options tabs ------------------------------------------------------------------
+  // The Options tab on screen.
+  let optionsTab = "general";
+
   /**
    * Switch the visible Options tab; load each tab's data when it is shown.
    * @param {string} name "general" | "tools" | "integrations" | "advanced".
    */
   function showTab(name) {
+    optionsTab = name;
     Array.prototype.forEach.call(document.querySelectorAll(".sn-tab"), function (tab) {
       tab.classList.toggle("sn-tab-active", tab.dataset.tab === name);
     });
@@ -505,6 +511,26 @@
       showTab(tab.dataset.tab);
     });
   });
+
+  // The settings window keeps the reader's place across a language switch, which draws this
+  // page anew (gui/shell/settings 06-embed): Options left open, on its tab. Its tabs are one
+  // form, so a switch between them keeps every edit; a switch of language waits for them to be
+  // saved (`omniaUnsaved`, 12-window).
+  window.omniaPlace = function () {
+    return {options: !optionsModal.hidden, tab: optionsTab};
+  };
+  /** @param {{options: boolean, tab: string}} place What `omniaPlace` said. */
+  window.omniaRestorePlace = function (place) {
+    if (!place.options) {
+      return;
+    }
+    openOptions();
+    const known = Array.prototype.some.call(document.querySelectorAll(".sn-tab[data-tab]"),
+      function (tab) { return tab.dataset.tab === place.tab; });
+    if (known) {
+      showTab(place.tab);
+    }
+  };
 
   // --- AI settings ---------------------------------------------------------------------
   // Providers, keys, usage and native runtimes are Omnia's, shared by every AI feature, so
