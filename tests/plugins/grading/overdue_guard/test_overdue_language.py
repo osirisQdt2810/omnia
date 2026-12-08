@@ -20,6 +20,36 @@ class TestInVietnamese:
             "Trễ 12 ngày với interval 10 ngày: điểm không do đo đạc bị hạ xuống Hard."
         )
 
+    def test_a_late_hard_capped(self):
+        status = _RULE.status(
+            "overdue_guard", "Overdue Guard", 10, 12, 5, capped_days=4
+        )
+
+        assert status.state == "Hard: 5 ngày → 4 ngày"
+        assert status.reason == (
+            "Trễ 12 ngày với interval 10 ngày: điểm không do đo đạc bị hạ xuống Hard, và "
+            "Hard chờ 4 ngày thay vì 5 ngày."
+        )
+
+    def test_a_measured_grade_under_the_mark(self):
+        status = _RULE.status(
+            "overdue_guard", "Overdue Guard", 10, 12, 30, score=0.85, capped_days=12
+        )
+
+        assert status.reason == (
+            "Trễ 12 ngày với interval 10 ngày; đo được 85% < 100%: Good bị hạ xuống Hard, "
+            "và Hard chờ 12 ngày thay vì 30 ngày."
+        )
+
+    def test_a_trusted_measurement(self):
+        status = _RULE.status("overdue_guard", "Overdue Guard", 10, 12, 30, score=1.0)
+
+        assert status.state == "giữ điểm đo Good"
+        assert status.reason == (
+            "Trễ 12 ngày với interval 10 ngày; đo được 100%, đạt 100%: bạn vẫn nhớ sau "
+            "thời gian trễ, nên điểm được giữ."
+        )
+
     def test_escalated_to_again(self):
         status = _RULE.status("overdue_guard", "Overdue Guard", 10, 12, 9)
 
@@ -34,9 +64,9 @@ class TestInVietnamese:
 
 
 class TestInEnglish:
-    def test_the_sentence_is_unchanged(self):
+    def test_the_escalation_sentence(self):
         status = _RULE.status("overdue_guard", "Overdue Guard", 10, 12, 9)
         assert status.reason == (
-            "12 days late on a 10-day interval: a grade nothing measured is capped to "
+            "12 days late on a 10-day interval: a grade nothing measured is lowered to "
             "Hard, and Hard would still wait 9 days (over 7), so Again."
         )

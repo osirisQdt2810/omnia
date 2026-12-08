@@ -448,7 +448,7 @@ class TestGradingStatusPlugin:
         assert payload["last"] == {
             "text": "Last card: Hard by Overdue Guard",
             "reason": (
-                "12 days late on a 10-day interval: a grade nothing measured is capped "
+                "12 days late on a 10-day interval: a grade nothing measured is lowered "
                 "to Hard."
             ),
         }
@@ -623,12 +623,14 @@ class TestAQuestionSidePress:
             Reviewer(card=first)._answerCard(3)  # graded Hard by Overdue Guard
             last = seams.ease.last_decision
 
-            staged[2] = MeasuredEase(1)  # the template scored before the card flipped
+            staged[2] = MeasuredEase(
+                1, 0.0
+            )  # the template scored before the card flipped
             reviewer = Reviewer(card=second)
             reviewer.state = "question"
             reviewer._answerCard(3)
 
-            assert staged == {2: MeasuredEase(1)}
+            assert staged == {2: MeasuredEase(1, 0.0)}
             assert seams.ease.last_decision is last
             payload = _drawn(seams.web, "question", second)
             assert payload["last"]["text"] == "Last card: Hard by Overdue Guard"

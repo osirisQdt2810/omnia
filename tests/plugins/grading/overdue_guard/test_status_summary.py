@@ -11,15 +11,19 @@ def _line(values: dict) -> str:
 
 
 class TestTheLine:
-    def test_it_says_when_it_caps_and_when_it_escalates(self):
+    def test_it_says_when_it_lowers_and_how_long_hard_waits(self):
         assert (
             _line({})
-            == "Caps to Hard from 0.8× the interval late · Again when Hard would wait over "
-            "7 days"
+            == "Lowers to Hard from 0.8× the interval late · Hard waits at most 1.2× the "
+            "interval"
         )
 
-    def test_an_escalation_switched_off_is_not_said(self):
-        assert (
-            _line({"force_again_after_days": 0})
-            == "Caps to Hard from 0.8× the interval late"
+    def test_a_ceiling_in_days_is_said(self):
+        assert _line({"hard_cap_days": 30}).endswith(
+            "Hard waits at most 1.2× the interval and 30 days"
+        )
+
+    def test_force_again_switched_on_is_said(self):
+        assert _line({"force_again_after_days": 7}).endswith(
+            " · Again when Hard would wait over 7 days"
         )
