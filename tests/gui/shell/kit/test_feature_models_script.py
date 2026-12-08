@@ -48,7 +48,7 @@ _PAYLOAD = {
     "needs": [
         {
             "kind": "stt",
-            "label": "Speech recognition",
+            "label": "Speech",
             "purpose": "Turns your spoken answer into text.",
             "value": {"provider": "", "model": ""},
             "sources": _STT,
@@ -112,7 +112,7 @@ class TestWhatItDraws:
         assert drawn == {
             "head": "Model",
             "intro": "Which model does each kind of AI work here.",
-            "kinds": ["Speech recognition", "Text"],
+            "kinds": ["Speech", "Text"],
             "purpose": "Turns your spoken answer into text.",
             # One button, Omnia's default saying what it resolves to.
             "stt": ["Omnia’s default — faster_whisper · small.en"],

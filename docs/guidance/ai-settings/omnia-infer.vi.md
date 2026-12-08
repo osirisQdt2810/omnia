@@ -17,7 +17,7 @@ dùng như mọi nhà cung cấp khác.
    ![Runtime cục bộ: thẻ Chạy model AI ngay trên máy tính này, có nút Cài omnia-infer](images/o01-install.vi.png)
 
 2. **Đọc danh sách model.** Khi nó chạy, **Model** liệt kê mọi model máy này chạy được, từng loại
-   một: chọn một tab, **Văn bản**, **Hình ảnh**, **Nhận dạng giọng nói**, **Giọng đọc** hoặc **Nhúng
+   một: chọn một tab, **Văn bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc** hoặc **Nhúng
    câu (sentence embedding)** (chỉ loại máy này chạy được mới có tab). Trang mở ở **Văn bản**.
    - Các dòng đầu cho biết máy này là gì (số nhân, bộ nhớ, GPU) và dung lượng đĩa runtime và trọng số
      model đang dùng.

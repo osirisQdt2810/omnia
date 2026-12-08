@@ -89,14 +89,24 @@ _DOTTED = re.compile(r"\bomnia(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
 _REPO_PATH = re.compile(
     r"\b(?:core|gui|plugins|tests|scripts)(?:/[\w-]+)+(?:\.(?:py|js|css|html|json|sh)\b)?"
 )
-#: A bare dotted chain written relative to the surrounding package — never anchored on
-#: ``omnia``/``core``/``gui``/``plugins``/``tests``/``scripts`` (those are the two shapes
-#: above), always inside a double-backtick literal (the convention every such reference in this
-#: repo already uses), 2+ segments.
+#: A bare dotted chain written relative to the surrounding package, or to one of
+#: ``core``/``gui``/``plugins`` with no ``omnia.`` prefix (``core.providers.registry`` rather
+#: than ``omnia.core.providers.registry`` — a style this repo's own docstrings already use,
+#: e.g. ``core.components.services.lookup``), always inside a double-backtick literal (the
+#: convention every such reference in this repo already uses), 2+ segments.
 _RELATIVE_DOTTED = re.compile(r"``([a-z_][a-zA-Z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+)``")
-#: The root words :data:`_DOTTED`/:data:`_REPO_PATH` already own; a :data:`_RELATIVE_DOTTED`
-#: match starting with one of these is the same reference, read twice.
-_RESERVED_ROOTS = frozenset({"omnia", "core", "gui", "plugins", "tests", "scripts"})
+#: The root words :data:`_DOTTED` already owns (``omnia``, matched with or without backticks),
+#: plus ``tests``/``scripts`` (they spell their own repo-root-relative path in full; this shape
+#: does not handle them). A :data:`_RELATIVE_DOTTED` match starting with one of these is the
+#: same reference, read twice, and is dropped. ``core``/``gui``/``plugins`` are deliberately NOT
+#: here: unlike :data:`_DOTTED` and :data:`_REPO_PATH`, neither requires an ``omnia.`` prefix or
+#: a slash, so a bare ``core.providers.registry`` is caught by no other shape and must be kept —
+#: resolved in :func:`_resolves` against ``omnia.<token>``.
+_RESERVED_ROOTS = frozenset({"omnia", "tests", "scripts"})
+#: :data:`_ROOTS` keys that are ``src/omnia``-relative (unlike ``tests``/``scripts``, which spell
+#: their own repo-root path in full): the heads a bare :data:`_RELATIVE_DOTTED` match may name
+#: instead of ``omnia.`` itself.
+_SECTION_ROOTS = frozenset({"core", "gui", "plugins"})
 
 #: Logs whose entire content narrates paths that used to exist; excluded rather than threaded
 #: with a per-entry exemption (CONVENTIONS: these are append-only history).
@@ -171,6 +181,174 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
         (
             "src/omnia/plugins/editing/note_maintenance/tasks/extract_audio_file_name.py",
             "plunge.mp3",
+        ),
+        # Below: found once the bare-dotted-chain check stopped accepting ANY prefix match
+        # (round 7's "head.garbage" gap) and started validating the remainder as a real
+        # attribute chain. None of these heads went in :data:`_NON_REFERENCE_HEADS` — unlike
+        # that set's existing entries, each one below IS also a real module's own bare stem
+        # somewhere in this tree (``card.py``, ``session.py``, ``choice.py``…), so excluding the
+        # head outright would blind this check to a genuinely dangling reference through that
+        # real module instead.
+        #
+        # A real Anki ``Card``/reviewer-JS object's own attribute, described in prose — the
+        # object lives in ``anki``/the webview, never a module this tree indexes.
+        ("src/omnia/plugins/reviewing/word_mastery/stages/memory.py", "card.ivl"),
+        ("src/omnia/plugins/reviewing/word_mastery/stages/memory.py", "card.type"),
+        ("src/omnia/plugins/general/word_lookup/search/card_ranking.py", "card.type"),
+        ("src/omnia/plugins/grading/typed_accuracy/__init__.py", "card.did"),
+        ("src/omnia/plugins/grading/typed_accuracy/__init__.py", "card.odid"),
+        ("src/omnia/core/system/anki_compat/cards.py", "card.custom_data"),
+        ("src/omnia/core/system/anki_compat/cards.py", "card.decay"),
+        ("src/omnia/core/system/anki_compat/cards.py", "card.last_review_time"),
+        ("src/omnia/core/system/anki_compat/cards.py", "card.mod"),
+        ("tests/smoke/run_smoke.py", "card.mod"),
+        ("tests/smoke/run_smoke.py", "card.type"),
+        ("src/omnia/plugins/progress/cultivation/scoring/memory.py", "cards.data"),
+        ("src/omnia/core/system/anki_compat/reviewer.py", "changes.note_text"),
+        ("src/omnia/core/system/anki_compat/reviewer.py", "document.body"),
+        # Anki's real ``Editor`` object (``aqt.editor``), described the same way.
+        (
+            "src/omnia/plugins/intelligence/smart_notes/generation/field_menu.py",
+            "editor.currentField",
+        ),
+        (
+            "src/omnia/plugins/intelligence/smart_notes/generation/editor.py",
+            "editor.note",
+        ),
+        # A local variable's own attribute, described in a docstring — ``store``/``rule``/
+        # ``entry``/``choice``/``settings``/``summary``/``runner``/``session``/``web``/
+        # ``payload`` name an instance in scope, not a module.
+        ("src/omnia/plugins/intelligence/smart_notes/config.py", "store.save"),
+        ("tests/plugins/intelligence/smart_notes/test_smart_notes.py", "store.save"),
+        (
+            "tests/plugins/intelligence/smart_notes/generation/records/test_store.py",
+            "store.save",
+        ),
+        (
+            "tests/plugins/intelligence/smart_notes/engine/voice/test_language.py",
+            "rule.language",
+        ),
+        (
+            "tests/plugins/intelligence/smart_notes/engine/batching/test_batching.py",
+            "entry.get",
+        ),
+        ("src/omnia/core/intelligence/providers/hub/builder.py", "choice.model"),
+        (
+            "src/omnia/core/intelligence/providers/hub/builder.py",
+            "settings.endpoint_model",
+        ),
+        (
+            "src/omnia/plugins/intelligence/smart_notes/generation/batch/write_back.py",
+            "summary.processed",
+        ),
+        (
+            "src/omnia/core/system/native_runtimes/venvs/interpreter.py",
+            "runner.which",
+        ),
+        ("src/omnia/core/components/logs/session.py", "session.enable"),
+        ("src/omnia/core/reviewer/web_injector.py", "web.eval"),
+        ("src/omnia/gui/grading/settings/grading_status/web/pill.js", "payload.bar"),
+        ("src/omnia/core/language/i18n/ui_setting.py", "ui.language"),
+        ("src/omnia/core/system/anki_compat/tasks.py", "progress.timer"),
+        ("tests/plugins/reviewing/auto_flip/test_auto_flip.py", "progress.timer"),
+        # ``NativeRuntimeSpec``'s own fields, described from the argument named ``spec`` —
+        # the SAME word also names three real, unrelated ``spec.py`` modules elsewhere in the
+        # tree (``omnia_infer``, Sample Library's thread-view, Word Mastery's overlay), so this
+        # is a local-parameter reading, not a reference to any of those.
+        ("src/omnia/core/system/native_runtimes/base.py", "spec.label"),
+        ("src/omnia/core/system/native_runtimes/base.py", "spec.name"),
+        ("src/omnia/core/system/native_runtimes/base.py", "spec.section"),
+        ("src/omnia/core/system/native_runtimes/base.py", "spec.size_hint"),
+        ("src/omnia/core/system/native_runtimes/venvs/manager.py", "spec.mode"),
+        ("src/omnia/core/system/native_runtimes/venvs/manager.py", "spec.name"),
+        ("src/omnia/core/system/native_runtimes/venvs/manager.py", "spec.port"),
+        (
+            "src/omnia/core/system/native_runtimes/omnia_infer/spec.py",
+            "selection.choices",
+        ),
+        (
+            "src/omnia/core/system/native_runtimes/omnia_infer/spec.py",
+            "selection.on_gpu",
+        ),
+        # A namespaced STRING identifier (a config path or a published service-capability
+        # name, e.g. ``CAPABILITY = "word_lookup.port"``), never a Python dotted path, even
+        # though it is written the same way.
+        ("src/omnia/gui/reviewing/auto_flip/deck_options.py", "auto_flip.per_deck"),
+        (
+            "src/omnia/plugins/reviewing/auto_flip/timing/delays.py",
+            "settings.per_deck",
+        ),
+        (
+            "src/omnia/gui/shell/settings/form/kinds.py",
+            "overdue_guard.force_again_after_days",
+        ),
+        ("src/omnia/gui/shell/settings/form/kinds.py", "word_lookup.port"),
+        ("tests/conftest.py", "smart_notes.regeneration"),
+        (
+            "tests/plugins/general/word_lookup/sources/test_regeneration.py",
+            "smart_notes.regeneration",
+        ),
+        (
+            "src/omnia/plugins/reviewing/word_mastery/overlay/spec.py",
+            "word_mastery.note_types",
+        ),
+        # A bottom-bar button id (``"<plugin id>.<button name>"``), not a path.
+        (
+            "src/omnia/plugins/reviewing/voice_answer/panel/check_button.py",
+            "voice_answer.pron",
+        ),
+        ("src/omnia/core/reviewer/bottom_bar/button.py", "voice_answer.pron"),
+        # ``llm``/``tts`` naming which SIDE of the provider layer owns the class, not an
+        # (unexported) import path — the real class lives deeper, in each side's own
+        # ``openai_compatible`` package.
+        (
+            "src/omnia/core/intelligence/providers/openai_family.py",
+            "llm.OpenAICompatibleProvider",
+        ),
+        (
+            "src/omnia/core/intelligence/providers/openai_family.py",
+            "tts.OpenAICompatibleTTS",
+        ),
+        # A TOML config path (``[llm.openai] api_key = …`` / ``[tts.openai] api_key = …``), not
+        # a Python one.
+        (
+            "src/omnia/core/components/config/repository/provider_writer.py",
+            "llm.openai.api_key",
+        ),
+        (
+            "src/omnia/core/components/config/repository/provider_writer.py",
+            "tts.openai.api_key",
+        ),
+        # A real hostname, not a reference.
+        ("src/omnia/core/intelligence/providers/registry.py", "api.openai.com"),
+        # A wire-protocol string/literal filename example, not a Python path: a refused upload
+        # content type, an Edge-TTS message header, an OpenAI SSE object type.
+        ("src/omnia/core/intelligence/providers/stt/base.py", "audio.bin"),
+        ("src/omnia/core/intelligence/providers/tts/vendors/edge.py", "speech.config"),
+        (
+            "src/omnia/core/intelligence/providers/llm/openai_compatible/stream_decoder.py",
+            "chat.completion.chunk",
+        ),
+        # rslib's own Rust source, outside this Python tree entirely.
+        (
+            "tests/plugins/samples/sample_library/learning_quiz_page.py",
+            "template.rs",
+        ),
+        # Anki's real ``col.models`` manager (``anki.collection``), not a module this tree owns
+        # — unlike Omnia's own, unrelated ``core/components/config/models.py``.
+        ("tests/plugins/samples/sample_library/library_fakes.py", "models.new"),
+        # A literal Windows executable name, not a reference.
+        ("src/omnia/core/sync/tailscale/detector.py", "tailscale.exe"),
+        # ``envs.py``'s own docstring illustrating its general read pattern — ``NAME`` is a
+        # placeholder for "any knob", and ``OMNIA_LLM_TEMPERATURE`` the naming CONVENTION a
+        # per-call knob follows (``OMNIA_{PLUGIN}_{FUNCTION}_TEMPERATURE``), not a knob that
+        # exists under that exact bare name.
+        ("src/omnia/envs.py", "envs.NAME"),
+        ("src/omnia/envs.py", "envs.OMNIA_LLM_TEMPERATURE"),
+        # A literal recording filename example (``take.wav`` → ``take-1.wav`` → …), not a path.
+        (
+            "src/omnia/plugins/intelligence/smart_notes/toolbox/user/media_sample.py",
+            "take.wav",
         ),
     }
 )
@@ -289,6 +467,11 @@ _NON_REFERENCE_HEADS = _STDLIB_HEADS | frozenset(
         "pytest",
         "monkeypatch",
         "__init__",
+        # The managed sidecar's OWN package (ADR-049/061): installed into its runtime venvs,
+        # never this dev venv, so it cannot be indexed — unlike Omnia's own
+        # ``core/system/native_runtimes/omnia_infer`` (the control logic for it), which is
+        # always spelled in full, never bare.
+        "omnia_infer",
     }
 )
 
@@ -310,26 +493,38 @@ def _relative_to_package(token: str, package: str, resolver: _PathResolver) -> b
     )
 
 
+#: A bare dotted chain's trailing segment that names a real but unindexed sibling FILE, never a
+#: Python attribute: :data:`_FILENAME_SUFFIXES` (``toml``/``log``/``ankiaddon``/``git``) plus
+#: every non-``.py`` :data:`_SCANNED_EXTS`/``json``/``sh``. Trusted blanket, same as an
+#: ``omnia.``-prefixed token ending in one of these — this check indexes no file but a real
+#: ``.py`` module, so it could never confirm or deny one either way.
+_UNINDEXED_EXTS = frozenset({"js", "css", "html", "json", "sh"} | _FILENAME_SUFFIXES)
+
+
 class _RelativeIndex:
     """What a bare, package-relative dotted reference (``domain.recheck_choice.RecheckChoice``,
     no ``omnia.``/section prefix at all) is checked against: the referencing file's own package
     and its ancestors first (precise — a deleted package resolves at none of them), a known-noise
-    skiplist next, and only then a loose SUFFIX match of any real module's dotted name, for a
-    reference written relative to a different package than the one that holds the file.
+    skiplist next, and only then the LONGEST real module suffix the token starts with, its own
+    remainder resolved as that module's real attribute chain — never just assumed, the way
+    checking an ever-shorter prefix for *membership alone* once let ``head.garbage`` resolve the
+    moment ``head`` alone matched some unrelated real module, silently dropping everything written
+    after it — for a reference written relative to a different package than the one that holds
+    the file.
     """
 
     def __init__(self, tree: SourceTree, resolver: _PathResolver) -> None:
         self._resolver = resolver
-        #: Every dotted suffix of every real module's own name (itself included):
-        #: ``omnia.plugins.reviewing.voice_answer.feedback.recheck_choice`` contributes
-        #: ``recheck_choice``, ``feedback.recheck_choice``,
-        #: ``voice_answer.feedback.recheck_choice``… up to its own full name.
-        self._suffixes = frozenset(
-            ".".join(parts[cut:])
-            for name in tree.modules
-            for parts in [name.split(".")]
-            for cut in range(len(parts))
-        )
+        #: Every real module's OWN dotted name, by every dotted suffix it owns (itself
+        #: included): ``omnia.plugins.reviewing.voice_answer.feedback.recheck_choice`` is filed
+        #: under ``recheck_choice``, ``feedback.recheck_choice``,
+        #: ``voice_answer.feedback.recheck_choice``… up to its own full name, so the longest
+        #: matching suffix can be resolved back to the real module(s) it names.
+        self._suffixes: dict[str, list[str]] = {}
+        for name in tree.modules:
+            parts = name.split(".")
+            for cut in range(len(parts)):
+                self._suffixes.setdefault(".".join(parts[cut:]), []).append(name)
 
     def resolves(self, token: str, package: Optional[str]) -> bool:
         """Whether ``token`` is a real reference, ``package`` being the referencing file's own
@@ -338,11 +533,29 @@ class _RelativeIndex:
         parts = token.split(".")
         if parts[0] in _NON_REFERENCE_HEADS:
             return True
+        if len(parts) > 1 and parts[-1] in _UNINDEXED_EXTS:
+            return True
+        if len(parts) > 1 and parts[-1] == "py":
+            # ``registry.py`` names the sibling module ``registry`` itself (CONVENTIONS' bare-
+            # stem idiom), not a real ``.py`` attribute: resolve the stem, drop the extension.
+            parts = parts[:-1]
+            token = ".".join(parts)
         if package is not None and _relative_to_package(token, package, self._resolver):
             return True
-        return any(
-            ".".join(parts[:cut]) in self._suffixes for cut in range(len(parts), 0, -1)
-        )
+        for cut in range(len(parts), 0, -1):
+            candidates = self._suffixes.get(".".join(parts[:cut]))
+            if not candidates:
+                continue
+            remainder = parts[cut:]
+            if not remainder:
+                return True
+            # The longest real module this token starts with: its remainder must be a real
+            # attribute chain on it (never a shorter, weaker, coincidental prefix instead).
+            return any(
+                not self._resolver.target_problem(".".join([name, *remainder]))
+                for name in candidates
+            )
+        return False
 
 
 def _resolves(
@@ -358,6 +571,10 @@ def _resolves(
             return True
         return not resolver.target_problem(token)
     if "/" not in token:
+        # ``core.providers.registry`` names the same module as ``omnia.core.providers.registry``:
+        # a bare dotted chain rooted at a ``src/omnia`` section, not a package-relative one.
+        if token.split(".", 1)[0] in _SECTION_ROOTS:
+            return not resolver.target_problem(f"omnia.{token}")
         return relative.resolves(token, package)
     base = _ROOTS[token.split("/", 1)[0]]
     if token.endswith(_FILE_EXTS):
@@ -472,3 +689,34 @@ class TestEveryPathLikeReferenceResolves:
         assert not _resolves(dead_dotted, tree, resolver, relative)
         assert not _resolves(dead_slash, tree, resolver, relative)
         assert not _resolves(dead_relative, tree, resolver, relative, voice_answer)
+
+    def test_a_bare_core_gui_plugins_dotted_reference_is_caught(
+        self, tree, resolver, relative
+    ):
+        """Round 7's gap (a): a bare dotted chain headed by ``core``/``gui``/``plugins`` — no
+        ``omnia.`` prefix, no slash, this repo's own docstrings already write it this way (e.g.
+        ``core.components.services.lookup``) — matched neither :data:`_DOTTED` nor
+        :data:`_REPO_PATH`, and :data:`_RESERVED_ROOTS` then dropped it from :func:`_tokens`
+        outright, on the wrong assumption it was "the same reference, read twice." The same
+        pre-regroup move :func:`test_a_known_dead_reference_of_each_shape_is_reported` already
+        pins as ``dead_dotted``, just spelled the way this shape actually occurs: kept by the
+        walk, and still reported dangling.
+        """
+        dead = "core.providers.registry"
+
+        assert dead in _tokens([f"``{dead}``"])
+        assert not _resolves(dead, tree, resolver, relative)
+
+    def test_a_short_prefix_match_does_not_resolve_a_longer_garbage_tail(
+        self, relative
+    ):
+        """Round 7's gap (b): checking ``parts[:cut]`` for a shrinking ``cut`` let
+        ``head.garbage`` resolve the moment ``head`` alone matched some real module's own bare
+        suffix (``config`` is many real ``config.py`` modules' own name) — silently dropping
+        ``garbage``, never a real attribute of any of them.
+        """
+        assert (
+            "config" in relative._suffixes
+        )  # the degenerate match needs a real ``head`` first
+
+        assert not relative.resolves("config.garbage", None)

@@ -113,9 +113,9 @@ class ProviderConfigs:
         settings = self.llm_settings
         if settings is None:
             return {"provider": provider} if provider else {}
-        # Imported here, not at module scope: ``core.config.models`` imports from
-        # ``core.providers.tts`` for its own defaults, so a top-level import the other way
-        # closes the cycle and neither module loads.
+        # Imported here, not at module scope: ``core.components.config.models`` imports from
+        # ``core.intelligence.providers.tts`` for its own defaults, so a top-level import the
+        # other way closes the cycle and neither module loads.
         from omnia.core.components.config.models import (
             LEGACY_ENDPOINT_PROVIDER,
             custom_provider_label,
