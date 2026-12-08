@@ -8,7 +8,7 @@ remote; Omnia only calls providers over HTTP, through the vendored ``omnia_infer
   ``InferClient``/``AdminClient``, woken first (ADR-068).
 - ``tts``: :class:`InferTTSProvider`, TTS over ``/v1/audio/speech`` for any endpoint of the
   user's own.
-- ``embedder``: :class:`InferEmbedder`, sentence vectors over ``/v1/embeddings``.
+- ``embedder``: :class:`InferEmbedder`, sentence embeddings over ``/v1/embeddings``.
 - ``voices``: :class:`InferVoiceCatalog`, one endpoint's voices for pickers and Auto-detect.
 - ``admin``: :class:`InferAdmin`, typed ``/admin`` calls (0.6 only: an older server is said
   plainly, :class:`ServerTooOldError`), and :class:`SelectionPlan`, a pick merged into what

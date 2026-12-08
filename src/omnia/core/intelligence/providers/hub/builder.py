@@ -302,10 +302,10 @@ class ProviderHub:
         return LegacyChoiceTranslator(repo).stt(AIChoice(name, choice.model))
 
     def embedder(self) -> Embedder:
-        """Sentence vectors over an endpoint's ``/v1/embeddings`` (ADR-071).
+        """Sentence embeddings over an endpoint's ``/v1/embeddings`` (ADR-071).
 
         ``[embeddings]`` names the endpoint and model; with none chosen, THIS computer's own
-        omnia-infer endpoint and the model picked on its card's Sentence vectors row
+        omnia-infer endpoint and the model picked on its card's Sentence embedding row
         (:meth:`ProviderConfigs.embeddings_config`). Raises nothing here: an endpoint with no
         model picked, or one that cannot answer, is reported by the first ``embed``.
         """

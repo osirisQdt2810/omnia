@@ -308,7 +308,7 @@ class ProviderConfigs:
         There is no shipped embeddings provider (D2): the only ``provider`` ``[embeddings]`` can
         name is one of the user's own endpoints; with none named, THIS computer's omnia-infer
         endpoint when the learner has added one. Its model and mode are ``[embeddings]``'s own,
-        else the endpoint card's Sentence vectors row (:meth:`endpoint_embedding_config`); no
+        else the endpoint card's Sentence embedding row (:meth:`endpoint_embedding_config`); no
         model is ever assumed, so an endpoint with nothing picked says so on first use.
         """
         settings = self.embeddings_settings()
@@ -332,7 +332,7 @@ class ProviderConfigs:
     def endpoint_embedding_config(self, provider: str) -> dict[str, Any]:
         """An endpoint of the user's own as an ``infer`` sentence-vectors config (ADR-071).
 
-        Its model is the card's ``embedding_model`` (its Sentence vectors row in 🔑 Keys), its
+        Its model is the card's ``embedding_model`` (its Sentence embedding row in 🔑 Keys), its
         mode the card's ``embedding_mode``.
         """
         return self._endpoint_config(

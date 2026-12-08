@@ -1,4 +1,4 @@
-"""Sentence vectors: the one interface a feature needs to compare texts by meaning.
+"""Sentence embedding: the one interface a feature needs to compare texts by meaning.
 
 Not a provider KIND (no registry, no settings): there is one implementation today, an
 omnia-infer-compatible endpoint's ``/v1/embeddings``

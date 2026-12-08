@@ -346,7 +346,7 @@
 
   // --- an omnia-infer's model rows on an endpoint's card --------------------------------
   // An omnia-infer 0.6 server says what it offers to pick (GET /admin/models?prepared=true with
-  // its machine and its selection): per kind (text, image, speech, sound, sentence vectors) and
+  // its machine and its selection): per kind (text, image, speech, sound, sentence embedding) and
   // per mode, every model whose runtime the server has prepared, each "Ready" (its weights are
   // there) or "Downloads N" (what its pick fetches). Each model row of the card is a list of
   // that kind's models beside CPU | GPU (ADR-067). A pick is only the card's until Save: Save

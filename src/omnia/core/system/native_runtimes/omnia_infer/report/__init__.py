@@ -7,7 +7,8 @@
 * ``reasons`` — :func:`reason_text`, :func:`refusal_text` and :func:`weights_text`, Omnia's
   words for every code;
 * ``library`` — :class:`ModelLibraryView`, the Native runtimes model list of this computer;
-* ``library_row`` — :class:`LibraryRow`, one model of that list.
+* ``library_row`` — :class:`LibraryRow`, one model of that list;
+* ``model_family`` — :class:`ModelFamily`, the sizes of one family, drawn as one card.
 
 Every reading takes the vendored ``omnia_infer.client``'s typed answers; no engine name is read
 or shown (D6). Pure: no ``aqt``/``anki``.
@@ -30,6 +31,9 @@ from omnia.core.system.native_runtimes.omnia_infer.report.library import (
     ModelLibraryView,
 )
 from omnia.core.system.native_runtimes.omnia_infer.report.library_row import LibraryRow
+from omnia.core.system.native_runtimes.omnia_infer.report.model_family import (
+    ModelFamily,
+)
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
     reason_text,
     refusal_text,
@@ -53,6 +57,7 @@ __all__ = [
     "LibraryFilter",
     "LibraryRow",
     "ModeSupport",
+    "ModelFamily",
     "ModelLibraryView",
     "ServedModel",
     "ServedSelection",
