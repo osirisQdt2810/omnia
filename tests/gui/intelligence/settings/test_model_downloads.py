@@ -917,6 +917,21 @@ class TestPickingAModel:
             "gpu",
         )
 
+    def test_a_card_that_states_no_mode_keeps_leaving_it_to_the_server(
+        self, run_in_page, script
+    ):
+        # No mode stated (an older build's card): requests name none, so the server picks.
+        # Reading the server and saving must not pin the mode the row happens to show.
+        (saved,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b"),
+            _caps(),
+            "save(); out.push(saved());",
+        )
+
+        assert (saved["text_model"], saved["text_mode"]) == ("qwen3-4b", "")
+
     def test_a_row_left_with_no_model_keeps_its_mode_when_read_again(
         self, run_in_page, script
     ):

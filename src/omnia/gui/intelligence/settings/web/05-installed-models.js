@@ -359,9 +359,10 @@
         (installedIn.indexOf(savedMode) >= 0 && savedMode) || installedIn[0] ||
         shownMode || supported[0] || "cpu";
       catalogRow(el, select);
-      if (installedIn.indexOf(select._mode) >= 0) {
-        // Save writes the mode the row shows its model in: where the server has it installed
-        // now, which may have changed behind Omnia's back (another profile, the server's admin).
+      if (savedMode && installedIn.indexOf(select._mode) >= 0) {
+        // A stated mode follows where the server has the model installed now, which may have
+        // changed behind Omnia's back (another profile, the server's admin). A card that states
+        // none ("": the server decides) keeps stating none.
         select._modeInput.value = select._mode;
       }
       select._pick = pick && entryOf(res, kind, pick.model, pick.mode, false) ? pick : null;
