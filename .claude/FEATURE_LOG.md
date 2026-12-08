@@ -21,6 +21,15 @@ Format for each entry:
 
 ---
 
+## 2026-12-08 — Sample and Memory Stages guides rewritten around cards and their mechanism; study-guide links work (PR #316)
+
+**What:** each sample guide has a cards-per-note table (Card | asks | you do | needs fields), one step + picture per card, and a timeline; Memory Stages' README separates template roles from the overlay's field mapping with a worked *Vocab* setup, and a new `setup.md` lists what each role needs, the smallest passing note type and all 17 setup findings (8 block a save); the page intro says a role is not a field; links from a sample guide to feature guides/glossary open (`GuideCatalog.follow_beside`); guide-shots can study named templates and un-dims the reviewer before a shot.
+**Why:** the maintainer could not tell from the guides how many cards a note makes, what each needs, or how to set up a new note type.
+**Files:** `docs/samples/*/guide(.vi).md`, `docs/guidance/memory-stages/{README,setup}(.vi).md`, `core/language/guides/` (catalog), `gui/shell/settings/ops/guides.py`, `scripts/dev/guide_shots/`, `gui/reviewing/word_mastery/help/{en,vi}.py`, `plugins/reviewing/word_mastery/__init__.py`.
+**How to verify:** open a sample's guide, click a glossary term → it opens; Memory Stages → Guide → Set up a note type.
+
+---
+
 ## 2026-12-08 — Framed panes save like every other pane: auto-save + Undo (PR #315)
 
 **What:** Memory Stages and Note Maintenance drop their Save/Revert bar: `kit/web/auto-save.js` (`omniaAutoSave`) saves the page's whole edit on change (text debounced 500 ms, flushed on blur/Ctrl+S/close); the frame bridge's `omniaHost.saved/refused` drive the window's "Saved · Undo" toast and refusal callout; Undo goes through the shared `undo-config` (`before_write` remembers what a save replaced). Memory Stages' setup check blocks a save only for `no_main`, the `*_missing` field codes and `group_is_distinct` (`SetupWarning.blocks`); other findings save with a warning. The unsaved-page guard no longer holds these panes.
