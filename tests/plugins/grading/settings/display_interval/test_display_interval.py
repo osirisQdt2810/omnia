@@ -8,15 +8,20 @@ the plugin a tiny fake context (ease pipeline + a settings object carrying ``tex
 
 from __future__ import annotations
 
+import json
+import re
 import types
 
-from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
 from omnia.core.system import anki_compat
 from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
 from omnia.plugins.grading.settings.display_interval.formatting.interval_text import (
+    button_interval,
     format_interval,
 )
 from tests.conftest import FakeCard
+
+_DAY = 86_400
 
 
 def _plugin_with_ctx(
@@ -40,6 +45,90 @@ class TestFormatInterval:
         assert format_interval(86_400) == "1d"
         assert format_interval(86_400 * 45) == "2mo"
         assert format_interval(86_400 * 400) == "1.1y"
+
+
+class TestButtonInterval:
+    """What an answer button's time reads once the graders change what it does."""
+
+    def test_a_button_the_graders_lower_names_the_new_grade(self):
+        assert button_interval(3, 2, 40 * _DAY, 12 * _DAY) == "→ Hard 12d"
+
+    def test_a_button_kept_but_rescheduled_shows_before_and_after(self):
+        assert button_interval(2, 2, 25 * _DAY, 12 * _DAY) == "25d → 12d"
+        assert button_interval(2, 2, 30 * _DAY, 12 * _DAY) == "1mo → 12d"
+
+    def test_a_button_nothing_changes_keeps_ankis_text(self):
+        assert button_interval(3, 3, 40 * _DAY, 40 * _DAY) is None
+
+    def test_a_press_turned_into_again(self):
+        assert button_interval(3, 1, 40 * _DAY, 600) == "→ Again 10m"
+
+
+def _bar_buttons(js: str) -> dict:
+    """The ``{ease: text}`` map the BUTTONS snippet was filled with."""
+    return json.loads(re.search(r"const texts = (\{.*?\});", js).group(1))
+
+
+class TestTheAnswerButtons:
+    """On a late card, each button says what pressing it will really do (Overdue Guard)."""
+
+    _ANKI = {1: 600, 2: 25 * _DAY, 3: 40 * _DAY, 4: 60 * _DAY}
+
+    def _late_card_pipeline(self, *, measured=None) -> EasePipeline:
+        ease = EasePipeline()
+        if measured is not None:
+            ease.add_transformer("typed", lambda c, e: measured, priority=100)
+        # Overdue Guard's shape: Good/Easy pressed become Hard, and Hard waits 12 days.
+        ease.add_transformer("guard", lambda c, e: 2 if e >= 3 else None, priority=200)
+        ease.add_describer(
+            "guard",
+            lambda c: GraderStatus(
+                "guard",
+                "Guard",
+                "G",
+                "Hard: 25 days → 12 days",
+                intervals={2: 12 * _DAY},
+            ),
+            priority=200,
+        )
+        return ease
+
+    def _drawn(self, ease, monkeypatch) -> str:
+        evals: list[str] = []
+        monkeypatch.setattr(
+            anki_compat, "next_interval_seconds", lambda card, e: self._ANKI[e]
+        )
+        monkeypatch.setattr(anki_compat, "reviewer_bottom_eval", evals.append)
+        _plugin_with_ctx(ease)._on_answer(FakeCard(id=1))
+        [js] = evals
+        return js
+
+    def test_hard_and_the_lowered_buttons_are_rewritten(self, monkeypatch):
+        js = self._drawn(self._late_card_pipeline(), monkeypatch)
+
+        assert _bar_buttons(js) == {
+            "2": "25d → 12d",
+            "3": "→ Hard 12d",
+            "4": "→ Hard 12d",
+        }
+
+    def test_the_label_says_the_capped_interval(self, monkeypatch):
+        js = self._drawn(self._late_card_pipeline(), monkeypatch)
+
+        assert '"interval: 12d"' in js
+
+    def test_a_measured_grade_leaves_the_buttons_to_the_status_line(self, monkeypatch):
+        js = self._drawn(
+            self._late_card_pipeline(measured=MeasuredEase(3, 1.0)), monkeypatch
+        )
+
+        assert _bar_buttons(js) == {}
+
+    def test_with_no_transformer_every_button_keeps_ankis_text(self, monkeypatch):
+        js = self._drawn(EasePipeline(), monkeypatch)
+
+        assert _bar_buttons(js) == {}
+        assert "data-omnia-anki" in js  # an earlier rewrite is put back
 
 
 class TestARedrawForAGradeThatLandsLate:

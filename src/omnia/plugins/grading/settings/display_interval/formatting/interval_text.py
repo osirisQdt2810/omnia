@@ -7,6 +7,10 @@ at days) with ``Nmo`` / ``N.Ny`` for the long intervals Anki itself shows.
 
 from __future__ import annotations
 
+from typing import Optional
+
+from omnia.core.reviewer.ease_pipeline import EASE_NAMES
+
 _MINUTE = 60
 _HOUR = 3600
 _DAY = 86_400
@@ -37,3 +41,27 @@ def interval_label(seconds: int) -> str:
     does.
     """
     return f"interval: {format_interval(seconds)}"
+
+
+def button_interval(
+    pressed: int, final: int, shown_seconds: int, real_seconds: int
+) -> Optional[str]:
+    """What an answer button's time should read when the graders change what it does.
+
+    ``"→ Hard 12d"`` when pressing it grades the card at another ease (Overdue Guard lowering
+    a late Good); ``"1mo → 12d"`` when it keeps its ease but the card will wait another
+    interval than Anki printed (the cap on a late Hard). None leaves Anki's own text.
+
+    Args:
+        pressed: The button's ease.
+        final: The ease the card is graded at when it is pressed.
+        shown_seconds: The interval Anki prints on the button (for ``pressed``).
+        real_seconds: The interval the card will really wait after ``final``.
+    """
+    if final != pressed:
+        grade = EASE_NAMES.get(final, str(final))
+        # Anki's button names and an interval: no words of Omnia's own to translate.
+        return f"→ {grade} {format_interval(real_seconds)}"  # i18n: keep
+    if real_seconds != shown_seconds:
+        return f"{format_interval(shown_seconds)} → {format_interval(real_seconds)}"
+    return None
