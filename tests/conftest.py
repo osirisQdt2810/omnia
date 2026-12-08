@@ -689,7 +689,31 @@ def real_llm_provider_or_skip():
             f"[llm.{llm.provider}] creds, or configure providers in Anki (writes "
             f"user_files/config/providers.toml) — to run @llm tests"
         )
+    _skip_if_endpoint_down(getattr(llm.active(), "base_url", ""))
     return ProviderHub(llm, repo.tts_settings()).llm()
+
+
+def _skip_if_endpoint_down(base_url: str) -> None:
+    """``pytest.skip`` when ``base_url``'s host does not accept a connection.
+
+    A self-hosted endpoint (this machine's omnia-infer, a home server) is often simply not
+    running; that is the developer's setup today, not a failure of the code under test, and
+    some callers (the Assistant, the language detector) swallow the error into their result,
+    so ``call_or_xfail`` cannot see it. One TCP connect decides, before the test runs.
+    """
+    import socket
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(base_url or "")
+    if not parts.hostname:
+        return
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    try:
+        socket.create_connection((parts.hostname, port), timeout=3).close()
+    except OSError as exc:
+        pytest.skip(
+            f"the configured endpoint is not reachable ({exc.__class__.__name__})"
+        )
 
 
 def real_llm_subsection_or_skip(provider: str):
