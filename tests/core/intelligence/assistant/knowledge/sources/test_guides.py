@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 
+import pytest
+
 from omnia.core.intelligence.assistant.knowledge import GuideSource
 from omnia.core.language.guides import GuideCatalog, GuideDocument, GuideSections
 from tests.core.intelligence.assistant.corpus import write_guides
@@ -103,6 +105,38 @@ class TestPassages:
         [passage] = GuideSource.cut(document, kind="sample", key="v")
 
         assert passage.text == "Each card is measured."
+
+    def test_a_link_to_a_features_own_term_is_read_as_its_words(self):
+        text = (
+            "# Memory Stages\n\n## How to use\n\n"
+            "A [stage](terms.md#stage), a [role](terms.vi.md#vai-trò), a "
+            "[quiz score](../memory-stages/terms.md#quiz-score) and a "
+            "[speaking card](../../guidance/voice-answer/terms.md#speaking-card); "
+            "see [Set up](setup.md).\n"
+        )
+        document = GuideDocument("m/README.md", None, {"en": text})  # type: ignore[arg-type]
+
+        [passage] = GuideSource.cut(document, kind="guide", key="m")
+
+        assert passage.text == (
+            "A stage, a role, a quiz score and a speaking card; see [Set up](setup.md)."
+        )
+
+    @pytest.mark.parametrize(
+        "rel,key",
+        [
+            ("memory-stages/README.md", "memory-stages"),
+            ("memory-stages/setup.md", "memory-stages"),
+            ("memory-stages/terms.md", "glossary"),
+            ("voice-answer/terms.vi.md", "glossary"),
+            ("glossary/README.md", "glossary"),
+            ("README.md", ""),
+        ],
+    )
+    def test_a_features_terms_page_is_indexed_with_the_glossary(self, rel, key):
+        # A question naming the feature is answered from its guide first; its terms, dense
+        # with its words, are found among Omnia's terms.
+        assert GuideSource.key_of(rel) == key
 
     def test_a_missing_root_has_no_passages(self, tmp_path):
         source = GuideSource(GuideCatalog(tmp_path / "missing"))

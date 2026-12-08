@@ -536,20 +536,20 @@ class TestTheExplanations:
         assert asked == {"kind": "setting", "target": first, "shown": 25}
         assert shown is True
 
-    def test_a_term_in_a_text_opens_the_shared_glossary(self, run_in_page, payloads):
+    def test_a_term_in_a_text_opens_its_page(self, run_in_page, payloads):
         asked, helped = _run(
             run_in_page,
             payloads,
             "const link = make(q('.ms-roles-aside'), 'a',"
-            " {class: 'omnia-guide-link', 'data-href': '../glossary/README.md#core-card'});"
+            " {class: 'omnia-guide-link', 'data-href': 'terms.md#core-card'});"
             "fire(link, 'click'); out.push(last('guide-link').data); out.push(!!last('help'));",
         )
 
-        assert asked == {"href": "../glossary/README.md#core-card"}
+        assert asked == {"href": "terms.md#core-card"}
         # No term page of its own: the panel is not asked for one.
         assert helped is False
 
-    def test_the_terms_button_opens_memory_stages_tab_of_the_glossary(
+    def test_the_terms_button_opens_memory_stages_terms_page(
         self, run_in_page, payloads
     ):
         (asked,) = _run(
@@ -558,7 +558,7 @@ class TestTheExplanations:
             "fire(button('Terms'), 'click'); out.push(last('guide-link').data);",
         )
 
-        assert asked == {"href": "../glossary/README.md#omnia--memory-stages"}
+        assert asked == {"href": "terms.md"}
 
     def test_the_formats_row_opens_its_glossary_entry(self, run_in_page, payloads):
         (asked,) = _run(
@@ -569,7 +569,7 @@ class TestTheExplanations:
             "out.push(last('guide-link').data);",
         )
 
-        assert asked == {"href": "../glossary/README.md#formats-these-cards-can-show"}
+        assert asked == {"href": "terms.md#formats-these-cards-can-show"}
 
     def test_its_explanation_panel_has_no_glossary_of_its_own(
         self, run_in_page, payloads

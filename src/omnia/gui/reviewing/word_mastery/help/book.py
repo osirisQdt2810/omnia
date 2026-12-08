@@ -1,17 +1,18 @@
 """The Memory Stages page's explanations: one entry per setting, in EN and VI.
 
 Pure (no Qt), so the coverage rules test headless: every setting the page draws has all four
-sections in every language, and every term a text links to is an entry of the shared glossary.
+sections in every language, and every term a text links to is an entry of a guide page.
 
 The texts are Markdown, drawn by the guides' renderer (``gui/shell/guides/markdown.py``). Two
 kinds of link tie them together: ``[Hold relations back below](setting:hold_below)`` opens a
-setting's explanation in the page, and a term links to its entry in Omnia's ONE glossary,
-written as Memory Stages' own guide writes it
-(``[stability](../glossary/README.md#fsrs-stability-and-retrievability)``): the link is read
-from that guide's page (:data:`HELP_PAGE`) and opens in the shared guide viewer, on the term's
-tab, with the way back. A setting's "Terms used" list is read off the glossary links in its own
-text, each named as the glossary heads it in the reader's language, so neither the list nor its
-words can drift from what the text and the glossary say.
+setting's explanation in the page, and a term links to its entry as Memory Stages' own guide
+writes it: one only Memory Stages uses on its own terms page (``[stage](terms.md#stage)``), one
+Anki or other features share in Omnia's shared glossary
+(``[stability](../glossary/README.md#fsrs-stability-and-retrievability)``). The link is read from
+that guide's page (:data:`HELP_PAGE`) and opens in the shared guide viewer, on the term's tab,
+with the way back. A setting's "Terms used" list is read off the term links in its own text, each
+named as its page heads it in the reader's language, so neither the list nor its words can drift
+from what the text and the pages say.
 
 The words themselves live in :mod:`.en` and :mod:`.vi`, one module per language.
 """
@@ -31,12 +32,11 @@ from omnia.core.language.i18n import DEFAULT_LANGUAGE
 SETTING_SCHEME = "setting"
 #: The guide page the explanations' links are read from, as if they were written in it.
 HELP_PAGE = "memory-stages/README.md"
-#: The shared glossary, as a link from :data:`HELP_PAGE` names it.
-GLOSSARY = "../glossary/README.md"
-#: Memory Stages' own tab of the glossary: what the page's Terms button opens.
-TERMS_TAB = f"{GLOSSARY}#omnia--memory-stages"
+#: Memory Stages' own terms page, as a link from :data:`HELP_PAGE` names it: what the page's
+#: Terms button opens.
+TERMS_PAGE = "terms.md"
 #: The entry the per-note-type "Formats these cards can show" row links to.
-FORMATS_TERM = f"{GLOSSARY}#formats-these-cards-can-show"
+FORMATS_TERM = f"{TERMS_PAGE}#formats-these-cards-can-show"
 _LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 
@@ -85,7 +85,7 @@ class HelpBook:
 
     Args:
         texts: Each language's words, by language code.
-        catalog: The guides the glossary links are read in; the shipped ones by default.
+        catalog: The guides the term links are read in; the shipped ones by default.
     """
 
     def __init__(
@@ -103,7 +103,7 @@ class HelpBook:
 
     @property
     def catalog(self) -> GuideCatalog:
-        """The guides the glossary links are read in (built on first use)."""
+        """The guides the term links are read in (built on first use)."""
         if self._catalog is None:
             self._catalog = GuideCatalog(GuideCatalog.default_root())
         return self._catalog
@@ -119,17 +119,18 @@ class HelpBook:
 
     @staticmethod
     def is_term(href: str) -> bool:
-        """Whether ``href`` links to an entry of the shared glossary."""
-        return href.startswith(f"{GLOSSARY}#")
+        """Whether ``href`` links to a term: a heading of a guide page (not a setting)."""
+        path, _hash, anchor = href.partition("#")
+        return path.endswith(".md") and bool(anchor)
 
     def terms_used(self, key: str, language: str) -> list[str]:
-        """The glossary links in a setting's text, in order of first mention."""
+        """The term links in a setting's text, in order of first mention."""
         help_ = self.text(language).settings[key]
         found = [h for h in self.links("\n".join(help_.sections())) if self.is_term(h)]
         return list(dict.fromkeys(found))
 
     def term_title(self, href: str, language: str) -> str:
-        """The heading the glossary gives the entry ``href`` names, in ``language``; "" for none."""
+        """The heading of the entry ``href`` names, in ``language``; "" for none."""
         page = self.catalog.document(HELP_PAGE)
         link = self.catalog.follow(page, href) if page is not None else None
         if link is None or link.document is None:
