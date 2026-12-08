@@ -4894,3 +4894,35 @@ ADR-075/076 gave a remote endpoint card an optional second field, "Admin key", u
 ### Consequences
 - (+) One concept for the learner; the server, not the card, decides permissions.
 - (−) A server owner who wants a card to manage models must paste an admin-scoped key as the card's only key.
+
+## ADR-086: A follow-up leans on its thread; any reply with no visible text is a model failure (amends ADR-070, ADR-081)
+**Date:** 2026-12-08
+**Status:** Accepted
+
+### Context
+A follow-up that did not name its feature ("that whole-answer comparison step — what is it for, is it shown?") was retrieved on its own words alone and pulled the wrong guides (Memory Stages, AI settings); the agent searched only the guides, and an empty reasoning-model reply still read as "unknown".
+
+### Decision
+- The answer's passages are searched with the question itself. A question that names no new feature and points back at the last turn (pronouns, an opening "and"/"còn", a phrase quoted from the last answer) or shares ≥45% rare words with it keeps the thread's topics (their pieces rank first), leans on the thread's words at half weight, and carries up to 3 passages the last answer cited (code first) through the `SourceLedger`. A new topic is read alone.
+- The prompt history drops old markers and keeps the answer lines the follow-up is about. The prompt and `search_code` tell the model to search the code (in English, with the feature's name) before NO_ANSWER.
+- ADR-081's "thinking-only is a failure" is widened to every reply: no visible text → OFFLINE ("The model wrote no answer"), never UNKNOWN.
+
+### Consequences
+- (+) Follow-ups are answered from the right feature's guides and code; an unrelated short question is no longer pulled back.
+- (−) Follow-up detection is lexical and can miss a follow-up that does none of the above; carried passages take pack slots.
+
+## ADR-087: Auto-detect is a voice, never a provider (amends ADR-080's Sound levels)
+**Date:** 2026-12-08
+**Status:** Accepted
+
+### Context
+"Auto-detect (per language)" appeared as an entry in Sound MODEL pickers (as the provider `auto_voices`), although it chooses a voice per language, not a provider or model.
+
+### Decision
+- Auto-detect is `AIChoice.voice == AUTO_VOICES` under any provider/model; model pickers list Omnia's default and Provider → Model → Voice only, with Auto-detect offered at the Voice level (Smart Notes' field voice, including "(inherit)" rows; Omnia's default Sound voice).
+- Omnia's default Sound keeps it as the flag `[tts].auto_detect_voice`, so no provider is ever sent `auto_voices` as a voice id; the flag changes only when a voice is actually given (a model-removal fallback leaves it).
+- Synced config: a stored `provider == "auto_voices"` reads as Omnia's default with the Auto-detect voice (read-time, never written back).
+
+### Consequences
+- (+) The Sound picker means one thing; Auto-detect sits where voices are chosen.
+- (−) An older build reads a voice of `auto_voices` as an unknown voice id and fails that field loudly.
