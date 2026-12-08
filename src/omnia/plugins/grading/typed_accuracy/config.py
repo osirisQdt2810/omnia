@@ -63,7 +63,8 @@ class TypedAccuracySettings(PersistedModel):
         description=Text(
             "How accurately you typed decides the grade. Three marks split the score into "
             "four bands: Again, Hard, Good, Easy, low to high.\n"
-            "• Drag a mark, or type an exact value in its box.\n"
+            "• Drag a mark, or click it and use the arrow keys; its value shows above "
+            "it.\n"
             "• Click a band to switch it to No: your own key press then stands.\n"
             "• Drag the Easy mark past the right end of the track to remove the Easy band.\n"
             "\n"
@@ -72,7 +73,8 @@ class TypedAccuracySettings(PersistedModel):
             "without failing every typo; an Easy mark at 1.00 keeps Easy for perfect answers.",
             "Độ chính xác khi gõ quyết định điểm. Ba mốc chia điểm thành bốn dải: Again, "
             "Hard, Good, Easy, từ thấp đến cao.\n"
-            "• Kéo một mốc, hoặc nhập giá trị chính xác vào ô của nó.\n"
+            "• Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên; giá trị hiện "
+            "phía trên mốc.\n"
             "• Bấm vào một dải để chuyển nó sang Không: khi đó phím bạn nhấn được giữ "
             "nguyên.\n"
             "• Kéo mốc Easy ra quá đầu bên phải của thanh để bỏ dải Easy.\n"

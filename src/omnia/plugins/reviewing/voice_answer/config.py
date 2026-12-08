@@ -529,12 +529,14 @@ class VoiceAnswerSettings(PersistedModel):
             "the grade. Cards without key phrases are not graded.\n"
             "• Three marks split the coverage into four bands: Again, Hard, Good, Easy, low "
             "to high. Every band always grades.\n"
-            "• Drag a mark, or type an exact value in its box.",
+            "• Drag a mark, or click it and use the arrow keys; its value shows above "
+            "it.",
             "Điểm được chấm theo tỷ lệ cụm từ khóa của thẻ mà bạn đã nói; không có model AI "
             "nào quyết định điểm. Thẻ không có cụm từ khóa thì không được chấm.\n"
             "• Ba mốc chia độ bao phủ thành bốn dải: Again, Hard, Good, Easy, từ thấp đến "
             "cao. Dải nào cũng luôn chấm điểm.\n"
-            "• Kéo một mốc, hoặc nhập giá trị chính xác vào ô của nó.",
+            "• Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên; giá trị hiện "
+            "phía trên mốc.",
         ),
     )
     easy_from: float = Field(
