@@ -15,12 +15,21 @@
   let savedSnapshot = null;
 
   /**
-   * A tile's title and subtitle: the provider or endpoint, then the model (with where it runs,
-   * "· GPU"), as every model picker names them.
+   * `parts` that say something, joined by " · ": an empty one leaves no stray separator.
+   * @param {!Array<string>} parts
+   * @return {string}
+   */
+  function joinParts(parts) {
+    return parts.filter(function (part) { return !!part; }).join(" · ");
+  }
+
+  /**
+   * A tile's title and subtitle: ONE provider or endpoint, then the model (with where it runs,
+   * "· GPU"), as every model picker names them. Sound's model is the voice on Omnia's default.
    *
-   * Sound has no default of its own: a voice left on "Auto-detect" is the one Settings → Sound
-   * → Auto-detect voices maps the note's language to, so the tile names the provider(s) of that
-   * map, and the subtitle the voice ("en-GB-RyanNeural · en") or "Auto-detect · en, vi".
+   * Sound on Auto-detect speaks each note in the voice its language is mapped to (Settings →
+   * Sound → Auto-detect voices): titled "Auto-detect", the subtitle the languages
+   * ("per language · ar, en, vi").
    *
    * @param {string} kind "text", "image" or "sound".
    * @param {!Object} used Its entry in `CATALOG.in_use`.
@@ -28,32 +37,16 @@
    */
   function chipText(kind, used) {
     const notSet = t("(not set)", "(chưa đặt)");
-    if (kind !== "sound") {
-      const mode = used.model && used.mode ? " · " + String(used.mode).toUpperCase() : "";
+    if (used.auto) {
       return [
-        used.provider ? providerLabel(kind, used.provider) : notSet,
-        used.model ? used.model + mode : notSet,
+        t("Auto-detect", "Tự nhận diện"),
+        joinParts([t("per language", "theo ngôn ngữ"), (used.langs || []).join(", ")]),
       ];
     }
-    const voices = used.voices || [];
-    if (!voices.length) {
-      return [notSet, t("no Auto-detect voice yet", "chưa có giọng tự nhận diện")];
-    }
-    const providers = [];
-    voices.forEach(function (v) {
-      const name = providerLabel("tts", v.provider);
-      if (providers.indexOf(name) < 0) {
-        providers.push(name);
-      }
-    });
-    if (voices.length === 1) {
-      const only = voices[0];
-      return [providers[0], only.voice ? only.voice + " · " + only.lang : only.lang];
-    }
+    const mode = used.model && used.mode ? String(used.mode).toUpperCase() : "";
     return [
-      providers.join(", "),
-      t("Auto-detect · {langs}", "Tự nhận diện · {langs}",
-        {langs: voices.map(function (v) { return v.lang; }).join(", ")}),
+      used.provider ? providerLabel(kind === "sound" ? "tts" : kind, used.provider) : notSet,
+      used.model ? joinParts([used.model, mode]) : (kind === "sound" && used.provider ? t("default voice", "giọng mặc định") : notSet),
     ];
   }
 
@@ -96,7 +89,7 @@
       cap.appendChild(change);
       label();
     }
-    // Sound has no choice of its own here: its voices are Settings → Sound → Auto-detect voices.
+    // Auto-detect's voices, one per language, are Settings → Sound → Auto-detect voices.
     const voices = document.createElement("button");
     voices.type = "button";
     voices.className = "sn-models-open sn-models-voices";
@@ -140,10 +133,9 @@
       const chip = document.createElement("div");
       chip.className = "sn-model-chip";
       chip.setAttribute("data-own", String(!!used.own));
-      chip.setAttribute("data-own-label", t("set for Smart Notes", "riêng cho Smart Notes"));
       const kind = document.createElement("span");
       kind.className = "sn-model-kind";
-      kind.textContent = pair[1];
+      kind.textContent = joinParts([pair[1], used.own ? t("set for Smart Notes", "riêng cho Smart Notes") : ""]);
       const name = document.createElement("span");
       name.className = "sn-model-name";
       name.textContent = text[0];
@@ -158,7 +150,7 @@
   }
 
   /**
-   * Smart Notes' Model section (gui/shell/kit/web/feature-models.js): its text and image model, each saved
+   * Smart Notes' Model section (gui/shell/kit/web/feature-models.js): its text, image and sound model, each saved
    * as it is picked (`save_ai_choice`), the chips following what is now in use.
    * @param {!Object} models The section's payload (`CATALOG.ai_models`).
    * @return {!Element}
