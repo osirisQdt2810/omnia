@@ -404,6 +404,22 @@ class TestASelfHostedModelIdCanBeEntered:
         assert "image_model" in fields
         assert fields["image_model"]["type"] == "model"
 
+    def test_each_model_row_names_its_kind_the_same_way_everywhere(self):
+        from omnia.core.language import i18n
+
+        labels = {f["key"]: f["label"] for f in self._card()["fields"]}
+        assert [labels[k] for k in ("stt_model", "tts_model", "embedding_model")] == [
+            "Speech model",
+            "Sound model",
+            "Sentence embedding model",
+        ]
+        try:
+            i18n.set_language("vi")
+            vi = {f["key"]: f["label"] for f in self._card()["fields"]}
+        finally:
+            i18n.set_language("en")
+        assert vi["embedding_model"] == "Model embedding câu"
+
     def test_the_address_and_the_key_are_there_too(self):
         keys = {f["key"] for f in self._card()["fields"]}
 

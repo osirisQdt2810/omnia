@@ -81,7 +81,7 @@ class ModelListRequest:
         if not token:
             return {"ok": False}
         if not provider or kind not in KINDS:
-            # Answered still: the picker waiting on ``token`` says why, with its Retry.
+            # Answered still: the picker waiting on ``token`` says why.
             self._push(self.script(token, ModelList(error=_CANNOT_ASK).payload()))
             return {"ok": False}
 

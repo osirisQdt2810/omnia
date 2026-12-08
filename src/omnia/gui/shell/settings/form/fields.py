@@ -116,10 +116,19 @@ def field_payload(
         sources = (models or ModelChoices()).sources(
             field.model_kind, offers_default=field.offers_default
         )
-        payload["provider"] = "" if provider is None else str(provider)
+        shown = {
+            "provider": "" if provider is None else str(provider),
+            "model": str(payload["value"] or ""),
+            "mode": "" if mode is None else str(mode),
+        }
+        if models is not None:
+            # As the hub reads it: a deleted engine's choice as what runs it now, else blank.
+            shown = models.shown(field.model_kind, shown)
+        payload["value"] = shown["model"]
+        payload["provider"] = shown["provider"]
         payload["providerKey"] = field.provider_key
         if field.mode_key:
-            payload["mode"] = "" if mode is None else str(mode)
+            payload["mode"] = shown.get("mode", "")
             payload["modeKey"] = field.mode_key
         payload["sources"] = sources.payload()
         payload["labels"] = sources.labels()

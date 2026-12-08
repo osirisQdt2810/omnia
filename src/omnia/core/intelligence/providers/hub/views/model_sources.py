@@ -29,13 +29,7 @@ LABELS = {
     "model": Text("Model", "Model"),
     "model_default": Text("(default)", "(mặc định)"),
     "inherit": Text("Omnia’s default", "Mặc định của Omnia"),
-    # A stored model the provider's list does not offer (a newer build's, or typed by hand):
-    # kept and shown rather than swapped for the first one offered. ``{model}`` is filled by
-    # the control.
-    "kept": Text("{model} (saved)", "{model} (đã lưu)"),
     "loading": Text("Loading models…", "Đang tải danh sách model…"),
-    # An entry inside the list that asks the endpoint again, after it could not answer.
-    "retry": Text("Retry", "Thử lại"),
     # The third column of the full layout: where an endpoint with modes runs the model (CPU |
     # GPU).
     "mode": Text("Mode", "Chế độ"),

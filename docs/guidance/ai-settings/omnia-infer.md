@@ -45,14 +45,17 @@ models there, and use it like any other provider.
    - The card then says **This is this computer's omnia-infer**.
    - Adding endpoints is the same for any server: see [Self-hosted models](../local-server/README.md).
 6. **Pick its models, then Save.** On that card, each model row (**Text model**, **Image model**,
-   **Speech model**, **Sound model**, **Sentence vectors model**) is a list with **CPU | GPU**
+   **Speech model**, **Sound model**, **Sentence embedding model**) is a list with **CPU | GPU**
    beside it.
    - A list holds only the models you prepared for that mode. Each says **Ready** (its weights are
-     here) or **Downloads 1.1 GB** (what picking it downloads).
+     here; it loads on first use) or **Downloads 1.1 GB** (what picking it downloads). The one
+     picked says **selected**, or **loaded** while it is in memory.
+   - The line above the GPU row says **Selected: …** and which of them are **loaded now**: a
+     selected model loads when it is first used and stops after it sits idle.
    - Picking does nothing yet: the card says **Not saved yet** and what **Save** will download.
    - Press **Save**. The weights download with their percent and **Cancel**, then the model loads.
    - The list under **Models** shows **Downloading weights 37% (picked in 🔑 Keys)** meanwhile.
-7. **Use it.** On **Text** (or **Speech recognition**, **Sound**), pick your endpoint as
+7. **Use it.** On **Text** (or **Speech**, **Sound**), pick your endpoint as
    **Provider**, then its model, and **Save**. Or pick it for one feature in that feature's
    **Model** row.
 8. **Try it.** Press **Run test**. The first answer takes a few seconds while the model loads.
@@ -64,8 +67,9 @@ models there, and use it like any other provider.
    downloads the GPU libraries, once.
 2. **Press GPU** on the model's row of the card in **🔑 Keys**, pick it, and **Save**.
    - The other rows keep their mode: text on the GPU and speech on the CPU run side by side.
-   - The **GPU** row (**■ Stop GPU now**, **Auto-stop after**) works only while a model of the card
-     runs on the GPU; otherwise it is blurred. **■ Stop GPU now** stops only the GPU's models.
+   - The **GPU** row (**■ Stop GPU now**, **Auto-stop after**) works only while a model is loaded
+     on the GPU, and says which (**On GPU now: …**). Otherwise it is blurred and says **GPU idle —
+     nothing loaded**. **■ Stop GPU now** stops only the GPU's models.
 
 ### Free disk space
 

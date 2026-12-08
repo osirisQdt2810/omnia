@@ -209,6 +209,7 @@ class ServerCapabilities:
             },
             "selection": self.selection.payload(),
             "gpu_in_use": self.selection.gpu_in_use,
+            "gpu_loaded": list(self.selection.gpu_loaded),
             "control": {"can_setup": self.can_setup},
         }
 
