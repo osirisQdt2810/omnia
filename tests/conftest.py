@@ -7,6 +7,7 @@ Anki's GUI (``aqt``) can't run headless, so we inject lightweight fake modules i
 
 from __future__ import annotations
 
+import faulthandler
 import os
 import sys
 import types
@@ -320,6 +321,34 @@ def _clean_service_registry():
     yield
     services._SERVICES.clear()
     services._SERVICES.update(before)
+
+
+#: Per-test hang watchdog timeout, in seconds. A CI job hanging on ONE test runs to the
+#: 15-minute job timeout and the log never ships (the log-storage ``BlobNotFound`` case this
+#: guards against) — nothing on the fast legs (ubuntu/windows normally finish the whole suite
+#: in well under this), so it never fires there; a hang on any leg dumps every thread's
+#: traceback to stderr and ends the run before the job timeout, so the log survives. Set
+#: ``OMNIA_TEST_WATCHDOG=0`` to disable for local debugging (e.g. under a real debugger).
+_WATCHDOG_TIMEOUT = float(os.environ.get("OMNIA_TEST_WATCHDOG_TIMEOUT", "300"))
+
+
+@pytest.fixture(autouse=True)
+def _hang_watchdog():
+    """Dump every thread's traceback and exit if a single test runs past the timeout.
+
+    ``exit=True`` ends the process with ``os._exit`` right after the dump, so a wedged test
+    can't keep the job alive to its 15-minute CI timeout — which is also the only way the
+    hang has ever been reproduced so far: a timed-out job's log is not retained (log storage
+    answers ``BlobNotFound``), so without this the traceback is lost every time.
+    """
+    if os.environ.get("OMNIA_TEST_WATCHDOG", "1") == "0" or _WATCHDOG_TIMEOUT <= 0:
+        yield
+        return
+    faulthandler.dump_traceback_later(_WATCHDOG_TIMEOUT, exit=True)
+    try:
+        yield
+    finally:
+        faulthandler.cancel_dump_traceback_later()
 
 
 @pytest.fixture(autouse=True)
