@@ -3,7 +3,8 @@
 :class:`AgentLoop` is a standard ReAct tool-calling loop (ADR-070), generic over the tools and
 the model:
 
-1. The model is asked with the conversation and the tools it may call.
+1. The model is asked with the conversation and the tools it may call; it may write
+   :meth:`~.policy.AgentPolicy.answer_tokens`, what the conversation leaves of the context.
 2. When it asks for tools, each call is checked (:meth:`~.registry.ToolRegistry.check`) and run,
    in order; several in one turn are all answered. An unknown tool, unreadable or wrong
    arguments, a refused tool or one more than :attr:`~.policy.AgentPolicy.max_calls` is
@@ -184,14 +185,17 @@ class AgentLoop:
         return shrunk
 
     # --- one model call -------------------------------------------------------------------
+    def _size(self, transcript: Sequence[ChatMessage]) -> int:
+        """About how many tokens the conversation so far is."""
+        return self._estimate("\n".join(message.content for message in transcript))
+
     def _closing(
         self, round_: int, transcript: Sequence[ChatMessage], started: float
     ) -> str:
         """Why this round is offered no tool (``""``: tools are offered)."""
         if round_ >= self._policy.max_rounds:
             return "rounds"
-        size = self._estimate("\n".join(message.content for message in transcript))
-        if size > self._policy.input_tokens:
+        if self._size(transcript) > self._policy.input_tokens:
             return "size"
         if self._clock() - started > self._policy.timeout_s:
             return "time"
@@ -212,7 +216,7 @@ class AgentLoop:
             list(transcript),
             list(specs),
             temperature=self._policy.temperature,
-            max_tokens=self._policy.max_tokens,
+            max_tokens=self._policy.answer_tokens(self._size(transcript)),
         )
         try:
             for item in stream:

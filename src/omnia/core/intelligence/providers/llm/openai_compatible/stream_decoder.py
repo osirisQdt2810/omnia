@@ -30,6 +30,13 @@ class ChatStreamDecoder:
     A line that is not JSON is skipped rather than fatal: one garbled keep-alive must not throw
     away an answer the learner is watching arrive.
 
+    A reasoning model streams its thinking apart from the answer (``delta.reasoning_content``
+    on vLLM, ``delta.reasoning`` on OpenRouter): it is never yielded. When the whole budget went
+    on it — the stream ends with ``finish_reason: "length"``, thinking and no text or tool
+    call — that is raised, as the Gemini provider does: an empty answer would reach the
+    learner as "the guides don't say" with nothing in the log (gemma-4-26b on vLLM, asked
+    for 500 tokens, thought for all of them).
+
     A body with no ``data:`` line at all is not a stream. Some endpoints ignore ``stream: true``
     and answer with the ordinary buffered completion, and some gateways report a bad model or
     key as a plain JSON error with a 200. Skipping those lines would turn both into a silent
@@ -38,6 +45,8 @@ class ChatStreamDecoder:
     """
 
     _DONE = "[DONE]"
+    #: Where a reasoning model's thinking streams (vLLM, OpenRouter).
+    _REASONING = ("reasoning_content", "reasoning")
     # How much of a non-SSE body is kept to read as a buffered reply; a chat answer is far
     # smaller, and a runaway body must not grow memory without bound.
     _BUFFER_LIMIT = 1 << 20
@@ -46,6 +55,9 @@ class ChatStreamDecoder:
         self.usage: Optional[dict[str, int]] = None
         self._calls = StreamedToolCalls()
         self._buffered_calls: tuple[ToolCall, ...] = ()
+        self._finish = ""
+        self._thought = False
+        self._wrote = False
 
     @staticmethod
     def usage_of(resp: object) -> Optional[dict[str, int]]:
@@ -96,7 +108,7 @@ class ChatStreamDecoder:
             saw_data = True
             data = line[len("data:") :].strip()
             if data == self._DONE:
-                return
+                break
             try:
                 chunk = json.loads(data)
             except ValueError:
@@ -110,13 +122,33 @@ class ChatStreamDecoder:
                     f"Stream error: {str(error)[:500]}"
                 )
             self.usage = self.usage_of(chunk) or self.usage
+            self._finish = self._finish_of(chunk) or self._finish
             delta = self._delta(chunk)
             self._calls.add(delta)
             content = delta.get("content") if isinstance(delta, dict) else None
             if isinstance(content, str) and content:
+                self._wrote = True
                 yield content
+            elif isinstance(delta, dict) and any(
+                delta.get(key) for key in self._REASONING
+            ):
+                self._thought = True
         if not saw_data:
             yield from self._buffered(b"\n".join(other))
+        elif self._only_thought():
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                "The model spent its whole answer budget thinking and wrote no answer "
+                "(finish_reason=length)"
+            )
+
+    def _only_thought(self) -> bool:
+        """Whether the stream was cut at its budget with nothing but thinking in it."""
+        return (
+            self._finish == "length"
+            and self._thought
+            and not self._wrote
+            and not self._calls.calls()
+        )
 
     def tool_calls(self) -> tuple[ToolCall, ...]:
         """The tool calls the answer asked for (read once the stream has ended)."""
@@ -142,6 +174,15 @@ class ChatStreamDecoder:
         self._buffered_calls = turn.tool_calls
         if turn.text:
             yield turn.text
+
+    @staticmethod
+    def _finish_of(chunk: dict[str, Any]) -> str:
+        choices = chunk.get("choices")
+        if not isinstance(choices, list) or not choices:
+            return ""
+        first = choices[0]
+        reason = first.get("finish_reason") if isinstance(first, dict) else None
+        return reason if isinstance(reason, str) else ""
 
     @staticmethod
     def _delta(chunk: dict[str, Any]) -> Any:
