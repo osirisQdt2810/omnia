@@ -85,7 +85,12 @@
     let text = String(markup || "")
       .replace(/\u0001/g, "")
       .replace(/<!--[\s\S]*?(?:-->|$)/g, "")
-      .replace(/\s*(<\/?(?:br|p|div|ul|ol|li)\b[^>]*>)\s*/gi, "$1")
+      // Bounded, not `\s*`: an unbounded run of whitespace with no tag nearby (a field or a
+      // model output that is mostly blank lines) made the global match retry its greedy scan
+      // at every one of those characters before failing, which is O(n^2) on the whitespace
+      // run's length — 200KB of blank text alone took ~16s. 200 spaces of real indentation
+      // around one tag does not happen; whatever runs longer than that is left as text.
+      .replace(/\s{0,200}(<\/?(?:br|p|div|ul|ol|li)\b[^>]*>)\s{0,200}/gi, "$1")
       .replace(/<ol\b[^>]*>([\s\S]*?)(?:<\/ol\s*>|$)/gi, function (whole, items) {
         let n = 0;
         return (
