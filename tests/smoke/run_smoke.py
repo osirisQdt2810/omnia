@@ -1103,10 +1103,8 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
 
         # A sample's pane: its state and buttons, its features' forms, from the shipped samples.
         sample = window._on_open_pane({"id": "sample:interview-speaking"})["sample"]
-        assert [a["op"] for a in sample["actions"]][-2:] == [
-            "install",
-            "update",
-        ], sample
+        # Not installed in the throwaway collection: Install only (Update shows for an update).
+        assert [a["op"] for a in sample["actions"]] == ["install"], sample
         assert [f["id"] for f in sample["features"]] == ["thread_view"], sample
     finally:
         window.close()
