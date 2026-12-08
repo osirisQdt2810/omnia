@@ -387,8 +387,9 @@ class _Hinted(BaseModel):
     share: float = Field(0.7, ge=0, le=1, format="percent")
     mode: Literal["a", "b"] = Field("a", choice_help={"a": "Does A", "b": "Does B"})
     after: int = Field(7, ge=0, le=3650, unit="days", off_label="Never")
+    later: int = Field(0, ge=0, le=3650, off_label="Never", on_value=7)
     wrong: float = Field(
-        1.0, unit=3, format="fraction", choice_help=["a"], off_label=False
+        1.0, unit=3, format="fraction", choice_help=["a"], off_label=False, on_value="7"
     )
 
 
@@ -403,6 +404,7 @@ class TestUiHints:
         assert fields["share"].format == "percent"
         assert fields["mode"].choice_help == {"a": "Does A", "b": "Does B"}
         assert (fields["after"].unit, fields["after"].off_label) == ("days", "Never")
+        assert (fields["after"].on_value, fields["later"].on_value) == (None, 7.0)
 
     def test_a_field_without_them_has_the_neutral_values(self):
         plain = _by_key(_Sample)["count"]
@@ -423,6 +425,7 @@ class TestUiHints:
             None,
             "",
         )
+        assert wrong.on_value is None
 
     def test_a_unit_keeps_its_text_pair(self):
         from omnia.core.language.i18n import Text

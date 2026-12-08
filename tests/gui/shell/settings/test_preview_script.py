@@ -264,24 +264,25 @@ class TestTheStepper:
 
         assert (off, never, on) == (0, "Never", 7)
 
-    def test_turned_on_from_0_it_starts_from_its_default(self, run_in_page):
-        payload = _payload(OverdueGuardPlugin(), {"force_again_after_days": 0})
-        # The value the switch brings back (``onValue``): the field's default, when that is
-        # not 0. Force Again's own default is 0 (one step then), so this one says 7.
-        for field in payload["fields"]:
-            if field["key"] == "force_again_after_days":
-                field["onValue"] = 7
+    @pytest.mark.parametrize(
+        ("key", "on"), [("force_again_after_days", 7), ("hard_cap_days", 30)]
+    )
+    def test_turned_on_from_0_it_starts_from_its_declared_value(
+        self, run_in_page, key, on
+    ):
+        # Both are off by default; 1 day would make Force Again turn almost every late press
+        # into Again, so each declares what switching it on brings (``on_value``).
         (value,) = run_in_page(
             _page("overdue_guard"),
             _script(),
-            _open(payload),
-            "const toggle = rowOf('force_again_after_days')"
+            _open(_payload(OverdueGuardPlugin())),
+            f"const toggle = rowOf('{key}')"
             ".querySelector('.omnia-switch').querySelector('input');"
             "toggle.checked = true; fire(toggle, 'change');"
-            "out.push(savedValues().force_again_after_days);",
+            f"out.push(savedValues().{key});",
         )
 
-        assert value == 7
+        assert value == on
 
 
 class TestChoiceCards:
