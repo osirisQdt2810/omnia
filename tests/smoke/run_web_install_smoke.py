@@ -141,7 +141,9 @@ def main() -> int:
         else str(Path.home() / "Library/Application Support/Anki2/clippers/web_clipper")
     )
     page = tmp / "omnia-finish-install.html"
-    page.write_text(install_page.render_install_page(folder, "work.example.com"), "utf-8")
+    page.write_text(
+        install_page.render_install_page(folder, "work.example.com"), "utf-8"
+    )
 
     port = 9612
     argv = [

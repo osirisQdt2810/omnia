@@ -183,9 +183,7 @@ class TestFindingThisMachinesAddresses:
         monkeypatch.setattr(
             reachability,
             "_socket_factory",
-            self._routed(
-                {"100.100.100.100": "100.64.0.10", "8.8.8.8": "192.0.2.40"}
-            ),
+            self._routed({"100.100.100.100": "100.64.0.10", "8.8.8.8": "192.0.2.40"}),
         )
 
         assert reachability.local_addresses() == ["100.64.0.10", "192.0.2.40"]

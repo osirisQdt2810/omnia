@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Note type dạng quiz để học một môn kỹ thuật từng bước nhỏ. Mỗi thẻ hỏi một điều theo một trong 13 dạng (đoán kết quả, cloze mã, tìm lỗi, sắp xếp thứ tự, ví dụ giải sẵn và ví dụ khuyết dần, ước lượng...) và tự chấm: chọn một phương án, gõ một giá trị, chạm các dòng theo thứ tự, hoặc đánh dấu danh sách ý chính. Memory Stages biến kết quả thành điểm của thẻ. Mỗi note một thẻ; thẻ là của bạn."
   },
-  "version": "1.2.0",
+  "version": "1.2.1",
   "changes": [
+    {
+      "version": "1.2.1",
+      "en": [
+        "A typed value written as Python prints a fraction, like Fraction(1, 4), counts as 0.25."
+      ],
+      "vi": [
+        "Giá trị gõ theo cách Python in một phân số, như Fraction(1, 4), được tính là 0.25."
+      ]
+    },
     {
       "version": "1.2.0",
       "en": [
@@ -570,11 +579,11 @@ window.LQ.chips();
       shown: answer || String(a.value)
     };
   }
-  /* One value as Python prints it: spaces dropped, tensor(...) unwrapped, a/b, True/False,
-     scientific notation; null when it is none of these. */
+  /* One value as Python prints it: spaces dropped, Fraction(a, b) read as a/b, a/b,
+     True/False, scientific notation; null when it is none of these. */
   function scalar(text) {
-    var s = squash(text), wrapped = /^tensor\((.*)\)$/.exec(s);
-    if (wrapped) s = wrapped[1].split(",")[0];
+    var s = squash(text), fraction = /^fraction\(([^,]+),([^,]+)\)$/.exec(s);
+    if (fraction) s = fraction[1] + "/" + fraction[2];
     if (s === "true" || s === "false") return s === "true";
     var parts = /^([^/]+)\/([^/]+)$/.exec(s);
     if (parts) {
