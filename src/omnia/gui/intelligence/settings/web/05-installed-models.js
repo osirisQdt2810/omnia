@@ -350,13 +350,20 @@
       const pick = keep && select._catalog ? select._pick : null;
       const current = select._current || "";
       // The row's mode: its pick's, else where the card's model is installed (the mode the
-      // card keeps first), else the first the server can run.
+      // card keeps first), else the mode a row with no model already shows (the learner may
+      // just have pressed it), else the first the server can run.
       const installedIn = supported.filter(function (m) { return !!entryOf(res, kind, current, m, true); });
       const savedMode = select._modeInput ? select._modeInput.value : select._savedMode;
+      const shownMode = !current && supported.indexOf(select._mode) >= 0 ? select._mode : "";
       select._mode = (pick && supported.indexOf(pick.mode) >= 0 && pick.mode) ||
         (installedIn.indexOf(savedMode) >= 0 && savedMode) || installedIn[0] ||
-        supported[0] || "cpu";
+        shownMode || supported[0] || "cpu";
       catalogRow(el, select);
+      if (installedIn.indexOf(select._mode) >= 0) {
+        // Save writes the mode the row shows its model in: where the server has it installed
+        // now, which may have changed behind Omnia's back (another profile, the server's admin).
+        select._modeInput.value = select._mode;
+      }
       select._pick = pick && entryOf(res, kind, pick.model, pick.mode, false) ? pick : null;
       drawRow(provider, el, res, select);
       // Locked while a download or a removal runs (lockPickers), usable again once none does.
@@ -409,7 +416,7 @@
         name: m.name || m.id,
         // The weights' mark is Python's: one wording for the card and every picker.
         mark: m.installed || m.downloading ? {text: m.mark} : {icon: "⬇", text: m.mark},
-        note: m.loaded ? t("Loaded now", "Đang nạp") : "",
+        note: m.loaded ? t("Loaded now", "Đã nạp") : "",
         warn: m.viable === false ? (mode === "cpu"
           ? t("not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)")
           : t("slow here", "chậm trên máy này")) : "",
@@ -625,7 +632,7 @@
     const offered = (res.kinds || []).length > 0;
     note.className = "sn-key-models-note sn-key-models-count" + (installed.length ? " sn-key-ok" : "");
     if (installed.length) {
-      note.textContent = t("Installed: {models} · loaded now: {loaded}.", "Đã cài: {models} · đang nạp: {loaded}.",
+      note.textContent = t("Installed: {models} · loaded now: {loaded}.", "Đã cài: {models} · đã nạp: {loaded}.",
         {models: installed.join(" · "), loaded: loaded.length ? loaded.join(", ") : t("none", "không có")});
     } else if (!offered) {
       note.textContent = el.querySelector(".sn-key-local")

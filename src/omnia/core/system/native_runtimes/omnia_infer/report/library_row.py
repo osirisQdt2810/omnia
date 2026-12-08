@@ -329,7 +329,7 @@ class LibraryRow:
                 "Sẵn sàng · {modes} (runtime {size})",
             ).format(modes=", ".join(m.upper() for m in modes), size=size_text(runtime))
             if self.in_use:
-                ready = Text("{ready} · Loaded now", "{ready} · Đang nạp").format(
+                ready = Text("{ready} · Loaded now", "{ready} · Đã nạp").format(
                     ready=ready
                 )
             failed = self.mode_failure()
