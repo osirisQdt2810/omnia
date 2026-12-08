@@ -10,7 +10,7 @@ You study a vocabulary card that asks you to type the word:
 1. **Switch it on.** Its page shows **Grade bands**: one track with three marks, **Again below**,
    **Pass mark** and **Easy from**. Out of the box, a score under `0.70` is Hard and the rest is
    Good.
-   - Drag a mark, or type an exact value in its box.
+   - Drag a mark, or click it and use the arrow keys. Its value shows above it.
    - Click a band to switch it to **No**: your own button then counts in that band.
 
    ![Typing Accuracy's page: the Grade bands track, Hard below 0.7 and Good above](images/01-bands.png)
@@ -23,8 +23,8 @@ You study a vocabulary card that asks you to type the word:
    - Press any answer button: Good is recorded.
 
    ![The answer side: Anki's comparison, and the panel "measured: Good, 89% typed correctly"](images/03-graded.png)
-4. **Optional: add an Easy band.** Type `0.95` in **Easy from**, or drag in the hollow handle at the
-   right end of the track. On the word `necessary`:
+4. **Optional: add an Easy band.** Drag the hollow handle at the right end of the track in to
+   `0.95`. On the word `necessary`:
 
    | You type | Score | Grade |
    |---|---|---|
@@ -54,7 +54,7 @@ You study a vocabulary card that asks you to type the word:
 | You see | What to do |
 |---|---|
 | No grade is chosen | The card has no Anki [typing box](../glossary/README.md#typing-box), or that band is switched to **No**. |
-| Always **Hard** | The answer was empty, or **Pass mark** is higher than you think: check its box. |
+| Always **Hard** | The answer was empty, or **Pass mark** is higher than you think: check the value above its mark. |
 | Never **Again** | There is no Again band: **Again below** is `0`. |
 | Never **Easy** | **Easy from** reads *off*, or is above what you reach (`1.00` needs a perfect answer). |
 | Grades changed after syncing | A device on an older Omnia saved its own settings: update Omnia there too. |
