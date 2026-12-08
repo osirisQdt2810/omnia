@@ -1,8 +1,8 @@
 """Removing an installed model from an endpoint: the 🗑 on its row in the card's open model list.
 
 The 🗑 sits on the row of each installed model inside the opened list, as its own hit zone, so
-the learner sees which model it removes (an admin key only; this computer's omnia-infer always
-has one). Removing it frees the disk its weights take, for every mode at once, and leaves every
+the learner sees which model it removes (only for a key the server lets manage models; this
+computer's omnia-infer always has one). Removing it frees the disk its weights take, for every mode at once, and leaves every
 choice that named it pointing at nothing; so before anything is sent the learner is shown where
 it is used, and after it is gone each of those places falls back
 (:class:`~omnia.core.intelligence.providers.endpoints.ModelUsages`):

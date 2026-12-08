@@ -25,7 +25,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any, ClassVar, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, root_validator
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.intelligence.providers.tts.speed import NORMAL as TTS_NORMAL_SPEED
@@ -161,9 +161,8 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
     #: Where omnia-infer runs the sentence-vectors model chosen for this endpoint in
     #: ``[embeddings]`` (``""``: not said). Additive (ADR-010, ADR-071).
     embedding_mode: str = ""
-    #: A key that may also CHANGE the server (omnia-infer's admin scope: its models and their
-    #: modes, ``PUT /admin/selection``), kept in the secrets store; ``""`` leaves the card
-    #: read-only. Unused for the managed endpoint, whose own key is already an admin one.
+    #: Legacy, read only: an older build's separate admin key (no longer written; the card
+    #: has ONE key, and the server says what it may do). Kept so a synced value still loads.
     admin_token: str = ""
     #: The pick this card sent and has not settled yet: ``"<job id>|<kinds, comma-joined>"``,
     #: ``""`` when none. Kept on the card (per machine, ADR-010 additive) so a pick still
@@ -177,6 +176,16 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
     #: written (ADR-068): an endpoint the learner adds at the runtime's address is recognised
     #: by that address. Calls to a runtime-served endpoint first ask that runtime to be up.
     runtime: str = ""
+
+    # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
+    @root_validator(pre=True)  # type: ignore[misc]
+    @classmethod
+    def _legacy_admin_key(cls, values: dict[str, Any]) -> dict[str, Any]:
+        """Read an older build's admin key as THE key when the card has no API key."""
+        # Synced config (ADR-010): a card saved with only an admin key keeps its access.
+        if values.get("admin_token") and not str(values.get("api_key") or "").strip():
+            return {**values, "api_key": values["admin_token"]}
+        return values
 
     def is_set_up(self) -> bool:
         """A Base URL is set: a server of the user's own may not check any key."""

@@ -31,12 +31,11 @@ class EndpointCard:
 
     def config_of(self, provider: str, data: dict[str, Any]) -> dict[str, str]:
         """The endpoint as ``InferAdmin`` takes it: what the card holds now (saved or not),
-        else what is saved; the admin key over the API key."""
+        else what is saved. Its ONE key; the server says what that key may do."""
         sub = self._ctx.repo.llm_settings().subsection(provider)
         base_url = str(data.get("base_url") or getattr(sub, "base_url", "") or "")
-        admin = str(data.get("admin_token") or getattr(sub, "admin_token", "") or "")
         api_key = str(data.get("api_key") or getattr(sub, "api_key", "") or "")
-        return {"base_url": base_url, "api_key": admin or api_key}
+        return {"base_url": base_url, "api_key": api_key}
 
     def failure_of(self, exc: Exception) -> dict[str, Any]:
         """A failure as the card shows it: a refusal in Omnia's words, else the reason."""

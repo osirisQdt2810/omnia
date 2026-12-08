@@ -908,7 +908,7 @@ class TestANewEndpointClaimsNoModel:
 
         assert (values["text_model"], values["image_model"]) == ("", "")
 
-    def test_its_card_has_a_speech_model_and_an_admin_key(self, repo):
+    def test_its_card_has_a_speech_model_and_one_key(self, repo):
         from omnia.core.intelligence.providers.hub.views.accounts import key_cards
 
         repo.add_custom_provider("llm", "gpu")
@@ -918,38 +918,33 @@ class TestANewEndpointClaimsNoModel:
         types = {field["key"]: field["type"] for field in card["fields"]}
 
         assert types["stt_model"] == "model"
-        assert types["admin_token"] == "secret"
+        assert [key for key, kind in types.items() if kind == "secret"] == ["api_key"]
+        assert "admin_token" not in types
 
-    def test_a_runtime_served_endpoint_needs_no_admin_key_box(self, repo):
-        from omnia.core.intelligence.providers.hub.views.accounts import key_cards
-        from omnia.core.system.native_runtimes import wakers
-
-        class _Waker:  # omnia-infer runs on this computer (ADR-068: the registry says so)
-            def wake(self) -> None: ...
-
-        repo.add_custom_provider("llm", "local")
-        repo.set_provider_fields(
-            "llm", "custom:local", [("runtime", "text", "omnia_infer")]
-        )
-        wakers.register_runtime_waker("omnia_infer", _Waker())
-        try:
-            card = next(
-                c for c in key_cards(repo.llm_settings()) if c["id"] == "custom:local"
-            )
-        finally:
-            wakers.unregister_runtime_waker("omnia_infer")
-
-        assert "admin_token" not in {field["key"] for field in card["fields"]}
-
-    def test_the_admin_key_lands_in_the_secrets_store(self, repo, config_dir):
+    def test_an_older_builds_admin_key_alone_is_read_as_the_api_key(
+        self, repo, config_dir
+    ):
+        """ADR-010: a synced card saved with only the retired admin key keeps its access."""
         repo.add_custom_provider("llm", "gpu")
 
         repo.set_provider_fields(
             "llm", "custom:gpu", [("admin_token", "secret", "a" * 40)]
         )
 
-        assert repo.llm_settings().subsection("custom:gpu").admin_token == "a" * 40
+        endpoint = repo.llm_settings().subsection("custom:gpu")
+        assert endpoint.api_key == "a" * 40
         assert "a" * 40 not in (config_dir / "providers.toml").read_text("utf-8")
+
+    def test_the_api_key_wins_over_an_older_builds_admin_key(self, repo):
+        repo.add_custom_provider("llm", "gpu")
+
+        repo.set_provider_fields(
+            "llm",
+            "custom:gpu",
+            [("api_key", "secret", "use"), ("admin_token", "secret", "adm")],
+        )
+
+        assert repo.llm_settings().subsection("custom:gpu").api_key == "use"
 
     def test_a_table_from_before_the_speech_model_still_loads(self):
         """ADR-010: no ``stt_model``, ``admin_token`` or ``former_labels`` written, and an
