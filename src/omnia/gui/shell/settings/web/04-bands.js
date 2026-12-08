@@ -248,10 +248,12 @@
         h.setAttribute("aria-valuetext", text);
         values[i].textContent = text;
         // The tooltip names the cutoff, which the value above the handle does not; its help
-        // follows for a pointer, and stays behind the legend's ⓘ for the keys.
+        // follows for a pointer, and stays behind the legend's ⓘ for the keys. The lead's help
+        // is printed under the row already, so its tooltip is the name alone.
         // "Again below 0.4", but "Easy from: off".
         const name = c.label + (shut ? ": " : " ") + text;
-        h.title = c.help ? name + "\n" + c.help : name;
+        const help = i === lead ? "" : c.help;
+        h.title = help ? name + "\n" + help : name;
       });
       fit();
     };

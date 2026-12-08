@@ -1441,12 +1441,17 @@ class TestWhatABandMeansIsBehindAnInfoMarker:
     def test_only_the_handles_carry_a_title(self):
         assert _drive(_LIVE)["titles"] == ["omnia-bands-handle"] * 3
 
-    def test_a_handle_tooltip_carries_its_cutoffs_help(self):
+    def test_a_handle_tooltip_carries_its_cutoffs_help_but_the_leads(self):
         (track,) = [r for r in _typed_accuracy_rows(_LIVE) if r["control"] == "bands"]
         handles = _drive(_LIVE)["handles"]
 
         for handle, cutoff in zip(handles, track["cutoffs"], strict=True):
-            assert cutoff["help"] and cutoff["help"] in handle["title"]
+            if cutoff["label"] == "Pass mark":
+                # The lead prints its help under the row; its tooltip is the name alone.
+                assert "\n" not in handle["title"]
+                assert handle["title"].startswith("Pass mark ")
+            else:
+                assert cutoff["help"] and cutoff["help"] in handle["title"]
 
     def test_every_band_and_every_cutoff_but_the_lead_has_a_marker(self):
         read = _drive(_LIVE)
