@@ -5,11 +5,20 @@
    * left. Anki's bridge is in this document only, so the framed page's messages come here
    * (`omniaEmbed.send`) and go on to Python as `embed` with the pane's id; what Python pushes into
    * the page is run inside its frame (`omniaEmbed.run`), where its hooks are — held until its
-   * document has loaded.
+   * document has loaded. A framed page may answer three questions of the window's, each a hook
+   * of its own `window`, none required: `omniaUnsaved()` (it holds changes not saved yet),
+   * `omniaPlace()` and `omniaRestorePlace(place)` (its inner tab, for a language switch to keep).
    */
 
   // Scripts pushed for a frame whose document has not loaded yet, by pane id.
   const embedWaiting = {};
+  // Where the reader was in a framed page drawn anew (`restoreFramePlace`), waiting for its
+  // document to load, by pane id.
+  const embedPlaces = {};
+  // How many times a framed page's scroll is put back while what it asks for after it opens (a
+  // tab's list) is still coming, and how long apart: two seconds at most.
+  const SCROLL_TRIES = 20;
+  const SCROLL_EVERY_MS = 100;
 
   /**
    * @param {string} id A pane's id.
@@ -78,6 +87,98 @@
   }
 
   /**
+   * @param {!Element} frame
+   * @return {?Element} What scrolls the framed page's document, or null (no document yet).
+   */
+  function frameScroller(frame) {
+    const page = frame.contentWindow;
+    const doc = page ? page.document : null;
+    return doc ? doc.scrollingElement || doc.documentElement || null : null;
+  }
+
+  /**
+   * Where the reader is in pane `id`'s framed page, for the page drawn anew in another language
+   * to open there (`restoreFramePlace`). A page with inner tabs (the AI settings' Text / Keys /
+   * Native runtimes, a kind of model) says which is on screen through `window.omniaPlace()`,
+   * anything JSON can carry; a page without it is only scrolled back.
+   * @param {string} id A pane's id.
+   * @return {?{page: *, scroll: number}} What the page said (null: nothing) and how far its
+   *     document is scrolled; null for a pane with no framed page loaded.
+   */
+  function framePlace(id) {
+    const frame = frameOf(id);
+    if (!frame || frame.getAttribute("data-loaded") !== "true") {
+      return null;
+    }
+    const page = frame.contentWindow;
+    let said = null;
+    try {
+      said = page && typeof page.omniaPlace === "function" ? page.omniaPlace() : null;
+    } catch (err) {
+      // The page's own hook failed: its console says why, and the switch still goes ahead.
+      console.error(err);
+    }
+    const scroller = frameScroller(frame);
+    return {page: said === undefined ? null : said, scroll: scroller ? scroller.scrollTop || 0 : 0};
+  }
+
+  /**
+   * Put pane `id`'s framed page back where `framePlace` found it, once its document has loaded:
+   * the page is handed what it said (`window.omniaRestorePlace(place)`), then its document is
+   * scrolled back.
+   * @param {string} id A pane's id.
+   * @param {{page: *, scroll: number}} place
+   */
+  function restoreFramePlace(id, place) {
+    const frame = frameOf(id);
+    if (!frame) {
+      return;
+    }
+    if (frame.getAttribute("data-loaded") === "true") {
+      applyFramePlace(frame, place);
+      return;
+    }
+    embedPlaces[id] = place;
+  }
+
+  /**
+   * @param {!Element} frame
+   * @param {{page: *, scroll: number}} place
+   */
+  function applyFramePlace(frame, place) {
+    const page = frame.contentWindow;
+    if (place.page !== null && place.page !== undefined && page &&
+        typeof page.omniaRestorePlace === "function") {
+      try {
+        page.omniaRestorePlace(place.page);
+      } catch (err) {
+        // The page's own hook failed: its console says why; it stays where it opened.
+        console.error(err);
+      }
+    }
+    scrollFrameTo(frame, place.scroll || 0, SCROLL_TRIES);
+  }
+
+  /**
+   * Scroll a framed page's document to `top`. What a tab shows may still be on its way (its
+   * page asks Python for it as it opens), so a page too short yet is scrolled again a little
+   * later, a few times.
+   * @param {!Element} frame
+   * @param {number} top
+   * @param {number} tries
+   */
+  function scrollFrameTo(frame, top, tries) {
+    const scroller = frameScroller(frame);
+    if (!top || !scroller) {
+      return;
+    }
+    scroller.scrollTop = top;
+    if (scroller.scrollTop < top - 1 && tries > 1) {
+      window.setTimeout(function () { scrollFrameTo(frame, top, tries - 1); }, SCROLL_EVERY_MS);
+    }
+  }
+
+  /**
    * @param {string} id A pane's id.
    * @return {string} Its name, as its header reads.
    */
@@ -116,6 +217,11 @@
       const waiting = embedWaiting[id] || [];
       delete embedWaiting[id];
       waiting.forEach(function (js) { runInFrame(frame, js); });
+      const place = embedPlaces[id];
+      delete embedPlaces[id];
+      if (place) {
+        applyFramePlace(frame, place);
+      }
     });
   });
 
@@ -131,6 +237,7 @@
       return;
     }
     delete embedWaiting[id];
+    delete embedPlaces[id];
     frame.setAttribute("data-loaded", "false");
     frame.srcdoc = "";
     if (current === id) {

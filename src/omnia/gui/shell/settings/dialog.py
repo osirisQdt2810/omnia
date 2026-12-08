@@ -502,7 +502,8 @@ class SettingsDialog(WebDialog):
         guides, Memory Stages — follows straight away, and the pages
         in the panes' frames are drawn anew; any other window picks the language up the next
         time it opens, and the reviewer on the next card. The page opens where the reader
-        was (``place``: the tab, the scroll, a guide read there with its way back).
+        was (``place``: the tab, the scroll, a guide read there with its way back, and the
+        inner tab of the page in the pane's frame).
         """
         code = str(data.get("language", ""))
         if code not in i18n.LANGUAGE_CODES:

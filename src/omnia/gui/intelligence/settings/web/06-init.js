@@ -70,4 +70,28 @@
   // Another page puts a subtab on screen (Smart Notes' links to 🔑 Keys and Native runtimes,
   // when this page is drawn in its pane of the settings window).
   window.aiSettings = {showTab: showSubtab};
+
+  // The settings window keeps the reader's place across a language switch, which draws this
+  // page anew (gui/shell/settings 06-embed): the subtab on screen, the kind of model Native
+  // runtimes → Models shows, and the size picked on each family's card. Nothing here is a
+  // setting, so nothing is lost by a switch that never asks (a default picked and not saved
+  // holds the switch back instead: `omniaUnsaved`).
+  window.omniaPlace = function () {
+    return {tab: acctSubtab, kind: mlibFilters.kind, sizes: mlibSizes};
+  };
+  /** @param {{tab: string, kind: string, sizes: !Object}} place What `omniaPlace` said. */
+  window.omniaRestorePlace = function (place) {
+    if (typeof place.kind === "string") {
+      mlibFilters.kind = place.kind;
+    }
+    if (place.sizes && typeof place.sizes === "object") {
+      mlibSizes = Object.assign({}, place.sizes);
+    }
+    const known = Array.prototype.some.call(document.querySelectorAll(".sn-subtab"), function (s) {
+      return s.dataset.subtab === place.tab;
+    });
+    if (known) {
+      showSubtab(place.tab);
+    }
+  };
 })();

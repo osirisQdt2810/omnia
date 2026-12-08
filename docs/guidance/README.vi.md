@@ -11,7 +11,7 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 - **Cài đặt có ⓘ còn nhiều điều để nói.** Rê chuột lên ⓘ, hoặc bấm vào nó. Esc để đóng.
 - **Tiếng Anh hay tiếng Việt:** công tắc **EN | VI** ở cuối thanh bên đổi ngôn ngữ của Omnia ở
   mọi nơi, kể cả các hướng dẫn này. Bạn vẫn ở nguyên chỗ cũ: cùng trang, cùng tab, cùng hướng
-  dẫn.
+  dẫn, và cùng tab bên trong trang (ví dụ **AI settings → Keys**).
 - **Thay đổi chưa lưu giữ bạn lại trang của nó.** Khi một trang còn thay đổi chưa lưu, Omnia nhắc
   bạn lưu hoặc hoàn lại trước khi sang trang khác. Hướng dẫn và thuật ngữ vẫn mở được, và thay
   đổi của bạn vẫn còn khi bạn quay lại.

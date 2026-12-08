@@ -286,7 +286,7 @@ class TestTheNestedSample:
             "language": "vi",
             "view": "a",
             "sample": "sample:vocab",
-            "place": {"tab": "", "scroll": 0, "guide": None},
+            "place": {"tab": "", "scroll": 0, "guide": None, "frame": None},
         }
 
     def test_samples_stays_in_a_narrowed_sidebar_for_a_sample(self, run):
