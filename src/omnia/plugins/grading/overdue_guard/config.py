@@ -126,6 +126,7 @@ class OverdueGuardSettings(PersistedModel):
         title=Text("…and at most (days)", "…và tối đa (ngày)"),
         unit=_DAYS,
         off_label=Text("No limit", "Không giới hạn"),
+        on_value=30,
         section=_HARD_CAP,
         description=Text(
             "A ceiling in days for the same cap, whatever the interval.\n"
@@ -145,6 +146,8 @@ class OverdueGuardSettings(PersistedModel):
         title=Text("Again when Hard would wait over", "Again khi Hard vẫn chờ quá"),
         unit=_DAYS,
         off_label=Text("Never", "Không bao giờ"),
+        # Switched on from 0 it starts at a week: 1 day would make almost every late press Again.
+        on_value=7,
         section=_VERY_LATE,
         description=Text(
             "Force Again: sends a long-forgotten card back to relearning instead of keeping "
