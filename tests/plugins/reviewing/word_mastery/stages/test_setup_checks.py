@@ -115,6 +115,29 @@ class TestRelationCards:
         roles = NoteTypeRoles.of(core=[shown.name], relation=[synonym.name], truth=[])
         assert _checks(model=model, roles=roles).relation_cards() == []
 
+    def test_a_back_revealing_another_field_is_a_real_relation_card(self):
+        shown = TemplateFront(
+            "Phrasal → Meaning", "{{Phrasal}}", "{{FrontSide}}<hr>{{Meaning}}"
+        )
+        synonym = TemplateFront(
+            "Synonyms", "{{Phrasal}}: same meaning?", "{{FrontSide}} {{Family}}"
+        )
+        model = NoteTypeModel("P", _FIELDS, (shown, synonym))
+        roles = NoteTypeRoles.of(core=[shown.name], relation=[synonym.name], truth=[])
+        assert _checks(model=model, roles=roles).relation_cards() == []
+
+    def test_a_back_revealing_what_the_main_back_does_is_still_the_main_question(self):
+        shown = TemplateFront(
+            "Phrasal → Meaning", "{{Phrasal}}", "{{FrontSide}}<hr>{{Meaning}}"
+        )
+        again = TemplateFront("Again", "{{Phrasal}}?", "{{Meaning}}")
+        model = NoteTypeModel("P", _FIELDS, (shown, again))
+        roles = NoteTypeRoles.of(core=[shown.name], relation=[again.name], truth=[])
+        warnings = _checks(model=model, roles=roles).relation_cards()
+        assert warnings == [
+            SetupWarning.of("relation_main", template="Again", main=shown.name)
+        ]
+
     def test_a_relation_card_not_using_the_answer_is_fine(self):
         assert _checks().relation_cards() == []
 
