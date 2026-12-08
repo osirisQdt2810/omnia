@@ -16,7 +16,7 @@ from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderSlot
 
 def _pipeline() -> EasePipeline:
     pipe = EasePipeline()
-    pipe.add_transformer("overdue_guard", lambda c, e: 2, 200, yields_to_measured=True)
+    pipe.add_transformer("overdue_guard", lambda c, e: 2, 200)
     pipe.add_transformer("typed_accuracy", lambda c, e: 4, 100)
     pipe.add_describer("typed_accuracy", lambda c: None, 100)
     pipe.add_describer("auto_flip", lambda c: None, 150)
@@ -29,9 +29,9 @@ class TestGraderOrder:
 
     def test_graders_are_listed_in_the_order_the_grade_is_decided(self):
         assert _pipeline().grader_order() == (
-            GraderSlot("typed_accuracy", 100, True, False),
-            GraderSlot("auto_flip", 150, False, False),
-            GraderSlot("overdue_guard", 200, True, True),
+            GraderSlot("typed_accuracy", 100, True),
+            GraderSlot("auto_flip", 150, False),
+            GraderSlot("overdue_guard", 200, True),
         )
 
     def test_a_tie_breaks_on_the_plugin_id_like_the_fold(self):
@@ -46,7 +46,7 @@ class TestGraderOrder:
         pipe.add_describer("guard", lambda c: None, 10)
         pipe.add_transformer("guard", lambda c, e: None, 300)
 
-        assert pipe.grader_order() == (GraderSlot("guard", 300, True, False),)
+        assert pipe.grader_order() == (GraderSlot("guard", 300, True),)
 
     def test_a_removed_grader_is_gone(self):
         pipe = _pipeline()
@@ -65,7 +65,7 @@ class TestGraderOrder:
         assert pipe.decide(object(), 3, apply=False).final == 2
 
     def test_a_slot_is_immutable(self):
-        slot = GraderSlot("x", 1, True, False)
+        slot = GraderSlot("x", 1, True)
         with pytest.raises(dataclasses.FrozenInstanceError):
             slot.priority = 2  # type: ignore[misc]
 
