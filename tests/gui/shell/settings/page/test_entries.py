@@ -184,6 +184,17 @@ class TestEveryPaneIsWiredToSomething:
             EMBEDDED_SETTINGS
         )
 
+    def test_every_category_features_pane_is_one_the_dialog_builds(self):
+        """A pane whose page nothing builds would open on an empty frame."""
+        from omnia.gui.shell.settings.page import FEATURE_PAGES
+
+        _ops, dialog = _handlers()
+        window = dialog.__new__(dialog)
+
+        assert set(window._pane_pages.category_features()) == {
+            pane.id for pane, _pages in FEATURE_PAGES.values()
+        }
+
     def test_every_window_and_pane_has_a_hue_from_the_token_table(self):
         from omnia.gui.shell.kit import assets
 
