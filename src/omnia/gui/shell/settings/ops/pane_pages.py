@@ -53,6 +53,42 @@ class PanePages:
             "note_maintenance": self.note_maintenance,
         }
 
+    def framed(self) -> dict[str, Any]:
+        """Every feature page drawn in a frame of its pane: instead of its form
+        (:meth:`features`) or under it (:meth:`under_forms`)."""
+        return {**self.features(), **self.under_forms()}
+
+    def under_forms(self) -> dict[str, Any]:
+        """Each feature whose pane draws a page of its own UNDER its settings form, and how to
+        build it.
+
+        Keyed by plugin id, like :meth:`features`; the form is drawn as for any feature.
+        """
+        return {"phrase_check": self.phrase_check}
+
+    def phrase_check(self, host: FrameHost) -> EmbeddedPage:
+        """Phrase Check's test panel and rules, under its form.
+
+        Each rules save is remembered for the window's Undo, as a form's is.
+        """
+        from omnia.gui.intelligence.phrase_check.page import PhraseCheckPage
+        from omnia.gui.shell.settings.form.choices.model import ModelChoices
+
+        manager = self._window._manager
+
+        def model() -> tuple[Any, Any]:
+            return (
+                manager.provider_view("phrase_check").preset_choice("text"),
+                ModelChoices.read(manager.config).defaults.get("text", {}),
+            )
+
+        return PhraseCheckPage(
+            manager.config,
+            host,
+            model=model,
+            before_write=self.remember("phrase_check"),
+        )
+
     def smart_notes(self, host: FrameHost) -> EmbeddedPage:
         from omnia.gui.intelligence.smart_notes.page import SmartNotesPage
 

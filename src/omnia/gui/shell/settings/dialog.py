@@ -138,7 +138,7 @@ class SettingsDialog(WebDialog):
                     for category, page in self._embedded_pages().items()
                 },
                 **self._omnia_pages(),
-                **self._feature_pages(),
+                **self._pane_pages.framed(),
             },
             eval_js=lambda js: self.eval_js(js),
             parent_widget=lambda: self,
@@ -310,6 +310,7 @@ class SettingsDialog(WebDialog):
             has_guide=self._has_guide(plugin),
             custom=custom,
             embedded=plugin.id in self._feature_pages(),
+            page_below=plugin.id in self._pane_pages.under_forms(),
             status_line=self._status_line(plugin.id),
             style=feature_style(plugin.id, plugin.group),
         )

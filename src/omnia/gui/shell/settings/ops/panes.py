@@ -67,11 +67,15 @@ class PaneOps:
             return {"sample": window._samples_ops.sample_payload(sample)}
         if category is not None:
             return self.settings_payload(category)
-        if plugin is not None and window._frames.has(plugin.id):
+        if plugin is not None and plugin.id in window._feature_pages():
             return self.embed_payload(plugin.id)
         if plugin is None or plugin.has_custom_config_dialog():
             return {}
-        return window._config_ops.panel_payload(plugin)
+        payload = window._config_ops.panel_payload(plugin)
+        if window._frames.has(plugin.id):
+            # A page under its form (Phrase Check): the form, and the page in its frame.
+            payload.update(self.embed_payload(plugin.id))
+        return payload
 
     def settings_payload(self, category: str) -> dict[str, Any]:
         """What ``category``'s settings pane draws: its page (once), or its tabs' forms."""

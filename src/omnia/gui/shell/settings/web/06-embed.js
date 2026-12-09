@@ -213,6 +213,26 @@
     return true;
   }
 
+  /**
+   * Keep a frame that sits under a form (`omnia-embed-fit`) as tall as the page in it, so the
+   * pane scrolls as one and the page never scrolls inside it.
+   * @param {!Element} frame
+   */
+  function fitFrame(frame) {
+    const page = frame.contentWindow;
+    const body = page && page.document ? page.document.body : null;
+    if (!body) {
+      return;
+    }
+    const size = function () {
+      frame.style.height = body.scrollHeight + "px";
+    };
+    size();
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(size).observe(body);
+    }
+  }
+
   document.querySelectorAll(".omnia-embed-frame").forEach(function (frame) {
     frame.addEventListener("load", function () {
       // A frame loads an empty document before its page is drawn in it.
@@ -220,6 +240,9 @@
         return;
       }
       frame.setAttribute("data-loaded", "true");
+      if (frame.classList.contains("omnia-embed-fit")) {
+        fitFrame(frame);
+      }
       const id = frame.getAttribute("data-embed");
       const waiting = embedWaiting[id] || [];
       delete embedWaiting[id];

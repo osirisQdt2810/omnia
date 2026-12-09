@@ -216,11 +216,17 @@ class Panes:
                 + "</p>"
             )
         # Filled from the panel payload when the pane opens, and saved as it changes
-        # (07-panel.js, 05-apply.js); a change Python refuses is said above the rows.
+        # (07-panel.js, 05-apply.js); a change Python refuses is said above the rows. A page of
+        # the feature's own may follow the form, in a frame as tall as the page (06-embed).
         return (
             '<div class="omnia-callout omnia-callout-error omnia-pane-refused" role="alert" '
             f'hidden>{icon_svg(ICONS["alert"])}<span class="omnia-callout-text"></span></div>'
             f'<div class="omnia-config-fields" data-fields="{plugin_id}"></div>'
+            + (
+                cls._frame_html(feature.id, feature.name, fit=True)
+                if feature.page_below
+                else ""
+            )
         )
 
     @classmethod
@@ -381,10 +387,15 @@ class Panes:
         )
 
     @staticmethod
-    def _frame_html(pane_id: str, title: str) -> str:
-        """The frame a page of its own is drawn in (``gui/shell/kit/embedded``), named for a reader."""
+    def _frame_html(pane_id: str, title: str, *, fit: bool = False) -> str:
+        """The frame a page of its own is drawn in (``gui/shell/kit/embedded``), named for a reader.
+
+        ``fit``: the frame sits in the pane's flow, under a form, and is as tall as its page
+        (06-embed's ``fitFrame``) rather than taking the rest of the window.
+        """
+        kind = " omnia-embed-fit" if fit else ""
         return (
-            f'<iframe class="omnia-embed-frame" data-embed="{html.escape(pane_id)}" '
+            f'<iframe class="omnia-embed-frame{kind}" data-embed="{html.escape(pane_id)}" '
             f'aria-label="{html.escape(title)}"></iframe>'
         )
 

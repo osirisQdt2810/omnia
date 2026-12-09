@@ -68,6 +68,9 @@
       } else if (payload && payload.embed) {
         mountEmbed(id, payload.embed);
       }
+      if (payload && payload.fields && payload.embed) {
+        mountEmbed(id, payload.embed);  // a page of its own under the form (Phrase Check)
+      }
       flash(key, tab);
       if (then) { then(); }
     });
@@ -148,9 +151,10 @@
       }
       if (config && config.id === res.id && res.payload) {
         openForm(res.id, res.payload);
-      } else {
-        frameRestored(res.id);
       }
+      // The page in the pane's frame, which may hold what the save changed (a page under a
+      // form keeps settings of its own); a pane without one is left as it is.
+      frameRestored(res.id);
       toast(t("Undone", "Đã hoàn tác"));
     });
   }

@@ -1,0 +1,102 @@
+/* The page under Phrase Check's settings form, drawn on Omnia's design tokens
+   (gui/shell/kit/web/tokens.css, prepended by gui/shell/kit/assets.with_tokens).
+   ponytail: the button, message, field and card rules are COPIES of the AI settings' test
+   playground (gui/intelligence/settings/web/page.css), so the two read alike -- when a fourth
+   page needs them, extract one shared base sheet every builder reads. */
+/* Drawn at its full height in the pane's frame (the frame follows it), so it never scrolls. */
+html, body { overflow: hidden; }
+.pc-page { padding: 2px 0 4px; }
+select, input[type="text"], textarea {
+  font-family: inherit; font-size: var(--t-body); color: var(--fg);
+  background: var(--control-bg); border: 1px solid var(--control-border);
+  border-radius: var(--r-ctl); padding: 6px 8px; outline: none; box-shadow: var(--control-shadow);
+}
+select:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 1px;
+}
+.sn-acct-section {
+  border: 1px solid var(--group-line); border-radius: var(--r-group); padding: 12px 14px;
+  margin-bottom: 12px; background: var(--surface);
+}
+.sn-acct-section:last-child { margin-bottom: 0; }
+.sn-acct-test-title { font-size: var(--t-body); font-weight: 650; }
+.sn-modal-fields { margin: 4px 0 14px; color: var(--fg-muted); line-height: 1.5; }
+.sn-acct-input { width: 100%; min-height: 70px; resize: vertical; line-height: 1.5; }
+.sn-acct-test-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.sn-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 30px; padding: 0 12px; border-radius: var(--r-ctl); cursor: pointer;
+  font: inherit; font-weight: 500; color: var(--fg);
+  border: 1px solid var(--control-border); background: var(--control-bg);
+  box-shadow: var(--control-shadow);
+}
+.sn-btn:hover { background: var(--surface-2); }
+.sn-btn:active { background: var(--pressed); }
+.sn-btn:disabled { opacity: 0.5; cursor: default; }
+.sn-btn-primary, .sn-btn-primary:hover {
+  color: var(--on-accent); border-color: transparent; background: var(--accent);
+}
+.sn-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sn-msg { color: var(--fg-muted); font-size: 12px; }
+.sn-msg.sn-err { color: var(--danger); }
+.sn-spin {
+  display: inline-block; width: 13px; height: 13px; margin-right: 6px;
+  border: 2px solid var(--fg-muted); border-top-color: transparent; border-radius: 50%;
+  vertical-align: -2px; animation: sn-rot 0.7s linear infinite;
+}
+@keyframes sn-rot { to { transform: rotate(360deg); } }
+
+/* --- Try a sentence ------------------------------------------------------------- */
+.pc-uses { color: var(--fg-muted); font-size: var(--t-help); }
+.pc-uses b { font-weight: 600; color: var(--fg); }
+.pc-out:not(:empty) { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.pc-out.sn-err { color: var(--danger); }
+/* Each fix is a card: what was written → what it becomes, its kind, its reason behind Why?, as
+   the clippers' Correction panel draws it. */
+.pc-fix {
+  border: 1px solid var(--hairline); border-left: 3px solid rgba(31, 157, 99, .55);
+  border-radius: var(--r-ctl); padding: 8px 11px; background: var(--control-bg);
+}
+.pc-change { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.pc-before { color: var(--danger); text-decoration: line-through; }
+.pc-arrow { color: var(--fg-faint); }
+.pc-after { color: var(--ok); font-weight: 650; }
+.pc-gone { color: var(--fg-faint); font-style: italic; }
+.pc-kind {
+  margin-left: auto; font-size: var(--t-cap); font-weight: 600; color: var(--fg-faint);
+}
+.pc-why-btn {
+  margin-top: 4px; padding: 0; border: 0; background: none; font: inherit;
+  font-size: var(--t-help); color: var(--accent-text); cursor: pointer;
+}
+.pc-why-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pc-why { margin-top: 4px; font-size: var(--t-help); color: var(--fg-muted); line-height: 1.5; }
+.pc-more { align-self: flex-start; }
+.pc-final { border-top: 1px solid var(--hairline); padding-top: 8px; }
+.pc-final-label { font-size: var(--t-cap); font-weight: 600; color: var(--fg-faint); margin-bottom: 4px; }
+.pc-corrected { font-size: var(--t-lead); line-height: 1.5; }
+/* The changed words: a wash as well as the weight, as on the clippers' panel. */
+.pc-new { background: rgba(31, 157, 99, .2); color: inherit; border-radius: 3px; padding: 0 2px; font-weight: 650; }
+.pc-good { color: var(--ok); font-weight: 600; }
+
+/* --- Rules on note types -------------------------------------------------------- */
+.pc-rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pc-rule-list:empty { display: none; }
+.pc-rule {
+  display: flex; align-items: center; gap: 10px; padding: 7px 10px;
+  border: 1px solid var(--hairline); border-radius: var(--r-ctl); background: var(--control-bg);
+}
+.pc-rule-text { flex: 1; min-width: 0; }
+.pc-rule-name { font-weight: 600; }
+.pc-rule-how { color: var(--fg-muted); font-size: var(--t-help); }
+.pc-rule-problem { color: var(--danger); font-size: var(--t-help); }
+.pc-empty { color: var(--fg-muted); font-style: italic; }
+.pc-empty[hidden], .pc-editor[hidden], #pc-add-row[hidden] { display: none; }
+.pc-editor {
+  margin-top: 8px; padding: 10px 12px; border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-ctl); background: var(--surface-2);
+}
+.pc-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.pc-label { font-weight: 500; }
+.pc-choices { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.pc-choice { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }

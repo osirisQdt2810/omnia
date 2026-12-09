@@ -497,6 +497,9 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-embed-frame {
   flex: 1; display: block; width: 100%; min-height: 0; border: 0; background: transparent;
 }
+/* A page of a feature's own under its form (Phrase Check): in the pane's flow, as tall as the
+   page in it (06-embed's fitFrame), so the pane scrolls as one. */
+.omnia-embed-frame.omnia-embed-fit { flex: none; height: 0; margin-top: 16px; }
 
 /* A feature whose settings are a window of its own: one row with the button that opens it. */
 .omnia-own-window { display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 10px 14px; }
