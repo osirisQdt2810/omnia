@@ -225,12 +225,50 @@ def card_template_sources(card: Any) -> tuple[str, str]:
 
 
 def card_has_typing_box(card: Any) -> bool:
-    """Whether ``card``'s front template asks for a typed answer (``{{type:…}}``).
+    """Whether ``card``'s front, as RENDERED, asks for a typed answer (``[[type:…]]``).
 
-    Read from the template SOURCE, so it is the same answer on either side of the card.
+    Read from the rendered question (ADR-092), so a typing box a feature added to the card's
+    in-memory template copy counts, on either side of the card (the render is cached by the
+    card). Falls back to the template source (``{{type:…}}``) when the card cannot render.
     """
-    front, _back = anki_compat.card_template_sources(card)
-    return "{{type:" in front
+    try:
+        return "[[type:" in str(card.render_output().question_text)
+    except (
+        Exception
+    ):  # any render failure: the source still says what the template asks
+        front, _back = anki_compat.card_template_sources(card)
+        return "{{type:" in front
+
+
+def render_card_with(card: Any, qfmt: str, afmt: str) -> Any:
+    """``card`` rendered from ``qfmt`` / ``afmt`` instead of its stored template.
+
+    The stored note type is never written: this is the card-layout renderer, given an
+    in-memory copy of the card's template (``TemplateRenderContext.from_card_layout``). It
+    fires ``card_did_render`` like any render, so a caller hooking it must guard against
+    re-entry.
+
+    Raises:
+        AttributeError, TypeError: The running Anki has no such renderer, or another
+            signature; the caller keeps the output Anki rendered.
+    """
+    from anki.template import TemplateRenderContext
+
+    template = {**card.template(), "qfmt": qfmt, "afmt": afmt}
+    context = TemplateRenderContext.from_card_layout(
+        card.note(), card, card.note_type(), template, False
+    )
+    return context.render()
+
+
+def reviewer_shows(card: Any) -> bool:
+    """``card`` is the very object the reviewer shows (identity, not id).
+
+    The Previewer, Card Layout and the Browser render their own card objects, even for the
+    card under review, so a render of one of them is never mistaken for the reviewer's.
+    """
+    reviewer = getattr(anki_compat.main_window(), "reviewer", None)
+    return card is not None and getattr(reviewer, "card", None) is card
 
 
 def card_note_type_name(card: Any) -> str:

@@ -24,6 +24,12 @@ changes after the card is drawn (a grade measured late) calls
 :meth:`EasePipeline.announce_status_change`; whoever displays the descriptions listens. The
 pipeline never learns who describes or who listens.
 
+A measuring grader may also let other features ADJUST its score before it maps the score to a
+band (ADR-092): a *score adjuster* ``(card, score) -> score | None`` is registered with
+:meth:`EasePipeline.add_score_adjuster`, and the grader folds every one through
+:meth:`EasePipeline.adjust_score`. Memory Stages lowers a score answered with a hint this way;
+the graders never learn who adjusts, or why.
+
 The folding logic (:func:`trace_ease` / :func:`fold_ease`) is pure and unit-tested; the
 :class:`EasePipeline` class is the thin Anki glue that owns the single patch.
 """
@@ -43,6 +49,9 @@ from omnia.core.system import anki_compat
 # display_interval's label); the pipeline threads ``apply`` only to transformers that declare
 # it, so a preview never consumes a transformer's staged state.
 EaseTransformer = Callable[..., Optional[int]]
+
+# A score adjuster: ``(card, score 0..1) -> new score | None`` (None: leave it unchanged).
+ScoreAdjuster = Callable[[Any, float], Optional[float]]
 
 EASE_MIN = 1
 EASE_MAX = 4
@@ -249,6 +258,13 @@ def trace_ease(
 
 
 @dataclass(order=True)
+class _Adjuster:
+    priority: int
+    plugin_id: str
+    fn: ScoreAdjuster = field(compare=False)
+
+
+@dataclass(order=True)
 class _Describer:
     priority: int
     plugin_id: str
@@ -281,6 +297,7 @@ class EasePipeline:
     def __init__(self) -> None:
         self._entries: dict[str, _Entry] = {}
         self._describers: dict[str, _Describer] = {}
+        self._adjusters: dict[str, _Adjuster] = {}
         self._listeners: dict[str, Callable[[], None]] = {}
         self._last_decision: Optional[EaseDecision] = None
         self._installed = False
@@ -326,6 +343,40 @@ class EasePipeline:
         return tuple(
             sorted(slots.values(), key=lambda slot: (slot.priority, slot.plugin_id))
         )
+
+    # --- score adjusters (folded by the measuring graders, ADR-092) -------------------
+    def add_score_adjuster(
+        self, plugin_id: str, fn: ScoreAdjuster, priority: int = 100
+    ) -> None:
+        """Register (or replace) ``plugin_id``'s score adjuster; folded in ``priority`` order."""
+        self._adjusters[plugin_id] = _Adjuster(priority, plugin_id, fn)
+
+    def remove_score_adjuster(self, plugin_id: str) -> None:
+        """Remove ``plugin_id``'s score adjuster if present (safe if absent)."""
+        self._adjusters.pop(plugin_id, None)
+
+    def adjust_score(self, card: Any, score: float) -> float:
+        """``score`` (0..1) after every adjuster, in priority order, clamped to 0..1.
+
+        A measuring grader calls this before it maps its score to a band, and carries the
+        result as its :class:`MeasuredEase` score. An adjuster returning None leaves the score
+        as it is; one that raises is logged and skipped, so a bug in one feature never costs
+        the grade.
+        """
+        value = max(0.0, min(1.0, float(score)))
+        for adjuster in sorted(self._adjusters.values()):
+            try:
+                result = adjuster.fn(card, value)
+            except Exception:
+                from omnia.core.components.logs import get_logger
+
+                get_logger().exception(
+                    "ease pipeline: %s score adjuster failed", adjuster.plugin_id
+                )
+                continue
+            if result is not None:
+                value = max(0.0, min(1.0, float(result)))
+        return value
 
     # --- description (what each grader will do to the card on screen) ---------------
     def add_describer(

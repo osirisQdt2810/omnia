@@ -266,6 +266,10 @@ class TypedAccuracyPlugin(FeaturePlugin):
             return {"ok": False, "error": "no current card"}  # i18n: keep
 
         ratio = float(data.get("ratio", 0.0))
+        if self._ease is not None:
+            # Another feature may weigh the score first (a hint shown: ADR-092); the adjusted
+            # score is the one graded, explained and carried by the measured ease.
+            ratio = self._ease.adjust_score(anki_compat.current_card(), ratio)
         ease = self._bands.ease_for(ratio)
         self._ratios[cid] = ratio
         if ease is not None:

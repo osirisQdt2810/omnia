@@ -459,6 +459,16 @@ class TestGrading:
             plugin._transform(env.bridge.card, 3, apply=False), MeasuredEase
         )
 
+    def test_another_features_adjuster_weighs_the_coverage_first(self, env):
+        # ADR-092: the adjusted score is graded, described and carried.
+        plugin = env.enable(grade_from_coverage=True)
+        env.ctx.ease.add_score_adjuster("hint", lambda card, score: score * 0.5)
+        self._speak(env)  # 1 of 2 key phrases
+
+        assert plugin._transform(env.bridge.card, 3, apply=False).score == 0.25
+        (status,) = env.ctx.ease.describe_all(env.bridge.card)
+        assert status.state == "measured: Again"
+
     def test_the_measurement_carries_the_key_phrase_coverage(self, env):
         plugin = env.enable(grade_from_coverage=True)
         self._speak(env)  # 1 of 2 key phrases
