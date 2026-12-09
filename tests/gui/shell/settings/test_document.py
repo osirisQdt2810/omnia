@@ -113,12 +113,12 @@ class TestThePage:
         )
         panes = _panes(html)
         assert sorted(panes) == [
+            "ai:features",
             "audio_speed",
             "auto_flip",
             "omnia:assistant",
             "omnia:sync",
             "settings:AI",
-            "settings:Clippers",
             "smart_notes",
         ]
         assert all(tag.endswith(" hidden>") for tag in panes.values())

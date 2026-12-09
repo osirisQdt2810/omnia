@@ -13,6 +13,11 @@ top-level: there is exactly ONE server, and its port is machine-specific (a port
 on this machine may be taken on the next one, so it must not be a per-client — or synced —
 choice).
 
+**Per-client features.** Each clipper also has its own :class:`ClipperFeatures` under
+``features``: which of its buttons it shows (look up, add a note, regenerate, fix a phrase), and
+where a phrase it fixes is saved. The clippers read them through ``GET /features``; the Clippers
+page writes them (:func:`store_features`).
+
 **Upgrades.** Every version before this one wrote those seven settings as FLAT top-level keys.
 They are no longer declared here, which is precisely why they survive: ``PersistedModel``
 allows unknown keys and round-trips them verbatim (ADR-010), and
@@ -118,6 +123,64 @@ class LookupProfile(PersistedModel):
     )
 
 
+class ClipperFeatures(PersistedModel):
+    """Which of ONE clipper's buttons it shows, and where a phrase it fixes is saved.
+
+    Held per client in :attr:`WordLookupSettings.features`. The defaults are what every clipper
+    did before these switches existed: every button shown, and a fixed phrase saved where Phrase
+    Check's own settings said (an empty ``save_deck``/``save_note_type`` leaves the choice to
+    Phrase Check, which is how its settings from before became both clippers' first ones).
+    """
+
+    lookup: bool = Field(
+        True,
+        title="Look words up",
+        description="Shows the clipper's magnifier, which looks a word up in Anki.",
+    )
+    add_note: bool = Field(
+        True,
+        title="New notes with Smart Notes",
+        description="Shows the clipper's + button, which adds the word as a new note.",
+    )
+    regenerate: bool = Field(
+        True,
+        title="Regenerate from the lookup panel",
+        description=(
+            "Shows the regenerate buttons in the lookup panel. Only on while Look words up "
+            "and New notes are both on."
+        ),
+    )
+    fix_phrase: bool = Field(
+        True,
+        title="Fix a phrase",
+        description="Shows the clipper's wand, which checks and fixes a phrase.",
+    )
+    save_deck: str = Field(
+        "",
+        title="Save fixed phrases to deck",
+        description="Empty: the deck Phrase Check saves to.",
+    )
+    save_note_type: str = Field(
+        "",
+        title="Save fixed phrases as note type",
+        description="Empty: the note type Phrase Check saves with.",
+    )
+
+    def served(self) -> dict[str, bool]:
+        """What ``GET /features`` answers: each switch, Regenerate only beside its two needs.
+
+        Regenerating works on what a lookup found and writes the note a clipper added, so it is
+        served on only while both of those are: a stored ``regenerate`` left on beside one of
+        them off (an older build, a hand edit) must not show a button that has nothing under it.
+        """
+        return {
+            "lookup": self.lookup,
+            "add_note": self.add_note,
+            "regenerate": self.regenerate and self.lookup and self.add_note,
+            "fix_phrase": self.fix_phrase,
+        }
+
+
 class WordLookupSettings(PersistedModel):
     """Settings for looking a word up in the collection from a companion clipper."""
 
@@ -130,6 +193,15 @@ class WordLookupSettings(PersistedModel):
             "the settings saved before profiles existed, then to the defaults."
         ),
     )
+    features: dict[str, ClipperFeatures] = Field(
+        default_factory=dict,
+        title="Per-clipper features",
+        description=(
+            "``{client: features}`` — which buttons each clipper shows, and where a phrase it "
+            "fixes is saved. Keys are ``web_clipper`` and ``desktop_clipper``; a client with "
+            "no entry shows every button."
+        ),
+    )
     port: int = Field(
         8766,
         ge=1024,
@@ -140,7 +212,7 @@ class WordLookupSettings(PersistedModel):
             "• Bound to 127.0.0.1 ONLY — never reachable from the network.\n"
             "• One server for every client, so this is deliberately NOT a per-client setting.\n"
             "• Change it only if another program already uses this port: Tools → Omnia → "
-            "Clippers → Connection service.\n"
+            "AI → Features → Clippers → Connection service.\n"
             "• Takes effect when it is applied there; a port that is in use is said there and "
             "not saved. Every other lookup setting applies to the very next lookup."
         ),
@@ -159,6 +231,15 @@ class WordLookupSettings(PersistedModel):
         """
         profile = self.clients.get(client.strip()) if client else None
         return profile if profile is not None else self.legacy_profile()
+
+    def features_for(self, client: str) -> ClipperFeatures:
+        """The features ``client`` is served: its own, else every button (the defaults).
+
+        Total, like :meth:`profile_for`: an unknown or missing client resolves, so an older
+        clipper that names none is answered with everything on, as before.
+        """
+        features = self.features.get(client.strip()) if client else None
+        return features if features is not None else ClipperFeatures()
 
     def legacy_profile(self) -> LookupProfile:
         """The profile made from the flat keys written before per-client settings existed.
@@ -232,3 +313,34 @@ def store_profile(
     entry.update(profile)
     clients[client] = entry
     return {"clients": clients}
+
+
+def store_features(
+    raw: dict[str, Any], client: str, changes: dict[str, Any]
+) -> dict[str, Any]:
+    """Build the section update that changes some of ONE client's :class:`ClipperFeatures`.
+
+    Merged onto what is stored, for the reason :func:`store_profile` gives: ``update_section``
+    merges shallowly, so the ``features`` map written here must keep every other client's entry,
+    and the entry itself every key this build does not know (ADR-010).
+
+    The dependency between the switches is kept here, on the write, so no caller can store a
+    state the page could not show: switching Look words up or New notes off switches Regenerate
+    off with it, and Regenerate cannot be switched on without both.
+
+    Args:
+        raw: The section exactly as stored (``ConfigRepository.raw_section``).
+        client: The clipper the change is for (an integration key).
+        changes: The keys to change, already checked by the caller.
+
+    Returns:
+        The mapping to hand to ``update_section``.
+    """
+    features = dict(raw.get("features") or {})
+    entry = {**(features.get(client) or {}), **changes}
+    # By the stored values, not a parse: a value this build cannot read elsewhere in the entry
+    # must not stop the switch being saved (the page writes real booleans).
+    if entry.get("lookup") is False or entry.get("add_note") is False:
+        entry["regenerate"] = False
+    features[client] = entry
+    return {"features": features}

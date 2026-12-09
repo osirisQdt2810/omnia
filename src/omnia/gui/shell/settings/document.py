@@ -47,7 +47,6 @@ from omnia.gui.shell.settings.categories import category_order
 from omnia.gui.shell.settings.form.previews import Previews
 from omnia.gui.shell.settings.page import (
     OMNIA_PANES,
-    SAMPLE_FEATURES_PANE,
     SAMPLES_PANE,
     FeatureModel,
     Overview,
@@ -144,8 +143,8 @@ def build_settings_html(
     for category in categories:
         if category.listed_samples:
             listed.add(SAMPLES_PANE.id)
-            if category.sample_features:
-                listed.add(SAMPLE_FEATURES_PANE.id)
+        if category.features_pane is not None:
+            listed.add(category.features_pane.id)
     shown = view if view in listed else ""
     index = SearchIndex.build(categories, fields or {})
     script = (

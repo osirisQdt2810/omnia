@@ -140,6 +140,7 @@ class SettingsDialog(WebDialog):
                     for category, page in self._embedded_pages().items()
                 },
                 **self._omnia_pages(),
+                **self._pane_pages.category_features(),
                 **self._feature_pages(),
             },
             eval_js=lambda js: self.eval_js(js),

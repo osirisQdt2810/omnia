@@ -518,6 +518,34 @@ class TestSavingDoesNotFreezeAnki:
         assert len(col.added) == 2
 
 
+class TestWhereASaveGoes:
+    """The clipper's own deck and note type, else Phrase Check's own two settings."""
+
+    _plugin = TestSavingDoesNotFreezeAnki._plugin
+
+    def test_the_clippers_deck_and_note_type_win(self):
+        col = TestSavingDoesNotFreezeAnki._Col()
+        plugin = self._plugin([])
+
+        result = plugin._save(
+            "I have went.", "written", col, None, deck="Reading::Fixes", note_type="Fx"
+        )
+
+        assert result["deck"] == "Reading::Fixes"
+        assert result["note_type"] == "Fx"
+
+    def test_empty_ones_fall_back_to_phrase_checks_settings(self):
+        col = TestSavingDoesNotFreezeAnki._Col()
+        plugin = self._plugin([])
+
+        result = plugin._save(
+            "I have went.", "written", col, None, deck="", note_type=""
+        )
+
+        assert result["deck"] == PhraseCheckSettings().save_deck
+        assert result["note_type"] == PhraseCheckSettings().save_note_type
+
+
 class _Models:
     def __init__(self):
         self.models: dict = {}

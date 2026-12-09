@@ -335,7 +335,7 @@ class TestSavingAPhrase:
             "renamed": False,
             "summary": "Saved to Omnia::Phrase Check.",
         }
-        port = serve(save=lambda text, mode: saved)
+        port = serve(save=lambda text, mode, client: saved)
 
         status, body = _post(
             port, "/check/save", {"text": "I have went.", "mode": "written"}
@@ -350,7 +350,10 @@ class TestSavingAPhrase:
         seen = {}
         service = LookupService(
             _lookup,
-            save=lambda text, mode: seen.update(text=text, mode=mode) or {},
+            save=lambda text, mode, client: seen.update(
+                text=text, mode=mode, client=client
+            )
+            or {},
             port=_free_port(),
         )
         assert service.start()
@@ -359,7 +362,28 @@ class TestSavingAPhrase:
         finally:
             service.stop()
 
-        assert seen == {"text": "x", "mode": "spoken"}
+        # An older clipper names no client: it saves where Phrase Check says, as before.
+        assert seen == {"text": "x", "mode": "spoken", "client": ""}
+
+    def test_the_clipper_that_saves_is_handed_on(self):
+        # Where the note goes is that clipper's own setting.
+        seen = {}
+        service = LookupService(
+            _lookup,
+            save=lambda text, mode, client: seen.update(client=client) or {},
+            port=_free_port(),
+        )
+        assert service.start()
+        try:
+            _post(
+                service._port,
+                "/check/save",
+                {"text": "x", "mode": "written", "client": " desktop_clipper "},
+            )
+        finally:
+            service.stop()
+
+        assert seen == {"client": "desktop_clipper"}
 
     def test_an_empty_phrase_is_a_400_and_writes_nothing(self, serve):
         called = []

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from omnia.core.components.logs import get_logger
 from omnia.gui.shell.kit.embedded import Declined, EmbeddedPage, FrameHost
-from omnia.gui.shell.settings.page import ASSISTANT, CLIPPERS_CATEGORY, SYNC
+from omnia.gui.shell.settings.page import AI_FEATURES_PANE, ASSISTANT, SYNC
 
 if TYPE_CHECKING:
     from omnia.gui.shell.settings.dialog import SettingsDialog
@@ -31,7 +31,16 @@ class PanePages:
         Keyed like ``page.EMBEDDED_SETTINGS``, which says how its pane looks (a test keeps the
         two in step).
         """
-        return {"AI": self.ai_settings, CLIPPERS_CATEGORY: self.clippers}
+        return {"AI": self.ai_settings}
+
+    def category_features(self) -> dict[str, Any]:
+        """Each category's Features pane that draws a page (the AI one: Clippers), and how to
+        build that page.
+
+        Keyed by the panes' ids, as ``page.FEATURE_PAGES`` names them (a test keeps the two in
+        step).
+        """
+        return {AI_FEATURES_PANE.id: self.clippers}
 
     def omnia(self) -> dict[str, Any]:
         """Each pane of the whole add-on, and how to build its page.
