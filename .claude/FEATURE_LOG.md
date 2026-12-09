@@ -21,6 +21,24 @@ Format for each entry:
 
 ---
 
+## 2026-12-09 — Assistant header icons, History popover, bookmarks (PR #334)
+
+**What:** the Assistant's header shows the open conversation's title and icon buttons (Guide, Bookmark, History, New conversation); History is a popover with search (case- and accent-insensitive), rows with a short "how long ago", and a folded Bookmarked group; a bookmarked conversation is never pruned by the newest-50 rule; the collection switches and the model move to chips under the question box.
+**Why:** the inline Conversations section pushed the open conversation down and read as a second page.
+**Files:** `core/intelligence/assistant/conversation_record.py` (`bookmarked`), `conversation_store.py` (pruning), `gui/shell/assistant/history/listing.py` (`HistoryListing`), `gui/shell/assistant/web/03-history.js`, `page.html`/`page.css`, `docs/guidance/assistant/`.
+**How to verify:** Assistant → ask a question → 🔖 → 🕘 shows it under Bookmarked; type in the search box; Esc closes.
+
+---
+
+## 2026-12-09 — omnia-infer 0.10.0 pinned (PR #333)
+
+**What:** Omnia pins omnia-infer 0.10.0: engines take requests up to their own slots, vLLM is placed at its real share of the card (no more `engine_busy` for a llama.cpp model beside an idle vLLM one), and a server with several GPUs may run a second replica; the vendored client gains the additive `WorkerStatus.replicas`.
+**Why:** the self-hosted gemma endpoint was refused while a vLLM model held the card.
+**Files:** `core/system/native_runtimes/omnia_infer/spec.py`, `scripts/packaging/contract_vendor.py`, `vendor/universal/omnia_infer/`.
+**How to verify:** Native runtimes → Update; a local model answers; on the server, a gemma request after a vLLM one returns 200.
+
+---
+
 ## 2026-12-09 — Releases come from version tags (PR #324)
 
 **What:** `release.yml` runs on a pushed `v<x.y.z>` tag (or by hand with a tag): it refuses a tag not on main, builds `omnia.ankiaddon` with the tag as its version, creates one GitHub release whose notes list every PR since the previous `v*` tag, then uploads that same file to AnkiWeb. The per-commit `build-*` pre-releases (224 of them) and `ankiweb.yml` are gone; auto-merge no longer starts a release.
