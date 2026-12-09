@@ -1,0 +1,73 @@
+/* The Clippers page, drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
+   gui/shell/kit/assets.with_tokens): the same canvas, surfaces, type and one accent as the
+   settings page around it. One card for the connection service, one per clipper, one for what
+   happens to the notes the clippers add. */
+.cl-page { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+/* Drawn in the Clippers pane of the settings window (gui/shell/kit/embedded): the pane's
+   margins frame it. */
+.omnia-embedded .cl-page { padding: 0 0 18px; }
+.cl-clippers { display: flex; flex-direction: column; gap: 14px; }
+.cl-card {
+  background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.cl-card h2 { margin: 0; font-size: var(--t-lead); font-weight: 650; }
+.cl-card h3 {
+  margin: 0; font-size: var(--t-cap); font-weight: 600; letter-spacing: .02em;
+  color: var(--fg-faint);
+}
+.cl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.cl-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cl-note { margin: 0; color: var(--fg-muted); line-height: 1.5; font-size: var(--t-help); }
+.cl-msg { color: var(--fg-muted); font-size: var(--t-help); }
+.cl-msg[data-tone="warn"] { color: var(--warn); }
+.cl-msg:empty { display: none; }
+.cl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cl-label { font-weight: 500; }
+.cl-input {
+  width: 96px; height: 30px; font-family: var(--mono); padding: 0 10px;
+  border: 1px solid var(--control-border); border-radius: var(--r-ctl);
+  background: var(--control-bg); color: var(--fg); box-shadow: var(--control-shadow);
+}
+.cl-input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.cl-btn {
+  height: 30px; padding: 0 14px; border-radius: var(--r-ctl); border: 1px solid transparent;
+  background: var(--accent); color: var(--on-accent); cursor: pointer; font: inherit;
+  font-weight: 500; white-space: nowrap;
+}
+.cl-btn:focus-visible, .cl-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cl-btn:disabled { opacity: 0.55; cursor: default; }
+.cl-btn-quiet {
+  color: var(--fg); border-color: var(--control-border); background: var(--control-bg);
+  box-shadow: var(--control-shadow);
+}
+.cl-actions { display: flex; gap: 8px; flex: none; }
+/* The service's state, and each feature's: a dot in its tone, then its words. */
+.cl-state {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  font-size: var(--t-help); color: var(--fg-muted);
+}
+.cl-state::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-faint);
+}
+.cl-state[data-tone="ok"]::before { background: var(--ok); }
+.cl-state[data-tone="warn"] { color: var(--warn); }
+.cl-state[data-tone="warn"]::before { background: var(--warn); }
+.cl-sub {
+  border-top: 1px solid var(--hairline); padding-top: 10px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.cl-lookup { flex: 1; min-width: 0; }
+.cl-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cl-feature { display: flex; flex-direction: column; gap: 4px; }
+.cl-feature-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cl-feature-name { font-weight: 500; min-width: 0; }
+.cl-link {
+  padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-help);
+  color: var(--accent-text); cursor: pointer;
+}
+.cl-link:hover { text-decoration: underline; }
+.cl-check { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.cl-check input { flex: none; margin: 3px 0 0; }
+.cl-check-text { display: flex; flex-direction: column; gap: 2px; }
+.cl-feature .cl-check { margin-left: 2px; }

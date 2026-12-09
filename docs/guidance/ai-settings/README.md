@@ -10,7 +10,7 @@ One place for the models, voices and keys every AI feature uses.
 You add your first key, try it, and give one feature a model of its own.
 
 1. **Open AI settings.** *Tools → Omnia* → the ⚙ at the left of **AI** in the sidebar. Its tabs are
-   **Text**, **Image**, **Sound**, **Speech**, **🔑 Keys** and **[Native runtimes](../glossary/README.md#native-runtimes)**.
+   **Text**, **Image**, **Sound**, **Speech**, **🔑 Keys** and **[Local models](../glossary/README.md#local-models)**.
 
    ![AI settings: the Text tab](images/01-open.png)
 
@@ -50,7 +50,7 @@ You add your first key, try it, and give one feature a model of its own.
 
    ![Phrase Check: the Model menu, an endpoint, then GPU and its models](images/05-cascade.png)
 
-6. **Run models on this computer (optional).** On **Native runtimes**, press **Install omnia-infer**.
+6. **Run models on this computer (optional).** On **Local models**, press **Install omnia-infer**.
    - Its **Models** list then shows every model this computer can run, a tab per kind (**Text**,
      **Image**, **Speech**, **Voices**, **Sentence embedding**), each with a **CPU** /
      **GPU** chip per mode; a greyed chip says why that mode cannot run here. Sizes of one model
@@ -62,7 +62,7 @@ You add your first key, try it, and give one feature a model of its own.
      [omnia-infer](omnia-infer.md).
    - **Other runtimes** below it holds the audio codec Omnia uses to cut cloze audio.
 
-   ![Native runtimes: omnia-infer, installed, with its address and key](images/06-native.png)
+   ![Local models: omnia-infer, installed, with its address and key](images/06-native.png)
 
 ### Try speech recognition
 
@@ -104,11 +104,11 @@ Speech starts with no provider chosen: pick one the first time, same as any othe
 | A feature says a [provider](../glossary/README.md#provider) has no key, or "HTTP 401" | On **🔑 Keys**, enter the key on its card and press **Save**. |
 | "This provider has no Base URL set" | Fill in **Base URL** on the [endpoint](../glossary/README.md#endpoint)'s card in **🔑 Keys**, then **Save**. |
 | A new endpoint is missing from Smart Notes' pickers | Close the settings window: Smart Notes refreshes its pickers then. |
-| "… isn't installed — enable it in … [Native runtimes](../glossary/README.md#native-runtimes)" | Switch that runtime on under **Native runtimes** → **Other runtimes**. |
-| A model is missing from your [omnia-infer](../glossary/README.md#omnia-infer)'s lists | It is not installed: install it on the endpoint's card in **🔑 Keys** (**⬇ Download**, then **Save**). Not on the card either: [prepare](../glossary/README.md#prepare) it under **Native runtimes** → **Models**. |
+| "… isn't installed — enable it in … [Local models](../glossary/README.md#local-models)" | Switch that runtime on under **Local models** → **Other runtimes**. |
+| A model is missing from your [omnia-infer](../glossary/README.md#omnia-infer)'s lists | It is not installed: install it on the endpoint's card in **🔑 Keys** (**⬇ Download**, then **Save**). Not on the card either: [prepare](../glossary/README.md#prepare) it under **Local models** → **Models**. |
 | An install ends with an error | Check that the computer is online, then switch it on again. |
 | A model list says it cannot reach the endpoint | Check its **Base URL** and **[API key](../glossary/README.md#api-key)** on **🔑 Keys**, then open the list again: each time it opens, it asks the endpoint afresh. |
-| "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Native runtimes**. |
+| "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Local models**. |
 | A feature's **Model** reads **[Omnia’s default](../glossary/README.md#omnias-default)** though you picked another | What you picked is no longer set up on this computer (a removed endpoint, an engine Omnia no longer has). Pick another, or add it under **🔑 Keys**. |
 | A feature fails on one computer only | That computer has no key for the provider chosen. Add it there, or pick **Omnia’s default**. |
 | A model list says "Ask this server's admin to install one" | The server lets your key use installed models only: its admin installs models there. |

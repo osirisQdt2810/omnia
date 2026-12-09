@@ -19,9 +19,9 @@ from omnia.core.system.network.transport import HttpClient
 #: provider — there is no default to fall back to beyond this computer's own omnia-infer).
 _NO_MODEL = Text(
     "No sentence-embedding model is chosen: pick one for the endpoint in AI settings → 🔑 Keys, "
-    "or install omnia-infer on this computer under AI settings → Native runtimes.",
+    "or install omnia-infer on this computer under AI settings → Local models.",
     "Chưa chọn model nhúng câu (sentence embedding): hãy chọn cho endpoint trong Cài đặt AI → 🔑 Key, hoặc cài "
-    "omnia-infer trên máy này trong Cài đặt AI → Runtime cục bộ.",
+    "omnia-infer trên máy này trong Cài đặt AI → Model trên máy.",
 )
 #: Said when the endpoint's answer has fewer vectors than texts sent: a missing one must never
 #: silently become a zero vector (indistinguishable downstream from a genuine embedding).

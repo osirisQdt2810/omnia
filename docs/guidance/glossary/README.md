@@ -508,26 +508,27 @@ server cannot run is greyed out with its reason.
 
 Text on the GPU, speech on the CPU: each row of an endpoint's card keeps its own mode.
 
-## Omnia · Local runtime
+## Omnia · Local models
 
-### Native runtimes
+### Local models
 
 **What it is**
 
-The tab of *AI settings* that installs what Omnia cannot carry inside Anki: omnia-infer, to run
-models on this computer, and **Other runtimes** such as the audio codec that cuts cloze audio.
+The tab of *AI settings* that runs AI models on this computer: offline, free, and your data stays
+here. It installs what Omnia cannot carry inside Anki: omnia-infer, to run the models, and **Other
+runtimes** such as the audio codec that cuts cloze audio.
 
-![Native runtimes: omnia-infer running, with its address and key, then its Models](../ai-settings/images/06-native.png)
+![Local models: omnia-infer running, with its address and key, then its Models](../ai-settings/images/06-native.png)
 
 **Example**
 
-*AI settings* → **Native runtimes** → **Install omnia-infer**.
+*AI settings* → **Local models** → **Install omnia-infer**.
 
 ### omnia-infer
 
 **What it is**
 
-Omnia's own model server. Installed from **Native runtimes**, it runs text, speech, voice and
+Omnia's own model server. Installed from **Local models**, it runs text, speech, voice and
 sentence-embedding models on this computer, or on another machine you run, and Omnia reaches it as
 an [endpoint](#endpoint). See [omnia-infer](../ai-settings/omnia-infer.md).
 
@@ -541,7 +542,7 @@ Once it runs, add it in **🔑 Keys** with the **Address** and **API key** its r
 
 **What it is**
 
-Installing the runtime a model needs on omnia-infer, for CPU or GPU: *Native runtimes* →
+Installing the runtime a model needs on omnia-infer, for CPU or GPU: *Local models* →
 **Models** → **Prepare**. It is shared by every size on the model's card. Only a prepared model
 can be [installed](#installed-model) on the omnia-infer card in **🔑 Keys**.
 

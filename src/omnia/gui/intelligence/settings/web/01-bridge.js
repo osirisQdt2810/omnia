@@ -34,7 +34,7 @@
   // Keys subtab: provider credential cards (masked key/secret fields, eye reveal, save,
   // file-browse, an honest quota story). Rendered by 03-keys from the account_keys op.
   const keysEl = document.getElementById("sn-keys");
-  // Native runtimes subtab: the installable local engines (ADR-005), rendered by 04-runtimes.
+  // Local models subtab: the installable local engines (ADR-005), rendered by 04-runtimes.
   const runtimesEl = document.getElementById("sn-runtimes");
   const nativeListEl = document.getElementById("sn-native-list");
 

@@ -1,4 +1,4 @@
-"""The Native runtimes model list of this computer's omnia-infer (§5.5), read for the page (pure).
+"""The Local models model list of this computer's omnia-infer (§5.5), read for the page (pure).
 
 :class:`ModelLibraryView` turns what the local server answered — ``/admin/machine``,
 ``/admin/models``, ``/admin/jobs`` — and the runtime's own state into the

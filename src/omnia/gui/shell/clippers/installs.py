@@ -1,4 +1,10 @@
-"""The Integrations tab: install, open, check and configure the clippers (:class:`ClipperIntegrations`)."""
+"""Installing, opening and checking each clipper (:class:`ClipperInstalls`).
+
+Moved here from Smart Notes' old Integrations tab: installing a clipper is not a Smart Notes
+thing, and the clippers' lookup and Phrase Check work with Smart Notes off. The installer itself
+is still the one Smart Notes' clipper package ships (``ClipperInstaller``). Only loaded inside
+Anki.
+"""
 
 from __future__ import annotations
 
@@ -8,9 +14,8 @@ from typing import Any
 
 from omnia import addon_user_files_dir
 from omnia.core.components.logs import get_logger
-from omnia.core.language.i18n import message_of, t, tr
+from omnia.core.language.i18n import message_of, t
 from omnia.core.system import anki_compat
-from omnia.gui.intelligence.smart_notes.context import SmartNotesContext
 from omnia.plugins.intelligence.smart_notes.clippers.install import (
     ClipperInstaller,
     InstallError,
@@ -18,22 +23,31 @@ from omnia.plugins.intelligence.smart_notes.clippers.install import (
 )
 from omnia.plugins.intelligence.smart_notes.clippers.integrations import (
     INTEGRATIONS,
-    Integration,
     integration_for_key,
 )
 
-logger = get_logger("smart_notes")
+logger = get_logger("clippers")
 
 
-class ClipperIntegrations:
-    """The ops of the Integrations tab: one-click install, open or reload, status, lookup.
+class ClipperInstalls:
+    """The install ops of the Clippers page: one-click install, open or reload, and status.
 
     Args:
-        ctx: The shared service context (the page push, the repo, the native manager).
+        eval_js: Runs a push in the page (``window.clippers.*``).
+        repo: The config repository: the loopback token Word Lookup issued is handed over.
+        native_manager: Gives the manager that finds a host Python to build the desktop clipper
+            with; asked only when an install needs one.
     """
 
-    def __init__(self, ctx: SmartNotesContext) -> None:
-        self._ctx = ctx
+    def __init__(
+        self,
+        eval_js: Callable[[str], None],
+        repo: Any,
+        native_manager: Callable[[], Any],
+    ) -> None:
+        self._eval_js = eval_js
+        self._repo = repo
+        self._native_manager = native_manager
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
@@ -41,30 +55,14 @@ class ClipperIntegrations:
             "install_integration": self.on_install_integration,
             "launch_integration": self.on_launch_integration,
             "refresh_install_status": self.on_refresh_install_status,
-            "configure_lookup": self.on_configure_lookup,
         }
-
-    def listing(self) -> list[dict[str, Any]]:
-        """The registered integrations (key + display text), one row each in the tab.
-
-        Adding an Integration to the ``INTEGRATIONS`` tuple shows it in the UI automatically.
-        """
-        return [
-            {
-                "key": integration.key,
-                "name": integration.name,
-                "description": tr(integration.description),
-                "install_kind": integration.install_kind,
-            }
-            for integration in INTEGRATIONS
-        ]
 
     @staticmethod
     def status_counts() -> dict[str, int]:
-        """Per-integration counts of notes already carrying that integration's source tag.
+        """Per-clipper counts of notes already carrying that clipper's source tag.
 
-        Best-effort — a collection-read failure yields 0 rather than crashing the dialog, so the
-        "Detected N cards" status line never breaks the Options modal.
+        Best-effort — a collection-read failure yields 0 rather than breaking the page, so the
+        "N notes so far" line never stops the Clippers page from drawing.
         """
         status: dict[str, int] = {}
         for integration in INTEGRATIONS:
@@ -72,9 +70,9 @@ class ClipperIntegrations:
                 status[integration.key] = len(
                     anki_compat.find_note_ids(f"tag:{integration.source_tag}")
                 )
-            except Exception:  # status is cosmetic; never break the Options modal
+            except Exception:  # status is cosmetic; never break the page
                 logger.exception(
-                    "smart_notes: could not count notes for integration %s",
+                    "clippers: could not count notes for integration %s",
                     integration.key,
                 )
                 status[integration.key] = 0
@@ -85,7 +83,7 @@ class ClipperIntegrations:
 
         Cloning + a PyInstaller build (desktop) is a multi-minute, hundreds-of-MB job, so it runs
         via :func:`anki_compat.run_in_background`, pushing step-by-step progress and the final
-        outcome to the page through ``window.__snClipperInstall*`` (mirrors the native-runtime
+        outcome to the page through ``window.clippers.install*`` (mirrors the omnia-infer
         installer). Returns immediately with ``{"started": True}``.
         """
         key = str(data.get("key", ""))
@@ -126,7 +124,7 @@ class ClipperIntegrations:
         Short where :meth:`on_install_integration` is long: nothing is cloned or built, so this
         finishes in the time it takes to start a process. It still goes to a worker because it
         spawns one and, for the web clipper, reads Chrome's profile files — neither belongs on
-        the thread painting the dialog.
+        the thread painting the page.
 
         Reuses the install progress channel, so the row reports success or failure exactly where
         the user is already looking, with no second mechanism to keep working.
@@ -162,7 +160,7 @@ class ClipperIntegrations:
     def on_refresh_install_status(self, _data: dict[str, Any]) -> dict[str, Any]:
         """Compute each installable integration's Install/Upgrade/Up-to-date state OFF the Qt main
         thread (a ``git ls-remote`` per integration hits the network) and push the result to
-        ``window.__snClipperInstallStatus`` so the buttons reflect it. Returns immediately.
+        ``window.clippers.installStatus`` so the buttons reflect it. Returns immediately.
         """
         # No host-Python needed for status (only git ls-remote + the marker), so don't probe for
         # one here — that probing is a main-thread subprocess sweep and is irrelevant to a check.
@@ -172,9 +170,9 @@ class ClipperIntegrations:
         def op() -> dict[str, dict[str, bool]]:
             return {i.key: installer.status(i) for i in installables}
 
-        # NO label: a labelled run pops a modal progress dialog, and this fires automatically from
-        # inside the Options modal's own render — a modal-over-modal that wedges the check (buttons
-        # would sit on "Checking…" forever). Status is a silent background check.
+        # NO label: a labelled run pops a modal progress dialog, and this fires automatically as
+        # the page opens — a modal-over-the-window that wedges the check (buttons would sit on
+        # "Checking…" forever). Status is a silent background check.
         anki_compat.run_in_background(
             op,
             on_success=self._push_install_status,
@@ -193,12 +191,12 @@ class ClipperIntegrations:
         return ClipperInstaller(
             clones_dir=addon_user_files_dir() / "clippers",
             host_python=(
-                self._ctx.native_manager.host_python(min_python=(3, 10))
+                self._native_manager().host_python(min_python=(3, 10))
                 if resolve_host_python
                 else None
             ),
             runner=SubprocessCommandRunner(),
-            # The dialog layer is the only place allowed to know both plugins: the token is
+            # The GUI layer is the only place allowed to know both plugins: the token is
             # word_lookup's, the reload is smart_notes'. Read per call so a token issued after
             # this installer was built is still the one handed over.
             token_provider=self._lookup_token,
@@ -207,44 +205,15 @@ class ClipperIntegrations:
     def _lookup_token(self) -> str:
         """The loopback token word_lookup issued, read raw so a shape it cannot parse is fine."""
         try:
-            return str(self._ctx.repo.raw_section("word_lookup").get("token") or "")
+            return str(self._repo.raw_section("word_lookup").get("token") or "")
         except Exception:
             return ""
 
-    def on_configure_lookup(self, data: dict[str, Any]) -> None:
-        """Open the word-lookup field picker for ONE clipper.
-
-        Each clipper decides for itself which note types are searched and which fields come
-        back, so the picker is reached from that clipper's card rather than from a single
-        add-on-wide dialog. word_lookup owns the settings; this layer owns the button, which is
-        why the import is local to the call — it must not become a module-level dependency of
-        the Smart Notes dialog on another plugin's GUI.
-
-        DEFERRED off the pycmd callback for the same reason ``SettingsDialog._on_configure``
-        is: opening a modal synchronously from inside a webview bridge callback leaves the
-        child unpainted.
-        """
-        from aqt.qt import QTimer
-
-        key = str(data.get("key", "")).strip()
-        integration = integration_for_key(key)
-        if integration is None:
-            return
-        QTimer.singleShot(0, lambda: self._open_lookup_dialog(integration))
-
-    def _open_lookup_dialog(self, integration: Integration) -> None:
-        from omnia.gui.general.word_lookup.dialog import WordLookupSettingsDialog
-
-        WordLookupSettingsDialog(
-            self._ctx.repo,
-            self._ctx.parent_widget(),
-            client=integration.key,
-            client_name=integration.name,
-        ).exec()
-
     def _push_install_status(self, states: dict[str, dict[str, bool]]) -> None:
         """Push the per-integration install states to the page (already on the Qt main thread)."""
-        self._ctx.eval_js(f"window.__snClipperInstallStatus({json.dumps(states)});")
+        self._eval_js(
+            f"window.clippers && window.clippers.installStatus({json.dumps(states)});"
+        )
 
     @staticmethod
     def _launch_error_text(exc: Exception) -> str:
@@ -255,7 +224,7 @@ class ClipperIntegrations:
         thing entirely. An :class:`InstallError` here already carries a message written for this
         button — no Chrome, no profile, not installed — so it is shown as-is.
         """
-        logger.exception("smart_notes: clipper launch failed")
+        logger.exception("clippers: clipper launch failed")
         return (
             message_of(exc)
             if isinstance(exc, InstallError)
@@ -265,7 +234,7 @@ class ClipperIntegrations:
     @staticmethod
     def _install_error_text(exc: Exception) -> str:
         """A user-facing one-liner for a failed install (full detail goes to the log)."""
-        logger.exception("smart_notes: clipper install failed")
+        logger.exception("clippers: clipper install failed")
         return (
             message_of(exc)
             if isinstance(exc, InstallError)
@@ -285,8 +254,9 @@ class ClipperIntegrations:
         """
 
         def _show() -> None:
-            self._ctx.eval_js(
-                f"window.__snClipperInstallProgress({json.dumps(key)}, {json.dumps(message)});"
+            self._eval_js(
+                "window.clippers && window.clippers.installProgress("
+                f"{json.dumps(key)}, {json.dumps(message)});"
             )
             anki_compat.update_progress(message)
 
@@ -301,7 +271,7 @@ class ClipperIntegrations:
         message: str = "",
         action: str = "install",
     ) -> None:
-        """Send the install outcome to ``window.__snClipperInstallDone`` (already on main).
+        """Send the install outcome to ``window.clippers.installDone`` (already on main).
 
         ``message`` is what a SUCCESS has to say. An install has nothing to add — the button
         flipping to "Up to date" is the whole result — but Open and Reload do: which app was
@@ -316,6 +286,7 @@ class ClipperIntegrations:
         result["action"] = action
         if ok and message:
             result["message"] = message
-        self._ctx.eval_js(
-            f"window.__snClipperInstallDone({json.dumps(key)}, {json.dumps(result)});"
+        self._eval_js(
+            "window.clippers && window.clippers.installDone("
+            f"{json.dumps(key)}, {json.dumps(result)});"
         )

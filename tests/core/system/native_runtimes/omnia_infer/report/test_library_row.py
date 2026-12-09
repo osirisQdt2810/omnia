@@ -1,4 +1,4 @@
-"""One model of the Native runtimes model list (``LibraryRow``): its chips, its runtime's
+"""One model of the Local models model list (``LibraryRow``): its chips, its runtime's
 state, and what may be done now, in English and Vietnamese. Its weights are not this list's:
 they are installed and removed on the endpoint's card in 🔑 Keys."""
 

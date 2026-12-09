@@ -1,4 +1,4 @@
-"""The Native runtimes model list (``ModelLibraryView``): every page state in English and
+"""The Local models model list (``ModelLibraryView``): every page state in English and
 Vietnamese, the kind tabs (no "All"), the family cards, the filters, and no engine name anywhere
 in its payload (D6)."""
 

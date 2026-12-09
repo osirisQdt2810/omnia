@@ -1,7 +1,7 @@
 
   /**
    * AI settings page — part 4 of 6 of the page IIFE.
-   * The Native runtimes subtab's "Other runtimes": Omnia's own runtimes (the audio codec)
+   * The Local models subtab's "Other runtimes": Omnia's own runtimes (the audio codec)
    * installed into an isolated venv; omnia-infer has a row and a model list of its own.
    */
 
@@ -11,7 +11,7 @@
   // OFF-THREAD: the outcome is pushed back through window.__snNativeRuntime* (an uninstall can
   // take seconds on Windows, waiting for the runtime's processes to let go of its files).
 
-  // Name → "install" | "uninstall" for each operation in flight. Re-opening the Native runtimes
+  // Name → "install" | "uninstall" for each operation in flight. Re-opening the Local models
   // subtab re-renders rows from the server payload (which shows neither); without this an
   // in-flight row would render enabled and a second click would fire a concurrent operation.
   const nativeInFlight = new Map();
@@ -38,7 +38,7 @@
     if (!sections.length) {
       nativeListEl.innerHTML =
         '<div class="sn-acct-empty">' +
-        esc(t("No native runtimes available.", "Không có runtime cục bộ nào.")) +
+        esc(t("No other runtimes available.", "Không có runtime nào khác.")) +
         "</div>";
       return;
     }

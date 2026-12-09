@@ -113,6 +113,13 @@
 }
 .omnia-side-settings { width: 22px; height: 22px; }
 .omnia-side-settings > svg { width: 14px; height: 14px; }
+/* A category that is only its page (Clippers): the heading itself is the button, its icon where
+   a gear would be and its name beside it, so the whole heading opens the page. */
+.omnia-side-page {
+  width: auto; height: auto; gap: 7px; margin-left: -4px; padding: 0 8px 0 4px; font: inherit;
+}
+.omnia-side-page .omnia-side-label { color: inherit; }
+.omnia-side-page:hover, .omnia-side-page[aria-current="page"] { color: var(--fg); }
 /* Features, at the right end of the Samples heading: a labelled pill, so it never reads as the
    category's settings gear. Marked while its pane is open. */
 .omnia-side-features {

@@ -156,7 +156,7 @@ def _is_installed(runtime: Any) -> bool:
 def native_runtimes_payload(
     lookup: Optional[Callable[[str], Any]] = None,
 ) -> dict[str, Any]:
-    """Build the "Native runtimes" panel data, grouped by section.
+    """Build the "Local models" panel data, grouped by section.
 
     Walks the native-runtime registry (grouped by section) and, for each runtime, reports its
     identity, download-size hint, and whether it is installed. A runtime with a row of its own
@@ -266,7 +266,7 @@ def set_native_runtime(
             lambda exc: push_done(
                 name, runtime.is_installed(), _native_error(exc, _UNINSTALL), ""
             ),
-            Text("Omnia: removing native runtime…", "Omnia: đang gỡ runtime cục bộ…"),
+            Text("Omnia: removing a runtime…", "Omnia: đang gỡ runtime…"),
         )
         return
 
@@ -277,7 +277,7 @@ def set_native_runtime(
         op,
         lambda _none: push_done(name, True, "", ""),
         lambda exc: push_done(name, False, _native_error(exc, _INSTALL), ""),
-        Text("Omnia: installing native runtime…", "Omnia: đang cài runtime cục bộ…"),
+        Text("Omnia: installing a runtime…", "Omnia: đang cài runtime…"),
     )
 
 

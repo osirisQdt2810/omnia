@@ -3,7 +3,8 @@
 Top to bottom: Omnia's mark with Sync beside it, the search box, Overview, then each category's
 features, and the EN | VI switch at the foot. The list holds features only: a category's settings
 open from a small button at the far left of its heading ("Grading settings"), and Sync — which
-belongs to the whole add-on — from a button on Omnia's own row. A feature's item carries a dot
+belongs to the whole add-on — from a button on Omnia's own row. A category that is only its page
+(Clippers) is its heading alone, drawn as one button with the page's icon and name. A feature's item carries a dot
 that says whether it is on (or an alert glyph when it failed to start); the words for the state
 are on the overview and the feature's own pane, so the dot is never the only signal.
 
@@ -109,6 +110,13 @@ class Sidebar:
         )
 
     def _group_html(self, category: CategoryModel) -> str:
+        if category.page_only and category.settings is not None:
+            return (
+                '<div class="omnia-nav-group">'
+                '<div class="omnia-side-head">'
+                f"{self._page_html(category, category.settings)}</div>"
+                "</div>"
+            )
         items = "".join(self._feature_html(feature) for feature in category.features)
         # Only samples still being prepared: no Samples item, search finds them.
         listed = bool(category.listed_samples)
@@ -143,6 +151,24 @@ class Sidebar:
             f"{self._current_attr(pane.id)}>"
             f"{icon_svg(ICONS['gear'])}"
             f'<span class="omnia-side-tip" aria-hidden="true">{name}</span>'
+            "</button>"
+        )
+
+    def _page_html(self, category: CategoryModel, pane: SettingsPane) -> str:
+        """A category that is only its page (Clippers): its heading, as one button.
+
+        Drawn as a category's heading is (the AI one: an icon before a name), on the same
+        level, but its icon is the page's own and its name is part of the button: the whole
+        heading opens the page, so nothing on it reads as a label over an empty list. Marked
+        while its pane is open, as a settings gear is (``.omnia-side-settings``).
+        """
+        name = html.escape(pane.title(category.title))
+        return (
+            f'<button type="button" class="omnia-side-btn omnia-side-settings '
+            f'omnia-side-page omnia-settings-link" data-pane="{html.escape(pane.id)}"'
+            f"{self._current_attr(pane.id)}>"
+            f"{icon_svg(pane.look.icon)}"
+            f'<span class="omnia-side-label">{name}</span>'
             "</button>"
         )
 

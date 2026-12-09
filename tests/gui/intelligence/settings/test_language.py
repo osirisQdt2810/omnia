@@ -68,7 +68,7 @@ class TestAnOpenWindowFollowsTheSwitch:
 
         panel.relanguage()
 
-        for vi in ("Văn bản", "Âm thanh", "Runtime cục bộ", "Chạy thử"):
+        for vi in ("Văn bản", "Âm thanh", "Model trên máy", "Chạy thử"):
             assert f'data-vi="{vi}"' in drawn["html"]
 
 
@@ -180,10 +180,10 @@ class TestCoreErrorsCarryTheirVietnamese:
         except ProviderError as exc:
             error = exc
 
-        assert "Settings → Native runtimes" in str(error)
+        assert "Settings → Local models" in str(error)
         assert message_of(error) == (
             "Bộ mã hóa âm thanh (giọng MP3, PyAV) chưa được cài — hãy bật nó "
-            "trong Tools → Omnia → AI → Cài đặt → Runtime cục bộ."
+            "trong Tools → Omnia → AI → Cài đặt → Model trên máy."
         )
 
     def test_install_progress_is_reported_in_the_language_and_logged_in_english(

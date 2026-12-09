@@ -36,14 +36,14 @@ Bạn đọc thấy *I am agree with you* trên một trang web và muốn viế
   không tốn gì.
 - **Một chỗ sửa làm bạn bất ngờ** có thể do đang xét theo kiểu còn lại: chuyển **Writing** / **Speaking**.
 - **Không bật tra từ thì không có cây đũa thần.** Cây đũa thần nằm cạnh kính lúp của clipper.
-- **Các clipper được thiết lập** ở Smart Notes → **⚙ Tùy chọn** → **Tích hợp**: xem
+- **Các clipper được thiết lập** ở Tools → Omnia → **Clipper**: xem
   [Note clippers](../clippers/README.md).
 
 ## Khi có gì đó không đúng
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Không có cây đũa thần cạnh phần bôi đen | Tra từ đang tắt trong clipper đó, hoặc clipper đã cũ: cập nhật nó từ **Tích hợp**. |
+| Không có cây đũa thần cạnh phần bôi đen | Tra từ đang tắt trong clipper đó, hoặc clipper đã cũ: cập nhật nó ở trang **Clipper**. |
 | *Phrase Check is switched off in Omnia — turn it on to correct a phrase* | Bật Phrase Check trong *Tools → Omnia*, và để Anki chạy. |
 | *Đoạn này quá dài để kiểm tra một lần* | Chỉ bôi đen một hai câu (tối đa 2.000 ký tự). |
 | *Có lỗi khi hỏi model — xem log của Omnia.* | Kiểm tra key và model văn bản trong *Cài đặt: AI*, rồi thử lại. |

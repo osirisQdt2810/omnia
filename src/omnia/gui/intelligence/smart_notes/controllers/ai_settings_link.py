@@ -1,8 +1,10 @@
-"""Smart Notes' way into the AI settings, and its own Model section.
+"""Smart Notes' way into the AI settings and the Clippers page, and its own Model section.
 
-Providers, keys, usage and native runtimes used to be the Options modal's "Usage & Keys" tab
+Providers, keys, usage and local models used to be the Options modal's "Usage & Keys" tab
 and part of its Advanced tab. They are Omnia's now, shared by every AI feature, so Smart Notes
-keeps a link in their place: one op that opens them on the subtab the reader came for. Which
+keeps a link in their place: one op that opens them on the subtab the reader came for. The
+clippers used to be its Integrations tab; they have a page of their own now (Clippers), which
+its Advanced tab links to the same way. Which
 model Smart Notes itself uses is chosen on its own page instead, in the Model section under the
 models it shows: ``save_ai_choice`` stores one choice through the shared ``FeatureModels``.
 
@@ -20,15 +22,19 @@ import json
 from collections.abc import Callable
 from typing import Any, Optional
 
+from omnia.core.language.i18n import t
+from omnia.core.system import anki_compat
 from omnia.gui.intelligence.smart_notes.context import SmartNotesContext
-from omnia.gui.shell.settings.page import SETTINGS_PANE_PREFIX
+from omnia.gui.shell.settings.page import CLIPPERS_CATEGORY, SETTINGS_PANE_PREFIX
 
 #: The AI settings' pane in the settings window: the AI category's settings.
 AI_SETTINGS_PANE = SETTINGS_PANE_PREFIX + "AI"
+#: The Clippers page's pane in the settings window.
+CLIPPERS_PANE = SETTINGS_PANE_PREFIX + CLIPPERS_CATEGORY
 
 
 class AiSettingsLinkController:
-    """The ``open_ai_settings`` and ``save_ai_choice`` ops.
+    """The ``open_ai_settings``, ``open_clippers`` and ``save_ai_choice`` ops.
 
     Args:
         ctx: The page's shared context.
@@ -49,6 +55,7 @@ class AiSettingsLinkController:
         """The ``{op_name: handler}`` map this controller owns."""
         return {
             "open_ai_settings": self.on_open_ai_settings,
+            "open_clippers": self.on_open_clippers,
             "save_ai_choice": self.on_save_ai_choice,
             "endpoint_models": self.on_endpoint_models,
         }
@@ -70,7 +77,7 @@ class AiSettingsLinkController:
         return {**answer, "in_use": self._ctx.models_in_use()}
 
     def on_open_ai_settings(self, data: dict[str, Any]) -> None:
-        """Open the AI settings on ``data["tab"]`` (Keys / Native runtimes).
+        """Open the AI settings on ``data["tab"]`` (Keys / Local models).
 
         In the settings window, their pane, on that subtab. Otherwise their window, deferred
         with a 0ms timer: a webview dialog opened synchronously from inside this webview's
@@ -87,6 +94,22 @@ class AiSettingsLinkController:
         from aqt.qt import QTimer
 
         QTimer.singleShot(0, lambda: self._open(tab))
+
+    def on_open_clippers(self, _data: dict[str, Any]) -> None:
+        """Put the Clippers page on screen, in the settings window.
+
+        Where Smart Notes is a window of its own there is no pane to open: the page lives only
+        in the settings window, so where it is is said instead.
+        """
+        if self._open_pane is not None:
+            self._open_pane(CLIPPERS_PANE, "")
+            return
+        anki_compat.show_tooltip(
+            t(
+                "The clippers are set up in Tools → Omnia → Clippers.",
+                "Các clipper được thiết lập ở Tools → Omnia → Clipper.",
+            )
+        )
 
     def _open(self, tab: str) -> None:
         """Show the window modally, then hand this page the catalog as it now stands."""

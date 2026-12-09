@@ -26,7 +26,7 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: another model of the kind). **0.6.0** (ADR-071 to -076) moves every model-running algorithm
 #: into omnia-infer itself, behind an explicit typed ``/admin`` + ``/v1`` API (one gateway
 #: process; engines run in their own per-engine environments it owns, D3). The install is split
-#: in two (D4): Native runtimes **prepares** an engine's environment, and picking a model on its
+#: in two (D4): Local models **prepares** an engine's environment, and picking a model on its
 #: endpoint in Keys fetches its weights. The 0.5 extras are gone — an engine's own requirements
 #: install into its own env, never the gateway's — so ``PACKAGE`` below carries no ``[stt]``
 #: (or any other extra) anymore. **0.6.1** fixes two proxy bugs found against a real server
@@ -49,7 +49,7 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: and makes vLLM's memory margin configurable; the client only gains two defaulted fields on
 #: ``GpuInfo`` (``eligible``, ``eligibility``), so nothing Omnia sends or reads changes.
 #: **0.7.3** names each model's ``family`` and ``size_label`` in ``/admin/models`` (two
-#: defaulted fields on ``LibraryModel``): Native runtimes → Models draws a family as one card
+#: defaulted fields on ``LibraryModel``): Local models → Models draws a family as one card
 #: with a size control. An older server's models read as families of their own. **0.7.4** names
 #: the sentence-embedding model "MiniLM". **0.7.5** makes a model's runtime its ENGINE's: every
 #: size of a family on one engine is prepared (and removed) together, which the Models page's

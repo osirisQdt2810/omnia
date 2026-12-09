@@ -181,7 +181,7 @@ than 0.8 (its `/health` names an older version, or none) is said to be too old, 
 
 A model is **[prepared](../glossary/README.md#prepare)** on a server before it can be installed there: its runtime (the environment
 it needs) is installed for a mode. Preparing is the operator's: on a learner's own computer,
-Omnia's **[Native runtimes](../glossary/README.md#native-runtimes)**; on any other server, its operator, with omnia-infer's own command line.
+Omnia's **[Local models](../glossary/README.md#local-models)**; on any other server, its operator, with omnia-infer's own command line.
 Omnia never prepares a model on a remote server, and installing never prepares one. Installing
 downloads the model's [weights](../glossary/README.md#weights) for a mode; a request naming it in
 that mode then loads it.
@@ -191,7 +191,7 @@ that mode then loads it.
 | `GET /health` | not needed | `200 {"status": "ok", "version": "0.8.0"}`: the server's own version |
 | `GET /admin/machine` | needed | The machine: `os`, `arch`, `cpu`, `ram_mib`, `gpus`, and `mode_support`, `{"cpu"|"gpu": {"supported", "reason_code", "reason"}}`. Omnia shows its own words for each `reason_code` (`no_gpu`, `driver_missing`, `driver_too_old`, `glibc_too_old`, …), never the server's sentence |
 | `GET /admin/models` | needed | `{"models": [...], "disk": {...}, "can_manage"}`: each model's `id`, `kind`, `name`, `size_mib`, `installed_mib` and `modes`, per mode `{"supported", "installed", "loaded", "weights_mib", …}`. `can_manage` says whether the token asking may install and remove. Omnia lists a model in a mode when it is `installed` there, with its size; for a token that may install, it also lists each `supported` one not installed, marked **⬇ Download** and its size |
-| `POST /admin/models/{id}/fetch` | admin | Body `{"mode": "cpu"}` or `{"mode": "gpu"}`. Answers `202` and a job (`{"id", "kind": "fetch", "state", "percent", …}`) that downloads the model's weights for that mode. Refused before anything changes with `409 model_not_prepared` (Omnia says where it is prepared: **Native runtimes** on this computer, the operator elsewhere) |
+| `POST /admin/models/{id}/fetch` | admin | Body `{"mode": "cpu"}` or `{"mode": "gpu"}`. Answers `202` and a job (`{"id", "kind": "fetch", "state", "percent", …}`) that downloads the model's weights for that mode. Refused before anything changes with `409 model_not_prepared` (Omnia says where it is prepared: **Local models** on this computer, the operator elsewhere) |
 | `DELETE /admin/models/{id}?part=weights` | admin | Removes the model's weights for every mode, unloading it first. Answers `202` and a job (`"kind": "remove"`) whose `freed_mib` says what it freed |
 | `GET /admin/jobs`, `GET /admin/jobs/{id}` | needed | The jobs, each `{"id", "kind", "target", "state", "percent", "message", "error_code"}`; `kind` is `prepare`, `fetch` or `remove`, and `state` is `queued`, `running`, `done`, `failed` or `cancelled`. Omnia asks about once a second while one runs |
 | `DELETE /admin/jobs/{id}` | admin | Cancels the job |

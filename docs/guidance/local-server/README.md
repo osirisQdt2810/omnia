@@ -24,7 +24,7 @@ You connect to a server someone gave you an address and a key for.
      it also lists the models you can install there, each with **⬇ Download** and its size.
    - Leave a list on **(not set)** when the server has no model of that kind.
    - A server without keys takes anything as **API key**.
-   - If it is this computer's omnia-infer (its address from **[Native runtimes](../glossary/README.md#native-runtimes)**), the card says
+   - If it is this computer's omnia-infer (its address from **[Local models](../glossary/README.md#local-models)**), the card says
      **This is this computer's omnia-infer**.
 
    ![The endpoint's card: Base URL, API key and its model lists](images/02-card.png)

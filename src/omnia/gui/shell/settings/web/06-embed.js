@@ -106,7 +106,7 @@
   /**
    * Where the reader is in pane `id`'s framed page, for the page drawn anew in another language
    * to open there (`restoreFramePlace`). A page with inner tabs (the AI settings' Text / Keys /
-   * Native runtimes, a kind of model) says which is on screen through `window.omniaPlace()`,
+   * Local models, a kind of model) says which is on screen through `window.omniaPlace()`,
    * anything JSON can carry; a page without it is only scrolled back.
    * @param {string} id A pane's id.
    * @return {?{page: *, scroll: number}} What the page said (null: nothing) and how far its

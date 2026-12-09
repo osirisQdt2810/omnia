@@ -4,7 +4,7 @@ One :class:`OmniaInferRuntime` per Anki process (:func:`default_runtime`), share
 settings row, the Keys card, the hub's waker and the profile-open hook: one story, not four.
 
 **Install fetches no model and adds no endpoint (ADR-061, ADR-068):** it builds the venv and a
-model-free home, adopts the key and serves; models are prepared on Native runtimes and picked
+model-free home, adopts the key and serves; models are prepared on Local models and picked
 for an endpoint added in Keys (``/admin``), as for a remote omnia-infer, and an endpoint at its
 address is woken before each call (:meth:`serves`). Install, or the profile opening, moves
 omnia-llm 0.3 over with its downloads, key and port (:meth:`migrate`, ADR-010).

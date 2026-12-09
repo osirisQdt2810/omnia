@@ -118,6 +118,7 @@ class TestThePage:
             "omnia:assistant",
             "omnia:sync",
             "settings:AI",
+            "settings:Clippers",
             "smart_notes",
         ]
         assert all(tag.endswith(" hidden>") for tag in panes.values())

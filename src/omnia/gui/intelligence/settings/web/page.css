@@ -265,7 +265,7 @@ select:disabled { opacity: 0.7; }
   border-radius: var(--r-ctl); padding: 4px 6px; outline: none; width: 62px; flex: 0 0 auto;
 }
 
-/* Native runtimes (ADR-005): per-section groups of installable local engines, each row a
+/* Local models (ADR-005): per-section groups of installable local engines, each row a
    toggle + a status line that flips between idle / installing (spinner) / installed / error. */
 .sn-native { margin-top: 6px; }
 .sn-native-title { font-size: var(--t-lead); font-weight: 650; }
@@ -333,7 +333,7 @@ select:disabled { opacity: 0.7; }
   font-family: var(--mono); background: var(--surface); padding: 10px;
   border-radius: var(--r-group); border: 1px solid var(--group-line);
 }
-/* Native runtimes → Models (§5.5): the model list of this computer's omnia-infer, one kind at
+/* Local models → Models (§5.5): the model list of this computer's omnia-infer, one kind at
    a time. A family is a card: name, size and a chip per mode on top; its sizes (when it has
    several) under them; licence and language, the runtime's line; its
    actions last. One column, 16 px gutters. */

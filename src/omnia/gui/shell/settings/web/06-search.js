@@ -52,8 +52,12 @@
       item.hidden = !!hits && pane !== "" && !hit(pane, item.getAttribute("data-family"));
     });
     document.querySelectorAll(".omnia-nav-group").forEach(function (group) {
+      // A category that is only its page (`.omnia-side-page`, Clippers) has no item: its
+      // heading is the entry, shown with nothing searched or when a hit leads to it.
+      const page = group.querySelector(".omnia-side-page");
       const shown = Array.prototype.some.call(group.querySelectorAll(".omnia-nav"),
         function (item) { return !item.hidden; }) ||
+        (!!page && (!hits || hit(page.getAttribute("data-pane"), ""))) ||
         (!!hits && Array.prototype.some.call(group.querySelectorAll(".omnia-side-features"),
           function (button) { return hit(button.getAttribute("data-pane"), ""); }));
       group.hidden = !shown;

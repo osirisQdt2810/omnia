@@ -1,4 +1,4 @@
-"""Native runtimes → Models (§5.5): the controller over a fake omnia-infer 0.8 behind the
+"""Local models → Models (§5.5): the controller over a fake omnia-infer 0.8 behind the
 client's ``Transport``, and the page the shipped script draws from its payload."""
 
 from __future__ import annotations

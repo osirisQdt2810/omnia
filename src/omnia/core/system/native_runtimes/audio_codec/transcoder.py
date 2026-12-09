@@ -13,7 +13,7 @@ frozen interpreter. It therefore lives in an add-on-managed venv and is driven o
 Two rules this seam keeps:
 
 * **It never auto-installs.** Like piper and viet-tts, the runtime is an explicit toggle in
-  AI settings → Native runtimes; a caller that needs it and does not have it gets an
+  AI settings → Local models; a caller that needs it and does not have it gets an
   actionable :class:`~omnia.core.intelligence.providers.errors.ProviderError` naming that screen.
 * **It only crosses the codec boundary.** Decode in, encode out — the splice stays in
   :mod:`omnia.core.intelligence.speech.audio.wav`, where the test suite can check it byte for byte.
@@ -37,7 +37,7 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: (piper's ``{bin}/piper``) because ``av`` is a library: we ship the CLI ourselves.
 _CLI_SCRIPT = Path(__file__).with_name("cli.py")
 
-#: The managed-venv spec (ADR-005). Its own ``"audio"`` section, so Native runtimes lists it
+#: The managed-venv spec (ADR-005). Its own ``"audio"`` section, so Local models lists it
 #: apart from the TTS engines — it is a codec every voice can borrow, not a voice.
 SPEC = VenvSpec(
     name="audio",
@@ -116,20 +116,20 @@ class AudioCodecRuntime(VenvRuntime):
                     (
                         Text(
                             "the audio runtime could not decode this clip (exit={code}). "
-                            "Re-install it in Tools → Omnia → AI → Settings → Native "
-                            "runtimes if this persists.",
+                            "Re-install it in Tools → Omnia → AI → Settings → Local "
+                            "models if this persists.",
                             "runtime âm thanh không giải mã được đoạn âm thanh này "
                             "(exit={code}). Nếu vẫn bị, hãy cài lại nó trong Tools → Omnia → "
-                            "AI → Cài đặt → Runtime cục bộ.",
+                            "AI → Cài đặt → Model trên máy.",
                         )
                         if command == "decode"
                         else Text(
                             "the audio runtime could not encode this clip (exit={code}). "
-                            "Re-install it in Tools → Omnia → AI → Settings → Native "
-                            "runtimes if this persists.",
+                            "Re-install it in Tools → Omnia → AI → Settings → Local "
+                            "models if this persists.",
                             "runtime âm thanh không mã hóa được đoạn âm thanh này "
                             "(exit={code}). Nếu vẫn bị, hãy cài lại nó trong Tools → Omnia → "
-                            "AI → Cài đặt → Runtime cục bộ.",
+                            "AI → Cài đặt → Model trên máy.",
                         )
                     ).format(code=code)
                 )

@@ -56,10 +56,9 @@ class CategoryStyle:
 # pinning prose against a table costs more than the drift does — so editing here means editing
 # there, and this line is the only reminder there is.
 #
-# There is deliberately no "Integrations" here. Smart Notes has a tab by that name — the clipper
-# cards, their install buttons and their per-clipper "Lookup…" settings — and a category on this
-# grid sharing the word read as the same place while being an unrelated plugin bucket holding a
-# single on/off switch. One name, one meaning: integrations are a Smart Notes thing.
+# "Clippers" holds no feature: it is only its page (``page.entries.CLIPPERS``), listed on the
+# same level as the AI settings so the clippers are found without knowing which feature once
+# held them. Its icon is the page's own.
 CATEGORY_STYLES: dict[str, CategoryStyle] = {
     "Reviewing": CategoryStyle(
         icon=(
@@ -91,6 +90,17 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
             "Tạo nội dung và điền vào field bằng model ngôn ngữ.",
         ),
         title=Text("AI", "AI"),
+    ),
+    "Clippers": CategoryStyle(
+        icon=(
+            "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z "
+            "M20 4 8.1 15.9 M14.5 14.5 20 20 M8.1 8.1 12 12"
+        ),  # scissors
+        blurb=Text(
+            "Save a word to Anki from any web page or app.",
+            "Lưu một từ vào Anki từ bất kỳ trang web hay ứng dụng nào.",
+        ),
+        title=Text("Clippers", "Clipper"),
     ),
     "Editing": CategoryStyle(
         icon=(

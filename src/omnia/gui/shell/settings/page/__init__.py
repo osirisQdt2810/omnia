@@ -6,7 +6,8 @@ client-side. Each part is a class that turns the page's view-models into markup:
 
 * ``entries`` — what the page lists: each feature (``FeatureModel``), each sample
   (``SampleModel``), each category (``CategoryModel``) with its settings pane (``SettingsPane``),
-  the panes of the whole add-on and of the Samples category (``OmniaPane``);
+  the panes of the whole add-on and of the Samples category (``OmniaPane``), and the Clippers
+  page (``CLIPPERS``);
 * ``sidebar.Sidebar`` — the brand with Sync, search, every category's features (its settings on
   a button at its heading), Samples with the open sample nested under it and Features on its
   heading, EN | VI;
@@ -24,6 +25,8 @@ Pure: nothing here imports ``aqt``/``anki``, so the whole page tests headless.
 from omnia.gui.shell.settings.page.entries import (
     AI_SETTINGS,
     ASSISTANT,
+    CLIPPERS,
+    CLIPPERS_CATEGORY,
     EMBEDDED_SETTINGS,
     FEATURES_BUTTON,
     OMNIA_PANES,
@@ -57,6 +60,8 @@ from omnia.gui.shell.settings.page.status_lines import StatusLines
 __all__ = [
     "AI_SETTINGS",
     "ASSISTANT",
+    "CLIPPERS",
+    "CLIPPERS_CATEGORY",
     "EMBEDDED_SETTINGS",
     "FEATURES_BUTTON",
     "OMNIA_PANES",

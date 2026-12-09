@@ -9,12 +9,12 @@ cần tài khoản trên mạng hay key trả phí.
 Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model sẽ dùng, thêm nó làm [endpoint](../glossary/README.vi.md#endpoint) trong **🔑 Key**, cài các model trên thẻ
 đó, rồi dùng như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác.
 
-1. **Cài.** *Cài đặt: AI* → **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**. Khi chưa cài, trang chỉ có một thẻ, **Chạy model AI
+1. **Cài.** *Cài đặt: AI* → **[Model trên máy](../glossary/README.vi.md#model-trên-máy)**. Khi chưa cài, trang chỉ có một thẻ, **Chạy model AI
    ngay trên máy tính này**: bấm **Cài omnia-infer**.
    - Khoảng 200 MB. Chưa tải model nào.
    - Dòng hiện ra cho thấy từng bước; **Hủy** dừng việc cài và xóa những gì đã tải.
 
-   ![Runtime cục bộ: thẻ Chạy model AI ngay trên máy tính này, có nút Cài omnia-infer](images/o01-install.vi.png)
+   ![Model trên máy: thẻ Chạy model AI ngay trên máy tính này, có nút Cài omnia-infer](images/o01-install.vi.png)
 
 2. **Đọc danh sách model.** Khi nó chạy, **Model** liệt kê mọi model máy này chạy được, từng loại
    một: chọn một tab, **Văn bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc** hoặc **Nhúng
@@ -73,7 +73,7 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
 
 ### Chạy một model trên GPU
 
-1. **Chuẩn bị nó cho GPU** ở **Runtime cục bộ** (nút **▾** có GPU khi CPU là lựa chọn chính). Nhãn
+1. **Chuẩn bị nó cho GPU** ở **Model trên máy** (nút **▾** có GPU khi CPU là lựa chọn chính). Nhãn
    **GPU** bị mờ cho biết vì sao máy này không chạy được. Với GPU NVIDIA, runtime GPU đầu tiên tải
    thêm thư viện GPU, một lần.
 2. **Bấm GPU** trên dòng của model trong thẻ ở **🔑 Key**, chọn model (cài nó ở đó trước nếu nó ghi
@@ -146,9 +146,9 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
 
 ## Ở đâu
 
-- *Cài đặt: AI* → **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)** → **omnia-infer (chạy trên máy)**: **Cài**, **Địa chỉ** và
+- *Cài đặt: AI* → **[Model trên máy](../glossary/README.vi.md#model-trên-máy)** → **omnia-infer (chạy trên máy)**: **Cài**, **Địa chỉ** và
   **[API key](../glossary/README.vi.md#api-key)** kèm **Sao chép**, **Khởi động lại**, **Dừng**, **Key mới**, **Xem log**, **Gỡ cài đặt**.
-- *Cài đặt: AI* → **Runtime cục bộ** → **Model**: **[Chuẩn bị](../glossary/README.vi.md#chuẩn-bị)**, **Hủy**, **Thử lại**, **Cập nhật**,
+- *Cài đặt: AI* → **Model trên máy** → **Model**: **[Chuẩn bị](../glossary/README.vi.md#chuẩn-bị)**, **Hủy**, **Thử lại**, **Cập nhật**,
   **⋯** (Gỡ), các tab loại và các cỡ trên mỗi thẻ.
 - *Cài đặt: AI* → **🔑 Key** → [endpoint](../glossary/README.vi.md#endpoint) bạn thêm cho nó → các dòng model, mỗi dòng có **CPU | GPU**:
   **⬇ Tải về** một model, **🗑 Gỡ** một model đã cài, rồi **Lưu**.

@@ -1,4 +1,4 @@
-"""The AI settings window's model list controller: Native runtimes → Models (§5.5).
+"""The AI settings window's model list controller: Local models → Models (§5.5).
 
 This computer's omnia-infer lists every model the machine can run (``GET /admin/models``),
 grouped by kind, and prepares each one's runtime on the learner's click (D4: the environment
@@ -84,7 +84,7 @@ _MISS_BUDGET = 5
 
 
 class ModelLibraryController:
-    """Native runtimes → Models ops.
+    """Local models → Models ops.
 
     Args:
         ctx: The shared AI settings context (the page push, the repository).

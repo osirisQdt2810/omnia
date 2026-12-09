@@ -1,4 +1,4 @@
-"""One-click installer for the companion clippers, driven from the Integrations tab.
+"""One-click installer for the companion clippers, driven from the Clippers page.
 
 Two install kinds (see
 :class:`~omnia.plugins.intelligence.smart_notes.clippers.integrations.Integration`):

@@ -5,34 +5,26 @@
   ],
   "shots": [
     {
-      "id": "01-integrations",
+      "id": "01-page",
       "surface": "settings",
-      "pane": "smart_notes",
+      "pane": "settings:Clippers",
       "steps": [
         {
-          "do": "click",
+          "do": "wait_for",
           "in": "frame",
-          "selector": "#sn-options"
+          "js": "!!document.getElementById('cl-install-web_clipper') && !/Checking|Đang kiểm tra/.test(document.getElementById('cl-install-web_clipper').textContent)",
+          "timeout_ms": 20000
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "window.__CLIPPERS.service = {port: 8766, state: 'running'}; window.clippers.update(window.__CLIPPERS);"
         },
         {
           "do": "wait",
           "ms": 300
-        },
-        {
-          "do": "click",
-          "in": "frame",
-          "selector": ".sn-tab[data-tab=integrations]"
-        },
-        {
-          "do": "wait",
-          "ms": 1500
         }
-      ],
-      "crop": {
-        "selector": "#sn-options-modal .sn-options-card",
-        "in": "frame",
-        "pad": 8
-      }
+      ]
     }
   ]
 }

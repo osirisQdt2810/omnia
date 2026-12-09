@@ -36,7 +36,7 @@ _OMNIA = (
     "from another computer) and the Assistant (this helper). The EN | VI switch at the foot "
     "of the sidebar sets Omnia's language.",
     "The AI category's settings (the gear next to AI) hold the AI settings: providers and "
-    "keys, the default model per kind of AI work, usage, and Native runtimes (local engines, "
+    "keys, the default model per kind of AI work, usage, and Local models (local engines, "
     "omnia-infer included). A feature that uses AI chooses its own model on its own page, "
     "beside the setting that uses it (Smart Notes: under Models these fields use); the "
     "Assistant's is the Model chip under its question box.",

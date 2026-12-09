@@ -921,7 +921,7 @@ class TestBuildSmartNotesHtml:
         assert "sn-sort-field" in html and "sortByField" in html
 
     def test_tabbed_options_link_to_ai_settings(self):
-        # Providers, keys, usage and native runtimes moved to Omnia's Settings window
+        # Providers, keys, usage and local models moved to Omnia's Settings window
         # (tests/gui/intelligence/settings); the Options strip keeps a link where "Usage & Keys" was.
         html = build_smart_notes_html(dark=False)
         assert "sn-tabs" in html and 'id="sn-open-ai-settings"' in html
@@ -932,12 +932,25 @@ class TestBuildSmartNotesHtml:
         html = build_smart_notes_html(dark=False)
         assert 'send("open_ai_settings", {tab: "keys"}' in html
 
-    def test_advanced_links_to_the_native_runtimes(self):
+    def test_advanced_links_to_the_local_models(self):
         html = build_smart_notes_html(dark=False)
-        assert "Native runtimes" in html and 'id="sn-open-ai-runtimes"' in html
+        assert "Local models" in html and 'id="sn-open-ai-runtimes"' in html
         assert 'send("open_ai_settings", {tab: "runtimes"}' in html
         # The panel itself is the Settings window's now.
         assert "sn-native-list" not in html and "set_native_runtime" not in html
+
+    def test_advanced_links_to_the_clippers_page(self):
+        """The clippers were the Integrations tab; they are a page of their own now."""
+        html = build_smart_notes_html(dark=False)
+        advanced = html[html.index('data-pane="advanced"') :]
+        assert 'id="sn-open-clippers"' in advanced
+        assert 'send("open_clippers", {}' in html
+
+    def test_there_is_no_integrations_tab(self):
+        html = build_smart_notes_html(dark=False)
+        assert 'data-tab="integrations"' not in html
+        assert 'data-pane="integrations"' not in html
+        assert "sn-integrations-list" not in html
 
     def test_the_link_is_not_wired_as_a_pane(self):
         """It wears .sn-tab to sit in the strip; switching to its missing pane would hide all."""

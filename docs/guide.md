@@ -81,6 +81,7 @@ and asks you to save or revert them first, so they are not lost.
 | Reviewing | Auto Flip, Audio Speed, Memory Stages |
 | Grading | Typing Accuracy, Overdue Guard (and the **Settings** window: Grading Status, Display Interval) |
 | AI | Smart Notes, Phrase Check |
+| Clippers | No feature: the **Clippers** page (§5) |
 | Editing | Note Maintenance |
 | Progress | Cultivation |
 | General | Word Lookup |
@@ -92,8 +93,10 @@ type (Conversation View, for Interview Speaking) is a *note type feature*: it is
 note type in that sample's pane, or added to any installed sample's note type from **Features**,
 at the right of the **Samples & study** heading, rather than in the sidebar.
 
-> There is no **Integrations** category here. That word belongs to a tab *inside* Smart Notes
-> (§5) — the clipper cards and their settings — and the sidebar deliberately does not reuse it.
+**Clippers**, right under **AI**, is a page rather than a category of features: it has no switch.
+It holds everything about the companion clippers (§5): installing each one, the connection service
+they reach Anki through (Word Lookup) and its port, what each clipper looks up, and which features
+each can use.
 
 The **AI** category also lists **Settings**, after its features. It opens the window where every
 AI feature's providers, keys, usage and local engines are set (§3). It belongs to no feature, so
@@ -127,7 +130,7 @@ state written beside it.
 |---|---|
 | Auto Flip, Typing Accuracy, Overdue Guard, Audio Speed, Voice Answer, Phrase Check | Its options, grouped — each change is saved as you make it |
 | Smart Notes, Note Maintenance, Memory Stages, Cultivation | A button that opens a window of their own (**Open Smart Notes…**, …) |
-| Word Lookup | A small form with the loopback **port** and the clipper **token**. What each clipper searches and shows is set per clipper instead, from its own **Lookup…** button in Smart Notes → Integrations (§5) |
+| Word Lookup | No page of its own: its port and what each clipper searches and shows are on the **Clippers** page (§5) |
 
 A change on a page, or on a tab of the Grading settings window, is **saved as you make it** — half a
 second after the last one — and the feature takes it up at once. A message at the bottom says what
@@ -235,7 +238,7 @@ names.
 | **Image** | The active **image** provider and its model |
 | **Sound** | The active **TTS** provider and its voice |
 | **🔑 Keys** | Credentials for every provider (§3.1) |
-| **Native runtimes** | Optional local engines: Piper, VietTTS and the MP3 audio codec |
+| **Local models** | Optional local engines: Piper, VietTTS and the MP3 audio codec |
 
 Do not skip **Image** if you generate picture fields — it is a first-class rule kind alongside
 text and TTS, with its own provider and model.
@@ -243,8 +246,9 @@ text and TTS, with its own provider and model.
 These set the *defaults*. Each individual rule row can override the provider and model for
 itself (§4.8).
 
-Smart Notes' own **⚙ Options** modal has four tabs, **General**, **Tools**, **Integrations** and
-**Advanced**, and a **Settings ↗** button that opens this window on **🔑 Keys**.
+Smart Notes' own **⚙ Options** modal has three tabs, **General**, **Tools** and **Advanced**,
+and a **Settings ↗** button that opens this window on **🔑 Keys**. **Advanced** also points to the
+**Clippers** page, where the clippers are installed and set up.
 
 ### 3.4 Text-to-speech
 
@@ -435,8 +439,8 @@ in my collection?"*, show you the matching notes, and offer to regenerate their 
 network. It keeps working with Smart Notes switched off; searching needs no AI. What stops
 then is regeneration, and the panel says so.
 
-**What each clipper searches and shows is set per clipper**, from that clipper's **Lookup…**
-button in Smart Notes → Integrations (§5) — a browser panel a few centimetres wide and a
+**What each clipper searches and shows is set per clipper**, from that clipper's **Lookup
+settings…** button on the **Clippers** page (§5) — a browser panel a few centimetres wide and a
 desktop panel with a note switcher rarely want the same fields back. Each profile holds:
 
 | Option | Meaning |
@@ -505,10 +509,10 @@ each is a separate program installed from Omnia rather than hunted down in the O
 Go to:
 
 ```
-Tools → Omnia → Smart Notes → ⚙ Options → Integrations
+Tools → Omnia → Clippers
 ```
 
-Each row has an install button whose **label changes with state** — there is never a button
+Each clipper's card has an install button whose **label changes with state** — there is never a button
 simply reading "Install", so look for the label that matches your situation:
 
 | Situation | Desktop Clipper | Web Clipper |
@@ -519,26 +523,26 @@ simply reading "Install", so look for the label that matches your situation:
 
 "Up to date" being disabled is correct, not a broken UI: there is nothing to do.
 
-Each row also has a second button that acts on an already-installed clipper:
+Each card also has a second button that acts on an already-installed clipper:
 
-| Row | Second button | What it does |
+| Card | Second button | What it does |
 |---|---|---|
 | Omnia Web Clipper | **Reload** | Reloads the extension in the Chrome profile you used last and opens its Settings |
 | Omnia Desktop Clipper | **Open** | Re-opens the installed desktop app |
 
-Both start **disabled** and enable once the row reports the clipper as installed — offering them
+Both start **disabled** and enable once the card reports the clipper as installed — offering them
 before that would only fail in a way you could not act on.
 
 ### 5.1 Desktop Clipper
 
-1. **Integrations → Omnia Desktop Clipper → Install app.** It clones, builds and installs; the
-   row shows progress. First install takes a few minutes.
+1. **Clippers → Omnia Desktop Clipper → Install app.** It clones, builds and installs; the
+   card shows progress. First install takes a few minutes.
 2. When it finishes, the app launches on its own. Afterwards use **Open**.
 3. Grant permissions when asked:
    - **macOS:** Accessibility *and* Input Monitoring, in System Settings → Privacy & Security.
    - **Windows:** no special permission; allow it through the firewall prompt if one appears.
 
-**Upgrading:** press **Upgrade** when the row offers it. If the button reads **Up to date** and
+**Upgrading:** press **Upgrade** when the card offers it. If the button reads **Up to date** and
 is greyed out, you already have the current build and there is nothing to press.
 
 You do **not** need to quit the clipper first — the upgrade moves the running copy aside rather
@@ -547,7 +551,7 @@ new build.
 
 ### 5.2 Web Clipper
 
-1. **Integrations → Omnia Web Clipper → Set up….** Omnia prepares the extension and opens a
+1. **Clippers → Omnia Web Clipper → Set up….** Omnia prepares the extension and opens a
    finish-install page.
 2. Follow that page: open `chrome://extensions`, enable **Developer mode**, choose **Load
    unpacked**, and select the folder the page names.
@@ -656,7 +660,7 @@ If you just want to see everything work, in order:
 
 ### 8.2 The Desktop Clipper shows no overlay
 
-1. Is the clipper actually running? Check the tray icon; **Open** in Integrations re-launches it.
+1. Is the clipper actually running? Check the tray icon; **Open** on the Clippers page re-launches it.
 2. **macOS:** re-grant Accessibility *and* Input Monitoring. Both are needed — with only one,
    the gesture is seen but the overlay cannot be drawn.
 3. Some applications refuse to expose their text to other programs. Try the same selection in a

@@ -11,11 +11,11 @@ chứa nó. Sau đó Smart Notes viết phần còn lại của note.
 
 Bạn đọc một bài báo trong Chrome và gặp từ *ubiquitous*.
 
-1. **Cài một clipper.** Tools → Omnia → **Smart Notes** → **⚙ Tùy chọn** → **Tích hợp**.
-   Bấm **Cài ứng dụng** cạnh Desktop Clipper, hoặc **Thiết lập…** cạnh Web Clipper, rồi làm
-   theo các bước trên màn hình. Chọn ô của clipper để Smart Notes điền các note nó gửi tới:
-   mỗi ô đều tắt cho tới khi bạn chọn.
-   ![Tùy chọn của Smart Notes, Tích hợp: hai clipper với Cài ứng dụng và Thiết lập…](images/01-integrations.vi.png)
+1. **Cài một clipper.** Tools → Omnia → **Clipper**, ngay dưới **AI** trong thanh bên. Bấm
+   **Cài ứng dụng** trên thẻ của Desktop Clipper, hoặc **Thiết lập…** trên thẻ của Web Clipper,
+   rồi làm theo các bước trên màn hình. Ở **Nó làm được gì**, chọn ô của clipper để Smart Notes
+   điền các note nó gửi tới: mỗi ô đều tắt cho tới khi bạn chọn.
+   ![Trang Clipper: dịch vụ kết nối, rồi mỗi clipper với nút cài, thiết lập tra cứu và những gì nó làm được](images/01-page.vi.png)
 2. **Cài AnkiConnect.** Tools → Add-ons → Get Add-ons…, mã **2055492159**, rồi khởi động lại
    Anki. Nút **(+)** thêm note thông qua nó. Web Clipper còn cần AnkiConnect cho phép nó:
    [trang của Web Clipper](https://github.com/osirisQdt2810/omnia-web-clipper#ankiconnect-setup-required)
@@ -36,6 +36,17 @@ Trong Desktop Clipper, bạn còn có thể bấm:
 - `Ctrl+Shift+A` (`Cmd+Shift+A` trên Mac) để lấy phần bạn đã chọn;
 - `Ctrl+Shift+O` (`Cmd+Shift+O` trên Mac) để khoanh một vùng chữ trên màn hình.
 
+Trang **Clipper** còn có:
+
+- **Dịch vụ kết nối:** các clipper đến bộ sưu tập của bạn qua nó, bên trong Anki và chỉ trên máy
+  tính này. Nó cho biết dịch vụ có đang chạy không, và ở **Cổng dịch vụ** nào.
+- **Thiết lập tra cứu…** trên thẻ của mỗi clipper: các [note type](../glossary/README.vi.md#note-type)
+  nó tìm, các [field](../glossary/README.vi.md#field) nó tìm trong đó và hiện ra, và bao nhiêu
+  note, bao nhiêu field được trả về. Mỗi clipper giữ thiết lập riêng.
+- **Nó làm được gì** trên mỗi thẻ: các tính năng mà clipper đó dùng được lúc này, kèm đường dẫn
+  tới tính năng đang tắt.
+- **Bỏ note đã clip khi không tạo được gì**, ở cuối trang.
+
 ## Lưu ý
 
 - **Anki phải đang mở.** Các clipper trao đổi với nó trong lúc bạn đọc.
@@ -52,14 +63,16 @@ Trong Desktop Clipper, bạn còn có thể bấm:
 | Bạn thấy | Nên làm gì |
 |---|---|
 | **(+)** không thêm gì | Kiểm tra Anki đang mở và đã cài AnkiConnect (mã 2055492159); với Web Clipper, kiểm tra AnkiConnect cho phép nó |
-| Không có 🔍 và 🪄 cạnh phần đã chọn | Clipper đó đang tắt tra từ, hoặc đã cũ: cập nhật nó trong **Tích hợp** |
+| Không có 🔍 và 🪄 cạnh phần đã chọn | Clipper đó đang tắt tra từ, hoặc đã cũ: cập nhật nó ở trang **Clipper** |
 | *Phrase Check is switched off in Omnia* | Bật Phrase Check: Tools → Omnia → **Phrase Check** |
-| Note mới chỉ có từ và câu chứa nó | Chọn ô của clipper trong **Tích hợp**; kiểm tra Smart Notes đang bật và đã thiết lập cho [note type](../glossary/README.vi.md#note-type) đó |
+| Note mới chỉ có từ và câu chứa nó | Chọn ô của clipper ở **Nó làm được gì** trên trang **Clipper**; kiểm tra Smart Notes đang bật và đã thiết lập cho [note type](../glossary/README.vi.md#note-type) đó |
 | Các nút tạo lại trong bảng tra cứu bị mờ | Bật **Tạo lại từ clipper** trong tùy chọn của Smart Notes |
-| *Không khởi động được Word Lookup: cổng 8766 đang bị dùng…* | Một chương trình khác đang giữ cổng đó. Mở **Tra cứu…** trên dòng của một clipper trong **Tích hợp**, chọn **Cổng dịch vụ** khác rồi bấm **Lưu** |
+| *Không khởi động được Word Lookup: cổng 8766 đang bị dùng…* | Một chương trình khác đang giữ cổng đó. Ở trang **Clipper**, nhập **Cổng dịch vụ** khác trong **Dịch vụ kết nối** rồi bấm **Áp dụng**. Sau đó đặt cùng cổng đó trong thiết lập **Lookup service URL** của từng clipper |
+| Khung 🔍 hiện sai note hoặc sai field | Bấm **Thiết lập tra cứu…** trên thẻ của clipper đó và chọn note type, field của nó |
 
 ## Ở đâu
 
-- Cài đặt: Tools → Omnia → **Smart Notes** → **⚙ Tùy chọn** → **Tích hợp**.
+- Tools → Omnia → **Clipper** (dưới **AI** trong thanh bên): cài đặt, dịch vụ kết nối, thiết lập
+  tra cứu của từng clipper. **⚙ Tùy chọn** → **Nâng cao** của Smart Notes cũng có đường tới đó.
 - Trang riêng của mỗi clipper: [Omnia Web Clipper](https://github.com/osirisQdt2810/omnia-web-clipper)
   · [Omnia Desktop Clipper](https://github.com/osirisQdt2810/omnia-desktop-clipper).

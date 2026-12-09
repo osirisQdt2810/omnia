@@ -21,9 +21,9 @@ from omnia.core.language.i18n import Text
 
 #: "«engine»" now runs in omnia-infer: install it, add its endpoint, pick «model» there.
 _NO_LOCAL_ENDPOINT = Text(
-    "“{engine}” now runs in omnia-infer: install it (AI settings → Native runtimes), add its "
+    "“{engine}” now runs in omnia-infer: install it (AI settings → Local models), add its "
     "endpoint in 🔑 Keys, then pick {model} there.",
-    "“{engine}” giờ chạy trong omnia-infer: hãy cài nó (Cài đặt AI → Runtime cục bộ), thêm "
+    "“{engine}” giờ chạy trong omnia-infer: hãy cài nó (Cài đặt AI → Model trên máy), thêm "
     "endpoint của nó trong 🔑 Key, rồi chọn {model} ở đó.",
 )
 #: ``[tts.viettts].base_url``'s pre-0.6 default (the deleted ``VietTTSSettings.base_url``):

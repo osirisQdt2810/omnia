@@ -271,11 +271,10 @@
     </div>
     <div class="sn-tabs">
       <button class="sn-tab sn-tab-active" data-tab="general" data-vi="Chung">General</button>
-      <!-- Not a tab: providers, keys, usage and native runtimes are shared by every AI feature,
+      <!-- Not a tab: providers, keys, usage and local models are shared by every AI feature,
            so they live in Omnia's AI settings window. This opens it on Keys. -->
       <button class="sn-tab sn-tab-link" id="sn-open-ai-settings" type="button" data-vi="Cài đặt ↗">Settings ↗</button>
       <button class="sn-tab" data-tab="tools" data-vi="Tools">Tools</button>
-      <button class="sn-tab" data-tab="integrations" data-vi="Tích hợp">Integrations</button>
       <button class="sn-tab" data-tab="advanced" data-vi="Nâng cao">Advanced</button>
     </div>
     <div class="sn-tabpane" data-pane="general">
@@ -321,16 +320,6 @@
       <label class="sn-opt-row" title="Notes that did not fully generate are always tagged omnia::gen::failed or omnia::gen::blocked — search tag:omnia::gen::* in the Browser.&#10;ON: also write a one-line status with the time into a field named &quot;Omnia (gen status)&quot;, e.g. &quot;failed: Image; blocked: Definition · 2026-12-02 16:40&quot; or &quot;ok · …&quot;.&#10;&#10;After you tick this and save, Omnia asks before adding that field to your configured note types. Adding a field changes the note type, so the next sync is a one-way full sync. Unticking never removes the field." data-vi-title="Note chưa được tạo đầy đủ luôn được gắn tag omnia::gen::failed hoặc omnia::gen::blocked — tìm tag:omnia::gen::* trong Browser.&#10;BẬT: ghi thêm một dòng trạng thái kèm thời gian vào field tên &quot;Omnia (gen status)&quot;, ví dụ &quot;failed: Image; blocked: Definition · 2026-12-02 16:40&quot; hoặc &quot;ok · …&quot;.&#10;&#10;Sau khi bạn tick và lưu, Omnia sẽ hỏi trước khi thêm field đó vào các note type đã thiết lập. Thêm field làm thay đổi note type, nên lần đồng bộ sau là đồng bộ toàn bộ một chiều. Bỏ tick không bao giờ xóa field.">
         <input type="checkbox" id="sn-opt-gen-status-field" class="sn-check">
         <span data-vi-html="&lt;b&gt;Ghi trạng thái tạo vào một field&lt;/b&gt; — ghi kết quả tạo gần nhất của mỗi note vào field &quot;Omnia (gen status)&quot;."><b>Record generation status in a field</b> — write each note&#39;s last generation result into an &quot;Omnia (gen status)&quot; field.</span>
-      </label>
-    </div>
-    <div class="sn-tabpane" data-pane="integrations" hidden>
-      <div class="sn-modal-fields" data-vi="Cho công cụ bên ngoài tự điền field Smart Notes. Mỗi mục đều TẮT cho tới khi bạn bật — tự tạo sẽ gọi AI (LLM/TTS) và tốn tiền.">Let external tools auto-fill Smart Notes fields. Each is OFF until you opt in — auto-generation makes AI (LLM/TTS) calls that cost money.</div>
-      <!-- One row per registered integration, rendered from the backend list (see 05-handlers.js
-           renderIntegrations); adding an Integration server-side shows up here automatically. -->
-      <div id="sn-integrations-list" class="sn-integrations-list"></div>
-      <label class="sn-opt-row" title="A clip whose smart fields all fail to generate holds nothing but the captured word, so it is not worth reviewing. Notes you type by hand are never touched, and a clip whose generation ERRORS is kept so a provider hiccup can't throw your capture away." data-vi-title="Một clip mà mọi field thông minh đều tạo không được thì chỉ còn mỗi từ đã bắt, không đáng để ôn. Note bạn tự gõ không bao giờ bị đụng tới, và clip bị LỖI khi tạo vẫn được giữ, để một trục trặc của nhà cung cấp không làm mất thứ bạn đã bắt.">
-        <input type="checkbox" id="sn-opt-discard-unfilled" class="sn-check">
-        <span><b data-vi="Bỏ note đã clip khi không tạo được gì">Discard a clipped note when nothing could be generated</b><span class="sn-integ-status" data-vi="Chỉ áp dụng cho note đến từ các clipper ở trên.">Only affects notes arriving from the clippers above.</span></span>
       </label>
     </div>
     <div class="sn-tabpane" data-pane="tools" hidden>
@@ -409,9 +398,14 @@
         </label>
       </div>
       <div class="sn-native sn-acct-section">
-        <div class="sn-native-title" data-vi="Runtime cục bộ">Native runtimes</div>
-        <div class="sn-modal-fields" data-vi="Các engine chạy trên máy (không bắt buộc) được cài từ Cài đặt trong mục AI của Omnia, nơi mọi tính năng AI dùng chung.">Optional local engines are installed from Settings in Omnia's AI category, where every AI feature shares them.</div>
+        <div class="sn-native-title" data-vi="Model trên máy">Local models</div>
+        <div class="sn-modal-fields" data-vi="Chạy model AI ngay trên máy tính này: không cần mạng, miễn phí, dữ liệu không rời khỏi máy. Cài từ Cài đặt trong mục AI của Omnia, nơi mọi tính năng AI dùng chung.">Run AI models on this computer: offline, free, your data stays here. Installed from Settings in Omnia's AI category, where every AI feature shares them.</div>
         <button id="sn-open-ai-runtimes" class="sn-btn" type="button" data-vi="Mở Cài đặt ↗">Open Settings ↗</button>
+      </div>
+      <div class="sn-native sn-acct-section">
+        <div class="sn-native-title" data-vi="Clipper">Clippers</div>
+        <div class="sn-modal-fields" data-vi="Cài các clipper, chọn clipper nào được Smart Notes điền note, và mỗi clipper tra cứu những gì: tất cả nằm ở trang Clipper của Omnia.">Installing the clippers, which clipper's notes Smart Notes fills, and what each one looks up: all on Omnia's Clippers page.</div>
+        <button id="sn-open-clippers" class="sn-btn" type="button" data-vi="Mở Clipper ↗">Open Clippers ↗</button>
       </div>
     </div>
     <div class="sn-modal-foot">

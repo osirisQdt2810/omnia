@@ -369,7 +369,7 @@ class TestSaveDownloads:
         assert pushed["error_code"] == "model_not_prepared"
         assert pushed["error"] == (
             "qwen3-1.7b is not prepared on this computer yet: prepare it in AI settings → "
-            "Native runtimes, then download it again."
+            "Local models, then download it again."
         )
         assert _card_of(setup, setup.managed).pending_pick == ""
 
@@ -1114,7 +1114,7 @@ class TestTheDownloadLine:
     ):
         refused = {
             "error": "qwen3-1.7b is not prepared on this computer yet: prepare it in AI "
-            "settings → Native runtimes, then download it again.",
+            "settings → Local models, then download it again.",
             "error_code": "model_not_prepared",
         }
 

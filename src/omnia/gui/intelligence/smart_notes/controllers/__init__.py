@@ -7,12 +7,11 @@ cross-controller dependency is authoring → graph (the prompt→graph classify 
 
 Modules:
 
-- ``ai_settings_link``: Smart Notes' way into the AI settings, and its own Model section.
+- ``ai_settings_link``: Smart Notes' way into the AI settings and the Clippers page, and its
+  own Model section.
 - ``authoring``: The authoring controller: ✨ Auto-prompt, ✦ Improve (one + all), ▶ Preview.
 - ``config``: The note-type config table controller: load, base-field, field-create, save,
   cancel.
-- ``integrations``: The Integrations tab the config controller hosts: install, open, check and
-  configure a clipper.
 - ``graph``: The two-way prompt↔graph dependency-sync controller (Features 1 & 2).
 - ``transfer``: The Export / Import buttons: moving one note type's setup between collections.
 - ``user_tools``: The Tools tab's controller: author, review, test, save and delete

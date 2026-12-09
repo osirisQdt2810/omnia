@@ -85,8 +85,7 @@
   /**
    * Seed the option checkboxes from the load response (regenerate defaults to true).
    * @param {?Object} opts {generate_at_review, batch_in_background, regenerate_when_batching,
-   *     allow_empty_fields,
-   *     auto_generate_integrations, integration_status}
+   *     allow_empty_fields, ...}
    */
   function applyOptions(opts) {
     opts = opts || {};
@@ -100,9 +99,6 @@
     optAllowEmpty.checked = !!opts.allow_empty_fields;
     if (optRegenClippers) {
       optRegenClippers.checked = opts.regenerate_from_clippers !== false;
-    }
-    if (optDiscardUnfilled) {
-      optDiscardUnfilled.checked = opts.discard_unfilled_clips !== false;
     }
     if (optGenStatusField) optGenStatusField.checked = !!opts.gen_status_field;
     // Seeding matters as much as reading back: an unseeded control posts its own blank value
@@ -134,296 +130,21 @@
           ? "10"
           : String(opts.batch_notes_per_call);
     }
-    renderIntegrations(opts);
   }
-
-  /**
-   * Render one row per registered integration from the backend list, so adding an Integration
-   * server-side (the INTEGRATIONS tuple) appears here with no HTML change. Each row is a checkbox
-   * (seeded from auto_generate_integrations[key]) + name/description + a "Detected N cards" line.
-   * @param {!Object} opts {integrations, auto_generate_integrations, integration_status}
-   */
-  function renderIntegrations(opts) {
-    if (!integrationsList) return;
-    const list = opts.integrations || [];
-    const enabled = opts.auto_generate_integrations || {};
-    const status = opts.integration_status || {};
-    integrationsList.textContent = "";
-    for (const integ of list) {
-      const label = document.createElement("label");
-      label.className = "sn-opt-row";
-      label.title = t(
-        "ON: when this tool saves a card (tagged {tag}) with auto-generate on, Omnia fills that note's empty smart fields in the background.\nOFF: clipped cards are saved as-is — run a batch to fill them later.",
-        "BẬT: khi công cụ này lưu một thẻ (gắn tag {tag}) và đang bật tự tạo, Omnia điền các field thông minh còn trống của note đó ở chế độ nền.\nTẮT: thẻ đã clip được lưu nguyên như vậy — chạy hàng loạt để điền sau.",
-        {tag: integ.key}
-      );
-
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.className = "sn-check sn-opt-integ";
-      checkbox.dataset.integKey = integ.key;
-      checkbox.checked = !!enabled[integ.key];
-
-      const span = document.createElement("span");
-      const name = document.createElement("b");
-      name.textContent = integ.name;
-      span.appendChild(name);
-      span.appendChild(document.createTextNode(" — " + integ.description));
-
-      const statusEl = document.createElement("span");
-      statusEl.className = "sn-integ-status";
-      const count = status[integ.key];
-      statusEl.textContent =
-        typeof count === "number" // i18n: keep (a type test)
-          ? t(
-            "Detected {count} card(s) from this integration.",
-            "Đã thấy {count} thẻ từ tích hợp này.",
-            {count: count}
-          )
-          : "";
-      span.appendChild(statusEl);
-
-      label.appendChild(checkbox);
-      label.appendChild(span);
-
-      const row = document.createElement("div");
-      row.className = "sn-integ-row";
-      row.appendChild(label);
-      if (integ.install_kind) {
-        row.appendChild(integrationInstallActions(integ));
-      }
-      integrationsList.appendChild(row);
-    }
-    // Their explanation, like every option's, behind an ⓘ after the name.
-    omniaInfoFromTitles(integrationsList, ".sn-opt-row[title]");
-    // Buttons render as "Checking…"; the actual status request is fired by refreshInstallStatus()
-    // when the Options modal OPENS — NOT here. renderIntegrations runs during the server-baked
-    // initial page render (see 07-init.js), and at that instant Anki's `pycmd` bridge isn't defined
-    // yet, so a send() here throws "pycmd is not defined" and the request never goes out (buttons
-    // then sit on "Checking…" forever). By modal-open time the bridge is always ready.
-  }
-
-  /**
-   * Ask the backend which integrations are installed / have an upgrade, and resolve the buttons
-   * from the result (Install / Upgrade / Up-to-date). Called from the Options-modal open handler,
-   * where `pycmd` is guaranteed ready. Best-effort: guarded against a not-yet-ready bridge, and a
-   * 10s safety net resolves any button still on "Checking…" so it can never be permanently stuck.
-   */
-  function refreshInstallStatus() {
-    if (typeof pycmd === "undefined") return; // bridge not ready (shouldn't happen from a click)
-    if (!document.querySelector("[data-install-key]")) return; // no installable integrations
-    send("refresh_install_status", {});
-    setTimeout(function () {
-      const btns = document.querySelectorAll("[data-install-key]");
-      for (const btn of btns) {
-        if (btn.textContent === t("Checking…", "Đang kiểm tra…")) {
-          applyInstallState(btn, {installed: false, upgrade: false});
-        }
-      }
-    }, 10000);
-  }
-
-  /**
-   * Build the one-click "Install" (desktop) / "Set up…" (web) button + its progress line.
-   * Clicking posts `install_integration`; the backend streams progress via
-   * window.__snClipperInstallProgress and finishes via window.__snClipperInstallDone.
-   * @param {!Object} integ {key, install_kind, ...}
-   * @return {!HTMLElement}
-   */
-  function integrationInstallActions(integ) {
-    const actions = document.createElement("div");
-    actions.className = "sn-integ-actions";
-    actions.appendChild(integrationLookupButton(integ));
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "sn-btn";
-    btn.id = "sn-install-btn-" + integ.key;
-    btn.dataset.installKey = integ.key;
-    btn.dataset.installKind = integ.install_kind;
-    // Starts disabled as "Checking…"; refresh_install_status resolves it to the real label.
-    btn.textContent = t("Checking…", "Đang kiểm tra…");
-    btn.disabled = true;
-    btn.title =
-      integ.install_kind === "web" // i18n: keep (an install kind)
-        ? t(
-          "Clone the extension + open chrome://extensions to load it (Chrome can't auto-install).",
-          "Tải tiện ích về + mở chrome://extensions để nạp nó (Chrome không tự cài được)."
-        )
-        : t(
-          "One click: clone, build, install, and open the app (first run takes a few minutes).",
-          "Một cú bấm: tải về, build, cài và mở ứng dụng (lần đầu mất vài phút)."
-        );
-    const prog = document.createElement("span");
-    prog.className = "sn-integ-status";
-    prog.id = "sn-install-status-" + integ.key;
-    btn.addEventListener("click", function () {
-      btn.disabled = true;
-      prog.textContent = t("Starting…", "Đang bắt đầu…");
-      send("install_integration", {key: integ.key}, function (res) {
-        if (!res || res.started === false) {
-          btn.disabled = false;
-          prog.textContent = (res && res.error) || t("Could not start.", "Không bắt đầu được.");
-        }
-      });
-    });
-    actions.appendChild(btn);
-    actions.appendChild(integrationLaunchButton(integ, prog));
-    actions.appendChild(prog);
-    return actions;
-  }
-
-  /**
-   * Build the "Lookup…" button — the clipper's own word-lookup field picker.
-   *
-   * Sits to the LEFT of Install / Up to date because it is about what this clipper SHOWS,
-   * which is a thing you revisit, while the install button is a thing you press once. Each
-   * clipper keeps its own profile: a browser panel a few centimetres wide and a desktop panel
-   * with room for a note switcher do not want the same fields back.
-   * @param {!Object} integ The integration record.
-   * @return {!Element}
-   */
-  function integrationLookupButton(integ) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "sn-btn";
-    btn.id = "sn-lookup-btn-" + integ.key;
-    btn.textContent = t("Lookup…", "Tra cứu…");
-    btn.title = t(
-      "Choose which note types this clipper searches, and which fields it shows, when you look a word up from it. Saved separately for each clipper.",
-      "Chọn những note type mà clipper này tìm, và những field nó hiện, khi bạn tra một từ từ nó. Lưu riêng cho từng clipper."
-    );
-    btn.addEventListener("click", function () {
-      send("configure_lookup", {key: integ.key}, null);
-    });
-    return btn;
-  }
-
-  /**
-   * Build the "Open" (desktop) / "Reload" (web) button that acts on an ALREADY-installed
-   * clipper, so both live under Omnia rather than being hunted for in the OS.
-   *
-   * Starts disabled: until refresh_install_status says the integration is installed there is
-   * nothing to open, and offering it would fail in a way the user cannot act on.
-   * @param {!Object} integ {key, install_kind, name, ...}
-   * @param {!HTMLElement} prog The row's shared status line.
-   * @return {!HTMLElement}
-   */
-  function integrationLaunchButton(integ, prog) {
-    const web = integ.install_kind === "web";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "sn-btn";
-    btn.id = "sn-launch-btn-" + integ.key;
-    btn.textContent = web ? t("Reload", "Nạp lại") : t("Open", "Mở");
-    btn.disabled = true;
-    btn.title = web
-      ? t(
-        "Reload the extension in whichever Chrome profile it is loaded in, and open its Settings. Needs Chrome installed and the extension already loaded.",
-        "Nạp lại tiện ích trong profile Chrome đang chứa nó, rồi mở phần Settings của nó. Cần đã cài Chrome và đã nạp tiện ích."
-      )
-      : t(
-        "Re-open the installed Omnia Desktop Clipper.",
-        "Mở lại Omnia Desktop Clipper đã cài."
-      );
-    btn.addEventListener("click", function () {
-      btn.disabled = true;
-      prog.textContent = web ? t("Reloading…", "Đang nạp lại…") : t("Opening…", "Đang mở…");
-      send("launch_integration", {key: integ.key}, function (res) {
-        if (!res || res.started === false) {
-          btn.disabled = false;
-          prog.textContent = (res && res.error) || t("Could not start.", "Không bắt đầu được.");
-        }
-      });
-    });
-    return btn;
-  }
-
-  /**
-   * Set an install button's label + enabled state from its {installed, upgrade} status:
-   * not installed → actionable "Install app"/"Set up…"; new commits on main → "Upgrade";
-   * already at the latest commit → "Up to date" (disabled — nothing to do).
-   * @param {!HTMLButtonElement} btn
-   * @param {{installed: boolean, upgrade: boolean}} st
-   */
-  function applyInstallState(btn, st) {
-    const web = btn.dataset.installKind === "web";
-    // The launch button tracks the same status: nothing to open until something is installed.
-    const launch = document.getElementById("sn-launch-btn-" + btn.dataset.installKey);
-    if (launch) launch.disabled = !(st && st.installed);
-    if (!st || !st.installed) {
-      btn.textContent = web ? t("Set up…", "Thiết lập…") : t("Install app", "Cài ứng dụng");
-      btn.disabled = false;
-    } else if (st.upgrade) {
-      btn.textContent = t("Upgrade", "Nâng cấp");
-      btn.disabled = false;
-    } else {
-      btn.textContent = t("Up to date", "Đã mới nhất");
-      btn.disabled = true;
-    }
-  }
-
-  // Backend push targets for the one-click install (defined once; find rows by id, re-render safe).
-  window.__snClipperInstallProgress = function (key, message) {
-    const el = document.getElementById("sn-install-status-" + key);
-    if (el) el.textContent = message;
-  };
-  // Resolves every "Checking…" button. Missing/empty states → treated as not-installed (actionable),
-  // so a status-check failure leaves the button usable rather than stuck on "Checking…".
-  window.__snClipperInstallStatus = function (states) {
-    states = states || {};
-    const btns = document.querySelectorAll("[data-install-key]");
-    for (const btn of btns) applyInstallState(btn, states[btn.dataset.installKey]);
-  };
-  window.__snClipperInstallDone = function (key, result) {
-    const btn = document.getElementById("sn-install-btn-" + key);
-    const el = document.getElementById("sn-install-status-" + key);
-    const launch = document.getElementById("sn-launch-btn-" + key);
-    // Which job finished is TOLD to us, never inferred: opening an app proves nothing about
-    // whether the clone is current, so only an install may relabel the button to "Up to date".
-    const wasLaunch = result && result.action === "launch";
-    if (result && result.ok) {
-      if (wasLaunch) {
-        if (launch) launch.disabled = false;
-        if (el) el.textContent = result.message || t("Done ✓", "Xong ✓");
-      } else {
-        // Just cloned/pulled + built → now at the latest commit: reflect "Up to date".
-        if (btn) applyInstallState(btn, {installed: true, upgrade: false});
-        if (el) el.textContent = t("Done ✓", "Xong ✓");
-      }
-    } else {
-      if (wasLaunch) {
-        if (launch) launch.disabled = false;
-      } else if (btn) {
-        btn.disabled = false; // let them retry (label stays the actionable one)
-      }
-      if (el) {
-        el.textContent = t("Failed: {error}", "Không thành công: {error}", {
-          error: (result && result.error) || t("unknown error", "lỗi không rõ"),
-        });
-      }
-    }
-  };
 
   /**
    * Read the option checkboxes back into the flags object sent with `save`.
    * @return {!Object}
    */
   function collectOptions() {
-    const autoGenerateIntegrations = {};
-    if (integrationsList) {
-      const boxes = integrationsList.querySelectorAll(".sn-opt-integ");
-      for (const box of boxes) {
-        autoGenerateIntegrations[box.dataset.integKey] = box.checked;
-      }
-    }
+    // The clipper toggles (which clipper's notes are filled, discarding an unfilled clip) are
+    // the Clippers page's now: never sent from here, so they keep what is stored.
     const opts = {
       generate_at_review: optGenReview.checked,
       batch_in_background: optBatchBackground.checked,
       overwrite_scope: optOverwriteScope.value,
       regenerate_when_batching: optRegenBatch.checked,
-      allow_empty_fields: optAllowEmpty.checked,
-      discard_unfilled_clips: optDiscardUnfilled ? optDiscardUnfilled.checked : true,
-      auto_generate_integrations: autoGenerateIntegrations
+      allow_empty_fields: optAllowEmpty.checked
     };
     // Same rule as the two Advanced numbers below: OMITTED, not defaulted, when the control is
     // missing, so a page that failed to render this row cannot switch the option off on a save.
@@ -469,9 +190,6 @@
   function openOptions() {
     showTab("general");
     optionsModal.hidden = false;
-    // Fire the integrations status check now (bridge is ready on a user click, unlike the baked
-    // initial render) so the buttons resolve to Install / Upgrade / Up-to-date.
-    refreshInstallStatus();
   }
 
   optionsBtn.addEventListener("click", openOptions);
@@ -489,7 +207,7 @@
 
   /**
    * Switch the visible Options tab; load each tab's data when it is shown.
-   * @param {string} name "general" | "tools" | "integrations" | "advanced".
+   * @param {string} name "general" | "tools" | "advanced".
    */
   function showTab(name) {
     optionsTab = name;
@@ -533,13 +251,18 @@
   };
 
   // --- AI settings ---------------------------------------------------------------------
-  // Providers, keys, usage and native runtimes are Omnia's, shared by every AI feature, so
+  // Providers, keys, usage and local models are Omnia's, shared by every AI feature, so
   // they live in the AI settings window. These open it on the subtab the reader came for.
   document.getElementById("sn-open-ai-settings").addEventListener("click", function () {
     send("open_ai_settings", {tab: "keys"}, null);
   });
   document.getElementById("sn-open-ai-runtimes").addEventListener("click", function () {
     send("open_ai_settings", {tab: "runtimes"}, null);
+  });
+  // The clippers (installing them, what they look up, the notes they add) are a page of their
+  // own, on the same level as the AI settings.
+  document.getElementById("sn-open-clippers").addEventListener("click", function () {
+    send("open_clippers", {}, null);
   });
 
   /**

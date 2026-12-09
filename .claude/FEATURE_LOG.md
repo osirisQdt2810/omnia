@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-09 — Clippers page; "Native runtimes" is "Local models"
+
+**What:** a top-level **Clippers** page in the settings window, on the same level as the AI settings (a heading of its own with a scissors icon, no switch; one row on the overview): installing or updating each clipper (moved out of Smart Notes → Options → Integrations, which is gone), the connection service (Word Lookup: running or not, its port, applied at once with the same port-in-use handling), each clipper's **Lookup settings…** (the existing dialog, now without the port), what each clipper can use (Smart Notes, its regenerate switch, Phrase Check: read-only with links to their panes) and Smart Notes' clipper toggles (per-clipper auto-generate, discard an unfilled clip). Smart Notes Options → Advanced links to it. The AI settings tab "Native runtimes" is called "Local models" (VI "Model trên máy") everywhere on screen and in the guides.
+**Why:** the maintainer could not find Word Lookup: the clipper hub was buried in one feature's options although Word Lookup and Phrase Check do not depend on Smart Notes; "Native runtimes" did not say what the tab is for.
+**Files:** `gui/shell/clippers/` (page, document, payload, service, installs; `web/`), `gui/shell/settings/page/{entries,sidebar,overview,search,panes}.py` (`CLIPPERS`, `PaneLook.title/terms`, `CategoryModel.page_only`), `gui/shell/settings/categories.py`, `gui/shell/settings/ops/pane_pages.py`, `gui/intelligence/smart_notes/` (Integrations tab removed, `open_clippers`), `gui/general/word_lookup/dialog.py` + `plugins/general/word_lookup/config.py` (`store_profile` no longer writes the port), every "Native runtimes" string, `docs/guidance/{clippers,smart-notes,phrase-check,ai-settings,glossary,…}`, `tests/architecture/test_local_models_wording.py`.
+**How to verify:** Tools → Omnia → **Clippers** (under AI); change the port and press Apply; Lookup settings… on a card; Smart Notes → ⚙ Options → Advanced → Open Clippers ↗; `pytest tests/gui/shell/clippers tests/architecture/test_local_models_wording.py`.
+**Notes / rollback:** the clipper installer stays in `plugins/intelligence/smart_notes/clippers/install` (reused, not moved). The pane id is `settings:Clippers` (a category with no feature). The guide shot fakes the service as running on 8766, since a developer's own Anki usually holds that port.
+
+---
+
 ## 2026-12-09 — Assistant header icons, History popover, bookmarks (PR #334)
 
 **What:** the Assistant's header shows the open conversation's title and icon buttons (Guide, Bookmark, History, New conversation); History is a popover with search (case- and accent-insensitive), rows with a short "how long ago", and a folded Bookmarked group; a bookmarked conversation is never pruned by the newest-50 rule; the collection switches and the model move to chips under the question box.

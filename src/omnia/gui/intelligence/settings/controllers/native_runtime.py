@@ -44,7 +44,7 @@ class NativeRuntimeController:
         """The Native-runtimes panel data: each registered runtime grouped by section + state.
 
         Synchronous + main-thread-safe — it only reads the registry and checks each venv's
-        install marker on disk (no subprocess/network). Fetched each time the Native runtimes
+        install marker on disk (no subprocess/network). Fetched each time the Local models
         subtab is shown.
         """
         return native_runtimes_payload()

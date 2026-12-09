@@ -37,14 +37,14 @@ You read *I am agree with you* on a web page and want it right.
   computer, free.
 - **A fix that surprises you** may be the other register: switch **Writing** / **Speaking**.
 - **No wand without word lookup.** The wand sits beside the clipper's magnifier.
-- **The clippers are set up** in Smart Notes → **⚙ Options** → **Integrations**: see
+- **The clippers are set up** in Tools → Omnia → **Clippers**: see
   [Note clippers](../clippers/README.md).
 
 ## When something looks wrong
 
 | You see | What to do |
 |---|---|
-| No green wand beside the selection | Word lookup is off in that clipper, or the clipper is old: update it from **Integrations**. |
+| No green wand beside the selection | Word lookup is off in that clipper, or the clipper is old: update it on the **Clippers** page. |
 | *Phrase Check is switched off in Omnia — turn it on to correct a phrase* | Switch Phrase Check on in *Tools → Omnia*, with Anki running. |
 | *That is too long to check at once* | Select a sentence or two (up to 2,000 characters). |
 | *Something went wrong asking the model — see the Omnia log.* | Check the key and the text model in *AI settings*, then try again. |

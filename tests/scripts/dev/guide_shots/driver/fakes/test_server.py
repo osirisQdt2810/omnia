@@ -80,7 +80,7 @@ class TestTheCannedServer:
         assert {item["id"] for item in listed["data"]} >= {"whisper-small"}
 
     def test_a_model_whose_runtime_is_not_prepared_is_not_offered(self):
-        # Native runtimes lists it with Prepare; no endpoint's list or picker does.
+        # Local models lists it with Prepare; no endpoint's list or picker does.
         server = CannedServer()
         listed = server.answer("GET", "/v1/models")
 

@@ -208,8 +208,8 @@
       const local = document.createElement("div");
       local.className = "sn-key-local";
       local.textContent = t(
-        "This is this computer's omnia-infer (Native runtimes).",
-        "Đây là omnia-infer trên máy tính này (Runtime cục bộ).");
+        "This is this computer's omnia-infer (Local models).",
+        "Đây là omnia-infer trên máy tính này (Model trên máy).");
       el.appendChild(local);
     }
 

@@ -10,7 +10,7 @@ Một chỗ cho model, giọng và key mà mọi tính năng AI dùng.
 Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model riêng.
 
 1. **Mở Cài đặt: AI.** *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên. Các tab: **Văn bản**,
-   **Hình ảnh**, **Âm thanh**, **Giọng nói**, **🔑 Key** và **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**.
+   **Hình ảnh**, **Âm thanh**, **Giọng nói**, **🔑 Key** và **[Model trên máy](../glossary/README.vi.md#model-trên-máy)**.
 
    ![Cài đặt: AI, tab Văn bản](images/01-open.vi.png)
 
@@ -51,7 +51,7 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 
    ![Phrase Check: menu Model, một endpoint, rồi GPU và các model của nó](images/05-cascade.vi.png)
 
-6. **Chạy model trên máy này (không bắt buộc).** Ở **Runtime cục bộ**, bấm **Cài omnia-infer**.
+6. **Chạy model trên máy này (không bắt buộc).** Ở **Model trên máy**, bấm **Cài omnia-infer**.
    - Danh sách **Model** của nó khi đó hiện mọi model máy này chạy được, mỗi loại một tab (**Văn
      bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc**, **Nhúng câu (sentence embedding)**),
      mỗi model có một nhãn **CPU** / **GPU** cho mỗi chế độ; nhãn bị mờ cho biết vì sao chế độ đó
@@ -64,7 +64,7 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
      [omnia-infer](omnia-infer.md).
    - **Runtime khác** bên dưới có bộ mã hóa âm thanh Omnia dùng để cắt âm thanh cloze.
 
-   ![Runtime cục bộ: omnia-infer, đã cài, với địa chỉ và key](images/06-native.vi.png)
+   ![Model trên máy: omnia-infer, đã cài, với địa chỉ và key](images/06-native.vi.png)
 
 ### Thử nhận dạng giọng nói
 
@@ -107,11 +107,11 @@ khác.
 | Tính năng báo [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) chưa có key, hoặc "HTTP 401" | Ở **🔑 Key**, nhập key trên thẻ của nó rồi bấm **Lưu**. |
 | "Nhà cung cấp này chưa có Base URL" | Điền **Base URL** trên thẻ [endpoint](../glossary/README.vi.md#endpoint) ở **🔑 Key**, rồi **Lưu**. |
 | Endpoint mới không có trong danh sách chọn của Smart Notes | Đóng cửa sổ cài đặt: Smart Notes làm mới danh sách lúc đó. |
-| "… chưa được cài — hãy bật nó trong … [Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)" | Bật runtime đó ở **Runtime cục bộ** → **Runtime khác**. |
-| Một model không có trong danh sách của [omnia-infer](../glossary/README.vi.md#omnia-infer) | Nó chưa được cài: cài nó trên thẻ của endpoint trong **🔑 Key** (**⬇ Tải về**, rồi **Lưu**). Trên thẻ cũng không có: [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) nó ở **Runtime cục bộ** → **Model**. |
+| "… chưa được cài — hãy bật nó trong … [Model trên máy](../glossary/README.vi.md#model-trên-máy)" | Bật runtime đó ở **Model trên máy** → **Runtime khác**. |
+| Một model không có trong danh sách của [omnia-infer](../glossary/README.vi.md#omnia-infer) | Nó chưa được cài: cài nó trên thẻ của endpoint trong **🔑 Key** (**⬇ Tải về**, rồi **Lưu**). Trên thẻ cũng không có: [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) nó ở **Model trên máy** → **Model**. |
 | Cài xong báo lỗi | Kiểm tra máy có mạng, rồi bật lại công tắc. |
 | Danh sách model báo không kết nối được endpoint | Kiểm tra **Base URL** và **[API key](../glossary/README.vi.md#api-key)** ở **🔑 Key**, rồi mở lại danh sách: mỗi lần mở, danh sách hỏi lại endpoint. |
-| "omnia-infer đang dừng — hãy bấm Khởi động lại" | Bấm **Khởi động lại** trên dòng của nó ở **Runtime cục bộ**. |
+| "omnia-infer đang dừng — hãy bấm Khởi động lại" | Bấm **Khởi động lại** trên dòng của nó ở **Model trên máy**. |
 | **Model** của một tính năng ghi **[Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia)** dù bạn đã chọn cái khác | Cái bạn chọn không còn được thiết lập trên máy này (một endpoint đã xoá, một engine Omnia không còn). Chọn cái khác, hoặc thêm nó ở **🔑 Key**. |
 | Một tính năng chỉ lỗi trên một máy | Máy đó chưa có key cho nhà cung cấp đã chọn. Thêm key ở máy đó, hoặc chọn **Mặc định của Omnia**. |
 | Danh sách model ghi "Hãy nhờ người quản trị server này cài một model" | Server chỉ cho key của bạn dùng các model đã cài: người quản trị của nó cài model ở đó. |

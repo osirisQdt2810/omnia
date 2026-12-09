@@ -52,14 +52,14 @@ The add-on itself is small (about 1 MB). The larger pieces are fetched only when
 them, once per computer:
 
 - an offline **Piper** voice (about 60 MB each), the first time a field is read with it;
-- the engines under **Settings → Native runtimes** (offline voices, speech recognition), when
+- the engines under **Settings → Local models** (offline voices, speech recognition), when
   you switch one on.
 
 ### On a second computer
 
 Install Omnia there the same way. Your feature settings arrive with your collection through
 AnkiWeb sync. Two things are per computer and have to be set up again: your **API keys**, and
-any **native runtime** you use.
+any **local model** you use.
 
 ## Where your settings and data live
 
@@ -73,7 +73,7 @@ every device.
 | The list of voices fetched from a provider | your collection | yes |
 | **AI provider settings and API keys** | `user_files/config/` in the add-on folder | **no**, never |
 | Downloaded Piper voices | `user_files/models/piper/` | no |
-| Native runtimes and their models | `user_files/` | no |
+| Local models (omnia-infer and its models) | `user_files/` | no |
 | Omnia's log | `user_files/omnia.log` | no |
 
 To open the add-on folder: **Tools → Add-ons → Omnia → View Files**.
@@ -96,7 +96,7 @@ Open **Tools → Omnia → AI → Settings**:
    own, is added with **Add endpoint** (its address and a key).
 2. **Text**, **Image** and **Sound**: choose the default model and voice, then check them with
    **Run test** in the **Test playground**.
-3. **Native runtimes**: switch on the local engines you want.
+3. **Local models**: switch on the local engines you want.
 
 Free voices that need no key: `edge_tts` and `google_translate`. Local voices that need no key
 once installed: Kokoro (English), Piper and VietTTS (Vietnamese).

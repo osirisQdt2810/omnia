@@ -122,7 +122,7 @@
 
   /**
    * Ask a card's server again what it can run, keeping the card's unsaved picks: one of its
-   * lists opened (not within CAPS_GAP of its last ask), or a job on Native runtimes → Models
+   * lists opened (not within CAPS_GAP of its last ask), or a job on Local models → Models
    * ended (`force`). Never while a download runs on it (its rows are locked until it ends, and
    * the end reads the server again anyway), and never starting the server (`auto`).
    * @param {string} provider The card's provider id.
@@ -141,7 +141,7 @@
   }
 
   /**
-   * A Prepare, Remove or Update on Native runtimes → Models ended: every omnia-infer card on
+   * A Prepare, Remove or Update on Local models → Models ended: every omnia-infer card on
    * the page asks its server again, so its lists offer what it can run now.
    */
   function endpointModelsChanged() {
@@ -564,8 +564,8 @@
           "{mode}: chưa có model loại này được cài cho nó trên server này.", {mode: mode.toUpperCase()});
       } else if (!offered) {
         btn.title = el.querySelector(".sn-key-local")
-          ? t("{mode}: nothing of this kind is prepared for it on this computer — prepare one in AI settings → Native runtimes.",
-            "{mode}: chưa có model loại này được chuẩn bị cho nó trên máy này — hãy chuẩn bị trong Cài đặt AI → Runtime cục bộ.",
+          ? t("{mode}: nothing of this kind is prepared for it on this computer — prepare one in AI settings → Local models.",
+            "{mode}: chưa có model loại này được chuẩn bị cho nó trên máy này — hãy chuẩn bị trong Cài đặt AI → Model trên máy.",
             {mode: mode.toUpperCase()})
           : t("{mode}: nothing of this kind is prepared for it on this server.",
             "{mode}: chưa có model loại này được chuẩn bị cho nó trên server này.",
@@ -637,8 +637,8 @@
         {models: installed.join(" · "), loaded: loaded.length ? loaded.join(", ") : t("none", "không có")});
     } else if (!offered) {
       note.textContent = el.querySelector(".sn-key-local")
-        ? t("Nothing prepared on this server yet: prepare models in AI settings → Native runtimes.",
-          "Server này chưa chuẩn bị model nào: hãy chuẩn bị model trong Cài đặt AI → Runtime cục bộ.")
+        ? t("Nothing prepared on this server yet: prepare models in AI settings → Local models.",
+          "Server này chưa chuẩn bị model nào: hãy chuẩn bị model trong Cài đặt AI → Model trên máy.")
         : t("Nothing prepared on this server yet: its operator prepares models on the server.",
           "Server này chưa chuẩn bị model nào: người quản trị server sẽ chuẩn bị model ở phía server.");
     } else if (canChange(res)) {

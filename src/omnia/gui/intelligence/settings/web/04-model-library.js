@@ -1,6 +1,6 @@
   /**
    * AI settings page — the model list part of the page IIFE (after 04-omnia-infer).
-   * Native runtimes → Models (§5.5): every model this computer's omnia-infer can run, one kind
+   * Local models → Models (§5.5): every model this computer's omnia-infer can run, one kind
    * at a time (a tab per kind), one card per family with a size control when it has several
    * sizes. A runtime is its engine's, shared by every size, so the FAMILY has the runtime's
    * state and its actions, once per mode (Prepare, progress, Cancel, Retry, Update, Remove the

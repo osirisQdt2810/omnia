@@ -81,10 +81,6 @@ class TestOpRegistryCompleteness:
         "create_field",
         "save",
         "cancel",
-        "install_integration",
-        "launch_integration",
-        "refresh_install_status",
-        "configure_lookup",
         "chain_reads_prompt",
         "graph_recompute",
         "classify_deps",
@@ -96,8 +92,10 @@ class TestOpRegistryCompleteness:
         "improve_all",
         "preview",
         # Providers, keys, usage and runtimes are the Settings window's ops now
-        # (tests/gui/intelligence/settings); Smart Notes only opens it.
+        # (tests/gui/intelligence/settings); Smart Notes only opens it. The clippers are the
+        # Clippers page's (tests/gui/shell/clippers); Smart Notes only opens that too.
         "open_ai_settings",
+        "open_clippers",
         "save_ai_choice",
         "endpoint_models",
     }

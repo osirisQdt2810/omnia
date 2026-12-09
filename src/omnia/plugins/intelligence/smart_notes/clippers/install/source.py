@@ -55,7 +55,7 @@ class ClipperSource:
         return dest
 
     def status(self, integration: Integration) -> dict[str, bool]:
-        """Return ``{"installed", "upgrade"}`` for ``integration``'s Integrations-tab button.
+        """Return ``{"installed", "upgrade"}`` for ``integration``'s install button.
 
         * ``installed`` — a prior install wrote the commit marker into the clone.
         * ``upgrade`` — the integration's remote ``main`` HEAD differs from the installed commit,

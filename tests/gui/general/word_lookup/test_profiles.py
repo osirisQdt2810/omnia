@@ -16,7 +16,7 @@ from omnia.plugins.general.word_lookup.config import (
 )
 
 
-def _save(raw, client, profile, port=8766):
+def _save(raw, client, profile):
     """The dialog's save path, minus the widget: it calls exactly this function.
 
     ``settings`` is parsed from the same stored section the dialog reads it from
@@ -26,7 +26,6 @@ def _save(raw, client, profile, port=8766):
         raw,
         client,
         profile,
-        port=port,
         settings=WordLookupSettings.parse_obj(raw),
     )
 
@@ -49,12 +48,12 @@ class TestSavingOneClipper:
 
         assert "phone_clipper" in section["clients"]
 
-    def test_the_port_is_written_top_level_not_into_the_profile(self):
-        # There is ONE server and both clippers talk to it; a per-client port would be a
-        # setting that cannot mean anything.
-        section = _save({}, WEB_CLIPPER, {"max_results": 3}, port=9999)
+    def test_a_profile_save_never_writes_the_port(self):
+        # There is ONE server and both clippers talk to it: its port is the Clippers page's
+        # Connection service, never part of one clipper's profile, nor written with it.
+        section = _save({"port": 9999}, WEB_CLIPPER, {"max_results": 3})
 
-        assert section["port"] == 9999
+        assert "port" not in section
         assert "port" not in section["clients"][WEB_CLIPPER]
 
     def test_the_flat_pre_upgrade_keys_are_never_written_again(self):
@@ -62,7 +61,7 @@ class TestSavingOneClipper:
         # from — but every profile belongs to somebody now, so a save only touches `clients`.
         section = _save({"max_results": 9}, WEB_CLIPPER, {"max_results": 3})
 
-        assert set(section) == {"clients", "port"}
+        assert set(section) == {"clients"}
         assert section["clients"][WEB_CLIPPER]["max_results"] == 3
 
 
@@ -183,3 +182,61 @@ class TestTheNoteTypeList:
 
         assert dialog._search_fields == {"Gone": ["Term"]}
         assert dialog._display_fields == {"Gone": ["Term", "Gloss"]}
+
+
+class TestTheDialogSaves:
+    """Save writes one clipper's profile through ``store_profile`` into Word Lookup's section.
+
+    The same path as before the Clippers page; only the port left it (the page's Connection
+    service sets it now), so a profile save never moves or rewrites the port.
+    """
+
+    def test_it_writes_the_clippers_profile_and_never_the_port(self):
+        class _Value:
+            def __init__(self, value):
+                self._value = value
+
+            def value(self):
+                return self._value
+
+            def isChecked(self):
+                return self._value
+
+            def chosen(self):
+                return self._value
+
+        class _Repo:
+            def __init__(self):
+                self.writes = []
+
+            def raw_section(self, section):
+                assert section == "word_lookup"
+                return {"port": 9100, "clients": {DESKTOP_CLIPPER: {"max_results": 9}}}
+
+            def update_section(self, section, values):
+                self.writes.append((section, values))
+
+        cls = _dialog_class()
+        dialog = cls.__new__(cls)
+        dialog._repo = _Repo()
+        dialog._client = WEB_CLIPPER
+        dialog._settings = WordLookupSettings()
+        dialog._current = ""
+        dialog._search_fields = {"Vocab": ["Word"]}
+        dialog._display_fields = {}
+        dialog._note_types = _Value(["Vocab"])
+        dialog._word_forms = _Value(True)
+        dialog._max_results = _Value(3)
+        dialog._max_fields = _Value(4)
+        dialog.accept = lambda: None
+
+        dialog._save()
+
+        ((section, values),) = dialog._repo.writes
+        assert section == "word_lookup" and "port" not in values
+        assert values["clients"][DESKTOP_CLIPPER] == {"max_results": 9}
+        web = values["clients"][WEB_CLIPPER]
+        assert web["note_types"] == ["Vocab"] and web["search_fields"] == {
+            "Vocab": ["Word"]
+        }
+        assert (web["max_results"], web["max_fields"]) == (3, 4)

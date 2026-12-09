@@ -1,4 +1,4 @@
-"""The AI settings window's omnia-infer controller: its runtime row on Native runtimes.
+"""The AI settings window's omnia-infer controller: its runtime row on Local models.
 
 The row (ADR-049): Install with progress and Cancel, Restart and Stop, the address and the key
 with Copy, New key, Show log, Uninstall — each button exactly what the runtime's state machine
