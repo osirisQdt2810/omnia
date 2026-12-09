@@ -59,6 +59,9 @@ class FeatureModel:
     custom: bool = False
     #: Whether that window's page is drawn in its pane instead, in a frame (Cultivation).
     embedded: bool = False
+    #: Whether a page of its own is drawn in a frame UNDER its form (Phrase Check's test panel
+    #: and rules): the form is drawn as for any feature, the frame after it.
+    page_below: bool = False
     #: How it is set up now, in one line ("" shows the description instead).
     status_line: str = ""
     style: FeatureStyle = field(default_factory=lambda: feature_style("", ""))

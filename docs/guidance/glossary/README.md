@@ -244,8 +244,8 @@ break.
 
 **Example**
 
-With 90%, a card reviewed on its due day reads R ≈ 90%, so Memory Stages asks it with no help: its
-**Free recall from recall** is 90% too.
+With 90%, a card reviewed on its due day reads R ≈ 90%, above Memory Stages' **Type from recall**
+(85%): once it has lasted a week it is asked with no help.
 
 ### Card states
 

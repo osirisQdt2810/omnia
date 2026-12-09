@@ -1,7 +1,296 @@
 {
   "guide": "phrase-check",
-  "enable": ["phrase_check"],
+  "note_types": [
+    {
+      "name": "Sentence practice",
+      "fields": [
+        "Sentence",
+        "Sentence (fixed)"
+      ],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "{{Sentence}}",
+          "back": "{{FrontSide}}<hr id=answer>{{Sentence (fixed)}}"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "key": "apples",
+      "note_type": "Sentence practice",
+      "fields": {
+        "Sentence": "She don't like apples.",
+        "Sentence (fixed)": ""
+      }
+    },
+    {
+      "key": "went",
+      "note_type": "Sentence practice",
+      "fields": {
+        "Sentence": "I have went there yesterday.",
+        "Sentence (fixed)": ""
+      }
+    },
+    {
+      "key": "plan",
+      "note_type": "Sentence practice",
+      "fields": {
+        "Sentence": "We discussed about the plan.",
+        "Sentence (fixed)": ""
+      }
+    }
+  ],
+  "enable": [
+    "phrase_check"
+  ],
+  "config": {
+    "phrase_check": {
+      "rules": [
+        {
+          "note_type": "Sentence practice",
+          "source_field": "Sentence",
+          "dest_field": "Sentence (fixed)",
+          "write": "marked",
+          "when_filled": "skip"
+        }
+      ]
+    }
+  },
   "shots": [
-    {"id": "01-pane", "surface": "settings", "pane": "phrase_check"}
+    {
+      "id": "01-pane",
+      "surface": "settings",
+      "pane": "phrase_check"
+    },
+    {
+      "id": "02-try",
+      "surface": "settings",
+      "pane": "phrase_check",
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "She don't like apples.",
+          "text": {
+            "en": "{\"already_good\": false, \"translated\": false, \"rewritten\": \"She doesn't like apples.\", \"fixes\": [{\"before\": \"don't\", \"after\": \"doesn't\", \"kind\": \"grammar\", \"why\": \"With he, she or it, the present tense takes “does”: she doesn't.\"}]}",
+            "vi": "{\"already_good\": false, \"translated\": false, \"rewritten\": \"She doesn't like apples.\", \"fixes\": [{\"before\": \"don't\", \"after\": \"doesn't\", \"kind\": \"grammar\", \"why\": \"Với he, she hay it, thì hiện tại dùng “does”: she doesn't.\"}]}"
+          }
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-pane:not([hidden]) .omnia-embed-fit').scrollIntoView({block:'start'})"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.getElementById('pc-input')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "var b=document.getElementById('pc-input');b.value=\"She don't like apples.\";b.dispatchEvent(new Event('input'))"
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": "#pc-run"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.pc-final')",
+          "timeout_ms": 15000
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": ".pc-why-btn"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": "#pc-test",
+        "in": "frame",
+        "pad": 8
+      }
+    },
+    {
+      "id": "03-rule",
+      "surface": "settings",
+      "pane": "phrase_check",
+      "steps": [
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-pane:not([hidden]) .omnia-embed-fit').scrollIntoView({block:'start'})"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.querySelectorAll('.pc-rule').length > 0"
+        },
+        {
+          "do": "click",
+          "in": "frame",
+          "selector": ".pc-rule .sn-btn"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.querySelectorAll('#pc-dest option').length > 0"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-pane:not([hidden]) .omnia-embed-fit').scrollIntoView({block:'start'})"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": "#pc-rules",
+        "in": "frame",
+        "pad": 8
+      }
+    },
+    {
+      "id": "04-menu",
+      "surface": "browser",
+      "cards": [
+        "apples",
+        "went",
+        "plan"
+      ],
+      "steps": [
+        {
+          "do": "select"
+        },
+        {
+          "do": "context_menu"
+        }
+      ],
+      "crop": "opened"
+    },
+    {
+      "id": "05-fixed",
+      "surface": "browser",
+      "cards": [
+        "apples",
+        "went",
+        "plan"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "She don't like apples.",
+          "text": {
+            "en": "{\"already_good\": false, \"translated\": false, \"rewritten\": \"She doesn't like apples.\", \"fixes\": [{\"before\": \"don't\", \"after\": \"doesn't\", \"kind\": \"grammar\", \"why\": \"With he, she or it, the present tense takes “does”: she doesn't.\"}]}",
+            "vi": "{\"already_good\": false, \"translated\": false, \"rewritten\": \"She doesn't like apples.\", \"fixes\": [{\"before\": \"don't\", \"after\": \"doesn't\", \"kind\": \"grammar\", \"why\": \"Với he, she hay it, thì hiện tại dùng “does”: she doesn't.\"}]}"
+          }
+        },
+        {
+          "do": "llm_reply",
+          "match": "I have went there yesterday.",
+          "text": {
+            "en": "{\"already_good\": false, \"translated\": false, \"rewritten\": \"I went there yesterday.\", \"fixes\": [{\"before\": \"have went\", \"after\": \"went\", \"kind\": \"grammar\", \"why\": \"A finished action at a stated time takes the simple past.\"}]}",
+            "vi": "{\"already_good\": false, \"translated\": false, \"rewritten\": \"I went there yesterday.\", \"fixes\": [{\"before\": \"have went\", \"after\": \"went\", \"kind\": \"grammar\", \"why\": \"Một việc đã xong vào thời điểm cụ thể dùng quá khứ đơn.\"}]}"
+          }
+        },
+        {
+          "do": "llm_reply",
+          "match": "We discussed about the plan.",
+          "text": {
+            "en": "{\"already_good\": false, \"translated\": false, \"rewritten\": \"We discussed the plan.\", \"fixes\": [{\"before\": \"discussed about\", \"after\": \"discussed\", \"kind\": \"grammar\", \"why\": \"“Discuss” takes its object directly, with no “about”.\"}]}",
+            "vi": "{\"already_good\": false, \"translated\": false, \"rewritten\": \"We discussed the plan.\", \"fixes\": [{\"before\": \"discussed about\", \"after\": \"discussed\", \"kind\": \"grammar\", \"why\": \"“Discuss” đi thẳng với tân ngữ, không cần “about”.\"}]}"
+          }
+        },
+        {
+          "do": "select",
+          "current": true
+        },
+        {
+          "do": "context_menu",
+          "action": [
+            "🪄 Omnia · Fix phrases…",
+            "🪄 Omnia · Sửa câu…"
+          ]
+        },
+        {
+          "do": "wait",
+          "ms": 4000
+        }
+      ],
+      "crop": "window"
+    },
+    {
+      "id": "06-note",
+      "surface": "browser",
+      "cards": [
+        "apples"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "She don't like apples.",
+          "text": {
+            "en": "{\"already_good\": false, \"translated\": false, \"rewritten\": \"She doesn't like apples.\", \"fixes\": [{\"before\": \"don't\", \"after\": \"doesn't\", \"kind\": \"grammar\", \"why\": \"With he, she or it, the present tense takes “does”: she doesn't.\"}]}",
+            "vi": "{\"already_good\": false, \"translated\": false, \"rewritten\": \"She doesn't like apples.\", \"fixes\": [{\"before\": \"don't\", \"after\": \"doesn't\", \"kind\": \"grammar\", \"why\": \"Với he, she hay it, thì hiện tại dùng “does”: she doesn't.\"}]}"
+          }
+        },
+        {
+          "do": "select",
+          "current": true
+        },
+        {
+          "do": "context_menu",
+          "action": [
+            "🪄 Omnia · Fix phrases…",
+            "🪄 Omnia · Sửa câu…"
+          ]
+        },
+        {
+          "do": "wait",
+          "ms": 4000
+        }
+      ],
+      "crop": "window"
+    },
+    {
+      "id": "07-tool",
+      "surface": "settings",
+      "pane": "phrase_check",
+      "config": {
+        "phrase_check": {
+          "rules": [
+            {
+              "note_type": "Sentence practice",
+              "source_field": "Sentence",
+              "dest_field": "Sentence (fixed)",
+              "write": "marked",
+              "when_filled": "skip"
+            }
+          ],
+          "smart_notes_tool": true
+        }
+      },
+      "steps": [
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-pane:not([hidden]) [data-key=\"smart_notes_tool\"]').scrollIntoView({block:'center'})"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".omnia-pane:not([hidden]) [data-key=\"smart_notes_tool\"]",
+        "pad": 8
+      }
+    }
   ]
 }

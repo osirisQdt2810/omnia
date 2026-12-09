@@ -281,6 +281,21 @@ class TestTheWindowsUndo:
 
 
 class TestTheExplanations:
+    def test_a_note_types_threshold_sends_the_value_its_block_shows(
+        self, run_in_page, payloads
+    ):
+        # The block's numbers are the note type's own: the help's "Now" line must say them.
+        (asked,) = _run(
+            run_in_page,
+            payloads,
+            "const box = q('.ms-editor').querySelectorAll('.ms-number')[0];"
+            "box.value = '30'; fire(box, 'input');"
+            "fire(q('.ms-editor').querySelectorAll('.ms-link')[0], 'click');"
+            "out.push(last('help').data);",
+        )
+
+        assert asked == {"kind": "setting", "target": "choice_below", "shown": 30}
+
     def test_a_settings_name_opens_its_page(self, run_in_page, payloads):
         asked, shown = _run(
             run_in_page,
