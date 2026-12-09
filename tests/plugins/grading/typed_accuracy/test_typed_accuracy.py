@@ -1220,3 +1220,47 @@ class TestTypedAccuracyDescriber:
 
         assert ctx.ease.describe_all(_typed_card())[0].state == "on"
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 3  # nothing staged either
+
+
+class TestPerNoteType:
+    """A note type's own pass mark grades its cards (ADR-090)."""
+
+    @staticmethod
+    def _enabled():
+        import dataclasses
+
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        section = {
+            "threshold": 0.7,
+            OVERRIDES_KEY: {"42": {"name": "Spelling", "values": {"threshold": 0.9}}},
+        }
+        ctx = dataclasses.replace(
+            _context(TypedAccuracySettings(threshold=0.7)),
+            config=types.SimpleNamespace(raw_section=lambda _id: section),
+        )
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+        return plugin, ctx
+
+    @staticmethod
+    def _card(note_type_id: int):
+        return types.SimpleNamespace(id=1, note_type=lambda: {"id": note_type_id})
+
+    def test_ease_for_uses_the_note_types_pass_mark(self):
+        plugin, _ctx = self._enabled()
+
+        assert plugin._bands_for(self._card(42)).ease_for(0.8) == 2  # under 90%: Hard
+        assert plugin._bands_for(self._card(7)).ease_for(0.8) == 3  # over 70%: Good
+
+    def test_a_typed_answer_is_staged_with_the_note_types_grade(self, fake_mw):
+        _plugin, ctx = self._enabled()
+        fake_mw.card.note_type = lambda: {"id": 42}
+
+        ctx.web._router.dispatch(
+            build_message("typed_accuracy", "rated", {"ratio": 0.8, "hasGood": True}),
+            None,
+        )
+
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 2

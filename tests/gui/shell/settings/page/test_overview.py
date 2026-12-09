@@ -170,7 +170,7 @@ class TestTheOverview:
 
 
 class TestTheClippers:
-    """A category that is only its page: one row, no switch, opening the page."""
+    """A page with no switch: one row in the AI section, opening the AI Features pane."""
 
     def _html(self) -> str:
         from omnia.gui.shell.settings.categories import category_order
@@ -178,15 +178,17 @@ class TestTheClippers:
         groups = [("AI", [feature("smart_notes", name="Smart Notes", group="AI")])]
         return Overview(category_models(groups, order=category_order())).html()
 
-    def test_it_is_one_row_that_opens_its_page(self):
+    def test_it_is_a_row_of_the_ai_section_that_opens_its_pane(self):
         html = self._html()
-        section = html[html.index('aria-label="Clippers"') :]
+        section = html[html.index('aria-label="AI"') :]
         section = section[: section.index("</section>")]
 
-        assert section.count('<div class="omnia-frow') == 1
-        assert 'class="omnia-frow-open" data-pane="settings:Clippers"' in section
-        assert "omnia-switch" not in section and "omnia-ov-settings" not in section
-        assert "Install the clippers" in section
+        assert section.count('<div class="omnia-frow') == 2
+        row = section[section.index('data-pane="ai:features"') :]
+        row = row[: row.index("</div>")]
+        assert "Clippers" in row and "Install the clippers" in row
+        assert "omnia-switch" not in row
+        assert 'aria-label="Clippers"' not in html  # no section of its own
 
     def test_it_is_not_counted_as_a_feature(self):
         assert '<span class="omnia-ov-total"> / 1</span>' in self._html()

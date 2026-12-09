@@ -316,6 +316,27 @@ Tìm *is:buried* trong Browser để xem các thẻ này.
 Vào ngày từ lung lay, Memory Stages ẩn các thẻ quan hệ đến hạn hôm nay của nó
 ([tạm giữ lại](../memory-stages/terms.vi.md#tạm-giữ-lại)): ngày mai chúng quay lại, ngày đến hạn giữ nguyên.
 
+## Omnia · Cài đặt
+
+### Cài đặt theo note type
+
+**Là gì**
+
+Những cài đặt riêng của một [note type](#note-type) trong một tính năng. Auto Flip, Audio Speed,
+Voice Answer, Typing Accuracy và Overdue Guard đều có nút **Note type** cạnh **Hướng dẫn**: chọn một
+note type ở đó để đặt khoảng chờ, tốc độ, dải điểm hay quy tắc quá hạn riêng cho nó. Giá trị khác
+mặc định của tính năng được đánh dấu ●, và chỉ những giá trị đó được lưu; phần còn lại theo mặc
+định. Phím tắt và model vẫn nằm ở trang mặc định. Memory Stages giữ các note type của nó trên trang
+riêng.
+
+![Auto Flip đang chỉnh cho Vocab (demo): Chế độ và Đáp án hiện trong được đánh dấu; Note type đếm 1](images/17-note-type-settings.vi.png)
+
+**Ví dụ**
+
+Auto Flip hiện đáp án trong 3 giây. Thẻ *Vocab* của bạn có câu dài: trong **Note type**, thêm
+*Vocab*, đặt **Đáp án hiện trong** là 6 giây rồi nhấn **Lưu cho note type này**. Thẻ Vocab chờ 6
+giây, các thẻ khác 3 giây. Khoảng chờ riêng của deck vẫn được ưu tiên.
+
 ## Omnia · Chấm điểm
 
 ### Điểm đã đo

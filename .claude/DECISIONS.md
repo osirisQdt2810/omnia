@@ -4962,3 +4962,28 @@ Phrase Check became usable on note types and was asked to appear as a Smart Note
 - (+) A plugin can add a Smart Notes tool without either plugin importing the other, and switching it off removes it at once.
 - (+) A feature keeps its generic form and gains a page beside it without re-implementing the form.
 - (−) The contribution's shape is a by-name contract checked by tests on both sides, not by a shared type.
+
+## ADR-090: A feature's settings may differ per note type: an override map keyed by note type id, resolved per card; Memory Stages keeps its own page
+**Date:** 2026-12-10
+**Status:** Accepted
+
+### Context
+Each feature had one section in the synced collection config (ADR-006), read once as `ctx.settings` at enable. A learner whose note types need different delays, speeds, grade bands or overdue rules had to choose one value for all of them. Some features already keep per-note-type data under their own keys (Voice Answer's name-keyed `note_types`, ADR-043; Memory Stages' `note_types`; sample features' `[F].note_types`), each with its own shape.
+
+### Decision
+- **Opt-in field flag.** `Field(..., per_note_type=True)` (a `Field` extra read by `schema.py` into `ConfigField.per_note_type`, as `renders_as` and `unit` are, ADR-042/044) marks a setting a note type may have its own of. A feature gets the **Note types** button exactly when its model flags a field. Flagged today: Auto Flip (`mode`, both delays), Audio Speed (`rate`, `answer_rate`), Voice Answer (`grade_from_coverage` and its three marks), Typing Accuracy (the three cutoffs and four band toggles), Overdue Guard (all six). `tests/architecture/test_per_note_type_fields.py` keeps a bands track flagged whole and refuses shortcuts, model choices, note-type maps and complex fields.
+- **Storage.** `note_type_overrides` inside the feature's own section: `{"<note type id>": {"name": …, "values": {…}}}`. Keyed by id (stable across renames); the name is for display, so a deleted note type shows as "not in this collection" and is never auto-pruned. `values` holds only the keys that differed from the feature's value at save time (diff-only), so a key equal to the default follows later default changes. No model declares the key: it rides as an extra (ADR-010), so older builds keep it and their shallow saves leave it intact. Every write merges onto `raw_section()` and keeps unknown entries, entry keys and values (`NoteTypeOverrides`, CONVENTIONS "Config schema").
+- **Resolution.** `NoteTypeSettings` (`core/components/config/note_types/`, pure) gives a feature its settings on a card: the raw section with that note type's known override values on top, parsed by the feature's own model (its validators run), cached per note type; with no overrides it returns the enabled settings without reading the card. An override that does not parse is logged once and the note type reads the feature's settings. `derived(card, build)` memoises what a feature builds from them (bands, grader, rule and cap). Core receives the model class from the plugin, so core imports no plugin.
+- **Precedence.** Auto Flip: a deck's own `per_deck` row > the note type's > the feature's (a row deferring to the global delays reads the note type's); Mode is per note type. Voice Answer: the name-keyed "Fields per note type" map stays as it is (ADR-043); the new overrides cover grading only. Audio Speed keeps speeds per note type that has rates of its own, and persists a shortcut there into that entry.
+- **Editing.** The pane header's **Note types** button (beside Guide) opens a popover of the note types with settings of their own and "Add a note type…". Editing one puts the pane in note-type mode: the feature's form is hidden and untouched, a banner names the note type, and only flagged fields are drawn, each starting from the note type's value or the default, a differing row marked ● with "Reset to default". Note-type mode is outside autosave: **Save for this note type** (Ctrl+S) writes the whole map once through `ConfigOps.write` (reload, card state) with one Undo step (`SettingsUndo.remember_before`); Discard and Back to default; unsaved changes hold the pane.
+- **Memory Stages** stays out of this mechanism: `FeaturePlugin.own_note_type_page = True` gives it the button with no badge, wired to `window.omniaOpenNoteTypes()` in its framed page; that page wins over any flagged field.
+
+### Alternatives rejected
+- Reusing `note_types`: taken by three features with name keys and other shapes.
+- Keying by name: a rename would orphan the entry.
+- An opt-out flag: every field read once at enable (hooks, shortcuts, models) would be offered per note type and silently do nothing.
+- A separate collection-config blob: sync and ownership would split from the feature's section.
+
+### Consequences
+- (+) One mechanism for every feature; a new per-card setting is one flag plus a per-card read; the grading describers show each note type's numbers with no new UI in the reviewer.
+- (−) Note type ids differ between separately built collections (ADR-020 Sync pull): such entries show as missing. Unsaved note-type edits are lost on window close or language switch. Voice Answer has two per-note-type places (answer fields by name, grading by id).

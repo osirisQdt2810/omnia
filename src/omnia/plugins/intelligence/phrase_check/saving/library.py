@@ -59,7 +59,8 @@ class Saved:
         if self.renamed:
             return (
                 f"{where}. The note type name you chose was taken, so “{self.note_type}” "
-                f"was used — you can change it in Phrase Check's settings."
+                f"was used — you can change it in the clipper's Fix a phrase settings "
+                f"(Omnia → AI → Features → Clippers)."
             )
         return f"{where}."
 
@@ -107,9 +108,9 @@ def available_note_type_name(
     raise SaveError(
         Text(
             "“{name}” and every copy of it is taken by another note type. Pick a different "
-            "name in Phrase Check's settings.",
+            "name in the clipper's Fix a phrase settings (Omnia → AI → Features → Clippers).",
             "“{name}” và mọi bản sao của nó đều đã bị note type khác dùng. Hãy chọn tên khác "
-            "trong cài đặt của Phrase Check.",
+            "trong phần Sửa một câu của clipper (Omnia → AI → Tính năng → Clipper).",
         ).format(name=wanted)
     )
 

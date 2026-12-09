@@ -80,8 +80,7 @@ and asks you to save or revert them first, so they are not lost.
 |---|---|
 | Reviewing | Auto Flip, Audio Speed, Memory Stages |
 | Grading | Typing Accuracy, Overdue Guard (and the **Settings** window: Grading Status, Display Interval) |
-| AI | Smart Notes, Phrase Check |
-| Clippers | No feature: the **Clippers** page (§5) |
+| AI | Smart Notes, Phrase Check (and **Features**: the **Clippers** page, §5) |
 | Editing | Note Maintenance |
 | Progress | Cultivation |
 | General | Word Lookup |
@@ -93,10 +92,13 @@ type (Conversation View, for Interview Speaking) is a *note type feature*: it is
 note type in that sample's pane, or added to any installed sample's note type from **Features**,
 at the right of the **Samples & study** heading, rather than in the sidebar.
 
-**Clippers**, right under **AI**, is a page rather than a category of features: it has no switch.
-It holds everything about the companion clippers (§5): installing each one, the connection service
-they reach Anki through (Word Lookup) and its port, what each clipper looks up, and which features
-each can use.
+**Clippers** is a page rather than a feature: it has no switch. It opens from **Features**, at the
+right of the **AI** heading, as a tab of the AI features. It holds everything about the companion
+clippers (§5): installing each one, the connection service they reach Anki through (Word Lookup)
+and its port, and a panel per clipper with four switches (look words up, new notes with Smart
+Notes, regenerate from the lookup panel, fix a phrase), each showing or hiding one of that
+clipper's buttons, with what it needs under it: the lookup settings, the Smart Notes toggle, and
+the deck and note type a fixed phrase is saved to.
 
 The **AI** category also lists **Settings**, after its features. It opens the window where every
 AI feature's providers, keys, usage and local engines are set (§3). It belongs to no feature, so
@@ -509,10 +511,10 @@ each is a separate program installed from Omnia rather than hunted down in the O
 Go to:
 
 ```
-Tools → Omnia → Clippers
+Tools → Omnia → AI → Features → Clippers
 ```
 
-Each clipper's card has an install button whose **label changes with state** — there is never a button
+Each clipper's panel has an install button whose **label changes with state** — there is never a button
 simply reading "Install", so look for the label that matches your situation:
 
 | Situation | Desktop Clipper | Web Clipper |

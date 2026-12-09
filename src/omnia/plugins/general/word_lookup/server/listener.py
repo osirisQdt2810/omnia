@@ -31,6 +31,9 @@ _T = TypeVar("_T")
 # than left hanging (the clipper shows "Anki is busy" instead of a spinner that never resolves).
 _MAIN_THREAD_TIMEOUT_SECONDS = 5.0
 
+#: The buttons a clipper asks about (``GET /features``): its wire format.
+_FEATURE_KEYS = ("lookup", "add_note", "regenerate", "fix_phrase")
+
 
 def _accepts_abandon(work: Callable[..., Any]) -> bool:
     """Whether ``work`` wants the "stopped waiting" event passed to it.
@@ -78,7 +81,7 @@ def _is_bare_file_name(name: str) -> bool:
 
 
 class LookupService:
-    """Serves ``GET /lookup``, ``GET /media`` and ``POST /generate`` on loopback.
+    """Serves ``GET /lookup``, ``/media``, ``/features`` and the POSTs on loopback.
 
     Every collaborator is injected, so the whole service tests without Anki: pass any
     ``(word, client) -> dict``.
@@ -100,7 +103,8 @@ class LookupService:
             Callable[[str, int, Optional[list[str]]], dict[str, Any]]
         ] = None,
         check: Optional[Callable[[str, str, bool], dict[str, Any]]] = None,
-        save: Optional[Callable[[str, str], dict[str, Any]]] = None,
+        save: Optional[Callable[[str, str, str], dict[str, Any]]] = None,
+        features: Optional[Callable[[str], dict[str, bool]]] = None,
         port: int = 8766,
         host: str = "127.0.0.1",
         run_on_main: Optional[Callable[[Callable[[], None]], None]] = None,
@@ -122,6 +126,11 @@ class LookupService:
                 thread and never marshalled — it talks to an LLM, which the Qt thread may not be
                 held for, and it touches no collection at all. ``None`` leaves ``POST /check``
                 answering 503, which is what a build without Phrase Check looks like.
+            save: Saves a checked phrase as a note for ``(text, mode, client)``, on the worker
+                thread (see :meth:`save_phrase`).
+            features: Says which buttons a clipper shows, for ``client``. Called on the HTTP
+                worker thread: it reads only the settings, never the collection. ``None``
+                answers every button on.
             port: Loopback port to listen on.
             host: Interface to bind. Anything but a loopback address is refused by
                 :meth:`start` — this service must never be exposed to a network.
@@ -133,6 +142,7 @@ class LookupService:
         self._generate = generate
         self._check = check
         self._save = save
+        self._features = features
         self._port = port
         self._host = host
         self._run_on_main = run_on_main
@@ -314,7 +324,17 @@ class LookupService:
             raise RegenerationUnavailableError("this service cannot regenerate fields")
         return self._generate(client, note_id, fields)
 
-    def save_phrase(self, text: str, mode: str) -> dict[str, Any]:
+    def features(self, client: str) -> dict[str, bool]:
+        """Which buttons ``client`` shows, through whatever was injected (every one by default).
+
+        Not marshalled: it reads the settings, which the config repository answers from memory,
+        and a clipper asks each time its pill opens — it should not queue behind Anki's work.
+        """
+        if self._features is None:
+            return dict.fromkeys(_FEATURE_KEYS, True)
+        return dict(self._features(client))
+
+    def save_phrase(self, text: str, mode: str, client: str = "") -> dict[str, Any]:
         """Save one checked phrase through whatever was injected.
 
         Runs on the WORKER thread, like :meth:`regenerate` and :meth:`check_phrase`, and for
@@ -338,7 +358,7 @@ class LookupService:
                 "Phrase Check is switched off in Omnia — turn it on to save a correction"
             )
         try:
-            return self._save(text, mode)
+            return self._save(text, mode, client)
         except (PhraseCheckUnavailableError, CheckFailedError, TimeoutError):
             raise
         except Exception as exc:

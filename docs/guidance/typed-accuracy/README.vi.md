@@ -63,4 +63,5 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 ## Ở đâu
 
 - *Tools → Omnia* → **Typing Accuracy**, trong mục **Chấm điểm**: công tắc và **Các dải điểm**.
+- **Note type** cạnh **Hướng dẫn** trên trang đó: các dải điểm [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type).
 - **Hiện thống kê** trên cùng trang thêm bảng Typing Accuracy vào màn hình *Statistics* của Anki.

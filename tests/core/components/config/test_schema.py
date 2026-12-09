@@ -501,3 +501,20 @@ class TestAModelChoice:
         stored = _Chosen(voice_provider="piper", voice_model="en_US-amy")
 
         assert (stored.voice_provider, stored.voice_model) == ("piper", "en_US-amy")
+
+
+class _FlaggedPerNoteType(BaseModel):
+    delay: float = Field(3.0, per_note_type=True)
+    shortcut: str = ""
+    odd: int = Field(1, per_note_type="yes")
+
+
+class TestPerNoteType:
+    def test_the_flag_is_carried_into_the_field(self):
+        fields = {f.key: f for f in schema_from_model(_FlaggedPerNoteType)}
+        assert fields["delay"].per_note_type is True
+
+    def test_it_defaults_to_false_and_only_a_literal_true_counts(self):
+        fields = {f.key: f for f in schema_from_model(_FlaggedPerNoteType)}
+        assert fields["shortcut"].per_note_type is False
+        assert fields["odd"].per_note_type is False

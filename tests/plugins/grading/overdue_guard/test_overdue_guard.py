@@ -306,7 +306,7 @@ class TestTheAnswerIsExpected:
 
         ease.compute_ease(card, 3)
 
-        assert plugin._rescheduler._expected == (1, 10.0)
+        assert plugin._rescheduler._expected[:2] == (1, 10.0)
 
     def test_a_preview_notes_nothing(self, monkeypatch):
         card = _late(monkeypatch)
@@ -379,3 +379,44 @@ class TestTheDescriberSaysTheCap:
 
         assert status.state == "overdue → Hard"
         assert status.intervals == ()
+
+
+class TestPerNoteType:
+    """A note type's own rule and cap weigh its cards (ADR-090)."""
+
+    @staticmethod
+    def _enabled(values: dict):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        section = {OVERRIDES_KEY: {"42": {"name": "Verbs", "values": values}}}
+        ease = EasePipeline()
+        ctx = types.SimpleNamespace(
+            plugin_id="overdue_guard",
+            settings=OverdueGuardSettings(),
+            ease=ease,
+            config=types.SimpleNamespace(raw_section=lambda _id: section),
+        )
+        plugin = OverdueGuardPlugin()
+        plugin.on_enable(ctx)
+        return plugin, ease
+
+    @staticmethod
+    def _on(card, note_type_id: int):
+        card.note_type = lambda: {"id": note_type_id}
+        return card
+
+    def test_the_rule_follows_the_note_type(self, monkeypatch):
+        card = _late(monkeypatch)  # 12 days late on a 10-day interval: 1.2×
+        _plugin, ease = self._enabled({"ratio": 2.0})
+
+        assert ease.compute_ease(self._on(card, 42), 3) == 3  # under its 2.0×
+        assert ease.compute_ease(self._on(card, 7), 3) == 2  # over the feature's 0.8×
+
+    def test_the_cap_handed_to_the_rescheduler_follows_the_note_type(self, monkeypatch):
+        card = _late(monkeypatch)
+        plugin, ease = self._enabled({"hard_cap_factor": 2.0})
+
+        ease.compute_ease(self._on(card, 42), 3)
+        assert plugin._rescheduler._expected[2].limit(10) == 20
+        ease.compute_ease(self._on(card, 7), 3)
+        assert plugin._rescheduler._expected[2].limit(10) == 12

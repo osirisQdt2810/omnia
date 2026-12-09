@@ -262,7 +262,7 @@ class TestSavingIsNotMarshalledWholesale:
         saved: list = []
         _service, port = service_factory(
             _lookup,
-            save=lambda text, mode: saved.append(text) or {"summary": "ok"},
+            save=lambda text, mode, client: saved.append(text) or {"summary": "ok"},
             run_on_main=lambda work: handed.append(work) or work(),
         )
 
@@ -279,7 +279,7 @@ class TestSavingIsNotMarshalledWholesale:
         # on — a false negative over a note that did get written. Nothing here is on a clock.
         import time
 
-        def slow(text, _mode):
+        def slow(text, _mode, _client):
             time.sleep(0.4)
             return {"summary": "Saved to Omnia::Phrase Check."}
 

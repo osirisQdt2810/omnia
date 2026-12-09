@@ -15,7 +15,7 @@ Bạn đọc thấy *I am agree with you* trên một trang web và muốn viế
    ở dòng **Model** của nó. **Sửa sang (ngôn ngữ)** đặt ngôn ngữ của cụm từ đã sửa; **Giải thích bằng
    (ngôn ngữ)** đặt ngôn ngữ của lý do.
 
-   ![Trang Phrase Check: các ngôn ngữ, Model, Kiểm tra theo và nơi lưu note](images/01-pane.vi.png)
+   ![Trang Phrase Check: các ngôn ngữ, Model và Kiểm tra theo](images/01-pane.vi.png)
 
 2. **Bôi đen cụm từ.** Một hàng nút tròn hiện cạnh nó: **+**, kính lúp và một cây đũa thần màu xanh lá.
 
@@ -29,7 +29,9 @@ Bạn đọc thấy *I am agree with you* trên một trang web và muốn viế
    ![Khung Correction: "I am agree with you" thành "I agree with you", kèm Why?](../clippers/images/fix.png)
 
 4. **Giữ lại.** Dưới **Corrected**, cả cụm từ được viết lại. **Copy** sao chép nó; **Save to Anki** thêm
-   một note vào **Lưu vào deck**, dùng **[Note type](../glossary/README.vi.md#note-type)**.
+   một note vào deck và [note type](../glossary/README.vi.md#note-type) đặt cho clipper đó: **Deck**
+   và **Note type** dưới **🪄 Sửa một câu** trên [trang Clipper](../clippers/README.vi.md). Mỗi
+   clipper có nơi lưu riêng.
 
 ## Sửa các câu trong note
 
@@ -88,20 +90,20 @@ Note type *Sentence practice* của bạn giữ một câu bạn viết trong fi
 - **Tắt Sửa câu.** Khi **Dùng làm công cụ của Smart Notes** tắt, Smart Notes không đưa nó ra nữa;
   field nào đã dùng nó vẫn giữ, hiện là không dùng được, và bỏ qua nó.
 - **Không bật tra từ thì không có cây đũa thần.** Cây đũa thần nằm cạnh kính lúp của clipper.
-- **Các clipper được thiết lập** ở Tools → Omnia → **Clipper**: xem
+- **Các clipper được thiết lập** ở Tools → Omnia → **AI** → **Tính năng** → **Clipper**: xem
   [Note clippers](../clippers/README.md).
 
 ## Khi có gì đó không đúng
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Không có cây đũa thần cạnh phần bôi đen | Tra từ đang tắt trong clipper đó, hoặc clipper đã cũ: cập nhật nó ở trang **Clipper**. |
+| Không có cây đũa thần cạnh phần bôi đen | **🪄 Sửa một câu** đang tắt trong khung của clipper đó ở trang **Clipper**, tra từ đang tắt trong chính clipper, hoặc clipper đã cũ: cập nhật nó ở trang **Clipper**. |
 | *Phrase Check is switched off in Omnia — turn it on to correct a phrase* | Bật Phrase Check trong *Tools → Omnia*, và để Anki chạy. |
 | *Đoạn này quá dài để kiểm tra một lần* | Chỉ bôi đen một hai câu (tối đa 2.000 ký tự). |
 | *Có lỗi khi hỏi model — xem log của Omnia.* | Kiểm tra key và model văn bản trong *Cài đặt: AI*, rồi thử lại. |
 | *Omnia did not return a correction for that phrase.* | Thử lại, hoặc chọn model khác ở dòng **Model** của Phrase Check. |
 | Một câu bạn nghĩ là đúng lại bị sửa | Nó được xét theo kiểu còn lại: chuyển **Writing** / **Speaking**. |
-| Note đã lưu không nằm ở chỗ bạn nghĩ | Kiểm tra **Lưu vào deck** trên trang của Phrase Check. |
+| Note đã lưu không nằm ở chỗ bạn nghĩ | Kiểm tra **Deck** dưới **🪄 Sửa một câu** trong khung của clipper đó ở trang **Clipper**. |
 | *chưa có quy tắc Phrase Check nào cho note type của các note này* | Thêm một quy tắc cho note type đó dưới **Quy tắc theo note type**. |
 | *Phrase Check đang tắt — hãy bật để kiểm tra một câu.* | Bật Phrase Check ở đầu trang của nó. |
 | Một quy tắc báo *… không có field …* | Field đã bị đổi tên hoặc xóa: **Sửa** quy tắc rồi chọn lại field. |
@@ -116,4 +118,4 @@ Note type *Sentence practice* của bạn giữ một câu bạn viết trong fi
 - **Sửa câu…**: menu **Notes** của Browser, hoặc chuột phải vào các note đang chọn.
 - **Sửa câu** (công cụ): Smart Notes, **Tools** của một field, khi **Dùng làm công cụ của Smart
   Notes** đang bật.
-- Bản sửa đã lưu: deck **Omnia::Phrase Check**, trừ khi bạn đổi **Lưu vào deck**.
+- Bản sửa đã lưu: deck **Omnia::Phrase Check**, trừ khi bạn đổi **Deck** của một clipper ở trang **Clipper**.

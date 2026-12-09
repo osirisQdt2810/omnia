@@ -68,3 +68,31 @@ class TestSettingsUndo:
 
         assert undo.take() == {"auto_flip": {"mode": "auto"}}
         assert undo.take() == {}
+
+
+class TestRememberBefore:
+    def test_it_keeps_the_values_as_given(self):
+        undo = SettingsUndo()
+
+        undo.remember_before({"auto_flip": {"note_type_overrides": {}}})
+
+        assert undo.take() == {"auto_flip": {"note_type_overrides": {}}}
+
+    def test_it_is_a_deep_copy(self):
+        held = {"42": {"name": "Basic", "values": {"delay": 1.0}}}
+        undo = SettingsUndo()
+
+        undo.remember_before({"auto_flip": {"note_type_overrides": held}})
+        held["42"]["values"]["delay"] = 9.0
+
+        assert undo.take()["auto_flip"]["note_type_overrides"]["42"]["values"] == {
+            "delay": 1.0
+        }
+
+    def test_it_replaces_an_earlier_save(self):
+        undo = SettingsUndo()
+        undo.remember(_repo(), {"auto_flip": {"delay": 8.0}})
+
+        undo.remember_before({"typed_accuracy": {"note_type_overrides": {}}})
+
+        assert undo.take() == {"typed_accuracy": {"note_type_overrides": {}}}

@@ -93,5 +93,7 @@ Dec 31, 50 days late.
 
 - *Tools → Omnia* → **Overdue Guard**, under **Grading**: its switch, the grade path and the
   settings.
+- **Note types** beside **Guide** on that page: a [note type's own](../glossary/README.md#note-type-settings) overdue rule and
+  Hard cap.
 - [Overdue Guard terms](terms.md): the words only it uses; the ones it shares are in the
   [glossary](../glossary/README.md).

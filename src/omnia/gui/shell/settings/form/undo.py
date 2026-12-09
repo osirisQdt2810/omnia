@@ -43,6 +43,16 @@ class SettingsUndo:
             for plugin_id, values in sections.items()
         }
 
+    def remember_before(self, sections: Mapping[str, Mapping[str, Any]]) -> None:
+        """Note what the next save replaces, as the caller read it (plugin id -> values).
+
+        For a save of a key the section may not hold yet, whose before is no default either:
+        a note type's override map (``{}`` before the first one). Kept verbatim, deep-copied.
+        """
+        self._before = {
+            plugin_id: deepcopy(dict(values)) for plugin_id, values in sections.items()
+        }
+
     def take(self) -> dict[str, dict[str, Any]]:
         """What to write to undo the last save (plugin id -> values), once; then nothing."""
         before, self._before = self._before, {}

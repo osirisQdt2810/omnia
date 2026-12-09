@@ -482,6 +482,7 @@ class VoiceAnswerSettings(PersistedModel):
     )
     grade_from_coverage: bool = Field(
         False,
+        per_note_type=True,
         title=Text(
             "Grade speaking cards from coverage", "Chấm thẻ nói theo độ bao phủ"
         ),
@@ -500,6 +501,7 @@ class VoiceAnswerSettings(PersistedModel):
     # the two sliders they replace; ``easy_from`` is new (ADR-010: an older build ignores it).
     hard_from: float = Field(
         0.5,
+        per_note_type=True,
         ge=0.0,
         le=1.0,
         title=Text("Hard from", "Hard từ"),
@@ -513,6 +515,7 @@ class VoiceAnswerSettings(PersistedModel):
     )
     good_from: float = Field(
         0.8,
+        per_note_type=True,
         ge=0.0,
         le=1.0,
         title=Text("Good from", "Good từ"),
@@ -537,6 +540,7 @@ class VoiceAnswerSettings(PersistedModel):
     )
     easy_from: float = Field(
         0.95,
+        per_note_type=True,
         ge=0.0,
         le=1.0,
         title=Text("Easy from", "Easy từ"),

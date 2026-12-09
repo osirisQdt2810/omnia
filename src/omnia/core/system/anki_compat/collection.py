@@ -41,6 +41,13 @@ def note_type_names(col: Optional[Any] = None) -> list[str]:
     return [model["name"] for model in col.models.all()]
 
 
+def note_type_id_names(col: Optional[Any] = None) -> list[tuple[int, str]]:
+    """Every note type as ``(id, name)``, in the collection's order."""
+    if col is None:
+        col = anki_compat.main_window().col
+    return [(int(model["id"]), str(model["name"])) for model in col.models.all()]
+
+
 def note_type_field_names(note_type: str, col: Optional[Any] = None) -> list[str]:
     """Return the field names of ``note_type`` (empty if the note type is unknown)."""
     if col is None:

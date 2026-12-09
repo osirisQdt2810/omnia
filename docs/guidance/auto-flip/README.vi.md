@@ -52,8 +52,10 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 - **Voice Answer:** ở chế độ *Thủ công* của nó, đồng hồ vẫn chạy trong lúc bạn ghi âm. Chế độ *Tự
   động (rảnh tay)* giữ câu hỏi lại cho tới khi bạn trả lời xong.
 - **Pronunciation check:** khi bảng của nó đang mở, đáp án không bị đồng hồ chấm.
-- **Chế độ là cài đặt chung.** Menu bánh răng của deck chỉ đổi khoảng chờ của deck đó, hoặc tắt
-  Auto Flip ở đó. Thẻ trong filtered deck dùng khoảng chờ của deck gốc.
+- **Deck chỉ đổi khoảng chờ.** Menu bánh răng của deck đổi khoảng chờ của deck đó, hoặc tắt Auto
+  Flip ở đó; một [note type](../glossary/README.vi.md#cài-đặt-theo-note-type) có thể có **Chế độ**
+  và khoảng chờ riêng (**Note type**). Khoảng chờ riêng của deck được ưu tiên hơn của note type. Thẻ
+  trong filtered deck dùng khoảng chờ của deck gốc.
 
 ## Khi có gì đó không đúng
 
@@ -70,5 +72,6 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 ## Ở đâu
 
 - *Tools → Omnia* → **Auto Flip**, trong mục **Ôn tập**: công tắc và các cài đặt.
+- **Note type** cạnh **Hướng dẫn** trên trang đó: chế độ và khoảng chờ [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type).
 - *Tools → Omnia · Auto-Flip (Ctrl+J)*: chạy hoặc tạm dừng nó trong lúc ôn.
 - Danh sách deck → menu bánh răng của deck → **Omnia: Auto-Flip…**: khoảng chờ riêng của deck đó.

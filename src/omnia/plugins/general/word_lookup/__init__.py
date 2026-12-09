@@ -87,9 +87,10 @@ class WordLookupFacility(SectionFacility):
             anki_compat.show_tooltip(
                 t(
                     "Word Lookup could not start: port {port} is in use. Pick another in "
-                    "Tools → Omnia → Clippers → Connection service.",
+                    "Tools → Omnia → AI → Features → Clippers → Connection service.",
                     "Không khởi động được Word Lookup: cổng {port} đang bị dùng. Hãy chọn "
-                    "cổng khác trong Tools → Omnia → Clipper → Dịch vụ kết nối.",
+                    "cổng khác trong Tools → Omnia → AI → Tính năng → Clipper → Dịch vụ kết "
+                    "nối.",
                     port=port,
                 ),
                 period_ms=10000,
@@ -114,6 +115,7 @@ class WordLookupFacility(SectionFacility):
             generate=self.generate,
             check=self.check_phrase,
             save=self.save_phrase,
+            features=self.features,
             port=port,
             run_on_main=anki_compat.run_on_main,
         )
@@ -180,10 +182,19 @@ class WordLookupFacility(SectionFacility):
         """
         return self._phrases.check(text, mode, refresh)
 
-    def save_phrase(self, text: str, mode: str) -> dict[str, Any]:
-        """Save a checked phrase as a note, through phrase_check.
+    def features(self, client: str) -> dict[str, bool]:
+        """Which of its buttons ``client`` shows (``GET /features``), from its own switches.
 
-        Found by NAME through the core seam, like :meth:`check_phrase` (ADR-019).
+        Read on the HTTP worker thread: only the settings are read, never the collection.
+        """
+        return self._settings().features_for(client).served()
+
+    def save_phrase(self, text: str, mode: str, client: str = "") -> dict[str, Any]:
+        """Save a checked phrase as a note, through phrase_check, where ``client`` saves them.
+
+        Found by NAME through the core seam, like :meth:`check_phrase` (ADR-019). The deck and
+        note type are the clipper's own (its Fix a phrase settings); empty ones, and a client
+        that names none, leave them to Phrase Check's settings, as before.
 
         Runs on the HTTP WORKER thread, and must: the first thing a save does is resolve the
         correction, which on a cache miss is a synchronous call to an LLM. What is handed over
@@ -194,7 +205,13 @@ class WordLookupFacility(SectionFacility):
         Raises:
             PhraseCheckUnavailableError: When Phrase Check is not running.
         """
-        return self._phrases.save(text, mode)
+        features = self._settings().features_for(client)
+        return self._phrases.save(
+            text,
+            mode,
+            deck=features.save_deck.strip(),
+            note_type=features.save_note_type.strip(),
+        )
 
     def generate(
         self, client: str, note_id: int, fields: Optional[list[str]]

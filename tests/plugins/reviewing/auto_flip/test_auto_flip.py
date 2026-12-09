@@ -1470,3 +1470,81 @@ class TestAutoFlipDescriber:
         plugin, ctx, ease = self._enable(monkeypatch)
         plugin.on_disable(ctx)
         assert ease.describe_all(object()) == []
+
+
+class TestPerNoteType:
+    """A note type's own mode and delays, under a deck's own row (ADR-090)."""
+
+    @staticmethod
+    def _enabled(monkeypatch, per_deck=None):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        _fake_mw(monkeypatch, [], [])
+        _record_reviewer_eval(monkeypatch)
+        section = {
+            "delay_question_seconds": 3,
+            "delay_answer_seconds": 3,
+            "wait_for_audio": False,
+            "per_deck": per_deck or {},
+            OVERRIDES_KEY: {
+                "42": {
+                    "name": "Listening",
+                    "values": {"delay_question_seconds": 7, "mode": "semi_auto"},
+                }
+            },
+        }
+        settings = AutoFlipSettings.parse_obj(section)
+        ctx = types.SimpleNamespace(
+            plugin_id="auto_flip",
+            ease=EasePipeline(),
+            settings=settings,
+            config=types.SimpleNamespace(raw_section=lambda _id: section),
+        )
+        plugin = AutoFlipPlugin()
+        plugin.on_enable(ctx)
+        return plugin, ctx
+
+    @staticmethod
+    def _card(note_type_id: int):
+        return types.SimpleNamespace(
+            id=1, did=1, odid=0, note_type=lambda: {"id": note_type_id}
+        )
+
+    def test_delays_and_mode_follow_the_note_type(self, gui_hooks, monkeypatch):
+        plugin, ctx = self._enabled(monkeypatch)
+
+        assert plugin._delays_for(self._card(42)) == (True, 7000, 3000)
+        assert plugin._flips_question(self._card(42)) is False
+        assert plugin._delays_for(self._card(7)) == (True, 3000, 3000)
+        assert plugin._flips_question(self._card(7)) is True
+        plugin.on_disable(ctx)
+
+    def test_a_decks_own_row_still_wins(self, gui_hooks, monkeypatch):
+        rows = {
+            "1": {"delay_question_seconds": 5, "delay_answer_seconds": 4},
+            "2": {"use_global": True},
+        }
+        plugin, ctx = self._enabled(monkeypatch, per_deck=rows)
+        deferring = types.SimpleNamespace(
+            id=2, did=2, odid=0, note_type=lambda: {"id": 42}
+        )
+
+        assert plugin._delays_for(self._card(42)) == (True, 5000, 4000)
+        # A row that defers to the global delays reads the note type's.
+        assert plugin._delays_for(deferring) == (True, 7000, 3000)
+        plugin.on_disable(ctx)
+
+    def test_a_semi_auto_note_type_does_not_flip_its_question(
+        self, gui_hooks, monkeypatch
+    ):
+        schedule: list = []
+        _fake_mw(monkeypatch, schedule, [])
+        plugin, ctx = self._enabled(monkeypatch)
+        _fake_mw(monkeypatch, schedule, [])
+        plugin._on_toggle(True)
+
+        gui_hooks.reviewer_did_show_question.fire(self._card(42))
+        assert schedule == []
+        gui_hooks.reviewer_did_show_question.fire(self._card(7))
+        assert schedule[-1][0] == 3000
+        plugin.on_disable(ctx)

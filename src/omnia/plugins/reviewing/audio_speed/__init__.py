@@ -26,6 +26,11 @@ import logging
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
+from omnia.core.components.config.note_types import (
+    OVERRIDES_KEY,
+    NoteTypeOverrides,
+    NoteTypeSettings,
+)
 from omnia.core.language.i18n import Text, shortcut_label, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -131,7 +136,13 @@ class AudioSpeedPlugin(FeaturePlugin):
     def __init__(self) -> None:
         super().__init__()
         self._ctx: Optional[PluginContext] = None
+        # The speeds of the note type on screen: the feature's own (key "") unless that note
+        # type has rates of its own (ADR-090), each kept for the session once heard.
         self._speeds: Optional[SideSpeeds] = None
+        self._by_type: dict[str, SideSpeeds] = {}
+        self._key = ""
+        self._per_type: Optional[NoteTypeSettings[AudioSpeedSettings]] = None
+        self._bounds: Optional[SpeedBounds] = None
         self._actions: list[Any] = []
         self._show_tooltip = True
         self._remember = True
@@ -165,6 +176,9 @@ class AudioSpeedPlugin(FeaturePlugin):
         # the panel down with it, leaving no way to correct the mistake in the UI.
         low, high = sorted((float(settings.min_rate), float(settings.max_rate)))
         bounds = SpeedBounds(minimum=low, maximum=high, step=float(settings.step))
+        self._bounds = bounds
+        self._per_type = NoteTypeSettings.of(ctx, AudioSpeedSettings)
+        self._key = ""
 
         # Upgrading from the single-rate version: the stored section has `rate` and no
         # `answer_rate`, and defaulting the answer side to 1.0 would silently halve the speed
@@ -178,6 +192,7 @@ class AudioSpeedPlugin(FeaturePlugin):
             SpeedController(question_start, bounds),
             SpeedController(answer_start, bounds),
         )
+        self._by_type = {"": self._speeds}
         if inherited and self._remember:
             # Write the adopted value out NOW rather than waiting for a shortcut. Until the key
             # exists, the generic settings form shows the field's 1.0 default, and saving that
@@ -249,6 +264,9 @@ class AudioSpeedPlugin(FeaturePlugin):
         # Leave mpv the way Anki expects it; a disabled speed plugin must not keep 1.7×.
         anki_compat.set_mpv_speed(1.0)
         self._speeds = None
+        self._by_type = {}
+        self._key = ""
+        self._per_type = None
         self._side = QUESTION
         self._ctx = None
 
@@ -346,32 +364,63 @@ class AudioSpeedPlugin(FeaturePlugin):
             logger.debug("audio_speed: no reviewer webview to push %s× into", rate)
 
     def _persist(self) -> None:
-        """Write both rates back so the next session starts here; a shallow two-key merge."""
+        """Write both rates back so the next session starts here; a shallow two-key merge.
+
+        Into the note type's own entry while its rates are its own (ADR-090), merged onto the
+        stored map; else into the feature's section.
+        """
         if not self._remember or self._ctx is None or self._speeds is None:
             return
         config = getattr(self._ctx, "config", None)
         if config is None:
             return
         rates = self._speeds.rates() if self._speeds else {}
+        values = {"rate": rates[QUESTION], "answer_rate": rates[ANSWER]}
         try:
-            config.update_section(
-                self.id,
-                {"rate": rates[QUESTION], "answer_rate": rates[ANSWER]},
-            )
+            if self._key:
+                overrides = NoteTypeOverrides.of_section(config.raw_section(self.id))
+                name = next(
+                    (
+                        e.name
+                        for e in overrides.entries()
+                        if e.note_type_id == self._key
+                    ),
+                    "",
+                )
+                known = NoteTypeSettings.overridable_keys(AudioSpeedSettings)
+                stored = overrides.with_entry(self._key, name, values, known=known)
+                config.update_section(self.id, {OVERRIDES_KEY: stored})
+            else:
+                config.update_section(self.id, values)
         except (
             Exception
         ):  # a failed save must never break the shortcut that triggered it
             logger.exception("audio_speed: could not persist rate")
 
-    def _question_js(self, _card: Any) -> str:
+    def _question_js(self, card: Any) -> str:
         """Dynamic-JS provider for the question side."""
-        return self._enter_side(QUESTION)
+        return self._enter_side(QUESTION, card)
 
-    def _answer_js(self, _card: Any) -> str:
+    def _answer_js(self, card: Any) -> str:
         """Dynamic-JS provider for the answer side."""
-        return self._enter_side(ANSWER)
+        return self._enter_side(ANSWER, card)
 
-    def _enter_side(self, side: str) -> str:
+    def _speeds_for(self, card: Any, current: SideSpeeds) -> SideSpeeds:
+        """The speeds of ``card``'s note type, made from its own rates the first time."""
+        per_type, bounds = self._per_type, self._bounds
+        if per_type is None or bounds is None:
+            return current
+        note_type = per_type.note_type_of(card)
+        self._key = str(note_type) if per_type.own(note_type) else ""
+        if self._key not in self._by_type:
+            settings = per_type.for_note_type(note_type)
+            self._by_type[self._key] = SideSpeeds(
+                SpeedController(float(settings.rate), bounds),
+                SpeedController(float(settings.answer_rate), bounds),
+            )
+        return self._by_type[self._key]
+
+    def _enter_side(self, side: str, card: Any = None) -> str:
         """Adopt ``side``'s rate for this render and return the snippet that carries it.
 
         This is where the two rates actually become two speeds: the flip re-renders, this runs,
@@ -384,6 +433,7 @@ class AudioSpeedPlugin(FeaturePlugin):
         """
         if self._speeds is None:
             return ""
+        self._speeds = self._speeds_for(card, self._speeds)
         self._side = side
         rate = self._speeds.rate_for(side)
         anki_compat.set_mpv_speed(rate)

@@ -109,6 +109,7 @@ def _settings_window(config_dir: Path, tools_dir: Path) -> SettingsDialog:
             for category in window._embedded_pages()
         ),
         *window._omnia_pages(),
+        *window._pane_pages.category_features(),
         *window._pane_pages.framed(),
     ]
     window._frames = EmbeddedFrames(

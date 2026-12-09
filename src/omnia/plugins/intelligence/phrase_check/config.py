@@ -139,7 +139,10 @@ class PhraseCheckSettings(PersistedModel):
         ),
     )
     # A deck and a note type are picked from the collection, or named anew: both are created
-    # on the first save. Stored by name, as before (ADR-042).
+    # on the first save. Stored by name, as before (ADR-042). Not on this feature's pane any
+    # more: each clipper sets its own on the Clippers page (word_lookup's ``features``), and
+    # these two are where a clipper saves while its own are empty -- which is how the values
+    # saved here before became both clippers' first ones.
     save_deck: str = Field(
         default=DEFAULT_DECK,
         title=Text("Save to deck", "Lưu vào deck"),

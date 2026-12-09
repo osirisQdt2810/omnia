@@ -3,6 +3,7 @@ category's settings (its tabs, or the page it holds in a frame)."""
 
 from __future__ import annotations
 
+import dataclasses
 import re
 
 from omnia.core.language import i18n
@@ -422,3 +423,82 @@ class TestTheSamplesCategorysPanes:
         for item in re.findall(r"<button.*?</button>", html, re.S):
             assert "<button" not in item[len("<button") :]
         assert ">Mẫu</h1>" in html and ">Tính năng của note type</h1>" in html
+
+
+class TestTheAiFeaturesPane:
+    """The AI Features pane: a tab per page with no switch (Clippers), its page in a frame."""
+
+    def _html(self, shown: str = "") -> str:
+        from omnia.gui.shell.settings.categories import category_order
+
+        groups = [("AI", [feature("smart_notes", group="AI")])]
+        return Panes(category_models(groups, order=category_order())).html(shown=shown)
+
+    def test_it_is_a_framed_pane_with_a_clippers_tab(self):
+        pane = _pane(self._html(), "ai:features")
+
+        assert 'data-kind="embedded"' in pane
+        assert re.search(r'class="omnia-tab"[^>]*data-tab="clippers"', pane)
+        assert ">Clippers</button>" in pane
+        assert '<iframe class="omnia-embed-frame" data-embed="ai:features"' in pane
+        # Its Guide is the Clippers guide; it has no switch of its own.
+        assert 'class="omnia-guide" data-id="ai:features"' in pane
+        assert "omnia-switch" not in pane
+
+    def test_it_reads_in_vietnamese(self):
+        i18n.set_language("vi")
+
+        pane = _pane(self._html(), "ai:features")
+
+        assert "Tính năng AI" in pane and ">Clipper</button>" in pane
+
+
+class TestTheNoteTypesButton:
+    """The header's Note types button (ADR-090): only for a feature that offers it."""
+
+    @staticmethod
+    def _head(model) -> str:
+        pane = _pane(_panes(model), model.id)
+        return pane[: pane.index("</header>")]
+
+    def test_a_feature_without_note_type_settings_has_none(self):
+        assert "omnia-nt-button" not in self._head(feature("a", configurable=True))
+
+    def test_a_count_draws_the_button_and_its_badge(self):
+        model = dataclasses.replace(
+            feature("a", configurable=True, has_guide=True), note_type_count=2
+        )
+        head = self._head(model)
+
+        assert 'class="omnia-nt-button" data-id="a" data-own="false"' in head
+        assert '<span class="omnia-nt-badge">2</span>' in head
+        # After Guide, before the master switch.
+        assert head.index("omnia-guide") < head.index("omnia-nt-button")
+        assert head.index("omnia-nt-button") < head.index("omnia-master")
+
+    def test_the_badge_is_hidden_at_zero(self):
+        model = dataclasses.replace(feature("a", configurable=True), note_type_count=0)
+        assert '<span class="omnia-nt-badge" hidden>0</span>' in self._head(model)
+
+    def test_an_own_page_draws_the_button_without_a_badge(self):
+        model = dataclasses.replace(
+            feature("a", embedded=True), own_note_type_page=True
+        )
+        head = self._head(model)
+
+        assert 'data-own="true"' in head and "omnia-nt-badge" not in head
+
+    def test_the_body_holds_a_hidden_banner_and_form_for_note_type_mode(self):
+        model = dataclasses.replace(feature("a", configurable=True), note_type_count=1)
+        pane = _pane(_panes(model), "a")
+
+        assert (
+            '<div class="omnia-nt-banner" data-nt-banner="a" role="region" hidden>'
+            in pane
+        )
+        assert 'data-nt-fields="a" hidden></div>' in pane
+
+    def test_a_feature_without_note_type_settings_has_no_banner(self):
+        assert "omnia-nt-banner" not in _pane(
+            _panes(feature("a", configurable=True)), "a"
+        )

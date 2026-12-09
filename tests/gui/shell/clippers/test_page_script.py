@@ -1,32 +1,51 @@
 """The Clippers page's script, run in node on the shared fake DOM.
 
-It draws a card per clipper from the payload, says what each can use, sends the port typed and
-the toggles, and turns the install status Python pushes into the buttons' words.
+It draws a panel per clipper from the payload, each with its four switches and what each needs
+under it, sends the port typed, the switches and the save boxes, draws the page again from what
+Python answers, and turns the install status Python pushes into the buttons' words.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 
+from omnia.core.language import i18n
 from omnia.gui.shell.clippers import document
 from omnia.gui.shell.kit.assets import read_asset, with_i18n, with_sender
+
+_ON = {"lookup": True, "add_note": True, "regenerate": True, "fix_phrase": True}
+
+
+def _clipper(key: str, name: str, kind: str, **switches: bool) -> dict:
+    return {
+        "key": key,
+        "name": name,
+        "kind": kind,
+        "about": "About it.",
+        "autogen_label": "Auto-generate cards.",
+        "autogen": False,
+        "count": 2,
+        "lookup": "Searches the whole collection · up to 5 notes, 8 fields each",
+        "switches": {**_ON, **switches},
+        "save": {"deck": "Omnia::Phrase Check", "note_type": "Omnia Phrase Check"},
+    }
+
 
 _PAYLOAD = {
     "service": {"port": 8766, "state": "running"},
     "clippers": [
-        {
-            "key": "web_clipper",
-            "name": "Omnia Web Clipper",
-            "kind": "web",
-            "about": "A Chrome extension, for any web page.",
-            "autogen_label": "Auto-generate cards.",
-            "autogen": False,
-            "count": 2,
-            "lookup": "Searches the whole collection · up to 5 notes, 8 fields each",
-        }
+        _clipper("web_clipper", "Omnia Web Clipper", "web"),
+        _clipper("desktop_clipper", "Omnia Desktop Clipper", "desktop"),
     ],
-    "features": {"smart_notes": False, "phrase_check": True, "regenerate": True},
+    "running": {
+        "smart_notes": False,
+        "phrase_check": True,
+        "smart_notes_regenerate": True,
+    },
     "discard": True,
+    "decks": ["Default", "Omnia::Phrase Check"],
+    "note_types": ["Basic", "Omnia Phrase Check"],
 }
 
 _SHELL = """
@@ -38,6 +57,13 @@ const portMsg = make(document.body, "span", {id: "cl-port-msg"});
 const state = make(document.body, "span", {id: "cl-service-state"});
 const list = make(document.body, "div", {id: "cl-clippers"});
 const discard = make(document.body, "input", {id: "cl-discard"});
+const decks = make(document.body, "datalist", {id: "cl-decks"});
+make(document.body, "datalist", {id: "cl-note-types"});
+function panelOf(key) { return list.querySelector('section[data-key="' + key + '"]'); }
+function rowOf(key, name) {
+  return panelOf(key).querySelector('li[data-feature="' + name + '"]');
+}
+function switchOf(key, name) { return rowOf(key, name).querySelector("input"); }
 """
 
 
@@ -48,33 +74,163 @@ def _script(payload: dict = _PAYLOAD) -> str:
     )
 
 
+def _answering(payload: dict, *, saved: bool = True) -> str:
+    """Python answers every op with ``payload`` as stored."""
+    answer = json.dumps({"saved": saved, "payload": payload})
+    return f"pycmd = function (msg, cb) {{ calls.push(msg); if (cb) cb({answer}); }};"
+
+
 def _ops(calls: list[str]) -> list[dict]:
     return [json.loads(call.removeprefix("omnia:")) for call in calls]
 
 
 class TestItDraws:
-    def test_the_service_and_a_card_per_clipper(self, run_in_page):
-        text, tone, port, cards = run_in_page(
+    def test_the_service_and_two_panels(self, run_in_page):
+        text, tone, port, keys = run_in_page(
             _SHELL,
             _script(),
             "out.push(state.textContent, state.getAttribute('data-tone'), portBox.value,"
-            " list.querySelectorAll('section').length);",
+            " list.querySelectorAll('section').map(function (s) {"
+            " return s.getAttribute('data-key'); }));",
         )
 
-        assert (text, tone, port, cards) == ("Running on port 8766", "ok", "8766", 1)
+        assert (text, tone, port) == ("Running on port 8766", "ok", "8766")
+        assert keys == ["web_clipper", "desktop_clipper"]
 
-    def test_a_feature_that_is_off_links_to_its_pane(self, run_in_page):
-        (words,) = run_in_page(_SHELL, _script(), "out.push(list.textContent);")
+    def test_each_panel_has_the_same_four_switches_in_order(self, run_in_page):
+        (rows,) = run_in_page(
+            _SHELL,
+            _script(),
+            "out.push(list.querySelectorAll('section').map(function (s) {"
+            " return s.querySelectorAll('li').map(function (li) {"
+            " return li.getAttribute('data-feature'); }); }));",
+        )
 
-        assert "Smart Notes is off" in words and "Open Smart Notes" in words
-        assert "Needs Smart Notes" in words
-        # Phrase Check is on: ready, and no link to it.
-        assert "Open Phrase Check" not in words
+        assert rows == [["lookup", "add_note", "regenerate", "fix_phrase"]] * 2
+
+    def test_what_each_switch_needs_sits_under_it_while_on(self, run_in_page):
+        lookup, notes, fix, decks = run_in_page(
+            _SHELL,
+            _script(),
+            "out.push(rowOf('web_clipper', 'lookup').textContent,"
+            " rowOf('web_clipper', 'add_note').textContent,"
+            " rowOf('web_clipper', 'fix_phrase').querySelectorAll('input')"
+            ".map(function (i) { return i.value; }),"
+            " decks.querySelectorAll('option').length);",
+        )
+
+        assert (
+            "Lookup settings…" in lookup and "Searches the whole collection" in lookup
+        )
+        # Smart Notes is off: said, with the way to it, and the toggle still under it.
+        assert "Smart Notes is off" in notes and "Open Smart Notes" in notes
+        assert "Auto-generate cards." in notes
+        # The switch, then the two boxes.
+        assert fix[1:] == ["Omnia::Phrase Check", "Omnia Phrase Check"]
+        assert decks == 2
+
+    def test_a_switch_that_is_off_hides_what_it_needs(self, run_in_page):
+        payload = copy.deepcopy(_PAYLOAD)
+        payload["clippers"][1]["switches"]["fix_phrase"] = False
+
+        fix, checked = run_in_page(
+            _SHELL,
+            _script(payload),
+            "out.push(rowOf('desktop_clipper', 'fix_phrase').textContent,"
+            " switchOf('desktop_clipper', 'fix_phrase').checked);",
+        )
+
+        assert "Deck" not in fix and checked is False
+
+    def test_phrase_check_off_links_to_its_pane(self, run_in_page):
+        payload = copy.deepcopy(_PAYLOAD)
+        payload["running"]["phrase_check"] = False
+
+        (fix,) = run_in_page(
+            _SHELL,
+            _script(payload),
+            "out.push(rowOf('web_clipper', 'fix_phrase').textContent);",
+        )
+
+        assert "Phrase Check is off" in fix and "Open Phrase Check" in fix
+
+    def test_in_vietnamese(self, run_in_page):
+        i18n.set_language("vi")
+
+        names, lookup = run_in_page(
+            _SHELL,
+            _script(),
+            "out.push(list.querySelectorAll('.cl-feature-name')"
+            ".map(function (n) { return n.textContent; }),"
+            " rowOf('web_clipper', 'lookup').textContent);",
+        )
+
+        assert names[:4] == [
+            "🔍 Tra từ",
+            "(+) Note mới với Smart Notes",
+            "↻ Tạo lại từ khung tra cứu",
+            "🪄 Sửa một câu",
+        ]
+        assert names[4:] == names[:4]
+        assert "Thiết lập tra cứu…" in lookup
 
     def test_it_asks_for_the_install_status_once(self, run_in_page):
         (calls,) = run_in_page(_SHELL, _script(), "out.push(calls);")
 
         assert [op["op"] for op in _ops(calls)] == ["refresh_install_status"]
+
+
+class TestRegenerateNeedsBoth:
+    """Regenerate can only be on with Look words up AND New notes on."""
+
+    def test_it_is_on_and_free_with_both_on(self, run_in_page):
+        disabled, title = run_in_page(
+            _SHELL,
+            _script(),
+            "out.push(switchOf('web_clipper', 'regenerate').disabled,"
+            " rowOf('web_clipper', 'regenerate').querySelector('.cl-feature-head')"
+            ".getAttribute('title'));",
+        )
+
+        assert disabled is False and title is None
+
+    def test_it_is_disabled_with_a_reason_when_one_is_off(self, run_in_page):
+        payload = copy.deepcopy(_PAYLOAD)
+        payload["clippers"][0]["switches"].update(add_note=False, regenerate=False)
+
+        disabled, title, desktop = run_in_page(
+            _SHELL,
+            _script(payload),
+            "out.push(switchOf('web_clipper', 'regenerate').disabled,"
+            " rowOf('web_clipper', 'regenerate').querySelector('.cl-feature-head')"
+            ".getAttribute('title'),"
+            " switchOf('desktop_clipper', 'regenerate').disabled);",
+        )
+
+        assert disabled is True
+        assert "Look words up and New notes with Smart Notes" in title
+        assert desktop is False  # the other clipper's is its own
+
+    def test_turning_one_off_redraws_it_off_from_the_answer(self, run_in_page):
+        stored = copy.deepcopy(_PAYLOAD)
+        stored["clippers"][0]["switches"].update(lookup=False, regenerate=False)
+
+        calls, checked, disabled = run_in_page(
+            _SHELL,
+            _script(),
+            _answering(stored),
+            "const box = switchOf('web_clipper', 'lookup');"
+            'box.checked = false; fire(box, "change");',
+            "out.push(calls, switchOf('web_clipper', 'regenerate').checked,"
+            " switchOf('web_clipper', 'regenerate').disabled);",
+        )
+
+        assert _ops(calls)[-1] == {
+            "plugin": "clippers",
+            "op": "set_switch",
+            "data": {"key": "web_clipper", "name": "lookup", "on": False},
+        }
+        assert (checked, disabled) == (False, True)
 
 
 class TestItSends:
@@ -92,17 +248,50 @@ class TestItSends:
             "data": {"port": "9100"},
         }
 
-    def test_a_clippers_toggle(self, run_in_page):
+    def test_a_switch_not_saved_is_put_back(self, run_in_page):
+        checked, disabled = run_in_page(
+            _SHELL,
+            _script(),
+            "const box = switchOf('desktop_clipper', 'fix_phrase');"
+            'box.checked = false; fire(box, "change");',
+            "out.push(box.checked, box.disabled);",
+        )
+
+        assert (checked, disabled) == (True, False)
+
+    def test_a_clippers_autogen_toggle(self, run_in_page):
         (calls,) = run_in_page(
             _SHELL,
             _script(),
-            "const box = list.querySelector('input');"
+            "const box = panelOf('web_clipper').querySelector('input.cl-autogen');"
             'box.checked = true; fire(box, "change");',
             "out.push(calls);",
         )
 
         assert _ops(calls)[-1]["op"] == "set_autogen"
         assert _ops(calls)[-1]["data"] == {"key": "web_clipper", "on": True}
+
+    def test_the_deck_a_clipper_saves_to(self, run_in_page):
+        stored = copy.deepcopy(_PAYLOAD)
+        stored["clippers"][1]["save"]["deck"] = "Reading::Fixes"
+
+        calls, shown = run_in_page(
+            _SHELL,
+            _script(),
+            _answering(stored),
+            "const box = rowOf('desktop_clipper', 'fix_phrase')"
+            ".querySelector('input[data-save=\"deck\"]');"
+            'box.value = "Reading::Fixes"; fire(box, "change");',
+            "out.push(calls, rowOf('desktop_clipper', 'fix_phrase')"
+            ".querySelector('input[data-save=\"deck\"]').value);",
+        )
+
+        assert _ops(calls)[-1]["data"] == {
+            "key": "desktop_clipper",
+            "field": "deck",
+            "value": "Reading::Fixes",
+        }
+        assert shown == "Reading::Fixes"
 
 
 class TestTheInstallButtons:

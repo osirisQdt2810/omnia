@@ -93,6 +93,8 @@ You study a [speaking card](terms.md#speaking-card):
 ## Where
 
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings.
+- **Note types** beside **Guide**: [a note type's own](../glossary/README.md#note-type-settings) grading;
+  its answer fields stay under **Fields per note type**.
 - *Tools → Omnia* → ⚙ **AI settings** → **Speech**: [Omnia's default](../glossary/README.md#omnias-default) speech model; **🔑 Keys**: your [endpoints](../glossary/README.md#endpoint) and their models.
 - In the reviewer: `Ctrl+Shift+R`, or the 🎤 after **Edit**.
 - [Voice Answer terms](terms.md): the words only it uses; the ones it shares are in the

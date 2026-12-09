@@ -7,13 +7,14 @@ plugins and the manager's state by the dialog, so the page builder itself stays 
 A category's settings (``SettingsPane``) are a pane of their own, opened from a small button on
 the category's heading rather than an item among its features (the sidebar lists features and
 samples only): the settings sections of Grading, one tab each (ADR-041), and the AI settings, a
-page of their own drawn in the pane (ADR-030). Clippers is a category that is only such a page
-(``CLIPPERS``): its one entry is the page itself, on the same level as the AI settings. The
-Samples category lists ONE item, **Samples** (``SAMPLES_PANE``), whose pane lists every
-sample; each sample (ADR-040) has a pane of its own
-(``SampleModel``): its status and install buttons, its note type features and its guide. A
-**Features** button on the category's heading opens ``SAMPLE_FEATURES_PANE``: every sample
-feature, one tab each (``SectionTab``).
+page of their own drawn in the pane (ADR-030). The Samples category lists ONE item, **Samples**
+(``SAMPLES_PANE``), whose pane lists every sample; each sample (ADR-040) has a pane of its own
+(``SampleModel``): its status and install buttons, its note type features and its guide.
+
+Two categories carry a **Features** button on their heading. The Samples one opens
+``SAMPLE_FEATURES_PANE``: every sample feature, one tab each (``SectionTab``). The AI one opens
+``AI_FEATURES_PANE``: what Omnia's AI offers that has no switch, one page each
+(``FeaturePage``): the Clippers page (``CLIPPERS``).
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Optional
 
 from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.shell.settings.categories import (
@@ -63,6 +65,11 @@ class FeatureModel:
     #: How it is set up now, in one line ("" shows the description instead).
     status_line: str = ""
     style: FeatureStyle = field(default_factory=lambda: feature_style("", ""))
+    #: How many note types have settings of their own (its header's Note types badge), or
+    #: None when it offers none per note type (no button; ADR-090).
+    note_type_count: Optional[int] = None
+    #: Whether it keeps them on a page of its own (Memory Stages): the button opens that page.
+    own_note_type_page: bool = False
 
     @property
     def failed(self) -> bool:
@@ -83,8 +90,8 @@ class PaneLook:
         hue: A name from the hue table in ``gui/shell/kit/web/tokens.css``.
         guide: The guide its header's Guide button reads (``docs/guidance/<guide>``), or ""
             for none.
-        title: Its own name (a ``Text`` pair), for a category's page that is named for what
-            it holds (Clippers) rather than "<category> settings"; "" for the latter.
+        title: Its own name (a ``Text`` pair), for a page named for what it holds (a
+            ``FeaturePage``: Clippers); "" for a pane named otherwise.
         terms: Other names search finds it by (``Text`` pairs): what it holds that a reader
             may look for by name (Word Lookup, the port).
     """
@@ -122,39 +129,8 @@ SECTIONS = PaneLook(
     hue="slate",
 )
 
-#: The category the clippers' page is: no feature, only its page (Clippers).
-CLIPPERS_CATEGORY = "Clippers"
-
-#: The clippers (the Web and Desktop Clippers): installing each, the connection service they
-#: reach Anki through (Word Lookup), what each looks up, and which features each can use. Not
-#: a feature (no switch): a page of its own, on the same level as the AI settings, so it is
-#: found without knowing which feature's options once held it.
-CLIPPERS = PaneLook(
-    title=Text("Clippers", "Clipper"),
-    blurb=Text(
-        "Install the clippers, check their connection to Anki, and choose what each one "
-        "looks up.",
-        "Cài các clipper, kiểm tra kết nối của chúng với Anki, và chọn mỗi clipper tra cứu "
-        "những gì.",
-    ),
-    # The category's scissors: a clipper cuts a word out of a page.
-    icon=category_style(CLIPPERS_CATEGORY).icon,
-    hue="sky",
-    guide="clippers",
-    terms=(
-        Text("Word Lookup", "Word Lookup"),
-        Text("Connection service", "Dịch vụ kết nối"),
-        Text("Service port", "Cổng dịch vụ"),
-        Text("Omnia Web Clipper", "Omnia Web Clipper"),
-        Text("Omnia Desktop Clipper", "Omnia Desktop Clipper"),
-    ),
-)
-
 #: The categories whose settings are a page of their own rather than settings sections.
-EMBEDDED_SETTINGS: dict[str, PaneLook] = {
-    "AI": AI_SETTINGS,
-    CLIPPERS_CATEGORY: CLIPPERS,
-}
+EMBEDDED_SETTINGS: dict[str, PaneLook] = {"AI": AI_SETTINGS}
 
 #: What a settings pane's id starts with. A plugin id is snake_case and never holds a colon,
 #: so a settings pane can never be taken for a feature's.
@@ -206,9 +182,7 @@ class SettingsPane:
         return SETTINGS_PANE_PREFIX + self.category
 
     def title(self, category_title: str) -> str:
-        """Its title, in the current language: "Grading settings", or its look's own name."""
-        if self.look.title:
-            return tr(self.look.title)
+        """Its title, in the current language: "Grading settings"."""
         return t("{category} settings", "Cài đặt: {category}", category=category_title)
 
 
@@ -388,7 +362,10 @@ def pane_guide(pane_id: str) -> tuple[str, str] | None:
     The panes of the whole add-on, the Samples list and the AI settings: each names its guide
     in its look, as a feature names it in its plugin.
     """
-    panes = {pane.id: (pane.label, pane.look) for pane in (*OMNIA_PANES, SAMPLES_PANE)}
+    panes = {
+        pane.id: (pane.label, pane.look)
+        for pane in (*OMNIA_PANES, SAMPLES_PANE, AI_FEATURES_PANE)
+    }
     for category, look in EMBEDDED_SETTINGS.items():
         pane = SettingsPane(category, look, embedded=True)
         panes[pane.id] = (
@@ -401,8 +378,89 @@ def pane_guide(pane_id: str) -> tuple[str, str] | None:
     return tr(found[0]), found[1].guide
 
 
-#: The Features button's words, on the Samples category's heading.
+#: The Features button's words, on the heading of the Samples and the AI categories.
 FEATURES_BUTTON = Text("Features", "Tính năng")
+
+
+@dataclass(frozen=True)
+class FeaturePage:
+    """A part of a category that has no switch, drawn as a page on a tab of its Features pane.
+
+    Attributes:
+        id: Its tab's id (``data-tab``), which search points at.
+        look: Its name (its look's title), one line, icon, hue, guide and the other names search
+            finds it by.
+    """
+
+    id: str
+    look: PaneLook
+
+    @property
+    def tab(self) -> SectionTab:
+        """Its tab, drawn as a sample feature's is: its icon in its hue, then its name."""
+        return SectionTab(
+            id=self.id,
+            name=self.look.title,
+            description=self.look.blurb,
+            style=FeatureStyle(icon=self.look.icon, hue=self.look.hue),
+        )
+
+
+#: The clippers (the Web and Desktop Clippers): installing each, the connection service they
+#: reach Anki through (Word Lookup), and which of their buttons each shows. Not a plugin (no
+#: switch): a page of the AI category's Features, since what the clippers do is look words up
+#: and write notes with Omnia's AI.
+CLIPPERS = FeaturePage(
+    id="clippers",
+    look=PaneLook(
+        title=Text("Clippers", "Clipper"),
+        blurb=Text(
+            "Install the clippers, check their connection to Anki, and choose which buttons "
+            "each one shows.",
+            "Cài các clipper, kiểm tra kết nối của chúng với Anki, và chọn mỗi clipper hiện "
+            "những nút nào.",
+        ),
+        # Scissors: a clipper cuts a word out of a page.
+        icon=(
+            "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z "
+            "M20 4 8.1 15.9 M14.5 14.5 20 20 M8.1 8.1 12 12"
+        ),
+        hue="sky",
+        guide="clippers",
+        terms=(
+            Text("Word Lookup", "Word Lookup"),
+            Text("Connection service", "Dịch vụ kết nối"),
+            Text("Service port", "Cổng dịch vụ"),
+            Text("Omnia Web Clipper", "Omnia Web Clipper"),
+            Text("Omnia Desktop Clipper", "Omnia Desktop Clipper"),
+            Text("Fix a phrase", "Sửa một câu"),
+        ),
+    ),
+)
+
+#: The AI category's Features: what Omnia's AI offers that is not switched on or off, one page
+#: each (the Clippers). Opened by the Features button on the AI heading, as the Samples one
+#: opens the sample features.
+AI_FEATURES_PANE = OmniaPane(
+    id="ai:features",
+    label=Text("AI features", "Tính năng AI"),
+    look=PaneLook(
+        blurb=Text(
+            "Parts of Omnia's AI that have no switch of their own, each on its tab.",
+            "Các phần AI của Omnia không có công tắc riêng, mỗi phần một tab.",
+        ),
+        icon=SAMPLE_FEATURES_PANE.look.icon,
+        hue="grey",
+        # ponytail: one guide for the pane -- a second page on it wants a Guide per tab.
+        guide=CLIPPERS.look.guide,
+    ),
+)
+
+#: Each category whose Features pane holds pages, by group name: the pane and its pages, in
+#: tab order.
+FEATURE_PAGES: dict[str, tuple[OmniaPane, tuple[FeaturePage, ...]]] = {
+    "AI": (AI_FEATURES_PANE, (CLIPPERS,)),
+}
 
 
 @dataclass(frozen=True)
@@ -417,6 +475,9 @@ class CategoryModel:
         settings: Its settings pane, opened from its heading, if it has one.
         sample_features: The sample features, one tab each of the Features pane (the Samples
             category's; its heading offers the pane only when there is one).
+        pages: Its parts with no switch (the AI category's Clippers), one tab each of its
+            Features pane (``pages_pane``).
+        pages_pane: The Features pane those pages are drawn in.
     """
 
     name: str
@@ -425,6 +486,8 @@ class CategoryModel:
     samples: tuple[SampleModel, ...] = ()
     settings: SettingsPane | None = None
     sample_features: tuple[SectionTab, ...] = ()
+    pages: tuple[FeaturePage, ...] = ()
+    pages_pane: OmniaPane | None = None
 
     @property
     def title(self) -> str:
@@ -437,13 +500,11 @@ class CategoryModel:
         return tuple(sample for sample in self.samples if not sample.hidden)
 
     @property
-    def page_only(self) -> bool:
-        """Whether its page is all it holds (Clippers): one entry, not a heading over items.
-
-        Its settings button is then the entry itself, wearing the page's icon and name, rather
-        than a gear at the heading of the features it would otherwise sit above.
-        """
-        return self.settings is not None and not self.features and not self.samples
+    def features_pane(self) -> OmniaPane | None:
+        """The pane its heading's Features button opens: its sample features, or its pages."""
+        if self.listed_samples and self.sample_features:
+            return SAMPLE_FEATURES_PANE
+        return self.pages_pane if self.pages else None
 
 
 def status_text(*, enabled: bool, active: bool) -> str:
@@ -482,7 +543,9 @@ def category_models(
     features = dict(groups)
     names = list(features)
     for name in order:
-        if name not in features and (listed.get(name) or _settings_of(name, tabs)):
+        if name not in features and (
+            listed.get(name) or _settings_of(name, tabs) or name in FEATURE_PAGES
+        ):
             names.insert(_place(name, names, order), name)
     return [
         CategoryModel(
@@ -492,6 +555,8 @@ def category_models(
             samples=listed.get(name, ()),
             settings=_settings_of(name, tabs),
             sample_features=tuple(sample_features) if listed.get(name) else (),
+            pages=FEATURE_PAGES[name][1] if name in FEATURE_PAGES else (),
+            pages_pane=FEATURE_PAGES[name][0] if name in FEATURE_PAGES else None,
         )
         for name in names
     ]

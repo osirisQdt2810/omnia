@@ -25,6 +25,8 @@ ICONS = {
     "home": "M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
     "chevron": "M9 6l6 6-6 6",
     "guide": ("M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13 M8 7h7"),
+    # Stacked layers: one feature's settings, a layer per note type (ADR-090).
+    "note_types": "M12 3 2 8l10 5 10-5z M2 13l10 5 10-5 M2 17.5l10 5 10-5",
     "alert": (
         "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z "
         "M12 9v4 M12 17h.01"

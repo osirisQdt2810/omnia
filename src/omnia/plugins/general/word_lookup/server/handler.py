@@ -30,6 +30,9 @@ _LOOKUP_PATH = "/lookup"
 
 _MEDIA_PATH = "/media"
 
+#: Which of its buttons a clipper shows (``?client=``). A read, open like ``/lookup``.
+_FEATURES_PATH = "/features"
+
 _GENERATE_PATH = "/generate"
 
 #: Corrects a phrase. A POST because the phrase is a paragraph, not a query parameter, and
@@ -153,6 +156,9 @@ class LookupRequestHandler(BaseHTTPRequestHandler):
         if route == _MEDIA_PATH:
             self._serve_media(parse_qs(parsed.query))
             return
+        if route == _FEATURES_PATH:
+            self._serve_features(parse_qs(parsed.query))
+            return
         if route != _LOOKUP_PATH:
             self._respond(404, {"error": "unknown endpoint"})
             return
@@ -262,7 +268,11 @@ class LookupRequestHandler(BaseHTTPRequestHandler):
             self._respond(400, {"error": "there is nothing to save"})
             return
         try:
-            result = self.service.save_phrase(text, str(body.get("mode") or ""))
+            # Which clipper saves decides where the note goes; an older one names none and
+            # saves where Phrase Check says, as before.
+            result = self.service.save_phrase(
+                text, str(body.get("mode") or ""), str(body.get("client") or "").strip()
+            )
         except PhraseCheckUnavailableError as exc:
             self._respond(503, {"error": str(exc)})
         except CheckFailedError as exc:
@@ -369,6 +379,22 @@ class LookupRequestHandler(BaseHTTPRequestHandler):
             parsed_id,
             list(fields) if fields is not None else None,
         )
+
+    def _serve_features(self, params: dict[str, list[str]]) -> None:
+        """Answer ``GET /features?client=…``: which buttons that clipper shows.
+
+        An unknown or missing client is answered with every button on, which is what a clipper
+        shows when it cannot ask at all (an older Omnia has no such route).
+        """
+        client = (params.get("client") or [""])[0].strip()
+        try:
+            payload = self.service.features(client)
+        except Exception:
+            # Same rule as /lookup: nothing may reach stderr, which Anki turns into a dialog.
+            logger.exception("word_lookup: features failed for %r", client)
+            self._respond(500, {"error": "features failed"})
+            return
+        self._respond(200, payload)
 
     def _serve_media(self, params: dict[str, list[str]]) -> None:
         """Answer ``GET /media?file=…`` with the raw bytes, or a JSON error."""
