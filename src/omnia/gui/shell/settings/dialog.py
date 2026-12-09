@@ -203,28 +203,8 @@ class SettingsDialog(WebDialog):
         return self._pane_pages.features()
 
     def _window_title(self) -> str:
-        """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
-        omnia = PaneOps.omnia_pane(self._pane) or PaneOps.samples_category_pane(
-            self._pane
-        )
-        if omnia is not None:
-            return t("Omnia — {name}", "Omnia — {name}", name=i18n.tr(omnia.label))
-        sample = self._samples.sample_of_pane(self._pane)
-        if sample is not None:
-            return t("Omnia — {name}", "Omnia — {name}", name=sample.title)
-        category = self._settings_category(self._pane)
-        if category is not None:
-            return t(
-                "Omnia — {name}",
-                "Omnia — {name}",
-                name=self._settings_pane(category).title(
-                    self._category_title(category)
-                ),
-            )
-        plugin = self._plugin(self._pane) if self._pane else None
-        if plugin is None:
-            return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
-        return t("Omnia — {name}", "Omnia — {name}", name=plugin.name or plugin.id)
+        """ "Omnia — Auto Flip" while a feature's pane is open (see :meth:`PaneOps.title`)."""
+        return self._panes.title()
 
     def _render(
         self,
