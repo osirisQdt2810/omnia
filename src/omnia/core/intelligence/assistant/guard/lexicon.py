@@ -30,6 +30,9 @@ _OMNIA_PHRASES = (
     "đồng bộ",
     "ai settings",
     "native runtime",
+    # Its name on screen since the clippers got their own page beside it.
+    "local model",
+    "model trên máy",
     "per feature",
     "clipper",
     "web clipper",

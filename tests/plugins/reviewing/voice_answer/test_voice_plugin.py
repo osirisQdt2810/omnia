@@ -133,7 +133,7 @@ class TestWhatItSays:
 
         for half in (str(tooltip), tooltip.vi):
             assert "speech runtime" not in half
-            assert "Native runtimes" not in half and "Runtime cục bộ" not in half
+            assert "Local models" not in half and "Model trên máy" not in half
         assert "AI → Settings → Speech (" in str(tooltip)
         assert "AI → Cài đặt → Giọng nói (" in tooltip.vi
         assert "Sentence embedding" in str(tooltip)
@@ -144,7 +144,7 @@ class TestWhatItSays:
         usage = VoiceAnswerPlugin.usage
 
         for half in (str(usage), usage.vi):
-            assert "Native runtimes" not in half and "Runtime cục bộ" not in half
+            assert "Local models" not in half and "Model trên máy" not in half
         assert "AI → Settings → Speech" in str(usage)
         assert "AI → Cài đặt → Giọng nói" in usage.vi
 

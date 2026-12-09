@@ -10,7 +10,7 @@ The canned server is an omnia-infer 0.8 that runs each model in a mode of its ow
 text models and two speech models supported, one of each installed, the text model loaded on
 the GPU now, and a third text model whose runtime is not prepared yet. Its job is the shot's
 ``server_job`` fake: ``idle`` (no job), ``fetching`` (a download part-way), ``done``, or
-``preparing`` (the second text model's runtime part-way, as Native runtimes → Models shows it);
+``preparing`` (the second text model's runtime part-way, as Local models → Models shows it);
 a model downloaded from the card starts a fetch, and a removal is done at once.
 """
 

@@ -4,7 +4,7 @@ An install asks the learner nothing and downloads no model (ADR-049, amended): t
 and the pinned package, then ``init`` (a home with no model), then the token Omnia generated
 handed over on stdin as an admin one. Serving and registering the endpoint are the runtime
 facade's: an install that fails before that leaves no endpoint behind. A model's runtime is
-prepared later on Native runtimes, and its weights fetched when the learner picks it on the
+prepared later on Local models, and its weights fetched when the learner picks it on the
 endpoint's card in 🔑 Keys — both by the running server itself (its ``/admin`` API).
 
 Every step reports an :class:`InstallProgress` and honours Cancel: the standalone-Python

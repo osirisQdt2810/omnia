@@ -69,13 +69,13 @@ class TestTheOpeningTab:
             "Sound",
             "Speech",
             "🔑 Keys",
-            "Native runtimes",
+            "Local models",
         ]
 
 
 class TestAnotherPagePicksASubtab:
     def test_smart_notes_can_put_a_subtab_on_screen(self):
-        # Its links to 🔑 Keys and Native runtimes, when this page is drawn in its pane.
+        # Its links to 🔑 Keys and Local models, when this page is drawn in its pane.
         js = _page_js(_page())
 
         assert "window.aiSettings = {showTab: showSubtab};" in js
@@ -137,7 +137,7 @@ class TestThePage:
         assert "console.warn(" in sender
 
     def test_the_credit_line_is_asked_once_and_only_by_a_pane_that_shows_it(self):
-        """It is a network round trip; opening the window on Keys or Native runtimes must not
+        """It is a network round trip; opening the window on Keys or Local models must not
         cost one, and switching between Text, Image and Sound must not repeat it."""
         js = _page_js(_page())
 

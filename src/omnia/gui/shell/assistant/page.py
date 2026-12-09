@@ -41,7 +41,7 @@ from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
 
 logger = get_logger("assistant")
 
-#: The AI settings' pane, opened on Native runtimes (where omnia-infer is installed or restarted).
+#: The AI settings' pane, opened on Local models (where omnia-infer is installed or restarted).
 _AI_SETTINGS = (
     "settings:AI",
     "window.aiSettings && window.aiSettings.showTab('runtimes');",

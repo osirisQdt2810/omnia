@@ -140,9 +140,9 @@ class ClozeAudioTool(Tool):
             return None
         return t(
             "WAV voices ({wav}) work as-is; MP3 voices ({mp3}) need the audio runtime — "
-            "install it in Tools → Omnia → AI → Settings → Native runtimes",
+            "install it in Tools → Omnia → AI → Settings → Local models",
             "Giọng WAV ({wav}) dùng được ngay; giọng MP3 ({mp3}) cần runtime âm thanh — cài "
-            "nó ở Tools → Omnia → AI → Cài đặt → Runtime cục bộ",
+            "nó ở Tools → Omnia → AI → Cài đặt → Model trên máy",
             wav=voices_named("wav"),
             mp3=voices_named("mp3"),
         )

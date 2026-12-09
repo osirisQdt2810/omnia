@@ -61,10 +61,10 @@ class WavCodec(SpeechCodec):
                 Text(
                     "cloze_audio cannot cut this voice's audio ({error}). Use a WAV voice "
                     "({wav}), or install the audio runtime in Tools → Omnia → AI → "
-                    "Settings → Native runtimes to handle compressed voices.",
+                    "Settings → Local models to handle compressed voices.",
                     "cloze_audio không cắt được âm thanh của giọng này ({error}). Hãy dùng "
                     "một giọng WAV ({wav}), hoặc cài runtime âm thanh ở Tools → Omnia → AI → "
-                    "Cài đặt → Runtime cục bộ để xử lý giọng nén.",
+                    "Cài đặt → Model trên máy để xử lý giọng nén.",
                 ).format(error=exc, wav=voices_named("wav"))
             ) from exc
 

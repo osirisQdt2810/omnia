@@ -332,9 +332,9 @@ class VenvManager:
             raise ProviderError(
                 Text(
                     "{label} isn't installed — enable it in Tools → Omnia → AI → "
-                    "Settings → Native runtimes.",
+                    "Settings → Local models.",
                     "{label} chưa được cài — hãy bật nó trong Tools → Omnia → AI → "
-                    "Cài đặt → Runtime cục bộ.",
+                    "Cài đặt → Model trên máy.",
                 ).format(
                     label=spec.label
                 )  # a pair: each half takes its own label

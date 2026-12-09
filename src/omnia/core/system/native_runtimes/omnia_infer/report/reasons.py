@@ -164,21 +164,21 @@ _REFUSALS: dict[str, Text] = {
     ),
     "engine_error": Text(
         "The model stopped with an error on the server. Try again; if it fails again, Show "
-        "log on Native runtimes (this computer) or the server's own log says why.",
-        "Model gặp lỗi trên server. Hãy thử lại; nếu vẫn lỗi, Xem log ở Runtime cục bộ (máy "
+        "log on Local models (this computer) or the server's own log says why.",
+        "Model gặp lỗi trên server. Hãy thử lại; nếu vẫn lỗi, Xem log ở Model trên máy (máy "
         "tính này) hoặc log của server cho biết lý do.",
     ),
     "internal_error": Text(
         "The server failed on this request (not something you did). Try again; if it fails "
-        "again, Show log on Native runtimes (this computer) or the server's own log says why.",
+        "again, Show log on Local models (this computer) or the server's own log says why.",
         "Server gặp lỗi khi xử lý yêu cầu này (không phải do bạn). Hãy thử lại; nếu vẫn lỗi, "
-        "Xem log ở Runtime cục bộ (máy tính này) hoặc log của server cho biết lý do.",
+        "Xem log ở Model trên máy (máy tính này) hoặc log của server cho biết lý do.",
     ),
 }
 _FAILED = Text(
-    "It failed on the server. Show log on Native runtimes (this computer) or the server's "
+    "It failed on the server. Show log on Local models (this computer) or the server's "
     "own log says why.",
-    "Server làm không được. Xem log ở Runtime cục bộ (máy tính này) hoặc log của server để "
+    "Server làm không được. Xem log ở Model trên máy (máy tính này) hoặc log của server để "
     "biết lý do.",
 )
 

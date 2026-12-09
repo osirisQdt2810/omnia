@@ -705,7 +705,7 @@ class TestEnsureRunning:
         with pytest.raises(ProviderError) as caught:
             manager.require_installed(_server_spec())
 
-        assert "Tools → Omnia → AI → Settings → Native runtimes" in str(caught.value)
+        assert "Tools → Omnia → AI → Settings → Local models" in str(caught.value)
 
     def test_reuses_tracked_server_without_respawn(self, tmp_path: Path) -> None:
         # A second ensure_running for the same spec must NOT spawn a second sidecar: it reuses

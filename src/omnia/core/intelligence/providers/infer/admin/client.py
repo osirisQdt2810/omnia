@@ -1,7 +1,7 @@
 """``InferAdmin``: typed ``/admin`` calls for one omnia-infer 0.8 endpoint, built one way
 (:meth:`InferAdmin.for_endpoint`).
 
-The admin surface every GUI piece needs: the model library (Native runtimes, §5.5), prepare
+The admin surface every GUI piece needs: the model library (Local models, §5.5), prepare
 (local only, D7), installing and removing a model's weights (an admin key, from the card in
 🔑 Keys), the card's catalog, idle timeouts and Stop GPU.
 ``config`` is the same flattened endpoint dict every ``core/intelligence/providers/infer`` class takes
@@ -62,10 +62,10 @@ _NOT_INFER = Text(
 )
 #: ``409 model_not_prepared`` on an install: where its runtime is prepared (D7).
 _NOT_PREPARED_HERE = Text(
-    "{model} is not prepared on this computer yet: prepare it in AI settings → Native "
-    "runtimes, then download it again.",
+    "{model} is not prepared on this computer yet: prepare it in AI settings → Local "
+    "models, then download it again.",
     "{model} chưa được chuẩn bị trên máy tính này: hãy chuẩn bị nó trong Cài đặt AI → "
-    "Runtime cục bộ, rồi tải lại.",
+    "Model trên máy, rồi tải lại.",
 )
 _NOT_PREPARED_THERE = Text(
     "{model} is not prepared on this server: its operator prepares models on the server.",
@@ -202,7 +202,7 @@ class InferAdmin:
 
         Raises:
             InferRefusedError: Refused before anything changed — ``model_not_prepared`` says
-                where its runtime is prepared (Native runtimes here, the operator elsewhere).
+                where its runtime is prepared (Local models here, the operator elsewhere).
         """
         return self._call(lambda client: client.fetch_model(model_id, mode), config)
 

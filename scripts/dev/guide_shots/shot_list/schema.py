@@ -32,7 +32,7 @@ TAILSCALE_STATES = ("not_installed", "not_connected", "connected")
 #: The omnia-infer row's states a list may fake (its ``SetupState`` values).
 OMNIA_INFER_STATES = ("not_installed", "idle", "running", "stopped")
 #: What a canned omnia-infer server's job is doing (a download under its card's model rows, or
-#: a runtime preparing in Native runtimes → Models).
+#: a runtime preparing in Local models → Models).
 SERVER_JOBS = ("idle", "fetching", "done", "preparing")
 
 
@@ -238,7 +238,7 @@ class Fakes:
     """What a shot pretends about the world outside Anki; ``None``: left as the default.
 
     Attributes:
-        runtimes: Native runtimes the AI settings show as installed (their registry names,
+        runtimes: Local models the AI settings show as installed (their registry names,
             ``audio``…); nothing is installed.
         omnia_infer: The omnia-infer row's state (:data:`OMNIA_INFER_STATES`).
         tailscale: Tailscale on this computer, as the Sync pane's row finds it

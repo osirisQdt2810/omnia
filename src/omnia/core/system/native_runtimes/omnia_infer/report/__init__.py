@@ -6,7 +6,7 @@
 * ``job`` — :class:`JobStatus`, an install, prepare or remove job as a page follows it;
 * ``reasons`` — :func:`reason_text`, :func:`refusal_text`, :func:`not_installed_text` and
   :func:`weights_text`, Omnia's words for every code;
-* ``library`` — :class:`ModelLibraryView`, the Native runtimes model list of this computer;
+* ``library`` — :class:`ModelLibraryView`, the Local models model list of this computer;
 * ``library_row`` — :class:`LibraryRow`, one model of that list;
 * ``model_family`` — :class:`ModelFamily`, the sizes of one family, drawn as one card.
 

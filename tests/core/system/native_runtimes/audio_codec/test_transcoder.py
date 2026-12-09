@@ -2,7 +2,7 @@
 venv and the transcoder that runs it (``transcoder.py``).
 
 The wrapper's tests fake the :class:`~omnia.core.system.native_runtimes.venvs.VenvManager`
-and assert the CONTRACT around it — the spec Native runtimes renders, the file-based argv
+and assert the CONTRACT around it — the spec Local models renders, the file-based argv
 (never stdin/stdout, which Windows would corrupt), and the actionable error a caller gets when
 the runtime is missing.
 
@@ -50,7 +50,7 @@ class _FakeManager:
         if not self.installed:
             raise ProviderError(
                 f"{spec.label} isn't installed — enable it in Tools → Omnia → AI → "
-                "Settings → Native runtimes."
+                "Settings → Local models."
             )
         self.seen_input = Path(extra_argv[1]).read_bytes()
         if self.output is not None:
@@ -59,7 +59,7 @@ class _FakeManager:
 
 
 class TestSpec:
-    """What the Native runtimes panel and ADR-005 require of the declared runtime."""
+    """What the Local models panel and ADR-005 require of the declared runtime."""
 
     def test_is_registered_in_its_own_audio_section(self):
         assert [cls.name for cls in native_runtimes_by_section()["audio"]] == ["audio"]
@@ -239,5 +239,5 @@ class TestInstallState:
 
     def test_transcoding_without_the_runtime_names_the_native_runtimes(self):
         sidecar = AudioCodecRuntime(_FakeManager(installed=False))
-        with pytest.raises(ProviderError, match="Settings → Native runtimes"):
+        with pytest.raises(ProviderError, match="Settings → Local models"):
             sidecar.decode(b"x")

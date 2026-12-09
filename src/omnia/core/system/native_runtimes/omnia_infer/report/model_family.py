@@ -1,4 +1,4 @@
-"""Models of one family, shown as one card of the Native runtimes model list (pure).
+"""Models of one family, shown as one card of the Local models model list (pure).
 
 omnia-infer 0.7.3 names each model's ``family`` and its ``size_label`` within it: "Qwen3
 Instruct" holds ``1.7B`` and ``4B``, "Whisper" holds ``tiny`` … ``large-v3-turbo``. Rather than

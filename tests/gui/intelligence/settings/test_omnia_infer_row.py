@@ -1,4 +1,4 @@
-"""The omnia-infer row on Native runtimes: the controller's ops, and the row the page draws.
+"""The omnia-infer row on Local models: the controller's ops, and the row the page draws.
 
 The controller half runs over a fake runtime (the real one is tested in
 ``tests/core/system/native_runtimes/omnia_infer``); the page half runs the assembled page script in node over the

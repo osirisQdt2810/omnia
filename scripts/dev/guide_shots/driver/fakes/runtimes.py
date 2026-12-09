@@ -1,6 +1,6 @@
-"""Native runtimes shown installed, and omnia-infer shown running, from a canned state.
+"""Local models shown installed, and omnia-infer shown running, from a canned state.
 
-The AI settings' Native runtimes rows read what is on disk (a runtime's venv and its install
+The AI settings' Local models rows read what is on disk (a runtime's venv and its install
 marker) and the omnia-infer row reads its runtime's live state (the port, the process). A guide
 shows them installed and running without installing anything: for the length of a shot,
 :class:`CannedRuntimes` answers those two questions on the process-wide manager and runtime

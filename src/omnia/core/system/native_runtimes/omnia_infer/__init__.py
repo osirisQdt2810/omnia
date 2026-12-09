@@ -1,6 +1,6 @@
 """omnia-infer as Omnia's managed local model runtime (ADR-049).
 
-Installed from AI settings → Native runtimes on the learner's click, served at once and given a key
+Installed from AI settings → Local models on the learner's click, served at once and given a key
 Omnia generates. It adds no endpoint (ADR-068): its row shows the address and the key, and the
 learner adds an ordinary endpoint with them in Keys, so every AI feature can use a local model
 with no new provider code. Importing this package registers the ``omnia_infer`` native runtime;

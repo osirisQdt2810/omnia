@@ -10,7 +10,7 @@
    * The kind panes (text / image / sound) share the default picker, usage table and
    * playground; Speech recognition (stt) has its default picker and a playground of its own.
    * Keys loads its cards once and re-checks the OpenRouter quota each time;
-   * Native runtimes re-reads the install state each time (an install may have finished
+   * Local models re-reads the install state each time (an install may have finished
    * elsewhere).
    * @param {string} name text | image | sound | stt | keys | runtimes.
    */
@@ -67,7 +67,7 @@
   }
   showSubtab(window.__AI_TAB || "text");
 
-  // Another page puts a subtab on screen (Smart Notes' links to 🔑 Keys and Native runtimes,
+  // Another page puts a subtab on screen (Smart Notes' links to 🔑 Keys and Local models,
   // when this page is drawn in its pane of the settings window).
   window.aiSettings = {showTab: showSubtab};
 

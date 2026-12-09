@@ -1,6 +1,6 @@
   /**
    * AI settings page — the omnia-infer part of the page IIFE (after 04-runtimes): the
-   * omnia-infer (local) row on Native runtimes (ADR-049). An endpoint card's model rows are
+   * omnia-infer (local) row on Local models (ADR-049). An endpoint card's model rows are
    * 05-installed-models.js.
    */
 

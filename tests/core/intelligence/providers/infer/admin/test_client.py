@@ -292,7 +292,7 @@ class TestInstall:
         assert raised.value.code == "model_not_prepared"
         assert str(raised.value) == (
             "qwen3-4b is not prepared on this computer yet: prepare it in AI settings → "
-            "Native runtimes, then download it again."
+            "Local models, then download it again."
         )
 
     def test_not_prepared_there_points_to_the_operator(self, config_repo):

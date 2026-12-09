@@ -375,7 +375,7 @@
   function renderDefaultPicker() {
     if (KIND_PANES.indexOf(acctSubtab) < 0) {
       acctPicker = null;
-      return;  // Keys / Native runtimes: no default picker
+      return;  // Keys / Local models: no default picker
     }
     const kind = acctSubtab;
     if (kind === "sound" && voicesFetch === null) {

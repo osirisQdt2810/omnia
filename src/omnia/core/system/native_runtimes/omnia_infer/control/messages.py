@@ -10,13 +10,13 @@ from omnia.core.language.i18n import Text
 
 #: What a request to a runtime the learner stopped is told (ADR-049).
 STOPPED_MESSAGE = Text(
-    "omnia-infer is stopped — press Restart in AI settings → Native runtimes.",
-    "omnia-infer đang dừng — hãy bấm Khởi động lại trong Cài đặt AI → Runtime cục bộ.",
+    "omnia-infer is stopped — press Restart in AI settings → Local models.",
+    "omnia-infer đang dừng — hãy bấm Khởi động lại trong Cài đặt AI → Model trên máy.",
 )
 #: What a request to the endpoint of a runtime that is not (or no longer) installed is told.
 NOT_INSTALLED_MESSAGE = Text(
-    "omnia-infer is not installed — install it in AI settings → Native runtimes.",
-    "omnia-infer chưa được cài — hãy cài trong Cài đặt AI → Runtime cục bộ.",
+    "omnia-infer is not installed — install it in AI settings → Local models.",
+    "omnia-infer chưa được cài — hãy cài trong Cài đặt AI → Model trên máy.",
 )
 UNSAVED = Text(
     "Done, but the setting could not be saved ({error}): it may come back when Anki opens.",

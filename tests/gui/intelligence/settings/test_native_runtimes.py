@@ -1,4 +1,4 @@
-"""Tests for the Settings "Native runtimes" panel: payload + install/uninstall routing.
+"""Tests for the Settings "Local models" panel: payload + install/uninstall routing.
 
 Fully offline — a ``_FakeManager`` scripts ``is_installed`` and records ``ensure_installed`` /
 ``uninstall`` calls, and the runtimes the page drives are built over it, so no real venv, pip,
@@ -194,7 +194,7 @@ class TestSetNativeRuntimeRouting:
         assert manager.uninstalled == []
         assert rec.progress == [("audio", "installing…")]
         assert rec.done == [("audio", True, "", "")]
-        assert runner.labels == ["Omnia: installing native runtime…"]
+        assert runner.labels == ["Omnia: installing a runtime…"]
 
     def test_disable_uninstalls_off_thread_and_pushes_done(self):
         """The uninstall waits on Windows (processes ending, files unlocking): never inline."""
@@ -208,7 +208,7 @@ class TestSetNativeRuntimeRouting:
         assert manager.uninstalled == ["audio"]
         assert manager.installed_calls == []
         assert rec.done == [("audio", False, "", "")]
-        assert runner.labels == ["Omnia: removing native runtime…"]
+        assert runner.labels == ["Omnia: removing a runtime…"]
 
     def test_disable_does_nothing_until_the_runner_runs_it(self):
         manager = _FakeManager(installed={"audio"})
@@ -318,7 +318,7 @@ class TestTheController:
         assert world.manager.uninstalled == ["audio"]
         (options,) = world.jobs
         assert options["uses_collection"] is False
-        assert str(options["label"]) == "Omnia: removing native runtime…"
+        assert str(options["label"]) == "Omnia: removing a runtime…"
 
     def test_the_outcome_carries_the_notice(self, world):
         world.controller.on_set_native_runtime({"name": "audio", "enabled": False})
@@ -504,7 +504,7 @@ class TestPageMarkup:
     def test_native_runtimes_panel_baked(self):
         markup = html.build_ai_settings_html(dark=False, tab="runtimes")
         assert "sn-native-list" in markup
-        assert "Native runtimes" in markup
+        assert "Local models" in markup
         assert "set_native_runtime" in markup
         assert "native_runtimes" in markup
         assert "window.__snNativeRuntimeProgress" in markup

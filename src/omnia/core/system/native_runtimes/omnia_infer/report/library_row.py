@@ -1,4 +1,4 @@
-"""One model of this computer's omnia-infer, as a row of the Native runtimes model list (pure).
+"""One model of this computer's omnia-infer, as a row of the Local models model list (pure).
 
 :class:`LibraryRow` reads one typed ``LibraryModel`` (``GET /admin/models``), the jobs that act on
 it (``GET /admin/jobs``) and whether it is loaded now, into what its row shows:
