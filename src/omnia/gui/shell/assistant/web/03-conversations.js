@@ -1,17 +1,30 @@
   /**
-   * The Assistant's pane — part 3: its conversations. **New conversation** starts an empty one
-   * (the one that was open stays saved); **Conversations** opens the list of saved ones, the
-   * one last added to first: open one to read and continue it, × deletes it. Python keeps them
-   * on this computer (gui/shell/assistant/session.py). The open conversation, and whether the
-   * list is open, ride the settings window's place across a language switch (06-embed), beside
-   * the reader's (03-reader).
+   * The Assistant's pane — part 3: the open conversation, as the header shows it. On the left
+   * its title (its first question, or "New conversation" while it has none); on the right the
+   * Bookmark (kept beyond the newest 50 while it is on; off until the first answer, since an
+   * empty conversation is not saved) and **New conversation**, which starts an empty one (the
+   * one that was open stays saved). Python keeps them on this computer
+   * (gui/shell/assistant/session.py). The saved ones are listed by the History popover
+   * (03-history), which opens and deletes them through `openSaved` and `deleteSaved`.
    */
 
-  const convButton = byId("as-convs");
-  const convBox = byId("as-conv-box");
-  const convList = byId("as-conv-list");
+  const convName = byId("as-conv-name");
+  const bookmarkButton = byId("as-bookmark");
   // The id of the conversation on screen.
   let openConversation = STATE.conversation || "";
+
+  /**
+   * The header's title and bookmark, for the open conversation.
+   * @param {string} title Its first question ("" while it has none).
+   * @param {boolean} bookmarked
+   */
+  function setHeader(title, bookmarked) {
+    convName.textContent = title || t("New conversation", "Cuộc hội thoại mới");
+    convName.setAttribute("data-new", title ? "false" : "true");
+    convName.setAttribute("title", title || "");
+    bookmarkButton.disabled = !title;
+    bookmarkButton.setAttribute("aria-pressed", title && bookmarked ? "true" : "false");
+  }
 
   /** The thread emptied: no turn, no answer on its way, the intro back. */
   function resetThread() {
@@ -25,60 +38,31 @@
     setStatus("");
   }
 
-  /** @param {!Object} state What Python sent: {conversation, thread, footer}. */
+  /** @param {!Object} state What Python sent: {conversation, title, bookmarked, thread, footer}. */
   function drawConversation(state) {
     resetThread();
     openConversation = state.conversation || "";
+    setHeader(state.title || "", !!state.bookmarked);
     (state.thread || []).forEach(drawTurn);
     setFooter(state.footer || "");
     scrollDown();
   }
 
-  /** @param {?Object} payload {conversations: [{id, title, when}]}. */
-  function drawConversations(payload) {
-    convList.textContent = "";
-    const items = (payload && payload.conversations) || [];
-    if (!items.length) {
-      convList.appendChild(el("li", "as-conv-empty",
-                              t("No saved conversations yet.",
-                                "Chưa có cuộc hội thoại nào được lưu.")));
-      return;
-    }
-    items.forEach(function (item) {
-      const row = el("li", "as-conv");
-      if (item.id === openConversation) {
-        row.setAttribute("aria-current", "true");
-      }
-      const open = el("button", "as-conv-open");
-      open.type = "button";
-      open.appendChild(el("span", "as-conv-title", item.title));
-      open.appendChild(el("span", "as-conv-when", item.when));
-      open.addEventListener("click", function () { openSaved(item.id, false); });
-      const remove = el("button", "as-conv-delete", "×");  // i18n: keep (a symbol; its name is its aria-label)
-      remove.type = "button";
-      remove.setAttribute("aria-label", t("Delete this conversation",
-                                          "Xóa cuộc hội thoại này"));
-      remove.addEventListener("click", function () { deleteSaved(item.id); });
-      row.appendChild(open);
-      row.appendChild(remove);
-      convList.appendChild(row);
-    });
-  }
-
-  /** @param {boolean} show */
-  function showConversations(show) {
-    convBox.hidden = !show;
-    convButton.setAttribute("aria-expanded", show ? "true" : "false");
-    if (show) {
-      send("conversations", {}, drawConversations);
+  /**
+   * A turn finished (or was stopped): its conversation is saved now, under its first question.
+   * @param {!Object} payload The `final` push: {title, …}.
+   */
+  function onTurnSaved(payload) {
+    if (payload.title) {
+      setHeader(payload.title, bookmarkButton.getAttribute("aria-pressed") === "true");
     }
   }
 
   /**
    * @param {string} id
-   * @param {boolean} keepList Leave the list open (a language switch had it open).
+   * @param {?function()=} then Run once it is on screen.
    */
-  function openSaved(id, keepList) {
+  function openSaved(id, then) {
     send("open-conversation", {id: id}, function (res) {
       if (!res) {
         return;
@@ -88,12 +72,17 @@
         return;
       }
       drawConversation(res);
-      showConversations(keepList);
+      if (then) {
+        then();
+      }
     });
   }
 
-  /** @param {string} id */
-  function deleteSaved(id) {
+  /**
+   * @param {string} id
+   * @param {function(!Object)} redraw Draws the list Python sends back.
+   */
+  function deleteSaved(id, redraw) {
     send("delete-conversation", {id: id}, function (res) {
       if (!res) {
         return;
@@ -101,35 +90,38 @@
       if (res.cleared) {
         resetThread();
         openConversation = res.conversation || "";
+        setHeader("", false);
       }
-      drawConversations(res);
+      redraw(res);
     });
   }
 
-  convButton.addEventListener("click", function () { showConversations(convBox.hidden); });
-
-  byId("as-new").addEventListener("click", function () {
+  /** Start an empty conversation (an answer still on its way is stopped by Python). */
+  function newConversation() {
     send("new-conversation", {}, function (res) {
       openConversation = (res && res.conversation) || "";
     });
     resetThread();
-    showConversations(false);
+    setHeader("", false);
+  }
+
+  bookmarkButton.addEventListener("click", function () {
+    if (bookmarkButton.disabled) {
+      return;
+    }
+    const on = bookmarkButton.getAttribute("aria-pressed") !== "true";
+    send("bookmark", {on: on}, function (res) {
+      if (!res) {
+        return;
+      }
+      if (res.error) {
+        setStatus(res.error);
+        return;
+      }
+      if (res.conversation === openConversation) {
+        bookmarkButton.setAttribute("aria-pressed", res.bookmarked ? "true" : "false");
+      }
+    });
   });
 
-  const readerPlace = window.omniaPlace;
-  const readerRestore = window.omniaRestorePlace;
-  window.omniaPlace = function () {
-    const place = readerPlace();
-    place.conversation = openConversation;
-    place.conversations = !convBox.hidden;
-    return place;
-  };
-  /** @param {!Object} place What omniaPlace gave before the switch. */
-  window.omniaRestorePlace = function (place) {
-    if (place.conversation && place.conversation !== openConversation) {
-      openSaved(place.conversation, !!place.conversations);
-    } else if (place.conversations) {
-      showConversations(true);
-    }
-    readerRestore(place);
-  };
+  byId("as-new").addEventListener("click", newConversation);

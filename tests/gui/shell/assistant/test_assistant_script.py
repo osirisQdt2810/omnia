@@ -25,24 +25,36 @@ const body = document.body;
 const root = make(body, "div", {id: "as-root"});
 const main = make(root, "section", {});
 make(main, "h1", {id: "as-title"});
-const share = make(main, "input", {id: "as-share"});
-const cards = make(main, "input", {id: "as-cards"});
+const convName = make(main, "p", {id: "as-conv-name", "data-new": "true"});
 const guideButton = make(main, "button", {id: "as-guide"});
-const modelsButton = make(main, "button", {id: "as-models", "aria-expanded": "false"});
+const bookmarkButton = make(main, "button", {id: "as-bookmark", "aria-pressed": "false"});
+bookmarkButton.disabled = true;
 const convButton = make(main, "button", {id: "as-convs", "aria-expanded": "false"});
+const historyBox = make(main, "div", {id: "as-history"});
+historyBox.hidden = true;
+const historyQuery = make(historyBox, "input", {id: "as-history-q"});
+historyQuery.value = "";
+const convList = make(historyBox, "ul", {id: "as-conv-list"});
+const bmGroup = make(historyBox, "div", {id: "as-bm"});
+bmGroup.hidden = true;
+const bmToggle = make(bmGroup, "button", {id: "as-bm-toggle", "aria-expanded": "false"});
+const bmCount = make(bmToggle, "span", {id: "as-bm-count"});
+const bmList = make(bmGroup, "ul", {id: "as-bm-list"});
+bmList.hidden = true;
 const newButton = make(main, "button", {id: "as-new"});
-const modelBox = make(main, "div", {id: "as-model-box"});
-modelBox.hidden = true;
-const convBox = make(main, "div", {id: "as-conv-box"});
-convBox.hidden = true;
-const convList = make(convBox, "ul", {id: "as-conv-list"});
 const thread = make(main, "div", {id: "as-thread"});
 const intro = make(thread, "div", {id: "as-intro"});
 const suggestions = make(intro, "div", {id: "as-suggestions"});
 const statusLine = make(main, "p", {id: "as-status"});
+const modelBox = make(main, "div", {id: "as-model-box"});
+modelBox.hidden = true;
 const form = make(main, "form", {id: "as-composer"});
 const input = make(form, "textarea", {id: "as-input"});
 input.value = "";
+const share = make(form, "input", {id: "as-share"});
+const cards = make(form, "input", {id: "as-cards"});
+const modelsButton = make(form, "button", {id: "as-models", "aria-expanded": "false"});
+const modelName = make(modelsButton, "span", {id: "as-model-name"}, "Model");
 const mic = make(form, "button", {id: "as-mic", "aria-pressed": "false"});
 const sendButton = make(form, "button", {id: "as-send"});
 const foot = make(main, "footer", {id: "as-foot"});
@@ -559,6 +571,7 @@ class TestTheReaderSurvivesALanguageSwitch:
         assert place == {
             "conversation": "c0ffee00",
             "conversations": False,
+            "bookmarks": False,
             "reader": [
                 {
                     "ref": {
@@ -600,6 +613,7 @@ class TestTheReaderSurvivesALanguageSwitch:
             "reader": [],
             "conversation": "c0ffee00",
             "conversations": False,
+            "bookmarks": False,
         }
         assert hidden is True and asked == 0
 
@@ -809,10 +823,37 @@ class TestTheOtherControls:
             "out.push(calls.map(function (c) { return [c.op, c.data]; }));",
         )
 
-        assert opened == [["models"], False, 1]
+        # Opening it asks the chip's name afresh too; so does each choice.
+        assert opened == [["model-chip", "models"], False, 1]
         assert saved == [
-            ["save-ai-choice", {"kind": "text", "provider": "gemini", "model": ""}]
+            ["save-ai-choice", {"kind": "text", "provider": "gemini", "model": ""}],
+            ["model-chip", {}],
         ]
+
+    def test_the_model_chip_names_the_model_and_a_choice_renames_it(self, run_in_page):
+        first, tooltip, renamed = _run(
+            run_in_page,
+            "out.push(modelName.textContent); out.push(modelsButton.getAttribute('title'));"
+            "replies['model-chip'] = {name: 'gpt-5', title: 'Model: openai · gpt-5.'};"
+            "fire(modelsButton, 'click'); out.push(modelName.textContent);",
+            state=_state(
+                model={"name": "qwen3", "title": "Model: omnia-infer · qwen3."}
+            ),
+        )
+
+        assert (first, tooltip) == ("qwen3", "Model: omnia-infer · qwen3.")
+        assert renamed == "gpt-5"
+
+    def test_each_answer_asks_the_chip_its_name_again(self, run_in_page):
+        sent, name = _run(
+            run_in_page,
+            "replies['model-chip'] = {name: 'gpt-5', title: 'Model: openai · gpt-5.'};",
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: ANSWER, title: 'q'});"
+            "out.push(ops()); out.push(modelName.textContent);",
+        )
+
+        assert sent == ["ask", "model-chip"] and name == "gpt-5"
 
     def test_needs_setup_offers_its_model_section_and_ai_settings(self, run_in_page):
         labels, choose, settings = _run(
@@ -830,7 +871,7 @@ class TestTheOtherControls:
 
         assert labels == ["Choose a model", "Open AI settings"]
         # Its own model is chosen in its pane: Choose a model opens Model, read afresh.
-        assert choose == [["models"], False, "true"]
+        assert choose == [["model-chip", "models"], False, "true"]
         assert settings == ["open-ai-settings"]
 
     def test_the_mic_fills_the_box_with_what_was_said(self, run_in_page):
@@ -848,51 +889,215 @@ class TestTheOtherControls:
         assert pressed == "true" and box == "what does auto flip do" and status == ""
 
 
-class TestConversations:
-    """New conversation, the list of saved ones, opening and deleting one."""
+class TestTheHeader:
+    """The open conversation's title on the left; Bookmark, History and New on the right."""
+
+    def test_an_empty_conversation_is_a_new_one_that_cannot_be_bookmarked(
+        self, run_in_page
+    ):
+        name, new, disabled = _run(
+            run_in_page,
+            "out.push(convName.textContent); out.push(convName.getAttribute('data-new'));"
+            "out.push(bookmarkButton.disabled);",
+        )
+
+        assert (name, new, disabled) == ("New conversation", "true", True)
+
+    def test_a_page_drawn_on_a_saved_one_shows_its_title_and_bookmark(
+        self, run_in_page
+    ):
+        name, pressed, disabled = _run(
+            run_in_page,
+            "out.push(convName.textContent);"
+            "out.push(bookmarkButton.getAttribute('aria-pressed'));"
+            "out.push(bookmarkButton.disabled);",
+            state=_state(title="How do I pause Auto Flip?", bookmarked=True),
+        )
+
+        assert name == "How do I pause Auto Flip?"
+        assert (pressed, disabled) == ("true", False)
+
+    def test_the_first_answer_names_it_and_lets_it_be_bookmarked(self, run_in_page):
+        name, disabled = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: ANSWER,"
+            " title: 'How do I pause Auto Flip?'});"
+            "out.push(convName.textContent); out.push(bookmarkButton.disabled);",
+        )
+
+        assert (name, disabled) == ("How do I pause Auto Flip?", False)
+
+    def test_new_conversation_says_so_in_vietnamese(self, run_in_page):
+        (name,) = run_in_page(
+            _DOM,
+            with_i18n(AssistantDocument.script(_state())).replace(
+                'window.__OMNIA_LANG = "en"', 'window.__OMNIA_LANG = "vi"'
+            ),
+            "out.push(convName.textContent);",
+        )
+
+        assert name == "Cuộc hội thoại mới"
+
+
+class TestTheBookmark:
+    _MARKED = _state(title="How do I pause Auto Flip?")
+
+    def test_pressing_it_bookmarks_the_open_one_and_again_takes_it_off(
+        self, run_in_page
+    ):
+        sent, first, second = _run(
+            run_in_page,
+            "replies['bookmark'] = {conversation: 'c0ffee00', bookmarked: true};"
+            "fire(bookmarkButton, 'click');"
+            "const firstPress = bookmarkButton.getAttribute('aria-pressed');"
+            "replies['bookmark'] = {conversation: 'c0ffee00', bookmarked: false};"
+            "fire(bookmarkButton, 'click');"
+            "out.push(calls.map(function (c) { return [c.op, c.data]; }));"
+            "out.push(firstPress); out.push(bookmarkButton.getAttribute('aria-pressed'));",
+            state=self._MARKED,
+        )
+
+        assert sent == [["bookmark", {"on": True}], ["bookmark", {"on": False}]]
+        assert (first, second) == ("true", "false")
+
+    def test_a_new_conversation_sends_nothing(self, run_in_page):
+        (sent,) = _run(run_in_page, "fire(bookmarkButton, 'click'); out.push(ops());")
+
+        assert sent == []
+
+    def test_a_refusal_is_said_and_changes_nothing(self, run_in_page):
+        pressed, status = _run(
+            run_in_page,
+            "replies['bookmark'] = {error: 'Ask a question first.'};"
+            "fire(bookmarkButton, 'click');"
+            "out.push(bookmarkButton.getAttribute('aria-pressed'));"
+            "out.push(statusLine.textContent);",
+            state=self._MARKED,
+        )
+
+        assert (pressed, status) == ("false", "Ask a question first.")
+
+
+class TestNewConversation:
+    def test_it_empties_the_thread_and_the_title_and_tells_python(self, run_in_page):
+        sent, left, intro_hidden, name, disabled = _run(
+            run_in_page,
+            TestTheHistory.SAVED,
+            _ask(),
+            "window.omniaAssistant.final({request: 1, reply: ANSWER, title: 'q'});"
+            "fire(newButton, 'click'); out.push(ops()); out.push(turns().length);"
+            "out.push(intro.hidden); out.push(convName.textContent);"
+            "out.push(bookmarkButton.disabled);",
+        )
+
+        assert sent[-1] == "new-conversation" and left == 0 and intro_hidden is False
+        assert (name, disabled) == ("New conversation", True)
+
+    def test_it_closes_the_history(self, run_in_page):
+        (hidden,) = _run(
+            run_in_page,
+            TestTheHistory.SAVED,
+            "fire(convButton, 'click'); fire(newButton, 'click');"
+            "out.push(historyBox.hidden);",
+        )
+
+        assert hidden is True
+
+
+class TestTheHistory:
+    """The popover: over the page, searchable, the bookmarked ones in their own group."""
 
     #: Python's answers to the conversation ops.
-    _SAVED = (
+    SAVED = (
         "replies['conversations'] = {conversations: ["
-        " {id: 'c0ffee00', title: 'How do I pause Auto Flip?', when: '2026-12-08 10:00'},"
-        " {id: 'beef0001', title: 'What is Overdue Guard?', when: '2026-12-07 09:00'}]};"
+        " {id: 'c0ffee00', title: 'How do I pause Auto Flip?', ago: 'now',"
+        "  when: '2026-12-08 10:00', bookmarked: false},"
+        " {id: 'beef0001', title: 'What is Overdue Guard?', ago: '4m',"
+        "  when: '2026-12-08 09:56', bookmarked: false},"
+        " {id: 'abcd0003', title: 'Nhắc lại thẻ đã quên', ago: '3d',"
+        "  when: '2026-12-05 09:00', bookmarked: true}]};"
         "replies['open-conversation'] = {conversation: 'beef0001', footer: 'openai · gpt',"
+        " title: 'What is Overdue Guard?', bookmarked: false,"
         " thread: [{question: 'What is Overdue Guard?', reply: ANSWER},"
         "          {question: 'And late cards?', reply: ANSWER}]};"
         "replies['new-conversation'] = {conversation: 'aaaa0002'};"
     )
+    #: The rows on screen: [title, ago] of the main list.
+    ROWS = (
+        "function rows(list) { return (list || convList).querySelectorAll('.as-conv')"
+        ".map(function (r) { return [r.querySelector('.as-conv-title').textContent,"
+        " r.querySelector('.as-conv-when').textContent]; }); }"
+    )
 
-    def test_new_conversation_empties_the_thread_and_tells_python(self, run_in_page):
-        sent, left, intro_hidden = _run(
+    def test_it_opens_over_the_conversation_with_the_search_focused(self, run_in_page):
+        hidden, expanded, focused, sent, left = _run(
             run_in_page,
-            self._SAVED,
+            self.SAVED,
             _ask(),
-            "window.omniaAssistant.final({request: 1, reply: ANSWER});"
-            "fire(newButton, 'click'); out.push(ops()); out.push(turns().length);"
-            "out.push(intro.hidden);",
+            "window.omniaAssistant.final({request: 1, reply: ANSWER, title: 'q'});"
+            "calls.length = 0; fire(convButton, 'click'); out.push(historyBox.hidden);"
+            "out.push(convButton.getAttribute('aria-expanded'));"
+            "out.push(document.activeElement === historyQuery); out.push(ops());"
+            "out.push(turns().length);",
         )
 
-        assert sent[-1] == "new-conversation" and left == 0 and intro_hidden is False
+        assert hidden is False and expanded == "true" and focused is True
+        assert sent == ["conversations"] and left == 1
 
-    def test_the_list_shows_each_saved_one_the_open_one_marked(self, run_in_page):
-        hidden, expanded, rows, current = _run(
+    def test_each_row_has_its_title_and_how_long_ago_the_open_one_marked(
+        self, run_in_page
+    ):
+        rows, current = _run(
             run_in_page,
-            self._SAVED,
-            "fire(convButton, 'click'); out.push(convBox.hidden);"
-            "out.push(convButton.getAttribute('aria-expanded'));"
-            "out.push(convList.querySelectorAll('.as-conv').map(function (r) {"
-            "  return [r.querySelector('.as-conv-title').textContent,"
-            "          r.querySelector('.as-conv-when').textContent]; }));"
+            self.SAVED,
+            self.ROWS,
+            "fire(convButton, 'click'); out.push(rows());"
             "out.push(convList.querySelectorAll('.as-conv').map(function (r) {"
             "  return r.getAttribute('aria-current'); }));",
         )
 
-        assert hidden is False and expanded == "true"
         assert rows == [
-            ["How do I pause Auto Flip?", "2026-12-08 10:00"],
-            ["What is Overdue Guard?", "2026-12-07 09:00"],
+            ["How do I pause Auto Flip?", "now"],
+            ["What is Overdue Guard?", "4m"],
         ]
         assert current == ["true", None]
+
+    def test_the_bookmarked_ones_are_a_folded_group_of_their_own(self, run_in_page):
+        shown, count, expanded, folded, opened = _run(
+            run_in_page,
+            self.SAVED,
+            self.ROWS,
+            "fire(convButton, 'click'); out.push(!bmGroup.hidden);"
+            "out.push(bmCount.textContent); out.push(bmToggle.getAttribute('aria-expanded'));"
+            "out.push(bmList.hidden);"
+            "fire(bmToggle, 'click'); out.push([bmList.hidden, rows(bmList)]);",
+        )
+
+        assert shown is True and count == "1"
+        assert (expanded, folded) == ("false", True)
+        assert opened == [False, [["Nhắc lại thẻ đã quên", "3d"]]]
+
+    def test_the_group_stays_open_when_the_history_opens_again(self, run_in_page):
+        (folded,) = _run(
+            run_in_page,
+            self.SAVED,
+            "fire(convButton, 'click'); fire(bmToggle, 'click');"
+            "fire(convButton, 'click'); fire(convButton, 'click');"
+            "out.push(bmList.hidden);",
+        )
+
+        assert folded is False
+
+    def test_with_none_bookmarked_there_is_no_group(self, run_in_page):
+        (hidden,) = _run(
+            run_in_page,
+            "replies['conversations'] = {conversations: [{id: 'c0ffee00', title: 'q',"
+            " ago: 'now', when: 'x', bookmarked: false}]};"
+            "fire(convButton, 'click'); out.push(bmGroup.hidden);",
+        )
+
+        assert hidden is True
 
     def test_none_saved_says_so(self, run_in_page):
         (empty,) = _run(
@@ -904,75 +1109,159 @@ class TestConversations:
 
         assert empty == "No saved conversations yet."
 
-    def test_opening_one_draws_its_thread_to_continue(self, run_in_page):
-        sent, asked, hidden, footer = _run(
+    def test_the_search_ignores_case_and_accents(self, run_in_page):
+        guard, vietnamese, none = _run(
             run_in_page,
-            self._SAVED,
+            self.SAVED,
+            self.ROWS,
+            "fire(convButton, 'click');"
+            "historyQuery.value = 'OVERDUE'; fire(historyQuery, 'input'); out.push(rows());"
+            "historyQuery.value = 'nhac lai the da'; fire(historyQuery, 'input');"
+            "out.push([rows(), rows(bmList), bmList.hidden, bmCount.textContent]);"
+            "historyQuery.value = 'zzz'; fire(historyQuery, 'input');"
+            "out.push(convList.querySelector('.as-conv-empty').textContent);",
+        )
+
+        assert guard == [["What is Overdue Guard?", "4m"]]
+        # A bookmarked match shows though its group is folded.
+        assert vietnamese == [[], [["Nhắc lại thẻ đã quên", "3d"]], False, "1"]
+        assert none == "No conversation matches."
+
+    def test_opening_one_draws_its_thread_and_closes_the_history(self, run_in_page):
+        sent, asked, hidden, footer, name = _run(
+            run_in_page,
+            self.SAVED,
             "fire(convButton, 'click');"
             "fire(convList.querySelectorAll('.as-conv-open')[1], 'click');"
             "out.push(calls[calls.length - 1]);"
             "out.push(turns().map(function (t) {"
             "  return t.querySelector('.as-q').textContent; }));"
-            "out.push(convBox.hidden); out.push(foot.textContent);",
+            "out.push(historyBox.hidden); out.push(foot.textContent);"
+            "out.push(convName.textContent);",
         )
 
         assert sent["op"] == "open-conversation" and sent["data"] == {"id": "beef0001"}
         assert asked == ["What is Overdue Guard?", "And late cards?"]
         assert hidden is True and footer == "openai · gpt"
+        assert name == "What is Overdue Guard?"
+
+    def test_enter_in_the_search_opens_the_first_match(self, run_in_page):
+        (sent,) = _run(
+            run_in_page,
+            self.SAVED,
+            "fire(convButton, 'click');"
+            "historyQuery.value = 'guard'; fire(historyQuery, 'input');"
+            "fire(historyQuery, 'keydown', {key: 'Enter'});"
+            "out.push(calls[calls.length - 1]);",
+        )
+
+        assert sent["op"] == "open-conversation" and sent["data"] == {"id": "beef0001"}
+
+    def test_the_arrow_keys_walk_the_rows(self, run_in_page):
+        (titles,) = _run(
+            run_in_page,
+            self.SAVED,
+            "fire(convButton, 'click'); const seen = [];"
+            "fire(historyQuery, 'keydown', {key: 'ArrowDown'});"
+            "seen.push(document.activeElement.textContent);"
+            "fire(document.activeElement, 'keydown', {key: 'ArrowDown'});"
+            "seen.push(document.activeElement.textContent);"
+            "fire(document.activeElement, 'keydown', {key: 'ArrowUp'});"
+            "fire(document.activeElement, 'keydown', {key: 'ArrowUp'});"
+            "seen.push(document.activeElement === historyQuery); out.push(seen);",
+        )
+
+        assert titles == [
+            "How do I pause Auto Flip?now",
+            "What is Overdue Guard?4m",
+            True,
+        ]
 
     def test_deleting_the_open_one_empties_the_thread(self, run_in_page):
-        sent, left, rows = _run(
+        sent, left, rows, name = _run(
             run_in_page,
-            self._SAVED,
+            self.SAVED,
             "replies['delete-conversation'] = {conversations: [{id: 'beef0001',"
-            " title: 'What is Overdue Guard?', when: 'x'}], conversation: 'aaaa0002',"
-            " cleared: true};",
+            " title: 'What is Overdue Guard?', ago: '4m', when: 'x', bookmarked: false}],"
+            " conversation: 'aaaa0002', cleared: true};",
             _ask(),
-            "window.omniaAssistant.final({request: 1, reply: ANSWER});"
+            "window.omniaAssistant.final({request: 1, reply: ANSWER, title: 'q'});"
             "fire(convButton, 'click');"
             "fire(convList.querySelectorAll('.as-conv-delete')[0], 'click');"
             "out.push(calls[calls.length - 1]); out.push(turns().length);"
-            "out.push(convList.querySelectorAll('.as-conv').length);",
+            "out.push(convList.querySelectorAll('.as-conv').length);"
+            "out.push(convName.textContent);",
         )
 
         assert sent["op"] == "delete-conversation" and sent["data"] == {
             "id": "c0ffee00"
         }
-        assert left == 0 and rows == 1
+        assert left == 0 and rows == 1 and name == "New conversation"
+
+    def test_esc_closes_it_before_it_stops_an_answer(self, run_in_page):
+        first, sent, focused, second = _run(
+            run_in_page,
+            self.SAVED,
+            _ask(),
+            "fire(convButton, 'click'); calls.length = 0;"
+            "fire(historyQuery, 'keydown', {key: 'Escape'});"
+            "out.push(historyBox.hidden); out.push(ops());"
+            "out.push(document.activeElement === convButton);"
+            "fire(body, 'keydown', {key: 'Escape'}); out.push(ops());",
+        )
+
+        assert first is True and sent == [] and focused is True
+        assert second == ["stop"]
+
+    def test_a_click_outside_closes_it_and_one_inside_does_not(self, run_in_page):
+        inside, outside = _run(
+            run_in_page,
+            self.SAVED,
+            "fire(convButton, 'click'); fire(historyQuery, 'mousedown');"
+            "out.push(historyBox.hidden); fire(thread, 'mousedown');"
+            "out.push(historyBox.hidden);",
+        )
+
+        assert (inside, outside) == (False, True)
 
 
 class TestTheConversationSurvivesALanguageSwitch:
-    """The page drawn anew in the other language opens the conversation it had, and the list
-    when it was open (the session keeps the open one too: this is the place's half)."""
+    """The page drawn anew in the other language opens the conversation it had, and the
+    History and its Bookmarked group when they were open (the session keeps the open one too:
+    this is the place's half)."""
 
-    def test_the_place_names_the_open_conversation_and_the_list(self, run_in_page):
+    def test_the_place_names_the_open_conversation_the_history_and_the_group(
+        self, run_in_page
+    ):
         (place,) = _run(
             run_in_page,
-            TestConversations._SAVED,
+            TestTheHistory.SAVED,
             "fire(convButton, 'click');"
             "fire(convList.querySelectorAll('.as-conv-open')[1], 'click');"
-            "fire(convButton, 'click'); out.push(window.omniaPlace());",
+            "fire(convButton, 'click'); fire(bmToggle, 'click');"
+            "out.push(window.omniaPlace());",
         )
 
         assert place == {
             "reader": [],
             "conversation": "beef0001",
             "conversations": True,
+            "bookmarks": True,
         }
 
     def test_a_page_drawn_on_another_conversation_opens_the_one_it_had(
         self, run_in_page
     ):
-        asked, hidden = _run(
+        asked, hidden, folded = _run(
             run_in_page,
-            TestConversations._SAVED,
+            TestTheHistory.SAVED,
             "window.omniaRestorePlace({reader: [], conversation: 'beef0001',"
-            " conversations: true});"
-            "out.push(ops()); out.push(convBox.hidden);",
+            " conversations: true, bookmarks: true});"
+            "out.push(ops()); out.push(historyBox.hidden); out.push(bmList.hidden);",
         )
 
         assert asked == ["open-conversation", "conversations"]
-        assert hidden is False
+        assert hidden is False and folded is False
 
     def test_a_page_drawn_on_the_same_conversation_asks_for_nothing(self, run_in_page):
         (asked,) = _run(

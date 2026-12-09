@@ -9,6 +9,8 @@
   cards.checked = !!STATE.cards;
   cards.disabled = !share.checked;
   drawSuggestions(STATE.suggestions || []);
+  setHeader(STATE.title || "", !!STATE.bookmarked);
+  setModelChip(STATE.model);
   (STATE.thread || []).forEach(drawTurn);
   if (STATE.pending) {
     startPending(STATE.pending.question, STATE.pending.request);
@@ -28,7 +30,12 @@
     begin: onBegin,
     step: onStep,
     chunk: onChunk,
-    final: onFinal,
+    final: function (payload) {
+      onFinal(payload);
+      onTurnSaved(payload);
+      // The model may have been changed in AI settings meanwhile: the chip says what is next.
+      refreshModelChip();
+    },
     mic: onMic,
     /** The Assistant's own guide, in the reader (its card's Details button in AI settings). */
     openGuide: function () { send("open-guide", {}, openReader); },

@@ -9,10 +9,9 @@ from. It looks things up itself before it answers:
 - **Omnia's code**, and that of [omnia-infer](../glossary/README.md#omnia-infer) and the clippers, when only the code says exactly how
   something works (the order graders decide in). The answer says it in plain words; ask for code to
   see it.
-- **Your decks**, while **Use my collection** is on: today's counts, cards by state, retention, the
+- **Your decks**, while **My collection** is on: today's counts, cards by state, retention, the
   options preset, and the [card templates](../glossary/README.md#card-template) (front, back, styling) of a [note type](../glossary/README.md#note-type) or card you name.
-- **Your notes and cards**, while **Let the Assistant read my cards** is also on (it is on by
-  default): it searches your notes and reads a note's [fields](../glossary/README.md#field) and each card's schedule (due, [interval](../glossary/README.md#interval),
+- **Your notes and cards**, while **Read my cards** is also on (it is on by default): it searches your notes and reads a note's [fields](../glossary/README.md#field) and each card's schedule (due, [interval](../glossary/README.md#interval),
   [stability](../glossary/README.md#fsrs-stability-and-retrievability), recall, lapses).
 - **General Anki knowledge**, marked as such, with links to Anki's manual.
 
@@ -23,8 +22,11 @@ ask in. There is nothing to download. It needs a text model.
 You ask how two features work together, then about one of your decks.
 
 1. **Open it.** *Tools → Omnia* → the speech-bubble button beside Sync, at the top of the sidebar.
+   At the top: the conversation's title, then **?** (this guide), **Bookmark**, **History** and
+   **New conversation**. Under the question box: the **My collection** and **Read my cards**
+   switches, and the **Model** chip. Point at one to read what it does.
 
-   ![The Assistant: its options, Conversations and New conversation, and suggested questions](images/01-open.png)
+   ![The Assistant: the title and its icons at the top, suggested questions, and the question box with its switches and Model chip](images/01-open.png)
 
 2. **Ask.** Type a question, or press a suggested one. **Enter** sends; **Shift+Enter** starts a new line.
 
@@ -51,7 +53,8 @@ You ask how two features work together, then about one of your decks.
    cards' schedules, and answers with a **Note** source. Press it to see what was read, then **Open in
    Browse** to see the note in Anki.
 
-- **Model** chooses the text model that answers and the speech recognition the microphone uses.
+- The **Model** chip names the model that answers. Press it to choose the text model and the
+  speech recognition the microphone uses.
 - Never chosen, it uses this computer's omnia-infer (the [endpoint](../glossary/README.md#endpoint) you added for it in **🔑 Keys**) when it has a text model and is not stopped;
   otherwise [Omnia’s default](../glossary/README.md#omnias-default) text model.
 
@@ -59,17 +62,27 @@ You ask how two features work together, then about one of your decks.
 
 1. **Ask a follow-up.** Ask "what is that step for?" or "and in Auto mode?" without naming the
    feature again: the Assistant reads the whole conversation, so it knows what you mean.
-2. **Start a new one.** **New conversation** empties the page for a new topic. The one you were in
-   is kept.
-3. **Go back to one.** **Conversations** lists the ones you kept, newest first, each by its first
-   question and date. The open one is highlighted. Press one to read it and carry on where you left
-   off; **×** deletes it.
+2. **Start a new one.** **New conversation** (the speech bubble with **+**, top right) empties the
+   page for a new topic. The one you were in is kept. The title at the top says *New conversation*
+   until you ask; then it is your first question.
+3. **Go back to one.** **History** (the clock) opens your conversations over the page, newest first,
+   each by its first question and how long ago (*4m*, *2h*, *3d*, then the date). The open one is
+   highlighted. Type in the search box to find one by its first question: capitals and accents do
+   not matter. Press one to read it and carry on where you left off. **×**, shown when you point at a
+   row, deletes it. **Esc** or a click outside closes History.
 
-   ![Conversations open: two saved conversations, newest first, the open one highlighted](images/06-conversations.png)
+   ![History open over the page: a search box, two conversations with how long ago, the open one highlighted, and Bookmarked folded with 1](images/06-history.png)
+
+4. **Keep one.** **Bookmark** (top right) keeps the open conversation however many newer ones
+   follow. It fills in while it is on; press it again to take it off. Bookmarked conversations are
+   listed under **Bookmarked** at the foot of History; press it to open the group.
+
+   ![A bookmarked conversation: the bookmark filled at the top, and in History, Bookmarked open with that conversation](images/07-bookmarked.png)
 
 - Conversations are kept **on this computer only**, in Omnia's own folder. They are not synced to
   your other computers.
-- The newest 50 are kept; older ones are deleted.
+- The newest 50 are kept, and every bookmarked one besides; older ones are deleted.
+- A conversation can be bookmarked once it has its first answer.
 - A conversation keeps what the Assistant read from your notes for it. Delete it to remove that.
 - Switching Omnia between English and Vietnamese keeps the conversation on screen.
 
@@ -88,16 +101,15 @@ You ask how two features work together, then about one of your decks.
 - **A draft that does not match its sources is not shown.** *The answer couldn't be matched to its
   sources* says so, and offers sections to read.
 - **Off-topic questions are refused** before any model is asked, so they cost nothing.
-- **It reads your cards only with Let the Assistant read my cards on.** Then the notes it looks up are
-  sent to the model you chose. Pictures and sounds read as *(picture)* and *(sound)*. Turn it off and
-  it no longer searches or reads your notes; your decks and [templates](../glossary/README.md#card-template) still need **Use my
-  collection**.
+- **It reads your cards only with Read my cards on.** Then the notes it looks up are sent to the
+  model you chose. Pictures and sounds read as *(picture)* and *(sound)*. Turn it off and it no
+  longer searches or reads your notes; your decks and [templates](../glossary/README.md#card-template) still need **My collection**.
 - **A model that cannot look things up** (some local servers) answers in one go from the guides and
   the parts of your collection a question names, as before.
 - **Never sent:** media files, review history beyond counts, keys, [endpoint](../glossary/README.md#endpoint) addresses.
 - **A deck name that reads like an instruction** is not sent: it shows as
   *[withheld: reads like an instruction]*.
-- **Each Omnia window opens on a new conversation.** Earlier ones are under **Conversations**.
+- **Each Omnia window opens on a new conversation.** Earlier ones are under **History**.
 - **A long conversation is read from its newest part.** When it no longer fits the model, the oldest
   questions are left out. Start a **New conversation** for a new topic.
 
@@ -106,23 +118,26 @@ You ask how two features work together, then about one of your decks.
 | You see | What to do |
 |---|---|
 | *Set up a model in AI settings …* | Press **Open AI settings**: install [omnia-infer](../glossary/README.md#omnia-infer) (local) and add it in **🔑 Keys**, or add a [provider](../glossary/README.md#provider) key. Then **Choose a model**. |
-| *omnia-infer is stopped — press Restart …* | Press **Restart** in *AI settings* → **[Native runtimes](../glossary/README.md#native-runtimes)**, or pick another **Model**. |
+| *omnia-infer is stopped — press Restart …* | Press **Restart** in *AI settings* → **[Native runtimes](../glossary/README.md#native-runtimes)**, or pick another model with the **Model** chip. |
 | *The model could not be reached* | No internet, an expired key, or a busy server. Try again later. |
-| *… The model wrote no answer* | The model spent its whole reply thinking. Ask again, or choose another **Model**. |
+| *… The model wrote no answer* | The model spent its whole reply thinking. Ask again, or choose another model with the **Model** chip. |
 | *I can only help with Omnia and Anki* for a real Omnia question | Name the feature ("in Auto Flip, …") or ask more fully. |
 | *Omnia's guides don't say* | Open the sections offered under it, or ask about the feature's settings. |
 | *The answer couldn't be matched to its sources* | Ask again, naming each feature. Or open the sections offered under it. |
-| It does not know your deck | Turn **Use my collection** on and name the deck as the deck list writes it. |
-| It says nothing about what a card says | Turn **Let the Assistant read my cards** on, and name the word or the card. |
+| It does not know your deck | Turn **My collection** on, under the question box, and name the deck as the deck list writes it. |
+| It says nothing about what a card says | Turn **Read my cards** on, under the question box, and name the word or the card. |
 | *I can only help with Omnia and Anki* after "hi" or "thanks" | That reply is for questions about other topics. A greeting gets a short hello; ask your question next. |
 | The first answer from omnia-infer is slow | It loads its model on the first question. Later answers come faster. |
 | The microphone cannot open | Let Anki use the microphone in the system's privacy settings. |
 | A spoken question comes out wrong | Speak closer to the microphone, and fix the words before sending. |
 | A follow-up is answered about the wrong thing | Name the feature in it, or start a **New conversation** for a new topic. |
+| A conversation you want is not in History | Only the newest 50 are kept. **Bookmark** the ones you want to keep, and look under **Bookmarked**. |
+| **Bookmark** cannot be pressed | Ask your first question: a conversation is kept from its first answer. |
 
 ## Where
 
 - *Tools → Omnia* → the speech-bubble button beside Sync.
-- Its model: **Model**, at the top of the Assistant.
-- Your conversations: **Conversations** and **New conversation**, at the top of the Assistant.
-- Your data: **Use my collection**, **Let the Assistant read my cards**.
+- This guide: **?**, at the top right of the Assistant.
+- Your conversations: **Bookmark**, **History** and **New conversation**, at the top right.
+- Its model: the **Model** chip, under the question box.
+- Your data: the **My collection** and **Read my cards** switches, under the question box.

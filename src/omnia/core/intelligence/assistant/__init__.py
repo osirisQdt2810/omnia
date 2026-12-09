@@ -27,7 +27,8 @@ Modules:
 
 - ``conversation_record``: One conversation: its turns as shown, what the next question is read
   with, and its JSON.
-- ``conversation_store``: Where conversations are kept: one JSON file each, the newest 50.
+- ``conversation_store``: Where conversations are kept: one JSON file each, the newest 50 and
+  every bookmarked one.
 - ``grounding``: What one answer is grounded in: its passages of every kind, the facts, the
   setup, the prompt.
 - ``model_chooser``: Which model answers the Assistant: the learner's choice, the local runtime,

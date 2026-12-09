@@ -8,9 +8,10 @@ The logic is ``core/intelligence/assistant``; this is the glue (ADR-047):
 * :mod:`.answer_view` — :class:`AnswerView`, a reply drawn for the page;
 * :mod:`.source_reader` — :class:`SourceReader`, a cited section opened in the reader;
 * :mod:`.composer_mic` — :class:`ComposerMic`, one spoken question into the box (STT only);
-* :mod:`.document` — :class:`AssistantDocument`, the page's document.
+* :mod:`.document` — :class:`AssistantDocument`, the page's document;
+* :mod:`.history` — :class:`~.history.HistoryListing`, the History popover's rows.
 
-Seven modules: at the package limit.
+Seven modules: at the package limit (what joins goes in a subpackage, as ``history`` did).
 
 Modules:
 

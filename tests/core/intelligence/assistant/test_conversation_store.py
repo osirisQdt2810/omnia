@@ -69,6 +69,56 @@ class TestTheList:
         assert ConversationStore.KEEP == 50
 
 
+class TestBookmarkedOnesAreKept:
+    def test_pruning_never_deletes_a_bookmarked_one(self, tmp_path):
+        store = ConversationStore(tmp_path, keep=2)
+        oldest = _record("oldest, bookmarked", 0.0)
+        oldest.bookmarked = True
+        store.save(oldest)
+        for n in range(1, 5):
+            store.save(_record(f"q{n}", float(n)))
+
+        assert [r.title for r in store.recent()] == [
+            "q4",
+            "q3",
+            "oldest, bookmarked",
+        ]
+
+    def test_a_bookmarked_one_does_not_count_towards_the_limit(self, tmp_path):
+        store = ConversationStore(tmp_path, keep=2)
+        for n in range(3):
+            marked = _record(f"marked {n}", float(10 + n))
+            marked.bookmarked = True
+            store.save(marked)
+        store.save(_record("a", 1.0))
+        store.save(_record("b", 2.0))
+
+        assert len(store.recent()) == 5
+
+    def test_the_bookmark_is_saved_with_it(self, tmp_path):
+        store = ConversationStore(tmp_path)
+        record = _record("q", 1.0)
+        record.bookmarked = True
+        store.save(record)
+
+        loaded = store.load(record.id)
+
+        assert loaded is not None and loaded.bookmarked is True
+
+    def test_one_unbookmarked_past_the_limit_is_pruned_at_its_save(self, tmp_path):
+        store = ConversationStore(tmp_path, keep=2)
+        old = _record("old", 0.0)
+        old.bookmarked = True
+        store.save(old)
+        store.save(_record("q1", 1.0))
+        store.save(_record("q2", 2.0))
+
+        old.bookmarked = False
+        store.save(old)
+
+        assert [r.title for r in store.recent()] == ["q2", "q1"]
+
+
 class TestDelete:
     def test_delete_removes_it(self, tmp_path):
         store = ConversationStore(tmp_path)
@@ -79,6 +129,16 @@ class TestDelete:
 
         assert store.recent() == [] and store.load(record.id) is None
         assert not store.delete(record.id)
+
+    def test_a_bookmarked_one_can_still_be_deleted(self, tmp_path):
+        store = ConversationStore(tmp_path)
+        record = _record("q", 1.0)
+        record.bookmarked = True
+        store.save(record)
+
+        assert store.delete(record.id)
+
+        assert store.recent() == []
 
     def test_an_id_that_is_not_one_never_names_a_file(self, tmp_path):
         outside = tmp_path / "secret.json"

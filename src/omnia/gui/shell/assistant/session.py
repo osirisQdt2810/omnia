@@ -9,9 +9,11 @@ streaming, the "Use my collection" choice and the service with its index and its
 :class:`~omnia.core.intelligence.assistant.conversation_record.ConversationRecord`; each finished
 turn saves it (:class:`~omnia.core.intelligence.assistant.conversation_store.ConversationStore`,
 one JSON file per conversation in the add-on's own ``user_files/assistant/conversations/``, on
-this computer only, the newest 50 kept). **New conversation** starts an empty one (saved with its
-first turn); the list opens, continues or deletes a saved one. A window opens on a new
-conversation. Its earlier turns are what each question is read with (``history``).
+this computer only, the newest 50 kept and every bookmarked one). **New conversation** starts an
+empty one (saved with its first turn); the History popover opens, continues or deletes a saved
+one (its rows: :class:`~.history.HistoryListing`); the bookmark marks the open one to keep. A
+window opens on a new conversation. Its earlier turns are what each question is read with
+(``history``).
 
 With "Use my collection" on, each question gets its own
 :class:`~omnia.core.intelligence.assistant.collection.CollectionContext`: the answer's worker reads the
@@ -46,6 +48,7 @@ from omnia.core.intelligence.assistant import (
     Chunk,
     Citation,
     Final,
+    ModelPick,
     ReplyKind,
     Step,
 )
@@ -64,6 +67,7 @@ from omnia.core.language.i18n import Text, t, tr
 from omnia.core.registry import get_registered, registered_features
 from omnia.gui.shell.assistant.answer_view import AnswerView
 from omnia.gui.shell.assistant.answer_worker import AnswerWorker
+from omnia.gui.shell.assistant.history import HistoryListing
 
 logger = get_logger("assistant")
 
@@ -186,6 +190,12 @@ class AssistantSession:
         """
         return self._manager.provider_view("assistant").stt()
 
+    def model_pick(self) -> ModelPick:
+        """The model the next question would be answered by (the composer's Model chip):
+        read afresh, so a choice made in AI settings shows at once."""
+        repo = self._manager.config
+        return AssistantModelChooser(repo, self._omnia_infer(repo)).pick()
+
     def _omnia_infer(self, repo: Any) -> Any:
         if self._runtime is not None:
             return self._runtime
@@ -249,10 +259,13 @@ class AssistantSession:
         }
 
     def _thread(self) -> dict[str, Any]:
-        """The open conversation as the page draws it: its id, its turns, its footer."""
+        """The open conversation as the page draws it: its id, title, bookmark, turns and
+        footer."""
         turns = self._open.turns
         return {
             "conversation": self._open.id,
+            "title": self._open.title,
+            "bookmarked": self._open.bookmarked,
             "thread": [
                 {"question": turn.question, "reply": self._view.reply(turn.reply)}
                 for turn in turns
@@ -355,7 +368,14 @@ class AssistantSession:
             question = self._redactor.redact(pending.question)[0]
             self._open.add(question, reply, self._clock())
             self._save()
-        self._push("final", {"request": request, "reply": self._view.reply(reply)})
+        self._push(
+            "final",
+            {
+                "request": request,
+                "reply": self._view.reply(reply),
+                "title": self._open.title,
+            },
+        )
 
     # --- conversations ------------------------------------------------------------------
     def new_conversation(self) -> dict[str, Any]:
@@ -367,20 +387,24 @@ class AssistantSession:
 
     def conversations(self) -> dict[str, Any]:
         """The saved conversations, the one last added to first: ``{conversations: [{id,
-        title, when, open}]}``."""
-        return {
-            "conversations": [
-                {
-                    "id": record.id,
-                    "title": record.title,
-                    "when": time.strftime(
-                        "%Y-%m-%d %H:%M", time.localtime(record.updated)
-                    ),
-                    "open": record.id == self._open.id,
-                }
-                for record in self.store.recent()
-            ]
-        }
+        title, ago, when, open, bookmarked}]}``."""
+        listing = HistoryListing(self._clock())
+        return {"conversations": listing.rows(self.store.recent(), self._open.id)}
+
+    def bookmark(self, on: bool) -> dict[str, Any]:
+        """Bookmark the open conversation (``on``) or not, and save it: a bookmarked one is
+        kept beyond the newest 50. One with no turn yet is not saved, so it cannot be.
+        """
+        if not self._open.turns:
+            return {
+                "error": t(
+                    "Ask a question first: a conversation is kept from its first answer.",
+                    "Hãy hỏi trước: cuộc hội thoại được lưu từ câu trả lời đầu tiên.",
+                )
+            }
+        self._open.bookmarked = on
+        self._save()
+        return {"conversation": self._open.id, "bookmarked": self._open.bookmarked}
 
     def open_conversation(self, conversation_id: str) -> dict[str, Any]:
         """Open a saved conversation to read and continue (an answer still coming is
@@ -544,6 +568,7 @@ class AssistantSession:
                 "request": pending.request,
                 "reply": self._view.reply(reply),
                 "footer": self._view.footer(reply),
+                "title": self._open.title,
             },
         )
 

@@ -7,15 +7,16 @@ the conversation is :class:`~.session.AssistantSession`'s, which outlives this p
 the page's ops and pushes the session's events into it.
 
 The ops: ``ask``, ``stop``, ``new-conversation``, ``conversations`` (the saved ones, for the
-list), ``open-conversation`` and ``delete-conversation`` (one of them), ``source`` (a cited
-section, for the reader),
+History popover), ``open-conversation`` and ``delete-conversation`` (one of them), ``bookmark``
+(the open one, or not), ``source`` (a cited section, for the reader),
 ``source-link`` (a link in the reader), ``open-in-pane``, ``open-guide`` (the Assistant's own
 guide), ``open-ai-settings``, ``share-setup`` ("Use my collection"), ``include-cards``
 ("Let the Assistant read my cards"), ``browse-deck`` (a deck an answer's collection facts or
 deck sources describe, in Anki's Browse window), ``browse-note`` (a note an answer cites, in
 Browse), ``manual-link`` (a link in an answer: only Anki's manual opens), ``mic`` and
 ``mic-cancel`` (a spoken question), ``models`` and ``save-ai-choice`` (its Model section: which
-text model answers and which speech recognition the microphone uses, ADR-048). Only loaded inside Anki; Qt is touched only through the host and lazily.
+text model answers and which speech recognition the microphone uses, ADR-048), ``model-chip``
+(the name the composer's Model chip shows). Only loaded inside Anki; Qt is touched only through the host and lazily.
 """
 
 from __future__ import annotations
@@ -26,9 +27,10 @@ from typing import Any
 
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.assistant import CONSUMER
+from omnia.core.intelligence.assistant import CONSUMER, NEEDS_SETUP
 from omnia.core.language import i18n
 from omnia.core.language.guides import GuideCatalog
+from omnia.core.language.i18n import t
 from omnia.core.registry import get_registered
 from omnia.gui.shell.assistant.composer_mic import ComposerMic
 from omnia.gui.shell.assistant.document import AssistantDocument
@@ -80,12 +82,11 @@ class AssistantPage(EmbeddedPage):
         session.warm()
 
     def html(self) -> str:
-        """The page, on the thread as the session has it."""
+        """The page, on the thread as the session has it, its Model chip named."""
         from aqt.theme import theme_manager
 
-        return AssistantDocument.document(
-            self._session.state(), dark=theme_manager.night_mode
-        )
+        state = {**self._session.state(), "model": self._on_model_chip({})}
+        return AssistantDocument.document(state, dark=theme_manager.night_mode)
 
     def ops(self) -> Mapping[str, PageOp]:
         """The page's ops."""
@@ -96,6 +97,7 @@ class AssistantPage(EmbeddedPage):
             "conversations": lambda _data: self._session.conversations(),
             "open-conversation": self._on_open_conversation,
             "delete-conversation": self._on_delete_conversation,
+            "bookmark": lambda data: self._session.bookmark(data.get("on") is True),
             "source": self._on_source,
             "source-link": self._on_source_link,
             "open-in-pane": self._on_open_in_pane,
@@ -109,6 +111,7 @@ class AssistantPage(EmbeddedPage):
             "mic": lambda _data: self._mic.press(),
             "mic-cancel": lambda _data: self._mic.cancel(),
             "models": self._on_models,
+            "model-chip": self._on_model_chip,
             "save-ai-choice": self._on_save_ai_choice,
             "endpoint-models": self._on_endpoint_models,
         }
@@ -172,6 +175,33 @@ class AssistantPage(EmbeddedPage):
     def _on_models(self, _data: dict[str, Any]) -> dict[str, Any]:
         """Its Model section, read afresh: Omnia's default may have changed in AI settings."""
         return self._models.payload(self._repo) if self._models is not None else {}
+
+    def _on_model_chip(self, _data: dict[str, Any]) -> dict[str, str]:
+        """The Model chip: the model the next question goes to, by name, and its tooltip."""
+        try:
+            pick = self._session.model_pick()
+        # Boundary: a chip that cannot name the model still opens the Model section.
+        except Exception:
+            logger.exception("assistant: could not name the model for its chip")
+            pick = None
+        if pick is None or pick.state == NEEDS_SETUP:
+            name = t("Choose a model", "Chọn model")
+            full = name
+        else:
+            name = (
+                pick.model or pick.label or t("Omnia’s default", "Mặc định của Omnia")
+            )
+            full = " · ".join(part for part in (pick.label, pick.model) if part) or name
+        return {
+            "name": name,
+            "title": t(
+                "Model: {model}. Choose the text model that answers and the speech "
+                "recognition the microphone uses.",
+                "Model: {model}. Chọn model văn bản trả lời và nhận dạng giọng nói cho "
+                "micro.",
+                model=full,
+            ),
+        }
 
     def _on_endpoint_models(self, data: dict[str, Any]) -> dict[str, Any]:
         """List an endpoint's models for its Model section's pickers (pushed back)."""
