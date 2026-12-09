@@ -3,8 +3,8 @@
 ## Cách dùng
 
 Memory Stages hỏi mỗi thẻ bằng trắc nghiệm, gợi ý hay tự nhớ, theo mức bạn nhớ nó ngay lúc này:
-bốn lựa chọn khi khả năng nhớ dưới **Hỏi có gợi ý từ khả năng nhớ** (mặc định 75%)<!-- setting: word_mastery.cued_from -->,
-một gợi ý tới **Tự nhớ ra từ khả năng nhớ** (mặc định 90%)<!-- setting: word_mastery.produce_from -->, một ô gõ từ mức đó.
+bốn lựa chọn khi khả năng nhớ dưới **Hỏi có gợi ý từ khả năng nhớ** (mặc định 75%),
+một gợi ý tới **Tự nhớ ra từ khả năng nhớ** (mặc định 90%), một ô gõ từ mức đó.
 Thẻ bắt đầu lung lay sẽ tự quay về câu hỏi dễ hơn. Nó dùng được với mọi [note type](../glossary/README.vi.md#note-type) bạn thêm vào.
 
 Với mỗi note type, bạn đặt hai thứ riêng biệt:
@@ -66,8 +66,8 @@ Bạn theo dõi từ *resilient*:
    ![Mặt sau Word → Meaning: resilient và nghĩa của nó](images/08-core.vi.png)
 9. **Relation: nêu một từ đồng nghĩa, khi từ đã vững.** *Synonym* bị
    [tạm hoãn](../glossary/README.vi.md#tạm-hoãn) tới khi thẻ Truth đạt
-   **Mở khóa thẻ quan hệ: stability của từ tối thiểu** (mặc định 21 ngày)<!-- setting: word_mastery.unlock_stability_days --> và
-   **Mở khóa thẻ quan hệ: khả năng nhớ của từ tối thiểu** (mặc định 85%)<!-- setting: word_mastery.unlock_retrievability -->. Sau đó nó
+   **Mở khóa thẻ quan hệ: stability của từ tối thiểu** (mặc định 21 ngày) và
+   **Mở khóa thẻ quan hệ: khả năng nhớ của từ tối thiểu** (mặc định 85%). Sau đó nó
    đến cùng các thẻ mới kế tiếp. Template của nó hỏi; nói một từ đồng nghĩa, xem đáp án, tự chấm.
 
    ![Mặt sau thẻ Synonym: resilient, nghĩa của nó, và tough](images/09-relation.vi.png)
@@ -83,14 +83,14 @@ Bạn theo dõi từ *resilient*:
 
 Vào ngày đến hạn, thẻ ở quanh 90%. Một lần Again đưa các lựa chọn trở lại tới khi học lại xong.
 Memory Stages còn báo cho mọi card template một [giai đoạn](terms.vi.md#giai-đoạn): *meaning* lúc đầu,
-*usage* từ **Giai đoạn usage: stability tối thiểu** (mặc định 4 ngày)<!-- setting: word_mastery.usage_stability_days --> của
+*usage* từ **Giai đoạn usage: stability tối thiểu** (mặc định 4 ngày) của
 [stability](../glossary/README.vi.md#fsrs-stability-và-retrievability) và
-**Giai đoạn usage: khả năng nhớ tối thiểu** (mặc định 80%)<!-- setting: word_mastery.usage_retrievability -->, *transfer* từ
-**Giai đoạn transfer: stability tối thiểu** (mặc định 21 ngày)<!-- setting: word_mastery.transfer_stability_days --> và
-**Giai đoạn transfer: khả năng nhớ tối thiểu** (mặc định 85%)<!-- setting: word_mastery.transfer_retrievability -->. Template
+**Giai đoạn usage: khả năng nhớ tối thiểu** (mặc định 80%), *transfer* từ
+**Giai đoạn transfer: stability tối thiểu** (mặc định 21 ngày) và
+**Giai đoạn transfer: khả năng nhớ tối thiểu** (mặc định 85%). Template
 của riêng bạn có thể đi theo nó ([Cho người viết template](templates.vi.md)).
 
-Mỗi ngày vài note được mở khóa (**Số từ mở khóa mỗi ngày**, mặc định 10)<!-- setting: word_mastery.daily_unlock_cap -->, và
+Mỗi ngày vài note được mở khóa (**Số từ mở khóa mỗi ngày**, mặc định 10), và
 **Card vừa mở được học trước** trong thẻ mới. Vào ngày note lung lay (dưới
 **Tạm giữ thẻ quan hệ khi khả năng nhớ dưới**, mặc định 80%)<!-- setting: word_mastery.hold_below -->, hoặc vừa sai hôm nay, các
 thẻ quan hệ của nó chờ tới ngày mai.

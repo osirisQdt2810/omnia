@@ -13,6 +13,10 @@
 // Turning the card over is asked of Python (omnia:word_mastery:flip:<card_id>), which does it
 // only while that card's question is still on screen: a late flip after the learner already
 // turned it over, or after the next card came up, does nothing.
+//
+// A choice is graded in Python (omnia:word_mastery:pick:<index>:<card_id>): right is Good, wrong
+// is Again. While the options show, the card's own typing box is hidden (the body gets a class);
+// a pick is typed into it, so the back still compares what was chosen.
 (function () {
   if (window.omniaOverlay) {
     return;
@@ -21,11 +25,8 @@
   var STYLE_ID = "omnia-style-word_mastery";
   var PLUGIN = "word_mastery";
   var PADDING_GAP = 16;
+  var HIDE_BOX = "omw-hide-typeans";
   var savedPadding = null;
-  // The panel on screen that takes a spoken answer (Omnia's voice input seam): its card and
-  // what it does with the answer. Python declared what the panel expects when it drew it, and
-  // the "omnia-voice" event carries the answer read against that.
-  var spoken = null;
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -63,7 +64,7 @@
   }
 
   function clear() {
-    spoken = null;
+    document.body.classList.remove(HIDE_BOX);
     var node = document.getElementById(ID);
     if (node && node.parentNode) {
       node.parentNode.removeChild(node);
@@ -84,7 +85,7 @@
     makeRoom(root);
   }
 
-  function choice(root, p, started) {
+  function choice(root, p) {
     // Sentence-long options read better one per line than in two narrow columns.
     var row = el("div", "omw-ov__options" + (p.stack ? " omw-ov__options--stack" : ""));
     var buttons = [];
@@ -104,14 +105,12 @@
       }
       buttons.forEach(function (b) { b.disabled = true; });
       result(root, right, p.labels, p.answer);
-      // The card's own typing box asks for this same field: it gets the pick, so its
-      // answer side compares what was chosen.
+      // The card's own typing box (hidden) gets the pick, so its back compares what was chosen.
       var typed = document.getElementById("typeans");
-      if (typed && p.fill_type_box && chosen >= 0) {
+      if (typed && p.hide_type_box && chosen >= 0) {
         typed.value = p.options[chosen];
       }
-      send("omnia:" + PLUGIN + ":score:" + (right ? 1 : 0) + ":1:" +
-           (Date.now() - started) + ":" + p.card_id);
+      send("omnia:" + PLUGIN + ":pick:" + chosen + ":" + p.card_id);
       flipAfter(root, p);
     }
     p.options.forEach(function (option, index) {
@@ -122,10 +121,9 @@
       row.appendChild(button);
     });
     root.appendChild(row);
-    spoken = {
-      card: p.card_id,
-      answer: function (d) { pick(d.dont_know ? -1 : d.index); }
-    };
+    if (p.hide_type_box) {
+      document.body.classList.add(HIDE_BOX);
+    }
   }
 
   function hint(root, p) {
@@ -200,68 +198,6 @@
     root.appendChild(row);
   }
 
-  function produce(root, p, started) {
-    var row = el("div", "omw-ov__row");
-    var input = el("input", "omw-ov__input");
-    input.type = "text";
-    input.setAttribute("autocomplete", "off");
-    input.setAttribute("autocapitalize", "off");
-    input.setAttribute("spellcheck", "false");
-    input.placeholder = p.labels.placeholder;
-    var button = el("button", "omw-ov__button", p.labels.check);
-    button.type = "button";
-    var busy = false;
-    function unlock() {
-      busy = false;
-      input.readOnly = false;
-      button.disabled = false;
-    }
-    // Enter on an empty box is "I don't know": scored wrong, the answer shown, the card turned.
-    function check() {
-      if (busy) {
-        return;
-      }
-      busy = true;
-      input.readOnly = true;
-      button.disabled = true;
-      var message = {
-        plugin: PLUGIN,
-        op: "check",
-        data: { typed: input.value, card_id: p.card_id, elapsed_ms: Date.now() - started }
-      };
-      send("omnia:" + JSON.stringify(message), function (reply) {
-        if (!reply || !reply.ok) {
-          // Not checked (refused, or no reply): the attempt is not lost, try again.
-          unlock();
-          return;
-        }
-        input.classList.add(reply.correct ? "omw-ov__input--right" : "omw-ov__input--wrong");
-        result(root, reply.correct, p.labels, reply.answer);
-        flipAfter(root, p);
-      });
-    }
-    spoken = {
-      card: p.card_id,
-      answer: function (d) {
-        input.value = d.dont_know ? "" : d.text;
-        check();
-      }
-    };
-    input.addEventListener("keydown", function (event) {
-      // Keys typed here are the learner's answer, not reviewer shortcuts.
-      event.stopPropagation();
-      if (event.key === "Enter") {
-        event.preventDefault();
-        check();
-      }
-    });
-    button.addEventListener("click", check);
-    row.appendChild(input);
-    row.appendChild(button);
-    root.appendChild(row);
-    setTimeout(function () { input.focus(); }, 0);
-  }
-
   function render(p) {
     clear();
     var root = el("div", "omw-ov--" + p.panel);
@@ -274,21 +210,10 @@
     makeRoom(root);
   }
 
-  var PANELS = { choice: choice, hint: hint, self_mark: selfMark, type: produce, say: say };
-
-  // A spoken answer reaches the panel it was said to; one not understood is left to the
-  // voice that heard it (it says how to answer, and listens again).
-  function onVoice(event) {
-    var d = event.detail || {};
-    if (spoken && d.understood && String(d.card_id) === String(spoken.card)) {
-      spoken.answer(d);
-    }
-  }
-  document.addEventListener("omnia-voice", onVoice);
+  var PANELS = { choice: choice, hint: hint, self_mark: selfMark, say: say };
 
   function remove() {
     clear();
-    document.removeEventListener("omnia-voice", onVoice);
     var style = document.getElementById(STYLE_ID);
     if (style && style.parentNode) {
       style.parentNode.removeChild(style);

@@ -1,4 +1,4 @@
-"""How the Word Mastery dialog groups its settings and shows their values.
+"""How the Memory Stages page groups its settings and shows their values.
 
 Pure (no Qt), so the conversions unit-test headless. The STORE is unchanged (ADR-010): a chance
 of recall is a 0-1 float, a duration in days is a float, the slow-answer limit is an int of
@@ -18,7 +18,10 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
-from omnia.plugins.reviewing.word_mastery.overlay.spec import OVERLAY_KEYS
+from omnia.plugins.reviewing.word_mastery.stages.forms import FormPolicy
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    DEFAULT_DAILY_UNLOCK_CAP,
+)
 
 #: Digits a stored 0-1 / days value is rounded to after a conversion. Far below anything a spin
 #: box can show, so it only removes float noise (``85.5 / 100`` -> ``0.855`` exactly).
@@ -30,21 +33,19 @@ class Unit(enum.Enum):
 
     #: A duration stored in days and shown in days.
     DAYS = "days"
-    #: A chance (0-1) shown as a percentage: 0.85 -> 85.
+    #: A chance or a share (0-1) shown as a percentage: 0.85 -> 85.
     PERCENT = "percent"
-    #: A DIFFERENCE between two chances, shown in percentage points: 0.03 -> 3.
-    POINTS = "points"
     #: A duration stored in milliseconds and shown in seconds: 12000 -> 12.
     SECONDS = "seconds"
-    #: A whole number of words.
-    WORDS = "words"
+    #: A whole number of notes.
+    NOTES = "notes"
     #: On / off.
     SWITCH = "switch"
 
     @property
     def decimals(self) -> int:
         """Digits after the dot the spin box offers."""
-        return 0 if self in (Unit.WORDS, Unit.SWITCH) else 1
+        return 0 if self in (Unit.NOTES, Unit.SWITCH) else 1
 
     @property
     def is_number(self) -> bool:
@@ -53,7 +54,7 @@ class Unit(enum.Enum):
 
     def shown(self, stored: float) -> float:
         """The number the learner sees for ``stored``, rounded to what the box can show."""
-        if self in (Unit.PERCENT, Unit.POINTS):
+        if self is Unit.PERCENT:
             value = stored * 100.0
         elif self is Unit.SECONDS:
             value = stored / 1000.0
@@ -63,11 +64,11 @@ class Unit(enum.Enum):
 
     def stored(self, shown: float) -> float | int:
         """The value to store for a ``shown`` number (the inverse of :meth:`shown`)."""
-        if self in (Unit.PERCENT, Unit.POINTS):
+        if self is Unit.PERCENT:
             return round(shown / 100.0, _STORE_DIGITS)
         if self is Unit.SECONDS:
             return round(shown * 1000.0)
-        if self is Unit.WORDS:
+        if self is Unit.NOTES:
             return round(shown)
         return round(float(shown), _STORE_DIGITS)
 
@@ -122,64 +123,67 @@ class ShownValue:
 
 @dataclass(frozen=True)
 class SettingRow:
-    """One setting the dialog draws: its key in the section and how its value is shown."""
+    """One number or switch the page draws: its key, how it is shown, its default and range."""
 
     key: str
     unit: Unit
+    default: Any = None
+    maximum: float = 1.0
 
 
-@dataclass(frozen=True)
-class SettingsSection:
-    """A titled group of settings (its title and blurb live in the help text, per language)."""
+_POLICY = FormPolicy()
+_MAX_DAYS = 36_500.0
 
-    id: str
-    rows: tuple[SettingRow, ...]
-
-    @property
-    def keys(self) -> tuple[str, ...]:
-        """The setting keys, in display order."""
-        return tuple(row.key for row in self.rows)
-
-
-#: The groups, in the order the dialog draws them.
-SECTIONS: tuple[SettingsSection, ...] = (
-    SettingsSection(
-        "stages",
-        (
-            SettingRow("usage_stability_days", Unit.DAYS),
-            SettingRow("usage_retrievability", Unit.PERCENT),
-            SettingRow("transfer_stability_days", Unit.DAYS),
-            SettingRow("transfer_retrievability", Unit.PERCENT),
-            SettingRow("hysteresis_margin", Unit.POINTS),
-            SettingRow("demote_below", Unit.PERCENT),
-            SettingRow("reset_below", Unit.PERCENT),
-        ),
+#: The thresholds each note type has of its own, in the order the page draws them. The keys are
+#: those of a ``note_types`` entry; ``unlock_*`` is the "secure" mark (it also picks the strong
+#: back audio).
+NOTE_TYPE_ROWS: tuple[SettingRow, ...] = (
+    SettingRow("choice_below", Unit.PERCENT, _POLICY.choice_below),
+    SettingRow(
+        "type_stability_days", Unit.DAYS, _POLICY.type_stability_days, _MAX_DAYS
     ),
-    SettingsSection(
-        "format",
-        (
-            SettingRow("cued_from", Unit.PERCENT),
-            SettingRow("produce_from", Unit.PERCENT),
-        ),
+    SettingRow("type_retrievability", Unit.PERCENT, _POLICY.type_retrievability),
+    SettingRow(
+        "unlock_stability_days", Unit.DAYS, _POLICY.secure_stability_days, _MAX_DAYS
     ),
-    SettingsSection(
-        "relations",
-        (
-            SettingRow("unlock_stability_days", Unit.DAYS),
-            SettingRow("unlock_retrievability", Unit.PERCENT),
-            SettingRow("daily_unlock_cap", Unit.WORDS),
-            SettingRow("hold_below", Unit.PERCENT),
-            SettingRow("release_to_front", Unit.SWITCH),
-        ),
+    SettingRow("unlock_retrievability", Unit.PERCENT, _POLICY.secure_retrievability),
+    SettingRow("daily_unlock_cap", Unit.NOTES, DEFAULT_DAILY_UNLOCK_CAP, 10_000.0),
+    SettingRow(
+        "audio_mid_stability_days",
+        Unit.DAYS,
+        _POLICY.audio_mid_stability_days,
+        _MAX_DAYS,
     ),
-    SettingsSection("grading", (SettingRow("slow_answer_ms", Unit.SECONDS),)),
-    SettingsSection("templates", (SettingRow("expose_to_templates", Unit.SWITCH),)),
+    SettingRow(
+        "audio_mid_retrievability", Unit.PERCENT, _POLICY.audio_mid_retrievability
+    ),
 )
 
-#: Flat settings the sections deliberately leave out: the legacy language key, now Omnia's
+#: The settings that apply to every note type (flat keys of the section; their defaults and
+#: ranges are the settings model's).
+GLOBAL_ROWS: tuple[SettingRow, ...] = (
+    SettingRow("hold_below", Unit.PERCENT),
+    SettingRow("release_to_front", Unit.SWITCH),
+    SettingRow("slow_answer_ms", Unit.SECONDS),
+)
+
+#: Flat settings the page deliberately leaves out: the legacy language key, now Omnia's
 #: ``[ui] language`` (read once as the first guess, never written).
 NOT_IN_SECTIONS = frozenset({"help_language"})
 
-#: Per-note-type settings (keys of one ``note_types`` entry) the dialog draws beside a note
-#: type's card templates; each has a help page like a flat setting.
-NOTE_TYPE_SETTINGS = OVERLAY_KEYS
+#: The cue penalties' help page (one page for the four styles).
+PENALTIES_KEY = "cue_penalties"
+
+#: Per-template settings (keys of a template's table), each with a help page.
+TEMPLATE_SETTINGS = (
+    "answer_field",
+    "answer_mode",
+    "choices_field",
+    "cue_style",
+    "cue_phrases_field",
+    "group_field",
+    "distinct_field",
+    "swap",
+    "back_audio",
+    "unlocks_after",
+)

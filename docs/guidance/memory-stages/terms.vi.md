@@ -89,10 +89,10 @@ Thẻ truth của *resilient* có S = 32 ngày và R = 95%: cả từ cũng vậ
 nghĩa), **usage** (từ trong một câu ví dụ) và **transfer** (câu hỏi khó hơn: ngữ cảnh mới, từ liên
 quan, tự dùng từ). Được tính lại mỗi lần thẻ hiện ra, từ
 [stability và retrievability](../glossary/README.vi.md#fsrs-stability-và-retrievability) của nó: transfer từ
-**Giai đoạn transfer: stability tối thiểu** (mặc định 21 ngày)<!-- setting: word_mastery.transfer_stability_days --> và
-**Giai đoạn transfer: khả năng nhớ tối thiểu** (mặc định 85%)<!-- setting: word_mastery.transfer_retrievability -->, usage từ
-**Giai đoạn usage: stability tối thiểu** (mặc định 4 ngày)<!-- setting: word_mastery.usage_stability_days --> và
-**Giai đoạn usage: khả năng nhớ tối thiểu** (mặc định 80%)<!-- setting: word_mastery.usage_retrievability -->, còn lại là meaning. Vì R giảm khi bạn nghỉ, thẻ tự lùi giai
+**Giai đoạn transfer: stability tối thiểu** (mặc định 21 ngày) và
+**Giai đoạn transfer: khả năng nhớ tối thiểu** (mặc định 85%), usage từ
+**Giai đoạn usage: stability tối thiểu** (mặc định 4 ngày) và
+**Giai đoạn usage: khả năng nhớ tối thiểu** (mặc định 80%), còn lại là meaning. Vì R giảm khi bạn nghỉ, thẻ tự lùi giai
 đoạn, khác với quy tắc dựa vào [interval](../glossary/README.vi.md#interval). Memory Stages báo giai đoạn cho template
 ([window.omniaMastery](#windowomniamastery)); template quyết định hiện gì.
 
@@ -110,7 +110,7 @@ câu ví dụ (usage). Ba tháng sau R còn 69.6%: quay về định nghĩa.
 Một vùng đệm quanh các ngưỡng khả năng nhớ, để thẻ lơ lửng gần ngưỡng không đổi
 [giai đoạn](#giai-đoạn) qua lại cách ngày. Nó tính từ giai đoạn thẻ đã hiện lần cuối bạn trả lời
 nó: để lên, R phải đạt ngưỡng cộng biên độ; để giữ hoặc đi xuống lại, chỉ cần ngưỡng trừ biên độ
-(**Biên độ đổi giai đoạn**, mặc định 3 điểm)<!-- setting: word_mastery.hysteresis_margin -->. Đơn vị là điểm phần trăm: 3 điểm quanh ngưỡng 85% nghĩa là 88% và 82%, không phải 3% của 85%. Máy
+(**Biên độ đổi giai đoạn**, mặc định 3 điểm). Đơn vị là điểm phần trăm: 3 điểm quanh ngưỡng 85% nghĩa là 88% và 82%, không phải 3% của 85%. Máy
 sưởi có bộ điều nhiệt cũng vậy: sưởi tới 21 °C, và chỉ bật lại khi phòng xuống 19 °C.
 
 **Ví dụ**
@@ -126,8 +126,8 @@ Cách thẻ đang hiện được hỏi: **choice**, chọn đáp án trong vài
 cái đầu hay một chỗ trống (rảnh tay: câu hỏi, một khoảng dừng, đáp án); **produce**, tự gõ hoặc tự
 nói ra, không gợi ý. Được chọn theo [retrievability](../glossary/README.vi.md#fsrs-stability-và-retrievability) của thẻ ngay
 lúc này, để câu hỏi đủ khó cho đáng trả lời mà không khó hơn: choice dưới
-**Hỏi có gợi ý từ khả năng nhớ** (mặc định 75%)<!-- setting: word_mastery.cued_from -->, cued tới
-**Tự nhớ ra từ khả năng nhớ** (mặc định 90%)<!-- setting: word_mastery.produce_from -->, produce từ mức đó. Thẻ new, learning, relearning và thẻ quên hôm nay luôn được hỏi dạng
+**Hỏi có gợi ý từ khả năng nhớ** (mặc định 75%), cued tới
+**Tự nhớ ra từ khả năng nhớ** (mặc định 90%), produce từ mức đó. Thẻ new, learning, relearning và thẻ quên hôm nay luôn được hỏi dạng
 choice. [Khung hỏi đáp](#khung-hỏi-đáp), hoặc template của riêng bạn, vẽ câu hỏi.
 
 ![Câu hỏi với gợi ý "r________" và nút Xem đáp án](images/06-cued.vi.png)
@@ -217,10 +217,10 @@ thẻ đi từ meaning lên usage rồi transfer.
 Khóa: Omnia đã [tạm hoãn](../glossary/README.vi.md#tạm-hoãn) một [thẻ quan hệ](#thẻ-quan-hệ) và đánh dấu là của mình, nên
 thẻ không hiện ra. Mở khóa: thẻ hoạt động lại, được đánh dấu đã mở, và đến như một thẻ mới bình
 thường. Một từ được mở khi [độ vững của từ](#độ-vững-của-từ) đã chắc: đạt
-**Mở khóa thẻ quan hệ: stability của từ tối thiểu** (mặc định 21 ngày)<!-- setting: word_mastery.unlock_stability_days --> và
-**Mở khóa thẻ quan hệ: khả năng nhớ của từ tối thiểu** (mặc định 85%)<!-- setting: word_mastery.unlock_retrievability -->, không
+**Mở khóa thẻ quan hệ: stability của từ tối thiểu** (mặc định 21 ngày) và
+**Mở khóa thẻ quan hệ: khả năng nhớ của từ tối thiểu** (mặc định 85%), không
 thẻ nào đang learning hay bị quên hôm nay. Từ vững nhất được mở trước, tối đa
-**Số từ mở khóa mỗi ngày** (mặc định 10)<!-- setting: word_mastery.daily_unlock_cap -->. Chỉ thẻ quan hệ còn mới mới bị khóa: thẻ bạn đã học không bị khóa lại, thẻ bạn tự tạm hoãn
+**Số từ mở khóa mỗi ngày** (mặc định 10). Chỉ thẻ quan hệ còn mới mới bị khóa: thẻ bạn đã học không bị khóa lại, thẻ bạn tự tạm hoãn
 không bị đụng tới. Tắt Memory Stages sẽ bỏ tạm hoãn mọi thẻ nó đã khóa.
 
 ![Browser: thẻ Synonym của mỗi từ bị tạm hoãn, màu vàng, tới khi từ đã vững](../glossary/images/16-suspended.png)
@@ -258,3 +258,121 @@ bước undo của chính câu trả lời đó, nên một lần undo lấy l�
 
 Bạn nhớ ra thẻ truth của *resilient*; lần kiểm tra ngay sau đó thấy từ đã vững và mở khóa thẻ đồng
 nghĩa của nó. Một lần **Undo** lấy lại cả câu trả lời lẫn việc mở khóa.
+
+## Dạng hỏi và chuỗi mở khóa
+
+### Field câu trả lời
+
+**Là gì**
+
+Field mà một card template hỏi bạn nhớ ra, chọn cho từng card template trên trang của Memory
+Stages. Template có field đáp án được hỏi dạng [choice](#choice), [cue](#cue) hoặc
+[dạng gõ](#dạng-gõ); template không có thì tự nó không hỏi gì, chỉ [audio mặt sau](#audio-mặt-sau)
+có thể đổi.
+
+**Ví dụ**
+
+*mean2word* hỏi *Word*; *word2mean* hiện từ và không hỏi gì.
+
+### Choice
+
+**Là gì**
+
+Dạng hỏi cho thẻ mới, đang học, vừa quên hôm nay, hoặc khả năng nhớ đã xuống thấp: bốn lựa chọn.
+Bấm là được chấm ngay: đúng (Good) hoặc sai (Again).
+
+**Ví dụ**
+
+Một từ mới hiện *resilient*, *reside*, *resist* và *recover*; bạn bấm *resilient*: Good.
+
+### Cue
+
+**Là gì**
+
+Dạng hỏi ở giữa choice và dạng gõ: đáp án hiện ra với một số chữ bị che, theo
+[kiểu gợi ý](#kiểu-gợi-ý) của card template. Bạn gõ (hoặc nói) cả đáp án.
+
+**Ví dụ**
+
+`r e _ i _ _ e _ t` phía trên ô gõ.
+
+### Kiểu gợi ý
+
+**Là gì**
+
+Cách cue che đáp án: điền chỗ trống, chữ đầu và cuối, nửa đầu, hoặc xáo chữ. Ngẫu nhiên, mặc định,
+chọn một kiểu mỗi lượt ôn trong các kiểu hợp với đáp án (đáp án 3-4 chữ không bao giờ có nửa đầu
+hay xáo chữ).
+
+**Ví dụ**
+
+*bounce back* với chữ đầu và cuối: `b _ _ _ _ e   b _ _ k`.
+
+### Phạt cue
+
+**Là gì**
+
+Câu trả lời có đo điểm mà kèm cue bị trừ bao nhiêu, theo kiểu gợi ý: 3 % cho chữ đầu và cuối, 5 %
+cho điền chỗ trống, 8 % cho nửa đầu, 10 % cho xáo chữ (bạn chỉnh được).
+
+**Ví dụ**
+
+Gõ đúng hoàn toàn với điền chỗ trống: 95 %. Nếu Easy bắt đầu từ 95 % thì là Easy; với xáo chữ,
+90 %: Good.
+
+### Dạng gõ
+
+**Là gì**
+
+Dạng hỏi cho thẻ đã nhớ lâu (stability 7 ngày) và vẫn còn nhớ (khả năng nhớ 85 %): không gợi ý,
+gõ hoặc nói đáp án từ trí nhớ. Thỉnh thoảng câu hỏi lấy từ một field khác ([đổi field](#đổi-field)).
+
+**Ví dụ**
+
+Hai tuần sau khi học *resilient* bạn gõ nó từ định nghĩa.
+
+### Đổi field
+
+**Là gì**
+
+Ở dạng gõ, hỏi từ một field khác field của template, trong một phần số lượt ôn, có che đáp án. Các
+field đi kèm đổi theo, và note để trống field mới thì giữ field cũ. Card template của bạn không bao
+giờ bị sửa.
+
+**Ví dụ**
+
+Definition → Example 1 ở 70 %: *She was ______ after the loss* thay cho định nghĩa.
+
+### Vững
+
+**Là gì**
+
+Thẻ đã nhớ đủ chắc để mở các thẻ đang chờ nó: mặc định stability 21 ngày và 85 % khả năng nhớ.
+Thẻ vững cũng phát [audio mặt sau](#audio-mặt-sau) mức chắc.
+
+**Ví dụ**
+
+Một từ ôn tốt khoảng một tháng là vững.
+
+### Chuỗi mở khóa
+
+**Là gì**
+
+Card template nào của note chờ template nào: template mở sau một template khác bị khóa (tạm ngưng
+và đánh dấu) trong mỗi note tới khi thẻ của template kia trong note đó [vững](#vững). Mỗi ngày mở
+tối đa 10 note, mạnh nhất trước. Note không có thẻ kia thì thẻ đang chờ luôn mở.
+
+**Ví dụ**
+
+*mean2word* mở sau *word2mean*, *wordweb* sau *mean2word*.
+
+### Audio mặt sau
+
+**Là gì**
+
+Với card template không có field câu trả lời: audio mặt sau phát khi thẻ ngày càng vững, từ ba field:
+chưa chắc, vừa, chắc.
+
+**Ví dụ**
+
+Definition khi từ còn mới, Example 1 từ stability 4 ngày, Example 2 khi đã vững.

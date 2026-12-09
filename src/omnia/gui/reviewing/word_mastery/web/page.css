@@ -77,7 +77,7 @@ select, input[type=text], input[type=number] {
   border: 1px solid var(--control-border); border-radius: var(--r-ctl); padding: 0 8px;
 }
 select:disabled { opacity: .5; }
-.ms-select { width: 100%; min-width: 0; }
+.ms-select { min-width: 0; max-width: 220px; }
 .ms-check { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
 
 .ms-btn {
@@ -115,3 +115,23 @@ select:disabled { opacity: .5; }
 @media (max-width: 860px) {
   .ms-types, .ms-thresholds, .ms-editor-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* One note type's block: thresholds, cue penalties, a row per card template. */
+.ms-editor { display: flex; flex-direction: column; gap: 10px; }
+.ms-editor-head { display: flex; flex-direction: column; gap: 4px; }
+.ms-checks .ms-block { color: var(--danger, #c0392b); }
+.ms-checks .ms-block::marker { color: var(--danger, #c0392b); }
+.ms-penalties > summary, .ms-advanced > summary { cursor: pointer; padding: 6px 0; }
+.ms-templates { display: flex; flex-direction: column; gap: 6px; }
+details.ms-template { border-top: 1px solid var(--hairline); padding: 4px 0; }
+.ms-template-head { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 0; }
+.ms-template-name { font-weight: 650; }
+.ms-badge { font-size: var(--t-help); color: var(--fg-muted); }
+.ms-badge--locked { color: var(--warn); }
+.ms-template-body { padding-left: 14px; }
+.ms-slot { display: inline-flex; align-items: center; gap: 4px; }
+.ms-slot-name { font-size: var(--t-help); color: var(--fg-muted); }
+.ms-mask { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-help); }
+.ms-arrow { color: var(--fg-muted); }
+.ms-control { flex-wrap: wrap; }
+.ms-global { display: flex; flex-direction: column; }

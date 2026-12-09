@@ -35,15 +35,15 @@ You learn the word *resilient*:
 3. **word2mean: hear it, recall the meaning.** The front shows *resilient* and plays it. Recall its
    meaning; Auto Flip turns the card over. Read the yellow block on the back.
    [Memory Stages](../../guidance/memory-stages/README.md) moves it as you learn: the **Definition**
-   at first; **Example 1** from **Usage stage: stability at least** (4 days by default)<!-- setting: word_mastery.usage_stability_days -->
-   and **Usage stage: recall at least** (0.80 by default)<!-- setting: word_mastery.usage_retrievability -->; **Example 2** from
-   **Transfer stage: stability at least** (21 days by default)<!-- setting: word_mastery.transfer_stability_days --> and
-   **Transfer stage: recall at least** (0.85 by default)<!-- setting: word_mastery.transfer_retrievability -->. Nothing measures
+   at first; **Example 1** from **Usage stage: stability at least** (4 days by default)
+   and **Usage stage: recall at least** (0.80 by default); **Example 2** from
+   **Transfer stage: stability at least** (21 days by default) and
+   **Transfer stage: recall at least** (0.85 by default). Nothing measures
    this card: Auto Flip's Good, or your button, is its grade.
 
    ![word2mean's back: the definition in the yellow block](images/03-word2mean.png)
 4. **mean2word, while weak: pick the word.** The front shows the definition, then the Vietnamese
-   meaning. A new card, or one under **Cued question from recall** (0.75 by default)<!-- setting: word_mastery.cued_from -->,
+   meaning. A new card, or one under **Cued question from recall** (0.75 by default),
    adds four words: click one and it is typed into the box for you, and the card turns over.
 
    ![mean2word for a weak word: four choices under the box](images/04-mean2word-choice.png)
@@ -57,9 +57,9 @@ You learn the word *resilient*:
 
    ![mean2word well known: Example 1 with the word hidden, and the box](images/06-mean2word-transfer.png)
 7. **wordweb, while weak: pick each word.** It stays [suspended](../../guidance/glossary/README.md#suspended)
-   until mean2word reaches **Unlock relations: word stability at least** (21 days by default)<!-- setting: word_mastery.unlock_stability_days -->
-   and **Unlock relations: word recall at least** (0.85 by default)<!-- setting: word_mastery.unlock_retrievability -->, then comes with your
-   next new cards, **Words unlocked per day** (10 by default)<!-- setting: word_mastery.daily_unlock_cap -->. Each blank gives four
+   until mean2word reaches **Unlock relations: word stability at least** (21 days by default)
+   and **Unlock relations: word recall at least** (0.85 by default), then comes with your
+   next new cards, **Words unlocked per day** (10 by default). Each blank gives four
    options: click or press 1 to 4. The finished quiz grades the card and turns it over.
 
    ![wordweb as a choice: the synonym, the antonym and the word family](images/07-wordweb.png)
@@ -68,7 +68,7 @@ You learn the word *resilient*:
    is measured: turn the card over and grade yourself.
 
    ![wordweb as a hint: t____, f______ and r__________](images/08-wordweb-cued.png)
-9. **wordweb, well known: type each word.** From **Free recall from recall** (0.90 by default)<!-- setting: word_mastery.produce_from -->,
+9. **wordweb, well known: type each word.** From **Free recall from recall** (0.90 by default),
    each blank is a box. Type the word, press Enter, then the next. The finished quiz grades it.
 
    ![wordweb as boxes: t…, f… and a noun to type](images/09-wordweb-produce.png)
@@ -115,8 +115,8 @@ The days follow your answers. An Again puts that card back on the first row unti
 | The grade is not the button you pressed | A measured grade replaced it. To grade typed cards yourself, set Typing Accuracy's bands (**Good band**…) to *No*. |
 | wordweb got a plain Good, though you made mistakes | The card flipped before the quiz was finished. Use *Semi-auto*, or press Enter once to stop the countdown. |
 | After a break, word2mean cards are recorded as Again | That is Overdue Guard on long intervals. With FSRS, set **Again when Hard would wait over** to *Never*. |
-| A card keeps asking with choices | Its recall is below **Cued question from recall** (0.75 by default)<!-- setting: word_mastery.cued_from -->, or you answered it Again today. |
-| wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types, mean2word has not reached **Unlock relations: word stability at least** (21 days by default)<!-- setting: word_mastery.unlock_stability_days --> and **Unlock relations: word recall at least** (0.85 by default)<!-- setting: word_mastery.unlock_retrievability --> yet, or **Relation (synonym)** is empty. |
+| A card keeps asking with choices | Its recall is below **Cued question from recall** (0.75 by default), or you answered it Again today. |
+| wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types, mean2word has not reached **Unlock relations: word stability at least** (21 days by default) and **Unlock relations: word recall at least** (0.85 by default) yet, or **Relation (synonym)** is empty. |
 | A rotated synonym is silent | Smart Notes has not made **Synonyms (audio)** for this note yet. |
 | A number key on the question side did nothing | Keys 1 to 4 grade nothing before the card flips. |
 | Samples says **Tools missing on this computer** | The note type came by sync, and tools do not sync. Press **Install tools**. |

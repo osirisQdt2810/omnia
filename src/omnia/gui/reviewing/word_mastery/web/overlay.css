@@ -136,19 +136,6 @@
 #omnia-mastery-overlay .omw-ov__phrase--missed::before { content: ""; }
 #omnia-mastery-overlay .omw-ov__phrase:disabled { cursor: default; }
 #omnia-mastery-overlay .omw-ov__done { margin: 0 0 0 auto; }
-#omnia-mastery-overlay .omw-ov__input {
-  flex: 1;
-  min-width: 0;
-  padding: 7px 10px;
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  border-radius: 8px;
-  background: #ffffff;
-  outline: none;
-}
-#omnia-mastery-overlay .omw-ov__input:focus { border-color: #6366f1; }
-#omnia-mastery-overlay .omw-ov__input--right { border-color: #16a34a; background: #dcfce7; }
-#omnia-mastery-overlay .omw-ov__input--wrong { border-color: #dc2626; background: #fee2e2; }
-
 #omnia-mastery-overlay .omw-ov__result {
   margin: 8px 0 0;
   font-size: 14px;
@@ -183,28 +170,16 @@
   border-color: #818cf8;
   background: #33354a;
 }
-.nightMode #omnia-mastery-overlay .omw-ov__input,
-.night_mode #omnia-mastery-overlay .omw-ov__input,
-.night-mode #omnia-mastery-overlay .omw-ov__input {
-  border-color: rgba(255, 255, 255, 0.25);
-  background: #1f2025;
-}
 .nightMode #omnia-mastery-overlay .omw-ov__option--right,
-.nightMode #omnia-mastery-overlay .omw-ov__input--right,
 .night_mode #omnia-mastery-overlay .omw-ov__option--right,
-.night_mode #omnia-mastery-overlay .omw-ov__input--right,
-.night-mode #omnia-mastery-overlay .omw-ov__option--right,
-.night-mode #omnia-mastery-overlay .omw-ov__input--right {
+.night-mode #omnia-mastery-overlay .omw-ov__option--right {
   border-color: #22c55e;
   background: #14361f;
   color: #bbf7d0;
 }
 .nightMode #omnia-mastery-overlay .omw-ov__option--wrong,
-.nightMode #omnia-mastery-overlay .omw-ov__input--wrong,
 .night_mode #omnia-mastery-overlay .omw-ov__option--wrong,
-.night_mode #omnia-mastery-overlay .omw-ov__input--wrong,
-.night-mode #omnia-mastery-overlay .omw-ov__option--wrong,
-.night-mode #omnia-mastery-overlay .omw-ov__input--wrong {
+.night-mode #omnia-mastery-overlay .omw-ov__option--wrong {
   border-color: #ef4444;
   background: #3b1717;
   color: #fecaca;
@@ -238,3 +213,6 @@
 .night-mode #omnia-mastery-overlay .omw-ov__result--wrong {
   color: #f87171;
 }
+
+/* A choice on a card with its own typing box: the box waits, hidden, for the pick. */
+body.omw-hide-typeans #typeans { display: none !important; }

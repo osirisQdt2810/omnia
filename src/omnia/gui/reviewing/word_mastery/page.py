@@ -1,4 +1,4 @@
-"""Memory Stages' settings page: note types, card template roles, the answer overlay, thresholds.
+"""Memory Stages' settings page: note types, their thresholds and card templates, and the rest.
 
 Drawn in Memory Stages' own pane of the settings window (``gui/shell/kit/embedded``), under its switch and
 its Guide, and by :class:`~omnia.gui.reviewing.word_mastery.dialog.WordMasteryDialog` for a caller that
@@ -17,7 +17,7 @@ answers the page's ops:
   back what a save replaced).
 
 The page saves as it changes, like every other pane, and sends its whole edit each time: a note
-type's roles and its overlay are one setup, judged and written together.
+type's thresholds and its card templates are one setup, judged and written together.
 
 Imports no ``aqt`` at load: the document is pure string building, and the collection is read
 through :class:`~omnia.gui.reviewing.word_mastery.inspector.NoteTypeInspector`.
@@ -106,7 +106,7 @@ class MemoryStagesPage(EmbeddedPage):
     def _on_note_type(self, data: dict[str, Any]) -> dict[str, Any]:
         return self._form.note_type(str(data.get("name", "")), i18n.language())
 
-    def _on_checks(self, data: dict[str, Any]) -> list[str]:
+    def _on_checks(self, data: dict[str, Any]) -> list[dict[str, Any]]:
         state = data.get("state")
         return self._form.checks(
             str(data.get("name", "")),

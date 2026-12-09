@@ -2,200 +2,173 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
-from typing import Any, Optional
+from typing import Any
 
-from omnia.plugins.reviewing.word_mastery.config import (
-    OverlayEdit,
-    TemplateRole,
+from omnia.gui.reviewing.word_mastery.fields import NOTE_TYPE_ROWS, ShownValue, Unit
+from omnia.plugins.reviewing.word_mastery.quiz import CuePenalties, HintStyle
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    ANSWER_MODES,
+    TemplateSpec,
 )
-from omnia.plugins.reviewing.word_mastery.overlay.spec import (
-    ANSWER_FIELD,
-    ANSWER_MODE,
-    CHOICES_FIELD,
-    CUE_FIELD,
-    CUE_PHRASES_FIELD,
-    DISTINCT_FIELD,
-    GROUP_FIELD,
-    MODE_SAY,
-    MODE_TYPE,
-    OVERLAY,
-    OverlaySpec,
-)
-from omnia.plugins.reviewing.word_mastery.stages.formats import SupportedFormats
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 
-#: The overlay's field pickers, in the order drawn, each with the ui key of its blank entry's
-#: words ("(none)", "(none: first letters, g___ u_)" …).
-PICKERS = (
-    (ANSWER_FIELD, "field_none"),
-    (CUE_FIELD, "cue_auto"),
-    (CUE_PHRASES_FIELD, "cue_phrases_auto"),
-    (CHOICES_FIELD, "choices_auto"),
-    (GROUP_FIELD, "group_none"),
-    (DISTINCT_FIELD, "distinct_none"),
+#: A template's text settings: each stores the string the page shows (a field, a mode, a style,
+#: a template), ``""`` for none.
+TEXT_KEYS = (
+    "answer_field",
+    "answer_mode",
+    "choices_field",
+    "cue_style",
+    "cue_phrases_field",
+    "group_field",
+    "distinct_field",
+    "swap_from",
+    "swap_to",
+    "unlocks_after",
 )
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if math.isfinite(float(value)) else None
 
 
 class NoteTypeEdit:
     """What the page reports of one opened note type, read against what is stored.
 
-    The page's state: ``{"roles": {template: role key}, "overlayTemplates": {template: on},
-    "clicked": [template], "formats": [format], "overlay": {"switch", "mode", <picker key>:
-    field}}``. Anything missing or unreadable reads as unchanged.
+    The page's state: ``{"thresholds": {key: shown number}, "penalties": {style: shown %},
+    "templates": {template: {key: value}}}``. Anything missing or unreadable reads as
+    unchanged, and only what differs from what is stored is written (ADR-010): a threshold the
+    learner did not touch is written back exactly as stored, or not at all.
+
+    Args:
+        state: The page's state of the note type.
+        entry: Its stored entry (empty when it has none).
+        specs: Its templates' specs as stored (an old-shape entry translated), by name.
+        legacy: The stored entry is in the shape before ADR-091: a save writes every
+            template's translated table, so nothing the translation read is lost.
     """
 
     def __init__(
         self,
         state: Mapping[str, Any],
         *,
-        initial: Mapping[str, TemplateRole],
-        spec: OverlaySpec,
-        formats: Sequence[str],
+        entry: Mapping[str, Any],
+        specs: Mapping[str, TemplateSpec],
+        legacy: bool = False,
     ) -> None:
-        """Hold the page's state beside what is stored.
-
-        Args:
-            state: The page's state of the note type.
-            initial: Every template's role as stored (or offered), in order.
-            spec: Its stored overlay settings.
-            formats: Its stored question formats.
-        """
         self._state = state
-        self._initial = dict(initial)
-        self._spec = spec
-        self._initial_formats = list(formats)
+        self._entry = entry
+        self._specs = dict(specs)
+        self._legacy = legacy
 
-    # --- roles and formats ---------------------------------------------------------------
-    def assigned(self) -> dict[str, TemplateRole]:
-        """Every template's role as the page shows it (as stored where it says nothing)."""
-        posted = self._state.get("roles")
-        roles = posted if isinstance(posted, Mapping) else {}
-        return {
-            template: template_role(roles.get(template), initial)
-            for template, initial in self._initial.items()
-        }
+    # --- the shared thresholds ----------------------------------------------------------
+    def thresholds(self) -> dict[str, Any]:
+        """The thresholds the learner changed, as values to store."""
+        posted = self._state.get("thresholds")
+        shown = posted if isinstance(posted, Mapping) else {}
+        out: dict[str, Any] = {}
+        for row in NOTE_TYPE_ROWS:
+            number = _number(shown.get(row.key))
+            if number is None:
+                continue
+            value = ShownValue.of(row.unit, self._entry.get(row.key), row.default)
+            if number != value.shown:
+                out[row.key] = value.to_store(min(number, row.unit.shown(row.maximum)))
+        return out
 
-    def formats_to_store(self) -> Optional[list[str]]:
-        """The formats to store, or None when they were not changed (stored as they were).
+    def penalties(self) -> dict[str, float] | None:
+        """The cue penalties to store (merged onto the stored ones), or None: unchanged."""
+        posted = self._state.get("penalties")
+        shown = posted if isinstance(posted, Mapping) else {}
+        stored = self._entry.get("cue_penalties")
+        base = dict(stored) if isinstance(stored, Mapping) else {}
+        current = CuePenalties.of(stored)
+        changed = False
+        for style in HintStyle:
+            number = _number(shown.get(style.value))
+            if number is None:
+                continue
+            value = ShownValue.of(Unit.PERCENT, current.for_style(style), 0.0)
+            if number != value.shown:
+                base[style.value] = value.to_store(max(0.0, min(100.0, number)))
+                changed = True
+        return base if changed else None
 
-        A note type's cards must be askable somehow: an edit that leaves none reads as none.
-        """
-        posted = self._state.get("formats")
-        known = SupportedFormats().values()
-        if not isinstance(posted, list):
-            return None
-        checked = [value for value in known if value in posted]
-        if not checked or checked == self._initial_formats:
-            return None
-        return checked
+    # --- the templates ------------------------------------------------------------------
+    def templates(self) -> dict[str, dict[str, Any]]:
+        """Per template, the keys to write: those changed (every translated one when legacy)."""
+        changes = self.changes()
+        if not self._legacy:
+            return changes
+        out = {}
+        for name, spec in self._specs.items():
+            table = {**_table_of(spec), **changes.get(name, {})}
+            if table:
+                out[name] = table
+        return out
 
-    @property
-    def touched(self) -> bool:
-        """A role or a format was changed."""
-        return self.assigned() != self._initial or self.formats_to_store() is not None
+    def changes(self) -> dict[str, dict[str, Any]]:
+        """Per template, only the keys the learner changed."""
+        posted = self._state.get("templates")
+        tables = posted if isinstance(posted, Mapping) else {}
+        out: dict[str, dict[str, Any]] = {}
+        for name, spec in self._specs.items():
+            values = tables.get(name)
+            changed = self._changed(spec, values) if isinstance(values, Mapping) else {}
+            if changed:
+                out[name] = changed
+        return out
 
-    def roles(self) -> NoteTypeRoles:
-        """The roles the page shows, as the setup check reads them."""
-        lists = TemplateRole.to_lists(self.assigned())
-        return NoteTypeRoles.of(lists["core"], lists["relation"], lists["truth"])
+    def _changed(self, spec: TemplateSpec, values: Mapping[str, Any]) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for key in TEXT_KEYS:
+            value = values.get(key)
+            if not isinstance(value, str) or value == getattr(spec, key):
+                continue
+            if key == "answer_mode" and value not in ANSWER_MODES:
+                continue
+            out[key] = value
+        share = _number(values.get("swap_share"))
+        if share is not None:
+            shown = ShownValue.of(Unit.PERCENT, spec.swap_share, 0.70)
+            if share != shown.shown:
+                out["swap_share"] = shown.to_store(max(0.0, min(100.0, share)))
+        mask = values.get("swap_mask")
+        if isinstance(mask, bool) and mask != spec.swap_mask:
+            out["swap_mask"] = mask
+        audio = values.get("back_audio")
+        if isinstance(audio, Sequence) and not isinstance(audio, str):
+            slots = [str(item) if isinstance(item, str) else "" for item in audio][:3]
+            slots += [""] * (3 - len(slots))
+            if tuple(slots) != spec.back_audio:
+                out["back_audio"] = slots
+        return out
 
-    # --- the answer overlay --------------------------------------------------------------
-    def _clicked(self) -> set[str]:
-        clicked = self._state.get("clicked")
-        return {
-            t
-            for t in (clicked if isinstance(clicked, list) else [])
-            if t in self._initial
-        }
-
-    def _switch_states(self) -> dict[str, bool]:
-        posted = self._state.get("overlayTemplates")
-        states = posted if isinstance(posted, Mapping) else {}
-        return {
-            t: v
-            for t, v in states.items()
-            if t in self._initial and isinstance(v, bool)
-        }
-
-    def switches(self) -> dict[str, bool]:
-        """The card types with their own overlay switch (stored or clicked), as shown now."""
-        own = set(self._spec.templates) | self._clicked()
-        shown = self._switch_states()
-        return {
-            t: shown.get(t, self._spec.templates.get(t, False))
-            for t in self._initial
-            if t in own
-        }
-
-    def _values(self) -> dict[str, str]:
-        """Every overlay picker's value, and the answer mode, as the page shows them."""
-        posted = self._state.get("overlay")
-        overlay = posted if isinstance(posted, Mapping) else {}
-        values = {
-            key: (
-                str(overlay[key])
-                if isinstance(overlay.get(key), str)
-                else getattr(self._spec, key)
-            )
-            for key, _blank in PICKERS
-        }
-        mode = overlay.get("mode")
-        values[ANSWER_MODE] = (
-            mode if mode in (MODE_TYPE, MODE_SAY) else self._spec.answer_mode
-        )
+    # --- the whole edit -------------------------------------------------------------------
+    def values(self) -> dict[str, Any]:
+        """The top-level keys to write: changed thresholds and penalties."""
+        values = self.thresholds()
+        penalties = self.penalties()
+        if penalties is not None:
+            values["cue_penalties"] = penalties
         return values
-
-    def _switch(self) -> bool:
-        posted = self._state.get("overlay")
-        switch = posted.get("switch") if isinstance(posted, Mapping) else None
-        return (
-            switch if isinstance(switch, bool) else self._spec.switched_on is not False
-        )
-
-    def overlay_edit(self) -> OverlayEdit:
-        """Only what the learner changed of the overlay, to merge onto the stored entry.
-
-        An answer mode this version does not know shows as Type and is written back only if
-        the learner picks a mode: untouched, the stored value stays as it is (ADR-010).
-        """
-        initial = {
-            **{key: getattr(self._spec, key) for key, _blank in PICKERS},
-            ANSWER_MODE: self._spec.answer_mode,
-        }
-        values: dict[str, Any] = {
-            key: value for key, value in self._values().items() if value != initial[key]
-        }
-        if self._switch() != (self._spec.switched_on is not False):
-            values[OVERLAY] = self._switch()
-        shown = self._switch_states()
-        switches = {
-            t: shown.get(t, False) for t in sorted(self._clicked()) if t in shown
-        }
-        return OverlayEdit(values, switches)
-
-    def spec(self) -> OverlaySpec:
-        """The overlay settings as the page shows them now, for the setup check."""
-        values = self._values()
-        changed = self._switch() != (self._spec.switched_on is not False)
-        return OverlaySpec(
-            answer_field=values[ANSWER_FIELD],
-            cue_field=values[CUE_FIELD],
-            choices_field=values[CHOICES_FIELD],
-            cue_phrases_field=values[CUE_PHRASES_FIELD],
-            group_field=values[GROUP_FIELD],
-            distinct_field=values[DISTINCT_FIELD],
-            answer_mode=values[ANSWER_MODE],
-            switched_on=self._switch() if changed else self._spec.switched_on,
-            templates=self.switches(),
-        )
 
     @property
     def is_untouched(self) -> bool:
-        """Nothing about the note type was changed: roles, formats and overlay as stored."""
-        return not self.touched and self.overlay_edit().is_empty
+        """Nothing about the note type was changed."""
+        return not self.values() and not self.changes()
 
 
-def template_role(posted: Any, initial: TemplateRole) -> TemplateRole:
-    """The role ``posted`` names by its key, else ``initial``."""
-    return next((role for role in TemplateRole if role.key == posted), initial)
+def _table_of(spec: TemplateSpec) -> dict[str, Any]:
+    """A spec as a stored table: only its keys that differ from the defaults."""
+    default = TemplateSpec(spec.name)
+    out: dict[str, Any] = {}
+    for key in (*TEXT_KEYS, "swap_share", "swap_mask"):
+        if getattr(spec, key) != getattr(default, key):
+            out[key] = getattr(spec, key)
+    if spec.back_audio != default.back_audio:
+        out["back_audio"] = list(spec.back_audio)
+    return out

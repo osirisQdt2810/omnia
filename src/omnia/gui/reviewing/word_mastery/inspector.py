@@ -18,8 +18,6 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.overlay.spec import OverlaySpec
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
     AutoFlipDecks,
     NoteTypeModel,
@@ -27,6 +25,7 @@ from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
     SetupWarning,
     TemplateFront,
 )
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
 
 logger = get_logger("word_mastery")
 
@@ -87,10 +86,8 @@ class NoteTypeInspector:
             logger.exception("word_mastery: could not read the fields of %r", name)
             return []
 
-    def check(
-        self, name: str, roles: NoteTypeRoles, spec: OverlaySpec
-    ) -> list[SetupWarning]:
-        """What looks wrong with ``name`` set up with ``roles`` and ``spec``.
+    def check(self, name: str, setup: NoteTypeSetup) -> list[SetupWarning]:
+        """What looks wrong with ``name`` set up as ``setup``.
 
         Nothing when the note type cannot be read (it is not in this collection, or the read
         failed — that is logged): a check must never stand between the learner and Save.
@@ -101,14 +98,8 @@ class NoteTypeInspector:
         if loaded is None:
             return []
         model, notes, flipped, flips_question = loaded
-        typed = [f.name for f in model.fronts if f.asks_typing]
         return SetupChecks(
-            model,
-            roles.with_default_truth(typed),
-            spec,
-            notes,
-            flipped,
-            auto_flips_question=flips_question,
+            model, setup, notes, flipped, auto_flips_question=flips_question
         ).run()
 
     def _read(self, name: str) -> Optional[_Loaded]:

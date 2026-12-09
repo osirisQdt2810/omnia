@@ -92,10 +92,10 @@ What a card's template should focus on, from the weakest memory to the strongest
 definition), **usage** (the word in an example sentence) and **transfer** (harder prompts: a new
 context, the word's relations, producing it). Worked out each time the card is shown, from its
 [stability and retrievability](../glossary/README.md#fsrs-stability-and-retrievability): transfer from
-**Transfer stage: stability at least** (21 days by default)<!-- setting: word_mastery.transfer_stability_days --> and
-**Transfer stage: recall at least** (85% by default)<!-- setting: word_mastery.transfer_retrievability -->, usage from
-**Usage stage: stability at least** (4 days by default)<!-- setting: word_mastery.usage_stability_days --> and
-**Usage stage: recall at least** (80% by default)<!-- setting: word_mastery.usage_retrievability -->, meaning for the rest. Because R falls during a break, a card
+**Transfer stage: stability at least** (21 days by default) and
+**Transfer stage: recall at least** (85% by default), usage from
+**Usage stage: stability at least** (4 days by default) and
+**Usage stage: recall at least** (80% by default), meaning for the rest. Because R falls during a break, a card
 goes back down by itself, unlike a rule based on the [interval](../glossary/README.md#interval). Memory Stages tells the
 template the stage ([window.omniaMastery](#windowomniamastery)); the template decides what to show.
 
@@ -113,7 +113,7 @@ shows an example sentence (usage). Three months later R is 69.6%: back to the de
 A buffer around the recall bars, so a card hovering near one does not switch [stage](#stage) back
 and forth on alternate days. It is measured from the stage the card showed the last time you
 answered it: to climb, R must reach the bar plus the margin; to stay or come back down, the bar
-minus the margin (**Stage change margin**, 3 points by default)<!-- setting: word_mastery.hysteresis_margin -->. It is in
+minus the margin (**Stage change margin**, 3 points by default). It is in
 percentage points: 3 points around an 85% bar mean 88% and 82%, not 3%
 of 85%. A thermostat works the same way: it heats up to 21 °C, and starts again only once the room
 is down to 19 °C.
@@ -131,8 +131,8 @@ How the card on screen is asked: **choice**, pick the answer from a few options;
 hint such as the first letters or a gap (hands-free: the prompt, a pause, the answer); **produce**,
 type or say it with no help. Chosen from the card's
 [retrievability](../glossary/README.md#fsrs-stability-and-retrievability) right now, so the question is hard enough to be
-worth answering and no harder: choice under **Cued question from recall** (75% by default)<!-- setting: word_mastery.cued_from -->,
-cued up to **Free recall from recall** (90% by default)<!-- setting: word_mastery.produce_from -->, produce from there. New,
+worth answering and no harder: choice under **Cued question from recall** (75% by default),
+cued up to **Free recall from recall** (90% by default), produce from there. New,
 learning and relearning cards and cards failed today are always asked as a choice. The
 [answer overlay](#answer-overlay), or your own template, draws it.
 
@@ -224,10 +224,10 @@ Example 2 as the card goes from meaning to usage to transfer.
 Locked: Omnia has [suspended](../glossary/README.md#suspended) a [relation card](#relation-card) and marked it as its
 own, so it is not shown. Unlocked: the card is active again, marked released, and arrives like any
 new card. A word unlocks once its [word strength](#word-strength) is secure:
-**Unlock relations: word stability at least** (21 days by default)<!-- setting: word_mastery.unlock_stability_days --> and
-**Unlock relations: word recall at least** (85% by default)<!-- setting: word_mastery.unlock_retrievability -->, nothing
+**Unlock relations: word stability at least** (21 days by default) and
+**Unlock relations: word recall at least** (85% by default), nothing
 learning or failed today. The strongest go first, at most
-**Words unlocked per day** (10 by default)<!-- setting: word_mastery.daily_unlock_cap -->.
+**Words unlocked per day** (10 by default).
 Only a new relation card is ever locked: one you studied is never locked again, and one you
 suspended yourself is never touched. Switching Memory Stages off unsuspends all it locked.
 
@@ -265,3 +265,122 @@ the answer's own undo step, so one undo takes back both.
 
 You recall *resilient*'s truth card; the check that follows finds the word secure and unlocks its
 synonym card. One **Undo** takes back the answer and the unlock.
+
+## Answer forms and the unlock chain
+
+### Answer field
+
+**What it is**
+
+The field a card template asks you to recall, set per card template on Memory Stages' page. A
+template with one is asked as a [choice](#choice), a [cue](#cue) or in the [type form](#type-form);
+one without asks nothing itself, and only its [back audio](#back-audio) can change.
+
+**Example**
+
+*mean2word* asks for *Word*; *word2mean* shows the word and asks nothing.
+
+### Choice
+
+**What it is**
+
+The answer form for a card that is new, being learned, failed today, or whose chance of recall has
+fallen low: four options. A click marks it right (Good) or wrong (Again) on the spot.
+
+**Example**
+
+A new word shows *resilient*, *reside*, *resist* and *recover*; you click *resilient*: Good.
+
+### Cue
+
+**What it is**
+
+The answer form between a choice and the type form: the answer shown with some letters hidden, in
+the card template's [cue style](#cue-style). You type (or say) the whole answer.
+
+**Example**
+
+`r e _ i _ _ e _ t` above the typing box.
+
+### Cue style
+
+**What it is**
+
+How a cue hides the answer: fill blanks, first and last letter, first half, or scramble. Random,
+the default, picks one per review among those that suit the answer (a 3-4 letter answer never gets
+first half or scramble).
+
+**Example**
+
+*bounce back* with first and last letter: `b _ _ _ _ e   b _ _ k`.
+
+### Cue penalty
+
+**What it is**
+
+What a measured answer given with a cue loses, by its cue style: 3 % for first and last letter, 5 %
+for fill blanks, 8 % for first half, 10 % for scramble (you can change them).
+
+**Example**
+
+Typed perfectly with fill blanks: 95 %. If Easy starts at 95 % that is Easy; with scramble, 90 %:
+Good.
+
+### Type form
+
+**What it is**
+
+The answer form for a card whose memory has lasted (7 days' stability) and still holds (85 %
+recall): no hint, the answer typed or said from memory. Some of the time it is asked from another
+field (a [swap](#swap)).
+
+**Example**
+
+Two weeks after learning *resilient* you type it from its definition.
+
+### Swap
+
+**What it is**
+
+In the type form, asking from another field than the template's own, a share of the reviews, with
+the answer hidden in it. Its companion fields go along, and a note that leaves the other field
+empty keeps the original. Your card template is never changed.
+
+**Example**
+
+Definition → Example 1 at 70 %: *She was ______ after the loss* instead of the definition.
+
+### Secure
+
+**What it is**
+
+A card known well enough to open the cards that wait for it: 21 days' stability and an 85 % chance
+of recall by default. A secure card also plays the strong [back audio](#back-audio).
+
+**Example**
+
+A word reviewed well for about a month is secure.
+
+### Unlock chain
+
+**What it is**
+
+Which card template of a note waits for which: a template that opens after another stays locked
+(suspended and marked) in each note until that note's card of the other template is
+[secure](#secure). At most 10 notes a day open, the strongest first. A note without the other card
+leaves the waiting one open.
+
+**Example**
+
+*mean2word* opens after *word2mean*, *wordweb* after *mean2word*.
+
+### Back audio
+
+**What it is**
+
+For a card template with no answer field: the audio its back plays as the card gets stronger, from
+three fields: weak, middle, strong.
+
+**Example**
+
+Definition while the word is new, Example 1 from 4 days' stability, Example 2 once it is secure.

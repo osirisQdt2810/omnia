@@ -5,7 +5,6 @@ language. Pure: no ``aqt``/``anki``.
 """
 
 from omnia.gui.reviewing.word_mastery.help.book import (
-    FORMATS_TERM,
     HELP_PAGE,
     SETTING_SCHEME,
     TERMS_PAGE,
@@ -15,7 +14,6 @@ from omnia.gui.reviewing.word_mastery.help.book import (
 )
 
 __all__ = [
-    "FORMATS_TERM",
     "HELP_PAGE",
     "SETTING_SCHEME",
     "TERMS_PAGE",

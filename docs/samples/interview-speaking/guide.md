@@ -28,7 +28,7 @@ You take today's mock interview:
 
    ![The Interview Speaking pane: installed, with Conversation View](images/01-install.png)
 2. **Ask, new: pick the answer.** Study the deck's reviews, then **▶ Mock interview**. A new Ask
-   card, or one under **Cued question from recall** (75% by default)<!-- setting: word_mastery.cued_from -->,
+   card, or one under **Cued question from recall** (75% by default),
    shows four answers: yours and three wrong ones from **Options** (else other notes' answers in
    the same **Section**, never the same **Topic**). Pick, then say it aloud. Right is Good, wrong
    is Again.
@@ -44,7 +44,7 @@ You take today's mock interview:
    **Done**: all said is Good, some is Hard, none is Again. Without key phrases: one chip, *I said it*.
 
    ![The answer shown: own a product unticked, end to end kept, and Done](images/03-ask-cued.png)
-4. **Ask, known: say all of it.** From **Free recall from recall** (90% by default)<!-- setting: word_mastery.produce_from -->,
+4. **Ask, known: say all of it.** From **Free recall from recall** (90% by default),
    the panel reads *Say the answer out loud, then show it*. Answer, press **Show answer**, and
    grade yourself, or let Voice Answer grade the key phrases you said.
 

@@ -3,8 +3,8 @@
 ## How to use
 
 Memory Stages asks each card as a choice, a hint or free recall, by how well you remember it right
-now: four choices while your chance of recall is under **Cued question from recall** (75% by default)<!-- setting: word_mastery.cued_from -->,
-a hint up to **Free recall from recall** (90% by default)<!-- setting: word_mastery.produce_from -->, a typing box from there. A
+now: four choices while your chance of recall is under **Cued question from recall** (75% by default),
+a hint up to **Free recall from recall** (90% by default), a typing box from there. A
 shaky card goes back to the easier question by itself. It works with any
 [note type](../glossary/README.md#note-type) you add.
 
@@ -67,8 +67,8 @@ You follow *resilient*:
    ![Word → Meaning's back: resilient, and its meaning](images/08-core.png)
 9. **Relation: name a synonym, once the word is secure.** *Synonym* stays
    [suspended](../glossary/README.md#suspended) until the Truth card reaches
-   **Unlock relations: word stability at least** (21 days by default)<!-- setting: word_mastery.unlock_stability_days --> and
-   **Unlock relations: word recall at least** (85% by default)<!-- setting: word_mastery.unlock_retrievability -->. Then it comes
+   **Unlock relations: word stability at least** (21 days by default) and
+   **Unlock relations: word recall at least** (85% by default). Then it comes
    with your next new cards. Its template asks; say a synonym, show the answer, grade
    yourself.
 
@@ -85,13 +85,13 @@ You follow *resilient*:
 
 On its due day a card sits near 90%. An Again brings the choices back until it is relearned.
 Memory Stages also tells every card template a [stage](terms.md#stage): *meaning* at first, *usage*
-from **Usage stage: stability at least** (4 days by default)<!-- setting: word_mastery.usage_stability_days --> of
+from **Usage stage: stability at least** (4 days by default) of
 [stability](../glossary/README.md#fsrs-stability-and-retrievability) and
-**Usage stage: recall at least** (80% by default)<!-- setting: word_mastery.usage_retrievability -->, *transfer* from **Transfer stage: stability at least** (21 days by default)<!-- setting: word_mastery.transfer_stability_days -->
-and **Transfer stage: recall at least** (85% by default)<!-- setting: word_mastery.transfer_retrievability -->. Your own template can follow it
+**Usage stage: recall at least** (80% by default), *transfer* from **Transfer stage: stability at least** (21 days by default)
+and **Transfer stage: recall at least** (85% by default). Your own template can follow it
 ([For template authors](templates.md)).
 
-A few notes unlock a day (**Words unlocked per day**, 10 by default)<!-- setting: word_mastery.daily_unlock_cap -->, and
+A few notes unlock a day (**Words unlocked per day**, 10 by default), and
 **Unlocked cards go first** in your new cards. On a day the note is shaky (under
 **Hold relations back below recall**, 80% by default)<!-- setting: word_mastery.hold_below -->, or failed today, its relation
 cards wait until tomorrow.
