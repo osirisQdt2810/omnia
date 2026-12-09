@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-10 — Phrase Check on note types: test panel, rules, "Fix phrases…", Smart Notes tool
+
+**What:** Phrase Check's pane draws, under its settings form, **Try a sentence** (one sentence through the clippers' own check service, off the main thread, its fixes and the marked rewrite drawn like the clipper panel) and **Rules on note types** (note type · source field → dest field; write the corrected text or the text with its changes marked; Skip or Overwrite a filled dest; add, edit, delete with validation). The Browser's **🪄 Omnia · Fix phrases…** (Notes menu and right-click) runs the rules on the selected notes: read, checked off every Anki thread with a cancellable progress window, written as one named undo step, then a changed / skipped / failed summary. **Use as a Smart Notes tool** publishes a **Phrase fix** tool Smart Notes offers in its tool picker, pre-filled from the rules.
+**Why:** Phrase Check was a plugin reached only from the clippers; learners keep their own sentences in notes and wanted them checked where they are.
+**Files:** `plugins/intelligence/phrase_check/{fixing,batch}/`, `__init__.py`, `config.py`; `gui/intelligence/phrase_check/` (page, playground, rules_editor, `web/`); `core/components/services/registry.py` (`provided`); `plugins/intelligence/smart_notes/engine/tools/{contributed,registry}.py`; `gui/intelligence/smart_notes/{page.py,web/09-tools.js}`; `gui/shell/settings/{dialog.py,ops/,page/,web/}` (a page under a form); `docs/guidance/phrase-check/`; `scripts/dev/guide_shots/lists/phrase-check.json`; ADR-089.
+**How to verify:** Tools → Omnia → Phrase Check → Try a sentence → Run test; add a rule; Browser → select notes → right-click → Omnia · Fix phrases… → Edit → Undo; turn on Use as a Smart Notes tool → Smart Notes → a field's Tools lists Phrase fix. `pytest tests/plugins/intelligence/phrase_check tests/gui/intelligence/phrase_check tests/plugins/intelligence/smart_notes/engine/tools/test_contributed.py tests/gui/shell/settings/test_dialog_page_under_form.py`.
+**Notes / rollback:** the rules are stored in `[phrase_check].rules` (a list of tables, synced with the collection). The clipper endpoints and the save deck / note type rows are untouched. A cancelled run still writes the notes it finished, as the same one undo step.
+
+---
+
 ## 2026-12-09 — Clippers page; "Native runtimes" is "Local models"
 
 **What:** a top-level **Clippers** page in the settings window, on the same level as the AI settings (a heading of its own with a scissors icon, no switch; one row on the overview): installing or updating each clipper (moved out of Smart Notes → Options → Integrations, which is gone), the connection service (Word Lookup: running or not, its port, applied at once with the same port-in-use handling), each clipper's **Lookup settings…** (the existing dialog, now without the port), what each clipper can use (Smart Notes, its regenerate switch, Phrase Check: read-only with links to their panes) and Smart Notes' clipper toggles (per-clipper auto-generate, discard an unfilled clip). Smart Notes Options → Advanced links to it. The AI settings tab "Native runtimes" is called "Local models" (VI "Model trên máy") everywhere on screen and in the guides.
