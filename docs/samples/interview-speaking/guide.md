@@ -83,16 +83,16 @@ You take today's mock interview:
 | **Shadow** | new in ▶ Mock interview, then on its due days | you, or Voice Answer |
 | **Run** | suspended at first: unsuspend it once every part is at 7 days | you, or Voice Answer |
 
-On its due day an Ask card sits near your desired retention (0.90): just under, it hides the key
-phrases; just over, it asks for all of it. An Again brings the four answers back. **Grading Status**
-(its label after Edit) says who graded a card; a later step replaces the grade before it:
+An Ask card asks for all of it from **Type from stability** (7 days) and **Type from recall** (0.85),
+hides the key phrases below, and offers four answers under **Choice when recall is below** (0.70) or
+after an Again. **Grading Status** (after Edit) says who graded; a later step wins unless its row says not:
 
 | Step | Who | What it does here |
 |---|---|---|
 | 0 | **Your button**, or **Auto Flip** | the starting grade |
 | 1 | **Typing Accuracy** | nothing: no card has a typing box |
 | 2 | **Voice Answer** | the share of key phrases you said, with **Grade speaking cards from coverage** on |
-| 3 | **Memory Stages** | your pick, your marks, your taps |
+| 3 | **Memory Stages** | your pick and your taps; your marks yield to a measured speaking grade |
 | 4 | **Overdue Guard** | lowers a late grade, unless measured at **Trust a measured grade from** (100% by default)<!-- setting: overdue_guard.trust_measured_from --> |
 
 ## Watch out
@@ -106,8 +106,8 @@ phrases; just over, it asks for all of it. An Again brings the four answers back
   counts as a tap.
 - **Voice Answer's grade:** with **Grade speaking cards from coverage** on, the key phrases you
   said grade the card: Good at **Good from** (80% by default)<!-- setting: voice_answer.good_from -->,
-  Hard at **Hard from** (50% by default)<!-- setting: voice_answer.hard_from -->, Again below. Your
-  marks win over it.
+  Hard at **Hard from** (50% by default)<!-- setting: voice_answer.hard_from -->, Again below. A cue
+  you mark yourself yields to it.
 - **Measured grades** ([measured grade](../../guidance/glossary/README.md#measured-grade)): all
   right is Good, or Hard after **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
   Some right is Hard, none is Again. Never Easy.
