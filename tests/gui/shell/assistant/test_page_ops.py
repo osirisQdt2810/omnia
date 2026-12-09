@@ -25,6 +25,9 @@ class _Session:
         self.shared: list[bool] = []
         self.cards: list[bool] = []
         self.browsed: list[str] = []
+        self.bookmarks: list[bool] = []
+        # What model_pick answers (a ModelPick), or the error it raises.
+        self.pick = None
         self.settings = SimpleNamespace(
             set_share_setup=self.shared.append, set_include_cards=self.cards.append
         )
@@ -63,6 +66,15 @@ class _Session:
     def delete_conversation(self, conversation_id):
         self.conversation_ops.append(("delete", conversation_id))
         return {"conversations": [], "conversation": "00000000bb", "cleared": True}
+
+    def bookmark(self, on):
+        self.bookmarks.append(on)
+        return {"conversation": "00000000aa", "bookmarked": on}
+
+    def model_pick(self):
+        if isinstance(self.pick, Exception):
+            raise self.pick
+        return self.pick
 
     def browse(self, deck):
         self.browsed.append(deck)
@@ -141,6 +153,16 @@ class TestOps:
             ("open", "00000000aa"),
             ("delete", "x" * 64),
         ]
+
+    def test_the_bookmark_reaches_the_session_as_a_strict_switch(self, rig):
+        assert rig.ops["bookmark"]({"on": True}) == {
+            "conversation": "00000000aa",
+            "bookmarked": True,
+        }
+        rig.ops["bookmark"]({"on": "yes"})
+        rig.ops["bookmark"]({})
+
+        assert rig.session.bookmarks == [True, False, False]
 
     def test_a_source_opens_on_its_tab(self, rig):
         page = rig.ops["source"](
@@ -242,6 +264,48 @@ class TestItsModelSection:
         assert rig.repo.raw_section("ai_presets") == {
             "assistant": {"text": {"provider": "", "model": ""}}
         }
+
+
+class TestTheModelChip:
+    """The composer's Model chip names the model the next question goes to."""
+
+    def test_it_names_the_model_and_says_the_provider_in_its_tooltip(self, rig):
+        from omnia.core.intelligence.assistant import READY, ModelPick
+
+        rig.session.pick = ModelPick("", False, READY, label="openai", model="gpt-5")
+
+        chip = rig.ops["model-chip"]({})
+
+        assert chip["name"] == "gpt-5"
+        assert chip["title"].startswith("Model: openai · gpt-5.")
+
+    def test_a_provider_with_no_model_named_shows_the_provider(self, rig):
+        from omnia.core.intelligence.assistant import READY, ModelPick
+
+        rig.session.pick = ModelPick("", False, READY, label="gemini")
+
+        assert rig.ops["model-chip"]({})["name"] == "gemini"
+
+    def test_with_none_set_up_it_offers_to_choose_one(self, rig):
+        from omnia.core.intelligence.assistant import NEEDS_SETUP, ModelPick
+
+        rig.session.pick = ModelPick("", False, NEEDS_SETUP)
+
+        assert rig.ops["model-chip"]({})["name"] == "Choose a model"
+
+    def test_a_chooser_that_fails_still_gives_a_chip(self, rig):
+        rig.session.pick = RuntimeError("no settings")
+
+        assert rig.ops["model-chip"]({})["name"] == "Choose a model"
+
+    def test_its_words_follow_the_language(self, rig):
+        from omnia.core.intelligence.assistant import NEEDS_SETUP, ModelPick
+        from omnia.core.language import i18n
+
+        rig.session.pick = ModelPick("", False, NEEDS_SETUP)
+        i18n.set_language("vi")
+
+        assert rig.ops["model-chip"]({})["name"] == "Chọn model"
 
 
 class TestTheGlue:

@@ -65,6 +65,8 @@ def rig(tmp_path):
         service=service,
         store=store,
         clock=lambda: float(next(ticks)),
+        # omnia-infer never installed here: the chooser goes on to the stored choice.
+        runtime=SimpleNamespace(status=lambda: SimpleNamespace(desired="", state=None)),
     )
     pushed: list = []
     session.attach(lambda method, payload: pushed.append((method, payload)))
@@ -323,6 +325,113 @@ class TestConversations:
 
         assert result["cleared"] is True and result["conversation"] != first
         assert rig.session.state()["thread"] == [] and result["conversations"] == []
+
+
+class TestBookmarks:
+    def test_bookmarking_the_open_one_saves_it_marked(self, rig):
+        rig.service.events = _answer()
+        rig.ask("How do I pause Auto Flip?")
+
+        result = rig.session.bookmark(True)
+
+        open_id = rig.session.state()["conversation"]
+        assert result == {"conversation": open_id, "bookmarked": True}
+        assert rig.store.load(open_id).bookmarked is True
+        assert rig.session.state()["bookmarked"] is True
+
+    def test_pressing_it_again_takes_the_bookmark_off(self, rig):
+        rig.service.events = _answer()
+        rig.ask("How do I pause Auto Flip?")
+        rig.session.bookmark(True)
+
+        result = rig.session.bookmark(False)
+
+        assert result["bookmarked"] is False
+        assert rig.store.recent()[0].bookmarked is False
+
+    def test_a_conversation_with_no_turn_cannot_be_bookmarked(self, rig):
+        result = rig.session.bookmark(True)
+
+        assert "error" in result
+        assert rig.store.recent() == [] and rig.session.state()["bookmarked"] is False
+
+    def test_the_bookmark_outlives_the_next_answer(self, rig):
+        rig.service.events = _answer()
+        rig.ask("How do I pause Auto Flip?")
+        rig.session.bookmark(True)
+
+        rig.ask("and the timer?")
+
+        assert rig.store.recent()[0].bookmarked is True
+
+    def test_the_rows_say_which_are_bookmarked_and_how_long_ago(self, rig):
+        rig.service.events = _answer()
+        rig.ask("How do I pause Auto Flip?")
+        rig.session.bookmark(True)
+        rig.session.new_conversation()
+        rig.ask("What is Overdue Guard?")
+
+        rows = rig.session.conversations()["conversations"]
+
+        assert [(r["title"], r["bookmarked"], r["open"]) for r in rows] == [
+            ("What is Overdue Guard?", False, True),
+            ("How do I pause Auto Flip?", True, False),
+        ]
+        # The clock ticks one second a call: both were answered moments ago.
+        assert [r["ago"] for r in rows] == ["now", "now"]
+
+    def test_opening_one_says_its_title_and_bookmark(self, rig):
+        rig.service.events = _answer()
+        rig.ask("How do I pause Auto Flip?")
+        first = rig.session.state()["conversation"]
+        rig.session.bookmark(True)
+        rig.session.new_conversation()
+
+        opened = rig.session.open_conversation(first)
+
+        assert opened["title"] == "How do I pause Auto Flip?"
+        assert opened["bookmarked"] is True
+
+
+class TestTheTitle:
+    def test_an_empty_conversation_has_none(self, rig):
+        assert rig.session.state()["title"] == ""
+
+    def test_the_finished_first_turn_names_it_in_the_final_push(self, rig):
+        rig.service.events = _answer()
+        rig.ask("How   do I pause\nAuto Flip?")
+
+        method, payload = rig.pushed[-1]
+
+        assert method == "final" and payload["title"] == "How do I pause Auto Flip?"
+        assert rig.session.state()["title"] == "How do I pause Auto Flip?"
+
+    def test_a_stopped_first_question_names_it_too(self, rig):
+        rig.service.events = _answer()[:1]
+        rig.session.ask("How do I pause Auto Flip?")
+        rig.drain()
+
+        rig.session.stop()
+
+        assert rig.pushed[-1][1]["title"] == "How do I pause Auto Flip?"
+
+
+class TestTheModelChip:
+    def test_with_no_model_set_up_it_needs_setup(self, rig):
+        from omnia.core.intelligence.assistant import NEEDS_SETUP
+
+        assert rig.session.model_pick().state == NEEDS_SETUP
+
+    def test_the_assistants_own_choice_is_named(self, rig):
+        from omnia.core.intelligence.providers.presets import AIChoice
+
+        rig.repo.set_active_llm("openai")
+        rig.repo.set_provider_fields("llm", "openai", [("api_key", "secret", "sk-x")])
+        rig.repo.set_ai_choice("assistant", "text", AIChoice("openai", "gpt-test"))
+
+        pick = rig.session.model_pick()
+
+        assert (pick.state, pick.model) == ("ready", "gpt-test")
 
 
 class TestTheConversationSurvivesALanguageSwitch:
