@@ -14,8 +14,10 @@ In order (ADR-047, decision 12):
    file, or an address).
 4. Otherwise **needs setup**: the pane offers to open AI settings.
 
-Called on the answer's worker thread: it reads settings and the runtime's status (which never
-starts or stops anything).
+Called on the answer's worker thread, and on the Qt main thread when the Assistant names its
+model (the composer's Model chip, drawn with the page and after every answer): it reads settings
+and the runtime's status, a loopback check with a one-second timeout that never starts or stops
+anything, so it is cheap enough for either.
 
 Pure, apart from the repository and the runtime it is handed.
 """
