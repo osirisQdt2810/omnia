@@ -39,7 +39,8 @@ You review a listening deck whose example sentences are too fast:
   **Change…** beside the shortcut on Audio Speed's page.
 - **`[sound:]` clips** change speed only when Anki plays sound through mpv. Audio the [template](../glossary/README.md#card-template)
   plays itself always does.
-- **Remember rate** off: every Anki launch starts at `1×`.
+- **Remember rate** off: every Anki launch starts at the speeds set on Audio Speed's page (a note
+  type with its own speeds starts at those); a shortcut changes them for that session only.
 - **Video on Windows** stays at `1×`: a separate program plays it.
 
 ## When something looks wrong
@@ -51,7 +52,7 @@ You review a listening deck whose example sentences are too fast:
 | The tooltip adds *(HTML audio only — mpv is not the active player)* | Anki does not play sound through mpv here. [Template](../glossary/README.md#card-template) audio changes speed; `[sound:]` clips stay at `1×`. |
 | A video stays at `1×` on Windows | Expected: the speed does not reach the video player. Audio is not affected. |
 | A shortcut changed nothing you can hear | It moved the other side (the tooltip says *(front)* or *(back)*). You hear it after the card turns over. |
-| Back to `1×` after restarting Anki | **Remember rate** is off. |
+| Back to the page's speeds after restarting Anki | **Remember rate** is off: turn it on to keep what the shortcuts set. |
 
 ## Where
 

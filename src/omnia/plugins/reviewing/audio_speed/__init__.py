@@ -183,11 +183,11 @@ class AudioSpeedPlugin(FeaturePlugin):
         # Upgrading from the single-rate version: the stored section has `rate` and no
         # `answer_rate`, and defaulting the answer side to 1.0 would silently halve the speed
         # of every back side the user had been listening to. Adopt the old rate for both.
+        # Every note type starts at its rates as set: the feature's own here, a note type's own
+        # in _speeds_for. "Remember rate" decides only whether a shortcut writes back.
         inherited = "answer_rate" not in getattr(settings, "__fields_set__", set())
-        question_start = float(settings.rate) if self._remember else 1.0
+        question_start = float(settings.rate)
         answer_start = question_start if inherited else float(settings.answer_rate)
-        if not self._remember:
-            answer_start = 1.0
         self._speeds = SideSpeeds(
             SpeedController(question_start, bounds),
             SpeedController(answer_start, bounds),
@@ -364,10 +364,12 @@ class AudioSpeedPlugin(FeaturePlugin):
             logger.debug("audio_speed: no reviewer webview to push %s× into", rate)
 
     def _persist(self) -> None:
-        """Write both rates back so the next session starts here; a shallow two-key merge.
+        """Write the rates back so the next session starts here; a shallow two-key merge.
 
         Into the note type's own entry while its rates are its own (ADR-090), merged onto the
-        stored map; else into the feature's section.
+        stored map, and then only the rates that entry already holds: a side it does not
+        override keeps following the feature's setting (a change to it lasts the session).
+        Else both rates into the feature's section.
         """
         if not self._remember or self._ctx is None or self._speeds is None:
             return
@@ -387,6 +389,8 @@ class AudioSpeedPlugin(FeaturePlugin):
                     ),
                     "",
                 )
+                own = overrides.values_for(self._key)
+                values = {key: rate for key, rate in values.items() if key in own}
                 known = NoteTypeSettings.overridable_keys(AudioSpeedSettings)
                 stored = overrides.with_entry(self._key, name, values, known=known)
                 config.update_section(self.id, {OVERRIDES_KEY: stored})

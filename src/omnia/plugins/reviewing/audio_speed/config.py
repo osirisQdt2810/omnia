@@ -116,9 +116,11 @@ class AudioSpeedSettings(PersistedModel):
         section=_BEHAVIOUR,
         description=Text(
             "Keep the chosen speed across sessions and sync it with your collection.\n"
-            "Off = every Anki launch starts at 1.0×.",
+            "Off = every Anki launch starts at the speeds set here; a shortcut changes them "
+            "for that session only.",
             "Giữ tốc độ đã chọn qua các phiên học và đồng bộ nó cùng bộ sưu tập của bạn.\n"
-            "Tắt = mỗi lần mở Anki đều bắt đầu ở 1.0×.",
+            "Tắt = mỗi lần mở Anki đều bắt đầu ở tốc độ đặt tại đây; phím tắt chỉ đổi tốc "
+            "độ trong phiên đó.",
         ),
     )
     show_tooltip: bool = Field(

@@ -200,3 +200,39 @@ class TestNoteTypeMode:
         )
 
         assert count == 0
+
+    def test_unsaved_changes_hold_a_language_switch(self, run_in_page):
+        lang = (
+            'const toVi = make(document.body, "button",'
+            ' {"data-op": "set-language", "data-lang": "vi", "aria-pressed": "false"});\n'
+        )
+        held, toast = run_in_page(
+            _PAGE,
+            _PANE + lang,
+            _script(),
+            _bridge(),
+            _edit(),
+            "pickSemiAuto(); fire(toVi, 'click');"
+            " out.push([state().mode, sent('set-language').length]);"
+            " out.push(document.getElementById('omnia-toast')"
+            ".querySelector('.omnia-toast-text').textContent);",
+        )
+
+        assert held == ["edit", 0]
+        assert toast == "Save or discard your changes for Vocab first."
+
+    def test_a_clean_note_type_form_lets_the_language_switch(self, run_in_page):
+        lang = (
+            'const toVi = make(document.body, "button",'
+            ' {"data-op": "set-language", "data-lang": "vi", "aria-pressed": "false"});\n'
+        )
+        (switched,) = run_in_page(
+            _PAGE,
+            _PANE + lang,
+            _script(),
+            _bridge(),
+            _edit(),
+            "fire(toVi, 'click'); out.push(sent('set-language').length);",
+        )
+
+        assert switched == 1
