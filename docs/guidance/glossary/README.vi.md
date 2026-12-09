@@ -240,8 +240,8 @@ xấp xỉ con số này. Các ngưỡng khả năng nhớ của Memory Stages �
 
 **Ví dụ**
 
-Với 90%, thẻ ôn đúng ngày đến hạn có R ≈ 90%, nên Memory Stages hỏi nó không gợi ý: mục **Tự nhớ ra
-từ khả năng nhớ** của nó cũng là 90%.
+Với 90%, thẻ ôn đúng ngày đến hạn có R ≈ 90%, cao hơn **Gõ từ khả năng nhớ** (85%) của Memory
+Stages: khi đã nhớ được một tuần, thẻ được hỏi không gợi ý.
 
 ### Trạng thái thẻ
 

@@ -496,34 +496,6 @@
         }
       ],
       "crop": "card"
-    },
-    {
-      "id": "12-preview-strip",
-      "surface": "settings",
-      "pane": "word_mastery",
-      "cards": [
-        "resilient",
-        "curious",
-        "fragile",
-        "stubborn",
-        "bounce_back"
-      ],
-      "steps": [
-        {
-          "do": "wait_for",
-          "in": "frame",
-          "js": "!!document.querySelector('.ms-preview-view') && document.querySelector('.ms-preview-view').textContent.length > 3"
-        },
-        {
-          "do": "js",
-          "in": "frame",
-          "code": "document.querySelector('.ms-preview').scrollIntoView({block:'center'})"
-        },
-        {
-          "do": "wait",
-          "ms": 300
-        }
-      ]
     }
   ]
 }

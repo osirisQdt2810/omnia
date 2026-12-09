@@ -421,10 +421,21 @@
     drawHelp();
   }
 
+  /**
+   * The value a setting shows now: the open note type's block for its own numbers, else the
+   * settings every note type shares.
+   * @param {string} target The setting key.
+   * @return {*}
+   */
+  function shownFor(target) {
+    const editor = editors[noteTypes.selected()];
+    if (editor && target in editor.state.thresholds) { return editor.state.thresholds[target]; }
+    return readers[target] ? readers[target]() : null;
+  }
+
   function drawHelp() {
     const target = history[history.length - 1];
-    const reader = readers[target];
-    send("help", {kind: "setting", target: target, shown: reader ? reader() : null},
+    send("help", {kind: "setting", target: target, shown: shownFor(target)},
       function (res) {
         if (!res || !res.html) { return; }
         // Python drew it from the explanation's Markdown, every word escaped.

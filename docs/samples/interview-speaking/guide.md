@@ -109,7 +109,7 @@ phrases; just over, it asks for all of it. An Again brings the four answers back
   Hard at **Hard from** (50% by default)<!-- setting: voice_answer.hard_from -->, Again below. Your
   marks win over it.
 - **Measured grades** ([measured grade](../../guidance/glossary/README.md#measured-grade)): all
-  right is Good, or Hard after **Slow answer after** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
+  right is Good, or Hard after **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
   Some right is Hard, none is Again. Never Easy.
 - **Grade yourself strictly** where nothing measures you (Shadow, Run, a whole answer): Again if
   you froze or read, Hard with long pauses or a missing phrase, Easy only when fluent.

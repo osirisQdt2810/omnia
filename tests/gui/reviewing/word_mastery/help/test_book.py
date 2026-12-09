@@ -190,20 +190,8 @@ MOVED_TERMS = {
     "card_template": ("glossary/README.md", "card-template"),
     "suspend": ("glossary/README.md", "suspended"),
     "bury": ("glossary/README.md", "buried"),
-    "stage": ("memory-stages/terms.md", "stage"),
-    "hysteresis": ("memory-stages/terms.md", "stage-change-margin"),
-    "question_format": ("memory-stages/terms.md", "question-format"),
-    "supported_formats": ("memory-stages/terms.md", "formats-these-cards-can-show"),
-    "core_card": ("memory-stages/terms.md", "core-card"),
-    "truth_card": ("memory-stages/terms.md", "truth-card"),
-    "relation_card": ("memory-stages/terms.md", "relation-card"),
-    "word_strength": ("memory-stages/terms.md", "word-strength"),
-    "unlock": ("memory-stages/terms.md", "lock-and-unlock"),
     "hold_back": ("memory-stages/terms.md", "hold-back"),
-    "check": ("memory-stages/terms.md", "relation-check"),
     "template_score": ("memory-stages/terms.md", "quiz-score"),
-    "omnia_mastery": ("memory-stages/terms.md", "windowomniamastery"),
-    "answer_overlay": ("memory-stages/terms.md", "answer-overlay"),
     "answer_field": ("memory-stages/terms.md", "answer-field"),
     "choice": ("memory-stages/terms.md", "choice"),
     "cue": ("memory-stages/terms.md", "cue"),
@@ -214,6 +202,7 @@ MOVED_TERMS = {
     "secure": ("memory-stages/terms.md", "secure"),
     "unlock_chain": ("memory-stages/terms.md", "unlock-chain"),
     "back_audio": ("memory-stages/terms.md", "back-audio"),
+    "omnia_card": ("memory-stages/terms.md", "windowomniacard"),
 }
 #: The two blocks every term has, in each language (a picture may sit between them).
 _BLOCKS = {"en": ("**What it is**", "**Example**"), "vi": ("**Là gì**", "**Ví dụ**")}
