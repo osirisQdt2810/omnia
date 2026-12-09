@@ -24,6 +24,26 @@ Format for each entry:
 
 ---
 
+## 2026-12-10 (Thursday)
+
+### Done today
+- `feat/note-type-settings`: settings per note type for five features (ADR-090): the core
+  override map and resolver (`core/components/config/note_types/`), per-card reads in Auto Flip,
+  Audio Speed, Voice Answer, Typing Accuracy and Overdue Guard, the **Note types** button and
+  note-type mode in the settings window, the glossary term with its picture, and the guides.
+
+### Decisions made
+- ADR-090 (ADR-089 is Phrase Check's): opt-in `per_note_type` flag, id-keyed diff-only map,
+  Memory Stages keeps its own page through `own_note_type_page`.
+- `dialog.py` was one line under the 600-line limit: the window title moved to `PaneOps.title`
+  first, as its own refactor commit.
+
+### Next up
+- Memory Stages' redesign sets `own_note_type_page` and implements `window.omniaOpenNoteTypes()`.
+- Voice Answer's other thresholds per note type.
+
+---
+
 ## 2026-12-07 (Monday)
 
 ### Done today

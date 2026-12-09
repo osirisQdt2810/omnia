@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-10 — Settings per note type (ADR-090)
+
+**What:** Auto Flip, Audio Speed, Voice Answer, Typing Accuracy and Overdue Guard each have a **Note types** button beside **Guide**: a popover of the note types with settings of their own, and a note-type mode that edits only the settings a note type may differ in (marked ● when they do, Reset to default, Save for this note type, Discard, Back to default, one Undo step). The features read those settings per card: delays and mode, speeds, coverage grading and its marks, grade bands, the overdue rule and Hard cap. Memory Stages gets only the contract (`own_note_type_page`, `window.omniaOpenNoteTypes()`).
+**Why:** one value per feature did not fit collections whose note types need different timing or grading.
+**Files:** `core/components/config/note_types/` (`NoteTypeOverrides`, `NoteTypeSettings`), `core/components/config/{fields,schema}.py` (`per_note_type`), `core/plugin.py` (`own_note_type_page`), `core/system/anki_compat/{cards,collection}.py`, the five plugins' `config.py` / `__init__.py` (+ `overdue_guard/scheduling/rescheduler.py`, `voice_answer/matching/grading.py`), `gui/shell/settings/note_types/` (listing, panel, ops), `gui/shell/settings/{dialog,document}.py`, `page/{entries,panes,markup}.py`, `form/undo.py`, `ops/panes.py` (window title moved here to keep `dialog.py` under 600 lines), `web/06-note-types.js`, `web/note-types.css`, `web/07-panel.js`, `docs/guidance/glossary` (Note type settings) and the five guides.
+**How to verify:** Tools → Omnia → Typing Accuracy → **Note types** → Add a note type → raise the pass mark → **Save for this note type**; review a typing card of that note type and check that Grading Status shows the new pass mark. `pytest tests/core/components/config/note_types tests/gui/shell/settings/note_types tests/gui/shell/settings/test_note_types_script.py tests/architecture/test_per_note_type_fields.py`.
+**Notes / rollback:** stored under `<feature>.note_type_overrides` in `features.toml` (collection-backed, synced; older builds keep it). Removing the feature code leaves the key inert. Follow-ups: Voice Answer's other thresholds per note type (needs the controller to take per-card settings), Memory Stages' own page wiring.
+
+---
+
 ## 2026-12-09 — Clippers page; "Native runtimes" is "Local models"
 
 **What:** a top-level **Clippers** page in the settings window, on the same level as the AI settings (a heading of its own with a scissors icon, no switch; one row on the overview): installing or updating each clipper (moved out of Smart Notes → Options → Integrations, which is gone), the connection service (Word Lookup: running or not, its port, applied at once with the same port-in-use handling), each clipper's **Lookup settings…** (the existing dialog, now without the port), what each clipper can use (Smart Notes, its regenerate switch, Phrase Check: read-only with links to their panes) and Smart Notes' clipper toggles (per-clipper auto-generate, discard an unfilled clip). Smart Notes Options → Advanced links to it. The AI settings tab "Native runtimes" is called "Local models" (VI "Model trên máy") everywhere on screen and in the guides.
