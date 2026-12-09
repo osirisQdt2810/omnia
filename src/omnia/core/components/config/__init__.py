@@ -22,7 +22,9 @@ each plugin (``plugins/<plugin>/config.py``) and resolved via the registry by
 * :mod:`.repository` — the read/write facade and its collaborators (the AI presets, the
   provider sections, the learner's endpoints, secret resolution, and the one-time move of the
   retired self-hosted slot, ADR-022);
-* :mod:`.storage` — where it is stored: the loaders, the secret store and the dispatcher.
+* :mod:`.storage` — where it is stored: the loaders, the secret store and the dispatcher;
+* :mod:`.note_types` — the settings a note type has of its own (ADR-089), and a feature's
+  settings as they read on a card.
 """
 
 from __future__ import annotations
