@@ -87,7 +87,7 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 - *Tools → Omnia* → **Smart Notes**: các [note type](../glossary/README.vi.md#note-type) và [field](../glossary/README.vi.md#field) của chúng.
 - Tùy chọn cho mọi note type: **⚙ Tùy chọn** → **Chung**.
 - Các clipper (cài chúng, clipper nào được Smart Notes điền note): **⚙ Tùy chọn** → **Nâng cao** →
-  **Mở Clipper ↗**, hoặc Tools → Omnia → **Clipper**.
+  **Mở Clipper ↗**, hoặc Tools → Omnia → **AI** → **Tính năng** → **Clipper**.
 - Một note: **✨** trong trình sửa của Add hoặc Browse, hoặc `Ctrl+Shift+G`.
 - Một field: nhấp phải trong field → **✨ Omnia · Tạo field này**.
 - Nhiều note: Browser → nhấp phải → **✨ Omnia · Tạo field thông minh**.
