@@ -327,7 +327,7 @@ class TestToolsPickerPage:
     def test_an_unusable_tool_is_rendered_greyed_with_its_reason(self):
         html = self._html()
         assert "sn-tool-unavailable" in html
-        assert "Not installed on this device" in html
+        assert "not installed on this device" in html
         # An unusable tool cannot be ADDED, but one already in the chain stays removable.
         assert "cb.disabled = !!blocked && index < 0;" in html
 

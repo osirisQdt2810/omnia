@@ -17,10 +17,13 @@
    */
 
   // [{name, label, description, kinds, deterministic, required_params, params_schema,
-  //   unavailable_reason}, ...]
+  //   unavailable_reason, prefill}, ...]
   // `unavailable_reason` is ADVICE ("MP3 voices need the audio runtime"), not a gate — see
   // toolAdvice; `required_params` IS a gate, and the only one here — see missingRequired.
-  const TOOLS = window.__SN_TOOLS || [];
+  // `prefill` is what a field of a note type starts with when the tool is added (prefilled).
+  // Replaced when the pane is shown again (window.__snToolsRefreshed): another plugin's tool
+  // comes and goes with that plugin's switch.
+  let TOOLS = window.__SN_TOOLS || [];
 
   const toolsModal = document.getElementById("sn-tools-modal");
   const toolsTitle = document.getElementById("sn-tools-title");
@@ -267,9 +270,10 @@
    */
   function toolBlocked(spec, kind) {
     if (!spec) {
+      // One literal per language: the i18n check reads t()'s arguments as written.
       return t(
-        "Not installed on this device — this field skips it and tries the next tool.",
-        "Chưa cài trên thiết bị này — field này bỏ qua nó và thử công cụ kế tiếp."
+        "Not available here — not installed on this device, or the feature it comes from is off. This field skips it and tries the next tool.",
+        "Không dùng được ở đây — chưa cài trên thiết bị này, hoặc tính năng cung cấp nó đang tắt. Field này bỏ qua nó và thử công cụ kế tiếp."
       );
     }
     if ((spec.kinds || []).indexOf(kind) < 0) {
@@ -440,6 +444,9 @@
     cb.disabled = !!blocked && index < 0;
     cb.addEventListener("change", function () {
       if (cb.checked) {
+        if (!Object.keys(entry.params).length) {
+          entry.params = prefilled(spec);
+        }
         toolsDraft.push(entry);
       } else {
         toolsDraft.splice(index, 1);
@@ -502,6 +509,40 @@
     }
     return row;
   }
+
+  /**
+   * The params a tool starts with on the open row: what its `prefill` says for this note type,
+   * the entry for the row's own field first, else the note type's first; {} when it says none.
+   * @param {?Object} spec The catalog entry.
+   * @return {!Object}
+   */
+  function prefilled(spec) {
+    const entries = ((spec && spec.prefill) || {})[noteTypeSel.value] || [];
+    const own = toolsRow ? toolsRow.dataset.field : "";
+    const chosen = entries.filter(function (each) { return each.field === own; })[0] ||
+      entries[0];
+    const params = {};
+    Object.keys((chosen && chosen.params) || {}).forEach(function (key) {
+      params[key] = chosen.params[key];
+    });
+    return params;
+  }
+
+  /**
+   * The tools catalog anew (the pane was shown again): a tool another plugin offers comes and
+   * goes with that plugin's switch, and its prefill with that plugin's settings. Each row's
+   * summary is redrawn, and an open picker with it.
+   * @param {?Array<!Object>} fresh The catalog, as baked into window.__SN_TOOLS.
+   */
+  window.__snToolsRefreshed = function (fresh) {
+    TOOLS = fresh || [];
+    Array.prototype.forEach.call(tbody.querySelectorAll("tr"), function (tr) {
+      updateToolsSummary(tr);
+    });
+    if (toolsRow) {
+      renderToolsPicker();
+    }
+  };
 
   /**
    * Build one ▲/▼ order button.

@@ -113,13 +113,18 @@ class SmartNotesPage(EmbeddedPage):
         )
 
     def shown(self) -> None:
-        """Back on screen: the AI settings may have changed the providers (an endpoint, voices).
+        """Back on screen: the AI settings may have changed the providers (an endpoint, voices),
+        and another feature's pane the tools it offers here (Phrase Check's "Phrase fix").
 
         The catalog the page baked is rebuilt and pushed through ``window.__snCatalogRefreshed``,
-        as it was when the AI settings window closed.
+        as it was when the AI settings window closed; the tools catalog through
+        ``window.__snToolsRefreshed``.
         """
         self._ctx.eval_js(
             f"window.__snCatalogRefreshed({json.dumps(self._ctx.catalog())});"
+        )
+        self._ctx.eval_js(
+            f"window.__snToolsRefreshed({json.dumps(self._tools_payload())});"
         )
 
     def close(self) -> None:
