@@ -9,8 +9,9 @@ cậy, giới hạn Hard…) nằm trong [bảng thuật ngữ](../glossary/READ
 
 **Là gì**
 
-Bước cuối tùy chọn của Overdue Guard (**Again khi Hard vẫn chờ quá**, mặc định *Không bao giờ*):
-điểm không do đo đạc thành Again khi Hard vẫn chờ lâu hơn ngần ấy ngày. Nó không bao giờ áp dụng cho
+Bước tùy chọn của Overdue Guard, sau khi nó hạ một điểm trễ xuống Hard và trước khi nó giới hạn
+thời gian chờ của Hard (**Again khi Hard vẫn chờ quá**, mặc định *Không bao giờ*): điểm không do đo
+đạc thành Again khi Hard vẫn chờ lâu hơn ngần ấy ngày. Nó không bao giờ áp dụng cho
 [điểm đã đo](../glossary/README.vi.md#điểm-đã-đo).
 
 ![Đường đi của điểm trong Overdue Guard: bước Force Again sau "Quá hạn: hạ điểm", trước giới hạn thời gian chờ của Hard](images/01-grade-path.vi.png)

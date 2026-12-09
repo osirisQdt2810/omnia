@@ -163,7 +163,8 @@ ngày trễ.
 
 **Ví dụ**
 
-Mở ngày 31/12, trễ 50 ngày, thẻ hiện Hard *1mo* trên nút của nó.
+Mở đúng ngày đến hạn 11/11, thẻ hiện Hard *19d* và Good *24d*, như trong ảnh. Mở ngày 31/12,
+trễ 50 ngày, nó hiện Hard *1mo* trên nút của nó.
 
 ### Thưởng ôn trễ
 
