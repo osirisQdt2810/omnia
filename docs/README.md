@@ -155,7 +155,7 @@ Notes generates the rest of the card:
 | [Web Clipper](https://github.com/osirisQdt2810/omnia-web-clipper) | any web page (Chrome/Chromium) |
 | [Desktop Clipper](https://github.com/osirisQdt2810/omnia-desktop-clipper) | any desktop app, plus screen OCR (macOS/Windows/Linux) |
 
-Enable each in **Tools → Omnia** → **Smart Notes → Open Smart Notes… → ⚙ Options → Integrations**.
+Install and set up each in **Tools → Omnia → Clippers**.
 
 ---
 

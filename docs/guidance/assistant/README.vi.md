@@ -120,7 +120,7 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 | Bạn thấy | Nên làm gì |
 |---|---|
 | *Hãy thiết lập một model trong Cài đặt AI …* | Bấm **Mở Cài đặt AI**: cài [omnia-infer](../glossary/README.vi.md#omnia-infer) (chạy trên máy) rồi thêm nó trong **🔑 Key**, hoặc thêm key [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp). Rồi bấm **Chọn model**. |
-| *omnia-infer đang dừng — hãy bấm Khởi động lại …* | Bấm **Khởi động lại** trong *Cài đặt: AI* → **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**, hoặc chọn model khác bằng nút **Model**. |
+| *omnia-infer đang dừng — hãy bấm Khởi động lại …* | Bấm **Khởi động lại** trong *Cài đặt: AI* → **[Model trên máy](../glossary/README.vi.md#model-trên-máy)**, hoặc chọn model khác bằng nút **Model**. |
 | *Không kết nối được tới model* | Không có mạng, key hết hạn, hoặc server bận. Thử lại sau. |
 | *… Model không viết câu trả lời* | Model đã dùng hết lượt trả lời để suy nghĩ. Hỏi lại, hoặc chọn model khác bằng nút **Model**. |
 | *Mình chỉ giúp được về Omnia và Anki* với một câu hỏi thật về Omnia | Gọi tên tính năng ("trong Auto Flip, …") hoặc hỏi đầy đủ hơn. |

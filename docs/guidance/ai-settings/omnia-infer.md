@@ -8,13 +8,13 @@ cloud account and no paid key.
 You install it, [prepare](../glossary/README.md#prepare) the models you will use, add it in **🔑 Keys** as an [endpoint](../glossary/README.md#endpoint), install its
 models on that card, and use it like any other [provider](../glossary/README.md#provider).
 
-1. **Install it.** *AI settings* → **[Native runtimes](../glossary/README.md#native-runtimes)**. Before it is installed, the page is one
+1. **Install it.** *AI settings* → **[Local models](../glossary/README.md#local-models)**. Before it is installed, the page is one
    card, **Run AI models on this computer**: press **Install omnia-infer**.
    - About 200 MB. No model is downloaded yet.
    - The row that appears shows each step; **Cancel** stops the install and removes what it
      downloaded.
 
-   ![Native runtimes: the Run AI models on this computer card, with Install omnia-infer](images/o01-install.png)
+   ![Local models: the Run AI models on this computer card, with Install omnia-infer](images/o01-install.png)
 
 2. **Read the model list.** Once it runs, **Models** lists every model this computer can run,
    one kind at a time: pick a tab, **Text**, **Image**, **Speech**, **Voices** or
@@ -74,7 +74,7 @@ models on that card, and use it like any other [provider](../glossary/README.md#
 
 ### Run a model on the GPU
 
-1. **Prepare it for GPU** on **Native runtimes** (its **▾** offers GPU when CPU is the main one).
+1. **Prepare it for GPU** on **Local models** (its **▾** offers GPU when CPU is the main one).
    A greyed **GPU** chip says why this computer cannot. On an NVIDIA GPU the first GPU runtime also
    downloads the GPU libraries, once.
 2. **Press GPU** on the model's row of the card in **🔑 Keys**, pick the model (install it there
@@ -151,9 +151,9 @@ models on that card, and use it like any other [provider](../glossary/README.md#
 
 ## Where
 
-- *AI settings* → **[Native runtimes](../glossary/README.md#native-runtimes)** → **omnia-infer (local)**: **Install**, its **Address** and
+- *AI settings* → **[Local models](../glossary/README.md#local-models)** → **omnia-infer (local)**: **Install**, its **Address** and
   **[API key](../glossary/README.md#api-key)** with **Copy**, **Restart**, **Stop**, **New key**, **Show log**, **Uninstall**.
-- *AI settings* → **Native runtimes** → **Models**: **[Prepare](../glossary/README.md#prepare)**, **Cancel**, **Retry**, **Update**,
+- *AI settings* → **Local models** → **Models**: **[Prepare](../glossary/README.md#prepare)**, **Cancel**, **Retry**, **Update**,
   **⋯** (Remove), the kind tabs and each card's sizes.
 - *AI settings* → **🔑 Keys** → the [endpoint](../glossary/README.md#endpoint) you added for it → its model rows, each with
   **CPU | GPU**: **⬇ Download** a model, **🗑 Remove** an installed one, then **Save**.

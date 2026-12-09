@@ -507,26 +507,27 @@ máy chủ không chạy được sẽ bị làm mờ, kèm lý do.
 
 Văn bản trên GPU, giọng nói trên CPU: mỗi dòng trên thẻ của endpoint giữ chế độ riêng của nó.
 
-## Omnia · Runtime cục bộ
+## Omnia · Model trên máy
 
-### Runtime cục bộ
+### Model trên máy
 
 **Là gì**
 
-Tab của *Cài đặt: AI* dùng để cài những gì Omnia không mang theo được bên trong Anki: omnia-infer,
-để chạy model trên máy tính này, và **Runtime khác** như bộ mã hóa âm thanh dùng để cắt âm thanh cloze.
+Tab của *Cài đặt: AI* chạy model AI ngay trên máy tính này: không cần mạng, miễn phí, dữ liệu không
+rời khỏi máy. Nó cài những gì Omnia không mang theo được bên trong Anki: omnia-infer, để chạy các
+model, và **Runtime khác** như bộ mã hóa âm thanh dùng để cắt âm thanh cloze.
 
-![Runtime cục bộ: omnia-infer đang chạy, với địa chỉ và key của nó, rồi danh sách Model](../ai-settings/images/06-native.vi.png)
+![Model trên máy: omnia-infer đang chạy, với địa chỉ và key của nó, rồi danh sách Model](../ai-settings/images/06-native.vi.png)
 
 **Ví dụ**
 
-*Cài đặt: AI* → **Runtime cục bộ** → **Cài omnia-infer**.
+*Cài đặt: AI* → **Model trên máy** → **Cài omnia-infer**.
 
 ### omnia-infer
 
 **Là gì**
 
-Máy chủ model của chính Omnia. Cài từ **Runtime cục bộ**, nó chạy model văn bản, nhận dạng giọng
+Máy chủ model của chính Omnia. Cài từ **Model trên máy**, nó chạy model văn bản, nhận dạng giọng
 nói, giọng đọc và nhúng câu trên máy tính này, hoặc trên một máy khác bạn tự chạy, và Omnia kết nối
 với nó như một [endpoint](#endpoint). Xem [omnia-infer](../ai-settings/omnia-infer.vi.md).
 
@@ -540,7 +541,7 @@ Khi nó chạy, thêm nó vào **🔑 Key** với **Địa chỉ** và **API key
 
 **Là gì**
 
-Cài runtime mà một model cần trên omnia-infer, cho CPU hoặc GPU: *Runtime cục bộ* → **Model** →
+Cài runtime mà một model cần trên omnia-infer, cho CPU hoặc GPU: *Model trên máy* → **Model** →
 **Chuẩn bị**. Mọi cỡ trên thẻ của model dùng chung runtime đó. Chỉ model đã chuẩn bị mới
 [cài](#đã-cài-model) được trên thẻ omnia-infer trong **🔑 Key**.
 

@@ -118,7 +118,7 @@ You ask how two features work together, then about one of your decks.
 | You see | What to do |
 |---|---|
 | *Set up a model in AI settings …* | Press **Open AI settings**: install [omnia-infer](../glossary/README.md#omnia-infer) (local) and add it in **🔑 Keys**, or add a [provider](../glossary/README.md#provider) key. Then **Choose a model**. |
-| *omnia-infer is stopped — press Restart …* | Press **Restart** in *AI settings* → **[Native runtimes](../glossary/README.md#native-runtimes)**, or pick another model with the **Model** chip. |
+| *omnia-infer is stopped — press Restart …* | Press **Restart** in *AI settings* → **[Local models](../glossary/README.md#local-models)**, or pick another model with the **Model** chip. |
 | *The model could not be reached* | No internet, an expired key, or a busy server. Try again later. |
 | *… The model wrote no answer* | The model spent its whole reply thinking. Ask again, or choose another model with the **Model** chip. |
 | *I can only help with Omnia and Anki* for a real Omnia question | Name the feature ("in Auto Flip, …") or ask more fully. |

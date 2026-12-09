@@ -24,7 +24,7 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
      danh sách còn có các model bạn cài được ở đó, mỗi cái có **⬇ Tải về** và dung lượng.
    - Để danh sách ở **(chưa đặt)** khi server không có model loại đó.
    - Server không dùng key thì gõ gì vào **API key** cũng được.
-   - Nếu đó là omnia-infer của máy này (địa chỉ lấy từ **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**), thẻ ghi
+   - Nếu đó là omnia-infer của máy này (địa chỉ lấy từ **[Model trên máy](../glossary/README.vi.md#model-trên-máy)**), thẻ ghi
      **Đây là omnia-infer trên máy tính này**.
 
    ![Thẻ của endpoint: Base URL, API key và các danh sách model](images/02-card.vi.png)
