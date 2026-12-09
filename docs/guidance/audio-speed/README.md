@@ -53,6 +53,7 @@ You review a listening deck whose example sentences are too fast:
 | A video stays at `1×` on Windows | Expected: the speed does not reach the video player. Audio is not affected. |
 | A shortcut changed nothing you can hear | It moved the other side (the tooltip says *(front)* or *(back)*). You hear it after the card turns over. |
 | Back to the page's speeds after restarting Anki | **Remember rate** is off: turn it on to keep what the shortcuts set. |
+| One side back to the page's speed after restarting, though **Remember rate** is on | That card's note type has its own speed for the other side only, so a shortcut on this side lasts the session. To keep it, give the note type its own speed for both sides (**Note types** on Audio Speed's page). |
 
 ## Where
 

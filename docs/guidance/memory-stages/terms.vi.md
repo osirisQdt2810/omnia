@@ -39,7 +39,7 @@ Dạng hỏi ở giữa choice và dạng gõ: đáp án hiện ra với một s
 
 **Ví dụ**
 
-`r e _ i _ _ e _ t` phía trên ô gõ.
+`r e _ i _ _ e _ t` phía dưới ô gõ.
 
 ### Kiểu gợi ý
 
@@ -97,7 +97,7 @@ chưa chắc, vừa, chắc.
 
 **Ví dụ**
 
-Definition khi từ còn mới, Example 1 từ stability 4 ngày, Example 2 khi đã vững.
+Definition khi từ còn mới, Example 1 từ stability 4 ngày và khả năng nhớ 80 %, Example 2 khi đã vững.
 
 ## Chuỗi mở khóa
 

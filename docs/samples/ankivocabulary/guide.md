@@ -35,8 +35,8 @@ You learn the word *resilient*:
 3. **word2mean: hear it, recall the meaning.** The front shows *resilient* and plays it. Recall its
    meaning; Auto Flip turns the card over. The back plays the **Definition** at first;
    [Memory Stages](../../guidance/memory-stages/README.md) has it play **Example 1** from
-   **Middle audio from stability** (4 days by default) and **Example 2** once the card is secure
-   (21 days). Nothing measures this card: Auto Flip's Good, or your button, is its grade.
+   **Middle audio from stability** and **Middle audio from recall** (4 days and 80% by default),
+   then **Example 2** once the card is secure (21 days and 85%). Nothing measures this card: Auto Flip's Good, or your button, is its grade.
 
    ![word2mean's back: the definition, its audio buttons and the examples](images/03-word2mean.png)
 4. **mean2word, while weak: pick the word.** It opens once word2mean is secure, at most **Notes
@@ -50,8 +50,8 @@ You learn the word *resilient*:
    **Typing Accuracy** grades the share of letters right, less the hint's penalty (5% for fill
    blanks).
 
-   ![mean2word as a cue: the hint above the typing box](images/05-mean2word-cue.png)
-6. **mean2word, once it holds: type it.** From 7 days' stability, no hint. Type the word, press
+   ![mean2word as a cue: the hint below the typing box](images/05-mean2word-cue.png)
+6. **mean2word, once it holds: type it.** From 7 days' stability and 85% recall, no hint. Type the word, press
    Enter: Good from **Pass mark** (70% by default)<!-- setting: typed_accuracy.threshold -->, Hard below. *resilent* has 8 of 9 letters: 89%, Good.
 
    ![mean2word's back: resil-ent against resilient, Good by Typing Accuracy](images/06-mean2word.png)

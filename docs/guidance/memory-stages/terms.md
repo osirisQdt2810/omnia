@@ -38,7 +38,7 @@ the card template's [cue style](#cue-style). You type (or say) the whole answer.
 
 **Example**
 
-`r e _ i _ _ e _ t` above the typing box.
+`r e _ i _ _ e _ t` below the typing box.
 
 ### Cue style
 
@@ -97,7 +97,7 @@ three fields: weak, middle, strong.
 
 **Example**
 
-Definition while the word is new, Example 1 from 4 days' stability, Example 2 once it is secure.
+Definition while the word is new, Example 1 from 4 days' stability and 80 % recall, Example 2 once it is secure.
 
 ## The unlock chain
 

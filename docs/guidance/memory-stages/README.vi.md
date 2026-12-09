@@ -46,7 +46,7 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 7. **Vài lượt sau: cue.** Từ hiện ra với vài chữ bị che, chẳng hạn `r e _ i _ _ e _ t` (điền chỗ
    trống). Gõ cả từ vào ô; Typing Accuracy chấm, trừ phần phạt của gợi ý.
 
-   ![Card 2 dạng cue: gợi ý phía trên ô gõ](images/07-cue.vi.png)
+   ![Card 2 dạng cue: gợi ý phía dưới ô gõ](images/07-cue.vi.png)
 8. **Khi đã nhớ: tự gõ.** Không gợi ý; gõ từ ra.
 
    ![Card 2 ở dạng gõ: chỉ có ô gõ](images/08-type.vi.png)
@@ -58,7 +58,7 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     [tạm hoãn](../glossary/README.vi.md#tạm-hoãn) trong Browser. Mỗi ngày mở tối đa **Số note mở
     mỗi ngày** (mặc định 10), mạnh nhất trước.
 
-    ![Browser: Card 2 của bốn note đang tạm hoãn](images/10-locked-browser.png)
+    ![Browser: Card 2 của năm note đang tạm hoãn](images/10-locked-browser.png)
 11. **Xem thẻ sẽ được chấm thế nào.** Grading Status ghi cue và phần phạt khi thẻ đang hiện.
 
     ![Grading Status: Memory Stages, gợi ý cue (fill-blanks), điểm đo bị trừ 5 %](images/11-grading-status.vi.png)

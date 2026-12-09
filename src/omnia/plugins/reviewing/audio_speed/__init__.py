@@ -369,7 +369,8 @@ class AudioSpeedPlugin(FeaturePlugin):
         Into the note type's own entry while its rates are its own (ADR-090), merged onto the
         stored map, and then only the rates that entry already holds: a side it does not
         override keeps following the feature's setting (a change to it lasts the session).
-        Else both rates into the feature's section.
+        Else both rates into the feature's section. Nothing is written when the values are
+        already the stored ones: held keys auto-repeat, and each write is one that syncs.
         """
         if not self._remember or self._ctx is None or self._speeds is None:
             return
@@ -379,8 +380,9 @@ class AudioSpeedPlugin(FeaturePlugin):
         rates = self._speeds.rates() if self._speeds else {}
         values = {"rate": rates[QUESTION], "answer_rate": rates[ANSWER]}
         try:
+            section = config.raw_section(self.id)
             if self._key:
-                overrides = NoteTypeOverrides.of_section(config.raw_section(self.id))
+                overrides = NoteTypeOverrides.of_section(section)
                 name = next(
                     (
                         e.name
@@ -391,10 +393,12 @@ class AudioSpeedPlugin(FeaturePlugin):
                 )
                 own = overrides.values_for(self._key)
                 values = {key: rate for key, rate in values.items() if key in own}
+                if values == {key: own[key] for key in values}:
+                    return
                 known = NoteTypeSettings.overridable_keys(AudioSpeedSettings)
                 stored = overrides.with_entry(self._key, name, values, known=known)
                 config.update_section(self.id, {OVERRIDES_KEY: stored})
-            else:
+            elif any(section.get(key) != rate for key, rate in values.items()):
                 config.update_section(self.id, values)
         except (
             Exception

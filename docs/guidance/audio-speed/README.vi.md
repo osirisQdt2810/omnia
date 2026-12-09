@@ -54,6 +54,7 @@ Bạn ôn một deck luyện nghe có câu ví dụ đọc quá nhanh:
 | Video vẫn ở `1×` trên Windows | Bình thường: tốc độ không với tới trình phát video. Audio không bị ảnh hưởng. |
 | Nhấn phím tắt mà không nghe khác gì | Phím đó đổi mặt còn lại (thông báo ghi *(mặt trước)* hoặc *(mặt sau)*). Bạn nghe thấy sau khi thẻ lật. |
 | Về lại tốc độ của trang sau khi khởi động lại Anki | **Nhớ tốc độ** đang tắt: bật nó lên để giữ tốc độ phím tắt đã đặt. |
+| Một mặt về lại tốc độ của trang sau khi khởi động lại, dù **Nhớ tốc độ** đang bật | Loại ghi chú của thẻ đó chỉ có tốc độ riêng cho mặt kia, nên phím tắt ở mặt này chỉ giữ trong phiên đó. Muốn giữ lại, hãy đặt tốc độ riêng cho cả hai mặt của loại ghi chú đó (**Note types** trên trang Audio Speed). |
 
 ## Ở đâu
 

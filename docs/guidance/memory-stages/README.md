@@ -50,7 +50,7 @@ once Card 1 is known well.
    (fill blanks). Type the whole word in the box; Typing Accuracy grades it, less the hint's
    penalty.
 
-   ![Card 2 as a cue: the hint above the typing box](images/07-cue.png)
+   ![Card 2 as a cue: the hint below the typing box](images/07-cue.png)
 8. **Once you know it: type it.** No hint; type the word.
 
    ![Card 2 in the type form: only the typing box](images/08-type.png)
@@ -62,7 +62,7 @@ once Card 1 is known well.
     [suspended](../glossary/README.md#suspended) in the Browser. At most **Notes unlocked per day**
     (10 by default) open each day, the strongest first.
 
-    ![The Browser: Card 2 of four notes suspended](images/10-locked-browser.png)
+    ![The Browser: Card 2 of five notes suspended](images/10-locked-browser.png)
 11. **See how it will be graded.** Grading Status lists the cue and its penalty while the card is
     on screen.
 
