@@ -135,3 +135,9 @@ details.ms-template { border-top: 1px solid var(--hairline); padding: 4px 0; }
 .ms-arrow { color: var(--fg-muted); }
 .ms-control { flex-wrap: wrap; }
 .ms-global { display: flex; flex-direction: column; }
+.ms-preview { margin-top: 6px; padding: 6px 8px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.ms-preview-tabs { display: inline-flex; gap: 4px; }
+.ms-tab { height: 24px; padding: 0 8px; font: inherit; font-size: var(--t-help); color: var(--fg);
+  background: var(--control-bg); border: 1px solid var(--control-border); border-radius: var(--r-ctl); cursor: pointer; }
+.ms-tab.on { border-color: var(--accent); color: var(--accent-text); }
+.ms-preview-view { padding: 6px 2px 2px; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }

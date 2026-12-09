@@ -101,6 +101,7 @@ class TestItsOps:
             "guide-link",
             "save",
             "revert",
+            "preview",
         }
 
     def test_a_note_types_editor_and_its_check_are_the_forms(self, built):

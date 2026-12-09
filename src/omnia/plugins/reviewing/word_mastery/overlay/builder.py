@@ -20,6 +20,7 @@ outside the card's own HTML:
 from __future__ import annotations
 
 import json
+import zlib
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
@@ -36,7 +37,13 @@ from omnia.plugins.reviewing.word_mastery.quiz import (
     is_sentence,
     seeded_order,
 )
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.rendering.masking import AnswerMask
+from omnia.plugins.reviewing.word_mastery.stages.forms import (
+    AnswerForm,
+    ShowPlan,
+    Strength,
+)
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import TemplateSpec
 
 #: How long the result stays on screen before the card flips (milliseconds).
 FLIP_DELAY_MS = 1000
@@ -206,6 +213,46 @@ class OverlayBuilder:
         if question.kind is AnswerForm.TYPE:
             return question if spec.spoken else None
         return self._cue(question, plan, fields, hint, hands_free=hands_free)
+
+    def preview(
+        self,
+        spec: TemplateSpec,
+        fields: Mapping[str, str],
+        seed: str,
+        pool: Optional[ScopedPool] = None,
+    ) -> dict[str, Any]:
+        """How one note's card of ``spec`` is asked in each form, for the settings page.
+
+        Args:
+            spec: The card template's setup as the page shows it.
+            fields: The note's fields as plain text, by name.
+            seed: Varies the options, the hint and its style (the page's sample note).
+            pool: Other notes' answers, for automatic distractors.
+
+        Returns:
+            ``{"asks": bool, "choice", "cue", "type", "swap"}``: each form's panel payload (None
+            for no panel), and the swapped-in field's text with the answer hidden ("" for
+            none). ``asks`` False for a card template that asks nothing.
+        """
+        if not spec.asks:
+            return {"asks": False}
+        answer = AnswerText(
+            fields.get(spec.answer_field, ""), split_long=not spec.spoken
+        )
+        out: dict[str, Any] = {"asks": True, "answer": answer.shown}
+        hint = self.hints.choose(spec.cue_style, answer.first_spelling, seed)
+        number = zlib.crc32(seed.encode("utf-8"))  # the same sample, the same options
+        for form in AnswerForm:
+            plan = ShowPlan(number, 0, spec, form, Strength.WEAK, hint=hint)
+            question = self.build(
+                plan, fields, pool=pool, typed_box=not spec.spoken, hands_free=False
+            )
+            out[form.value] = question.payload() if question is not None else None
+        swapped = _value(fields, spec.swap_to) if spec.swaps else ""
+        if swapped and spec.swap_mask:
+            swapped = AnswerMask().apply(swapped, answer)
+        out["swap"] = swapped
+        return out
 
     def _cue(
         self,

@@ -102,6 +102,13 @@ class NoteTypeInspector:
             model, setup, notes, flipped, auto_flips_question=flips_question
         ).run()
 
+    def sample_notes(self, name: str) -> list[dict[str, str]]:
+        """The sample of ``name``'s notes the check reads (none when it cannot be read)."""
+        if name not in self._cache:
+            self._cache[name] = self._read(name)
+        loaded = self._cache[name]
+        return list(loaded[1]) if loaded is not None else []
+
     def _read(self, name: str) -> Optional[_Loaded]:
         try:
             fields = anki_compat.note_type_field_names(name)

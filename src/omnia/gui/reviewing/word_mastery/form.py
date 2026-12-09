@@ -32,6 +32,7 @@ from typing import Any, Optional
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, t
+from omnia.core.language.notes.text import strip_markup
 from omnia.gui.reviewing.word_mastery.fields import (
     GLOBAL_ROWS,
     NOTE_TYPE_ROWS,
@@ -52,7 +53,13 @@ from omnia.plugins.reviewing.word_mastery.config import (
     NoteTypeMap,
     WordMasterySettings,
 )
-from omnia.plugins.reviewing.word_mastery.quiz import RANDOM, CuePenalties, HintStyle
+from omnia.plugins.reviewing.word_mastery.overlay.builder import OverlayBuilder
+from omnia.plugins.reviewing.word_mastery.quiz import (
+    RANDOM,
+    CuePenalties,
+    HintStyle,
+    ScopedPool,
+)
 from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import LegacyEntry
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
@@ -66,6 +73,8 @@ logger = get_logger("word_mastery")
 
 
 PLUGIN_ID = "word_mastery"
+#: How many of a note type's notes the preview strip offers to show.
+PREVIEW_NOTES = 12
 
 
 #: The answer modes a template offers, each with the ui key of its words.
@@ -175,7 +184,59 @@ class MemoryStagesForm:
                 for spec in setup.templates.values()
             ],
             "checks": self._lines(self._found(name, None), text),
+            "samples": self._sample_labels(name),
         }
+
+    def _sample_labels(self, name: str) -> list[str]:
+        """The preview strip's notes, each named by its first field's words."""
+        fields = self._inspector.fields(name)
+        first = fields[0] if fields else ""
+        notes = self._inspector.sample_notes(name)[:PREVIEW_NOTES]
+        return [strip_markup(note.get(first, "") or "").strip()[:60] for note in notes]
+
+    def preview(
+        self, name: str, template: str, index: Any, state: Optional[Mapping[str, Any]]
+    ) -> dict[str, Any]:
+        """How sample note ``index``'s card of ``template`` is asked in each form, on the edit.
+
+        ``{}`` when there is nothing to show (an unknown note type, template or note).
+        """
+        if name not in self._names:
+            return {}
+        notes = self._inspector.sample_notes(name)[:PREVIEW_NOTES]
+        if not isinstance(index, int) or not 0 <= index < len(notes):
+            return {}
+        entry = self._map.entry(name)
+        if state is not None:
+            edit = self._edit(name, state)
+            entry = NoteTypeMap(self._map.raw()).with_note_type(
+                name, edit.values(), edit.templates()
+            )[name]
+        setup = NoteTypeSetup.of(
+            name,
+            entry,
+            self._inspector.templates(name),
+            self._inspector.typed_templates(name),
+        )
+        spec = setup.spec(template)
+        if spec is None:
+            return {}
+
+        def plain(note: Mapping[str, str]) -> dict[str, str]:
+            return {k: strip_markup(v or "").strip() for k, v in note.items()}
+
+        answer, group, distinct = spec.pool_fields()
+        pool = ScopedPool(
+            (
+                plain(n).get(answer, ""),
+                plain(n).get(group, ""),
+                plain(n).get(distinct, ""),
+            )
+            for n in self._inspector.sample_notes(name)
+        )
+        return OverlayBuilder().preview(
+            spec, plain(notes[index]), f"preview:{index}", pool
+        )
 
     @staticmethod
     def _values(spec: TemplateSpec) -> dict[str, Any]:

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import types
 
 import pytest
@@ -12,7 +11,6 @@ from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery import WordMasteryPlugin
-from omnia.plugins.reviewing.word_mastery.bridges.template import mastery_js
 from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 from omnia.plugins.reviewing.word_mastery.relations.sweeper import MARK_KEY
 from tests.plugins.reviewing.word_mastery.mastery_fakes import (
@@ -100,34 +98,15 @@ def plugin(gui_hooks, col, ops):
         instance.on_disable(ctx)
 
 
-def _payload(html: str) -> dict:
-    assert html.startswith("<script>window.omniaMastery = ")
-    first = html[len("<script>window.omniaMastery = ") :]
-    return json.loads(first[: first.index("; document")])
+class TestTemplatesAreToldNothing:
+    """Templates read core's ``window.omniaCard``, never Memory Stages' state (ADR-091)."""
 
-
-class TestTemplatePayload:
-    """Until the samples read ``window.omniaCard``: identity only (ADR-091)."""
-
-    def test_both_sides_get_the_identity(self, plugin, col, gui_hooks):
+    def test_no_review_side_gets_a_memory_stages_global(self, plugin, col, gui_hooks):
         card = col.add(1, 1, "Typed", ctype=2, reps=5, lapses=1)
 
         for kind in ("reviewQuestion", "reviewAnswer"):
             html = gui_hooks.card_will_show.fire("<p>front</p>", card, kind)
-            assert html.endswith("<p>front</p>")
-            assert _payload(html) == {"card_id": 1, "reps": 5, "lapses": 1}
-
-    def test_other_render_kinds_are_left_alone(self, plugin, col, gui_hooks):
-        card = col.add(1, 1, "Typed", ctype=2, ivl=30, stability=30.0)
-        assert gui_hooks.card_will_show.fire("x", card, "clayoutQuestion") == "x"
-
-    def test_mastery_js_shape(self):
-        js = mastery_js({"card_id": 1})
-        assert js == (
-            'window.omniaMastery = {"card_id": 1}; '
-            'document.dispatchEvent(new CustomEvent("omnia:mastery", '
-            '{detail: {"card_id": 1}}));'
-        )
+            assert "omniaMastery" not in (html or "")
 
 
 class TestTemplateScore:

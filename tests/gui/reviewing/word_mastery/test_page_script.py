@@ -51,6 +51,10 @@ class _Inspector:
         return ["Front", "Back"]
 
     @staticmethod
+    def sample_notes(_name):
+        return [{"Front": "resilient", "Back": "able to recover"}]
+
+    @staticmethod
     def check(_name, _setup):
         return [SetupWarning.of("overlay_cloze")]
 
@@ -89,6 +93,8 @@ function tick() { timers.splice(0, timers.length).forEach(function (cb) { if (cb
 make(document.body, "div", {id: "ms-page"});
 window.__MS = %(page)s;
 const replies = {note_type: %(vocab)s, checks: [{text: "Checked again.", blocks: true}],
+  preview: {asks: true, swap: "She was _________.", type: null, cue: {panel: "hint", cue: "r _ _ t"},
+    choice: {panel: "choice", options: ["reside", "resilient"], correct: 1}},
   save: {saved: true, warning: ""}, help: {html: "<h2>Help</h2>"}};
 // The settings window around the page (the frame's bridge gives it): what it was told.
 const told = [];
@@ -152,8 +158,8 @@ class TestWhatItDraws:
         )
 
         assert listed == ["Vocab"]
-        # Looking at a note type is not a change: nothing is saved.
-        assert asked == [["note_type", {"name": "Vocab"}]]
+        # Looking at a note type is not a change: nothing is saved (only its preview is asked).
+        assert [op for op, _data in asked] == ["note_type", "preview"]
         assert templates == ["Typing", "Synonyms", "Recall"]
         assert marks == [
             "● always open",
@@ -312,3 +318,22 @@ class TestTheHeadersNoteTypesButton:
         )
 
         assert focused == "search"
+
+
+class TestThePreviewStrip:
+    def test_it_shows_each_form_of_the_sample_note(self, run_in_page, payloads):
+        asked, choice, cue, swap = _run(
+            run_in_page,
+            payloads,
+            "out.push(last('preview').data.template);"
+            "const view = () => q('.ms-preview-view').textContent;"
+            "out.push(view());"
+            "const tabs = qa('.ms-tab');"
+            "fire(tabs[1], 'click'); out.push(view());"
+            "fire(tabs[3], 'click'); out.push(view());",
+        )
+
+        assert asked == "Typing"
+        assert choice == "reside   ·   ✓ resilient"
+        assert cue == "r _ _ t"
+        assert swap == "She was _________."
