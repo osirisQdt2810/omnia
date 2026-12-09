@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import omnia.gui.grading.typed_accuracy.stats_injector as _ta_gui
+from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, t
@@ -144,7 +145,8 @@ class TypedAccuracyPlugin(FeaturePlugin):
         self._ease: Optional[EasePipeline] = None
         self._sessions = SessionTracker()
         self._injector: Optional[StatsInjector] = None
-        self._bands = GradingBands()
+        # The settings per note type (ADR-090): each card is graded by its note type's bands.
+        self._per_type: Optional[NoteTypeSettings[TypedAccuracySettings]] = None
 
     def status_summary(
         self,
@@ -186,7 +188,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings
-        self._bands = GradingBands.from_settings(settings)
+        self._per_type = NoteTypeSettings.of(ctx, TypedAccuracySettings)
         # Only build the stats-panel injector when the user wants the donut; leaving it None
         # (and skipping the style hook below) means the panel is never injected.
         self._injector = StatsInjector(_WEB_DIR) if settings.show_stats else None
@@ -230,6 +232,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
         self._ratios.clear()
         self._sessions.clear()
         self._injector = None
+        self._per_type = None
 
     # --- ease pipeline --------------------------------------------------------------
     def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Optional[int]:
@@ -250,12 +253,18 @@ class TypedAccuracyPlugin(FeaturePlugin):
 
     def _status(self, card: Any) -> GraderStatus:
         """Describer: applies to cards with a typing box; says the band result once measured."""
-        return self._bands.status(
+        return self._bands_for(card).status(
             self.id,
             self.name,
             has_typing_box=anki_compat.card_has_typing_box(card),
             ratio=self._ratios.get(getattr(card, "id", None)),
         )
+
+    def _bands_for(self, card: Any) -> GradingBands:
+        """The bands ``card``'s note type grades by (its own, or the feature's)."""
+        if self._per_type is None:
+            return GradingBands()
+        return self._per_type.derived(card, GradingBands.from_settings)
 
     # --- pycmd handlers (data, context) -> result ----------------------------------
     def _on_rated(self, data: dict[str, Any], _context: Any) -> dict[str, Any]:
@@ -266,7 +275,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
             return {"ok": False, "error": "no current card"}  # i18n: keep
 
         ratio = float(data.get("ratio", 0.0))
-        ease = self._bands.ease_for(ratio)
+        ease = self._bands_for(anki_compat.current_card()).ease_for(ratio)
         self._ratios[cid] = ratio
         if ease is not None:
             self._pending[cid] = ease

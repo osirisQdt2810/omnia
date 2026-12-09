@@ -318,6 +318,27 @@ Search *is:buried* in the Browser to list them.
 On a shaky day Memory Stages buries a word's relation cards due today ([hold back](../memory-stages/terms.md#hold-back)):
 they are back tomorrow, on the same due date.
 
+## Omnia · Settings
+
+### Note type settings
+
+**What it is**
+
+Settings a [note type](#note-type) has of its own in one feature. Auto Flip, Audio Speed, Voice
+Answer, Typing Accuracy and Overdue Guard each have a **Note types** button beside **Guide**: pick
+a note type there to give it its own delays, speeds, grade bands or overdue rules. A value that
+differs from the feature's default is marked ●, and only those are kept; the rest follows the
+default. Shortcuts and models stay on the default page. Memory Stages keeps its note types on its
+own page.
+
+![Auto Flip editing for Vocab (demo): Mode and Answer shown for are marked; Note types counts 1](images/17-note-type-settings.png)
+
+**Example**
+
+Auto Flip shows the answer for 3 s. Your *Vocab* cards have long sentences: under **Note types**
+add *Vocab*, set **Answer shown for** to 6 s and press **Save for this note type**. Vocab cards
+wait 6 s, the others 3 s. A deck's own delays still win.
+
 ## Omnia · Grading
 
 ### Measured grade

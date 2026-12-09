@@ -93,5 +93,7 @@ trễ 50 ngày.
 
 - *Tools → Omnia* → **Overdue Guard**, trong mục **Chấm điểm**: công tắc, Đường đi của điểm và các
   cài đặt.
+- **Note type** cạnh **Hướng dẫn** trên trang đó: quy tắc quá hạn và giới hạn Hard
+  [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type).
 - [Thuật ngữ của Overdue Guard](terms.vi.md): các từ chỉ nó dùng; các từ dùng chung nằm trong
   [bảng thuật ngữ](../glossary/README.vi.md).

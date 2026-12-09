@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.language import i18n
+from omnia.core.language.i18n import t
 from omnia.gui.shell.settings.page import (
     AI_FEATURES_PANE,
     OMNIA_PANES,
@@ -24,7 +26,7 @@ _LAST_PANE = "omnia.settings.pane"
 
 
 class PaneOps:
-    """The ``openPane`` and ``embed`` ops, and a page's link to another pane.
+    """The ``openPane`` and ``embed`` ops, the window's title, and a page's link to another pane.
 
     A part of the settings window, holding no state of its own: the pane on screen and the
     scripts waiting for a pane are the window's.
@@ -76,6 +78,30 @@ class PaneOps:
         if plugin is None or plugin.has_custom_config_dialog():
             return {}
         return window._config_ops.panel_payload(plugin)
+
+    def title(self) -> str:
+        """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
+        window = self._window
+        pane_id = window._pane
+        omnia = self.omnia_pane(pane_id) or self.category_pane(pane_id)
+        if omnia is not None:
+            return t("Omnia — {name}", "Omnia — {name}", name=i18n.tr(omnia.label))
+        sample = window._samples.sample_of_pane(pane_id)
+        if sample is not None:
+            return t("Omnia — {name}", "Omnia — {name}", name=sample.title)
+        category = window._settings_category(pane_id)
+        if category is not None:
+            return t(
+                "Omnia — {name}",
+                "Omnia — {name}",
+                name=window._settings_pane(category).title(
+                    window._category_title(category)
+                ),
+            )
+        plugin = window._plugin(pane_id) if pane_id else None
+        if plugin is None:
+            return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
+        return t("Omnia — {name}", "Omnia — {name}", name=plugin.name or plugin.id)
 
     def settings_payload(self, category: str) -> dict[str, Any]:
         """What ``category``'s settings pane draws: its page (once), or its tabs' forms."""

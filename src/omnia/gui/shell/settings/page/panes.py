@@ -145,8 +145,8 @@ class Panes:
             "</section>"
         )
 
-    @staticmethod
-    def _head_html(feature: FeatureModel, category: CategoryModel) -> str:
+    @classmethod
+    def _head_html(cls, feature: FeatureModel, category: CategoryModel) -> str:
         plugin_id = html.escape(feature.id)
         description = tr(feature.description)
         guide = (
@@ -170,13 +170,69 @@ class Panes:
             f"{tip_html(tr(feature.tooltip), description, usage=tr(feature.usage))}"
             "</div></div>"
             '<div class="omnia-pane-actions">'
-            f"{guide}"
+            f"{guide}{cls._note_types_button(feature)}"
             '<div class="omnia-master">'
             f'<span class="omnia-master-state">{html.escape(word)}</span>'
             f"{switch_html(feature.id, on=feature.enabled, label=feature.name, large=True)}"
             "</div></div>"
             f'<p class="omnia-pane-desc">{html.escape(description)}</p>'
             "</header>"
+        )
+
+    @staticmethod
+    def _note_types_button(feature: FeatureModel) -> str:
+        """The header's Note types button (06-note-types), or "" for a feature with none.
+
+        With a count, its popover lists the note types that have settings of their own (the
+        badge, hidden at 0); a feature with a page of its own for them opens that page instead.
+        """
+        own = feature.own_note_type_page
+        if feature.note_type_count is None and not own:
+            return ""
+        count = feature.note_type_count or 0
+        badge = (
+            ""
+            if own
+            else f'<span class="omnia-nt-badge"{"" if count else " hidden"}>{count}</span>'
+        )
+        return (
+            f'<button type="button" class="omnia-nt-button" data-id="{html.escape(feature.id)}" '
+            f'data-own="{str(own).lower()}" aria-haspopup="{"false" if own else "dialog"}" '
+            'aria-expanded="false">'
+            f'{icon_svg(ICONS["note_types"])}{html.escape(t("Note types", "Note type"))}'
+            f"{badge}</button>"
+        )
+
+    @staticmethod
+    def _note_type_html(plugin_id: str) -> str:
+        """What note-type mode draws in a pane (06-note-types): its banner, and its form.
+
+        Both hidden until a note type is opened; the feature's own form is hidden meanwhile.
+        """
+        return (
+            f'<div class="omnia-nt-banner" data-nt-banner="{plugin_id}" role="region" hidden>'
+            '<div class="omnia-nt-banner-text">'
+            '<span class="omnia-nt-editing"></span>'
+            '<span class="omnia-nt-hint">'
+            + html.escape(
+                t(
+                    "Values that differ from the default are marked ●",
+                    "Giá trị khác mặc định được đánh dấu ●",
+                )
+            )
+            + "</span></div>"
+            '<div class="omnia-nt-banner-actions">'
+            '<button type="button" class="omnia-btn omnia-btn-primary omnia-nt-save" disabled>'
+            + html.escape(t("Save for this note type", "Lưu cho note type này"))
+            + "</button>"
+            '<button type="button" class="omnia-btn omnia-nt-discard" disabled>'
+            + html.escape(t("Discard", "Bỏ"))
+            + "</button>"
+            '<button type="button" class="omnia-btn omnia-nt-back">'
+            + html.escape(t("← Back to default", "← Về mặc định"))
+            + "</button></div></div>"
+            f'<div class="omnia-config-fields omnia-nt-fields" data-nt-fields="{plugin_id}" '
+            "hidden></div>"
         )
 
     @classmethod
@@ -223,6 +279,11 @@ class Panes:
             '<div class="omnia-callout omnia-callout-error omnia-pane-refused" role="alert" '
             f'hidden>{icon_svg(ICONS["alert"])}<span class="omnia-callout-text"></span></div>'
             f'<div class="omnia-config-fields" data-fields="{plugin_id}"></div>'
+            + (
+                cls._note_type_html(plugin_id)
+                if feature.note_type_count is not None
+                else ""
+            )
         )
 
     @classmethod

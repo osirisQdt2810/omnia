@@ -84,7 +84,7 @@ def env(monkeypatch, gui_hooks, tmp_path):
         tmp_path=tmp_path,
     )
 
-    def enable(bridge=None, **settings):
+    def enable(bridge=None, section=None, **settings):
         plugin = VoiceAnswerPlugin()
         plugin.id = "voice_answer"
         plugin._bridge = bridge or FakeBridge()
@@ -99,6 +99,7 @@ def env(monkeypatch, gui_hooks, tmp_path):
             bar=BottomBar(web),
             voice=VoiceInput(web),
             providers=_Providers(stt),
+            config=types.SimpleNamespace(raw_section=lambda _id: section or {}),
         )
         plugin.on_enable(ctx)
         space.plugin, space.ctx, space.stt = plugin, ctx, stt
@@ -422,7 +423,10 @@ class TestGrading:
         env.enable(
             grade_from_coverage=True, hard_from=0.4, good_from=0.6, easy_from=0.9
         )
-        assert env.plugin._grader == CoverageGrader(0.4, 0.6, 0.9)
+        graded = env.plugin._per_type.derived(
+            env.bridge.card, CoverageGrader.if_enabled
+        )
+        assert graded == CoverageGrader(0.4, 0.6, 0.9)
 
     def test_an_answer_side_re_record_on_a_typing_card_is_never_graded(self, env):
         bridge = FakeBridge(box=True, side="answer")
@@ -768,6 +772,40 @@ class TestHandsFreeWiring:
         env.hooks.reviewer_did_show_answer.fire(env.bridge.card)
 
         assert plugin._controller.phase == "idle"
+
+
+class TestGradingPerNoteType:
+    """A note type may grade from coverage where the feature does not (ADR-090)."""
+
+    _SECTION = {
+        "note_type_overrides": {
+            "42": {
+                "name": "Speaking",
+                "values": {
+                    "grade_from_coverage": True,
+                    "hard_from": 0.3,
+                    "good_from": 0.5,
+                },
+            }
+        }
+    }
+
+    def _speak(self, env, note_type_id):
+        env.bridge.card.note_type = lambda: {"id": note_type_id}
+        env.plugin._controller.toggle()
+        env.plugin._controller.toggle()
+
+    def test_that_note_type_is_graded_with_its_own_marks(self, env):
+        env.enable(section=self._SECTION)
+        self._speak(env, 42)  # "It will pay off": 1 of 2 key phrases, at its Good mark
+
+        assert env.ctx.ease.decide(env.bridge.card, 1, ease_max=4).final == 3
+
+    def test_another_note_type_is_not_graded(self, env):
+        env.enable(section=self._SECTION)
+        self._speak(env, 7)
+
+        assert env.ctx.ease.decide(env.bridge.card, 1, ease_max=4).final == 1
 
 
 class TestGradingAnEmptyAnswer:

@@ -238,6 +238,14 @@ def card_note_type_name(card: Any) -> str:
     return str(card.note_type()["name"])
 
 
+def card_note_type_id(card: Any) -> Optional[int]:
+    """The id of ``card``'s note type, or None when it cannot be read (no note, a stub)."""
+    try:
+        return int(card.note_type()["id"])
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+
+
 def note_note_type_name(note: Any) -> str:
     """The name of ``note``'s note type."""
     return str(note.note_type()["name"])

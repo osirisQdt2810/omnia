@@ -24,6 +24,7 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   on_value=7)`` -> what a number counts, how it reads, what its 0 reads as when 0 means
   "never", and what it becomes when switched on from 0,
 * ``Field(..., choice_help={value: Text(...)})`` -> one line per choice saying what it does,
+* ``Field(..., per_note_type=True)`` -> a value a note type may have its own of (ADR-090),
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
   ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema,
 * ``ge``/``le`` -> ``minimum``/``maximum``,
@@ -152,6 +153,8 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         provider_key=provider_key if isinstance(provider_key, str) else "",
         mode_key=mode_key if isinstance(mode_key, str) else "",
         offers_default=field_info.extra.get("offers_default") is True,
+        # Metadata, like the extras above: only a literal True offers the field per note type.
+        per_note_type=field_info.extra.get("per_note_type") is True,
     )
 
 
