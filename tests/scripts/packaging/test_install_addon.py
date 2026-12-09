@@ -151,7 +151,9 @@ def assembled(tmp_path, monkeypatch, real_symlinks, capsys) -> Path:
     import omnia
 
     installer = AddonInstaller()
-    installer.models_dir = tmp_path / "repo-models"  # never the real repo's models/
+    installer.data_dirs["models"] = (
+        tmp_path / "repo-models"
+    )  # never the real repo's models/
     target = installer.install(target=tmp_path / "addons21" / "omnia")
     monkeypatch.setattr(omnia, "_ADDON_DIR", target)
     return target
@@ -205,7 +207,10 @@ class TestTheWeightsLiveInTheRepo:
     @staticmethod
     def _installer(tmp_path) -> AddonInstaller:
         installer = AddonInstaller()
-        installer.models_dir = tmp_path / "repo" / "models"
+        installer.data_dirs = {
+            "models": tmp_path / "repo" / "models",
+            "assistant": tmp_path / "repo" / "assistant",
+        }
         return installer
 
     @staticmethod
@@ -217,19 +222,19 @@ class TestTheWeightsLiveInTheRepo:
     def test_it_links_to_the_repos_models_made_if_missing(self, tmp_path):
         installer, target = self._installer(tmp_path), self._addon(tmp_path)
 
-        installer.link_models(target)
+        installer.link_data(target, "models")
 
         link = target / "user_files" / "models"
         assert FolderLinks.is_link(link)
-        assert link.resolve() == installer.models_dir.resolve()
-        assert installer.models_dir.is_dir()
+        assert link.resolve() == installer.data_dirs["models"].resolve()
+        assert installer.data_dirs["models"].is_dir()
 
     def test_a_rerun_links_it_again(self, tmp_path):
         installer, target = self._installer(tmp_path), self._addon(tmp_path)
-        installer.link_models(target)
-        (installer.models_dir / "stt").mkdir()
+        installer.link_data(target, "models")
+        (installer.data_dirs["models"] / "stt").mkdir()
 
-        installer.link_models(target)
+        installer.link_data(target, "models")
 
         assert (target / "user_files" / "models" / "stt").is_dir()
 
@@ -239,23 +244,36 @@ class TestTheWeightsLiveInTheRepo:
         (real / "stt" / "whisper-base").mkdir(parents=True)
         (real / "stt" / "whisper-base" / "model.bin").write_bytes(b"weights")
 
-        installer.link_models(target)
+        installer.link_data(target, "models")
 
-        moved = installer.models_dir / "stt" / "whisper-base" / "model.bin"
+        moved = installer.data_dirs["models"] / "stt" / "whisper-base" / "model.bin"
         assert moved.read_bytes() == b"weights"
         assert FolderLinks.is_link(real)
 
     def test_what_the_repo_already_has_is_kept_aside_never_deleted(self, tmp_path):
         installer, target = self._installer(tmp_path), self._addon(tmp_path)
-        (installer.models_dir / "piper").mkdir(parents=True)
+        (installer.data_dirs["models"] / "piper").mkdir(parents=True)
         real = target / "user_files" / "models"
         (real / "piper").mkdir(parents=True)
         (real / "piper" / "voice.onnx").write_bytes(b"mine")
         (real / "tts").mkdir()
 
-        installer.link_models(target)
+        installer.link_data(target, "models")
 
         kept = target / "user_files" / "models.kept" / "piper" / "voice.onnx"
         assert kept.read_bytes() == b"mine"
-        assert (installer.models_dir / "tts").is_dir()
+        assert (installer.data_dirs["models"] / "tts").is_dir()
         assert FolderLinks.is_link(real)
+
+    def test_the_assistants_conversations_link_to_the_repo_too(self, tmp_path):
+        installer, target = self._installer(tmp_path), self._addon(tmp_path)
+        real = target / "user_files" / "assistant" / "conversations"
+        real.mkdir(parents=True)
+        (real / "one.json").write_text("{}")
+
+        installer.link_data(target, "assistant")
+
+        link = target / "user_files" / "assistant"
+        assert FolderLinks.is_link(link)
+        moved = installer.data_dirs["assistant"] / "conversations" / "one.json"
+        assert moved.read_text() == "{}"
