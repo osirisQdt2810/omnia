@@ -71,9 +71,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: adds ``/metrics``, request ids and ``bench``; **0.10.0** admits up to each engine's own slots
 #: (llama.cpp ``-np``, vLLM ``--max-num-seqs``), counts vLLM's real share of its card when
 #: placing, and may run more than one replica of a model on a server with several GPUs.
-VERSION = "0.10.0"
+#: **0.10.1** shows a replica's command line to an admin token only and answers an unhandled
+#: error with its request id.
+VERSION = "0.10.1"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "1a73b2d10fe529e395061e3091151c663846b91bda838ccdd8b613011544aabe"
+_SHA256 = "2bea947c1e744c3c1063527781b3df8652459f644ae5beb11b05b8714b249c8a"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

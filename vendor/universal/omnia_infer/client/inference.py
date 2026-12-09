@@ -1,4 +1,5 @@
-"""``InferClient``: one omnia-infer endpoint's ``/v1`` surface, over an injected :class:`Transport`."""
+"""``InferClient``: one omnia-infer endpoint's ``/v1`` surface, over an injected
+:class:`Transport`."""
 
 from __future__ import annotations
 

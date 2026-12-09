@@ -44,6 +44,9 @@ class ErrorCode:
     #: A model this server knows, but whose weights are not installed in the mode asked for
     #: (``X-Omnia-Mode``), or in any mode it supports here when none was asked for.
     MODEL_NOT_INSTALLED = "model_not_installed"
+    #: The server failed on the request (a bug, not the request's fault): its log has the
+    #: details under the response's ``X-Request-Id`` (0.10.1).
+    INTERNAL_ERROR = "internal_error"
 
 
 #: The HTTP status each code answers with.
@@ -70,6 +73,7 @@ STATUS_OF: Mapping[str, int] = {
     ErrorCode.ENGINE_ERROR: 502,
     ErrorCode.EXCEED_CONTEXT_SIZE_ERROR: 400,
     ErrorCode.MODEL_NOT_INSTALLED: 404,
+    ErrorCode.INTERNAL_ERROR: 500,
 }
 
 #: Codes that carry a ``Retry-After`` header alongside their body.

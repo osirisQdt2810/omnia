@@ -1,6 +1,7 @@
 """``GET /admin/status``, ``POST /admin/warm``/``/stop``.
 
-Holds ``ReplicaStatus``, ``WorkerStatus``, ``DeviceStatus``, ``ServerStatus``, ``WarmRequest``, ``StopRequest``.
+Holds ``ReplicaStatus``, ``WorkerStatus``, ``DeviceStatus``, ``ServerStatus``, ``WarmRequest``,
+``StopRequest``.
 """
 
 from __future__ import annotations
@@ -21,7 +22,8 @@ class ReplicaStatus:
     starting: bool = False
     #: Its load as the gateway counts it: requests in flight, waiting for a slot, and streams.
     in_flight: int = 0
-    #: What it was started with, secrets masked; empty while not running.
+    #: What it was started with, secrets masked; empty while not running, and for a token
+    #: without the ``admin`` scope (0.10.1).
     argv: tuple[str, ...] = ()
 
 
