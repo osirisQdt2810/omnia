@@ -87,10 +87,9 @@ class WordLookupFacility(SectionFacility):
             anki_compat.show_tooltip(
                 t(
                     "Word Lookup could not start: port {port} is in use. Pick another in "
-                    "Smart Notes → ⚙ Options → Integrations → Lookup… → Service port.",
+                    "Tools → Omnia → Clippers → Connection service.",
                     "Không khởi động được Word Lookup: cổng {port} đang bị dùng. Hãy chọn "
-                    "cổng khác trong Smart Notes → ⚙ Tùy chọn → Tích hợp → Tra cứu… → "
-                    "Cổng dịch vụ.",
+                    "cổng khác trong Tools → Omnia → Clipper → Dịch vụ kết nối.",
                     port=port,
                 ),
                 period_ms=10000,
@@ -128,7 +127,7 @@ class WordLookupFacility(SectionFacility):
     def _serve_on(self, port: int) -> bool:
         """Move the service to ``port``: the new socket first, so a taken port keeps the old.
 
-        Called from the Lookup dialog when its Service port is saved; the dialog writes the
+        Called from the Clippers page when its Service port is applied; the page writes the
         setting only once this says the port is free.
         """
         if self._ctx is None:
@@ -143,11 +142,10 @@ class WordLookupFacility(SectionFacility):
         self._service = moved
         return True
 
-    # No ``custom_config_dialog``. What lookup returns is now a property of the CLIPPER asking,
-    # not of the collection, so the picker is reached from each clipper's card in
-    # Smart Notes → Integrations and opens scoped to that client. A second entry point here
-    # could only edit the shared fallback, and it would sit in a card whose toggle is the one
-    # thing this plugin still owns: whether the server runs at all.
+    # No ``custom_config_dialog``. What lookup returns is a property of the CLIPPER asking,
+    # not of the collection, so the picker is reached from each clipper's card on the Clippers
+    # page and opens scoped to that client; the port, the one setting of the server itself,
+    # is that page's Connection service.
 
     # -- the endpoints the service calls ---------------------------------------------------
 

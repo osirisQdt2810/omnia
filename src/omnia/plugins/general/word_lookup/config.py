@@ -139,9 +139,9 @@ class WordLookupSettings(PersistedModel):
             "Loopback port the clippers call to run a lookup.\n"
             "• Bound to 127.0.0.1 ONLY — never reachable from the network.\n"
             "• One server for every client, so this is deliberately NOT a per-client setting.\n"
-            "• Change it only if another program already uses this port: Smart Notes → "
-            "⚙ Options → Integrations → Lookup… → Service port.\n"
-            "• Takes effect when it is saved there; a port that is in use is said there and "
+            "• Change it only if another program already uses this port: Tools → Omnia → "
+            "Clippers → Connection service.\n"
+            "• Takes effect when it is applied there; a port that is in use is said there and "
             "not saved. Every other lookup setting applies to the very next lookup."
         ),
     )
@@ -191,7 +191,6 @@ def store_profile(
     client: str,
     profile: dict[str, Any],
     *,
-    port: int,
     settings: WordLookupSettings,
 ) -> dict[str, Any]:
     """Build the section update that saves ONE client's lookup profile.
@@ -219,10 +218,11 @@ def store_profile(
             READ (see :meth:`WordLookupSettings.legacy_profile`, which is what an older clipper
             sending no ``client`` is served from) — nothing writes them any more.
         profile: The content settings the dialog rendered.
-        port: The server's port. Top level however this was reached: there is one server and
-            both clippers talk to it, so a per-client port could not mean anything.
         settings: The plugin's settings as loaded, for the fallback this client is served from
             when it has no stored entry yet.
+
+    The service's port is not part of it: there is one server for every clipper, so it is set
+    on its own (the Clippers page's Connection service) and never rides along with a profile.
 
     Returns:
         The mapping to hand to ``update_section``.
@@ -231,5 +231,4 @@ def store_profile(
     entry = dict(clients.get(client) or settings.legacy_profile().dict())
     entry.update(profile)
     clients[client] = entry
-    section: dict[str, Any] = {"clients": clients, "port": port}
-    return section
+    return {"clients": clients}

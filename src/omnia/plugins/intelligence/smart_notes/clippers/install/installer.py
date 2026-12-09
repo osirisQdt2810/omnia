@@ -1,4 +1,4 @@
-"""The one-click installer the Integrations tab drives (:class:`ClipperInstaller`)."""
+"""The one-click installer the Clippers page drives (:class:`ClipperInstaller`)."""
 
 from __future__ import annotations
 
@@ -135,7 +135,7 @@ class ClipperInstaller:
         )
 
     def status(self, integration: Integration) -> dict[str, bool]:
-        """Return ``{"installed", "upgrade"}`` for ``integration``'s Integrations-tab button.
+        """Return ``{"installed", "upgrade"}`` for ``integration``'s install button.
 
         See :meth:`ClipperSource.status`.
         """

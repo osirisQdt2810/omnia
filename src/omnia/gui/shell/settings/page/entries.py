@@ -7,8 +7,10 @@ plugins and the manager's state by the dialog, so the page builder itself stays 
 A category's settings (``SettingsPane``) are a pane of their own, opened from a small button on
 the category's heading rather than an item among its features (the sidebar lists features and
 samples only): the settings sections of Grading, one tab each (ADR-041), and the AI settings, a
-page of their own drawn in the pane (ADR-030). The Samples category lists ONE item, **Samples**
-(``SAMPLES_PANE``), whose pane lists every sample; each sample (ADR-040) has a pane of its own
+page of their own drawn in the pane (ADR-030). Clippers is a category that is only such a page
+(``CLIPPERS``): its one entry is the page itself, on the same level as the AI settings. The
+Samples category lists ONE item, **Samples** (``SAMPLES_PANE``), whose pane lists every
+sample; each sample (ADR-040) has a pane of its own
 (``SampleModel``): its status and install buttons, its note type features and its guide. A
 **Features** button on the category's heading opens ``SAMPLE_FEATURES_PANE``: every sample
 feature, one tab each (``SectionTab``).
@@ -78,12 +80,18 @@ class PaneLook:
         hue: A name from the hue table in ``gui/shell/kit/web/tokens.css``.
         guide: The guide its header's Guide button reads (``docs/guidance/<guide>``), or ""
             for none.
+        title: Its own name (a ``Text`` pair), for a category's page that is named for what
+            it holds (Clippers) rather than "<category> settings"; "" for the latter.
+        terms: Other names search finds it by (``Text`` pairs): what it holds that a reader
+            may look for by name (Word Lookup, the port).
     """
 
     blurb: str
     icon: str
     hue: str
     guide: str = ""
+    title: str = ""
+    terms: tuple[str, ...] = ()
 
 
 #: The AI settings (ADR-030): providers, keys, usage and local engines shared by every AI
@@ -111,8 +119,39 @@ SECTIONS = PaneLook(
     hue="slate",
 )
 
+#: The category the clippers' page is: no feature, only its page (Clippers).
+CLIPPERS_CATEGORY = "Clippers"
+
+#: The clippers (the Web and Desktop Clippers): installing each, the connection service they
+#: reach Anki through (Word Lookup), what each looks up, and which features each can use. Not
+#: a feature (no switch): a page of its own, on the same level as the AI settings, so it is
+#: found without knowing which feature's options once held it.
+CLIPPERS = PaneLook(
+    title=Text("Clippers", "Clipper"),
+    blurb=Text(
+        "Install the clippers, check their connection to Anki, and choose what each one "
+        "looks up.",
+        "Cài các clipper, kiểm tra kết nối của chúng với Anki, và chọn mỗi clipper tra cứu "
+        "những gì.",
+    ),
+    # The category's scissors: a clipper cuts a word out of a page.
+    icon=category_style(CLIPPERS_CATEGORY).icon,
+    hue="sky",
+    guide="clippers",
+    terms=(
+        Text("Word Lookup", "Word Lookup"),
+        Text("Connection service", "Dịch vụ kết nối"),
+        Text("Service port", "Cổng dịch vụ"),
+        Text("Omnia Web Clipper", "Omnia Web Clipper"),
+        Text("Omnia Desktop Clipper", "Omnia Desktop Clipper"),
+    ),
+)
+
 #: The categories whose settings are a page of their own rather than settings sections.
-EMBEDDED_SETTINGS: dict[str, PaneLook] = {"AI": AI_SETTINGS}
+EMBEDDED_SETTINGS: dict[str, PaneLook] = {
+    "AI": AI_SETTINGS,
+    CLIPPERS_CATEGORY: CLIPPERS,
+}
 
 #: What a settings pane's id starts with. A plugin id is snake_case and never holds a colon,
 #: so a settings pane can never be taken for a feature's.
@@ -164,7 +203,9 @@ class SettingsPane:
         return SETTINGS_PANE_PREFIX + self.category
 
     def title(self, category_title: str) -> str:
-        """Its title, in the current language: "Grading settings"."""
+        """Its title, in the current language: "Grading settings", or its look's own name."""
+        if self.look.title:
+            return tr(self.look.title)
         return t("{category} settings", "Cài đặt: {category}", category=category_title)
 
 
@@ -391,6 +432,15 @@ class CategoryModel:
     def listed_samples(self) -> tuple[SampleModel, ...]:
         """Its samples the sidebar and the overview list: all but those still being prepared."""
         return tuple(sample for sample in self.samples if not sample.hidden)
+
+    @property
+    def page_only(self) -> bool:
+        """Whether its page is all it holds (Clippers): one entry, not a heading over items.
+
+        Its settings button is then the entry itself, wearing the page's icon and name, rather
+        than a gear at the heading of the features it would otherwise sit above.
+        """
+        return self.settings is not None and not self.features and not self.samples
 
 
 def status_text(*, enabled: bool, active: bool) -> str:

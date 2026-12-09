@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from omnia.core.language import i18n
+from omnia.gui.shell.settings.categories import category_order
 from omnia.gui.shell.settings.page import Sidebar, category_models
 from tests.gui.shell.settings.page.fixtures import (
     feature,
@@ -152,6 +153,59 @@ class TestTheSamples:
 
         assert "Samples &amp; study" not in html and "sample:draft" not in html
         assert "samples:" not in html
+
+
+def _full_sidebar(current: str = "") -> str:
+    """The sidebar as the window draws it: every category in its display order."""
+    groups = [
+        ("AI", [feature("smart_notes", name="Smart Notes", group="AI")]),
+        ("Editing", [feature("note_maintenance", name="Note Maintenance")]),
+    ]
+    categories = category_models(groups, order=category_order())
+    return Sidebar(categories, current=current).html()
+
+
+class TestTheClippers:
+    """A page on the same level as the AI settings: a heading of its own, not a plugin row."""
+
+    def test_it_is_a_heading_right_after_ai_not_a_feature_item(self):
+        html = _full_sidebar()
+        entry = re.search(r'<button [^>]*data-pane="settings:Clippers"[^>]*>', html)
+
+        assert entry is not None
+        assert "omnia-side-page" in entry.group(0) and "omnia-nav" not in entry.group(0)
+        assert (
+            html.index(">AI<")
+            < html.index("settings:Clippers")
+            < html.index(">Editing<")
+        )
+        items = re.findall(r'class="omnia-nav"[^>]*data-pane="([^"]*)"', html)
+        assert "settings:Clippers" not in items
+
+    def test_it_wears_its_own_icon_and_name_not_a_gear(self):
+        from omnia.gui.shell.settings.page import CLIPPERS
+        from omnia.gui.shell.settings.page.markup import ICONS, icon_svg
+
+        html = _full_sidebar()
+        entry = html[html.index('data-pane="settings:Clippers"') :]
+        entry = entry[: entry.index("</button>")]
+
+        assert icon_svg(CLIPPERS.icon) in entry and icon_svg(ICONS["gear"]) not in entry
+        assert '<span class="omnia-side-label">Clippers</span>' in entry
+        # No switch and no state dot: it is not a feature.
+        assert "omnia-nav-state" not in entry and "omnia-switch" not in entry
+
+    def test_it_is_marked_while_its_pane_is_open(self):
+        html = _full_sidebar(current="settings:Clippers")
+
+        assert re.search(r'data-pane="settings:Clippers"[^>]*aria-current="page"', html)
+
+    def test_it_reads_in_vietnamese(self):
+        i18n.set_language("vi")
+
+        html = _full_sidebar()
+
+        assert '<span class="omnia-side-label">Clipper</span>' in html
 
 
 class TestTheSidebar:

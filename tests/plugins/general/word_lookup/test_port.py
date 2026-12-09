@@ -69,7 +69,7 @@ class TestATakenPort:
         try:
             (tip,) = tips
             assert f"port {held} is in use" in tip
-            assert "Lookup… → Service port" in tip
+            assert "Clippers → Connection service" in tip
         finally:
             facility.on_disable(None)
 

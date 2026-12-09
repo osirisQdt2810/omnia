@@ -125,9 +125,17 @@ class SearchIndex:
         pane: SettingsPane,
         fields: Mapping[str, Sequence[ConfigField]],
     ) -> list[SearchEntry]:
-        """A category's settings pane, and each setting on its tabs."""
+        """A category's settings pane, the other names it is found by, and each setting on
+        its tabs."""
         title = pane.title(category.title)
-        entries = [SearchEntry(label=title, where=category.title, pane=pane.id)]
+        # A category that is only its page is named for it: "Clippers" in "Clippers" says
+        # nothing, so it lives in Omnia, as the panes of the whole add-on do.
+        where = "Omnia" if category.page_only else category.title  # i18n: keep
+        entries = [SearchEntry(label=title, where=where, pane=pane.id)]
+        entries.extend(
+            SearchEntry(label=tr(term), where=title, pane=pane.id)
+            for term in pane.look.terms
+        )
         for tab in pane.tabs:
             entries.extend(
                 replace(entry, pane=pane.id, tab=tab.id)

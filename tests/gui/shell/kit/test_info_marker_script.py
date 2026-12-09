@@ -305,7 +305,8 @@ class TestThePagesThatUseIt:
         handlers = read_asset(html_module.__file__, "web", "05-handlers.js")
 
         assert 'omniaInfoFromTitles(optionsModal, ".sn-opt-row[title]")' in init
-        assert 'omniaInfoFromTitles(integrationsList, ".sn-opt-row[title]")' in handlers
+        # The Integrations tab, which drew its own rows, is the Clippers page now.
+        assert "integrationsList" not in handlers
 
     def test_every_page_that_names_settings_carries_the_marker(self):
         from omnia.gui.intelligence.settings.document import page_script as ai_script

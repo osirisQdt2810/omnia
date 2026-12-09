@@ -3,8 +3,8 @@
 An *integration* is a third-party source (today: the Omnia browser extension) that pushes new
 notes into Anki. Each integration tags the notes it creates with a distinctive ``source_tag`` so
 the gateway can recognise them, and exposes a settings toggle keyed by ``key``. Adding a new
-integration is one :class:`Integration` entry here (plus its UI row) — the gateway, config, and
-settings tab all iterate this tuple, so no gateway logic changes.
+integration is one :class:`Integration` entry here — the gateway, config, and the Clippers page
+(a card each) all iterate this tuple, so no gateway logic changes.
 
 Pure data + lookup: this module imports no ``aqt``/``anki`` and unit-tests headless.
 """
@@ -29,10 +29,10 @@ class Integration:
     Attributes:
         key: Stable id used as the settings toggle key (``auto_generate_integrations[key]``).
         source_tag: The tag the integration stamps on notes it creates, used to recognise them.
-        name: Human-readable name shown in the Integrations settings tab.
+        name: Human-readable name shown on the Clippers page.
         description: One-line explanation shown under the name.
         repo_url: Public git URL the one-click installer clones from (empty = not installable).
-        install_kind: How the Integrations "Install" button installs it —
+        install_kind: How the Clippers page's install button installs it —
             ``"desktop"`` (clone → venv → build → install the app → open),
             ``"web"`` (clone → clipboard + open a finish-install page for the manual load-unpacked;
             Chrome blocks true programmatic install), or ``""`` (no Install button).
@@ -47,7 +47,7 @@ class Integration:
 
 
 # The registered integrations. One entry today (the browser extension); add a new source by
-# appending an ``Integration`` here + a UI row — the gateway/config iterate this tuple.
+# appending an ``Integration`` here — the gateway, config and Clippers page iterate this tuple.
 INTEGRATIONS: tuple[Integration, ...] = (
     Integration(
         key="web_clipper",

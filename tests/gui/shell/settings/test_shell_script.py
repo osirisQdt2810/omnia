@@ -244,7 +244,32 @@ class TestTheRows:
         assert out == {"state": "known", "width": "40%"}
 
 
+#: A category that is only its page (Clippers): a heading button, no item, found by search.
+_PAGE_HEADING = """
+const clippers = make(side, "div", {class: "omnia-nav-group"});
+make(make(clippers, "div", {class: "omnia-side-head"}), "button",
+  {class: "omnia-side-btn omnia-side-settings omnia-side-page omnia-settings-link",
+   "data-pane": "settings:Clippers"});
+window.__OMNIA_SEARCH.push(
+  {label: "Word Lookup", where: "Clippers", pane: "settings:Clippers", key: ""});
+"""
+
+
 class TestSearch:
+    def test_a_page_heading_follows_search_and_comes_back(self, run_in_page):
+        (out,) = run_in_page(
+            _PAGE + _PAGE_HEADING,
+            _script(),
+            "search.value = 'shortcut'; fire(search, 'input');"
+            "const missed = !!clippers.hidden;"
+            "search.value = 'word look'; fire(search, 'input');"
+            "const found = !clippers.hidden;"
+            "search.value = ''; fire(search, 'input');",
+            "out.push({missed: missed, found: found, back: !clippers.hidden});",
+        )
+
+        assert out == {"missed": True, "found": True, "back": True}
+
     def test_typing_lists_what_matches_and_narrows_the_sidebar(self, run_in_page):
         out = _run(
             run_in_page,

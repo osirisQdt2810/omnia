@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from omnia.core.components.logs import get_logger
 from omnia.gui.shell.kit.embedded import Declined, EmbeddedPage, FrameHost
-from omnia.gui.shell.settings.page import ASSISTANT, SYNC
+from omnia.gui.shell.settings.page import ASSISTANT, CLIPPERS_CATEGORY, SYNC
 
 if TYPE_CHECKING:
     from omnia.gui.shell.settings.dialog import SettingsDialog
@@ -31,7 +31,7 @@ class PanePages:
         Keyed like ``page.EMBEDDED_SETTINGS``, which says how its pane looks (a test keeps the
         two in step).
         """
-        return {"AI": self.ai_settings}
+        return {"AI": self.ai_settings, CLIPPERS_CATEGORY: self.clippers}
 
     def omnia(self) -> dict[str, Any]:
         """Each pane of the whole add-on, and how to build its page.
@@ -128,6 +128,13 @@ class PanePages:
 
         manager = self._window._manager
         return AiSettingsPage(manager.config, host, components=manager.components)
+
+    def clippers(self, host: FrameHost) -> EmbeddedPage:
+        """The Clippers page: installing the clippers, their connection, what each can use."""
+        from omnia.gui.shell.clippers import ClippersPage
+
+        manager = self._window._manager
+        return ClippersPage(manager.config, host, is_active=manager.is_active)
 
     def sync(self, host: FrameHost) -> EmbeddedPage:
         from omnia.gui.shell.sync.page import SyncPage

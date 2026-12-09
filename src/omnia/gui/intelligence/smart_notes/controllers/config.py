@@ -19,9 +19,6 @@ from omnia.gui.intelligence.smart_notes.context import (
     SmartNotesContext,
     smart_note_type_fields,
 )
-from omnia.gui.intelligence.smart_notes.controllers.integrations import (
-    ClipperIntegrations,
-)
 from omnia.gui.intelligence.smart_notes.dependency_graph import DependencyGraphPayload
 from omnia.gui.intelligence.smart_notes.payload import FieldRowCodec, PagePayload
 from omnia.plugins.intelligence.smart_notes.config import (
@@ -74,8 +71,6 @@ class ConfigController:
     def __init__(self, ctx: SmartNotesContext, reject: Callable[[str], None]) -> None:
         self._ctx = ctx
         self._reject = reject
-        # The Integrations tab's ops: install, open, check and configure a clipper.
-        self._integrations = ClipperIntegrations(ctx)
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
@@ -87,7 +82,6 @@ class ConfigController:
             "save": self.on_save,
             "cancel": self.on_cancel,
             "chain_reads_prompt": self.on_chain_reads_prompt,
-            **self._integrations.ops(),
         }
 
     def load_payload_for(self, note_type: str) -> dict[str, Any]:
@@ -251,22 +245,14 @@ class ConfigController:
                             settings.regenerate_from_clippers,
                         )
                     ),
-                    "discard_unfilled_clips": bool(
-                        opts.get(
-                            "discard_unfilled_clips", settings.discard_unfilled_clips
-                        )
-                    ),
                     "gen_status_field": bool(
                         opts.get("gen_status_field", settings.gen_status_field)
                     ),
                     # The two performance knobs are handled by _performance_updates above, and
                     # deliberately not here: naming a key in this dict marks it SET on the model,
                     # which is exactly what decides whether SmartNotesSettings.dict serializes it.
-                    # Merge so integration keys not sent by this page are preserved.
-                    "auto_generate_integrations": {
-                        **settings.auto_generate_integrations,
-                        **(opts.get("auto_generate_integrations") or {}),
-                    },
+                    # The clipper toggles (auto_generate_integrations, discard_unfilled_clips)
+                    # are the Clippers page's: kept as stored here.
                 }
             )
         )
@@ -403,16 +389,9 @@ class ConfigController:
             "regenerate_when_batching": settings.regenerate_when_batching,
             "allow_empty_fields": settings.allow_empty_fields,
             "regenerate_from_clippers": settings.regenerate_from_clippers,
-            "discard_unfilled_clips": settings.discard_unfilled_clips,
             "gen_status_field": settings.gen_status_field,
             "max_concurrent_generations": settings.max_concurrent_generations,
             "batch_notes_per_call": settings.batch_notes_per_call,
-            "auto_generate_integrations": settings.auto_generate_integrations,
-            "integration_status": self._integrations.status_counts(),
-            # The registered integrations (key + display text), so the Integrations tab renders
-            # one row per entry instead of hardcoding a single clipper — adding an Integration to
-            # the INTEGRATIONS tuple now shows up in the UI automatically.
-            "integrations": self._integrations.listing(),
         }
 
 

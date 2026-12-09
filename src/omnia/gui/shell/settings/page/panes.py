@@ -231,7 +231,9 @@ class Panes:
         title = pane.title(category.title)
         return cls._page_pane_html(
             pane.id,
-            crumb=category.title,
+            # A page named for itself (Clippers) is Omnia's, as Sync is: its category's name
+            # above its own would say the same word twice.
+            crumb="Omnia" if category.page_only else category.title,  # i18n: keep
             title=title,
             look=pane.look,
             body=(

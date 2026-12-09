@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+{css}
+</style>
+</head>
+<body class="{theme_class}">
+<div class="cl-page">
+  <section class="cl-card" id="cl-service" aria-labelledby="cl-service-title">
+    <div class="cl-head">
+      <h2 id="cl-service-title" data-vi="Dịch vụ kết nối">Connection service</h2>
+      <span class="cl-state" id="cl-service-state" role="status"></span>
+    </div>
+    <p class="cl-note" data-vi="Các clipper tra từ, tạo lại field và sửa câu qua dịch vụ này. Nó chạy trong Anki và chỉ mở trên máy tính này.">The clippers look words up, make fields again and fix phrases through this service. It runs inside Anki, and only this computer can reach it.</p>
+    <div class="cl-row">
+      <label class="cl-label" for="cl-port" data-vi="Cổng dịch vụ">Service port</label>
+      <input id="cl-port" class="cl-input" type="number" min="1024" max="65535" step="1">
+      <button id="cl-port-apply" class="cl-btn cl-btn-quiet" type="button" data-vi="Áp dụng">Apply</button>
+      <span id="cl-port-msg" class="cl-msg" role="status"></span>
+    </div>
+  </section>
+
+  <div id="cl-clippers" class="cl-clippers"></div>
+
+  <section class="cl-card" aria-labelledby="cl-notes-title">
+    <h2 id="cl-notes-title" data-vi="Note từ các clipper">Notes from the clippers</h2>
+    <label class="cl-check">
+      <input type="checkbox" id="cl-discard">
+      <span class="cl-check-text">
+        <b data-vi="Bỏ note đã clip khi không tạo được gì">Discard a clipped note when nothing could be generated</b>
+        <span class="cl-note" data-vi="Một note mà Smart Notes không điền được field nào chỉ còn mỗi từ đã bắt, nên bị bỏ đi. Note bạn tự gõ không bao giờ bị đụng tới, và note gặp lỗi nhà cung cấp vẫn được giữ.">A note Smart Notes could fill no field of holds only the captured word, so it is dropped. Notes you type yourself are never touched, and a note whose provider failed is kept.</span>
+      </span>
+    </label>
+  </section>
+</div>
+<script>window.__CLIPPERS = {payload};</script>
+<script>
+{js}
+</script>
+</body>
+</html>

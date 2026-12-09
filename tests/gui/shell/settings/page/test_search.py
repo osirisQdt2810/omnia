@@ -211,3 +211,26 @@ class TestTheIndex:
         keys = [e["key"] for e in _index(fields) if e["key"]]
 
         assert keys == ["mid"]
+
+
+class TestTheClippersPage:
+    """Found by its name, and by what it holds that a reader looks for by name."""
+
+    def _entries(self) -> list:
+        from omnia.gui.shell.settings.categories import category_order
+        from omnia.gui.shell.settings.page import SearchIndex, category_models
+
+        return [
+            entry
+            for entry in SearchIndex.build(
+                category_models([], order=category_order()), {}
+            ).entries
+            if entry.pane == "settings:Clippers"
+        ]
+
+    def test_word_lookup_and_the_port_lead_to_it(self):
+        labels = {entry.label: entry.where for entry in self._entries()}
+
+        assert labels["Clippers"] == "Omnia"
+        assert labels["Word Lookup"] == "Clippers"
+        assert "Service port" in labels and "Connection service" in labels

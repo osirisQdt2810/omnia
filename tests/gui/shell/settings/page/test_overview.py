@@ -167,3 +167,26 @@ class TestTheOverview:
 
         assert "<b>x</b>" not in html and "<u>s</u>" not in html
         assert "a &amp; b" in html
+
+
+class TestTheClippers:
+    """A category that is only its page: one row, no switch, opening the page."""
+
+    def _html(self) -> str:
+        from omnia.gui.shell.settings.categories import category_order
+
+        groups = [("AI", [feature("smart_notes", name="Smart Notes", group="AI")])]
+        return Overview(category_models(groups, order=category_order())).html()
+
+    def test_it_is_one_row_that_opens_its_page(self):
+        html = self._html()
+        section = html[html.index('aria-label="Clippers"') :]
+        section = section[: section.index("</section>")]
+
+        assert section.count('<div class="omnia-frow') == 1
+        assert 'class="omnia-frow-open" data-pane="settings:Clippers"' in section
+        assert "omnia-switch" not in section and "omnia-ov-settings" not in section
+        assert "Install the clippers" in section
+
+    def test_it_is_not_counted_as_a_feature(self):
+        assert '<span class="omnia-ov-total"> / 1</span>' in self._html()

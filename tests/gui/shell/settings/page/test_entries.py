@@ -11,6 +11,7 @@ from omnia.gui.shell.settings.categories import (
 )
 from omnia.gui.shell.settings.page import (
     AI_SETTINGS,
+    CLIPPERS,
     EMBEDDED_SETTINGS,
     OMNIA_PANES,
     SAMPLE_LOOK,
@@ -190,6 +191,7 @@ class TestEveryPaneIsWiredToSomething:
         for thing in (
             SAMPLE_LOOK,
             AI_SETTINGS,
+            CLIPPERS,
             SECTIONS,
             *(p.look for p in OMNIA_PANES),
         ):
@@ -200,3 +202,45 @@ class TestEveryPaneIsWiredToSomething:
             assert pane.label.vi and pane.look.blurb.vi, pane.id
         for look in (AI_SETTINGS, SECTIONS):
             assert look.blurb.vi
+
+
+class TestTheClippersPage:
+    """A category that is only its page, named for it and listed beside the AI settings."""
+
+    def test_its_pane_is_named_for_it_not_as_a_categorys_settings(self):
+        from omnia.gui.shell.settings.page import CLIPPERS_CATEGORY, SettingsPane
+
+        pane = SettingsPane(CLIPPERS_CATEGORY, CLIPPERS, embedded=True)
+
+        assert pane.id == "settings:Clippers"
+        assert pane.title("Clippers") == "Clippers"
+        assert (
+            SettingsPane("AI", AI_SETTINGS, embedded=True).title("AI") == "AI settings"
+        )
+
+    def test_it_comes_right_after_ai_with_no_feature(self):
+        from omnia.gui.shell.settings.categories import category_order
+
+        names = [c.name for c in category_models([], order=category_order())]
+        clippers = next(
+            c
+            for c in category_models([], order=category_order())
+            if c.name == "Clippers"
+        )
+
+        assert names.index("Clippers") == names.index("AI") + 1
+        assert clippers.page_only and clippers.settings is not None
+
+    def test_a_category_with_features_is_never_page_only(self):
+        from omnia.gui.shell.settings.categories import category_order
+
+        groups = [("AI", [feature("smart_notes", group="AI")])]
+        ai = next(
+            c for c in category_models(groups, order=category_order()) if c.name == "AI"
+        )
+
+        assert not ai.page_only
+
+    def test_its_words_read_vietnamese_in_vietnamese(self):
+        assert CLIPPERS.title.vi and CLIPPERS.blurb.vi
+        assert all(term.vi for term in CLIPPERS.terms)
