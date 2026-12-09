@@ -93,3 +93,9 @@ class TestNoteTypeMap:
             "templates": {"T": {}},
         }
         assert NoteTypeMap(stored).with_enabled("Bad", True)["Bad"] == {"enabled": True}
+
+
+class TestItsNoteTypesPage:
+    def test_it_keeps_its_note_types_on_its_own_page(self):
+        # ADR-090: the settings window's Note types button opens Memory Stages' own list.
+        assert WordMasteryPlugin.own_note_type_page is True

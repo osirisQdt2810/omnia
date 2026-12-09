@@ -532,6 +532,13 @@
   // when it is no longer in the list.
   const listed = noteTypes.ordered();
   noteTypes.select(listed.indexOf(P.shown) >= 0 ? P.shown : (listed.length ? listed[0] : null));
+  // The settings window's Note types button (this feature keeps its note types here, ADR-090):
+  // the list is brought into view, its search box ready to add one.
+  window.omniaOpenNoteTypes = function () {
+    if (listCard.scrollIntoView) { listCard.scrollIntoView({block: "start", behavior: "smooth"}); }
+    const search = listCard.querySelector("input");
+    if (search && search.focus) { search.focus(); }
+  };
   // Asked by the settings window before it closes or switches the language: what still waits
   // to be saved is saved, then `then` runs.
   window.omniaFlush = saver.flush;

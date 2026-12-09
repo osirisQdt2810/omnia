@@ -296,3 +296,19 @@ class TestTheExplanations:
         )
 
         assert asked == {"href": "terms.md"}
+
+
+class TestTheHeadersNoteTypesButton:
+    def test_it_brings_the_note_type_list_into_view_and_focuses_its_search(
+        self, run_in_page, payloads
+    ):
+        (focused,) = _run(
+            run_in_page,
+            payloads,
+            "let seen = null; const input = q('.ms-list-card').querySelector('input');"
+            "input.focus = function () { seen = 'search'; };"
+            "q('.ms-list-card').scrollIntoView = function () {};"
+            "window.omniaOpenNoteTypes(); out.push(seen);",
+        )
+
+        assert focused == "search"
