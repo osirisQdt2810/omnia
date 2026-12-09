@@ -17,6 +17,8 @@ The moving parts, all unit-testable headless (each sample's pane in Omnia's sett
 * :mod:`.publishing` — the developer aid that refreshes a sample from a real collection, and the
   study guides, offered to the Assistant while the library runs;
 * :mod:`.features` — the sample features it hosts (ADR-040), Conversation View the first.
+* :mod:`.interview_merge` — folding Interview Speaking notes made before 1.6.0 (one card each)
+  into one note per question, run by hand.
 
 The library is not a feature one switches on: it is the collection of note types Omnia designs,
 always there, its samples listed by the Samples item of Omnia's settings, and never listed
