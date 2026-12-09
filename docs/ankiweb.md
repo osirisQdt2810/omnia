@@ -25,6 +25,17 @@ Open it from **Tools → Omnia**.
 | **Cultivation** | Your English level as CEFR (A1–C2) from what your Anki cards show you can recall, named as a cultivation realm, rising with practice and falling with neglect. Read-only on your collection. |
 | **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. Always there: Samples in the settings' sidebar lists every sample, and a sample's own features (Conversation View) are turned on per note type in its pane, or added to any installed sample's note type from Features. |
 
+## New in 0.3.1
+
+- **The Assistant's history, tidier.** The open conversation's title sits in the header beside
+  icon buttons for the guide, a bookmark, History and a new conversation. History opens as a
+  small list over the page, with a search box and a Bookmarked group; a bookmarked conversation
+  is never removed to make room. The collection switches and the model are chips under the
+  question box.
+- **Local models take several requests at once** (omnia-infer 0.10): a model answers requests
+  together up to its own limit instead of one by one, and a model on a card shared with a vLLM
+  model is loaded instead of being refused.
+
 ## New in 0.3.0
 
 - **Local models, simpler.** Every model you install is ready to use: it loads when a feature
