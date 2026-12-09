@@ -75,3 +75,22 @@ class TestServiceRegistry:
         worker.start()
         worker.join(timeout=5)
         assert seen == [capability, None]
+
+
+class TestProvidedUnderAPrefix:
+    def test_lists_only_the_names_under_the_prefix(self):
+        tool, other = object(), object()
+        services.provide("demo.tool.one", tool)
+        services.provide("demo.other", other)
+        assert services.provided("demo.tool.") == {"demo.tool.one": tool}
+
+    def test_a_revoked_contribution_is_no_longer_listed(self):
+        services.provide("demo.tool.one", object())
+        services.revoke("demo.tool.one")
+        assert services.provided("demo.tool.") == {}
+
+    def test_the_answer_is_a_snapshot(self):
+        services.provide("demo.tool.one", object())
+        listed = services.provided("demo.tool.")
+        services.provide("demo.tool.two", object())
+        assert list(listed) == ["demo.tool.one"]

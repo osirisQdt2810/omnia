@@ -4944,3 +4944,21 @@ ADR-086 detected a follow-up lexically (pointer words, an opening "and", a quote
 - (+) Follow-ups are understood however they are phrased; history scales with the real window; conversations survive a restart.
 - (−) One extra short model call per follow-up; conversations may hold note text, so they stay on this computer and are not synced.
 
+
+## ADR-089: A plugin offers Smart Notes a tool by publishing it under `smart_notes.tool.<name>`; a settings pane may draw a page of its own under its form
+**Date:** 2026-12-10
+**Status:** Accepted
+
+### Context
+Phrase Check became usable on note types and was asked to appear as a Smart Notes tool. Smart Notes' tools register into its own `TOOL_REGISTRY` with `@register_tool`, which another plugin may not import (ADR-019), and a tool registered that way would outlive the switch of the plugin that offers it. Its pane also needed a test panel and a rules list, which the generic settings form cannot draw, while its other settings stay a form (and another change was moving two of its rows).
+
+### Decision
+- `core.components.services` gains `provided(prefix)`: every service published under a name prefix, as one snapshot. Core still knows nothing of who publishes what.
+- A plugin publishes a tool for Smart Notes under `smart_notes.tool.<name>` while it wants it offered, and revokes it otherwise. Smart Notes' `engine/tools/contributed.py` reads what is published at the moment it is asked; `get_tool` and `registered_tools` answer for those tools too, so the picker, the graph and the pipeline see the same thing. The object is read by name (`name`, `label`, `description`, `kinds`, `deterministic`, `uses_provider`, `required_params`, `params_model`, `run(fields, params) -> str`, `referenced_fields`, optional `prefill() -> {note type: [{field, params}]}`). A withdrawn tool is simply not installed: a field keeps it in its chain, shows it as not available, and the pipeline skips it as `unknown_tool`.
+- The Smart Notes catalog carries each contributed tool's `prefill`; the picker fills a tool's params from it when the tool is added to a field, and the catalog is pushed again when the Smart Notes pane is shown.
+- `PanePages.under_forms()` names features whose pane draws the generic form AND a page of its own in a frame below it (Phrase Check). The frame sits in the pane's flow and follows its page's height (`omnia-embed-fit`); opening the pane answers the form's fields and the page; the window's Undo redraws both.
+
+### Consequences
+- (+) A plugin can add a Smart Notes tool without either plugin importing the other, and switching it off removes it at once.
+- (+) A feature keeps its generic form and gains a page beside it without re-implementing the form.
+- (−) The contribution's shape is a by-name contract checked by tests on both sides, not by a shared type.

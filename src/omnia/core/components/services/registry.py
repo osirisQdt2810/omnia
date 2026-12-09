@@ -33,3 +33,19 @@ def revoke(name: str) -> None:
 def lookup(name: str) -> Optional[object]:
     """Return the object currently published under ``name``, or ``None`` when nobody is."""
     return _SERVICES.get(name)
+
+
+def provided(prefix: str) -> dict[str, object]:
+    """Every service published now whose name starts with ``prefix``, by that name.
+
+    For a consumer that takes contributions from plugins it cannot name: Smart Notes offers
+    every generation tool published under ``smart_notes.tool.`` without knowing who publishes
+    them. A snapshot, taken with ONE ``dict`` copy so a concurrent provide or revoke is seen
+    whole or not at all; a name revoked after the call is still in what it returned, so a caller
+    looks it up again before using it when that matters.
+    """
+    return {
+        name: service
+        for name, service in _SERVICES.copy().items()
+        if name.startswith(prefix)
+    }

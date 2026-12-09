@@ -17,10 +17,11 @@ nobody is offering that capability at this moment. Names are plain strings (by c
 ``core`` → ``plugins`` coupling rule intact: this module knows nothing about who registers what,
 or what any of it does.
 
-The map and its three operations live in ``registry``; callers import :func:`provide`,
-:func:`revoke` and :func:`lookup` from this package.
+The map and its operations live in ``registry``; callers import :func:`provide`,
+:func:`revoke` and :func:`lookup` from this package, and :func:`provided` for every service
+published under a name prefix (contributions a consumer cannot name, ADR-089).
 """
 
-from omnia.core.components.services.registry import lookup, provide, revoke
+from omnia.core.components.services.registry import lookup, provide, provided, revoke
 
-__all__ = ["lookup", "provide", "revoke"]
+__all__ = ["lookup", "provide", "provided", "revoke"]
