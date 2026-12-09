@@ -11,26 +11,40 @@
   <section class="as-main" aria-labelledby="as-title">
     <header class="as-head">
       <h1 class="as-title" id="as-title" data-vi="Trợ lý">Assistant</h1>
+      <p class="as-conv-name" id="as-conv-name" data-new="true" data-vi="Cuộc hội thoại mới">New conversation</p>
       <div class="as-tools">
-        <label class="as-share" id="as-share-label">
-          <input type="checkbox" role="switch" id="as-share">
-          <span data-vi="Dùng bộ sưu tập của tôi">Use my collection</span>
-        </label>
-        <label class="as-share" id="as-cards-label">
-          <input type="checkbox" role="switch" id="as-cards">
-          <span data-vi="Cho Trợ lý đọc thẻ của tôi">Let the Assistant read my cards</span>
-        </label>
-        <button type="button" class="as-link" id="as-models" aria-expanded="false" aria-controls="as-model-box" data-vi="Model">Model</button>
-        <button type="button" class="as-btn" id="as-guide" data-vi="Hướng dẫn">Guide</button>
-        <button type="button" class="as-link" id="as-convs" aria-expanded="false" aria-controls="as-conv-box" data-vi="Các cuộc hội thoại">Conversations</button>
-        <button type="button" class="as-btn" id="as-new" data-vi="Cuộc hội thoại mới">New conversation</button>
+        <button type="button" class="as-icon" id="as-guide" aria-label="Guide" data-vi-aria-label="Hướng dẫn" title="Guide: how the Assistant works" data-vi-title="Hướng dẫn: Trợ lý hoạt động thế nào">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.4v.6"/><path d="M12 16.9v.2"/></svg>
+        </button>
+        <button type="button" class="as-icon" id="as-bookmark" aria-pressed="false" disabled aria-label="Bookmark" data-vi-aria-label="Đánh dấu" title="Bookmark: keep this conversation beyond the newest 50" data-vi-title="Đánh dấu: giữ cuộc hội thoại này ngoài 50 cuộc mới nhất">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="as-icon-fill" d="M6.5 3.8h11v16.4L12 16.3l-5.5 3.9z"/></svg>
+        </button>
+        <div class="as-history-anchor">
+          <button type="button" class="as-icon" id="as-convs" aria-expanded="false" aria-controls="as-history" aria-haspopup="dialog" aria-label="History" data-vi-aria-label="Lịch sử" title="History: your conversations" data-vi-title="Lịch sử: các cuộc hội thoại của bạn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.2V12l3.2 2"/></svg>
+          </button>
+          <div class="as-history" id="as-history" role="dialog" aria-label="Conversation history" data-vi-aria-label="Lịch sử hội thoại" hidden>
+            <div class="as-history-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+              <input type="search" id="as-history-q" autocomplete="off" spellcheck="false" placeholder="Search conversations…" data-vi-placeholder="Tìm cuộc hội thoại…" aria-label="Search conversations" data-vi-aria-label="Tìm cuộc hội thoại">
+            </div>
+            <ul class="as-conv-list" id="as-conv-list"></ul>
+            <div class="as-bm" id="as-bm" hidden>
+              <button type="button" class="as-bm-toggle" id="as-bm-toggle" aria-expanded="false" aria-controls="as-bm-list">
+                <svg class="as-bm-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5l5.5 5.5-5.5 5.5"/></svg>
+                <span class="as-bm-label" data-vi="Đã đánh dấu">Bookmarked</span>
+                <span class="as-bm-count" id="as-bm-count">0</span><!-- i18n: keep (a count) -->
+              </button>
+              <ul class="as-conv-list" id="as-bm-list" hidden></ul>
+            </div>
+            <p class="as-conv-note" data-vi="Chỉ lưu trên máy tính này, không đồng bộ: 50 cuộc mới nhất, và mọi cuộc đã đánh dấu.">Kept on this computer only, not synced: the newest 50, and every bookmarked one.</p>
+          </div>
+        </div>
+        <button type="button" class="as-icon" id="as-new" aria-label="New conversation" data-vi-aria-label="Cuộc hội thoại mới" title="New conversation" data-vi-title="Cuộc hội thoại mới">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 0 1-12.4 7.55L3.5 20.5l1-4.3A8.5 8.5 0 1 1 20.5 12z"/><path d="M12 8.6v6.8M8.6 12h6.8"/></svg>
+        </button>
       </div>
     </header>
-    <div class="as-model-box" id="as-model-box" hidden></div>
-    <div class="as-conv-box" id="as-conv-box" hidden>
-      <p class="as-conv-note" data-vi="Lưu trên máy tính này, không đồng bộ: giữ 50 cuộc hội thoại mới nhất.">Kept on this computer only, not synced: the newest 50.</p>
-      <ul class="as-conv-list" id="as-conv-list"></ul>
-    </div>
     <div class="as-thread" id="as-thread" role="log" aria-live="polite" aria-labelledby="as-title">
       <div class="as-intro" id="as-intro">
         <p class="as-intro-lead" data-vi="Hỏi về các tính năng của Omnia, các deck và từ của bạn, và cách Anki hoạt động. Trợ lý tự tra hướng dẫn, code của Omnia, deck, template và note của bạn, và ghi nguồn cho từng phần.">Ask about Omnia's features, your decks and words, and how Anki works. The Assistant looks things up in Omnia's guides and code and in your decks, templates and notes, and says where each part comes from.</p>
@@ -38,13 +52,29 @@
       </div>
     </div>
     <p class="as-status" id="as-status" role="status"></p>
+    <div class="as-model-box" id="as-model-box" hidden></div>
     <form class="as-composer" id="as-composer" autocomplete="off">
       <label class="as-visually-hidden" for="as-input" data-vi="Câu hỏi của bạn">Your question</label>
       <textarea id="as-input" rows="2" maxlength="1000" placeholder="Ask about Omnia or Anki…" data-vi-placeholder="Hỏi về Omnia hoặc Anki…"></textarea>
-      <button type="button" class="as-mic" id="as-mic" aria-label="Ask by voice" data-vi-aria-label="Hỏi bằng giọng nói" aria-pressed="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M19 11a7 7 0 0 1-14 0 M12 18v3"/></svg>
-      </button>
-      <button type="submit" class="as-send" id="as-send" data-vi="Gửi">Send</button>
+      <div class="as-composer-bar">
+        <label class="as-toggle" id="as-share-label" title="Use my collection: the Assistant reads your decks, their counts and your card templates" data-vi-title="Dùng bộ sưu tập của tôi: Trợ lý đọc các deck, số liệu của chúng và card template của bạn">
+          <input type="checkbox" role="switch" id="as-share" aria-label="Use my collection" data-vi-aria-label="Dùng bộ sưu tập của tôi">
+          <span data-vi="Bộ sưu tập">My collection</span>
+        </label>
+        <label class="as-toggle" id="as-cards-label" title="Let the Assistant read my cards: it searches your notes and reads their fields and schedules" data-vi-title="Cho Trợ lý đọc thẻ của tôi: nó tìm trong note của bạn và đọc field và lịch ôn của chúng">
+          <input type="checkbox" role="switch" id="as-cards" aria-label="Let the Assistant read my cards" data-vi-aria-label="Cho Trợ lý đọc thẻ của tôi">
+          <span data-vi="Đọc thẻ">Read my cards</span>
+        </label>
+        <button type="button" class="as-model-chip" id="as-models" aria-expanded="false" aria-controls="as-model-box" title="Model: choose the text model that answers and the speech recognition the microphone uses" data-vi-title="Model: chọn model văn bản trả lời và nhận dạng giọng nói cho micro">
+          <span class="as-model-name" id="as-model-name" data-vi="Model">Model</span>
+          <svg class="as-model-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 14.5l5-5 5 5"/></svg>
+        </button>
+        <span class="as-composer-gap"></span>
+        <button type="button" class="as-mic" id="as-mic" aria-label="Ask by voice" data-vi-aria-label="Hỏi bằng giọng nói" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M19 11a7 7 0 0 1-14 0 M12 18v3"/></svg>
+        </button>
+        <button type="submit" class="as-send" id="as-send" data-vi="Gửi">Send</button>
+      </div>
     </form>
     <p class="as-hint" id="as-hint" data-vi="Enter để gửi · Shift+Enter xuống dòng · Esc để dừng">Enter sends · Shift+Enter for a new line · Esc stops</p>
     <footer class="as-foot" id="as-foot"></footer>

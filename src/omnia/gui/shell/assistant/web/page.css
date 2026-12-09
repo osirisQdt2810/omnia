@@ -11,17 +11,35 @@ html, body { height: 100%; }
   flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0;
   padding: var(--s4) var(--s5) var(--s3);
 }
-.as-head { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s3); }
-.as-title { flex: 1; margin: 0; font-size: var(--t-title); font-weight: 650; }
+/* The header: the open conversation's title on the left, its icon buttons on the right (Guide,
+   Bookmark, History, New conversation). */
+.as-head {
+  position: relative; display: flex; align-items: center; gap: var(--s3);
+  margin: 0 0 var(--s3); padding: 0 0 var(--s2); border-bottom: 1px solid var(--hairline);
+}
+.as-title { margin: 0; font-size: var(--t-title); font-weight: 650; }
 /* Drawn in its pane, whose header already names it: the title stays for screen readers only
    (it labels the thread). */
 .omnia-embedded .as-title {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
 }
-.omnia-embedded .as-head { justify-content: flex-end; }
-.as-tools { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
-.as-share { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-help); }
-.as-share input { accent-color: var(--accent); }
+.as-conv-name {
+  flex: 1; min-width: 0; margin: 0; font-size: var(--t-lead); font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.as-conv-name[data-new="true"] { color: var(--fg-muted); }
+.as-tools { display: flex; align-items: center; gap: 2px; flex: none; }
+.as-icon {
+  width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; cursor: pointer; color: var(--fg-muted); background: none; border: 0;
+  border-radius: var(--r-ctl);
+}
+.as-icon svg { width: 19px; height: 19px; }
+.as-icon:hover:not(:disabled) { color: var(--fg); background: var(--hover); }
+.as-icon[aria-expanded="true"] { color: var(--fg); background: var(--pressed); }
+.as-icon[aria-pressed="true"] { color: var(--accent-text); }
+.as-icon[aria-pressed="true"] .as-icon-fill { fill: currentColor; }
+.as-icon:disabled { opacity: .4; cursor: default; }
 .as-btn, .as-send {
   height: 28px; padding: 0 10px; font: inherit; font-size: var(--t-help); cursor: pointer;
   color: var(--fg); background: var(--control-bg); border: 1px solid var(--control-border);
@@ -34,15 +52,15 @@ html, body { height: 100%; }
 }
 .as-btn:focus-visible, .as-send:focus-visible, .as-link:focus-visible, .as-mic:focus-visible,
 .as-chip:focus-visible, .as-cite:focus-visible, .as-suggestion:focus-visible,
-#as-input:focus-visible {
+.as-icon:focus-visible, .as-model-chip:focus-visible, .as-toggle input:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
 
-/* The Assistant's Model section (web/feature-models.css), opened by Model in the header. */
-.as-model-box { margin: 0 0 var(--s3); }
+/* The Assistant's Model section (web/feature-models.css), opened by the Model chip under the
+   question box, and drawn just above it. */
+.as-model-box { margin: var(--s2) 0 0; max-height: 45vh; overflow-y: auto; }
 .as-model-box[hidden] { display: none; }
 .as-model-box .omnia-fm { margin-top: 0; }
-.as-share input:disabled + span { color: var(--fg-muted); }
 
 .as-thread {
   flex: 1; min-height: 0; overflow-y: auto; padding: var(--s2) 2px;
@@ -129,22 +147,63 @@ html, body { height: 100%; }
 .as-setup + .as-setup { margin-left: var(--s2); }
 
 .as-status { min-height: 18px; margin: var(--s2) 0 0; font-size: var(--t-help); color: var(--fg-muted); }
-.as-composer { display: flex; align-items: flex-end; gap: var(--s2); margin-top: var(--s1); }
+/* The composer: the question box, and under it one row of chips (the two collection switches,
+   the Model chip) with the microphone and Send on the right. */
+.as-composer {
+  display: flex; flex-direction: column; margin-top: var(--s1);
+  background: var(--control-bg); border: 1px solid var(--control-border);
+  border-radius: var(--r-group); box-shadow: var(--control-shadow);
+}
+.as-composer:focus-within { border-color: var(--focus); }
 #as-input {
-  flex: 1; min-height: 40px; max-height: 160px; resize: vertical; padding: 8px 10px;
-  font: inherit; color: var(--fg); background: var(--control-bg);
-  border: 1px solid var(--control-border); border-radius: var(--r-ctl);
+  min-height: 40px; max-height: 160px; resize: vertical; padding: 10px 12px 4px;
+  font: inherit; color: var(--fg); background: transparent; border: 0; outline: none;
+  border-radius: var(--r-group) var(--r-group) 0 0;
 }
 #as-input:disabled { opacity: .6; }
+.as-composer-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 4px 8px 8px;
+}
+.as-composer-gap { flex: 1; }
+.as-toggle, .as-model-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px;
+  font: inherit; font-size: var(--t-help); white-space: nowrap; cursor: pointer;
+  color: var(--fg-muted); background: var(--surface-2); border: 1px solid var(--hairline);
+  border-radius: 999px;
+}
+.as-toggle:hover, .as-model-chip:hover { color: var(--fg); border-color: var(--hairline-strong); }
+/* A switch drawn on the checkbox itself: Space toggles it, its label is the chip. */
+.as-toggle input {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none; margin: 0;
+  width: 22px; height: 13px; border-radius: 999px; background: var(--switch-off); cursor: inherit;
+  transition: background var(--dur) var(--ease);
+}
+.as-toggle input::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 9px; height: 9px;
+  border-radius: 50%; background: #fff; transition: transform var(--dur) var(--ease);
+}
+.as-toggle input:checked { background: var(--accent); }
+.as-toggle input:checked::before { transform: translateX(9px); }
+.as-toggle input:checked + span { color: var(--fg); }
+.as-toggle input:disabled { opacity: .5; }
+.as-toggle input:disabled + span { color: var(--fg-faint); }
+.as-model-chip { max-width: 220px; color: var(--fg); }
+.as-model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.as-model-caret { flex: none; width: 12px; height: 12px; color: var(--fg-muted); }
+.as-model-chip[aria-expanded="true"] { border-color: var(--accent); }
+.as-model-chip[aria-expanded="true"] .as-model-caret { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .as-toggle input, .as-toggle input::before { transition: none; }
+}
 .as-mic {
-  width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
   cursor: pointer; color: var(--fg); background: var(--control-bg);
   border: 1px solid var(--control-border); border-radius: 999px;
 }
 .as-mic svg { width: 18px; height: 18px; }
 .as-mic[aria-pressed="true"] { color: var(--on-accent); background: var(--danger); border-color: var(--danger); }
 .as-mic[data-phase="listening"] { outline: 2px dashed var(--danger); outline-offset: 2px; }
-.as-send { height: 36px; padding: 0 14px; color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.as-send { height: 32px; padding: 0 14px; color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .as-send[data-stop="true"] { color: var(--fg); background: var(--control-bg); border-color: var(--control-border); }
 .as-send:disabled { opacity: .5; cursor: default; }
 .as-hint { margin: 4px 0 0; font-size: var(--t-cap); color: var(--fg-faint); }
@@ -176,29 +235,74 @@ html, body { height: 100%; }
 .as-reader-note[hidden] { display: none; }
 .as-reader-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s3) var(--s4) var(--s5); }
 
-/* The saved conversations (Conversations in the header): the one last added to first, the one
-   on screen marked. */
-.as-conv-box {
-  margin: 0 0 var(--s3); padding: var(--s2) var(--s3); max-height: 40vh; overflow-y: auto;
-  background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);
+/* The History popover (the clock in the header): anchored under it, right-aligned, over the
+   page. A search field, the saved conversations (the open one marked), the Bookmarked group, and
+   a note at its foot. */
+.as-history-anchor { position: relative; display: inline-flex; }
+.as-history {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-menu);
+  width: min(400px, calc(100vw - 32px)); max-height: min(70vh, 520px); overflow-y: auto;
+  display: flex; flex-direction: column; gap: 4px; padding: var(--s2);
+  background: var(--popover); border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-group); box-shadow: var(--shadow-pop);
 }
-.as-conv-box[hidden] { display: none; }
-.as-conv-note { margin: 0 0 var(--s2); font-size: var(--t-cap); color: var(--fg-muted); }
+.as-history[hidden] { display: none; }
+.as-history-search {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 4px; padding: 0 8px; height: 32px;
+  color: var(--fg-muted); background: var(--surface-2); border: 1px solid var(--hairline);
+  border-radius: var(--r-ctl);
+}
+.as-history-search:focus-within { border-color: var(--focus); }
+.as-history-search svg { flex: none; width: 15px; height: 15px; }
+#as-history-q {
+  flex: 1; min-width: 0; height: 100%; padding: 0; font: inherit; font-size: var(--t-body);
+  color: var(--fg); background: none; border: 0; outline: none;
+}
 .as-conv-list { margin: 0; padding: 0; list-style: none; }
-.as-conv { display: flex; align-items: center; gap: var(--s2); border-radius: var(--r-ctl); }
+.as-conv-list[hidden] { display: none; }
+.as-conv { position: relative; display: flex; align-items: center; border-radius: var(--r-ctl); }
 .as-conv[aria-current="true"] { background: var(--selected); }
+.as-conv[hidden] { display: none; }
 .as-conv-open {
-  flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--s2); padding: 6px 8px;
-  font: inherit; font-size: var(--t-help); text-align: left; cursor: pointer; color: var(--fg);
+  flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--s2); padding: 7px 10px;
+  font: inherit; font-size: var(--t-body); text-align: left; cursor: pointer; color: var(--fg);
   background: none; border: 0; border-radius: var(--r-ctl);
 }
-.as-conv-open:hover { background: var(--surface-2); }
+.as-conv:not([aria-current="true"]) .as-conv-open:hover { background: var(--hover); }
+.as-conv[aria-current="true"] .as-conv-title { font-weight: 600; }
 .as-conv-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.as-conv-when { flex: none; font-size: var(--t-cap); color: var(--fg-faint); }
+.as-conv-when { flex: none; font-size: var(--t-help); color: var(--fg-muted); }
+/* Delete: a small x over the time, shown while the row is hovered or has the focus. */
 .as-conv-delete {
-  flex: none; width: 24px; height: 24px; padding: 0; font: inherit; cursor: pointer;
+  position: absolute; right: 4px; top: 50%; width: 24px; height: 24px; margin-top: -12px;
+  padding: 0; font: inherit; font-size: 15px; line-height: 1; cursor: pointer;
+  color: var(--fg-muted); background: var(--popover); border: 0; border-radius: var(--r-ctl);
+  opacity: 0;
+}
+.as-conv[aria-current="true"] .as-conv-delete { background: var(--selected); }
+.as-conv:hover .as-conv-delete, .as-conv:focus-within .as-conv-delete { opacity: 1; }
+.as-conv-delete:hover { color: var(--danger); }
+.as-conv-open:focus-visible, .as-conv-delete:focus-visible, .as-bm-toggle:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: -2px;
+}
+.as-conv-empty { padding: 7px 10px; font-size: var(--t-help); color: var(--fg-muted); }
+.as-bm[hidden] { display: none; }
+.as-bm-toggle {
+  width: 100%; display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+  font: inherit; font-size: var(--t-body); font-weight: 600; text-align: left; cursor: pointer;
   color: var(--fg-muted); background: none; border: 0; border-radius: var(--r-ctl);
 }
-.as-conv-delete:hover { color: var(--danger); background: var(--surface-2); }
-.as-conv-open:focus-visible, .as-conv-delete:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.as-conv-empty { padding: 6px 8px; font-size: var(--t-help); color: var(--fg-muted); }
+.as-bm-toggle:hover { color: var(--fg); background: var(--hover); }
+.as-bm-chevron { flex: none; width: 14px; height: 14px; transition: transform var(--dur) var(--ease); }
+.as-bm-toggle[aria-expanded="true"] .as-bm-chevron { transform: rotate(90deg); }
+.as-bm-label { flex: 1; }
+.as-bm-count {
+  min-width: 18px; height: 18px; padding: 0 5px; font-size: var(--t-cap); font-weight: 650;
+  line-height: 18px; text-align: center; color: var(--fg); background: var(--track);
+  border-radius: 999px;
+}
+.as-conv-note {
+  margin: 4px 0 0; padding: 6px 10px 2px; font-size: var(--t-cap); color: var(--fg-faint);
+  border-top: 1px solid var(--hairline);
+}
+@media (prefers-reduced-motion: reduce) { .as-bm-chevron { transition: none; } }

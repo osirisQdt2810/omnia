@@ -39,7 +39,7 @@ _OMNIA = (
     "keys, the default model per kind of AI work, usage, and Native runtimes (local engines, "
     "omnia-infer included). A feature that uses AI chooses its own model on its own page, "
     "beside the setting that uses it (Smart Notes: under Models these fields use); the "
-    "Assistant's is under Model at the top of its pane.",
+    "Assistant's is the Model chip under its question box.",
     "A feature that changes a card's grade does it in Anki's reviewer when an answer button "
     "is pressed; several such features run in a fixed order.",
 )
