@@ -24,7 +24,6 @@ _FIELDS = {
     "Prompt": "Tell me about a hard deadline.",
     "Options": " || ".join(_BEATS),  # in their right order, as the sample stores them
     "OrderCard": "x",
-    "Card": "Order",  # Anki fills in the card's template name; the body shows under it
 }
 #: What the template writes with innerHTML: a beat's place and its words, as two spans. The
 #: shuffle is pinned (Math.random), so the beats are shown in one known order; and ``IV``,

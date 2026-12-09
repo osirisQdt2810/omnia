@@ -14,9 +14,10 @@ folds an old Order, Shadow or Run note into the Ask note of the same question:
 
 Nothing is overwritten: a question note that already holds a different value for the field is
 left alone and the old note is reported as skipped. An Ask note without an Answer is never a
-target (a note with no marker needs Prompt and Answer for its Ask card, so it would lose it).
+target, nor one without a Prompt (a note with no marker needs both for its Ask card).
 The old notes are never deleted; the applier suspends them and tags them
-:data:`MERGED_TAG` (OD5).
+:data:`MERGED_TAG` (OD5). A merged question note has no marker any more, so it is no longer a
+target: an old note added after a merge is reported as unmatched.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -106,6 +107,8 @@ class Merge:
     def cards_after(self) -> tuple[str, ...]:
         """The cards the target makes once merged: Ask, plus one per content field filled."""
         fields = {**self.target.fields, **self.changes}
+        if not str(fields.get("Prompt", "") or "").strip():
+            return ()  # every card of a note with no marker needs the Prompt
         return tuple(
             card
             for card, needs in _CARD_CONTENT
@@ -193,11 +196,11 @@ class InterviewMergePlan:
         if target is None:
             self._skipped.append(Skip(note, reason))
             return
-        if not target.value("Answer"):
+        if not target.value("Prompt") or not target.value("Answer"):
             self._skipped.append(
                 Skip(
                     note,
-                    f"Ask {target.note_id} has no Answer, so it would lose its card",
+                    f"Ask {target.note_id} has no Prompt or no Answer, so it would lose its card",
                 )
             )
             return
@@ -220,7 +223,8 @@ class InterviewMergePlan:
 
     def _target_of(self, note: MergeNote) -> tuple[Optional[MergeNote], str]:
         """The Ask note of ``note``'s question, or None and why not."""
-        same_prompt = self._by_prompt.get(note.plain("Prompt"), [])
+        prompt = note.plain("Prompt")
+        same_prompt = self._by_prompt.get(prompt, []) if prompt else []
         if len(same_prompt) == 1:
             return same_prompt[0], ""
         keys = [k for k in ("StoryID", "Beat") if note.plain(k)]

@@ -5,8 +5,8 @@ Parts; Shadow: Answer audio; Run: RunCues). A note made before 1.6.0 fills exact
 (AskCard, OrderCard, ShadowCard or RunCard) and must make that card, and only that card, after
 the update: losing one would drop its review history from the learner's study.
 
-Anki's rule for whether a front makes a card is :meth:`CardTemplate.makes_card`; ``{{Card}}``
-(the template's name) is not a note field, so the body under ``{{#Card}}`` never counts.
+Anki's rule for whether a front makes a card is :meth:`CardTemplate.makes_card`. Each front
+holds its body twice, once per branch of its gate, so only real note fields decide.
 """
 
 from __future__ import annotations
@@ -108,12 +108,12 @@ class TestOldOneCardNotesKeepTheirCard:
         assert _cards(fronts, note) == [template]
 
     def test_an_old_order_card_shows_its_options_in_order(self, fronts):
-        shown = fronts["Order"].render({**_OLD_SHAPE["Order"], "Card": "Order"})
+        shown = fronts["Order"].render(_OLD_SHAPE["Order"])
 
         assert f'class="hidden">{_PARTS}</div>' in shown
 
     def test_an_old_shadow_card_shows_its_back(self, fronts, backs):
-        note = {**_OLD_SHAPE["Shadow"], "Card": "Shadow"}
+        note = _OLD_SHAPE["Shadow"]
 
         for side in (fronts["Shadow"], backs["Shadow"]):
             shown = side.render(note)
@@ -158,7 +158,6 @@ class TestOneNotePerQuestion:
             "Answer": _ANSWER,
             "Options": "A wrong answer",
             "Parts": _PARTS,
-            "Card": "Order",
         }
 
         shown = fronts["Order"].render(note)
@@ -172,17 +171,17 @@ class TestOneNotePerQuestion:
             "Answer": _ANSWER,
             "Back": "Why it works: numbers.",
             "Answer audio": "[sound:model.wav]",
-            "Card": "Shadow",
         }
 
         assert _ANSWER in fronts["Shadow"].render(note)
         assert _ANSWER in backs["Shadow"].render(note)
 
     @pytest.mark.parametrize("template", _TEMPLATES)
-    def test_the_gate_never_plays_or_shows_a_field_twice(self, fronts, template):
-        # The gate renders only the Prompt or a marker, inside an inert <template>: never an
-        # audio field (it would play on the front) nor the answer.
-        note = {
+    def test_a_card_draws_its_body_once_and_plays_its_audio_once(
+        self, fronts, template
+    ):
+        # The body is written once per branch of the gate; exactly one branch renders.
+        full = {
             "Prompt": "P",
             "Answer": "ANSWER",
             "Parts": "PARTS",
@@ -190,11 +189,10 @@ class TestOneNotePerQuestion:
             "RunCues": "CUES",
         }
 
-        gate = fronts[template].render(note)  # without "Card": only the gate renders
-
-        assert gate.strip().endswith("<template>P</template>")
-        for hidden in ("ANSWER", "PARTS", "AUDIO", "CUES"):
-            assert hidden not in gate
+        for note in (full, _OLD_SHAPE[template]):
+            shown = fronts[template].render(note)
+            assert shown.count('<div class="iv">') == 1, note
+            assert shown.count(note["Answer audio"]) <= 1, note
 
 
 class TestAnkisRule:
@@ -203,5 +201,11 @@ class TestAnkisRule:
     def test_a_negated_section_whose_field_is_filled_makes_no_card(self):
         assert not CardTemplate("{{^A}}{{B}}{{/A}}").makes_card({"A": "x", "B": "x"})
 
-    def test_what_sits_under_the_card_name_never_makes_a_card(self):
-        assert not CardTemplate("{{#Card}}{{B}}{{/Card}}").makes_card({"B": "x"})
+    def test_what_sits_under_the_card_name_makes_a_card_as_in_anki_26_9(self):
+        assert CardTemplate("{{#Card}}{{B}}{{/Card}}").makes_card({"B": "x"})
+
+    def test_no_template_leans_on_the_card_name(self):
+        sample = (
+            REPO_ROOT / "docs" / "samples" / "interview-speaking" / DOCUMENT_FILE
+        ).read_text(encoding="utf-8")
+        assert "{{#Card}}" not in sample and "{{^Card}}" not in sample

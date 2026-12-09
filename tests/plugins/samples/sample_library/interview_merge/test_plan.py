@@ -102,7 +102,22 @@ class TestNothingIsLost:
         plan = InterviewMergePlan([_ask(Answer=""), _order()])
 
         assert plan.merges() == []
-        assert "has no Answer" in plan.skipped()[0].reason
+        assert "no Answer" in plan.skipped()[0].reason
+
+    def test_an_ask_note_without_a_prompt_is_never_a_target(self):
+        # Two empty prompts are no match, and a note with no marker needs a Prompt for any card.
+        plan = InterviewMergePlan([_ask(Prompt=""), _order(Prompt="")])
+
+        assert plan.merges() == []
+        assert "no Ask note has its Prompt" in plan.skipped()[0].reason
+
+    def test_an_ask_note_without_a_prompt_found_by_topic_is_skipped(self):
+        order = _order(Prompt="", Topic="A project you are proud of", StoryID="proud")
+
+        plan = InterviewMergePlan([_ask(Prompt=""), order])
+
+        assert plan.merges() == []
+        assert "no Prompt" in plan.skipped()[0].reason
 
     def test_a_different_value_already_there_is_never_overwritten(self):
         ask = _ask(**{"Answer audio": "[sound:mine.wav]"})

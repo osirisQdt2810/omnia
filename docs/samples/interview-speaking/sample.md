@@ -202,9 +202,9 @@
 ### Ask
 
 ```html front
-<!-- Which notes get this card: an old one-card note marked AskCard, or a note with no marker that has a Prompt and an Answer. -->
-{{#AskCard}}<template>{{AskCard}}</template>{{/AskCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Answer}}<template>{{Prompt}}</template>{{/Answer}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
-{{#Card}}
+<!-- Which notes get this card: an old one-card note marked AskCard (first copy), or a note with no
+     marker that has a Prompt and an Answer (second copy). Keep the two copies the same. -->
+{{#AskCard}}<template>{{AskCard}}</template>
 <div class="iv">
   <div class="iv-top">
     <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>{{#Stage}}<span class="chip stage">stage {{Stage}}</span>{{/Stage}}
@@ -226,6 +226,29 @@
   <div class="foot"><span id="iv-how">Say it out loud, then flip.</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-tags" class="hidden">{{Tags}}</div>
+{{/AskCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Answer}}
+<div class="iv">
+  <div class="iv-top">
+    <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>{{#Stage}}<span class="chip stage">stage {{Stage}}</span>{{/Stage}}
+    {{#Beat}}<span class="chip beat">beat {{Beat}}{{#StoryID}} · {{StoryID}}{{/StoryID}}</span>{{/Beat}}
+    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span><span class="omnia-slot" data-omnia="thread_view"></span>
+  </div>
+
+  {{#Beat}}<div class="iv-seq hidden" id="iv-seq" data-beat="{{Beat}}"></div>{{/Beat}}
+
+  <div class="focus" id="iv-prompt">{{Prompt}}</div>
+  {{#Prompt audio}}<div class="audio-row">{{Prompt audio}}<span>interviewer</span></div>{{/Prompt audio}}
+
+  {{#ViCue}}<div class="label">The idea, in Vietnamese</div><div class="focus vi">{{ViCue}}</div>{{/ViCue}}
+
+  {{#Cue}}
+  <div class="row"><button class="btn" id="iv-cue-btn" type="button">cue</button><span id="iv-cue" class="cue">{{Cue}}</span></div>
+  {{/Cue}}
+
+  <div class="foot"><span id="iv-how">Say it out loud, then flip.</span><span class="src">{{ID}}</span></div>
+</div>
+<div id="iv-tags" class="hidden">{{Tags}}</div>
+{{/Answer}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){
@@ -242,7 +265,6 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   for(var i=1;i<=t;i++){var d=document.createElement('span');d.className='dot'+(i<n?' done':i===n?' now':'');s.appendChild(d);}
   var l=document.createElement('span');l.className=n<t?'more':'end';l.textContent=n<t?'part '+n+' of '+t+' · more follows ▸':'part '+n+' of '+t+' · last part ■';s.appendChild(l);s.classList.remove('hidden');})();
 </script>
-{{/Card}}
 
 ```
 
@@ -305,9 +327,9 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 ### Order
 
 ```html front
-<!-- Which notes get this card: an old one-card note marked OrderCard, or a note with no marker that has a Prompt and Parts. -->
-{{#OrderCard}}<template>{{OrderCard}}</template>{{/OrderCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Parts}}<template>{{Prompt}}</template>{{/Parts}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
-{{#Card}}
+<!-- Which notes get this card: an old one-card note marked OrderCard (first copy), or a note with no
+     marker that has a Prompt and Parts (second copy). Keep the two copies the same. -->
+{{#OrderCard}}<template>{{OrderCard}}</template>
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="focus">{{Prompt}}</div>
@@ -317,6 +339,17 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="foot"><span>Then tell the answer once from the ordered beats.</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-raw-opts" class="hidden">{{#OrderCard}}{{Options}}{{/OrderCard}}{{^OrderCard}}{{#Parts}}{{Parts}}{{/Parts}}{{/OrderCard}}</div>
+{{/OrderCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Parts}}
+<div class="iv">
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="focus">{{Prompt}}</div>
+  <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>tap the beats in the order you would say them · or say their letters in order</span></div>
+  <div class="opts" id="iv-opts"></div>
+  <div class="row"><button class="btn" id="iv-reset" type="button">reset</button><span class="muted" id="iv-msg"></span></div>
+  <div class="foot"><span>Then tell the answer once from the ordered beats.</span><span class="src">{{ID}}</span></div>
+</div>
+<div id="iv-raw-opts" class="hidden">{{#OrderCard}}{{Options}}{{/OrderCard}}{{^OrderCard}}{{#Parts}}{{Parts}}{{/Parts}}{{/OrderCard}}</div>
+{{/Parts}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){
@@ -347,7 +380,6 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
     if(!window.ivVoiceListening){window.ivVoiceListening=true;document.addEventListener('omnia-voice',function(ev){if(window.ivVoice)window.ivVoice(ev.detail||{});});}}
 })();
 </script>
-{{/Card}}
 
 ```
 
@@ -372,9 +404,9 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 ### Shadow
 
 ```html front
-<!-- Which notes get this card: an old one-card note marked ShadowCard, or a note with no marker that has a Prompt and Answer audio. -->
-{{#ShadowCard}}<template>{{ShadowCard}}</template>{{/ShadowCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Answer audio}}<template>{{Prompt}}</template>{{/Answer audio}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
-{{#Card}}
+<!-- Which notes get this card: an old one-card note marked ShadowCard (first copy), or a note with no
+     marker that has a Prompt and Answer audio (second copy). Keep the two copies the same. -->
+{{#ShadowCard}}<template>{{ShadowCard}}</template>
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Context</b> · {{Prompt}}</div>
@@ -386,13 +418,25 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="row"><button class="btn" id="iv-text-btn" type="button">text</button><span class="muted">keep the text hidden until you can repeat it from sound alone</span></div>
   <div class="foot"><span>Flip when you have said it twice.</span><span class="src">{{ID}}</span></div>
 </div>
+{{/ShadowCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Answer audio}}
+<div class="iv">
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="sec"><b>Context</b> · {{Prompt}}</div>
+
+  <div class="label">Listen, then repeat with the same rhythm</div>
+  <div class="focus answer"><span id="iv-mask" class="shadow-mask">{{#ShadowCard}}{{Back}}{{/ShadowCard}}{{^ShadowCard}}{{Answer}}{{/ShadowCard}}</span></div>
+  <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>plays automatically · tap to replay</span></div>
+
+  <div class="row"><button class="btn" id="iv-text-btn" type="button">text</button><span class="muted">keep the text hidden until you can repeat it from sound alone</span></div>
+  <div class="foot"><span>Flip when you have said it twice.</span><span class="src">{{ID}}</span></div>
+</div>
+{{/Answer audio}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){var m=document.getElementById('iv-mask'),b=document.getElementById('iv-text-btn');var on=IV.get('shadowText',false);
 function paint(){m.classList.toggle('reveal',on);b.classList.toggle('on',on);b.textContent=on?'text: shown':'text: hidden';}
 b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
 </script>
-{{/Card}}
 
 ```
 
@@ -417,9 +461,9 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
 ### Run
 
 ```html front
-<!-- Which notes get this card: an old one-card note marked RunCard, or a note with no marker that has a Prompt and RunCues. -->
-{{#RunCard}}<template>{{RunCard}}</template>{{/RunCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#RunCues}}<template>{{Prompt}}</template>{{/RunCues}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
-{{#Card}}
+<!-- Which notes get this card: an old one-card note marked RunCard (first copy), or a note with no
+     marker that has a Prompt and RunCues (second copy). Keep the two copies the same. -->
+{{#RunCard}}<template>{{RunCard}}</template>
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
 
@@ -433,6 +477,21 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
   <div class="foot"><span>{{Cue}}</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-raw-cues" class="hidden">{{RunCues}}</div>
+{{/RunCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#RunCues}}
+<div class="iv">
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+
+  <div class="focus">{{Prompt}}</div>
+  <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>interviewer</span></div>
+
+  <div class="label">Beat cues only — tell the whole answer</div>
+  <ol class="cues" id="iv-cues"></ol>
+
+  <div class="row"><button class="btn" id="iv-cues-btn" type="button">cues</button><span class="muted">aim 60–120 s · amber at 90 s</span></div>
+  <div class="foot"><span>{{Cue}}</span><span class="src">{{ID}}</span></div>
+</div>
+<div id="iv-raw-cues" class="hidden">{{RunCues}}</div>
+{{/RunCues}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){
@@ -443,7 +502,6 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   window.__ivTimer=setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);el.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2);el.className='timer'+(s>=120?' red':s>=90?' amber':'');},500);
 })();
 </script>
-{{/Card}}
 
 ```
 

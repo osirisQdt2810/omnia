@@ -6,7 +6,9 @@ What the tests need from Anki, without Anki:
   ``{{^Field}}``): :meth:`~CardTemplate.render` fills a side in, and
   :meth:`~CardTemplate.makes_card` is Anki's rule for whether a front makes a card at all
   (rslib's ``template.rs``: some field reference with content, outside any section whose field
-  is empty; a negated section's content counts).
+  is empty; a negated section's content counts only while its field is empty). A section on a
+  name Anki fills in itself (``{{#Card}}``) counts as filled, as from Anki 26.9; 25.09 skipped
+  it, so the helper is the stricter of the two.
 * :class:`PageScript` turns a rendered side into JavaScript for ``tests/fake_dom.js``: the
   elements built under ``#qa`` as the reviewer puts them there, then the side's own scripts in
   order. A data script (``<script type="application/json">``) is not run: it is an element
@@ -113,7 +115,7 @@ class CardTemplate:
     def makes_card(self, fields: Mapping[str, str]) -> bool:
         """Whether this FRONT makes a card for a note holding ``fields`` (Anki's rule)."""
         filled = {name for name, value in fields.items() if not _is_empty(value)}
-        return self._renders_a_field(self._nodes, filled)
+        return self._renders_a_field(self._nodes, filled | _ANKI_FILLED)
 
     @staticmethod
     def _parse(source: str) -> list[_Node]:
@@ -231,6 +233,11 @@ class _PageBuilder(HTMLParser):
             self.statements.append(
                 f'make({self._parents[-1]}, "#text", {{}}, {json.dumps(data)});'
             )
+
+
+#: Names Anki fills in itself on every card: a section on one renders, and from Anki 26.9 its
+#: content counts towards making the card.
+_ANKI_FILLED = frozenset({"Card", "Deck", "Subdeck", "CardID", "Type"})
 
 
 def _is_empty(value: str) -> bool:
