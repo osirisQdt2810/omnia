@@ -534,7 +534,14 @@ jobs:
   merge:
     name: Auto-merge
     needs: [test, pr-body, review]
-    if: needs.review.outputs.verdict == 'APPROVE' && github.event.pull_request.draft == false
+    # Explicit results, not the implicit success(): a review carried from an earlier run skips
+    # the shard job, and a skipped ancestor would otherwise skip this job despite an APPROVE.
+    if: >-
+      ${{ !cancelled()
+          && needs.test.result == 'success'
+          && needs.pr-body.result == 'success'
+          && needs.review.outputs.verdict == 'APPROVE'
+          && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
