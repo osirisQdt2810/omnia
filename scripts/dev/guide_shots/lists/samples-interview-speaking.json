@@ -17,8 +17,7 @@
         "Answer": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
         "Back": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
         "KeyPhrases": "own a product || end to end",
-        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine.",
-        "AskCard": "x"
+        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine."
       }
     },
     {
@@ -35,13 +34,9 @@
         "Answer": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
         "Back": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
         "KeyPhrases": "own a product || end to end",
-        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine.",
-        "AskCard": "x"
+        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine."
       },
-      "overdue": [
-        10,
-        2
-      ]
+      "memory": {"stability": 3, "recall": 0.9}
     },
     {
       "key": "strong",
@@ -57,8 +52,7 @@
         "Answer": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
         "Back": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
         "KeyPhrases": "own a product || end to end",
-        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine.",
-        "AskCard": "x"
+        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine."
       },
       "memory": {"stability": 40, "recall": 0.95}
     },
@@ -72,10 +66,10 @@
         "Topic": "A project you are proud of",
         "Stage": "1",
         "Prompt": "Tell me about a project you are proud of.",
-        "Options": "The situation: our checkout page was slow || My task: cut its load time in half || What I did: cached the product data || The result: pages loaded 60% faster",
-        "StoryID": "proud",
-        "OrderCard": "x"
-      }
+        "Parts": "The situation: our checkout page was slow || My task: cut its load time in half || What I did: cached the product data || The result: pages loaded 60% faster",
+        "StoryID": "proud"
+      },
+      "templates": ["Order"]
     },
     {
       "key": "shadow",
@@ -86,11 +80,11 @@
         "Section": "Phone screen",
         "Topic": "Why this role",
         "Prompt": "Why do you want to leave your current job?",
-        "Back": "I want to own a product end to end, and this role gives me that.",
+        "Answer": "I want to own a product end to end, and this role gives me that.",
         "KeyPhrases": "own a product || end to end",
-        "Answer audio": "[sound:omnia-demo-tone.wav]",
-        "ShadowCard": "x"
-      }
+        "Answer audio": "[sound:omnia-demo-tone.wav]"
+      },
+      "templates": ["Shadow"]
     },
     {
       "key": "run",
@@ -105,8 +99,25 @@
         "RunCues": "The situation: our checkout page was slow || My task: cut its load time in half || What I did: cached the product data || The result: pages loaded 60% faster",
         "KeyPhrases": "60%",
         "FollowUps": "How did you measure the load time? || What would you do differently?",
-        "StoryID": "proud",
-        "RunCard": "x"
+        "StoryID": "proud"
+      },
+      "templates": ["Run"]
+    },
+    {
+      "key": "chain",
+      "note_type": "Interview Speaking",
+      "fields": {
+        "ID": "PD-PROUD-01",
+        "Format": "speak",
+        "Section": "Project deep-dive",
+        "Topic": "A project you are proud of",
+        "Prompt": "Tell me about a project you are proud of.",
+        "Answer": "Our checkout page was slow, so I cached the product data, and pages loaded 60% faster.",
+        "KeyPhrases": "cached the product data || 60% faster",
+        "Parts": "The situation: our checkout page was slow || My task: cut its load time in half || What I did: cached the product data || The result: pages loaded 60% faster",
+        "Answer audio": "[sound:omnia-demo-tone.wav]",
+        "RunCues": "The situation || My task || What I did || The result",
+        "StoryID": "proud"
       }
     }
   ],
@@ -116,27 +127,18 @@
       "note_types": {
         "Interview Speaking": {
           "enabled": true,
-          "core_templates": [
-            "Order",
-            "Shadow",
-            "Run"
-          ],
-          "truth_templates": [
-            "Ask"
-          ],
-          "answer_field": "Answer",
-          "cue_field": "Cue",
-          "cue_phrases_field": "KeyPhrases",
-          "choices_field": "Options",
-          "group_field": "Section",
-          "distinct_field": "Topic",
-          "answer_mode": "say",
-          "overlay": true,
-          "overlay_templates": {
-            "Ask": true,
-            "Order": false,
-            "Shadow": false,
-            "Run": false
+          "templates": {
+            "Ask": {
+              "answer_field": "Answer",
+              "answer_mode": "say",
+              "choices_field": "Options",
+              "cue_phrases_field": "KeyPhrases",
+              "group_field": "Section",
+              "distinct_field": "Topic"
+            },
+            "Order": {"unlocks_after": "Ask"},
+            "Shadow": {"unlocks_after": "Order"},
+            "Run": {"unlocks_after": "Shadow"}
           }
         }
       }
@@ -177,15 +179,6 @@
       ]
     },
     {"id": "06-shadow", "surface": "reviewer", "cards": ["shadow"]},
-    {
-      "id": "07-shadow-back",
-      "surface": "reviewer",
-      "cards": ["shadow"],
-      "steps": [
-        {"do": "show_answer"},
-        {"do": "wait", "ms": 800}
-      ]
-    },
     {"id": "08-run", "surface": "reviewer", "cards": ["run"]},
     {
       "id": "09-run-back",
@@ -194,6 +187,16 @@
       "steps": [
         {"do": "show_answer"},
         {"do": "wait", "ms": 800}
+      ]
+    },
+    {
+      "id": "10-chain",
+      "surface": "browser",
+      "cards": ["chain"],
+      "langs": ["en"],
+      "steps": [
+        {"do": "wait", "ms": 3500},
+        {"do": "table_width", "px": 520}
       ]
     }
   ]

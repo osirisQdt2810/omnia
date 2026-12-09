@@ -656,7 +656,11 @@ class TestInterviewSpeakingSetsUpMemoryStages:
         assert "Figure" not in ask.fields()  # never an answer, a cue or a distractor
         assert (ask.cue_phrases_field, ask.choices_field) == ("KeyPhrases", "Options")
         assert [t for t, spec in setup.templates.items() if spec.asks] == ["Ask"]
-        assert not UnlockChain.of(setup.templates).after
+        assert dict(UnlockChain.of(setup.templates).after) == {
+            "Order": "Ask",
+            "Shadow": "Order",
+            "Run": "Shadow",
+        }
         # Memory Stages' own check finds nothing wrong with what was installed.
         model = NoteTypeModel(
             name,
@@ -717,7 +721,10 @@ class TestInterviewSpeakingFigure:
         return catalog.get("interview-speaking")
 
     def test_figure_is_added_after_every_existing_field(self, sample):
-        assert sample.note_type.fields == (*_FIELDS_1_1, "Figure")
+        assert sample.note_type.fields[: len(_FIELDS_1_1) + 1] == (
+            *_FIELDS_1_1,
+            "Figure",
+        )
         # installed 1.1.0 copies are offered the update that adds it
         assert sample.manifest.is_newer_than("1.1.0")
 
@@ -816,11 +823,11 @@ class TestInterviewSpeakingFigure:
         plan = installer.plan(col, InstallMode.UPDATE)
         installer.apply(col, plan)
 
-        assert plan.diff.fields_to_add == ("Figure",)
+        assert plan.diff.fields_to_add == ("Figure", "Parts")
         assert plan.diff.blank_fields == ()  # an empty Figure leaves no gap to warn of
         assert "one-way (full) sync" in "\n".join(plan.describe())
         model = col.models.by_name(name)
-        assert [f["name"] for f in model["flds"]] == [*_FIELDS_1_1, "Figure"]
+        assert [f["name"] for f in model["flds"]] == [*_FIELDS_1_1, "Figure", "Parts"]
         assert col.log == [
             f"undo_entry:Install sample: {sample.title}",
             f"update_dict:{name}",

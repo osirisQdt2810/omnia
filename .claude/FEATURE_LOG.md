@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-10 — Interview Speaking 1.6.0: one note per question, and a merge for old notes
+
+**What:** an Interview Speaking note holds one question and makes up to four cards from its content: Ask (Prompt + Answer), Order (the new **Parts** field), Shadow (Answer audio), Run (RunCues), opening one after another through Memory Stages' chain (Order after Ask, Shadow after Order, Run after Shadow). A note made before 1.6.0 (one marker field filled: AskCard, OrderCard, ShadowCard or RunCard) keeps making exactly its one card. Each front starts with a gate, `{{#XCard}}…{{/XCard}}` OR "no marker AND the content", whose only field reference is the marker or the Prompt inside an inert `<template>`; the body sits under `{{#Card}}`, which renders on every card but never counts for card generation (Card is not a note field). A sample-library tool, `interview_merge` (`InterviewMergePlan` pure, `InterviewMerge` glue), folds an old Order/Shadow/Run note into the Ask note of its question (same Prompt, else Topic plus StoryID/Beat): dry run first; applying fills Parts/Answer audio/RunCues, clears the target's AskCard, suspends and tags the old notes `omnia::merged` (never deletes), as one undo step.
+**Why:** one question spread over four notes made the chain impossible and duplicated the question; the maintainer asked that existing notes never lose a card.
+**Files:** `docs/samples/interview-speaking/{sample,guide,guide.vi}.md` + `images/`, `plugins/samples/sample_library/interview_merge/{plan,applier}.py`, `scripts/dev/guide_shots/lists/samples-interview-speaking.json`, tests `tests/plugins/samples/sample_library/{test_interview_one_note.py,interview_merge/}`.
+**How to verify:** `pytest tests/plugins/samples`; the merge dry run on a scratch collection (never a real profile): build one with the 1.5.0 sample and old-shape notes, update to 1.6.0 (every old note keeps exactly its card), then `InterviewMerge(col).dry_run()` / `.apply()` and one `col.undo()` restores everything.
+**Notes / rollback:** adding Parts is a schema change: the learner's next sync is a full sync (Upload). The merge has no menu entry: it is run by hand from Anki's Debug Console, and only after the maintainer approves it for their own collection. Conversation View reads tags and Prompt/Answer/Back, never the markers, so it needs no change.
+
+---
+
 ## 2026-12-10 — Memory Stages: `window.omniaMastery` removed; a preview strip per template (PR 2 of 2)
 
 **What:** card templates now read only core's `window.omniaCard`: Memory Stages no longer publishes `window.omniaMastery` or the `omnia:mastery` event. Each asking card template's row on the settings page has a preview strip: a sample note of the note type, asked as a choice, a cue, typed, and typed from the swapped field, on the block's current edit (`OverlayBuilder.preview`, the page's `preview` op).

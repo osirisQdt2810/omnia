@@ -163,7 +163,11 @@ class CardTemplate:
                 and cls._renders_a_field(node[2], filled)
             ):
                 return True
-            if node[0] == "unless" and cls._renders_a_field(node[2], filled):
+            if (
+                node[0] == "unless"
+                and node[1] not in filled
+                and cls._renders_a_field(node[2], filled)
+            ):
                 return True
         return False
 

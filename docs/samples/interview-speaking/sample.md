@@ -7,12 +7,27 @@
   "manifest_version": 1,
   "id": "interview-speaking",
   "title": "Interview Speaking",
-  "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with its key phrases hidden as it gets stronger, and a full spoken answer once it is secure; plus Order, Shadow and Run cards. Add your own questions and answers, or import a deck.",
+  "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with its key phrases hidden as it gets stronger, and a full spoken answer once it is secure; then, on the same note, Order, Shadow and Run cards that open one after another. Add your own questions and answers, or import a deck.",
   "summaries": {
-    "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý với các cụm từ chính bị ẩn khi bạn nhớ chắc hơn, và thành một câu trả lời nói trọn vẹn khi đã vững; kèm các thẻ Order, Shadow và Run. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
+    "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý với các cụm từ chính bị ẩn khi bạn nhớ chắc hơn, và thành một câu trả lời nói trọn vẹn khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.5.0",
+  "version": "1.6.0",
   "changes": [
+    {
+      "version": "1.6.0",
+      "en": [
+        "One question is now one note: its Ask card, plus an Order card from the new Parts field, a Shadow card from Answer audio and a Run card from RunCues.",
+        "Order opens once Ask is secure, Shadow once Order is, and Run once Shadow is.",
+        "Notes you made before keep their one card each and work as before.",
+        "Update adds the Parts field, so Anki asks for a full sync: choose Upload on the computer you updated."
+      ],
+      "vi": [
+        "Một câu hỏi giờ là một note: thẻ Ask, cùng thẻ Order từ field mới Parts, thẻ Shadow từ Answer audio và thẻ Run từ RunCues.",
+        "Order mở khi Ask đã vững, Shadow khi Order đã vững, và Run khi Shadow đã vững.",
+        "Các note bạn tạo trước đây vẫn giữ mỗi note một thẻ và hoạt động như cũ.",
+        "Update thêm field Parts nên Anki sẽ đòi đồng bộ toàn bộ: hãy chọn Upload trên máy bạn đã cập nhật."
+      ]
+    },
     {
       "version": "1.5.0",
       "en": [
@@ -88,6 +103,15 @@
         "cue_phrases_field": "KeyPhrases",
         "group_field": "Section",
         "distinct_field": "Topic"
+      },
+      "Order": {
+        "unlocks_after": "Ask"
+      },
+      "Shadow": {
+        "unlocks_after": "Order"
+      },
+      "Run": {
+        "unlocks_after": "Shadow"
       }
     }
   },
@@ -166,7 +190,8 @@
     "OrderCard",
     "ShadowCard",
     "RunCard",
-    "Figure"
+    "Figure",
+    "Parts"
   ],
   "sort_field": "ID"
 }
@@ -177,7 +202,9 @@
 ### Ask
 
 ```html front
-{{#AskCard}}
+<!-- Which notes get this card: an old one-card note marked AskCard, or a note with no marker that has a Prompt and an Answer. -->
+{{#AskCard}}<template>{{AskCard}}</template>{{/AskCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Answer}}<template>{{Prompt}}</template>{{/Answer}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
+{{#Card}}
 <div class="iv">
   <div class="iv-top">
     <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>{{#Stage}}<span class="chip stage">stage {{Stage}}</span>{{/Stage}}
@@ -215,12 +242,11 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   for(var i=1;i<=t;i++){var d=document.createElement('span');d.className='dot'+(i<n?' done':i===n?' now':'');s.appendChild(d);}
   var l=document.createElement('span');l.className=n<t?'more':'end';l.textContent=n<t?'part '+n+' of '+t+' · more follows ▸':'part '+n+' of '+t+' · last part ■';s.appendChild(l);s.classList.remove('hidden');})();
 </script>
-{{/AskCard}}
+{{/Card}}
 
 ```
 
 ```html back
-{{#AskCard}}
 <div class="iv">
   <div class="iv-top">
     <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>
@@ -273,14 +299,15 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   for(var i=1;i<=t;i++){var d=document.createElement('span');d.className='dot'+(i<n?' done':i===n?' now':'');s.appendChild(d);}
   var l=document.createElement('span');l.className=n<t?'more':'end';l.textContent=n<t?'part '+n+' of '+t+' · more follows ▸':'part '+n+' of '+t+' · last part ■';s.appendChild(l);s.classList.remove('hidden');})();
 </script>
-{{/AskCard}}
 
 ```
 
 ### Order
 
 ```html front
-{{#OrderCard}}
+<!-- Which notes get this card: an old one-card note marked OrderCard, or a note with no marker that has a Prompt and Parts. -->
+{{#OrderCard}}<template>{{OrderCard}}</template>{{/OrderCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Parts}}<template>{{Prompt}}</template>{{/Parts}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
+{{#Card}}
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="focus">{{Prompt}}</div>
@@ -289,7 +316,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="row"><button class="btn" id="iv-reset" type="button">reset</button><span class="muted" id="iv-msg"></span></div>
   <div class="foot"><span>Then tell the answer once from the ordered beats.</span><span class="src">{{ID}}</span></div>
 </div>
-<div id="iv-raw-opts" class="hidden">{{Options}}</div>
+<div id="iv-raw-opts" class="hidden">{{#OrderCard}}{{Options}}{{/OrderCard}}{{^OrderCard}}{{#Parts}}{{Parts}}{{/Parts}}{{/OrderCard}}</div>
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){
@@ -320,12 +347,11 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
     if(!window.ivVoiceListening){window.ivVoiceListening=true;document.addEventListener('omnia-voice',function(ev){if(window.ivVoice)window.ivVoice(ev.detail||{});});}}
 })();
 </script>
-{{/OrderCard}}
+{{/Card}}
 
 ```
 
 ```html back
-{{#OrderCard}}
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Q</b> · {{Prompt}}</div>
@@ -336,24 +362,25 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>hear the beats in order, then say the answer once</span></div>
   <div class="foot"><span>Again = wrong order · Good = right order · Easy = right, and you told it fluently</span><span class="src">{{Source}} · {{ID}}</span></div>
 </div>
-<div id="iv-raw-opts" class="hidden">{{Options}}</div>
+<div id="iv-raw-opts" class="hidden">{{#OrderCard}}{{Options}}{{/OrderCard}}{{^OrderCard}}{{#Parts}}{{Parts}}{{/Parts}}{{/OrderCard}}</div>
 <script>
 (function(){var ol=document.getElementById('iv-cues');document.getElementById('iv-raw-opts').textContent.split('||').map(function(x){return x.trim();}).filter(Boolean).forEach(function(x){var li=document.createElement('li');li.textContent=x;ol.appendChild(li);});window.__ivSeq=null;})();
 </script>
-{{/OrderCard}}
 
 ```
 
 ### Shadow
 
 ```html front
-{{#ShadowCard}}
+<!-- Which notes get this card: an old one-card note marked ShadowCard, or a note with no marker that has a Prompt and Answer audio. -->
+{{#ShadowCard}}<template>{{ShadowCard}}</template>{{/ShadowCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Answer audio}}<template>{{Prompt}}</template>{{/Answer audio}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
+{{#Card}}
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Context</b> · {{Prompt}}</div>
 
   <div class="label">Listen, then repeat with the same rhythm</div>
-  <div class="focus answer"><span id="iv-mask" class="shadow-mask">{{Back}}</span></div>
+  <div class="focus answer"><span id="iv-mask" class="shadow-mask">{{#ShadowCard}}{{Back}}{{/ShadowCard}}{{^ShadowCard}}{{Answer}}{{/ShadowCard}}</span></div>
   <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>plays automatically · tap to replay</span></div>
 
   <div class="row"><button class="btn" id="iv-text-btn" type="button">text</button><span class="muted">keep the text hidden until you can repeat it from sound alone</span></div>
@@ -365,17 +392,16 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 function paint(){m.classList.toggle('reveal',on);b.classList.toggle('on',on);b.textContent=on?'text: shown':'text: hidden';}
 b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
 </script>
-{{/ShadowCard}}
+{{/Card}}
 
 ```
 
 ```html back
-{{#ShadowCard}}
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Context</b> · {{Prompt}}</div>
   <div class="label">Text</div>
-  <div class="focus answer">{{Back}}</div>
+  <div class="focus answer">{{#ShadowCard}}{{Back}}{{/ShadowCard}}{{^ShadowCard}}{{Answer}}{{/ShadowCard}}</div>
   <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>once more, slightly faster: match the stress</span></div>
   {{#KeyPhrases}}<div class="keys" id="iv-keys"></div>{{/KeyPhrases}}
   {{#Figure}}<div class="iv-figure" onclick="this.classList.toggle('zoom')">{{Figure}}</div>{{/Figure}}
@@ -385,14 +411,15 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
 <script>
 (function(){var k=document.getElementById('iv-keys');if(k){document.getElementById('iv-raw-keys').textContent.split('||').map(function(x){return x.trim();}).filter(Boolean).forEach(function(x){var s=document.createElement('span');s.className='key';s.textContent=x;k.appendChild(s);});}})();
 </script>
-{{/ShadowCard}}
 
 ```
 
 ### Run
 
 ```html front
-{{#RunCard}}
+<!-- Which notes get this card: an old one-card note marked RunCard, or a note with no marker that has a Prompt and RunCues. -->
+{{#RunCard}}<template>{{RunCard}}</template>{{/RunCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#RunCues}}<template>{{Prompt}}</template>{{/RunCues}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
+{{#Card}}
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
 
@@ -416,12 +443,11 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   window.__ivTimer=setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);el.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2);el.className='timer'+(s>=120?' red':s>=90?' amber':'');},500);
 })();
 </script>
-{{/RunCard}}
+{{/Card}}
 
 ```
 
 ```html back
-{{#RunCard}}
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">done</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Q</b> · {{Prompt}}</div>
@@ -445,7 +471,6 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   var fu=document.getElementById('iv-fu');if(fu){var arr=IV.split(document.getElementById('iv-raw-fu').textContent);if(arr.length){var li=document.createElement('li');li.textContent=arr[Math.floor(Math.random()*arr.length)];fu.appendChild(li);}}
 })();
 </script>
-{{/RunCard}}
 
 ```
 

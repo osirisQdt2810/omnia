@@ -2,16 +2,16 @@
 
 ## Cách dùng
 
-Luyện trả lời câu hỏi phỏng vấn xin việc thành tiếng. Mỗi [note](../../guidance/glossary/README.vi.md#note) tạo một
-[thẻ](../../guidance/glossary/README.vi.md#thẻ): thẻ có [field](../../guidance/glossary/README.vi.md#field) đánh dấu (**AskCard**, **OrderCard**, **ShadowCard**
-hoặc **RunCard**) chứa chữ bất kỳ, ví dụ *x*.
+Luyện trả lời câu hỏi phỏng vấn xin việc thành tiếng. Một [note](../../guidance/glossary/README.vi.md#note)
+chứa một câu hỏi và tạo tối đa bốn [thẻ](../../guidance/glossary/README.vi.md#thẻ), mỗi thẻ từ
+[field](../../guidance/glossary/README.vi.md#field) riêng của nó. Thẻ nào cũng cần **Prompt**:
 
-| Thẻ | Hỏi gì | Bạn làm gì | Cần field |
+| Thẻ | Hỏi gì | Bạn làm gì | Được tạo khi note có |
 |---|---|---|---|
-| **Ask** | một câu hỏi của người phỏng vấn | chọn câu trả lời, điền các cụm bị che, hoặc nói cả câu | **AskCard**, **Prompt**, **Answer**; **KeyPhrases** và **Options** tạo gợi ý và các lựa chọn |
-| **Order** | các phần của một câu trả lời, đã bị xáo | chạm theo thứ tự bạn sẽ nói | **OrderCard**, **Prompt**, **Options** (các phần theo đúng thứ tự, ngăn bằng \|\|) |
-| **Shadow** | một câu trả lời mẫu, được phát to | nhắc lại với cùng nhịp điệu | **ShadowCard**, **Prompt**, **Back**, **Answer audio** |
-| **Run** | một câu hỏi dài, mỗi phần một cue | kể cả câu trả lời trong 60 đến 120 giây | **RunCard**, **Prompt**, **RunCues**; **KeyPhrases** (các con số phải nói), **FollowUps** |
+| **Ask** | một câu hỏi của người phỏng vấn | chọn câu trả lời, điền các cụm bị che, hoặc nói cả câu | **Answer**; **KeyPhrases** và **Options** tạo gợi ý và các lựa chọn |
+| **Order** | các phần của câu trả lời, đã bị xáo | chạm theo thứ tự bạn sẽ nói | **Parts** (các phần theo đúng thứ tự, ngăn bằng \|\|) |
+| **Shadow** | câu trả lời, được phát to | nhắc lại với cùng nhịp điệu | **Answer audio** |
+| **Run** | câu hỏi, mỗi phần một cue | kể cả câu trả lời trong 60 đến 120 giây | **RunCues**; **KeyPhrases** (các con số phải nói), **FollowUps** |
 
 Bạn làm buổi phỏng vấn thử hôm nay:
 
@@ -19,7 +19,8 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    bấm **Cài**. Thêm câu hỏi và câu trả lời của bạn, hoặc nhập một deck. Khi cài, Omnia thiết lập:
    - **Memory Stages:** hỏi thẻ Ask trong một khung dưới thẻ (**Field câu trả lời** Answer, **Cụm
      từ khóa** KeyPhrases, **Lựa chọn lấy từ** Options, **Nhóm lựa chọn theo** Section, **Tách
-     lựa chọn theo** Topic). Không có nó, thẻ Ask chỉ hiện câu hỏi.
+     lựa chọn theo** Topic), và **Mở sau** (Order sau Ask, Shadow sau Order, Run sau Shadow).
+     Không có nó, thẻ Ask chỉ hiện câu hỏi.
    - **Voice Answer:** **Field đáp án mẫu** Back, Say và **Field cụm từ khóa** KeyPhrases.
    - **Conversation View:** nút 💬 trên note có tag `thread::` hiện cả cuộc hội thoại.
 
@@ -28,13 +29,11 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 
    ![Trang Interview Speaking: đã cài, kèm Conversation View](images/01-install.vi.png)
 2. **Ask, thẻ mới: chọn câu trả lời.** Ôn các thẻ đến hạn của deck, rồi học **▶ Mock interview**.
-   Thẻ Ask mới, hoặc dưới **Choice khi khả năng nhớ dưới** (mặc định 70%),
-   hiện bốn câu trả lời: của bạn và ba câu sai lấy từ **Options** (nếu thiếu, lấy câu trả lời của
-   note khác cùng **Section**, không bao giờ cùng **Topic**). Chọn, rồi nói to. Đúng là Good, sai
-   là Again.
+   Thẻ Ask mới, hoặc dưới **Choice khi khả năng nhớ dưới** (mặc định 70%), hiện bốn câu trả lời: của
+   bạn và ba câu sai lấy từ **Options** (nếu thiếu, lấy câu trả lời của note khác cùng **Section**,
+   không bao giờ cùng **Topic**). Chọn, rồi nói to. Đúng là Good, sai là Again.
    - Tạo **▶ Mock interview** một lần: *Tools → Create Filtered Deck*, tìm
-     `deck:Interview is:new -is:suspended`, giới hạn **17**, thứ tự **Order due**. Mỗi ngày bấm
-     **Rebuild**.
+     `deck:Interview card:Ask (is:due OR is:new) -is:suspended`, giới hạn **17**, thứ tự **Order due**; mỗi ngày bấm **Rebuild**.
 
    ![Một thẻ Ask được hỏi dạng chọn một trong bốn câu trả lời](images/02-ask-choice.vi.png)
 3. **Ask, nhớ một nửa: điền chỗ trống.** Từ 70%, từng
@@ -46,42 +45,42 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 
    ![Câu trả lời hiện ra: own a product bị bỏ chọn, end to end được giữ, và Xong](images/03-ask-cued.vi.png)
 4. **Ask, đã nhớ: nói cả câu.** Từ **Gõ từ stability** (mặc định 7 ngày) và **Gõ từ khả năng nhớ**
-   (mặc định 85%),
-   khung ghi *Nói to câu trả lời, rồi xem đáp án*. Trả lời, bấm **Xem đáp án**, rồi tự chấm, hoặc
-   để Voice Answer chấm theo các cụm từ khóa bạn đã nói.
+   (mặc định 85%), khung ghi *Nói to câu trả lời, rồi xem đáp án*. Trả lời, bấm **Xem đáp án**, rồi
+   tự chấm, hoặc để Voice Answer chấm theo các cụm từ khóa bạn đã nói.
 
    ![Một thẻ Ask đã chắc: nói to câu trả lời, rồi xem đáp án](images/04-ask-say.vi.png)
-5. **Order: chạm các phần.** Các phần của một câu trả lời, đã bị xáo và đánh chữ. Nói to thứ tự
-   trong lúc chạm: xanh là đúng chỗ, đỏ là sai; **reset** làm lại từ đầu. Chạm hết thì thẻ tự lật và
-   hiện thứ tự đúng. Memory Stages chấm theo các cú chạm: đúng chỗ hết là Good, một phần là Hard,
-   không phần nào là Again.
+5. **Order: chạm các phần.** Khi Ask đã vững, các phần của câu trả lời, đã bị xáo và đánh chữ. Nói
+   to thứ tự trong lúc chạm: xanh là đúng chỗ, đỏ là sai; **reset** làm lại từ đầu. Chạm hết thì thẻ
+   tự lật và hiện thứ tự đúng. Memory Stages chấm theo các cú chạm: đúng chỗ hết là Good, một phần
+   là Hard, không phần nào là Again.
 
    ![Một thẻ Order: đã chạm hai phần, một phần đúng chỗ](images/05-order.vi.png)
-6. **Shadow, mặt trước: nhắc lại câu mẫu.** Câu trả lời mẫu được phát, chữ bị làm mờ. Nói hai lần
-   với cùng nhịp điệu; **text** hiện chữ. Rồi bấm **Xem đáp án**.
+6. **Shadow: nhắc lại câu mẫu.** Khi Order đã vững, câu trả lời được phát, chữ bị làm mờ. Nói hai
+   lần cùng nhịp điệu (**text** hiện chữ), bấm **Xem đáp án**, nói thêm một lần rồi tự chấm: Again
+   nếu không nhắc lại được, Good khi đúng trọng âm, Easy khi chỉ nghe là nói được.
 
    ![Một thẻ Shadow: chữ bị làm mờ, nút phát và text: hidden](images/06-shadow.vi.png)
-7. **Shadow, mặt sau: tự chấm.** Chữ của câu mẫu và các cụm từ khóa. Nói thêm một lần, nhanh hơn
-   một chút. Again nếu bạn không nhắc lại được, Good khi đúng trọng âm, Easy khi chỉ nghe là nói được.
-
-   ![Mặt sau thẻ Shadow: chữ, các cụm từ khóa và cách chấm](images/07-shadow-back.vi.png)
-8. **Run, mặt trước: kể cả câu chuyện.** Kể câu trả lời theo các cue trong lúc đồng hồ chạy, nhắm 60
-   đến 120 giây; khi đã quen, ẩn cue bằng **cues**. Rồi bấm **Xem đáp án**.
+7. **Run, mặt trước: kể cả câu chuyện.** Khi Shadow đã vững, kể câu trả lời theo các cue trong lúc
+   đồng hồ chạy, 60 đến 120 giây; khi đã quen, ẩn cue bằng **cues**. Rồi bấm **Xem đáp án**.
 
    ![Một thẻ Run: bốn cue cho các phần và đồng hồ](images/08-run.vi.png)
-9. **Run, mặt sau: kiểm tra từng phần.** Các phần, các con số bạn phải nói, và một câu hỏi tiếp:
+8. **Run, mặt sau: kiểm tra từng phần.** Các phần, các con số bạn phải nói, và một câu hỏi tiếp:
    trả lời to. Again nếu thiếu một phần, Hard khi quá 2 phút, Good khi kịp giờ, Easy khi trôi chảy.
 
    ![Mặt sau thẻ Run: các phần, con số phải nói và một câu hỏi tiếp](images/09-run-back.vi.png)
+9. **Xem thẻ nào đang chờ.** Mỗi thẻ mở khi thẻ đứng trước nó trong note đã
+   [vững](../../guidance/memory-stages/terms.vi.md#vững); trong *Browse*, thẻ đang chờ bị tạm ngưng.
+
+   ![Browse: một note câu hỏi, các thẻ Order, Shadow và Run đang chờ](images/10-chain.png)
 
 ### Mọi thẻ qua các tuần
 
 | Thẻ | Khi nào đến | Ai chấm |
 |---|---|---|
 | **Ask** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn: bốn câu trả lời khi còn yếu, che cụm từ khi nhớ dần, cả câu khi đã chắc | Memory Stages, theo lựa chọn hoặc dấu chọn của bạn; bạn, khi nói cả câu |
-| **Order** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn, luôn là chạm | Memory Stages, theo các cú chạm |
-| **Shadow** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
-| **Run** | tạm ngưng lúc đầu: bỏ tạm ngưng khi mọi phần đã đạt 7 ngày | bạn, hoặc Voice Answer |
+| **Order** | khi thẻ Ask của nó đã vững, rồi vào các ngày đến hạn, luôn là chạm | Memory Stages, theo các cú chạm |
+| **Shadow** | khi thẻ Order của nó đã vững, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
+| **Run** | khi thẻ Shadow của nó đã vững, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
 
 Thẻ Ask hỏi cả câu từ **Gõ từ stability** (7 ngày) và **Gõ từ khả năng nhớ** (0.85), che các cụm từ
 khóa khi dưới mức đó, và đưa ra bốn câu trả lời dưới **Choice khi khả năng nhớ dưới** (0.70) hoặc sau
@@ -115,8 +114,11 @@ Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bước sau
   phải đọc, Hard khi ngập ngừng lâu hoặc thiếu cụm từ, Easy chỉ khi trôi chảy.
 - **Ô stage** trên thẻ (*stage 1*, *stage 2*…) là bước riêng của deck, lấy từ field **Stage**:
   nó không phải giai đoạn của Memory Stages.
-- **Thẻ Run và thẻ pressure bắt đầu ở trạng thái tạm ngưng.** Bỏ tạm ngưng một thẻ Run khi mọi phần
-  của câu trả lời đã đạt 7 ngày trở lên, và thẻ pressure khi thẻ Run của nó đạt 14 ngày.
+- **Note tạo trước 1.6.0** điền một trong các field **AskCard**, **OrderCard**, **ShadowCard** hoặc
+  **RunCard** và vẫn tạo đúng một thẻ đó như trước: không có gì tự gộp chúng. Note không điền
+  field nào trong số đó thì tạo thẻ theo nội dung của nó.
+- **Cập nhật lên 1.6.0 thêm field Parts**, nên lần đồng bộ sau Anki sẽ đòi đồng bộ toàn bộ. Hãy
+  đồng bộ các thiết bị khác trước, rồi chọn **Upload** trên máy bạn đã cập nhật.
 - **Câu trả lời dài được chấm từng phần:** Again ở phần 3 không ảnh hưởng các phần khác.
 
 ## Khi có gì đó không đúng
@@ -129,13 +131,15 @@ Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bước sau
 | Thẻ lật trước khi bạn đánh dấu | Voice Answer đã ghi âm ở một thẻ bị che cụm từ. |
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. **Grading Status** cho biết ai đã chấm. |
 | Một thẻ bạn trả lời tốt lại bị Hard | Thẻ bị trễ hạn, và không gì đo nó từ **Tin điểm đo được từ** (mặc định 100%)<!-- setting: overdue_guard.trust_measured_from -->: Overdue Guard. |
-| Thẻ Run hoặc pressure không bao giờ đến | Chúng bắt đầu ở trạng thái tạm ngưng. Bỏ tạm ngưng trong Browse khi chúng đã sẵn sàng. |
+| Thẻ Order, Shadow hoặc Run không bao giờ đến | Chúng chờ thẻ đứng trước trong cùng note: học thẻ Ask tới khi nó vững. **Mở sau** của Memory Stages đặt thứ tự này. |
+| Một note cũ chỉ tạo một thẻ | Nó điền một field đánh dấu (**AskCard**, **OrderCard**…): note như vậy giữ đúng một thẻ của nó. |
+| Anki hỏi tải lên hay tải xuống toàn bộ | Bản cập nhật đã thêm field Parts. Chọn **Upload** trên máy bạn đã cập nhật. |
 | Một thẻ có nhãn **verify** | Dữ kiện của nó chưa được xác nhận. Kiểm tra và sửa note. |
 
 ## Ở đâu
 
 - *Tools → Omnia* → **Samples** → **Interview Speaking**: cài, cập nhật, Conversation View.
-- *Tools → Omnia* → **Memory Stages**: các field và ngưỡng của note type này.
+- *Tools → Omnia* → **Memory Stages**: các field, ngưỡng và **Mở sau** của note type này.
 - *Tools → Omnia* → **Auto Flip**: **Chế độ**.
 - *Tools → Omnia* → **Voice Answer**: **Chấm thẻ nói theo độ bao phủ**.
 - *Tools → Create Filtered Deck*: deck ▶ Mock interview.
