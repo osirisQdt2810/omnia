@@ -67,10 +67,13 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **0.8.2** reports each text model's context window (``context_tokens``) in ``/v1/models``.
 #: **0.8.3** lets a server set each text model's window, parallel slots and KV-cache type
 #: (``[context."<id>"]``), and placement counts the KV cache. **0.8.4** starts a model on the
-#: managed llama.cpp build where the install unpacked it (and installs it on Windows).
-VERSION = "0.8.4"
+#: managed llama.cpp build where the install unpacked it (and installs it on Windows). **0.9.0**
+#: adds ``/metrics``, request ids and ``bench``; **0.10.0** admits up to each engine's own slots
+#: (llama.cpp ``-np``, vLLM ``--max-num-seqs``), counts vLLM's real share of its card when
+#: placing, and may run more than one replica of a model on a server with several GPUs.
+VERSION = "0.10.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "9e07b442d701220f142332cb8c8c6585f0ece1cd801c2fae5f5b8a2e3e98fce2"
+_SHA256 = "1a73b2d10fe529e395061e3091151c663846b91bda838ccdd8b613011544aabe"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
