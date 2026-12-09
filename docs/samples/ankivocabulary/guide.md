@@ -93,9 +93,10 @@ The days follow your answers. An Again puts that card back on the first row unti
 - **wordweb's grade:** it asks as a hint, so your button (or Auto Flip's Good) grades it. A
   template's own finished quiz is a [quiz score](../../guidance/memory-stages/terms.md#quiz-score):
   all right is Good, or Hard after **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
-- **Who decides:** your button, or Auto Flip's Good, starts the grade. A
-  [measured grade](../../guidance/glossary/README.md#measured-grade) replaces it: Typing Accuracy's
-  on mean2word, or your click on a choice. Overdue Guard comes last.
+- **Who decides:** your button, or Auto Flip's Good, starts the grade. Your click on a choice
+  replaces it (Good or Again, never measured), and so does Typing Accuracy's
+  [measured grade](../../guidance/glossary/README.md#measured-grade) on mean2word. Overdue Guard
+  comes last.
 - **Overdue Guard:** a card late by **And at least** (2 days by default)<!-- setting: overdue_guard.min_days --> and by
   **Late by at least** (0.8 of its interval by default)<!-- setting: overdue_guard.ratio --> gets Hard instead of an unmeasured
   Hard, Good or Easy, or a measured one under **Trust a measured grade from** (100% by default)<!-- setting: overdue_guard.trust_measured_from -->.
@@ -110,7 +111,7 @@ The days follow your answers. An Again puts that card back on the first row unti
 |---|---|
 | A wrong word was graded Good on mean2word | Typing Accuracy is off, or **Answer shown for** is 0. |
 | The grade is not the button you pressed | A measured grade replaced it. To grade typed cards yourself, set Typing Accuracy's bands (**Good band**…) to *No*. |
-| wordweb got a plain Good, though you made mistakes | The card flipped before the quiz was finished. Use *Semi-auto*, or press Enter once to stop the countdown. |
+| wordweb got a plain Good, though you made mistakes | Its hints are not scored: your button grades it, and Auto Flip's Good lands if you do not press one. Use *Semi-auto*, or press Hard or Again yourself. |
 | After a break, word2mean cards are recorded as Again | That is Overdue Guard on long intervals. With FSRS, set **Again when Hard would wait over** to *Never*. |
 | A card keeps asking with choices | Its recall is below **Choice when recall is below** (0.70 by default), or you answered it Again today. |
 | mean2word or wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types; the card before it is not secure yet (21 days' stability and 0.85 recall by default); the day's **Notes unlocked per day** are spent; or, for wordweb, **Relation (synonym)** is empty. |

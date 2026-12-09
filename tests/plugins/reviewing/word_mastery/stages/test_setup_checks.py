@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
+from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
+from omnia.plugins.reviewing.auto_flip.timing.delays import effective_delays
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
     BLOCKING,
     AutoFlipDecks,
@@ -183,13 +187,39 @@ class TestSentences:
 
 
 class TestAutoFlipDecks:
-    def test_the_deck_gate(self):
-        decks = AutoFlipDecks.from_section(
-            True, {"per_deck": {"2": {"use_global": False, "enabled": False}}}
-        )
-        assert decks.flips(1) and not decks.flips(2)
-        assert decks.templates({"Card 1": [1], "Card 2": [2]}) == {"Card 1"}
+    _SECTION = {
+        "per_deck": {
+            "1": {"use_global": True, "enabled": False},
+            "2": {"use_global": False, "enabled": False},
+            "3": {"use_global": False, "enabled": True},
+            "4": {},
+            "5": "not a table",
+        }
+    }
+
+    @pytest.mark.parametrize("deck_id", [1, 2, 3, 4, 6])
+    def test_the_gate_matches_auto_flips_own(self, deck_id):
+        # ADR-027: the restated gate is pinned to the owner's logic over its own model.
+        section = {
+            "per_deck": {k: v for k, v in self._SECTION["per_deck"].items() if k != "5"}
+        }
+        owner = effective_delays(AutoFlipSettings.parse_obj(section), deck_id)[0]
+        assert AutoFlipDecks.from_section(True, section).flips(deck_id) is owner
+
+    @pytest.mark.parametrize("mode", ["auto", "semi_auto", "a newer mode"])
+    def test_the_mode_matches_auto_flips_own(self, mode):
+        # ADR-027: the restated mode rule is pinned to the owner's model.
+        owner = AutoFlipSettings.parse_obj({"mode": mode}).flips_question
+        assert AutoFlipDecks.from_section(True, {"mode": mode}).flips_question is owner
+        assert AutoFlipDecks.from_section(True, {}).flips_question
+
+    def test_an_unreadable_row_reads_as_no_override(self):
+        assert AutoFlipDecks.from_section(True, self._SECTION).flips(5)
+
+    def test_nothing_flips_while_auto_flip_is_off(self):
+        assert not AutoFlipDecks.from_section(False, {}).flips(1)
         assert not AutoFlipDecks().flips(1)
-        assert not AutoFlipDecks.from_section(
-            True, {"mode": "semi_auto"}
-        ).flips_question
+
+    def test_the_card_templates_with_a_flipped_deck(self):
+        decks = AutoFlipDecks.from_section(True, self._SECTION)
+        assert decks.templates({"A": {2}, "B": {2, 3}, "C": set()}) == {"B"}
