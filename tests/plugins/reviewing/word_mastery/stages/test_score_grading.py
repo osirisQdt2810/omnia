@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.plugins.reviewing.word_mastery.stages.grading import (
+    ChoicePick,
     ScoreGrader,
     TemplateScore,
 )
@@ -181,3 +182,16 @@ class TestScoreStatus:
         )
         assert status.state == "measured: Hard"
         assert "4/4 right in 15.0 s, slower than 12 s;" in status.reason
+
+
+class TestChoicePick:
+    """A click is recognition, not recall: a plain grade (ADR-084, ADR-091)."""
+
+    def test_right_is_good_and_wrong_is_again(self):
+        assert ChoicePick(1, True).ease == 3
+        assert ChoicePick(1, False).ease == 1
+
+    def test_the_grade_is_a_plain_int(self):
+        from omnia.core.reviewer.ease_pipeline import MeasuredEase
+
+        assert not isinstance(ChoicePick(1, True).ease, MeasuredEase)

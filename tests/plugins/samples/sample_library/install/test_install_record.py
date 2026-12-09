@@ -304,10 +304,9 @@ class TestWordMasteryOverlayKeys:
         assert entry["overlay_templates"] == ["newer", "shape"]
 
     def test_the_restated_keys_are_word_masterys_own(self):
-        # ADR-027: the library restates the overlay keys instead of importing them.
-        from omnia.plugins.reviewing.word_mastery.overlay.spec import (
-            OVERLAY_KEYS,
-        )
+        # ADR-027: the library restates the overlay keys instead of importing them. They are
+        # the entry shape before ADR-091, which Memory Stages translates on read.
+        from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import OLD_KEYS
         from omnia.plugins.samples.sample_library.catalog import (
             OVERLAY_SWITCH_KEY,
             OVERLAY_TEMPLATES_KEY,
@@ -315,7 +314,7 @@ class TestWordMasteryOverlayKeys:
         )
 
         restated = {*OVERLAY_TEXT_KEYS, OVERLAY_SWITCH_KEY, OVERLAY_TEMPLATES_KEY}
-        assert restated == set(OVERLAY_KEYS)
+        assert restated <= OLD_KEYS
 
 
 class TestTheVoiceAnswerLink:

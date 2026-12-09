@@ -1,0 +1,138 @@
+"""The in-memory template copy: fields swapped, a typing box added (pure)."""
+
+from __future__ import annotations
+
+from omnia.core.language.notes.field_kind import KIND_AUDIO, KIND_TEXT
+from omnia.plugins.reviewing.word_mastery.rendering import (
+    MASK_FILTER,
+    FieldSwap,
+    TemplateRewriter,
+)
+
+_REWRITER = TemplateRewriter()
+
+#: AnkiVocabulary's fields around the definition and the first example.
+_FIELDS = [
+    "Word",
+    "Definition",
+    "Definition (audio)",
+    "Definition (audio filename)",
+    "Definition (cloze)",
+    "Definition (cloze audio)",
+    "Definition (cloze audio filename)",
+    "Meaning (vi)",
+    "Example 1",
+    "Example 1 (audio)",
+    "Example 1 (audio filename)",
+    "Example 1 (cloze)",
+    "Example 1 (cloze audio)",
+    "Example 1 (cloze audio filename)",
+]
+_KINDS = {
+    "Definition": KIND_TEXT,
+    "Definition (audio)": KIND_AUDIO,
+    "Definition (audio filename)": KIND_AUDIO,
+    "Definition (cloze)": KIND_TEXT,
+    "Definition (cloze audio)": KIND_AUDIO,
+    "Definition (cloze audio filename)": KIND_AUDIO,
+    "Example 1": KIND_TEXT,
+    "Example 1 (audio)": KIND_AUDIO,
+    "Example 1 (audio filename)": KIND_AUDIO,
+    "Example 1 (cloze)": KIND_TEXT,
+    "Example 1 (cloze audio)": KIND_AUDIO,
+    "Example 1 (cloze audio filename)": KIND_AUDIO,
+}
+#: The mean2word front's lines that use the definition (sample.md, AnkiVocabulary 1.1).
+_MEAN2WORD_FRONT = """<div class="nghia">{{edit:hint:Meaning (vi)}}</div>
+<div class="definition">{{#Definition (cloze)}}{{edit:Definition (cloze)}}{{/Definition (cloze)}}{{^Definition (cloze)}}{{edit:Definition}}{{/Definition (cloze)}}</div>
+{{type:Word}}
+{{#Definition (cloze audio filename)}}
+<button id="fDef" data-file="{{text:Definition (cloze audio filename)}}">Definition</button>
+{{/Definition (cloze audio filename)}}
+{{^Definition (cloze audio filename)}}{{#Definition (audio filename)}}
+<button id="fDef" data-file="{{text:Definition (audio filename)}}">Definition</button>
+{{/Definition (audio filename)}}{{/Definition (cloze audio filename)}}"""
+
+
+def _swap(**kwargs) -> FieldSwap:
+    return FieldSwap.companions(
+        _FIELDS, "Definition", "Example 1", kinds=_KINDS, **kwargs
+    )
+
+
+class TestCompanions:
+    def test_the_field_and_each_companion_the_other_has(self):
+        pairs = dict(_swap().pairs)
+        assert pairs == {
+            "Definition": "Example 1",
+            "Definition (audio)": "Example 1 (audio)",
+            "Definition (audio filename)": "Example 1 (audio filename)",
+            "Definition (cloze)": "Example 1 (cloze)",
+            "Definition (cloze audio)": "Example 1 (cloze audio)",
+            "Definition (cloze audio filename)": "Example 1 (cloze audio filename)",
+        }
+
+    def test_the_mask_is_only_on_text_targets(self):
+        assert _swap(mask=True).masked == {"Example 1", "Example 1 (cloze)"}
+        assert _swap().masked == frozenset()
+
+    def test_audio_only_keeps_the_audio_pairs(self):
+        pairs = dict(_swap(audio_only=True).pairs)
+        assert "Definition" not in pairs and "Definition (cloze)" not in pairs
+        assert pairs["Definition (audio filename)"] == "Example 1 (audio filename)"
+
+    def test_held_by_drops_what_the_note_leaves_empty(self):
+        note = {"Example 1": "She was resilient.", "Example 1 (cloze)": "", "Word": "x"}
+        held = _swap(mask=True).held_by(note)
+        assert held.pairs == (("Definition", "Example 1"),)
+        assert held.masked == {"Example 1"}
+
+    def test_a_missing_field_swaps_nothing(self):
+        swap = FieldSwap.companions(["A"], "A", "B", kinds={})
+        assert swap.is_empty
+
+
+class TestSwap:
+    def test_fields_sections_filters_and_attributes(self):
+        out = _REWRITER.swap(
+            _MEAN2WORD_FRONT, _swap(mask=True).held_by(dict.fromkeys(_FIELDS, "x"))
+        )
+        assert "{{#Example 1 (cloze)}}" in out and "{{/Example 1 (cloze)}}" in out
+        assert "{{^Example 1 (cloze)}}" in out
+        assert f"{{{{{MASK_FILTER}:edit:Example 1 (cloze)}}}}" in out
+        assert f"{{{{{MASK_FILTER}:edit:Example 1}}}}" in out
+        assert 'data-file="{{text:Example 1 (cloze audio filename)}}"' in out
+        assert 'data-file="{{text:Example 1 (audio filename)}}"' in out
+        assert "{{edit:hint:Meaning (vi)}}" in out and "{{type:Word}}" in out
+        assert "Definition}}" not in out.replace("Meaning", "")
+
+    def test_type_and_cloze_uses_are_left_alone(self):
+        source = "{{type:Definition}} {{cloze:Definition}} {{Definition}}"
+        out = _REWRITER.swap(source, FieldSwap((("Definition", "Example 1"),)))
+        assert out == "{{type:Definition}} {{cloze:Definition}} {{Example 1}}"
+
+    def test_nothing_to_swap_is_the_source(self):
+        assert _REWRITER.swap("{{Definition}}", FieldSwap()) == "{{Definition}}"
+
+
+class TestTypeBox:
+    def test_added_once(self):
+        once = _REWRITER.add_type_box("{{Definition}}", "Word")
+        assert once == "{{Definition}}\n{{type:Word}}"
+        assert _REWRITER.add_type_box(once, "Word") == once
+
+    def test_an_existing_box_counts_with_its_modifiers(self):
+        assert TemplateRewriter.has_type_box("{{type:nc:Word}}", "Word")
+        assert not TemplateRewriter.has_type_box("{{type:Other}}", "Word")
+
+
+class TestUnswappable:
+    def test_only_through_type_cloze_or_sections(self):
+        assert TemplateRewriter.unswappable("{{type:Definition}}", "Definition")
+        assert TemplateRewriter.unswappable(
+            "{{#Definition}}x{{/Definition}}", "Definition"
+        )
+        assert not TemplateRewriter.unswappable(
+            "{{type:Definition}}{{Definition}}", "Definition"
+        )
+        assert not TemplateRewriter.unswappable("{{Word}}", "Definition")

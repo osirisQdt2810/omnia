@@ -31,9 +31,9 @@ class RecommendedSetting:
 _ROLE_KEYS = ("core_templates", "truth_templates", "relation_templates")
 
 
-#: The answer-overlay keys a sample may set on its Word Mastery entry, restated from
-#: ``word_mastery.overlay.spec`` (never imported, ADR-019; pinned by a test,
-#: ADR-027). The ``*_field`` keys name fields of the sample's note type.
+#: The answer-overlay keys a sample may set on its Word Mastery entry: the entry shape before
+#: ADR-091, which Memory Stages translates on read. Restated from its
+#: ``stages/legacy_entry.py`` (never imported, ADR-019; pinned by a test, ADR-027). The ``*_field`` keys name fields of the sample's note type.
 OVERLAY_FIELD_KEYS = (
     "answer_field",
     "cue_field",

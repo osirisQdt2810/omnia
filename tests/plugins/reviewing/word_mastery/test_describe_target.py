@@ -1,4 +1,4 @@
-"""What Memory Stages tells the Assistant about a note type: set up or not, and its roles."""
+"""What Memory Stages tells the Assistant about a note type: set up or not, and how."""
 
 from __future__ import annotations
 
@@ -21,27 +21,28 @@ def _describe(note_types, name="Vocab"):
 
 
 class TestANoteType:
-    def test_a_set_up_note_type_lists_its_roles(self):
+    def test_a_set_up_note_type_lists_its_asking_templates_and_its_chain(self):
         entry = {
-            "core_templates": ["Definition", "Spell"],
-            "relation_templates": ["Synonym"],
-            "truth_templates": ["Spell"],
+            "templates": {
+                "mean2word": {"answer_field": "Word", "unlocks_after": "word2mean"},
+                "word2mean": {"back_audio": ["Definition", "Example 1", ""]},
+            }
         }
 
         line = _describe({"Vocab": entry})
 
         assert line == (
-            'set up for this note type: core templates "Definition", "Spell"; relation '
-            'templates "Synonym"; truth templates "Spell"'
+            'set up for this note type: card templates asking for an answer "mean2word"; '
+            'unlock chain "mean2word" after "word2mean"'
         )
 
-    def test_unset_lists_read_as_the_defaults(self):
+    def test_nothing_set_reads_as_none(self):
         line = _describe({"Vocab": {}})
-
-        assert "core templates every non-relation template" in line
-        assert "relation templates none" in line
-        assert "truth templates the typing templates" in line
+        assert "asking for an answer none" in line and "unlock chain none" in line
 
     def test_a_switched_off_or_missing_entry_is_not_set_up(self):
         assert _describe({"Vocab": {"enabled": False}}).startswith("not set up")
         assert _describe({}).startswith("not set up")
+
+    def test_no_note_type_says_nothing(self):
+        assert _describe({}, name="") == ""

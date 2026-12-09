@@ -164,11 +164,17 @@ class AnswerText:
         attempt = normalize(typed)
         return bool(attempt) and attempt in self.accepted()
 
+    @property
+    def first_spelling(self) -> str:
+        """The first accepted spelling, as shown: the one a hint is drawn from.
+
+        A hint for "colour; color" spelling out both would give the answer away.
+        """
+        return _variants(self.shown, split_long=self.split_long)[0].strip()
+
     def letter_cue(self) -> str:
         """The automatic hint: each word's first letter, the rest as underscores.
 
-        ``give up`` → ``g___ u_``. Only the first accepted spelling is hinted: a hint for
-        "colour; color" spelling out both would give the answer away.
+        ``give up`` → ``g___ u_``. Only the first accepted spelling is hinted.
         """
-        first = _variants(self.shown, split_long=self.split_long)[0]
-        return SPACES.sub(" ", letters_hint(first)).strip()
+        return SPACES.sub(" ", letters_hint(self.first_spelling)).strip()
