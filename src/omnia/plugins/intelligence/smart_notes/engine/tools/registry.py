@@ -6,8 +6,13 @@ settings catalog, the dependency derivation) reads :data:`TOOL_REGISTRY` instead
 hand-maintained table. Adding a tool is therefore one subclass + one decorator + one import in
 ``tools/__init__.py`` — no edit to the service, the pipeline, or the UI.
 
-Pure module: imports only :mod:`.base` plus stdlib, so concrete tools depend on it without a
-cycle (``registry`` ← ``base``; tools ← ``registry``; ``__init__`` ← tools).
+A tool another plugin publishes (:mod:`.contributed`) is answered here too, beside the
+registered ones: :func:`get_tool` and :func:`registered_tools` see it while it is published, so
+nothing that walks the tools has to know where one came from.
+
+Pure module: imports only :mod:`.base`, :mod:`.contributed` (which imports only :mod:`.base`)
+plus stdlib, so concrete tools depend on it without a cycle (``registry`` ← ``base``; tools ←
+``registry``; ``__init__`` ← tools).
 """
 
 from __future__ import annotations
@@ -18,6 +23,10 @@ from typing import TYPE_CHECKING, Any
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import tr
 from omnia.plugins.intelligence.smart_notes.engine.tools.base import Tool
+from omnia.plugins.intelligence.smart_notes.engine.tools.contributed import (
+    ContributedTool,
+    ContributedTools,
+)
 
 logger = get_logger("smart_notes")
 
@@ -82,13 +91,14 @@ def unregister_tool(name: str) -> bool:
 
 
 def get_tool(name: str) -> type[Tool] | None:
-    """Return the tool CLASS registered under ``name`` (or None when unknown)."""
-    return TOOL_REGISTRY.get(name)
+    """Return the tool CLASS registered under ``name``, or published under it by another
+    plugin (:mod:`.contributed`); None when neither."""
+    return TOOL_REGISTRY.get(name) or ContributedTools.get(name)
 
 
 def registered_tools() -> list[str]:
-    """Return the registered tool names, sorted."""
-    return sorted(TOOL_REGISTRY)
+    """Return the names of the registered tools and of the ones other plugins publish, sorted."""
+    return sorted(set(TOOL_REGISTRY) | set(ContributedTools.names()))
 
 
 def resolve_tool(name: str) -> Tool | None:
@@ -248,13 +258,17 @@ def tools_catalog(ctx: ToolContext) -> list[dict[str, Any]]:
         (sorted), ``deterministic``, ``uses_provider`` (what makes the row's Provider/Model/Voice
         cells apply), ``required_params`` (the params the picker refuses to
         leave blank — see :attr:`~omnia.plugins.intelligence.smart_notes.engine.tools.base.Tool.required_params`),
-        ``params_schema`` (the pydantic JSON schema, or None) and ``unavailable_reason`` — the
+        ``params_schema`` (the pydantic JSON schema, or None), ``unavailable_reason`` — the
         tool's ADVICE, which the picker shows without disabling the tool (see
-        :meth:`~omnia.plugins.intelligence.smart_notes.engine.tools.base.Tool.availability`).
+        :meth:`~omnia.plugins.intelligence.smart_notes.engine.tools.base.Tool.availability`) —
+        and ``prefill``: a tool another plugin publishes may say what each note type's field
+        starts with when it is added (``{note type: [{field, params}]}``; ``{}`` otherwise).
     """
     catalog: list[dict[str, Any]] = []
     for name in registered_tools():
-        cls = TOOL_REGISTRY[name]
+        cls = get_tool(name)
+        if cls is None:  # withdrawn between listing and reading: not offered
+            continue
         # One broken tool must cost only its own row, not the whole picker (and not the dialog,
         # which bakes this payload at open time). Phase 4 loads user-authored classes off disk.
         try:
@@ -269,6 +283,9 @@ def tools_catalog(ctx: ToolContext) -> list[dict[str, Any]]:
                     "required_params": sorted(tool_required_params(cls)),
                     "params_schema": _params_schema(cls),
                     "unavailable_reason": cls.availability(ctx),
+                    "prefill": (
+                        cls.prefill() if issubclass(cls, ContributedTool) else {}
+                    ),
                 }
             )
         except Exception:

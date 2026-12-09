@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+{css}
+</style>
+</head>
+<body class="{theme_class}">
+<div class="pc-page" data-hue="{hue}">
+  <section class="sn-acct-section" id="pc-test" aria-labelledby="pc-test-title">
+    <div class="sn-acct-test-title" id="pc-test-title" data-vi="Thử một câu">Try a sentence</div>
+    <div class="sn-modal-fields" data-vi="Kiểm tra một câu hoặc cụm từ giống như các clipper làm, rồi xem từng chỗ sửa.">Check a sentence or phrase the way the clippers do, and see each fix.</div>
+    <textarea id="pc-input" class="sn-acct-input" rows="3" placeholder="Type or paste a sentence…" data-vi-placeholder="Gõ hoặc dán một câu…" aria-labelledby="pc-test-title"></textarea>
+    <div class="sn-acct-test-row">
+      <button id="pc-run" class="sn-btn sn-btn-primary" type="button" data-vi="Chạy thử">Run test</button>
+      <span class="pc-uses"><span data-vi="Model:">Model:</span> <b id="pc-model"></b></span>
+      <span id="pc-msg" class="sn-msg" role="status"></span>
+    </div>
+    <div id="pc-out" class="pc-out" aria-live="polite"></div>
+  </section>
+
+  <section class="sn-acct-section" id="pc-rules" aria-labelledby="pc-rules-title">
+    <div class="sn-acct-test-title" id="pc-rules-title" data-vi="Quy tắc theo note type">Rules on note types</div>
+    <div class="sn-modal-fields" data-vi="Mỗi quy tắc kiểm tra một field của note type và ghi câu đã sửa vào một field khác. Chạy trong Browser: chọn các note, rồi Notes → Omnia · Sửa câu…">Each rule checks one field of a note type and writes the fixed sentence into another. Run them in the Browser: select the notes, then Notes → Omnia · Fix phrases…</div>
+    <ul id="pc-rule-list" class="pc-rule-list"></ul>
+    <div id="pc-rule-empty" class="pc-empty" data-vi="Chưa có quy tắc nào.">No rules yet.</div>
+    <div id="pc-editor" class="pc-editor" hidden>
+      <div class="pc-grid">
+        <label class="pc-label" for="pc-note-type" data-vi="Note type">Note type</label>
+        <select id="pc-note-type"></select>
+        <label class="pc-label" for="pc-source" data-vi="Đọc từ field">Read from field</label>
+        <select id="pc-source"></select>
+        <label class="pc-label" for="pc-dest" data-vi="Ghi vào field">Write into field</label>
+        <select id="pc-dest"></select>
+        <span class="pc-label" id="pc-write-label" data-vi="Ghi gì">What to write</span>
+        <div class="pc-choices" id="pc-write" role="radiogroup" aria-labelledby="pc-write-label"></div>
+        <span class="pc-label" id="pc-when-label" data-vi="Khi field đích đã có nội dung">When the destination already has content</span>
+        <div class="pc-choices" id="pc-when" role="radiogroup" aria-labelledby="pc-when-label"></div>
+      </div>
+      <div class="sn-acct-test-row">
+        <button id="pc-save" class="sn-btn sn-btn-primary" type="button" data-vi="Lưu">Save</button>
+        <button id="pc-cancel" class="sn-btn" type="button" data-vi="Hủy">Cancel</button>
+        <span id="pc-rule-msg" class="sn-msg" role="status"></span>
+      </div>
+    </div>
+    <div class="sn-acct-test-row" id="pc-add-row">
+      <button id="pc-add" class="sn-btn" type="button" data-vi="+ Thêm quy tắc">+ Add a rule</button>
+    </div>
+  </section>
+</div>
+<script>window.__PC = {payload};</script>
+<script>
+{js}
+</script>
+</body>
+</html>

@@ -15,14 +15,22 @@ Answers are remembered, because the panel is transient by design: click away and
 without a cache coming back costs another request, another wait, and can come back DIFFERENT,
 which reads as the tool being unreliable rather than as sampling.
 
-**This plugin serves the clippers and has no reviewer surface of its own.** Everything it does is
-reached from a selection in a browser or on the desktop, through the same loopback service
-``word_lookup`` already runs — one socket, one place a clipper has to be told about.
+**It has no reviewer surface of its own.** It is reached four ways, all through the one checker
+it builds per call (:meth:`PhraseCheckPlugin._checker`: the settings, the model and the cache),
+so a sentence gets the same answer wherever it was asked:
+
+* from a selection in a browser or on the desktop, through the same loopback service
+  ``word_lookup`` already runs — one socket, one place a clipper has to be told about;
+* from the test panel in its own pane;
+* on note types: rules (note type · source field → dest field) that the Browser's
+  "Fix phrases…" runs on the selected notes;
+* as Smart Notes' "Phrase fix" tool, while "Use as a Smart Notes tool" is on.
 
 Its parts: :mod:`.checking` (the checker and its cache), :mod:`.wording` (pure: the prompt, the
 correction read back, the payload a clipper renders), :mod:`.saving` (the saved card, pure, and
-putting it into the collection), :mod:`.config` (the settings model). This module is the plugin
-and the two services it publishes.
+putting it into the collection), :mod:`.fixing` (pure: the rules, what a rule writes, the Smart
+Notes tool), :mod:`.batch` (the Browser's "Fix phrases…"), :mod:`.config` (the settings model).
+This module is the plugin and the services it publishes.
 """
 
 from __future__ import annotations
@@ -38,6 +46,11 @@ from omnia.core.intelligence.providers.presets import AIChoice, AINeed
 from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
+from omnia.plugins.intelligence.phrase_check.batch import (
+    FixPhrasesAction,
+    FixPhrasesMenu,
+    FixRun,
+)
 from omnia.plugins.intelligence.phrase_check.checking.cache import (
     STORE_FILENAME,
     CorrectionCache,
@@ -48,12 +61,18 @@ from omnia.plugins.intelligence.phrase_check.checking.checker import (
     PhraseCheckError,
 )
 from omnia.plugins.intelligence.phrase_check.config import PhraseCheckSettings
+from omnia.plugins.intelligence.phrase_check.fixing import (
+    TOOL_SERVICE,
+    PhraseFixTool,
+    RuleBook,
+)
 from omnia.plugins.intelligence.phrase_check.saving import library
 from omnia.plugins.intelligence.phrase_check.wording.correction import (
     DEFAULT_FIXES_SHOWN,
     MAX_FIXES_SHOWN,
     MODES,
     WRITTEN,
+    Correction,
 )
 from omnia.plugins.intelligence.phrase_check.wording.payload import as_payload
 from omnia.plugins.intelligence.phrase_check.wording.prompt import language_name
@@ -97,11 +116,15 @@ class PhraseCheckPlugin(FeaturePlugin):
     tooltip = Text(
         "**What it is**\n"
         "- A grammar and naturalness check for a phrase you select in a browser or "
-        "on the desktop, through the Omnia clippers.\n"
+        "on the desktop, through the Omnia clippers, and for the sentences in your "
+        "notes.\n"
         "\n"
         "**What it does**\n"
         "- Select a phrase and press the green wand: each change is its own card, "
         "with its reason behind **Why?**; **Copy** takes the corrected phrase.\n"
+        "- Rules on note types: in the Browser, **Fix phrases…** writes each "
+        "selected note's fixed sentence into another field. It can also be a Smart "
+        "Notes tool.\n"
         "- Spoken or written: you choose, because a sentence can be fine in one and "
         "wrong in the other.\n"
         "- Flags sentences that are grammatical but that no fluent speaker would "
@@ -117,11 +140,14 @@ class PhraseCheckPlugin(FeaturePlugin):
         "creating that deck and its note type the first time.",
         "**Đây là gì**\n"
         "- Kiểm tra ngữ pháp và độ tự nhiên của một cụm từ bạn chọn trên trình duyệt "
-        "hoặc trên máy tính, qua các clipper của Omnia.\n"
+        "hoặc trên máy tính, qua các clipper của Omnia, và của các câu trong note.\n"
         "\n"
         "**Tác dụng**\n"
         "- Chọn một cụm từ rồi bấm cây đũa phép màu xanh: mỗi chỗ sửa là một thẻ riêng, "
         "lý do nằm sau nút **Why?**; **Copy** sao chép cụm từ đã sửa.\n"
+        "- Quy tắc theo note type: trong Browser, **Fix phrases…** ghi câu đã sửa của "
+        "mỗi note đang chọn vào một field khác. Nó cũng có thể là một công cụ của Smart "
+        "Notes.\n"
         "- Văn nói hay văn viết: bạn chọn, vì một câu có thể ổn ở kiểu này mà sai ở kiểu "
         "kia.\n"
         "- Đánh dấu những câu đúng ngữ pháp nhưng người bản ngữ không ai nói vậy. Kết quả "
@@ -160,6 +186,7 @@ class PhraseCheckPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
+        self._menu = FixPhrasesMenu(self._fix_phrases)
 
     @classmethod
     def legacy_ai_choices(
@@ -206,12 +233,41 @@ class PhraseCheckPlugin(FeaturePlugin):
         # switched off independently.
         core_services.provide(CHECK_SERVICE, self._check)
         core_services.provide(SAVE_SERVICE, self._save)
+        self._menu.install()
+        # Offered to Smart Notes only while its switch is on; a save of the switch re-applies
+        # the plugin, which comes back through here.
+        if getattr(self._settings(), "smart_notes_tool", False) is True:
+            core_services.provide(
+                TOOL_SERVICE, PhraseFixTool(self.correct, self._rules)
+            )
         logger.info("phrase_check: ready")
 
     def on_disable(self, _ctx: PluginContext) -> None:
         core_services.revoke(CHECK_SERVICE)
         core_services.revoke(SAVE_SERVICE)
+        core_services.revoke(TOOL_SERVICE)
+        self._menu.uninstall()
         self._ctx = None
+
+    def correct(self, text: str, mode: str = "", refresh: bool = False) -> Correction:
+        """Check ``text`` with the settings as they are now: the clippers' checker.
+
+        The same checker, settings and cache :meth:`_check` answers the clippers with (the test
+        panel calls that service itself), for the Browser's "Fix phrases…" and the Smart Notes
+        tool: one sentence gets one answer wherever it was asked.
+
+        Args:
+            text: The sentence or phrase.
+            mode: ``spoken`` or ``written``; anything else is the configured "Check as".
+            refresh: Ask the model again even when the answer is remembered.
+
+        Raises:
+            PhraseCheckError: With a sentence a person can act on.
+        """
+        settings = self._settings()
+        return self._checker(settings).check(
+            text, mode=self._mode(mode, settings), refresh=bool(refresh)
+        )
 
     # --- what a clipper reaches ------------------------------------------------------------
     def _check(
@@ -321,6 +377,15 @@ class PhraseCheckPlugin(FeaturePlugin):
             "renamed": saved.renamed,
             "summary": saved.summary(),
         }
+
+    # --- what the Browser reaches -------------------------------------------------------
+    def _fix_phrases(self, browser: Any) -> None:
+        """Run the rules on the Browser's selected notes ("Fix phrases…")."""
+        FixPhrasesAction(FixRun(self._rules(), self.correct)).start(browser)
+
+    def _rules(self) -> RuleBook:
+        """The rules as stored now, read per call like every other setting."""
+        return RuleBook(getattr(self._settings(), "rules", None))
 
     def _checker(self, settings: PhraseCheckSettings) -> PhraseChecker:
         ctx = self._ctx

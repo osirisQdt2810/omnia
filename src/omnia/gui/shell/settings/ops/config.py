@@ -236,7 +236,10 @@ class ConfigOps:
         problem = self.write(plugin, values)
         if problem:
             return problem
-        if self._window._frames.has(plugin.id):
+        # A page under its form (Phrase Check) has its form redrawn too; a page instead of a
+        # form draws itself anew (06-embed's frameRestored).
+        pages = self._window._pane_pages
+        if self._window._frames.has(plugin.id) and plugin.id not in pages.under_forms():
             return {"id": plugin.id}
         return {"id": plugin.id, "payload": self.panel_payload(plugin)}
 

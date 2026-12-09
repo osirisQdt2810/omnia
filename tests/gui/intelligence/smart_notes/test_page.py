@@ -33,6 +33,7 @@ def _page() -> SmartNotesPage:
         eval_js=page.pushed.append, catalog=lambda: {"providers": ["gemini"]}
     )
     page._document = lambda note_type: f"<p>{note_type} as saved</p>"
+    page._tools_payload = lambda: [{"name": "cloze"}]
     return page
 
 
@@ -53,7 +54,9 @@ class TestInItsPane:
 
         assert cancelled == ["Verbs", ""]
 
-    def test_shown_again_it_re_offers_the_providers_as_they_now_stand(self):
+    def test_shown_again_it_re_offers_the_providers_and_tools_as_they_now_stand(self):
+        # The tools too: another feature's tool comes and goes with its switch (Phrase Check's
+        # "Phrase fix"), set in its own pane while this one was hidden.
         page = _page()
 
         page.shown()
@@ -61,7 +64,8 @@ class TestInItsPane:
         assert page.pushed == [
             "window.__snCatalogRefreshed("
             + json.dumps({"providers": ["gemini"]})
-            + ");"
+            + ");",
+            "window.__snToolsRefreshed(" + json.dumps([{"name": "cloze"}]) + ");",
         ]
 
 

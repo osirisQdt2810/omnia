@@ -19,6 +19,7 @@ from omnia.core.plugin import FeaturePlugin  # noqa: E402
 from omnia.gui.shell.kit.embedded import EmbeddedFrames  # noqa: E402
 from omnia.gui.shell.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.shell.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
+from omnia.gui.shell.settings.ops import PanePages  # noqa: E402
 from omnia.gui.shell.settings.ops.panes import LastPane  # noqa: E402
 from tests.conftest import FakeHost  # noqa: E402
 
@@ -217,6 +218,7 @@ class TestEachFeaturesModel:
         )
         window._has_guide = lambda plugin: SettingsDialog._has_guide(window, plugin)
         window._feature_pages = dict
+        window._pane_pages = PanePages(window)
 
         model = SettingsDialog._feature(window, _Plugin())
 
@@ -235,6 +237,7 @@ class TestEachFeaturesModel:
             _status_line=lambda plugin_id: "",
             _has_guide=lambda plugin: False,
             _feature_pages=dict,
+            _pane_pages=PanePages(None),
         )
 
         model = SettingsDialog._feature(window, _Window())
@@ -363,7 +366,6 @@ class TestUndoingTheLastSave:
         assert [field["key"] for field in answer["payload"]["fields"]] == ["delay"]
 
     def test_a_save_made_by_a_page_in_its_pane_is_undone_the_same_way(self, saving):
-        from omnia.gui.shell.settings.ops import PanePages
 
         saving._framed.add("auto_flip")
         repo = saving._manager.config
