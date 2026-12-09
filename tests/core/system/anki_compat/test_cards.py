@@ -301,3 +301,45 @@ class TestAnswerButtonCount:
 
         monkeypatch.setattr(anki_compat, "main_window", lambda: None)
         assert anki_compat.answer_button_count(object()) == 4
+
+
+class TestCardHasTypingBox:
+    """ADR-092: read from the rendered question, so a box added in memory counts."""
+
+    def test_reads_the_rendered_question(self):
+        from omnia.core.system.anki_compat import card_has_typing_box
+
+        rendered = types.SimpleNamespace(question_text="<div>q</div>[[type:Word]]")
+        card = types.SimpleNamespace(
+            render_output=lambda: rendered, template=lambda: {"qfmt": "{{Front}}"}
+        )
+        assert card_has_typing_box(card)
+        plain = types.SimpleNamespace(question_text="<div>q</div>")
+        card = types.SimpleNamespace(
+            render_output=lambda: plain, template=lambda: {"qfmt": "{{type:Word}}"}
+        )
+        assert not card_has_typing_box(card)
+
+    def test_falls_back_to_the_source_when_it_cannot_render(self):
+        from omnia.core.system.anki_compat import card_has_typing_box
+
+        def broken():
+            raise RuntimeError("no collection")
+
+        card = types.SimpleNamespace(
+            render_output=broken, template=lambda: {"qfmt": "{{type:Word}}", "afmt": ""}
+        )
+        assert card_has_typing_box(card)
+
+
+class TestReviewerShows:
+    def test_only_the_reviewers_own_card_object(self, monkeypatch):
+        from omnia.core.system import anki_compat
+
+        card = types.SimpleNamespace(id=1)
+        window = types.SimpleNamespace(reviewer=types.SimpleNamespace(card=card))
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+
+        assert anki_compat.reviewer_shows(card)
+        assert not anki_compat.reviewer_shows(types.SimpleNamespace(id=1))
+        assert not anki_compat.reviewer_shows(None)

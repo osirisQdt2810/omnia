@@ -55,8 +55,8 @@ template của nó gọi tên.
 **Là gì**
 
 Trang mà Anki vẽ cho một thẻ, cả mặt trước và mặt sau: HTML với tên field trong cặp ngoặc nhọn kép.
-Mỗi template của một note type tạo một thẻ cho mỗi note. Trên trang Memory Stages mỗi template được
-giao một [vai trò](../memory-stages/terms.vi.md#vai-trò).
+Mỗi template của một note type tạo một thẻ cho mỗi note. Trên trang Memory Stages mỗi template có
+dòng riêng: [field câu trả lời](../memory-stages/terms.vi.md#field-câu-trả-lời) và thẻ mà nó mở sau.
 
 ![Cửa sổ Cards của Anki: template mặt trước {{Front}}, và bản xem trước, reluctant](images/12-card-template.png)
 
@@ -240,8 +240,8 @@ xấp xỉ con số này. Các ngưỡng khả năng nhớ của Memory Stages �
 
 **Ví dụ**
 
-Với 90%, thẻ ôn đúng ngày đến hạn có R ≈ 90%, nên Memory Stages hỏi nó không gợi ý: mục **Tự nhớ ra
-từ khả năng nhớ** của nó cũng là 90%.
+Với 90%, thẻ ôn đúng ngày đến hạn có R ≈ 90%, cao hơn **Gõ từ khả năng nhớ** (85%) của Memory
+Stages: khi đã nhớ được một tuần, thẻ được hỏi không gợi ý.
 
 ### Trạng thái thẻ
 
@@ -250,7 +250,7 @@ từ khả năng nhớ** của nó cũng là 90%.
 Vị trí của thẻ trong lịch của Anki. **New**: chưa học lần nào. **Learning**: đang ở các bước ngắn
 đầu tiên. **Review**: đã tốt nghiệp, xếp lịch theo ngày. **Relearning**: bị quên khi review (một
 [lapse](#lapse)), quay lại các bước ngắn. Memory Stages coi thẻ new, learning, relearning và thẻ
-quên hôm nay là chưa thuộc: chúng ở [giai đoạn](../memory-stages/terms.vi.md#giai-đoạn) meaning và được hỏi dạng choice, bất kể
+quên hôm nay là chưa thuộc: chúng được hỏi dạng [choice](../memory-stages/terms.vi.md#choice), bất kể
 các con số.
 
 ![Browser: mục Card State ở thanh bên liệt kê New, Learning, Review, Suspended và Buried](images/16-suspended.png)
@@ -267,8 +267,8 @@ các con số.
 Bấm **Again** ở một thẻ đang review: bạn đã quên nó. FSRS hạ
 [stability](#fsrs-stability-và-retrievability) của thẻ, và thẻ quay về relearning
 ([trạng thái thẻ](#trạng-thái-thẻ)). Memory Stages coi thẻ quên hôm nay là lung lay, bất kể các con
-số, cho tới khi bạn nhớ ra nó trong một lượt review hoặc hết ngày: thẻ ở [giai đoạn](../memory-stages/terms.vi.md#giai-đoạn)
-meaning, được hỏi dạng choice, và các [thẻ quan hệ](../memory-stages/terms.vi.md#thẻ-quan-hệ) của từ đó bị
+số, cho tới khi bạn nhớ ra nó trong một lượt review hoặc hết ngày: thẻ được hỏi dạng
+[choice](../memory-stages/terms.vi.md#choice), và các thẻ đang chờ nó bị
 [tạm giữ lại](../memory-stages/terms.vi.md#tạm-giữ-lại) trong ngày.
 
 **Ví dụ**
@@ -301,8 +301,8 @@ khi bạn bỏ tạm hoãn (**Browse** → thẻ → **Toggle Suspend**). Browse
 
 **Ví dụ**
 
-Memory Stages giữ các thẻ quan hệ của một từ ở trạng thái tạm hoãn cho tới khi từ đó đã vững
-([khóa và mở khóa](../memory-stages/terms.vi.md#khóa-và-mở-khóa)).
+Memory Stages giữ một thẻ ở trạng thái tạm hoãn cho tới khi thẻ cùng note mà nó chờ đã vững
+([chuỗi mở khóa](../memory-stages/terms.vi.md#chuỗi-mở-khóa)).
 
 ### Ẩn tới ngày mai
 
@@ -313,7 +313,7 @@ Tìm *is:buried* trong Browser để xem các thẻ này.
 
 **Ví dụ**
 
-Vào ngày từ lung lay, Memory Stages ẩn các thẻ quan hệ đến hạn hôm nay của nó
+Vào ngày lung lay, Memory Stages ẩn các thẻ đã mở đến hạn hôm nay
 ([tạm giữ lại](../memory-stages/terms.vi.md#tạm-giữ-lại)): ngày mai chúng quay lại, ngày đến hạn giữ nguyên.
 
 ## Omnia · Cài đặt

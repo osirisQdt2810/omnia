@@ -7,9 +7,7 @@ import logging
 import pytest
 
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.relations.gate import (
-    RelationGate,
-)
+from omnia.plugins.reviewing.word_mastery.relations.gate import UnlockGate
 from omnia.plugins.reviewing.word_mastery.relations.sweep import (
     SweepPlanner,
     UnlockBudget,
@@ -22,30 +20,36 @@ from omnia.plugins.reviewing.word_mastery.relations.sweeper import (
     CollectionSweeper,
     SweepRunner,
 )
-from omnia.plugins.reviewing.word_mastery.stages.memory import (
-    CardState,
-    MasteryPolicy,
-    MasteryStage,
+from omnia.plugins.reviewing.word_mastery.stages.memory import CardState
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    NoteTypeSetup,
+    TemplateSpec,
 )
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 from tests.plugins.reviewing.word_mastery.mastery_fakes import (
     NOW,
     TODAY,
     FakeCollection,
 )
 
-_ROLES = {"Vocab": NoteTypeRoles.of(relation=["Synonym"], truth=["Typed"])}
+
+def _setups(*gated: str, name: str = "Vocab") -> dict[str, NoteTypeSetup]:
+    """``name`` with a Typed card that each of ``gated`` opens after."""
+    templates = {"Typed": TemplateSpec("Typed")}
+    templates.update({t: TemplateSpec(t, unlocks_after="Typed") for t in gated})
+    return {name: NoteTypeSetup(name, templates=templates)}
+
+
+_SETUPS = _setups("Synonym")
 
 
 def _sweeper(budget: UnlockBudget | None = None) -> CollectionSweeper:
-    return CollectionSweeper(
-        _ROLES, SweepPlanner(MasteryPolicy(), RelationGate()), budget=budget
-    )
+    budgets = {"Vocab": budget} if budget is not None else None
+    return CollectionSweeper(_SETUPS, SweepPlanner(UnlockGate()), budgets=budgets)
 
 
 def _front_sweeper(*, catch_up: bool = False) -> CollectionSweeper:
-    planner = SweepPlanner(MasteryPolicy(), RelationGate(), release_to_front=True)
-    return CollectionSweeper(_ROLES, planner, catch_up=catch_up)
+    planner = SweepPlanner(UnlockGate(), release_to_front=True)
+    return CollectionSweeper(_SETUPS, planner, catch_up=catch_up)
 
 
 def _word(col: FakeCollection, nid: int, *, stability: float) -> None:
@@ -68,7 +72,7 @@ def _frozen_clock(monkeypatch):
 
 
 class TestCardReader:
-    def test_reads_fsrs_memory_and_the_stage_record(self):
+    def test_reads_fsrs_memory(self):
         col = FakeCollection()
         card = col.add(
             1,
@@ -78,7 +82,6 @@ class TestCardReader:
             ivl=9,
             stability=30.0,
             days_since_review=30,
-            custom={STAGE_KEY: 2},
         )
 
         memory = CardReader.for_collection(col, frozenset({1})).memory(card)
@@ -87,7 +90,6 @@ class TestCardReader:
         assert memory.recall.stability_days == 30.0
         assert memory.recall.retrievability == pytest.approx(0.9)
         assert memory.lapsed_this_session is True
-        assert memory.last_stage is MasteryStage.TRANSFER
 
     def test_without_fsrs_the_interval_stands_in(self):
         col = FakeCollection(fsrs=False)
@@ -123,7 +125,7 @@ class TestFullSweep:
         assert strong_syn.queue == 0 and strong_syn.custom() == {MARK_KEY: "unlocked"}
         assert col.names() == ["undo_entry", "update", "suspend", "merge"]
         assert col.calls[0] == ("undo_entry", UNDO_LABEL)
-        assert sweeper.budget == UnlockBudget(10, TODAY, 1)
+        assert sweeper.budgets["Vocab"] == UnlockBudget(10, TODAY, 1)
 
     def test_a_second_sweep_writes_nothing(self):
         col = FakeCollection()
@@ -166,14 +168,14 @@ class TestFullSweep:
         # `note:"Vocab_EN"` is a glob in Anki's search, and also matches "Vocab EN"; a sweep
         # querying by name would lock the cards of a note type nobody configured.
         col = FakeCollection()
-        roles = {"Vocab_EN": NoteTypeRoles.of(relation=["Synonym"], truth=["Typed"])}
+        setups = _setups("Synonym", name="Vocab_EN")
         col.add(10, 1, "Typed", note_type="Vocab_EN", ctype=2, ivl=3, stability=3.0)
         mine = col.add(11, 1, "Synonym", note_type="Vocab_EN")
         col.add(20, 2, "Typed", note_type="Vocab EN", ctype=2, ivl=3, stability=3.0)
         other = col.add(21, 2, "Synonym", note_type="Vocab EN")
         assert other.id in col.find_cards('note:"Vocab_EN"')  # the trap is real
 
-        CollectionSweeper(roles, SweepPlanner(MasteryPolicy(), RelationGate())).run(col)
+        CollectionSweeper(setups, SweepPlanner(UnlockGate())).run(col)
 
         assert mine.queue == -1
         assert other.queue == 0 and other.custom_data == ""
@@ -216,17 +218,17 @@ class TestFullSweep:
 
 
 class TestPerNoteSweep:
-    def test_joins_the_answers_undo_step_and_records_the_stage(self):
+    def test_joins_the_answers_undo_step_and_writes_no_stage(self):
         col = FakeCollection()
         _word(col, 1, stability=3.0)
         syn = col.add(11, 1, "Synonym")
         step = col.answered()
 
-        _sweeper().run(col, [1], {10: 1}, join_step=step)
+        _sweeper().run(col, [1], join_step=step)
 
         assert "undo_entry" not in col.names()
         assert ("merge", 42) in col.calls
-        assert col.cards[10].custom() == {STAGE_KEY: 1}
+        assert col.cards[10].custom() == {}  # ADR-091: no stage is recorded
         assert syn.queue == -1
 
     def test_an_answer_no_longer_on_top_is_not_joined(self):
@@ -236,21 +238,25 @@ class TestPerNoteSweep:
         step = col.answered(42)
         col.answered(43)  # the user did something else in between
 
-        _sweeper().run(col, [1], {}, join_step=step)
+        _sweeper().run(col, [1], join_step=step)
 
         assert col.calls[0] == ("undo_entry", UNDO_LABEL)
 
-    def test_a_stage_alone_is_written_for_a_note_type_without_relations(self):
+
+class TestBudgetsPerNoteType:
+    def test_the_count_spends_the_note_types_own_budget(self):
         col = FakeCollection()
-        card = col.add(1, 1, "Typed", note_type="Plain", ctype=2, ivl=5, stability=5.0)
-        col.answered()
-        sweeper = CollectionSweeper(
-            {"Plain": NoteTypeRoles()}, SweepPlanner(MasteryPolicy(), RelationGate())
-        )
+        _word(col, 1, stability=40.0)
+        _word(col, 2, stability=50.0)
+        col.add(11, 1, "Synonym")
+        col.add(21, 2, "Synonym")
+        sweeper = _sweeper(UnlockBudget(1))
 
-        sweeper.run(col, [1], {1: 0}, join_step=42)
+        sweeper.run(col)
 
-        assert card.custom() == {STAGE_KEY: 0}
+        assert sweeper.budgets["Vocab"] == UnlockBudget(1, TODAY, 1)
+        assert col.cards[21].custom() == {MARK_KEY: "unlocked"}  # the stronger one
+        assert col.cards[11].custom() == {MARK_KEY: "locked"}
 
 
 class TestReleaseToFront:
@@ -261,12 +267,9 @@ class TestReleaseToFront:
             11, 1, "Synonym", queue=-1, due=4200, custom={MARK_KEY: "locked"}
         )
         fresh = col.add(12, 1, "Antonym", due=4201)
-        roles = {
-            "Vocab": NoteTypeRoles.of(relation=["Synonym", "Antonym"], truth=["Typed"])
-        }
-        planner = SweepPlanner(MasteryPolicy(), RelationGate(), release_to_front=True)
+        planner = SweepPlanner(UnlockGate(), release_to_front=True)
 
-        CollectionSweeper(roles, planner).run(col)
+        CollectionSweeper(_setups("Synonym", "Antonym"), planner).run(col)
 
         assert locked.queue == 0 and (locked.due, fresh.due) == (0, 1)
         assert col.names() == ["undo_entry", "update", "unsuspend", "to_front", "merge"]
@@ -328,7 +331,7 @@ class TestReleaseToFront:
         earlier = col.add(11, 1, "Synonym", due=4200, custom={MARK_KEY: "unlocked"})
         sweeper = _front_sweeper(catch_up=True)
 
-        sweeper.run(col, [1], {}, join_step=col.answered())
+        sweeper.run(col, [1], join_step=col.answered())
 
         assert earlier.due == 4200
         assert sweeper.caught_up is False
@@ -387,7 +390,7 @@ class TestSweepRunner:
 
         runner.request(None)
         runner.request([1])
-        runner.request([2], stages={5: 1}, initiator="reviewer")
+        runner.request([2], initiator="reviewer")
 
         assert len(ops.pending) == 1  # one at a time
         ops.finish(col)
@@ -401,9 +404,10 @@ class TestSweepRunner:
         col.add(10, 1, "Typed", ctype=2)
         runner = self._runner([])
         runner.request(None)
-        runner.request([1], stages={10: 1}, join_step=42)
+        runner.request([1], join_step=42)
         runner.request([1], join_step=42)
         ops.finish(col)
+        col.add(11, 1, "Synonym")  # a fresh card the per-note sweep locks: a write
         col.answered(42)
         col.calls.clear()
 
@@ -417,9 +421,10 @@ class TestSweepRunner:
         col.add(10, 1, "Typed", ctype=2)
         runner = self._runner([])
         runner.request(None)
-        runner.request([1], stages={10: 1}, join_step=42)
+        runner.request([1], join_step=42)
         runner.request([2], join_step=43)
         ops.finish(col)
+        col.add(11, 1, "Synonym")  # a fresh card the per-note sweep locks: a write
         col.answered(43)
         col.calls.clear()
 

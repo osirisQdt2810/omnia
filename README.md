@@ -70,11 +70,12 @@ your collection, and fixes a sentence you wrote.
 
 ### Memory Stages: cards that ask the way your memory needs today
 
-*Reviewing category.* Each card is asked in the format your memory of it needs right now:
-multiple choice while it is shaky, a hint as it gets stronger, free recall once you know it. It
-works on any note type, with no template editing.
+*Reviewing category.* Each card is asked the way your memory of it needs right now: four choices
+while it is shaky, a hint as it gets stronger, typed with no help once you know it, sometimes from
+an example sentence with the word hidden. A card can wait until another card of its note is
+secure. It works on any note type, with no template editing.
 
-![A vocabulary card asked as multiple choice; the wrong pick is red and the right answer green](docs/guidance/memory-stages/images/05-choice.png)
+![A vocabulary card asked as a choice of four words, its typing box hidden](docs/guidance/memory-stages/images/06-choice.png)
 
 **[Full guide →](docs/guidance/memory-stages/README.md)**
 

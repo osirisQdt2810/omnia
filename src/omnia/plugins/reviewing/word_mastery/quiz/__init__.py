@@ -26,6 +26,7 @@ same order, however often it is redrawn, while the next review changes them.
 - ``choices``: :class:`ChoiceList`, a field of written wrong options.
 - ``distractors``: :class:`DistractorPool` and :class:`ScopedPool`, wrong options picked from
   the other notes.
+- ``hints``: :class:`HintMaker`, the cue styles a hint is drawn in, and their penalties.
 
 Pure: no ``aqt``/``anki`` imports anywhere in this package.
 """
@@ -43,6 +44,14 @@ from omnia.plugins.reviewing.word_mastery.quiz.distractors import (
     DistractorPool,
     ScopedPool,
 )
+from omnia.plugins.reviewing.word_mastery.quiz.hints import (
+    DEFAULT_PENALTIES,
+    MIN_HINT_LETTERS,
+    RANDOM,
+    CuePenalties,
+    HintMaker,
+    HintStyle,
+)
 from omnia.plugins.reviewing.word_mastery.quiz.text import (
     DISTRACTOR_COUNT,
     SENTENCE_WORDS,
@@ -54,12 +63,18 @@ from omnia.plugins.reviewing.word_mastery.quiz.text import (
 )
 
 __all__ = [
+    "DEFAULT_PENALTIES",
     "DISTRACTOR_COUNT",
+    "MIN_HINT_LETTERS",
+    "RANDOM",
     "SENTENCE_WORDS",
     "AnswerText",
     "ChoiceList",
     "CueMasker",
+    "CuePenalties",
     "DistractorPool",
+    "HintMaker",
+    "HintStyle",
     "PhraseCue",
     "ScopedPool",
     "is_sentence",

@@ -41,8 +41,8 @@ You study a vocabulary card that asks you to type the word:
 - **Other graders:** a [template](../glossary/README.md#card-template) quiz scored by Memory Stages comes later and wins. On an
   overdue card, Overdue Guard keeps your grade only from its [trust mark](../glossary/README.md#trust-mark) (100%); below it, Good
   or Easy becomes Hard. [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
-- **Only Anki's own typing box counts.** A template's own boxes, and Memory Stages' panel box, are
-  not seen.
+- **Only Anki's own typing box counts.** A template's own boxes are not seen. The box Memory
+  Stages adds is Anki's own.
 - **Voice Answer:** words you say into a typing card are graded here, as if typed.
 - **Auto Flip:** in *Auto* mode it turns the card over while you type. An **Answer shown for** of
   `0` may grade before the score arrives.

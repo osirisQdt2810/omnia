@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import re
 
+from omnia.core.language.notes.field_kind import (
+    KIND_AUDIO,
+    KIND_IMAGE,
+    KIND_TEXT,
+    FieldKind,
+)
 from omnia.core.language.notes.text import strip_markup
-
-# Anki's media/markup syntaxes that must never reach the UI as raw text.
-_SOUND_RE = re.compile(r"\[sound:([^\]]+)\]", re.IGNORECASE)
-
-_IMG_RE = re.compile(r"<img[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"'][^>]*>", re.IGNORECASE)
 
 # A field that is only an identifier (a bare number, a UUID, a long hex blob) is bookkeeping,
 # never the headword — real note types often put such a field FIRST, which would otherwise make
@@ -19,11 +20,7 @@ _IDENTIFIER_RE = re.compile(
     re.IGNORECASE,
 )
 
-
-# Field kinds the UI renders differently.
-KIND_TEXT = "text"
-KIND_AUDIO = "audio"
-KIND_IMAGE = "image"
+__all__ = ["KIND_AUDIO", "KIND_IMAGE", "KIND_TEXT", "FieldText"]
 
 
 class FieldText:
@@ -42,11 +39,7 @@ class FieldText:
     @staticmethod
     def media(value: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
         """Return ``(audio_filenames, image_filenames)`` referenced by a raw field value."""
-        if not value:
-            return (), ()
-        audio = tuple(name.strip() for name in _SOUND_RE.findall(value) if name.strip())
-        images = tuple(name.strip() for name in _IMG_RE.findall(value) if name.strip())
-        return audio, images
+        return FieldKind.media(value)
 
     @staticmethod
     def looks_like_identifier(text: str) -> bool:

@@ -11,7 +11,7 @@ from omnia.core.plugin import PluginContext
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 from omnia.plugins.reviewing.word_mastery.relations.gate import (
-    RelationGate,
+    UnlockGate,
 )
 from omnia.plugins.reviewing.word_mastery.relations.sweep import (
     SweepPlanner,
@@ -21,8 +21,7 @@ from omnia.plugins.reviewing.word_mastery.relations.sweeper import (
     CollectionSweeper,
     SweepRunner,
 )
-from omnia.plugins.reviewing.word_mastery.stages.memory import MasteryPolicy
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
 
@@ -32,7 +31,7 @@ FIRST_SWEEP_DELAY_MS = 2000
 
 
 class SweepSchedule:
-    """The relation-card sweeps of one enable: on profile open, after a sync, after an answer.
+    """The unlock-chain sweeps of one enable: on profile open, after a sync, after an answer.
 
     Args:
         plugin_id: The config section the sweep's state is kept in (``word_mastery``).
@@ -42,9 +41,8 @@ class SweepSchedule:
         self._plugin_id = plugin_id
         self._ctx: Optional[PluginContext] = None
         self._settings = WordMasterySettings()
-        self._roles: Mapping[str, NoteTypeRoles] = {}
-        self._policy = MasteryPolicy()
-        self._gate = RelationGate()
+        self._setups: Mapping[str, NoteTypeSetup] = {}
+        self._gate = UnlockGate()
         self._lapsed: set[int] = set()
         self._runner: Optional[SweepRunner] = None
         # Bumped per enable, so a first-sweep timer armed by an earlier enable (before a
@@ -60,17 +58,13 @@ class SweepSchedule:
         self,
         ctx: PluginContext,
         settings: WordMasterySettings,
-        roles: Mapping[str, NoteTypeRoles],
-        policy: MasteryPolicy,
-        gate: RelationGate,
+        setups: Mapping[str, NoteTypeSetup],
         lapsed: set[int],
     ) -> None:
         """Start taking sweep requests; ``lapsed`` is the plugin's live set of lapsed cards."""
         self._ctx = ctx
         self._settings = settings
-        self._roles = roles
-        self._policy = policy
-        self._gate = gate
+        self._setups = setups
         self._lapsed = lapsed
         self._runner = SweepRunner(self.make_sweeper, ctx.log, self.on_swept)
 
@@ -83,7 +77,11 @@ class SweepSchedule:
         )
 
     def request(self, note_ids: Optional[list[int]], **kwargs: Any) -> None:
-        """Sweep ``note_ids`` (None: every configured note) on the collection thread."""
+        """Sweep ``note_ids`` (None: every configured note) on the collection thread.
+
+        Keyword arguments go to :meth:`~.sweeper.SweepRunner.request` (``initiator``,
+        ``join_step``).
+        """
         if self._runner is not None:
             self._runner.request(note_ids, **kwargs)
 
@@ -112,19 +110,34 @@ class SweepSchedule:
         """The sweeper for one run, over the settings and lapses as they are now."""
         to_front = self._settings.release_to_front
         return CollectionSweeper(
-            self._roles,
-            SweepPlanner(self._policy, self._gate, release_to_front=to_front),
+            self._setups,
+            SweepPlanner(
+                self._gate,
+                hold_below=self._settings.hold_below,
+                release_to_front=to_front,
+            ),
             lapsed=frozenset(self._lapsed),
-            budget=self.budget(),
+            budgets={name: self.budget(name) for name in self._setups},
             catch_up=to_front and not self.caught_up(),
         )
 
-    def budget(self) -> UnlockBudget:
-        """Today's unlock budget, read FRESH: the stored count changes while enabled."""
-        stored = None
-        if self._ctx is not None:
-            stored = self._ctx.config.raw_section(self._plugin_id).get("unlock_counter")
-        return UnlockBudget.from_stored(self._settings.daily_unlock_cap, stored)
+    def budget(self, note_type: str) -> UnlockBudget:
+        """``note_type``'s unlock budget today, read FRESH: the stored count changes while on.
+
+        Stored per note type (``unlock_counter = {note type: {day, count}}``); the flat
+        ``{day, count}`` kept before ADR-091 reads as a fresh day.
+        """
+        setup = self._setups.get(note_type)
+        cap = setup.daily_unlock_cap if setup is not None else 0
+        return UnlockBudget.from_stored(cap, self._counters().get(note_type))
+
+    def _counters(self) -> dict[str, Any]:
+        if self._ctx is None:
+            return {}
+        stored = self._ctx.config.raw_section(self._plugin_id).get("unlock_counter")
+        if not isinstance(stored, dict):
+            return {}
+        return {k: v for k, v in stored.items() if isinstance(v, dict)}
 
     def caught_up(self) -> bool:
         """The one-off "move earlier releases to the front" already ran on this collection.
@@ -151,8 +164,12 @@ class SweepSchedule:
         if self._ctx is None:
             return
         values: dict[str, Any] = {}
-        if sweeper.budget is not None and sweeper.plan.released_notes:
-            values["unlock_counter"] = sweeper.budget.stored()
+        if sweeper.plan.released_notes:
+            counters = self._counters()
+            for name in sweeper.plan.released_by_type:
+                if name in sweeper.budgets:
+                    counters[name] = sweeper.budgets[name].stored()
+            values["unlock_counter"] = counters
         if sweeper.caught_up:
             values["front_catch_up"] = {"done": True}
         if not values:
@@ -160,7 +177,7 @@ class SweepSchedule:
         try:
             self._ctx.config.update_section(self._plugin_id, values)
         # Broad at this boundary: what a failed config write raises depends on the storage
-        # backend. A lost count only lets a few more words unlock today; a lost catch-up flag
+        # backend. A lost count only lets a few more notes unlock today; a lost catch-up flag
         # only moves the same cards to the front once more.
         except Exception:
             logger.exception("word_mastery: could not save the sweep's state")

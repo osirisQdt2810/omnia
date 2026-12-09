@@ -109,20 +109,16 @@ PROTECTED_TERMS: tuple[str, ...] = (
     # Memory Stages vocabulary
     "retrievability",
     "stability",
-    "cued",
-    "produce",
     "choice",
-    "Core",
-    "Truth",
-    "Relation",
+    "cue",
 )
 #: Lower-case terms matched regardless of case and with a plural ``s`` ("Decks", "fields").
 _NOUN_TERMS = frozenset(
     {"note type", "card template", "deck", "field", "retrievability", "stability"}
 )
-#: Memory Stages format names that are also ordinary words: a term only when marked as one
+#: Memory Stages answer forms that are also ordinary words: a term only when marked as one
 #: (``**choice**``, `` `choice` ``, ``"choice"``, “choice”).
-_ROLE_TERMS = frozenset({"cued", "produce", "choice"})
+_ROLE_TERMS = frozenset({"choice", "cue"})
 
 
 #: The one Vietnamese for a recurring UI string, enforced when a pair's whole English is one of

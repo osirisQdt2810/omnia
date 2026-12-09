@@ -190,6 +190,8 @@ class TestTheShippedLibrary:
     def test_the_interview_guides_cued_example_is_what_the_panel_shows(self, name):
         from omnia.plugins.reviewing.word_mastery.quiz import (
             AnswerText,
+            HintMaker,
+            HintStyle,
             PhraseCue,
         )
 
@@ -197,10 +199,13 @@ class TestTheShippedLibrary:
             "I enjoy my current team, but I want to own a product end to end, and this "
             "role gives me that."
         )
-        masked, phrases = PhraseCue().mask(
-            AnswerText(answer, split_long=False), ["own a product", "end to end"]
-        )
-        guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+        hints = HintMaker()  # the guide shows the first-and-last-letter style
+        masked, phrases = PhraseCue.hinted(
+            lambda text: hints.hint(HintStyle.FIRST_LAST, text, "seed")
+        ).mask(AnswerText(answer, split_long=False), ["own a product", "end to end"])
+        guide_text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+        guide = " ".join(guide_text.split())
+        masked = " ".join(masked.split())
         assert masked.split(", and")[0] in guide
         assert phrases == ("own a product", "end to end")
 
@@ -235,31 +240,25 @@ class TestTheShippedLibrary:
         assert "**Interview Speaking**" in flow
 
     def test_the_memory_numbers_it_quotes_are_memory_stages_defaults(self, catalog):
-        # A weak word gets choices, wordweb opens at a stability and a recall, a few a day:
-        # each number is named as the default of the setting that changes it.
+        # Each number the guide quotes is named as the default of the setting that changes it.
         from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+        from omnia.plugins.reviewing.word_mastery.stages.forms import FormPolicy
+        from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+            DEFAULT_DAILY_UNLOCK_CAP,
+        )
 
-        defaults = WordMasterySettings()
+        policy = FormPolicy()
         flow = " ".join(
             _section(catalog.get("ankivocabulary").guide, "## How to use").split()
         )
 
         for quoted in (
-            f"**Cued question from recall** ({defaults.cued_from:g} by default)",
-            f"**Free recall from recall** ({defaults.produce_from:.2f} by default)",
-            f"**Usage stage: stability at least** "
-            f"({defaults.usage_stability_days:g} days by default)",
-            f"**Usage stage: recall at least** ({defaults.usage_retrievability:.2f} by default)",
-            f"**Transfer stage: stability at least** "
-            f"({defaults.transfer_stability_days:g} days by default)",
-            f"**Transfer stage: recall at least** "
-            f"({defaults.transfer_retrievability:g} by default)",
-            f"**Unlock relations: word stability at least** "
-            f"({defaults.unlock_stability_days:g} days by default)",
-            f"**Unlock relations: word recall at least** "
-            f"({defaults.unlock_retrievability:g} by default)",
-            f"**Words unlocked per day** ({defaults.daily_unlock_cap} by default)",
-            f"**Hold relations back below recall** ({defaults.hold_below:.2f} by default)",
+            f"**Middle audio from stability** ({policy.audio_mid_stability_days:g} days "
+            "by default)",
+            f"secure ({policy.secure_stability_days:g} days)",
+            f"**Notes unlocked per day** ({DEFAULT_DAILY_UNLOCK_CAP} by default)",
+            f"From {policy.type_stability_days:g} days' stability",
+            f"**Hold back below** ({WordMasterySettings().hold_below:.2f} by default)",
         ):
             assert quoted in flow, quoted
 
@@ -274,7 +273,7 @@ class TestTheShippedLibrary:
 
         # the numbers it quotes are the plugins' defaults, each named by its setting
         for fact in (
-            f"**Slow answer after** "
+            f"**Slow quiz answer** "
             f"({WordMasterySettings().slow_answer_ms // 1000} s by default)",
             f"**And at least** ({guard.min_days} days by default)",
             f"**Late by at least** ({guard.ratio:g} of its interval by default)",
@@ -425,12 +424,20 @@ class TestTheShippedLibrary:
         for kept in ("word2mean", "mean2word", "wordweb", "FSRS", "Auto Flip", "0.85"):
             assert kept in guide
 
-    def test_the_roles_match_word_masterys_vocabulary(self, catalog):
-        roles = catalog.get("ankivocabulary").manifest.word_mastery
+    def test_the_chain_and_the_asking_card_match_the_redesign(self, catalog):
+        tables = catalog.get("ankivocabulary").manifest.word_mastery.templates
 
-        assert roles.core_templates == ("word2mean", "mean2word")
-        assert roles.truth_templates == ("mean2word",)
-        assert roles.relation_templates == ("wordweb",)
+        assert tables["word2mean"] == {
+            "back_audio": ["Definition", "Example 1", "Example 2"]
+        }
+        assert tables["mean2word"]["answer_field"] == "Word"
+        assert tables["mean2word"]["choices_field"] == "Word (quiz)"
+        assert (tables["mean2word"]["swap_from"], tables["mean2word"]["swap_to"]) == (
+            "Definition",
+            "Example 1",
+        )
+        assert tables["mean2word"]["unlocks_after"] == "word2mean"
+        assert tables["wordweb"] == {"unlocks_after": "mean2word"}
 
 
 class TestTheShippedDocuments:
@@ -586,6 +593,7 @@ class TestTheRolesParseWithWordMasterysOwnModel:
 
     def test_written_roles_read_back_as_the_shipped_card_types(self, catalog):
         from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+        from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
         from omnia.plugins.samples.sample_library.install.ledger import (
             NoteTypeEntryLink,
         )
@@ -598,12 +606,17 @@ class TestTheRolesParseWithWordMasterysOwnModel:
         )
 
         settings = WordMasterySettings(**repo.raw_section("word_mastery"))
-        roles = settings.note_type_map().roles(sample.note_type.name)
+        templates = [t.name for t in sample.note_type.templates]
+        setup = settings.note_type_map().setup(
+            sample.note_type.name, templates, ["mean2word"]
+        )
 
-        assert roles is not None
-        assert set(roles.relation_templates) == {"wordweb"}
-        assert set(roles.truth_templates) == {"mean2word"}
-        assert set(roles.core_templates) == {"word2mean", "mean2word"}
+        assert dict(UnlockChain.of(setup.templates).after) == {
+            "mean2word": "word2mean",
+            "wordweb": "mean2word",
+        }
+        assert [t for t, spec in setup.templates.items() if spec.asks] == ["mean2word"]
+        assert setup.templates["word2mean"].switches_audio
 
 
 class TestInterviewSpeakingSetsUpMemoryStages:
@@ -612,6 +625,7 @@ class TestInterviewSpeakingSetsUpMemoryStages:
 
     def test_roles_and_overlay_read_back_with_word_masterys_model(self, catalog):
         from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+        from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
         from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
             NoteTypeModel,
             SetupChecks,
@@ -629,27 +643,21 @@ class TestInterviewSpeakingSetsUpMemoryStages:
             name, sample.manifest.word_mastery
         )
 
-        note_types = WordMasterySettings(
-            **repo.raw_section("word_mastery")
-        ).note_type_map()
-        roles = note_types.roles(name)
-        spec = note_types.overlay(name)
-
-        assert roles is not None
-        assert set(roles.truth_templates) == {"Ask"}
-        assert set(roles.core_templates) == {"Order", "Shadow", "Run"}
-        assert spec.active and spec.spoken
-        assert spec.pool_fields() == ("Answer", "Section", "Topic")
-        assert "Figure" not in spec.fields()  # never an answer, a cue or a distractor
-        assert (spec.cue_field, spec.cue_phrases_field, spec.choices_field) == (
-            "Cue",
-            "KeyPhrases",
-            "Options",
+        templates = [t.name for t in sample.note_type.templates]
+        setup = (
+            WordMasterySettings(**repo.raw_section("word_mastery"))
+            .note_type_map()
+            .setup(name, templates, [])
         )
-        assert [
-            t for t in ("Ask", "Order", "Shadow", "Run") if spec.applies_to(t, roles)
-        ] == ["Ask"]
-        # Memory Stages' own save check finds nothing wrong with what was installed.
+        ask = setup.templates["Ask"]
+
+        assert ask.asks and ask.spoken
+        assert ask.pool_fields() == ("Answer", "Section", "Topic")
+        assert "Figure" not in ask.fields()  # never an answer, a cue or a distractor
+        assert (ask.cue_phrases_field, ask.choices_field) == ("KeyPhrases", "Options")
+        assert [t for t, spec in setup.templates.items() if spec.asks] == ["Ask"]
+        assert not UnlockChain.of(setup.templates).after
+        # Memory Stages' own check finds nothing wrong with what was installed.
         model = NoteTypeModel(
             name,
             tuple(sample.note_type.fields),
@@ -658,7 +666,7 @@ class TestInterviewSpeakingSetsUpMemoryStages:
                 for t in sample.note_type.templates
             ),
         )
-        assert SetupChecks(model, roles, spec).run() == []
+        assert SetupChecks(model, setup).run() == []
 
 
 #: Interview Speaking's fields as 1.1.0 shipped them: notes map by name, so these never move.

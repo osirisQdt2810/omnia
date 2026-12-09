@@ -4,9 +4,9 @@ Pure (no Qt), so the coverage rules test headless: every setting the page draws 
 sections in every language, and every term a text links to is an entry of a guide page.
 
 The texts are Markdown, drawn by the guides' renderer (``gui/shell/guides/markdown.py``). Two
-kinds of link tie them together: ``[Hold relations back below](setting:hold_below)`` opens a
+kinds of link tie them together: ``[Hold back below](setting:hold_below)`` opens a
 setting's explanation in the page, and a term links to its entry as Memory Stages' own guide
-writes it: one only Memory Stages uses on its own terms page (``[stage](terms.md#stage)``), one
+writes it: one only Memory Stages uses on its own terms page (``[cue](terms.md#cue)``), one
 Anki or other features share in Omnia's shared glossary
 (``[stability](../glossary/README.md#fsrs-stability-and-retrievability)``). The link is read from
 that guide's page (:data:`HELP_PAGE`) and opens in the shared guide viewer, on the term's tab,
@@ -35,8 +35,6 @@ HELP_PAGE = "memory-stages/README.md"
 #: Memory Stages' own terms page, as a link from :data:`HELP_PAGE` names it: what the page's
 #: Terms button opens.
 TERMS_PAGE = "terms.md"
-#: The entry the per-note-type "Formats these cards can show" row links to.
-FORMATS_TERM = f"{TERMS_PAGE}#formats-these-cards-can-show"
 _LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 

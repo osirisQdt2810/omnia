@@ -161,40 +161,38 @@ weight_active_recall_typed = 1.0
 # Words per level: A1, A2, B1, B2, C1, C2 (Milton 2009, X_Lex bands), then 8k / 14k / 17k.
 level_thresholds = [0, 1500, 2500, 3250, 3750, 4500, 8000, 14000, 17000]
 
-# Memory Stages (section id `word_mastery`, kept: it is persisted) — card templates and relation
-# cards of any note type follow how well a card is remembered NOW (FSRS retrievability), not how
-# long its interval is. Idle for relation cards until a note type is set up
-# (Tools → Omnia → Memory Stages → Configure…), which writes, per note type:
+# Memory Stages (section id `word_mastery`, kept: it is persisted) — each card is asked as its
+# own memory calls for (choice / cue / type, from its FSRS stability and retrievability), and a
+# card template can wait for another card of its note. Idle until a note type is set up
+# (Tools → Omnia → Memory Stages), which writes, per note type (everything optional):
 #
-#   [word_mastery.note_types."Vocabulary"]
+#   [word_mastery.note_types."AnkiVocabulary"]
 #   enabled = true
-#   core_templates = ["Word->Mean", "Mean->Word"]      # empty = every non-relation template
-#   relation_templates = ["Synonym", "Antonym"]        # locked until the word is secure
-#   truth_templates = ["Mean->Word"]                   # empty = the typed ({{type:}}) templates
-#   formats = ["cued", "produce"]                      # optional; absent = all three
-#   # The answer overlay (all optional; no answer_field = no overlay):
-#   answer_field = "Word"                              # the field to recall
-#   cue_field = "Meaning (vi)"                         # the hint; absent = first letters (g___ u_)
-#   choices_field = "Distractors"                      # a || b || c, one per line, or JSON options
-#   overlay = true                                     # absent = on when answer_field is set
-#   overlay_templates = { "Synonym" = false }          # per card type; absent = on for core/truth
+#   choice_below = 0.70                 # choice below this recall (and while new / shaky)
+#   type_stability_days = 7.0           # type from this stability…
+#   type_retrievability = 0.85          # …and this recall; a cue in between
+#   unlock_stability_days = 21.0        # "secure": opens the next card, strong back audio…
+#   unlock_retrievability = 0.85        # …and this recall
+#   daily_unlock_cap = 10               # notes opening a card per collection day
+#   audio_mid_stability_days = 4.0      # middle back audio from this stability…
+#   audio_mid_retrievability = 0.80     # …and this recall
+#   cue_penalties = { first_last = 0.03, fill_blanks = 0.05, first_half = 0.08, scramble = 0.10 }
+#   [word_mastery.note_types."AnkiVocabulary".templates.word2mean]
+#   back_audio = ["Definition", "Example 1", "Example 2"]   # weak, middle, strong
+#   [word_mastery.note_types."AnkiVocabulary".templates.mean2word]
+#   answer_field = "Word"               # what to recall; absent = the card asks nothing itself
+#   answer_mode = "type"                # or "say"
+#   choices_field = "Word (quiz)"       # wrong options; absent = other notes' answers
+#   cue_style = "random"                # fill_blanks / first_last / first_half / scramble
+#   swap_from = "Definition"            # at the type form, ask from Example 1…
+#   swap_to = "Example 1"
+#   swap_share = 0.70                   # …this share of the reviews
+#   swap_mask = true                    # with the answer hidden in it
+#   unlocks_after = "word2mean"         # locked until the note's word2mean card is secure
 [word_mastery]
-usage_stability_days = 4.0       # USAGE stage from this stability…
-usage_retrievability = 0.80      # …and this chance of recall now
-transfer_stability_days = 21.0   # TRANSFER stage from this stability…
-transfer_retrievability = 0.85   # …and this chance of recall now
-hysteresis_margin = 0.03         # a stage change must clear its bar by this much
-demote_below = 0.70              # below this recall, drop one stage
-reset_below = 0.50               # below this recall, back to MEANING
-cued_from = 0.75                 # format: "choice" below, "cued" from here…
-produce_from = 0.90              # …"produce" from here
-unlock_stability_days = 21.0     # relation cards unlock at this truth-card stability…
-unlock_retrievability = 0.85     # …and this chance of recall now
-daily_unlock_cap = 10            # words unlocked per collection day (strongest first)
-release_to_front = true          # unlocked relation cards jump to the front of the new-card queue
-hold_below = 0.80                # an unlocked word below this recall: relations buried today
+release_to_front = true          # an unlocked card jumps to the front of the new-card queue
+hold_below = 0.80                # an unlocked card whose prerequisite reads below this: buried today
 slow_answer_ms = 60000           # a template's all-correct quiz score slower than this grades Hard
-expose_to_templates = true       # window.omniaMastery + the omnia:mastery event
 help_language = "en"             # legacy: read once as Omnia's first [ui] language; no longer written
 
 # Voice Answer — say the answer instead of typing it. Provider keys/addresses live in [stt] of

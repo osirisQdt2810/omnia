@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -48,6 +48,9 @@ class CueMasker:
     hint_forms: Deinflector = DEFAULT_DEINFLECTOR
     #: Mask a one-character word whole instead of showing it as its own first letter.
     hide_single: bool = False
+    #: How a found run of words is hidden; None: the letter hint (``gave up`` → ``g___ u_``).
+    #: A cue style (:class:`~.hints.HintMaker`) or the answer mask passes its own.
+    hinter: Optional[Callable[[str], str]] = None
 
     def mask(self, hint: str, answer: AnswerText) -> str:
         """``hint`` with every occurrence of ``answer`` masked."""
@@ -73,7 +76,11 @@ class CueMasker:
                 index += 1
                 continue
             end = words[index + len(targets) - 1].end()
-            masked = letters_hint(hint[start:end], hide_single=self.hide_single)
+            found = hint[start:end]
+            if self.hinter is not None:
+                masked = self.hinter(found)
+            else:
+                masked = letters_hint(found, hide_single=self.hide_single)
             out += [hint[cursor:start], masked]
             cursor = end
             index += len(targets)
@@ -129,6 +136,11 @@ class PhraseCue:
 
     masker: CueMasker = field(default_factory=lambda: CueMasker(hide_single=True))
 
+    @classmethod
+    def hinted(cls, hinter: Callable[[str], str]) -> PhraseCue:
+        """A phrase cue that hides each phrase with ``hinter`` (a cue style)."""
+        return cls(CueMasker(hide_single=True, hinter=hinter))
+
     def mask(
         self, answer: AnswerText, phrases: Iterable[str]
     ) -> tuple[str, tuple[str, ...]]:
@@ -145,10 +157,14 @@ class PhraseCue:
             before = masked
             masked = self.masker.mask(before, AnswerText(phrase)).translate(APOSTROPHES)
             if masked != before:
+                # A cue style's hint may be longer than the words it hides (spaced letters).
                 first = next(
-                    i
-                    for i, (a, b) in enumerate(zip(before, masked, strict=True))
-                    if a != b
+                    (
+                        i
+                        for i, (a, b) in enumerate(zip(before, masked, strict=False))
+                        if a != b
+                    ),
+                    min(len(before), len(masked)),
                 )
                 found.append((first, phrase))
         if not found:

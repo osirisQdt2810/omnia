@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Note type dạng quiz để học một môn kỹ thuật từng bước nhỏ. Mỗi thẻ hỏi một điều theo một trong 13 dạng (đoán kết quả, cloze mã, tìm lỗi, sắp xếp thứ tự, ví dụ giải sẵn và ví dụ khuyết dần, ước lượng...) và tự chấm: chọn một phương án, gõ một giá trị, chạm các dòng theo thứ tự, hoặc đánh dấu danh sách ý chính. Memory Stages biến kết quả thành điểm của thẻ. Mỗi note một thẻ; thẻ là của bạn."
   },
-  "version": "1.2.1",
+  "version": "1.2.2",
   "changes": [
+    {
+      "version": "1.2.2",
+      "en": [
+        "Works the same; reads the card through Omnia's new card info."
+      ],
+      "vi": [
+        "Hoạt động như cũ; đọc thông tin thẻ qua phần thông tin thẻ mới của Omnia."
+      ]
+    },
     {
       "version": "1.2.1",
       "en": [
@@ -283,10 +292,10 @@ window.LQ = (function () {
     var i = key.length === 1 ? key.charCodeAt(0) - 65 : -1;
     return i >= 0 && i < count ? i : -1;
   };
-  /* What Omnia's Memory Stages tells the template about the card, or null (Omnia missing or
-     off, a preview, another app). */
+  /* What Omnia tells the template about the card on screen (window.omniaCard), or null
+     (Omnia missing, a preview, another app). */
   L.mastery = function () {
-    var m = window.omniaMastery;
+    var m = window.omniaCard;
     return m && m.card_id ? m : null;
   };
   /* Whose attempt it is: the card on screen, else the note. */
@@ -823,10 +832,10 @@ window.LQ = (function () {
     var i = key.length === 1 ? key.charCodeAt(0) - 65 : -1;
     return i >= 0 && i < count ? i : -1;
   };
-  /* What Omnia's Memory Stages tells the template about the card, or null (Omnia missing or
-     off, a preview, another app). */
+  /* What Omnia tells the template about the card on screen (window.omniaCard), or null
+     (Omnia missing, a preview, another app). */
   L.mastery = function () {
-    var m = window.omniaMastery;
+    var m = window.omniaCard;
     return m && m.card_id ? m : null;
   };
   /* Whose attempt it is: the card on screen, else the note. */
@@ -1167,10 +1176,10 @@ window.LQ = (function () {
     var i = key.length === 1 ? key.charCodeAt(0) - 65 : -1;
     return i >= 0 && i < count ? i : -1;
   };
-  /* What Omnia's Memory Stages tells the template about the card, or null (Omnia missing or
-     off, a preview, another app). */
+  /* What Omnia tells the template about the card on screen (window.omniaCard), or null
+     (Omnia missing, a preview, another app). */
   L.mastery = function () {
-    var m = window.omniaMastery;
+    var m = window.omniaCard;
     return m && m.card_id ? m : null;
   };
   /* Whose attempt it is: the card on screen, else the note. */
@@ -1438,10 +1447,10 @@ window.LQ = (function () {
     var i = key.length === 1 ? key.charCodeAt(0) - 65 : -1;
     return i >= 0 && i < count ? i : -1;
   };
-  /* What Omnia's Memory Stages tells the template about the card, or null (Omnia missing or
-     off, a preview, another app). */
+  /* What Omnia tells the template about the card on screen (window.omniaCard), or null
+     (Omnia missing, a preview, another app). */
   L.mastery = function () {
-    var m = window.omniaMastery;
+    var m = window.omniaCard;
     return m && m.card_id ? m : null;
   };
   /* Whose attempt it is: the card on screen, else the note. */

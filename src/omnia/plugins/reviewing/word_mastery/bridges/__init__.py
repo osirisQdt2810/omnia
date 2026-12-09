@@ -4,5 +4,6 @@ Modules:
 
 - ``auto_flip``: Memory Stages' questions to Auto Flip, asked by name through the core service
   seam (ADR-019).
-- ``template``: What a card template is told about the card on screen, and what it was told.
+- ``template``: Where a template's messages come from, and the identity it is told until the
+  samples read ``window.omniaCard``.
 """

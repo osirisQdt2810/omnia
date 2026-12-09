@@ -368,8 +368,8 @@ setting (`UiLanguage(repo).choose(code)`), never settings of their own.
 word (the register of `gui/reviewing/word_mastery/help/vi.py`). **Protected terms stay English verbatim**,
 optionally glossed once in parentheses after the term — `Hard (khó)`: plugin names, provider and
 model names, Omnia, Anki and its buttons and menus (Again, Hard, Good, Easy, Browse, Tools), note
-type, card template, deck, field, FSRS, stability, retrievability, the Memory Stages formats and
-roles (cued, produce, choice, Core, Truth, Relation), and the brand/acronym list in
+type, card template, deck, field, FSRS, stability, retrievability, the Memory Stages answer
+forms (choice, cue), and the brand/acronym list in
 `tests/i18n/i18n_collect.PROTECTED_TERMS`. Keyboard shortcuts and `{placeholders}` are copied
 exactly. A `→` path translates step by step: `Tools → Omnia → AI → Cài đặt`.
 

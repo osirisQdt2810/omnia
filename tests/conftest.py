@@ -275,6 +275,9 @@ def _install_anki_stubs() -> None:
     anki_mod = types.ModuleType("anki")
     anki_hooks_mod = types.ModuleType("anki.hooks")
     anki_hooks_mod.note_will_be_added = FakeHook()
+    # Every render: Memory Stages swaps the reviewer's card for its template copy's render.
+    anki_hooks_mod.card_did_render = FakeHook()
+    anki_hooks_mod.field_filter = FakeHook()
     anki_mod.hooks = anki_hooks_mod
     # anki.errors: the backend exception a shim has to catch (a deleted note is NOT found).
     anki_errors_mod = types.ModuleType("anki.errors")

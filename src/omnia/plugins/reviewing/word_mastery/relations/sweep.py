@@ -1,28 +1,34 @@
-"""Pure planning of a relation-card sweep: which cards to lock, release and hold back today.
+"""Pure planning of a sweep of the unlock chains: which cards to lock, release and hold back today.
 
 Pure: no ``aqt``/``anki`` imports. The glue (:mod:`~omnia.plugins.reviewing.word_mastery.relations.sweeper`) reads the
 collection into :class:`SweepNote`/:class:`SweepCard` snapshots, asks :class:`SweepPlanner` for
 a :class:`SweepPlan`, and applies it as one undo step.
 
-A relation card is in one of three states, recorded by a :class:`Mark` in its custom data:
+A gated card (one whose template ``unlocks_after`` another, :class:`~.chain.UnlockChain`) is in
+one of three states, recorded by a :class:`Mark` in its custom data:
 
 * **never seen** — new, not suspended, no mark: a card just created, typically by adding a
-  relation template to a note type that already has thousands of notes. The first sweep that
-  meets it ADOPTS it: lock it, or (when the word is ready and the day's unlock cap allows) leave
-  it active and mark it unlocked.
+  template to a note type that already has thousands of notes. The first sweep that meets it
+  ADOPTS it: lock it, or (when its prerequisite card is secure and the day's unlock cap allows)
+  leave it active and mark it unlocked.
 * **locked** — suspended by Omnia, marked ``locked``. The mark is how a sweep tells ITS
   suspension from the user's: a card the user suspended carries no mark, and nothing here ever
   unsuspends a card without one. Suspension (not a far-future due date) because it is visibly
   reversible in the Browser and changes no scheduling data.
 * **released** — marked ``unlocked``: unsuspended if Omnia had suspended it, never locked again.
   Remembering the release is what lets a released-but-not-yet-studied card stay released when
-  the word dips below the unlock bar for a day, and what lets the daily cap count a note once.
+  its prerequisite dips below the unlock bar for a day.
+
+A card whose note has no card of its prerequisite template (a template conditional on a field
+the note leaves empty) is not gated at all: it is open, and a mark left on it is cleared.
+
+The daily cap counts NOTES, per note type: a note releasing two cards on one day spends one.
 
 **Hold = Anki's manual bury**, for today only: Anki unburies at the next day rollover and the
 card's schedule is untouched. Only cards that would actually be shown today are buried, so a
-sweep does not rewrite (and re-sync) every relation card of every shaky word.
+sweep does not rewrite (and re-sync) every gated card of every shaky note.
 
-**Release to the front.** A relation template added to thousands of existing notes gives its
+**Release to the front.** A template added to thousands of existing notes gives its
 new cards positions at the END of the new-card queue, so a released card would wait behind
 every other new card in the deck and never be met while the word is studied. A release
 therefore also moves the card to the front (:attr:`SweepPlan.front`) — new cards only: a
@@ -34,24 +40,21 @@ suspended.
 from __future__ import annotations
 
 import enum
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
 from omnia.plugins.reviewing.word_mastery.relations.gate import (
-    RelationAction,
-    RelationGate,
+    UnlockAction,
+    UnlockGate,
 )
-from omnia.plugins.reviewing.word_mastery.stages.memory import (
-    CardMemory,
-    MasteryPolicy,
-    WordMastery,
-)
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.forms import FormPolicy
+from omnia.plugins.reviewing.word_mastery.stages.memory import CardMemory
 
 
 class Mark(enum.Enum):
-    """The value Omnia stores in a relation card's custom data."""
+    """The value Omnia stores in a gated card's custom data."""
 
     LOCKED = "locked"
     UNLOCKED = "unlocked"
@@ -97,47 +100,47 @@ class SweepCard:
         """New, unmarked and not put aside by the user — the only card a sweep may lock."""
         return self.memory.is_new and self.mark is None and self.available
 
+    @property
+    def released(self) -> bool:
+        """Released before: studied, or marked unlocked."""
+        return not self.memory.is_new or self.mark is Mark.UNLOCKED
+
 
 @dataclass(frozen=True)
 class SweepNote:
-    """One note of a configured note type, with every card it has."""
+    """One note of a configured note type, with every card it has.
+
+    Attributes:
+        note_id: The note.
+        chain: Its note type's unlock chain.
+        cards: Every card of the note.
+        note_type: Its note type (whose daily cap a release spends).
+        policy: Its note type's thresholds (when a prerequisite is secure).
+    """
 
     note_id: int
-    roles: NoteTypeRoles
+    chain: UnlockChain
     cards: tuple[SweepCard, ...]
+    note_type: str = ""
+    policy: FormPolicy = field(default_factory=FormPolicy)
 
-    def core_cards(self) -> list[SweepCard]:
-        """Cards that measure the word."""
-        return [card for card in self.cards if self.roles.is_core(card.template)]
+    def gated(self) -> list[tuple[SweepCard, Optional[SweepCard]]]:
+        """Each card whose template waits for another, with the note's card of that template.
 
-    def truth_cards(self) -> list[SweepCard]:
-        """Cards where recall is measured for real."""
-        return [card for card in self.cards if self.roles.is_truth(card.template)]
-
-    def relation_cards(self) -> list[SweepCard]:
-        """Cards the gate decides about."""
-        return [card for card in self.cards if self.roles.is_relation(card.template)]
-
-    @property
-    def released(self) -> bool:
-        """A relation card was released before: studied, or marked unlocked."""
-        return any(
-            not card.memory.is_new or card.mark is Mark.UNLOCKED
-            for card in self.relation_cards()
-        )
-
-    def word(self, policy: MasteryPolicy) -> WordMastery:
-        """The note's word strength."""
-        return WordMastery.of(
-            policy,
-            (card.memory for card in self.core_cards()),
-            (card.memory for card in self.truth_cards()),
-        )
+        None for a card whose note has no card of the prerequisite template: it is open.
+        """
+        by_template = {card.template: card for card in self.cards}
+        found = []
+        for card in self.cards:
+            prerequisite = self.chain.prerequisite(card.template)
+            if prerequisite is not None:
+                found.append((card, by_template.get(prerequisite)))
+        return found
 
 
 @dataclass(frozen=True)
 class UnlockBudget:
-    """The daily cap on how many notes may have their relation cards released.
+    """The daily cap on how many notes of one note type may have a card released.
 
     Counted per collection day (``col.sched.today``, the same number on every synced device)
     and stored in the plugin's own config, so the count survives a restart and follows the
@@ -191,6 +194,7 @@ class SweepPlan:
             new.
         bury: Bury for today.
         released_notes: Notes that spent the daily unlock budget.
+        released_by_type: The same, per note type.
     """
 
     lock: list[int] = field(default_factory=list)
@@ -200,6 +204,7 @@ class SweepPlan:
     front: list[int] = field(default_factory=list)
     bury: list[int] = field(default_factory=list)
     released_notes: int = 0
+    released_by_type: dict[str, int] = field(default_factory=dict)
 
     @property
     def is_empty(self) -> bool:
@@ -240,22 +245,23 @@ class SweepPlanner:
 
     def __init__(
         self,
-        policy: MasteryPolicy,
-        gate: RelationGate,
+        gate: UnlockGate,
         *,
+        hold_below: float = 0.80,
         release_to_front: bool = False,
     ) -> None:
         """Create a planner.
 
         Args:
-            policy: How strong a word is.
-            gate: What its relation cards do about it.
+            gate: What a gated card does about its prerequisite.
+            hold_below: A released card is held back for the day while its prerequisite's
+                chance of recall is below this.
             release_to_front: A released card that is still new also moves to the front of the
                 new-card queue. Off by default here, so the planner writes only what it is told
                 to; the plugin passes its setting (on by default).
         """
-        self._policy = policy
         self._gate = gate
+        self._hold_below = hold_below
         self._release_to_front = release_to_front
 
     def plan(
@@ -263,112 +269,132 @@ class SweepPlanner:
         notes: Iterable[SweepNote],
         strays: Iterable[SweepCard] = (),
         *,
-        unlock_budget: Optional[int] = None,
+        budgets: Optional[Mapping[str, Optional[int]]] = None,
         catch_up: bool = False,
     ) -> SweepPlan:
         """Plan every note, and clear the marks no configuration covers any more.
 
         Args:
-            notes: Notes of the configured note types.
+            notes: Notes of the configured note types that have a chain.
             strays: Marked cards OUTSIDE that scope — a note type the user unticked or removed,
-                or a template no longer listed as a relation. Left locked, they would stay
+                or a template that no longer waits for another. Left locked, they would stay
                 suspended with nothing ever deciding to release them.
-            unlock_budget: How many notes may be released by this sweep (None: no cap). The
-                strongest words go first; a ready note over the cap waits, locked, for a later
-                day.
+            budgets: Per note type, how many notes may be released by this sweep (absent or
+                None: no cap). The strongest prerequisites go first; a ready card over the cap
+                waits, locked, for a later day.
             catch_up: Also move every card released EARLIER (marked unlocked), still new and
                 not suspended by the user, to the front of the new-card queue — the one-off for
                 cards released before releases went to the front.
         """
         plan = SweepPlan()
-        decided = [(note, *self._decide(note)) for note in notes]
-        granted = self._grant(decided, unlock_budget)
+        decided = [
+            (note, card, prerequisite, self._decide(note, card, prerequisite))
+            for note in notes
+            for card, prerequisite in note.gated()
+        ]
+        granted = self._grant(decided, budgets or {})
         plan.released_notes = len(granted)
-        for note, action, _word in decided:
-            waits = (
-                action is RelationAction.UNLOCK
-                and note.note_id not in granted
-                and self._needs_release(note)
-            )
-            if waits:  # ready, but over today's cap: as if not ready yet
-                action = RelationAction.KEEP if note.released else RelationAction.LOCK
-            self._apply(note, action, plan, to_front=self._release_to_front)
-            if catch_up:
-                plan.front.extend(self._released_and_new(note))
+        plan.released_by_type = _count_by_type(granted)
+        for note, card, prerequisite, action in decided:
+            if prerequisite is None:
+                if card.mark is not None:
+                    plan.add_clear(card)
+                continue
+            if (
+                action is UnlockAction.UNLOCK
+                and self._needs_release(card)
+                and (note.note_type, note.note_id) not in granted
+            ):
+                # Ready, but over today's cap: as if not ready yet.
+                action = UnlockAction.KEEP if card.released else UnlockAction.LOCK
+            self._apply(card, action, plan, to_front=self._release_to_front)
+            if catch_up and self._released_and_new(card):
+                plan.front.append(card.card_id)
         for card in strays:
             if card.mark is not None:
                 plan.add_clear(card)
         return plan
 
-    def decide(self, note: SweepNote) -> RelationAction:
-        """The gate's action for ``note``, before the unlock cap."""
-        return self._decide(note)[0]
-
-    def _decide(self, note: SweepNote) -> tuple[RelationAction, WordMastery]:
-        word = note.word(self._policy)
-        return self._gate.decide(word, released=note.released), word
+    def _decide(
+        self, note: SweepNote, card: SweepCard, prerequisite: Optional[SweepCard]
+    ) -> UnlockAction:
+        if prerequisite is None:
+            return UnlockAction.KEEP
+        return self._gate.decide(
+            prerequisite.memory,
+            note.policy,
+            released=card.released,
+            hold_below=self._hold_below,
+        )
 
     def _grant(
         self,
-        decided: list[tuple[SweepNote, RelationAction, WordMastery]],
-        budget: Optional[int],
-    ) -> set[int]:
-        """The notes allowed to release today: strongest word first, up to ``budget``."""
-        wanting = [
-            (note, word)
-            for note, action, word in decided
-            if action is RelationAction.UNLOCK and self._needs_release(note)
-        ]
-        wanting.sort(
-            key=lambda pair: (
-                -pair[1].stability_days,
-                -pair[1].retrievability,
-                pair[0].note_id,
-            )
+        decided: list[tuple[SweepNote, SweepCard, Optional[SweepCard], UnlockAction]],
+        budgets: Mapping[str, Optional[int]],
+    ) -> set[tuple[str, int]]:
+        """``(note type, note)`` allowed to release today: strongest prerequisite first."""
+        strongest: dict[tuple[str, int], tuple[float, float]] = {}
+        for note, card, prerequisite, action in decided:
+            if (
+                prerequisite is None
+                or action is not UnlockAction.UNLOCK
+                or not self._needs_release(card)
+            ):
+                continue
+            recall = prerequisite.memory.recall
+            key = (note.note_type, note.note_id)
+            strength = (recall.stability_days, recall.retrievability)
+            strongest[key] = max(strongest.get(key, strength), strength)
+        ordered = sorted(
+            strongest, key=lambda k: (-strongest[k][0], -strongest[k][1], k[1])
         )
-        if budget is not None:
-            wanting = wanting[: max(0, budget)]
-        return {note.note_id for note, _word in wanting}
+        granted: set[tuple[str, int]] = set()
+        used: dict[str, int] = {}
+        for note_type, note_id in ordered:
+            cap = budgets.get(note_type)
+            if cap is not None and used.get(note_type, 0) >= max(0, cap):
+                continue
+            used[note_type] = used.get(note_type, 0) + 1
+            granted.add((note_type, note_id))
+        return granted
 
     @staticmethod
-    def _needs_release(note: SweepNote) -> bool:
-        """Releasing ``note`` would change something (and so spends the cap)."""
-        relations = note.relation_cards()
-        if any(card.mark is Mark.LOCKED for card in relations):
-            return True
-        return not note.released and any(card.never_seen for card in relations)
+    def _needs_release(card: SweepCard) -> bool:
+        """Releasing ``card`` would change something (and so spends the cap)."""
+        return card.mark is Mark.LOCKED or (card.never_seen and not card.released)
 
     @staticmethod
-    def _released_and_new(note: SweepNote) -> list[int]:
-        """Cards released before, never studied, and not suspended by the user since.
+    def _released_and_new(card: SweepCard) -> bool:
+        """Released before, never studied, and not suspended by the user since.
 
         Disjoint from what this sweep releases: a release is of a card marked locked or of an
         unmarked one, never of one already marked unlocked.
         """
-        return [
-            card.card_id
-            for card in note.relation_cards()
-            if card.mark is Mark.UNLOCKED and card.memory.is_new and not card.suspended
-        ]
+        return card.mark is Mark.UNLOCKED and card.memory.is_new and not card.suspended
 
     @staticmethod
     def _apply(
-        note: SweepNote, action: RelationAction, plan: SweepPlan, *, to_front: bool
+        card: SweepCard, action: UnlockAction, plan: SweepPlan, *, to_front: bool
     ) -> None:
-        released = note.released
-        for card in note.relation_cards():
-            if action is RelationAction.UNLOCK:
-                if card.mark is Mark.LOCKED or (card.never_seen and not released):
-                    plan.add_release(card, to_front=to_front)
-            elif action is RelationAction.LOCK:
-                # Only a never-seen card. A studied card is never locked — that would hide its
-                # review history — and an unmarked suspended one is the user's.
-                if card.never_seen:
-                    plan.lock.append(card.card_id)
-            elif (
-                action is RelationAction.HOLD
-                and card.available
-                and card.due_today
-                and card.mark is not Mark.LOCKED
-            ):
-                plan.bury.append(card.card_id)
+        if action is UnlockAction.UNLOCK:
+            if card.mark is Mark.LOCKED or (card.never_seen and not card.released):
+                plan.add_release(card, to_front=to_front)
+        elif action is UnlockAction.LOCK:
+            # Only a never-seen card. A studied card is never locked — that would hide its
+            # review history — and an unmarked suspended one is the user's.
+            if card.never_seen:
+                plan.lock.append(card.card_id)
+        elif (
+            action is UnlockAction.HOLD
+            and card.available
+            and card.due_today
+            and card.mark is not Mark.LOCKED
+        ):
+            plan.bury.append(card.card_id)
+
+
+def _count_by_type(granted: Iterable[tuple[str, int]]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for note_type, _note_id in granted:
+        counts[note_type] = counts.get(note_type, 0) + 1
+    return counts

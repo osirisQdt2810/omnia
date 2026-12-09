@@ -1,15 +1,13 @@
-"""Memory Stages' stages: memory, formats, roles, grading, and the setup checks.
+"""Memory Stages' stages: memory, the answer forms, each template's setup, grading and checks.
 
 Modules:
 
-- ``formats``: How a card is asked: the format its memory calls for, and the formats its
-  templates can show.
-- ``grading``: Pure grading of a score a card template reports (no Anki imports).
-- ``memory``: How well a card, and its word, is remembered NOW — and what a card template is
-  told about it.
-- ``roles``: What each of a note type's card templates is for: core, truth or relation.
-- ``setup_checks``: Pure checks of one note type's Memory Stages setup, run when the settings
-  are saved.
+- ``forms``: How a card is asked on this showing (choice, cue, type), from its own S and R.
+- ``grading``: Pure grading of a score a card template reports, and of a choice picked.
+- ``legacy_entry``: A note-type entry in the shape before ADR-091, read as today's.
+- ``memory``: How well a card is remembered NOW.
+- ``setup_checks``: Pure checks of one note type's setup, run as the settings are changed.
+- ``template_spec``: One note type's setup: shared thresholds and each card template's spec.
 
 Pure: no ``aqt``/``anki`` import.
 """

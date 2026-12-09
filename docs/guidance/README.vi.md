@@ -29,7 +29,7 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 | [Cultivation](cultivation/README.md) | Biến các lượt ôn thành một cấp độ từ vựng bạn thấy tăng dần |
 | [Display Interval](display-interval/README.md) | Hiện [interval](glossary/README.vi.md#interval) thật của lần ôn tới ở mặt đáp án |
 | [Grading Status](grading-status/README.md) | Cho bạn biết tính năng nào sẽ chấm thẻ này, và vì sao |
-| [Memory Stages](memory-stages/README.md) | Hỏi thẻ bằng trắc nghiệm, gợi ý hay tự nhớ, theo mức bạn nhớ nó lúc này |
+| [Memory Stages](memory-stages/README.md) | Hỏi thẻ dạng choice, cue hay tự gõ, theo mức bạn nhớ nó lúc này |
 | [Note Maintenance](note-maintenance/README.md) | Dọn chữ trong nhiều note cùng lúc, có xem trước |
 | [Overdue Guard](overdue-guard/README.md) | Hạ Good hoặc Easy xuống Hard ở thẻ bạn để [quá hạn](glossary/README.vi.md#đến-hạn-và-quá-hạn) lâu |
 | [Phrase Check](phrase-check/README.md) | Sửa câu bạn chọn trên bất kỳ trang nào, kèm lý do |

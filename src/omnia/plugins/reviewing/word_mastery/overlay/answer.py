@@ -1,14 +1,14 @@
-"""The answer overlay at review time: what to draw on the card on screen, and the typed check.
+"""The answer panel at review time: what to draw on the card on screen, and a pick's grade.
 
 The Anki-facing half of :mod:`.builder` (which decides what to ask, headless). One
-:class:`AnswerOverlay` lives for one enable of the plugin: it reads the note's fields and the
-card's template through ``anki_compat``, keeps the question it drew, and indexes each note
-type's answers (with their group and distinct values) once per review session for the automatic
-distractors. Grading stays with the
-plugin: a typed check hands back the :class:`~..stages.grading.TemplateScore` for the plugin to stage.
+:class:`AnswerOverlay` lives for one enable of the plugin: it reads the note's fields through
+``anki_compat``, keeps the question it drew, and indexes each note type's answers (with their
+group and distinct values) once per review session for the automatic distractors. Grading
+stays with the plugin: a pick hands back a :class:`~..stages.grading.ChoicePick` for the plugin
+to stage.
 
-It also owns the panel's web assets (``gui/reviewing/word_mastery/web/overlay.{css,js}``), so nothing
-else in the plugin has to read them.
+It also owns the panel's web assets (``gui/reviewing/word_mastery/web/overlay.{css,js}``), so
+nothing else in the plugin has to read them.
 """
 
 from __future__ import annotations
@@ -19,24 +19,22 @@ from typing import Any, Optional
 
 import omnia.gui.reviewing.word_mastery as _wm_gui
 from omnia.core.components.logs import get_logger
-from omnia.core.language.notes.card_template import type_answer_fields
 from omnia.core.language.notes.text import strip_markup
 from omnia.core.system import anki_compat
 from omnia.gui.shell.kit.assets import read_asset
 from omnia.plugins.reviewing.word_mastery.overlay.builder import (
-    PANEL_TYPE,
+    PANEL_CHOICE,
+    PANEL_SELF_MARK,
     OverlayBuilder,
     OverlayQuestion,
 )
-from omnia.plugins.reviewing.word_mastery.overlay.spec import OverlaySpec
 from omnia.plugins.reviewing.word_mastery.quiz import ScopedPool
-from omnia.plugins.reviewing.word_mastery.stages.formats import (
-    RecallFormat,
-    SupportedFormats,
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.grading import (
+    ChoicePick,
+    TemplateScore,
 )
-from omnia.plugins.reviewing.word_mastery.stages.grading import TemplateScore
-from omnia.plugins.reviewing.word_mastery.stages.memory import MasteryReport
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
 
@@ -53,33 +51,31 @@ REMOVE_JS = "window.omniaOverlay && window.omniaOverlay.remove();"
 
 
 class AnswerOverlay:
-    """Draws the overlay for the enabled note types that name an answer field."""
+    """Draws the panel for the card templates that ask for an answer."""
 
     def __init__(
         self,
-        specs: Mapping[str, OverlaySpec],
-        roles: Mapping[str, NoteTypeRoles],
-        supported: Mapping[str, SupportedFormats],
-        report: Callable[[Any], MasteryReport],
+        setups: Mapping[str, NoteTypeSetup],
+        plan_for: Callable[[Any], Optional[ShowPlan]],
         builder: Optional[OverlayBuilder] = None,
         hands_free: Callable[[Any], bool] = lambda _card: False,
     ) -> None:
         """Set up for one enable.
 
         Args:
-            specs: Per note type, its overlay settings (only the active ones are kept).
-            roles: Per enabled note type, its card types' roles.
-            supported: Per enabled note type, the formats its cards can show.
-            report: The plugin's report of a card (stage, format, reps), shared with
-                ``window.omniaMastery`` so both say the same thing about one showing.
+            setups: Per enabled note type, its setup (only those asking somewhere are kept).
+            plan_for: The plugin's plan of a card's showing, shared with the renderer so both
+                say the same thing about one showing.
             builder: Decides what to ask (injected in tests).
             hands_free: Whether a timer will turn the card's question over (Auto Flip in its
                 Auto mode): a spoken cue is then a plain hint, never a panel to mark.
         """
-        self._specs = {name: spec for name, spec in specs.items() if spec.active}
-        self._roles = roles
-        self._supported = supported
-        self._report = report
+        self._setups = {
+            name: setup
+            for name, setup in setups.items()
+            if any(spec.asks for spec in setup.templates.values())
+        }
+        self._plan_for = plan_for
         self._builder = builder or OverlayBuilder()
         self._hands_free = hands_free
         self._question: Optional[OverlayQuestion] = None
@@ -87,8 +83,8 @@ class AnswerOverlay:
 
     @property
     def active(self) -> bool:
-        """At least one note type draws the overlay."""
-        return bool(self._specs)
+        """At least one card template asks for an answer."""
+        return bool(self._setups)
 
     @property
     def question(self) -> Optional[OverlayQuestion]:
@@ -114,62 +110,34 @@ class AnswerOverlay:
         return question.render_js()
 
     def scores(self, card: Any) -> bool:
-        """A quiz whose answer will be scored is drawn on ``card``."""
-        question = self._question
-        return (
-            card is not None
-            and question is not None
-            and question.card_id == int(card.id)
-            and question.reports_score
-        )
+        """A panel whose answer is graded is drawn on ``card`` (a choice, a self-mark)."""
+        question = self._drawn_on(card)
+        return question is not None and question.reports_score
+
+    def self_marks(self, card: Any) -> bool:
+        """A self-marked cue is drawn on ``card``."""
+        question = self._drawn_on(card)
+        return question is not None and question.panel == PANEL_SELF_MARK
 
     def shows(self, card: Any) -> bool:
-        """A panel is drawn on ``card`` (any format)."""
-        question = self._question
-        return (
-            card is not None
-            and question is not None
-            and question.card_id == int(card.id)
-        )
+        """A panel is drawn on ``card`` (any form)."""
+        return self._drawn_on(card) is not None
 
-    def check_typed(
-        self, card: Any, data: Mapping[str, Any]
-    ) -> tuple[Optional[TemplateScore], dict[str, Any]]:
-        """Compare a typed attempt for ``card`` with its answer.
+    def pick(self, card: Any, index: int) -> Optional[ChoicePick]:
+        """The option at ``index`` picked on ``card``'s choice; None when none is drawn there.
 
-        An empty attempt is "I don't know": scored 0 of 1, like a wrong one.
-
-        Returns:
-            The score to stage and the reply's ``correct``/``answer``; or None and an error
-            reply when no box was drawn on ``card`` (a spoken answer has none) or the message
-            is malformed.
+        An index that is no option (``-1``: "I don't know") is a wrong pick.
         """
+        question = self._drawn_on(card)
+        if question is None or question.panel != PANEL_CHOICE:
+            return None
+        return ChoicePick(int(card.id), index == question.correct_index)
+
+    def _drawn_on(self, card: Any) -> Optional[OverlayQuestion]:
         question = self._question
-        typed = data.get("typed")
-        if (
-            question is None
-            or question.card_id != int(card.id)
-            or question.panel != PANEL_TYPE
-        ):
-            # An "error" here is read by the overlay's script (it unlocks the box), never shown.
-            return None, {
-                "ok": False,
-                "error": "no typed question on this card",  # i18n: keep
-            }
-        if not isinstance(typed, str):
-            return None, {"ok": False, "error": "invalid answer"}  # i18n: keep
-        correct = question.answer.matches(typed)
-        score = TemplateScore.parse(
-            {
-                "correct": int(correct),
-                "total": 1,
-                "elapsed_ms": data.get("elapsed_ms", 0),
-                "card_id": data.get("card_id"),
-            }
-        )
-        if score is None:
-            return None, {"ok": False, "error": "invalid answer"}  # i18n: keep
-        return score, {"correct": correct, "answer": question.answer.shown}
+        if card is None or question is None or question.card_id != int(card.id):
+            return None
+        return question
 
     def forget(self) -> None:
         """Leaving the reviewer: the drawn question and the distractor pools go.
@@ -180,14 +148,15 @@ class AnswerOverlay:
         self._pools.clear()
 
     def warm(self) -> None:
-        """Index every overlay note type's answers off the main thread, ready for review.
+        """Index every asking template's answers off the main thread, ready for review.
 
         Reading and indexing 100 000 answers takes a few hundred milliseconds; done here (on
         enable, and after each review session for the next one) a choice card only picks from
         a ready pool. A pool that is not ready when needed is still built on the spot.
         """
-        for name, spec in self._specs.items():
-            self._warm_one(name, spec.pool_fields())
+        for name, setup in self._setups.items():
+            for fields in {s.pool_fields() for s in setup.templates.values() if s.asks}:
+                self._warm_one(name, fields)
 
     def _warm_one(self, note_type: str, fields: tuple[str, str, str]) -> None:
         key = (note_type, fields)
@@ -206,36 +175,30 @@ class AnswerOverlay:
 
     def _build(self, card: Any) -> Optional[OverlayQuestion]:
         note_type = anki_compat.card_note_type_name(card)
-        spec = self._specs.get(note_type)
-        roles = self._roles.get(note_type)
-        if spec is None or roles is None:
+        if note_type not in self._setups:
             return None
-        if not spec.applies_to(anki_compat.card_template_name(card), roles):
+        plan = self._plan_for(card)
+        if plan is None or plan.form is None:
             return None
         front, back = anki_compat.card_template_sources(card)
         if TemplateScore.reported_by(front + back):
             # The card's template runs its own quiz and reports it: a second one would ask
             # twice and two scores would race for the grade.
             return None
-        report = self._report(card)
-        wanted = spec.fields()
+        wanted = plan.spec.fields()
         fields = {
             name: strip_markup(value)
             for name, value in anki_compat.card_note_fields(card).items()
             if name in wanted
         }
         pool = None
-        if report.format is RecallFormat.CHOICE:
-            pool = self._pool(note_type, spec.pool_fields())
+        if plan.form is AnswerForm.CHOICE:
+            pool = self._pool(note_type, plan.spec.pool_fields())
         return self._builder.build(
-            spec,
-            report.format,
+            plan,
             fields,
-            card_id=int(card.id),
-            seed=f"{int(card.id)}:{report.reps}",
             pool=pool,
-            supported=self._supported.get(note_type),
-            typed_fields=tuple(type_answer_fields(front)),
+            typed_box=anki_compat.card_has_typing_box(card),
             hands_free=self._hands_free(card),
         )
 
@@ -243,7 +206,7 @@ class AnswerOverlay:
         """``note_type``'s answers: the warmed pool, else built now (once).
 
         Args:
-            fields: The answer, group and distinct field names (:meth:`OverlaySpec.pool_fields`).
+            fields: The answer, group and distinct field names (``TemplateSpec.pool_fields``).
         """
         key = (note_type, fields)
         if key not in self._pools:

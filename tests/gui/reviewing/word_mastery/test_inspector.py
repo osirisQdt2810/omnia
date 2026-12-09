@@ -12,8 +12,10 @@ import pytest
 
 from omnia.core.system import anki_compat
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
-from omnia.plugins.reviewing.word_mastery.overlay.spec import OverlaySpec
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    NoteTypeSetup,
+    TemplateSpec,
+)
 
 
 def _fail(*_args, **_kwargs):
@@ -70,10 +72,12 @@ class TestTheCheck:
         inspector = NoteTypeInspector(repo)
 
         for _ in range(2):
-            assert inspector.check("Vocab", NoteTypeRoles(), OverlaySpec()) == []
+            assert inspector.check("Vocab", NoteTypeSetup("Vocab")) == []
         assert reads == ["Vocab"]
 
-    def test_a_note_type_with_no_main_card_is_found_wanting(self, monkeypatch, repo):
+    def test_a_chain_naming_a_missing_template_is_found_wanting(
+        self, monkeypatch, repo
+    ):
         monkeypatch.setattr(anki_compat, "note_type_field_names", lambda _n: ["Front"])
         monkeypatch.setattr(
             anki_compat,
@@ -84,9 +88,11 @@ class TestTheCheck:
         monkeypatch.setattr(anki_compat, "note_type_field_values", lambda *_a, **_k: [])
         monkeypatch.setattr(anki_compat, "note_type_template_deck_ids", lambda _n: {})
 
-        # Its only card type is a Relation card: nothing to read the note's strength from.
-        roles = NoteTypeRoles.of([], ["Card 1"], [])
+        setup = NoteTypeSetup(
+            "Vocab",
+            templates={"Card 1": TemplateSpec("Card 1", unlocks_after="Card 9")},
+        )
 
-        found = NoteTypeInspector(repo).check("Vocab", roles, OverlaySpec())
+        found = NoteTypeInspector(repo).check("Vocab", setup)
 
-        assert [w.code for w in found] == ["no_main"]
+        assert [w.code for w in found] == ["template_missing"]

@@ -1,4 +1,4 @@
-"""The answer overlay at review time: drawn on the question, and the ops its panel sends."""
+"""The answer panel at review time: drawn on the question, and the ops its panel sends."""
 
 from __future__ import annotations
 
@@ -21,27 +21,27 @@ from omnia.plugins.reviewing.word_mastery.overlay.answer import (
     REMOVE_JS,
     AnswerOverlay,
 )
-from omnia.plugins.reviewing.word_mastery.stages.grading import TemplateScore
+from omnia.plugins.reviewing.word_mastery.stages.grading import ChoicePick
 
-#: Stages a score for a card and answers the panel: ``(card, score) -> reply``.
-StageScore = Callable[[Any, TemplateScore], dict[str, Any]]
+#: Stages a pick for a card and answers the panel: ``(card, pick) -> reply``.
+StagePick = Callable[[Any, ChoicePick], dict[str, Any]]
 
 
 class OverlayOps:
-    """One enable's answer overlay, wired into the web injector.
+    """One enable's answer panel, wired into the web injector.
 
     Args:
-        overlay: The overlay of this enable (only built when a note type has one).
-        stage: How a checked answer's score is staged (the plugin's template-score seam).
+        overlay: The panel of this enable (only built when a template asks somewhere).
+        stage_pick: How a pick's grade is staged (the plugin's).
     """
 
-    def __init__(self, overlay: AnswerOverlay, stage: StageScore) -> None:
+    def __init__(self, overlay: AnswerOverlay, stage_pick: StagePick) -> None:
         self.overlay = overlay
-        self._stage = stage
+        self._stage_pick = stage_pick
         self._ctx: Optional[PluginContext] = None
 
     def install(self, ctx: PluginContext, plugin_id: str) -> None:
-        """Inject the overlay's library and panel, route its ops, and warm it."""
+        """Inject the panel's library and draw it, route its ops, and warm it."""
         self._ctx = ctx
         lib = WebAsset(
             css=OVERLAY_CSS, question_js=OVERLAY_LIB_JS, answer_js=OVERLAY_LIB_JS
@@ -50,7 +50,7 @@ class OverlayOps:
         ctx.web.add_dynamic(
             plugin_id, on_question=self.draw, on_answer=lambda _card: CLEAR_JS
         )
-        ctx.web.add_handler(plugin_id, "check", self.on_check)
+        ctx.web.add_handler(plugin_id, "pick", self.on_pick)
         ctx.web.add_handler(plugin_id, "flip", self.on_flip)
         self.overlay.warm()
 
@@ -65,25 +65,44 @@ class OverlayOps:
         self.overlay.warm()
 
     def scores(self, card: Any) -> bool:
-        """The overlay drew a quiz on ``card`` whose answer will be scored."""
+        """A panel whose answer is graded is drawn on ``card``."""
         return self.overlay.scores(card)
 
-    def draw(self, card: Any) -> Optional[str]:
-        """Question side: the panel's JS; a quiz drawn on it holds Auto Flip's question timer.
+    def self_marks(self, card: Any) -> bool:
+        """A self-marked cue is drawn on ``card``."""
+        return self.overlay.self_marks(card)
 
-        A choice, a typing box or a self-marked cue waits for the learner. Auto Flip's timer
-        would otherwise turn the card over mid-answer and its answer timer would grade Good,
-        unmeasured. A plain cue and a prompt to say the answer measure nothing: no hold.
+    def draw(self, card: Any) -> Optional[str]:
+        """Question side: the panel's JS; a panel waiting for an answer holds Auto Flip.
+
+        A choice and a self-marked cue wait for the learner. Auto Flip's timer would otherwise
+        turn the card over mid-answer and its answer timer would grade Good, unmeasured.
         """
         js = self.overlay.question_js(card)
         if self.overlay.scores(card):
             AutoFlipBridge.hold_question(int(card.id))
-        question = self.overlay.question
-        expectation = question.voice_expectation if question is not None else None
-        if expectation is not None and self._ctx is not None:
-            # Said aloud, it is answered by the panel exactly as a tap or a typed word.
-            self._ctx.voice.expect(int(card.id), expectation)
         return js
+
+    def on_pick(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
+        """Grade a click on a choice: ``omnia:word_mastery:pick:<index>:<card_id>``.
+
+        Only from the reviewer, for the card it shows and the choice drawn on it: Card Layout
+        and the Previewer never get a panel, and a late click must not grade the next card.
+        """
+        card = reviewer_card(context)
+        if card is None:
+            return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
+        args = data.get("args")
+        try:
+            index, card_id = (int(str(v).strip()) for v in list(args or [])[:2])
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "invalid pick"}  # i18n: keep
+        if card_id != int(card.id):
+            return {"ok": False, "error": "pick is for another card"}  # i18n: keep
+        pick = self.overlay.pick(card, index)
+        if pick is None:
+            return {"ok": False, "error": "no choice on this card"}  # i18n: keep
+        return self._stage_pick(card, pick)
 
     def on_flip(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
         """The panel asks to turn its card over (after a result, or "Show answer").
@@ -104,20 +123,3 @@ class OverlayOps:
             return {"ok": False, "error": "not the question on screen"}  # i18n: keep
         anki_compat.reviewer_reveal_answer()
         return {"ok": True}
-
-    def on_check(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
-        """Check a typed attempt from the overlay's box and stage its score.
-
-        Checked here rather than in the page, so there is one comparison
-        (:meth:`..quiz.text.AnswerText.matches`); staged in the same round trip as the
-        reply, so the grade is in place whatever flips the card next. The same rules as a template
-        score: only from the reviewer, only for the card it shows and the question drawn on it.
-        """
-        card = reviewer_card(context)
-        if card is None:
-            return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
-        score, reply = self.overlay.check_typed(card, data)
-        if score is None:
-            return reply
-        staged = self._stage(card, score)
-        return {**staged, **reply} if staged.get("ok") else staged

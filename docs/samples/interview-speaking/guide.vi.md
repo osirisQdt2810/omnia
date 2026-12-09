@@ -17,9 +17,9 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 
 1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Speaking** rồi
    bấm **Cài**. Thêm câu hỏi và câu trả lời của bạn, hoặc nhập một deck. Khi cài, Omnia thiết lập:
-   - **Memory Stages:** hỏi thẻ Ask trong một khung dưới thẻ (**Field đáp án** Answer, **Field cụm
-     từ gợi ý** KeyPhrases, **Field lựa chọn** Options, **Field nhóm** Section, **Field phân
-     biệt** Topic). Không có nó, thẻ Ask chỉ hiện câu hỏi.
+   - **Memory Stages:** hỏi thẻ Ask trong một khung dưới thẻ (**Field câu trả lời** Answer, **Cụm
+     từ khóa** KeyPhrases, **Lựa chọn lấy từ** Options, **Nhóm lựa chọn theo** Section, **Tách
+     lựa chọn theo** Topic). Không có nó, thẻ Ask chỉ hiện câu hỏi.
    - **Voice Answer:** **Field đáp án mẫu** Back, Say và **Field cụm từ khóa** KeyPhrases.
    - **Conversation View:** nút 💬 trên note có tag `thread::` hiện cả cuộc hội thoại.
 
@@ -28,7 +28,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 
    ![Trang Interview Speaking: đã cài, kèm Conversation View](images/01-install.vi.png)
 2. **Ask, thẻ mới: chọn câu trả lời.** Ôn các thẻ đến hạn của deck, rồi học **▶ Mock interview**.
-   Thẻ Ask mới, hoặc dưới **Hỏi có gợi ý từ khả năng nhớ** (mặc định 75%)<!-- setting: word_mastery.cued_from -->,
+   Thẻ Ask mới, hoặc dưới **Choice khi khả năng nhớ dưới** (mặc định 70%),
    hiện bốn câu trả lời: của bạn và ba câu sai lấy từ **Options** (nếu thiếu, lấy câu trả lời của
    note khác cùng **Section**, không bao giờ cùng **Topic**). Chọn, rồi nói to. Đúng là Good, sai
    là Again.
@@ -37,14 +37,16 @@ Bạn làm buổi phỏng vấn thử hôm nay:
      **Rebuild**.
 
    ![Một thẻ Ask được hỏi dạng chọn một trong bốn câu trả lời](images/02-ask-choice.vi.png)
-3. **Ask, nhớ một nửa: điền chỗ trống.** Từ 75%, từng
+3. **Ask, nhớ một nửa: điền chỗ trống.** Từ 70%, từng
    [cụm từ khóa](../../guidance/glossary/README.vi.md#cụm-từ-khóa) của câu trả lời bị che:
-   *I enjoy my current team, but I want to o__ _ p______ e__ t_ e__, and this role gives me that.*
+   *I enjoy my current team, but I want to o _ n   a   p _ _ _ _ _ t e _ d   t o   e _ d, and this
+   role gives me that* (ở đây theo kiểu chữ đầu và cuối).
    Nói cả câu, bấm **Xem các phần còn thiếu**, bỏ chọn cụm bạn chưa nói, rồi bấm **Xong**: nói đủ là
    Good, một phần là Hard, không cụm nào là Again. Không có cụm từ khóa: một ô, *Tôi đã nói được*.
 
    ![Câu trả lời hiện ra: own a product bị bỏ chọn, end to end được giữ, và Xong](images/03-ask-cued.vi.png)
-4. **Ask, đã nhớ: nói cả câu.** Từ **Tự nhớ ra từ khả năng nhớ** (mặc định 90%)<!-- setting: word_mastery.produce_from -->,
+4. **Ask, đã nhớ: nói cả câu.** Từ **Gõ từ stability** (mặc định 7 ngày) và **Gõ từ khả năng nhớ**
+   (mặc định 85%),
    khung ghi *Nói to câu trả lời, rồi xem đáp án*. Trả lời, bấm **Xem đáp án**, rồi tự chấm, hoặc
    để Voice Answer chấm theo các cụm từ khóa bạn đã nói.
 
@@ -81,16 +83,16 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 | **Shadow** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
 | **Run** | tạm ngưng lúc đầu: bỏ tạm ngưng khi mọi phần đã đạt 7 ngày | bạn, hoặc Voice Answer |
 
-Vào ngày đến hạn, thẻ Ask ở quanh desired retention của bạn (0.90): dưới một chút thì che các cụm
-từ khóa; trên một chút thì hỏi cả câu. Một lần Again đưa bốn câu trả lời trở lại. **Grading Status**
-(nhãn sau nút Edit) cho biết ai đã chấm; bước sau thay điểm của bước trước:
+Thẻ Ask hỏi cả câu từ **Gõ từ stability** (7 ngày) và **Gõ từ khả năng nhớ** (0.85), che các cụm từ
+khóa khi dưới mức đó, và đưa ra bốn câu trả lời dưới **Choice khi khả năng nhớ dưới** (0.70) hoặc sau
+Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bước sau thắng, trừ khi dòng của nó ghi khác:
 
 | Bước | Ai | Ở đây làm gì |
 |---|---|---|
 | 0 | **Nút bạn bấm**, hoặc **Auto Flip** | điểm khởi đầu |
 | 1 | **Typing Accuracy** | không gì cả: không thẻ nào có ô gõ |
 | 2 | **Voice Answer** | tỉ lệ cụm từ khóa bạn đã nói, khi bật **Chấm thẻ nói theo độ bao phủ** |
-| 3 | **Memory Stages** | lựa chọn, dấu chọn và các cú chạm của bạn |
+| 3 | **Memory Stages** | lựa chọn và các cú chạm của bạn; dấu chọn nhường cho điểm nói đã đo |
 | 4 | **Overdue Guard** | hạ điểm trễ hạn, trừ khi được đo từ **Tin điểm đo được từ** (mặc định 100%)<!-- setting: overdue_guard.trust_measured_from --> |
 
 ## Lưu ý
@@ -104,10 +106,10 @@ từ khóa; trên một chút thì hỏi cả câu. Một lần Again đưa bố
   như một cú chạm.
 - **Điểm của Voice Answer:** khi bật **Chấm thẻ nói theo độ bao phủ**, các cụm từ khóa bạn đã nói
   chấm thẻ: Good ở **Good từ** (mặc định 80%)<!-- setting: voice_answer.good_from -->,
-  Hard ở **Hard từ** (mặc định 50%)<!-- setting: voice_answer.hard_from -->, thấp hơn là Again. Dấu
-  chọn của bạn thắng nó.
+  Hard ở **Hard từ** (mặc định 50%)<!-- setting: voice_answer.hard_from -->, thấp hơn là Again. Cue
+  bạn tự đánh dấu nhường cho nó.
 - **Điểm đã đo** ([điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo)): đúng hết là Good, hoặc Hard
-  sau **Trả lời chậm khi quá** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->. Đúng một phần là Hard, sai hết
+  sau **Trả lời bài kiểm tra chậm** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->. Đúng một phần là Hard, sai hết
   là Again. Không bao giờ Easy.
 - **Tự chấm nghiêm khắc** khi không gì đo bạn (Shadow, Run, cả câu trả lời): Again nếu bạn bí hoặc
   phải đọc, Hard khi ngập ngừng lâu hoặc thiếu cụm từ, Easy chỉ khi trôi chảy.

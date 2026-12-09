@@ -1,51 +1,40 @@
-"""The relation gate: when a word's relation cards unlock, stay, or are held back."""
+"""When a gated card may be studied, from its prerequisite card (pure)."""
 
 from __future__ import annotations
 
-import pytest
-
-from omnia.plugins.reviewing.word_mastery.relations.gate import (
-    RelationAction,
-    RelationGate,
+from omnia.plugins.reviewing.word_mastery.relations.gate import UnlockAction, UnlockGate
+from omnia.plugins.reviewing.word_mastery.stages.forms import FormPolicy
+from omnia.plugins.reviewing.word_mastery.stages.memory import CardState
+from tests.plugins.reviewing.word_mastery.stages.memory_fakes import (
+    card_memory,
+    memory_at,
 )
-from omnia.plugins.reviewing.word_mastery.stages.memory import MasteryStage, WordMastery
+
+_GATE = UnlockGate()
+_POLICY = FormPolicy()
 
 
-class TestRelationGate:
-    gate = RelationGate()
+def _decide(memory, *, released=False):
+    return _GATE.decide(memory, _POLICY, released=released, hold_below=0.80)
 
-    @staticmethod
-    def _word(stability: float, r: float, *, unsettled: bool = False) -> WordMastery:
-        return WordMastery(MasteryStage.TRANSFER, r, stability, unsettled)
 
-    def test_a_secure_word_unlocks(self):
-        decision = self.gate.decide(self._word(25.0, 0.9), released=False)
-        assert decision is RelationAction.UNLOCK
+class TestUnlockGate:
+    def test_locked_until_the_prerequisite_is_secure(self):
+        assert _decide(memory_at(10, 0.95)) is UnlockAction.LOCK
+        assert _decide(card_memory(0, 0, state=CardState.NEW)) is UnlockAction.LOCK
+        assert _decide(memory_at(25, 0.90)) is UnlockAction.UNLOCK
 
-    @pytest.mark.parametrize(
-        ("stability", "r"), [(20.0, 0.95), (25.0, 0.84)]
-    )  # one bar missed each
-    def test_a_word_short_of_the_bar_stays_locked(self, stability, r):
-        decision = self.gate.decide(self._word(stability, r), released=False)
-        assert decision is RelationAction.LOCK
-
-    def test_an_unsettled_word_never_unlocks(self):
-        decision = self.gate.decide(
-            self._word(40.0, 0.99, unsettled=True), released=False
+    def test_a_released_card_is_kept_or_held_never_locked(self):
+        assert _decide(memory_at(10, 0.85), released=True) is UnlockAction.KEEP
+        assert _decide(memory_at(10, 0.75), released=True) is UnlockAction.HOLD
+        assert (
+            _decide(memory_at(30, 0.95, lapsed=True), released=True)
+            is UnlockAction.HOLD
         )
-        assert decision is RelationAction.LOCK
 
-    def test_a_released_word_holding_up_is_kept(self):
-        # Below the unlock bar but above the hold bar: the gap that stops flip-flopping.
-        decision = self.gate.decide(self._word(10.0, 0.82), released=True)
-        assert decision is RelationAction.KEEP
-
-    def test_a_released_word_after_a_break_is_held_back(self):
-        decision = self.gate.decide(self._word(30.0, 0.75), released=True)
-        assert decision is RelationAction.HOLD
-
-    def test_a_released_word_just_failed_is_held_back(self):
-        decision = self.gate.decide(
-            self._word(30.0, 0.95, unsettled=True), released=True
+    def test_the_note_types_thresholds_decide(self):
+        strict = FormPolicy(secure_stability_days=60)
+        assert (
+            _GATE.decide(memory_at(25, 0.9), strict, released=False, hold_below=0.8)
+            is UnlockAction.LOCK
         )
-        assert decision is RelationAction.HOLD

@@ -7,9 +7,14 @@ import pytest
 from omnia.core.language.guides import GuideCatalog, GuideSections
 from omnia.core.language.i18n import DEFAULT_LANGUAGE
 from omnia.core.language.i18n import LANGUAGE_CODES as LANGUAGES
-from omnia.gui.reviewing.word_mastery.fields import NOTE_TYPE_SETTINGS, SECTIONS, Unit
+from omnia.gui.reviewing.word_mastery.fields import (
+    GLOBAL_ROWS,
+    NOTE_TYPE_ROWS,
+    PENALTIES_KEY,
+    TEMPLATE_SETTINGS,
+    Unit,
+)
 from omnia.gui.reviewing.word_mastery.help import (
-    FORMATS_TERM,
     HELP_PAGE,
     SETTING_SCHEME,
     TERMS_PAGE,
@@ -18,9 +23,14 @@ from omnia.gui.reviewing.word_mastery.help import (
 
 _BOOK = HelpBook.shipped()
 _CATALOG = GuideCatalog(GuideCatalog.default_root())
-_DRAWN = [key for section in SECTIONS for key in section.keys]
-# Every setting with a help page: the flat ones and the per-note-type ones.
-_HELPED = [*_DRAWN, *NOTE_TYPE_SETTINGS]
+# Every setting with a help page: the note type's numbers, its penalties, the global ones and
+# each template's.
+_HELPED = [
+    *(row.key for row in NOTE_TYPE_ROWS),
+    PENALTIES_KEY,
+    *(row.key for row in GLOBAL_ROWS),
+    *TEMPLATE_SETTINGS,
+]
 
 
 def _all_markdown(language: str) -> dict[str, str]:
@@ -93,7 +103,7 @@ class TestHelpCoverage:
         for language in LANGUAGES:
             text = _BOOK.text(language)
             assert set(text.ui) == set(english.ui), language
-            assert set(text.sections) == {s.id for s in SECTIONS}, language
+            assert set(text.sections) == {"thresholds", "templates", "global"}, language
             assert set(text.units) == {unit.value for unit in Unit}, language
 
     def test_vietnamese_is_not_a_copy_of_english(self):
@@ -124,24 +134,25 @@ class TestTermsAreTheSharedGlossarys:
             assert "](term:" not in "\n".join(_all_markdown(language).values())
 
     def test_terms_used_follow_first_mention_without_repeats(self):
-        terms = _BOOK.terms_used("transfer_retrievability", "en")
+        terms = _BOOK.terms_used("unlock_stability_days", "en")
 
         assert terms == [
             "../glossary/README.md#fsrs-stability-and-retrievability",
-            "terms.md#stage",
-            "../glossary/README.md#desired-retention",
+            "terms.md#secure",
+            "terms.md#back-audio",
+            "terms.md#unlock-chain",
         ]
 
     @pytest.mark.parametrize(
         "language,title",
-        [("en", "Stage change margin"), ("vi", "Biên độ đổi giai đoạn")],
+        [("en", "Cue penalty"), ("vi", "Phạt cue")],
     )
     def test_a_term_is_named_as_its_page_heads_it_in_the_language(
         self, language, title
     ):
-        page = _BOOK.setting_markdown("hysteresis_margin", language)
+        page = _BOOK.setting_markdown("cue_penalties", language)
 
-        assert f"- [{title}](terms.md#stage-change-margin)" in page
+        assert f"- [{title}](terms.md#cue-penalty)" in page
 
     def test_the_terms_button_opens_memory_stages_terms_page(self):
         page, section, heading = _place(TERMS_PAGE)
@@ -149,11 +160,17 @@ class TestTermsAreTheSharedGlossarys:
         assert page == "memory-stages/terms.md"
         assert (section, heading) == (0, -1)
 
-    def test_the_formats_row_opens_its_entry(self):
-        page, _section, heading = _place(FORMATS_TERM)
-
-        assert page == "memory-stages/terms.md" and heading >= 0
-        assert _BOOK.term_title(FORMATS_TERM, "en") == "Formats these cards can show"
+    def test_the_new_terms_have_their_entries(self):
+        for anchor in (
+            "choice",
+            "cue",
+            "cue-style",
+            "type-form",
+            "swap",
+            "unlock-chain",
+        ):
+            page, _section, heading = _place(f"{TERMS_PAGE}#{anchor}")
+            assert page == "memory-stages/terms.md" and heading >= 0, anchor
 
 
 #: Every term Memory Stages once explained on its own term pages, and where its entry is now:
@@ -173,20 +190,19 @@ MOVED_TERMS = {
     "card_template": ("glossary/README.md", "card-template"),
     "suspend": ("glossary/README.md", "suspended"),
     "bury": ("glossary/README.md", "buried"),
-    "stage": ("memory-stages/terms.md", "stage"),
-    "hysteresis": ("memory-stages/terms.md", "stage-change-margin"),
-    "question_format": ("memory-stages/terms.md", "question-format"),
-    "supported_formats": ("memory-stages/terms.md", "formats-these-cards-can-show"),
-    "core_card": ("memory-stages/terms.md", "core-card"),
-    "truth_card": ("memory-stages/terms.md", "truth-card"),
-    "relation_card": ("memory-stages/terms.md", "relation-card"),
-    "word_strength": ("memory-stages/terms.md", "word-strength"),
-    "unlock": ("memory-stages/terms.md", "lock-and-unlock"),
     "hold_back": ("memory-stages/terms.md", "hold-back"),
-    "check": ("memory-stages/terms.md", "relation-check"),
     "template_score": ("memory-stages/terms.md", "quiz-score"),
-    "omnia_mastery": ("memory-stages/terms.md", "windowomniamastery"),
-    "answer_overlay": ("memory-stages/terms.md", "answer-overlay"),
+    "answer_field": ("memory-stages/terms.md", "answer-field"),
+    "choice": ("memory-stages/terms.md", "choice"),
+    "cue": ("memory-stages/terms.md", "cue"),
+    "cue_style": ("memory-stages/terms.md", "cue-style"),
+    "cue_penalty": ("memory-stages/terms.md", "cue-penalty"),
+    "type_form": ("memory-stages/terms.md", "type-form"),
+    "swap": ("memory-stages/terms.md", "swap"),
+    "secure": ("memory-stages/terms.md", "secure"),
+    "unlock_chain": ("memory-stages/terms.md", "unlock-chain"),
+    "back_audio": ("memory-stages/terms.md", "back-audio"),
+    "omnia_card": ("memory-stages/terms.md", "windowomniacard"),
 }
 #: The two blocks every term has, in each language (a picture may sit between them).
 _BLOCKS = {"en": ("**What it is**", "**Example**"), "vi": ("**Là gì**", "**Ví dụ**")}

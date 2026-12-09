@@ -17,9 +17,9 @@ You take today's mock interview:
 
 1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **Interview Speaking** and press
    **Install**. Add your questions and answers, or import a deck. Install sets up:
-   - **Memory Stages:** asks the Ask card in a panel under it (**Answer field** Answer, **Cue
-     phrases field** KeyPhrases, **Choices field** Options, **Group field** Section, **Distinct
-     field** Topic). Without it, an Ask card shows only its question.
+   - **Memory Stages:** asks the Ask card in a panel under it (**Answer field** Answer, **Key
+     phrases** KeyPhrases, **Choices from** Options, **Group options by** Section, **Keep options
+     apart by** Topic). Without it, an Ask card shows only its question.
    - **Voice Answer:** **Model answer fields** Back, Say and **Key phrases field** KeyPhrases.
    - **Conversation View:** a 💬 button on notes tagged `thread::` shows the whole conversation.
 
@@ -28,7 +28,7 @@ You take today's mock interview:
 
    ![The Interview Speaking pane: installed, with Conversation View](images/01-install.png)
 2. **Ask, new: pick the answer.** Study the deck's reviews, then **▶ Mock interview**. A new Ask
-   card, or one under **Cued question from recall** (75% by default)<!-- setting: word_mastery.cued_from -->,
+   card, or one under **Choice when recall is below** (70% by default),
    shows four answers: yours and three wrong ones from **Options** (else other notes' answers in
    the same **Section**, never the same **Topic**). Pick, then say it aloud. Right is Good, wrong
    is Again.
@@ -37,14 +37,16 @@ You take today's mock interview:
      each day.
 
    ![An Ask card asked as a choice of four answers](images/02-ask-choice.png)
-3. **Ask, half known: fill the gaps.** From 75%, each
+3. **Ask, half known: fill the gaps.** From 70%, each
    [key phrase](../../guidance/glossary/README.md#key-phrases) of the answer is hidden:
-   *I enjoy my current team, but I want to o__ _ p______ e__ t_ e__, and this role gives me that.*
+   *I enjoy my current team, but I want to o _ n   a   p _ _ _ _ _ t e _ d   t o   e _ d, and this
+   role gives me that* (here in the first and last letter style).
    Say all of it, press **Show the missing parts**, untick each phrase you did not say, then
    **Done**: all said is Good, some is Hard, none is Again. Without key phrases: one chip, *I said it*.
 
    ![The answer shown: own a product unticked, end to end kept, and Done](images/03-ask-cued.png)
-4. **Ask, known: say all of it.** From **Free recall from recall** (90% by default)<!-- setting: word_mastery.produce_from -->,
+4. **Ask, known: say all of it.** From **Type from stability** (7 days by default) and **Type from
+   recall** (85% by default),
    the panel reads *Say the answer out loud, then show it*. Answer, press **Show answer**, and
    grade yourself, or let Voice Answer grade the key phrases you said.
 
@@ -81,21 +83,21 @@ You take today's mock interview:
 | **Shadow** | new in ▶ Mock interview, then on its due days | you, or Voice Answer |
 | **Run** | suspended at first: unsuspend it once every part is at 7 days | you, or Voice Answer |
 
-On its due day an Ask card sits near your desired retention (0.90): just under, it hides the key
-phrases; just over, it asks for all of it. An Again brings the four answers back. **Grading Status**
-(its label after Edit) says who graded a card; a later step replaces the grade before it:
+An Ask card asks for all of it from **Type from stability** (7 days) and **Type from recall** (0.85),
+hides the key phrases below, and offers four answers under **Choice when recall is below** (0.70) or
+after an Again. **Grading Status** (after Edit) says who graded; a later step wins unless its row says not:
 
 | Step | Who | What it does here |
 |---|---|---|
 | 0 | **Your button**, or **Auto Flip** | the starting grade |
 | 1 | **Typing Accuracy** | nothing: no card has a typing box |
 | 2 | **Voice Answer** | the share of key phrases you said, with **Grade speaking cards from coverage** on |
-| 3 | **Memory Stages** | your pick, your marks, your taps |
+| 3 | **Memory Stages** | your pick and your taps; your marks yield to a measured speaking grade |
 | 4 | **Overdue Guard** | lowers a late grade, unless measured at **Trust a measured grade from** (100% by default)<!-- setting: overdue_guard.trust_measured_from --> |
 
 ## Watch out
 
-- **Auto Flip in *Auto* mode:** cued cards are not measured, and Order cards turn over before you
+- **Auto Flip in *Auto* mode:** cue cards are not measured, and Order cards turn over before you
   finish tapping. Keep *Semi-auto* on a marking day.
 - **Auto Flip's Good on a speaking card** is recorded even when you froze. Press **Again** or
   **Hard** before the ring ends; the first Enter stops the countdown.
@@ -104,10 +106,10 @@ phrases; just over, it asks for all of it. An Again brings the four answers back
   counts as a tap.
 - **Voice Answer's grade:** with **Grade speaking cards from coverage** on, the key phrases you
   said grade the card: Good at **Good from** (80% by default)<!-- setting: voice_answer.good_from -->,
-  Hard at **Hard from** (50% by default)<!-- setting: voice_answer.hard_from -->, Again below. Your
-  marks win over it.
+  Hard at **Hard from** (50% by default)<!-- setting: voice_answer.hard_from -->, Again below. A cue
+  you mark yourself yields to it.
 - **Measured grades** ([measured grade](../../guidance/glossary/README.md#measured-grade)): all
-  right is Good, or Hard after **Slow answer after** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
+  right is Good, or Hard after **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
   Some right is Hard, none is Again. Never Easy.
 - **Grade yourself strictly** where nothing measures you (Shadow, Run, a whole answer): Again if
   you froze or read, Hard with long pauses or a missing phrase, Easy only when fluent.
@@ -122,7 +124,7 @@ phrases; just over, it asks for all of it. An Again brings the four answers back
 | You see | What to do |
 |---|---|
 | The Ask card shows only its question | Memory Stages is off, or not set up for Interview Speaking: press **Update** in Samples. |
-| A cued card got Good without asking for your marks | Auto Flip is in *Auto* mode. Switch to *Semi-auto*, or pause it with Ctrl+J. |
+| A cue card got Good without asking for your marks | Auto Flip is in *Auto* mode. Switch to *Semi-auto*, or pause it with Ctrl+J. |
 | An Order card turned over before you finished | In *Auto* mode, its question delay runs while you tap. |
 | The card turned over before you marked | Voice Answer was recording on a hidden-phrase card. |
 | The grade is not the button you pressed | A measured grade replaced it. **Grading Status** says who set it. |

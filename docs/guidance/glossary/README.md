@@ -56,8 +56,8 @@ where its template names it.
 **What it is**
 
 The page Anki draws for a card, front and back: HTML with field names in double braces. Each
-template of a note type makes one card per note. On Memory Stages' page each template gets a
-[role](../memory-stages/terms.md#role).
+template of a note type makes one card per note. On Memory Stages' page each template gets its
+own row: its [answer field](../memory-stages/terms.md#answer-field) and the card it opens after.
 
 ![Anki's Cards window: the front template {{Front}}, and its preview, reluctant](images/12-card-template.png)
 
@@ -244,8 +244,8 @@ break.
 
 **Example**
 
-With 90%, a card reviewed on its due day reads R ≈ 90%, so Memory Stages asks it with no help: its
-**Free recall from recall** is 90% too.
+With 90%, a card reviewed on its due day reads R ≈ 90%, above Memory Stages' **Type from recall**
+(85%): once it has lasted a week it is asked with no help.
 
 ### Card states
 
@@ -254,7 +254,7 @@ With 90%, a card reviewed on its due day reads R ≈ 90%, so Memory Stages asks 
 Where a card is in Anki's schedule. **New**: never studied. **Learning**: in its first short steps.
 **Review**: graduated, scheduled in days. **Relearning**: forgotten in review (a [lapse](#lapse)),
 back in short steps. Memory Stages counts new, learning and relearning cards, and cards failed
-today, as not known yet: they are at the meaning [stage](../memory-stages/terms.md#stage) and asked as a choice, whatever
+today, as not known yet: they are asked as a [choice](../memory-stages/terms.md#choice), whatever
 their numbers.
 
 ![The Browser: Card State in the sidebar lists New, Learning, Review, Suspended and Buried](images/16-suspended.png)
@@ -271,9 +271,9 @@ makes it relearning until you recall it again.
 Pressing **Again** on a card in review: you forgot it. FSRS lowers its
 [stability](#fsrs-stability-and-retrievability), and the card goes to relearning
 ([card states](#card-states)). Memory Stages counts a card failed today as shaky, whatever its
-numbers, until you recall it in a review or the day ends: it is at the meaning [stage](../memory-stages/terms.md#stage),
-asked as a choice, and its word's [relation cards](../memory-stages/terms.md#relation-card) are [held back](../memory-stages/terms.md#hold-back) for
-the day.
+numbers, until you recall it in a review or the day ends: it is asked as a
+[choice](../memory-stages/terms.md#choice), and the cards waiting for it are
+[held back](../memory-stages/terms.md#hold-back) for the day.
 
 **Example**
 
@@ -303,8 +303,8 @@ A suspended card is kept, its schedule as it was, but never shown in reviews unt
 
 **Example**
 
-Memory Stages keeps a word's relation cards suspended until the word is secure
-([lock and unlock](../memory-stages/terms.md#lock-and-unlock)).
+Memory Stages keeps a card suspended until the card of its note it waits for is secure
+([unlock chain](../memory-stages/terms.md#unlock-chain)).
 
 ### Buried
 
@@ -315,7 +315,7 @@ Search *is:buried* in the Browser to list them.
 
 **Example**
 
-On a shaky day Memory Stages buries a word's relation cards due today ([hold back](../memory-stages/terms.md#hold-back)):
+On a shaky day Memory Stages buries the opened cards due today ([hold back](../memory-stages/terms.md#hold-back)):
 they are back tomorrow, on the same due date.
 
 ## Omnia · Settings

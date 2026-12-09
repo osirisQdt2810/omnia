@@ -1,14 +1,25 @@
 """Language utilities shared by features: deterministic, dictionary-free text transforms.
 
-Three kinds live here, all seams for the same reason — so two features never grow two
+Four kinds live here, all seams for the same reason — so two features never grow two
 subtly different answers to the same question: de-inflection (``word_forms``), the
 conversion between a note field's stored markup and the words a person actually wrote
-(``text``), and whether a short text is English or Vietnamese (``language_guess``). Everything in here is pure stdlib and must stay free of ``aqt``/``anki`` imports
-(and, per the coupling rule, of ``omnia.plugins``) so it unit-tests headless.
+(``text``), what a field holds — text, audio or an image (``field_kind``) — and whether a short
+text is English or Vietnamese (``language_guess``). Everything in here is pure stdlib and must
+stay free of ``aqt``/``anki`` imports (and, per the coupling rule, of ``omnia.plugins``) so it
+unit-tests headless.
+
+Modules:
+
+- ``card_template``: what a card template's source asks (its ``{{type:…}}`` boxes).
+- ``field_kind``: :class:`FieldKind`, the kind of a field's stored value.
+- ``language_guess``: :class:`LanguageGuess`, English or Vietnamese.
+- ``text``: a field's markup as the words a person wrote, and back.
+- ``word_forms``: the shared de-inflector.
 """
 
 from __future__ import annotations
 
+from omnia.core.language.notes.field_kind import FieldKind
 from omnia.core.language.notes.language_guess import LanguageGuess
 from omnia.core.language.notes.text import as_field_html, strip_markup
 from omnia.core.language.notes.word_forms import (
@@ -24,6 +35,7 @@ __all__ = [
     "DEFAULT_DEINFLECTOR",
     "UNAMBIGUOUS_IRREGULAR",
     "Deinflector",
+    "FieldKind",
     "LanguageGuess",
     "as_field_html",
     "strip_markup",

@@ -10,11 +10,11 @@ fake cards and a fake collection.
   step. Runs INSIDE a ``CollectionOp`` (the collection thread).
 * :class:`SweepRunner` — when sweeps run: one at a time, later requests coalesced.
 
-Omnia keeps two short keys in a card's custom data (ADR-026; the backend caps a key at 8 bytes
+Omnia keeps one short key in a card's custom data (ADR-026; the backend caps a key at 8 bytes
 and the whole object at 100, which a v3 custom-scheduling script shares): :data:`MARK_KEY` on
-relation cards (see :class:`~.sweep.Mark`) and :data:`STAGE_KEY`, the stage a card showed when
-it was last answered — the anchor of the stage hysteresis. Both start ``omw`` (Omnia word
-mastery) so they cannot be mistaken for, or collide with, another tool's keys.
+gated cards (see :class:`~.sweep.Mark`). :data:`STAGE_KEY`, the stage a card showed before
+ADR-091, is no longer written; switching the feature off still clears it. Both start ``omw``
+(Omnia word mastery) so they cannot be mistaken for, or collide with, another tool's keys.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
 from omnia.plugins.reviewing.word_mastery.relations.sweep import (
     Mark,
     SweepCard,
@@ -37,16 +38,15 @@ from omnia.plugins.reviewing.word_mastery.relations.sweep import (
 from omnia.plugins.reviewing.word_mastery.stages.memory import (
     CardMemory,
     CardState,
-    MasteryStage,
     Recall,
 )
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
 
 #: Custom-data key of a relation card's :class:`~.sweep.Mark`.
 MARK_KEY = "omwl"
-#: Custom-data key of the stage a card last showed (0-2).
+#: Custom-data key of the stage a card showed before ADR-091: never written, cleared on switch-off.
 STAGE_KEY = "omws"
 #: The one undo step a full sweep's writes are merged into.
 UNDO_LABEL = "Omnia: Memory Stages"
@@ -55,15 +55,6 @@ UNDO_LABEL = "Omnia: Memory Stages"
 def card_mark(card: Any) -> Optional[Mark]:
     """Omnia's mark on ``card``, if any."""
     return Mark.read(anki_compat.card_custom_data(card).get(MARK_KEY))
-
-
-def card_last_stage(card: Any) -> Optional[MasteryStage]:
-    """The stage ``card`` showed when it was last answered, if recorded."""
-    value = anki_compat.card_custom_data(card).get(STAGE_KEY)
-    try:
-        return MasteryStage(int(value)) if value is not None else None
-    except (TypeError, ValueError):
-        return None
 
 
 class CardReader:
@@ -111,7 +102,6 @@ class CardReader:
             state=_state(card),
             recall=recall,
             lapsed_this_session=int(card.id) in self._lapsed,
-            last_stage=card_last_stage(card),
         )
 
     def sweep_card(self, card: Any) -> SweepCard:
@@ -130,37 +120,42 @@ class CardReader:
 class CollectionSweeper:
     """One sweep over the collection, run inside a ``CollectionOp``.
 
-    After :meth:`run` returns, :attr:`plan` holds what was planned, :attr:`budget` what the
-    daily unlock budget became, and :attr:`caught_up` whether the one-off catch-up ran (both
+    After :meth:`run` returns, :attr:`plan` holds what was planned, :attr:`budgets` what the
+    daily unlock budgets became, and :attr:`caught_up` whether the one-off catch-up ran (both
     for the plugin to persist).
     """
 
     def __init__(
         self,
-        roles: Mapping[str, NoteTypeRoles],
+        setups: Mapping[str, NoteTypeSetup],
         planner: SweepPlanner,
         *,
         lapsed: frozenset[int] = frozenset(),
-        budget: Optional[UnlockBudget] = None,
+        budgets: Optional[Mapping[str, UnlockBudget]] = None,
         catch_up: bool = False,
     ) -> None:
         """Create a sweeper.
 
         Args:
-            roles: Enabled note types' roles, by note type name.
+            setups: Enabled note types' setups, by note type name.
             planner: Decides the plan.
             lapsed: Ids of cards answered Again this session.
-            budget: The daily unlock cap and today's count so far; None for no cap.
+            budgets: Per note type, its daily unlock cap and today's count so far; a note type
+                absent here is not capped.
             catch_up: Bring every earlier-released, still-new card to the front of the new-card
                 queue, if this is a FULL sweep (see ``catch_up`` of
                 :meth:`~.sweep.SweepPlanner.plan`). A per-note sweep ignores it: it sees one
                 note, and the catch-up is for the whole collection.
         """
-        self._roles = dict(roles)
+        self._setups = dict(setups)
+        self._chains = {
+            name: UnlockChain.of(setup.templates)
+            for name, setup in self._setups.items()
+        }
         self._planner = planner
         self._lapsed = lapsed
         self._catch_up = catch_up
-        self.budget = budget
+        self.budgets: dict[str, UnlockBudget] = dict(budgets or {})
         self.plan = SweepPlan()
         self.caught_up = False
 
@@ -168,7 +163,6 @@ class CollectionSweeper:
         self,
         col: Any,
         note_ids: Optional[Iterable[int]] = None,
-        stages: Optional[Mapping[int, int]] = None,
         join_step: Optional[int] = None,
     ) -> Any:
         """Plan and apply a sweep; return the ``OpChanges``.
@@ -178,7 +172,6 @@ class CollectionSweeper:
             note_ids: Sweep only these notes, just answered. None sweeps every configured note
                 type AND clears stray marks — the full sweep run on profile open and after a
                 sync.
-            stages: Stages to record, by card id (see :data:`STAGE_KEY`).
             join_step: The undo step of the answer that caused this sweep: the writes join it,
                 so one Ctrl+Z takes back the answer and what it caused — as long as it is still
                 on top of the undo stack. None (or a step no longer on top): a named step of its
@@ -192,15 +185,18 @@ class CollectionSweeper:
             notes = [n for n in (self._note(col, reader, i) for i in note_ids) if n]
             strays = []
         today = anki_compat.collection_today(col)
-        remaining = None if self.budget is None else self.budget.remaining(today)
+        remaining = {
+            name: budget.remaining(today) for name, budget in self.budgets.items()
+        }
         catch_up = self._catch_up and note_ids is None
         self.plan = self._planner.plan(
-            notes, strays, unlock_budget=remaining, catch_up=catch_up
+            notes, strays, budgets=remaining, catch_up=catch_up
         )
         self.caught_up = catch_up
-        if self.budget is not None and self.plan.released_notes:
-            self.budget = self.budget.spent(today, self.plan.released_notes)
-        return self._apply(col, self.plan, stages or {}, join_step=join_step)
+        for name, count in self.plan.released_by_type.items():
+            if name in self.budgets:
+                self.budgets[name] = self.budgets[name].spent(today, count)
+        return self._apply(col, self.plan, join_step=join_step)
 
     @classmethod
     def clear_all(cls, col: Any) -> Any:
@@ -218,14 +214,15 @@ class CollectionSweeper:
             else:
                 stage_only.append(cid)
         plan.clear.extend(stage_only)
-        return cls._apply(col, plan, {}, join_step=None)
+        return cls._apply(col, plan, join_step=None)
 
     # --- reading ----------------------------------------------------------------------
     def _all_notes(self, col: Any, reader: CardReader) -> list[SweepNote]:
         notes: list[SweepNote] = []
-        for name, roles in self._roles.items():
-            if not roles.relation_templates:
-                continue  # nothing to gate: the note type only feeds the template payload
+        for name, setup in self._setups.items():
+            chain = self._chains[name]
+            if not chain.gated():
+                continue  # nothing waits for anything in this note type
             mid = anki_compat.note_type_id(name, col)
             if mid is None:
                 continue  # configured, but not in this collection
@@ -237,7 +234,8 @@ class CollectionSweeper:
                 card = anki_compat.get_card(cid, col)
                 by_note.setdefault(int(card.nid), []).append(reader.sweep_card(card))
             notes.extend(
-                SweepNote(nid, roles, tuple(cards)) for nid, cards in by_note.items()
+                SweepNote(nid, chain, tuple(cards), name, setup.policy)
+                for nid, cards in by_note.items()
             )
         return notes
 
@@ -248,33 +246,32 @@ class CollectionSweeper:
         ]
         if not cards:
             return None  # deleted since the answer
-        roles = self._roles.get(anki_compat.card_note_type_name(cards[0]))
-        if roles is None or not roles.relation_templates:
+        name = anki_compat.card_note_type_name(cards[0])
+        setup = self._setups.get(name)
+        if setup is None or not self._chains[name].gated():
             return None
         return SweepNote(
-            int(note_id), roles, tuple(reader.sweep_card(c) for c in cards)
+            int(note_id),
+            self._chains[name],
+            tuple(reader.sweep_card(c) for c in cards),
+            name,
+            setup.policy,
         )
 
     def _strays(self, col: Any, reader: CardReader) -> list[SweepCard]:
         strays = []
         for cid in anki_compat.find_card_ids(f"has-cd:{MARK_KEY}", col):
             card = anki_compat.get_card(cid, col)
-            roles = self._roles.get(anki_compat.card_note_type_name(card))
+            chain = self._chains.get(anki_compat.card_note_type_name(card))
             template = anki_compat.card_template_name(card)
-            if roles is None or not roles.is_relation(template):
+            if chain is None or chain.prerequisite(template) is None:
                 strays.append(reader.sweep_card(card))
         return strays
 
     # --- writing ----------------------------------------------------------------------
     @staticmethod
-    def _apply(
-        col: Any,
-        plan: SweepPlan,
-        stages: Mapping[int, int],
-        *,
-        join_step: Optional[int],
-    ) -> Any:
-        """Write ``plan`` and the stage records as one undo step (nothing at all when empty).
+    def _apply(col: Any, plan: SweepPlan, *, join_step: Optional[int]) -> Any:
+        """Write ``plan`` as one undo step (nothing at all when empty).
 
         Each card is loaded once and every custom-data edit lands on that one object. A card
         whose custom data has no room left for the lock mark is left unlocked rather than
@@ -288,8 +285,6 @@ class CollectionSweeper:
             edits.setdefault(cid, {})[MARK_KEY] = Mark.UNLOCKED.value
         for cid in plan.clear:
             edits.setdefault(cid, {}).update({MARK_KEY: None, STAGE_KEY: None})
-        for cid, stage in stages.items():
-            edits.setdefault(int(cid), {})[STAGE_KEY] = int(stage)
 
         updated = []
         refused: set[int] = set()
@@ -332,8 +327,7 @@ class SweepRunner:
     """Runs sweeps one at a time on the collection thread, coalescing requests.
 
     A sweep requested while another runs is not dropped and not queued per request: the pending
-    note ids (and stage records) are pooled, or upgraded to one full sweep, and run once the
-    current one finishes. Answering ten cards in a row while a full sweep runs costs one extra
+    note ids are pooled, or upgraded to one full sweep, and run once the current one finishes. Answering ten cards in a row while a full sweep runs costs one extra
     small sweep, not ten.
 
     A pooled batch joins an answer's undo step only when every request in it named the SAME
@@ -361,7 +355,6 @@ class SweepRunner:
         self._closed = False
         self._pending_full = False
         self._pending_notes: set[int] = set()
-        self._pending_stages: dict[int, int] = {}
         self._pending_steps: set[Optional[int]] = set()
         self._pending_initiator: Any = None
 
@@ -369,7 +362,6 @@ class SweepRunner:
         self,
         note_ids: Optional[Iterable[int]] = None,
         *,
-        stages: Optional[Mapping[int, int]] = None,
         initiator: Any = None,
         join_step: Optional[int] = None,
     ) -> None:
@@ -377,7 +369,6 @@ class SweepRunner:
 
         Args:
             note_ids: The notes to sweep; None for a full sweep.
-            stages: Stages to record, by card id.
             initiator: Passed to the ``CollectionOp`` (see
                 :func:`~omnia.core.system.anki_compat.run_collection_op`).
             join_step: The undo step of the answer that caused this request (see
@@ -391,24 +382,21 @@ class SweepRunner:
                 self._pending_full = True
             else:
                 self._pending_notes |= ids
-            self._pending_stages.update(stages or {})
             self._pending_steps.add(join_step)
             self._pending_initiator = initiator
             return
-        self._start(ids, dict(stages or {}), initiator, join_step)
+        self._start(ids, initiator, join_step)
 
     def close(self) -> None:
         """Start nothing more (the plugin is being disabled)."""
         self._closed = True
         self._pending_full = False
         self._pending_notes.clear()
-        self._pending_stages.clear()
         self._pending_steps.clear()
 
     def _start(
         self,
         ids: Optional[set[int]],
-        stages: dict[int, int],
         initiator: Any,
         join_step: Optional[int],
     ) -> None:
@@ -416,7 +404,7 @@ class SweepRunner:
         sweeper = self._make_sweeper()
         scope = "all notes" if ids is None else f"{len(ids)} note(s)"
         anki_compat.run_collection_op(
-            lambda col: sweeper.run(col, ids, stages, join_step),
+            lambda col: sweeper.run(col, ids, join_step),
             on_success=lambda _changes: self._finished(sweeper, scope),
             on_failure=self._failed,
             initiator=initiator,
@@ -439,16 +427,15 @@ class SweepRunner:
         if self._closed:
             return
         initiator, self._pending_initiator = self._pending_initiator, None
-        stages, self._pending_stages = self._pending_stages, {}
         steps, self._pending_steps = self._pending_steps, set()
         join_step = next(iter(steps)) if len(steps) == 1 else None
         if self._pending_full:
             self._pending_full = False
             self._pending_notes.clear()
-            self._start(None, stages, initiator, None)
-        elif self._pending_notes or stages:
+            self._start(None, initiator, None)
+        elif self._pending_notes:
             ids, self._pending_notes = self._pending_notes, set()
-            self._start(ids, stages, initiator, join_step)
+            self._start(ids, initiator, join_step)
 
 
 def _marked_card_ids(col: Any) -> list[int]:

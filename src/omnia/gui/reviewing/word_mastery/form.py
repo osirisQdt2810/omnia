@@ -1,10 +1,10 @@
 """Memory Stages' settings as its page edits them: what the page draws, checks and saves (pure).
 
-The page (:mod:`.page`) shows the note types Memory Stages manages, each with its card templates'
-roles, the question formats they can show and its answer overlay, the thresholds grouped into
-titled sections, and an explanation for every setting (its terms are entries of Memory Stages'
-terms page and the shared glossary, which the page opens in the guide viewer). This module decides
-all of it:
+The page (:mod:`.page`) shows the note types Memory Stages manages, each as one block: its shared
+thresholds (when a card is asked as a choice or typed, when it is secure, its daily unlock cap,
+its back audio's middle mark, the cue penalties) and one row per card template (its answer
+field, how it is answered, its options, its cue style, the swap, its back audio, the template it
+opens after). Below them, the settings that apply everywhere. This module decides all of it:
 
 * what the page draws (:meth:`MemoryStagesForm.payload`, :meth:`MemoryStagesForm.note_type`),
   in the learner's units (85 %, 12 s) and Omnia's language;
@@ -14,15 +14,10 @@ all of it:
   saved, and one that only looks wrong is saved with the warning said.
 
 What it must never do (CONVENTIONS Part 2): rebuild the stored map from what this build knows. It
-reads the RAW section and merges each edit onto the stored entry
-(:class:`~omnia.plugins.reviewing.word_mastery.config.NoteTypeMap`), so a note type this collection lacks,
-a key a newer Omnia added and a template that was renamed all survive a save; a stored entry the
-learner did not touch is not rewritten, and a threshold they did not change is written back
-exactly as it was read (:class:`~.fields.ShownValue`).
-
-The page reports what the learner DID (each opened note type's roles, its overlay switches and
-which of them were clicked, its formats and overlay pickers); whether that is a change is decided
-here, against what is stored, never in the page.
+reads the RAW section and merges each edit onto the stored entry — top level, then per template,
+then per key (:meth:`~omnia.plugins.reviewing.word_mastery.config.NoteTypeMap.with_note_type`) —
+so a note type this collection lacks, a key a newer Omnia added and a template that was renamed
+all survive a save; a value the learner did not change is not written.
 
 No ``aqt``/``anki``: the collection is read through :class:`~.inspector.NoteTypeInspector`.
 """
@@ -38,39 +33,34 @@ from omnia.core.components.config.schema import schema_from_model
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, t
 from omnia.gui.reviewing.word_mastery.fields import (
-    SECTIONS,
+    GLOBAL_ROWS,
+    NOTE_TYPE_ROWS,
     SettingRow,
     ShownValue,
     Unit,
 )
 from omnia.gui.reviewing.word_mastery.help import (
-    FORMATS_TERM,
     SETTING_SCHEME,
     TERMS_PAGE,
     HelpBook,
     HelpText,
 )
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
-from omnia.gui.reviewing.word_mastery.note_type_edit import PICKERS, NoteTypeEdit
+from omnia.gui.reviewing.word_mastery.note_type_edit import NoteTypeEdit
 from omnia.gui.shell.guides.markdown import GuideMarkdown
-from omnia.gui.shell.settings.form.choices.field import FieldChoices
 from omnia.plugins.reviewing.word_mastery.config import (
     NoteTypeMap,
-    OverlayEdit,
-    TemplateRole,
     WordMasterySettings,
 )
-from omnia.plugins.reviewing.word_mastery.overlay.spec import (
-    ANSWER_MODE,
+from omnia.plugins.reviewing.word_mastery.quiz import RANDOM, CuePenalties, HintStyle
+from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import LegacyEntry
+from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     MODE_SAY,
     MODE_TYPE,
-    OVERLAY,
-    OVERLAY_TEMPLATES,
-    OverlaySpec,
+    NoteTypeSetup,
+    TemplateSpec,
 )
-from omnia.plugins.reviewing.word_mastery.stages.formats import SupportedFormats
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
-from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 
 logger = get_logger("word_mastery")
 
@@ -78,12 +68,13 @@ logger = get_logger("word_mastery")
 PLUGIN_ID = "word_mastery"
 
 
-#: The sections drawn in each of the two columns, by id (reading order: down, then across).
-COLUMNS = (("stages", "format"), ("relations", "grading", "templates"))
-
-
-#: The answer modes the overlay offers, each with the ui key of its words.
+#: The answer modes a template offers, each with the ui key of its words.
 MODES = ((MODE_TYPE, "mode_type"), (MODE_SAY, "mode_say"))
+#: The cue styles a template offers (Random first), each with the ui key of its words.
+STYLES = (
+    (RANDOM, "style_random"),
+    *((style.value, f"style_{style.value}") for style in HintStyle),
+)
 
 
 class MemoryStagesForm:
@@ -111,51 +102,35 @@ class MemoryStagesForm:
             n for n in self._map.names() if n not in self._in_collection
         ]
         self._fields = {f.key: f for f in schema_from_model(WordMasterySettings)}
-        self._rows = {row.key: row for section in SECTIONS for row in section.rows}
+        self._global = {row.key: row for row in GLOBAL_ROWS}
+        self._rows = {row.key: row for row in (*NOTE_TYPE_ROWS, *GLOBAL_ROWS)}
 
     # --- what the page draws -------------------------------------------------------------
     def payload(self, language: str) -> dict[str, Any]:
         """Everything the page draws when it opens, in ``language``.
 
         Returns:
-            ``{"language", "ui", "roles", "rolesHtml", "formats", "modes", "noteTypes",
-            "sections", "columns", "overlayLabels", "terms"}``: the page's words; each role
-            (its key, words and whether a card type with it gets the overlay unless switched);
-            the roles' explanation; every question format; the answer modes; the note types
-            (the collection's, the chosen ones, those it lacks); the thresholds' sections, each
-            row in the learner's units; the overlay rows' names; and the term links of the
-            Terms button and the formats row (``page``, ``formats``).
+            ``{"language", "ui", "modes", "styles", "noteTypes", "global", "terms"}``: the
+            page's words; the answer modes and cue styles offered; the note types (the
+            collection's, the chosen ones, those it lacks); the settings that apply
+            everywhere, in the learner's units; and the Terms button's link.
         """
         text = self._book.text(language)
         ui = text.ui
         return {
             "language": text.code,
             "ui": dict(ui),
-            "roles": [
-                {
-                    "key": role.key,
-                    "label": ui[f"role_{role.key}"],
-                    "overlay": role.overlay_default,
-                }
-                for role in TemplateRole
-            ],
-            "rolesHtml": GuideMarkdown().html(ui["roles"]),
-            "formats": SupportedFormats().values(),
             "modes": [{"value": value, "label": ui[key]} for value, key in MODES],
+            "styles": [{"value": value, "label": ui[key]} for value, key in STYLES],
             "noteTypes": {
                 "collection": list(self._in_collection),
                 "chosen": self.chosen_on_open(),
                 "missing": [n for n in self._names if n not in self._in_collection],
             },
-            "sections": [
-                self._section_payload(text, section.id) for section in SECTIONS
+            "global": [
+                self._row(text, row, self._section.get(row.key)) for row in GLOBAL_ROWS
             ],
-            "columns": [list(ids) for ids in COLUMNS],
-            "overlayLabels": {
-                key: text.settings[key].label
-                for key in (OVERLAY, ANSWER_MODE, OVERLAY_TEMPLATES)
-            },
-            "terms": {"page": TERMS_PAGE, "formats": FORMATS_TERM},
+            "terms": {"page": TERMS_PAGE},
         }
 
     def chosen_on_open(self) -> list[str]:
@@ -163,115 +138,120 @@ class MemoryStagesForm:
         return [name for name in self._names if self._map.is_enabled(name)]
 
     def note_type(self, name: str, language: str) -> dict[str, Any]:
-        """One note type's editor, as stored: its templates' roles, formats and overlay.
+        """One note type's block, as stored.
 
         Returns:
-            ``{"name", "missing", "templates": [{"name", "role", "stale", "overlay", "own"}],
-            "formats", "overlay": {"switch", "mode", "pickers": [{"key", "label", "value",
-            "options": [{"value", "label", "stale"}]}]}, "checks"}``. ``own`` marks a card type
-            whose overlay switch is stored: it keeps it whatever its role; the others follow
-            their role until the learner clicks theirs.
+            ``{"name", "missing", "fields", "thresholds", "penalties", "templates": [{"name",
+            "stale", "values"}], "checks"}``: its fields (for the pickers), its shared
+            thresholds in the learner's units, its cue penalties in %, each template's values
+            as the page edits them, and its setup check.
         """
         text = self._book.text(language)
+        entry = self._map.entry(name)
+        setup = self._setup(name)
         templates = self._inspector.templates(name)
-        assigned = self.assigned(name, templates)
-        spec = self._map.overlay(name)
-        fields = self._inspector.fields(name)
+        penalties = CuePenalties.of(entry.get("cue_penalties"))
         return {
             "name": name,
             "missing": name not in self._in_collection,
+            "fields": self._inspector.fields(name),
+            "thresholds": [
+                self._row(text, row, entry.get(row.key)) for row in NOTE_TYPE_ROWS
+            ],
+            "penalties": [
+                {
+                    "key": style.value,
+                    "label": text.ui[f"style_{style.value}"],
+                    "value": Unit.PERCENT.shown(penalties.for_style(style)),
+                }
+                for style in HintStyle
+            ],
             "templates": [
                 {
-                    "name": template,
-                    "role": role.key,
-                    "stale": template not in templates,
-                    "overlay": spec.templates.get(template, role.overlay_default),
-                    "own": template in spec.templates,
+                    "name": spec.name,
+                    "stale": spec.name not in templates,
+                    "values": self._values(spec),
                 }
-                for template, role in assigned.items()
+                for spec in setup.templates.values()
             ],
-            "formats": self._map.formats(name).values(),
-            "overlay": {
-                "switch": spec.switched_on is not False,
-                "mode": spec.answer_mode,
-                "pickers": [
-                    {
-                        "key": key,
-                        "label": text.settings[key].label,
-                        "value": getattr(spec, key),
-                        "options": [
-                            {
-                                "value": entry.value,
-                                "label": entry.label,
-                                "stale": entry.is_stale,
-                            }
-                            for entry in FieldChoices(
-                                fields, blank_label=text.ui[blank]
-                            ).entries(getattr(spec, key))
-                        ],
-                    }
-                    for key, blank in PICKERS
-                ],
-            },
-            "checks": self._warnings(name, None, text),
+            "checks": self._lines(self._found(name, None), text),
         }
 
-    def assigned(self, name: str, templates: Sequence[str]) -> dict[str, TemplateRole]:
-        """Every template's role as stored; a note type never configured gets the offer.
+    @staticmethod
+    def _values(spec: TemplateSpec) -> dict[str, Any]:
+        """One template's values as the page edits them."""
+        return {
+            "answer_field": spec.answer_field,
+            "answer_mode": spec.answer_mode,
+            "choices_field": spec.choices_field,
+            "cue_style": spec.cue_style,
+            "cue_phrases_field": spec.cue_phrases_field,
+            "group_field": spec.group_field,
+            "distinct_field": spec.distinct_field,
+            "swap_from": spec.swap_from,
+            "swap_to": spec.swap_to,
+            "swap_share": Unit.PERCENT.shown(spec.swap_share),
+            "swap_mask": spec.swap_mask,
+            "back_audio": list(spec.back_audio),
+            "unlocks_after": spec.unlocks_after,
+        }
 
-        The offer: a template that asks to type the answer is Truth, every other one Core.
-        """
-        configured = name in self._map.names()
-        typed = [] if configured else self._inspector.typed_templates(name)
-        return TemplateRole.assign(
-            templates, self._map.stored_roles(name), typed=typed, configured=configured
+    def _setup(self, name: str) -> NoteTypeSetup:
+        """``name``'s setup as stored, over its card templates (stale ones kept at the end)."""
+        templates = self._inspector.templates(name)
+        tables = self._map.entry(name).get("templates")
+        stale = [
+            t
+            for t in (tables if isinstance(tables, dict) else {})
+            if t not in templates
+        ]
+        return self._map.setup(
+            name, [*templates, *stale], self._inspector.typed_templates(name)
         )
 
     def _edit(self, name: str, state: Mapping[str, Any]) -> NoteTypeEdit:
         """The page's edit of ``name``, read against what is stored."""
+        entry = self._map.entry(name)
         return NoteTypeEdit(
             state,
-            initial=self.assigned(name, self._inspector.templates(name)),
-            spec=self._map.overlay(name),
-            formats=self._map.formats(name).values(),
+            entry=entry,
+            specs=self._setup(name).templates,
+            legacy=LegacyEntry.is_legacy(entry),
         )
 
     # --- the setup check -----------------------------------------------------------------
     def checks(
         self, name: str, state: Optional[Mapping[str, Any]], language: str
-    ) -> list[str]:
+    ) -> list[dict[str, Any]]:
         """What ``name``'s setup check finds on the page's edit of it (as stored without one)."""
         if name not in self._names:
             return []
         edit = self._edit(name, state) if state is not None else None
-        return self._warnings(name, edit, self._book.text(language))
+        return self._lines(self._found(name, edit), self._book.text(language))
 
-    def _warnings(
-        self, name: str, edit: Optional[NoteTypeEdit], text: HelpText
-    ) -> list[str]:
-        return [w.text(text.ui) for w in self._found(name, edit)]
+    @staticmethod
+    def _lines(found: Sequence[SetupWarning], text: HelpText) -> list[dict[str, Any]]:
+        return [{"text": w.text(text.ui), "blocks": w.blocks} for w in found]
 
     def _found(self, name: str, edit: Optional[NoteTypeEdit]) -> list[SetupWarning]:
-        """``name``'s setup check: on its edit when the page opened it, else as stored."""
+        """``name``'s setup check: on its edit when the page sent one, else as stored."""
+        entry = self._map.entry(name)
         if edit is not None:
-            return self._inspector.check(name, edit.roles(), edit.spec())
-        if name in self._map.names():
-            return self._inspector.check(
-                name, self._map.stored_roles(name), self._map.overlay(name)
+            merged = NoteTypeMap(self._map.raw()).with_note_type(
+                name, edit.values(), edit.templates()
             )
-        lists = TemplateRole.to_lists(
-            self.assigned(name, self._inspector.templates(name))
+            entry = merged[name]
+        templates = self._inspector.templates(name)
+        setup = NoteTypeSetup.of(
+            name, entry, templates, self._inspector.typed_templates(name)
         )
-        roles = NoteTypeRoles.of(lists["core"], lists["relation"], lists["truth"])
-        return self._inspector.check(name, roles, OverlaySpec())
+        return self._inspector.check(name, setup)
 
     # --- the explanations ----------------------------------------------------------------
     def help(
         self, kind: str, target: str, language: str, shown: Any = None
     ) -> dict[str, Any]:
         """A setting's page, as HTML, or ``{}`` for none.
-
-        A term is not explained here: its link opens its guide page (``guide-link``).
 
         Args:
             kind: ``setting`` (the link scheme the page read off the setting's name).
@@ -289,21 +269,21 @@ class MemoryStagesForm:
         return {"kind": kind, "target": target, "html": GuideMarkdown().html(markdown)}
 
     def _facts(self, key: str, text: HelpText, shown: Any) -> str:
-        """The line under a threshold's page title; "" for a setting that is not one."""
+        """The line under a number's page title; "" for a setting that is not one."""
         row = self._rows.get(key)
         if row is None:
             return ""
-        field = self._fields[key]
-        value = self._stored_value(row, shown)
+        default = self._default(row)
+        value = self._to_store(row, default, default, shown)
         suffix = text.units[row.unit.value]
         if row.unit is Unit.SWITCH:
             marks = {True: "✓", False: "✗"}
-            current, default = marks[bool(value)], marks[bool(field.default)]
+            current, shown_default = marks[bool(value)], marks[bool(default)]
         else:
             current = row.unit.text(row.unit.shown(value), suffix)
-            default = row.unit.text(row.unit.shown(field.default), suffix)
+            shown_default = row.unit.text(row.unit.shown(default), suffix)
         return text.ui["facts"].format(
-            current=current, default=default, key=key, stored=json.dumps(value)
+            current=current, default=shown_default, key=key, stored=json.dumps(value)
         )
 
     # --- what a save writes -------------------------------------------------------------
@@ -314,15 +294,12 @@ class MemoryStagesForm:
         *,
         before_write: Optional[Callable[[Mapping[str, Any]], None]] = None,
     ) -> dict[str, Any]:
-        """Check the edit, then write the thresholds and the note-type map back.
-
-        The page sends its whole edit with each change, so the values that belong together (a
-        note type's roles, formats and overlay) are judged and written as one.
+        """Check the edit, then write the global settings and the note-type map back.
 
         Args:
-            posted: The page's edit: ``{"chosen": [note type], "thresholds": {key: shown
-                value}, "noteTypes": {note type: its editor's state}}``, the latter only for
-                the note types the page opened.
+            posted: The page's edit: ``{"chosen": [note type], "global": {key: shown value},
+                "noteTypes": {note type: its block's state}}``, the latter only for the note
+                types the page opened.
             language: The language anything said back is in.
             before_write: Called with the values about to be written, just before they are
                 (the settings window remembers what they replace, for its Undo).
@@ -351,7 +328,7 @@ class MemoryStagesForm:
                     problems=" ".join(blocking),
                 )
             }
-        values = self._thresholds(posted.get("thresholds"))
+        values = self._globals(posted.get("global"))
         values["note_types"] = self._note_types(chosen, edits)
         rejected = self._repo.section_rejects(PLUGIN_ID, values)
         if rejected:
@@ -394,19 +371,28 @@ class MemoryStagesForm:
         names = posted if isinstance(posted, list) else []
         return list(dict.fromkeys(n for n in names if n in self._names))
 
-    def _thresholds(self, posted: Any) -> dict[str, Any]:
-        """Every threshold to write: what the page shows, stored exactly when untouched."""
+    def _globals(self, posted: Any) -> dict[str, Any]:
+        """Every global setting to write: what the page shows, stored exactly when untouched."""
         shown = posted if isinstance(posted, Mapping) else {}
-        return {
-            key: self._stored_value(row, shown.get(key))
-            for key, row in self._rows.items()
-        }
+        out = {}
+        for key, row in self._global.items():
+            default = self._default(row)
+            out[key] = self._to_store(
+                row, self._section.get(key), default, shown.get(key)
+            )
+        return out
 
-    def _stored_value(self, row: SettingRow, shown: Any) -> Any:
+    def _default(self, row: SettingRow) -> Any:
+        """A row's default: its own, else the settings model's."""
+        if row.default is not None:
+            return row.default
+        return self._fields[row.key].default
+
+    @staticmethod
+    def _to_store(row: SettingRow, stored: Any, default: Any, shown: Any) -> Any:
         """The value to store for ``row`` showing ``shown`` (as stored when it is not usable)."""
-        field = self._fields[row.key]
         value = ShownValue.of(
-            row.unit, self._section.get(row.key, field.default), field.default
+            row.unit, stored if stored is not None else default, default
         )
         if row.unit is Unit.SWITCH:
             return shown if isinstance(shown, bool) else value.original
@@ -431,34 +417,18 @@ class MemoryStagesForm:
         for name in self._names:
             ticked = name in ticked_names
             edit = edits.get(name)
-            formats: Optional[list[str]] = None
-            if edit is not None and edit.touched:
-                lists = TemplateRole.to_lists(edit.assigned())
-                formats = edit.formats_to_store()
+            if edit is not None and not edit.is_untouched:
+                values = edit.values()
+                if name not in stored or ticked != current.is_enabled(name):
+                    values["enabled"] = ticked
+                current = NoteTypeMap(
+                    current.with_note_type(name, values, edit.templates())
+                )
             elif name in stored:
                 if ticked != current.is_enabled(name):
                     current = NoteTypeMap(current.with_enabled(name, ticked))
-                continue
             elif ticked:
-                lists = TemplateRole.to_lists(
-                    self.assigned(name, self._inspector.templates(name))
-                )
-            else:
-                continue
-            current = NoteTypeMap(
-                current.with_edit(
-                    name,
-                    enabled=ticked,
-                    core=lists["core"],
-                    relation=lists["relation"],
-                    truth=lists["truth"],
-                    formats=formats,
-                )
-            )
-        for name in self._names:
-            edit = edits.get(name)
-            overlay = edit.overlay_edit() if edit is not None else OverlayEdit()
-            current = overlay.merge_onto(current, name, enabled=name in ticked_names)
+                current = NoteTypeMap(current.with_enabled(name, True))
         return current.raw()
 
     def _edited_findings(
@@ -488,32 +458,29 @@ class MemoryStagesForm:
             for warning in self._found(name, edits.get(name))
         ]
 
-    def _section_payload(self, text: HelpText, section_id: str) -> dict[str, Any]:
-        """One titled section of thresholds, each row as the page draws it."""
-        section = next(s for s in SECTIONS if s.id == section_id)
-        title, blurb = text.sections[section_id]
-        rows = []
-        for row in section.rows:
-            field = self._fields[row.key]
-            value = ShownValue.of(
-                row.unit, self._section.get(row.key, field.default), field.default
-            )
-            entry: dict[str, Any] = {
-                "key": row.key,
-                "label": text.settings[row.key].label,
-                "unit": row.unit.value,
-            }
-            if row.unit is Unit.SWITCH:
-                entry["value"] = bool(value.original)
-            else:
-                low = 0.0 if field.minimum is None else float(field.minimum)
-                high = 1_000_000.0 if field.maximum is None else float(field.maximum)
-                entry.update(
-                    value=value.shown,
-                    min=row.unit.shown(low),
-                    max=row.unit.shown(high),
-                    decimals=row.unit.decimals,
-                    suffix=text.units[row.unit.value],
-                )
-            rows.append(entry)
-        return {"id": section_id, "title": title, "blurb": blurb, "rows": rows}
+    def _row(self, text: HelpText, row: SettingRow, stored: Any) -> dict[str, Any]:
+        """One number or switch, as the page draws it."""
+        default = self._default(row)
+        value = ShownValue.of(
+            row.unit, stored if stored is not None else default, default
+        )
+        entry: dict[str, Any] = {
+            "key": row.key,
+            "label": text.settings[row.key].label,
+            "unit": row.unit.value,
+        }
+        if row.unit is Unit.SWITCH:
+            entry["value"] = bool(value.original)
+            return entry
+        field = self._fields.get(row.key)
+        high = row.maximum
+        if field is not None and field.maximum is not None:
+            high = float(field.maximum)
+        entry.update(
+            value=value.shown,
+            min=0.0,
+            max=row.unit.shown(high),
+            decimals=row.unit.decimals,
+            suffix=text.units[row.unit.value],
+        )
+        return entry

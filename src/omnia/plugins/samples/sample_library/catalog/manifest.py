@@ -12,7 +12,7 @@ from omnia.plugins.samples.sample_library.catalog.declarations import (
     RecommendedSetting,
     SampleFeatureDecl,
     VoiceAnswerFields,
-    WordMasteryRoles,
+    WordMasteryEntry,
 )
 from omnia.plugins.samples.sample_library.catalog.validation import (
     DEFAULT_LANGUAGE,
@@ -59,7 +59,7 @@ class SampleManifest:
         default_factory=lambda: {DEFAULT_LANGUAGE: "guide.md"}
     )
     tools: tuple[str, ...] = ()
-    word_mastery: WordMasteryRoles = field(default_factory=WordMasteryRoles)
+    word_mastery: WordMasteryEntry = field(default_factory=WordMasteryEntry)
     recommended: tuple[RecommendedSetting, ...] = ()
     features: tuple[SampleFeatureDecl, ...] = ()
     voice_answer: VoiceAnswerFields = field(default_factory=VoiceAnswerFields)
@@ -110,7 +110,7 @@ class SampleManifest:
             smart_notes_file=string_value(data, "smart_notes", required=False),
             guide_files=_guide_files(data),
             tools=tools,
-            word_mastery=WordMasteryRoles.from_dict(data.get("word_mastery")),
+            word_mastery=WordMasteryEntry.from_dict(data.get("word_mastery")),
             recommended=_recommended(data.get("recommended", [])),
             features=SampleFeatureDecl.all_from(data.get("features")),
             voice_answer=VoiceAnswerFields.from_dict(data.get("voice_answer")),

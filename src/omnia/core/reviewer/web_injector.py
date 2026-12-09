@@ -28,6 +28,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.reviewer.card_facts import CardFacts
+
 MESSAGE_PREFIX = "omnia:"
 # A plugin id or op in the compact form: snake_case, as plugin ids are registered.
 _NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
@@ -130,6 +132,8 @@ class WebInjector:
         # Per-card dynamic JS providers: plugin_id -> {"question"|"answer": (card) -> str|None}.
         self._dynamic: dict[str, dict[str, DynamicJs]] = {}
         self._router = MessageRouter()
+        # ``window.omniaCard`` on both review sides (ADR-092): installed with the injector.
+        self._facts = CardFacts()
         self._installed = False
 
     # --- registration (used by feature plugins via the context) --------------------
@@ -186,6 +190,7 @@ class WebInjector:
         hooks.reviewer_did_show_question.append(self._on_show_question)
         hooks.reviewer_did_show_answer.append(self._on_show_answer)
         hooks.webview_did_receive_js_message.append(self._on_js_message)
+        self._facts.install()
         self._installed = True
 
     def uninstall(self) -> None:
@@ -198,6 +203,7 @@ class WebInjector:
         hooks.reviewer_did_show_question.remove(self._on_show_question)
         hooks.reviewer_did_show_answer.remove(self._on_show_answer)
         hooks.webview_did_receive_js_message.remove(self._on_js_message)
+        self._facts.uninstall()
         self._installed = False
 
     def _dynamic_js(self, side: str, card: Any) -> str:

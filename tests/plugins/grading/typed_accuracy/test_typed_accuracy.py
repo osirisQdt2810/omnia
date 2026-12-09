@@ -1023,6 +1023,27 @@ class TestTheBandsReachTheGrader:
     def test_a_miss_still_gets_the_fail_band(self, fake_mw):
         assert self._graded(fake_mw, 0.4, **self._bands()) == EASE_AGAIN
 
+    def test_another_features_adjuster_weighs_the_score_first(self, fake_mw):
+        # ADR-092: a hint shown costs a share of the score before it meets the bands; the
+        # adjusted score is graded and carried by the measured ease.
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(**self._bands()))
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+        ctx.ease.add_score_adjuster("hint", lambda card, score: score * 0.9)
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 1.0, "hasGood": True, "hasBad": False, "hasMiss": False},
+            ),
+            None,
+        )
+
+        measured = plugin._transform(fake_mw.card, 3, apply=False)
+        assert measured == EASE_GOOD and measured.score == 0.9
+
     def test_a_profile_without_the_second_cutoff_is_unchanged(self, fake_mw):
         # The stored shape of every existing profile: the two new keys are simply absent.
         graded = self._graded(fake_mw, 0.97, threshold=0.8, pass_ease="good")

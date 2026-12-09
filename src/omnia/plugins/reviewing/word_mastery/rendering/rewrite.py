@@ -1,0 +1,162 @@
+"""An in-memory copy of a card template, with fields swapped and a typing box added (ADR-091).
+
+Pure: no ``aqt``/``anki`` imports. The stored note type is never written: the renderer
+(:mod:`.renderer`) hands the rewritten copy to Anki's card-layout renderer for one showing.
+
+* :class:`FieldSwap` — which field stands in for which: the field asked from, and its
+  companions (``Definition (audio filename)`` for ``Definition``), each to the same companion
+  of the other field when the note type has one.
+* :class:`TemplateRewriter` — the rewrite itself, tag by tag: ``{{Field}}`` with any filters,
+  and the ``{{#Field}}``/``{{^Field}}``/``{{/Field}}`` sections that test it. A use through
+  ``type:`` or ``cloze:`` is left alone: that box or deletion asks for the field itself.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+from omnia.core.language.notes.field_kind import KIND_AUDIO, KIND_TEXT
+
+#: The filter that hides the answer in a swapped-in text field; answered by the renderer's
+#: ``field_filter`` hook, during the renders it makes, and by nothing else.
+MASK_FILTER = "omnia_mask"
+_TAG = re.compile(r"\{\{([^{}]+?)\}\}")
+_SECTION_MARKS = "#^/"
+#: Uses that ask for the field itself (a typing box, a cloze deletion): never swapped.
+_FIXED = frozenset({"type", "cloze"})
+
+
+@dataclass(frozen=True)
+class FieldSwap:
+    """Fields that stand in for other fields on one showing.
+
+    Attributes:
+        pairs: ``(source, target)`` field names, in the note type's order.
+        masked: The targets whose text gets the answer hidden (:data:`MASK_FILTER`).
+    """
+
+    pairs: tuple[tuple[str, str], ...] = ()
+    masked: frozenset[str] = frozenset()
+
+    @classmethod
+    def companions(
+        cls,
+        fields: Sequence[str],
+        source: str,
+        target: str,
+        *,
+        kinds: Mapping[str, str | None],
+        audio_only: bool = False,
+        mask: bool = False,
+    ) -> FieldSwap:
+        """``source -> target``, plus every ``"<source> (x)" -> "<target> (x)"`` that exists.
+
+        Args:
+            fields: The note type's fields.
+            source: The field the template shows.
+            target: The field to show instead.
+            kinds: Each field's kind (:class:`~omnia.core.language.notes.FieldKind`).
+            audio_only: Keep only the pairs that hold audio (a card's back audio).
+            mask: Hide the answer in the targets that hold text.
+        """
+        names = set(fields)
+        pairs: list[tuple[str, str]] = []
+        if source in names and target in names and source != target:
+            pairs.append((source, target))
+        head = f"{source} ("
+        for name in fields:
+            if name.startswith(head) and name.endswith(")"):
+                other = target + name[len(source) :]
+                if other in names and other != name:
+                    pairs.append((name, other))
+        if audio_only:
+            pairs = [
+                (a, b) for a, b in pairs if KIND_AUDIO in (kinds.get(a), kinds.get(b))
+            ]
+        masked = frozenset(b for _a, b in pairs if mask and kinds.get(b) == KIND_TEXT)
+        return cls(tuple(pairs), masked)
+
+    def held_by(self, note_fields: Mapping[str, str]) -> FieldSwap:
+        """Only the pairs whose target this note fills: an empty one keeps its source."""
+        pairs = tuple(
+            (a, b) for a, b in self.pairs if str(note_fields.get(b, "") or "").strip()
+        )
+        targets = {b for _a, b in pairs}
+        return FieldSwap(pairs, frozenset(self.masked & targets))
+
+    @property
+    def is_empty(self) -> bool:
+        """Nothing is swapped."""
+        return not self.pairs
+
+
+class TemplateRewriter:
+    """Rewrites a card template's source: swaps fields, adds a typing box."""
+
+    def swap(self, source: str, swap: FieldSwap) -> str:
+        """``source`` with every swappable use of a source field pointing at its target.
+
+        A masked target gets :data:`MASK_FILTER` as its OUTERMOST filter, so it runs last, on
+        what the other filters made of the field.
+        """
+        mapping = dict(swap.pairs)
+        if not mapping:
+            return source
+
+        def replace(match: re.Match[str]) -> str:
+            inner = match.group(1)
+            stripped = inner.strip()
+            if stripped and stripped[0] in _SECTION_MARKS:
+                name = stripped[1:].strip()
+                if name in mapping:
+                    return "{{" + stripped[0] + mapping[name] + "}}"
+                return match.group(0)
+            *mods, name = inner.split(":")
+            name = name.strip()
+            if name not in mapping or _FIXED & {m.strip() for m in mods}:
+                return match.group(0)
+            target = mapping[name]
+            filters = [m.strip() for m in mods]
+            if target in swap.masked:
+                filters.insert(0, MASK_FILTER)
+            return "{{" + ":".join([*filters, target]) + "}}"
+
+        return _TAG.sub(replace, source)
+
+    @staticmethod
+    def has_type_box(source: str, answer_field: str) -> bool:
+        """``source`` already asks to type ``answer_field`` (``{{type:…:<field>}}``)."""
+        for inner in _TAG.findall(source):
+            *mods, name = inner.split(":")
+            if name.strip() == answer_field and "type" in {m.strip() for m in mods}:
+                return True
+        return False
+
+    def add_type_box(self, source: str, answer_field: str) -> str:
+        """``source`` with ``{{type:<answer_field>}}`` appended, unless it asks for it already."""
+        if self.has_type_box(source, answer_field):
+            return source
+        return f"{source}\n{{{{type:{answer_field}}}}}"
+
+    @staticmethod
+    def unswappable(source: str, field: str) -> bool:
+        """``field`` is used in ``source``, but only where a swap cannot reach it.
+
+        Through ``type:`` or ``cloze:``, or only in sections that test it: the swap would leave
+        it as it is.
+        """
+        used = False
+        for inner in _TAG.findall(source):
+            stripped = inner.strip()
+            if stripped and stripped[0] in _SECTION_MARKS:
+                used = used or stripped[1:].strip() == field
+                continue
+            *mods, name = inner.split(":")
+            if name.strip() != field:
+                continue
+            if not _FIXED & {m.strip() for m in mods}:
+                return False
+            used = True
+        return used

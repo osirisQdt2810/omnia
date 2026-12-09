@@ -1,106 +1,92 @@
-"""Memory Stages feature: card templates and relation cards follow how well a note is known NOW.
+"""Memory Stages: each card is asked as its own memory calls for, and cards open in a chain.
 
 Shown to learners as "Memory Stages"; the id ``word_mastery`` (config section, pycmd prefix
-``omnia:word_mastery:``, custom-data keys) is persisted and a template contract (ADR-010/026),
-so it keeps its original name. Works for any note type: nothing here reads a field.
+``omnia:word_mastery:``, custom-data keys) is persisted (ADR-010), so it keeps its original name.
+Works for any note type, set up per card template (ADR-091):
 
-Four things, all driven by the forgetting curve (see :mod:`.stages.memory`) rather than the
-interval:
+1. **Forms.** Every time a card of a template that names an answer field is shown, its form is
+   worked out from the card's own stability and recall (:mod:`.stages.forms`): *choice* (four
+   options) while new, shaky or forgotten; *type* once it has lasted and holds; *cue* (a hint
+   in the template's cue style) in between. Nothing is stored.
 
-1. **Template exposure.** Both sides of every reviewed card get ``window.omniaMastery`` —
-   prepended through ``card_will_show`` like display_interval's ``window.omniaIntervals``, so it
-   exists before the template's own scripts run — and an ``omnia:mastery`` event carrying the
-   same object as its ``detail``. Keys: see :meth:`.stages.memory.MasteryReport.payload`. A
-   template reads the global (the event has already fired by the time its listener could
-   register) and falls back to its own logic when the global is absent (feature off, a preview,
-   the editor).
-   The question side needs it too: a typing card chooses WHICH cloze to ask on the front.
+2. **Rendering.** The card the reviewer shows is drawn from an in-memory copy of its template
+   (:mod:`.rendering`): at the type form the question may come from another field, with the
+   answer hidden in it; a typing box is added where the template has none; a self-asking card's
+   back plays stronger audio as the card gets stronger. The stored template is never written,
+   so every other screen shows it as written.
 
-2. **Relation cards lifecycle** for the note types configured with relation templates: locked
-   (suspended + marked) until the word is secure, released within a daily cap, held back for
-   the day when the word gets shaky. Swept in the background (``CollectionOp``) on profile open,
-   after a sync, and after answering a core card (that note only). See :mod:`.relations.sweep`.
+3. **The answer panel** (:mod:`.overlay`) asks on the question side: the options of a choice
+   (a click grades Good or Again, a plain grade), the hint of a cue, a prompt to say a spoken
+   answer. Typed answers go to the card's own box, which Typing Accuracy measures; the score of
+   one answered with a hint loses the cue style's penalty, through the pipeline's score adjuster
+   (ADR-092).
 
-3. **Template score seam.** A template running its own quiz reports
-   ``pycmd("omnia:word_mastery:score:<correct>:<total>:<elapsed_ms>[:<card_id>]")``; an ease
-   transformer then grades the card from that report (:mod:`.stages.grading`) — including the
-   Good Auto Flip presses on a timer, which flows through the same ease pipeline. A report is only
-   taken from the REVIEWER's webview, for the card it is showing (ADR-026): Card Layout and the
-   Previewer render the same template and call the same ``pycmd``.
+4. **The unlock chain** (:mod:`.relations`): a template that ``unlocks_after`` another stays
+   locked (suspended + marked) in each note until that note's card of the other template is
+   secure, released within a daily cap per note type, and held back for the day when it gets
+   shaky. Swept in the background on profile open, after a sync, and after a prerequisite card
+   is answered.
 
-4. **Answer overlay.** A ticked note type that names an answer field gets a panel on the
-   question side of its Core and Truth cards that asks in the chosen format itself — no
-   template editing (:mod:`.overlay`, :mod:`.overlay.answer`). Drawn through
-   the web injector outside the card's own HTML; a choice (and a spoken answer's self-marked cue)
-   reports through the template-score seam, a typed attempt is checked here
-   (``omnia:word_mastery:check``) and staged the same way. A spoken produce card only prompts
-   to say the answer; the grade stays the learner's (or Auto Flip's).
+5. **Template score seam.** A template running its own quiz reports
+   ``pycmd("omnia:word_mastery:score:<correct>:<total>:<elapsed_ms>[:<card_id>]")``; the card is
+   graded from that report (:mod:`.stages.grading`). A report is only taken from the REVIEWER's
+   webview, for the card it is showing (ADR-026).
 
-The stage a card showed is recorded on the card when it is answered (configured note types
-only), as the anchor of the stage hysteresis; that write joins the answer's own undo step.
-
-By what the code does: :mod:`.stages` (pure: memory and stages, formats, roles, grading, the
-setup checks), :mod:`.relations` (when a relation card may be studied, the sweep plan, the
-collection sweeper and when it runs), :mod:`.overlay` (the answer overlay's settings, its
-builder, the overlay at review time) with its question text in :mod:`.quiz`, :mod:`.bridges`
-(the template bridge and Auto Flip's), :mod:`.config` (the settings model),
-``gui/reviewing/word_mastery`` (the settings dialog and the overlay's web assets). This module
-is the plugin and its reviewer hooks.
+By what the code does: :mod:`.stages` (pure: memory, forms, each template's setup, grading, the
+setup checks), :mod:`.quiz` (the question text: answers, cues, hints, options), :mod:`.rendering`
+(the template copy), :mod:`.overlay` (the answer panel), :mod:`.relations` (the unlock chain and
+its sweeps), :mod:`.bridges` (where messages come from, and Auto Flip), :mod:`.config` (the
+settings model), ``gui/reviewing/word_mastery`` (the settings page and the panel's web assets).
+This module is the plugin and its reviewer hooks.
 """
 
 from __future__ import annotations
 
 from typing import Any, Optional, cast
 
-from omnia.core.components import services
 from omnia.core.components.logs import get_logger
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
-from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus, MeasuredEase
 from omnia.core.reviewer.side import ANSWER
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.bridges.auto_flip import (
     AutoFlipBridge,
 )
 from omnia.plugins.reviewing.word_mastery.bridges.template import (
-    Shown,
     mastery_js,
     reviewer_card,
 )
 from omnia.plugins.reviewing.word_mastery.config import NoteTypeMap, WordMasterySettings
-from omnia.plugins.reviewing.word_mastery.overlay.answer import (
-    AnswerOverlay,
-)
+from omnia.plugins.reviewing.word_mastery.overlay.answer import AnswerOverlay
 from omnia.plugins.reviewing.word_mastery.overlay.ops import OverlayOps
-from omnia.plugins.reviewing.word_mastery.relations.gate import (
-    RelationGate,
-)
+from omnia.plugins.reviewing.word_mastery.quiz import HintMaker
+from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
 from omnia.plugins.reviewing.word_mastery.relations.schedule import (
     SweepSchedule,
 )
 from omnia.plugins.reviewing.word_mastery.relations.sweeper import CardReader
-from omnia.plugins.reviewing.word_mastery.stages.formats import (
-    FormatPolicy,
-    SupportedFormats,
+from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer
+from omnia.plugins.reviewing.word_mastery.stages.forms import (
+    AnswerForm,
+    ShowPlan,
+    ShowPlanner,
 )
 from omnia.plugins.reviewing.word_mastery.stages.grading import (
+    ChoicePick,
     ScoreGrader,
     TemplateScore,
 )
-from omnia.plugins.reviewing.word_mastery.stages.memory import (
-    CardState,
-    MasteryPolicy,
-    MasteryReport,
-    WordMastery,
-)
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.memory import CardState
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
 
-# After typed_accuracy (100): both MEASURE the answer, and a template that reports its own score
-# knows more about this card than a character diff does, so it has the last word. Before
-# overdue_guard (200), a rule of thumb that weighs a measured grade's score.
+# After typed_accuracy (100) and voice_answer (105), which MEASURE the answer: a choice clicked
+# replaces their measurement of the pick (it is no recall), a template's quiz score knows more
+# than a character diff, and a self-marked cue yields to a spoken answer Voice Answer measured.
+# Before overdue_guard (200), a rule of thumb that weighs a measured grade's score.
 _PRIORITY = 110
 _EASE_AGAIN = 1
 _EASE_GOOD = 3
@@ -109,101 +95,82 @@ _REVIEW_KINDS = ("reviewQuestion", "reviewAnswer")
 
 @register("word_mastery")
 class WordMasteryPlugin(FeaturePlugin):
-    """Drives template emphasis and relation cards from current recall."""
+    """Asks each card as its memory calls for, and opens cards in a chain."""
 
     name = "Memory Stages"
     description = Text(
-        "Let card templates and relation cards of any note type follow how well each card "
-        "is remembered now, not how long its interval is.",
-        "Cho card template và thẻ quan hệ của mọi note type đi theo việc bạn nhớ từng thẻ "
-        "tới đâu ngay lúc này, không theo interval dài bao nhiêu.",
+        "Ask each card as your memory of it calls for — pick, hint, or type — and open a "
+        "note's next card once the one before it is secure.",
+        "Hỏi mỗi thẻ theo mức bạn nhớ nó — chọn, gợi ý, hay gõ — và mở thẻ tiếp theo của "
+        "note khi thẻ trước đã vững.",
     )
     group = "Reviewing"
     tooltip = Text(
         "**What it is**\n"
-        "- Card templates and relation cards follow how well you remember each card "
-        "right now — a chance that falls during a break, unlike the interval. Works "
-        "with any note type you add: give each card template a role (a role is not a "
-        "field).\n"
+        "- Each card is asked the way your memory of it calls for right now: its "
+        "stability and its chance of recall, read each time it is shown. Works with any note "
+        "type: set it up per card template.\n"
         "\n"
         "**What it does on your cards**\n"
-        "- Tells templates each card's stage and question format (see Terms).\n"
-        "- Relation cards (synonyms, related phrases, …) of the note types you set up "
-        "stay locked until the note is secure, then unlock up to 10 notes a day. When "
-        "the note gets shaky, they wait a day.\n"
-        "- A template can report its own quiz score; the card is graded from it.\n"
-        "- Choose a note type's answer field and it asks the question itself, in a "
-        "panel under the card: buttons, a hint, a typing box or a prompt to say it, no "
-        "template editing.\n"
+        "- **choice** while a card is new or shaky: four options, a click grades it.\n"
+        "- **cue** in between: a hint, and your answer loses a little for it.\n"
+        "- **type** once it has lasted: no hint; now and then asked from another field.\n"
+        "- A card can wait until another card of its note is secure (at most 10 notes a "
+        "day).\n"
         "\n"
         "**Example**\n"
-        "- A card with 30 days' stability has a 90% recall chance on its due day: "
-        "transfer. 60 days after that review it is 83%: usage, so its template "
-        "shows the example sentence again.\n"
-        "\n"
-        "**Terms**\n"
-        "- **Meaning / usage / transfer** — show the definition / the item in use / "
-        "harder prompts.\n"
-        "- **Choice / cued / produce** — pick from options / recall with a hint / type "
-        "or say it with no hint.\n"
-        "- **Secure** — 21 days' stability and an 85% recall chance (default).",
+        "- A new word: choice. Three days later (stability 2.3 days): a cue. Two weeks on "
+        "(stability 11 days): type it.",
         "**Đây là gì**\n"
-        "- Card template và thẻ quan hệ đi theo việc bạn nhớ từng thẻ tới đâu ngay lúc "
-        "này — một khả năng nhớ giảm dần khi bạn nghỉ, khác với interval. Dùng được với "
-        "mọi note type bạn thêm: gán vai trò cho từng card template (vai trò không phải là "
-        "field).\n"
+        "- Mỗi thẻ được hỏi theo mức bạn nhớ nó lúc này: stability và khả năng nhớ, đọc "
+        "lại mỗi lần thẻ hiện ra. Dùng được với mọi note type: thiết lập theo từng card "
+        "template.\n"
         "\n"
         "**Tác dụng trên thẻ của bạn**\n"
-        "- Báo cho template giai đoạn và dạng câu hỏi của từng thẻ (xem Thuật ngữ).\n"
-        "- Thẻ Relation (đồng nghĩa, cụm từ liên quan, …) của các note type bạn thiết lập "
-        "bị khóa tới khi note đã vững, rồi mở tối đa 10 note mỗi ngày. Khi note bắt đầu "
-        "lung lay, chúng chờ một ngày.\n"
-        "- Template có thể tự báo điểm bài kiểm tra của nó; thẻ được chấm theo điểm đó.\n"
-        "- Chọn field đáp án của một note type là nó tự đặt câu hỏi, trong một khung dưới "
-        "thẻ: nút bấm, gợi ý, ô gõ hoặc lời nhắc nói to đáp án, không cần sửa template.\n"
+        "- **choice** khi thẻ còn mới hoặc chưa chắc: bốn lựa chọn, bấm là chấm.\n"
+        "- **cue** ở giữa: có gợi ý, và câu trả lời bị trừ một chút.\n"
+        "- **type** khi đã nhớ lâu: không gợi ý; thỉnh thoảng hỏi từ một field khác.\n"
+        "- Một thẻ có thể chờ tới khi một thẻ khác cùng note đã vững (tối đa 10 note mỗi "
+        "ngày).\n"
         "\n"
         "**Ví dụ**\n"
-        "- Thẻ có stability 30 ngày thì vào ngày đến hạn có 90% khả năng nhớ: transfer. "
-        "60 ngày sau lượt ôn đó còn 83%: usage, nên template hiện lại câu ví dụ.\n"
-        "\n"
-        "**Thuật ngữ**\n"
-        "- **Meaning / usage / transfer** — hiện định nghĩa / từ trong ngữ cảnh / câu "
-        "hỏi khó hơn.\n"
-        "- **Choice / cued / produce** — chọn trong các phương án / nhớ lại có gợi ý / "
-        "gõ hoặc nói ra không cần gợi ý.\n"
-        "- **Secure** (vững) — stability 21 ngày và 85% khả năng nhớ (mặc định).",
+        "- Từ mới: choice. Ba ngày sau (stability 2,3 ngày): cue. Hai tuần sau (stability "
+        "11 ngày): gõ ra.",
     )
     usage = Text(
-        "In its window, add a note type from the search box and give each card "
-        "template a role: Core, Truth or Relation.",
-        "Trong cửa sổ của nó, thêm note type từ ô tìm kiếm và gán vai trò cho từng card "
-        "template: Core, Truth hoặc Relation.",
+        "In its window, add a note type, then set each card template: its answer field, "
+        "its hint, what it opens after.",
+        "Trong cửa sổ của nó, thêm note type, rồi thiết lập từng card template: field câu "
+        "trả lời, gợi ý, thẻ nó mở sau.",
     )
     guide = "memory-stages"
     order = 35
     config_model = WordMasterySettings
+    # Its note types are set up on its own page (ADR-090): the header's Note types button opens
+    # that page's list.
+    own_note_type_page = True
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
         self._settings = WordMasterySettings()
-        self._policy = MasteryPolicy()
-        self._formats = FormatPolicy()
-        self._gate = RelationGate()
         self._grader = ScoreGrader()
-        self._roles: dict[str, NoteTypeRoles] = {}
-        # Per enabled note type: the question formats its templates can show.
-        self._supported: dict[str, SupportedFormats] = {}
+        self._hints = HintMaker()
+        self._setups: dict[str, NoteTypeSetup] = {}
+        self._chains: dict[str, UnlockChain] = {}
         self._lapsed: set[int] = set()
         self._scores: dict[int, TemplateScore] = {}
-        self._shown: Optional[Shown] = None
+        self._picks: dict[int, ChoicePick] = {}
+        # The plan of the showing on screen, by (card id, reps): one plan per showing.
+        self._plans: dict[tuple[int, int], Optional[ShowPlan]] = {}
         # (card id, card.type) of the question on screen — the state BEFORE it is answered.
         self._asked: Optional[tuple[int, int]] = None
         self._sweeps = SweepSchedule(self.id)
-        # The answer overlay of this enable; None while disabled or when no note type has one.
+        self._renderer: Optional[CardRenderer] = None
+        # The answer panel of this enable; None while disabled or when nothing asks.
         self._overlay: Optional[OverlayOps] = None
 
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
-        """For the Assistant: whether this note type is set up, and its template roles."""
+        """For the Assistant: whether this note type is set up, and how."""
         if not target.note_type:
             return ""
         stored = repo.raw_section(self.id).get("note_types")
@@ -213,26 +180,24 @@ class WordMasteryPlugin(FeaturePlugin):
         settings = cast(WordMasterySettings, ctx.settings)
         self._ctx = ctx
         self._settings = settings
-        self._policy = MasteryPolicy.from_settings(settings)
-        self._formats = FormatPolicy.from_settings(settings)
-        self._gate = RelationGate.from_settings(settings)
         self._grader = ScoreGrader(slow_ms=settings.slow_answer_ms)
-        self._roles = self._resolve_roles(settings)
-        note_types = settings.note_type_map()
-        self._supported = {name: note_types.formats(name) for name in self._roles}
+        self._setups = settings.note_type_map().setups(
+            anki_compat.note_type_template_names,
+            anki_compat.note_type_typed_template_names,
+        )
+        self._chains = {
+            name: UnlockChain.of(setup.templates)
+            for name, setup in self._setups.items()
+        }
+        self._plans.clear()
         overlay = AnswerOverlay(
-            {name: note_types.overlay(name) for name in self._roles},
-            self._roles,
-            self._supported,
-            self._report,
-            hands_free=AutoFlipBridge.flips_question,
+            self._setups, self._plan_for, hands_free=AutoFlipBridge.flips_question
         )
-        self._overlay = OverlayOps(overlay, self._stage) if overlay.active else None
-        self._sweeps.open(
-            ctx, settings, self._roles, self._policy, self._gate, self._lapsed
-        )
-        if settings.expose_to_templates:
-            anki_compat.subscribe_hook("card_will_show", self._on_card_will_show)
+        self._overlay = OverlayOps(overlay, self._on_pick) if overlay.active else None
+        self._renderer = CardRenderer(self._plan_for)
+        self._renderer.install()
+        self._sweeps.open(ctx, settings, self._setups, self._lapsed)
+        anki_compat.subscribe_hook("card_will_show", self._on_card_will_show)
         anki_compat.subscribe_hook("reviewer_did_show_question", self._on_question)
         anki_compat.subscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.subscribe_hook("reviewer_did_answer_card", self._on_answer)
@@ -243,11 +208,13 @@ class WordMasteryPlugin(FeaturePlugin):
             self._overlay.install(ctx, self.id)
         ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
         ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
+        ctx.ease.add_score_adjuster(self.id, self._adjust, priority=_PRIORITY)
         self._sweeps.arm_first_sweep()
 
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.ease.remove_transformer(self.id)
         ctx.ease.remove_describer(self.id)
+        ctx.ease.remove_score_adjuster(self.id)
         ctx.web.remove(self.id)
         anki_compat.unsubscribe_hook("card_will_show", self._on_card_will_show)
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
@@ -255,54 +222,84 @@ class WordMasteryPlugin(FeaturePlugin):
         anki_compat.unsubscribe_hook("reviewer_did_answer_card", self._on_answer)
         anki_compat.unsubscribe_hook("sync_did_finish", self._sweeps.on_sync)
         anki_compat.unsubscribe_hook("day_did_change", self._on_new_day)
+        if self._renderer is not None:
+            self._renderer.remove()
         if self._overlay is not None:
             self._overlay.remove()
         # Switched off by the user (not a profile close, not a settings reload — both leave the
         # flag on): leave no trace.
         self._sweeps.close(switched_off=not ctx.config.is_enabled(self.id))
         self._ctx = None
-        self._roles = {}
-        self._supported = {}
+        self._setups = {}
+        self._chains = {}
+        self._renderer = None
         self._overlay = None
         self._lapsed.clear()
         self._scores.clear()
-        self._shown = None
+        self._picks.clear()
+        self._plans.clear()
         self._asked = None
 
     def custom_config_dialog(self, repo: Any, parent: Any) -> Optional[Any]:
-        """Note types and their template roles need a map editor the flat form cannot draw."""
+        """Note types and their card templates need a map editor the flat form cannot draw."""
         from omnia.gui.reviewing.word_mastery.dialog import WordMasteryDialog
 
         return WordMasteryDialog(repo, parent)
 
-    # --- setup ------------------------------------------------------------------------
-    @staticmethod
-    def _resolve_roles(settings: WordMasterySettings) -> dict[str, NoteTypeRoles]:
-        """Enabled note types' roles; with no truth template named, the typed ones are it."""
-        return {
-            name: roles.with_default_truth(
-                anki_compat.note_type_typed_template_names(name)
-            )
-            for name, roles in settings.note_type_map().enabled_roles().items()
-        }
-
     def _on_new_day(self) -> None:
         """A failure yesterday says nothing about today's session."""
         self._lapsed.clear()
+        self._plans.clear()
+
+    # --- the plan of a showing ----------------------------------------------------------
+    def _plan_for(self, card: Any) -> Optional[ShowPlan]:
+        """The plan of ``card``'s showing; None for a card Memory Stages leaves alone.
+
+        Decided once per showing (card id and review count) and kept: the renderer, the panel,
+        the describer and the grade all read the same plan, though R moves while the learner
+        thinks.
+        """
+        if card is None:
+            return None
+        key = (int(card.id), int(getattr(card, "reps", 0) or 0))
+        if key not in self._plans:
+            self._plans = {key: self._make_plan(card)}
+        return self._plans[key]
+
+    def _make_plan(self, card: Any) -> Optional[ShowPlan]:
+        setup = self._setups.get(anki_compat.card_note_type_name(card))
+        if setup is None:
+            return None
+        spec = setup.spec(anki_compat.card_template_name(card))
+        if spec is None or not (spec.asks or spec.switches_audio):
+            return None
+        reader = CardReader.for_collection(
+            anki_compat.main_window().col, frozenset(self._lapsed)
+        )
+        return ShowPlanner(setup.policy, self._hints).plan(
+            card_id=int(card.id),
+            reps=int(getattr(card, "reps", 0) or 0),
+            spec=spec,
+            memory=reader.memory(card),
+            fields=anki_compat.card_note_fields(card),
+        )
 
     # --- reviewer hooks ---------------------------------------------------------------
     def _on_question(self, card: Any) -> None:
-        # A new card is on screen: a score staged for the previous one must not grade this one.
+        # A new card is on screen: a grade staged for the previous one must not grade this one.
         self._asked = (int(card.id), int(getattr(card, "type", 0))) if card else None
-        if self._scores or self._overlay_scores(card):
+        if self._scores or self._picks or self._overlay_scores(card):
             self._scores.clear()
-            # The question may already have been described without the quiz drawn on it, or
-            # with the previous card's score (the web injector draws before this hook runs).
+            self._picks.clear()
+            # The question may already have been described without the panel drawn on it, or
+            # with the previous card's grade (the web injector draws before this hook runs).
             self._announce()
 
     def _on_review_end(self) -> None:
-        """Leaving the reviewer: a staged score belongs to no card of the next session."""
+        """Leaving the reviewer: a staged grade belongs to no card of the next session."""
         self._scores.clear()
+        self._picks.clear()
+        self._plans.clear()
         if self._overlay is not None:
             self._overlay.review_ended()
 
@@ -311,7 +308,7 @@ class WordMasteryPlugin(FeaturePlugin):
             self._ctx.ease.announce_status_change()
 
     def _on_answer(self, reviewer: Any, card: Any, ease: int) -> None:
-        """Remember a lapse, record the stage shown, and re-sweep the note if it matters.
+        """Remember a lapse, and re-sweep the note when the card opens another.
 
         Never raises: this runs right after every answer, and a bug here must cost at most the
         follow-up, never the review.
@@ -329,87 +326,34 @@ class WordMasteryPlugin(FeaturePlugin):
         elif ease >= _EASE_GOOD and asked == (cid, int(CardState.REVIEW)):
             # Recalled from review after failing earlier today: the lapse has been made good.
             self._lapsed.discard(cid)
-        shown, self._shown = self._shown, None
-        roles = self._roles.get(anki_compat.card_note_type_name(card))
-        if roles is None or not self._sweeps.running:
+        chain = self._chains.get(anki_compat.card_note_type_name(card))
+        if chain is None or not self._sweeps.running:
             return
-        stages = {}
-        if shown is not None and shown.card_id == cid:
-            stage = shown.report.card.stage
-            if stage != shown.stored_stage:
-                stages[cid] = int(stage)
-        template = anki_compat.card_template_name(card)
-        gates = bool(roles.relation_templates) and (
-            roles.is_core(template) or roles.is_truth(template)
-        )
-        if gates or stages:
+        if chain.dependents(anki_compat.card_template_name(card)):
             self._sweeps.request(
                 [int(card.nid)],
-                stages=stages,
                 initiator=reviewer,
                 # Read NOW, while the answer is the step on top: the sweep runs later.
                 join_step=anki_compat.undo_last_step(),
             )
 
     def _on_card_will_show(self, text: str, card: Any, kind: str) -> str:
-        """Prepend ``window.omniaMastery`` (+ the ``omnia:mastery`` event) to a review side.
-
-        On any failure the card renders exactly as it would without the plugin.
-        """
+        """Prepend ``window.omniaMastery`` (identity only) until the samples read omniaCard."""
         if kind not in _REVIEW_KINDS or card is None:
             return text
         try:
-            payload = self._report(card).payload()
-        except Exception:
-            logger.exception("word_mastery: could not compute the template payload")
+            payload = {
+                "card_id": int(card.id),
+                "reps": int(getattr(card, "reps", 0) or 0),
+                "lapses": int(getattr(card, "lapses", 0) or 0),
+            }
+        except (AttributeError, TypeError, ValueError):
             return text
         return f"<script>{mastery_js(payload)}</script>" + text
 
-    def _report(self, card: Any) -> MasteryReport:
-        """The card's report — computed on the question side, reused on the answer side.
-
-        Reused so both sides say the same thing about one showing (R moves a little while the
-        learner thinks), and so the stage recorded at answer time is the one they were shown.
-        """
-        cid = int(card.id)
-        if self._shown is not None and self._shown.card_id == cid:
-            return self._shown.report
-        reader = CardReader.for_collection(
-            anki_compat.main_window().col, frozenset(self._lapsed)
-        )
-        memory = reader.memory(card)
-        note_type = anki_compat.card_note_type_name(card)
-        roles = self._roles.get(note_type)
-        if roles is None:
-            word = WordMastery.of(self._policy, [memory])
-        else:
-            siblings = [
-                (anki_compat.card_template_name(c), c)
-                for c in anki_compat.sibling_cards(card)
-            ]
-            word = WordMastery.of(
-                self._policy,
-                (reader.memory(c) for t, c in siblings if roles.is_core(t)),
-                (reader.memory(c) for t, c in siblings if roles.is_truth(t)),
-            )
-        wanted = self._formats.format_for(memory)
-        supported = self._supported.get(note_type, SupportedFormats())
-        report = MasteryReport(
-            card=self._policy.assess(memory),
-            word=word,
-            format=supported.fit(wanted),
-            format_wanted=wanted,
-            auto_flip_active=AutoFlipBridge.grades(card),
-            card_id=cid,
-            reps=int(getattr(card, "reps", 0) or 0),
-            lapses=int(getattr(card, "lapses", 0) or 0),
-        )
-        self._shown = Shown(cid, report, memory.last_stage)
-        return report
-
-    # --- template score -----------------------------------------------------------------
+    # --- grading ------------------------------------------------------------------------
     def _on_score(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
-        """Stage the grade a template's own quiz earned, for the card on screen.
+        """Stage the grade a template's own quiz (or a self-marked cue) earned.
 
         Refused unless the message came from the reviewer itself (``context`` is the object
         whose webview sent it) while it shows a card: Card Layout and the Previewer render the
@@ -417,17 +361,12 @@ class WordMasteryPlugin(FeaturePlugin):
         have open. A report naming a card id must name that card.
         """
         card = reviewer_card(context)
-        # A refusal's "error" is for the calling script (a template's or the overlay's) and the
-        # log; no Omnia window shows it.
+        # A refusal's "error" is for the calling script and the log; no Omnia window shows it.
         if card is None:
             return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
         score = TemplateScore.parse(data)
         if score is None:
             return {"ok": False, "error": "invalid score"}  # i18n: keep
-        return self._stage(card, score)
-
-    def _stage(self, card: Any, score: TemplateScore) -> dict[str, Any]:
-        """Keep ``score`` as the grade of ``card`` (refused when it names another card)."""
         if score.card_id is not None and score.card_id != int(card.id):
             return {"ok": False, "error": "score is for another card"}  # i18n: keep
         self._scores[int(card.id)] = score
@@ -437,35 +376,107 @@ class WordMasteryPlugin(FeaturePlugin):
         # None for "nothing asked": the button decides.
         return {"ok": True, "ease": self._grader.ease_for(score)}
 
-    def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
-        """The staged score's grade, as a measurement; nothing when no score was reported.
+    def _on_pick(self, card: Any, pick: ChoicePick) -> dict[str, Any]:
+        """Stage the grade of an option clicked on ``card``."""
+        self._picks[int(card.id)] = pick
+        self._announce()
+        return {"ok": True, "correct": pick.correct, "ease": pick.ease}
 
-        The real answer CONSUMES the score (so it grades exactly once); a preview only peeks.
+    def _transform(self, card: Any, ease: int, *, apply: bool = True) -> Optional[int]:
+        """The grade staged for this card: a pick, a quiz score, or a self-marked cue.
+
+        * A pick is a plain ``int`` (Good or Again): it replaces any measurement of the picked
+          word typed into the box, and is no recall for Overdue Guard to trust.
+        * A quiz score is measured, as the template reported it.
+        * A self-marked cue yields to a spoken answer already measured (Voice Answer, ADR-033).
+        * Nothing staged: the press (or Auto Flip's Good) stands.
+
+        The real answer CONSUMES what was staged (so it grades exactly once); a preview peeks.
         """
         cid = int(card.id)
+        pick = self._picks.pop(cid, None) if apply else self._picks.get(cid)
         score = self._scores.pop(cid, None) if apply else self._scores.get(cid)
-        ease = None if score is None else self._grader.ease_for(score)
-        if score is None or ease is None:
+        if pick is not None:
+            return pick.ease
+        if score is None:
             return None
-        return MeasuredEase(ease, score.share)
+        if isinstance(ease, MeasuredEase) and self._overlay_self_marks(card):
+            return None
+        graded = self._grader.ease_for(score)
+        return None if graded is None else MeasuredEase(graded, score.share)
+
+    def _adjust(self, card: Any, score: float) -> Optional[float]:
+        """A score answered with a cue loses the cue style's penalty (ADR-092 adjuster)."""
+        plan = self._plan_for(card)
+        if plan is None or plan.form is not AnswerForm.CUE or plan.hint is None:
+            return None
+        setup = self._setups.get(anki_compat.card_note_type_name(card))
+        if setup is None:
+            return None
+        return score * (1.0 - setup.penalties.for_style(plan.hint))
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
-        """Describer: the staged quiz grade, or whether one is still awaited.
-
-        Awaited only on the question side of a reporting template: once the card is turned
-        over, a quiz that sent nothing never will, and the button decides.
-        """
+        """Describer: a choice's pick, a cue's penalty, or a template quiz's score."""
         front, back = anki_compat.card_template_sources(card)
-        return self._grader.status(
-            self.id,
-            self.name,
-            self._scores.get(int(card.id)),
-            reports_scores=TemplateScore.reported_by(front + back)
-            or self._overlay_scores(card),
-            answer_side=anki_compat.reviewer_side() == ANSWER,
-        )
+        if TemplateScore.reported_by(front + back) or self._scores.get(int(card.id)):
+            return self._grader.status(
+                self.id,
+                self.name,
+                self._scores.get(int(card.id)),
+                reports_scores=True,
+                answer_side=anki_compat.reviewer_side() == ANSWER,
+            )
+        plan = self._plan_for(card)
+        if plan is None or plan.form is None:
+            return None
+        pick = self._picks.get(int(card.id))
+        if pick is not None:
+            return GraderStatus(
+                self.id,
+                self.name,
+                t("Choice", "Chọn"),
+                t("picked: {grade}", "đã chọn: {grade}", grade=EASE_NAMES[pick.ease]),
+                t(
+                    "Your pick grades this card; it replaces the button you press.",
+                    "Lựa chọn của bạn chấm thẻ này; nó thay cho nút bạn bấm.",
+                ),
+            )
+        if plan.form is AnswerForm.CHOICE and self._overlay_scores(card):
+            return GraderStatus(
+                self.id,
+                self.name,
+                t("Choice", "Chọn"),
+                t("choice", "choice"),
+                t(
+                    "Your pick grades it: right → Good, wrong → Again.",
+                    "Lựa chọn của bạn chấm thẻ: đúng → Good, sai → Again.",
+                ),
+            )
+        setup = self._setups.get(anki_compat.card_note_type_name(card))
+        if plan.form is AnswerForm.CUE and plan.hint is not None and setup is not None:
+            penalty = setup.penalties.for_style(plan.hint)
+            return GraderStatus(
+                self.id,
+                self.name,
+                t("Cue", "Gợi ý"),
+                t(
+                    "cue hint ({style})",
+                    "gợi ý cue ({style})",
+                    style=plan.hint.value.replace("_", "-"),
+                ),
+                t(
+                    "Answered with a hint: the measured score loses {percent} %.",
+                    "Trả lời có gợi ý: điểm đo bị trừ {percent} %.",
+                    percent=f"{penalty * 100:g}",
+                ),
+            )
+        return None
 
-    # --- answer overlay -----------------------------------------------------------------
+    # --- answer panel -------------------------------------------------------------------
     def _overlay_scores(self, card: Any) -> bool:
-        """The overlay drew a quiz on ``card`` whose answer will be scored."""
+        """The panel drew a choice or a self-marked cue on ``card``."""
         return self._overlay is not None and self._overlay.scores(card)
+
+    def _overlay_self_marks(self, card: Any) -> bool:
+        """The panel drew a self-marked cue on ``card``."""
+        return self._overlay is not None and self._overlay.self_marks(card)

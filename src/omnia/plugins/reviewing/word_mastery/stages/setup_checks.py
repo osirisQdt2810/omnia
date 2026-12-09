@@ -1,13 +1,18 @@
-"""Pure checks of one note type's Memory Stages setup, run when the settings are saved.
+"""Pure checks of one note type's Memory Stages setup, run as the settings are changed.
 
-No ``aqt``/``anki`` imports: the dialog reads the note type (its fields and card fronts), a
+No ``aqt``/``anki`` imports: the page reads the note type (its fields and card templates), a
 sample of its notes and which card types Auto Flip grades, and :class:`SetupChecks` says what
-looks wrong. Each check is its own method returning its warnings, so each is tested alone.
+looks wrong. Each check is its own method returning its findings, so each is tested alone.
 
-A warning is a code plus the values its sentence quotes; the sentence itself is in the dialog's
-language files (``ui["warn_<code>"]``), so a check never carries display text. Most findings only
-look wrong and are saved with the warning said; a few make the setup unusable as written
+A finding is a code plus the values its sentence quotes; the sentence itself is in the page's
+language files (``ui["warn_<code>"]``), so a check never carries display text. Most findings
+only look wrong and are saved with the warning said; some make the setup unusable as written
 (:data:`BLOCKING`), and a change that brings one about is not saved.
+
+The rules for asking from another field (the swap): the front never swaps to the answer field
+itself; the field swapped in holds the same kind of content (text, audio, image) and has data in
+the notes (a note that leaves it empty keeps the original field); the answer is hidden in it,
+and a note where it cannot be found is counted; the back always still shows the answer.
 """
 
 from __future__ import annotations
@@ -18,43 +23,42 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from omnia.core.language.notes.card_template import asks_typing
+from omnia.core.language.notes.field_kind import KIND_TEXT, FieldKind
 from omnia.core.language.notes.text import strip_markup
-from omnia.plugins.reviewing.word_mastery.overlay.spec import OverlaySpec
 from omnia.plugins.reviewing.word_mastery.quiz import (
     AnswerText,
     ChoiceList,
     PhraseCue,
 )
+from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
+from omnia.plugins.reviewing.word_mastery.rendering.masking import AnswerMask
+from omnia.plugins.reviewing.word_mastery.rendering.rewrite import TemplateRewriter
 from omnia.plugins.reviewing.word_mastery.stages.grading import TemplateScore
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    NoteTypeSetup,
+    TemplateSpec,
+)
 
-#: A field problem is reported once it affects more than this share of the notes checked.
+#: A share problem is reported once it affects more than this share of the notes checked.
 PROBLEM_SHARE = 0.20
 
-#: The findings that make a setup unusable as written, so a change that brings one about is not
-#: saved: nothing to read a note's strength from, a field the note type does not have, or one
-#: field asked to be two things that exclude each other. The others only look wrong (a card
-#: Auto Flip grades, notes with an empty answer, a quiz of the template's own) and are saved,
-#: with the warning said.
+#: The findings that make a setup unusable as written: a change that brings one about is not
+#: saved.
 BLOCKING = frozenset(
     {
-        "no_main",
-        "answer_missing",
-        "cue_missing",
-        "cue_phrases_missing",
-        "choices_missing",
-        "group_missing",
-        "distinct_missing",
-        "group_is_distinct",
+        "field_missing",
+        "template_missing",
+        "swap_to_answer",
+        "back_without_answer",
+        "kind_mismatch",
+        "field_empty_all",
+        "unlock_cycle",
     }
 )
 
 # One template tag: ``{{Field}}``, ``{{type:Field}}``, ``{{edit:hint:Field}}``, ``{{#Field}}``.
 _TAG = re.compile(r"\{\{([^{}]+?)\}\}")
 _SECTION_MARKS = "#^/"
-#: How a front uses a field: ``type`` asks to type it, ``hint`` hides it behind a click,
-#: ``show`` puts it on screen.
-TYPE, HINT, SHOW = "type", "hint", "show"
 
 
 @dataclass(frozen=True)
@@ -62,7 +66,7 @@ class SetupWarning:
     """One problem found.
 
     Attributes:
-        code: Which check found it; the dialog's sentence is ``ui["warn_<code>"]``.
+        code: Which check found it; the page's sentence is ``ui["warn_<code>"]``.
         params: The values the sentence quotes (field and card type names, counts).
     """
 
@@ -98,27 +102,15 @@ class TemplateFront:
     source: str
     back: str = ""
 
-    def uses(self) -> dict[str, frozenset[str]]:
-        """Every field the front puts on the card, with how (:data:`TYPE`/:data:`HINT`/:data:`SHOW`).
-
-        Conditional sections (``{{#Field}}``, ``{{^Field}}``, ``{{/Field}}``) only test a
-        field, so they are not uses.
-        """
-        found: dict[str, set[str]] = {}
-        for tag in _TAG.findall(self.source):
+    @staticmethod
+    def fields_in(source: str) -> frozenset[str]:
+        """Every field a template puts on the card (sections only test a field)."""
+        found = set()
+        for tag in _TAG.findall(source):
             tag = tag.strip()
-            if not tag or tag[0] in _SECTION_MARKS:
-                continue
-            *modifiers, name = tag.split(":")
-            mods = {m.strip() for m in modifiers}
-            kind = TYPE if TYPE in mods else HINT if HINT in mods else SHOW
-            found.setdefault(name.strip(), set()).add(kind)
-        return {name: frozenset(kinds) for name, kinds in found.items()}
-
-    def revealed(self) -> frozenset[str]:
-        """The fields the back puts on the card beyond the front (``{{FrontSide}}`` aside)."""
-        back = TemplateFront(self.name, self.back).uses()
-        return frozenset(back) - {"FrontSide"}
+            if tag and tag[0] not in _SECTION_MARKS:
+                found.add(tag.split(":")[-1].strip())
+        return frozenset(found)
 
     @property
     def asks_typing(self) -> bool:
@@ -139,6 +131,10 @@ class NoteTypeModel:
     fields: tuple[str, ...]
     fronts: tuple[TemplateFront, ...]
     is_cloze: bool = False
+
+    def front(self, template: str) -> TemplateFront | None:
+        """``template``'s front and back, or None when the note type has no such template."""
+        return next((f for f in self.fronts if f.name == template), None)
 
 
 @dataclass(frozen=True)
@@ -189,8 +185,7 @@ class SetupChecks:
 
     Attributes:
         model: The note type.
-        roles: Its card types' roles, with the default truth applied.
-        spec: Its overlay settings.
+        setup: Its setup as the page shows it.
         notes: A sample of its notes: field name -> stored value.
         auto_flipped: Its card types with cards in a deck Auto Flip grades.
         auto_flips_question: Auto Flip turns those cards' questions over too (Auto mode);
@@ -198,162 +193,171 @@ class SetupChecks:
     """
 
     model: NoteTypeModel
-    roles: NoteTypeRoles
-    spec: OverlaySpec
+    setup: NoteTypeSetup
     notes: Sequence[Mapping[str, str]] = ()
     auto_flipped: frozenset[str] = frozenset()
     auto_flips_question: bool = True
 
     def run(self) -> list[SetupWarning]:
-        """Every warning, card types first, then fields."""
-        return [
-            *self.main_card_types(),
-            *self.truth_typing(),
-            *self.relation_cards(),
-            *self.overlay_card_types(),
-            *self.spoken_auto_flip(),
-            *self.answer_field(),
-            *self.cue_field(),
-            *self.cue_phrases_field(),
-            *self.choices_field(),
-            *self.scope_fields(),
-        ]
-
-    # --- card types -----------------------------------------------------------------------
-    def main_card_types(self) -> list[SetupWarning]:
-        """No card type is Truth or Core: the note's strength has nothing to read."""
-        if any(self._is_main(front.name) for front in self.model.fronts):
-            return []
-        return [SetupWarning.of("no_main")]
-
-    def truth_typing(self) -> list[SetupWarning]:
-        """A Truth card type without a typing box, in a deck Auto Flip grades Good by timer.
-
-        Not when the answer overlay is drawn on it: the overlay's choice and typing box measure
-        the answer, and hold Auto Flip's question timer while they wait.
-        """
-        return [
-            SetupWarning.of("truth_untyped", template=front.name)
-            for front in self.model.fronts
-            if self.roles.is_truth(front.name)
-            and not front.asks_typing
-            and front.name in self.auto_flipped
-            and not self.spec.applies_to(front.name, self.roles)
-        ]
-
-    def overlay_card_types(self) -> list[SetupWarning]:
-        """The overlay is on where it cannot be drawn: a cloze note type, a quizzing template.
-
-        A card type whose template reports its own score never gets the panel (two quizzes
-        would ask twice and race for the grade); a cloze note type's answer is a different
-        deletion on every card, which one answer field cannot hold.
-        """
-        if not self.spec.active:
-            return []
-        found = []
-        if self.model.is_cloze:
-            found.append(SetupWarning.of("overlay_cloze"))
-        found += [
-            SetupWarning.of("template_reports", template=front.name)
-            for front in self.model.fronts
-            if front.reports_score and self.spec.applies_to(front.name, self.roles)
-        ]
+        """Every finding: the chain, then each template's, then the note type's."""
+        found = [*self.chain()]
+        for spec in self._specs():
+            found += [
+                *self.missing_fields(spec),
+                *self.swap(spec),
+                *self.back_answer(spec),
+                *self.kinds(spec),
+                *self.empty_fields(spec),
+                *self.choices(spec),
+                *self.cue_phrases(spec),
+                *self.template_reports(spec),
+                *self.spoken_auto_flip(spec),
+            ]
+        found += self.cloze()
         return found
 
-    def spoken_auto_flip(self) -> list[SetupWarning]:
-        """Spoken answers on a card type whose questions Auto Flip turns over by timer.
+    # --- the chain ------------------------------------------------------------------------
+    def chain(self) -> list[SetupWarning]:
+        """A template opens after one the note type lacks, or the chain loops."""
+        names = {front.name for front in self.model.fronts}
+        found = [
+            SetupWarning.of(
+                "template_missing", template=spec.name, after=spec.unlocks_after
+            )
+            for spec in self._specs()
+            if spec.unlocks_after and spec.unlocks_after not in names
+        ]
+        loop = UnlockChain.of(self.setup.templates).cycle()
+        if loop:
+            found.append(
+                SetupWarning.of("unlock_cycle", templates=" → ".join([*loop, loop[0]]))
+            )
+        return found
 
-        Not wrong, but worth knowing: while Auto Flip turns a card's question over, a cued
-        card is asked hands-free (the hint, a pause, the answer) and nothing measures it. In
-        Semi-auto mode the learner flips the question, so they are asked to mark it: no
-        warning then.
-        """
-        if not self.spec.spoken or not self.auto_flips_question:
-            return []
+    # --- one template -----------------------------------------------------------------------
+    def missing_fields(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """A field the template's setup names is not in the note type."""
+        named = [*spec.fields(), spec.swap_from, spec.swap_to, *spec.back_audio]
         return [
-            SetupWarning.of("spoken_auto_flip", template=front.name)
-            for front in self.model.fronts
-            if front.name in self.auto_flipped
-            and self.spec.applies_to(front.name, self.roles)
+            SetupWarning.of("field_missing", template=spec.name, field=name)
+            for name in dict.fromkeys(n for n in named if n)
+            if name not in self.model.fields
         ]
 
-    def relation_cards(self) -> list[SetupWarning]:
-        """A Relation card type that asks for the answer exactly as a main card type does.
-
-        "Exactly as" means: its front uses the answer field the same way (typed, shown or
-        behind a hint) as a Truth/Core front, puts no field on the card that front does not,
-        and its back reveals no field that card type's back does not. Such a card asks the
-        main question again, so it is a main card, and locking it until the note is secure
-        would hide the very card that makes it secure. A back that reveals another field
-        (``{{Word}}`` asking for its synonym) asks something else, however alike the fronts.
-        """
-        answer = self.spec.answer_field
-        if not answer:
+    def swap(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """Rule 1 (never to the answer), where the swap cannot reach, and the hidden answer."""
+        if not spec.swaps:
             return []
-        mains = [f for f in self.model.fronts if self._is_main(f.name)]
+        if spec.swap_to == spec.answer_field:
+            return [
+                SetupWarning.of(
+                    "swap_to_answer", template=spec.name, field=spec.swap_to
+                )
+            ]
         found = []
-        for front in self.model.fronts:
-            if not self.roles.is_relation(front.name):
-                continue
-            uses = front.uses()
-            if answer not in uses:
-                continue
-            twin = next(
-                (
-                    main
-                    for main in mains
-                    if main.uses().get(answer) == uses[answer]
-                    and set(uses) <= set(main.uses())
-                    and front.revealed() <= main.revealed()
-                ),
-                None,
+        front = self.model.front(spec.name)
+        if front is not None and TemplateRewriter.unswappable(
+            front.source, spec.swap_from
+        ):
+            found.append(
+                SetupWarning.of(
+                    "swap_unswappable", template=spec.name, field=spec.swap_from
+                )
             )
-            if twin is not None:
+        if spec.swap_mask and self._kind(spec.swap_to) == KIND_TEXT:
+            # The answer is hidden in text only: an audio or image field has nothing to hide.
+            pairs = [
+                (self._plain(note, spec.answer_field), str(note.get(spec.swap_to, "")))
+                for note in self.notes
+            ]
+            pairs = [(a, html) for a, html in pairs if a and html.strip()]
+            mask = AnswerMask()
+            bad = sum(1 for a, html in pairs if not mask.finds(html, AnswerText(a)))
+            found += self._share(
+                "mask_unmatched", spec, spec.swap_to, bad, len(pairs), PROBLEM_SHARE
+            )
+        return found
+
+    def back_answer(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """Rule 3: a spoken answer's back must show the answer field.
+
+        A typed answer's back always does: the comparison under the typing box shows it.
+        """
+        front = self.model.front(spec.name)
+        if not spec.asks or not spec.spoken or front is None or not front.back:
+            return []
+        back = TemplateFront.fields_in(front.back)
+        if spec.answer_field in back:
+            return []
+        if "FrontSide" in back and spec.answer_field in TemplateFront.fields_in(
+            front.source
+        ):
+            return []
+        return [
+            SetupWarning.of(
+                "back_without_answer", template=spec.name, field=spec.answer_field
+            )
+        ]
+
+    def kinds(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """A field swapped in holds another kind of content than the one it replaces."""
+        pairs = []
+        if spec.swaps:
+            pairs.append((spec.swap_from, spec.swap_to))
+        weak = spec.back_audio[0]
+        pairs += [(weak, other) for other in spec.back_audio[1:] if weak and other]
+        found = []
+        for source, target in pairs:
+            a, b = self._kind(source), self._kind(target)
+            if a and b and a != b:
                 found.append(
                     SetupWarning.of(
-                        "relation_main", template=front.name, main=twin.name
+                        "kind_mismatch",
+                        template=spec.name,
+                        field=target,
+                        source=source,
                     )
                 )
         return found
 
-    # --- fields ---------------------------------------------------------------------------
-    def answer_field(self) -> list[SetupWarning]:
-        """The answer field is not in the note type, or is empty in too many notes."""
-        name = self.spec.answer_field
-        if not name:
-            return []
-        if name not in self.model.fields:
-            return [SetupWarning.of("answer_missing", field=name)]
-        values = [self._plain(note, name) for note in self.notes]
-        empty = sum(1 for value in values if not value)
-        return self._share("answer_empty", name, empty, len(values))
+    def empty_fields(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """A field asked for (or swapped in) is empty in every note checked, or in some."""
+        names = [spec.answer_field, spec.swap_to if spec.swaps else ""]
+        names += list(spec.back_audio[1:]) if spec.switches_audio else []
+        found = []
+        for name in dict.fromkeys(n for n in names if n):
+            if name not in self.model.fields or not self.notes:
+                continue
+            empty = sum(1 for note in self.notes if not self._filled(note, name))
+            if empty == len(self.notes):
+                found.append(
+                    SetupWarning.of("field_empty_all", template=spec.name, field=name)
+                )
+            else:
+                found += self._share(
+                    "field_empty_some", spec, name, empty, len(self.notes), 0.0
+                )
+        return found
 
-    def cue_field(self) -> list[SetupWarning]:
-        """The cue field is the answer field, or not in the note type."""
-        name = self.spec.cue_field
-        if not name:
+    def choices(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """The choices field is unreadable in too many of the notes that fill it."""
+        name = spec.choices_field
+        if not spec.asks or not name or name not in self.model.fields:
             return []
-        if name == self.spec.answer_field:
-            return [SetupWarning.of("cue_is_answer", field=name)]
-        if name not in self.model.fields:
-            return [SetupWarning.of("cue_missing", field=name)]
-        return []
+        filled = [v for v in (self._plain(n, name) for n in self.notes) if v]
+        bad = sum(1 for value in filled if ChoiceList.parse(value) is None)
+        return self._share(
+            "choices_unreadable", spec, name, bad, len(filled), PROBLEM_SHARE
+        )
 
-    def cue_phrases_field(self) -> list[SetupWarning]:
-        """The cue phrases field is not in the note type, or its phrases miss the answer.
-
-        Counted among the notes that fill it (and have an answer): a note none of whose listed
-        phrases is found in its answer gets the cue field or the first letters instead.
-        """
-        name = self.spec.cue_phrases_field
-        if not name:
+    def cue_phrases(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """None of a note's key phrases is found in its answer, in too many notes."""
+        name = spec.cue_phrases_field
+        if not spec.asks or not name or name not in self.model.fields:
             return []
-        if name not in self.model.fields:
-            return [SetupWarning.of("cue_phrases_missing", field=name)]
-        answer_field = self.spec.answer_field
         cue = PhraseCue()
         filled = [
-            (self._plain(note, answer_field), self._plain(note, name))
+            (self._plain(note, spec.answer_field), self._plain(note, name))
             for note in self.notes
         ]
         filled = [(answer, phrases) for answer, phrases in filled if answer and phrases]
@@ -361,56 +365,68 @@ class SetupChecks:
             1
             for answer, phrases in filled
             if not cue.mask(
-                AnswerText(answer, split_long=not self.spec.spoken),
+                AnswerText(answer, split_long=not spec.spoken),
                 ChoiceList.parse(phrases) or [],
             )[1]
         )
-        return self._share("cue_phrases_unmatched", name, bad, len(filled))
+        return self._share(
+            "cue_phrases_unmatched", spec, name, bad, len(filled), PROBLEM_SHARE
+        )
 
-    def scope_fields(self) -> list[SetupWarning]:
-        """The group or distinct field is not in the note type, or they are the same field.
-
-        The same field cannot be both: wrong options would have to come from the group they
-        are kept out of, so the group would never be used.
-        """
-        group, distinct = self.spec.group_field, self.spec.distinct_field
-        found = []
-        if group and group not in self.model.fields:
-            found.append(SetupWarning.of("group_missing", field=group))
-        if distinct and distinct not in self.model.fields:
-            found.append(SetupWarning.of("distinct_missing", field=distinct))
-        if group and group == distinct:
-            found.append(SetupWarning.of("group_is_distinct", field=group))
-        return found
-
-    def choices_field(self) -> list[SetupWarning]:
-        """The choices field is not in the note type, or unreadable in too many notes.
-
-        Counted among the notes that fill it: an empty choices field is fine (other notes'
-        answers stand in).
-        """
-        name = self.spec.choices_field
-        if not name:
+    def template_reports(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """An asking template that runs its own quiz: the panel is not drawn on it."""
+        front = self.model.front(spec.name)
+        if not spec.asks or front is None or not front.reports_score:
             return []
-        if name not in self.model.fields:
-            return [SetupWarning.of("choices_missing", field=name)]
-        filled = [v for v in (self._plain(n, name) for n in self.notes) if v]
-        bad = sum(1 for value in filled if ChoiceList.parse(value) is None)
-        return self._share("choices_unreadable", name, bad, len(filled))
+        return [SetupWarning.of("template_reports", template=spec.name)]
 
-    # --- helpers --------------------------------------------------------------------------
-    def _is_main(self, template: str) -> bool:
-        return self.roles.is_core(template) or self.roles.is_truth(template)
+    def spoken_auto_flip(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """Spoken answers on a card type whose questions Auto Flip turns over by timer."""
+        if (
+            not spec.asks
+            or not spec.spoken
+            or not self.auto_flips_question
+            or spec.name not in self.auto_flipped
+        ):
+            return []
+        return [SetupWarning.of("spoken_auto_flip", template=spec.name)]
+
+    # --- the note type ------------------------------------------------------------------------
+    def cloze(self) -> list[SetupWarning]:
+        """A cloze note type with a template asking: each card hides another deletion."""
+        if self.model.is_cloze and any(s.asks for s in self._specs()):
+            return [SetupWarning.of("overlay_cloze")]
+        return []
+
+    # --- helpers ------------------------------------------------------------------------------
+    def _specs(self) -> list[TemplateSpec]:
+        return list(self.setup.templates.values())
+
+    def _kind(self, name: str) -> str | None:
+        return FieldKind.dominant(str(note.get(name, "") or "") for note in self.notes)
+
+    @staticmethod
+    def _filled(note: Mapping[str, str], name: str) -> bool:
+        return bool(str(note.get(name, "") or "").strip())
 
     @staticmethod
     def _plain(note: Mapping[str, str], name: str) -> str:
-        return strip_markup(str(note.get(name, "") or "")).strip()
+        return strip_markup(str(note.get(name, "") or "")).strip() if name else ""
 
     @staticmethod
-    def _share(code: str, name: str, bad: int, total: int) -> list[SetupWarning]:
-        if not total or bad / total <= PROBLEM_SHARE:
+    def _share(
+        code: str, spec: TemplateSpec, name: str, bad: int, total: int, limit: float
+    ) -> list[SetupWarning]:
+        if not total or not bad or bad / total <= limit:
             return []
         percent = round(100 * bad / total)
         return [
-            SetupWarning.of(code, field=name, count=bad, total=total, percent=percent)
+            SetupWarning.of(
+                code,
+                template=spec.name,
+                field=name,
+                count=bad,
+                total=total,
+                percent=percent,
+            )
         ]

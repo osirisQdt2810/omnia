@@ -1,4 +1,4 @@
-"""Relation-card sweep planning: lock, release, hold back — and what it must never touch."""
+"""Sweep planning of the unlock chain: lock, release, hold back — and what it must never touch."""
 
 from __future__ import annotations
 
@@ -6,10 +6,8 @@ import itertools
 
 import pytest
 
-from omnia.plugins.reviewing.word_mastery.relations.gate import (
-    RelationAction,
-    RelationGate,
-)
+from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
+from omnia.plugins.reviewing.word_mastery.relations.gate import UnlockGate
 from omnia.plugins.reviewing.word_mastery.relations.sweep import (
     Mark,
     SweepCard,
@@ -20,12 +18,10 @@ from omnia.plugins.reviewing.word_mastery.relations.sweep import (
 from omnia.plugins.reviewing.word_mastery.stages.memory import (
     CardMemory,
     CardState,
-    MasteryPolicy,
     Recall,
 )
-from omnia.plugins.reviewing.word_mastery.stages.roles import NoteTypeRoles
 
-_ROLES = NoteTypeRoles.of(relation=["Synonym", "Antonym"], truth=["Typed"])
+_CHAIN = UnlockChain({"Synonym": "Typed", "Antonym": "Typed"})
 _IDS = itertools.count(1000)
 
 STRONG = CardMemory(CardState.REVIEW, Recall(40.0, 2.0))  # S 40, R ~0.99
@@ -40,12 +36,12 @@ def _card(template: str, memory: CardMemory = NEW, **state) -> SweepCard:
 
 
 def _note(word: CardMemory, *relations: SweepCard, note_id: int = 1) -> SweepNote:
-    return SweepNote(note_id, _ROLES, (_card("Typed", word), *relations))
+    return SweepNote(note_id, _CHAIN, (_card("Typed", word), *relations))
 
 
 @pytest.fixture
 def planner() -> SweepPlanner:
-    return SweepPlanner(MasteryPolicy(), RelationGate())
+    return SweepPlanner(UnlockGate())
 
 
 class TestAdoption:
@@ -126,12 +122,10 @@ class TestUnlock:
             for nid, s in ((1, 25.0), (2, 90.0), (3, 50.0))
         ]
 
-        plan = planner.plan(notes, unlock_budget=2)
+        plan = planner.plan(notes, budgets={"": 2})
 
         released = {
-            note.note_id
-            for note in notes
-            if note.relation_cards()[0].card_id in plan.release
+            note.note_id for note in notes if note.cards[1].card_id in plan.release
         }
         assert released == {2, 3}
         assert plan.released_notes == 2
@@ -139,7 +133,7 @@ class TestUnlock:
     def test_over_the_cap_a_fresh_card_is_locked_to_wait(self, planner):
         fresh = _card("Synonym")
 
-        plan = planner.plan([_note(STRONG, fresh)], unlock_budget=0)
+        plan = planner.plan([_note(STRONG, fresh)], budgets={"": 0})
 
         assert plan.lock == [fresh.card_id]
         assert plan.released_notes == 0
@@ -147,7 +141,7 @@ class TestUnlock:
     def test_a_note_with_nothing_to_release_spends_no_budget(self, planner):
         released = _card("Synonym", STUDIED, due_today=False)
 
-        plan = planner.plan([_note(STRONG, released)], unlock_budget=5)
+        plan = planner.plan([_note(STRONG, released)], budgets={"": 5})
 
         assert plan.released_notes == 0
         assert plan.is_empty
@@ -178,15 +172,23 @@ class TestHold:
 
         assert planner.plan([_note(AFTER_BREAK, *cards)]).bury == []
 
-    def test_decide_reports_the_gate_action(self, planner):
-        note = _note(AFTER_BREAK, _card("Synonym", STUDIED))
-        assert planner.decide(note) is RelationAction.HOLD
+    def test_a_released_card_whose_prerequisite_is_not_in_the_note_is_open(
+        self, planner
+    ):
+        # The note has no Typed card (a template conditional on an empty field): not gated.
+        marked = _card("Synonym", suspended=True, mark=Mark.LOCKED)
+        note = SweepNote(1, _CHAIN, (marked,))
+
+        plan = planner.plan([note])
+
+        assert plan.clear == [marked.card_id] and plan.unsuspend == [marked.card_id]
+        assert plan.lock == [] and plan.release == []
 
 
 class TestReleaseToFront:
     @pytest.fixture
     def front(self) -> SweepPlanner:
-        return SweepPlanner(MasteryPolicy(), RelationGate(), release_to_front=True)
+        return SweepPlanner(UnlockGate(), release_to_front=True)
 
     def test_released_new_cards_move_to_the_front_in_release_order(self, front):
         locked = _card("Synonym", suspended=True, mark=Mark.LOCKED)
@@ -216,18 +218,18 @@ class TestReleaseToFront:
     def test_a_word_waiting_over_the_cap_is_not_moved(self, front):
         locked = _card("Synonym", suspended=True, mark=Mark.LOCKED)
 
-        assert front.plan([_note(STRONG, locked)], unlock_budget=0).front == []
+        assert front.plan([_note(STRONG, locked)], budgets={"": 0}).front == []
 
     def test_catch_up_brings_earlier_releases_forward_once_asked(self, front):
         waiting = _card("Synonym", mark=Mark.UNLOCKED)
         held = _card("Antonym", mark=Mark.UNLOCKED, buried=True)
         studied = _card("Family", STUDIED, mark=Mark.UNLOCKED)
         users = _card("Phrasal", mark=Mark.UNLOCKED, suspended=True)
-        roles = NoteTypeRoles.of(
-            relation=["Synonym", "Antonym", "Family", "Phrasal"], truth=["Typed"]
+        chain = UnlockChain(
+            {t: "Typed" for t in ("Synonym", "Antonym", "Family", "Phrasal")}
         )
         note = SweepNote(
-            1, roles, (_card("Typed", WEAK), waiting, held, studied, users)
+            1, chain, (_card("Typed", WEAK), waiting, held, studied, users)
         )
 
         assert front.plan([note]).front == []
@@ -277,3 +279,34 @@ class TestUnlockBudget:
     def test_round_trips_through_storage(self):
         stored = UnlockBudget(10, 7, 2).stored()
         assert UnlockBudget.from_stored(10, stored) == UnlockBudget(10, 7, 2)
+
+
+class TestBudgetsPerNoteType:
+    def test_each_note_type_has_its_own_cap_and_the_strongest_go_first(self, planner):
+        def note(note_type: str, stability: float, note_id: int) -> SweepNote:
+            word = CardMemory(CardState.REVIEW, Recall(stability, 1.0))
+            return SweepNote(
+                note_id, _CHAIN, (_card("Typed", word), _card("Synonym")), note_type
+            )
+
+        notes = [note("A", 30, 1), note("A", 50, 2), note("B", 25, 3), note("B", 40, 4)]
+
+        plan = planner.plan(notes, budgets={"A": 1, "B": 2})
+
+        assert plan.released_by_type == {"A": 1, "B": 2}
+        released = {n.note_id for n in notes if n.cards[1].card_id in plan.release}
+        assert released == {2, 3, 4}  # A's strongest; both of B's
+
+    def test_a_chain_of_three_releases_one_link_at_a_time(self, planner):
+        chain = UnlockChain({"mean2word": "word2mean", "wordweb": "mean2word"})
+        secure = CardMemory(CardState.REVIEW, Recall(40.0, 1.0))
+        meaning, typed, web = (
+            _card("word2mean", secure),
+            _card("mean2word"),
+            _card("wordweb"),
+        )
+
+        plan = planner.plan([SweepNote(1, chain, (meaning, typed, web))])
+
+        assert plan.release == [typed.card_id]
+        assert plan.lock == [web.card_id]

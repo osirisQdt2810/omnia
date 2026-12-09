@@ -188,7 +188,7 @@ class TestWordwebBackPlaysOnlyThePattern:
         self, run_in_page, cards, reps
     ):
         # The synonym and antonym rotate over the note's lists; their ▶ name the word shown.
-        mastery = f"window.omniaMastery = {{card_id: 7, reps: {reps}, format: 'cued'}};"
+        mastery = f"window.omniaCard = {{card_id: 7, reps: {reps}, format: 'cued'}};"
         (shown,) = run_in_page(
             _toggles(),
             *_flip(cards["wordweb"], mastery),
@@ -260,32 +260,17 @@ class TestWordwebSaysWhenItAsksNothing:
         return [PRELUDE, _PAGE, mastery, PageScript.side(front.render(_FIELDS))]
 
     def test_a_hint_round_reports_nothing_asked(self, run_in_page, cards):
-        mastery = "window.omniaMastery = {card_id: 42, format: 'cued'};"
+        mastery = "window.omniaCard = {card_id: 42, format: 'cued'};"
         (sent,) = run_in_page(*self._front(cards, mastery), "out.push(scores());")
 
         assert sent == ["omnia:word_mastery:score:0:0:0:42"]
 
-    def test_a_choice_round_reports_only_when_it_is_answered(self, run_in_page, cards):
-        mastery = "window.omniaMastery = {card_id: 42, format: 'choice'};"
-        before, after = run_in_page(
-            *self._front(cards, mastery),
-            """
-            out.push(scores());
-            document.querySelectorAll(".wwOpts").forEach(function (opts) {
-              var right = opts.querySelectorAll(".wwOpt").filter(function (b) {
-                return /tough|fragile|resilience$/.test(b.textContent) &&
-                       !/resilient/.test(b.textContent.replace("resilience", ""));
-              });
-              if (right[0]) { fire(right[0], "click"); }
-            });
-            document.querySelectorAll(".wwCheck").forEach(function (b) { fire(b, "click"); });
-            out.push(scores());
-            """,
-        )
+    def test_it_asks_its_own_cue_round_whatever_omnia_says(self, run_in_page, cards):
+        # 1.2.0: the template reads no Memory Stages state; wordweb keeps its own cue round.
+        card = "window.omniaCard = {card_id: 42, format: 'choice'};"
+        (sent,) = run_in_page(*self._front(cards, card), "out.push(scores());")
 
-        assert before == []
-        assert len(after) == 1
-        assert re.fullmatch(r"omnia:word_mastery:score:\d:3:\d+:42", after[0])
+        assert sent == ["omnia:word_mastery:score:0:0:0:42"]
 
     def test_without_memory_stages_nothing_is_sent(self, run_in_page, cards):
         (sent,) = run_in_page(*self._front(cards, ""), "out.push(scores());")
@@ -293,7 +278,7 @@ class TestWordwebSaysWhenItAsksNothing:
         assert sent == []
 
     def test_the_back_never_reports(self, run_in_page, cards):
-        mastery = "window.omniaMastery = {card_id: 42, format: 'cued'};"
+        mastery = "window.omniaCard = {card_id: 42, format: 'cued'};"
         (sent,) = run_in_page(*_flip(cards["wordweb"], mastery), "out.push(scores());")
 
         assert sent == []

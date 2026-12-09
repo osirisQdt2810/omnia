@@ -81,7 +81,7 @@ _SELF = {
 
 
 def _mastery(reps: int = 3) -> str:
-    return f"window.omniaMastery = {{card_id: {_CARD_ID}, reps: {reps}}};"
+    return f"window.omniaCard = {{card_id: {_CARD_ID}, reps: {reps}}};"
 
 
 def _replying(ease: int) -> str:
@@ -232,7 +232,7 @@ class TestShuffling:
         assert len({tuple(o) for o in orders}) > 1
 
     def test_without_omnia_the_options_keep_their_stored_order(self, run_in_page):
-        (order,) = self._orders(run_in_page, ["delete window.omniaMastery;"])
+        (order,) = self._orders(run_in_page, ["delete window.omniaCard;"])
 
         assert order == ["3", "3.5", "4", "<class 'int'>"]
 
@@ -407,7 +407,7 @@ class TestOrder:
         fields = {**_ORDER, "Options": field_text(lines)}
         chunks = [PRELUDE]
         for prelude in [_mastery(reps) for reps in range(25)] + [
-            "delete window.omniaMastery;"
+            "delete window.omniaCard;"
         ]:
             chunks += [prelude, _side(_QUIZ_FRONT, fields), "out.push(shown());"]
         orders = run_in_page(*chunks)
@@ -556,7 +556,7 @@ class TestTheBack:
 
 
 class TestWithoutOmnia:
-    """AnkiMobile, AnkiDroid, a preview: no ``pycmd`` and no ``window.omniaMastery``."""
+    """AnkiMobile, AnkiDroid, a preview: no ``pycmd`` and no ``window.omniaCard``."""
 
     def test_the_quiz_still_runs_and_says_to_grade_yourself(self, run_in_page):
         front, back = run_in_page(
@@ -726,7 +726,7 @@ class TestWhatToDo:
     def test_with_pycmd_but_no_card_info_it_shows_in_full_and_names_both_graders(
         self, run_in_page, handler, grade
     ):
-        # Without window.omniaMastery the template cannot tell these two apart, so the box
+        # Without window.omniaCard the template cannot tell these two apart, so the box
         # says both; the card reports its score and turns over in either.
         quiz, self_card, calls, back = run_in_page(
             PRELUDE,

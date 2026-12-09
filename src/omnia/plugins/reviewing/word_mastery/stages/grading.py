@@ -6,7 +6,7 @@ so over the bridge::
 
     pycmd("omnia:word_mastery:score:<correct>:<total>:<elapsed_ms>[:<card_id>]")
 
-where ``card_id`` is ``window.omniaMastery.card_id``; a report naming another card is refused.
+where ``card_id`` is ``window.omniaCard.card_id``; a report naming another card is refused.
 ``0`` of ``0`` says the template asked nothing to score on this showing (a hint round): the
 button decides, and the grading-status label stops waiting for a quiz.
 
@@ -27,6 +27,25 @@ from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
 EASE_AGAIN = 1
 EASE_HARD = 2
 EASE_GOOD = 3
+
+
+@dataclass(frozen=True)
+class ChoicePick:
+    """An option clicked on a choice card: right or wrong, and nothing more.
+
+    Its grade is a plain ``int``, never a :class:`~omnia.core.reviewer.ease_pipeline.MeasuredEase`:
+    picking among four shows recognition, not recall, so a rule of thumb later in the pipeline
+    (Overdue Guard) may still weigh in on it (ADR-084, ADR-091).
+    """
+
+    card_id: int
+    correct: bool
+
+    @property
+    def ease(self) -> int:
+        """Good for the right option, Again for a wrong one."""
+        return EASE_GOOD if self.correct else EASE_AGAIN
+
 
 #: An answer slower than this is a struggle, even when it is right. A minute, not seconds: a
 #: template's quiz can ask several blanks, some with several right answers to tick, and its clock

@@ -110,9 +110,8 @@ from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
 
 logger = get_logger("voice_answer")
 
-#: After typed_accuracy (100), whose typed measurement never meets this one (a typing card is
-#: not graded here), and before word_mastery (110): a template's own quiz knows more than a
-#: word count. Before overdue_guard (200), which yields to any measured grade.
+#: After typed_accuracy (100), which grades the typing cards; before word_mastery (110), which
+#: yields its self-marked cue to this grade, and overdue_guard (200), which weighs its score.
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
 #: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`)
@@ -241,6 +240,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._controller: Optional[HandsFreeController] = None
+        self._adjust: Callable[[Any, float], float] = lambda _card, score: score
         self._check: Optional[PronunciationCheck] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
@@ -338,6 +338,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             play_audio=anki_compat.play_audio,
             on_available=check_button.show,
         )
+        self._adjust = ctx.ease.adjust_score  # weighed by others first (ADR-092)
         self._controller = HandsFreeController(
             settings,
             bridge=self._bridge,
@@ -424,7 +425,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._hooks = []
         if self._controller is not None:
             self._controller.on_review_end()
-        self._controller = None
+        self._controller, self._adjust = None, lambda _card, score: score
         if self._check is not None:
             # The take is the learner's voice: it goes with the feature (and the profile).
             self._check.forget()
@@ -561,10 +562,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     # --- ease pipeline (only while "grade speaking cards from coverage" is on) ---------
     def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
-        """The coverage grade, as a measurement; nothing without a spoken, checked answer.
-
-        The real answer CONSUMES the result (it grades once); a preview only peeks.
-        """
+        """The coverage grade, measured (the real answer consumes it; a preview peeks)."""
         marks = self._per_type.derived(card, CoverageGrader.if_enabled)
         if (controller := self._controller) is None or marks is None:
             return None
@@ -578,6 +576,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             return MeasuredEase(EASE_AGAIN, 0.0)
         if result.report is None or (score := result.report.grade_score) is None:
             return None
+        score = self._adjust(card, score)
         return MeasuredEase(marks.ease_for(score), score)
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
@@ -594,7 +593,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             # language the check cannot split into words) grades nothing.
             if result.report is None or result.report.grade_score is None:
                 return None
-            return marks.status(self.id, self.name, result.report)
+            score = self._adjust(card, result.report.grade_score)
+            return marks.status(self.id, self.name, result.report, score)
         if not controller.model_answer(card).key_phrases:
             return None
         return marks.status(self.id, self.name, None)

@@ -492,3 +492,49 @@ class TestLastDecision:
         finally:
             p.uninstall()
         assert gui_hooks.reviewer_will_end.count() == 0  # uninstall unhooks
+
+
+class TestScoreAdjusters:
+    """ADR-092: a measuring grader folds every adjuster before it maps a score to a band."""
+
+    def test_no_adjuster_leaves_the_score(self):
+        assert EasePipeline().adjust_score(object(), 0.8) == 0.8
+
+    def test_adjusters_fold_in_priority_order_and_clamp(self):
+        pipeline = EasePipeline()
+        pipeline.add_score_adjuster(
+            "late", lambda card, score: score + 0.5, priority=200
+        )
+        pipeline.add_score_adjuster(
+            "early", lambda card, score: score * 0.5, priority=100
+        )
+
+        # 0.8 * 0.5 = 0.4, then + 0.5 = 0.9; a sum past 1 would clamp to 1.
+        assert pipeline.adjust_score(object(), 0.8) == 0.9
+        assert pipeline.adjust_score(object(), 1.4) == 1.0
+
+    def test_none_leaves_the_score_and_a_raising_adjuster_is_skipped(self):
+        pipeline = EasePipeline()
+        pipeline.add_score_adjuster("quiet", lambda card, score: None, priority=1)
+        pipeline.add_score_adjuster("broken", lambda card, score: 1 / 0, priority=2)
+        pipeline.add_score_adjuster("half", lambda card, score: score / 2, priority=3)
+
+        assert pipeline.adjust_score(object(), 0.6) == 0.3
+
+    def test_the_card_reaches_the_adjuster(self):
+        pipeline = EasePipeline()
+        seen = []
+        pipeline.add_score_adjuster("spy", lambda card, score: seen.append(card))
+        card = object()
+
+        pipeline.adjust_score(card, 0.5)
+
+        assert seen == [card]
+
+    def test_remove_takes_it_out(self):
+        pipeline = EasePipeline()
+        pipeline.add_score_adjuster("half", lambda card, score: score / 2)
+        pipeline.remove_score_adjuster("half")
+        pipeline.remove_score_adjuster("absent")  # safe
+
+        assert pipeline.adjust_score(object(), 0.6) == 0.6
