@@ -43,6 +43,7 @@ from omnia.gui.shell.settings.form.controls.shortcut_capture import (
     describe_shortcut,
 )
 from omnia.gui.shell.settings.form.undo import SettingsUndo
+from omnia.gui.shell.settings.note_types import NoteTypeListing, NoteTypeOps
 from omnia.gui.shell.settings.ops import (
     ConfigOps,
     GuideOps,
@@ -98,6 +99,7 @@ HANDLERS = {
     "set-language": "_on_set_language",
     "preview": "_on_preview",
     "close": "_on_close",
+    "note-type": "_on_note_type",
 }
 
 
@@ -276,6 +278,7 @@ class SettingsDialog(WebDialog):
 
     def _feature(self, plugin: FeaturePlugin) -> FeatureModel:
         custom = plugin.has_custom_config_dialog()
+        count, own_page = NoteTypeListing.badge(plugin, self._manager.config)
         return FeatureModel(
             id=plugin.id,
             name=plugin.name or plugin.id,
@@ -292,6 +295,8 @@ class SettingsDialog(WebDialog):
             embedded=plugin.id in self._feature_pages(),
             status_line=self._status_line(plugin.id),
             style=feature_style(plugin.id, plugin.group),
+            note_type_count=count,
+            own_note_type_page=own_page,
         )
 
     def _status_line(self, plugin_id: str) -> str:
@@ -414,6 +419,10 @@ class SettingsDialog(WebDialog):
         See :class:`SectionsOps`.
         """
         return self._sections_ops.on_undo_sections(_data)
+
+    def _on_note_type(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A feature pane's Note types button and its form (see :class:`NoteTypeOps`)."""
+        return NoteTypeOps(self).answer(data)
 
     def _on_stop_job(self, data: dict[str, Any]) -> dict[str, Any]:
         """Ask one plugin's running job to stop.

@@ -1,4 +1,4 @@
-"""The fields a note type may have its own of (ADR-089), checked on every registered model.
+"""The fields a note type may have its own of (ADR-090), checked on every registered model.
 
 ``Field(..., per_note_type=True)`` offers a field on a feature's pane in note-type mode, and the
 feature promises to read it per card. A track of cutoffs is one decision, so it is offered whole

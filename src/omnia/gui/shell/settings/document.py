@@ -90,6 +90,7 @@ _PAGE_JS_PARTS = [
     "06-guide.js",
     "06-samples.js",
     "06-sample-features.js",
+    "06-note-types.js",
     "07-panel.js",
 ]
 
@@ -169,6 +170,8 @@ def build_settings_html(
             + model_source()[0]
             + "\n"
             + info_marker()[0]
+            + "\n"
+            + read_asset(__file__, "web", "note-types.css")
         ),
         sidebar=Sidebar(categories, current=shown, open_sample=open_sample).html(),
         overview=Overview(categories).html(hidden=bool(shown)),

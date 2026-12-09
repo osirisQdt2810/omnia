@@ -775,7 +775,7 @@ class TestHandsFreeWiring:
 
 
 class TestGradingPerNoteType:
-    """A note type may grade from coverage where the feature does not (ADR-089)."""
+    """A note type may grade from coverage where the feature does not (ADR-090)."""
 
     _SECTION = {
         "note_type_overrides": {

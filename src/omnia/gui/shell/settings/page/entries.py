@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Optional
 
 from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.shell.settings.categories import (
@@ -60,6 +61,11 @@ class FeatureModel:
     #: How it is set up now, in one line ("" shows the description instead).
     status_line: str = ""
     style: FeatureStyle = field(default_factory=lambda: feature_style("", ""))
+    #: How many note types have settings of their own (its header's Note types badge), or
+    #: None when it offers none per note type (no button; ADR-090).
+    note_type_count: Optional[int] = None
+    #: Whether it keeps them on a page of its own (Memory Stages): the button opens that page.
+    own_note_type_page: bool = False
 
     @property
     def failed(self) -> bool:

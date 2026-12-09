@@ -145,7 +145,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
         self._ease: Optional[EasePipeline] = None
         self._sessions = SessionTracker()
         self._injector: Optional[StatsInjector] = None
-        # The settings per note type (ADR-089): each card is graded by its note type's bands.
+        # The settings per note type (ADR-090): each card is graded by its note type's bands.
         self._per_type: Optional[NoteTypeSettings[TypedAccuracySettings]] = None
 
     def status_summary(

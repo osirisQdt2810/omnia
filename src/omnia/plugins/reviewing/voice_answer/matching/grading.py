@@ -55,7 +55,7 @@ class CoverageGrader:
     def if_enabled(cls, settings: Any) -> Optional[CoverageGrader]:
         """The grader for ``settings``, or None when they do not grade from coverage.
 
-        A note type may grade where the feature does not, or the other way round (ADR-089).
+        A note type may grade where the feature does not, or the other way round (ADR-090).
         """
         return cls.from_settings(settings) if settings.grade_from_coverage else None
 

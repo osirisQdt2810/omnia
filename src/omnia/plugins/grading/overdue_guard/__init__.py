@@ -115,7 +115,7 @@ class OverdueGuardPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._rescheduler: Optional[HardRescheduler] = None
-        # The settings per note type (ADR-089): each card is weighed by its note type's rule.
+        # The settings per note type (ADR-090): each card is weighed by its note type's rule.
         self._per_type: Optional[NoteTypeSettings[OverdueGuardSettings]] = None
 
     def status_summary(

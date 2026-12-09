@@ -415,7 +415,7 @@ class FeaturePlugin(Component):
     # neither. Empty for a feature that uses no AI.
     ai_needs: ClassVar[tuple[AINeed, ...]] = ()
     # Whether the feature keeps its per-note-type settings on a page of its own, drawn in its
-    # pane's frame (Memory Stages), rather than through the shared override map (ADR-089). Its
+    # pane's frame (Memory Stages), rather than through the shared override map (ADR-090). Its
     # header's Note types button then runs ``window.omniaOpenNoteTypes()`` in that page, and
     # wins over any field flagged ``per_note_type``.
     own_note_type_page: ClassVar[bool] = False

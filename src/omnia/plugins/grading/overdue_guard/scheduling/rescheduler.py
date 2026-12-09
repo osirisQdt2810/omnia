@@ -58,7 +58,7 @@ class HardRescheduler:
 
         Called on every real answer, overdue or not, so a note can never outlive the answer
         it was made for (an answer Anki refused, a card answered again on another day).
-        ``cap`` is the cap of the card's note type (ADR-089); None: the one this was built with.
+        ``cap`` is the cap of the card's note type (ADR-090); None: the one this was built with.
         """
         if card_id is None or old_ivl_days is None:
             self._expected = None

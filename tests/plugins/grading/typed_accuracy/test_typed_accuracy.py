@@ -1223,7 +1223,7 @@ class TestTypedAccuracyDescriber:
 
 
 class TestPerNoteType:
-    """A note type's own pass mark grades its cards (ADR-089)."""
+    """A note type's own pass mark grades its cards (ADR-090)."""
 
     @staticmethod
     def _enabled():

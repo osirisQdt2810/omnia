@@ -23,7 +23,7 @@ each plugin (``plugins/<plugin>/config.py``) and resolved via the registry by
   provider sections, the learner's endpoints, secret resolution, and the one-time move of the
   retired self-hosted slot, ADR-022);
 * :mod:`.storage` — where it is stored: the loaders, the secret store and the dispatcher;
-* :mod:`.note_types` — the settings a note type has of its own (ADR-089), and a feature's
+* :mod:`.note_types` — the settings a note type has of its own (ADR-090), and a feature's
   settings as they read on a card.
 """
 

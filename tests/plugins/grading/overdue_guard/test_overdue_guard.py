@@ -382,7 +382,7 @@ class TestTheDescriberSaysTheCap:
 
 
 class TestPerNoteType:
-    """A note type's own rule and cap weigh its cards (ADR-089)."""
+    """A note type's own rule and cap weigh its cards (ADR-090)."""
 
     @staticmethod
     def _enabled(values: dict):

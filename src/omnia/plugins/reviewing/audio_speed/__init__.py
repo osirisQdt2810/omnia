@@ -137,7 +137,7 @@ class AudioSpeedPlugin(FeaturePlugin):
         super().__init__()
         self._ctx: Optional[PluginContext] = None
         # The speeds of the note type on screen: the feature's own (key "") unless that note
-        # type has rates of its own (ADR-089), each kept for the session once heard.
+        # type has rates of its own (ADR-090), each kept for the session once heard.
         self._speeds: Optional[SideSpeeds] = None
         self._by_type: dict[str, SideSpeeds] = {}
         self._key = ""
@@ -366,7 +366,7 @@ class AudioSpeedPlugin(FeaturePlugin):
     def _persist(self) -> None:
         """Write both rates back so the next session starts here; a shallow two-key merge.
 
-        Into the note type's own entry while its rates are its own (ADR-089), merged onto the
+        Into the note type's own entry while its rates are its own (ADR-090), merged onto the
         stored map; else into the feature's section.
         """
         if not self._remember or self._ctx is None or self._speeds is None:

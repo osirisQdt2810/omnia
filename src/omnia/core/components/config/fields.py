@@ -205,7 +205,7 @@ class ConfigField:
         offers_default: For a ``model_source``: whether "Omnia's default" is offered, stored
             as a blank provider and model, and shown with what it resolves to now. Without it,
             only an explicit model can be chosen.
-        per_note_type: Whether a note type may have its own value (ADR-089): the feature reads
+        per_note_type: Whether a note type may have its own value (ADR-090): the feature reads
             it per card, through ``core/components/config/note_types``, so the settings page
             offers it when editing for a note type. Opt-in: a field read once at enable (a
             shortcut, a model, a hook) would do nothing there.

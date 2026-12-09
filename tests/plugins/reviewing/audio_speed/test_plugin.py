@@ -473,7 +473,7 @@ class _StoredConfig(_Config):
 
 
 class TestPerNoteType:
-    """A note type's own speeds (ADR-089): played there, and kept there."""
+    """A note type's own speeds (ADR-090): played there, and kept there."""
 
     @staticmethod
     def _section() -> dict:

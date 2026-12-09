@@ -150,7 +150,7 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
-        # The settings per note type (ADR-089): each card's mode and delays are its note type's.
+        # The settings per note type (ADR-090): each card's mode and delays are its note type's.
         self._per_type: Optional[NoteTypeSettings[AutoFlipSettings]] = None
         self._subs: list[tuple[str, Callable[..., Any]]] = []
         self._wait_for_audio = False
@@ -413,7 +413,7 @@ class AutoFlipPlugin(FeaturePlugin):
         """Resolve (enabled, q_delay_ms, a_delay_ms) for ``card``'s home deck.
 
         A deck's own row wins over the card's note type's delays, which win over the
-        feature's (ADR-089); a row that defers to the global delays reads the note type's.
+        feature's (ADR-090); a row that defers to the global delays reads the note type's.
         """
         if self._per_type is None:
             return (False, 0, 0)

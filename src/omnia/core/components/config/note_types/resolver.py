@@ -1,7 +1,7 @@
 """A feature's settings as they read on each note type: its section with that note type's own.
 
 A feature reads most of its settings once, when it is enabled. The ones it reads per card — a
-delay, a pass mark, a speed — may differ per note type (ADR-089): the field says so with
+delay, a pass mark, a speed — may differ per note type (ADR-090): the field says so with
 ``Field(..., per_note_type=True)``, and the feature asks :class:`NoteTypeSettings` for the card in
 front of it. The answer is the feature's own model, parsed from its stored section with the note
 type's own values on top, so the model's validators run on the result exactly as on the section.

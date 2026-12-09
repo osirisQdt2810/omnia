@@ -1,4 +1,4 @@
-"""The note types a feature's section gives settings of their own (ADR-089).
+"""The note types a feature's section gives settings of their own (ADR-090).
 
 A feature's section in ``features.toml`` may hold one more key, :data:`OVERRIDES_KEY`: a map of
 note type id (as a string) to ``{"name": …, "values": {…}}``. ``values`` holds only the settings

@@ -1,4 +1,4 @@
-"""Settings a note type has of its own (ADR-089): the stored map, and the settings per card.
+"""Settings a note type has of its own (ADR-090): the stored map, and the settings per card.
 
 - ``overrides``: :class:`NoteTypeOverrides`, the ``note_type_overrides`` map of a feature's
   section (:data:`OVERRIDES_KEY`), read leniently and written by merging.

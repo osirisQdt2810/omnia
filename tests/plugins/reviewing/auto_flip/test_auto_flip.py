@@ -1473,7 +1473,7 @@ class TestAutoFlipDescriber:
 
 
 class TestPerNoteType:
-    """A note type's own mode and delays, under a deck's own row (ADR-089)."""
+    """A note type's own mode and delays, under a deck's own row (ADR-090)."""
 
     @staticmethod
     def _enabled(monkeypatch, per_deck=None):
