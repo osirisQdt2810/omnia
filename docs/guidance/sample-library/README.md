@@ -51,7 +51,7 @@ What a sample's status asks of you:
 - **Update replaces the note type's styling (CSS)** with the sample's. Your own styling is not kept.
 - **Nothing is deleted.** [Fields](../glossary/README.md#field), card types and notes stay. Missing fields are added.
 - **Your choices are kept:** the [provider](../glossary/README.md#provider), model and voice of each Smart Notes field, your
-  Memory Stages roles and your Voice Answer fields.
+  Memory Stages setup and your Voice Answer fields.
 - **A name that differs only in capitals** (*word* and *Word*) makes an update refuse. Rename it in
   Tools → Manage Note Types, or install a copy.
 - **A new field or card type** makes Anki ask for a one-way (full) sync next time. The summary says so.

@@ -20,8 +20,8 @@ You learn the word *resilient*:
 1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **AnkiVocabulary** and press
    **Install**. Then set Omnia's graders:
    - **Typing Accuracy:** on. It grades mean2word from how much of the word you typed right.
-   - **Memory Stages:** on. Install adds AnkiVocabulary to it, with **Answer field** at **(none)**:
-     the cards ask their own questions; Memory Stages tells them how.
+   - **Memory Stages:** on. Install sets AnkiVocabulary up in it: mean2word asks for **Word**,
+     word2mean's back plays stronger audio as you learn, and each card opens after the one before.
    - **Auto Flip:** *Auto* for word2mean, *Semi-auto* for mean2word and wordweb, **Answer shown
      for** 1 second or more.
    - **Overdue Guard:** on. **Grading Status:** **Show the label**, to see who graded a card.
@@ -33,72 +33,69 @@ You learn the word *resilient*:
 
    ![Anki's Add window: an AnkiVocabulary note with only Word filled in, and ✨](images/02-add-word.png)
 3. **word2mean: hear it, recall the meaning.** The front shows *resilient* and plays it. Recall its
-   meaning; Auto Flip turns the card over. Read the yellow block on the back.
-   [Memory Stages](../../guidance/memory-stages/README.md) moves it as you learn: the **Definition**
-   at first; **Example 1** from **Usage stage: stability at least** (4 days by default)
-   and **Usage stage: recall at least** (0.80 by default); **Example 2** from
-   **Transfer stage: stability at least** (21 days by default) and
-   **Transfer stage: recall at least** (0.85 by default). Nothing measures
-   this card: Auto Flip's Good, or your button, is its grade.
+   meaning; Auto Flip turns the card over. The back plays the **Definition** at first;
+   [Memory Stages](../../guidance/memory-stages/README.md) has it play **Example 1** from
+   **Middle audio from stability** (4 days by default) and **Example 2** once the card is secure
+   (21 days). Nothing measures this card: Auto Flip's Good, or your button, is its grade.
 
-   ![word2mean's back: the definition in the yellow block](images/03-word2mean.png)
-4. **mean2word, while weak: pick the word.** The front shows the definition, then the Vietnamese
-   meaning. A new card, or one under **Cued question from recall** (0.75 by default),
-   adds four words: click one and it is typed into the box for you, and the card turns over.
+   ![word2mean's back: the definition, its audio buttons and the examples](images/03-word2mean.png)
+4. **mean2word, while weak: pick the word.** It opens once word2mean is secure, at most **Notes
+   unlocked per day** (10 by default) a day. The front shows the definition and the Vietnamese
+   meaning; while the card is new or shaky, four words from **Word (quiz)** show under it and the
+   box is hidden. Click one: right is Good, wrong is Again, and the card turns over.
 
-   ![mean2word for a weak word: four choices under the box](images/04-mean2word-choice.png)
-5. **mean2word, once it holds: type it.** Above that recall the choices are gone. Type the word,
-   press Enter. **Typing Accuracy** grades the share of letters right: Good from **Pass mark** (70% by default)<!-- setting: typed_accuracy.threshold -->,
-   Hard below. *resilent* has 8 of 9 letters: 89%, Good. This card says how well you know the word.
+   ![mean2word as a choice: four words, the typing box hidden](images/04-mean2word-choice.png)
+5. **mean2word, a few reviews later: fill in the hint.** The word shows with letters hidden in a
+   style Memory Stages picks each time, such as `r e _ i _ _ e _ t`. Type the whole word.
+   **Typing Accuracy** grades the share of letters right, less the hint's penalty (5% for fill
+   blanks).
 
-   ![mean2word's back: resil-ent against resilient, Good by Typing Accuracy](images/05-mean2word.png)
-6. **mean2word, well known: the word in a sentence.** At the transfer stage (step 3), Example 1
-   replaces the definition, with the word hidden: *more r_ _ _ _ _ _ _t to change*.
+   ![mean2word as a cue: the hint above the typing box](images/05-mean2word-cue.png)
+6. **mean2word, once it holds: type it.** From 7 days' stability, no hint. Type the word, press
+   Enter: Good from **Pass mark** (70% by default)<!-- setting: typed_accuracy.threshold -->, Hard below. *resilent* has 8 of 9 letters: 89%, Good.
 
-   ![mean2word well known: Example 1 with the word hidden, and the box](images/06-mean2word-transfer.png)
-7. **wordweb, while weak: pick each word.** It stays [suspended](../../guidance/glossary/README.md#suspended)
-   until mean2word reaches **Unlock relations: word stability at least** (21 days by default)
-   and **Unlock relations: word recall at least** (0.85 by default), then comes with your
-   next new cards, **Words unlocked per day** (10 by default). Each blank gives four
-   options: click or press 1 to 4. The finished quiz grades the card and turns it over.
+   ![mean2word's back: resil-ent against resilient, Good by Typing Accuracy](images/06-mean2word.png)
+7. **mean2word, from the example.** About 7 times in 10 the type form asks from **Example 1** with
+   the word hidden: *Children are often more r_ _ _ _ _ _ _t to change than adults.* The **Definition**
+   button plays Example 1 then.
 
-   ![wordweb as a choice: the synonym, the antonym and the word family](images/07-wordweb.png)
-8. **wordweb, once it holds: recall from a hint.** Once its own recall passes the mark of step 4,
-   each blank shows its first letter. Recall the word silently; click a blank to see it. Nothing
-   is measured: turn the card over and grade yourself.
+   ![mean2word from Example 1, the word hidden, and the box](images/07-mean2word-swap.png)
+8. **wordweb: recall from a hint.** It stays [suspended](../../guidance/glossary/README.md#suspended)
+   until mean2word is secure. Each blank shows its first letter and the Vietnamese gloss. Recall
+   the word silently; click a blank to see it. Turn the card over and grade yourself.
 
    ![wordweb as a hint: t____, f______ and r__________](images/08-wordweb-cued.png)
-9. **wordweb, well known: type each word.** From **Free recall from recall** (0.90 by default),
-   each blank is a box. Type the word, press Enter, then the next. The finished quiz grades it.
+9. **Locked cards wait.** In the Browser, a note's mean2word and wordweb stay suspended until the
+   card before them is secure.
 
-   ![wordweb as boxes: t…, f… and a noun to type](images/09-wordweb-produce.png)
+   ![The Browser: mean2word and wordweb suspended for a new word](images/09-wordweb-locked.png)
 
 ### One word over the weeks
 
 | When (Good each time) | word2mean | mean2word | wordweb |
 |---|---|---|---|
-| Day 1, new | Definition | four words | locked |
-| First reviews | Definition | type it | locked |
-| About day 10 (usage stage) | Example 1 | type it | opens right after the review that unlocks it (step 7) |
-| About day 30 (transfer stage) | Example 2 | Example 1, word hidden | four options while new, then hints, then boxes |
-| After a long break (a weak recall) | Definition | four words | held back each day mean2word is under **Hold relations back below recall** (0.80 by default)<!-- setting: word_mastery.hold_below --> |
+| Day 1, new | Definition | locked | locked |
+| About day 30 (word2mean secure) | Example 2 | opens: four words | locked |
+| A few reviews later | Example 2 | a hint, then type it | locked |
+| About two months on (mean2word secure) | Example 2 | type it, often from Example 1 | opens: hints |
+| After a long break (a weak recall) | Definition | four words | held back each day mean2word is under **Hold back below** (0.80 by default)<!-- setting: word_mastery.hold_below --> |
 
 The days follow your answers. An Again puts that card back on the first row until it is relearned.
 
 ## Watch out
 
-- **mean2word without Typing Accuracy:** a wrong word is graded Good, and wordweb may open
-  before you know the word.
+- **mean2word without Typing Accuracy:** a typed word is not measured, so your button decides; a
+  click on a choice is still graded right or wrong.
 - **Auto Flip:** its **Mode** is one setting for every deck. Switch it as you change decks, or keep
   *Auto* and give the mean2word and wordweb decks longer delays (deck gear →
   **Omnia: Auto-Flip…**). In *Auto* with a short delay, wordweb flips before you finish.
 - **Answer shown for at 0 on mean2word:** Auto Flip grades before Typing Accuracy has measured.
-- **wordweb's grade** is a [quiz score](../../guidance/memory-stages/terms.md#quiz-score): all right is
-  Good, or Hard after **Slow answer after** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->. Some right is Hard, none is Again. A hint round, or an
-  unfinished quiz, is graded by your button.
+- **wordweb's grade:** it asks as a hint, so your button (or Auto Flip's Good) grades it. A
+  template's own finished quiz is a [quiz score](../../guidance/memory-stages/terms.md#quiz-score):
+  all right is Good, or Hard after **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
 - **Who decides:** your button, or Auto Flip's Good, starts the grade. A
   [measured grade](../../guidance/glossary/README.md#measured-grade) replaces it: Typing Accuracy's
-  on mean2word, the quiz's on wordweb. Overdue Guard comes last.
+  on mean2word, or your click on a choice. Overdue Guard comes last.
 - **Overdue Guard:** a card late by **And at least** (2 days by default)<!-- setting: overdue_guard.min_days --> and by
   **Late by at least** (0.8 of its interval by default)<!-- setting: overdue_guard.ratio --> gets Hard instead of an unmeasured
   Hard, Good or Easy, or a measured one under **Trust a measured grade from** (100% by default)<!-- setting: overdue_guard.trust_measured_from -->.
@@ -115,8 +112,8 @@ The days follow your answers. An Again puts that card back on the first row unti
 | The grade is not the button you pressed | A measured grade replaced it. To grade typed cards yourself, set Typing Accuracy's bands (**Good band**…) to *No*. |
 | wordweb got a plain Good, though you made mistakes | The card flipped before the quiz was finished. Use *Semi-auto*, or press Enter once to stop the countdown. |
 | After a break, word2mean cards are recorded as Again | That is Overdue Guard on long intervals. With FSRS, set **Again when Hard would wait over** to *Never*. |
-| A card keeps asking with choices | Its recall is below **Cued question from recall** (0.75 by default), or you answered it Again today. |
-| wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types, mean2word has not reached **Unlock relations: word stability at least** (21 days by default) and **Unlock relations: word recall at least** (0.85 by default) yet, or **Relation (synonym)** is empty. |
+| A card keeps asking with choices | Its recall is below **Choice when recall is below** (0.70 by default), or you answered it Again today. |
+| mean2word or wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types; the card before it is not secure yet (21 days' stability and 0.85 recall by default); the day's **Notes unlocked per day** are spent; or, for wordweb, **Relation (synonym)** is empty. |
 | A rotated synonym is silent | Smart Notes has not made **Synonyms (audio)** for this note yet. |
 | A number key on the question side did nothing | Keys 1 to 4 grade nothing before the card flips. |
 | Samples says **Tools missing on this computer** | The note type came by sync, and tools do not sync. Press **Install tools**. |
@@ -124,6 +121,6 @@ The days follow your answers. An Again puts that card back on the first row unti
 ## Where
 
 - *Tools → Omnia* → **Samples** → **AnkiVocabulary**: install, update, **Install tools**.
-- *Tools → Omnia* → **Memory Stages**: the note type's card roles and its thresholds.
+- *Tools → Omnia* → **Memory Stages**: the note type's thresholds and each card's setup.
 - *Tools → Omnia* → **Smart Notes**: the rules that fill each field.
 - The deck list → a deck's gear → **Omnia: Auto-Flip…**: one deck's delays.

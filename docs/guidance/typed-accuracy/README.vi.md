@@ -40,8 +40,8 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 - **Các tính năng chấm điểm khác:** bài kiểm tra của [template](../glossary/README.vi.md#card-template) do Memory Stages chấm đến sau và
   thắng. Trên thẻ quá hạn, Overdue Guard chỉ giữ điểm của bạn từ [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) (100%); dưới mức
   đó, Good hay Easy thành Hard. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
-- **Chỉ ô gõ của chính Anki được tính.** [Ô gõ](../glossary/README.vi.md#ô-gõ) riêng của template, và ô gõ trong bảng của Memory
-  Stages, đều không được thấy.
+- **Chỉ ô gõ của chính Anki được tính.** [Ô gõ](../glossary/README.vi.md#ô-gõ) riêng của template không
+  được thấy. Ô gõ mà Memory Stages thêm vào là ô của Anki.
 - **Voice Answer:** những gì bạn nói vào một thẻ gõ được chấm ở đây, như khi gõ.
 - **Auto Flip:** ở chế độ *Tự động*, nó lật thẻ trong lúc bạn đang gõ. **Đáp án hiện trong** bằng
   `0` có thể chấm trước khi điểm số kịp tới.

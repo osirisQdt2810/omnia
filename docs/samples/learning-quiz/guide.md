@@ -88,7 +88,7 @@ You study the first module of a Python subject:
 | **Quiz**, *order* | the same | the lines, shuffled again | every line in place: Good, or Hard when slow; else Again |
 | **Self** | the same | nothing: the same question | all ticked: Good; some: Hard; none: Again |
 
-"In time" is within **Slow answer after** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
+"In time" is within **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
 **What to do** folds to one line from the third time. Days late, after a break, a quiz all right
 keeps Good and a wrong one stays Again, but a Good you pressed becomes Hard.
 [Memory Stages](../../guidance/memory-stages/README.md) does not change the question as you learn:
@@ -97,9 +97,9 @@ it shuffles the options and grades from your answer.
 ## Watch out
 
 - **Quiz grades** are a [quiz score](../../guidance/memory-stages/terms.md#quiz-score): right within
-  Memory Stages' **Slow answer after** (60 s by default)<!-- setting: word_mastery.slow_answer_ms --> is Good, slower is Hard,
+  Memory Stages' **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms --> is Good, slower is Hard,
   wrong or *I don't know* is Again. Never Easy.
-- **Self grades:** every point ticked is Good (Hard after **Slow answer after**, 60 s by default)<!-- setting: word_mastery.slow_answer_ms -->,
+- **Self grades:** every point ticked is Good (Hard after **Slow quiz answer**, 60 s by default)<!-- setting: word_mastery.slow_answer_ms -->,
   some is Hard, none is Again. Untick strictly: a point you only half said is a point you missed.
 - **A list left untouched, or a Quiz card turned over unanswered** (Show Answer or Space): nothing
   is measured, and your button grades the card.
@@ -122,7 +122,7 @@ it shuffles the options and grades from your answer.
 | You see | What to do |
 |---|---|
 | The card turned over before you answered | Auto Flip is on for that deck: untick **Auto-flip in this deck**, or pause it with Ctrl+J. |
-| The options are in the same order at every review | Memory Stages is off, or its **Tell card templates the stage** is off. A preview never shuffles them. |
+| The options are in the same order at every review | Omnia is off: the template reads the card's review count from Omnia. A preview never shuffles them. |
 | The **What to do** box is one line | You have answered the card twice. Click the line to open it. |
 | The number keys do nothing | Click the card once so it has the keyboard. |
 | The grade is not the button you pressed | The measured grade replaced it. **Grading Status** says who set it. |
@@ -133,5 +133,5 @@ it shuffles the options and grades from your answer.
 ## Where
 
 - *Tools → Omnia* → **Samples** → **Learning Quiz**: install or update the note type.
-- *Tools → Omnia* → **Memory Stages**: **Slow answer after**, **Tell card templates the stage**.
+- *Tools → Omnia* → **Memory Stages**: **Slow quiz answer**.
 - The deck list → a deck's gear → **Omnia: Auto-Flip…**: Auto Flip off for that deck.

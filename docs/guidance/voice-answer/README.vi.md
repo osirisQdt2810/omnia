@@ -59,7 +59,7 @@ Bạn học một thẻ luyện nói:
   `Ctrl+J`, hoặc dùng *Tự động (rảnh tay)*, chế độ này giữ Auto Flip lại tới khi bạn trả lời xong.
 - **Thẻ gõ** không bao giờ được Voice Answer chấm: lời bạn nói được điền vào ô, và Typing Accuracy
   chấm nó.
-- **Memory Stages** đến sau: câu nói cued bạn tự đánh dấu sẽ thay điểm này. Trên thẻ quá
+- **Memory Stages** đến sau: câu nói cue bạn tự đánh dấu nhường cho điểm này. Trên thẻ quá
   hạn, Overdue Guard chỉ giữ điểm theo [độ bao phủ](terms.vi.md#độ-bao-phủ) từ [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) của nó. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
 - **Không có cụm từ khóa** thì không chấm gì. Câu trả lời tiếng Nhật, tiếng Trung hay tiếng Thái
   không có điểm.

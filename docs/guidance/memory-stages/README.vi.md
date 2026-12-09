@@ -2,141 +2,107 @@
 
 ## Cách dùng
 
-Memory Stages hỏi mỗi thẻ bằng trắc nghiệm, gợi ý hay tự nhớ, theo mức bạn nhớ nó ngay lúc này:
-bốn lựa chọn khi khả năng nhớ dưới **Hỏi có gợi ý từ khả năng nhớ** (mặc định 75%),
-một gợi ý tới **Tự nhớ ra từ khả năng nhớ** (mặc định 90%), một ô gõ từ mức đó.
-Thẻ bắt đầu lung lay sẽ tự quay về câu hỏi dễ hơn. Nó dùng được với mọi [note type](../glossary/README.vi.md#note-type) bạn thêm vào.
+Memory Stages hỏi mỗi thẻ theo mức bạn nhớ nó, mỗi lần thẻ hiện ra: **choice** (bốn lựa chọn) khi
+thẻ còn mới hoặc chưa chắc, **cue** (đáp án bị che bớt chữ) ở giữa, và **gõ** (không trợ giúp) khi
+bạn đã nhớ lâu. Nó đọc [stability và retrievability](../glossary/README.vi.md#fsrs-stability-và-retrievability)
+của chính thẻ, nên sau một thời gian nghỉ câu hỏi dễ hơn tự quay lại. Một thẻ cũng có thể chờ, bị
+khóa, cho tới khi một thẻ khác cùng [note](../glossary/README.vi.md#note) đã vững. Dùng được với mọi
+[note type](../glossary/README.vi.md#note-type), và không bao giờ sửa
+[card template](../glossary/README.vi.md#card-template) của bạn.
 
-Với mỗi note type, bạn đặt hai thứ riêng biệt:
+Bạn đi theo một note type nhỏ, *Basic+Example*, với các field *Front*, *Back* và *Example*. **Card
+1** hiện từ, mặt sau là nghĩa; **Card 2** hiện nghĩa và hỏi từ. Bạn muốn Card 2 hỏi *Front*, đôi
+khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 
-| Bạn đặt gì | Nó là gì | Ví dụ |
-|---|---|---|
-| **Một vai trò cho mỗi card template** | [card template](../glossary/README.vi.md#card-template) đó dùng để làm gì. Vai trò không phải là field: note type của bạn không cần field nào tên Core hay Truth. | *Meaning → Word* là **Truth** |
-| **Các field của khung hỏi đáp** (không bắt buộc) | [field](../glossary/README.vi.md#field) nào **của bạn** chứa đáp án, và gợi ý hay đáp án sai nếu bạn có. Khi đó Memory Stages tự hỏi trong một khung dưới thẻ. | **Field đáp án**: *Word* |
+1. **Thêm note type.** *Tools → Omnia* → **Memory Stages**. Gõ một phần tên vào **Tìm note type…**
+   rồi bấm **Thêm**. Mỗi thay đổi được lưu ngay, kèm **Undo** trong thông báo. Bấm tên một cài đặt
+   để xem giải thích.
 
-Bạn thiết lập một note type từ vựng đơn giản, *Vocab*, có các field *Word*, *Meaning* và *Synonym*.
-Mỗi note tạo ba thẻ:
+   ![Trang Memory Stages: ô tìm note type và nút Thêm](images/01-add.vi.png)
+2. **Đọc các ngưỡng.** Đầu khối của note type: **choice** khi khả năng nhớ dưới **Choice khi khả
+   năng nhớ dưới** (mặc định 70%); **gõ** từ **Gõ từ stability** (7 ngày) và **Gõ từ khả năng
+   nhớ** (85%); **cue** ở giữa. Thẻ **vững** từ **Vững từ stability** (21 ngày) và **Vững từ khả
+   năng nhớ** (85%). **Phạt cue** được gấp gọn bên dưới.
 
-| Thẻ | Vai trò | Hỏi gì | Ai chấm |
-|---|---|---|---|
-| *Meaning → Word* (mặt trước `{{Meaning}}`) | **Truth** | chính từ đó, trong khung: bốn lựa chọn, gợi ý, rồi ô gõ | lựa chọn hoặc chữ bạn gõ |
-| *Word → Meaning* (mặt trước `{{Word}}`) | **Core** | nghĩa của từ, do template của nó hỏi | nút bạn bấm |
-| *Synonym* (mặt trước: từ và nghĩa của nó) | **Relation** | một từ cùng nghĩa | nút bạn bấm |
+   ![Các ngưỡng của Basic+Example, phần phạt cue gấp gọn](images/02-thresholds.vi.png)
+3. **Thiết lập Card 2.** Ở dòng của nó, đặt **Field câu trả lời** là *Front*. Giữ **Trả lời bằng**
+   là *Gõ*, **Lựa chọn lấy từ** là *(đáp án của các note khác)* và **Gợi ý** là *Ngẫu nhiên*. Ở
+   **Ở dạng gõ, hỏi từ**, chọn *Back* → *Example*, giữ 70% và **che đáp án**. Card 1 tự nó không
+   hỏi gì: để **Field câu trả lời** là *(không)*.
 
-Bạn theo dõi từ *resilient*:
+   ![Dòng của Card 2: Field câu trả lời Front, Gợi ý Ngẫu nhiên, Back → Example ở 70%](images/03-template-rows.vi.png)
+4. **Mở Card 2 sau Card 1.** Ở dòng Card 2, đặt **Mở sau** là *Card 1*. Nhãn của nó thành
+   *🔒 mở khi Card 1 vững*; nhãn của Card 1 là *● luôn mở*.
 
-1. **Thêm note type.** *Tools → Omnia* → **Memory Stages**. Gõ một phần tên của nó vào **Tìm note
-   type…** rồi nhấn **Thêm**. Bấm vào tên của bất kỳ cài đặt nào trên trang để mở phần trợ giúp.
+   ![Các nhãn: Card 1 luôn mở, Card 2 mở khi Card 1 vững](images/04-unlock-chain.vi.png)
+5. **Đọc phần kiểm tra.** Dòng dưới tên note type ghi *✓ không có lỗi*. Thiết lập không dùng được
+   hiện màu đỏ và không được lưu: cho Card 2 hỏi từ *Front*, chính đáp án của nó, là một ví dụ.
 
-   ![Trang của Memory Stages: ô tìm note type và nút Thêm](images/01-add.vi.png)
-2. **Gán vai trò cho từng card template.** *Meaning → Word* hỏi chính từ đó: **Truth (thẻ gõ)**,
-   thẻ mà mức bạn nhớ note được đọc từ đó. *Word → Meaning* là **Core**: bỏ chọn **Khung** của nó,
-   vì mặt trước đã hiện từ. *Synonym* là **Relation**. Mỗi vai trò cần gì:
-   [Thiết lập một note type](setup.vi.md).
+   ![Kiểm tra màu đỏ: dạng gõ không thể hỏi từ Front, chính là field đáp án](images/05-check-blocking.vi.png)
+6. **Thẻ mới: chọn trong bốn.** Khi Card 2 mở, các lượt ôn đầu hiện bốn từ dưới thẻ và ẩn ô gõ.
+   Bấm là được chấm đúng hay sai và thẻ được lật: đúng là **Good**, sai là **Again**.
 
-   ![Card template và vai trò: Truth, Core đã tắt Khung, và Relation](images/02-roles.vi.png)
-3. **Chọn field đáp án.** Trong **Khung hỏi đáp**, đặt **Field đáp án** là *Word*. Tạm để các ô
-   khác ở *(không chọn…)*: mỗi ô ghi trong ngoặc nó làm gì khi không có field.
+   ![Card 2 dạng choice: bốn từ, ô gõ bị ẩn](images/06-choice.vi.png)
+7. **Vài lượt sau: cue.** Từ hiện ra với vài chữ bị che, chẳng hạn `r e _ i _ _ e _ t` (điền chỗ
+   trống). Gõ cả từ vào ô; Typing Accuracy chấm, trừ phần phạt của gợi ý.
 
-   ![Khung hỏi đáp với Field đáp án là Word, các ô khác ở (không chọn…)](images/03-overlay.vi.png)
-4. **Đọc phần kiểm tra.** Mỗi thay đổi được lưu ngay khi bạn làm, kèm **Hoàn tác** trong thông báo
-   cho biết đã lưu. **Kiểm tra note type này** cho biết những gì trông chưa đúng; ở đây nó ghi
-   *Không thấy vấn đề nào.* Thiết lập không chạy được thì không được lưu: ghi chú dưới phần đầu
-   trang nói vì sao (*Chưa lưu — …*). Thiết lập chỉ trông chưa ổn thì vẫn được lưu, kèm điều cần xem.
+   ![Card 2 dạng cue: gợi ý phía trên ô gõ](images/07-cue.vi.png)
+8. **Khi đã nhớ: tự gõ.** Không gợi ý; gõ từ ra.
 
-   ![Kiểm tra note type này: Không thấy vấn đề nào](images/04-check.vi.png)
-5. **Truth, ngày đầu: chọn một trong bốn.** Thẻ *Meaning → Word* mới hỏi bằng trắc nghiệm: *Word*
-   và từ của ba note khác. Chọn sai thì nút chuyển đỏ, đáp án đúng chuyển xanh; khoảng một giây sau
-   thẻ lật. Đúng là Good (Hard sau **Trả lời chậm khi quá**, mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->, sai là Again.
+   ![Card 2 ở dạng gõ: chỉ có ô gõ](images/08-type.vi.png)
+9. **Thỉnh thoảng từ câu ví dụ.** Khoảng 7/10 lượt, dạng gõ hỏi từ *Example* với từ bị che:
+   *She was _________ after the loss.*
 
-   ![Câu hỏi với bốn nút: lựa chọn sai màu đỏ, "resilient" màu xanh](images/05-choice.vi.png)
-6. **Truth, vài lần ôn sau: có gợi ý.** Giữa hai mốc ở phần mở đầu, khả năng nhớ đủ cao cho một
-   gợi ý: khung hiện các chữ cái đầu, *r________*. Nhớ lại, nhấn **Xem đáp án**, rồi tự chấm.
+   ![Card 2 hỏi từ câu ví dụ, từ bị che](images/09-type-swap.vi.png)
+10. **Bị khóa tới lúc đó.** Tới khi Card 1 của một note vững, Card 2 của note đó vẫn
+    [tạm hoãn](../glossary/README.vi.md#tạm-hoãn) trong Browser. Mỗi ngày mở tối đa **Số note mở
+    mỗi ngày** (mặc định 10), mạnh nhất trước.
 
-   ![Câu hỏi với gợi ý "r________" và nút Xem đáp án](images/06-cued.vi.png)
-7. **Truth, khi đã thuộc: tự gõ.** Từ mốc thứ hai, khung chỉ còn một ô trống. Gõ từ rồi nhấn
-   `Enter`. Chữ hoa và dấu câu không quan trọng; chính tả thì có. `Enter` ở ô trống nghĩa là "tôi
-   không biết": Again.
+    ![Browser: Card 2 của bốn note đang tạm hoãn](images/10-locked-browser.png)
+11. **Xem thẻ sẽ được chấm thế nào.** Grading Status ghi cue và phần phạt khi thẻ đang hiện.
 
-   ![Câu hỏi với một ô gõ trống và nút Kiểm tra](images/07-produce.vi.png)
-8. **Core: nhớ lại nghĩa.** *Word → Meaning* đến như một thẻ mới từ ngày đầu, như mọi thẻ. Template
-   của nó hỏi: mặt trước hiện *resilient*. Nhớ lại nghĩa, nhấn **Show Answer**, rồi tự chấm. Khi
-   chưa thẻ Truth nào được ôn, thẻ Core yếu nhất đại diện cho note.
+    ![Grading Status: Memory Stages, gợi ý cue (fill-blanks), điểm đo bị trừ 5 %](images/11-grading-status.vi.png)
+12. **Xem trước một note.** Dưới dòng có hỏi, **Xem trước** cho thấy một note của bạn được hỏi thế
+    nào ở từng dạng: choice, cue, gõ, và gõ có đổi field.
 
-   ![Mặt sau Word → Meaning: resilient và nghĩa của nó](images/08-core.vi.png)
-9. **Relation: nêu một từ đồng nghĩa, khi từ đã vững.** *Synonym* bị
-   [tạm hoãn](../glossary/README.vi.md#tạm-hoãn) tới khi thẻ Truth đạt
-   **Mở khóa thẻ quan hệ: stability của từ tối thiểu** (mặc định 21 ngày) và
-   **Mở khóa thẻ quan hệ: khả năng nhớ của từ tối thiểu** (mặc định 85%). Sau đó nó
-   đến cùng các thẻ mới kế tiếp. Template của nó hỏi; nói một từ đồng nghĩa, xem đáp án, tự chấm.
+    ![Dải xem trước: dạng choice của một note mẫu](images/12-preview-strip.vi.png)
 
-   ![Mặt sau thẻ Synonym: resilient, nghĩa của nó, và tough](images/09-relation.vi.png)
+Câu trả lời được chấm thế nào:
 
-### Mọi thẻ của note qua các tuần
-
-| Khi nào (lần nào cũng Good) | *Meaning → Word* (Truth) | *Word → Meaning* (Core) | *Synonym* (Relation) |
-|---|---|---|---|
-| Ngày 1, và khi đang học | bốn lựa chọn: bấm một | template của nó hỏi; bạn chấm | bị khóa |
-| Các lần ôn đầu | một gợi ý: nhớ lại, tự chấm | như trên | bị khóa |
-| Các lần ôn sau | một ô gõ: gõ từ | như trên | mở khóa khi thẻ Truth đã vững |
-| Sau kỳ nghỉ | lại bốn lựa chọn | như trên | chờ trong lúc note còn lung lay |
-
-Vào ngày đến hạn, thẻ ở quanh 90%. Một lần Again đưa các lựa chọn trở lại tới khi học lại xong.
-Memory Stages còn báo cho mọi card template một [giai đoạn](terms.vi.md#giai-đoạn): *meaning* lúc đầu,
-*usage* từ **Giai đoạn usage: stability tối thiểu** (mặc định 4 ngày) của
-[stability](../glossary/README.vi.md#fsrs-stability-và-retrievability) và
-**Giai đoạn usage: khả năng nhớ tối thiểu** (mặc định 80%), *transfer* từ
-**Giai đoạn transfer: stability tối thiểu** (mặc định 21 ngày) và
-**Giai đoạn transfer: khả năng nhớ tối thiểu** (mặc định 85%). Template
-của riêng bạn có thể đi theo nó ([Cho người viết template](templates.vi.md)).
-
-Mỗi ngày vài note được mở khóa (**Số từ mở khóa mỗi ngày**, mặc định 10), và
-**Card vừa mở được học trước** trong thẻ mới. Vào ngày note lung lay (dưới
-**Tạm giữ thẻ quan hệ khi khả năng nhớ dưới**, mặc định 80%)<!-- setting: word_mastery.hold_below -->, hoặc vừa sai hôm nay, các
-thẻ quan hệ của nó chờ tới ngày mai.
+| Bạn trả lời bằng | Được chấm |
+|---|---|
+| Bấm một lựa chọn (choice) | Đúng: **Good**. Sai: **Again**. |
+| Gõ (cue hoặc gõ) | Theo [Typing Accuracy](../typed-accuracy/README.vi.md); ở cue, điểm bị trừ phần phạt trước, nên cue chỉ được **Easy** khi **Easy từ** dưới 100% và bạn gõ gần như hoàn hảo. |
+| Nói ([Voice Answer](../voice-answer/README.vi.md)) | Theo điều Voice Answer nghe được, ở mọi dạng; có thể được Easy. |
+| Bấm nút | Nút bạn bấm, như thường lệ. |
 
 ## Lưu ý
 
-- **Dùng cùng Auto Flip:** lựa chọn hoặc [ô gõ](../glossary/README.vi.md#ô-gõ) giữ câu hỏi lại cho
-  tới khi bạn trả lời. Gợi ý thì không chờ: đồng hồ của Auto Flip lật nó đi, và không có gì được
-  [đo](../glossary/README.vi.md#điểm-đã-đo). Câu nói cued bạn tự đánh dấu cần chế độ *Bán tự động*
-  của Auto Flip.
-- **Các tính năng chấm điểm khác:** Memory Stages chấm sau Typing Accuracy và Voice Answer, còn
-  trên thẻ quá hạn Overdue Guard chỉ giữ điểm của nó từ [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy).
-  [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
-- **Note type có bài kiểm tra riêng** (AnkiVocabulary, Learning Quiz): để **Field đáp án** ở
-  *(không chọn)*, nếu không thẻ bị hỏi hai lần.
-- [Note type](../glossary/README.vi.md#note-type) **cloze** không có khung hỏi đáp: mỗi thẻ cloze
-  ẩn một phần khác nhau.
-- **Relation** gán cho thẻ hỏi đáp án giống thẻ Truth hay Core sẽ làm ẩn thẻ đó: hãy gán **Core**.
-- **Trước khi gỡ Omnia, hãy tắt Memory Stages** và chờ vài giây. Nếu không, các thẻ nó đã khóa vẫn
-  bị [tạm hoãn](../glossary/README.vi.md#tạm-hoãn).
-- **Thẻ bạn tự tạm hoãn** không bao giờ bị đụng tới.
-- **[FSRS](../glossary/README.vi.md#fsrs-stability-và-retrievability)** làm nó chính xác (*Deck
-  options → Advanced → FSRS*). Không có FSRS, [interval](../glossary/README.vi.md#interval) được dùng thay.
-- **Card template của riêng bạn** cũng có thể đi theo giai đoạn: xem [Cho người viết template](templates.vi.md).
+- **Template của bạn không bao giờ bị sửa.** Chỉ trình ôn của Omnia hiện bản Memory Stages vẽ ra.
+  AnkiMobile, AnkiDroid, AnkiWeb, phần xem trước trong Browser, Card Layout và Previewer hiện
+  template đúng như bạn viết.
+- **Nhãn nút không đổi.** Khi mặt sau phát audio của Example 1, nút có nhãn *Definition* sẽ phát
+  nó.
+- **Enter ở dạng choice** mà chưa chọn gì là so một ô trống: Typing Accuracy chấm như "tôi không
+  biết".
+- **Auto Flip** chờ khi đang có choice trên màn hình. Khi Auto Flip ở chế độ Auto, cue nói không
+  do bạn đánh dấu; chuyển sang Semi-auto để tự đánh dấu.
+- **Overdue Guard** chỉ tin điểm gõ hoặc nói khi đạt mốc tin cậy; một cú bấm không bao giờ được
+  đo, nên bấm đúng trên thẻ quá hạn có thể thành **Hard**.
+- **Template có bài kiểm tra riêng** giữ bài của nó: Memory Stages không hỏi trên thẻ đó.
 
 ## Khi có gì đó không đúng
 
-| Bạn thấy | Nên làm gì |
+| Bạn thấy | Vì sao, và nên làm gì |
 |---|---|
-| Trang không lưu: *Chưa lưu — …* | Phần kiểm tra thấy một lỗi làm thiết lập không chạy được. Cách sửa ở [Thiết lập một note type](setup.vi.md#khi-có-gì-đó-không-đúng). |
-| Không có thẻ nào bị khóa | Kiểm tra [note type](../glossary/README.vi.md#note-type) có trong danh sách, các [template](../glossary/README.vi.md#card-template) quan hệ là **Relation**, và Memory Stages đang bật. Thẻ bạn đã học hoặc đã [tạm hoãn](../glossary/README.vi.md#tạm-hoãn) không bao giờ bị khóa. |
-| Quá nhiều hoặc quá ít thẻ quan hệ được mở | Đổi **Số từ mở khóa mỗi ngày**, hoặc hai ngưỡng **Mở khóa thẻ quan hệ: …** (bấm vào tên để xem trợ giúp). |
-| Một note cứ ở "meaning" dù bạn đã biết | Thẻ Truth của nó vừa bị sai gần đây, hoặc [stability](../glossary/README.vi.md#fsrs-stability-và-retrievability) của nó còn thấp. Xem nó trong Browser. |
-| Thẻ bạn mong đợi hôm nay bị thiếu | Hôm nay note đang lung lay, nên các thẻ quan hệ của nó chờ tới ngày mai. Tìm *is:buried* trong Browser. |
-| Thẻ quan hệ đã mở mà không bao giờ xuất hiện | Kiểm tra **Card vừa mở được học trước**. Giới hạn thẻ mới mỗi ngày vẫn áp dụng. |
-| Một thẻ bị khóa mà bạn muốn học ngay | Bỏ tạm hoãn nó trong Browser. Memory Stages không tạm hoãn nó lại. |
-| Khung hỏi đáp không hiện | Kiểm tra **Field đáp án**, **Hiện khung hỏi đáp** và công tắc **Khung** của loại thẻ, và [field](../glossary/README.vi.md#field) đáp án của note không trống. |
-| Khung đưa gợi ý thay vì lựa chọn | Không đủ ba đáp án sai: điền **Field lựa chọn**, hoặc thêm note. |
-| Đáp án gõ bị chấm sai dù đúng | Chỉ chữ trong field đáp án được tính. Thêm cách viết khác vào field, sau dấu `;`. |
+| Thẻ không có lựa chọn, gợi ý hay ô gõ | Card template của nó chưa có **Field câu trả lời**, hoặc note type chưa có trong danh sách hay đang tắt. |
+| Cue không có gợi ý | Đáp án dưới 3 chữ: chỉ ô gõ hỏi. |
+| Ít hơn bốn lựa chọn | Chưa đủ ba đáp án khác để chọn: thẻ được hỏi dạng cue. Điền **Lựa chọn lấy từ**, hoặc thêm note. |
+| Câu ví dụ lộ từ | **che đáp án** đang tắt, hoặc từ được viết khác ở đó; phần kiểm tra đếm các note không tìm thấy từ. |
+| Một thẻ mãi không mở | Note của nó không có thẻ của template mà nó chờ, nên nó luôn mở; hoặc hôm nay đã hết lượt mở: nó mở vào ngày sau. |
+| Phần kiểm tra màu đỏ | Thay đổi chưa được lưu. Đọc dòng đó, sửa lại, là lưu. |
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Memory Stages**, trong mục **Reviewing**: công tắc, [note type](../glossary/README.vi.md#note-type), vai trò và
-  các ngưỡng.
-- [Thiết lập một note type](setup.vi.md): mỗi vai trò và field cần gì, và phần kiểm tra nói gì.
-- [Thuật ngữ của Memory Stages](terms.vi.md): mọi từ nó dùng (vai trò, giai đoạn, dạng câu hỏi,
-  khung hỏi đáp, việc khóa thẻ). Nút **Thuật ngữ**, ở góc trên bên phải trang của nó, mở chúng với
-  nút quay lại trang. Những từ nó dùng chung với Anki và các tính năng khác nằm trong
-  [bảng thuật ngữ](../glossary/README.vi.md) chung.
+*Tools → Omnia → Ôn tập → Memory Stages*. Các từ dùng ở đây: [Thuật ngữ của Memory Stages](terms.vi.md).
+Thiết lập note type của riêng bạn: [Thiết lập một note type](setup.vi.md).

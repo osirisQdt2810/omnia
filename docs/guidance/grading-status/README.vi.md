@@ -89,7 +89,7 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
 | Auto Flip ghi *tạm dừng (Ctrl+J)* | Mỗi phiên Auto Flip bắt đầu ở trạng thái tạm dừng: nhấn `Ctrl+J`. |
 | Nhãn che một phần thẻ | Đặt **Vị trí** về **Thanh dưới cùng, sau nút Edit** hoặc một góc khác, hoặc bật **Chỉ biểu tượng**. |
 | Sau nút **Edit** chỉ có ⚖, hoặc không có gì | Cửa sổ quá hẹp. Mở rộng nó, hoặc chọn một góc. |
-| Memory Stages không có trong nhãn ở một thẻ kiểm tra | Nó hiện khi [template](../glossary/README.vi.md#card-template) báo điểm: xem [Memory Stages cho người viết template](../memory-stages/templates.md). |
+| Memory Stages không có trong nhãn ở một thẻ kiểm tra | Nó hiện khi [template](../glossary/README.vi.md#card-template) báo điểm: xem [điểm bài kiểm tra](../memory-stages/terms.vi.md#điểm-bài-kiểm-tra). |
 
 ## Ở đâu
 
