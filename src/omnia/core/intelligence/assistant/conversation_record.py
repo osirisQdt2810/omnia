@@ -4,7 +4,8 @@ A record holds every turn as the pane showed it — the question (redacted) and 
 with its sources — so a conversation can be opened again and continued. What the next question
 is read with comes from it (:meth:`ConversationRecord.history`): its in-scope turns, the
 answers' words and the passages they cited. A refusal, small talk or a stopped answer stays in
-the record (the pane shows it) but seeds nothing.
+the record (the pane shows it) but seeds nothing. A **bookmarked** record is kept however many
+newer ones there are (:class:`~.conversation_store.ConversationStore` never prunes it).
 
 Saved as JSON (:meth:`ConversationRecord.to_json`, :meth:`ConversationRecord.from_json`) by
 :class:`~.conversation_store.ConversationStore`: every field of a reply round-trips, an EN/VI
@@ -63,6 +64,7 @@ class ConversationRecord:
         created: When it started, in seconds since the epoch.
         updated: When its last turn was added (``created`` by default).
         turns: Its turns, oldest first.
+        bookmarked: The learner bookmarked it: kept beyond the newest ones.
     """
 
     #: The most of the first question its title shows.
@@ -78,11 +80,14 @@ class ConversationRecord:
         created: float,
         updated: Optional[float] = None,
         turns: tuple[SavedTurn, ...] = (),
+        *,
+        bookmarked: bool = False,
     ) -> None:
         self._id = conversation_id
         self._created = created
         self._updated = created if updated is None else updated
         self._turns = list(turns)
+        self._bookmarked = bookmarked
 
     @classmethod
     def new(cls, now: float) -> ConversationRecord:
@@ -115,6 +120,17 @@ class ConversationRecord:
         return tuple(self._turns)
 
     @property
+    def bookmarked(self) -> bool:
+        """Whether the learner bookmarked it (it is kept beyond the newest ones)."""
+        return self._bookmarked
+
+    @bookmarked.setter
+    def bookmarked(self, on: bool) -> None:
+        # Not a turn: when it was last added to stays as it was, and so does its place in
+        # the list.
+        self._bookmarked = bool(on)
+
+    @property
     def title(self) -> str:
         """Its first question, cut to :attr:`TITLE_CHARS` (``""`` before the first)."""
         first = " ".join(self._turns[0].question.split()) if self._turns else ""
@@ -143,6 +159,7 @@ class ConversationRecord:
             "id": self._id,
             "created": self._created,
             "updated": self._updated,
+            "bookmarked": self._bookmarked,
             "turns": [
                 {"question": t.question, "reply": _ReplyJson.dump(t.reply)}
                 for t in self._turns
@@ -151,7 +168,10 @@ class ConversationRecord:
 
     @classmethod
     def from_json(cls, data: object) -> Optional[ConversationRecord]:
-        """A record read back from :meth:`to_json`'s data; None when it is not one."""
+        """A record read back from :meth:`to_json`'s data; None when it is not one.
+
+        A file written before bookmarks (no ``bookmarked``) reads as not bookmarked.
+        """
         if not isinstance(data, Mapping) or not cls.valid_id(data.get("id")):
             return None
         created = data.get("created")
@@ -165,7 +185,13 @@ class ConversationRecord:
             turn = _ReplyJson.turn(item)
             if turn is not None:
                 turns.append(turn)
-        return cls(str(data["id"]), float(created), float(updated), tuple(turns))
+        return cls(
+            str(data["id"]),
+            float(created),
+            float(updated),
+            tuple(turns),
+            bookmarked=data.get("bookmarked") is True,
+        )
 
 
 class _ReplyJson:

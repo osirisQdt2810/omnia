@@ -5,8 +5,9 @@
 resolves it from the add-on's folder; nothing here knows where that is). Never the synced
 collection: a conversation can hold the learner's note text.
 
-* **The newest** :attr:`ConversationStore.KEEP` are kept: saving one prunes the ones past it,
-  by when each was last added to.
+* **The newest** :attr:`ConversationStore.KEEP` that are not bookmarked are kept, and every
+  bookmarked one: saving one prunes the others past it, by when each was last added to. A
+  bookmarked one never counts towards the limit and is never pruned.
 * **A file that cannot be read** (cut short, another version's, edited by hand) is left out of
   the list, never an error; a write that fails is logged and the conversation goes on unsaved.
 * **Only an id a record may have** names a file (:meth:`ConversationRecord.valid_id`): an id
@@ -34,7 +35,7 @@ class ConversationStore:
 
     Args:
         folder: Where the files go (made on the first save).
-        keep: How many of the newest are kept.
+        keep: How many of the newest that are not bookmarked are kept.
     """
 
     #: How many conversations are kept.
@@ -70,7 +71,8 @@ class ConversationStore:
         return record if record is not None and record.id == conversation_id else None
 
     def save(self, record: ConversationRecord) -> bool:
-        """Write ``record``, then keep only the newest :attr:`KEEP`; False when it failed."""
+        """Write ``record``, then keep only the newest :attr:`KEEP` that are not bookmarked
+        (and every bookmarked one); False when it failed."""
         path = self._path(record.id)
         if path is None:
             return False
@@ -84,7 +86,8 @@ class ConversationStore:
         except OSError as exc:
             logger.warning("assistant: could not save a conversation: %s", exc)
             return False
-        for old in self.recent()[self._keep :]:
+        loose = [found for found in self.recent() if not found.bookmarked]
+        for old in loose[self._keep :]:
             self.delete(old.id)
         return True
 

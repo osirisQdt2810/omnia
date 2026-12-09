@@ -126,3 +126,50 @@ class TestTheJson:
     )
     def test_what_is_not_a_conversation_reads_as_none(self, data):
         assert ConversationRecord.from_json(data) is None
+
+
+class TestTheBookmark:
+    def test_a_new_conversation_is_not_bookmarked(self):
+        assert ConversationRecord.new(0.0).bookmarked is False
+
+    def test_toggling_it_leaves_when_it_was_last_added_to(self):
+        record = ConversationRecord.new(0.0)
+        record.add("q", _answer(), 5.0)
+
+        record.bookmarked = True
+        marked = record.bookmarked
+        record.bookmarked = False
+
+        assert marked is True and record.bookmarked is False
+        assert record.updated == 5.0
+
+    def test_it_round_trips_through_the_json(self):
+        record = ConversationRecord.new(0.0)
+        record.add("q", _answer(), 1.0)
+        record.bookmarked = True
+
+        data = json.loads(json.dumps(record.to_json()))
+        back = ConversationRecord.from_json(data)
+
+        assert data["bookmarked"] is True
+        assert back is not None and back.bookmarked is True
+
+    def test_a_file_written_before_bookmarks_reads_as_not_bookmarked(self):
+        record = ConversationRecord.new(0.0)
+        record.add("q", _answer(), 1.0)
+        data = record.to_json()
+        del data["bookmarked"]
+
+        back = ConversationRecord.from_json(data)
+
+        assert back is not None and back.bookmarked is False
+        assert [t.question for t in back.turns] == ["q"]
+
+    @pytest.mark.parametrize("value", ["yes", 1, None, [True]])
+    def test_only_true_itself_reads_as_bookmarked(self, value):
+        data = ConversationRecord.new(0.0).to_json()
+        data["bookmarked"] = value
+
+        back = ConversationRecord.from_json(data)
+
+        assert back is not None and back.bookmarked is False
