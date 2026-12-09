@@ -231,7 +231,7 @@ class ShotListParser:
         return step
 
     def _step_values(self, action: str, args: Mapping[str, Any], where: str) -> None:
-        """The arguments whose shape a typo gets wrong: speech, a reply, note keys."""
+        """The arguments whose shape a typo gets wrong: speech, a reply, note keys, numbers."""
         if action in ("speak", "heard"):
             self._words(args.get("words", []), f"{where}.words")
             for name in ("recheck", "voice"):
@@ -253,6 +253,12 @@ class ShotListParser:
             self._mapping(args["inventory"], f"{where}.inventory")
         elif action == "select":
             self._texts(args.get("cards", []), f"{where}.cards")
+            if not isinstance(args.get("current", False), bool):
+                raise ShotListError(f"{where}.current: true or false")
+        elif action == "table_width":
+            px = args["px"]
+            if not isinstance(px, int) or isinstance(px, bool) or px <= 0:
+                raise ShotListError(f"{where}.px: a width in pixels")
         elif action == "context_menu" and not isinstance(args.get("action", ""), str):
             if not self._texts(args["action"], f"{where}.action"):
                 raise ShotListError(f"{where}.action: a name, or a list of names")

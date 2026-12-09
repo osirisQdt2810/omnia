@@ -101,6 +101,14 @@ class TestTheCannedServer:
         assert JobStatus.read(Codec.decode(Job, found)).running
         assert {state.env for state in llama.modes.values()} == {"preparing"}
 
+    def test_a_runtime_being_prepared_is_not_offered_by_its_endpoint(self):
+        server = CannedServer()
+        server._job = "preparing"
+
+        listed = server.answer("GET", "/v1/models")
+
+        assert "llama-3.2-3b-instruct" not in {item["id"] for item in listed["data"]}
+
     def test_a_request_anywhere_else_fails_as_if_offline(self):
         request = urllib.request.Request("https://api.example.com/v1/chat/completions")
 

@@ -75,8 +75,10 @@ class WindowCatcher:
 
     def count(self) -> int:
         """How many dialogs, menus and windows the steps have opened so far (a window shown
-        with a plain ``show()``, such as Anki's Card Info, counts too)."""
-        return len(self._caught) + len(self._fresh())
+        with a plain ``show()``, such as Anki's Card Info, counts too; a caught dialog, being a
+        visible top-level window as well, counts once)."""
+        shown = [w for w in self._fresh() if not any(w is c for c in self._caught)]
+        return len(self._caught) + len(shown)
 
     def opened(self) -> Any:
         """The window the steps opened last.
