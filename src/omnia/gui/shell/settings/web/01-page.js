@@ -233,7 +233,7 @@
   }
 
   // The sidebar's items, and a category's settings buttons (at its heading in the sidebar, at
-  // its heading on the overview), and Features on the Samples heading.
+  // its heading on the overview), and Features on the Samples and AI headings.
   allOf([".omnia-nav", ".omnia-settings-link", ".omnia-brand-action",
     ".omnia-side-features"]).forEach(function (item) {
     item.addEventListener("click", function () {

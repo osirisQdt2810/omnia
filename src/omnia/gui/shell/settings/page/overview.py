@@ -6,9 +6,9 @@ feature was three clicks away. Here each row has its icon, its name, a status li
 its settings (its description in faint text while it is off), its switch, and a chevron; the
 whole row opens the feature's pane. A sample is a row too, without a switch, saying where it
 stands in this collection; a category's settings open from a button at the end of its heading,
-as from the gear at its heading in the sidebar. A category that is only its page (Clippers) has
-one row instead, without a switch, that opens it. A running background job draws its bar and
-Stop in its feature's row.
+as from the gear at its heading in the sidebar. A page with no switch (the AI category's
+Clippers) is a row too, without a switch, that opens it on its Features pane. A running
+background job draws its bar and Stop in its feature's row.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -23,8 +23,8 @@ from omnia.gui.shell.settings.page.entries import (
     SAMPLE_LOOK,
     CategoryModel,
     FeatureModel,
+    FeaturePage,
     SampleModel,
-    SettingsPane,
     status_text,
 )
 from omnia.gui.shell.settings.page.markup import ICONS, icon_svg, switch_html
@@ -80,11 +80,11 @@ class Overview:
     def _section_html(self, category: CategoryModel) -> str:
         rows = "".join(self._feature_html(feature) for feature in category.features)
         rows += "".join(self._sample_html(sample) for sample in category.listed_samples)
+        if category.pages_pane is not None:
+            rows += "".join(
+                self._page_html(page, category.pages_pane.id) for page in category.pages
+            )
         settings = category.settings
-        if category.page_only and settings is not None:
-            # Its page is all it holds: one row opens it, as a feature's row opens its pane.
-            rows = self._page_html(settings, category.title)
-            settings = None
         if not rows and settings is None:
             return ""  # only samples still being prepared: search finds them
         button = (
@@ -153,17 +153,18 @@ class Overview:
         )
 
     @staticmethod
-    def _page_html(pane: SettingsPane, category_title: str) -> str:
-        """The row of a category that is only its page (Clippers): no switch, its blurb."""
+    def _page_html(page: FeaturePage, pane_id: str) -> str:
+        """The row of a page with no switch (Clippers): its blurb, opening its Features pane."""
+        look = page.look
         return (
-            f'<div class="omnia-frow" data-hue="{html.escape(pane.look.hue)}">'
+            f'<div class="omnia-frow" data-hue="{html.escape(look.hue)}">'
             f'<button type="button" class="omnia-frow-open" '
-            f'data-pane="{html.escape(pane.id)}">'
-            f'<span class="omnia-f-ico">{icon_svg(pane.look.icon)}</span>'
+            f'data-pane="{html.escape(pane_id)}">'
+            f'<span class="omnia-f-ico">{icon_svg(look.icon)}</span>'
             '<span class="omnia-frow-text">'
-            f'<span class="omnia-frow-name">{html.escape(pane.title(category_title))}</span>'
+            f'<span class="omnia-frow-name">{html.escape(tr(look.title))}</span>'
             '<span class="omnia-frow-line omnia-frow-status">'
-            f"{html.escape(tr(pane.look.blurb))}</span>"
+            f"{html.escape(tr(look.blurb))}</span>"
             "</span></button>"
             f'<span class="omnia-chev" aria-hidden="true">{icon_svg(ICONS["chevron"])}</span>'
             "</div>"

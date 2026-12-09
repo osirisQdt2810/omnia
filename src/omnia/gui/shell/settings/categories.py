@@ -56,9 +56,8 @@ class CategoryStyle:
 # pinning prose against a table costs more than the drift does — so editing here means editing
 # there, and this line is the only reminder there is.
 #
-# "Clippers" holds no feature: it is only its page (``page.entries.CLIPPERS``), listed on the
-# same level as the AI settings so the clippers are found without knowing which feature once
-# held them. Its icon is the page's own.
+# There is no "Clippers" category: the clippers are a page of the AI category's Features
+# (``page.entries.CLIPPERS``), as nothing on them is switched on or off.
 CATEGORY_STYLES: dict[str, CategoryStyle] = {
     "Reviewing": CategoryStyle(
         icon=(
@@ -90,17 +89,6 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
             "Tạo nội dung và điền vào field bằng model ngôn ngữ.",
         ),
         title=Text("AI", "AI"),
-    ),
-    "Clippers": CategoryStyle(
-        icon=(
-            "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z "
-            "M20 4 8.1 15.9 M14.5 14.5 20 20 M8.1 8.1 12 12"
-        ),  # scissors
-        blurb=Text(
-            "Save a word to Anki from any web page or app.",
-            "Lưu một từ vào Anki từ bất kỳ trang web hay ứng dụng nào.",
-        ),
-        title=Text("Clippers", "Clipper"),
     ),
     "Editing": CategoryStyle(
         icon=(

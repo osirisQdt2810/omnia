@@ -47,7 +47,6 @@ from omnia.gui.shell.settings.categories import category_order
 from omnia.gui.shell.settings.form.previews import Previews
 from omnia.gui.shell.settings.page import (
     OMNIA_PANES,
-    SAMPLE_FEATURES_PANE,
     SAMPLES_PANE,
     FeatureModel,
     Overview,
@@ -90,6 +89,7 @@ _PAGE_JS_PARTS = [
     "06-guide.js",
     "06-samples.js",
     "06-sample-features.js",
+    "06-note-types.js",
     "07-panel.js",
 ]
 
@@ -143,8 +143,8 @@ def build_settings_html(
     for category in categories:
         if category.listed_samples:
             listed.add(SAMPLES_PANE.id)
-            if category.sample_features:
-                listed.add(SAMPLE_FEATURES_PANE.id)
+        if category.features_pane is not None:
+            listed.add(category.features_pane.id)
     shown = view if view in listed else ""
     index = SearchIndex.build(categories, fields or {})
     script = (
@@ -169,6 +169,8 @@ def build_settings_html(
             + model_source()[0]
             + "\n"
             + info_marker()[0]
+            + "\n"
+            + read_asset(__file__, "web", "note-types.css")
         ),
         sidebar=Sidebar(categories, current=shown, open_sample=open_sample).html(),
         overview=Overview(categories).html(hidden=bool(shown)),

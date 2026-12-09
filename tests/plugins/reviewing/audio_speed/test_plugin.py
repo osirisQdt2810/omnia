@@ -459,3 +459,79 @@ class TestAShortcutSomethingElseAlreadyHolds:
         AudioSpeedPlugin().on_enable(_ctx())
 
         assert len(anki.actions) == 7
+
+
+class _StoredConfig(_Config):
+    """A config whose section is stored, with a note type that has its own rates."""
+
+    def __init__(self, section: dict) -> None:
+        super().__init__()
+        self.section = section
+
+    def raw_section(self, _section):
+        return self.section
+
+
+class TestPerNoteType:
+    """A note type's own speeds (ADR-090): played there, and kept there."""
+
+    @staticmethod
+    def _section() -> dict:
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        return {
+            "rate": 1.0,
+            "answer_rate": 1.0,
+            OVERRIDES_KEY: {"42": {"name": "Listening", "values": {"rate": 1.5}}},
+        }
+
+    @staticmethod
+    def _card(note_type_id: int):
+        return SimpleNamespace(note_type=lambda: {"id": note_type_id})
+
+    def test_the_question_rate_on_that_note_type_is_its_own(self, anki):
+        web = _Web()
+        config = _StoredConfig(self._section())
+        AudioSpeedPlugin().on_enable(
+            _ctx(web=web, config=config, rate=1.0, answer_rate=1.0)
+        )
+
+        question = web.dynamic["audio_speed"]["question"]
+        assert question(self._card(42)) == AudioSpeedPlugin.push_rate_js(1.5)
+        assert question(self._card(7)) == AudioSpeedPlugin.push_rate_js(1.0)
+
+    def test_a_shortcut_there_is_kept_in_the_note_types_entry(self, anki):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        web = _Web()
+        config = _StoredConfig(self._section())
+        AudioSpeedPlugin().on_enable(
+            _ctx(web=web, config=config, rate=1.0, answer_rate=1.0, step=0.25)
+        )
+        web.dynamic["audio_speed"]["question"](self._card(42))
+
+        _action(anki, "Omnia · Audio: speed up").callback(False)
+
+        assert config.writes[-1] == (
+            "audio_speed",
+            {
+                OVERRIDES_KEY: {
+                    "42": {
+                        "name": "Listening",
+                        "values": {"rate": 1.75, "answer_rate": 1.25},
+                    }
+                }
+            },
+        )
+
+    def test_a_shortcut_on_another_note_type_is_kept_in_the_section(self, anki):
+        web = _Web()
+        config = _StoredConfig(self._section())
+        AudioSpeedPlugin().on_enable(
+            _ctx(web=web, config=config, rate=1.0, answer_rate=1.0, step=0.25)
+        )
+        web.dynamic["audio_speed"]["question"](self._card(7))
+
+        _action(anki, "Omnia · Audio: speed up").callback(False)
+
+        assert config.writes[-1] == ("audio_speed", {"rate": 1.25, "answer_rate": 1.25})

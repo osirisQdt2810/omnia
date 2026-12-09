@@ -64,4 +64,5 @@ You study a vocabulary card that asks you to type the word:
 ## Where
 
 - *Tools → Omnia* → **Typing Accuracy**, under **Grading**: its switch and **Grade bands**.
+- **Note types** beside **Guide** on that page: a [note type's own](../glossary/README.md#note-type-settings) grade bands.
 - **Show stats** on the same page adds a Typing Accuracy panel to Anki's *Statistics* screen.

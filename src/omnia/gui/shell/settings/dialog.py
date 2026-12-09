@@ -43,6 +43,7 @@ from omnia.gui.shell.settings.form.controls.shortcut_capture import (
     describe_shortcut,
 )
 from omnia.gui.shell.settings.form.undo import SettingsUndo
+from omnia.gui.shell.settings.note_types import NoteTypeListing, NoteTypeOps
 from omnia.gui.shell.settings.ops import (
     ConfigOps,
     GuideOps,
@@ -98,6 +99,7 @@ HANDLERS = {
     "set-language": "_on_set_language",
     "preview": "_on_preview",
     "close": "_on_close",
+    "note-type": "_on_note_type",
 }
 
 
@@ -138,6 +140,7 @@ class SettingsDialog(WebDialog):
                     for category, page in self._embedded_pages().items()
                 },
                 **self._omnia_pages(),
+                **self._pane_pages.category_features(),
                 **self._feature_pages(),
             },
             eval_js=lambda js: self.eval_js(js),
@@ -203,28 +206,8 @@ class SettingsDialog(WebDialog):
         return self._pane_pages.features()
 
     def _window_title(self) -> str:
-        """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
-        omnia = PaneOps.omnia_pane(self._pane) or PaneOps.samples_category_pane(
-            self._pane
-        )
-        if omnia is not None:
-            return t("Omnia — {name}", "Omnia — {name}", name=i18n.tr(omnia.label))
-        sample = self._samples.sample_of_pane(self._pane)
-        if sample is not None:
-            return t("Omnia — {name}", "Omnia — {name}", name=sample.title)
-        category = self._settings_category(self._pane)
-        if category is not None:
-            return t(
-                "Omnia — {name}",
-                "Omnia — {name}",
-                name=self._settings_pane(category).title(
-                    self._category_title(category)
-                ),
-            )
-        plugin = self._plugin(self._pane) if self._pane else None
-        if plugin is None:
-            return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
-        return t("Omnia — {name}", "Omnia — {name}", name=plugin.name or plugin.id)
+        """ "Omnia — Auto Flip" while a feature's pane is open (see :meth:`PaneOps.title`)."""
+        return self._panes.title()
 
     def _render(
         self,
@@ -296,6 +279,7 @@ class SettingsDialog(WebDialog):
 
     def _feature(self, plugin: FeaturePlugin) -> FeatureModel:
         custom = plugin.has_custom_config_dialog()
+        count, own_page = NoteTypeListing.badge(plugin, self._manager.config)
         return FeatureModel(
             id=plugin.id,
             name=plugin.name or plugin.id,
@@ -312,6 +296,8 @@ class SettingsDialog(WebDialog):
             embedded=plugin.id in self._feature_pages(),
             status_line=self._status_line(plugin.id),
             style=feature_style(plugin.id, plugin.group),
+            note_type_count=count,
+            own_note_type_page=own_page,
         )
 
     def _status_line(self, plugin_id: str) -> str:
@@ -434,6 +420,10 @@ class SettingsDialog(WebDialog):
         See :class:`SectionsOps`.
         """
         return self._sections_ops.on_undo_sections(_data)
+
+    def _on_note_type(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A feature pane's Note types button and its form (see :class:`NoteTypeOps`)."""
+        return NoteTypeOps(self).answer(data)
 
     def _on_stop_job(self, data: dict[str, Any]) -> dict[str, Any]:
         """Ask one plugin's running job to stop.

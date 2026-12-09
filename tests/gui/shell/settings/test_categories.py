@@ -126,8 +126,6 @@ class TestEverySectionIsACategory:
     """The sections ``plugins/`` declares and the categories the page styles are one list."""
 
     def test_the_declared_sections_are_the_styled_categories(self):
-        """Every category but those that are only their page (Clippers): no plugin sits there."""
         from omnia.core.components.sections import registered_sections
-        from omnia.gui.shell.settings.page import CLIPPERS_CATEGORY
 
-        assert set(registered_sections()) | {CLIPPERS_CATEGORY} == set(CATEGORY_STYLES)
+        assert set(registered_sections()) == set(CATEGORY_STYLES)

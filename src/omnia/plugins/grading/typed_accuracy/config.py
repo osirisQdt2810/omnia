@@ -54,6 +54,7 @@ class TypedAccuracySettings(PersistedModel):
 
     threshold: float = Field(
         0.7,
+        per_note_type=True,
         ge=0.0,
         le=1.0,
         title=Text("Pass mark", "Mốc đạt"),
@@ -89,6 +90,7 @@ class TypedAccuracySettings(PersistedModel):
     # ``threshold`` is read as ``threshold``, which makes every fail Again.
     again_threshold: float = Field(
         0.0,
+        per_note_type=True,
         ge=0.0,
         le=1.0,
         title=Text("Again below", "Again khi dưới"),
@@ -107,6 +109,7 @@ class TypedAccuracySettings(PersistedModel):
     # pass is Easy.
     high_threshold: float = Field(
         0.0,
+        per_note_type=True,
         ge=0.0,
         le=1.0,
         title=Text("Easy from", "Easy từ"),
@@ -123,6 +126,7 @@ class TypedAccuracySettings(PersistedModel):
     # press stands). ``Literal`` both validates the value and drives the settings form.
     again_ease: Literal["again", "no"] = Field(
         "again",
+        per_note_type=True,
         title=Text("Again band", "Dải Again"),
         description=Text(
             "Below the Again mark: grade Again, or No to leave your own press.",
@@ -131,6 +135,7 @@ class TypedAccuracySettings(PersistedModel):
     )
     fail_ease: Literal["hard", "no"] = Field(
         "hard",
+        per_note_type=True,
         title=Text("Hard band", "Dải Hard"),
         description=Text(
             "From the Again mark to the pass mark: grade Hard, or No.",
@@ -139,6 +144,7 @@ class TypedAccuracySettings(PersistedModel):
     )
     pass_ease: Literal["good", "no"] = Field(
         "good",
+        per_note_type=True,
         title=Text("Good band", "Dải Good"),
         description=Text(
             "From the pass mark to the Easy mark: grade Good, or No.",
@@ -147,6 +153,7 @@ class TypedAccuracySettings(PersistedModel):
     )
     high_ease: Literal["easy", "no"] = Field(
         "easy",
+        per_note_type=True,
         title=Text("Easy band", "Dải Easy"),
         description=Text(
             "At or above the Easy mark: grade Easy, or No.",

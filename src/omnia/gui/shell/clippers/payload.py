@@ -1,9 +1,10 @@
 """What the Clippers page draws, as one JSON-ready payload (:class:`ClippersPayload`).
 
 Built from what is stored and what runs — the clippers Smart Notes' registry names, each
-clipper's lookup profile, Smart Notes' clipper settings, which features are on, and the
-connection service — so the page draws itself from one object, at first paint and whenever it
-is shown again. Words are resolved here, in Omnia's current language.
+clipper's lookup profile, its feature switches and save target, Smart Notes' clipper settings,
+which features are on, and the connection service — so the page draws itself from one object,
+at first paint and whenever it is shown again. Words are resolved here, in Omnia's current
+language.
 
 Pure: nothing here imports ``aqt``/``anki``.
 """
@@ -34,15 +35,19 @@ PHRASE_CHECK = "phrase_check"
 
 
 class ClippersPayload:
-    """The page's payload: the service, each clipper, and what each can use.
+    """The page's payload: the service, each clipper with its switches, and what runs.
 
     Args:
         integrations: The clippers, in the order the page lists them.
         lookup: Word Lookup's settings: each clipper's lookup profile.
+        switches: Each clipper's switches and save target, by clipper key
+            (``ClipperSwitches.of``).
         smart_notes: Smart Notes' settings (its clipper toggles), whether it runs or not.
         running: Whether each feature a clipper reaches runs, by component id.
         counts: How many notes each clipper has added, by clipper key.
         service: The connection service (``ConnectionService.state``).
+        names: The collection's deck names and note type names, offered by the save target's
+            boxes (``{"decks", "note_types"}``).
     """
 
     def __init__(
@@ -50,32 +55,40 @@ class ClippersPayload:
         *,
         integrations: Sequence[Integration],
         lookup: WordLookupSettings,
+        switches: Mapping[str, Mapping[str, Any]],
         smart_notes: Any,
         running: Mapping[str, bool],
         counts: Mapping[str, int],
         service: Mapping[str, Any],
+        names: Mapping[str, Sequence[str]],
     ) -> None:
         self._integrations = tuple(integrations)
         self._lookup = lookup
+        self._switches = switches
         self._smart_notes = smart_notes
         self._running = running
         self._counts = counts
         self._service = service
+        self._names = names
 
     def build(self) -> dict[str, Any]:
-        """``{"service", "clippers", "features", "discard"}`` for the page."""
+        """``{"service", "clippers", "running", "discard", "decks", "note_types"}``."""
         return {
             "service": dict(self._service),
             "clippers": [
                 self._clipper(integration) for integration in self._integrations
             ],
-            "features": {
+            "running": {
                 SMART_NOTES: bool(self._running.get(SMART_NOTES)),
                 PHRASE_CHECK: bool(self._running.get(PHRASE_CHECK)),
-                # Smart Notes' own switch for the lookup panel's regenerate buttons.
-                "regenerate": bool(self._smart_notes.regenerate_from_clippers),
+                # Smart Notes' own switch for every clipper's regenerate buttons.
+                "smart_notes_regenerate": bool(
+                    self._smart_notes.regenerate_from_clippers
+                ),
             },
             "discard": bool(self._smart_notes.discard_unfilled_clips),
+            "decks": sorted(self._names.get("decks", ()), key=str.casefold),
+            "note_types": sorted(self._names.get("note_types", ()), key=str.casefold),
         }
 
     def _clipper(self, integration: Integration) -> dict[str, Any]:
@@ -89,6 +102,7 @@ class ClippersPayload:
             "autogen": self._smart_notes.integration_autogen_enabled(integration.key),
             "count": int(self._counts.get(integration.key, 0)),
             "lookup": self.lookup_summary(self._lookup.profile_for(integration.key)),
+            **self._switches.get(integration.key, {}),
         }
 
     @staticmethod

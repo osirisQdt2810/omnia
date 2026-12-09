@@ -1,4 +1,4 @@
-"""Phrase Check's settings form: where saved corrections go is picked, not typed."""
+"""Phrase Check's settings form: what its pane offers, and what moved to the Clippers page."""
 
 from __future__ import annotations
 
@@ -21,20 +21,16 @@ def _rows() -> dict[str, dict]:
 
 
 class TestTheForm:
-    def test_the_deck_and_the_note_type_are_pickers_that_take_a_new_name(self):
+    def test_the_save_deck_and_note_type_are_not_on_the_pane(self):
+        """Each clipper sets its own on the Clippers page (AI → Features → Clippers)."""
         rows = _rows()
 
-        assert (rows["save_deck"]["control"], rows["save_deck"]["allowNew"]) == (
-            "picker",
-            True,
-        )
-        assert rows["save_deck"]["options"] == ["Default"]
-        assert rows["save_note_type"]["options"] == ["Basic"]
-        assert rows["save_note_type"]["allowNew"] is True
+        assert "save_deck" not in rows and "save_note_type" not in rows
+        assert "model" not in rows
+        assert {"target_language", "language", "default_mode"} <= set(rows)
 
-    def test_the_defaults_are_kept_though_the_collection_has_neither_yet(self):
-        # Both are created on the first save, so a fresh collection lacks them.
-        rows = _rows()
+    def test_the_two_stay_on_the_model_for_the_clippers_to_fall_back_on(self):
+        settings = PhraseCheckSettings()
 
-        assert rows["save_deck"]["value"] == PhraseCheckSettings().save_deck
-        assert rows["save_note_type"]["value"] == PhraseCheckSettings().save_note_type
+        assert settings.save_deck == "Omnia::Phrase Check"
+        assert settings.save_note_type == "Omnia Phrase Check"

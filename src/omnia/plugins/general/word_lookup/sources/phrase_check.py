@@ -52,10 +52,13 @@ class PhraseCheckBridge:
             )
         return dict(checker(text, mode, refresh))
 
-    def save(self, text: str, mode: str) -> dict[str, Any]:
-        """Save a checked phrase as a note, through phrase_check.
+    def save(
+        self, text: str, mode: str, *, deck: str = "", note_type: str = ""
+    ) -> dict[str, Any]:
+        """Save a checked phrase as a note, through phrase_check, in ``deck`` as ``note_type``.
 
-        Found by NAME through the core seam, like :meth:`check` (ADR-019).
+        Found by NAME through the core seam, like :meth:`check` (ADR-019). An empty ``deck`` or
+        ``note_type`` is phrase_check's own setting.
 
         Runs on the HTTP WORKER thread, and must: the first thing a save does is resolve the
         correction, which on a cache miss is a synchronous call to an LLM. What is handed over
@@ -77,4 +80,4 @@ class PhraseCheckBridge:
         # None in tests and headless runs: there is no Qt loop to marshal onto, so the write
         # happens inline, which is where it already was.
         on_main = service.call_on_main if service is not None else None
-        return dict(save(text, mode, None, on_main))
+        return dict(save(text, mode, None, on_main, deck=deck, note_type=note_type))

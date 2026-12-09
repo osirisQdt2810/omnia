@@ -1,13 +1,14 @@
 {
   "guide": "clippers",
   "enable": [
-    "smart_notes"
+    "smart_notes",
+    "phrase_check"
   ],
   "shots": [
     {
       "id": "01-page",
       "surface": "settings",
-      "pane": "settings:Clippers",
+      "pane": "ai:features",
       "steps": [
         {
           "do": "wait_for",
@@ -25,6 +26,42 @@
           "ms": 300
         }
       ]
+    },
+    {
+      "id": "02-fix-phrase",
+      "surface": "settings",
+      "pane": "ai:features",
+      "steps": [
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.getElementById('cl-install-web_clipper') && !/Checking|Đang kiểm tra/.test(document.getElementById('cl-install-web_clipper').textContent)",
+          "timeout_ms": 20000
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "window.__CLIPPERS.service = {port: 8766, state: 'running'}; window.clippers.update(window.__CLIPPERS);"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('section[data-key=web_clipper] li[data-feature=fix_phrase]').scrollIntoView({block: 'center'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": "section[data-key=web_clipper] li[data-feature=fix_phrase]",
+        "in": "frame",
+        "pad": 8
+      }
     }
   ]
 }

@@ -24,6 +24,7 @@ class OverdueGuardSettings(PersistedModel):
 
     ratio: float = Field(
         0.8,
+        per_note_type=True,
         ge=0.0,
         le=10.0,
         title=Text("Late by at least", "Trễ ít nhất"),
@@ -51,6 +52,7 @@ class OverdueGuardSettings(PersistedModel):
     )
     min_days: int = Field(
         2,
+        per_note_type=True,
         ge=0,
         le=3650,
         title=Text("And at least", "Và trễ ít nhất"),
@@ -71,6 +73,7 @@ class OverdueGuardSettings(PersistedModel):
     )
     trust_measured_from: float = Field(
         1.0,
+        per_note_type=True,
         ge=0.5,
         le=1.0,
         title=Text("Trust a measured grade from", "Tin điểm đo được từ"),
@@ -95,6 +98,7 @@ class OverdueGuardSettings(PersistedModel):
     )
     hard_cap_factor: float = Field(
         1.2,
+        per_note_type=True,
         ge=1.0,
         le=3.0,
         step=0.1,
@@ -121,6 +125,7 @@ class OverdueGuardSettings(PersistedModel):
     )
     hard_cap_days: int = Field(
         0,
+        per_note_type=True,
         ge=0,
         le=3650,
         title=Text("…and at most (days)", "…và tối đa (ngày)"),
@@ -141,6 +146,7 @@ class OverdueGuardSettings(PersistedModel):
     )
     force_again_after_days: int = Field(
         0,
+        per_note_type=True,
         ge=0,
         le=3650,
         title=Text("Again when Hard would wait over", "Again khi Hard vẫn chờ quá"),

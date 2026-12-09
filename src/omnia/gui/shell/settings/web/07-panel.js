@@ -14,14 +14,15 @@
    * pane's tabs (06-sections), a sample's state and features (06-samples), the Features pane's
    * tabs (06-sample-features), or the page a pane draws in its frame (06-embed) — only the first
    * time, as the frame keeps it. Leaving a pane saves what was still waiting to be saved; a
-   * pane whose framed page holds unsaved changes is not left at all (`heldByUnsaved`).
+   * pane whose framed page holds unsaved changes is not left at all (`heldByUnsaved`), nor one
+   * editing a note type's settings with changes not saved (`noteTypeHeld`, 06-note-types).
    * @param {string} id
    * @param {string} key A setting to point at once the pane is drawn, or "".
    * @param {string=} tab The tab of a settings pane that setting is on.
    * @param {function()=} then Runs once the pane is drawn.
    */
   function goTo(id, key, tab, then) {
-    if (heldByUnsaved(id)) {
+    if (heldByUnsaved(id) || noteTypeHeld(id)) {
       return;
     }
     enter(id, key, tab, then);
@@ -39,6 +40,7 @@
     // Any way into a pane — its sidebar item, a search hit — puts its settings back on screen,
     // the pane it is already on included: a guide left open would hide what was asked for.
     leaveGuides();
+    leaveNoteType();
     const open = [config, sections, sample, sampleFeatures].some(function (each) {
       return !!each && each.id === id;
     });

@@ -53,6 +53,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional, cast
 
 from omnia.core.components.config.fields import ConfigField
+from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.presets import AIChoice, AINeed
 from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
@@ -243,7 +244,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._check: Optional[PronunciationCheck] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
-        self._grader = CoverageGrader()
+        self._per_type = NoteTypeSettings(VoiceAnswerSettings, {})
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
@@ -319,9 +320,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def on_enable(self, ctx: PluginContext) -> None:
         settings = cast(VoiceAnswerSettings, ctx.settings)
         self._settings = settings
-        self._grader = CoverageGrader.from_settings(settings)
+        self._per_type = NoteTypeSettings.of(ctx, VoiceAnswerSettings)
         self._keys = ReviewerKeys()
-        grading = settings.grade_from_coverage
+        grading = any(s.grade_from_coverage for s in self._per_type.every())
         self._gate = QuestionAudioGate()
         # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
         # sits beside the 🎤, so it is in the bar only while the 🎤 is.
@@ -562,8 +563,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
     # --- ease pipeline (only while "grade speaking cards from coverage" is on) ---------
     def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
         """The coverage grade, measured (the real answer consumes it; a preview peeks)."""
-        controller = self._controller
-        if controller is None:
+        marks = self._per_type.derived(card, CoverageGrader.if_enabled)
+        if (controller := self._controller) is None or marks is None:
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
         # A typing card is Typing Accuracy's to grade, even when the answer was spoken on its
@@ -576,23 +577,24 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if result.report is None or (score := result.report.grade_score) is None:
             return None
         score = self._adjust(card, score)
-        return MeasuredEase(self._grader.ease_for(score), score)
+        return MeasuredEase(marks.ease_for(score), score)
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: speaking cards whose note lists key phrases (the only thing graded)."""
+        marks = self._per_type.derived(card, CoverageGrader.if_enabled)
         controller = self._controller
-        if controller is None or self._bridge.has_typing_box(card):
+        if controller is None or marks is None or self._bridge.has_typing_box(card):
             return None
         result = controller.result_for(card)
         if result is not None and not result.typed and result.empty:
-            return self._grader.empty_status(self.id, self.name)
+            return marks.empty_status(self.id, self.name)
         if result is not None and not result.typed:
             # Only key-phrase coverage grades: a report without it (no key phrases, or a
             # language the check cannot split into words) grades nothing.
             if result.report is None or result.report.grade_score is None:
                 return None
             score = self._adjust(card, result.report.grade_score)
-            return self._grader.status(self.id, self.name, result.report, score)
+            return marks.status(self.id, self.name, result.report, score)
         if not controller.model_answer(card).key_phrases:
             return None
-        return self._grader.status(self.id, self.name, None)
+        return marks.status(self.id, self.name, None)

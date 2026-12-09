@@ -87,7 +87,7 @@ You set up a vocabulary note type, then add *resilient*.
 - *Tools → Omnia* → **Smart Notes**: the [note types](../glossary/README.md#note-type) and their [fields](../glossary/README.md#field).
 - Options for every note type: **⚙ Options** → **General**.
 - The clippers (installing them, which clipper's notes Smart Notes fills): **⚙ Options** →
-  **Advanced** → **Open Clippers ↗**, or Tools → Omnia → **Clippers**.
+  **Advanced** → **Open Clippers ↗**, or Tools → Omnia → **AI** → **Features** → **Clippers**.
 - One note: **✨** in the Add or Browse editor, or `Ctrl+Shift+G`.
 - One field: right-click in it → **✨ Omnia · Generate this field**.
 - Many notes: Browser → right-click → **✨ Omnia · Generate Smart Fields**.

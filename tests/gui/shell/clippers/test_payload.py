@@ -1,4 +1,4 @@
-"""What the Clippers page draws: each clipper, its lookup, and what it can use."""
+"""What the Clippers page draws: each clipper, its switches, its lookup, and what runs."""
 
 from __future__ import annotations
 
@@ -13,6 +13,18 @@ from omnia.plugins.general.word_lookup.config import (
 from omnia.plugins.intelligence.smart_notes.clippers.integrations import INTEGRATIONS
 from omnia.plugins.intelligence.smart_notes.config import SmartNotesSettings
 
+_SWITCHES = {
+    WEB_CLIPPER: {
+        "switches": {
+            "lookup": True,
+            "add_note": False,
+            "regenerate": False,
+            "fix_phrase": True,
+        },
+        "save": {"deck": "Web::Fixes", "note_type": "Omnia Phrase Check"},
+    }
+}
+
 
 def _payload(
     *,
@@ -23,10 +35,12 @@ def _payload(
     return ClippersPayload(
         integrations=INTEGRATIONS,
         lookup=lookup or WordLookupSettings(),
+        switches=_SWITCHES,
         smart_notes=smart_notes or SmartNotesSettings(),
         running=running or {},
         counts={WEB_CLIPPER: 3},
         service={"port": 8766, "state": "running"},
+        names={"decks": ["words", "Default"], "note_types": ["Basic"]},
     ).build()
 
 
@@ -64,6 +78,19 @@ class TestTheClippers:
         assert clippers[DESKTOP_CLIPPER]["lookup"].startswith("Searches 2 note types")
         assert "4 fields each" in clippers[DESKTOP_CLIPPER]["lookup"]
 
+    def test_a_clippers_switches_and_save_target_are_its_own(self):
+        clippers = {c["key"]: c for c in _payload()["clippers"]}
+
+        assert clippers[WEB_CLIPPER]["switches"]["add_note"] is False
+        assert clippers[WEB_CLIPPER]["save"]["deck"] == "Web::Fixes"
+        assert "switches" not in clippers[DESKTOP_CLIPPER]
+
+    def test_the_save_boxes_offer_the_names_in_order(self):
+        payload = _payload()
+
+        assert payload["decks"] == ["Default", "words"]
+        assert payload["note_types"] == ["Basic"]
+
     def test_no_note_type_searches_the_whole_collection(self):
         line = ClippersPayload.lookup_summary(LookupProfile())
 
@@ -80,10 +107,10 @@ class TestWhatEachCanUse:
             smart_notes=settings, running={"smart_notes": True, "phrase_check": False}
         )
 
-        assert payload["features"] == {
+        assert payload["running"] == {
             "smart_notes": True,
             "phrase_check": False,
-            "regenerate": False,
+            "smart_notes_regenerate": False,
         }
         assert payload["discard"] is False
         assert payload["service"] == {"port": 8766, "state": "running"}
