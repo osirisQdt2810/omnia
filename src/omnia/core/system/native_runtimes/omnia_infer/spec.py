@@ -74,10 +74,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **0.10.1** shows a replica's command line to an admin token only and answers an unhandled
 #: error with its request id. **0.11.0** places and starts models through a node-agent
 #: interface (in-process for now) and reads each engine's own load gauges; nothing changes on
-#: the wire.
-VERSION = "0.11.0"
+#: the wire. **0.12.0** spreads requests over a model's replicas by prompt-prefix and session
+#: affinity (only when several replicas may run), with a saturation detector in shadow mode.
+VERSION = "0.12.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "75c126f99291d4736630be52b9d3901fa2aefe19c40a389a002bdcb7ec289786"
+_SHA256 = "ef9653a09e5737efdb9c9e8148476d13073e9e2248619ab7345b7c3993d08157"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
