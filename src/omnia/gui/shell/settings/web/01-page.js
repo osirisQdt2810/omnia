@@ -340,8 +340,7 @@
    * @param {string} lang The language code.
    */
   function setLanguage(lang) {
-    if (noteTypeDirty()) {
-      holdNoteType();
+    if (noteTypeHeld("")) {
       return;
     }
     const unsaved = unsavedPane();

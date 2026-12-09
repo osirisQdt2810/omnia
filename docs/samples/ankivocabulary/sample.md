@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.2.0",
+  "version": "1.2.1",
   "changes": [
+    {
+      "version": "1.2.1",
+      "en": [
+        "An unused style is gone from the cards; nothing you see changes."
+      ],
+      "vi": [
+        "Một style không dùng đến đã được gỡ khỏi các thẻ; những gì bạn thấy không đổi."
+      ]
+    },
     {
       "version": "1.2.0",
       "en": [
@@ -130,12 +139,6 @@
       "feature": "Auto Flip",
       "setting": "On (auto)",
       "why": "Receptive card: listen, read, let it flip and grade itself."
-    },
-    {
-      "card": "wordweb",
-      "feature": "Auto Flip",
-      "setting": "Semi-auto (or a long question delay)",
-      "why": "The quiz needs time to answer; a finished quiz flips the card and grades it itself."
     },
     {
       "card": "mean2word",
@@ -2913,9 +2916,6 @@ border-color: #82c4fd;
 @media (max-width: 700px){
   .wwRow{ grid-template-columns: 1fr; } .wwHub{ justify-content: center; } .wwArrow{ display: none; }
 }
-.focusTag{ display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
-  color: #8a6d00; background: #fff4c2; border-radius: 8px; padding: 1px 8px; margin-bottom: 4px; }
-.nightMode .focusTag{ color: #ffd54f; background: #3a3000; }
 
 /* ===== v5: ≈ / ≠ line inside word2mean and mean2word ===== */
 .webLine{ display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 6px auto 2px; font-size: 17px; }

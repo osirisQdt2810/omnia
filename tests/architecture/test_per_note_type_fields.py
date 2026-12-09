@@ -47,6 +47,7 @@ def _partial_tracks(model: type[BaseModel]) -> dict[str, list[str]]:
         if field.bands is None:
             continue
         members = {
+            field.key,
             *field.bands.cutoffs,
             *(band.key for band in field.bands.bands if band.key),
         }

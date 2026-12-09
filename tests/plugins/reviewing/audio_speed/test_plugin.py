@@ -46,9 +46,14 @@ class _Web:
 class _Config:
     def __init__(self) -> None:
         self.writes: list[tuple[str, dict]] = []
+        self.section: dict = {}
+
+    def raw_section(self, _section):
+        return self.section
 
     def update_section(self, section, values):
         self.writes.append((section, dict(values)))
+        self.section = {**self.section, **values}
 
 
 def _ctx(web=None, config=None, **overrides):
@@ -293,6 +298,18 @@ class TestPersistence:
 
         assert config.writes == []
 
+    def test_rates_equal_to_the_stored_ones_are_not_written_again(self, anki):
+        config = _Config()
+        config.section = {"rate": 1.1, "answer_rate": 1.1}
+        plugin = AudioSpeedPlugin()
+        plugin.on_enable(
+            _ctx(config=config, rate=1.0, answer_rate=1.0, step=0.1, max_rate=3.0)
+        )
+
+        _action(anki, "Omnia · Audio: speed up").callback(False)
+
+        assert config.writes == []
+
 
 class TestPushJs:
     def test_applies_when_the_applier_exists_and_parks_the_rate_when_it_does_not(self):
@@ -475,9 +492,6 @@ class _StoredConfig(_Config):
         super().__init__()
         self.section = section
 
-    def raw_section(self, _section):
-        return self.section
-
 
 class TestPerNoteType:
     """A note type's own speeds (ADR-090): played there, and kept there."""
@@ -530,6 +544,21 @@ class TestPerNoteType:
                 }
             },
         )
+
+    def test_a_change_to_the_side_it_does_not_override_writes_nothing(self, anki):
+        # The back follows the feature's setting there, so the press lasts the session; the
+        # entry's own rate is unchanged, and an auto-repeating key must not rewrite it.
+        web = _Web()
+        config = _StoredConfig(self._section())
+        AudioSpeedPlugin().on_enable(
+            _ctx(web=web, config=config, rate=1.0, answer_rate=1.0, step=0.25)
+        )
+        web.dynamic["audio_speed"]["question"](self._card(42))
+
+        for _ in range(3):
+            _action(anki, "Omnia · Audio: speed up (back side)").callback(False)
+
+        assert config.writes == []
 
     def test_a_note_type_overriding_both_keeps_both(self, anki):
         from omnia.core.components.config.note_types import OVERRIDES_KEY

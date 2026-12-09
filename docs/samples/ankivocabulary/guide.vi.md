@@ -34,9 +34,10 @@ Bạn học từ *resilient*:
    ![Cửa sổ Add của Anki: một note AnkiVocabulary chỉ điền Word, và ✨](images/02-add-word.png)
 3. **word2mean: nghe từ, nhớ lại nghĩa.** Mặt trước hiện *resilient* và đọc to. Nhớ lại nghĩa;
    Auto Flip lật thẻ. Lúc đầu mặt sau phát **Definition**;
-   [Memory Stages](../../guidance/memory-stages/README.vi.md) cho nó phát **Example 1** từ **Audio
-   vừa từ stability** (mặc định 4 ngày) và **Example 2** khi thẻ đã vững (21 ngày). Không gì đo thẻ
-   này: Good của Auto Flip, hoặc nút bạn bấm, là điểm của nó.
+   [Memory Stages](../../guidance/memory-stages/README.vi.md) cho nó phát **Example 1** khi đạt **Audio
+   vừa từ stability** và **Audio vừa từ khả năng nhớ** (mặc định 4 ngày và 80%), rồi **Example 2**
+   khi thẻ đã vững (21 ngày và 85%). Không gì đo thẻ này: Good của Auto Flip, hoặc nút bạn bấm,
+   là điểm của nó.
 
    ![Mặt sau word2mean: định nghĩa, các nút audio và các câu ví dụ](images/03-word2mean.vi.png)
 4. **mean2word, khi còn yếu: chọn từ.** Nó mở khi word2mean đã vững, mỗi ngày tối đa **Số note mở
@@ -49,8 +50,8 @@ Bạn học từ *resilient*:
    Memory Stages chọn mỗi lần, như `r e _ i _ _ e _ t`. Gõ cả từ. **Typing Accuracy** chấm theo
    phần chữ đúng, trừ phần phạt của gợi ý (5% với điền chỗ trống).
 
-   ![mean2word dạng cue: gợi ý phía trên ô gõ](images/05-mean2word-cue.vi.png)
-6. **mean2word, khi đã nhớ: tự gõ.** Từ stability 7 ngày, không có gợi ý. Gõ từ rồi Enter: Good từ
+   ![mean2word dạng cue: gợi ý phía dưới ô gõ](images/05-mean2word-cue.vi.png)
+6. **mean2word, khi đã nhớ: tự gõ.** Từ stability 7 ngày và khả năng nhớ 85%, không có gợi ý. Gõ từ rồi Enter: Good từ
    **Mốc đạt** (mặc định 70%)<!-- setting: typed_accuracy.threshold -->, Hard nếu thấp hơn. *resilent* đúng 8 trên 9 chữ: 89%, Good.
 
    ![Mặt sau mean2word: resil-ent so với resilient, Good do Typing Accuracy](images/06-mean2word.vi.png)

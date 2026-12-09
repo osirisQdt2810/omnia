@@ -253,11 +253,14 @@ class TestTheShippedLibrary:
         )
 
         for quoted in (
-            f"**Middle audio from stability** ({policy.audio_mid_stability_days:g} days "
-            "by default)",
-            f"secure ({policy.secure_stability_days:g} days)",
+            f"**Middle audio from stability** and **Middle audio from recall** "
+            f"({policy.audio_mid_stability_days:g} days and "
+            f"{policy.audio_mid_retrievability:.0%} by default)",
+            f"secure ({policy.secure_stability_days:g} days and "
+            f"{policy.secure_retrievability:.0%})",
             f"**Notes unlocked per day** ({DEFAULT_DAILY_UNLOCK_CAP} by default)",
-            f"From {policy.type_stability_days:g} days' stability",
+            f"From {policy.type_stability_days:g} days' stability and "
+            f"{policy.type_retrievability:.0%} recall",
             f"**Hold back below** ({WordMasterySettings().hold_below:.2f} by default)",
         ):
             assert quoted in flow, quoted
