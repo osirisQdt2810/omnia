@@ -43,6 +43,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core.components import services
+from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
@@ -149,6 +150,8 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
+        # The settings per note type (ADR-089): each card's mode and delays are its note type's.
+        self._per_type: Optional[NoteTypeSettings[AutoFlipSettings]] = None
         self._subs: list[tuple[str, Callable[..., Any]]] = []
         self._wait_for_audio = False
         # Runtime suspend/resume (Ctrl+J), independent of the plugin being enabled. Starts OFF
@@ -200,6 +203,7 @@ class AutoFlipPlugin(FeaturePlugin):
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings
         self._ctx = ctx
+        self._per_type = NoteTypeSettings.of(ctx, AutoFlipSettings)
         self._wait_for_audio = settings.wait_for_audio
         self._timer.show_ring = settings.show_timer
         # Start every session SUSPENDED: even with the plugin enabled, auto-flip does nothing
@@ -261,6 +265,7 @@ class AutoFlipPlugin(FeaturePlugin):
             anki_compat.unsubscribe_hook(hook_name, callback)
         self._subs.clear()
         self._ctx = None
+        self._per_type = None
 
     # --- scheduling -----------------------------------------------------------------
     def _subscribe(self, hook_name: str, callback: Callable[..., Any]) -> None:
@@ -332,7 +337,7 @@ class AutoFlipPlugin(FeaturePlugin):
 
     # --- arming helpers -------------------------------------------------------------
     def _arm_question(self, card: Any) -> None:
-        if not self._active or not self._flips_question():
+        if not self._active or not self._flips_question(card):
             # Semi-auto leaves the question to the user: their own flip arms the answer side.
             self._timer.cancel()
             return
@@ -379,7 +384,7 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def _flips_card_question(self, card: Any) -> bool:
         """The question timer will run for ``card`` (the same gate as :meth:`_arm_question`)."""
-        return self._grades(card) and self._flips_question()
+        return self._grades(card) and self._flips_question(card)
 
     def _status(self, card: Any) -> GraderStatus:
         """Describer: will the timer grade ``card`` Good, and if not, why not."""
@@ -387,7 +392,7 @@ class AutoFlipPlugin(FeaturePlugin):
         state = FlipState(
             active=self._active,
             deck_enabled=deck_enabled,
-            flips_question=self._flips_question(),
+            flips_question=self._flips_question(card),
             question_ms=q_delay,
             answer_ms=a_delay,
             cancelled=self._timer.enter_cancelled,
@@ -399,19 +404,23 @@ class AutoFlipPlugin(FeaturePlugin):
         if self._ctx is not None:
             self._ctx.ease.announce_status_change()
 
-    def _flips_question(self) -> bool:
-        settings = self._ctx.settings if self._ctx is not None else None
-        return settings is not None and bool(settings.flips_question)
+    def _flips_question(self, card: Any) -> bool:
+        """Whether ``card``'s note type has its question flipped for you (not semi-auto)."""
+        per_type = self._per_type
+        return per_type is not None and bool(per_type.for_card(card).flips_question)
 
     def _delays_for(self, card: Any) -> tuple[bool, int, int]:
-        """Resolve (enabled, q_delay_ms, a_delay_ms) for ``card``'s home deck."""
-        settings = self._ctx.settings if self._ctx is not None else None
-        if settings is None:
+        """Resolve (enabled, q_delay_ms, a_delay_ms) for ``card``'s home deck.
+
+        A deck's own row wins over the card's note type's delays, which win over the
+        feature's (ADR-089); a row that defers to the global delays reads the note type's.
+        """
+        if self._per_type is None:
             return (False, 0, 0)
         # Filtered/cram cards: key the override off the original (home) deck, not the
         # temporary filtered deck — matching how Anki resolves per-deck config.
         deck_id = anki_compat.effective_deck_id(card)
-        return effective_delays(settings, deck_id)
+        return effective_delays(self._per_type.for_card(card), deck_id)
 
     def _mpv_extra_ms(self, card: Any, side: str) -> int:
         """Extra wait (ms) so an external mpv ``--range=`` clip isn't cut off."""

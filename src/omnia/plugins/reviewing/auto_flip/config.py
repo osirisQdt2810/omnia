@@ -51,6 +51,7 @@ class AutoFlipSettings(PersistedModel):
     # both sides, as before this setting existed.
     mode: str = Field(
         AUTO,
+        per_note_type=True,
         title=Text("Mode", "Chế độ"),
         choices=(AUTO, SEMI_AUTO),
         choice_labels={
@@ -76,6 +77,7 @@ class AutoFlipSettings(PersistedModel):
     )
     delay_question_seconds: float = Field(
         3.0,
+        per_note_type=True,
         ge=0,
         le=120,
         title=Text("Question shown for", "Câu hỏi hiện trong"),
@@ -93,6 +95,7 @@ class AutoFlipSettings(PersistedModel):
     )
     delay_answer_seconds: float = Field(
         3.0,
+        per_note_type=True,
         ge=0,
         le=120,
         title=Text("Answer shown for", "Đáp án hiện trong"),

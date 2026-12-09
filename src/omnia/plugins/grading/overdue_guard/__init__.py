@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any, Optional, cast
+from typing import Any, Optional
 
+from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
@@ -114,6 +115,8 @@ class OverdueGuardPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._rescheduler: Optional[HardRescheduler] = None
+        # The settings per note type (ADR-089): each card is weighed by its note type's rule.
+        self._per_type: Optional[NoteTypeSettings[OverdueGuardSettings]] = None
 
     def status_summary(
         self,
@@ -144,28 +147,25 @@ class OverdueGuardPlugin(FeaturePlugin):
         return GradePath(settings, ExampleCard.of(example)).payload()
 
     def on_enable(self, ctx: PluginContext) -> None:
-        settings = cast(OverdueGuardSettings, ctx.settings)
-        rule = OverdueRule(
-            ratio=settings.ratio,
-            min_days=settings.min_days,
-            force_again_after_days=settings.force_again_after_days,
-            trust_measured_from=settings.trust_measured_from,
-        )
-        cap = HardCap(settings.hard_cap_factor, settings.hard_cap_days)
-        rescheduler = HardRescheduler(cap)
+        per_type = NoteTypeSettings.of(ctx, OverdueGuardSettings)
+        self._per_type = per_type
+        rescheduler = HardRescheduler(self._rules_of(per_type.base)[1])
         rescheduler.install()
         self._rescheduler = rescheduler
         pipeline = ctx.ease
 
         def transform(card: Any, ease: int, *, apply: bool = True) -> Optional[int]:
-            return self._forced_ease(rule, rescheduler, card, ease, apply=apply)
+            rule, cap = per_type.derived(card, self._rules_of)
+            return self._forced_ease(
+                rule, rescheduler, card, ease, apply=apply, cap=cap
+            )
+
+        def describe(card: Any) -> GraderStatus:
+            rule, cap = per_type.derived(card, self._rules_of)
+            return self._status(rule, cap, pipeline, card)
 
         ctx.ease.add_transformer(self.id, transform, priority=_PRIORITY)
-        ctx.ease.add_describer(
-            self.id,
-            lambda card: self._status(rule, cap, pipeline, card),
-            priority=_PRIORITY,
-        )
+        ctx.ease.add_describer(self.id, describe, priority=_PRIORITY)
 
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.ease.remove_transformer(self.id)
@@ -173,6 +173,18 @@ class OverdueGuardPlugin(FeaturePlugin):
         if self._rescheduler is not None:
             self._rescheduler.uninstall()
             self._rescheduler = None
+        self._per_type = None
+
+    @staticmethod
+    def _rules_of(settings: OverdueGuardSettings) -> tuple[OverdueRule, HardCap]:
+        """The rule and the cap ``settings`` describe (one note type's, or the feature's)."""
+        rule = OverdueRule(
+            ratio=settings.ratio,
+            min_days=settings.min_days,
+            force_again_after_days=settings.force_again_after_days,
+            trust_measured_from=settings.trust_measured_from,
+        )
+        return rule, HardCap(settings.hard_cap_factor, settings.hard_cap_days)
 
     @staticmethod
     def _forced_ease(
@@ -182,12 +194,13 @@ class OverdueGuardPlugin(FeaturePlugin):
         ease: int,
         *,
         apply: bool = True,
+        cap: Optional[HardCap] = None,
     ) -> Optional[int]:
         """Gather card timing from Anki and ask the pure rule for the forced ease.
 
         A real answer (``apply``) also tells the rescheduler which overdue card is being
-        answered and its interval before the review, for the cap once Anki has scheduled it;
-        a preview never does.
+        answered, its interval before the review and the cap of its note type (``cap``; None:
+        the feature's), for the cap once Anki has scheduled it; a preview never does.
         """
         late = LateCard.read(card)
         overdue = late is not None and rule.is_overdue(late.ivl_days, late.late_days)
@@ -195,6 +208,7 @@ class OverdueGuardPlugin(FeaturePlugin):
             rescheduler.expect(
                 getattr(card, "id", None) if overdue else None,
                 late.ivl_days if late is not None and overdue else None,
+                cap,
             )
         if late is None or not overdue:
             return None

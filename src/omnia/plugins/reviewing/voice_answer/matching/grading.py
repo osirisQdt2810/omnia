@@ -51,6 +51,14 @@ class CoverageGrader:
         """The grader for Voice Answer's settings (its three coverage cutoffs)."""
         return cls(settings.hard_from, settings.good_from, settings.easy_from)
 
+    @classmethod
+    def if_enabled(cls, settings: Any) -> Optional[CoverageGrader]:
+        """The grader for ``settings``, or None when they do not grade from coverage.
+
+        A note type may grade where the feature does not, or the other way round (ADR-089).
+        """
+        return cls.from_settings(settings) if settings.grade_from_coverage else None
+
     def ease_for(self, score: float) -> int:
         """The ease for a ``0.0``-``1.0`` score."""
         if score >= max(self.easy_from, self.good_from):

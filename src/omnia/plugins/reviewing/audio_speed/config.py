@@ -28,6 +28,7 @@ class AudioSpeedSettings(PersistedModel):
 
     rate: float = Field(
         1.0,
+        per_note_type=True,
         ge=0.25,
         le=4.0,
         title=Text("Rate", "Tốc độ (mặt trước)"),
@@ -46,6 +47,7 @@ class AudioSpeedSettings(PersistedModel):
     )
     answer_rate: float = Field(
         1.0,
+        per_note_type=True,
         ge=0.25,
         le=4.0,
         title=Text("Answer rate", "Tốc độ (mặt sau)"),
