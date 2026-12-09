@@ -422,3 +422,31 @@ class TestTheSamplesCategorysPanes:
         for item in re.findall(r"<button.*?</button>", html, re.S):
             assert "<button" not in item[len("<button") :]
         assert ">Mẫu</h1>" in html and ">Tính năng của note type</h1>" in html
+
+
+class TestTheAiFeaturesPane:
+    """The AI Features pane: a tab per page with no switch (Clippers), its page in a frame."""
+
+    def _html(self, shown: str = "") -> str:
+        from omnia.gui.shell.settings.categories import category_order
+
+        groups = [("AI", [feature("smart_notes", group="AI")])]
+        return Panes(category_models(groups, order=category_order())).html(shown=shown)
+
+    def test_it_is_a_framed_pane_with_a_clippers_tab(self):
+        pane = _pane(self._html(), "ai:features")
+
+        assert 'data-kind="embedded"' in pane
+        assert re.search(r'class="omnia-tab"[^>]*data-tab="clippers"', pane)
+        assert ">Clippers</button>" in pane
+        assert '<iframe class="omnia-embed-frame" data-embed="ai:features"' in pane
+        # Its Guide is the Clippers guide; it has no switch of its own.
+        assert 'class="omnia-guide" data-id="ai:features"' in pane
+        assert "omnia-switch" not in pane
+
+    def test_it_reads_in_vietnamese(self):
+        i18n.set_language("vi")
+
+        pane = _pane(self._html(), "ai:features")
+
+        assert "Tính năng AI" in pane and ">Clipper</button>" in pane

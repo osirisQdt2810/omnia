@@ -22,7 +22,7 @@ from omnia.gui.shell.settings.page import (
     category_models,
     status_text,
 )
-from tests.gui.shell.settings.page.fixtures import feature
+from tests.gui.shell.settings.page.fixtures import feature, sample_feature
 
 
 def _tab(plugin_id: str) -> SectionTab:
@@ -191,7 +191,7 @@ class TestEveryPaneIsWiredToSomething:
         for thing in (
             SAMPLE_LOOK,
             AI_SETTINGS,
-            CLIPPERS,
+            CLIPPERS.look,
             SECTIONS,
             *(p.look for p in OMNIA_PANES),
         ):
@@ -204,43 +204,62 @@ class TestEveryPaneIsWiredToSomething:
             assert look.blurb.vi
 
 
-class TestTheClippersPage:
-    """A category that is only its page, named for it and listed beside the AI settings."""
+class TestTheAiFeatures:
+    """Clippers is a page of the AI category's Features, not a category of its own."""
 
-    def test_its_pane_is_named_for_it_not_as_a_categorys_settings(self):
-        from omnia.gui.shell.settings.page import CLIPPERS_CATEGORY, SettingsPane
-
-        pane = SettingsPane(CLIPPERS_CATEGORY, CLIPPERS, embedded=True)
-
-        assert pane.id == "settings:Clippers"
-        assert pane.title("Clippers") == "Clippers"
-        assert (
-            SettingsPane("AI", AI_SETTINGS, embedded=True).title("AI") == "AI settings"
-        )
-
-    def test_it_comes_right_after_ai_with_no_feature(self):
+    def _ai(self, groups=()):
         from omnia.gui.shell.settings.categories import category_order
 
-        names = [c.name for c in category_models([], order=category_order())]
-        clippers = next(
+        return next(
             c
-            for c in category_models([], order=category_order())
-            if c.name == "Clippers"
+            for c in category_models(list(groups), order=category_order())
+            if c.name == "AI"
         )
 
-        assert names.index("Clippers") == names.index("AI") + 1
-        assert clippers.page_only and clippers.settings is not None
+    def test_the_ai_category_holds_clippers_on_its_features_pane(self):
+        from omnia.gui.shell.settings.page import AI_FEATURES_PANE
 
-    def test_a_category_with_features_is_never_page_only(self):
+        ai = self._ai([("AI", [feature("smart_notes", group="AI")])])
+
+        assert ai.pages == (CLIPPERS,)
+        assert ai.features_pane is AI_FEATURES_PANE
+        assert AI_FEATURES_PANE.id == "ai:features"
+
+    def test_it_is_there_with_no_ai_feature_at_all(self):
+        assert self._ai().features_pane is not None
+
+    def test_there_is_no_clippers_category(self):
         from omnia.gui.shell.settings.categories import category_order
 
-        groups = [("AI", [feature("smart_notes", group="AI")])]
-        ai = next(
-            c for c in category_models(groups, order=category_order()) if c.name == "AI"
+        assert "Clippers" not in [
+            c.name for c in category_models([], order=category_order())
+        ]
+
+    def test_clippers_tab_wears_its_scissors_and_name(self):
+        tab = CLIPPERS.tab
+
+        assert (tab.id, tab.name, tab.style.icon) == (
+            "clippers",
+            "Clippers",
+            CLIPPERS.look.icon,
         )
 
-        assert not ai.page_only
+    def test_the_samples_features_pane_is_still_its_own(self):
+        from omnia.gui.shell.settings.page import SAMPLE_FEATURES_PANE
+
+        categories = category_models(
+            [],
+            order=("AI", "Samples & study"),
+            samples=[_sample("vocab")],
+            sample_features=[sample_feature()],
+        )
+
+        panes = {c.name: c.features_pane for c in categories}
+        assert panes["Samples & study"] is SAMPLE_FEATURES_PANE
 
     def test_its_words_read_vietnamese_in_vietnamese(self):
-        assert CLIPPERS.title.vi and CLIPPERS.blurb.vi
-        assert all(term.vi for term in CLIPPERS.terms)
+        from omnia.gui.shell.settings.page import AI_FEATURES_PANE
+
+        assert CLIPPERS.look.title.vi and CLIPPERS.look.blurb.vi
+        assert all(term.vi for term in CLIPPERS.look.terms)
+        assert AI_FEATURES_PANE.label.vi and AI_FEATURES_PANE.look.blurb.vi

@@ -27,7 +27,9 @@ features — is drawn by the page from what Python sends when it opens.
 
 The Samples category has two panes of its own, drawn the same way: **Samples**, a row per sample
 (its status, and the button that status points at), and the **Features** pane, a tab per sample
-feature whose forms the page fills when it opens (``save-sample-feature``).
+feature whose forms the page fills when it opens (``save-sample-feature``). The AI category's
+**Features** pane is drawn like that one, a tab per page with no switch (Clippers), each page in
+a frame of the pane (``gui/shell/kit/embedded``).
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -45,6 +47,7 @@ from omnia.gui.shell.settings.page.entries import (
     SAMPLES_PANE,
     CategoryModel,
     FeatureModel,
+    FeaturePage,
     OmniaPane,
     PaneLook,
     SampleModel,
@@ -82,12 +85,11 @@ class Panes:
                 panes.append(
                     self._samples_html(category, shown=SAMPLES_PANE.id == shown)
                 )
-                if category.sample_features:
-                    panes.append(
-                        self._features_html(
-                            category, shown=SAMPLE_FEATURES_PANE.id == shown
-                        )
-                    )
+            features = category.features_pane
+            if features is not None:
+                panes.append(
+                    self._features_html(category, features, shown=features.id == shown)
+                )
             if category.settings is not None:
                 panes.append(
                     self._settings_html(
@@ -231,9 +233,7 @@ class Panes:
         title = pane.title(category.title)
         return cls._page_pane_html(
             pane.id,
-            # A page named for itself (Clippers) is Omnia's, as Sync is: its category's name
-            # above its own would say the same word twice.
-            crumb="Omnia" if category.page_only else category.title,  # i18n: keep
+            crumb=category.title,
             title=title,
             look=pane.look,
             body=(
@@ -368,16 +368,52 @@ class Panes:
         )
 
     @classmethod
-    def _features_html(cls, category: CategoryModel, *, shown: bool) -> str:
-        """The Features pane: a tab per sample feature, each form filled when it opens."""
+    def _features_html(
+        cls, category: CategoryModel, pane: OmniaPane, *, shown: bool
+    ) -> str:
+        """A category's Features pane: a tab per sample feature, each form filled when it
+        opens, or a tab per page with no switch (Clippers), each drawn in a frame."""
+        if pane is SAMPLE_FEATURES_PANE:
+            body, kind = cls._tabs_html(category.sample_features), "sample-features"
+        else:
+            body, kind = cls._pages_html(pane, category.pages), "embedded"
         return cls._page_pane_html(
-            SAMPLE_FEATURES_PANE.id,
+            pane.id,
             crumb=category.title,
-            title=tr(SAMPLE_FEATURES_PANE.label),
-            look=SAMPLE_FEATURES_PANE.look,
-            body=cls._tabs_html(category.sample_features),
-            kind="sample-features",
+            title=tr(pane.label),
+            look=pane.look,
+            body=body,
+            kind=kind,
             shown=shown,
+            actions=cls._guide_button(pane.id, pane.look),
+        )
+
+    @classmethod
+    def _pages_html(cls, pane: OmniaPane, pages: Sequence[FeaturePage]) -> str:
+        """A tab per page, each holding the frame its page is drawn in.
+
+        The frame is the pane's (``data-embed`` is the pane's id): a pane draws one page, sent
+        when it opens (``open-pane``).
+        """
+        # ponytail: one framed page per pane -- a second page on it wants a frame per tab, and
+        # `open-pane` asked for the tab on screen.
+        title = tr(pane.label)
+        panels = "".join(
+            f'<section class="omnia-tab-panel" role="tabpanel" '
+            f'id="omnia-panel-{html.escape(page.id)}" '
+            f'aria-labelledby="omnia-tab-{html.escape(page.id)}" '
+            f'data-tab="{html.escape(page.id)}" data-hue="{html.escape(page.look.hue)}"'
+            f'{"" if index == 0 else " hidden"}>'
+            f"{cls._frame_html(pane.id, title) if index == 0 else ''}</section>"
+            for index, page in enumerate(pages)
+        )
+        tabs = "".join(
+            cls._tab_html(page.tab, first=index == 0)
+            for index, page in enumerate(pages)
+        )
+        return (
+            '<div class="omnia-pages">'
+            f'<nav class="omnia-tabs" role="tablist">{tabs}</nav>{panels}</div>'
         )
 
     @staticmethod
@@ -427,6 +463,20 @@ class Panes:
         )
 
     @staticmethod
+    def _tab_html(tab: SectionTab, *, first: bool) -> str:
+        """One tab of a tab bar: its icon in its hue, then its name; the first one selected."""
+        tab_id = html.escape(tab.id)
+        return (
+            f'<button type="button" class="omnia-tab" role="tab" '
+            f'id="omnia-tab-{tab_id}" data-tab="{tab_id}" '
+            f'data-hue="{html.escape(tab.style.hue)}" '
+            f'aria-controls="omnia-panel-{tab_id}" '
+            f'aria-selected="{str(first).lower()}" tabindex="{0 if first else -1}">'
+            f'<span class="omnia-tab-ico" aria-hidden="true">{icon_svg(tab.style.icon)}</span>'
+            f"{html.escape(tr(tab.name))}</button>"
+        )
+
+    @staticmethod
     def _tabs_html(sections: Sequence[SectionTab]) -> str:
         """A tab per section, each with its line, its guide and an empty form.
 
@@ -441,14 +491,7 @@ class Panes:
             first = index == 0
             tab_id = html.escape(tab.id)
             hue = html.escape(tab.style.hue)
-            tabs.append(
-                f'<button type="button" class="omnia-tab" role="tab" '
-                f'id="omnia-tab-{tab_id}" data-tab="{tab_id}" data-hue="{hue}" '
-                f'aria-controls="omnia-panel-{tab_id}" '
-                f'aria-selected="{str(first).lower()}" tabindex="{0 if first else -1}">'
-                f'<span class="omnia-tab-ico" aria-hidden="true">{icon_svg(tab.style.icon)}</span>'
-                f"{html.escape(tab.name)}</button>"
-            )
+            tabs.append(Panes._tab_html(tab, first=first))
             guide = (
                 f'<button type="button" class="omnia-guide" data-id="{tab_id}">'
                 f'{icon_svg(ICONS["guide"])}{html.escape(t("Guide", "Hướng dẫn"))}</button>'

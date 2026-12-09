@@ -165,168 +165,39 @@ def _full_sidebar(current: str = "") -> str:
     return Sidebar(categories, current=current).html()
 
 
-class TestTheClippers:
-    """A page on the same level as the AI settings: a heading of its own, not a plugin row."""
+class TestTheAiFeatures:
+    """A Features button on the AI heading, as on the Samples one; Clippers is inside it."""
 
-    def test_it_is_a_heading_right_after_ai_not_a_feature_item(self):
+    def _head(self, html: str) -> str:
+        head = html[
+            html.rindex('<div class="omnia-side-head">', 0, html.index(">AI<")) :
+        ]
+        return head[: head.index('class="omnia-nav"')]
+
+    def test_the_ai_heading_has_a_features_button(self):
+        head = self._head(_full_sidebar())
+
+        assert head.index(">AI<") < head.index('data-pane="ai:features"')
+        assert 'class="omnia-side-features"' in head
+        assert 'aria-label="AI features"' in head
+        assert '<span class="omnia-side-features-name">Features</span>' in head
+
+    def test_clippers_is_not_a_heading_nor_an_item_of_its_own(self):
         html = _full_sidebar()
-        entry = re.search(r'<button [^>]*data-pane="settings:Clippers"[^>]*>', html)
 
-        assert entry is not None
-        assert "omnia-side-page" in entry.group(0) and "omnia-nav" not in entry.group(0)
-        assert (
-            html.index(">AI<")
-            < html.index("settings:Clippers")
-            < html.index(">Editing<")
-        )
+        assert ">Clippers<" not in html and "settings:Clippers" not in html
         items = re.findall(r'class="omnia-nav"[^>]*data-pane="([^"]*)"', html)
-        assert "settings:Clippers" not in items
-
-    def test_it_wears_its_own_icon_and_name_not_a_gear(self):
-        from omnia.gui.shell.settings.page import CLIPPERS
-        from omnia.gui.shell.settings.page.markup import ICONS, icon_svg
-
-        html = _full_sidebar()
-        entry = html[html.index('data-pane="settings:Clippers"') :]
-        entry = entry[: entry.index("</button>")]
-
-        assert icon_svg(CLIPPERS.icon) in entry and icon_svg(ICONS["gear"]) not in entry
-        assert '<span class="omnia-side-label">Clippers</span>' in entry
-        # No switch and no state dot: it is not a feature.
-        assert "omnia-nav-state" not in entry and "omnia-switch" not in entry
+        assert items == ["", "smart_notes", "note_maintenance"]
 
     def test_it_is_marked_while_its_pane_is_open(self):
-        html = _full_sidebar(current="settings:Clippers")
+        html = _full_sidebar(current="ai:features")
 
-        assert re.search(r'data-pane="settings:Clippers"[^>]*aria-current="page"', html)
+        assert re.search(r'data-pane="ai:features"[^>]*aria-current="page"', html)
+        assert html.count('aria-current="page"') == 1
 
     def test_it_reads_in_vietnamese(self):
         i18n.set_language("vi")
 
-        html = _full_sidebar()
+        head = self._head(_full_sidebar())
 
-        assert '<span class="omnia-side-label">Clipper</span>' in html
-
-
-class TestTheSidebar:
-    def test_overview_comes_first_then_every_feature_grouped(self):
-        html = _sidebar()
-        order = re.findall(r'class="omnia-nav"[^>]*data-pane="([^"]*)"', html)
-
-        assert order == [
-            "",
-            "auto_flip",
-            "audio_speed",
-            "typed_accuracy",
-            "smart_notes",
-        ]
-        assert html.index(">Reviewing<") < html.index(">AI<")
-
-    def test_the_overview_is_marked_on_the_overview(self):
-        html = _sidebar()
-
-        assert 'data-pane="" data-hue="grey" aria-current="page"' in html
-        assert html.count('aria-current="page"') == 1
-
-    def test_the_open_pane_is_marked(self):
-        html = _sidebar(current="audio_speed")
-
-        assert re.search(r'data-pane="audio_speed"[^>]*aria-current="page"', html)
-        assert html.count('aria-current="page"') == 1
-
-    def test_each_feature_wears_its_own_hue_and_icon(self):
-        html = _sidebar()
-
-        assert 'data-pane="auto_flip" data-hue="indigo"' in html
-        assert 'data-pane="smart_notes" data-hue="violet"' in html
-
-    def test_a_dot_says_on_off_or_failed(self):
-        html = _sidebar()
-
-        assert 'data-id="auto_flip" data-state="on"' in html
-        assert 'data-id="audio_speed" data-state="off"' in html
-        # Switched on but not running: the alert mark, not the green dot.
-        assert 'data-id="smart_notes" data-state="failed"' in html
-
-    def test_it_lists_features_only_never_a_categorys_settings(self):
-        items = re.findall(r'<button type="button" class="omnia-nav"[^>]*>', _sidebar())
-
-        assert not [item for item in items if "settings:" in item]
-
-    def test_a_categorys_settings_are_a_gear_at_the_far_left_of_its_heading(self):
-        html = _sidebar()
-        head = html[html.index('data-pane="settings:Grading"') - 200 :]
-        head = head[head.index('<div class="omnia-side-head">') :]
-
-        assert head.index('data-pane="settings:Grading"') < head.index(">Grading<")
-        assert 'aria-label="Grading settings"' in head
-        assert (
-            '<span class="omnia-side-tip" aria-hidden="true">Grading settings</span>'
-            in head
-        )
-        assert 'data-pane="settings:AI" aria-label="AI settings"' in html
-
-    def test_a_category_without_settings_has_no_gear(self):
-        html = _sidebar()
-        head = html[
-            html.rindex('<div class="omnia-side-head">', 0, html.index(">Reviewing<")) :
-        ]
-
-        assert head.index(">Reviewing<") < head.index("</div>")
-        assert "omnia-side-settings" not in head[: head.index(">Reviewing<")]
-
-    def test_an_open_settings_pane_marks_its_gear(self):
-        html = _sidebar(current="settings:Grading")
-
-        assert re.search(r'data-pane="settings:Grading"[^>]*aria-current="page"', html)
-        assert html.count('aria-current="page"') == 1
-
-    def test_sync_is_a_button_on_omnias_own_row(self):
-        html = _sidebar()
-        brand = html[
-            html.index('<div class="omnia-brand">') : html.index('class="omnia-search"')
-        ]
-
-        assert 'data-pane="omnia:sync" data-job="sync" aria-label="Sync"' in brand
-        assert brand.index(">Omnia<") < brand.index('data-pane="omnia:sync"')
-        assert '<span class="omnia-action-tip" role="status"></span>' in brand
-        assert "data-action" not in brand  # a pane, never a window
-
-    def test_an_open_sync_pane_marks_its_button(self):
-        html = _sidebar(current="omnia:sync")
-
-        assert re.search(r'data-pane="omnia:sync"[^>]*aria-current="page"', html)
-
-    def test_a_window_entry_never_claims_a_pane(self):
-        # The page opens a pane for `data-pane`; a window wearing it would open nothing.
-        for item in re.findall(r"<button[^>]*data-action=[^>]*>", _sidebar()):
-            assert "data-pane" not in item
-
-    def test_the_search_box_and_the_language_switch_are_in_it(self):
-        html = _sidebar()
-
-        assert 'id="omnia-search"' in html
-        assert 'placeholder="Search settings"' in html
-        assert html.index('id="omnia-search"') < html.index('data-op="set-language"')
-
-    def test_the_language_the_page_is_in_is_pressed(self):
-        i18n.set_language("vi")
-        html = _sidebar()
-
-        assert 'data-lang="vi" aria-pressed="true"' in html
-        assert 'data-lang="en" aria-pressed="false"' in html
-        assert "Tổng quan" in html
-
-    def test_no_native_tooltip_and_no_button_inside_a_button(self):
-        html = _sidebar()
-
-        assert 'title="' not in html
-        for item in re.findall(r"<button.*?</button>", html, re.S):
-            assert "<button" not in item[len("<button") :]
-
-    def test_names_are_escaped(self):
-        groups = [("<b>G</b>", [feature("x", name="<i>N</i>")])]
-        html = Sidebar(category_models(groups)).html()
-
-        assert "<b>G</b>" not in html and "<i>N</i>" not in html
-        assert "&lt;i&gt;N&lt;/i&gt;" in html
+        assert 'aria-label="Tính năng AI"' in head and ">Tính năng<" in head

@@ -244,19 +244,19 @@ class TestTheRows:
         assert out == {"state": "known", "width": "40%"}
 
 
-#: A category that is only its page (Clippers): a heading button, no item, found by search.
+#: The AI heading: a Features button whose pane holds Clippers, found by search.
 _PAGE_HEADING = """
 const clippers = make(side, "div", {class: "omnia-nav-group"});
 make(make(clippers, "div", {class: "omnia-side-head"}), "button",
-  {class: "omnia-side-btn omnia-side-settings omnia-side-page omnia-settings-link",
-   "data-pane": "settings:Clippers"});
+  {class: "omnia-side-features", "data-pane": "ai:features"});
+make(clippers, "button", {class: "omnia-nav", "data-pane": "phrase_check"});
 window.__OMNIA_SEARCH.push(
-  {label: "Word Lookup", where: "Clippers", pane: "settings:Clippers", key: ""});
+  {label: "Word Lookup", where: "Clippers", pane: "ai:features", key: "", tab: "clippers"});
 """
 
 
 class TestSearch:
-    def test_a_page_heading_follows_search_and_comes_back(self, run_in_page):
+    def test_the_ai_features_heading_follows_search_and_comes_back(self, run_in_page):
         (out,) = run_in_page(
             _PAGE + _PAGE_HEADING,
             _script(),

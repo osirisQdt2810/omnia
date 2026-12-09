@@ -25,12 +25,12 @@ from typing import Any, Optional
 from omnia.core.language.i18n import t
 from omnia.core.system import anki_compat
 from omnia.gui.intelligence.smart_notes.context import SmartNotesContext
-from omnia.gui.shell.settings.page import CLIPPERS_CATEGORY, SETTINGS_PANE_PREFIX
+from omnia.gui.shell.settings.page import AI_FEATURES_PANE, SETTINGS_PANE_PREFIX
 
 #: The AI settings' pane in the settings window: the AI category's settings.
 AI_SETTINGS_PANE = SETTINGS_PANE_PREFIX + "AI"
-#: The Clippers page's pane in the settings window.
-CLIPPERS_PANE = SETTINGS_PANE_PREFIX + CLIPPERS_CATEGORY
+#: The Clippers page's pane in the settings window: the AI category's Features.
+CLIPPERS_PANE = AI_FEATURES_PANE.id
 
 
 class AiSettingsLinkController:
@@ -106,8 +106,8 @@ class AiSettingsLinkController:
             return
         anki_compat.show_tooltip(
             t(
-                "The clippers are set up in Tools → Omnia → Clippers.",
-                "Các clipper được thiết lập ở Tools → Omnia → Clipper.",
+                "The clippers are set up in Tools → Omnia → AI → Features → Clippers.",
+                "Các clipper được thiết lập ở Tools → Omnia → AI → Tính năng → Clipper.",
             )
         )
 

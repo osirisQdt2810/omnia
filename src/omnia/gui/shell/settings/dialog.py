@@ -138,6 +138,7 @@ class SettingsDialog(WebDialog):
                     for category, page in self._embedded_pages().items()
                 },
                 **self._omnia_pages(),
+                **self._pane_pages.category_features(),
                 **self._feature_pages(),
             },
             eval_js=lambda js: self.eval_js(js),
@@ -204,9 +205,7 @@ class SettingsDialog(WebDialog):
 
     def _window_title(self) -> str:
         """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
-        omnia = PaneOps.omnia_pane(self._pane) or PaneOps.samples_category_pane(
-            self._pane
-        )
+        omnia = PaneOps.omnia_pane(self._pane) or PaneOps.category_pane(self._pane)
         if omnia is not None:
             return t("Omnia — {name}", "Omnia — {name}", name=i18n.tr(omnia.label))
         sample = self._samples.sample_of_pane(self._pane)

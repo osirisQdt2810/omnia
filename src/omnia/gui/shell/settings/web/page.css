@@ -113,15 +113,8 @@
 }
 .omnia-side-settings { width: 22px; height: 22px; }
 .omnia-side-settings > svg { width: 14px; height: 14px; }
-/* A category that is only its page (Clippers): the heading itself is the button, its icon where
-   a gear would be and its name beside it, so the whole heading opens the page. */
-.omnia-side-page {
-  width: auto; height: auto; gap: 7px; margin-left: -4px; padding: 0 8px 0 4px; font: inherit;
-}
-.omnia-side-page .omnia-side-label { color: inherit; }
-.omnia-side-page:hover, .omnia-side-page[aria-current="page"] { color: var(--fg); }
-/* Features, at the right end of the Samples heading: a labelled pill, so it never reads as the
-   category's settings gear. Marked while its pane is open. */
+/* Features, at the right end of the Samples and AI headings: a labelled pill, so it never reads
+   as the category's settings gear. Marked while its pane is open. */
 .omnia-side-features {
   display: inline-flex; align-items: center; gap: 5px; flex: none; margin: 0 2px 0 auto;
   height: 22px; padding: 0 9px 0 7px; font: inherit; font-size: var(--t-cap); font-weight: 600;
@@ -497,6 +490,11 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-embed-frame {
   flex: 1; display: block; width: 100%; min-height: 0; border: 0; background: transparent;
 }
+/* A Features pane of pages (the AI one): its tab bar over the page on the tab chosen, which
+   takes the rest of the window. */
+.omnia-pages { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.omnia-pages > .omnia-tabs { margin-bottom: 8px; }
+.omnia-pages > .omnia-tab-panel:not([hidden]) { flex: 1; display: flex; min-height: 0; }
 
 /* A feature whose settings are a window of its own: one row with the button that opens it. */
 .omnia-own-window { display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 10px 14px; }

@@ -225,12 +225,19 @@ class TestTheClippersPage:
             for entry in SearchIndex.build(
                 category_models([], order=category_order()), {}
             ).entries
-            if entry.pane == "settings:Clippers"
+            if entry.pane == "ai:features"
         ]
 
-    def test_word_lookup_and_the_port_lead_to_it(self):
-        labels = {entry.label: entry.where for entry in self._entries()}
+    def test_it_and_word_lookup_lead_to_its_tab(self):
+        found = {entry.label: entry for entry in self._entries()}
 
-        assert labels["Clippers"] == "Omnia"
-        assert labels["Word Lookup"] == "Clippers"
-        assert "Service port" in labels and "Connection service" in labels
+        assert found["AI features"].where == "AI"
+        assert (found["Clippers"].where, found["Clippers"].tab) == (
+            "AI features",
+            "clippers",
+        )
+        assert (found["Word Lookup"].where, found["Word Lookup"].tab) == (
+            "Clippers",
+            "clippers",
+        )
+        assert "Service port" in found and "Fix a phrase" in found

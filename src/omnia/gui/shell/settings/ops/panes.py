@@ -6,6 +6,7 @@ import json
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.gui.shell.settings.page import (
+    AI_FEATURES_PANE,
     OMNIA_PANES,
     SAMPLE_FEATURES_PANE,
     SAMPLES_PANE,
@@ -38,8 +39,9 @@ class PaneOps:
         Answers a feature with declared settings with the payload its pane's form draws; a
         category's settings sections with one payload per tab (``tabs``); a sample with its
         state, buttons and features (``sample``); the Features pane with every sample feature's
-        form (``sampleFeatures``); a settings pane that draws a page of its own
-        with that page (``embed``), the first time only — its frame keeps it; and anything else
+        form (``sampleFeatures``); a settings pane, or the AI category's Features pane, that
+        draws a page of its own with that page (``embed``), the first time only — its frame
+        keeps it; and anything else
         (the overview, the Samples list, a feature whose settings are a window of its
         own, an id this build does not have) with ``{}``. Opening never opens that window: its
         pane's own button does (``configure``).
@@ -47,7 +49,7 @@ class PaneOps:
         window = self._window
         pane_id = str(data.get("id", ""))
         omnia = self.omnia_pane(pane_id)
-        samples_pane = self.samples_category_pane(pane_id)
+        samples_pane = self.category_pane(pane_id)
         sample = window._samples.sample_of_pane(pane_id)
         category = window._settings_category(pane_id)
         plugin = window._plugin(pane_id)
@@ -61,6 +63,8 @@ class PaneOps:
             return self.embed_payload(omnia.id)
         if samples_pane is SAMPLE_FEATURES_PANE:
             return {"sampleFeatures": window._samples_ops.features_payload()}
+        if samples_pane is AI_FEATURES_PANE:
+            return self.embed_payload(samples_pane.id)
         if samples_pane is not None:
             return {}
         if sample is not None:
@@ -118,12 +122,12 @@ class PaneOps:
         return next((pane for pane in OMNIA_PANES if pane.id == pane_id), None)
 
     @staticmethod
-    def samples_category_pane(pane_id: str) -> Optional[OmniaPane]:
-        """The Samples category's own pane ``pane_id`` names (Samples, Features), or None."""
+    def category_pane(pane_id: str) -> Optional[OmniaPane]:
+        """A category's own pane ``pane_id`` names (Samples, the two Features), or None."""
         return next(
             (
                 pane
-                for pane in (SAMPLES_PANE, SAMPLE_FEATURES_PANE)
+                for pane in (SAMPLES_PANE, SAMPLE_FEATURES_PANE, AI_FEATURES_PANE)
                 if pane.id == pane_id
             ),
             None,
