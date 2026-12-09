@@ -304,6 +304,32 @@
       "cards": ["resilient", "candid"],
       "langs": ["en"],
       "steps": [{"do": "table_width", "px": 420}]
+    },
+    {
+      "id": "17-note-type-settings",
+      "surface": "settings",
+      "pane": "auto_flip",
+      "enable": ["auto_flip"],
+      "steps": [
+        {"do": "click", "selector": ".omnia-pane[data-pane=\"auto_flip\"] .omnia-nt-button"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-pop .omnia-map-add-input')"},
+        {"do": "click", "selector": ".omnia-nt-pop .omnia-map-add-input"},
+        {"do": "js", "code": "Array.prototype.filter.call(document.querySelectorAll('.omnia-nt-pop .omnia-drop-item'), function (b) { return b.textContent.trim() === 'Speaking (demo)'; })[0].click()"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-pane[data-nt=\"edit\"] .omnia-nt-fields .omnia-stepper-btn')"},
+        {"do": "click", "selector": ".omnia-nt-fields .omnia-stepper-btn", "index": 3},
+        {"do": "click", "selector": ".omnia-nt-save"},
+        {"do": "wait_for", "js": "document.querySelector('.omnia-nt-badge').textContent === '1'"},
+        {"do": "click", "selector": ".omnia-pane[data-pane=\"auto_flip\"] .omnia-nt-button"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-pop .omnia-map-add-input')"},
+        {"do": "click", "selector": ".omnia-nt-pop .omnia-map-add-input"},
+        {"do": "js", "code": "Array.prototype.filter.call(document.querySelectorAll('.omnia-nt-pop .omnia-drop-item'), function (b) { return b.textContent.trim() === 'Vocab (demo)'; })[0].click()"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-editing') && document.querySelector('.omnia-nt-editing').textContent.indexOf('Vocab') >= 0"},
+        {"do": "click", "selector": ".omnia-nt-fields .omnia-choice", "index": 1},
+        {"do": "click", "selector": ".omnia-nt-fields .omnia-stepper-btn", "index": 3},
+        {"do": "click", "selector": ".omnia-nt-fields .omnia-stepper-btn", "index": 3},
+        {"do": "js", "code": "(function () { var toast = document.getElementById('omnia-toast'); if (toast) { toast.hidden = true; } })(); document.querySelector('.omnia-main').scrollTop = 0"},
+        {"do": "wait", "ms": 400}
+      ]
     }
   ]
 }

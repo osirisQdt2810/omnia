@@ -92,6 +92,8 @@ Bạn học một thẻ luyện nói:
 ## Ở đâu
 
 - *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt.
+- **Note type** cạnh **Hướng dẫn**: việc chấm [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type);
+  field đáp án vẫn ở **Field theo từng note type**.
 - *Tools → Omnia* → ⚙ **Cài đặt: AI** → **Giọng nói**: model giọng nói [mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia); **🔑 Key**: các [endpoint](../glossary/README.vi.md#endpoint) và model của chúng.
 - Trong màn hình ôn: `Ctrl+Shift+R`, hoặc nút 🎤 sau **Edit**.
 - [Thuật ngữ của Voice Answer](terms.vi.md): các từ chỉ nó dùng; các từ dùng chung nằm trong

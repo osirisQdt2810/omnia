@@ -57,4 +57,5 @@ Bạn ôn một deck luyện nghe có câu ví dụ đọc quá nhanh:
 ## Ở đâu
 
 - *Tools → Omnia* → **Audio Speed**, trong mục **Ôn tập**: công tắc, tốc độ và phím tắt.
+- **Note type** cạnh **Hướng dẫn** trên trang đó: tốc độ [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type).
 - Menu **Tools** của Anki, khi tính năng đang bật: bảy mục *Omnia · Âm thanh: …*, mỗi mục một phím tắt.

@@ -53,8 +53,10 @@ You review a listening deck hands-free:
 - **Voice Answer:** in its *Manual* mode the timer keeps running while you record. Its *Auto
   (hands-free)* mode holds the question until you have answered.
 - **Pronunciation check:** while its panel is open, the answer is not graded by the timer.
-- **Mode is global.** A deck's gear menu changes only its delays, or switches Auto Flip off there.
-  A card in a filtered deck uses its home deck's delays.
+- **A deck changes only its delays.** A deck's gear menu changes its delays, or switches Auto Flip
+  off there; a [note type](../glossary/README.md#note-type-settings) can have its own **Mode** and
+  delays (**Note types**). A deck's own delays win over the note type's. A card in a filtered deck
+  uses its home deck's delays.
 
 ## When something looks wrong
 
@@ -71,5 +73,6 @@ You review a listening deck hands-free:
 ## Where
 
 - *Tools → Omnia* → **Auto Flip**, under **Reviewing**: its switch and settings.
+- **Note types** beside **Guide** on that page: a [note type's own](../glossary/README.md#note-type-settings) mode and delays.
 - *Tools → Omnia · Auto-Flip (Ctrl+J)*: start or pause it while you review.
 - The deck list → a deck's gear menu → **Omnia: Auto-Flip…**: that deck's own delays.
