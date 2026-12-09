@@ -478,15 +478,21 @@
     }
   }
 
-  /** Ask which clippers are installed; a button still unanswered after 10 s is resolved. */
+  /**
+   * Ask which clippers are installed; a button still unanswered after 10 s is resolved to
+   * "not installed" (enabled), and kept so, so a later redraw does not put it back on a disabled
+   * "Checking…". An answer that comes after all still names them.
+   */
   function refreshInstallStatus() {
     if (statusAsked || !document.querySelector("[data-install-key]")) return;
     statusAsked = true;
     send("refresh_install_status", {});
     setTimeout(function () {
       document.querySelectorAll("[data-install-key]").forEach(function (btn) {
-        if (!(btn.getAttribute("data-install-key") in installStates)) {
-          applyInstallState(btn, {installed: false, upgrade: false});
+        const key = btn.getAttribute("data-install-key");
+        if (!(key in installStates)) {
+          installStates[key] = {installed: false, upgrade: false};
+          applyInstallState(btn, installStates[key]);
         }
       });
     }, 10000);

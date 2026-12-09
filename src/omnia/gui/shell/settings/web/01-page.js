@@ -333,11 +333,17 @@
    * under Samples. The re-render draws every page anew from what is stored. A form's change still
    * waiting to be saved is saved first. A page with a Save bar of its own (06-embed) that holds
    * unsaved changes is not drawn over: its pane is put on screen, and it says to save or revert
-   * them first. The page drawn anew opens where the reader is (`placeHere`, 07-panel): the
-   * pane, its tab, its scroll, and a guide read there with its way back.
+   * them first; nor is a note type's form (06-note-types) holding changes not saved yet, which
+   * says to save or discard them, as leaving the pane does. The page drawn anew opens where the
+   * reader is (`placeHere`, 07-panel): the pane, its tab, its scroll, and a guide read there
+   * with its way back.
    * @param {string} lang The language code.
    */
   function setLanguage(lang) {
+    if (noteTypeDirty()) {
+      holdNoteType();
+      return;
+    }
     const unsaved = unsavedPane();
     if (unsaved) {
       if (unsaved !== current) {

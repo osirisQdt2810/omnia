@@ -318,3 +318,23 @@ class TestTheInstallButtons:
         )
 
         assert label == "Up to date"
+
+    def test_no_answer_in_time_leaves_them_enabled_through_a_redraw(self, run_in_page):
+        # The 10 s safety net, run by hand: no status came, and the cards are drawn again.
+        shell = _SHELL.replace(
+            "function setTimeout() { return 0; }",
+            "const timers = []; function setTimeout(fn) { timers.push(fn); return 0; }",
+        )
+        label, disabled, late = run_in_page(
+            shell,
+            _script(),
+            "timers.forEach(function (fn) { fn(); });"
+            f"window.clippers.update({json.dumps(_PAYLOAD)});"
+            "const btn = document.getElementById('cl-install-desktop_clipper');"
+            "out.push(btn.textContent, btn.disabled);"
+            "window.clippers.installStatus({desktop_clipper: {installed: true}});"
+            "out.push(document.getElementById('cl-install-desktop_clipper').textContent);",
+        )
+
+        assert (label, disabled) == ("Install app", False)
+        assert late == "Up to date"  # an answer that comes after all still names them
