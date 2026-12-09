@@ -42,6 +42,9 @@ user_files/
 # A dev install's downloaded model weights: addons21/omnia/user_files/models links here
 # (scripts/packaging/install_addon.py). The repo-root folder only.
 /models/
+# A dev install's saved Assistant conversations (they may quote notes): addons21/omnia/user_files/assistant
+# links here. Never committed.
+/assistant/
 
 # Live config + secrets live in config/ + .secrets/ (the tracked config/*.example.toml
 # templates are the defaults). The three live domain files are edited directly and hold real
