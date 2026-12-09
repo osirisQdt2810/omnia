@@ -1,4 +1,4 @@
-"""omnia-infer's declaration: the v0.10.0 pin and the serve command the manager can fill."""
+"""omnia-infer's declaration: the v0.10.1 pin and the serve command the manager can fill."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from omnia.core.system.native_runtimes.venvs import VenvManager
 
 class TestThePin:
     def test_it_is_the_pinned_omnia_infer_with_no_extra_and_a_digest(self):
-        assert VERSION == "0.10.0"
+        assert VERSION == "0.10.1"
         assert PACKAGE.startswith("omnia-infer @ https://github.com/")
         assert "[stt]" not in PACKAGE
-        assert "/omnia-infer/archive/v0.10.0.zip#sha256=1a73b2d1" in PACKAGE
+        assert "/omnia-infer/archive/v0.10.1.zip#sha256=2bea947c" in PACKAGE
 
 
 class TestTheServeCommand:
