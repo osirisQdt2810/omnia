@@ -1,12 +1,28 @@
 """``GET /admin/status``, ``POST /admin/warm``/``/stop``.
 
-Holds ``WorkerStatus``, ``DeviceStatus``, ``ServerStatus``, ``WarmRequest``, ``StopRequest``.
+Holds ``ReplicaStatus``, ``WorkerStatus``, ``DeviceStatus``, ``ServerStatus``, ``WarmRequest``, ``StopRequest``.
 """
 
 from __future__ import annotations
 
 import dataclasses
 from typing import Any, Mapping, Optional
+
+
+@dataclasses.dataclass(frozen=True)
+class ReplicaStatus:
+    """One replica of a model in one mode."""
+
+    #: Where it runs ("nvidia:0"); None while not running.
+    device: Optional[str] = None
+    #: The loopback port its engine listens on.
+    port: int = 0
+    running: bool = False
+    starting: bool = False
+    #: Its load as the gateway counts it: requests in flight, waiting for a slot, and streams.
+    in_flight: int = 0
+    #: What it was started with, secrets masked; empty while not running.
+    argv: tuple[str, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -22,6 +38,9 @@ class WorkerStatus:
     offload: float = 0.0
     idle_seconds: float = 0.0
     in_flight: int = 0
+    #: Each replica (one unless ``[replicas."<id>"] max`` allows more); empty from a server
+    #: older than 0.10.
+    replicas: tuple[ReplicaStatus, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
