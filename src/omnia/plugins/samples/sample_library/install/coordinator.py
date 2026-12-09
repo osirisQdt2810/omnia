@@ -7,7 +7,7 @@ is exercised by headless tests with a fake repository and a ``tmp_path`` tools f
 An install runs in two halves because the halves need different threads. The collection half
 (:class:`~omnia.plugins.samples.sample_library.install.installer.SampleInstaller`) runs inside a
 ``CollectionOp``, off the main thread, as one undo step. :meth:`SampleLibrary.finish` runs after
-it succeeds, on the main thread: it copies the tools, hands the template roles to Word Mastery
+it succeeds, on the main thread: it copies the tools, hands the card templates' setup to Memory Stages
 and the answer fields to Voice Answer, and records the install. None of that is part of the undo step — files and add-on config are
 not the collection's to undo — which the guide states.
 """
@@ -50,7 +50,7 @@ class InstallReport:
 
     headline: str
     tools: ToolCopyResult
-    roles_written: bool = False
+    mastery_written: bool = False
     voice_written: bool = False
 
     @property
@@ -96,11 +96,11 @@ class InstallReport:
                     reason=reason,
                 )
             )
-        if self.roles_written:
+        if self.mastery_written:
             lines.append(
                 i18n.t(
-                    "Card roles were set up for Memory Stages.",
-                    "Đã thiết lập vai trò thẻ cho Memory Stages.",
+                    "Its card templates were set up for Memory Stages.",
+                    "Đã thiết lập các card template cho Memory Stages.",
                 )
             )
         if self.voice_written:
@@ -127,13 +127,13 @@ class SampleLibrary:
         self,
         catalog: SampleCatalog,
         ledger: InstallLedger,
-        roles: NoteTypeEntryLink,
+        mastery: NoteTypeEntryLink,
         voice: NoteTypeEntryLink,
         tools: UserToolFolder,
     ) -> None:
         self._catalog = catalog
         self._ledger = ledger
-        self._roles = roles
+        self._mastery = mastery
         self._voice = voice
         self._tools = tools
 
@@ -231,7 +231,7 @@ class SampleLibrary:
         *,
         replace: Collection[str] = (),
     ) -> InstallReport:
-        """The steps after the collection op succeeded: tools, roles, fields, the record.
+        """The steps after the collection op succeeded: tools, Memory Stages, fields, the record.
 
         Args:
             sample: The sample just installed.
@@ -240,7 +240,7 @@ class SampleLibrary:
             replace: The conflicting tools the user agreed to replace.
         """
         copied = self._tools.apply(actions, sample.tools, replace=replace)
-        roles_written = self._roles.write(
+        mastery_written = self._mastery.write(
             plan.target_name, sample.manifest.word_mastery
         )
         voice_written = self._voice.write(
@@ -271,7 +271,7 @@ class SampleLibrary:
         return InstallReport(
             headline=headline,
             tools=copied,
-            roles_written=roles_written,
+            mastery_written=mastery_written,
             voice_written=voice_written,
         )
 

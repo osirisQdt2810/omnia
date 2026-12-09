@@ -11,8 +11,23 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.1.4",
+  "version": "1.2.0",
   "changes": [
+    {
+      "version": "1.2.0",
+      "en": [
+        "mean2word now asks you as you know the word: pick it from four, then fill in a hint, then type it; about 7 times in 10 it asks from Example 1 instead of the definition.",
+        "A wrong pick is now marked wrong.",
+        "word2mean's back plays the definition, then Example 1, then Example 2 as you know the word better.",
+        "mean2word opens once word2mean is secure, and wordweb once mean2word is."
+      ],
+      "vi": [
+        "mean2word giờ hỏi theo mức bạn nhớ từ: chọn trong bốn từ, rồi điền theo gợi ý, rồi tự gõ; khoảng 7/10 lần nó hỏi từ Example 1 thay cho định nghĩa.",
+        "Chọn sai giờ được tính là sai.",
+        "Mặt sau word2mean phát định nghĩa, rồi Example 1, rồi Example 2 khi bạn nhớ từ ngày càng chắc.",
+        "mean2word mở khi word2mean đã vững, và wordweb mở khi mean2word đã vững."
+      ]
+    },
     {
       "version": "1.1.4",
       "en": [
@@ -86,23 +101,35 @@
     "vi": "guide.vi.md"
   },
   "word_mastery": {
-    "core_templates": [
-      "word2mean",
-      "mean2word"
-    ],
-    "truth_templates": [
-      "mean2word"
-    ],
-    "relation_templates": [
-      "wordweb"
-    ]
+    "templates": {
+      "word2mean": {
+        "back_audio": [
+          "Definition",
+          "Example 1",
+          "Example 2"
+        ]
+      },
+      "mean2word": {
+        "answer_field": "Word",
+        "choices_field": "Word (quiz)",
+        "cue_style": "random",
+        "swap_from": "Definition",
+        "swap_to": "Example 1",
+        "swap_share": 0.7,
+        "swap_mask": true,
+        "unlocks_after": "word2mean"
+      },
+      "wordweb": {
+        "unlocks_after": "mean2word"
+      }
+    }
   },
   "recommended": [
     {
       "card": "word2mean",
       "feature": "Auto Flip",
       "setting": "On (auto)",
-      "why": "Receptive card: listen, read the focus block, let it flip and grade itself."
+      "why": "Receptive card: listen, read, let it flip and grade itself."
     },
     {
       "card": "wordweb",
@@ -305,7 +332,7 @@ Audio
         }
         var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
         if (!list.length) return null;
-        var mm = window.omniaMastery || {};
+        var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
@@ -594,10 +621,10 @@ Audio
     paintPat();
 </script>
 <script>
-    /* Auto-play chain on Word -> Mean, driven by how well the word is remembered NOW (Omnia
-       word_mastery): meaning -> the Definition, usage -> Example 1 (it uses the pattern),
-       transfer -> Example 2 (a new context). The block being read is outlined; every other
-       field stays visible. Without word_mastery it falls back to the interval (4 days). */
+    /* Auto-play chain on Word -> Mean: the word (or its usage pattern), then the Definition
+       button's audio, then the synonym/antonym tail. Omnia's Memory Stages may have this card
+       play Example 1 or Example 2 there instead as the word gets stronger (its back audio);
+       the template itself reads nothing from Omnia. */
     (function(){
         var played = false;
         function data(id){ var b = document.getElementById(id); return b ? trim(b.getAttribute("data-file")) : ""; }
@@ -609,25 +636,9 @@ Audio
             fake.setAttribute("data-file", file);
             playNoTag(fake);
         }
-        function stage(){
-            var m = window.omniaMastery;
-            if (m && m.stage) return m.stage;
-            var oi = window.omniaIntervals || {};
-            var learning = oi.state && oi.state !== "review";
-            var ivl = Number(oi.current_days);
-            return (!learning && isFinite(ivl) && ivl >= 4) ? "usage" : "meaning";
-        }
-        function mark(el, label){
-            if (!el) return;
-            el.classList.add("focusBlock");
-            el.setAttribute("title", label);
-        }
         function run(){
             if (played) return; played = true;
-            var s = stage(), second;
-            if (s === "transfer" && document.querySelector(".rightEg .example1")) { second = data("bEg2") || data("bEg1"); mark(document.querySelector(".rightEg .example1"), "focus · new context"); }
-            else if (s !== "meaning" && data("bEg1")) { second = data("bEg1"); mark(document.querySelector(".leftEg .example1"), "focus · usage"); }
-            else { second = data("bDef"); mark(document.querySelector(".centerCol .definition"), "focus · meaning"); }
+            var second = data("bDef");
             var first = (patOn() && data("bPat")) || data("bWord");
             // A beat between the definition / example and the synonym-antonym audio, so they don't run together.
             var WEB_GAP_MS = 500;
@@ -639,12 +650,7 @@ Audio
             if (first) playFile(first, function(){ playFile(second, tail); });
             else playFile(second, tail);
         }
-        if (window.omniaMastery || window.omniaIntervals) run();
-        else {
-            document.addEventListener("omnia:mastery", run, { once: true });
-            document.addEventListener("omnia:intervals", run, { once: true });
-            setTimeout(run, 400);
-        }
+        run();
     })();
 </script>
 
@@ -707,49 +713,6 @@ Audio
 <div class="space"></div>
 
 {{type:Word}}
-<span id="fEg1Cloze" style="display:none">{{Example 1 (cloze)}}</span>
-<span id="fEg1Audio" data-file="{{text:Example 1 (cloze audio filename)}}" style="display:none"></span>
-<script type="application/json" id="wwData">{{text:Word (quiz)}}</script>
-<div class="m2wChoice" id="m2wChoice"></div>
-<script>
-    /* Mean -> Word follows how well the word is remembered NOW (Omnia word_mastery):
-       - format "choice" (weak, or back after a break): four words to click; the click types the
-         answer and flips, so typed accuracy still grades it;
-       - stage "transfer" (well known): the sentence of Example 1 with the word hidden replaces
-         the definition, so the word must be produced inside its usage pattern.
-       No field reference may appear in a script: Anki renders it. */
-    (function(){
-        var m = window.omniaMastery || {};
-        if (m.stage === "transfer") {
-            var eg = document.getElementById("fEg1Cloze"), def = document.querySelector(".definition");
-            var audio = (document.getElementById("fEg1Audio") || {}).getAttribute ? document.getElementById("fEg1Audio").getAttribute("data-file") : "";
-            if (eg && def && eg.textContent.trim()) {
-                def.innerHTML = eg.innerHTML;
-                def.classList.add("focusBlock");
-                var fDef = document.getElementById("fDef");
-                if (fDef && audio && audio.trim()) { fDef.setAttribute("data-file", audio.trim()); fDef.removeAttribute("data-fallback"); fDef.textContent = "E.g1"; }
-            }
-        }
-        if (m.format !== "choice") return;
-        var quiz = {};
-        try { quiz = JSON.parse((document.getElementById("wwData") || {}).textContent || "{}"); } catch(e) {}
-        var opts = (quiz.usage && quiz.usage.options) || [];
-        var box = document.getElementById("m2wChoice"), input = document.getElementById("typeans");
-        if (opts.length < 3 || !box || !input) return;
-        var seed = opts.join("|"), h = 0, list = opts.slice();
-        for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-        for (var j = list.length - 1; j > 0; j--) { h = (h * 1103515245 + 12345) >>> 0; var k = h % (j + 1); var t = list[j]; list[j] = list[k]; list[k] = t; }
-        list.forEach(function(word){
-            var b = document.createElement("button"); b.type = "button"; b.textContent = word;
-            b.addEventListener("click", function(){
-                input.value = word;
-                if (typeof pycmd === "function") pycmd("ans");
-            });
-            box.appendChild(b);
-        });
-    })();
-</script>
-
 
 <div class="img">{{Image}}</div>
 
@@ -907,7 +870,7 @@ Audio
         }
         var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
         if (!list.length) return null;
-        var mm = window.omniaMastery || {};
+        var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
@@ -1329,7 +1292,7 @@ Audio
         }
         var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
         if (!list.length) return null;
-        var mm = window.omniaMastery || {};
+        var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
@@ -1372,10 +1335,8 @@ Audio
 </script>
 <script>
 /* Word web: closest synonym (≈), most opposite antonym (≠) and a word-family form, as one card.
-   The task follows window.omniaMastery.format (Omnia's word_mastery plugin):
-     choice  - one click per blank among 4 options, immediate feedback (weak memory / after a break)
-     cued    - first letter + Vietnamese gloss, recall silently; auto-flip friendly
-     produce - type each word (strong memory)
+   The task is a cue: first letter + Vietnamese gloss, recall silently; auto-flip friendly
+   (the choice and typed rounds are kept for a template that asks for them).
    A finished interactive task reports its score so the grade is real, then flips by itself.
    Keys: 1-4 pick an option in the current blank; Enter checks a typed answer.
    Never write a field reference in this script: Anki renders it, even inside a comment. */
@@ -1385,8 +1346,8 @@ Audio
     var side = panel.getAttribute("data-side");
     var quiz = {};
     try { quiz = JSON.parse((document.getElementById("wwData") || {}).textContent || "{}"); } catch(e) { quiz = {}; }
-    var m = window.omniaMastery || {};
-    var format = side === "back" ? "reveal" : (m.format || "cued");
+    var m = window.omniaCard || {};
+    var format = side === "back" ? "reveal" : "cued";
     var started = Date.now(), results = {}, total = 0;
 
     function norm(s){ return (s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
@@ -1964,7 +1925,7 @@ Audio
         }
         var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
         if (!list.length) return null;
-        var mm = window.omniaMastery || {};
+        var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
@@ -2007,10 +1968,8 @@ Audio
 </script>
 <script>
 /* Word web: closest synonym (≈), most opposite antonym (≠) and a word-family form, as one card.
-   The task follows window.omniaMastery.format (Omnia's word_mastery plugin):
-     choice  - one click per blank among 4 options, immediate feedback (weak memory / after a break)
-     cued    - first letter + Vietnamese gloss, recall silently; auto-flip friendly
-     produce - type each word (strong memory)
+   The task is a cue: first letter + Vietnamese gloss, recall silently; auto-flip friendly
+   (the choice and typed rounds are kept for a template that asks for them).
    A finished interactive task reports its score so the grade is real, then flips by itself.
    Keys: 1-4 pick an option in the current blank; Enter checks a typed answer.
    Never write a field reference in this script: Anki renders it, even inside a comment. */
@@ -2020,8 +1979,8 @@ Audio
     var side = panel.getAttribute("data-side");
     var quiz = {};
     try { quiz = JSON.parse((document.getElementById("wwData") || {}).textContent || "{}"); } catch(e) { quiz = {}; }
-    var m = window.omniaMastery || {};
-    var format = side === "back" ? "reveal" : (m.format || "cued");
+    var m = window.omniaCard || {};
+    var format = side === "back" ? "reveal" : "cued";
     var started = Date.now(), results = {}, total = 0;
 
     function norm(s){ return (s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
@@ -2954,17 +2913,9 @@ border-color: #82c4fd;
 @media (max-width: 700px){
   .wwRow{ grid-template-columns: 1fr; } .wwHub{ justify-content: center; } .wwArrow{ display: none; }
 }
-/* the block this showing is about (stage from word_mastery); everything else stays visible */
-.focusBlock{ outline: 3px solid #f5b400; outline-offset: 4px; }
-.nightMode .focusBlock{ outline-color: #ffd54f; }
 .focusTag{ display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
   color: #8a6d00; background: #fff4c2; border-radius: 8px; padding: 1px 8px; margin-bottom: 4px; }
 .nightMode .focusTag{ color: #ffd54f; background: #3a3000; }
-.m2wChoice{ display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px auto 2px; max-width: 640px; }
-.m2wChoice button{ font-size: 18px; padding: 6px 16px; border-radius: 16px; border: 2px solid #035397; background: #fff;
-  color: #035397; cursor: pointer; }
-.m2wChoice button:hover{ background: #e8f1fb; }
-.nightMode .m2wChoice button{ background: #111; color: #82c4fd; border-color: #82c4fd; }
 
 /* ===== v5: ≈ / ≠ line inside word2mean and mean2word ===== */
 .webLine{ display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 6px auto 2px; font-size: 17px; }

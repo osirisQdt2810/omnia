@@ -218,24 +218,54 @@ class TestBrokenSamplesAreSkipped:
             ({"manifest": {"summaries": {"vi": 3}}}, "'summaries' must map 'vi'"),
             ({"tools": {}}, "does not ship"),
             (
-                {"manifest": {"word_mastery": {"core_templates": ["No such card"]}}},
+                {"manifest": {"word_mastery": {"templates": {"No such card": {}}}}},
                 "templates that do not exist",
             ),
             (
-                {"manifest": {"word_mastery": {"overlay_templates": {"Ghost": True}}}},
+                {
+                    "manifest": {
+                        "word_mastery": {
+                            "templates": {"Recall": {"unlocks_after": "Ghost"}}
+                        }
+                    }
+                },
                 "templates that do not exist",
             ),
             (
-                {"manifest": {"word_mastery": {"answer_field": "Ghost"}}},
+                {
+                    "manifest": {
+                        "word_mastery": {
+                            "templates": {"Recall": {"answer_field": "Ghost"}}
+                        }
+                    }
+                },
                 "fields that do not exist",
             ),
-            ({"manifest": {"word_mastery": {"answer_feild": "Word"}}}, "unknown keys"),
-            ({"manifest": {"word_mastery": {"overlay": "on"}}}, "true or false"),
+            ({"manifest": {"word_mastery": {"answer_field": "Word"}}}, "unknown keys"),
             (
-                {"manifest": {"word_mastery": {"overlay_templates": {"Recall": 1}}}},
+                {
+                    "manifest": {
+                        "word_mastery": {"templates": {"Recall": {"answer_feild": "W"}}}
+                    }
+                },
+                "unknown keys",
+            ),
+            (
+                {
+                    "manifest": {
+                        "word_mastery": {"templates": {"Recall": {"swap_mask": "on"}}}
+                    }
+                },
                 "true or false",
             ),
-            ({"manifest": {"word_mastery": {"answer_mode": 3}}}, "'answer_mode'"),
+            (
+                {
+                    "manifest": {
+                        "word_mastery": {"templates": {"Recall": {"answer_mode": 3}}}
+                    }
+                },
+                "'answer_mode'",
+            ),
             (
                 {
                     "entry": {
@@ -305,8 +335,8 @@ class TestBrokenSamplesAreSkipped:
         ("old", "new", "reason"),
         [
             # prose a person typed between two blocks would vanish on the next export
-            ("## Styling", "Styling notes", "sample.md: line 73: only headings"),
-            ("```css", "```scss", "sample.md: line 75: expected a block opened with"),
+            ("## Styling", "Styling notes", "sample.md: line 70: only headings"),
+            ("```css", "```scss", "sample.md: line 72: expected a block opened with"),
             ("### say-it", "### Say It", "not usable tool names: ['Say It']"),
             ("## Manifest", "## Metadata", "sample.md: line 3: expected '## Manifest'"),
         ],

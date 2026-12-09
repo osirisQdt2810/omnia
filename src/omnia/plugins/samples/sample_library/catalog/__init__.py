@@ -41,15 +41,14 @@ from omnia.plugins.samples.sample_library.catalog.changes import (
     SampleChange,
 )
 from omnia.plugins.samples.sample_library.catalog.declarations import (
-    OVERLAY_FIELD_KEYS,
-    OVERLAY_SWITCH_KEY,
-    OVERLAY_TEMPLATES_KEY,
-    OVERLAY_TEXT_KEYS,
+    TEMPLATE_FIELD_KEYS,
+    TEMPLATE_KEYS,
+    TEMPLATE_TEXT_KEYS,
     VOICE_ANSWER_KEYS,
     RecommendedSetting,
     SampleFeatureDecl,
     VoiceAnswerFields,
-    WordMasteryRoles,
+    WordMasteryEntry,
 )
 from omnia.plugins.samples.sample_library.catalog.folder import (
     Sample,
@@ -70,10 +69,9 @@ from omnia.plugins.samples.sample_library.catalog.validation import (
 __all__ = [
     "DEFAULT_LANGUAGE",
     "MANIFEST_VERSION",
-    "OVERLAY_FIELD_KEYS",
-    "OVERLAY_SWITCH_KEY",
-    "OVERLAY_TEMPLATES_KEY",
-    "OVERLAY_TEXT_KEYS",
+    "TEMPLATE_FIELD_KEYS",
+    "TEMPLATE_KEYS",
+    "TEMPLATE_TEXT_KEYS",
     "VOICE_ANSWER_KEYS",
     "ChangeLog",
     "ManifestError",
@@ -84,6 +82,6 @@ __all__ = [
     "SampleFeatureDecl",
     "SampleManifest",
     "VoiceAnswerFields",
-    "WordMasteryRoles",
+    "WordMasteryEntry",
     "parse_version",
 ]

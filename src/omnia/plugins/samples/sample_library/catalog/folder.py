@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from omnia.plugins.samples.sample_library.catalog.declarations import (
     VoiceAnswerFields,
-    WordMasteryRoles,
+    WordMasteryEntry,
 )
 from omnia.plugins.samples.sample_library.catalog.document import (
     DOCUMENT_FILE,
@@ -170,13 +170,13 @@ def _require_shipped_tools(entry: Mapping[str, Any], shipped: Sequence[str]) -> 
         )
 
 
-def _require_known_templates(roles: WordMasteryRoles, note_type: NoteTypeSpec) -> None:
-    unknown = sorted(roles.template_names() - {t.name for t in note_type.templates})
+def _require_known_templates(entry: WordMasteryEntry, note_type: NoteTypeSpec) -> None:
+    unknown = sorted(entry.template_names() - {t.name for t in note_type.templates})
     if unknown:
         raise ManifestError(
             f"word_mastery names templates that do not exist: {unknown}"
         )
-    missing = sorted(roles.field_names() - set(note_type.fields))
+    missing = sorted(entry.field_names() - set(note_type.fields))
     if missing:
         raise ManifestError(f"word_mastery names fields that do not exist: {missing}")
 

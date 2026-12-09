@@ -9,7 +9,6 @@ from typing import Any
 from omnia.plugins.samples.sample_library.catalog.validation import (
     FEATURE_ID_RE,
     ManifestError,
-    name_list,
     string_value,
 )
 
@@ -28,144 +27,156 @@ class RecommendedSetting:
     why: str = ""
 
 
-_ROLE_KEYS = ("core_templates", "truth_templates", "relation_templates")
-
-
-#: The answer-overlay keys a sample may set on its Word Mastery entry: the entry shape before
-#: ADR-091, which Memory Stages translates on read. Restated from its
-#: ``stages/legacy_entry.py`` (never imported, ADR-019; pinned by a test, ADR-027). The ``*_field`` keys name fields of the sample's note type.
-OVERLAY_FIELD_KEYS = (
+#: The keys a sample may set in one card template's table of its Memory Stages entry, restated
+#: from that plugin's ``stages/template_spec.py`` (never imported, ADR-019; pinned by a test,
+#: ADR-027). The ``*_field`` and ``swap_*`` text keys name fields of the sample's note type;
+#: ``unlocks_after`` names one of its card templates.
+TEMPLATE_FIELD_KEYS = (
     "answer_field",
-    "cue_field",
-    "cue_phrases_field",
     "choices_field",
+    "cue_phrases_field",
     "group_field",
     "distinct_field",
+    "swap_from",
+    "swap_to",
 )
 
 
-OVERLAY_TEXT_KEYS = (*OVERLAY_FIELD_KEYS, "answer_mode")
+TEMPLATE_TEXT_KEYS = (*TEMPLATE_FIELD_KEYS, "answer_mode", "cue_style", "unlocks_after")
 
 
-OVERLAY_SWITCH_KEY = "overlay"
-
-
-OVERLAY_TEMPLATES_KEY = "overlay_templates"
+#: Every key of a template's table: the text ones, the swap's share and mask, the back audio.
+TEMPLATE_KEYS = (*TEMPLATE_TEXT_KEYS, "swap_share", "swap_mask", "back_audio")
 
 
 @dataclass(frozen=True)
-class WordMasteryRoles:
-    """The sample's Word Mastery entry: its card templates' roles, and its answer overlay.
+class WordMasteryEntry:
+    """The sample's Memory Stages entry: a table of settings per card template.
 
-    The shape is that plugin's ``note_types`` entry (``core_templates`` /
-    ``truth_templates`` / ``relation_templates``, plus the optional overlay keys
-    :data:`OVERLAY_TEXT_KEYS`, ``overlay`` and ``overlay_templates``); see
-    :class:`~omnia.plugins.samples.sample_library.install.ledger.NoteTypeEntryLink` for how it gets
-    there without importing that plugin.
+    The shape is that plugin's ``note_types`` entry's ``templates`` map (ADR-091); see
+    :class:`~omnia.plugins.samples.sample_library.install.ledger.NoteTypeEntryLink` for how it
+    gets there without importing that plugin.
 
     Attributes:
-        overlay: The overlay keys the manifest sets, as stored (strings, a bool, a
-            ``{card type: bool}`` map).
+        templates: Card template -> its keys (:data:`TEMPLATE_KEYS`), as stored.
     """
 
-    core_templates: tuple[str, ...] = ()
-    truth_templates: tuple[str, ...] = ()
-    relation_templates: tuple[str, ...] = ()
-    overlay: Mapping[str, Any] = field(default_factory=dict)
+    templates: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
     @property
     def is_empty(self) -> bool:
-        """True when the sample declares no roles and no overlay key at all."""
-        return not (
-            self.core_templates
-            or self.truth_templates
-            or self.relation_templates
-            or self.overlay
-        )
+        """True when the sample sets nothing up."""
+        return not self.templates
 
     def template_names(self) -> set[str]:
-        """Every template the roles and the overlay switches name."""
-        switches = self.overlay.get(OVERLAY_TEMPLATES_KEY, {})
-        return {
-            *self.core_templates,
-            *self.truth_templates,
-            *self.relation_templates,
-            *switches,
-        }
+        """Every card template the entry names: its tables and what they open after."""
+        named = set(self.templates)
+        for table in self.templates.values():
+            after = table.get("unlocks_after")
+            if after:
+                named.add(after)
+        return named
 
     def field_names(self) -> set[str]:
-        """Every field the overlay keys name."""
-        return {
-            value
-            for key, value in self.overlay.items()
-            if key in OVERLAY_FIELD_KEYS and value
-        }
+        """Every field the entry names."""
+        names: set[str] = set()
+        for table in self.templates.values():
+            names.update(
+                value
+                for key, value in table.items()
+                if key in TEMPLATE_FIELD_KEYS and value
+            )
+            names.update(name for name in table.get("back_audio", ()) if name)
+        return names
 
     def merged_into(self, stored: Any) -> dict[str, Any]:
         """Return ``stored`` (one stored entry) with only what it LACKS filled in.
 
-        A role list the user already has, an overlay key already stored (even an empty field
-        name: "(none)" is a choice) and a card type's stored overlay switch are their decisions
-        and are kept, as is everything else in the entry (``enabled``, keys a newer Omnia
-        added). A stored ``overlay_templates`` that is not a map is left alone. A brand-new
-        entry is enabled.
+        A template key the learner already has is their decision and is kept, as is everything
+        else in the entry (``enabled``, thresholds, keys a newer Omnia added). A stored
+        template table that is not a table is left alone. A brand-new entry is enabled.
         """
         entry = dict(stored) if isinstance(stored, Mapping) else {"enabled": True}
-        for key, names in zip(
-            _ROLE_KEYS,
-            (self.core_templates, self.truth_templates, self.relation_templates),
-            strict=True,
-        ):
-            if names and not entry.get(key):
-                entry[key] = list(names)
-        for key, value in self.overlay.items():
-            if key == OVERLAY_TEMPLATES_KEY and key in entry:
-                switches = entry[key]
-                if isinstance(switches, Mapping):
-                    entry[key] = {**value, **switches}
-            elif key not in entry:
-                entry[key] = dict(value) if isinstance(value, Mapping) else value
+        if not self.templates:
+            return entry
+        current = entry.get("templates")
+        if current is not None and not isinstance(current, Mapping):
+            return entry
+        tables = dict(current or {})
+        for name, keys in self.templates.items():
+            table = tables.get(name)
+            if table is not None and not isinstance(table, Mapping):
+                continue
+            merged = dict(table or {})
+            for key, value in keys.items():
+                if key not in merged:
+                    merged[key] = (
+                        list(value) if isinstance(value, (list, tuple)) else value
+                    )
+            tables[name] = merged
+        entry["templates"] = tables
         return entry
 
     @classmethod
-    def from_dict(cls, data: Any) -> WordMasteryRoles:
+    def from_dict(cls, data: Any) -> WordMasteryEntry:
         """Parse the manifest's ``word_mastery`` object (absent → nothing to set up)."""
         if data is None:
             return cls()
         if not isinstance(data, Mapping):
             raise ManifestError("'word_mastery' must be an object")
-        known = {*_ROLE_KEYS, *OVERLAY_TEXT_KEYS, OVERLAY_SWITCH_KEY}
-        unknown = sorted(set(data) - known - {OVERLAY_TEMPLATES_KEY})
+        unknown = sorted(set(data) - {"templates"})
         if unknown:
             raise ManifestError(f"word_mastery has unknown keys: {unknown}")
+        tables = data.get("templates", {})
+        if not isinstance(tables, Mapping):
+            raise ManifestError("word_mastery 'templates' must be an object")
         return cls(
-            core_templates=name_list(data, "core_templates"),
-            truth_templates=name_list(data, "truth_templates"),
-            relation_templates=name_list(data, "relation_templates"),
-            overlay=_overlay_keys(data),
+            {str(name): _template_keys(name, table) for name, table in tables.items()}
         )
 
 
-def _overlay_keys(data: Mapping[str, Any]) -> dict[str, Any]:
-    """The overlay keys of a manifest's ``word_mastery`` object, type-checked."""
-    overlay: dict[str, Any] = {}
-    for key in OVERLAY_TEXT_KEYS:
-        if key in data:
-            overlay[key] = string_value(data, key)
-    if OVERLAY_SWITCH_KEY in data:
-        if not isinstance(data[OVERLAY_SWITCH_KEY], bool):
-            raise ManifestError("word_mastery 'overlay' must be true or false")
-        overlay[OVERLAY_SWITCH_KEY] = data[OVERLAY_SWITCH_KEY]
-    if OVERLAY_TEMPLATES_KEY in data:
-        switches = data[OVERLAY_TEMPLATES_KEY]
-        if not isinstance(switches, Mapping) or not all(
-            isinstance(k, str) and isinstance(v, bool) for k, v in switches.items()
+def _template_keys(name: str, table: Any) -> dict[str, Any]:
+    """One template's table of a manifest's ``word_mastery`` object, type-checked."""
+    if not isinstance(table, Mapping):
+        raise ManifestError(f"word_mastery template {name!r} must be an object")
+    unknown = sorted(set(table) - set(TEMPLATE_KEYS))
+    if unknown:
+        raise ManifestError(
+            f"word_mastery template {name!r} has unknown keys: {unknown}"
+        )
+    keys: dict[str, Any] = {}
+    for key in TEMPLATE_TEXT_KEYS:
+        if key in table:
+            keys[key] = string_value(table, key)
+    if "swap_share" in table:
+        share = table["swap_share"]
+        if (
+            isinstance(share, bool)
+            or not isinstance(share, (int, float))
+            or not 0 <= share <= 1
         ):
             raise ManifestError(
-                "word_mastery 'overlay_templates' must map card types to true or false"
+                f"word_mastery template {name!r}: swap_share must be 0..1"
             )
-        overlay[OVERLAY_TEMPLATES_KEY] = dict(switches)
-    return overlay
+        keys["swap_share"] = float(share)
+    if "swap_mask" in table:
+        if not isinstance(table["swap_mask"], bool):
+            raise ManifestError(
+                f"word_mastery template {name!r}: swap_mask must be true or false"
+            )
+        keys["swap_mask"] = table["swap_mask"]
+    if "back_audio" in table:
+        audio = table["back_audio"]
+        if (
+            not isinstance(audio, list)
+            or len(audio) != 3
+            or not all(isinstance(item, str) for item in audio)
+        ):
+            raise ManifestError(
+                f"word_mastery template {name!r}: back_audio must list three field names"
+            )
+        keys["back_audio"] = list(audio)
+    return keys
 
 
 #: Voice Answer's per-note-type keys a sample may preset, restated from its ``NoteTypeFields``

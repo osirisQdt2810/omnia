@@ -124,7 +124,7 @@ class TestAnOrderSaidAloud:
 
 
 class TestTheCardOnScreen:
-    _MASTERY = "window.omniaMastery = {card_id: 9};"
+    _MASTERY = "window.omniaCard = {card_id: 9};"
 
     def test_it_declares_for_its_card(self, run_in_page, order_front):
         (said,) = run_in_page(
