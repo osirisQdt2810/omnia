@@ -9,10 +9,10 @@ Trước khi trả lời, nó tự tra cứu:
 - **Code của Omnia**, và của [omnia-infer](../glossary/README.vi.md#omnia-infer) cùng các clipper, khi chỉ code mới nói chính xác một việc chạy
   thế nào (thứ tự các tính năng chấm điểm). Câu trả lời nói lại bằng lời thường; hãy hỏi xin code nếu
   muốn xem.
-- **Các deck của bạn**, khi bật **Dùng bộ sưu tập của tôi**: số thẻ hôm nay, thẻ theo trạng thái,
+- **Các deck của bạn**, khi bật **Bộ sưu tập**: số thẻ hôm nay, thẻ theo trạng thái,
   retention, options preset, và [card template](../glossary/README.vi.md#card-template) (mặt trước, mặt sau, styling) của [note type](../glossary/README.vi.md#note-type) hay thẻ bạn
   nhắc tên.
-- **Note và thẻ của bạn**, khi bật thêm **Cho Trợ lý đọc thẻ của tôi** (mặc định đang bật): nó tìm
+- **Note và thẻ của bạn**, khi bật thêm **Đọc thẻ** (mặc định đang bật): nó tìm
   trong note của bạn và đọc các [field](../glossary/README.vi.md#field) của một note cùng lịch ôn của từng thẻ (đến hạn, [interval](../glossary/README.vi.md#interval),
   [stability](../glossary/README.vi.md#fsrs-stability-và-retrievability), khả năng nhớ, số lần quên).
 - **Kiến thức chung về Anki**, có ghi rõ, kèm liên kết tới hướng dẫn của Anki.
@@ -24,8 +24,11 @@ Không cần tải gì. Nó cần một model văn bản.
 Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một deck của bạn.
 
 1. **Mở nó.** *Tools → Omnia* → nút bong bóng hội thoại cạnh Sync, ở đầu thanh bên.
+   Ở trên cùng: tên cuộc hội thoại, rồi **?** (hướng dẫn này), **Đánh dấu**, **Lịch sử** và **Cuộc
+   hội thoại mới**. Dưới ô câu hỏi: hai công tắc **Bộ sưu tập** và **Đọc thẻ**, và nút **Model**. Trỏ
+   chuột vào một nút để đọc nó làm gì.
 
-   ![Trợ lý: các tùy chọn, Các cuộc hội thoại và Cuộc hội thoại mới, và câu hỏi gợi ý](images/01-open.vi.png)
+   ![Trợ lý: tên và các biểu tượng ở trên cùng, câu hỏi gợi ý, và ô câu hỏi với các công tắc và nút Model](images/01-open.vi.png)
 
 2. **Hỏi.** Gõ câu hỏi, hoặc bấm một câu gợi ý. **Enter** để gửi; **Shift+Enter** để xuống dòng.
 
@@ -52,7 +55,8 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
    các thẻ, và trả lời kèm một nguồn **Note**. Bấm vào để xem những gì đã đọc, rồi **Mở trong Browse**
    để xem note đó trong Anki.
 
-- **Model** chọn model văn bản trả lời, và bộ nhận dạng giọng nói mà micro dùng.
+- Nút **Model** ghi tên model đang trả lời. Bấm vào để chọn model văn bản, và bộ nhận dạng giọng nói
+  mà micro dùng.
 - Nếu chưa chọn, nó dùng omnia-infer trên máy này ([endpoint](../glossary/README.vi.md#endpoint) bạn đã thêm cho nó trong **🔑 Key**) khi nó có model văn bản và không bị dừng;
   nếu không thì dùng model văn bản [Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia).
 
@@ -60,17 +64,27 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 
 1. **Hỏi tiếp.** Hỏi "bước đó dùng để làm gì?" hay "còn ở chế độ Auto?" mà không cần gọi lại tên
    tính năng: Trợ lý đọc cả cuộc hội thoại, nên nó hiểu bạn đang nói về gì.
-2. **Bắt đầu cuộc mới.** **Cuộc hội thoại mới** làm trống trang cho một chủ đề mới. Cuộc đang dở vẫn
-   được giữ.
-3. **Quay lại một cuộc cũ.** **Các cuộc hội thoại** liệt kê những cuộc đã giữ, mới nhất trước, mỗi
-   cuộc theo câu hỏi đầu tiên và ngày. Cuộc đang mở được tô sáng. Bấm vào một cuộc để đọc lại và hỏi
-   tiếp; **×** để xóa nó.
+2. **Bắt đầu cuộc mới.** **Cuộc hội thoại mới** (bong bóng hội thoại có dấu **+**, góc trên bên phải)
+   làm trống trang cho một chủ đề mới. Cuộc đang dở vẫn được giữ. Tên ở trên cùng ghi *Cuộc hội thoại
+   mới* cho tới khi bạn hỏi; sau đó nó là câu hỏi đầu tiên của bạn.
+3. **Quay lại một cuộc cũ.** **Lịch sử** (hình đồng hồ) mở các cuộc hội thoại của bạn đè lên trang,
+   mới nhất trước, mỗi cuộc theo câu hỏi đầu tiên và cách đây bao lâu (*4 phút*, *2 giờ*, *3 ngày*, rồi
+   ngày). Cuộc đang mở được tô sáng. Gõ vào ô tìm kiếm để tìm một cuộc theo câu hỏi đầu tiên: chữ hoa
+   và dấu không quan trọng. Bấm vào một cuộc để đọc lại và hỏi tiếp. **×**, hiện khi bạn trỏ chuột vào
+   một dòng, xóa cuộc đó. **Esc** hoặc bấm ra ngoài để đóng Lịch sử.
 
-   ![Các cuộc hội thoại đang mở: hai cuộc đã lưu, mới nhất trước, cuộc đang mở được tô sáng](images/06-conversations.vi.png)
+   ![Lịch sử mở đè lên trang: ô tìm kiếm, hai cuộc hội thoại kèm thời gian, cuộc đang mở được tô sáng, và Đã đánh dấu đang thu gọn với 1](images/06-history.vi.png)
+
+4. **Giữ lại một cuộc.** **Đánh dấu** (góc trên bên phải) giữ cuộc đang mở dù sau đó có bao nhiêu cuộc
+   mới hơn. Nó được tô đầy khi đang bật; bấm lần nữa để bỏ. Các cuộc đã đánh dấu nằm trong nhóm **Đã
+   đánh dấu** ở cuối Lịch sử; bấm vào để mở nhóm.
+
+   ![Một cuộc đã đánh dấu: dấu đánh dấu tô đầy ở trên cùng, và trong Lịch sử, nhóm Đã đánh dấu mở với cuộc đó](images/07-bookmarked.vi.png)
 
 - Các cuộc hội thoại được lưu **chỉ trên máy tính này**, trong thư mục riêng của Omnia. Chúng không được
   đồng bộ sang các máy tính khác của bạn.
-- Giữ 50 cuộc mới nhất; các cuộc cũ hơn bị xóa.
+- Giữ 50 cuộc mới nhất, và thêm mọi cuộc đã đánh dấu; các cuộc cũ hơn bị xóa.
+- Một cuộc hội thoại đánh dấu được khi nó đã có câu trả lời đầu tiên.
 - Một cuộc hội thoại giữ cả những gì Trợ lý đã đọc từ note của bạn cho nó. Xóa cuộc đó để bỏ đi.
 - Đổi ngôn ngữ của Omnia giữa tiếng Anh và tiếng Việt vẫn giữ cuộc hội thoại đang mở.
 
@@ -89,15 +103,15 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 - **Bản nháp không khớp với nguồn thì không được hiển thị.** *Câu trả lời không khớp được với nguồn của nó*
   báo điều đó, kèm các mục nên đọc.
 - **Câu hỏi ngoài chủ đề bị từ chối** trước khi hỏi model, nên không tốn gì.
-- **Nó chỉ đọc thẻ của bạn khi bật Cho Trợ lý đọc thẻ của tôi.** Khi đó các note nó tra cứu được gửi tới
-  model bạn đã chọn. Ảnh và âm thanh được ghi là *(picture)* và *(sound)*. Tắt đi thì nó không tìm hay
-  đọc note của bạn nữa; deck và [template](../glossary/README.vi.md#card-template) vẫn cần **Dùng bộ sưu tập của tôi**.
+- **Nó chỉ đọc thẻ của bạn khi bật Đọc thẻ.** Khi đó các note nó tra cứu được gửi tới model bạn đã
+  chọn. Ảnh và âm thanh được ghi là *(picture)* và *(sound)*. Tắt đi thì nó không tìm hay đọc note của
+  bạn nữa; deck và [template](../glossary/README.vi.md#card-template) vẫn cần **Bộ sưu tập**.
 - **Model không tự tra cứu được** (một số server chạy trên máy) thì trả lời một lần, từ hướng dẫn và
   những phần bộ sưu tập mà câu hỏi nhắc tới, như trước.
 - **Không bao giờ gửi:** file media, lịch sử ôn ngoài các con số tổng, key, địa chỉ [endpoint](../glossary/README.vi.md#endpoint).
 - **Tên deck đọc như một mệnh lệnh** thì không được gửi: nó hiện là
   *[withheld: reads like an instruction]*.
-- **Mỗi cửa sổ Omnia mở ra với một cuộc hội thoại mới.** Các cuộc trước nằm trong **Các cuộc hội thoại**.
+- **Mỗi cửa sổ Omnia mở ra với một cuộc hội thoại mới.** Các cuộc trước nằm trong **Lịch sử**.
 - **Cuộc hội thoại dài được đọc từ phần mới nhất.** Khi nó không còn vừa với model, các câu hỏi cũ nhất
   bị bỏ ra. Hãy bắt đầu **Cuộc hội thoại mới** cho một chủ đề mới.
 
@@ -106,23 +120,26 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 | Bạn thấy | Nên làm gì |
 |---|---|
 | *Hãy thiết lập một model trong Cài đặt AI …* | Bấm **Mở Cài đặt AI**: cài [omnia-infer](../glossary/README.vi.md#omnia-infer) (chạy trên máy) rồi thêm nó trong **🔑 Key**, hoặc thêm key [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp). Rồi bấm **Chọn model**. |
-| *omnia-infer đang dừng — hãy bấm Khởi động lại …* | Bấm **Khởi động lại** trong *Cài đặt: AI* → **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**, hoặc chọn **Model** khác. |
+| *omnia-infer đang dừng — hãy bấm Khởi động lại …* | Bấm **Khởi động lại** trong *Cài đặt: AI* → **[Runtime cục bộ](../glossary/README.vi.md#runtime-cục-bộ)**, hoặc chọn model khác bằng nút **Model**. |
 | *Không kết nối được tới model* | Không có mạng, key hết hạn, hoặc server bận. Thử lại sau. |
-| *… Model không viết câu trả lời* | Model đã dùng hết lượt trả lời để suy nghĩ. Hỏi lại, hoặc chọn **Model** khác. |
+| *… Model không viết câu trả lời* | Model đã dùng hết lượt trả lời để suy nghĩ. Hỏi lại, hoặc chọn model khác bằng nút **Model**. |
 | *Mình chỉ giúp được về Omnia và Anki* với một câu hỏi thật về Omnia | Gọi tên tính năng ("trong Auto Flip, …") hoặc hỏi đầy đủ hơn. |
 | *Hướng dẫn của Omnia không nói về điều này* | Mở các mục được gợi ý bên dưới, hoặc hỏi về cài đặt của tính năng. |
 | *Câu trả lời không khớp được với nguồn của nó* | Hỏi lại, gọi tên từng tính năng. Hoặc mở các mục được gợi ý bên dưới. |
-| Nó không biết deck của bạn | Bật **Dùng bộ sưu tập của tôi** và gọi tên deck đúng như danh sách deck ghi. |
-| Nó không nói gì về nội dung một thẻ | Bật **Cho Trợ lý đọc thẻ của tôi**, và nhắc tên từ hoặc thẻ đó. |
+| Nó không biết deck của bạn | Bật **Bộ sưu tập**, dưới ô câu hỏi, và gọi tên deck đúng như danh sách deck ghi. |
+| Nó không nói gì về nội dung một thẻ | Bật **Đọc thẻ**, dưới ô câu hỏi, và nhắc tên từ hoặc thẻ đó. |
 | *Mình chỉ giúp được về Omnia và Anki* sau "chào" hay "cảm ơn" | Câu đó dành cho câu hỏi về chủ đề khác. Lời chào chỉ nhận một câu chào ngắn; hãy hỏi tiếp câu của bạn. |
 | Câu trả lời đầu từ omnia-infer bị chậm | Nó nạp model ở câu hỏi đầu tiên. Các câu sau nhanh hơn. |
 | Micro không mở được | Cho Anki dùng micro trong phần quyền riêng tư của hệ thống. |
 | Câu hỏi nói ra bị chép sai | Nói gần micro hơn, và sửa chữ trước khi gửi. |
 | Câu hỏi tiếp được trả lời về chuyện khác | Gọi tên tính năng trong câu hỏi, hoặc bắt đầu **Cuộc hội thoại mới** cho chủ đề mới. |
+| Một cuộc hội thoại bạn cần không còn trong Lịch sử | Chỉ 50 cuộc mới nhất được giữ. Hãy **Đánh dấu** những cuộc bạn muốn giữ, và tìm chúng trong **Đã đánh dấu**. |
+| Không bấm được **Đánh dấu** | Hãy hỏi câu đầu tiên: cuộc hội thoại được lưu từ câu trả lời đầu tiên. |
 
 ## Ở đâu
 
 - *Tools → Omnia* → nút bong bóng hội thoại cạnh Sync.
-- Model của nó: **Model**, ở đầu trang Trợ lý.
-- Các cuộc hội thoại của bạn: **Các cuộc hội thoại** và **Cuộc hội thoại mới**, ở đầu trang Trợ lý.
-- Dữ liệu của bạn: **Dùng bộ sưu tập của tôi**, **Cho Trợ lý đọc thẻ của tôi**.
+- Hướng dẫn này: **?**, ở góc trên bên phải của Trợ lý.
+- Các cuộc hội thoại của bạn: **Đánh dấu**, **Lịch sử** và **Cuộc hội thoại mới**, ở góc trên bên phải.
+- Model của nó: nút **Model**, dưới ô câu hỏi.
+- Dữ liệu của bạn: hai công tắc **Bộ sưu tập** và **Đọc thẻ**, dưới ô câu hỏi.
