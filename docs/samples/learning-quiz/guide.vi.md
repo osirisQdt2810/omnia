@@ -107,7 +107,7 @@ xáo các phương án và chấm theo câu trả lời của bạn.
   Hãy tắt nó cho mọi deck chứa các thẻ này: cài đặt của deck cha không áp dụng cho deck con.
   Hoặc tạm dừng nó bằng Ctrl+J.
 - **Khung hỏi đáp của Memory Stages:** đừng thêm **Learning Quiz** vào note type của nó, hoặc đặt
-  **Field đáp án** là **(không chọn)**. Nếu không, một câu hỏi thứ hai hiện dưới câu của thẻ.
+  **Field câu trả lời** là **(không)**. Nếu không, một câu hỏi thứ hai hiện dưới câu của thẻ.
 - **Voice Answer:** nói số, chữ cái hoặc nội dung của phương án, một giá trị, hoặc số của các dòng
   theo thứ tự. "Không" hoặc "tôi không biết" là 0. Mỗi câu được đo như một cú chạm. Hãy trả lời
   thẻ Self thành tiếng mà không ghi âm: thẻ bị lật trước khi bạn tick.
@@ -127,7 +127,7 @@ xáo các phương án và chấm theo câu trả lời của bạn.
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. **Grading Status** cho biết ai đã chấm. |
 | Một giá trị gõ bị chấm sai, dù nó đúng | Nới field **Accept** của thẻ, hoặc thêm cách viết kia vào đó. |
 | Thẻ ghi "This card needs Options and an AnswerKey" | Điền cả hai: các phương án, cách nhau bằng `||`, và chữ cái của phương án đúng. |
-| Một câu hỏi thứ hai hiện dưới thẻ | Khung hỏi đáp của Memory Stages: đặt **Field đáp án** là **(không chọn)** cho Learning Quiz. |
+| Một câu hỏi thứ hai hiện dưới thẻ | Khung hỏi đáp của Memory Stages: đặt **Field câu trả lời** là **(không)** cho Learning Quiz. |
 
 ## Ở đâu
 
