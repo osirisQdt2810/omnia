@@ -62,6 +62,10 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 11. **Xem thẻ sẽ được chấm thế nào.** Grading Status ghi cue và phần phạt khi thẻ đang hiện.
 
     ![Grading Status: Memory Stages, gợi ý cue (fill-blanks), điểm đo bị trừ 5 %](images/11-grading-status.vi.png)
+12. **Xem trước một note.** Dưới dòng có hỏi, **Xem trước** cho thấy một note của bạn được hỏi thế
+    nào ở từng dạng: choice, cue, gõ, và gõ có đổi field.
+
+    ![Dải xem trước: dạng choice của một note mẫu](images/12-preview-strip.vi.png)
 
 Câu trả lời được chấm thế nào:
 

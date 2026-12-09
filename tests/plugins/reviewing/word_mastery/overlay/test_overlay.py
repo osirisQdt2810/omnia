@@ -121,3 +121,35 @@ class TestTheScript:
         assert js.startswith(prefix)
         payload = json.loads(js[len(prefix) : -2])
         assert payload["panel"] == "choice" and payload["card_id"] == 7
+
+
+class TestPreview:
+    SPEC = TemplateSpec(
+        "mean2word",
+        answer_field="Word",
+        swap_from="Definition",
+        swap_to="Example",
+        cue_style="first_last",
+    )
+    FIELDS = {
+        "Word": "resilient",
+        "Definition": "able to recover",
+        "Example": "She was resilient after the loss.",
+    }
+
+    def test_every_form_and_the_swap(self):
+        pool = ScopedPool(
+            (w, "", "") for w in ("resilient", "reside", "resist", "recover", "result")
+        )
+        out = _BUILDER.preview(self.SPEC, self.FIELDS, "preview:0", pool)
+
+        assert out["asks"] and out["answer"] == "resilient"
+        assert out["choice"]["panel"] == "choice" and len(out["choice"]["options"]) == 4
+        assert out["cue"]["cue"] == "r _ _ _ _ _ _ _ t"
+        assert out["type"] is None  # the card's own box asks
+        assert out["swap"] == "She was _________ after the loss."
+
+    def test_a_template_that_asks_nothing(self):
+        assert _BUILDER.preview(TemplateSpec("word2mean"), self.FIELDS, "s") == {
+            "asks": False
+        }

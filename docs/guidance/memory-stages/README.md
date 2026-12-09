@@ -67,6 +67,10 @@ once Card 1 is known well.
     on screen.
 
     ![Grading Status: Memory Stages, cue hint (fill-blanks), the measured score loses 5 %](images/11-grading-status.png)
+12. **Preview a note.** Under a row that asks, **Preview** shows how one of your notes is asked in
+    each form: choice, cue, type and type with the swap.
+
+    ![The preview strip: a sample note's choice](images/12-preview-strip.png)
 
 How your answers are graded:
 

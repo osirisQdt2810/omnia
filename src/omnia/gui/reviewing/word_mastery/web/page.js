@@ -187,6 +187,8 @@
    */
   function buildEditor(data) {
     const state = {thresholds: {}, penalties: {}, templates: {}};
+    // Each template's preview strip refresh, by template: run again after a change.
+    const previews = {};
     const node = el("div", "ms-card ms-editor");
     const top = el("div", "ms-editor-head");
     top.appendChild(el("h2", "ms-card-title", data.name));
@@ -316,6 +318,10 @@
             function (v) { set("distinct_field", v); })]));
           body.appendChild(advanced);
         }
+        delete previews[template.name];
+        if (values.answer_field && data.samples.length) {
+          body.appendChild(previewStrip(template.name));
+        }
         const after = [{value: "", label: "(" + ui.always_open.replace(/^●\s*/, "") + ")"}]
           .concat(names.filter(function (n) { return n !== template.name; })
             .map(function (n) { return {value: n, label: n}; }));
@@ -331,6 +337,65 @@
       rows.appendChild(row);
     });
     node.appendChild(rows);
+
+    /**
+     * The preview strip of one asking template: a sample note, then how its card is asked in
+     * each form, on the block's current edit.
+     * @param {string} name The card template.
+     * @return {!Element}
+     */
+    function previewStrip(name) {
+      const strip = el("div", "ms-preview");
+      const notes = select(data.samples.map(function (label, i) {
+        return {value: String(i), label: label || "#" + (i + 1)};
+      }), "0", t("Sample note", "Note mẫu"), function () { refresh(); });
+      const forms = [["choice", "choice"], ["cue", "cue"], ["type", t("type", "gõ")],
+        ["swap", t("type + swap", "gõ + đổi field")]];
+      let shown = "choice";
+      const tabs = el("span", "ms-preview-tabs");
+      const tabButtons = forms.map(function (pair) {
+        const button = el("button", "ms-tab", pair[1]);
+        button.type = "button";
+        button.addEventListener("click", function () { shown = pair[0]; paint(); });
+        tabs.appendChild(button);
+        return [pair[0], button];
+      });
+      const view = el("div", "ms-preview-view");
+      strip.appendChild(line(el("span", "ms-label", t("Preview", "Xem trước")), [notes, tabs]));
+      strip.appendChild(view);
+      let last = null;
+      function paint() {
+        tabButtons.forEach(function (pair) { pair[1].classList.toggle("on", pair[0] === shown); });
+        view.textContent = "";
+        if (!last) { return; }
+        const panel = last[shown];
+        if (shown === "swap") {
+          view.textContent = last.swap || t("(no swap set)", "(chưa đặt đổi field)");
+        } else if (!panel) {
+          view.textContent = shown === "type" ?  // i18n: keep (a form id)
+            t("The card's own typing box asks; no hint.", "Ô gõ của thẻ tự hỏi; không gợi ý.") :
+            t("Nothing to show for this note.", "Note này không có gì để hiện.");
+        } else if (panel.panel === "choice") {
+          view.textContent = panel.options.map(function (o, i) {
+            return (i === panel.correct ? "✓ " : "") + o;  // i18n: keep (a symbol)
+          }).join("   ·   ");  // i18n: keep (a separator)
+        } else if (panel.panel === "say") {
+          view.textContent = panel.labels.say;
+        } else {
+          view.textContent = panel.cue;
+        }
+      }
+      function refresh() {
+        send("preview", {name: data.name, template: name, note: parseInt(notes.value, 10),
+          state: state}, function (out) {
+          last = out && out.asks ? out : null;
+          paint();
+        });
+      }
+      previews[name] = refresh;
+      refresh();
+      return strip;
+    }
 
     function drawBadges() {
       Object.keys(badges).forEach(function (name) {
@@ -363,6 +428,7 @@
         send("checks", {name: data.name, state: state}, function (found) {
           if (Array.isArray(found)) { drawChecks(found); }
         });
+        Object.keys(previews).forEach(function (name) { previews[name](); });
       }, 250);
     }
     return editor;

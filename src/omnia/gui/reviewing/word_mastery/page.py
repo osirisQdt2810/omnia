@@ -8,6 +8,7 @@ answers the page's ops:
 
 * ``note_type`` — one note type's editor, when the page first shows it;
 * ``checks`` — its setup check, on the page's edit of it, as the learner changes it;
+* ``preview`` — how a sample note's card of a template is asked in each form, on the edit;
 * ``help`` — a setting's explanation, read in the page;
 * ``guide-link`` — a term's link, or the Terms button: its terms page or the shared glossary,
   read in the guide viewer at the term, with the way back (over this pane in the settings window, in a guide
@@ -97,6 +98,7 @@ class MemoryStagesPage(EmbeddedPage):
         return {
             "note_type": self._on_note_type,
             "checks": self._on_checks,
+            "preview": self._on_preview,
             "help": self._on_help,
             "guide-link": self._on_guide_link,
             "save": self._on_save,
@@ -112,6 +114,15 @@ class MemoryStagesPage(EmbeddedPage):
             str(data.get("name", "")),
             state if isinstance(state, dict) else None,
             i18n.language(),
+        )
+
+    def _on_preview(self, data: dict[str, Any]) -> dict[str, Any]:
+        state = data.get("state")
+        return self._form.preview(
+            str(data.get("name", "")),
+            str(data.get("template", "")),
+            data.get("note"),
+            state if isinstance(state, dict) else None,
         )
 
     def _on_help(self, data: dict[str, Any]) -> dict[str, Any]:

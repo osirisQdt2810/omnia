@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-10 — Memory Stages: `window.omniaMastery` removed; a preview strip per template (PR 2 of 2)
+
+**What:** card templates now read only core's `window.omniaCard`: Memory Stages no longer publishes `window.omniaMastery` or the `omnia:mastery` event. Each asking card template's row on the settings page has a preview strip: a sample note of the note type, asked as a choice, a cue, typed, and typed from the swapped field, on the block's current edit (`OverlayBuilder.preview`, the page's `preview` op).
+**Why:** PR 1 moved the shipped samples to `window.omniaCard`, so the identity-only bridge had no reader left; the preview lets a learner see a setup before reviewing.
+**Files:** `plugins/reviewing/word_mastery/{__init__,bridges/template,overlay/builder}.py`, `gui/reviewing/word_mastery/{form,page,inspector}.py`, `web/page.{js,css}`, `docs/guidance/memory-stages/README{,.vi}.md` (step 12 and its picture), `scripts/dev/guide_shots/lists/memory-stages.json`.
+**How to verify:** `pytest tests/plugins/reviewing/word_mastery tests/gui/reviewing/word_mastery`; open Memory Stages on a scratch profile with AnkiVocabulary installed: the mean2word row shows **Preview** with four words, the cue, and Example 1 with the word hidden.
+**Notes / rollback:** a hand-written template that still reads `window.omniaMastery` falls back to its own logic; `window.omniaCard` carries `card_id` and `reps`.
+
+---
+
 ## 2026-12-10 — Memory Stages: answer forms per card, a template copy, cue penalties, an unlock chain (PR 1 of 2)
 
 **What:** Memory Stages asks each card as its own memory calls for — **choice** (new/shaky, R < 70 %), **cue** (a hint in the template's style: fill blanks, first and last letter, first half, scramble, or Random), **type** (S ≥ 7 d and R ≥ 85 %, sometimes from another field with the answer hidden) — set up per note type and per card template on a rewritten settings page (thresholds, cue penalties, one row per template, its "opens after", a live check line). The reviewer's card is drawn from an in-memory copy of its template (fields swapped, a typing box added, back audio by strength); the stored template is never written. A clicked choice grades Good/Again in Python; a cue answer loses its style's penalty through a new pipeline score adjuster; a card can wait for another card of its note (secure: S ≥ 21 d, R ≥ 85 %; 10 notes a day per note type). Core gives every card `window.omniaCard = {card_id, reps}`. Old note-type entries are translated on read.

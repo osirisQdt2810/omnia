@@ -55,6 +55,13 @@ class _Inspector:
     def fields(_name: str) -> list[str]:
         return ["Front", "Back", "Example"]
 
+    @staticmethod
+    def sample_notes(_name: str) -> list[dict[str, str]]:
+        return [
+            {"Front": w, "Back": f"meaning of {w}", "Example": f"I am {w} today."}
+            for w in ("resilient", "curious", "fragile", "stubborn")
+        ]
+
     def check(self, name: str, setup: Any) -> list[SetupWarning]:
         self.checked.append((name, setup))
         # Every value any sentence quotes: a sentence takes the ones it names.
@@ -259,6 +266,25 @@ class TestSaving:
         section = repo.raw_section("word_mastery")
         assert section["hold_below"] == 0.855
         assert section["slow_answer_ms"] == 30000
+
+
+class TestThePreview:
+    def test_a_sample_notes_forms_on_the_edit(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        state = _state(form, "Vocab")
+        state["templates"]["Typing"].update(swap_from="Back", swap_to="Example")
+
+        out = form.preview("Vocab", "Typing", 0, state)
+
+        assert form.note_type("Vocab", "en")["samples"][0] == "resilient"
+        assert out["choice"]["options"][out["choice"]["correct"]] == "resilient"
+        assert out["swap"] == "I am _________ today."
+
+    def test_nothing_for_an_unknown_note_template_or_sample(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        assert form.preview("Nope", "Typing", 0, None) == {}
+        assert form.preview("Vocab", "Nope", 0, None) == {}
+        assert form.preview("Vocab", "Typing", 99, None) == {}
 
 
 class TestHelp:

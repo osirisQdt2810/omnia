@@ -92,9 +92,10 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 - **Điểm của wordweb:** nó hỏi dạng gợi ý, nên nút bạn bấm (hoặc Good của Auto Flip) chấm nó. Bài
   kiểm tra riêng đã làm xong của template là một [điểm bài kiểm tra](../../guidance/memory-stages/terms.vi.md#điểm-bài-kiểm-tra):
   đúng hết là Good, hoặc Hard sau **Trả lời bài kiểm tra chậm** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->.
-- **Ai quyết định:** nút bạn bấm, hoặc Good của Auto Flip, là điểm khởi đầu. Một
-  [điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo) thay cho nó: của Typing Accuracy ở
-  mean2word, hoặc cú bấm của bạn vào một lựa chọn. Overdue Guard đứng cuối.
+- **Ai quyết định:** nút bạn bấm, hoặc Good của Auto Flip, là điểm khởi đầu. Cú bấm của bạn vào một
+  lựa chọn thay cho nó (Good hoặc Again, không bao giờ là điểm đo), và
+  [điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo) của Typing Accuracy ở mean2word cũng
+  vậy. Overdue Guard đứng cuối.
 - **Overdue Guard:** thẻ trễ theo **Và trễ ít nhất** (mặc định 2 ngày)<!-- setting: overdue_guard.min_days --> và
   **Trễ ít nhất** (mặc định 0.8 interval của nó)<!-- setting: overdue_guard.ratio --> bị hạ Hard, Good hoặc Easy không được
   đo, hoặc điểm đã đo dưới **Tin điểm đo được từ** (mặc định 100%)<!-- setting: overdue_guard.trust_measured_from -->, xuống Hard.
@@ -109,7 +110,7 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 |---|---|
 | Một từ sai được chấm Good ở mean2word | Typing Accuracy đang tắt, hoặc **Đáp án hiện trong** bằng 0. |
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. Muốn tự chấm thẻ gõ, đặt các dải của Typing Accuracy (**Dải Good**…) là *Không*. |
-| wordweb chỉ được Good, dù bạn làm sai | Thẻ lật trước khi bài kiểm tra xong. Dùng *Bán tự động*, hoặc bấm Enter một lần để dừng đếm ngược. |
+| wordweb chỉ được Good, dù bạn làm sai | Gợi ý của nó không được chấm điểm: nút bạn bấm chấm thẻ, và Good của Auto Flip được ghi nếu bạn không bấm. Dùng *Bán tự động*, hoặc tự bấm Hard hay Again. |
 | Sau kỳ nghỉ, thẻ word2mean bị ghi Again | Đó là Overdue Guard với interval dài. Với FSRS, đặt **Again khi Hard vẫn chờ quá** là *Không bao giờ*. |
 | Một thẻ cứ hỏi dạng lựa chọn | Khả năng nhớ của nó dưới **Choice khi khả năng nhớ dưới** (mặc định 0.70), hoặc hôm nay bạn đã trả lời nó Again. |
 | mean2word hay wordweb không bao giờ xuất hiện | Memory Stages đang tắt hoặc AnkiVocabulary không có trong note type của nó; thẻ trước nó chưa vững (mặc định stability 21 ngày và khả năng nhớ 0.85); đã hết **Số note mở mỗi ngày** của hôm nay; hoặc, với wordweb, **Relation (synonym)** trống. |

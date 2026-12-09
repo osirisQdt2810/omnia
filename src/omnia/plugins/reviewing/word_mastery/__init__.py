@@ -54,10 +54,7 @@ from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.bridges.auto_flip import (
     AutoFlipBridge,
 )
-from omnia.plugins.reviewing.word_mastery.bridges.template import (
-    mastery_js,
-    reviewer_card,
-)
+from omnia.plugins.reviewing.word_mastery.bridges.template import reviewer_card
 from omnia.plugins.reviewing.word_mastery.config import NoteTypeMap, WordMasterySettings
 from omnia.plugins.reviewing.word_mastery.overlay.answer import AnswerOverlay
 from omnia.plugins.reviewing.word_mastery.overlay.ops import OverlayOps
@@ -90,7 +87,6 @@ logger = get_logger()
 _PRIORITY = 110
 _EASE_AGAIN = 1
 _EASE_GOOD = 3
-_REVIEW_KINDS = ("reviewQuestion", "reviewAnswer")
 
 
 @register("word_mastery")
@@ -197,7 +193,6 @@ class WordMasteryPlugin(FeaturePlugin):
         self._renderer = CardRenderer(self._plan_for)
         self._renderer.install()
         self._sweeps.open(ctx, settings, self._setups, self._lapsed)
-        anki_compat.subscribe_hook("card_will_show", self._on_card_will_show)
         anki_compat.subscribe_hook("reviewer_did_show_question", self._on_question)
         anki_compat.subscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.subscribe_hook("reviewer_did_answer_card", self._on_answer)
@@ -216,7 +211,6 @@ class WordMasteryPlugin(FeaturePlugin):
         ctx.ease.remove_describer(self.id)
         ctx.ease.remove_score_adjuster(self.id)
         ctx.web.remove(self.id)
-        anki_compat.unsubscribe_hook("card_will_show", self._on_card_will_show)
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
         anki_compat.unsubscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.unsubscribe_hook("reviewer_did_answer_card", self._on_answer)
@@ -336,20 +330,6 @@ class WordMasteryPlugin(FeaturePlugin):
                 # Read NOW, while the answer is the step on top: the sweep runs later.
                 join_step=anki_compat.undo_last_step(),
             )
-
-    def _on_card_will_show(self, text: str, card: Any, kind: str) -> str:
-        """Prepend ``window.omniaMastery`` (identity only) until the samples read omniaCard."""
-        if kind not in _REVIEW_KINDS or card is None:
-            return text
-        try:
-            payload = {
-                "card_id": int(card.id),
-                "reps": int(getattr(card, "reps", 0) or 0),
-                "lapses": int(getattr(card, "lapses", 0) or 0),
-            }
-        except (AttributeError, TypeError, ValueError):
-            return text
-        return f"<script>{mastery_js(payload)}</script>" + text
 
     # --- grading ------------------------------------------------------------------------
     def _on_score(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
