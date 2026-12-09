@@ -1,7 +1,11 @@
 {
   "guide": "samples/ankivocabulary",
-  "samples": ["ankivocabulary"],
-  "media": ["omnia-demo-tone.wav"],
+  "samples": [
+    "ankivocabulary"
+  ],
+  "media": [
+    "omnia-demo-tone.wav"
+  ],
   "notes": [
     {
       "key": "word",
@@ -40,7 +44,7 @@
       }
     },
     {
-      "key": "transfer",
+      "key": "m2w_new",
       "note_type": "AnkiVocabulary",
       "fields": {
         "Word": "resilient",
@@ -67,11 +71,12 @@
         "Relation (family)": "resilience",
         "Word (quiz)": "{\"syn\": {\"answer\": \"tough\", \"vi\": \"cứng cỏi\", \"options\": [\"tough\", \"fragile\", \"polite\", \"sudden\"]}, \"ant\": {\"answer\": \"fragile\", \"vi\": \"mong manh\", \"options\": [\"fragile\", \"tough\", \"honest\", \"narrow\"]}, \"family\": {\"sentence\": \"Her ___ after the accident surprised everyone.\", \"answer\": \"resilience\", \"pos\": \"noun\", \"options\": [\"resilience\", \"resident\", \"residence\", \"resistance\"]}, \"usage\": {\"answer\": \"resilient\", \"options\": [\"resilient\", \"resilience\", \"stubborn\", \"curious\"]}}"
       },
-      "memory": {"stability": 30, "recall": 0.92},
-      "templates": ["mean2word"]
+      "templates": [
+        "mean2word"
+      ]
     },
     {
-      "key": "web",
+      "key": "m2w_cue",
       "note_type": "AnkiVocabulary",
       "fields": {
         "Word": "resilient",
@@ -98,7 +103,49 @@
         "Relation (family)": "resilience",
         "Word (quiz)": "{\"syn\": {\"answer\": \"tough\", \"vi\": \"cứng cỏi\", \"options\": [\"tough\", \"fragile\", \"polite\", \"sudden\"]}, \"ant\": {\"answer\": \"fragile\", \"vi\": \"mong manh\", \"options\": [\"fragile\", \"tough\", \"honest\", \"narrow\"]}, \"family\": {\"sentence\": \"Her ___ after the accident surprised everyone.\", \"answer\": \"resilience\", \"pos\": \"noun\", \"options\": [\"resilience\", \"resident\", \"residence\", \"resistance\"]}, \"usage\": {\"answer\": \"resilient\", \"options\": [\"resilient\", \"resilience\", \"stubborn\", \"curious\"]}}"
       },
-      "templates": ["wordweb"]
+      "templates": [
+        "mean2word"
+      ],
+      "memory": {
+        "stability": 3,
+        "recall": 0.9
+      }
+    },
+    {
+      "key": "m2w_type",
+      "note_type": "AnkiVocabulary",
+      "fields": {
+        "Word": "resilient",
+        "Word (ipa)": "rɪˈzɪliənt",
+        "Word (part of speech)": "adjective",
+        "Word (audio)": "[sound:omnia-demo-tone.wav]",
+        "Word (pattern)": "(someone) is resilient to (something)",
+        "Definition": "able to recover quickly after something difficult or unpleasant",
+        "Definition (cloze)": "able to recover quickly after something difficult or unpleasant",
+        "Meaning (vi)": "kiên cường, mau phục hồi",
+        "Meaning (vi, formatted)": "<b><u>kiên cường</u></b>, mau phục hồi",
+        "Example 1": "Children are often more resilient to change than adults.",
+        "Example 1 (vi)": "Trẻ em thường thích nghi với thay đổi tốt hơn người lớn.",
+        "Example 1 (cloze)": "Children are often more r_ _ _ _ _ _ _t to change than adults.",
+        "Example 2": "The small shop stayed resilient through two hard winters.",
+        "Example 2 (vi)": "Cửa hàng nhỏ vẫn trụ vững qua hai mùa đông khó khăn.",
+        "Synonyms": "<ul><li>tough (tʌf)</li><li>hardy (ˈhɑrdi)</li><li>strong (strɔŋ)</li></ul>",
+        "Antonyms": "<ul><li>weak (wik)</li><li>fragile (ˈfrædʒəl)</li></ul>",
+        "Word (family)": "<ul><li>Noun: resilience (sự kiên cường)</li><li>Adverb: resiliently (một cách kiên cường)</li></ul>",
+        "Relation (synonym)": "tough",
+        "Relation (synonym, vi)": "cứng cỏi",
+        "Relation (antonym)": "fragile",
+        "Relation (antonym, vi)": "mong manh",
+        "Relation (family)": "resilience",
+        "Word (quiz)": "{\"syn\": {\"answer\": \"tough\", \"vi\": \"cứng cỏi\", \"options\": [\"tough\", \"fragile\", \"polite\", \"sudden\"]}, \"ant\": {\"answer\": \"fragile\", \"vi\": \"mong manh\", \"options\": [\"fragile\", \"tough\", \"honest\", \"narrow\"]}, \"family\": {\"sentence\": \"Her ___ after the accident surprised everyone.\", \"answer\": \"resilience\", \"pos\": \"noun\", \"options\": [\"resilience\", \"resident\", \"residence\", \"resistance\"]}, \"usage\": {\"answer\": \"resilient\", \"options\": [\"resilient\", \"resilience\", \"stubborn\", \"curious\"]}}"
+      },
+      "templates": [
+        "mean2word"
+      ],
+      "memory": {
+        "stability": 10,
+        "recall": 0.92
+      }
     },
     {
       "key": "web_cued",
@@ -128,90 +175,241 @@
         "Relation (family)": "resilience",
         "Word (quiz)": "{\"syn\": {\"answer\": \"tough\", \"vi\": \"cứng cỏi\", \"options\": [\"tough\", \"fragile\", \"polite\", \"sudden\"]}, \"ant\": {\"answer\": \"fragile\", \"vi\": \"mong manh\", \"options\": [\"fragile\", \"tough\", \"honest\", \"narrow\"]}, \"family\": {\"sentence\": \"Her ___ after the accident surprised everyone.\", \"answer\": \"resilience\", \"pos\": \"noun\", \"options\": [\"resilience\", \"resident\", \"residence\", \"resistance\"]}, \"usage\": {\"answer\": \"resilient\", \"options\": [\"resilient\", \"resilience\", \"stubborn\", \"curious\"]}}"
       },
-      "memory": {"stability": 10, "recall": 0.8},
-      "templates": ["wordweb"]
-    },
-    {
-      "key": "web_strong",
-      "note_type": "AnkiVocabulary",
-      "fields": {
-        "Word": "resilient",
-        "Word (ipa)": "rɪˈzɪliənt",
-        "Word (part of speech)": "adjective",
-        "Word (audio)": "[sound:omnia-demo-tone.wav]",
-        "Word (pattern)": "(someone) is resilient to (something)",
-        "Definition": "able to recover quickly after something difficult or unpleasant",
-        "Definition (cloze)": "able to recover quickly after something difficult or unpleasant",
-        "Meaning (vi)": "kiên cường, mau phục hồi",
-        "Meaning (vi, formatted)": "<b><u>kiên cường</u></b>, mau phục hồi",
-        "Example 1": "Children are often more resilient to change than adults.",
-        "Example 1 (vi)": "Trẻ em thường thích nghi với thay đổi tốt hơn người lớn.",
-        "Example 1 (cloze)": "Children are often more r_ _ _ _ _ _ _t to change than adults.",
-        "Example 2": "The small shop stayed resilient through two hard winters.",
-        "Example 2 (vi)": "Cửa hàng nhỏ vẫn trụ vững qua hai mùa đông khó khăn.",
-        "Synonyms": "<ul><li>tough (tʌf)</li><li>hardy (ˈhɑrdi)</li><li>strong (strɔŋ)</li></ul>",
-        "Antonyms": "<ul><li>weak (wik)</li><li>fragile (ˈfrædʒəl)</li></ul>",
-        "Word (family)": "<ul><li>Noun: resilience (sự kiên cường)</li><li>Adverb: resiliently (một cách kiên cường)</li></ul>",
-        "Relation (synonym)": "tough",
-        "Relation (synonym, vi)": "cứng cỏi",
-        "Relation (antonym)": "fragile",
-        "Relation (antonym, vi)": "mong manh",
-        "Relation (family)": "resilience",
-        "Word (quiz)": "{\"syn\": {\"answer\": \"tough\", \"vi\": \"cứng cỏi\", \"options\": [\"tough\", \"fragile\", \"polite\", \"sudden\"]}, \"ant\": {\"answer\": \"fragile\", \"vi\": \"mong manh\", \"options\": [\"fragile\", \"tough\", \"honest\", \"narrow\"]}, \"family\": {\"sentence\": \"Her ___ after the accident surprised everyone.\", \"answer\": \"resilience\", \"pos\": \"noun\", \"options\": [\"resilience\", \"resident\", \"residence\", \"resistance\"]}, \"usage\": {\"answer\": \"resilient\", \"options\": [\"resilient\", \"resilience\", \"stubborn\", \"curious\"]}}"
+      "memory": {
+        "stability": 10,
+        "recall": 0.8
       },
-      "memory": {"stability": 40, "recall": 0.95},
-      "templates": ["wordweb"]
+      "templates": [
+        "wordweb"
+      ]
     }
   ],
-  "enable": ["word_mastery", "typed_accuracy", "overdue_guard"],
+  "enable": [
+    "word_mastery",
+    "typed_accuracy",
+    "overdue_guard"
+  ],
   "shots": [
-    {"id": "01-install", "surface": "settings", "pane": "sample:ankivocabulary"},
+    {
+      "id": "01-install",
+      "surface": "settings",
+      "pane": "sample:ankivocabulary"
+    },
     {
       "id": "02-add-word",
       "surface": "add",
       "note": "added",
-      "enable": ["smart_notes"],
-      "langs": ["en"]
+      "enable": [
+        "smart_notes"
+      ],
+      "langs": [
+        "en"
+      ]
     },
     {
       "id": "03-word2mean",
       "surface": "reviewer",
-      "cards": ["word"],
+      "cards": [
+        "word"
+      ],
       "steps": [
-        {"do": "show_answer"},
-        {"do": "wait", "ms": 800}
+        {
+          "do": "show_answer"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        }
       ]
     },
     {
       "id": "04-mean2word-choice",
       "surface": "reviewer",
-      "cards": ["word"],
+      "cards": [
+        "m2w_new"
+      ],
       "steps": [
-        {"do": "show_answer"},
-        {"do": "answer", "ease": 3},
-        {"do": "wait", "ms": 800}
+        {
+          "do": "wait_for",
+          "js": "document.querySelectorAll('.omw-ov__option').length >= 4"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        }
       ]
     },
     {
-      "id": "05-mean2word",
+      "id": "05-mean2word-cue",
       "surface": "reviewer",
-      "cards": ["word"],
+      "cards": [
+        "m2w_cue"
+      ],
       "steps": [
-        {"do": "show_answer"},
-        {"do": "answer", "ease": 3},
-        {"do": "type", "text": "resilent"},
-        {"do": "enter"},
-        {"do": "wait", "ms": 800}
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.omw-ov__cue')"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        }
       ]
     },
     {
-      "id": "06-mean2word-transfer",
+      "id": "06-mean2word",
       "surface": "reviewer",
-      "cards": ["transfer"],
-      "steps": [{"do": "wait", "ms": 2500}]
+      "cards": [
+        "m2w_type"
+      ],
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1000
+        },
+        {
+          "do": "type",
+          "text": "resilent"
+        },
+        {
+          "do": "enter"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        }
+      ]
     },
-    {"id": "07-wordweb", "surface": "reviewer", "cards": ["web"]},
-    {"id": "08-wordweb-cued", "surface": "reviewer", "cards": ["web_cued"], "steps": [{"do": "wait", "ms": 1500}]},
-    {"id": "09-wordweb-produce", "surface": "reviewer", "cards": ["web_strong"], "steps": [{"do": "wait", "ms": 1500}]}
-  ]
+    {
+      "id": "07-mean2word-swap",
+      "surface": "reviewer",
+      "cards": [
+        "m2w_type"
+      ],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "AnkiVocabulary": {
+              "enabled": true,
+              "templates": {
+                "word2mean": {
+                  "back_audio": [
+                    "Definition",
+                    "Example 1",
+                    "Example 2"
+                  ]
+                },
+                "mean2word": {
+                  "answer_field": "Word",
+                  "choices_field": "Word (quiz)",
+                  "cue_style": "fill_blanks",
+                  "swap_from": "Definition",
+                  "swap_to": "Example 1",
+                  "swap_share": 1.0,
+                  "swap_mask": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 2000
+        }
+      ]
+    },
+    {
+      "id": "08-wordweb-cued",
+      "surface": "reviewer",
+      "cards": [
+        "web_cued"
+      ],
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1500
+        }
+      ]
+    },
+    {
+      "id": "09-wordweb-locked",
+      "surface": "browser",
+      "cards": [
+        "word"
+      ],
+      "langs": [
+        "en"
+      ],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "AnkiVocabulary": {
+              "enabled": true,
+              "templates": {
+                "word2mean": {
+                  "back_audio": [
+                    "Definition",
+                    "Example 1",
+                    "Example 2"
+                  ]
+                },
+                "mean2word": {
+                  "answer_field": "Word",
+                  "choices_field": "Word (quiz)",
+                  "cue_style": "fill_blanks",
+                  "swap_from": "Definition",
+                  "swap_to": "Example 1",
+                  "swap_share": 0.0,
+                  "swap_mask": true,
+                  "unlocks_after": "word2mean"
+                },
+                "wordweb": {
+                  "unlocks_after": "mean2word"
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 3500
+        },
+        {
+          "do": "table_width",
+          "px": 520
+        }
+      ]
+    }
+  ],
+  "config": {
+    "word_mastery": {
+      "note_types": {
+        "AnkiVocabulary": {
+          "enabled": true,
+          "templates": {
+            "word2mean": {
+              "back_audio": [
+                "Definition",
+                "Example 1",
+                "Example 2"
+              ]
+            },
+            "mean2word": {
+              "answer_field": "Word",
+              "choices_field": "Word (quiz)",
+              "cue_style": "fill_blanks",
+              "swap_from": "Definition",
+              "swap_to": "Example 1",
+              "swap_share": 0.0,
+              "swap_mask": true
+            }
+          }
+        }
+      }
+    }
+  }
 }

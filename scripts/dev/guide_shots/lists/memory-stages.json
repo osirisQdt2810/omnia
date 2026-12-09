@@ -2,92 +2,528 @@
   "guide": "memory-stages",
   "note_types": [
     {
-      "name": "Vocab",
-      "fields": ["Word", "Meaning", "Synonym"],
-      "templates": [
-        {
-          "name": "Meaning → Word",
-          "front": "<div class=prompt>{{Meaning}}</div>",
-          "back": "{{FrontSide}}<hr id=answer>{{Word}}"
-        },
-        {
-          "name": "Word → Meaning",
-          "front": "<div class=prompt>{{Word}}</div>",
-          "back": "{{FrontSide}}<hr id=answer>{{Meaning}}"
-        },
-        {
-          "name": "Synonym",
-          "front": "<div class=prompt>{{Word}}: a word that means the same?</div><div class=meaning>{{Meaning}}</div>",
-          "back": "{{FrontSide}}<hr id=answer>{{Synonym}}"
-        }
+      "name": "Basic+Example",
+      "fields": [
+        "Front",
+        "Back",
+        "Example"
       ],
-      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }\n.meaning { font-size: 16px; color: #666; }"
-    },
-    {
-      "name": "Vocab (one card)",
-      "fields": ["Word", "Meaning", "Synonym"],
       "templates": [
         {
-          "name": "Meaning → Word",
-          "front": "<div class=prompt>{{Meaning}}</div>",
-          "back": "{{FrontSide}}<hr id=answer>{{Word}}"
+          "name": "Card 1",
+          "front": "<div class=prompt>{{Front}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Back}}<br>{{Example}}"
+        },
+        {
+          "name": "Card 2",
+          "front": "<div class=prompt>{{Back}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Front}}"
         }
       ],
       "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
     }
   ],
   "notes": [
-    {"key": "resilient", "note_type": "Vocab", "fields": {"Word": "resilient", "Meaning": "able to recover quickly after something difficult", "Synonym": "tough"}},
-    {"key": "curious", "note_type": "Vocab", "fields": {"Word": "curious", "Meaning": "wanting to know or learn about something", "Synonym": "inquisitive"}},
-    {"key": "fragile", "note_type": "Vocab", "fields": {"Word": "fragile", "Meaning": "easily broken or damaged", "Synonym": "delicate"}},
-    {"key": "stubborn", "note_type": "Vocab", "fields": {"Word": "stubborn", "Meaning": "refusing to change your mind", "Synonym": "obstinate"}},
-    {"key": "resilient_break", "note_type": "Vocab (one card)", "fields": {"Word": "resilient", "Meaning": "able to recover quickly after something difficult"}, "memory": {"stability": 12, "recall": 0.8}},
-    {"key": "resilient_known", "note_type": "Vocab (one card)", "fields": {"Word": "resilient", "Meaning": "able to recover quickly after something difficult"}, "memory": {"stability": 40, "recall": 0.95}},
-    {"key": "curious_b", "note_type": "Vocab (one card)", "fields": {"Word": "curious", "Meaning": "wanting to know or learn about something"}, "suspended": true},
-    {"key": "fragile_b", "note_type": "Vocab (one card)", "fields": {"Word": "fragile", "Meaning": "easily broken or damaged"}, "suspended": true},
-    {"key": "stubborn_b", "note_type": "Vocab (one card)", "fields": {"Word": "stubborn", "Meaning": "refusing to change your mind"}, "suspended": true},
-    {"key": "resilient_core", "note_type": "Vocab", "fields": {"Word": "resilient", "Meaning": "able to recover quickly after something difficult", "Synonym": "tough"}, "templates": ["Word → Meaning"]},
-    {"key": "resilient_relation", "note_type": "Vocab", "fields": {"Word": "resilient", "Meaning": "able to recover quickly after something difficult", "Synonym": "tough"}, "memory": {"stability": 40, "recall": 0.95}, "templates": ["Synonym"]}
+    {
+      "key": "resilient",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "resilient",
+        "Back": "able to recover quickly after something difficult",
+        "Example": "She was resilient after the loss."
+      }
+    },
+    {
+      "key": "resilient_new",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "resilient",
+        "Back": "able to recover quickly after something difficult",
+        "Example": "She was resilient after the loss."
+      },
+      "templates": [
+        "Card 2"
+      ]
+    },
+    {
+      "key": "curious",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "curious",
+        "Back": "wanting to know or learn about something",
+        "Example": "The curious child asked many questions."
+      }
+    },
+    {
+      "key": "curious_new",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "curious",
+        "Back": "wanting to know or learn about something",
+        "Example": "The curious child asked many questions."
+      },
+      "templates": [
+        "Card 2"
+      ]
+    },
+    {
+      "key": "fragile",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "fragile",
+        "Back": "easily broken or damaged",
+        "Example": "Be careful, the glass is fragile."
+      }
+    },
+    {
+      "key": "fragile_new",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "fragile",
+        "Back": "easily broken or damaged",
+        "Example": "Be careful, the glass is fragile."
+      },
+      "templates": [
+        "Card 2"
+      ]
+    },
+    {
+      "key": "stubborn",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "stubborn",
+        "Back": "refusing to change your mind",
+        "Example": "He is too stubborn to apologise."
+      }
+    },
+    {
+      "key": "stubborn_new",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "stubborn",
+        "Back": "refusing to change your mind",
+        "Example": "He is too stubborn to apologise."
+      },
+      "templates": [
+        "Card 2"
+      ]
+    },
+    {
+      "key": "bounce_back",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "bounce back",
+        "Back": "to recover quickly",
+        "Example": "Prices will bounce back next year."
+      }
+    },
+    {
+      "key": "bounce_back_new",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "bounce back",
+        "Back": "to recover quickly",
+        "Example": "Prices will bounce back next year."
+      },
+      "templates": [
+        "Card 2"
+      ]
+    },
+    {
+      "key": "resilient_cue",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "resilient",
+        "Back": "able to recover quickly after something difficult",
+        "Example": "She was resilient after the loss."
+      },
+      "templates": [
+        "Card 2"
+      ],
+      "memory": {
+        "stability": 3,
+        "recall": 0.9
+      }
+    },
+    {
+      "key": "resilient_type",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "resilient",
+        "Back": "able to recover quickly after something difficult",
+        "Example": "She was resilient after the loss."
+      },
+      "templates": [
+        "Card 2"
+      ],
+      "memory": {
+        "stability": 10,
+        "recall": 0.92
+      }
+    }
   ],
-  "enable": ["word_mastery"],
+  "enable": [
+    "word_mastery",
+    "typed_accuracy"
+  ],
   "config": {
     "word_mastery": {
       "note_types": {
-        "Vocab": {
+        "Basic+Example": {
           "enabled": true,
-          "truth_templates": ["Meaning → Word"],
-          "core_templates": ["Meaning → Word", "Word → Meaning"],
-          "relation_templates": ["Synonym"],
-          "answer_field": "Word",
-          "overlay_templates": {"Meaning → Word": true, "Word → Meaning": false, "Synonym": false}
-        },
-        "Vocab (one card)": {
-          "enabled": true,
-          "truth_templates": ["Meaning → Word"],
-          "core_templates": ["Meaning → Word"],
-          "relation_templates": [],
-          "answer_field": "Word"
+          "templates": {
+            "Card 2": {
+              "answer_field": "Front",
+              "cue_style": "random",
+              "swap_from": "Back",
+              "swap_to": "Example",
+              "swap_share": 0.7,
+              "unlocks_after": "Card 1"
+            }
+          }
         }
       }
     }
   },
   "shots": [
-    {"id": "01-add", "surface": "settings", "pane": "word_mastery", "config": {"word_mastery": {"note_types": {}}},
-     "steps": [{"do": "js", "in": "frame", "code": "(function(){var i=document.querySelector('.ntl-add-input');i.value='Vocab';i.dispatchEvent(new Event('input',{bubbles:true}));return true;})()"}, {"do": "wait", "ms": 300}]},
-    {"id": "02-roles", "surface": "settings", "pane": "word_mastery",
-     "steps": [{"do": "js", "in": "frame", "code": "document.querySelector('.ms-editor-card').scrollIntoView({block:'start'})"}, {"do": "wait", "ms": 300}]},
-    {"id": "03-overlay", "surface": "settings", "pane": "word_mastery",
-     "steps": [{"do": "js", "in": "frame", "code": "document.querySelector('.ms-overlay').scrollIntoView({block:'start'})"}, {"do": "wait", "ms": 300}]},
-    {"id": "04-check", "surface": "settings", "pane": "word_mastery",
-     "steps": [{"do": "js", "in": "frame", "code": "document.querySelector('.ms-checks').scrollIntoView({block:'center'})"}, {"do": "wait", "ms": 300}]},
-    {"id": "05-choice", "surface": "reviewer", "cards": ["resilient", "curious", "fragile", "stubborn"],
-     "steps": [{"do": "wait_for", "js": "document.querySelectorAll('.omw-ov__option').length >= 4"},
-               {"do": "js", "code": "(function(){var p=window.pycmd;window.pycmd=function(c){if(c==='ans')return;return p.apply(this,arguments);};var b=[].slice.call(document.querySelectorAll('.omw-ov__option')).filter(function(x){return x.textContent.trim()!=='resilient';});b[0].click();return true;})()"}]},
-    {"id": "06-cued", "surface": "reviewer", "cards": ["resilient_break", "curious_b", "fragile_b", "stubborn_b"],
-     "steps": [{"do": "wait_for", "js": "!!document.querySelector('.omw-ov__cue')"}, {"do": "wait", "ms": 300}]},
-    {"id": "07-produce", "surface": "reviewer", "cards": ["resilient_known", "curious_b", "fragile_b", "stubborn_b"],
-     "steps": [{"do": "wait_for", "js": "!!document.querySelector('.omw-ov__input')"}, {"do": "wait", "ms": 300}]},
-    {"id": "08-core", "surface": "reviewer", "cards": ["resilient_core"], "steps": [{"do": "show_answer"}, {"do": "wait", "ms": 500}]},
-    {"id": "09-relation", "surface": "reviewer", "cards": ["resilient_relation"], "steps": [{"do": "show_answer"}, {"do": "wait", "ms": 500}]}
+    {
+      "id": "01-add",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "config": {
+        "word_mastery": {
+          "note_types": {}
+        }
+      },
+      "steps": [
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var i=document.querySelector('.ntl-add-input');i.value='Basic';i.dispatchEvent(new Event('input',{bubbles:true}));return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "02-thresholds",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "steps": [
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.ms-editor').scrollIntoView({block:'start'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "03-template-rows",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "steps": [
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.ms-templates').scrollIntoView({block:'start'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "04-unlock-chain",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "steps": [
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.ms-templates').scrollIntoView({block:'center'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "05-check-blocking",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "cue_style": "random",
+                  "swap_from": "Back",
+                  "swap_to": "Front",
+                  "swap_share": 0.7,
+                  "unlocks_after": "Card 1"
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.ms-editor-head').scrollIntoView({block:'start'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "06-choice",
+      "surface": "reviewer",
+      "cards": [
+        "resilient_new",
+        "curious_new",
+        "fragile_new",
+        "stubborn_new",
+        "bounce_back_new"
+      ],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "cue_style": "random",
+                  "swap_from": "Back",
+                  "swap_to": "Example",
+                  "swap_share": 0.7
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelectorAll('.omw-ov__option').length >= 4"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "07-cue",
+      "surface": "reviewer",
+      "cards": [
+        "resilient_cue"
+      ],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "cue_style": "fill_blanks",
+                  "swap_from": "Back",
+                  "swap_to": "Example",
+                  "swap_share": 0.7
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.omw-ov__cue')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "08-type",
+      "surface": "reviewer",
+      "cards": [
+        "resilient_type"
+      ],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "cue_style": "random",
+                  "swap_from": "Back",
+                  "swap_to": "Example",
+                  "swap_share": 0.0
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1200
+        }
+      ]
+    },
+    {
+      "id": "09-type-swap",
+      "surface": "reviewer",
+      "cards": [
+        "resilient_type"
+      ],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "cue_style": "random",
+                  "swap_from": "Back",
+                  "swap_to": "Example",
+                  "swap_share": 1.0
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1200
+        }
+      ]
+    },
+    {
+      "id": "10-locked-browser",
+      "surface": "browser",
+      "cards": [
+        "resilient",
+        "curious",
+        "fragile",
+        "stubborn",
+        "bounce_back"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 3500
+        },
+        {
+          "do": "table_width",
+          "px": 520
+        }
+      ]
+    },
+    {
+      "id": "11-grading-status",
+      "surface": "reviewer",
+      "cards": [
+        "resilient_cue"
+      ],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "cue_style": "fill_blanks",
+                  "swap_from": "Back",
+                  "swap_to": "Example",
+                  "swap_share": 0.7
+                }
+              }
+            }
+          }
+        },
+        "grading_status": {
+          "position": "top_right"
+        }
+      },
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.omw-ov__cue')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "click",
+          "selector": "#omnia-grading-status"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "12-preview-strip",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "cards": [
+        "resilient",
+        "curious",
+        "fragile",
+        "stubborn",
+        "bounce_back"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-preview-view') && document.querySelector('.ms-preview-view').textContent.length > 3"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.ms-preview').scrollIntoView({block:'center'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    }
   ]
 }

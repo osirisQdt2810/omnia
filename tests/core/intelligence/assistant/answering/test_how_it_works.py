@@ -142,8 +142,8 @@ _STEP_CLAIMS = (
         "graded).",
     ),
 )
-#: What the follow-up's words alone found.
-_ELSEWHERE = ("memory-stages", "ai-settings")
+#: What the follow-up's words alone found (other features' guides, never Voice Answer's).
+_ELSEWHERE = ("memory-stages", "ai-settings", "typed-accuracy", "assistant")
 
 _ABSENT = "Omnia xuất thẻ sang Quizlet như thế nào, và nó đồng bộ ra sao?"
 _ABSENT_PLAN = (

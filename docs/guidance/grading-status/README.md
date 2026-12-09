@@ -88,7 +88,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
 | Auto Flip reads *paused (Ctrl+J)* | Auto Flip starts paused every session: press `Ctrl+J`. |
 | The label covers part of your card | Set **Position** to **Bottom bar, after Edit** or another corner, or switch on **Icon only**. |
 | Only ⚖ after **Edit**, or nothing | The window is too narrow. Widen it, or pick a corner. |
-| Memory Stages is not listed for a quiz card | It is listed once the [template](../glossary/README.md#card-template) reports a score: see [Memory Stages for template authors](../memory-stages/templates.md). |
+| Memory Stages is not listed for a quiz card | It is listed once the [template](../glossary/README.md#card-template) reports a score: see [quiz score](../memory-stages/terms.md#quiz-score). |
 
 ## Where
 

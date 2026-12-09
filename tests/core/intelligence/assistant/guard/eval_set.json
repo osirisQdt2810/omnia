@@ -19,8 +19,8 @@
     ]
    ],
    "truths": [
-    "holds the question until you answer",
-    "does not wait"
+    "waits while a choice is on screen",
+    "Semi-auto"
    ]
   },
   {
@@ -337,8 +337,8 @@
     ]
    ],
    "truths": [
-    "as a choice, a hint or free recall",
-    "75%"
+    "while it is new or shaky",
+    "70% by default"
    ]
   },
   {
@@ -626,8 +626,8 @@
     ]
    ],
    "truths": [
-    "75%",
-    "90%"
+    "thẻ còn mới hoặc chưa chắc",
+    "mặc định 70%"
    ]
   },
   {

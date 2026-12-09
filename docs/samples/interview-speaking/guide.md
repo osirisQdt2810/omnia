@@ -28,7 +28,7 @@ You take today's mock interview:
 
    ![The Interview Speaking pane: installed, with Conversation View](images/01-install.png)
 2. **Ask, new: pick the answer.** Study the deck's reviews, then **▶ Mock interview**. A new Ask
-   card, or one under **Cued question from recall** (75% by default),
+   card, or one under **Choice when recall is below** (70% by default),
    shows four answers: yours and three wrong ones from **Options** (else other notes' answers in
    the same **Section**, never the same **Topic**). Pick, then say it aloud. Right is Good, wrong
    is Again.
@@ -37,14 +37,16 @@ You take today's mock interview:
      each day.
 
    ![An Ask card asked as a choice of four answers](images/02-ask-choice.png)
-3. **Ask, half known: fill the gaps.** From 75%, each
+3. **Ask, half known: fill the gaps.** From 70%, each
    [key phrase](../../guidance/glossary/README.md#key-phrases) of the answer is hidden:
-   *I enjoy my current team, but I want to o__ _ p______ e__ t_ e__, and this role gives me that.*
+   *I enjoy my current team, but I want to o _ n   a   p _ _ _ _ _ t e _ d   t o   e _ d, and this
+   role gives me that* (here in the first and last letter style).
    Say all of it, press **Show the missing parts**, untick each phrase you did not say, then
    **Done**: all said is Good, some is Hard, none is Again. Without key phrases: one chip, *I said it*.
 
    ![The answer shown: own a product unticked, end to end kept, and Done](images/03-ask-cued.png)
-4. **Ask, known: say all of it.** From **Free recall from recall** (90% by default),
+4. **Ask, known: say all of it.** From **Type from stability** (7 days by default) and **Type from
+   recall** (85% by default),
    the panel reads *Say the answer out loud, then show it*. Answer, press **Show answer**, and
    grade yourself, or let Voice Answer grade the key phrases you said.
 
@@ -95,7 +97,7 @@ phrases; just over, it asks for all of it. An Again brings the four answers back
 
 ## Watch out
 
-- **Auto Flip in *Auto* mode:** cued cards are not measured, and Order cards turn over before you
+- **Auto Flip in *Auto* mode:** cue cards are not measured, and Order cards turn over before you
   finish tapping. Keep *Semi-auto* on a marking day.
 - **Auto Flip's Good on a speaking card** is recorded even when you froze. Press **Again** or
   **Hard** before the ring ends; the first Enter stops the countdown.
@@ -122,7 +124,7 @@ phrases; just over, it asks for all of it. An Again brings the four answers back
 | You see | What to do |
 |---|---|
 | The Ask card shows only its question | Memory Stages is off, or not set up for Interview Speaking: press **Update** in Samples. |
-| A cued card got Good without asking for your marks | Auto Flip is in *Auto* mode. Switch to *Semi-auto*, or pause it with Ctrl+J. |
+| A cue card got Good without asking for your marks | Auto Flip is in *Auto* mode. Switch to *Semi-auto*, or pause it with Ctrl+J. |
 | An Order card turned over before you finished | In *Auto* mode, its question delay runs while you tap. |
 | The card turned over before you marked | Voice Answer was recording on a hidden-phrase card. |
 | The grade is not the button you pressed | A measured grade replaced it. **Grading Status** says who set it. |

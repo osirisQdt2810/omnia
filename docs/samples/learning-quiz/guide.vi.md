@@ -88,7 +88,7 @@ Bạn học module đầu tiên của một môn Python:
 | **Quiz**, *order* | như trên | các dòng, được xáo lại | mọi dòng đúng chỗ: Good, hoặc Hard nếu chậm; còn lại là Again |
 | **Self** | như trên | không gì: cùng câu hỏi | tick hết: Good; một phần: Hard; không ý nào: Again |
 
-"Kịp giờ" là trong **Trả lời chậm khi quá** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->.
+"Kịp giờ" là trong **Trả lời bài kiểm tra chậm** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->.
 **What to do** thu lại một dòng từ lần thứ ba. Trễ vài ngày, sau kỳ nghỉ, bài đúng hết vẫn là Good
 và bài sai vẫn là Again, nhưng Good do bạn bấm thành Hard.
 [Memory Stages](../../guidance/memory-stages/README.vi.md) không đổi câu hỏi khi bạn học dần: nó
@@ -97,9 +97,9 @@ xáo các phương án và chấm theo câu trả lời của bạn.
 ## Lưu ý
 
 - **Điểm thẻ Quiz** là một [điểm bài kiểm tra](../../guidance/memory-stages/terms.vi.md#điểm-bài-kiểm-tra): đúng trong
-  **Trả lời chậm khi quá** của Memory Stages (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms --> là Good, chậm hơn là Hard,
+  **Trả lời bài kiểm tra chậm** của Memory Stages (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms --> là Good, chậm hơn là Hard,
   sai hoặc *I don't know* là Again. Không bao giờ Easy.
-- **Điểm thẻ Self:** tick đủ mọi ý là Good (Hard sau **Trả lời chậm khi quá**, mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->,
+- **Điểm thẻ Self:** tick đủ mọi ý là Good (Hard sau **Trả lời bài kiểm tra chậm**, mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->,
   một phần là Hard, không ý nào là Again. Hãy bỏ tick nghiêm khắc: ý chỉ nói được một nửa là ý thiếu.
 - **Để nguyên danh sách, hoặc lật thẻ Quiz khi chưa trả lời** (Show Answer hoặc Space): không có
   gì được đo, và nút bạn bấm chấm thẻ.
@@ -121,7 +121,7 @@ xáo các phương án và chấm theo câu trả lời của bạn.
 | Bạn thấy | Nên làm gì |
 |---|---|
 | Thẻ lật trước khi bạn trả lời | Auto Flip đang bật cho deck đó: bỏ chọn **Tự lật trong deck này**, hoặc tạm dừng bằng Ctrl+J. |
-| Các phương án lần ôn nào cũng cùng thứ tự | Memory Stages đang tắt, hoặc **Báo giai đoạn cho card template** của nó đang tắt. Khi xem trước, phương án không bao giờ được xáo. |
+| Các phương án lần ôn nào cũng cùng thứ tự | Omnia đang tắt: template đọc số lần ôn của thẻ từ Omnia. Khi xem trước, phương án không bao giờ được xáo. |
 | Ô **What to do** chỉ còn một dòng | Bạn đã trả lời thẻ hai lần. Bấm vào dòng đó để mở. |
 | Phím số không có tác dụng | Bấm vào thẻ một lần để thẻ nhận bàn phím. |
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. **Grading Status** cho biết ai đã chấm. |
@@ -132,5 +132,5 @@ xáo các phương án và chấm theo câu trả lời của bạn.
 ## Ở đâu
 
 - *Tools → Omnia* → **Samples** → **Learning Quiz**: cài hoặc cập nhật note type.
-- *Tools → Omnia* → **Memory Stages**: **Trả lời chậm khi quá**, **Báo giai đoạn cho card template**.
+- *Tools → Omnia* → **Memory Stages**: **Trả lời bài kiểm tra chậm**.
 - Danh sách deck → bánh răng của một deck → **Omnia: Auto-Flip…**: tắt Auto Flip cho deck đó.
