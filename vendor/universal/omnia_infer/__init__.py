@@ -10,6 +10,7 @@ The layers, lowest first; a layer imports only itself and the layers below it
                          client
     inference/engines/   L2 · what an engine is (``@register_engine``)
     inference/catalog/   L2 · what may be downloaded, and what this server offers
+    inference/agents/    L2 · the node-agent seam: NodeAgent, the in-process LocalAgent
     inference/install/   L3 · preparing an engine's env and fetching weights
     inference/serving/   L3 · running models (install and serving never import each other)
     server/services/     L4 · the application layer
@@ -24,4 +25,4 @@ See CONTRIBUTING.md ("Code layout") for the whole tree. This file imports nothin
 into every engine environment, and Omnia vendors it with ``client/``.
 """
 
-__version__ = "0.10.1"
+__version__ = "0.11.0"
