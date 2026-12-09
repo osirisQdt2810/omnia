@@ -17,9 +17,9 @@ You take today's mock interview:
 
 1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **Interview Speaking** and press
    **Install**. Add your questions and answers, or import a deck. Install sets up:
-   - **Memory Stages:** asks the Ask card in a panel under it (**Answer field** Answer, **Cue
-     phrases field** KeyPhrases, **Choices field** Options, **Group field** Section, **Distinct
-     field** Topic). Without it, an Ask card shows only its question.
+   - **Memory Stages:** asks the Ask card in a panel under it (**Answer field** Answer, **Key
+     phrases** KeyPhrases, **Choices from** Options, **Group options by** Section, **Keep options
+     apart by** Topic). Without it, an Ask card shows only its question.
    - **Voice Answer:** **Model answer fields** Back, Say and **Key phrases field** KeyPhrases.
    - **Conversation View:** a 💬 button on notes tagged `thread::` shows the whole conversation.
 

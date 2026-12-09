@@ -17,9 +17,9 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 
 1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Speaking** rồi
    bấm **Cài**. Thêm câu hỏi và câu trả lời của bạn, hoặc nhập một deck. Khi cài, Omnia thiết lập:
-   - **Memory Stages:** hỏi thẻ Ask trong một khung dưới thẻ (**Field đáp án** Answer, **Field cụm
-     từ gợi ý** KeyPhrases, **Field lựa chọn** Options, **Field nhóm** Section, **Field phân
-     biệt** Topic). Không có nó, thẻ Ask chỉ hiện câu hỏi.
+   - **Memory Stages:** hỏi thẻ Ask trong một khung dưới thẻ (**Field câu trả lời** Answer, **Cụm
+     từ khóa** KeyPhrases, **Lựa chọn lấy từ** Options, **Nhóm lựa chọn theo** Section, **Tách
+     lựa chọn theo** Topic). Không có nó, thẻ Ask chỉ hiện câu hỏi.
    - **Voice Answer:** **Field đáp án mẫu** Back, Say và **Field cụm từ khóa** KeyPhrases.
    - **Conversation View:** nút 💬 trên note có tag `thread::` hiện cả cuộc hội thoại.
 
