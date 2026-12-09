@@ -4944,3 +4944,38 @@ ADR-086 detected a follow-up lexically (pointer words, an opening "and", a quote
 - (+) Follow-ups are understood however they are phrased; history scales with the real window; conversations survive a restart.
 - (−) One extra short model call per follow-up; conversations may hold note text, so they stay on this computer and are not synced.
 
+
+## ADR-091: Memory Stages: forms from S/R per card, one in-memory template copy, an unlock chain per template (supersedes ADR-026(a) and the roles/stages design; amends ADR-033)
+**Date:** 2026-12-10
+**Status:** Accepted
+
+### Context
+Memory Stages worked out a stage (meaning/usage/transfer, with hysteresis kept in custom data under `omws`) and a format (choice/cued/produce) per card, gave each card template a role (Core, Truth, Relation) and published both in `window.omniaMastery` for templates to read. Samples carried JavaScript that switched on them; relation cards waited on a "truth" card; a clicked choice typed the pick into `{{type:}}`, so Typing Accuracy graded the pick letter by letter.
+
+### Decision
+- The answer form is worked out on every showing from the card's own memory: **choice** when the card is new, (re)learning, lapsed this session or R < `choice_below`; **type** when S ≥ `type_stability_days` and R ≥ `type_retrievability`; otherwise **cue**. Nothing is stored for the form; `omws` is no longer written (`clear_all` still removes it).
+- The setup is per note type: shared thresholds (`choice_below`, `type_*`, `unlock_*` = "secure", `audio_mid_*`, `daily_unlock_cap`, `cue_penalties`) and a `templates` table per card template (`answer_field`, `answer_mode`, `choices_field`, `cue_style`, `cue_phrases_field`, `group_field`, `distinct_field`, `swap_*`, `back_audio`, `unlocks_after`). An entry in the old shape is translated on read, one way only.
+- The reviewer's card is rendered from an in-memory copy of its template (`card_did_render`, re-rendered through the card-layout renderer): the type form may ask from another field with the answer masked (`omnia_mask`), a typing box is added where the template has none, a self-asking card's back plays its middle or strong audio. The stored template is never written; templates read no Memory Stages state.
+- A clicked choice is graded in Python (`omnia:word_mastery:pick`) as a plain `int` (Good or Again), replacing any measurement of the pick; a cue answer's measured score loses its style's penalty through the pipeline's score adjuster (ADR-092). A self-marked cue yields when Voice Answer already measured the answer (amends ADR-033).
+- The unlock chain is set by `unlocks_after` per template: a card unlocks when its note's card of the named template is secure; at most `daily_unlock_cap` notes per note type and collection day, strongest first. A note without the prerequisite card leaves the dependent open.
+- `window.omniaMastery` is kept with identity keys only until the samples read `window.omniaCard`; it then goes.
+
+### Consequences
+- (+) One mechanism serves every note type; a wrong pick is graded wrong; samples need no Memory Stages JavaScript.
+- (−) Mobile, AnkiWeb, the Browser, Card Layout and the Previewer show the stored template; button labels do not follow an audio swap; the re-render relies on Anki's card-layout renderer (covered by the scratch-profile check).
+
+## ADR-092: Core reviewer seams: score adjusters, `window.omniaCard`, a typing box read from the rendered card
+**Date:** 2026-12-10
+**Status:** Accepted
+
+### Context
+A feature that changes how much a measured answer counts (a hint shown) had no seam: the measuring graders map a score to a band themselves, and the ease pipeline only sees their result. Card templates needed the card's id and review count without becoming clients of a feature. A typing box added in memory is invisible to a check that reads the template source.
+
+### Decision
+- `EasePipeline.add_score_adjuster(plugin_id, fn, priority)` / `remove_score_adjuster` / `adjust_score(card, score)`: a measuring grader (Typing Accuracy, Voice Answer) folds every adjuster, in priority order, before it maps its score to a band, and carries the adjusted score in its `MeasuredEase`. An adjuster returning None leaves the score; one that raises is logged and skipped; the result is clamped to 0..1. The graders never learn who adjusts.
+- `CardFacts`, installed with the web injector, publishes `window.omniaCard = {card_id, reps}` on both review sides through `card_will_show`. Its keys are append-only.
+- `anki_compat.card_has_typing_box` reads the rendered question (`[[type:`), falling back to the template source; `render_card_with` and `reviewer_shows` are the shims the in-memory template copy needs.
+
+### Consequences
+- (+) Penalties and similar weights compose without graders knowing features; templates get neutral facts.
+- (−) Each measured answer runs the adjusters once more; a slow adjuster slows grading.
