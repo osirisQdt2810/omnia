@@ -83,16 +83,16 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 | **Shadow** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
 | **Run** | tạm ngưng lúc đầu: bỏ tạm ngưng khi mọi phần đã đạt 7 ngày | bạn, hoặc Voice Answer |
 
-Vào ngày đến hạn, thẻ Ask ở quanh desired retention của bạn (0.90): dưới một chút thì che các cụm
-từ khóa; trên một chút thì hỏi cả câu. Một lần Again đưa bốn câu trả lời trở lại. **Grading Status**
-(nhãn sau nút Edit) cho biết ai đã chấm; bước sau thay điểm của bước trước:
+Thẻ Ask hỏi cả câu từ **Gõ từ stability** (7 ngày) và **Gõ từ khả năng nhớ** (0.85), che các cụm từ
+khóa khi dưới mức đó, và đưa ra bốn câu trả lời dưới **Choice khi khả năng nhớ dưới** (0.70) hoặc sau
+Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bước sau thắng, trừ khi dòng của nó ghi khác:
 
 | Bước | Ai | Ở đây làm gì |
 |---|---|---|
 | 0 | **Nút bạn bấm**, hoặc **Auto Flip** | điểm khởi đầu |
 | 1 | **Typing Accuracy** | không gì cả: không thẻ nào có ô gõ |
 | 2 | **Voice Answer** | tỉ lệ cụm từ khóa bạn đã nói, khi bật **Chấm thẻ nói theo độ bao phủ** |
-| 3 | **Memory Stages** | lựa chọn, dấu chọn và các cú chạm của bạn |
+| 3 | **Memory Stages** | lựa chọn và các cú chạm của bạn; dấu chọn nhường cho điểm nói đã đo |
 | 4 | **Overdue Guard** | hạ điểm trễ hạn, trừ khi được đo từ **Tin điểm đo được từ** (mặc định 100%)<!-- setting: overdue_guard.trust_measured_from --> |
 
 ## Lưu ý
@@ -106,8 +106,8 @@ từ khóa; trên một chút thì hỏi cả câu. Một lần Again đưa bố
   như một cú chạm.
 - **Điểm của Voice Answer:** khi bật **Chấm thẻ nói theo độ bao phủ**, các cụm từ khóa bạn đã nói
   chấm thẻ: Good ở **Good từ** (mặc định 80%)<!-- setting: voice_answer.good_from -->,
-  Hard ở **Hard từ** (mặc định 50%)<!-- setting: voice_answer.hard_from -->, thấp hơn là Again. Dấu
-  chọn của bạn thắng nó.
+  Hard ở **Hard từ** (mặc định 50%)<!-- setting: voice_answer.hard_from -->, thấp hơn là Again. Cue
+  bạn tự đánh dấu nhường cho nó.
 - **Điểm đã đo** ([điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo)): đúng hết là Good, hoặc Hard
   sau **Trả lời bài kiểm tra chậm** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->. Đúng một phần là Hard, sai hết
   là Again. Không bao giờ Easy.
