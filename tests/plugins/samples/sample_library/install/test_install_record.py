@@ -13,7 +13,7 @@ from omnia.core.language import i18n
 from omnia.plugins.samples.sample_library.catalog import (
     SampleCatalog,
     VoiceAnswerFields,
-    WordMasteryRoles,
+    WordMasteryEntry,
 )
 from omnia.plugins.samples.sample_library.install.coordinator import SampleLibrary
 from omnia.plugins.samples.sample_library.install.installer import InstallMode
@@ -35,8 +35,8 @@ from tests.plugins.samples.sample_library.library_fakes import (
     write_sample,
 )
 
-ROLES = WordMasteryRoles(
-    core_templates=("A", "B"), truth_templates=("B",), relation_templates=("C",)
+ROLES = WordMasteryEntry(
+    {"B": {"answer_field": "Word", "cue_style": "random"}, "C": {"unlocks_after": "B"}}
 )
 
 
@@ -198,18 +198,23 @@ class TestTheWordMasteryLink:
 
         assert repo.sections["word_mastery"]["note_types"]["Vocab"] == {
             "enabled": True,
-            "core_templates": ["A", "B"],
-            "truth_templates": ["B"],
-            "relation_templates": ["C"],
+            "templates": {
+                "B": {"answer_field": "Word", "cue_style": "random"},
+                "C": {"unlocks_after": "B"},
+            },
         }
 
-    def test_the_users_roles_and_other_note_types_are_kept(self):
+    def test_the_users_choices_and_other_note_types_are_kept(self):
         stored = {
             "note_types": {
-                "Vocab": {"enabled": False, "core_templates": ["Mine"], "x": 1},
+                "Vocab": {
+                    "enabled": False,
+                    "x": 1,
+                    "templates": {"B": {"answer_field": "", "mine": 2}, "D": {"a": 1}},
+                },
                 "Other": {"enabled": True},
             },
-            "usage_stability_days": 5.0,
+            "hold_below": 0.7,
         }
         repo = FakeRepo({"word_mastery": stored})
 
@@ -218,13 +223,16 @@ class TestTheWordMasteryLink:
         section = repo.sections["word_mastery"]
         assert section["note_types"]["Vocab"] == {
             "enabled": False,
-            "core_templates": ["Mine"],
             "x": 1,
-            "truth_templates": ["B"],
-            "relation_templates": ["C"],
+            "templates": {
+                # "(none)" is the learner's choice; only what the table lacks is filled in.
+                "B": {"answer_field": "", "mine": 2, "cue_style": "random"},
+                "C": {"unlocks_after": "B"},
+                "D": {"a": 1},
+            },
         }
         assert section["note_types"]["Other"] == {"enabled": True}
-        assert section["usage_stability_days"] == 5.0
+        assert section["hold_below"] == 0.7
 
     def test_nothing_is_written_when_nothing_would_change(self):
         repo = FakeRepo()
@@ -238,7 +246,7 @@ class TestTheWordMasteryLink:
         repo = FakeRepo()
 
         assert not NoteTypeEntryLink(repo, "word_mastery").write(
-            "Vocab", WordMasteryRoles()
+            "Vocab", WordMasteryEntry()
         )
         assert repo.writes == []
 
@@ -249,72 +257,48 @@ class TestTheWordMasteryLink:
         assert repo.sections["word_mastery"]["note_types"] == ["newer", "shape"]
 
 
-class TestWordMasteryOverlayKeys:
-    """A sample may set the answer overlay too: filled in only where the entry lacks it."""
+class TestWordMasteryEntryKeys:
+    """The template keys a sample may set, restated from Memory Stages (ADR-019, ADR-027)."""
 
-    OVERLAY = WordMasteryRoles(
-        truth_templates=("Ask",),
-        overlay={
-            "answer_field": "Answer",
-            "answer_mode": "say",
-            "overlay": True,
-            "overlay_templates": {"Ask": True, "Run": False},
-        },
-    )
+    def test_a_template_table_that_is_not_a_table_is_left_alone(self):
+        stored = {"enabled": True, "templates": {"B": ["newer", "shape"]}}
+        repo = FakeRepo({"word_mastery": {"note_types": {"Vocab": stored}}})
 
-    def test_a_new_entry_gets_every_overlay_key(self):
-        repo = FakeRepo()
+        NoteTypeEntryLink(repo, "word_mastery").write("Vocab", ROLES)
 
-        assert NoteTypeEntryLink(repo, "word_mastery").write("IS", self.OVERLAY)
+        entry = repo.sections["word_mastery"]["note_types"]["Vocab"]
+        assert entry["templates"]["B"] == ["newer", "shape"]
+        assert entry["templates"]["C"] == {"unlocks_after": "B"}
 
-        assert repo.sections["word_mastery"]["note_types"]["IS"] == {
-            "enabled": True,
-            "truth_templates": ["Ask"],
-            "answer_field": "Answer",
-            "answer_mode": "say",
-            "overlay": True,
-            "overlay_templates": {"Ask": True, "Run": False},
-        }
+    def test_the_restated_keys_are_memory_stages_own(self):
+        import dataclasses
 
-    def test_the_users_choices_and_unknown_keys_are_kept(self):
-        stored = {
-            "enabled": True,
-            "answer_field": "",  # "(none)" is a choice
-            "answer_mode": "a newer mode",
-            "overlay_templates": {"Run": True},
-            "from_the_future": {"x": 1},
-        }
-        repo = FakeRepo({"word_mastery": {"note_types": {"IS": stored}}})
+        from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+            TemplateSpec,
+        )
+        from omnia.plugins.samples.sample_library.catalog import TEMPLATE_KEYS
 
-        NoteTypeEntryLink(repo, "word_mastery").write("IS", self.OVERLAY)
+        own = {f.name for f in dataclasses.fields(TemplateSpec)} - {"name"}
+        assert set(TEMPLATE_KEYS) == own
 
-        entry = repo.sections["word_mastery"]["note_types"]["IS"]
-        assert entry["answer_field"] == "" and entry["answer_mode"] == "a newer mode"
-        assert entry["overlay_templates"] == {"Ask": True, "Run": True}
-        assert entry["overlay"] is True
-        assert entry["from_the_future"] == {"x": 1}
-
-    def test_switches_that_are_not_a_map_are_left_alone(self):
-        stored = {"enabled": True, "overlay_templates": ["newer", "shape"]}
-        repo = FakeRepo({"word_mastery": {"note_types": {"IS": stored}}})
-
-        NoteTypeEntryLink(repo, "word_mastery").write("IS", self.OVERLAY)
-
-        entry = repo.sections["word_mastery"]["note_types"]["IS"]
-        assert entry["overlay_templates"] == ["newer", "shape"]
-
-    def test_the_restated_keys_are_word_masterys_own(self):
-        # ADR-027: the library restates the overlay keys instead of importing them. They are
-        # the entry shape before ADR-091, which Memory Stages translates on read.
-        from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import OLD_KEYS
-        from omnia.plugins.samples.sample_library.catalog import (
-            OVERLAY_SWITCH_KEY,
-            OVERLAY_TEMPLATES_KEY,
-            OVERLAY_TEXT_KEYS,
+    def test_the_manifest_block_is_type_checked(self):
+        from omnia.plugins.samples.sample_library.catalog.validation import (
+            ManifestError,
         )
 
-        restated = {*OVERLAY_TEXT_KEYS, OVERLAY_SWITCH_KEY, OVERLAY_TEMPLATES_KEY}
-        assert restated <= OLD_KEYS
+        good = WordMasteryEntry.from_dict(
+            {"templates": {"T": {"swap_share": 0.7, "back_audio": ["A", "B", "C"]}}}
+        )
+        assert good.templates["T"]["back_audio"] == ["A", "B", "C"]
+        for bad in (
+            {"core_templates": ["T"]},
+            {"templates": {"T": {"unknown": 1}}},
+            {"templates": {"T": {"swap_share": 2}}},
+            {"templates": {"T": {"back_audio": ["A"]}}},
+            {"templates": ["T"]},
+        ):
+            with pytest.raises(ManifestError):
+                WordMasteryEntry.from_dict(bad)
 
 
 class TestTheVoiceAnswerLink:
@@ -411,7 +395,7 @@ class TestAWholeInstall:
         assert tool.read_text(encoding="utf-8").startswith("# omnia-user-tool:")
         assert library.status(sample, col.models.names()) is SampleStatus.INSTALLED
         assert library.installed_as(sample) == "Vocab"
-        assert report.roles_written
+        assert report.mastery_written
         assert report.loads_tools
         # Not "restart Anki": the settings window starts a running Smart Notes again, and one
         # that is off loads them when it is turned on.

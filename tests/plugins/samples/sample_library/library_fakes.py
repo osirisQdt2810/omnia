@@ -214,9 +214,7 @@ def write_sample(
         "smart_notes": "smart_notes.json",
         "guide": "guide.md",
         "word_mastery": {
-            "core_templates": ["Recognise", "Recall"],
-            "truth_templates": ["Recall"],
-            "relation_templates": [],
+            "templates": {"Recall": {"unlocks_after": "Recognise"}},
         },
         "recommended": [
             {"card": "Recognise", "feature": "Auto Flip", "setting": "On", "why": "a|b"}

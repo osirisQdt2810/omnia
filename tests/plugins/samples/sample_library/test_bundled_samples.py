@@ -190,6 +190,8 @@ class TestTheShippedLibrary:
     def test_the_interview_guides_cued_example_is_what_the_panel_shows(self, name):
         from omnia.plugins.reviewing.word_mastery.quiz import (
             AnswerText,
+            HintMaker,
+            HintStyle,
             PhraseCue,
         )
 
@@ -197,10 +199,13 @@ class TestTheShippedLibrary:
             "I enjoy my current team, but I want to own a product end to end, and this "
             "role gives me that."
         )
-        masked, phrases = PhraseCue().mask(
-            AnswerText(answer, split_long=False), ["own a product", "end to end"]
-        )
-        guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+        hints = HintMaker()  # the guide shows the first-and-last-letter style
+        masked, phrases = PhraseCue.hinted(
+            lambda text: hints.hint(HintStyle.FIRST_LAST, text, "seed")
+        ).mask(AnswerText(answer, split_long=False), ["own a product", "end to end"])
+        guide_text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+        guide = " ".join(guide_text.split())
+        masked = " ".join(masked.split())
         assert masked.split(", and")[0] in guide
         assert phrases == ("own a product", "end to end")
 
@@ -236,17 +241,24 @@ class TestTheShippedLibrary:
 
     def test_the_memory_numbers_it_quotes_are_memory_stages_defaults(self, catalog):
         # Each number the guide quotes is named as the default of the setting that changes it.
-        # The guide is rewritten for Memory Stages' answer forms with the sample's 1.2.0; until
-        # then only the settings that are still flat are pinned.
         from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+        from omnia.plugins.reviewing.word_mastery.stages.forms import FormPolicy
+        from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+            DEFAULT_DAILY_UNLOCK_CAP,
+        )
 
-        defaults = WordMasterySettings()
+        policy = FormPolicy()
         flow = " ".join(
             _section(catalog.get("ankivocabulary").guide, "## How to use").split()
         )
 
         for quoted in (
-            f"**Hold relations back below recall** ({defaults.hold_below:.2f} by default)",
+            f"**Middle audio from stability** ({policy.audio_mid_stability_days:g} days "
+            "by default)",
+            f"secure ({policy.secure_stability_days:g} days)",
+            f"**Notes unlocked per day** ({DEFAULT_DAILY_UNLOCK_CAP} by default)",
+            f"From {policy.type_stability_days:g} days' stability",
+            f"**Hold back below** ({WordMasterySettings().hold_below:.2f} by default)",
         ):
             assert quoted in flow, quoted
 
@@ -261,7 +273,7 @@ class TestTheShippedLibrary:
 
         # the numbers it quotes are the plugins' defaults, each named by its setting
         for fact in (
-            f"**Slow answer after** "
+            f"**Slow quiz answer** "
             f"({WordMasterySettings().slow_answer_ms // 1000} s by default)",
             f"**And at least** ({guard.min_days} days by default)",
             f"**Late by at least** ({guard.ratio:g} of its interval by default)",
@@ -412,12 +424,20 @@ class TestTheShippedLibrary:
         for kept in ("word2mean", "mean2word", "wordweb", "FSRS", "Auto Flip", "0.85"):
             assert kept in guide
 
-    def test_the_roles_match_word_masterys_vocabulary(self, catalog):
-        roles = catalog.get("ankivocabulary").manifest.word_mastery
+    def test_the_chain_and_the_asking_card_match_the_redesign(self, catalog):
+        tables = catalog.get("ankivocabulary").manifest.word_mastery.templates
 
-        assert roles.core_templates == ("word2mean", "mean2word")
-        assert roles.truth_templates == ("mean2word",)
-        assert roles.relation_templates == ("wordweb",)
+        assert tables["word2mean"] == {
+            "back_audio": ["Definition", "Example 1", "Example 2"]
+        }
+        assert tables["mean2word"]["answer_field"] == "Word"
+        assert tables["mean2word"]["choices_field"] == "Word (quiz)"
+        assert (tables["mean2word"]["swap_from"], tables["mean2word"]["swap_to"]) == (
+            "Definition",
+            "Example 1",
+        )
+        assert tables["mean2word"]["unlocks_after"] == "word2mean"
+        assert tables["wordweb"] == {"unlocks_after": "mean2word"}
 
 
 class TestTheShippedDocuments:
@@ -591,9 +611,12 @@ class TestTheRolesParseWithWordMasterysOwnModel:
             sample.note_type.name, templates, ["mean2word"]
         )
 
-        # The roles before ADR-091 read as a chain: the relation card opens after the truth.
-        assert dict(UnlockChain.of(setup.templates).after) == {"wordweb": "mean2word"}
-        assert not any(spec.asks for spec in setup.templates.values())
+        assert dict(UnlockChain.of(setup.templates).after) == {
+            "mean2word": "word2mean",
+            "wordweb": "mean2word",
+        }
+        assert [t for t, spec in setup.templates.items() if spec.asks] == ["mean2word"]
+        assert setup.templates["word2mean"].switches_audio
 
 
 class TestInterviewSpeakingSetsUpMemoryStages:

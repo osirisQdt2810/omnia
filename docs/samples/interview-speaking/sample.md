@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý với các cụm từ chính bị ẩn khi bạn nhớ chắc hơn, và thành một câu trả lời nói trọn vẹn khi đã vững; kèm các thẻ Order, Shadow và Run. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.4.0",
+  "version": "1.5.0",
   "changes": [
+    {
+      "version": "1.5.0",
+      "en": [
+        "The Ask card always says \"Say it out loud, then flip\"; the panel below it shows how this review asks.",
+        "A wrong pick is now marked wrong, and a hint is drawn in the style Memory Stages chose."
+      ],
+      "vi": [
+        "Thẻ Ask luôn ghi \"Say it out loud, then flip\"; khung bên dưới cho biết lượt ôn này hỏi thế nào.",
+        "Chọn sai giờ được tính là sai, và gợi ý được hiện theo kiểu Memory Stages đã chọn."
+      ]
+    },
     {
       "version": "1.4.0",
       "en": [
@@ -69,28 +80,15 @@
     "vi": "guide.vi.md"
   },
   "word_mastery": {
-    "core_templates": [
-      "Order",
-      "Shadow",
-      "Run"
-    ],
-    "truth_templates": [
-      "Ask"
-    ],
-    "relation_templates": [],
-    "answer_field": "Answer",
-    "answer_mode": "say",
-    "cue_field": "Cue",
-    "cue_phrases_field": "KeyPhrases",
-    "choices_field": "Options",
-    "group_field": "Section",
-    "distinct_field": "Topic",
-    "overlay": true,
-    "overlay_templates": {
-      "Ask": true,
-      "Order": false,
-      "Shadow": false,
-      "Run": false
+    "templates": {
+      "Ask": {
+        "answer_field": "Answer",
+        "answer_mode": "say",
+        "choices_field": "Options",
+        "cue_phrases_field": "KeyPhrases",
+        "group_field": "Section",
+        "distinct_field": "Topic"
+      }
     }
   },
   "recommended": [
@@ -98,7 +96,7 @@
       "card": "Ask, Order",
       "feature": "Memory Stages",
       "setting": "On (set up by Install)",
-      "why": "It asks each Ask card by memory strength and grades choices, cued marks and Order taps."
+      "why": "It asks each Ask card by memory strength and grades choices, cue marks and Order taps."
     },
     {
       "card": "All cards",
@@ -209,12 +207,9 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   var p=document.getElementById('iv-prompt');p.innerHTML=p.innerHTML.replace(/_{3,}|\{\{c\d+::[^}]*\}\}/g,'<span class="blank">&nbsp;</span>');   // a few prompts hold an Anki cloze (c1::…) as the gap
   var b=document.getElementById('iv-cue-btn'),c=document.getElementById('iv-cue');if(b&&c)IV.toggle(b,c,'showCue','cue: on','cue: off');
   if(/\bverify\b/.test(document.getElementById('iv-tags').textContent))document.getElementById('iv-verify').classList.remove('hidden');
-  // what to do, by the format Memory Stages chose for this showing (window.omniaMastery.format)
-  window.__ivHow=function(m){var el=document.getElementById('iv-how'),f=document.getElementById('iv-fmt');if(!el||!f)return;
-    if(f.getAttribute('data-fmt')==='pron'){el.textContent='Say the term, then a sentence that uses it. Then flip.';return;}
-    var k=m&&m.format;el.textContent=k==='choice'?'Pick the answer below, then say it aloud.':k==='cued'?'Say the whole answer, filling the gaps.':k==='produce'?'Say it, then flip.':'Say it out loud, then flip.';};
-  window.__ivHow(window.omniaMastery);
-  if(!window.__ivHowBound){window.__ivHowBound=true;document.addEventListener('omnia:mastery',function(e){if(window.__ivHow)window.__ivHow(e.detail);});}
+  // what to do (Memory Stages' panel below says how this showing asks)
+  (function(){var el=document.getElementById('iv-how'),f=document.getElementById('iv-fmt');if(!el||!f)return;
+    el.textContent=f.getAttribute('data-fmt')==='pron'?'Say the term, then a sentence that uses it. Then flip.':'Say it out loud, then flip.';})();
 })();
 (function(){var s=document.getElementById('iv-seq');if(!s)return;var m=/^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(s.getAttribute('data-beat')||'');if(!m)return;var n=+m[1],t=+m[2];if(t<2||n<1||n>t)return;
   for(var i=1;i<=t;i++){var d=document.createElement('span');d.className='dot'+(i<n?' done':i===n?' now':'');s.appendChild(d);}
@@ -302,7 +297,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   var order=beats.map(function(_,i){return i;});IV.shuffle(order);
   var box=document.getElementById('iv-opts'),msg=document.getElementById('iv-msg'),seq=[],done=false,gaveUp=false,t0=Date.now();
   // Memory Stages grades the card from the taps: beats in place / beats, and how long it took
-  function report(inPlace,total){try{if(typeof pycmd!=='function')return;var m=window.omniaMastery,c='omnia:word_mastery:score:'+inPlace+':'+total+':'+(Date.now()-t0);
+  function report(inPlace,total){try{if(typeof pycmd!=='function')return;var m=window.omniaCard,c='omnia:word_mastery:score:'+inPlace+':'+total+':'+(Date.now()-t0);
     if(m&&m.card_id)c+=':'+m.card_id;pycmd(c);}catch(e){}}
   // A beat not tapped yet shows its letter (what is said aloud); a tapped one, its place; after
   // "I don't know", every beat its right place.
@@ -316,7 +311,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   document.getElementById('iv-reset').onclick=function(){if(done)return;seq=[];msg.textContent='';render();};render();
   // Said aloud (Omnia's Voice Answer): the letters in order ("B, A, C") tap the beats, as taps
   // would; "I don't know" shows the right order. One listener per page, aimed at this card.
-  if(typeof pycmd==='function'){var mv=window.omniaMastery,card=mv&&mv.card_id,decl={kind:'order',options:order.map(function(i){return beats[i];})};if(card)decl.card_id=card;
+  if(typeof pycmd==='function'){var mv=window.omniaCard,card=mv&&mv.card_id,decl={kind:'order',options:order.map(function(i){return beats[i];})};if(card)decl.card_id=card;
     try{pycmd('omnia:'+JSON.stringify({plugin:'voice_input',op:'expect',data:decl}));}catch(e){}
     window.ivVoice=function(d){if(done||!box.isConnected||!d.understood)return;
       if(card&&d.card_id!==undefined&&String(d.card_id)!==String(card))return;  // another card's answer
