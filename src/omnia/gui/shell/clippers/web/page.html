@@ -8,18 +8,13 @@
 </head>
 <body class="{theme_class}">
 <div class="cl-page">
-  <section class="cl-card" id="cl-service" aria-labelledby="cl-service-title">
-    <div class="cl-head">
-      <h2 id="cl-service-title" data-vi="Dịch vụ kết nối">Connection service</h2>
-      <span class="cl-state" id="cl-service-state" role="status"></span>
-    </div>
-    <p class="cl-note" data-vi="Các clipper tra từ, tạo lại field và sửa câu qua dịch vụ này. Nó chạy trong Anki và chỉ mở trên máy tính này.">The clippers look words up, make fields again and fix phrases through this service. It runs inside Anki, and only this computer can reach it.</p>
-    <div class="cl-row">
-      <label class="cl-label" for="cl-port" data-vi="Cổng dịch vụ">Service port</label>
-      <input id="cl-port" class="cl-input" type="number" min="1024" max="65535" step="1">
-      <button id="cl-port-apply" class="cl-btn cl-btn-quiet" type="button" data-vi="Áp dụng">Apply</button>
-      <span id="cl-port-msg" class="cl-msg" role="status"></span>
-    </div>
+  <section class="cl-strip" id="cl-service" aria-labelledby="cl-service-title">
+    <h2 class="cl-strip-title" id="cl-service-title" data-vi="Dịch vụ kết nối">Connection service</h2>
+    <span class="cl-state" id="cl-service-state" role="status"></span>
+    <label class="cl-label" for="cl-port" data-vi="Cổng">Port</label>
+    <input id="cl-port" class="cl-input" type="number" min="1024" max="65535" step="1">
+    <button id="cl-port-apply" class="cl-btn cl-btn-quiet" type="button" data-vi="Áp dụng">Apply</button>
+    <span id="cl-port-msg" class="cl-msg" role="status"></span>
   </section>
 
   <div id="cl-clippers" class="cl-clippers"></div>
@@ -35,6 +30,8 @@
     </label>
   </section>
 </div>
+<datalist id="cl-decks"></datalist>
+<datalist id="cl-note-types"></datalist>
 <script>window.__CLIPPERS = {payload};</script>
 <script>
 {js}

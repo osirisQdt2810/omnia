@@ -35,7 +35,7 @@ from omnia.core.components import services as core_services
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.presets import AIChoice, AINeed
-from omnia.core.language.i18n import Text, join
+from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.plugins.intelligence.phrase_check.checking.cache import (
@@ -76,7 +76,12 @@ _SUMMARY_CORRECTS = Text(
     "Corrects into {target}, explains in {explain}",
     "Sửa sang {target}, giải thích bằng {explain}",
 )
-_SUMMARY_SAVES_TO = Text("saves to {deck}", "lưu vào {deck}")
+
+#: Settings its pane no longer offers. ``model`` is chosen in the "Model" row; the deck and the
+#: note type a fixed phrase is saved to are each clipper's own now, on the Clippers page. All
+#: three stay on the model, so an older build still finds them, and the two save settings are
+#: still read: as where a clipper whose own are empty saves (an older one names none).
+_NOT_ON_THE_PANE = frozenset({"model", "save_deck", "save_note_type"})
 
 
 @register("phrase_check")
@@ -108,8 +113,8 @@ class PhraseCheckPlugin(FeaturePlugin):
         "\n"
         "**Tips**\n"
         "- Uses Omnia's LLM provider. Checking a phrase changes nothing; **Save to "
-        "Anki** adds a note to the deck set on its page, creating that deck and its "
-        "note type the first time.",
+        "Anki** adds a note to the deck set for that clipper on the Clippers page, "
+        "creating that deck and its note type the first time.",
         "**Đây là gì**\n"
         "- Kiểm tra ngữ pháp và độ tự nhiên của một cụm từ bạn chọn trên trình duyệt "
         "hoặc trên máy tính, qua các clipper của Omnia.\n"
@@ -127,8 +132,8 @@ class PhraseCheckPlugin(FeaturePlugin):
         "\n"
         "**Mẹo**\n"
         "- Dùng nhà cung cấp LLM của Omnia. Kiểm tra một cụm từ không thay đổi gì; "
-        "**Save to Anki** thêm một note vào deck đặt trên trang của nó, tạo deck và note "
-        "type đó ở lần đầu.",
+        "**Save to Anki** thêm một note vào deck đặt cho clipper đó trên trang Clipper, "
+        "tạo deck và note type đó ở lần đầu.",
     )
     usage = Text(
         "Set up a text model in AI → Settings, then select a phrase and click a "
@@ -169,13 +174,18 @@ class PhraseCheckPlugin(FeaturePlugin):
         return {"text": AIChoice(str(active.get("text", "")), model)} if model else {}
 
     def config_schema(self, repo: Any = None) -> list[ConfigField]:
-        """The declared fields, without ``model``: it is chosen in the "Model" row now.
+        """The declared fields, without those set elsewhere now (``_NOT_ON_THE_PANE``).
 
-        The field stays on the settings model, so an older build still finds it, and is read
-        as this feature's first text choice (:meth:`legacy_ai_choices`). Offering it here too
-        would be two controls for one decision, free to disagree.
+        ``model`` stays on the settings model, so an older build still finds it, and is read as
+        this feature's first text choice (:meth:`legacy_ai_choices`); the save deck and note
+        type are each clipper's own, on the Clippers page. Offering any of them here too would
+        be two controls for one decision, free to disagree.
         """
-        return [field for field in super().config_schema(repo) if field.key != "model"]
+        return [
+            field
+            for field in super().config_schema(repo)
+            if field.key not in _NOT_ON_THE_PANE
+        ]
 
     def status_summary(
         self,
@@ -183,16 +193,11 @@ class PhraseCheckPlugin(FeaturePlugin):
         *,
         describe_shortcut: Callable[[str], str] = str,
     ) -> str:
-        """Its two languages and the deck it saves to, on the settings overview."""
+        """Its two languages, on the settings overview (each clipper saves where it is set to)."""
         settings = PhraseCheckSettings.parse_obj(values)
-        parts = [
-            _SUMMARY_CORRECTS.format(
-                target=settings.target_language, explain=settings.language
-            )
-        ]
-        if settings.save_deck:
-            parts.append(_SUMMARY_SAVES_TO.format(deck=settings.save_deck))
-        return join(" · ", parts)
+        return _SUMMARY_CORRECTS.format(
+            target=settings.target_language, explain=settings.language
+        )
 
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx
@@ -234,6 +239,9 @@ class PhraseCheckPlugin(FeaturePlugin):
         mode: str = "",
         col: Any = None,
         on_main: Optional[Callable[[Callable[[], Any]], Any]] = None,
+        *,
+        deck: str = "",
+        note_type: str = "",
     ) -> dict[str, Any]:
         """Save the correction for ``text`` as a note, and say where it went.
 
@@ -261,6 +269,9 @@ class PhraseCheckPlugin(FeaturePlugin):
                 surviving a profile switch.
             on_main: Marshals a callable onto the Qt main thread and waits. ``None`` writes
                 inline, which is right headless and in tests.
+            deck: The deck the clipper that asked saves to. Empty: this feature's own
+                ``save_deck``, the setting from before each clipper had its own.
+            note_type: The note type it saves as. Empty: this feature's ``save_note_type``.
 
         Raises:
             PhraseCheckError: With a sentence the clipper shows as-is.
@@ -292,8 +303,10 @@ class PhraseCheckPlugin(FeaturePlugin):
             return library.save_correction(
                 target,
                 correction,
-                deck=str(getattr(settings, "save_deck", library.DEFAULT_DECK) or ""),
-                note_type=str(getattr(settings, "save_note_type", "") or ""),
+                deck=deck
+                or str(getattr(settings, "save_deck", library.DEFAULT_DECK) or ""),
+                note_type=note_type
+                or str(getattr(settings, "save_note_type", "") or ""),
             )
 
         try:

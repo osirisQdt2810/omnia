@@ -1,23 +1,35 @@
 /* The Clippers page, drawn on Omnia's design tokens (gui/shell/kit/web/tokens.css, prepended by
    gui/shell/kit/assets.with_tokens): the same canvas, surfaces, type and one accent as the
-   settings page around it. One card for the connection service, one per clipper, one for what
-   happens to the notes the clippers add. */
+   settings page around it. A slim strip for the connection service, a panel per clipper side by
+   side (stacked when the window is narrow), and a card for what happens to the notes they add. */
 .cl-page { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
-/* Drawn in the Clippers pane of the settings window (gui/shell/kit/embedded): the pane's
+/* Drawn in the AI Features pane of the settings window (gui/shell/kit/embedded): the pane's
    margins frame it. */
 .omnia-embedded .cl-page { padding: 0 0 18px; }
-.cl-clippers { display: flex; flex-direction: column; gap: 14px; }
 .cl-card {
   background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);
   padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
 }
 .cl-card h2 { margin: 0; font-size: var(--t-lead); font-weight: 650; }
-.cl-card h3 {
-  margin: 0; font-size: var(--t-cap); font-weight: 600; letter-spacing: .02em;
-  color: var(--fg-faint);
+
+/* -- the connection service: one line ---------------------------------------------------- */
+.cl-strip {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 14px;
+  background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);
 }
-.cl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.cl-strip-title { margin: 0 4px 0 0; font-size: var(--t-body); font-weight: 650; }
+.cl-strip .cl-state { margin-right: auto; }
+
+/* -- the clippers: two panels on one row, the same shape, stacked when narrow -------------- */
+.cl-clippers {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px;
+  align-items: stretch;
+}
+.cl-head {
+  display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+}
 .cl-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cl-count { margin: 2px 0 0; color: var(--fg-faint); font-size: var(--t-cap); }
 .cl-note { margin: 0; color: var(--fg-muted); line-height: 1.5; font-size: var(--t-help); }
 .cl-msg { color: var(--fg-muted); font-size: var(--t-help); }
 .cl-msg[data-tone="warn"] { color: var(--warn); }
@@ -30,6 +42,7 @@
   background: var(--control-bg); color: var(--fg); box-shadow: var(--control-shadow);
 }
 .cl-input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.cl-name { width: 100%; box-sizing: border-box; font-family: inherit; }
 .cl-btn {
   height: 30px; padding: 0 14px; border-radius: var(--r-ctl); border: 1px solid transparent;
   background: var(--accent); color: var(--on-accent); cursor: pointer; font: inherit;
@@ -42,7 +55,7 @@
   box-shadow: var(--control-shadow);
 }
 .cl-actions { display: flex; gap: 8px; flex: none; }
-/* The service's state, and each feature's: a dot in its tone, then its words. */
+/* The service's state, and a feature's: a dot in its tone, then its words. */
 .cl-state {
   display: inline-flex; align-items: center; gap: 6px; flex: none;
   font-size: var(--t-help); color: var(--fg-muted);
@@ -53,15 +66,24 @@
 .cl-state[data-tone="ok"]::before { background: var(--ok); }
 .cl-state[data-tone="warn"] { color: var(--warn); }
 .cl-state[data-tone="warn"]::before { background: var(--warn); }
-.cl-sub {
-  border-top: 1px solid var(--hairline); padding-top: 10px;
-  display: flex; flex-direction: column; gap: 8px;
+
+/* -- a clipper's four switches, each with what it needs indented under it ------------------ */
+.cl-switches {
+  list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--hairline);
+  display: flex; flex-direction: column; gap: 12px;
 }
-.cl-lookup { flex: 1; min-width: 0; }
-.cl-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.cl-feature { display: flex; flex-direction: column; gap: 4px; }
-.cl-feature-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.cl-feature-name { font-weight: 500; min-width: 0; }
+.cl-feature { display: flex; flex-direction: column; gap: 6px; }
+.cl-feature-head { display: flex; align-items: flex-start; gap: 10px; }
+.cl-feature-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cl-feature-name { font-weight: 600; }
+.cl-feature[data-off="true"] .cl-feature-name { color: var(--fg-muted); }
+/* Under its switch, past it: what the switch needs while it is on. */
+.cl-sub { margin-left: 46px; display: flex; flex-direction: column; gap: 6px; }
+/* What the lookup searches, on its own line over its settings button. */
+.cl-sub .cl-lookup { flex: 1 1 100%; min-width: 0; }
+/* A save box: its name over it, the box the panel's width, so a long deck name stays readable. */
+.cl-field { display: flex; flex-direction: column; gap: 3px; }
+.cl-field .cl-label { font-size: var(--t-help); color: var(--fg-muted); }
 .cl-link {
   padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-help);
   color: var(--accent-text); cursor: pointer;
@@ -70,4 +92,25 @@
 .cl-check { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
 .cl-check input { flex: none; margin: 3px 0 0; }
 .cl-check-text { display: flex; flex-direction: column; gap: 2px; }
-.cl-feature .cl-check { margin-left: 2px; }
+
+/* The switch, drawn as the settings window's (.omnia-switch): its position AND its colour
+   change, so on/off is never told by colour alone. */
+.cl-switch { position: relative; display: inline-block; flex: none; width: 36px; height: 21px; margin-top: 1px; }
+.cl-switch input {
+  position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer;
+}
+.cl-switch input:disabled { cursor: not-allowed; }
+.cl-slider {
+  position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
+  background: var(--switch-off); transition: background var(--dur) var(--ease);
+}
+.cl-slider::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px;
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .28), 0 0 0 .5px rgba(0, 0, 0, .06);
+  transition: transform var(--dur) var(--ease);
+}
+.cl-switch input:checked + .cl-slider { background: var(--accent); }
+.cl-switch input:checked + .cl-slider::before { transform: translateX(15px); }
+.cl-switch input:disabled + .cl-slider { opacity: .5; }
+.cl-switch input:focus-visible + .cl-slider { outline: 2px solid var(--focus); outline-offset: 2px; }

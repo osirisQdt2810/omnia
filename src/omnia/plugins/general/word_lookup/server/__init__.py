@@ -18,7 +18,7 @@ Three hard constraints shape this module:
   wedged main thread degrades to an error response instead of hanging the clipper.
 * **One endpoint WRITES.** ``POST /generate`` re-generates note fields through smart_notes:
   it overwrites the user's note content and spends their LLM/TTS credits. The reads
-  (``/lookup``, ``/media``) stay open; the write path is guarded twice, and both guards matter.
+  (``/lookup``, ``/media``, ``/features``) stay open; the write path is guarded twice, and both guards matter.
 
 Guarding the write path
 -----------------------
