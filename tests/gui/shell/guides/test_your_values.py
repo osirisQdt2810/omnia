@@ -42,6 +42,15 @@ class TestYourValues:
         assert YourValues(repo)("word_mastery", "unlock_stability_days") == (21.0, 14.0)
         assert repo.asked == ["word_mastery"]
 
+    def test_a_component_is_read_once_for_every_setting_of_it_a_page_quotes(self):
+        repo = _FakeRepo({"unlock_stability_days": 14})
+        yours = YourValues(repo)
+
+        yours("word_mastery", "unlock_stability_days")
+        yours("word_mastery", "label")
+
+        assert repo.asked == ["word_mastery"]
+
     def test_an_unknown_field_or_component_reads_nothing(self):
         repo = _FakeRepo({})
 

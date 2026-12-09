@@ -28,24 +28,36 @@ class TypedSettings(Protocol):
 class YourValues:
     """Reads a setting's default and the learner's value of it (a ``SettingValues``).
 
+    One is made for each page drawn, so a component's settings are read once per page however
+    many of its settings the page quotes.
+
     Args:
         repo: The config repository.
     """
 
     def __init__(self, repo: TypedSettings) -> None:
         self._repo = repo
+        #: Each component's settings as read for this page; None when it has none or they
+        #: could not be read.
+        self._read: dict[str, Any] = {}
 
     def __call__(self, component: str, field: str) -> Optional[tuple[Any, Any]]:
         """``(default, current)`` of ``component``'s ``field``, or None when unreadable."""
-        try:
-            settings = self._repo.feature_settings(component)
-        # Boundary: an unparseable section must not break the guide; its notes are left out.
-        except Exception:
-            logger.warning("guides: %s has an unreadable section", component)
-            return None
+        if component not in self._read:
+            self._read[component] = self._settings(component)
+        settings = self._read[component]
         known = (
             getattr(type(settings), "__fields__", {}) if settings is not None else {}
         )
         if field not in known:
             return None
         return known[field].default, getattr(settings, field)
+
+    def _settings(self, component: str) -> Any:
+        """``component``'s typed settings, or None when it has none or they are unreadable."""
+        try:
+            return self._repo.feature_settings(component)
+        # Boundary: an unparseable section must not break the guide; its notes are left out.
+        except Exception:
+            logger.warning("guides: %s has an unreadable section", component)
+            return None
