@@ -40,7 +40,8 @@ Bạn ôn một deck luyện nghe có câu ví dụ đọc quá nhanh:
   tắt trên trang của Audio Speed.
 - **Đoạn `[sound:]`** chỉ đổi tốc độ khi Anki phát âm thanh qua mpv. Audio do [template](../glossary/README.vi.md#card-template) tự phát thì
   luôn đổi được.
-- **Nhớ tốc độ** tắt: mỗi lần mở Anki đều bắt đầu ở `1×`.
+- **Nhớ tốc độ** tắt: mỗi lần mở Anki đều bắt đầu ở tốc độ đặt trên trang Audio Speed (loại
+  ghi chú có tốc độ riêng thì bắt đầu ở tốc độ đó); phím tắt chỉ đổi tốc độ trong phiên đó.
 - **Video trên Windows** giữ ở `1×`: nó được phát bằng một chương trình riêng.
 
 ## Khi có gì đó không đúng
@@ -52,7 +53,7 @@ Bạn ôn một deck luyện nghe có câu ví dụ đọc quá nhanh:
 | Thông báo có thêm *(chỉ âm thanh HTML — mpv không phải trình phát đang dùng)* | Ở máy này Anki không phát âm thanh qua mpv. Audio của [template](../glossary/README.vi.md#card-template) vẫn đổi tốc độ; đoạn `[sound:]` giữ ở `1×`. |
 | Video vẫn ở `1×` trên Windows | Bình thường: tốc độ không với tới trình phát video. Audio không bị ảnh hưởng. |
 | Nhấn phím tắt mà không nghe khác gì | Phím đó đổi mặt còn lại (thông báo ghi *(mặt trước)* hoặc *(mặt sau)*). Bạn nghe thấy sau khi thẻ lật. |
-| Về lại `1×` sau khi khởi động lại Anki | **Nhớ tốc độ** đang tắt. |
+| Về lại tốc độ của trang sau khi khởi động lại Anki | **Nhớ tốc độ** đang tắt: bật nó lên để giữ tốc độ phím tắt đã đặt. |
 
 ## Ở đâu
 

@@ -130,9 +130,16 @@ class TestEnable:
             "Omnia · Audio: slow down (back side)": "Shift+[",
         }
 
-    def test_remember_off_starts_at_normal_speed_whatever_was_stored(self, anki):
-        AudioSpeedPlugin().on_enable(_ctx(rate=2.5, remember_rate=False))
-        assert anki.mpv == [1.0]
+    def test_remember_off_still_starts_at_the_rates_as_set(self, anki):
+        # "Remember" decides whether a shortcut writes back, not where a session starts.
+        web = _Web()
+        AudioSpeedPlugin().on_enable(
+            _ctx(web=web, rate=2.5, answer_rate=0.8, remember_rate=False)
+        )
+        assert anki.mpv == [2.5]
+        assert web.dynamic["audio_speed"]["answer"](None) == (
+            AudioSpeedPlugin.push_rate_js(0.8)
+        )
 
     def test_a_stored_rate_outside_the_bounds_is_clamped_on_start(self, anki):
         AudioSpeedPlugin().on_enable(_ctx(rate=4.0, max_rate=2.0))
@@ -518,11 +525,43 @@ class TestPerNoteType:
                 OVERRIDES_KEY: {
                     "42": {
                         "name": "Listening",
-                        "values": {"rate": 1.75, "answer_rate": 1.25},
+                        "values": {"rate": 1.75},
                     }
                 }
             },
         )
+
+    def test_a_note_type_overriding_both_keeps_both(self, anki):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        web = _Web()
+        section = self._section()
+        section[OVERRIDES_KEY]["42"]["values"]["answer_rate"] = 0.5
+        config = _StoredConfig(section)
+        AudioSpeedPlugin().on_enable(
+            _ctx(web=web, config=config, rate=1.0, answer_rate=1.0, step=0.25)
+        )
+        web.dynamic["audio_speed"]["question"](self._card(42))
+
+        _action(anki, "Omnia · Audio: speed up").callback(False)
+
+        stored = config.writes[-1][1][OVERRIDES_KEY]["42"]["values"]
+        assert stored == {"rate": 1.75, "answer_rate": 0.75}
+
+    def test_with_remember_off_each_note_type_starts_at_its_rates_as_set(self, anki):
+        web = _Web()
+        config = _StoredConfig(self._section())
+        AudioSpeedPlugin().on_enable(
+            _ctx(
+                web=web, config=config, rate=1.25, answer_rate=0.8, remember_rate=False
+            )
+        )
+        question = web.dynamic["audio_speed"]["question"]
+        answer = web.dynamic["audio_speed"]["answer"]
+
+        assert question(self._card(42)) == AudioSpeedPlugin.push_rate_js(1.5)
+        assert question(self._card(7)) == AudioSpeedPlugin.push_rate_js(1.25)
+        assert answer(self._card(7)) == AudioSpeedPlugin.push_rate_js(0.8)
 
     def test_a_shortcut_on_another_note_type_is_kept_in_the_section(self, anki):
         web = _Web()

@@ -11,8 +11,9 @@ page (``own_note_type_page``), so its model flags nothing.
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from omnia.core.components.config.fields import Band, Bands
 from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.registry import get_registered
@@ -34,17 +35,29 @@ def model(request) -> type[BaseModel]:
     return request.param[1]
 
 
+def _partial_tracks(model: type[BaseModel]) -> dict[str, list[str]]:
+    """Each track some of whose fields are flagged but not all: its lead, and the unflagged.
+
+    Any member counts, the lead or not: a non-lead cutoff or a band toggle flagged alone splits
+    the track as surely as a flagged lead without its members.
+    """
+    flagged = NoteTypeSettings.overridable_keys(model)
+    partial: dict[str, list[str]] = {}
+    for field in schema_from_model(model):
+        if field.bands is None:
+            continue
+        members = {
+            *field.bands.cutoffs,
+            *(band.key for band in field.bands.bands if band.key),
+        }
+        if members & flagged and not members <= flagged:
+            partial[field.key] = sorted(members - flagged)
+    return partial
+
+
 class TestPerNoteTypeFields:
     def test_a_track_is_offered_whole_or_not_at_all(self, model):
-        flagged = NoteTypeSettings.overridable_keys(model)
-        for field in schema_from_model(model):
-            if field.bands is None or field.key not in flagged:
-                continue
-            members = {
-                *field.bands.cutoffs,
-                *(band.key for band in field.bands.bands if band.key),
-            }
-            assert members <= flagged, f"{field.key}: {sorted(members - flagged)}"
+        assert _partial_tracks(model) == {}
 
     def test_no_field_read_once_or_already_per_note_type_is_flagged(self, model):
         drawn = {field.key: field for field in schema_from_model(model)}
@@ -54,6 +67,46 @@ class TestPerNoteTypeFields:
 
     def test_no_model_declares_the_override_map(self, model):
         assert OVERRIDES_KEY not in model.__fields__
+
+
+_TRACK = Bands(
+    title="Track",
+    cutoffs=("low", "high"),
+    bands=(Band("", "Below"), Band("mid", "Mid", "on"), Band("", "Above")),
+)
+
+
+def _track_model(*flagged: str) -> type[BaseModel]:
+    """A model with one two-cutoff track (lead ``low``) whose ``flagged`` fields are flagged."""
+
+    class Model(BaseModel):
+        low: float = Field(
+            0.3, ge=0.0, le=1.0, bands=_TRACK, per_note_type="low" in flagged
+        )
+        high: float = Field(0.7, ge=0.0, le=1.0, per_note_type="high" in flagged)
+        mid: str = Field("on", per_note_type="mid" in flagged)
+
+    return Model
+
+
+class TestTheTrackCheck:
+    """The check itself: a track split anywhere fails it, not only at its lead."""
+
+    @pytest.mark.parametrize(
+        ("flagged", "unflagged"),
+        [
+            (("low",), ["high", "mid"]),
+            (("high",), ["low", "mid"]),
+            (("mid",), ["high", "low"]),
+            (("high", "mid"), ["low"]),
+        ],
+    )
+    def test_any_member_flagged_alone_fails(self, flagged, unflagged):
+        assert _partial_tracks(_track_model(*flagged)) == {"low": unflagged}
+
+    @pytest.mark.parametrize("flagged", [(), ("low", "high", "mid")])
+    def test_none_or_all_passes(self, flagged):
+        assert _partial_tracks(_track_model(*flagged)) == {}
 
 
 class TestOwnPage:
