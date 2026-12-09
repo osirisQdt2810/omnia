@@ -1109,6 +1109,23 @@ class TestTheHistory:
 
         assert empty == "No saved conversations yet."
 
+    def test_all_bookmarked_and_folded_says_where_they_are(self, run_in_page):
+        folded, opened = _run(
+            run_in_page,
+            "replies['conversations'] = {conversations: [{id: 'c0ffee00', title: 'q',"
+            " ago: 'now', when: 'x', bookmarked: true}]};"
+            "function empty() { const e = convList.querySelector('.as-conv-empty');"
+            " return e ? e.textContent : null; }"
+            "fire(convButton, 'click'); out.push(empty());"
+            "fire(bmToggle, 'click'); out.push(empty());",
+        )
+
+        assert (
+            folded == "Every saved conversation is bookmarked: open Bookmarked below."
+        )
+        # Unfolded, the bookmarked ones are on show: nothing more to say.
+        assert opened is None
+
     def test_the_search_ignores_case_and_accents(self, run_in_page):
         guard, vietnamese, none = _run(
             run_in_page,

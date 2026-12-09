@@ -88,6 +88,11 @@ class TestInline:
         assert "setting:" not in html and "&lt;!--" not in html
         assert "<strong>Pass mark</strong> (70% by default)</td>" in html
 
+    def test_a_hidden_note_alone_draws_no_empty_paragraph(self):
+        html = _html("Before.\n\n<!-- setting: typed_accuracy.threshold -->\n\nAfter.")
+
+        assert html == "<p>Before.</p><p>After.</p>"
+
     def test_a_hidden_note_in_code_is_shown_as_code(self):
         html = _html("Write `<!-- note -->` to hide a note.")
 

@@ -147,7 +147,8 @@ class GuideSource:
         piece when it fits; one that does not is cut between its paragraphs, and every piece
         after the first starts with its heading again, so a part is never found without the
         term it explains. A paragraph longer than the limit is a piece of its own (never cut
-        inside). The code chunker cuts a repository's Markdown with it too.
+        inside), led by its entry's heading when it follows it. The code chunker cuts a
+        repository's Markdown with it too.
         """
         if len(markdown) <= cls.MAX_CHARS:
             return [markdown] if markdown.strip() else []
@@ -175,7 +176,10 @@ class GuideSource:
         pieces: list[str] = []
         current = ""
         for paragraph in entry.split("\n\n"):
-            if current and len(current) + len(paragraph) + 2 > cls.MAX_CHARS:
+            # A piece holding only its heading takes the next paragraph however long: a
+            # passage of just "### Term" says nothing.
+            full = len(current) + len(paragraph) + 2 > cls.MAX_CHARS
+            if current and current != heading and full:
                 pieces.append(current)
                 # Led by the heading again, unless that alone would overflow the piece.
                 fits = len(heading) + len(paragraph) + 2 <= cls.MAX_CHARS

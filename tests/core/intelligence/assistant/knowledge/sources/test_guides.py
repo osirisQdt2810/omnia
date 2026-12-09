@@ -77,6 +77,14 @@ class TestPassages:
         assert all(p.startswith("### Long term\n\n") for p in passages)
         assert all(len(p) <= GuideSource.MAX_CHARS for p in passages)
 
+    def test_a_term_whose_first_paragraph_is_too_long_keeps_its_name_on_it(self):
+        text = "### Term\n\n" + "x" * 1500 + "\n\ntail"
+
+        passages = GuideSource.paragraphs(text)
+
+        # Never a passage of the heading alone: the over-long paragraph carries it.
+        assert passages == ["### Term\n\n" + "x" * 1500, "### Term\n\ntail"]
+
     def test_a_link_to_a_glossary_term_is_read_as_its_words(self):
         text = (
             "# Typing\n\n## Watch out\n\n"

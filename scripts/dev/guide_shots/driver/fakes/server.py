@@ -217,7 +217,7 @@ class CannedServer:
                 "object": "list",
                 "data": [
                     {"id": m["id"], "object": "model"}
-                    for m in MODELS
+                    for m in self.models()
                     if any(mode["supported"] for mode in m["modes"].values())
                 ],
             }

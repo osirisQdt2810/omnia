@@ -214,7 +214,9 @@ class GuideMarkdown:
         while i < len(lines) and not self._starts_block(lines, i):
             words.append(lines[i].strip())
             i += 1
-        out.append(f"<p>{self.inline(' '.join(words))}</p>")
+        drawn = self.inline(" ".join(words))
+        if drawn:  # a paragraph of only a hidden note draws nothing, not an empty <p>
+            out.append(f"<p>{drawn}</p>")
         return i
 
     # --- inline --------------------------------------------------------------------------

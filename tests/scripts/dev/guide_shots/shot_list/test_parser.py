@@ -396,11 +396,29 @@ class TestTheAnkiWindows:
             cards=["a"],
             steps=[{"do": "table_width", "px": 560}],
         )
+        for px in ("wide", 0, True):
+            _refused_shot(
+                "a width in pixels",
+                id="01-c",
+                surface="browser",
+                cards=["a"],
+                steps=[{"do": "table_width", "px": px}],
+            )
 
     def test_a_selection_names_notes_of_the_list(self):
         steps = [{"do": "select", "cards": ["zz"]}]
         _refused_shot(
             "no note called", id="01-a", surface="browser", cards=["a"], steps=steps
+        )
+
+    def test_a_selection_s_current_is_true_or_false(self):
+        steps = [{"do": "select", "cards": ["a"], "current": "no"}]
+        _refused_shot(
+            "current: true or false",
+            id="01-a",
+            surface="browser",
+            cards=["a"],
+            steps=steps,
         )
 
     def test_a_window_a_step_opens_is_framed_where_steps_run(self):

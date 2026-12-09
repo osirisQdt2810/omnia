@@ -87,6 +87,8 @@
     });
     const saved = shown.filter(function (item) { return !item.bookmarked; });
     const marked = shown.filter(function (item) { return item.bookmarked; });
+    // While searching, a match among the bookmarked ones is shown, folded or not.
+    const expanded = bookmarksOpen || !!wanted;
     convList.textContent = "";
     saved.forEach(function (item) { convList.appendChild(historyRow(item)); });
     if (!historyRows.length) {
@@ -97,13 +99,16 @@
       convList.appendChild(el("li", "as-conv-empty",
                               t("No conversation matches.",
                                 "Không có cuộc hội thoại nào khớp.")));
+    } else if (!saved.length && !expanded) {
+      // Every one is bookmarked and the group is folded: say where they are.
+      convList.appendChild(el("li", "as-conv-empty",
+                              t("Every saved conversation is bookmarked: open Bookmarked below.",
+                                "Mọi cuộc hội thoại đã lưu đều đã đánh dấu: mở Đã đánh dấu bên dưới.")));
     }
     bmList.textContent = "";
     marked.forEach(function (item) { bmList.appendChild(historyRow(item)); });
     bmGroup.hidden = !marked.length;
     bmCount.textContent = String(marked.length);
-    // While searching, a match among the bookmarked ones is shown, folded or not.
-    const expanded = bookmarksOpen || !!wanted;
     bmToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
     bmList.hidden = !expanded;
     firstShown = saved[0] || (expanded && marked[0]) || null;

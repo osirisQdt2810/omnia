@@ -31,7 +31,9 @@ MARKER = re.compile(r"<!--\s*setting:\s*([a-z0-9_]+)\.([a-z0-9_]+)\s*-->")
 
 _NUMBER = r"(?P<number>\d+(?:\.\d+)?)(?:(?P<gap> ?)(?P<unit>[^\s\d()]+))?"
 #: The default a marker follows, in each language the guides are written in, and what the
-#: learner's value is introduced with there.
+#: learner's value is introduced with there. The word follows the PAGE's language, not the
+#: interface's, so it is not a ``Text`` read through ``tr()``: a page shown in English for want
+#: of a translation stays English. A new guide language adds its own row here.
 _SHOWN = (
     (re.compile(_NUMBER + r"\s+by default\)$"), "yours"),
     (re.compile(r"mặc định\s+" + _NUMBER + r"\)$"), "của bạn"),

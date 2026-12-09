@@ -165,7 +165,8 @@ counting the days late.
 
 **Example**
 
-Opened on Dec 31, 50 days late, the card shows Hard *1mo* above its button.
+Opened on its due day, Nov 11, the card shows Hard *19d* and Good *24d*, as in the picture.
+Opened on Dec 31, 50 days late, it shows Hard *1mo* above its button.
 
 ### Late review bonus
 
