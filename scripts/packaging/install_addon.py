@@ -16,8 +16,9 @@ ONE folder, so this script *assembles* that folder by:
   re-run); and
 * seeding the secrets README into ``user_files/config/.secrets`` if missing (live ``*.toml``
   are NEVER seeded — the add-on writes them under ``user_files/config`` on first run);
-* linking ``user_files/models`` (where the managed omnia-infer keeps downloaded weights) to the
-  repo's git-ignored ``models/``, so a dev machine's checkpoints sit in the repo (not with
+* linking ``user_files/models`` (where the managed omnia-infer keeps downloaded weights) and
+  ``user_files/assistant`` (the Assistant's saved conversations) to the repo's git-ignored
+  ``models/`` and ``assistant/``, so a dev machine's data sits in the repo (not with
   ``--copy``); and
 * writing the Assistant's knowledge bundle (``knowledge/subrepos.json.gz``, the companion
   repositories' source from ``3rdparty/``; ADR-069) as a real file, fresh on every run: a
@@ -79,9 +80,12 @@ class AddonInstaller:
             "samples": repo_root / "docs" / "samples",
             "guidance": repo_root / "docs" / "guidance",
         }
-        #: Where a dev machine's downloaded model weights live: ``user_files/models`` links
-        #: here (:meth:`link_models`). Git-ignored.
-        self.models_dir = repo_root / "models"
+        #: Where a dev machine's own data lives, by its ``user_files/`` folder name: downloaded
+        #: model weights and the Assistant's saved conversations (:meth:`link_data`). Git-ignored.
+        self.data_dirs = {
+            "models": repo_root / "models",
+            "assistant": repo_root / "assistant",
+        }
 
     def install(self, copy: bool = False, target: Optional[Path] = None) -> Path:
         """Assemble the add-on into ``target`` (default ``addons21/omnia``); return the target.
@@ -128,9 +132,10 @@ class AddonInstaller:
 
         self.seed_runtime(target)
         if not copy:
-            note = self.link_models(target)
-            if note:
-                fallbacks.append(note)
+            for name in self.data_dirs:
+                note = self.link_data(target, name)
+                if note:
+                    fallbacks.append(note)
         if KnowledgeBundle(self._repo_root).write(target / "knowledge") is None:
             # No submodule checked out: an older bundle would describe code no longer there.
             (target / "knowledge" / KnowledgeBundle.FILE).unlink(missing_ok=True)
@@ -173,39 +178,41 @@ class AddonInstaller:
             elif item.exists():
                 item.unlink()
 
-    def link_models(self, target: Path) -> Optional[str]:
-        """Link ``user_files/models`` to the repo's ``models/`` (made if missing).
+    def link_data(self, target: Path, name: str) -> Optional[str]:
+        """Link ``user_files/<name>`` to the repo's ``<name>/`` (made if missing).
 
-        The managed omnia-infer keeps downloaded weights in ``user_files/models``
-        (``serve --models-dir``); on a dev machine they then sit in the repo, git-ignored, where
-        the maintainer controls the checkpoints. A REAL ``user_files/models`` from before has
-        its content moved into the repo's first, never deleted: an entry the repo already has
-        stays where it was, in that folder renamed ``models.kept`` beside the link.
+        ``models``: the managed omnia-infer keeps downloaded weights there
+        (``serve --models-dir``). ``assistant``: the Assistant saves its conversations there.
+        On a dev machine both then sit in the repo, git-ignored. A REAL ``user_files/<name>``
+        from before has its content moved into the repo's first, never deleted: an entry the
+        repo already has stays where it was, in that folder renamed ``<name>.kept`` beside the
+        link.
 
         Args:
             target: The assembled add-on folder.
+            name: A key of :attr:`data_dirs`.
 
         Returns:
             The link's fallback note (see :meth:`FolderLinks.place`), or None.
         """
-        repo_models = self.models_dir
-        repo_models.mkdir(parents=True, exist_ok=True)
-        link = target / "user_files" / "models"
+        repo_dir = self.data_dirs[name]
+        repo_dir.mkdir(parents=True, exist_ok=True)
+        link = target / "user_files" / name
         if FolderLinks.is_link(link):
             FolderLinks.remove(link)
         elif link.is_dir():
             for item in sorted(link.iterdir()):
-                if not (repo_models / item.name).exists():
-                    shutil.move(str(item), str(repo_models / item.name))
+                if not (repo_dir / item.name).exists():
+                    shutil.move(str(item), str(repo_dir / item.name))
             if any(link.iterdir()):
-                kept = self._free_name(link.with_name("models.kept"))
+                kept = self._free_name(link.with_name(f"{name}.kept"))
                 link.rename(kept)
                 print(
-                    f"WARNING: {kept} keeps what {repo_models} already had; compare and merge."
+                    f"WARNING: {kept} keeps what {repo_dir} already had; compare and merge."
                 )
             else:
                 link.rmdir()
-        return FolderLinks.place(repo_models, link, copy=False)
+        return FolderLinks.place(repo_dir, link, copy=False)
 
     @staticmethod
     def _free_name(path: Path) -> Path:
