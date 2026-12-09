@@ -19,6 +19,7 @@ from omnia.gui.shell.settings.page.entries import (
     SAMPLE_FEATURES_PANE,
     SAMPLES_PANE,
     CategoryModel,
+    OmniaPane,
     SettingsPane,
 )
 
@@ -78,6 +79,8 @@ class SearchIndex:
                 )
                 entries.extend(cls._settings(feature.id, feature.name, fields))
             entries.extend(cls._samples_panes(category))
+            if category.pages_pane is not None and category.pages:
+                entries.extend(cls._pages(category, category.pages_pane))
             entries.extend(
                 SearchEntry(
                     label=sample.title,
@@ -118,6 +121,23 @@ class SearchIndex:
             )
         return entries
 
+    @staticmethod
+    def _pages(category: CategoryModel, pane: OmniaPane) -> list[SearchEntry]:
+        """A category's Features pane of pages (the AI one), each page on its tab, and the
+        other names each page is found by (Word Lookup on the Clippers page)."""
+        title = tr(pane.label)
+        entries = [SearchEntry(label=title, where=category.title, pane=pane.id)]
+        for page in category.pages:
+            name = tr(page.look.title)
+            entries.append(
+                SearchEntry(label=name, where=title, pane=pane.id, tab=page.id)
+            )
+            entries.extend(
+                SearchEntry(label=tr(term), where=name, pane=pane.id, tab=page.id)
+                for term in page.look.terms
+            )
+        return entries
+
     @classmethod
     def _settings_pane(
         cls,
@@ -125,17 +145,9 @@ class SearchIndex:
         pane: SettingsPane,
         fields: Mapping[str, Sequence[ConfigField]],
     ) -> list[SearchEntry]:
-        """A category's settings pane, the other names it is found by, and each setting on
-        its tabs."""
+        """A category's settings pane, and each setting on its tabs."""
         title = pane.title(category.title)
-        # A category that is only its page is named for it: "Clippers" in "Clippers" says
-        # nothing, so it lives in Omnia, as the panes of the whole add-on do.
-        where = "Omnia" if category.page_only else category.title  # i18n: keep
-        entries = [SearchEntry(label=title, where=where, pane=pane.id)]
-        entries.extend(
-            SearchEntry(label=tr(term), where=title, pane=pane.id)
-            for term in pane.look.terms
-        )
+        entries = [SearchEntry(label=title, where=category.title, pane=pane.id)]
         for tab in pane.tabs:
             entries.extend(
                 replace(entry, pane=pane.id, tab=tab.id)

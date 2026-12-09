@@ -1,7 +1,7 @@
 """The Clippers page: what it answers, what it writes, and that it draws in both languages.
 
-The page is built over fakes: the config (Word Lookup's section), Smart Notes' synced store and
-the frame around it. Qt is not built; the document is.
+The page is built over fakes: the config (Word Lookup's and Phrase Check's sections), Smart
+Notes' synced store and the frame around it. Qt is not built; the document is.
 """
 
 from __future__ import annotations
@@ -26,6 +26,9 @@ from omnia.plugins.general.word_lookup.config import (  # noqa: E402
     WEB_CLIPPER,
     WordLookupSettings,
 )
+from omnia.plugins.intelligence.phrase_check.config import (  # noqa: E402
+    PhraseCheckSettings,
+)
 from omnia.plugins.intelligence.smart_notes.config import (  # noqa: E402
     SmartNotesSettings,
 )
@@ -38,14 +41,28 @@ def _baked(html: str) -> dict[str, Any]:
 
 
 class _Repo:
+    """Word Lookup's and Phrase Check's sections, kept as the dicts the config would hold."""
+
+    _MODELS = {"word_lookup": WordLookupSettings, "phrase_check": PhraseCheckSettings}
+
     def __init__(self) -> None:
-        self.section: dict[str, Any] = {"port": 8766}
+        self.sections: dict[str, dict[str, Any]] = {
+            "word_lookup": {"port": 8766},
+            "phrase_check": {},
+        }
 
-    def feature_settings(self, _id: str) -> WordLookupSettings:
-        return WordLookupSettings.parse_obj(self.section)
+    @property
+    def section(self) -> dict[str, Any]:
+        return self.sections["word_lookup"]
 
-    def update_section(self, _id: str, values: dict[str, Any]) -> None:
-        self.section.update(values)
+    def feature_settings(self, id_: str) -> Any:
+        return self._MODELS[id_].parse_obj(self.sections[id_])
+
+    def raw_section(self, id_: str) -> dict[str, Any]:
+        return json.loads(json.dumps(self.sections[id_]))
+
+    def update_section(self, id_: str, values: dict[str, Any]) -> None:
+        self.sections[id_].update(values)
 
 
 class _Store:
@@ -73,11 +90,21 @@ def page(monkeypatch):
         open_pane=lambda pane, script: opened.append((pane, script)),
     )
     store = _Store({"auto_generate_integrations": {"phone_clipper": True}})
+    repo = _Repo()
     built = ClippersPage(
-        _Repo(), host, is_active=lambda id_: id_ == "smart_notes", store=store
+        repo,
+        host,
+        is_active=lambda id_: id_ == "smart_notes",
+        store=store,
+        names=lambda: {"decks": ["Default", "Words"], "note_types": ["Basic"]},
     )
     built.pushed, built.opened, built.store = pushed, opened, store  # type: ignore[attr-defined]
+    built.repo = repo  # type: ignore[attr-defined]
     return built
+
+
+def _clipper(payload: dict[str, Any], key: str) -> dict[str, Any]:
+    return next(c for c in payload["clippers"] if c["key"] == key)
 
 
 class TestItsOps:
@@ -128,7 +155,171 @@ class TestItsOps:
         payload = json.loads(push[push.index("(", 30) + 1 : push.rindex(")")])
         desktop = next(c for c in payload["clippers"] if c["key"] == DESKTOP_CLIPPER)
         assert desktop["autogen"] is True
-        assert payload["features"]["smart_notes"] is True
+        assert payload["running"]["smart_notes"] is True
+
+    def test_the_save_boxes_offer_the_collections_names(self, page):
+        payload = page.payload()
+
+        assert payload["decks"] == ["Default", "Words"]
+        assert payload["note_types"] == ["Basic"]
+
+
+class TestTheSwitches:
+    """Each clipper's four switches, stored per clipper in Word Lookup's section."""
+
+    def test_every_switch_is_on_for_a_clipper_never_set(self, page):
+        web = _clipper(page.payload(), WEB_CLIPPER)
+
+        assert web["switches"] == {
+            "lookup": True,
+            "add_note": True,
+            "regenerate": True,
+            "fix_phrase": True,
+        }
+
+    def test_a_switch_is_one_clippers_own(self, page):
+        answer = page.ops()["set_switch"](
+            {"key": WEB_CLIPPER, "name": "fix_phrase", "on": False}
+        )
+
+        assert answer["saved"] is True
+        assert (
+            _clipper(answer["payload"], WEB_CLIPPER)["switches"]["fix_phrase"] is False
+        )
+        desktop = _clipper(answer["payload"], DESKTOP_CLIPPER)
+        assert desktop["switches"]["fix_phrase"] is True
+        assert page.repo.section["features"] == {WEB_CLIPPER: {"fix_phrase": False}}
+
+    def test_turning_off_look_up_turns_regenerate_off(self, page):
+        page.ops()["set_switch"]({"key": WEB_CLIPPER, "name": "lookup", "on": False})
+
+        switches = _clipper(page.payload(), WEB_CLIPPER)["switches"]
+        assert switches["lookup"] is False and switches["regenerate"] is False
+        assert page.repo.section["features"][WEB_CLIPPER]["regenerate"] is False
+
+    def test_turning_off_new_notes_turns_regenerate_off(self, page):
+        page.ops()["set_switch"](
+            {"key": DESKTOP_CLIPPER, "name": "add_note", "on": False}
+        )
+
+        switches = _clipper(page.payload(), DESKTOP_CLIPPER)["switches"]
+        assert switches["regenerate"] is False
+
+    def test_regenerate_cannot_go_on_without_both_of_its_needs(self, page):
+        page.ops()["set_switch"]({"key": WEB_CLIPPER, "name": "add_note", "on": False})
+
+        answer = page.ops()["set_switch"](
+            {"key": WEB_CLIPPER, "name": "regenerate", "on": True}
+        )
+
+        assert answer["saved"] is False
+        assert (
+            _clipper(answer["payload"], WEB_CLIPPER)["switches"]["regenerate"] is False
+        )
+
+    def test_regenerate_comes_back_once_both_needs_are_on(self, page):
+        ops = page.ops()
+        ops["set_switch"]({"key": WEB_CLIPPER, "name": "lookup", "on": False})
+        ops["set_switch"]({"key": WEB_CLIPPER, "name": "lookup", "on": True})
+
+        answer = ops["set_switch"](
+            {"key": WEB_CLIPPER, "name": "regenerate", "on": True}
+        )
+
+        assert answer["saved"] is True
+        assert (
+            _clipper(answer["payload"], WEB_CLIPPER)["switches"]["regenerate"] is True
+        )
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"key": "nope", "name": "lookup", "on": False},
+            {"key": WEB_CLIPPER, "name": "everything", "on": False},
+        ],
+    )
+    def test_an_unknown_clipper_or_switch_is_refused(self, page, data):
+        answer = page.ops()["set_switch"](data)
+
+        assert answer["saved"] is False
+        assert "features" not in page.repo.section
+
+    def test_another_clippers_entry_and_unknown_keys_are_kept(self, page):
+        page.repo.section["features"] = {
+            "phone_clipper": {"lookup": False},
+            WEB_CLIPPER: {"from_a_newer_build": 1},
+        }
+
+        page.ops()["set_switch"]({"key": WEB_CLIPPER, "name": "lookup", "on": False})
+
+        features = page.repo.section["features"]
+        assert features["phone_clipper"] == {"lookup": False}
+        assert features[WEB_CLIPPER]["from_a_newer_build"] == 1
+
+
+class TestWhereAFixedPhraseIsSaved:
+    """Each clipper's deck and note type, Phrase Check's own settings their first value."""
+
+    def test_phrase_checks_defaults_when_nothing_was_ever_set(self, page):
+        web = _clipper(page.payload(), WEB_CLIPPER)
+
+        assert web["save"] == {
+            "deck": "Omnia::Phrase Check",
+            "note_type": "Omnia Phrase Check",
+        }
+
+    def test_phrase_checks_saved_settings_are_both_clippers_first_ones(self, page):
+        page.repo.sections["phrase_check"] = {
+            "save_deck": "English::Fixes",
+            "save_note_type": "My Fixes",
+        }
+
+        payload = page.payload()
+
+        for key in (WEB_CLIPPER, DESKTOP_CLIPPER):
+            assert _clipper(payload, key)["save"] == {
+                "deck": "English::Fixes",
+                "note_type": "My Fixes",
+            }
+
+    def test_a_clippers_own_deck_is_its_own(self, page):
+        page.repo.sections["phrase_check"] = {"save_deck": "English::Fixes"}
+
+        answer = page.ops()["set_save"](
+            {"key": DESKTOP_CLIPPER, "field": "deck", "value": "  Reading::Fixes "}
+        )
+
+        assert answer["saved"] is True
+        payload = answer["payload"]
+        assert _clipper(payload, DESKTOP_CLIPPER)["save"]["deck"] == "Reading::Fixes"
+        assert _clipper(payload, WEB_CLIPPER)["save"]["deck"] == "English::Fixes"
+        assert page.repo.section["features"] == {
+            DESKTOP_CLIPPER: {"save_deck": "Reading::Fixes"}
+        }
+
+    def test_a_clippers_note_type_is_stored_by_name(self, page):
+        page.ops()["set_save"](
+            {"key": WEB_CLIPPER, "field": "note_type", "value": "Phrase cards"}
+        )
+
+        assert page.repo.section["features"][WEB_CLIPPER] == {
+            "save_note_type": "Phrase cards"
+        }
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"key": WEB_CLIPPER, "field": "tags", "value": "x"},
+            {"key": WEB_CLIPPER, "field": "deck", "value": 3},
+            {"key": WEB_CLIPPER, "field": "deck", "value": "x" * 201},
+            {"key": "nope", "field": "deck", "value": "x"},
+        ],
+    )
+    def test_anything_else_is_refused(self, page, data):
+        answer = page.ops()["set_save"](data)
+
+        assert answer["saved"] is False
+        assert "features" not in page.repo.section
 
 
 class TestItDraws:
@@ -137,6 +328,7 @@ class TestItDraws:
 
         assert "Connection service" in html and "Notes from the clippers" in html
         assert 'window.__OMNIA_LANG = "en"' in html
+        assert '<datalist id="cl-decks">' in html
         web = _baked(html)["clippers"][0]
         assert web["lookup"].startswith("Searches the whole collection")
 

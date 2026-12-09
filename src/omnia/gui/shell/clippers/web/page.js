@@ -1,11 +1,13 @@
 /**
- * @fileoverview The Clippers page: the connection service, a card per clipper, and what happens
- * to the notes the clippers add.
+ * @fileoverview The Clippers page: the connection service, a panel per clipper with its four
+ * feature switches, and what happens to the notes the clippers add.
  *
  * Drawn from one payload (`window.__CLIPPERS`, gui/shell/clippers/payload.py), baked in at
  * first paint and pushed again (`window.clippers.update`) when the pane is shown after another
- * pane changed something it shows (a feature switched on, a lookup profile saved). Installing a
- * clipper streams its progress through `window.clippers.install*` (installs.py).
+ * pane changed something it shows (a feature switched on, a lookup profile saved). A switch or
+ * a save box is answered with the payload as stored, and the panels are drawn again from it:
+ * one switch may move another (Regenerate goes off with Look words up or New notes). Installing
+ * a clipper streams its progress through `window.clippers.install*` (installs.py).
  */
 (function () {
   "use strict";
@@ -111,49 +113,121 @@
   }
 
   /**
-   * One thing a clipper can do: its name, whether it is ready and, when not, the way to fix it.
-   * @param {string} name
-   * @param {boolean} ready
-   * @param {string} words What its state says.
-   * @param {?HTMLElement=} link Where to go to make it ready.
+   * A line saying a feature this switch needs is off, with the way to its pane.
+   * @param {string} words
+   * @param {!HTMLElement} link
    * @return {!HTMLElement}
    */
-  function feature(name, ready, words, link) {
-    const item = el("li", "cl-feature");
-    const head = el("div", "cl-feature-head");
-    head.appendChild(el("span", "cl-feature-name", name));
+  function needs(words, link) {
+    const row = el("div", "cl-row");
     const state = el("span", "cl-state", words);
-    state.setAttribute("data-tone", ready ? "ok" : "");
-    head.appendChild(state);
-    if (link && !ready) head.appendChild(link);
+    state.setAttribute("data-tone", "warn");
+    row.appendChild(state);
+    row.appendChild(link);
+    return row;
+  }
+
+  /**
+   * Draw the page again from what Python answered a change with; a change it did not answer
+   * is put back.
+   * @param {?Object} res {saved, payload}
+   * @param {function()} undo Puts the control back as it was.
+   */
+  function redrawFrom(res, undo) {
+    if (res && res.payload) {
+      payload = res.payload;
+      drawClippers();
+      return;
+    }
+    undo();
+  }
+
+  /**
+   * One of a clipper's four switches: its name, what it shows or hides, and what it needs
+   * under it while it is on.
+   * @param {!Object} clipper
+   * @param {{name: string, title: string, line: string, needs: string}} spec
+   * @param {?HTMLElement} sub What sits under it while it is on (null: nothing).
+   * @return {!HTMLElement}
+   */
+  function featureRow(clipper, spec, sub) {
+    const switches = clipper.switches || {};
+    const on = switches[spec.name] !== false;
+    const item = el("li", "cl-feature");
+    item.setAttribute("data-feature", spec.name);
+    item.setAttribute("data-off", String(!on));
+    const head = el("div", "cl-feature-head");
+    const wrap = el("label", "cl-switch");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.setAttribute("role", "switch");
+    box.setAttribute("aria-label", spec.title);
+    box.checked = on;
+    box.disabled = !!spec.needs;
+    wrap.appendChild(box);
+    wrap.appendChild(el("span", "cl-slider"));
+    head.appendChild(wrap);
+    const text = el("div", "cl-feature-text");
+    text.appendChild(el("span", "cl-feature-name", spec.title));
+    text.appendChild(el("span", "cl-note", spec.line));
+    head.appendChild(text);
+    if (spec.needs) {
+      // Why it cannot be switched, where the pointer is when it tries.
+      head.setAttribute("title", spec.needs);
+    }
     item.appendChild(head);
+    box.addEventListener("change", function () {
+      const asked = box.checked;
+      box.disabled = true;
+      send("set_switch", {key: clipper.key, name: spec.name, on: asked}, function (res) {
+        redrawFrom(res, function () {
+          box.disabled = false;
+          box.checked = !asked;
+        });
+      });
+    });
+    if (on && sub) {
+      item.appendChild(sub);
+    }
     return item;
   }
 
   /**
-   * The list of what one clipper can use, from the payload's features.
+   * Under Look words up: what this clipper's lookup searches, and its settings.
    * @param {!Object} clipper
    * @return {!HTMLElement}
    */
-  function featureList(clipper) {
-    const on = payload.features || {};
-    const running = (payload.service || {}).state === "running";
-    const ready = t("Ready", "Sẵn sàng");
-    const smartNotes = t("Open Smart Notes", "Mở Smart Notes");
-    const features = el("ul", "cl-features");
-    features.appendChild(feature(
-      t("🔍 Look words up", "🔍 Tra từ"), running,
-      running ? ready : t("Needs the connection service", "Cần dịch vụ kết nối")));
+  function lookupSub(clipper) {
+    const sub = el("div", "cl-sub");
+    const row = el("div", "cl-row");
+    row.appendChild(el("span", "cl-lookup cl-note", clipper.lookup));
+    const settings = el("button", "cl-btn cl-btn-quiet",
+      t("Lookup settings…", "Thiết lập tra cứu…"));
+    settings.type = "button";
+    settings.addEventListener("click", function () {
+      send("configure_lookup", {key: clipper.key});
+    });
+    row.appendChild(settings);
+    sub.appendChild(row);
+    return sub;
+  }
 
-    const notes = feature(
-      t("(+) New notes filled by Smart Notes", "(+) Note mới được Smart Notes điền"),
-      !!on.smart_notes,
-      on.smart_notes ? t("Smart Notes is on", "Smart Notes đang bật")
-        : t("Smart Notes is off", "Smart Notes đang tắt"),
-      paneLink(smartNotes, "smart_notes"));
+  /**
+   * Under New notes: whether Smart Notes runs, and whether it fills this clipper's notes.
+   * @param {!Object} clipper
+   * @return {!HTMLElement}
+   */
+  function notesSub(clipper) {
+    const running = payload.running || {};
+    const sub = el("div", "cl-sub");
+    if (!running.smart_notes) {
+      sub.appendChild(needs(t("Smart Notes is off", "Smart Notes đang tắt"),
+        paneLink(t("Open Smart Notes", "Mở Smart Notes"), "smart_notes")));
+    }
     const toggle = el("label", "cl-check");
     const box = document.createElement("input");
     box.type = "checkbox";
+    box.className = "cl-autogen";
     box.checked = !!clipper.autogen;
     box.addEventListener("change", function () {
       box.disabled = true;
@@ -165,23 +239,120 @@
     });
     toggle.appendChild(box);
     toggle.appendChild(el("span", "cl-note", clipper.autogen_label));
-    notes.appendChild(toggle);
-    features.appendChild(notes);
+    sub.appendChild(toggle);
+    return sub;
+  }
 
-    const regenerate = !!on.smart_notes && !!on.regenerate;
-    features.appendChild(feature(
-      t("Regenerate fields from the lookup panel", "Tạo lại field từ khung tra cứu"),
-      regenerate,
-      regenerate ? ready
-        : !on.smart_notes ? t("Needs Smart Notes", "Cần Smart Notes")
-          : t("Off: switch on Regenerate from clippers in Smart Notes' options",
-            "Đang tắt: bật Tạo lại từ clipper trong tùy chọn của Smart Notes"),
-      paneLink(smartNotes, "smart_notes")));
+  /**
+   * Under Regenerate: Smart Notes, which does the regenerating, when it would refuse.
+   * @return {?HTMLElement}
+   */
+  function regenerateSub() {
+    const running = payload.running || {};
+    const link = paneLink(t("Open Smart Notes", "Mở Smart Notes"), "smart_notes");
+    if (!running.smart_notes) {
+      const sub = el("div", "cl-sub");
+      sub.appendChild(needs(t("Smart Notes is off", "Smart Notes đang tắt"), link));
+      return sub;
+    }
+    if (!running.smart_notes_regenerate) {
+      const sub = el("div", "cl-sub");
+      sub.appendChild(needs(
+        t("Off in Smart Notes' options: Regenerate from clippers",
+          "Đang tắt trong tùy chọn của Smart Notes: Tạo lại từ clipper"), link));
+      return sub;
+    }
+    return null;
+  }
 
-    features.appendChild(feature(
-      t("🪄 Fix a phrase", "🪄 Sửa một câu"), !!on.phrase_check,
-      on.phrase_check ? ready : t("Phrase Check is off", "Phrase Check đang tắt"),
-      paneLink(t("Open Phrase Check", "Mở Phrase Check"), "phrase_check")));
+  /**
+   * One box of where a fixed phrase is saved: its deck or its note type, picked or typed.
+   * @param {!Object} clipper
+   * @param {string} field "deck" or "note_type".
+   * @param {string} label
+   * @param {string} options The id of the list it offers.
+   * @return {!HTMLElement}
+   */
+  function saveField(clipper, field, label, options) {
+    const row = el("div", "cl-field");
+    const input = document.createElement("input");
+    input.className = "cl-input cl-name";
+    input.id = "cl-save-" + field + "-" + clipper.key;
+    input.setAttribute("list", options);
+    input.setAttribute("data-save", field);
+    input.value = (clipper.save || {})[field] || "";
+    const name = el("label", "cl-label", label);
+    name.setAttribute("for", input.id);
+    row.appendChild(name);
+    row.appendChild(input);
+    input.addEventListener("change", function () {
+      const before = (clipper.save || {})[field] || "";
+      send("set_save", {key: clipper.key, field: field, value: input.value}, function (res) {
+        redrawFrom(res, function () { input.value = before; });
+      });
+    });
+    return row;
+  }
+
+  /**
+   * Under Fix a phrase: whether Phrase Check runs, and where this clipper saves a fixed phrase.
+   * @param {!Object} clipper
+   * @return {!HTMLElement}
+   */
+  function fixSub(clipper) {
+    const running = payload.running || {};
+    const sub = el("div", "cl-sub");
+    if (!running.phrase_check) {
+      sub.appendChild(needs(t("Phrase Check is off", "Phrase Check đang tắt"),
+        paneLink(t("Open Phrase Check", "Mở Phrase Check"), "phrase_check")));
+    }
+    sub.appendChild(el("span", "cl-note", t(
+      "A phrase you save from this clipper goes to:", "Câu bạn lưu từ clipper này vào:")));
+    sub.appendChild(saveField(clipper, "deck", t("Deck", "Deck"), "cl-decks"));
+    sub.appendChild(saveField(clipper, "note_type", t("Note type", "Note type"),
+      "cl-note-types"));
+    return sub;
+  }
+
+  /**
+   * The four switches of one clipper, in order; Regenerate only with both of its needs on.
+   * @param {!Object} clipper
+   * @return {!HTMLElement}
+   */
+  function featureList(clipper) {
+    const switches = clipper.switches || {};
+    const blocked = switches.lookup === false || switches.add_note === false;
+    const features = el("ul", "cl-switches");
+    features.appendChild(featureRow(clipper, {
+      name: "lookup",
+      title: t("🔍 Look words up", "🔍 Tra từ"),
+      line: t("Shows or hides the magnifier button, which looks a word up in Anki.",
+        "Hiện hoặc ẩn nút kính lúp, để tra một từ trong Anki."),
+      needs: "",
+    }, lookupSub(clipper)));
+    features.appendChild(featureRow(clipper, {
+      name: "add_note",
+      title: t("(+) New notes with Smart Notes", "(+) Note mới với Smart Notes"),
+      line: t("Shows or hides the + button, which adds the word as a new note.",
+        "Hiện hoặc ẩn nút +, để thêm từ thành một note mới."),
+      needs: "",
+    }, notesSub(clipper)));
+    features.appendChild(featureRow(clipper, {
+      name: "regenerate",
+      title: t("↻ Regenerate from the lookup panel", "↻ Tạo lại từ khung tra cứu"),
+      line: t("Shows or hides the regenerate buttons in the lookup panel.",
+        "Hiện hoặc ẩn các nút tạo lại trong khung tra cứu."),
+      needs: blocked ? t(
+        "Needs Look words up and New notes with Smart Notes both on.",
+        "Cần bật cả Tra từ và Note mới với Smart Notes.") : "",
+    }, regenerateSub()));
+    features.appendChild(featureRow(clipper, {
+      name: "fix_phrase",
+      title: t("🪄 Fix a phrase", "🪄 Sửa một câu"),
+      line: t("Shows or hides the wand button, which checks a phrase and fixes it.",
+        "Hiện hoặc ẩn nút đũa phép, để kiểm tra và sửa một câu."),
+      needs: "",
+    }, fixSub(clipper)));
     return features;
   }
 
@@ -232,17 +403,20 @@
   }
 
   /**
-   * One clipper's card.
+   * One clipper's panel: its header, then its four switches.
    * @param {!Object} clipper
    * @return {!HTMLElement}
    */
-  function card(clipper) {
-    const section = el("section", "cl-card");
+  function panel(clipper) {
+    const section = el("section", "cl-card cl-panel");
     section.setAttribute("data-key", clipper.key);
     const head = el("div", "cl-head");
     const titles = el("div", "cl-head-text");
     titles.appendChild(el("h2", "", clipper.name));
     if (clipper.about) titles.appendChild(el("p", "cl-note", clipper.about));
+    titles.appendChild(el("p", "cl-count", t(
+      "Notes it has added so far: {count}", "Số note nó đã thêm: {count}",
+      {count: clipper.count || 0})));
     head.appendChild(titles);
     const line = el("p", "cl-msg");
     line.id = "cl-install-msg-" + clipper.key;
@@ -250,35 +424,32 @@
     if (clipper.kind) head.appendChild(installActions(clipper, line));
     section.appendChild(head);
     section.appendChild(line);
-
-    const lookup = el("div", "cl-sub");
-    lookup.appendChild(el("h3", "", t("Looking words up", "Tra cứu")));
-    const row = el("div", "cl-row");
-    row.appendChild(el("span", "cl-lookup cl-note", clipper.lookup));
-    const settings = el("button", "cl-btn cl-btn-quiet",
-      t("Lookup settings…", "Thiết lập tra cứu…"));
-    settings.type = "button";
-    settings.addEventListener("click", function () {
-      send("configure_lookup", {key: clipper.key});
-    });
-    row.appendChild(settings);
-    lookup.appendChild(row);
-    section.appendChild(lookup);
-
-    const can = el("div", "cl-sub");
-    can.appendChild(el("h3", "", t("What it can do", "Nó làm được gì")));
-    can.appendChild(featureList(clipper));
-    can.appendChild(el("p", "cl-note", t(
-      "Notes it has added so far: {count}", "Số note nó đã thêm: {count}",
-      {count: clipper.count || 0})));
-    section.appendChild(can);
+    section.appendChild(featureList(clipper));
     return section;
+  }
+
+  /**
+   * Offer the collection's names in a list a save box reads.
+   * @param {string} id
+   * @param {?Array<string>} names
+   */
+  function fillOptions(id, names) {
+    const options = document.getElementById(id);
+    if (!options) return;
+    options.textContent = "";
+    (names || []).forEach(function (name) {
+      const option = document.createElement("option");
+      option.value = name;
+      options.appendChild(option);
+    });
   }
 
   function drawClippers() {
     list.textContent = "";
+    fillOptions("cl-decks", payload.decks);
+    fillOptions("cl-note-types", payload.note_types);
     (payload.clippers || []).forEach(function (clipper) {
-      list.appendChild(card(clipper));
+      list.appendChild(panel(clipper));
     });
   }
 
