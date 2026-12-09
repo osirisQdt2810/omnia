@@ -4,12 +4,13 @@ Deliberately small. Almost everything about a correction is decided by the phras
 the user picked at the moment they asked; what is left here is what they would not want to answer
 twice — which language the phrase is corrected into, and which language the explanations come
 back in. Which model to spend is chosen in its pane's "Model" row, as every AI feature's is
-(``AINeed``, stored in ``[ai_presets]``); ``model`` stays only for older builds.
+(``AINeed``, stored in ``[ai_presets]``); ``model`` stays only for older builds. The rules that
+run it on note types, and whether Smart Notes is offered it as a tool, are kept here too.
 """
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -187,4 +188,26 @@ class PhraseCheckSettings(PersistedModel):
         default="",
         title=Text("Model", "Model"),
         description=LEGACY_FIELD_NOTE,
+    )
+    # The rules that run Phrase Check on note types: a list of tables, each note type · source
+    # field → dest field, what is written and what a filled dest gets (``fixing.rules``). Raw
+    # entries (``Any``), read tolerantly where they are used, so one entry another build wrote
+    # in a shape this one cannot read never refuses the section (ADR-010). Edited in the pane's
+    # own page under the form, never by the form (a list is not one of its rows).
+    rules: list[Any] = Field(default_factory=list)
+    smart_notes_tool: bool = Field(
+        False,
+        title=Text("Use as a Smart Notes tool", "Dùng làm công cụ của Smart Notes"),
+        description=Text(
+            "Offer “Phrase fix” in Smart Notes' tool list: on a field, it checks the sentence "
+            "in a source field and writes the fixed one there, when a note is added or "
+            "regenerated. A rule below for that note type fills in its source.\n"
+            "• Off: the tool is not offered. A field that already uses it keeps it, shown as "
+            "unavailable, and skips it.",
+            "Đưa “Sửa câu” vào danh sách công cụ của Smart Notes: trên một field, nó kiểm tra "
+            "câu trong field nguồn rồi ghi câu đã sửa vào field đó, khi một note được thêm "
+            "hoặc tạo lại. Một quy tắc bên dưới cho note type đó sẽ điền sẵn field nguồn.\n"
+            "• Tắt: công cụ không được đưa ra. Field nào đã dùng nó vẫn giữ, hiện là không "
+            "dùng được, và bỏ qua nó.",
+        ),
     )

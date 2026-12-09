@@ -97,6 +97,7 @@ def _install_anki_stubs() -> None:
         av_player_did_end_playing=FakeHook(),
         av_player_will_play=FakeHook(),
         browser_will_show_context_menu=FakeHook(),
+        browser_menus_did_init=FakeHook(),
         browser_sidebar_will_show_context_menu=FakeHook(),
         # Bespoke per-feature UIs (smart_notes editor, typed_accuracy stats, auto_flip decks).
         editor_did_init_buttons=FakeHook(),

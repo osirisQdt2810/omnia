@@ -140,6 +140,11 @@ default_mode = "written"
 # stronger model than the rest: corrections are short and frequent, which is a different
 # trade-off from generating a whole card.
 model = ""
+# Offer "Phrase fix" in Smart Notes' tool list (it checks a source field and writes the fix).
+smart_notes_tool = false
+# The rules the Browser's "Fix phrases…" runs: note type · source field → dest field. "write" is
+# "corrected" or "marked" (the changes marked); "when_filled" is "skip" or "overwrite".
+rules = []
 
 # Cultivation — your English (CEFR) level, named as cultivation realms (Omnia settings → Cultivation → Open).
 # The level follows the score both ways. Every deck counts; word fields and card types are detected.
