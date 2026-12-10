@@ -228,10 +228,24 @@
       ]
     },
     {
-      "id": "03-template-rows",
+      "id": "03-template-tabs",
       "surface": "settings",
       "pane": "word_mastery",
       "steps": [
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-tab-chip')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){document.querySelectorAll('.ms-tab-chip')[1].click();return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
         {
           "do": "js",
           "in": "frame",
@@ -241,7 +255,12 @@
           "do": "wait",
           "ms": 300
         }
-      ]
+      ],
+      "crop": {
+        "selector": ".ms-templates",
+        "in": "frame",
+        "pad": 8
+      }
     },
     {
       "id": "04-unlock-chain",
@@ -249,15 +268,35 @@
       "pane": "word_mastery",
       "steps": [
         {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-tab-chip')"
+        },
+        {
           "do": "js",
           "in": "frame",
-          "code": "document.querySelector('.ms-templates').scrollIntoView({block:'center'})"
+          "code": "(function(){document.querySelectorAll('.ms-tab-chip')[1].click();return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.ms-templates').scrollIntoView({block:'start'})"
         },
         {
           "do": "wait",
           "ms": 300
         }
-      ]
+      ],
+      "crop": {
+        "selector": ".ms-templates",
+        "in": "frame",
+        "pad": 8,
+        "height": 92
+      }
     },
     {
       "id": "05-check-blocking",
@@ -291,6 +330,15 @@
           "do": "wait_for",
           "in": "frame",
           "js": "!!document.querySelector('.ms-pair-checks li')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){document.querySelectorAll('.ms-tab-chip')[1].click();return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
         },
         {
           "do": "js",
@@ -538,7 +586,7 @@
       "crop": "card"
     },
     {
-      "id": "12-preview-strip",
+      "id": "12-journey-choice",
       "surface": "settings",
       "pane": "word_mastery",
       "cards": [
@@ -552,45 +600,29 @@
         {
           "do": "wait_for",
           "in": "frame",
-          "js": "!!document.querySelector('.ms-preview-toggle')"
+          "js": "!!document.querySelector('.ms-tab-chip')"
         },
         {
           "do": "js",
           "in": "frame",
-          "code": "(function(){document.querySelector('.ms-preview-toggle').click();return true;})()"
-        },
-        {
-          "do": "wait_for",
-          "in": "frame",
-          "js": "!!document.querySelector('.ms-preview-open')"
+          "code": "(function(){document.querySelectorAll('.ms-tab-chip')[1].click();return true;})()"
         },
         {
           "do": "js",
           "in": "frame",
-          "code": "(function(){var s=document.querySelector('.ms-preview select');s.value='Card 2';s.dispatchEvent(new Event('change'));var t=document.querySelectorAll('.ms-preview .ms-tab');t[1].click();var p=document.querySelectorAll('.ms-preview select');p[1].value='0';p[1].dispatchEvent(new Event('change'));return true;})()"
+          "code": "(function(){document.querySelector('.ms-journey-open').click();return true;})()"
         },
         {
           "do": "wait",
-          "ms": 300
-        },
-        {
-          "do": "js",
-          "in": "frame",
-          "code": "document.querySelector('.ms-preview-area').scrollIntoView({block:'center'})"
-        },
-        {
-          "do": "wait",
-          "ms": 300
+          "ms": 2000
         }
       ],
       "crop": {
-        "selector": ".ms-preview-area",
-        "in": "frame",
-        "pad": 8
+        "region": "window"
       }
     },
     {
-      "id": "13-preview-anki",
+      "id": "13-journey-cue",
       "surface": "settings",
       "pane": "word_mastery",
       "cards": [
@@ -604,43 +636,103 @@
         {
           "do": "wait_for",
           "in": "frame",
-          "js": "!!document.querySelector('.ms-preview-toggle')"
+          "js": "!!document.querySelector('.ms-tab-chip')"
         },
         {
           "do": "js",
           "in": "frame",
-          "code": "(function(){document.querySelector('.ms-preview-toggle').click();return true;})()"
-        },
-        {
-          "do": "wait_for",
-          "in": "frame",
-          "js": "!!document.querySelector('.ms-preview-open')"
+          "code": "(function(){document.querySelectorAll('.ms-tab-chip')[1].click();return true;})()"
         },
         {
           "do": "js",
           "in": "frame",
-          "code": "(function(){var s=document.querySelector('.ms-preview select');s.value='Card 2';s.dispatchEvent(new Event('change'));var t=document.querySelectorAll('.ms-preview .ms-tab');t[1].click();var p=document.querySelectorAll('.ms-preview select');p[1].value='0';p[1].dispatchEvent(new Event('change'));return true;})()"
+          "code": "(function(){document.querySelector('.ms-journey-open').click();return true;})()"
         },
         {
           "do": "wait",
-          "ms": 300
+          "ms": 2000
         },
         {
-          "do": "js",
-          "in": "frame",
-          "code": "(function(){document.querySelector('.ms-preview-open').click();return true;})()"
-        },
-        {
-          "do": "wait_for",
-          "in": "frame",
-          "js": "document.querySelector('.ms-preview-said').textContent.length > 0"
+          "do": "journey",
+          "press": "next",
+          "times": 2
         },
         {
           "do": "wait",
-          "ms": 1500
+          "ms": 1200
         }
       ],
-      "crop": "opened"
+      "crop": {
+        "region": "window"
+      }
+    },
+    {
+      "id": "14-journey-swap",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "cards": [
+        "resilient",
+        "curious",
+        "fragile",
+        "stubborn",
+        "bounce_back"
+      ],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "cue_style": "random",
+                  "front_swaps": [
+                    {
+                      "from": "Back",
+                      "to": "Example"
+                    }
+                  ],
+                  "swap_share": 1.0,
+                  "unlocks_after": "Card 1"
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-tab-chip')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){document.querySelectorAll('.ms-tab-chip')[1].click();return true;})()"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){document.querySelector('.ms-journey-open').click();return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 2000
+        },
+        {
+          "do": "journey",
+          "press": "next",
+          "times": 3
+        },
+        {
+          "do": "wait",
+          "ms": 1200
+        }
+      ],
+      "crop": {
+        "region": "window"
+      }
     }
   ]
 }

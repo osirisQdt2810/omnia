@@ -27,19 +27,25 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
    vì bấm.
 
    ![Các ngưỡng, mỗi loại một dòng, và nhóm Mở khóa](images/02-thresholds.vi.png)
-3. **Thiết lập Card 2.** Đặt **Field câu trả lời** là *Front*; giữ **Lựa chọn lấy từ** và **Gợi ý**
-   như mặc định. Ở **Ở mức gõ**, bấm **+ Thêm** cạnh **Mặt
-   trước: hỏi từ**, chọn *Back* → *Example*; giữ **Tỉ lệ đổi** 70% và **che đáp án**. Card 1 tự
-   nó không hỏi gì: để **Field câu trả lời** là *(không)*.
+3. **Thiết lập Card 2.** Dưới các ngưỡng, mỗi card template có một thẻ chọn; bấm **Card 2**. Các
+   cài đặt của nó chia thành nhóm. Ở **Cách hỏi**, đặt **Field câu trả lời** là *Front*; giữ
+   **Lựa chọn lấy từ** và **Gợi ý** như mặc định. Ở **Đổi ở mức gõ**, bấm **+ Thêm** cạnh **Mặt
+   trước: hỏi từ**, chọn *Back* → *Example*; giữ **Tỉ lệ đổi** 70% và **che đáp án**. **Nâng
+   cao** (đang thu gọn) chứa cách chọn các phương án sai của choice. Card 1 tự nó không hỏi gì:
+   để **Field câu trả lời** là *(không)*.
 
-   ![Dòng của Card 2: Front, Back → Example ở 70%](images/03-template-rows.vi.png)
-4. **Mở Card 2 sau Card 1.** Ở dòng Card 2, đặt **Mở sau** là *Card 1*. Nhãn của nó thành
-   *🔒 mở khi Card 1 vững*; nhãn của Card 1 là *● luôn mở*.
+   ![Thẻ chọn Card 2: Cách hỏi, Đổi ở mức gõ, Mở khóa, Nâng cao](images/03-template-tabs.vi.png)
+4. **Mở Card 2 sau Card 1.** Trong thẻ chọn Card 2, ở **Mở khóa**, đặt **Mở sau** là *Card 1*.
+   Thẻ chọn của nó giờ hiện 🔒, và dòng dưới các thẻ chọn ghi *🔒 Mở khi Card 1 vững*, kèm chuỗi
+   *Card 1 → Card 2*; thẻ chọn Card 1 hiện ● (luôn mở). Khi một số note đã mở Card 2, thẻ chọn
+   của nó hiện 🔓 và số note đã mở (*3/40*); để con trỏ trên một thẻ chọn để xem đủ trạng thái.
+   Thẻ chọn có chấm đỏ đang có lỗi khiến thay đổi không được lưu.
 
-   ![Các nhãn: Card 1 luôn mở, Card 2 mở khi Card 1 vững](images/04-unlock-chain.vi.png)
+   ![Các thẻ chọn: Card 1 luôn mở, Card 2 mở khi Card 1 vững](images/04-unlock-chain.vi.png)
 5. **Đọc phần kiểm tra.** Dòng dưới tên note type ghi *✓ không có lỗi*. Lỗi của một cặp hiện bằng
-   chữ nhỏ ngay dưới cặp đó; các lỗi khác vẫn ở dưới tên. Thiết lập không dùng được hiện màu đỏ và
-   không được lưu: cho Card 2 hỏi từ *Front*, chính đáp án của nó, là một ví dụ.
+   chữ nhỏ ngay dưới cặp đó, trong thẻ chọn của nó; các lỗi khác vẫn ở dưới tên. Thiết lập không
+   dùng được hiện màu đỏ và không được lưu: cho Card 2 hỏi từ *Front*, chính đáp án của nó, là một
+   ví dụ.
 
    ![Kiểm tra màu đỏ: dạng gõ không thể hỏi từ Front, chính là field đáp án](images/05-check-blocking.vi.png)
 6. **Thẻ mới: chọn trong bốn.** Khi Card 2 mở, các lượt ôn đầu hiện bốn từ dưới thẻ và ẩn ô gõ.
@@ -68,15 +74,23 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     phần cue làm mất: *Chấm bởi Answer Grading (câu trả lời gõ)* và *Trừ điểm trợ giúp: 5%*.
 
     ![Grading Status ở một cue: chấm bởi Answer Grading, trừ điểm trợ giúp 5%](images/11-grading-status.vi.png)
-12. **Xem trước thẻ.** Ở cuối khối của note type, bấm **Xem trước**. Chọn **Thẻ**, **Dạng** (thẻ
-    không tự hỏi thì không có), và mỗi mặt hiện gì: **giữ nguyên**, hoặc **→** cặp của mặt đó.
-    **Mở trong Preview của Anki** mở thẻ ngẫu nhiên của bạn trong cửa sổ Preview của Anki, hỏi
-    theo cách đã chọn, kèm đáp án của thẻ; mỗi lần bấm là thẻ khác. Lật thẻ bằng các mũi tên. Chọn
-    đáp án ở đó chỉ hiện đúng hay sai: không có gì được chấm hay ôn.
+12. **Xem trước lộ trình.** Trong thẻ chọn Card 2, bấm **Xem trước**. Một trang phủ lên phần cài
+    đặt và hiện một thẻ ngẫu nhiên của bạn đúng như khi ôn, bắt đầu như thẻ mới. Đáp án của nó ở
+    trên cùng; thanh bên dưới ghi lượt ôn, ngày, S và R, dạng hỏi và mỗi mặt hiện gì, và dòng dưới
+    nữa ghi vì sao (*Thẻ mới → choice*).
 
-    ![Xem trước: Card 2, cue, mặt trước hỏi từ Example](images/12-preview-strip.vi.png)
+    ![Lượt ôn đầu của lộ trình: thẻ mới, hỏi dạng choice](images/12-journey-choice.vi.png)
+13. **Bấm Tiếp.** Mỗi lần **Tiếp** là lượt ôn kế của thẻ, như thể lần nào bạn cũng trả lời
+    **Good**, theo cài đặt FSRS của deck: các bước học, rồi một lượt ôn vài ngày sau (*S < 7 ngày
+    → cue*), rồi dạng gõ. Lộ trình chỉ đi tới: choice, cue, gõ, rồi gõ có đổi field.
 
-    ![Preview của Anki: câu Example với từ bị che, và cue kèm ô](images/13-preview-anki.vi.png)
+    ![Lượt ôn 3, sau hai ngày: cue, vì S dưới 7 ngày](images/13-journey-cue.vi.png)
+14. **Lượt cuối, rồi note khác.** Lộ trình dừng ở dạng gõ có đổi field (hoặc dạng gõ, khi note
+    không thể đổi); **Note khác** bắt đầu lộ trình của một note ngẫu nhiên khác. **Lật thẻ** lật
+    mặt: lựa chọn hay chữ bạn gõ hiện đúng hay sai, và không có gì được chấm hay ôn. **← Quay
+    lại** (hoặc Esc) đưa phần cài đặt về như lúc bạn rời đi.
+
+    ![Lượt ôn 4: dạng gõ, hỏi từ câu ví dụ](images/14-journey-swap.vi.png)
 
 Câu trả lời được chấm thế nào:
 
@@ -91,6 +105,8 @@ Câu trả lời được chấm thế nào:
 
 - **Memory Stages không chấm gì.** Nó hỏi; Answer Grading chấm những gì bạn bấm hay gõ, và Overdue
   Guard chạy cuối cùng: xem [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm).
+- **Lộ trình là mô phỏng.** Nó coi mọi câu trả lời là Good. Các lượt ôn thật theo câu trả lời
+  thật của bạn, nên thẻ bạn quên sẽ quay về dạng dễ hơn.
 - **Template của bạn không bao giờ bị sửa.** Chỉ trình ôn của Omnia (và bản xem trước bạn mở từ
   Memory Stages) hiện bản Memory Stages vẽ ra.
   AnkiMobile, AnkiDroid, AnkiWeb, phần xem trước trong Browser, Card Layout và Previewer hiện
@@ -116,7 +132,8 @@ Câu trả lời được chấm thế nào:
 | Ít hơn bốn lựa chọn | Chưa đủ ba đáp án khác để chọn: thẻ được hỏi dạng cue. Điền **Lựa chọn lấy từ**, hoặc thêm note. |
 | Câu ví dụ lộ từ | **che đáp án** đang tắt, hoặc từ được viết khác ở đó; phần kiểm tra đếm các note không tìm thấy từ. |
 | Một thẻ mãi không mở | Note của nó không có thẻ của template mà nó chờ, nên nó luôn mở; hoặc hôm nay đã hết lượt mở: nó mở vào ngày sau. |
-| Phần kiểm tra màu đỏ | Thay đổi chưa được lưu. Đọc dòng đó, sửa lại, là lưu. |
+| Phần kiểm tra màu đỏ | Thay đổi chưa được lưu. Đọc dòng đó, sửa lại, là lưu. Thẻ chọn có lỗi có chấm đỏ. |
+| Xem trước báo chưa có thẻ | Chưa note nào của note type có thẻ của template đó. Hãy thêm một note trước. |
 | Phần kiểm tra báo câu trả lời không được chấm | Answer Grading đang tắt: bật nó lên, nếu không nút bạn bấm sẽ chấm thẻ. |
 
 ## Ở đâu

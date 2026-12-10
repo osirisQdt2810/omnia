@@ -177,6 +177,9 @@ STEP_SPECS: Mapping[str, StepSpec] = {
         ("question",), ("reply", "send", "pause_after", "provider", "model"), _SETTINGS
     ),
     "sync_connect": _spec(optional=("inventory", "check"), surfaces=_SETTINGS),
+    # Memory Stages' journey preview, covering the window: press its ``next``, ``flip`` or
+    # ``back`` button, ``times`` times (once by default).
+    "journey": _spec(("press",), ("times",), _SETTINGS),
     "select": _spec(optional=("cards", "current"), surfaces=(Surface.BROWSER,)),
     "table_width": _spec(("px",), surfaces=(Surface.BROWSER,)),
     "context_menu": _spec(optional=("action",), surfaces=(Surface.BROWSER,)),
