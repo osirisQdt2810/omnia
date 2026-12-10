@@ -33,3 +33,6 @@ reviews:
         (/Users/learner, work.example.com, documentation address ranges) are fine.
         Critical, Major and Minor block the merge: use them only for something that must be
         fixed first. Style and optional improvements are Nitpick or Trivial.
+        Settled design of the CI review gate: it reads the full review of each head and
+        deliberately ignores whether a review thread was resolved (an unfixed finding is
+        raised again by the next full review).

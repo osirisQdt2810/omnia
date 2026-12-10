@@ -22,11 +22,12 @@
 #   coderabbit  CodeRabbit's FULL review of THIS head commit (.coderabbit.yaml): the gate asks
 #               for it (`@coderabbitai full review`, once per head; a push gets no incremental
 #               review, which would not raise an unfixed finding again) and waits up to 20
-#               minutes. BLOCKING when the review has a Critical, Major or Minor comment,
-#               APPROVE when it has none (Nitpick/Trivial never block). Older reviews and
-#               resolved threads are ignored. It falls through ONLY when CodeRabbit is
-#               unavailable: no review of the head in 20 minutes, a rate/usage-limit notice,
-#               or an API error,
+#               minutes. BLOCKING when the review has a Critical, Major or Minor finding
+#               (inline, or listed only in its body), APPROVE when it has none (Nitpick and
+#               Trivial never block). Older reviews are ignored, and a thread's resolved state
+#               is not read: the next full review raises an unfixed finding again. It falls
+#               through ONLY when CodeRabbit is unavailable: no review of the head in 20
+#               minutes, a rate/usage-limit notice, or an API error,
 #   gemini      not wired yet: always falls through,
 #   off         APPROVE without a review.
 # An unknown or empty entry falls through; when every entry falls through the gate is BLOCKING.

@@ -20,7 +20,7 @@ from scripts.ci.review_gate.pull_request import ApiError
 
 
 class PullRequestReader(Protocol):
-    """What the poller reads of one PR, and how it comments; each call may raise :class:`ApiError`."""
+    """What the poller reads and posts on one PR; each call may raise :class:`ApiError`."""
 
     def reviews(self) -> list[Item]: ...
 

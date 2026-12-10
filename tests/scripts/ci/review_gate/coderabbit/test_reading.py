@@ -16,6 +16,7 @@ def reading(name: str, since=SINCE) -> CodeRabbitReading:
 
 class TestTheVerdict:
     def test_a_full_review_with_a_minor_blocks_and_lists_it(self):
+        # CodeRabbit's current layout: a badge image, then "Minor**" in bold.
         outcome = reading("full_review_minor").judge()
         assert outcome.verdict == BLOCKING
         (finding,) = outcome.findings
@@ -82,6 +83,16 @@ class TestTheDetails:
         # The walkthrough's summary says "Adds a rate limiter": prose, not a notice.
         assert reading("older_commit").judge() is None
 
+    def test_a_heading_about_an_upgrade_is_not_a_limit_notice(self):
+        # Notices are callouts (``> ## Rate limit exceeded``); a heading is a topic.
+        pr = RecordedPullRequest("timeout")
+        walkthrough = {
+            "user": {"login": "coderabbitai[bot]"},
+            "updated_at": "2026-12-10T15:20:00Z",
+            "body": "## Upgrade dependency\n\nBumps the paused worker.\n",
+        }
+        assert CodeRabbitReading(pr.head, [], [], [walkthrough], SINCE).judge() is None
+
 
 class TestReviewedBefore:
     def test_a_review_of_an_older_commit_counts(self):
@@ -90,3 +101,33 @@ class TestReviewedBefore:
     def test_nothing_or_only_the_head_does_not(self):
         assert not reading("timeout").reviewed_before()
         assert not reading("clean_full_review").reviewed_before()
+
+
+class TestTheReviewBody:
+    def test_a_major_listed_only_in_the_body_blocks(self):
+        # Not anchored to a changed line: no inline comment, only a body item. The design note
+        # (architecture row) and the inline Trivial do not count.
+        outcome = reading("outside_diff_major").judge()
+        assert outcome.verdict == BLOCKING
+        (finding,) = outcome.findings
+        assert (finding.severity, finding.title) == (
+            "Major",
+            "The retry loop never gives up.",
+        )
+        assert finding.url.endswith("#pullrequestreview-9104")
+
+    def test_body_items_of_inline_comments_are_not_counted_twice(self):
+        assert len(reading("full_review_minor").judge().findings) == 1
+
+    def test_the_older_outside_diff_layout_blocks(self):
+        pr = RecordedPullRequest("nitpick_only")
+        review = dict(pr.reviews()[0])
+        review["body"] = (
+            "**Actionable comments posted: 0**\n\n<details>\n<summary>⚠️ Outside diff range "
+            "comments (1)</summary>\n\n`12-14`: **Unbounded retry.** _⚠️ Potential issue_ | "
+            "_🟠 Major_\n\n</details>\n<details>\n<summary>🧹 Nitpick comments (1)</summary>\n"
+            "`30`: **Name it.** _🧹 Nitpick_ | _🔵 Trivial_\n</details>\n"
+        )
+        outcome = CodeRabbitReading(pr.head, [review], [], []).judge()
+        assert outcome.verdict == BLOCKING
+        assert [f.title for f in outcome.findings] == ["Unbounded retry."]

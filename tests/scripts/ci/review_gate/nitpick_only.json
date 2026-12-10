@@ -11,7 +11,7 @@
    "state": "COMMENTED",
    "html_url": "https://github.com/example/repo/pull/7#pullrequestreview-9102",
    "submitted_at": "2026-12-10T15:20:30Z",
-   "body": "**Actionable comments posted: 0**\n\n<details>\n<summary>🧹 Nitpick comments (1)</summary><blockquote>\n\n<details>\n<summary>scripts/ci/review_gate/coderabbit/poller.py (1)</summary><blockquote>\n\n`30-31`: **Name the magic number.**\n\n</blockquote></details>\n\n</blockquote></details>\n\n<details>\n<summary>📜 Review details</summary>\n\n**Configuration used**: Path: .coderabbit.yaml\n\n**Review profile**: CHILL\n\n</details>\n"
+   "body": "<!-- coderabbit-ai-generated:v1 -->\n<!-- actionable-findings-layout:v1 -->\n\n## Actionable comments\n\n<details>\n<summary><sub><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/trivial-dark.svg\" /><img width=\"72\" height=\"16\" alt=\"Trivial\" src=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/trivial.svg\" /></picture></sub> 1</summary>\n<br>\n<dl><dd>\n<ol>\n<li><!-- actionable-inline:0000000000000000000000000000000000000000000000000000000000001fa7 --><a href=\"https://github.com/example/repo/pull/7#discussion_r8103\">Minor: name the magic number.</a> (<a href=\"https://github.com/example/repo/blob/4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39/scripts/ci/review_gate/coderabbit/poller.py#L30-L30\"><code>scripts/ci/review_gate/coderabbit/poller.py:30</code></a>)</li>\n</ol>\n</dd></dl>\n</details>\n\n---\n"
   }
  ],
  "review_comments": [
@@ -29,7 +29,7 @@
    "original_line": 30,
    "html_url": "https://github.com/example/repo/pull/7#discussion_r8103",
    "created_at": "2026-12-10T15:20:30Z",
-   "body": "_🧹 Nitpick_ | _🔵 Trivial_\n\n**Minor: name the magic number.**\n\nThe 30-second interval would read better as a named constant; a major refactor is not needed.\n"
+   "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/neutral-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Trivial** · **Maintainability & Code Quality** · **Quick win**\n\n**Minor: name the magic number.**\n\nThe 30-second interval would read better as a named constant; a major refactor is not needed.\n"
   }
  ],
  "issue_comments": [

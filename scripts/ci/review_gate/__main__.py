@@ -31,7 +31,9 @@ def main() -> int:
     head = os.environ["HEAD_SHA"]
     api = PullRequestApi(os.environ["REPO"], int(os.environ["PR"]))
     chain = ReviewChain(os.environ.get("REVIEW_CHAIN", ""))
-    reviewers = ReviewChain.builtin(os.environ.get("CLAUDE_REVIEW", "") != "off")
+    # Case-insensitive, like the workflow's own `vars.CLAUDE_REVIEW != 'off'` job guards.
+    claude_review = os.environ.get("CLAUDE_REVIEW", "").strip().lower()
+    reviewers = ReviewChain.builtin(claude_review != "off")
     reviewers["coderabbit"] = CodeRabbitPoller(api, head)
     result = chain.run(reviewers)
     report = GateReport(result, head, chain.entries).markdown()
