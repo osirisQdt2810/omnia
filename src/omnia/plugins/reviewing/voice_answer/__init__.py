@@ -110,9 +110,8 @@ from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
 
 logger = get_logger("voice_answer")
 
-#: Its place in the grading order (ADR-094): after Answer Grading (100), which grades the typing
-#: cards, and before Overdue Guard (200), which weighs the grade by its source. The learner may
-#: move it in Grading Status.
+#: Its place in the grading order (ADR-094), after Answer Grading (100) and before Overdue Guard
+#: (200), which weighs the grade by its source; the learner may move it in Grading Status.
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
 #: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`)

@@ -1,6 +1,6 @@
 
   /**
-   * Typed-accuracy stats panel — part 4 of 5 of the panel IIFE (load order matters).
+   * Answer Grading stats panel — part 4 of 6 of the panel IIFE (load order matters).
    * Panel state, range computation, the main refresh loop, and one-time UI bindings.
    */
 
@@ -186,12 +186,18 @@
 
       const {startMs, endMs} = await computeRangeMs(did, rangeKey);
 
+      const tab = currentTab();
       const tick = Math.floor(Date.now() / 2000);
-      const key = [did, includeSubdecks ? 1 : 0, rangeKey, state.viewMode, startMs, endMs, tick].join("|");
+      const key = [did, includeSubdecks ? 1 : 0, rangeKey, state.viewMode, tab, startMs, endMs, tick].join("|");
       if (!force && key === state.lastKey) {
         return;
       }
       state.lastKey = key;
+
+      if (tab === "choice") {
+        await refreshChoice({did, includeSubdecks, startMs, endMs});
+        return;
+      }
 
       const res = await pycmdAsync("query", {did, includeSubdecks, startMs, endMs});
       if (!res || !res.ok) {
@@ -237,6 +243,8 @@
 
   /** Wire the panel's controls once (idempotent via per-element guard flags). */
   function bindUIOnce() {
+    bindTabsOnce();
+
     const wrap = document.getElementById("ta_donut_wrap");
     if (wrap && !wrap.__taBound) {
       wrap.__taBound = true;

@@ -1,8 +1,12 @@
-"""Typing-accuracy settings model (the plugin's own Pydantic v1 config).
+"""Answer Grading's settings model (the plugin's own Pydantic v1 config).
+
+Two sections (ADR-094): **Typing**, the bands a typed answer's accuracy falls into, and
+**Choice**, the bands a picked option or a template's own quiz falls into, with its slow
+deduction. Every band and mark may differ per note type (ADR-090).
 
 Co-located with the plugin; the generic settings form is derived from it via
-:func:`omnia.core.components.config.schema.schema_from_model`. Field descriptions become GUI tooltips
-and ``ge``/``le`` bounds drive the numeric widgets.
+:func:`omnia.core.components.config.schema.schema_from_model`. Field descriptions become GUI
+tooltips and ``ge``/``le`` bounds drive the numeric widgets.
 """
 
 from __future__ import annotations
@@ -16,9 +20,21 @@ from omnia.core.components.config.fields import Band, Bands
 from omnia.core.language.i18n import Text
 from omnia.plugins.grading.answer_grading.scoring.comparison import BAND_OFF
 
+_TYPING = Text("Typing", "Gõ")
+_CHOICE = Text("Choice", "Chọn")
+
 # Omitted from the serialized form while never set — see AnswerGradingSettings.dict. Listed
 # once so the prune cannot drift from the set it covers.
-_PRUNE_WHILE_UNSET = ("high_threshold", "high_ease", "again_threshold", "again_ease")
+_PRUNE_WHILE_UNSET = (
+    "high_threshold",
+    "high_ease",
+    "again_threshold",
+    "again_ease",
+    "choice_hard_from",
+    "choice_good_from",
+    "choice_slow_seconds",
+    "choice_slow_penalty",
+)
 
 # The three cutoffs and the four bands between them, drawn by the settings page as ONE track.
 # Each band's grade is fixed by where it sits; the toggle only says whether it acts. The top
@@ -39,9 +55,22 @@ _BANDS = Bands(
     top_closed=0.0,
 )
 
+# A choice or a quiz grades Again, Hard or Good: never Easy (a pick shows recognition, not more),
+# and no band can be switched off, so a pick is always graded.
+_CHOICE_BANDS = Bands(
+    title=Text("Choice bands", "Các dải điểm khi chọn"),
+    cutoffs=("choice_hard_from", "choice_good_from"),
+    bands=(
+        Band("", "Again", tone="danger"),
+        Band("", "Hard", tone="warning"),
+        Band("", "Good", tone="success"),
+    ),
+    off_label=Text("No", "Không"),
+)
+
 
 class AnswerGradingSettings(PersistedModel):
-    """Settings for the typing-accuracy grader.
+    """Settings for Answer Grading: its Typing section, then its Choice section.
 
     Three cutoffs on the accuracy ratio make four bands — Again, Hard, Good, Easy, low to high
     — and each band can be switched to ``"no"`` (stage nothing; your own press stands). See
@@ -55,6 +84,7 @@ class AnswerGradingSettings(PersistedModel):
     threshold: float = Field(
         0.7,
         per_note_type=True,
+        section=_TYPING,
         ge=0.0,
         le=1.0,
         title=Text("Pass mark", "Mốc đạt"),
@@ -91,6 +121,7 @@ class AnswerGradingSettings(PersistedModel):
     again_threshold: float = Field(
         0.0,
         per_note_type=True,
+        section=_TYPING,
         ge=0.0,
         le=1.0,
         title=Text("Again below", "Again khi dưới"),
@@ -110,6 +141,7 @@ class AnswerGradingSettings(PersistedModel):
     high_threshold: float = Field(
         0.0,
         per_note_type=True,
+        section=_TYPING,
         ge=0.0,
         le=1.0,
         title=Text("Easy from", "Easy từ"),
@@ -127,6 +159,7 @@ class AnswerGradingSettings(PersistedModel):
     again_ease: Literal["again", "no"] = Field(
         "again",
         per_note_type=True,
+        section=_TYPING,
         title=Text("Again band", "Dải Again"),
         description=Text(
             "Below the Again mark: grade Again, or No to leave your own press.",
@@ -136,6 +169,7 @@ class AnswerGradingSettings(PersistedModel):
     fail_ease: Literal["hard", "no"] = Field(
         "hard",
         per_note_type=True,
+        section=_TYPING,
         title=Text("Hard band", "Dải Hard"),
         description=Text(
             "From the Again mark to the pass mark: grade Hard, or No.",
@@ -145,6 +179,7 @@ class AnswerGradingSettings(PersistedModel):
     pass_ease: Literal["good", "no"] = Field(
         "good",
         per_note_type=True,
+        section=_TYPING,
         title=Text("Good band", "Dải Good"),
         description=Text(
             "From the pass mark to the Easy mark: grade Good, or No.",
@@ -154,6 +189,7 @@ class AnswerGradingSettings(PersistedModel):
     high_ease: Literal["easy", "no"] = Field(
         "easy",
         per_note_type=True,
+        section=_TYPING,
         title=Text("Easy band", "Dải Easy"),
         description=Text(
             "At or above the Easy mark: grade Easy, or No.",
@@ -164,13 +200,91 @@ class AnswerGradingSettings(PersistedModel):
     show_stats: bool = Field(
         True,
         title=Text("Show stats", "Hiện thống kê"),
+        section=_TYPING,
         description=Text(
-            "Add a answer-grading panel to Anki's Statistics screen.\n"
-            "• An interactive donut plus a Good/Bad/Miss/Empty breakdown.\n"
+            "Add an Answer Grading panel to Anki's Statistics screen, with a tab for each "
+            "section.\n"
+            "• Typing: an interactive donut plus a Good/Bad/Miss/Empty breakdown.\n"
+            "• Choice: how often you picked right, how long it took, by note type.\n"
             "• Off: the grader still runs; only the stats panel is hidden.",
-            "Thêm bảng độ chính xác khi gõ vào màn hình Statistics của Anki.\n"
-            "• Một biểu đồ tròn tương tác cùng bảng chia Good/Sai/Thiếu/Trống.\n"
+            "Thêm bảng Answer Grading vào màn hình Statistics của Anki, mỗi phần một thẻ.\n"
+            "• Gõ: một biểu đồ tròn tương tác cùng bảng chia Good/Sai/Thiếu/Trống.\n"
+            "• Chọn: bạn chọn đúng thường tới đâu, mất bao lâu, theo từng note type.\n"
             "• Tắt: bộ chấm vẫn chạy; chỉ bảng thống kê bị ẩn.",
+        ),
+    )
+
+    # --- Choice: an option picked, or a template's own quiz (ADR-094) ---------------------
+    choice_hard_from: float = Field(
+        0.5,
+        per_note_type=True,
+        ge=0.0,
+        le=1.0,
+        section=_CHOICE,
+        title=Text("Hard from", "Hard từ"),
+        bands=_CHOICE_BANDS,
+        description=Text(
+            "The share answered right decides the grade: one option picked is 100% or 0%, a "
+            "quiz is the share of its questions answered right. Two marks split it into "
+            "Again, Hard and Good.\n"
+            "• Drag a mark, or click it and use the arrow keys.\n"
+            "• A choice is never graded Easy: picking shows you recognise the answer, not "
+            "that you can produce it.\n"
+            "• No help deduction applies here: a choice is already the easy form. A slow "
+            "answer loses the Slow deduction below.",
+            "Tỉ lệ trả lời đúng quyết định điểm: chọn một đáp án là 100% hoặc 0%, một bài "
+            "kiểm tra là tỉ lệ câu bạn làm đúng. Hai mốc chia nó thành Again, Hard và Good.\n"
+            "• Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên.\n"
+            "• Chọn không bao giờ được chấm Easy: chọn đúng cho thấy bạn nhận ra đáp án, "
+            "chưa phải tự nhớ ra nó.\n"
+            "• Không trừ điểm trợ giúp ở đây: chọn đã là dạng dễ. Trả lời chậm bị trừ theo "
+            "mục Trừ điểm khi chậm bên dưới.",
+        ),
+    )
+    choice_good_from: float = Field(
+        0.8,
+        per_note_type=True,
+        ge=0.0,
+        le=1.0,
+        section=_CHOICE,
+        title=Text("Good from", "Good từ"),
+        description=Text(
+            "At or above this score a choice or quiz is graded Good.",
+            "Từ điểm này trở lên, câu chọn hay bài kiểm tra được chấm Good.",
+        ),
+    )
+    choice_slow_seconds: float = Field(
+        10.0,
+        per_note_type=True,
+        ge=0.0,
+        le=600.0,
+        section=_CHOICE,
+        title=Text("Slower than (seconds per question)", "Chậm hơn (giây mỗi câu)"),
+        unit=Text("s", "giây"),
+        off_label=Text("Never", "Không bao giờ"),
+        on_value=10,
+        description=Text(
+            "An answer that took longer than this per question counts as slow.\n"
+            "• A quiz of 4 questions has 4 × this before it is slow.\n"
+            "• Never: speed does not matter.",
+            "Câu trả lời mất lâu hơn ngần này cho mỗi câu thì tính là chậm.\n"
+            "• Một bài kiểm tra 4 câu có 4 × khoảng này trước khi bị tính là chậm.\n"
+            "• Không bao giờ: tốc độ không quan trọng.",
+        ),
+    )
+    choice_slow_penalty: float = Field(
+        0.25,
+        per_note_type=True,
+        ge=0.0,
+        le=1.0,
+        section=_CHOICE,
+        title=Text("Slow deduction", "Trừ điểm khi chậm"),
+        format="percent",
+        description=Text(
+            "What a slow answer loses: its score × (1 − this).\n"
+            "• At 25%, a slow right pick scores 75%: Hard with the default marks.",
+            "Câu trả lời chậm bị trừ: điểm × (1 − mức này).\n"
+            "• Ở 25%, chọn đúng nhưng chậm được 75%: Hard với các mốc mặc định.",
         ),
     )
 
@@ -184,7 +298,7 @@ class AnswerGradingSettings(PersistedModel):
         vocabulary passes through untouched and a translated one is idempotent. Nothing is
         written back here — only a save from the settings panel persists the translation.
         """
-        return translate_legacy_grades(values)
+        return _choice_marks_in_order(translate_legacy_grades(values))
 
     def dict(self, **kwargs: Any) -> dict[str, Any]:
         """Serialize, omitting the optional-cutoff keys while they have never been set.
@@ -210,6 +324,23 @@ class AnswerGradingSettings(PersistedModel):
             if key not in self.__fields_set__:
                 data.pop(key, None)
         return data
+
+
+def _choice_marks_in_order(values: dict[str, Any]) -> dict[str, Any]:
+    """A Hard mark above the Good mark reads as the Good mark: no Hard band, never refused.
+
+    Synced values can arrive in any pair (ADR-024); an unparseable mark is left for field
+    validation.
+    """
+    hard, good = values.get("choice_hard_from"), values.get("choice_good_from")
+    if hard is None or good is None:
+        return values
+    try:
+        if float(hard) <= float(good):
+            return values
+    except (TypeError, ValueError):
+        return values
+    return {**values, "choice_hard_from": good}
 
 
 def translate_legacy_grades(values: dict[str, Any]) -> dict[str, Any]:

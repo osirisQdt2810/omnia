@@ -64,6 +64,28 @@ class DbHandle(Protocol):
 DeckProvider = Callable[[], list[tuple[int, str]]]
 
 
+class DeckTree:
+    """A deck, and on request every deck under it, read off an injected deck provider.
+
+    Args:
+        provider: ``(deck_id, deck_name)`` pairs for every deck; None: only the deck asked for.
+    """
+
+    def __init__(self, provider: DeckProvider | None) -> None:
+        self._provider = provider
+
+    def ids(self, did: int, include_subdecks: bool) -> list[int]:
+        """``did``, and with ``include_subdecks`` every deck named ``<its name>::…``."""
+        if not include_subdecks or self._provider is None:
+            return [int(did)]
+        decks = self._provider()
+        name = dict(decks).get(int(did))
+        if not name:
+            return [int(did)]
+        prefix = name + "::"
+        return [int(did), *(int(i) for i, n in decks if n.startswith(prefix))]
+
+
 class TypedAnswerLog:
     """Persist and aggregate typed-answer outcomes in the collection database.
 
@@ -121,16 +143,7 @@ class TypedAnswerLog:
 
     def deck_descendants_by_prefix(self, did: int) -> list[int]:
         """Return ``did`` plus every deck whose name starts with ``<did's name>::``."""
-        names = dict(self._deck_provider()) if self._deck_provider is not None else {}
-        name = names.get(int(did))
-        if not name:
-            return [int(did)]
-        prefix = name + "::"
-        out = [int(did)]
-        for deck_id, deck_name in self._deck_provider():
-            if deck_name.startswith(prefix):
-                out.append(int(deck_id))
-        return out
+        return DeckTree(self._deck_provider).ids(did, include_subdecks=True)
 
     @staticmethod
     def _pct(x: int, denom: int) -> float:
@@ -146,7 +159,7 @@ class TypedAnswerLog:
         """
         self.ensure()
 
-        dids = self.deck_descendants_by_prefix(did) if include_subdecks else [int(did)]
+        dids = DeckTree(self._deck_provider).ids(did, include_subdecks)
         placeholders = ",".join("?" for _ in dids)
 
         total_a = int(

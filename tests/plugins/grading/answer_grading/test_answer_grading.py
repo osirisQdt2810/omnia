@@ -12,7 +12,7 @@ import pytest
 
 from omnia.core.intelligence.providers import ProviderHub
 from omnia.core.plugin import AddonPaths, PluginContext
-from omnia.core.reviewer.answer_events import AnswerEvents
+from omnia.core.reviewer.answer_events import CHOICE, QUIZ, AnswerEvents
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource
 from omnia.core.reviewer.voice_input import VoiceInput
@@ -504,7 +504,9 @@ def fake_mw(monkeypatch):
         get_current_id=lambda: 7,
         all=lambda: [{"id": 7, "name": "Spanish"}],
     )
-    col = types.SimpleNamespace(db=db, decks=decks)
+    col = types.SimpleNamespace(
+        db=db, decks=decks, models=types.SimpleNamespace(all=lambda: [])
+    )
     mw = types.SimpleNamespace(reviewer=types.SimpleNamespace(card=card), col=col)
     monkeypatch.setattr(aqt, "mw", mw)
     return types.SimpleNamespace(mw=mw, card=card, conn=conn, db=db)
@@ -873,10 +875,10 @@ class TestAnswerGradingPlugin:
             build_message("answer_grading", "rated", {"ratio": 0.95, "hasGood": True}),
             None,
         )
-        assert plugin._pending  # staged
+        assert plugin._staged  # staged
         plugin.on_disable(ctx)
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 3  # transformer removed
-        assert not plugin._pending  # cleared
+        assert not plugin._staged  # cleared
         assert ctx.web.collect_js("answer") == ""  # asset removed
         # Every handler op removed.
         for op in (
@@ -885,14 +887,155 @@ class TestAnswerGradingPlugin:
             "get_current_did",
             "get_session_open_ms",
             "dbg",
+            "choice_query",
         ):
             handled, _ = ctx.web._router.dispatch(
                 build_message("answer_grading", op, {}), None
             )
             assert handled is False
+        assert ctx.answers._subscribers == {}  # no longer told of answers
         assert gui_hooks.reviewer_did_show_question.count() == 0
         assert gui_hooks.state_did_change.count() == 0
         assert gui_hooks.webview_did_inject_style_into_page.count() == 0
+
+
+def _choice_rows(conn: sqlite3.Connection):
+    conn_rows = conn.execute(
+        "SELECT name FROM sqlite_master WHERE name = 'answer_grading_choice_log'"
+    ).fetchall()
+    if not conn_rows:
+        return []
+    return conn.execute(
+        "SELECT cid, kind, correct, total FROM answer_grading_choice_log ORDER BY id"
+    ).fetchall()
+
+
+class TestTheChoiceSection:
+    """A pick or a quiz arrives as a core answer event (ADR-094)."""
+
+    @staticmethod
+    def _enabled(**values):
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
+
+        ctx = _context(AnswerGradingSettings(**values))
+        plugin = AnswerGradingPlugin()
+        plugin.on_enable(ctx)
+        return ctx, plugin
+
+    @staticmethod
+    def _rated(ctx, ratio: float = 1.0):
+        return ctx.web._router.dispatch(
+            build_message(
+                "answer_grading",
+                "rated",
+                {"ratio": ratio, "hasGood": True, "hasBad": False, "hasMiss": False},
+            ),
+            None,
+        )[1]
+
+    def test_a_right_click_grades_good_from_the_choice_and_is_logged(self, fake_mw):
+        ctx, _plugin = self._enabled()
+
+        ctx.answers.publish(fake_mw.card, CHOICE, 1, 1, 900)
+
+        graded = ctx.ease.decide(fake_mw.card, 1, apply=False, ease_max=4)
+        assert graded.final == EASE_GOOD
+        assert graded.source is GradeSource.CHOICE
+        assert _choice_rows(fake_mw.conn) == [(42, "choice", 1, 1)]
+
+    def test_a_click_then_the_box_stages_and_logs_nothing_for_typing(self, fake_mw):
+        ctx, plugin = self._enabled()
+        ctx.answers.publish(fake_mw.card, CHOICE, 0, 1, 900)
+
+        reply = self._rated(ctx, 1.0)  # the pick typed into the hidden box
+
+        assert reply["skipped"] == "chose"
+        tables = {
+            row[0] for row in fake_mw.conn.execute("SELECT name FROM sqlite_master")
+        }
+        assert "answer_grading_typed_log" not in tables  # nothing was logged
+        measured = plugin._transform(fake_mw.card, 3, apply=False)
+        assert measured == EASE_AGAIN and measured.source is GradeSource.CHOICE
+
+    def test_the_choice_ignores_the_help_penalty(self, fake_mw):
+        ctx, plugin = self._enabled()
+        ctx.ease.declare_penalty("hint", fake_mw.card, 0.5)
+
+        ctx.answers.publish(fake_mw.card, CHOICE, 1, 1, 900)
+
+        assert plugin._transform(fake_mw.card, 3, apply=False).score == 1.0
+
+    def test_typing_reads_the_help_penalty_and_says_typed(self, fake_mw):
+        ctx, plugin = self._enabled()
+        ctx.ease.declare_penalty("hint", fake_mw.card, 0.2)
+
+        self._rated(ctx, 1.0)
+
+        measured = plugin._transform(fake_mw.card, 3, apply=False)
+        assert measured.score == pytest.approx(0.8)
+        assert measured.source is GradeSource.TYPED
+
+    def test_a_quiz_that_asked_nothing_leaves_the_press(self, fake_mw):
+        ctx, _plugin = self._enabled()
+
+        ctx.answers.publish(fake_mw.card, QUIZ, 0, 0, 0)
+
+        assert ctx.ease.decide(fake_mw.card, 4, apply=False, ease_max=4).final == 4
+        assert _choice_rows(fake_mw.conn) == []
+
+    def test_the_choice_bands_follow_the_settings(self, fake_mw):
+        ctx, plugin = self._enabled(choice_good_from=1.0, choice_slow_seconds=0)
+
+        ctx.answers.publish(fake_mw.card, QUIZ, 9, 10, 1000)
+
+        assert plugin._transform(fake_mw.card, 3, apply=False) == EASE_HARD
+
+    def test_the_describer_says_the_choice_then_the_quiz(self, fake_mw, monkeypatch):
+        from omnia.core.system import anki_compat
+
+        monkeypatch.setattr(anki_compat, "reviewer_side", lambda: "question")
+        ctx, _plugin = self._enabled()
+
+        ctx.answers.publish(fake_mw.card, CHOICE, 1, 1, 900)
+        (choice,) = ctx.ease.describe_all(fake_mw.card)
+        ctx.answers.publish(fake_mw.card, QUIZ, 1, 2, 900)
+        (quiz,) = ctx.ease.describe_all(fake_mw.card)
+
+        assert (choice.label, choice.state) == ("Choice", "measured: Good")
+        assert (quiz.label, quiz.state) == ("Quiz", "measured: Hard")
+
+    def test_a_new_question_forgets_the_choice(self, fake_mw, gui_hooks):
+        ctx, plugin = self._enabled()
+        ctx.answers.publish(fake_mw.card, CHOICE, 1, 1, 900)
+
+        gui_hooks.reviewer_did_show_question.fire(fake_mw.card)
+
+        assert plugin._transform(fake_mw.card, 3, apply=False) is None
+
+    def test_the_choice_tab_reads_the_log(self, fake_mw):
+        ctx, _plugin = self._enabled()
+        ctx.answers.publish(fake_mw.card, CHOICE, 1, 1, 900)
+
+        _, reply = ctx.web._router.dispatch(
+            build_message(
+                "answer_grading",
+                "choice_query",
+                {"did": 7, "startMs": 0, "endMs": 10**15},
+            ),
+            None,
+        )
+
+        assert reply["ok"] is True
+        assert reply["data"]["answers"] == 1 and reply["data"]["accuracy"] == 100.0
+
+    def test_the_choice_tab_refuses_a_query_without_its_window(self, fake_mw):
+        ctx, _plugin = self._enabled()
+
+        _, reply = ctx.web._router.dispatch(
+            build_message("answer_grading", "choice_query", {"did": 7}), None
+        )
+
+        assert reply["ok"] is False
 
 
 class TestStatsInjector:

@@ -14,10 +14,11 @@ class TestANoteType:
 
         line = AnswerGradingPlugin().describe_target(None, target)
 
-        assert line == (
-            'grades the cards of the templates that ask to type the answer: "Spell", '
-            '"Đánh vần"'
+        assert line.startswith(
+            "the Typing section grades the cards of the templates that ask to type the "
+            'answer: "Spell", "Đánh vần"; '
         )
+        assert "graded by the Choice section" in line
 
     def test_a_note_type_without_a_typing_box_is_never_graded(self):
         line = AnswerGradingPlugin().describe_target(
@@ -25,6 +26,7 @@ class TestANoteType:
         )
 
         assert "grades none of its cards" in line and "{{type:}}" in line
+        assert "graded by the Choice section" in line
 
     def test_a_deck_gets_nothing(self):
         assert (

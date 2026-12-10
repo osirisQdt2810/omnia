@@ -71,6 +71,14 @@ class TestThePanelScript:
 class TestTheTemplate:
     def test_every_label_carries_its_vietnamese(self):
         html = (_WEB_DIR / "stats.html").read_text(encoding="utf-8")
-        for vi in ("Độ chính xác khi gõ", "Gồm cả deck con", "Sai", "Thiếu", "Tổng"):
+        for vi in (
+            "Gõ",
+            "Chọn",
+            "Gồm cả deck con",
+            "Sai",
+            "Thiếu",
+            "Tổng",
+            "chọn đúng",
+        ):
             assert f'data-vi="{vi}"' in html
         assert 'data-vi-title="Bấm để chuyển giữa số thẻ và số lượt"' in html

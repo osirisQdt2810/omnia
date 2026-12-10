@@ -1,6 +1,6 @@
 
   /**
-   * Typed-accuracy stats panel — part 2 of 5 of the panel IIFE (load order matters).
+   * Answer Grading stats panel — part 2 of 6 of the panel IIFE (load order matters).
    * Formatting helpers and DOM heuristics for locating the deck select and the stats grid.
    */
 

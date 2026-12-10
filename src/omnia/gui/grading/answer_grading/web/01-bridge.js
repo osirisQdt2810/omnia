@@ -1,7 +1,7 @@
 /**
- * @fileoverview Typed-accuracy stats panel — part 1 of 5 of the panel IIFE.
+ * @fileoverview Answer Grading stats panel — part 1 of 6 of the panel IIFE.
  * This fragment OPENS the IIFE; load order matters (01-bridge, 02-format, 03-donut,
- * 04-table, 05-boot are concatenated with "\n" by gui/grading/answer_grading/stats_injector.py). It
+ * 04-table, 05-choice, 06-boot are concatenated with "\n" by gui/grading/answer_grading/stats_injector.py). It
  * holds the boot guard and the Omnia bridge helpers.
  */
 

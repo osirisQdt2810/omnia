@@ -1,6 +1,6 @@
 
   /**
-   * Typed-accuracy stats panel — part 3 of 5 of the panel IIFE (load order matters).
+   * Answer Grading stats panel — part 3 of 6 of the panel IIFE (load order matters).
    * Mounts the panel card into the stats grid and draws the SVG donut chart.
    */
 

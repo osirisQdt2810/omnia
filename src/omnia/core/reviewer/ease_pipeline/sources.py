@@ -1,6 +1,6 @@
 """Where a grade came from: :class:`GradeSource` (ADR-094).
 
-A measured grade says what it measured (:attr:`~.fold.MeasuredEase.source`), and a grader
+A measured grade says what it measured (``MeasuredEase.source``, :mod:`.fold`), and a grader
 declares what it can measure when it registers. A rule of thumb that weighs a measured grade
 (Overdue Guard) reads the source, never the grader's id, so it can trust typed answers and not
 clicks without knowing which feature graded either. A grade nothing measured is the learner's

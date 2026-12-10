@@ -21,14 +21,15 @@ logger = get_logger("answer_grading")
 
 _CSS_STYLE_ID = "answer-grading-stats-css"
 
-# The panel script is split into cohesive pieces; they are read in this exact order and
-# joined with ``"\n"`` to reproduce the original single ``answer_grading.js`` byte-for-byte.
+# The panel script is split into cohesive pieces; they are read in this exact order and joined
+# with ``"\n"`` into one function (the first opens it, the last closes it).
 _JS_PARTS = (
     "01-bridge.js",
     "02-format.js",
     "03-donut.js",
     "04-table.js",
-    "05-boot.js",
+    "05-choice.js",
+    "06-boot.js",
 )
 
 

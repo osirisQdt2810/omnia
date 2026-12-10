@@ -972,12 +972,42 @@ def _voice_answer_rows(values):
 _LIVE = {"again_threshold": 0.4, "threshold": 0.9, "high_threshold": 1.0}
 
 
-def _answer_grading_rows(values):
+def _all_answer_grading_rows(values):
     from omnia.core.components.config.schema import schema_from_model
     from omnia.gui.shell.settings.form.fields import field_payloads
     from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
     return field_payloads(schema_from_model(AnswerGradingSettings), values)
+
+
+def _answer_grading_rows(values):
+    """Answer Grading's Typing rows (the track these tests were designed against)."""
+    return [
+        row
+        for row in _all_answer_grading_rows(values)
+        if not row["key"].startswith("choice_")
+    ]
+
+
+class TestTheChoiceSectionDrawsATrackWithoutToggles:
+    """ADR-094: Again, Hard, Good between two marks; no band can be switched off."""
+
+    def test_its_rows(self):
+        rows = _all_answer_grading_rows({})
+        keys = [row["key"] for row in rows]
+
+        assert keys[keys.index("choice_hard_from") :] == [
+            "choice_hard_from",
+            "choice_slow_seconds",
+            "choice_slow_penalty",
+        ]
+        (track,) = [row for row in rows if row["key"] == "choice_hard_from"]
+        assert track["control"] == "bands"
+        assert [c["key"] for c in track["cutoffs"]] == [
+            "choice_hard_from",
+            "choice_good_from",
+        ]
+        assert [b["key"] for b in track["bands"]] == ["", "", ""]
 
 
 class TestTypedAccuracyDrawsOneBandsTrack:

@@ -129,7 +129,7 @@ def is_reviewer_bottom_bar(context: Any) -> bool:
 def main_web_eval(js: str) -> None:
     """Evaluate ``js`` in Anki's main webview (the deck list / overview / stats screen).
 
-    Used by features that decorate the non-reviewer screens (e.g. a answer-grading
+    Used by features that decorate the non-reviewer screens (e.g. an Answer Grading
     stats card on the deck overview). No-op if the main webview isn't available.
     """
     web = getattr(anki_compat.main_window(), "web", None)

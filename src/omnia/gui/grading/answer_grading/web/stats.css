@@ -42,6 +42,68 @@
   margin-bottom: 14px;
 }
 
+/* One tab per section: Typing (the donut) and Choice (figures + a table by note type) */
+#ta-card [hidden] {
+  display: none !important;
+}
+
+#ta-card .ta-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px 0;
+}
+
+#ta-card .ta-tab {
+  font: inherit;
+  font-size: 14px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+#ta-card .ta-tab[aria-selected="true"] {
+  opacity: 1;
+  font-weight: 700;
+}
+
+#ta-card .ta-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 8px 0 10px 0;
+}
+
+#ta-card .ta-figure-num {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+#ta-card .ta-figure-label,
+#ta-card .ta-split,
+#ta-card .ta-empty-note {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+#ta-card .ta-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+#ta-card .ta-table th,
+#ta-card .ta-table td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+}
+
 /* Top row line */
 #ta-card .ta-rowline {
   display: flex;

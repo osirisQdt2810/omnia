@@ -1,27 +1,31 @@
-"""Answer Grading feature: grade typed cards from typing accuracy + an interactive stats panel.
+"""Answer Grading: grade the answer given on a card, typed or chosen (ADR-094).
 
-On the answer side, injected JS measures Anki's typed-answer markup (``.typeGood`` /
-``.typeBad`` / ``.typeMissed``), polling briefly for late-rendered markup, then ALWAYS reports
-a result — including the empty / no-markup case, which forces Hard. Python maps the accuracy
-ratio to an ease and stages it; when the card is answered, an ease transformer substitutes
-that ease as a measured grade, which overdue_guard (a rule of thumb, later in the shared ease
-pipeline) does not override.
-Every outcome is also logged (good/bad/miss/empty) to a SQLite table in the collection, which
-an interactive donut panel on the Statistics screen queries.
+Typing Accuracy until ADR-094 (``former_ids``). Two sections, each with its own bands, both
+per note type (ADR-090):
 
-The grade lands LATE, and that is visible. The JS measures on the answer side and reports over
-``pycmd``, which is after ``reviewer_did_show_answer`` — so display_interval has already drawn
-its "interval: …" label for an ungraded Good by the time the ease is staged. Staging therefore
-announces it on the ease pipeline's status bus (``announce_status_change``); whoever draws from
-the pipeline (display_interval's label, the grading-status pill) listens there and redraws, and
-with nobody listening nothing happens. Plugins never import each other.
+* **Typing.** On the answer side, injected JS measures Anki's typed-answer markup
+  (``.typeGood`` / ``.typeBad`` / ``.typeMissed``), polling briefly for late-rendered markup,
+  then ALWAYS reports a result — the empty / no-markup case included. The accuracy, less the
+  help penalty declared for the card (a hint shown, :meth:`EasePipeline.penalty`), falls into
+  the Typing bands; the grade is staged.
+* **Choice.** An option picked or a template's own quiz arrives as a core answer event
+  (``ctx.answers``); its share right, less its own slow deduction, falls into the Choice bands
+  (:mod:`.scoring.choice`). A choice wins over the box: a hidden box a pick was typed into is
+  never graded as typing (:mod:`.staging.grades`).
 
-Single-application note: the cooperative ease pipeline is the one place an answer's ease is
-rewritten. Pressing any review button (Enter included — Anki maps it to a button) routes
-through the wrapped ``_answerCard``, where the staged ease is substituted; ``auto_answer="no"``
-stages nothing so the user's own press stands. This already reproduces the reference's
-rated-answer Enter behaviour, so we intentionally do NOT add a separate Enter interceptor /
-``answer_ease`` op: that would risk grading the card twice. See the audit notes in the plan.
+When the card is answered, its grader (``measures`` typed and choice) hands the staged grade to
+the shared pipeline as a :class:`MeasuredEase`; Overdue Guard weighs it by its source. Every
+outcome is logged to a table in the collection that the Statistics panel's two tabs read.
+
+The grade lands LATE, and that is visible: it is measured after ``reviewer_did_show_answer`` (or
+on the question side, by a click), so staging announces it on the pipeline's status bus
+(``announce_status_change``); whoever draws from the pipeline (display_interval's label, the
+grading-status pill) listens there and redraws. Plugins never import each other.
+
+Single-application note: the pipeline is the one place an answer's ease is rewritten. Pressing
+any review button (Enter included) routes through the wrapped ``_answerCard``, where the staged
+grade is substituted; a band switched to "no" stages nothing, so the learner's press stands. We
+intentionally do NOT add an Enter interceptor: it would risk grading the card twice.
 """
 
 from __future__ import annotations
@@ -38,21 +42,26 @@ from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
+from omnia.core.reviewer.answer_events import AnswerEvent, AnswerEvents, reports_quiz
 from omnia.core.reviewer.ease_pipeline import (
     EasePipeline,
     GraderStatus,
     GradeSource,
     MeasuredEase,
 )
+from omnia.core.reviewer.side import ANSWER
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
 from omnia.gui.grading.answer_grading.stats_injector import StatsInjector
 from omnia.gui.shell.kit.assets import read_asset
 from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
+from omnia.plugins.grading.answer_grading.scoring.choice import ChoiceBands
 from omnia.plugins.grading.answer_grading.scoring.comparison import (
     GradingBands,
     result_code,
 )
+from omnia.plugins.grading.answer_grading.staging import StagedGrades
+from omnia.plugins.grading.answer_grading.stats.choice_log import ChoiceAnswerLog
 from omnia.plugins.grading.answer_grading.stats.store import (
     SessionTracker,
     TypedAnswerLog,
@@ -81,77 +90,83 @@ _ANSWER_JS = read_asset(_ta_gui.__file__, "web", "answer.js").strip()
 _SUMMARY_PASS = Text("Pass mark {pass_mark}%", "Ngưỡng đạt {pass_mark}%")
 _SUMMARY_AGAIN = Text("Again below {cutoff}%", "Again dưới {cutoff}%")
 _SUMMARY_EASY = Text("Easy from {cutoff}%", "Easy từ {cutoff}%")
+_SUMMARY_CHOICE = Text("Choice: Good from {cutoff}%", "Chọn: Good từ {cutoff}%")
 
 
 @register("answer_grading")
 class AnswerGradingPlugin(FeaturePlugin):
-    """Auto-grades typed cards (again/hard/good/easy) and shows an interactive stats panel."""
+    """Grades the answer given on a card, typed or chosen, and shows a stats panel."""
 
     name = "Answer Grading"
     # Typing Accuracy until ADR-094: its section, note types and switch are moved on start.
     former_ids = ("typed_accuracy",)
     description = Text(
-        "Grade typed cards again/hard/good/easy from how accurately you typed, "
-        "and show an interactive accuracy panel on the Statistics screen.",
-        "Chấm thẻ gõ đáp án là Again/Hard/Good/Easy theo độ chính xác khi gõ, và thêm "
-        "một bảng độ chính xác tương tác vào màn hình Statistics.",
+        "Grade the answer you give on a card: how accurately you typed it, or whether you "
+        "picked the right option, with a panel for each on the Statistics screen.",
+        "Answer Grading (chấm câu trả lời): chấm câu trả lời bạn đưa ra trên thẻ, theo mức "
+        "bạn gõ chính xác tới đâu, hoặc bạn có chọn đúng đáp án không, kèm một bảng cho mỗi "
+        "loại trên màn hình Statistics.",
     )
     group = "Grading"
     tooltip = Text(
         "**What it is**\n"
-        "- Grades a typing card for you from how accurately you typed the answer.\n"
+        "- Grades a card for you from the answer you gave: typed into its typing box, or "
+        "picked among options (a Memory Stages choice, a card's own quiz).\n"
         "\n"
         "**What it does on your cards**\n"
-        "- Scores the characters Anki's comparison marks right, wrong and missing, "
-        "and turns the score into a grade.\n"
-        "- By default under 70% is Hard and 70% or more is Good; the Again and Easy "
-        "bands are off until you set them.\n"
-        "- Adds an accuracy panel to Anki's Statistics screen.\n"
+        "- **Typing:** scores the characters Anki marks right, wrong and missing. By "
+        "default under 70% is Hard and 70% or more is Good; Again and Easy are off until "
+        "you set them.\n"
+        "- **Choice:** a right pick is Good, a wrong one Again. A slow answer loses the "
+        "Slow deduction (25% after 10 seconds per question), so a slow right pick is Hard.\n"
+        "- An answer given with a hint loses its Help deduction before it is graded.\n"
+        "- Adds a Typing and a Choice tab to Anki's Statistics screen.\n"
         "\n"
         "**Example**\n"
         "- The answer is “necessary” and you type “neccesary”: about 80% right, so "
         "the card is graded Good whichever button you press.\n"
         "\n"
         "**Tips**\n"
-        "- Overdue Guard leaves a typed grade alone, so the two can be on together.\n"
-        "- On its page, click a band to switch it to “No”: your own press then "
-        "stands.",
+        "- Overdue Guard keeps a typed grade on a late card; tick Choice under its Trusted "
+        "answers to keep a choice too.\n"
+        "- Click a Typing band to switch it to “No”: your own press then stands.",
         "**Đây là gì**\n"
-        "- Tự chấm thẻ gõ đáp án dựa trên độ chính xác bạn gõ.\n"
+        "- Tự chấm thẻ từ câu trả lời bạn đưa ra: gõ vào ô gõ đáp án, hoặc chọn giữa các "
+        "lựa chọn (choice của Memory Stages, bài kiểm tra riêng của thẻ).\n"
         "\n"
         "**Tác dụng trên thẻ của bạn**\n"
-        "- Đếm các ký tự mà phần so sánh của Anki đánh dấu đúng, sai và thiếu, rồi đổi "
-        "điểm đó thành mức chấm.\n"
-        "- Mặc định dưới 70% là Hard, từ 70% trở lên là Good; dải Again và Easy tắt cho "
-        "tới khi bạn đặt.\n"
-        "- Thêm bảng độ chính xác vào màn hình Statistics của Anki.\n"
+        "- **Gõ:** đếm các ký tự Anki đánh dấu đúng, sai và thiếu. Mặc định dưới 70% là "
+        "Hard, từ 70% trở lên là Good; Again và Easy tắt cho tới khi bạn đặt.\n"
+        "- **Chọn:** chọn đúng là Good, chọn sai là Again. Trả lời chậm bị trừ điểm khi "
+        "chậm (25% sau 10 giây mỗi câu), nên chọn đúng mà chậm là Hard.\n"
+        "- Câu trả lời có gợi ý bị trừ điểm trợ giúp trước khi chấm.\n"
+        "- Thêm thẻ Gõ và Chọn vào màn hình Statistics của Anki.\n"
         "\n"
         "**Ví dụ**\n"
         "- Đáp án là “necessary” và bạn gõ “neccesary”: đúng khoảng 80%, nên thẻ được "
         "chấm Good dù bạn nhấn nút nào.\n"
         "\n"
         "**Mẹo**\n"
-        "- Overdue Guard không đụng tới điểm đo từ phần gõ, nên có thể bật cả hai cùng "
-        "lúc.\n"
-        "- Trên trang của nó, bấm vào một dải để chuyển nó sang “Không”: khi đó nút bạn "
-        "nhấn được giữ nguyên.",
+        "- Overdue Guard giữ điểm gõ trên thẻ trễ; tick Chọn trong mục Câu trả lời đáng "
+        "tin của nó để giữ cả điểm chọn.\n"
+        "- Bấm vào một dải Gõ để chuyển nó sang “Không”: khi đó nút bạn nhấn được giữ "
+        "nguyên.",
     )
     usage = Text(
-        "Turn it on and type the answer on a card with a typing box; the grade then "
-        "follows how accurately you typed.",
-        "Bật tính năng rồi gõ đáp án trên thẻ có ô gõ; điểm sẽ theo mức bạn gõ chính "
-        "xác tới đâu.",
+        "Turn it on and answer as usual: type into the typing box, or pick an option; "
+        "the grade then follows your answer.",
+        "Bật tính năng rồi trả lời như thường: gõ vào ô gõ, hoặc chọn một đáp án; điểm sẽ "
+        "theo câu trả lời của bạn.",
     )
     guide = "answer-grading"
     order = 20
     config_model = AnswerGradingSettings
 
     def __init__(self) -> None:
-        self._pending: dict[int, int] = {}
-        # The accuracy measured per card, kept beside the staged ease so the grade can be
-        # explained ("82% typed correctly"); cleared with it.
-        self._ratios: dict[Optional[int], float] = {}
+        # What each card on screen was measured at, typed or chosen, until it is answered.
+        self._staged = StagedGrades()
         self._ease: Optional[EasePipeline] = None
+        self._answers: Optional[AnswerEvents] = None
         self._sessions = SessionTracker()
         self._injector: Optional[StatsInjector] = None
         # The settings per note type (ADR-090): each card is graded by its note type's bands.
@@ -179,21 +194,29 @@ class AnswerGradingPlugin(FeaturePlugin):
             )
         if settings.high_threshold > 0 and settings.high_ease != "no":
             parts.append(_SUMMARY_EASY.format(cutoff=percent(settings.high_threshold)))
+        parts.append(_SUMMARY_CHOICE.format(cutoff=percent(settings.choice_good_from)))
         return i18n.join(" · ", parts)
 
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
-        """For the Assistant: which of a note type's templates it grades (the typing ones)."""
+        """For the Assistant: which of a note type's templates it grades, and how."""
         if not target.note_type:
             return ""
+        choice = (
+            "; a choice picked or a template's own quiz on any of its cards is graded by "
+            "the Choice section"
+        )
         if not target.typing_templates:
             return (
                 "no card template of this note type asks to type the answer ({{type:}}), "
-                "so it grades none of its cards"
+                "so the Typing section grades none of its cards" + choice
             )
         names = ", ".join(
             json.dumps(n, ensure_ascii=False) for n in target.typing_templates
         )
-        return f"grades the cards of the templates that ask to type the answer: {names}"
+        return (
+            "the Typing section grades the cards of the templates that ask to type the "
+            f"answer: {names}" + choice
+        )
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings
@@ -205,6 +228,7 @@ class AnswerGradingPlugin(FeaturePlugin):
         ctx.web.add_asset(self.id, WebAsset(answer_js=_ANSWER_JS))
         ctx.web.add_handler(self.id, "rated", self._on_rated)
         ctx.web.add_handler(self.id, "query", self._on_query)
+        ctx.web.add_handler(self.id, "choice_query", self._on_choice_query)
         ctx.web.add_handler(self.id, "get_current_did", self._on_get_current_did)
         ctx.web.add_handler(
             self.id, "get_session_open_ms", self._on_get_session_open_ms
@@ -214,10 +238,12 @@ class AnswerGradingPlugin(FeaturePlugin):
             self.id,
             self._transform,
             _PRIORITY,
-            measures=frozenset({GradeSource.TYPED}),
+            measures=frozenset({GradeSource.TYPED, GradeSource.CHOICE}),
             describer=self._status,
         )
         self._ease = ctx.ease
+        self._answers = ctx.answers
+        ctx.answers.subscribe(self.id, self._on_answer)
 
         # Clear any stale pending ease when a card's question is shown, so a score from a
         # prior (abandoned) review can never leak onto a later answer of the same card.
@@ -234,50 +260,75 @@ class AnswerGradingPlugin(FeaturePlugin):
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.web.remove(self.id)
         ctx.ease.remove_transformer(self.id)
+        ctx.answers.unsubscribe(self.id)
         self._ease = None
+        self._answers = None
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
         anki_compat.unsubscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.unsubscribe_hook("state_did_change", self._on_state_change)
         anki_compat.unsubscribe_hook(
             "webview_did_inject_style_into_page", self._on_inject_style
         )
-        self._pending.clear()
-        self._ratios.clear()
+        self._staged.forget()
         self._sessions.clear()
         self._injector = None
         self._per_type = None
 
     # --- ease pipeline --------------------------------------------------------------
-    def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Optional[int]:
-        # The real grade CONSUMES the staged ease (pop), so it is applied exactly once (a
-        # second answer path finds nothing staged; the pipeline is the only apply point). A
-        # non-destructive preview (apply=False, e.g. display_interval's label) only PEEKS, so
-        # it can never silently eat the typing grade before the card is actually answered.
-        # The staged ease is a measurement of this answer's recall, so it is returned as one,
-        # with the accuracy it was read off: a rule of thumb later in the pipeline
-        # (overdue_guard) weighs that score against its own trust mark.
-        cid = getattr(card, "id", None)
-        ease = self._pending.pop(cid, None) if apply else self._pending.get(cid)
-        # Its explanation goes with it: a card shown again at once (Again) is unmeasured.
-        ratio = self._ratios.pop(cid, None) if apply else self._ratios.get(cid)
-        if ease is None:
-            return None
-        return MeasuredEase(ease, 0.0 if ratio is None else ratio, GradeSource.TYPED)
+    def _transform(
+        self, card: Any, _ease: int, *, apply: bool = True
+    ) -> Optional[MeasuredEase]:
+        """The grade measured for ``card``: its choice, else its typed answer.
 
-    def _status(self, card: Any) -> GraderStatus:
-        """Describer: applies to cards with a typing box; says the band result once measured."""
+        The real answer CONSUMES it (it is applied exactly once); a preview (display_interval's
+        label) only PEEKS, so it can never eat the grade before the card is answered.
+        """
+        cid = getattr(card, "id", None)
+        return None if cid is None else self._staged.take(cid, apply=apply)
+
+    def _status(self, card: Any) -> Optional[GraderStatus]:
+        """Describer: the Choice section once a choice or quiz is on the card, else Typing."""
+        event = self._answers.latest(card) if self._answers is not None else None
+        front, back = anki_compat.card_template_sources(card)
+        choice = self._choice_bands_for(card).status(
+            self.id,
+            self.name,
+            event,
+            reports=reports_quiz(front + back),
+            answer_side=anki_compat.reviewer_side() == ANSWER,
+        )
+        if choice is not None:
+            return choice
         return self._bands_for(card).status(
             self.id,
             self.name,
             has_typing_box=anki_compat.card_has_typing_box(card),
-            ratio=self._ratios.get(getattr(card, "id", None)),
+            ratio=self._staged.ratio(getattr(card, "id", 0)),
         )
 
     def _bands_for(self, card: Any) -> GradingBands:
-        """The bands ``card``'s note type grades by (its own, or the feature's)."""
+        """The Typing bands ``card``'s note type grades by (its own, or the feature's)."""
         if self._per_type is None:
             return GradingBands()
         return self._per_type.derived(card, GradingBands.from_settings)
+
+    def _choice_bands_for(self, card: Any) -> ChoiceBands:
+        """The Choice bands ``card``'s note type grades by (its own, or the feature's)."""
+        if self._per_type is None:
+            return ChoiceBands()
+        return self._per_type.derived(card, ChoiceBands.from_settings)
+
+    def _on_answer(self, card: Any, event: AnswerEvent) -> None:
+        """A choice was picked or a quiz reported (core answer event): grade it, log it.
+
+        ``0`` of ``0`` grades nothing: the press decides. A grade staged here keeps the
+        card's typing box out (a pick typed into a hidden box is not typing).
+        """
+        graded = self._choice_bands_for(card).grade(event)
+        if graded is not None:
+            self._staged.stage_choice(int(card.id), int(graded), graded.score, event)
+            self._insert_choice_log(card, event)
+        self._announce()
 
     # --- pycmd handlers (data, context) -> result ----------------------------------
     def _on_rated(self, data: dict[str, Any], _context: Any) -> dict[str, Any]:
@@ -287,19 +338,18 @@ class AnswerGradingPlugin(FeaturePlugin):
             # Not shown: the answer script ignores the reply.
             return {"ok": False, "error": "no current card"}  # i18n: keep
 
+        if self._staged.chose(cid):
+            # A choice graded this card: its box only holds the pick (Memory Stages types
+            # it in), which is no typed answer to grade or log.
+            return {"ok": True, "skipped": "chose"}  # i18n: keep
         ratio = float(data.get("ratio", 0.0))
         card = anki_compat.current_card()
         if self._ease is not None:
             # An answer given with help (a hint shown) loses the help it was given (ADR-094):
             # the lowered score is the one graded, explained and carried by the measured ease.
             ratio *= 1.0 - self._ease.penalty(card)
-        ease = self._bands_for(card).ease_for(ratio)
-        self._ratios[cid] = ratio
-        if ease is not None:
-            self._pending[cid] = ease
-        else:
-            # That band is switched to "no": stage nothing so the user's own press stands.
-            self._pending.pop(cid, None)
+        # A band switched to "no" stages no ease, so the learner's own press stands.
+        self._staged.stage_typed(cid, self._bands_for(card).ease_for(ratio), ratio)
 
         # The label in the grading bar was drawn at show-answer, BEFORE this measurement
         # existed, so it is showing the interval for an ungraded Good. Announce the staged
@@ -316,9 +366,21 @@ class AnswerGradingPlugin(FeaturePlugin):
         return {"ok": True}
 
     def _on_query(self, data: dict[str, Any], _context: Any) -> dict[str, Any]:
-        """Aggregate stats for a deck/time-window (drives the panel donut)."""
+        """Aggregate the typed answers for a deck/time-window (the Typing tab's donut)."""
         store = self._log_store()
-        if store is None:
+        return self._queried(data, store.query_stats if store is not None else None)
+
+    def _on_choice_query(self, data: dict[str, Any], _context: Any) -> dict[str, Any]:
+        """Aggregate the choices and quizzes for a deck/time-window (the Choice tab)."""
+        store = self._choice_store()
+        return self._queried(data, store.query if store is not None else None)
+
+    @staticmethod
+    def _queried(
+        data: dict[str, Any], query: Optional[Callable[[int, bool, int, int], Any]]
+    ) -> dict[str, Any]:
+        """``query`` over the deck and window the panel asked for, as its reply."""
+        if query is None:
             # Shown by the stats panel ("Query failed: …").
             error = t("collection unavailable", "chưa mở được bộ sưu tập")
             return {"ok": False, "error": error}
@@ -329,10 +391,7 @@ class AnswerGradingPlugin(FeaturePlugin):
             end_ms = int(data["endMs"])
         except (KeyError, TypeError, ValueError) as exc:
             return {"ok": False, "error": f"missing/invalid fields: {exc}"}
-        return {
-            "ok": True,
-            "data": store.query_stats(did, include_subdecks, start_ms, end_ms),
-        }
+        return {"ok": True, "data": query(did, include_subdecks, start_ms, end_ms)}
 
     def _on_get_current_did(
         self, _data: dict[str, Any], _context: Any
@@ -362,19 +421,17 @@ class AnswerGradingPlugin(FeaturePlugin):
         return {"ok": True}
 
     # --- hooks ----------------------------------------------------------------------
-    def _on_question(self, card: Any) -> None:
-        self._pending.pop(getattr(card, "id", None), None)
-        # Only the card on screen has anything to explain; nothing else pops these. The
-        # question may already have been described from them (the web injector draws before
-        # this hook runs), so a cleared measurement is announced.
-        if self._ratios:
-            self._ratios.clear()
+    def _on_question(self, _card: Any) -> None:
+        # Only the card on screen has anything to explain, and a grade measured for an
+        # earlier showing must never grade this one. The question may already have been
+        # described from it (the web injector draws before this hook runs): announced.
+        if self._staged:
+            self._staged.forget()
             self._announce()
 
     def _on_review_end(self) -> None:
         """Leaving the reviewer: nothing staged or measured belongs to the next session."""
-        self._pending.clear()
-        self._ratios.clear()
+        self._staged.forget()
 
     def _announce(self) -> None:
         if self._ease is not None:
@@ -407,6 +464,28 @@ class AnswerGradingPlugin(FeaturePlugin):
         did = self._current_deck_id() or 0
         card_did = self._current_card_did() or did
         store.insert_log(cid, did, card_did, result)
+
+    def _insert_choice_log(self, card: Any, event: AnswerEvent) -> None:
+        store = self._choice_store()
+        if store is None:
+            return
+        did = self._current_deck_id() or 0
+        card_did = getattr(card, "odid", 0) or getattr(card, "did", 0) or did
+        ntid = anki_compat.card_note_type_id(card) or 0
+        store.insert(int(card.id), did, int(card_did), int(ntid), event)
+
+    def _choice_store(self) -> Optional[ChoiceAnswerLog]:
+        """A :class:`ChoiceAnswerLog` over the live collection DB, or None if unavailable."""
+        col = getattr(anki_compat.main_window(), "col", None)
+        db = getattr(col, "db", None) if col is not None else None
+        if db is None:
+            return None
+        decks = getattr(col, "decks", None)
+        return ChoiceAnswerLog(
+            db,
+            deck_provider=self._deck_provider(decks) if decks is not None else None,
+            note_type_names=lambda: dict(anki_compat.note_type_id_names(col)),
+        )
 
     def _log_store(self) -> Optional[TypedAnswerLog]:
         """Build a :class:`TypedAnswerLog` over the live collection DB, or None if unavailable."""

@@ -1,6 +1,6 @@
 
   /**
-   * Typed-accuracy stats panel — part 5 of 5 of the panel IIFE (load order matters).
+   * Answer Grading stats panel — part 6 of 6 of the panel IIFE (load order matters).
    * This fragment CLOSES the IIFE. It watches the stats DOM for re-renders, boots the panel
    * with a bounded poll, and exposes `window.__TA_refresh` for re-injection.
    */

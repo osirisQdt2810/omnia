@@ -1,8 +1,9 @@
-"""Answer Grading's stats: the typed-answer log the stats panel reads.
+"""Answer Grading's stats: the logs the Statistics panel reads, one per section.
 
 Modules:
 
-- ``store``: SQLite-backed typed-answer log + a review-session tracker (DB handle injected).
+- ``store``: the typed-answer log, the deck rollup and a review-session tracker (DB injected).
+- ``choice_log``: the choice and quiz log (DB injected).
 
 Pure: no ``aqt``/``anki`` import.
 """
