@@ -4,8 +4,8 @@ When Memory Stages' journey preview covers the window, the settings page is hidd
 camera must freeze, mask and privacy-check the page it actually photographs (the card's webview)
 and the cover's labels, not only the hidden page.
 
-The driver imports Qt names the suite's ``aqt.qt`` stub does not have; for this module they are
-stand-ins, and the driver's modules are imported afresh and dropped again afterwards.
+The driver imports Qt names the suite's ``aqt.qt`` stub does not have; for this module every Qt
+name is a stand-in, and the driver's modules are imported afresh and dropped again afterwards.
 """
 
 from __future__ import annotations
@@ -65,9 +65,10 @@ class _Page:
 
 @pytest.fixture
 def surface_module(monkeypatch):
-    real = sys.modules["aqt.qt"]
+    # Every Qt name is a stand-in: the suite's stub may hold a bare one (another test's ``Qt``)
+    # that lacks what the driver reads at import (``Qt.WindowType``).
     qt = types.ModuleType("aqt.qt")
-    qt.__getattr__ = lambda name: getattr(real, name, _Anything())  # type: ignore[attr-defined]
+    qt.__getattr__ = lambda _name: _Anything()  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "aqt.qt", qt)
     for name in [
         m for m in sys.modules if m.startswith("scripts.dev.guide_shots.driver")
