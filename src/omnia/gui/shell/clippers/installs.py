@@ -224,21 +224,36 @@ class ClipperInstalls:
         thing entirely. An :class:`InstallError` here already carries a message written for this
         button — no Chrome, no profile, not installed — so it is shown as-is.
         """
-        logger.exception("clippers: clipper launch failed")
-        return (
-            message_of(exc)
-            if isinstance(exc, InstallError)
-            else t("Could not open it — see the log.", "Không mở được — xem log.")
+        # Not logger.exception: this runs in the failure callback, outside the except block
+        # the exception was caught in, where exception() finds none and logs "NoneType: None".
+        logger.error("clippers: clipper launch failed: %s", exc, exc_info=exc)
+        if isinstance(exc, InstallError):
+            return message_of(exc)
+        return t(
+            "Could not open it: {error} (see the log).",
+            "Không mở được: {error} (xem log).",
+            error=exc,
         )
 
     @staticmethod
     def _install_error_text(exc: Exception) -> str:
-        """A user-facing one-liner for a failed install (full detail goes to the log)."""
-        logger.exception("clippers: clipper install failed")
-        return (
-            message_of(exc)
-            if isinstance(exc, InstallError)
-            else t("Install failed — see the log.", "Không cài được — xem log.")
+        """A user-facing line for a failed install: its reason, whatever raised it.
+
+        The log gets the exception and its traceback, passed explicitly: this runs in the
+        failure callback, outside the except block it was caught in, where the logger's
+        ``exception()`` finds no exception and logs "NoneType: None" (it did, and two failed
+        upgrades left nothing to go on). An :class:`InstallError` already says what failed,
+        with the command and the end of its output; anything else is said by its type and
+        message.
+        """
+        logger.error("clippers: clipper install failed: %s", exc, exc_info=exc)
+        if isinstance(exc, InstallError):
+            return message_of(exc)
+        return t(
+            "Install failed: {kind}: {error} (see the log).",
+            "Không cài được: {kind}: {error} (xem log).",
+            kind=type(exc).__name__,
+            error=exc,
         )
 
     def _push_install_progress(self, key: str, message: str) -> None:
