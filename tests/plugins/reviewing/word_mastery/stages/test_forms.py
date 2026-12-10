@@ -9,10 +9,12 @@ from omnia.plugins.reviewing.word_mastery.stages.forms import (
     AnswerForm,
     FormPolicy,
     ShowPlanner,
-    Strength,
 )
 from omnia.plugins.reviewing.word_mastery.stages.memory import CardState
-from omnia.plugins.reviewing.word_mastery.stages.template_spec import TemplateSpec
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    SwapPair,
+    TemplateSpec,
+)
 from tests.plugins.reviewing.word_mastery.stages.memory_fakes import (
     card_memory,
     memory_at,
@@ -50,17 +52,7 @@ class TestTheForm:
         assert _POLICY.form_for(memory_at(30, 0.95, lapsed=True)) is AnswerForm.CHOICE
 
 
-class TestStrength:
-    def test_the_tiers(self):
-        assert _POLICY.strength_for(memory_at(2, 0.95)) is Strength.WEAK
-        assert _POLICY.strength_for(memory_at(5, 0.85)) is Strength.MID
-        assert _POLICY.strength_for(memory_at(25, 0.90)) is Strength.STRONG
-        assert _POLICY.strength_for(memory_at(25, 0.75)) is Strength.WEAK
-        assert (
-            _POLICY.strength_for(card_memory(0, 0, state=CardState.NEW))
-            is Strength.WEAK
-        )
-
+class TestSecure:
     def test_secure(self):
         assert _POLICY.is_secure(memory_at(25, 0.90))
         assert not _POLICY.is_secure(memory_at(25, 0.80))
@@ -81,7 +73,7 @@ class TestThePolicyIsReadLeniently:
         assert policy.choice_below == 0.6
         assert policy.type_stability_days == 10.0
         assert policy.secure_stability_days == 30.0
-        assert policy.audio_mid_retrievability == 0.7
+        assert not hasattr(policy, "audio_mid_retrievability")
 
     def test_bad_values_are_defaults_and_out_of_range_is_clamped(self):
         policy = FormPolicy.of(
@@ -97,11 +89,21 @@ class TestThePolicyIsReadLeniently:
         assert FormPolicy.of({"choice_below": True}).choice_below == 0.70
 
 
+_DEF_EX1 = SwapPair("Definition", "Example 1")
+_DEF_EX2 = SwapPair("Definition", "Example 2")
+_AUDIO = SwapPair("Definition (audio)", "Example 1 (audio)")
+
+
 class TestShowPlanner:
-    SPEC = TemplateSpec(
-        "mean2word", answer_field="Word", swap_from="Definition", swap_to="Example 1"
-    )
-    FIELDS = {"Word": "resilient", "Definition": "able to recover", "Example 1": "x"}
+    SPEC = TemplateSpec("mean2word", answer_field="Word", front_swaps=(_DEF_EX1,))
+    FIELDS = {
+        "Word": "resilient",
+        "Definition": "able to recover",
+        "Example 1": "x",
+        "Example 2": "y",
+        "Definition (audio)": "[sound:d.mp3]",
+        "Example 1 (audio)": "e1.mp3",
+    }
 
     def _plan(self, memory, *, card_id=1, reps=0, spec=SPEC, fields=None):
         return ShowPlanner(_POLICY, HintMaker()).plan(
@@ -114,7 +116,7 @@ class TestShowPlanner:
 
     def test_a_self_asking_card_has_no_form(self):
         plan = self._plan(memory_at(25, 0.9), spec=TemplateSpec("word2mean"))
-        assert plan.form is None and plan.strength is Strength.STRONG
+        assert plan.form is None and plan.front_swap is None and plan.back_swap is None
 
     def test_the_seed_is_the_card_and_its_reviews(self):
         assert self._plan(memory_at(2, 0.9), card_id=7, reps=3).seed == "7:3"
@@ -129,15 +131,60 @@ class TestShowPlanner:
         assert plan.form is AnswerForm.CUE and plan.hint is None
 
     def test_the_swap_share_is_seeded_and_about_seventy_percent(self):
-        hits = [self._plan(memory_at(10, 0.92), card_id=i).swap for i in range(1000)]
-        assert 0.65 < sum(hits) / len(hits) < 0.75
-        again = [self._plan(memory_at(10, 0.92), card_id=i).swap for i in range(1000)]
+        hits = [
+            self._plan(memory_at(10, 0.92), card_id=i).front_swap for i in range(1000)
+        ]
+        assert 0.65 < sum(h is not None for h in hits) / len(hits) < 0.75
+        again = [
+            self._plan(memory_at(10, 0.92), card_id=i).front_swap for i in range(1000)
+        ]
         assert again == hits
+
+    def test_one_pair_is_picked_at_random_among_the_filled(self):
+        spec = TemplateSpec(
+            "t", answer_field="Word", front_swaps=(_DEF_EX1, _DEF_EX2), swap_share=1.0
+        )
+        picked = {
+            self._plan(memory_at(10, 0.92), card_id=i, spec=spec).front_swap
+            for i in range(200)
+        }
+        assert picked == {_DEF_EX1, _DEF_EX2}
+        only_one = {**self.FIELDS, "Example 2": ""}
+        picked = {
+            self._plan(memory_at(10, 0.92), card_id=i, spec=spec, fields=only_one)
+            for i in range(50)
+        }
+        assert {plan.front_swap for plan in picked} == {_DEF_EX1}
 
     def test_no_swap_when_the_other_field_is_empty_or_the_form_is_not_type(self):
         empty = {**self.FIELDS, "Example 1": "<br>"}
         assert not any(
-            self._plan(memory_at(10, 0.92), card_id=i, fields=empty).swap
+            self._plan(memory_at(10, 0.92), card_id=i, fields=empty).front_swap
             for i in range(50)
         )
-        assert not any(self._plan(memory_at(3, 0.9), card_id=i).swap for i in range(50))
+        assert not any(
+            self._plan(memory_at(3, 0.9), card_id=i).front_swap for i in range(50)
+        )
+
+    def test_a_self_asking_card_swaps_by_the_same_test(self):
+        spec = TemplateSpec("word2mean", back_audio_swaps=(_AUDIO,), swap_share=1.0)
+        typed = self._plan(memory_at(10, 0.92), spec=spec)
+        assert typed.form is None and typed.back_swap == _AUDIO
+        assert self._plan(memory_at(3, 0.9), spec=spec).back_swap is None
+        new = card_memory(0, 0, state=CardState.NEW)
+        assert self._plan(new, spec=spec).back_swap is None
+
+    def test_front_and_back_draw_apart(self):
+        spec = TemplateSpec(
+            "t",
+            answer_field="Word",
+            front_swaps=(_DEF_EX1,),
+            back_audio_swaps=(_AUDIO,),
+        )
+        plans = [
+            self._plan(memory_at(10, 0.92), card_id=i, spec=spec) for i in range(400)
+        ]
+        front = [p.front_swap is not None for p in plans]
+        back = [p.back_swap is not None for p in plans]
+        assert front != back
+        assert 0.6 < sum(back) / len(back) < 0.8

@@ -10,6 +10,7 @@ from omnia.gui.reviewing.word_mastery.fields import NOTE_TYPE_ROWS, ShownValue, 
 from omnia.plugins.reviewing.word_mastery.quiz import CuePenalties, HintStyle
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     ANSWER_MODES,
+    SwapPair,
     TemplateSpec,
 )
 
@@ -23,10 +24,10 @@ TEXT_KEYS = (
     "cue_phrases_field",
     "group_field",
     "distinct_field",
-    "swap_from",
-    "swap_to",
     "unlocks_after",
 )
+#: A template's swap lists: each stores its complete pairs as ``[{from, to}]``.
+SWAP_KEYS = ("front_swaps", "back_audio_swaps")
 
 
 def _number(value: Any) -> float | None:
@@ -139,12 +140,13 @@ class NoteTypeEdit:
         mask = values.get("swap_mask")
         if isinstance(mask, bool) and mask != spec.swap_mask:
             out["swap_mask"] = mask
-        audio = values.get("back_audio")
-        if isinstance(audio, Sequence) and not isinstance(audio, str):
-            slots = [str(item) if isinstance(item, str) else "" for item in audio][:3]
-            slots += [""] * (3 - len(slots))
-            if tuple(slots) != spec.back_audio:
-                out["back_audio"] = slots
+        for key in SWAP_KEYS:
+            posted = values.get(key)
+            if not isinstance(posted, Sequence) or isinstance(posted, str):
+                continue
+            pairs = SwapPair.read_list(posted)
+            if pairs != getattr(spec, key):
+                out[key] = [pair.stored() for pair in pairs]
         return out
 
     # --- the whole edit -------------------------------------------------------------------
@@ -169,6 +171,7 @@ def _table_of(spec: TemplateSpec) -> dict[str, Any]:
     for key in (*TEXT_KEYS, "swap_share", "swap_mask"):
         if getattr(spec, key) != getattr(default, key):
             out[key] = getattr(spec, key)
-    if spec.back_audio != default.back_audio:
-        out["back_audio"] = list(spec.back_audio)
+    for key in SWAP_KEYS:
+        if getattr(spec, key):
+            out[key] = [pair.stored() for pair in getattr(spec, key)]
     return out

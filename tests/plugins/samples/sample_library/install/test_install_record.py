@@ -286,15 +286,20 @@ class TestWordMasteryEntryKeys:
             ManifestError,
         )
 
+        pairs = [{"from": "A", "to": "B"}, {"from": "A", "to": "C"}]
         good = WordMasteryEntry.from_dict(
-            {"templates": {"T": {"swap_share": 0.7, "back_audio": ["A", "B", "C"]}}}
+            {"templates": {"T": {"swap_share": 0.7, "back_audio_swaps": pairs}}}
         )
-        assert good.templates["T"]["back_audio"] == ["A", "B", "C"]
+        assert good.templates["T"]["back_audio_swaps"] == pairs
+        assert good.field_names() == {"A", "B", "C"}
         for bad in (
             {"core_templates": ["T"]},
             {"templates": {"T": {"unknown": 1}}},
             {"templates": {"T": {"swap_share": 2}}},
-            {"templates": {"T": {"back_audio": ["A"]}}},
+            {"templates": {"T": {"back_audio": ["A", "B", "C"]}}},
+            {"templates": {"T": {"front_swaps": {"from": "A", "to": "B"}}}},
+            {"templates": {"T": {"front_swaps": [{"from": "A"}]}}},
+            {"templates": {"T": {"front_swaps": [{"from": "A", "to": "A"}]}}},
             {"templates": ["T"]},
         ):
             with pytest.raises(ManifestError):

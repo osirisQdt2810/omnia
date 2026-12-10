@@ -69,7 +69,7 @@ _SETTINGS = {
         what=_md(f"""
             [Stability]({_SR}) làm thẻ [vững](terms.md#secure), cùng với
             [Vững từ khả năng nhớ](setting:unlock_retrievability). Thẻ vững mở các thẻ đang
-            chờ nó trong note, và mặt sau phát [audio mặt sau](terms.md#back-audio) mức chắc.
+            chờ nó trong note.
             """),
         effect=_md("""
             Mức cao giữ thẻ tiếp theo của [chuỗi mở khóa](terms.md#unlock-chain) bị khóa lâu
@@ -104,32 +104,6 @@ _SETTINGS = {
             """),
         example=_md("""
             Với 10: hôm nay 40 note sẵn sàng; 10 note mở ngay, số còn lại trong các ngày sau.
-            """),
-    ),
-    "audio_mid_stability_days": SettingHelp(
-        label="Audio vừa từ stability",
-        what=_md(f"""
-            [Stability]({_SR}) thẻ cần để mặt sau phát [audio mặt sau](terms.md#back-audio)
-            mức vừa, cùng với [Audio vừa từ khả năng nhớ](setting:audio_mid_retrievability).
-            """),
-        effect=_md("""
-            Dưới mức này mặt sau phát ô đầu tiên (chưa chắc).
-            """),
-        example=_md("""
-            Với 4 ngày: một từ đã ôn hai lần phát Example 1 thay cho định nghĩa.
-            """),
-    ),
-    "audio_mid_retrievability": SettingHelp(
-        label="Audio vừa từ khả năng nhớ",
-        what=_md(f"""
-            Khả năng nhớ lúc này ([retrievability]({_SR})) thẻ cần cho
-            [audio mặt sau](terms.md#back-audio) mức vừa.
-            """),
-        effect=_md("""
-            Sau thời gian nghỉ mặt sau tự quay về ô đầu tiên.
-            """),
-        example=_md("""
-            Với 80 %: hai tuần không gặp thẻ có S = 4 ngày, nó lại phát định nghĩa.
             """),
     ),
     "cue_penalties": SettingHelp(
@@ -190,7 +164,7 @@ _SETTINGS = {
         label="Field câu trả lời",
         what=_md("""
             Field mà thẻ này hỏi bạn nhớ ra ([field câu trả lời](terms.md#answer-field)). Không
-            chọn: thẻ tự nó không hỏi gì, chỉ audio mặt sau có thể đổi.
+            chọn: thẻ tự nó không hỏi gì, chỉ các cặp đổi field có thể thay đổi nó.
             """),
         effect=_md("""
             Khi có, thẻ được hỏi dạng [choice](terms.md#choice), [cue](terms.md#cue) hoặc gõ,
@@ -280,31 +254,53 @@ _SETTINGS = {
             Topic: hai câu trả lời về cùng một dự án không bao giờ được đưa ra cùng lúc.
             """),
     ),
-    "swap": SettingHelp(
-        label="Ở dạng gõ, hỏi từ",
+    "front_swaps": SettingHelp(
+        label="Mặt trước: hỏi từ",
         what=_md("""
-            Ở [dạng gõ](terms.md#type-form), thỉnh thoảng hỏi từ một field khác
-            ([đổi field](terms.md#swap)), có che đáp án trong đó.
+            Các cặp field: ở [mức gõ](terms.md#type-form), mặt trước thỉnh thoảng hỏi từ field
+            thứ hai của một cặp thay cho field thứ nhất ([đổi field](terms.md#swap)), có che
+            đáp án trong đó. Field thứ nhất chỉ chọn được trong các field mặt trước hiện ra;
+            field thứ hai phải chứa cùng loại nội dung (chữ, audio, ảnh).
             """),
         effect=_md("""
-            Các field đi kèm đổi theo (Definition (audio) → Example 1 (audio)). Note có field
-            mới trống thì giữ field cũ.
+            Mỗi lượt ôn có đổi chọn ngẫu nhiên một cặp trong các cặp mà note có điền field thứ
+            hai. Các field đi kèm đổi theo (Definition (audio) → Example 1 (audio)). Thêm bao
+            nhiêu cặp tùy ý; field câu trả lời không bao giờ được đưa ra để chọn.
             """),
         example=_md("""
-            Definition → Example 1 ở 70 %: khoảng 7/10 lượt ôn hiện câu ví dụ với từ bị che.
+            Definition → Example 1 và Definition → Example 2: lượt ôn có đổi hiện một trong hai
+            câu ví dụ, từ bị che.
             """),
     ),
-    "back_audio": SettingHelp(
-        label="Audio mặt sau",
+    "back_audio_swaps": SettingHelp(
+        label="Mặt sau: phát audio",
         what=_md("""
-            Với thẻ không có field câu trả lời: audio mặt sau phát theo mức nhớ thẻ
-            ([audio mặt sau](terms.md#back-audio)): chưa chắc, vừa, chắc.
+            Các cặp field audio: ở [mức gõ](terms.md#type-form), mặt sau thỉnh thoảng phát field
+            thứ hai của một cặp thay cho field thứ nhất ([audio mặt sau](terms.md#back-audio)).
+            Field thứ nhất chỉ chọn được trong các audio mặt sau phát; field thứ hai phải là một
+            field audio khác.
             """),
         effect=_md("""
-            Các field audio của field được chọn phát thay cho của field đầu tiên.
+            Mỗi lượt ôn có đổi chọn ngẫu nhiên một cặp trong các cặp mà note có điền field thứ
+            hai; note để trống field đó thì phát field thứ nhất.
             """),
         example=_md("""
-            Definition, Example 1, Example 2: một từ đã vững phát ví dụ thứ hai.
+            Definition (audio filename) → Example 1 (audio filename) và → Example 2 (audio
+            filename): một từ bạn gõ được phát một trong các ví dụ của nó khoảng 7/10 lần.
+            """),
+    ),
+    "swap_share": SettingHelp(
+        label="Tỉ lệ đổi",
+        what=_md("""
+            Bao nhiêu lượt ôn có đổi, khi thẻ đã tới [mức gõ](terms.md#type-form): mặt trước và
+            mặt sau quyết định riêng ([đổi field](terms.md#swap)).
+            """),
+        effect=_md("""
+            0 % không bao giờ đổi; 100 % luôn đổi, khi field thứ hai của một cặp có dữ liệu. Cặp
+            được chọn cố định theo từng lượt ôn, nên câu hỏi và đáp án khớp nhau.
+            """),
+        example=_md("""
+            70 %: khoảng 7/10 lượt ôn hỏi từ Example 1 thay cho định nghĩa.
             """),
     ),
     "unlocks_after": SettingHelp(
@@ -328,8 +324,7 @@ TEXT = HelpText(
     sections={
         "thresholds": (
             "Ngưỡng",
-            "Khi nào thẻ được hỏi dạng choice, cue hay gõ, khi nào thẻ vững, và audio mặt "
-            "sau.",
+            "Khi nào thẻ được hỏi dạng choice, cue hay gõ, và khi nào thẻ vững.",
         ),
         "templates": (
             "Card template",
@@ -384,11 +379,23 @@ TEXT = HelpText(
         "choices_auto": "(đáp án của các note khác)",
         "always_open": "● luôn mở",
         "opens_when": "🔒 mở khi {template} vững",
-        "audio_weak": "chưa chắc",
-        "audio_mid": "vừa",
-        "audio_strong": "chắc",
         "share": "số lượt ôn",
         "mask": "che đáp án",
+        "line_choice": "Choice",
+        "line_type": "Gõ",
+        "line_secure": "Vững",
+        "line_secure_hint": "Thẻ vững mở thẻ tiếp theo của note.",
+        "line_daily_cap": "Số note mở mỗi ngày",
+        "when_r_below": "khi R <",
+        "from_s": "từ S ≥",
+        "and_r": "R ≥",
+        "group_unlocking": "Mở khóa",
+        "all_note_types": "mọi note type",
+        "swaps_title": "Ở mức gõ",
+        "swaps_note": "khi thẻ tới mức Gõ",
+        "add_pair": "+ Thêm",
+        "remove_pair": "Gỡ cặp này",
+        "no_pairs": "không có",
         "advanced": "Nâng cao",
         "mode_type": "Gõ",
         "mode_say": "Nói",
@@ -427,9 +434,16 @@ TEXT = HelpText(
             "{template}: không tìm thấy đáp án trong “{field}” ở {percent} % số "
             "note đã kiểm tra ({count}/{total}), nên không che được ở đó."
         ),
-        "warn_swap_unswappable": (
-            "{template}: “{field}” chỉ được dùng trong ô gõ, cloze hoặc điều kiện "
-            "ở mặt trước, những chỗ mà việc đổi field giữ nguyên."
+        "warn_swap_not_on_front": (
+            "{template}: “{field}” không hiện ở mặt trước (hoặc chỉ trong ô gõ, cloze hay "
+            "điều kiện), nên hỏi từ field khác không đổi được gì."
+        ),
+        "warn_audio_not_on_back": (
+            "{template}: “{field}” không được phát ở mặt sau, nên đổi audio của nó không đổi "
+            "được gì."
+        ),
+        "warn_not_audio": (
+            "{template}: “{field}” không chứa audio; mặt sau chỉ đổi các field audio."
         ),
         "warn_choices_unreadable": (
             "{template}: không đọc được field lựa chọn “{field}” ở {percent} % số "

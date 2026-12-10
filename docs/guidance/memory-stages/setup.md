@@ -8,27 +8,36 @@ field your notes need.
 
 ### The thresholds
 
+One line per kind; S is the card's stability, R its [chance of recall](../glossary/README.md#fsrs-stability-and-retrievability).
+
 | Setting | What it decides | Default |
 |---|---|---|
-| **Choice when recall is below** | a card whose [chance of recall](../glossary/README.md#fsrs-stability-and-retrievability) is under it is asked as a **choice**; new, learning and relearning cards and cards failed today always are | 70% |
-| **Type from stability** and **Type from recall** | from both, the card is **typed** with no hint; below them (and above the choice mark) it gets a **cue** | 7 days, 85% |
-| **Secure from stability** and **Secure from recall** | a card is **secure**: the cards waiting for it open, and its back plays the strong audio | 21 days, 85% |
-| **Notes unlocked per day** | how many notes of this note type open a waiting card each day, the strongest first | 10 |
-| **Middle audio from stability** and **Middle audio from recall** | from both, a card's back plays the middle audio | 4 days, 80% |
+| **Choice** when R < … | a card under it is asked as a **choice**; new, learning and relearning cards and cards failed today always are | 70% |
+| **Type** from S ≥ … · R ≥ … | from both, the card is at the type level: **typed** with no hint, and its swaps may apply; below them (and above the choice mark) it gets a **cue** | 7 days, 85% |
 | **Cue penalties** | what a measured answer given with each hint style loses | first and last letter 3%, fill blanks 5%, first half 8%, scramble 10% |
+
+Under **Unlocking**:
+
+| Setting | What it decides | Default |
+|---|---|---|
+| **Secure** from S ≥ … · R ≥ … | a card is **secure**: the cards waiting for it open | 21 days, 85% |
+| **Notes unlocked per day** | how many notes of this note type open a waiting card each day, the strongest first | 10 |
+| **Hold back below** (all note types) | an opened card whose prerequisite reads under it, or which you just failed, waits a day | 80% |
+| **Unlocked cards go first** (all note types) | an opened card moves to the front of the new cards | on |
 
 ### Each card template
 
 | Setting | What it does | Left at its default |
 |---|---|---|
-| **Answer field** | the [field](../glossary/README.md#field) the card asks you to recall | *(none)*: the card asks nothing itself; only **Back audio** applies |
+| **Answer field** | the [field](../glossary/README.md#field) the card asks you to recall | *(none)*: the card asks nothing itself; only its swaps apply |
 | **Answer by** | *Typing*: a typing box asks (one is added if the template has none). *Saying*: no box; a cue hides the key phrases and you mark what you said | *Typing* |
 | **Choices from** | a field with wrong options: a \|\| b \|\| c, one per line, or a list | other notes' answers |
 | **Hint** | how a cue hides the answer: fill blanks, first and last letter, first half, scramble, or **Random** (one per review, among those that suit the answer) | *Random* |
 | **Key phrases** | for a spoken answer: the phrases a cue hides | none |
-| **At type, ask from** | in the type form, ask from another field some of the time, with the answer hidden: *Back* → *Example*, a share of the reviews, **hide the answer** | none |
 | **Advanced: Group options by / Keep options apart by** | wrong options come from notes with the same group first, never from one sharing the "apart" value | none |
-| **Back audio** (no answer field) | the fields whose audio the back plays: weak, middle, strong | none |
+| **At the type level: Swap share** | how many reviews swap once the card reaches **Type**; the front and the back each decide on their own | 70% |
+| **Front: ask from** | pairs *field shown on the front* → *another field of the same kind* (text, audio, image); a review that swaps asks from one of them, picked at random among those the note fills, with the answer hidden (**hide the answer**). **+ Add** a pair, ✕ removes it | none |
+| **Back: play audio** | pairs *audio played on the back* → *another audio field*; a review that swaps plays one of them instead | none |
 | **Opens after** | the card stays locked in each note until that note's card of the chosen template is secure | *(always open)* |
 
 ### What the check blocks
@@ -36,14 +45,15 @@ field your notes need.
 A change that brings one of these about is shown in red and not saved:
 
 - a field or card template that the note type does not have;
-- asking from the answer field itself (**At type, ask from** → the **Answer field**);
-- a field swapped in that holds another kind of content (text for audio, audio for an image);
+- a pair whose second field is the **Answer field**;
+- a field swapped in that holds another kind of content (text for audio, audio for an image), or a
+  back pair that is not audio;
 - a field swapped in that is empty in every note;
 - a spoken answer whose back does not show the answer field;
 - cards that wait for each other in a loop.
 
 Shown in amber, and saved: a field empty in some notes (those notes keep the original), an
-example where the answer is not found, a field only used in a typing box or a condition, unreadable
+example where the answer is not found, a pair's first field that its side does not show, unreadable
 choices, key phrases not found in the answer, a template with its own quiz, a cloze note type, and
 spoken answers under Auto Flip's Auto mode.
 
@@ -55,8 +65,8 @@ templates (*Tools → Manage Note Types* → **Cards…**):
 - **Card 1:** front `{{Front}}`, back `{{FrontSide}}<hr id=answer>{{Back}}<br>{{Example}}`.
 - **Card 2:** front `{{Back}}`, back `{{FrontSide}}<hr id=answer>{{Front}}`.
 
-In Memory Stages add it, set Card 2's **Answer field** to *Front*, **At type, ask from** *Back* →
-*Example*, and **Opens after** *Card 1*. The check says *✓ no problems*.
+In Memory Stages add it, set Card 2's **Answer field** to *Front*, add the pair *Back* → *Example*
+under **Front: ask from**, and set **Opens after** to *Card 1*. The check says *✓ no problems*.
 
 ## When something looks wrong
 

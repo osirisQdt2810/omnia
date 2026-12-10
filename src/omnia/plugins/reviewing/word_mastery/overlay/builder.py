@@ -38,11 +38,7 @@ from omnia.plugins.reviewing.word_mastery.quiz import (
     seeded_order,
 )
 from omnia.plugins.reviewing.word_mastery.rendering.masking import AnswerMask
-from omnia.plugins.reviewing.word_mastery.stages.forms import (
-    AnswerForm,
-    ShowPlan,
-    Strength,
-)
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import TemplateSpec
 
 #: How long the result stays on screen before the card flips (milliseconds).
@@ -231,8 +227,9 @@ class OverlayBuilder:
 
         Returns:
             ``{"asks": bool, "choice", "cue", "type", "swap"}``: each form's panel payload (None
-            for no panel), and the swapped-in field's text with the answer hidden ("" for
-            none). ``asks`` False for a card template that asks nothing.
+            for no panel), and each front pair's swapped-in field the note fills, one line
+            each as ``<field>: <text>`` with the answer hidden ("" for none). ``asks`` False for
+            a card template that asks nothing.
         """
         if not spec.asks:
             return {"asks": False}
@@ -243,15 +240,19 @@ class OverlayBuilder:
         hint = self.hints.choose(spec.cue_style, answer.first_spelling, seed)
         number = zlib.crc32(seed.encode("utf-8"))  # the same sample, the same options
         for form in AnswerForm:
-            plan = ShowPlan(number, 0, spec, form, Strength.WEAK, hint=hint)
+            plan = ShowPlan(number, 0, spec, form, hint=hint)
             question = self.build(
                 plan, fields, pool=pool, typed_box=not spec.spoken, hands_free=False
             )
             out[form.value] = question.payload() if question is not None else None
-        swapped = _value(fields, spec.swap_to) if spec.swaps else ""
-        if swapped and spec.swap_mask:
-            swapped = AnswerMask().apply(swapped, answer)
-        out["swap"] = swapped
+        lines = []
+        for pair in spec.front_swaps:
+            swapped = _value(fields, pair.target)
+            if swapped and spec.swap_mask:
+                swapped = AnswerMask().apply(swapped, answer)
+            if swapped:
+                lines.append(f"{pair.target}: {swapped}")
+        out["swap"] = "\n".join(lines)
         return out
 
     def _cue(

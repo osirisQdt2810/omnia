@@ -8,9 +8,9 @@ says, renders that copy with Anki's card-layout renderer, and copies the result 
 in place. The stored note type is never written, so mobile, AnkiWeb and every other screen show
 the template as written.
 
-* the type form, with a swap: the front asks from the other field, the answer hidden in it;
+* a front swap: the front asks from the pair's other field, the answer hidden in it;
 * a card that asks to type its answer and has no box for it: a ``{{type:…}}`` box is added;
-* a self-asking card with back audio: the back plays the middle or strong slot's audio.
+* a back audio swap: the back plays the pair's other audio.
 
 Imports Anki only through :mod:`omnia.core.system.anki_compat`. Any failure is logged and the
 card shows as Anki rendered it.
@@ -32,11 +32,7 @@ from omnia.plugins.reviewing.word_mastery.rendering.rewrite import (
     FieldSwap,
     TemplateRewriter,
 )
-from omnia.plugins.reviewing.word_mastery.stages.forms import (
-    AnswerForm,
-    ShowPlan,
-    Strength,
-)
+from omnia.plugins.reviewing.word_mastery.stages.forms import ShowPlan
 
 logger = get_logger()
 
@@ -126,19 +122,19 @@ class CardRenderer:
         names = list(fields)
         kinds = {name: FieldKind.of(value) for name, value in fields.items()}
         question, answer, boxed = qfmt, afmt, False
-        if plan.swap and plan.form is AnswerForm.TYPE:
+        if plan.front_swap is not None:
+            pair = plan.front_swap
             swap = FieldSwap.companions(
-                names, spec.swap_from, spec.swap_to, kinds=kinds, mask=spec.swap_mask
+                names, pair.source, pair.target, kinds=kinds, mask=spec.swap_mask
             ).held_by(fields)
             question = self._rewriter.swap(question, swap)
         if spec.asks and not spec.spoken:
             boxed = not self._rewriter.has_type_box(question, spec.answer_field)
             question = self._rewriter.add_type_box(question, spec.answer_field)
-        if spec.switches_audio and plan.strength is not Strength.WEAK:
-            weak, chosen = spec.back_audio[0], spec.back_audio[int(plan.strength)]
-            if weak and chosen and chosen != weak:
-                swap = FieldSwap.companions(
-                    names, weak, chosen, kinds=kinds, audio_only=True
-                ).held_by(fields)
-                answer = self._rewriter.swap(answer, swap)
+        if plan.back_swap is not None:
+            pair = plan.back_swap
+            swap = FieldSwap.companions(
+                names, pair.source, pair.target, kinds=kinds, audio_only=True
+            ).held_by(fields)
+            answer = self._rewriter.swap(answer, swap)
         return question, answer, boxed

@@ -13,6 +13,7 @@ from omnia.gui.reviewing.word_mastery.fields import (
     GLOBAL_ROWS,
     NOT_IN_SECTIONS,
     NOTE_TYPE_ROWS,
+    THRESHOLD_LINES,
     ShownValue,
     Unit,
 )
@@ -38,6 +39,20 @@ class TestSections:
                 assert field.kind == "bool", row.key
             else:
                 assert field.kind == "int", row.key
+
+    def test_every_threshold_is_on_exactly_one_line(self):
+        drawn = [key for line in THRESHOLD_LINES for _prefix, key in line.parts]
+        assert sorted(drawn) == sorted(row.key for row in NOTE_TYPE_ROWS)
+        assert {line.group for line in THRESHOLD_LINES} == {"forms", "unlocking"}
+
+    def test_the_line_words_are_the_pages(self):
+        from omnia.gui.reviewing.word_mastery.help import HelpBook
+
+        for language in ("en", "vi"):
+            ui = HelpBook.shipped().text(language).ui
+            for line in THRESHOLD_LINES:
+                words = [line.label, line.hint, *(p for p, _k in line.parts)]
+                assert all(w in ui for w in words if w), (language, line.label)
 
     def test_the_note_type_rows_default_to_the_policys_values(self):
         defaults = {row.key: row.default for row in NOTE_TYPE_ROWS}

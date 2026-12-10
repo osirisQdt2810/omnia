@@ -141,22 +141,20 @@ class TemplateRewriter:
         return f"{source}\n{{{{type:{answer_field}}}}}"
 
     @staticmethod
-    def unswappable(source: str, field: str) -> bool:
-        """``field`` is used in ``source``, but only where a swap cannot reach it.
+    def shown_fields(source: str) -> list[str]:
+        """The fields ``source`` shows where a swap reaches them, in order of first use.
 
-        Through ``type:`` or ``cloze:``, or only in sections that test it: the swap would leave
-        it as it is.
+        A field used only through ``type:`` or ``cloze:``, or only in sections that test it, is
+        left out: a swap would leave it as it is. Special fields (``FrontSide``, ``Tags``) are
+        listed like any other name; a caller keeps the note type's own.
         """
-        used = False
+        found: list[str] = []
         for inner in _TAG.findall(source):
             stripped = inner.strip()
-            if stripped and stripped[0] in _SECTION_MARKS:
-                used = used or stripped[1:].strip() == field
+            if not stripped or stripped[0] in _SECTION_MARKS:
                 continue
             *mods, name = inner.split(":")
-            if name.strip() != field:
-                continue
-            if not _FIXED & {m.strip() for m in mods}:
-                return False
-            used = True
-        return used
+            name = name.strip()
+            if name and not _FIXED & {m.strip() for m in mods} and name not in found:
+                found.append(name)
+        return found

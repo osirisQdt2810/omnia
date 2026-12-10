@@ -175,8 +175,12 @@
             "Card 2": {
               "answer_field": "Front",
               "cue_style": "random",
-              "swap_from": "Back",
-              "swap_to": "Example",
+              "front_swaps": [
+                {
+                  "from": "Back",
+                  "to": "Example"
+                }
+              ],
               "swap_share": 0.7,
               "unlocks_after": "Card 1"
             }
@@ -268,8 +272,12 @@
                 "Card 2": {
                   "answer_field": "Front",
                   "cue_style": "random",
-                  "swap_from": "Back",
-                  "swap_to": "Front",
+                  "front_swaps": [
+                    {
+                      "from": "Back",
+                      "to": "Front"
+                    }
+                  ],
                   "swap_share": 0.7,
                   "unlocks_after": "Card 1"
                 }
@@ -309,8 +317,12 @@
                 "Card 2": {
                   "answer_field": "Front",
                   "cue_style": "random",
-                  "swap_from": "Back",
-                  "swap_to": "Example",
+                  "front_swaps": [
+                    {
+                      "from": "Back",
+                      "to": "Example"
+                    }
+                  ],
                   "swap_share": 0.7
                 }
               }
@@ -344,8 +356,12 @@
                 "Card 2": {
                   "answer_field": "Front",
                   "cue_style": "fill_blanks",
-                  "swap_from": "Back",
-                  "swap_to": "Example",
+                  "front_swaps": [
+                    {
+                      "from": "Back",
+                      "to": "Example"
+                    }
+                  ],
                   "swap_share": 0.7
                 }
               }
@@ -379,8 +395,12 @@
                 "Card 2": {
                   "answer_field": "Front",
                   "cue_style": "random",
-                  "swap_from": "Back",
-                  "swap_to": "Example",
+                  "front_swaps": [
+                    {
+                      "from": "Back",
+                      "to": "Example"
+                    }
+                  ],
                   "swap_share": 0.0
                 }
               }
@@ -410,8 +430,12 @@
                 "Card 2": {
                   "answer_field": "Front",
                   "cue_style": "random",
-                  "swap_from": "Back",
-                  "swap_to": "Example",
+                  "front_swaps": [
+                    {
+                      "from": "Back",
+                      "to": "Example"
+                    }
+                  ],
                   "swap_share": 1.0
                 }
               }
@@ -465,8 +489,12 @@
                 "Card 2": {
                   "answer_field": "Front",
                   "cue_style": "fill_blanks",
-                  "swap_from": "Back",
-                  "swap_to": "Example",
+                  "front_swaps": [
+                    {
+                      "from": "Back",
+                      "to": "Example"
+                    }
+                  ],
                   "swap_share": 0.7
                 }
               }

@@ -8,12 +8,11 @@ import pytest
 
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.rendering import MASK_FILTER, CardRenderer
-from omnia.plugins.reviewing.word_mastery.stages.forms import (
-    AnswerForm,
-    ShowPlan,
-    Strength,
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    SwapPair,
+    TemplateSpec,
 )
-from omnia.plugins.reviewing.word_mastery.stages.template_spec import TemplateSpec
 
 _FIELDS = {
     "Front": "resilient",
@@ -69,14 +68,18 @@ class _Env:
         return output
 
 
-def _plan(form=AnswerForm.TYPE, strength=Strength.WEAK, swap=False, **spec):
-    values = {
-        "answer_field": "Front",
-        "swap_from": "Back",
-        "swap_to": "Example",
-        **spec,
-    }
-    return ShowPlan(1, 0, TemplateSpec("Card 2", **values), form, strength, swap=swap)
+_SWAP = SwapPair("Back", "Example")
+
+
+def _plan(form=AnswerForm.TYPE, swap=False, **spec):
+    values = {"answer_field": "Front", "front_swaps": (_SWAP,), **spec}
+    return ShowPlan(
+        1,
+        0,
+        TemplateSpec("Card 2", **values),
+        form,
+        front_swap=_SWAP if swap else None,
+    )
 
 
 class TestWhatIsRendered:
@@ -126,28 +129,31 @@ class TestWhatIsRendered:
         assert env.render().question_text == "Q"
 
     @pytest.mark.parametrize(
-        ("strength", "played"),
+        ("picked", "played"),
         [
-            (Strength.WEAK, None),
-            (Strength.MID, "Example 1 (audio)"),
-            (Strength.STRONG, None),
+            (None, None),
+            (SwapPair("Definition (audio)", "Example 1 (audio)"), "Example 1 (audio)"),
+            # The note leaves the target empty: the back plays its own.
+            (SwapPair("Definition (audio)", "Example 2 (audio)"), None),
         ],
     )
-    def test_back_audio_by_strength(self, monkeypatch, strength, played):
-        plan = ShowPlan(
-            1,
-            0,
-            TemplateSpec("Card 1", back_audio=("Definition", "Example 1", "Example 2")),
-            None,
-            strength,
-        )
+    def test_the_back_plays_the_picked_pair(self, monkeypatch, picked, played):
+        spec = TemplateSpec("Card 1", back_audio_swaps=(picked,) if picked else ())
+        plan = ShowPlan(1, 0, spec, None, back_swap=picked)
         env = _Env(monkeypatch, plan, qfmt="{{Front}}", afmt="{{Definition (audio)}}")
         env.render()
         if played is None:
-            # Weak plays the template's own; the strong slot is empty in this note.
             assert env.renders == []
         else:
             assert env.renders[0][1] == "{{" + played + "}}"
+
+    def test_an_asking_card_swaps_its_back_too(self, monkeypatch):
+        pair = SwapPair("Definition (audio)", "Example 1 (audio)")
+        plan = _plan(back_audio_swaps=(pair,))
+        plan = ShowPlan(1, 0, plan.spec, AnswerForm.TYPE, back_swap=pair)
+        env = _Env(monkeypatch, plan, afmt="{{Front}}{{Definition (audio)}}")
+        env.render()
+        assert env.renders[0][1] == "{{Front}}{{Example 1 (audio)}}"
 
     def test_a_failed_render_leaves_the_output(self, monkeypatch):
         env = _Env(monkeypatch, _plan(swap=True))

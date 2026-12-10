@@ -96,3 +96,39 @@ class TestTheCheck:
         found = NoteTypeInspector(repo).check("Vocab", setup)
 
         assert [w.code for w in found] == ["template_missing"]
+
+
+class TestTheSwapChoices:
+    def test_each_template_offers_its_own_sides(self, monkeypatch, repo):
+        fields = ["Word", "Definition", "Example", "Def audio", "Ex audio"]
+        monkeypatch.setattr(anki_compat, "note_type_field_names", lambda _n: fields)
+        monkeypatch.setattr(
+            anki_compat,
+            "note_type_template_sources",
+            lambda _n: [
+                ("Card 1", "{{Word}}", "{{FrontSide}}{{Definition}}{{Def audio}}"),
+                ("Card 2", "{{Definition}}{{type:Word}}", "{{Word}}"),
+            ],
+        )
+        monkeypatch.setattr(anki_compat, "note_type_is_cloze", lambda _n: False)
+        note = {
+            "Word": "resilient",
+            "Definition": "able to recover",
+            "Example": "She was resilient.",
+            "Def audio": "[sound:d.mp3]",
+            "Ex audio": "e.mp3",
+        }
+        monkeypatch.setattr(
+            anki_compat, "note_type_field_values", lambda *_a, **_k: [(1, note)]
+        )
+        monkeypatch.setattr(anki_compat, "note_type_template_deck_ids", lambda _n: {})
+
+        choices = NoteTypeInspector(repo).swap_choices("Vocab")
+
+        assert choices["Card 1"]["back"] == {"Def audio": ["Ex audio"]}
+        assert choices["Card 2"]["front"] == {"Definition": ["Word", "Example"]}
+        assert choices["Card 2"]["back"] == {}
+
+    def test_a_note_type_that_cannot_be_read_offers_nothing(self, monkeypatch, repo):
+        monkeypatch.setattr(anki_compat, "note_type_field_names", _fail)
+        assert NoteTypeInspector(repo).swap_choices("Vocab") == {}

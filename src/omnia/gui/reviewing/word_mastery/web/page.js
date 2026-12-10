@@ -4,9 +4,11 @@
  * Drawn from `window.__MS`, what Python baked in (form.MemoryStagesForm.payload): the note
  * types Memory Stages manages and the settings every note type shares, in the learner's units.
  * Each note type is one block, asked for with `note_type` the first time it is shown: its
- * thresholds, its cue penalties, one row per card template (its answer field, how it is
- * answered, its options, its hint, the swap, its back audio, the template it opens after), and
- * its check line. The check is asked for as the block is changed (`checks`). A setting's name
+ * thresholds one line per kind (S and R side by side), its cue penalties, an Unlocking group
+ * (its own Secure and notes-per-day lines, and the unlock settings every note type shares,
+ * moved into whichever block is on screen), one row per card template (its answer field, how
+ * it is answered, its options, its hint, its front and back swap lists, the template it opens
+ * after), and its check line. The check is asked for as the block is changed (`checks`). A setting's name
  * opens its explanation in a panel of the page (`help`); the Terms button and the terms in an
  * explanation open guide pages (`guide-link`).
  *
@@ -141,6 +143,9 @@
   // --- the note types --------------------------------------------------------------------
   // Each note type opened so far: its block (built once, kept while the page lives).
   const editors = {};
+  // The unlock settings every note type shares (hold back, unlocked first): drawn once, and
+  // moved into the Unlocking group of the block on screen.
+  const sharedUnlock = el("div", "ms-shared-rows");
   const noteTypes = noteTypeList({
     collection: P.noteTypes.collection,
     chosen: P.noteTypes.chosen,
@@ -167,6 +172,7 @@
       return;
     }
     if (editors[name]) {
+      editors[name].globalSlot.appendChild(sharedUnlock);
       editorArea.appendChild(editors[name].node);
       return;
     }
@@ -175,6 +181,7 @@
       editors[name] = buildEditor(data);
       if (noteTypes.selected() === name) {
         editorArea.textContent = "";
+        editors[name].globalSlot.appendChild(sharedUnlock);
         editorArea.appendChild(editors[name].node);
       }
     });
@@ -201,17 +208,48 @@
       data.fields.map(function (f) { return {value: f, label: f}; }));
     const names = data.templates.map(function (t) { return t.name; });
 
-    // Shared thresholds, then the cue penalties folded away.
+    // Shared thresholds, one line per kind; the cue penalties folded under them; then the
+    // Unlocking group, where the unlock settings every note type shares are moved in.
     const shared = el("div", "ms-section");
+    const unlocking = el("div", "ms-group");
+    unlocking.appendChild(el("h3", "ms-group-title", ui.group_unlocking));
+    const rowsByKey = {};
     data.thresholds.forEach(function (row) {
+      rowsByKey[row.key] = row;
       state.thresholds[row.key] = row.value;
-      const box = numberBox(row, function (value, now) {
-        state.thresholds[row.key] = value;
-        edited(now);
-      });
-      shared.appendChild(line(helpLink(row.label, row.key),
-        [box.node, el("span", "ms-suffix", row.suffix.trim())]));
     });
+    P.lines.forEach(function (spec) {
+      const controls = [];
+      spec.parts.forEach(function (part, i) {
+        const row = rowsByKey[part.key];
+        if (!row) { return; }
+        if (i > 0) { controls.push(el("span", "ms-sep", "·")); }  // i18n: keep (a separator)
+        // The line's name explains its first number; each later one's words explain it.
+        if (part.prefix && i > 0) {
+          const link = el("button", "ms-link ms-prefix", part.prefix);
+          link.type = "button";
+          link.setAttribute("data-href", "setting:" + part.key);
+          link.setAttribute("aria-label", rowsByKey[part.key].label);
+          controls.push(link);
+        } else if (part.prefix) {
+          controls.push(el("span", "ms-prefix", part.prefix));
+        }
+        const box = numberBox(row, function (value, now) {
+          state.thresholds[row.key] = value;
+          edited(now);
+        });
+        controls.push(box.node, el("span", "ms-suffix", row.suffix.trim()));
+      });
+      const first = spec.parts[0].key;
+      const label = helpLink(spec.label, first);
+      const node = line(label, controls);
+      const target = spec.group === "unlocking" ? unlocking : shared;
+      target.appendChild(node);
+      if (spec.hint) { target.appendChild(el("p", "ms-hint ms-line-hint", spec.hint)); }
+    });
+    // The unlock settings every note type shares go here while this block is on screen.
+    const globalSlot = el("div", "ms-global-slot");
+    unlocking.appendChild(globalSlot);
     const penalties = el("details", "ms-penalties");
     const penaltiesTitle = el("summary", null);
     penaltiesTitle.appendChild(helpLink(t("Cue penalties", "Phạt cue"), "cue_penalties"));
@@ -228,6 +266,7 @@
     });
     shared.appendChild(penalties);
     node.appendChild(shared);
+    node.appendChild(unlocking);
 
     // One row per card template.
     const rows = el("div", "ms-templates");
@@ -239,7 +278,8 @@
       const values = JSON.parse(JSON.stringify(template.values));
       state.templates[template.name] = values;
       const row = el("details", "ms-template");
-      row.open = !!values.answer_field || !!values.unlocks_after;
+      row.open = !!values.answer_field || !!values.unlocks_after ||
+        values.front_swaps.length > 0 || values.back_audio_swaps.length > 0;
       const summary = el("summary", "ms-template-head");
       summary.appendChild(el("span", "ms-template-name",
         template.stale ? template.name + ui.stale_suffix : template.name));
@@ -254,6 +294,108 @@
         values[key] = value;
         edited(true);
       }
+
+      /**
+       * The swaps at the type level: the share, then the front's and the back's pair lists.
+       * @return {!Element}
+       */
+      function swapsBlock() {
+        const box = el("div", "ms-swaps");
+        box.appendChild(el("h4", "ms-swaps-title", ui.swaps_title));
+        const share = numberBox({key: "swap_share", label: ui.share, value: values.swap_share,
+          min: 0, max: 100, decimals: 0}, function (v, now) {
+          values.swap_share = v;
+          edited(now);
+        });
+        box.appendChild(line(helpLink(t("Swap share", "Tỉ lệ đổi"), "swap_share"), [
+          share.node, el("span", "ms-suffix", "%"),  // i18n: keep (a unit)
+          el("span", "ms-note", ui.swaps_note),
+        ]));
+        const extra = [];
+        if (values.answer_field) {
+          const mask = el("input", "ms-check");
+          mask.type = "checkbox";
+          mask.checked = !!values.swap_mask;
+          mask.setAttribute("aria-label", ui.mask);
+          mask.addEventListener("change", function () { set("swap_mask", mask.checked); });
+          const maskLabel = el("label", "ms-mask");
+          maskLabel.appendChild(mask);
+          maskLabel.appendChild(el("span", null, ui.mask));
+          extra.push(maskLabel);
+        }
+        box.appendChild(pairList("front_swaps", t("Front: ask from", "Mặt trước: hỏi từ"),
+          template.swaps.front, extra));
+        box.appendChild(pairList("back_audio_swaps", t("Back: play audio", "Mặt sau: phát audio"),
+          template.swaps.back, []));
+        return box;
+      }
+
+      /**
+       * One side's pairs: `[from ▾] → [to ▾] ✕` per pair, and "+ Add". The pickers offer only
+       * what Python found valid for the side (`choices`, {from: [to]}), never the answer field.
+       * @param {string} key The list's key in the template's values.
+       * @param {string} words Its name.
+       * @param {!Object<string, !Array<string>>} choices
+       * @param {!Array<!Element>} extra Controls beside the name.
+       * @return {!Element}
+       */
+      function pairList(key, words, choices, extra) {
+        const wrap = el("div", "ms-pairs");
+        const add = el("button", "ms-btn ms-add", ui.add_pair);
+        add.type = "button";
+        wrap.appendChild(line(helpLink(words, key), extra.concat([add])));
+        const list = el("div", "ms-pair-list");
+        wrap.appendChild(list);
+        const pairs = values[key];
+        function usable(name) { return name !== values.answer_field; }
+        function options(names, value) {
+          const out = [{value: "", label: ui.field_none}].concat(names.filter(usable)
+            .map(function (n) { return {value: n, label: n}; }));
+          if (value && data.fields.indexOf(value) >= 0 &&
+              !out.some(function (o) { return o.value === value; })) {
+            out.push({value: value, label: value});
+          }
+          return out;
+        }
+        function draw() {
+          list.textContent = "";
+          if (!pairs.length) { list.appendChild(el("p", "ms-empty ms-pairs-empty", ui.no_pairs)); }
+          pairs.forEach(function (pair, i) {
+            const row = el("div", "ms-pair");
+            row.appendChild(select(options(Object.keys(choices), pair.from), pair.from, words,
+              function (v) {
+                pair.from = v;
+                if ((choices[v] || []).indexOf(pair.to) < 0) { pair.to = ""; }
+                draw();
+                edited(true);
+              }));
+            row.appendChild(el("span", "ms-arrow", "→"));  // i18n: keep (an arrow)
+            row.appendChild(select(options(choices[pair.from] || [], pair.to), pair.to, words,
+              function (v) {
+                pair.to = v;
+                edited(true);
+              }));
+            const drop = el("button", "ms-btn ms-remove", "✕");  // i18n: keep (a symbol)
+            drop.type = "button";
+            drop.title = ui.remove_pair;
+            drop.setAttribute("aria-label", ui.remove_pair);
+            drop.addEventListener("click", function () {
+              pairs.splice(i, 1);
+              draw();
+              edited(true);
+            });
+            row.appendChild(drop);
+            list.appendChild(row);
+          });
+        }
+        add.disabled = !Object.keys(choices).some(usable);
+        add.addEventListener("click", function () {
+          pairs.push({from: "", to: ""});
+          draw();
+        });
+        draw();
+        return wrap;
+      }
       function drawBody() {
         body.textContent = "";
         body.appendChild(line(helpLink(t("Answer field", "Field câu trả lời"), "answer_field"), [
@@ -263,18 +405,7 @@
             edited(true);
           }),
         ]));
-        if (!values.answer_field) {
-          const slots = [ui.audio_weak, ui.audio_mid, ui.audio_strong].map(function (w, i) {
-            const wrap = el("label", "ms-slot");
-            wrap.appendChild(el("span", "ms-slot-name", w));
-            wrap.appendChild(select(fieldOptions, values.back_audio[i], w, function (v) {
-              values.back_audio[i] = v;
-              edited(true);
-            }));
-            return wrap;
-          });
-          body.appendChild(line(helpLink(t("Back audio", "Audio mặt sau"), "back_audio"), slots));
-        } else {
+        if (values.answer_field) {
           body.appendChild(line(helpLink(t("Answer by", "Trả lời bằng"), "answer_mode"), [
             select(P.modes, values.answer_mode, template.name, function (v) { set("answer_mode", v); }),
           ]));
@@ -289,25 +420,6 @@
             select(fieldOptions, values.cue_phrases_field, template.name,
               function (v) { set("cue_phrases_field", v); }),
           ]));
-          const share = numberBox({key: "swap_share", label: ui.share, value: values.swap_share,
-            min: 0, max: 100, decimals: 0}, function (v, now) {
-            values.swap_share = v;
-            edited(now);
-          });
-          const mask = el("input", "ms-check");
-          mask.type = "checkbox";
-          mask.checked = !!values.swap_mask;
-          mask.setAttribute("aria-label", ui.mask);
-          mask.addEventListener("change", function () { set("swap_mask", mask.checked); });
-          const maskLabel = el("label", "ms-mask");
-          maskLabel.appendChild(mask);
-          maskLabel.appendChild(el("span", null, ui.mask));
-          body.appendChild(line(helpLink(t("At type, ask from", "Ở dạng gõ, hỏi từ"), "swap"), [
-            select(fieldOptions, values.swap_from, template.name, function (v) { set("swap_from", v); }),
-            el("span", "ms-arrow", "→"),  // i18n: keep (an arrow)
-            select(fieldOptions, values.swap_to, template.name, function (v) { set("swap_to", v); }),
-            share.node, el("span", "ms-suffix", "% " + ui.share), maskLabel,
-          ]));
           const advanced = el("details", "ms-advanced");
           advanced.appendChild(el("summary", null, ui.advanced));
           advanced.appendChild(line(helpLink(t("Group options by", "Nhóm lựa chọn theo"),
@@ -318,6 +430,7 @@
             function (v) { set("distinct_field", v); })]));
           body.appendChild(advanced);
         }
+        body.appendChild(swapsBlock());
         delete previews[template.name];
         if (values.answer_field && data.samples.length) {
           body.appendChild(previewStrip(template.name));
@@ -420,7 +533,7 @@
     drawChecks(data.checks || []);
 
     const editor = {node: node, state: state, initial: JSON.stringify(state),
-      drawChecks: drawChecks, timer: null, saved: false};
+      drawChecks: drawChecks, timer: null, saved: false, globalSlot: globalSlot};
     function edited(now) {
       if (now) { saver.now(); } else { saver.later(); }
       window.clearTimeout(editor.timer);
@@ -435,9 +548,14 @@
   }
 
   // --- the settings every note type shares -------------------------------------------------
+  // Those of the Unlocking group (`group` "unlocking") go into the block on screen, marked as
+  // shared; the rest stay in a card of their own below the note types.
   const globalCard = el("section", "ms-card ms-global");
   const readers = {};
   P.global.forEach(function (row) {
+    const shared = row.group === "unlocking";
+    const label = helpLink(row.label, row.key);
+    let controls;
     if (row.unit === "switch") {
       const box = el("input", "ms-check");
       box.type = "checkbox";
@@ -445,14 +563,21 @@
       box.setAttribute("aria-label", row.label);
       box.addEventListener("change", function () { saver.now(); });
       readers[row.key] = function () { return box.checked; };
-      globalCard.appendChild(line(helpLink(row.label, row.key), [box]));
+      controls = [box];
     } else {
       const box = numberBox(row, function (_value, now) {
         if (now) { saver.flush(); } else { saver.later(); }
       });
       readers[row.key] = box.read;
-      globalCard.appendChild(line(helpLink(row.label, row.key),
-        [box.node, el("span", "ms-suffix", row.suffix.trim())]));
+      controls = [box.node, el("span", "ms-suffix", row.suffix.trim())];
+    }
+    if (shared) {
+      const name = el("span", "ms-label-group");
+      name.appendChild(label);
+      name.appendChild(el("span", "ms-shared-tag", ui.all_note_types));
+      sharedUnlock.appendChild(line(name, controls));
+    } else {
+      globalCard.appendChild(line(label, controls));
     }
   });
   root.appendChild(globalCard);

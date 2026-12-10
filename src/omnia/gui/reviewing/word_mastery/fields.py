@@ -123,20 +123,41 @@ class ShownValue:
 
 @dataclass(frozen=True)
 class SettingRow:
-    """One number or switch the page draws: its key, how it is shown, its default and range."""
+    """One number or switch the page draws: its key, how it is shown, its default and range.
+
+    ``group`` places a setting every note type shares: ``unlocking`` beside the open note
+    type's Secure and notes-per-day lines, ``everywhere`` in the card below the note types.
+    """
 
     key: str
     unit: Unit
     default: Any = None
     maximum: float = 1.0
+    group: str = "everywhere"
+
+
+@dataclass(frozen=True)
+class ThresholdLine:
+    """One line of a note type's thresholds: a name, then one or two numbers.
+
+    Attributes:
+        label: The ui key of its name; its help is its first number's.
+        group: ``forms`` (when a card is a choice or typed) or ``unlocking``.
+        parts: ``(ui key of the words before the number, or "", the number's row key)``.
+        hint: The ui key of a short note under it ("" for none).
+    """
+
+    label: str
+    group: str
+    parts: tuple[tuple[str, str], ...]
+    hint: str = ""
 
 
 _POLICY = FormPolicy()
 _MAX_DAYS = 36_500.0
 
-#: The thresholds each note type has of its own, in the order the page draws them. The keys are
-#: those of a ``note_types`` entry; ``unlock_*`` is the "secure" mark (it also picks the strong
-#: back audio).
+#: The thresholds each note type has of its own. The keys are those of a ``note_types`` entry;
+#: ``unlock_*`` is the "secure" mark.
 NOTE_TYPE_ROWS: tuple[SettingRow, ...] = (
     SettingRow("choice_below", Unit.PERCENT, _POLICY.choice_below),
     SettingRow(
@@ -148,22 +169,30 @@ NOTE_TYPE_ROWS: tuple[SettingRow, ...] = (
     ),
     SettingRow("unlock_retrievability", Unit.PERCENT, _POLICY.secure_retrievability),
     SettingRow("daily_unlock_cap", Unit.NOTES, DEFAULT_DAILY_UNLOCK_CAP, 10_000.0),
-    SettingRow(
-        "audio_mid_stability_days",
-        Unit.DAYS,
-        _POLICY.audio_mid_stability_days,
-        _MAX_DAYS,
+)
+
+#: How the page lays :data:`NOTE_TYPE_ROWS` out: one line per kind, S and R on one line.
+THRESHOLD_LINES: tuple[ThresholdLine, ...] = (
+    ThresholdLine("line_choice", "forms", (("when_r_below", "choice_below"),)),
+    ThresholdLine(
+        "line_type",
+        "forms",
+        (("from_s", "type_stability_days"), ("and_r", "type_retrievability")),
     ),
-    SettingRow(
-        "audio_mid_retrievability", Unit.PERCENT, _POLICY.audio_mid_retrievability
+    ThresholdLine(
+        "line_secure",
+        "unlocking",
+        (("from_s", "unlock_stability_days"), ("and_r", "unlock_retrievability")),
+        hint="line_secure_hint",
     ),
+    ThresholdLine("line_daily_cap", "unlocking", (("", "daily_unlock_cap"),)),
 )
 
 #: The settings that apply to every note type (flat keys of the section; their defaults and
 #: ranges are the settings model's).
 GLOBAL_ROWS: tuple[SettingRow, ...] = (
-    SettingRow("hold_below", Unit.PERCENT),
-    SettingRow("release_to_front", Unit.SWITCH),
+    SettingRow("hold_below", Unit.PERCENT, group="unlocking"),
+    SettingRow("release_to_front", Unit.SWITCH, group="unlocking"),
     SettingRow("slow_answer_ms", Unit.SECONDS),
 )
 
@@ -183,7 +212,8 @@ TEMPLATE_SETTINGS = (
     "cue_phrases_field",
     "group_field",
     "distinct_field",
-    "swap",
-    "back_audio",
+    "front_swaps",
+    "back_audio_swaps",
+    "swap_share",
     "unlocks_after",
 )

@@ -126,13 +126,16 @@ class TestTypeBox:
         assert not TemplateRewriter.has_type_box("{{type:Other}}", "Word")
 
 
-class TestUnswappable:
-    def test_only_through_type_cloze_or_sections(self):
-        assert TemplateRewriter.unswappable("{{type:Definition}}", "Definition")
-        assert TemplateRewriter.unswappable(
-            "{{#Definition}}x{{/Definition}}", "Definition"
+class TestShownFields:
+    def test_type_cloze_and_sections_are_not_shown(self):
+        assert TemplateRewriter.shown_fields("{{type:Definition}}") == []
+        assert TemplateRewriter.shown_fields("{{#Definition}}x{{/Definition}}") == []
+        assert TemplateRewriter.shown_fields("{{type:Definition}}{{Definition}}") == [
+            "Definition"
+        ]
+
+    def test_filters_are_read_through_and_each_field_listed_once(self):
+        source = (
+            "{{text:A (audio filename)}} {{edit:hint:B}} {{A (audio filename)}} {{B}}"
         )
-        assert not TemplateRewriter.unswappable(
-            "{{type:Definition}}{{Definition}}", "Definition"
-        )
-        assert not TemplateRewriter.unswappable("{{Word}}", "Definition")
+        assert TemplateRewriter.shown_fields(source) == ["A (audio filename)", "B"]

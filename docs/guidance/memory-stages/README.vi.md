@@ -19,18 +19,18 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
    để xem giải thích.
 
    ![Trang Memory Stages: ô tìm note type và nút Thêm](images/01-add.vi.png)
-2. **Đọc các ngưỡng.** Đầu khối của note type: **choice** khi khả năng nhớ dưới **Choice khi khả
-   năng nhớ dưới** (mặc định 70%); **gõ** từ **Gõ từ stability** (7 ngày) và **Gõ từ khả năng
-   nhớ** (85%); **cue** ở giữa. Thẻ **vững** từ **Vững từ stability** (21 ngày) và **Vững từ khả
-   năng nhớ** (85%). **Phạt cue** được gấp gọn bên dưới.
+2. **Đọc các ngưỡng.** Mỗi loại một dòng (S: stability, R: khả năng nhớ): **Choice** khi khả
+   năng nhớ dưới mốc (mặc định 70%); **Gõ** từ S ≥ 7 ngày · R ≥ 85%; **cue** ở giữa. **Phạt
+   cue** gấp gọn bên dưới. Trong **Mở khóa**: **Vững** từ S ≥ 21 ngày · R ≥ 85%, **Số note mở
+   mỗi ngày**, cùng **Tạm giữ dưới** và **Thẻ vừa mở lên trước** (mọi note type).
 
-   ![Các ngưỡng của Basic+Example, phần phạt cue gấp gọn](images/02-thresholds.vi.png)
-3. **Thiết lập Card 2.** Ở dòng của nó, đặt **Field câu trả lời** là *Front*. Giữ **Trả lời bằng**
-   là *Gõ*, **Lựa chọn lấy từ** là *(đáp án của các note khác)* và **Gợi ý** là *Ngẫu nhiên*. Ở
-   **Ở dạng gõ, hỏi từ**, chọn *Back* → *Example*, giữ 70% và **che đáp án**. Card 1 tự nó không
-   hỏi gì: để **Field câu trả lời** là *(không)*.
+   ![Các ngưỡng, mỗi loại một dòng, và nhóm Mở khóa](images/02-thresholds.vi.png)
+3. **Thiết lập Card 2.** Đặt **Field câu trả lời** là *Front*; giữ **Trả lời bằng** *Gõ*,
+   **Lựa chọn lấy từ** và **Gợi ý** như mặc định. Ở **Ở mức gõ**, bấm **+ Thêm** cạnh **Mặt
+   trước: hỏi từ**, chọn *Back* → *Example*; giữ **Tỉ lệ đổi** 70% và **che đáp án**. Card 1 tự
+   nó không hỏi gì: để **Field câu trả lời** là *(không)*.
 
-   ![Dòng của Card 2: Field câu trả lời Front, Gợi ý Ngẫu nhiên, Back → Example ở 70%](images/03-template-rows.vi.png)
+   ![Dòng của Card 2: Front, Back → Example ở 70%](images/03-template-rows.vi.png)
 4. **Mở Card 2 sau Card 1.** Ở dòng Card 2, đặt **Mở sau** là *Card 1*. Nhãn của nó thành
    *🔒 mở khi Card 1 vững*; nhãn của Card 1 là *● luôn mở*.
 
@@ -83,6 +83,8 @@ Câu trả lời được chấm thế nào:
   template đúng như bạn viết.
 - **Nhãn nút không đổi.** Khi mặt sau phát audio của Example 1, nút có nhãn *Definition* sẽ phát
   nó.
+- **Đổi field bắt đầu từ mức gõ.** Trước khi thẻ tới mức **Gõ**, mặt trước và mặt sau giữ nguyên
+  như template, dù có cặp nào; thẻ tự nó không hỏi gì tới mức đó theo cùng phép thử.
 - **Enter ở dạng choice** mà chưa chọn gì là so một ô trống: Typing Accuracy chấm như "tôi không
   biết".
 - **Auto Flip** chờ khi đang có choice trên màn hình. Khi Auto Flip ở chế độ Auto, cue nói không

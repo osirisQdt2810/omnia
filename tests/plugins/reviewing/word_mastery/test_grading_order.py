@@ -18,11 +18,7 @@ from omnia.core.system import anki_compat
 from omnia.plugins.grading.overdue_guard.detection.rule import OverdueRule
 from omnia.plugins.reviewing.word_mastery import WordMasteryPlugin
 from omnia.plugins.reviewing.word_mastery.quiz import HintStyle
-from omnia.plugins.reviewing.word_mastery.stages.forms import (
-    AnswerForm,
-    ShowPlan,
-    Strength,
-)
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.grading import (
     ChoicePick,
     TemplateScore,
@@ -56,9 +52,7 @@ class _Graders:
         self.plugin._setups = {
             "Basic": NoteTypeSetup("Basic", templates={"Card 2": _SPEC})
         }
-        self.plugin._plans[(1, 4)] = ShowPlan(
-            1, 4, _SPEC, form, Strength.MID, hint=hint
-        )
+        self.plugin._plans[(1, 4)] = ShowPlan(1, 4, _SPEC, form, hint=hint)
         self.pipeline.add_score_adjuster("word_mastery", self.plugin._adjust, 110)
         self.typed: Optional[float] = None
         self.spoken: Optional[float] = None

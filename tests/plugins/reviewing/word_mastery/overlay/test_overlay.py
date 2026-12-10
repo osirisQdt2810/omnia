@@ -12,12 +12,11 @@ from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     OverlayBuilder,
 )
 from omnia.plugins.reviewing.word_mastery.quiz import HintStyle, ScopedPool
-from omnia.plugins.reviewing.word_mastery.stages.forms import (
-    AnswerForm,
-    ShowPlan,
-    Strength,
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    SwapPair,
+    TemplateSpec,
 )
-from omnia.plugins.reviewing.word_mastery.stages.template_spec import TemplateSpec
 
 _BUILDER = OverlayBuilder()
 _POOL = ScopedPool(
@@ -28,9 +27,7 @@ _POOL = ScopedPool(
 
 def _plan(form, *, hint=None, **spec) -> ShowPlan:
     values = {"answer_field": "Phrasal", **spec}
-    return ShowPlan(
-        7, 2, TemplateSpec("Typed", **values), form, Strength.MID, hint=hint
-    )
+    return ShowPlan(7, 2, TemplateSpec("Typed", **values), form, hint=hint)
 
 
 def _build(plan, fields=None, *, pool=_POOL, typed_box=True, hands_free=False):
@@ -110,7 +107,7 @@ class TestType:
 
 class TestNothingToAsk:
     def test_a_self_asking_card_or_an_empty_answer(self):
-        assert _build(ShowPlan(7, 2, TemplateSpec("t"), None, Strength.WEAK)) is None
+        assert _build(ShowPlan(7, 2, TemplateSpec("t"), None)) is None
         assert _build(_plan(AnswerForm.CHOICE), {"Phrasal": ""}) is None
 
 
@@ -127,14 +124,19 @@ class TestPreview:
     SPEC = TemplateSpec(
         "mean2word",
         answer_field="Word",
-        swap_from="Definition",
-        swap_to="Example",
+        front_swaps=(
+            SwapPair("Definition", "Example"),
+            SwapPair("Definition", "Example 2"),
+            SwapPair("Definition", "Empty"),
+        ),
         cue_style="first_last",
     )
     FIELDS = {
         "Word": "resilient",
         "Definition": "able to recover",
         "Example": "She was resilient after the loss.",
+        "Example 2": "A resilient city.",
+        "Empty": "",
     }
 
     def test_every_form_and_the_swap(self):
@@ -147,7 +149,9 @@ class TestPreview:
         assert out["choice"]["panel"] == "choice" and len(out["choice"]["options"]) == 4
         assert out["cue"]["cue"] == "r _ _ _ _ _ _ _ t"
         assert out["type"] is None  # the card's own box asks
-        assert out["swap"] == "She was _________ after the loss."
+        assert out["swap"] == (
+            "Example: She was _________ after the loss.\nExample 2: A _________ city."
+        )
 
     def test_a_template_that_asks_nothing(self):
         assert _BUILDER.preview(TemplateSpec("word2mean"), self.FIELDS, "s") == {

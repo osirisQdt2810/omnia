@@ -21,7 +21,8 @@ Bạn học từ *resilient*:
    **Cài**. Sau đó đặt các tính năng chấm điểm của Omnia:
    - **Typing Accuracy:** bật. Nó chấm mean2word theo phần từ bạn gõ đúng được bao nhiêu.
    - **Memory Stages:** bật. Khi cài, AnkiVocabulary được thiết lập sẵn trong nó: mean2word hỏi
-     **Word**, mặt sau word2mean phát audio mạnh dần khi bạn học, và mỗi thẻ mở sau thẻ trước nó.
+     **Word**, mặt sau word2mean thỉnh thoảng phát một câu ví dụ khi bạn đã nhớ từ, và mỗi thẻ mở
+     sau thẻ trước nó.
    - **Auto Flip:** *Tự động* cho word2mean, *Bán tự động* cho mean2word và wordweb, **Đáp án hiện
      trong** từ 1 giây trở lên.
    - **Overdue Guard:** bật. **Grading Status:** **Hiện nhãn**, để biết ai chấm thẻ.
@@ -33,15 +34,14 @@ Bạn học từ *resilient*:
 
    ![Cửa sổ Add của Anki: một note AnkiVocabulary chỉ điền Word, và ✨](images/02-add-word.png)
 3. **word2mean: nghe từ, nhớ lại nghĩa.** Mặt trước hiện *resilient* và đọc to. Nhớ lại nghĩa;
-   Auto Flip lật thẻ. Lúc đầu mặt sau phát **Definition**;
-   [Memory Stages](../../guidance/memory-stages/README.vi.md) cho nó phát **Example 1** khi đạt **Audio
-   vừa từ stability** và **Audio vừa từ khả năng nhớ** (mặc định 4 ngày và 80%), rồi **Example 2**
-   khi thẻ đã vững (21 ngày và 85%). Không gì đo thẻ này: Good của Auto Flip, hoặc nút bạn bấm,
-   là điểm của nó.
+   Auto Flip lật thẻ. Mặt sau phát **Definition**. Khi bạn nhớ từ đủ để gõ ra (từ 7 ngày
+   stability và 85% khả năng nhớ), [Memory Stages](../../guidance/memory-stages/README.vi.md) cho
+   nó phát **Example 1** hoặc **Example 2** thay vào, chọn ngẫu nhiên, khoảng 7/10 lần (**Tỉ lệ
+   đổi**). Không gì đo thẻ này: Good của Auto Flip, hoặc nút bạn bấm, là điểm của nó.
 
    ![Mặt sau word2mean: định nghĩa, các nút audio và các câu ví dụ](images/03-word2mean.vi.png)
-4. **mean2word, khi còn yếu: chọn từ.** Nó mở khi word2mean đã vững, mỗi ngày tối đa **Số note mở
-   mỗi ngày** (mặc định 10). Mặt trước hiện định nghĩa và nghĩa tiếng Việt; khi thẻ còn mới hoặc
+4. **mean2word, khi còn yếu: chọn từ.** Nó mở khi word2mean đã vững (21 ngày và 85%), mỗi ngày
+   tối đa **Số note mở mỗi ngày** (mặc định 10). Mặt trước hiện định nghĩa và nghĩa tiếng Việt; khi thẻ còn mới hoặc
    chưa chắc, bốn từ lấy từ **Word (quiz)** hiện bên dưới và ô gõ bị ẩn. Bấm một từ: đúng là Good,
    sai là Again, và thẻ được lật.
 
@@ -75,9 +75,9 @@ Bạn học từ *resilient*:
 | Khi nào (lần nào cũng Good) | word2mean | mean2word | wordweb |
 |---|---|---|---|
 | Ngày 1, thẻ mới | Definition | bị khóa | bị khóa |
-| Khoảng ngày 30 (word2mean đã vững) | Example 2 | mở: bốn từ | bị khóa |
-| Vài lượt sau | Example 2 | gợi ý, rồi tự gõ | bị khóa |
-| Khoảng hai tháng sau (mean2word đã vững) | Example 2 | tự gõ, thường từ Example 1 | mở: gợi ý |
+| Khoảng ngày 30 (word2mean đã vững) | thường Example 1 hoặc 2 | mở: bốn từ | bị khóa |
+| Vài lượt sau | thường Example 1 hoặc 2 | gợi ý, rồi tự gõ | bị khóa |
+| Khoảng hai tháng sau (mean2word đã vững) | thường Example 1 hoặc 2 | tự gõ, thường từ Example 1 | mở: gợi ý |
 | Sau một kỳ nghỉ dài (khả năng nhớ thấp) | Definition | bốn từ | bị giữ lại mỗi ngày mean2word dưới **Tạm giữ dưới** (mặc định 0.80)<!-- setting: word_mastery.hold_below --> |
 
 Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa thẻ đó về hàng đầu tiên tới khi học lại xong.

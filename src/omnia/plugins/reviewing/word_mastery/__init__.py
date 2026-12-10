@@ -10,10 +10,10 @@ Works for any note type, set up per card template (ADR-091):
    in the template's cue style) in between. Nothing is stored.
 
 2. **Rendering.** The card the reviewer shows is drawn from an in-memory copy of its template
-   (:mod:`.rendering`): at the type form the question may come from another field, with the
-   answer hidden in it; a typing box is added where the template has none; a self-asking card's
-   back plays stronger audio as the card gets stronger. The stored template is never written,
-   so every other screen shows it as written.
+   (:mod:`.rendering`): at the type level the front may ask from another field, with the answer
+   hidden in it, and the back may play other audio (one pair of each side's swap list, ADR-093);
+   a typing box is added where the template has none. The stored template is never written, so
+   every other screen shows it as written.
 
 3. **The answer panel** (:mod:`.overlay`) asks on the question side: the options of a choice
    (a click grades Good or Again, a plain grade), the hint of a cue, a prompt to say a spoken
@@ -265,7 +265,7 @@ class WordMasteryPlugin(FeaturePlugin):
         if setup is None:
             return None
         spec = setup.spec(anki_compat.card_template_name(card))
-        if spec is None or not (spec.asks or spec.switches_audio):
+        if spec is None or not (spec.asks or spec.swaps):
             return None
         reader = CardReader.for_collection(
             anki_compat.main_window().col, frozenset(self._lapsed)

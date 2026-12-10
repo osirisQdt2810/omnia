@@ -16,12 +16,24 @@ from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
 )
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
+    SwapPair,
     TemplateSpec,
 )
 
-_FIELDS = ("Front", "Back", "Example", "Audio", "Picture", "Options", "Phrases")
+_FIELDS = (
+    "Front",
+    "Back",
+    "Example",
+    "Audio",
+    "Audio 2",
+    "Picture",
+    "Options",
+    "Phrases",
+)
 _CARD1 = TemplateFront(
-    "Card 1", "{{Front}}", "{{FrontSide}}<hr id=answer>{{Back}}<br>{{Example}}"
+    "Card 1",
+    "{{Front}}",
+    "{{FrontSide}}<hr id=answer>{{Back}}<br>{{Example}}{{Audio}}",
 )
 _CARD2 = TemplateFront("Card 2", "{{Back}}", "{{FrontSide}}<hr id=answer>{{Front}}")
 _NOTES = [
@@ -30,6 +42,7 @@ _NOTES = [
         "Back": f"the meaning of {word}",
         "Example": f"She was {word} today.",
         "Audio": "[sound:a.mp3]",
+        "Audio 2": "b.mp3",
         "Picture": '<img src="p.png">',
     }
     for word in ("resilient", "curious", "fragile", "stubborn", "bounce back")
@@ -63,10 +76,21 @@ def _card2(**values) -> TemplateSpec:
     return TemplateSpec("Card 2", answer_field="Front", **values)
 
 
+def _front(source: str, target: str) -> tuple[SwapPair, ...]:
+    return (SwapPair(source, target),)
+
+
+def _card1_audio(source: str, target: str) -> TemplateSpec:
+    return TemplateSpec("Card 1", back_audio_swaps=(SwapPair(source, target),))
+
+
 class TestAGoodSetup:
     def test_finds_nothing(self):
-        spec = _card2(swap_from="Back", swap_to="Example", unlocks_after="Card 1")
+        spec = _card2(front_swaps=_front("Back", "Example"), unlocks_after="Card 1")
         assert _run(spec) == []
+
+    def test_back_audio_finds_nothing(self):
+        assert _run(_card1_audio("Audio", "Audio 2")) == []
 
 
 class TestBlocking:
@@ -87,7 +111,7 @@ class TestBlocking:
         assert dict(found[0].params)["templates"] == "Card 1 → Card 2 → Card 1"
 
     def test_swap_to_answer(self):
-        assert _codes(_run(_card2(swap_from="Back", swap_to="Front"))) == [
+        assert _codes(_run(_card2(front_swaps=_front("Back", "Front")))) == [
             "swap_to_answer"
         ]
 
@@ -97,13 +121,24 @@ class TestBlocking:
         assert _codes(found) == ["back_without_answer"]
 
     def test_kind_mismatch(self):
-        assert _codes(_run(_card2(swap_from="Back", swap_to="Audio"))) == [
+        assert _codes(_run(_card2(front_swaps=_front("Back", "Audio")))) == [
             "kind_mismatch"
         ]
 
+    def test_not_audio_on_the_back(self):
+        found = _run(_card1_audio("Back", "Audio 2"))
+        assert _codes(found) == ["not_audio"] and found[0].blocks
+        assert _codes(_run(_card1_audio("Audio", "Picture"))) == ["not_audio"]
+
+    def test_a_back_pair_to_the_answer(self):
+        spec = TemplateSpec(
+            "Card 2", answer_field="Front", back_audio_swaps=_front("Audio", "Front")
+        )
+        assert _codes(_run(spec)) == ["swap_to_answer"]
+
     def test_field_empty_all(self):
         notes = [{**note, "Example": ""} for note in _NOTES]
-        found = _run(_card2(swap_from="Back", swap_to="Example"), notes=notes)
+        found = _run(_card2(front_swaps=_front("Back", "Example")), notes=notes)
         assert "field_empty_all" in _codes(found)
 
     def test_every_blocking_code_is_tested_here(self):
@@ -114,6 +149,7 @@ class TestBlocking:
             "swap_to_answer",
             "back_without_answer",
             "kind_mismatch",
+            "not_audio",
             "field_empty_all",
         } == BLOCKING
 
@@ -121,21 +157,33 @@ class TestBlocking:
 class TestWarnings:
     def test_field_empty_some_with_its_share(self):
         notes = [{**_NOTES[0], "Example": ""}, *_NOTES[1:]]
-        found = _run(_card2(swap_from="Back", swap_to="Example"), notes=notes)
+        found = _run(_card2(front_swaps=_front("Back", "Example")), notes=notes)
         assert _codes(found) == ["field_empty_some"]
         assert dict(found[0].params)["percent"] == 20 and not found[0].blocks
 
     def test_mask_unmatched(self):
         notes = [{**note, "Example": "Nothing to see."} for note in _NOTES]
-        found = _run(_card2(swap_from="Back", swap_to="Example"), notes=notes)
+        found = _run(_card2(front_swaps=_front("Back", "Example")), notes=notes)
         assert _codes(found) == ["mask_unmatched"]
 
-    def test_swap_unswappable(self):
+    def test_swap_not_on_front(self):
         front = TemplateFront("Card 2", "{{#Back}}{{type:Back}}{{/Back}}", _CARD2.back)
         found = _run(
-            _card2(swap_from="Back", swap_to="Example"), fronts=(_CARD1, front)
+            _card2(front_swaps=_front("Back", "Example")), fronts=(_CARD1, front)
         )
-        assert _codes(found) == ["swap_unswappable"]
+        assert _codes(found) == ["swap_not_on_front"] and not found[0].blocks
+        found = _run(_card2(front_swaps=_front("Example", "Back")))
+        assert _codes(found) == ["swap_not_on_front"]
+
+    def test_audio_not_on_back(self):
+        found = _run(_card1_audio("Audio 2", "Audio"))
+        assert _codes(found) == ["audio_not_on_back"] and not found[0].blocks
+
+    def test_every_pair_is_checked(self):
+        spec = _card2(
+            front_swaps=(SwapPair("Back", "Example"), SwapPair("Back", "Front"))
+        )
+        assert _codes(_run(spec)) == ["swap_to_answer"]
 
     def test_choices_unreadable(self):
         notes = [{**note, "Options": "{not json"} for note in _NOTES]
@@ -175,7 +223,8 @@ class TestSentences:
         codes = {*BLOCKING} | {
             "field_empty_some",
             "mask_unmatched",
-            "swap_unswappable",
+            "swap_not_on_front",
+            "audio_not_on_back",
             "choices_unreadable",
             "cue_phrases_unmatched",
             "template_reports",

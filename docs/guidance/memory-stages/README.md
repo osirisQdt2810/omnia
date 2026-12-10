@@ -21,18 +21,19 @@ once Card 1 is known well.
    that says so. Click any setting's name for its help.
 
    ![Memory Stages' page: the note type search box and its Add button](images/01-add.png)
-2. **Read the thresholds.** At the top of the note type's block: a **choice** when recall is below
-   **Choice when recall is below** (70% by default); **type** from **Type from stability** (7 days)
-   and **Type from recall** (85%); a **cue** in between. A card is **secure** from **Secure from
-   stability** (21 days) and **Secure from recall** (85%). **Cue penalties** sit folded under them.
+2. **Read the thresholds.** One line per kind (S: stability, R: recall): **Choice** when recall
+   is below its mark (70% by default); **Type** from S ≥ 7 days · R ≥ 85%; a **cue** in between.
+   **Cue penalties** sit folded under them. Under **Unlocking**: **Secure** from S ≥ 21 days ·
+   R ≥ 85%, **Notes unlocked per day**, and **Hold back below** and **Unlocked cards go first**
+   (all note types).
 
-   ![The thresholds of Basic+Example, with the cue penalties folded](images/02-thresholds.png)
-3. **Set Card 2.** In its row set **Answer field** to *Front*. Leave **Answer by** at *Typing*,
-   **Choices from** at *(other notes' answers)* and **Hint** at *Random*. Under **At type, ask
-   from**, choose *Back* → *Example*, keep 70% and **hide the answer**. Card 1 asks nothing itself:
-   leave its **Answer field** at *(none)*.
+   ![The thresholds, one line per kind, and the Unlocking group](images/02-thresholds.png)
+3. **Set Card 2.** Set **Answer field** to *Front*; leave **Answer by** at *Typing*, and
+   **Choices from** and **Hint** at their defaults. Under **At the type level**, press **+ Add**
+   beside **Front: ask from** and choose *Back* → *Example*; keep **Swap share** at 70% and
+   **hide the answer**. Card 1 asks nothing itself: leave its **Answer field** at *(none)*.
 
-   ![Card 2's row: Answer field Front, Hint Random, Back → Example at 70%](images/03-template-rows.png)
+   ![Card 2's row: Front, Back → Example at 70%](images/03-template-rows.png)
 4. **Open Card 2 after Card 1.** In Card 2's row set **Opens after** to *Card 1*. Its badge now
    reads *🔒 opens when Card 1 is secure*; Card 1's reads *● always open*.
 
@@ -88,6 +89,9 @@ How your answers are graded:
   your template as written.
 - **Button labels do not change.** When the back plays Example 1's audio, a button labelled
   *Definition* plays it.
+- **Swaps start at the type level.** Before a card reaches **Type**, its front and back are as
+  written, whatever its pairs; a card that asks nothing itself reaches that level by the same
+  test.
 - **Enter at a choice** with no option picked compares an empty box: Typing Accuracy grades it as
   "I don't know".
 - **Auto Flip** waits while a choice is on screen. With Auto Flip in its Auto mode, a spoken cue is

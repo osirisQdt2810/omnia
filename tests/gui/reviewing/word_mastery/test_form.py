@@ -62,6 +62,13 @@ class _Inspector:
             for w in ("resilient", "curious", "fragile", "stubborn")
         ]
 
+    @staticmethod
+    def swap_choices(_name: str) -> dict[str, Any]:
+        return {
+            "Typing": {"front": {"Back": ["Example"]}, "back": {}},
+            "Synonyms": {"front": {}, "back": {}},
+        }
+
     def check(self, name: str, setup: Any) -> list[SetupWarning]:
         self.checked.append((name, setup))
         # Every value any sentence quotes: a sentence takes the ones it names.
@@ -117,6 +124,33 @@ class TestWhatThePageDraws:
         assert rows["hold_below"]["value"] == 85.5
         assert rows["slow_answer_ms"]["value"] == 12.0
         assert rows["release_to_front"]["value"] is True
+        assert rows["hold_below"]["group"] == "unlocking"
+        assert rows["release_to_front"]["group"] == "unlocking"
+        assert rows["slow_answer_ms"]["group"] == "everywhere"
+
+    def test_the_thresholds_one_line_per_kind(self, repo):
+        form, _ = _form(repo, {}, [])
+
+        lines = form.payload("en")["lines"]
+
+        assert [line["label"] for line in lines] == [
+            "Choice",
+            "Type",
+            "Secure",
+            "Notes unlocked per day",
+        ]
+        assert [part["key"] for part in lines[1]["parts"]] == [
+            "type_stability_days",
+            "type_retrievability",
+        ]
+        assert [part["prefix"] for part in lines[1]["parts"]] == ["from S ≥", "R ≥"]
+        assert [line["group"] for line in lines] == [
+            "forms",
+            "forms",
+            "unlocking",
+            "unlocking",
+        ]
+        assert lines[2]["hint"].startswith("A secure card unlocks")
 
     def test_a_note_types_block(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
@@ -138,6 +172,9 @@ class TestWhatThePageDraws:
         assert templates["Renamed"]["stale"] is True
         assert templates["Typing"]["values"]["answer_field"] == "Front"
         assert templates["Typing"]["values"]["swap_share"] == 70.0
+        assert templates["Typing"]["values"]["front_swaps"] == []
+        assert templates["Typing"]["swaps"]["front"] == {"Back": ["Example"]}
+        assert templates["Renamed"]["swaps"] == {"front": {}, "back": {}}
         assert templates["Synonyms"]["values"]["unlocks_after"] == "Typing"
         assert data["fields"] == ["Front", "Back", "Example"]
         assert data["checks"] == []
@@ -172,6 +209,44 @@ class TestSaving:
         }
         assert entry["templates"]["Renamed"] == {"answer_field": "Old"}
         assert "cue_penalties" not in entry
+
+    def test_a_swap_list_is_written_whole_with_complete_pairs_only(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        state = _state(form, "Vocab")
+        state["templates"]["Typing"]["front_swaps"] = [
+            {"from": "Back", "to": "Example"},
+            {"from": "Back", "to": ""},
+        ]
+
+        self._save(form, state)
+
+        typing = _stored(repo)["Vocab"]["templates"]["Typing"]
+        assert typing["front_swaps"] == [{"from": "Back", "to": "Example"}]
+        assert "back_audio_swaps" not in typing
+
+    def test_an_incomplete_pair_alone_changes_nothing(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        state = _state(form, "Vocab")
+        state["templates"]["Typing"]["back_audio_swaps"] = [{"from": "", "to": ""}]
+
+        self._save(form, state)
+
+        assert _stored(repo)["Vocab"] == _ENTRY
+
+    def test_old_swap_keys_show_as_pairs_and_stay_stored(self, repo):
+        typing = {"answer_field": "Front", "swap_from": "Back", "swap_to": "Example"}
+        entry = {**_ENTRY, "templates": {**_ENTRY["templates"], "Typing": typing}}
+        form, _ = _form(repo, {"Vocab": entry}, ["Vocab"])
+        state = _state(form, "Vocab")
+        assert state["templates"]["Typing"]["front_swaps"] == [
+            {"from": "Back", "to": "Example"}
+        ]
+        state["templates"]["Typing"]["front_swaps"] = []
+
+        self._save(form, state)
+
+        stored = _stored(repo)["Vocab"]["templates"]["Typing"]
+        assert stored["front_swaps"] == [] and stored["swap_from"] == "Back"
 
     def test_an_untouched_block_writes_nothing(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
@@ -272,13 +347,15 @@ class TestThePreview:
     def test_a_sample_notes_forms_on_the_edit(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
         state = _state(form, "Vocab")
-        state["templates"]["Typing"].update(swap_from="Back", swap_to="Example")
+        state["templates"]["Typing"]["front_swaps"] = [
+            {"from": "Back", "to": "Example"}
+        ]
 
         out = form.preview("Vocab", "Typing", 0, state)
 
         assert form.note_type("Vocab", "en")["samples"][0] == "resilient"
         assert out["choice"]["options"][out["choice"]["correct"]] == "resilient"
-        assert out["swap"] == "I am _________ today."
+        assert out["swap"] == "Example: I am _________ today."
 
     def test_nothing_for_an_unknown_note_template_or_sample(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
