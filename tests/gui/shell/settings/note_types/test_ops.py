@@ -74,9 +74,18 @@ class TestListAndOpen:
         assert listing["count"] == 0
         assert [item["name"] for item in listing["addable"]] == ["Basic", "Vocab"]
 
-    def test_open_draws_the_overridable_rows_from_the_features_values(self, window):
+    def test_open_draws_the_default_pages_rows_from_the_features_values(self, window):
         payload = _send(window, "open", noteType="42")
-        assert [f["key"] for f in payload["fields"]] == ["threshold"]
+        page = window._config_ops.panel_payload(window._manager.component(_ID))
+        assert [f["key"] for f in payload["fields"]] == [
+            f["key"] for f in page["fields"]
+        ]
+        assert [f["key"] for f in payload["fields"] if f["overridable"]] == [
+            "threshold",
+            "choice_hard_from",
+            "choice_slow_seconds",
+            "choice_slow_penalty",
+        ]
         assert payload["noteType"] == {"id": "42", "name": "Basic"}
         assert payload["stored"] is False and payload["changed"] == []
         assert payload["defaults"]["threshold"] == 0.7
@@ -106,6 +115,19 @@ class TestSave:
             "42": {"name": "Basic", "values": {"threshold": 0.9}}
         }
         assert window._manager.reloaded == [_ID] and window.pushed == [_ID]
+
+    def test_a_shared_setting_is_never_written(self, window):
+        before = window._manager.config.raw_section(_ID).get("show_stats")
+
+        _send(
+            window,
+            "save",
+            noteType="42",
+            values={"threshold": 0.9, "show_stats": not before},
+        )
+
+        assert window._manager.config.raw_section(_ID).get("show_stats") == before
+        assert _stored(window)["42"]["values"] == {"threshold": 0.9}
 
     def test_it_merges_onto_the_stored_map(self, window):
         window._manager.config.update_section(

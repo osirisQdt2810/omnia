@@ -324,10 +324,11 @@ Vào ngày lung lay, Memory Stages ẩn các thẻ đã mở đến hạn hôm n
 
 Những cài đặt riêng của một [note type](#note-type) trong một tính năng. Auto Flip, Audio Speed,
 Voice Answer, Answer Grading và Overdue Guard đều có nút **Note type** cạnh **Hướng dẫn**: chọn một
-note type ở đó để đặt khoảng chờ, tốc độ, dải điểm hay quy tắc quá hạn riêng cho nó. Giá trị khác
+note type ở đó để đặt khoảng chờ, tốc độ, dải điểm hay quy tắc quá hạn riêng cho nó. Bấm vào một
+note type để xem trang của tính năng với giá trị của nó; bấm **Sửa** để thay đổi. Giá trị khác
 mặc định của tính năng được đánh dấu ●, và chỉ những giá trị đó được lưu; phần còn lại theo mặc
-định. Phím tắt và model vẫn nằm ở trang mặc định. Memory Stages giữ các note type của nó trên trang
-riêng.
+định. Cài đặt ghi "Giống nhau cho mọi note type" (phím tắt, model) được đổi ở trang mặc định.
+Memory Stages giữ các note type của nó trên trang riêng.
 
 ![Auto Flip đang chỉnh cho Vocab (demo): Chế độ và Đáp án hiện trong được đánh dấu; Note type đếm 1](images/17-note-type-settings.vi.png)
 

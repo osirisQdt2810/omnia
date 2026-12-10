@@ -2,14 +2,22 @@
 
 The page script is run whole on the shared fake DOM (``tests/fake_dom.js``), with the panel
 harness of ``test_panel_script``: Auto Flip's pane opens with its real form, its Note types button
-opens the popover, and the note type's form is Python's own payload (:class:`NoteTypePanel`).
+opens the popover, and the note type's page is Python's own payload (:class:`NoteTypePanel`):
+the whole form, read-only in view mode, and in edit mode with only the rows a note type may
+have its own of taking input. The fake DOM lands no event inside an ``inert`` node, as a
+browser does, so "read-only" is checked by acting on the controls.
 """
 
 from __future__ import annotations
 
 import json
+from typing import Optional
 
+import pytest
+
+import omnia.plugins  # noqa: F401 — registers the plugins
 from omnia.core.components.config.schema import schema_from_model
+from omnia.core.registry import get_registered
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.gui.shell.settings.note_types import NoteTypePanel
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
@@ -27,10 +35,14 @@ banner.hidden = true;
 make(banner, "span", {class: "omnia-nt-editing"});
 const save = make(banner, "button", {class: "omnia-nt-save"});
 const discard = make(banner, "button", {class: "omnia-nt-discard"});
+const startEdit = make(banner, "button", {class: "omnia-nt-start-edit"});
 const back = make(banner, "button", {class: "omnia-nt-back"});
 const ntFields = make(view, "div", {class: "omnia-config-fields omnia-nt-fields",
   "data-nt-fields": "va"});
 ntFields.hidden = true;
+// The page of the feature's own under its form (06-embed), as Auto Flip's decks page sits.
+const pageFrame = make(view, "iframe", {class: "omnia-embed-frame omnia-embed-fit",
+  "data-embed": "va"});
 function sent(op, action) {
   return calls.map(function (m) { return JSON.parse(m.slice(6)); }).filter(function (m) {
     return m.op === op && (!action || m.data.action === action);
@@ -43,6 +55,7 @@ function state() {
     fields: ntFields.hidden,
     editing: banner.querySelector(".omnia-nt-editing").textContent,
     save: save.disabled,
+    buttons: [startEdit.hidden, save.hidden, discard.hidden],
     marked: ntFields.querySelectorAll(".omnia-field").filter(function (row) {
       return row.hasAttribute("data-overridden");
     }).map(function (row) { return row.getAttribute("data-key"); }),
@@ -50,6 +63,37 @@ function state() {
 }
 function pickSemiAuto() {
   fire(ntFields.querySelectorAll(".omnia-choice")[1], "click");
+}
+function ntRow(key) {
+  return ntFields.querySelectorAll(".omnia-field").filter(function (row) {
+    return row.getAttribute("data-key") === key;
+  })[0];
+}
+function readOnly(key) {
+  const row = ntRow(key);
+  const note = row.querySelector(".omnia-nt-same");
+  return [!!row.querySelector(".omnia-ctl").inert, note ? note.textContent : null,
+          !!row.querySelector(".omnia-nt-reset")];
+}
+// Everything the note type's form shows, from its DOM (the form itself is the page's own):
+// each node's classes, attributes, value, check, style and text.
+function ntValues() {
+  return JSON.stringify(ntFields.all().map(function (n) {
+    return [n.className, n.attrs, n.value, n.checked, n.style, n._text, n.hidden];
+  }));
+}
+// Act on every part of every control of the note type's form as a user would: press, drag,
+// click, type a key. Nothing is typed into a box: a script can write an inert box, a user not.
+function actOnEveryControl() {
+  ntFields.querySelectorAll(".omnia-ctl").forEach(function (ctl) {
+    [ctl].concat(ctl.all()).forEach(function (part) {
+      ["pointerdown", "mousedown", "pointermove", "pointerup", "click", "input", "change"]
+        .forEach(function (type) { fire(part, type, {clientX: 400, pointerId: 1, button: 0}); });
+      ["ArrowRight", "ArrowUp", " ", "Enter", "End"].forEach(function (key) {
+        fire(part, "keydown", {key: key});
+      });
+    });
+  });
 }
 """
 
@@ -63,8 +107,12 @@ _LISTING = {
 }
 
 
-def _note_type_payload(override: dict) -> dict:
-    fields = NoteTypePanel.overridable(schema_from_model(AutoFlipSettings))
+def _note_type_payload(override: dict, plugin_id: Optional[str] = None) -> dict:
+    fields = (
+        get_registered()[plugin_id]().config_schema()
+        if plugin_id
+        else schema_from_model(AutoFlipSettings)
+    )
     return NoteTypePanel(fields, {}, override).payload(
         plugin_id="va",
         name="Auto Flip",
@@ -73,7 +121,17 @@ def _note_type_payload(override: dict) -> dict:
     )
 
 
-def _bridge() -> str:
+#: The features with settings a note type may have its own of (``per_note_type``).
+_PER_NOTE_TYPE = (
+    "auto_flip",
+    "audio_speed",
+    "voice_answer",
+    "answer_grading",
+    "overdue_guard",
+)
+
+
+def _bridge(opened: Optional[dict] = None) -> str:
     """Answer each op the way Python does; ``open-pane`` with Auto Flip's real form."""
     pane = panel_payload(
         plugin_id="va",
@@ -84,7 +142,7 @@ def _bridge() -> str:
     answers = {
         "open-pane": pane,
         "list": _LISTING,
-        "open": _note_type_payload({}),
+        "open": opened if opened is not None else _note_type_payload({}),
         "save": {"count": 2, "stored": True, "saved": "Vocab"},
     }
     return (
@@ -111,6 +169,14 @@ def _edit() -> str:
     )
 
 
+def _view() -> str:
+    """Open the popover, then click the first row's name (Vocab)."""
+    return (
+        "fire(ntButton, 'click');\n"
+        "fire(document.querySelector('.omnia-nt-row-name'), 'click');\n"
+    )
+
+
 class TestThePopover:
     def test_the_button_lists_the_rows(self, run_in_page):
         (rows,) = _run(
@@ -132,6 +198,213 @@ class TestThePopover:
         )
 
         assert (open_, closed) == ("true", 0)
+
+
+def _opened() -> str:
+    """Push which note types were opened, the pane's mode and whether the popover is open."""
+    return (
+        "out.push([sent('note-type', 'open').map(function (m) { return m.data.noteType; }),"
+        " state().mode, document.querySelectorAll('.omnia-nt-pop').length]);"
+    )
+
+
+class TestOpening:
+    def test_a_click_on_the_rows_name_views_it(self, run_in_page):
+        (opened,) = _run(run_in_page, _view(), _opened())
+
+        assert opened == [["7"], "view", 0]
+
+    def test_a_click_on_the_row_views_it(self, run_in_page):
+        (opened,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " fire(document.querySelector('.omnia-nt-row'), 'click');",
+            _opened(),
+        )
+
+        assert opened == [["7"], "view", 0]
+
+    def test_the_rows_edit_edits_it_opened_once(self, run_in_page):
+        (opened,) = _run(run_in_page, _edit(), _opened())
+
+        assert opened == [["7"], "edit", 0]
+
+    def test_a_missing_note_type_opens_nothing_and_remove_only_removes(
+        self, run_in_page
+    ):
+        (sent_,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " fire(document.querySelectorAll('.omnia-nt-row')[1], 'click');"
+            " fire(document.querySelectorAll('.omnia-nt-remove')[0], 'click');"
+            " out.push([sent('note-type', 'open').length,"
+            " sent('note-type', 'remove').map(function (m) { return m.data.noteType; })]);",
+        )
+
+        assert sent_ == [0, ["7"]]
+
+    def test_add_a_note_type_edits_the_one_picked(self, run_in_page):
+        (opened,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " const adder = document.querySelector('.omnia-map-add-input');"
+            " adder.value = ''; fire(adder, 'click');"
+            " fire(document.querySelector('.omnia-drop-item'), 'click');",
+            _opened(),
+        )
+
+        assert opened == [["42"], "edit", 0]
+
+
+class TestViewMode:
+    def test_the_banner_says_viewing_with_edit_and_back(self, run_in_page):
+        (shown,) = _run(run_in_page, _view(), "out.push(state());")
+
+        assert shown["editing"] == "Viewing Vocab"
+        assert shown["buttons"] == [False, True, True]  # Edit shown; Save, Discard not
+        assert shown["banner"] is False and shown["fields"] is False
+
+    def test_every_row_of_the_default_form_is_drawn_in_order(self, run_in_page):
+        default, mode = _run(
+            run_in_page,
+            "out.push(fields.querySelectorAll('.omnia-field').map(function (r) {"
+            " return r.getAttribute('data-key'); }));",
+            _view() + "out.push(ntFields.querySelectorAll('.omnia-field').map("
+            "function (r) { return r.getAttribute('data-key'); }));",
+        )
+
+        assert mode == default
+        assert "wait_for_audio" in mode and "show_timer" in mode
+
+    def test_every_row_is_read_only_with_no_note_and_no_reset(self, run_in_page):
+        shared, own = _run(
+            run_in_page,
+            _view(),
+            "out.push(readOnly('wait_for_audio'));",
+            "out.push(readOnly('mode'));",
+        )
+
+        assert shared == [True, None, False]
+        assert own == [True, None, False]
+
+    def test_a_value_of_its_own_is_still_marked(self, run_in_page):
+        stored = json.dumps(_note_type_payload({"mode": "semi_auto"}))
+        (shown,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(json.loads(stored)),
+            _view(),
+            "out.push(state().marked);",
+        )
+
+        assert shown == ["mode"]
+
+    def test_the_banners_edit_makes_the_own_rows_editable(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            _view(),
+            "fire(startEdit, 'click');"
+            " out.push([state().mode, state().editing, readOnly('mode'),"
+            " readOnly('wait_for_audio'), state().buttons]);",
+        )
+
+        assert shown == [
+            "edit",
+            "Editing for Vocab",
+            [False, None, True],
+            [True, "Same for every note type", False],
+            [True, False, False],
+        ]
+
+    def test_the_page_under_the_form_is_read_only_until_back(self, run_in_page):
+        viewing, editing, outside = _run(
+            run_in_page,
+            _view(),
+            "out.push([!!pageFrame.inert,"
+            " document.querySelectorAll('.omnia-nt-page-note').length]);",
+            "fire(startEdit, 'click'); out.push([!!pageFrame.inert,"
+            " document.querySelector('.omnia-nt-page-note').textContent]);",
+            "fire(back, 'click'); out.push([!!pageFrame.inert,"
+            " document.querySelectorAll('.omnia-nt-page-note').length]);",
+        )
+
+        assert viewing == [True, 0]
+        assert editing == [True, "Same for every note type"]
+        assert outside == [False, 0]
+
+
+class TestReadOnlyControls:
+    """Every control kind of the five features' forms takes no input where it is read-only."""
+
+    @pytest.mark.parametrize("plugin_id", _PER_NOTE_TYPE)
+    def test_view_mode_takes_no_input_on_any_control(self, run_in_page, plugin_id):
+        opened = _note_type_payload({}, plugin_id)
+        kinds, inert, before, after, written = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(opened),
+            _view(),
+            "out.push(ntFields.querySelectorAll('.omnia-field').map(function (r) {"
+            " return r.getAttribute('data-control'); }));",
+            "out.push(ntFields.querySelectorAll('.omnia-field').filter(function (r) {"
+            " return r.parentNode === ntFields || r.parentNode.parentNode === ntFields;"
+            " }).every(function (r) { return !!r.querySelector('.omnia-ctl').inert; }));",
+            "out.push(ntValues()); actOnEveryControl(); tick(); tick();",
+            "out.push(ntValues());",
+            "out.push([saves().length, sent('save-ai-choice').length,"
+            " sent('note-type', 'save').length, state().save]);",
+        )
+
+        assert kinds  # the whole form is drawn
+        assert inert is True
+        assert after == before
+        assert written == [0, 0, 0, True]
+
+    @pytest.mark.parametrize("plugin_id", _PER_NOTE_TYPE)
+    def test_edit_mode_frees_only_the_own_rows(self, run_in_page, plugin_id):
+        opened = _note_type_payload({}, plugin_id)
+        own = {f["key"]: f["overridable"] for f in opened["fields"]}
+        (rows,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(opened),
+            _edit(),
+            "out.push(ntFields.querySelectorAll('.omnia-field').filter(function (r) {"
+            " return r.parentNode === ntFields || r.parentNode.parentNode === ntFields;"
+            " }).map(function (r) { return [r.getAttribute('data-key'),"
+            " !!r.querySelector('.omnia-ctl').inert]; }));",
+        )
+
+        assert rows and {key: not inert for key, inert in rows} == own
+
+    def test_shared_rows_take_no_input_in_edit_mode(self, run_in_page):
+        (unchanged,) = _run(
+            run_in_page,
+            _edit(),
+            "const shared = ntRow('wait_for_audio').querySelector('.omnia-ctl');"
+            " const was = ntValues();"
+            " [shared].concat(shared.all()).forEach(function (n) {"
+            " fire(n, 'click'); fire(n, 'change'); });"
+            " out.push([ntValues() === was, state().marked, state().save]);",
+        )
+
+        assert unchanged == [True, [], True]
+
+    def test_no_global_save_is_ever_sent(self, run_in_page):
+        (count,) = _run(
+            run_in_page,
+            _view(),
+            "actOnEveryControl(); tick(); fire(startEdit, 'click');"
+            " pickSemiAuto(); actOnEveryControl(); tick(); tick();"
+            " fire(save, 'click'); tick(); saveNow(); tick();"
+            " fire(back, 'click'); tick();"
+            " out.push(saves().length);",
+        )
+
+        assert count == 0
 
 
 class TestNoteTypeMode:

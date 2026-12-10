@@ -3,7 +3,8 @@
 One op, several actions (``data["action"]``):
 
 - ``list``: the popover's rows and the note types it can add (:class:`NoteTypeListing`);
-- ``open``: the form for one note type (:class:`NoteTypePanel`), from what is stored;
+- ``open``: the feature's whole form for one note type (:class:`NoteTypePanel`), with its
+  model rows as its default page draws them, from what is stored;
 - ``render``: the same form from the values on screen (after one row was reset);
 - ``save``: keep the values that differ from the feature's for that note type;
 - ``remove``: drop the note type's own settings.
@@ -26,6 +27,8 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import t
 from omnia.core.system import anki_compat
 from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
+from omnia.gui.shell.settings.form.choices.model import ModelChoices
+from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
 from omnia.gui.shell.settings.note_types.listing import NoteTypeListing
 from omnia.gui.shell.settings.note_types.panel import NoteTypePanel
 
@@ -88,7 +91,9 @@ class NoteTypeOps:
         overrides = self._overrides(plugin)
         own = overrides.values_for(note_type_id) if working is None else working
         panel = self._panel(plugin, own)
-        return panel.payload(
+        repo = self._window._manager.config
+        models = ModelChoices.read(repo)
+        payload = panel.payload(
             plugin_id=plugin.id,
             name=plugin.name or plugin.id,
             note_type={
@@ -99,7 +104,15 @@ class NoteTypeOps:
             describe_shortcut=describe_shortcut,
             # Read once per form, on the main thread (it is cheap), for the pickers.
             choices=CollectionChoices.read(),
+            models=models,
         )
+        # The model rows of the default page, where it draws them: shared by every note type.
+        section = FeatureModels.of(plugin.id)
+        if section is not None:
+            payload["fields"] = panel.flagged(
+                section.place(payload["fields"], repo, models)
+            )
+        return payload
 
     def _save(
         self, plugin: Component, note_type_id: str, values: dict[str, Any]
@@ -156,8 +169,11 @@ class NoteTypeOps:
 
     def _panel(self, plugin: Component, own: dict[str, Any]) -> NoteTypePanel:
         repo = self._window._manager.config
-        fields = NoteTypePanel.overridable(plugin.config_schema(repo))
-        return NoteTypePanel(fields, self._window._config_ops.form_values(plugin), own)
+        return NoteTypePanel(
+            plugin.config_schema(repo),
+            self._window._config_ops.form_values(plugin),
+            own,
+        )
 
     def _overrides(self, plugin: Component) -> NoteTypeOverrides:
         repo = self._window._manager.config
